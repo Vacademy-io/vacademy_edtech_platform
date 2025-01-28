@@ -12,4 +12,5 @@ public class ChapterDTO {
     private String status;
     private String fileId;
     private String description;
+    private Integer chapterOrder;
 }
