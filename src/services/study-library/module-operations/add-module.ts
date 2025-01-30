@@ -19,7 +19,7 @@ export const useAddModule = () => {
             return authenticatedAxiosInstance.post(`${ADD_MODULE}?subjectId=${subjectId}`, payload);
         },
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ["GET_INIT_STUDY_LIBRARY"] });
+            queryClient.invalidateQueries({ queryKey: ["GET_MODULES_WITH_CHAPTERS"] });
         },
     });
 };
