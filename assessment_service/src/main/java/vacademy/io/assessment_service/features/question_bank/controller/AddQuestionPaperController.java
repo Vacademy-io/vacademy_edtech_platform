@@ -26,7 +26,7 @@ public class AddQuestionPaperController {
     @PostMapping("/add")
     public ResponseEntity<AddedQuestionPaperResponseDto> addQuestionPaper(@RequestAttribute("user") CustomUserDetails user, @RequestBody AddQuestionPaperDTO questionRequestBody) {
         try {
-            return ResponseEntity.ok(addQuestionPaperFromImportManager.addQuestionPaper(user, questionRequestBody));
+            return ResponseEntity.ok(addQuestionPaperFromImportManager.addQuestionPaper(user, questionRequestBody, false));
         } catch (JsonProcessingException e) {
             throw new VacademyException(e.getMessage());
         }
