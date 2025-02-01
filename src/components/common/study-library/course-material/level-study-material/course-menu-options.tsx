@@ -11,9 +11,9 @@ export const CourseMenuOptions = ({ onDelete, onEdit }: CourseMenuOptionsProps) 
     const DropdownList = ["Edit Course", "Delete Course"];
 
     const handleMenuOptionsChange = (value: string) => {
-        if (value === "Delete Subject") {
+        if (value === "Delete Course") {
             onDelete();
-        } else if (value === "Edit Subject") {
+        } else if (value === "Edit Course") {
             onEdit();
         }
     };
