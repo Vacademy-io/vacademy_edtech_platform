@@ -1,17 +1,19 @@
-// bulk-upload-table.tsx
-import { createBulkUploadColumns } from "./bulk-upload-columns";
+// editable-bulk-upload-table.tsx
+import React, { useState, useMemo } from "react";
 import { type Header } from "@/schemas/student/student-bulk-enroll/csv-bulk-init";
 import { useBulkUploadStore } from "@/stores/students/enroll-students-bulk/useBulkUploadStore";
 import { StudentSearchBox } from "../../student-search-box";
 import { MyPagination } from "@/components/design-system/pagination";
 import { MyButton } from "@/components/design-system/button";
 import { createAndDownloadCsv } from "./utils/csv-utils";
-import { useState, useMemo } from "react";
 import { MyTable } from "@/components/design-system/table";
 import { SchemaFields } from "@/types/students/bulk-upload-types";
 import { Row } from "@tanstack/react-table";
+import { createEditableBulkUploadColumns } from "./bulk-upload-columns";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 
-interface BulkUploadTableProps {
+interface EditableBulkUploadTableProps {
     headers: Header[];
     onEdit?: (rowIndex: number, columnId: string, value: string) => void;
     statusColumnRenderer?: (props: { row: Row<SchemaFields> }) => JSX.Element;
@@ -23,13 +25,51 @@ interface RowWithError extends SchemaFields {
 
 const ITEMS_PER_PAGE = 10;
 
-export function BulkUploadTable({ headers, statusColumnRenderer }: BulkUploadTableProps) {
-    const { csvData, csvErrors } = useBulkUploadStore();
+export function EditableBulkUploadTable({
+    headers,
+    onEdit,
+    statusColumnRenderer,
+}: EditableBulkUploadTableProps) {
+    const { csvData, csvErrors, setIsEditing, isEditing, setCsvData } = useBulkUploadStore();
     const [page, setPage] = useState(0);
     const [searchInput, setSearchInput] = useState("");
     const [searchFilter, setSearchFilter] = useState("");
+    const [editCell, setEditCell] = useState<{ rowIndex: number; columnId: string } | null>(null);
 
-    const columns = createBulkUploadColumns(csvErrors, headers, false, statusColumnRenderer);
+    const handleCellEdit = (rowIndex: number, columnId: string, value: string) => {
+        if (!csvData) return;
+
+        const newData = [...csvData];
+        newData[rowIndex] = {
+            ...newData[rowIndex],
+            [columnId]: value,
+        };
+
+        setCsvData(newData);
+
+        if (onEdit) {
+            onEdit(rowIndex, columnId, value);
+        }
+
+        setEditCell(null);
+    };
+
+    const columns = useMemo(() => {
+        return createEditableBulkUploadColumns({
+            csvErrors,
+            headers,
+            isPostUpload: false,
+            statusColumnRenderer,
+            isEditing,
+            onCellClick: (rowIndex, columnId) => {
+                if (isEditing) {
+                    setEditCell({ rowIndex, columnId });
+                }
+            },
+            editCell,
+            handleCellEdit,
+        });
+    }, [csvErrors, headers, statusColumnRenderer, isEditing, editCell, csvData]);
 
     const filteredData = useMemo(() => {
         if (!csvData) return [];
@@ -108,8 +148,27 @@ export function BulkUploadTable({ headers, statusColumnRenderer }: BulkUploadTab
 
     const totalPages = Math.ceil(filteredData.length / ITEMS_PER_PAGE);
 
+    const toggleEditing = (value: boolean) => {
+        setIsEditing(value);
+        setEditCell(null); // Reset any active edit cell when toggling
+    };
+
     return (
         <div className="no-scrollbar flex flex-col gap-6 px-6">
+            <div className="mb-4 flex flex-col gap-2">
+                <div className="flex items-center space-x-2">
+                    <Switch checked={isEditing} onCheckedChange={toggleEditing} id="edit-mode" />
+                    <Label htmlFor="edit-mode" className="font-medium text-neutral-900">
+                        Enable Editing Mode
+                    </Label>
+                </div>
+                {isEditing && (
+                    <div className="ml-6 text-sm text-neutral-600">
+                        Double click on cell to edit
+                    </div>
+                )}
+            </div>
+
             <div className="no-scrollbar flex items-center justify-between">
                 <StudentSearchBox
                     searchInput={searchInput}
