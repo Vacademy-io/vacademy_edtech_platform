@@ -41,7 +41,72 @@ export const EvaluationType = ["Auto", "Manual", "PDF", "VIDEO"];
 
 export const InstituteType = ["Coaching Institute", "School", "University", "Corporate"];
 
-export const RoleType = ["ADMIN", "CREATOR", "EVALUATOR"];
+export const RoleType = [
+    { id: "1", name: "ADMIN" },
+    { id: "2", name: "COURSE CREATOR" },
+    { id: "3", name: "ASSESSMENT CREATOR" },
+    { id: "4", name: "EVALUATOR" },
+];
+export const RoleTypeUserStatus = [
+    { id: "1", name: "ACTIVE" },
+    { id: "2", name: "DISABLED" },
+];
+
+export const RolesDummyData = {
+    instituteUsers: [
+        {
+            id: "1",
+            name: "Test 1",
+            email: "person12@example.com",
+            roleType: ["ADMIN", "COURSE CREATOR", "ASSESSMENT CREATOR", "EVALUATOR"],
+            status: "ACTIVE",
+        },
+        {
+            id: "2",
+            name: "Test 2",
+            email: "test2@gmail.com",
+            roleType: ["ADMIN"],
+            status: "DISABLED",
+        },
+        {
+            id: "3",
+            name: "Test 3",
+            email: "test3@gmail.com",
+            roleType: ["COURSE CREATOR"],
+            status: "DISABLED",
+        },
+    ],
+    invites: [
+        {
+            id: "1",
+            name: "Test 11",
+            email: "test11@gmail.com",
+            roleType: ["ADMIN", "COURSE CREATOR"],
+            status: "ACTIVE",
+        },
+        {
+            id: "2",
+            name: "Test 22",
+            email: "test22@gmail.com",
+            roleType: ["ADMIN"],
+            status: "DISABLED",
+        },
+        {
+            id: "3",
+            name: "Test 33",
+            email: "test33@gmail.com",
+            roleType: ["COURSE CREATOR"],
+            status: "DISABLED",
+        },
+        {
+            id: "4",
+            name: "Test 44",
+            email: "test44@gmail.com",
+            roleType: ["COURSE CREATOR"],
+            status: "DISABLED",
+        },
+    ],
+};
 
 export const BulkActionDropdownStudentSubmissionsList = [
     "Provide Reattempt",
