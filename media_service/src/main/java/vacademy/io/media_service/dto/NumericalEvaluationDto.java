@@ -25,8 +25,7 @@ public class NumericalEvaluationDto {
     @AllArgsConstructor
     @NoArgsConstructor
     public static class NumericalData {
-        private List<String> validAnswers;  // Stores integer, 1 decimal, 2 decimals, or negative numbers
+        private List<Double> validAnswers;  // Stores integer, 1 decimal, 2 decimals, or negative numbers
     }
-
 }
 
