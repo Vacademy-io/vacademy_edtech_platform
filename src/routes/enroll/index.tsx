@@ -1,4 +1,4 @@
-// import EnrollByInvite from '@/components/common/enroll-by-invite/enroll-form'
+import EnrollByInvite from '@/components/common/enroll-by-invite/enroll-form'
 import { createFileRoute } from '@tanstack/react-router'
 
 export const Route = createFileRoute('/enroll/')({
@@ -6,6 +6,5 @@ export const Route = createFileRoute('/enroll/')({
 })
 
 function RouteComponent() {
-  // return <EnrollByInvite />
-  return <div>Enroll Route</div>
+  return <EnrollByInvite />
 }
