@@ -22,7 +22,6 @@ import vacademy.io.common.exceptions.VacademyException;
 
 import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -40,9 +39,9 @@ public class BatchReportService {
     private static final List<String> ACTIVE_CHAPTERS = List.of(ChapterStatus.ACTIVE.name());
     private static final List<String> VALID_SLIDE_STATUSES = List.of(SlideStatus.PUBLISHED.name(), SlideStatus.UNSYNC.name());
 
-    public BatchReportDTO getBatchReport(BatchReportFilterDTO filter, CustomUserDetails userDetails) {
+    public ProgressReportDTO getBatchReport(ReportFilterDTO filter, CustomUserDetails userDetails) {
         validateBatchReportFilter(filter);
-        return new BatchReportDTO(
+        return new ProgressReportDTO(
                 getPercentageCourseCompleted(filter),
                 getAverageTimeSpent(filter),
                 getAverageConcentrationScore(filter),
@@ -50,7 +49,7 @@ public class BatchReportService {
         );
     }
 
-    public Page<LearnerActivityDataProjection> getBatchActivityData(BatchReportFilterDTO filter, Integer pageNo, Integer pageSize, CustomUserDetails userDetails) {
+    public Page<LearnerActivityDataProjection> getBatchActivityData(ReportFilterDTO filter, Integer pageNo, Integer pageSize, CustomUserDetails userDetails) {
         return activityLogRepository.getBatchActivityDataWithRankPaginated(
                 filter.getStartDate(),
                 filter.getEndDate(),
@@ -60,7 +59,7 @@ public class BatchReportService {
         );
     }
 
-    private Double getPercentageCourseCompleted(BatchReportFilterDTO filter) {
+    private Double getPercentageCourseCompleted(ReportFilterDTO filter) {
         return activityLogRepository.getBatchCourseCompletionPercentage(
                 filter.getPackageSessionId(),
                 filter.getStartDate(),
@@ -72,7 +71,7 @@ public class BatchReportService {
         );
     }
 
-    private Double getAverageConcentrationScore(BatchReportFilterDTO filter) {
+    private Double getAverageConcentrationScore(ReportFilterDTO filter) {
         return concentrationScoreRepository.findAverageConcentrationScoreByBatch(
                 filter.getStartDate(),
                 filter.getEndDate(),
@@ -81,7 +80,7 @@ public class BatchReportService {
         );
     }
 
-    private Double getAverageTimeSpent(BatchReportFilterDTO filter) {
+    private Double getAverageTimeSpent(ReportFilterDTO filter) {
         return activityLogRepository.findAverageTimeSpentByBatch(
                 filter.getStartDate(),
                 filter.getEndDate(),
@@ -90,18 +89,18 @@ public class BatchReportService {
         );
     }
 
-    private List<BatchAvgDailyTimeSpentDTO> getAvgTimeSpent(BatchReportFilterDTO filter) {
+    private List<AvgDailyTimeSpentDTO> getAvgTimeSpent(ReportFilterDTO filter) {
         return activityLogRepository.getAvgTimeSpentPerStudent(
                         filter.getStartDate().toString(),
                         filter.getEndDate().toString(),
                         filter.getPackageSessionId(),
                         ACTIVE_LEARNERS)
                 .stream()
-                .map(row -> new BatchAvgDailyTimeSpentDTO(row[0].toString(), ((Number) row[1]).doubleValue()))
+                .map(row -> new AvgDailyTimeSpentDTO(row[0].toString(), ((Number) row[1]).doubleValue()))
                 .collect(Collectors.toList());
     }
 
-    private void validateBatchReportFilter(BatchReportFilterDTO filter) {
+    private void validateBatchReportFilter(ReportFilterDTO filter) {
         if (Objects.isNull(filter.getStartDate()) || Objects.isNull(filter.getEndDate())) {
             throw new VacademyException("Please provide start date and end date");
         }
