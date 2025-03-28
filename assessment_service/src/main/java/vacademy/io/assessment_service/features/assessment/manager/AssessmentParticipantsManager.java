@@ -27,6 +27,7 @@ import vacademy.io.assessment_service.features.assessment.entity.AssessmentBatch
 import vacademy.io.assessment_service.features.assessment.entity.AssessmentCustomField;
 import vacademy.io.assessment_service.features.assessment.entity.AssessmentUserRegistration;
 import vacademy.io.assessment_service.features.assessment.enums.*;
+import vacademy.io.assessment_service.features.assessment.notification.AssessmentReportNotificationService;
 import vacademy.io.assessment_service.features.assessment.repository.*;
 import vacademy.io.assessment_service.features.assessment.service.HtmlBuilderService;
 import vacademy.io.assessment_service.features.assessment.service.QuestionBasedStrategyFactory;
@@ -101,6 +102,9 @@ public class AssessmentParticipantsManager {
 
     @Autowired
     SectionRepository sectionRepository;
+
+    @Autowired
+    AssessmentReportNotificationService assessmentReportNotificationService;
 
 
     @Transactional
@@ -855,6 +859,7 @@ public class AssessmentParticipantsManager {
      * @param instituteId The ID of the institute.
      */
     private void createParticipantsReportAndSendEmail(List<StudentAttempt> attemptList, Assessment assessment, String instituteId) {
+        Map<StudentAttempt, byte[]> reportMap = new HashMap<>();
         attemptList.forEach(attempt -> {
             // Generate student report details
             StudentReportOverallDetailDto studentReportOverallDetailDto = createStudentReportDetailResponse(
@@ -876,8 +881,9 @@ public class AssessmentParticipantsManager {
             updateAttemptDataReleaseData(attempt);
 
             // Send notification to the student
-            sendNotificationToStudent(participantPdfReport);
+            reportMap.put(attempt, participantPdfReport);
         });
+        sendNotificationToStudent(reportMap,assessment.getId());
     }
 
     /**
@@ -896,8 +902,8 @@ public class AssessmentParticipantsManager {
      *
      * @param participantPdfReport The generated PDF report as a byte array.
      */
-    private void sendNotificationToStudent(byte[] participantPdfReport) {
-        // TODO: Implement email notification logic to send the report
+    private void sendNotificationToStudent(Map<StudentAttempt, byte[]> participantPdfReport,String assessmentId) {
+        assessmentReportNotificationService.sendAssessmentReportsToLearners(participantPdfReport,assessmentId);
         log.info("Notification Check");
     }
 
