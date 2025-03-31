@@ -15,4 +15,5 @@ import java.util.List;
 public class AutoQuestionPaperResponse {
     private List<QuestionDTO> questions;
     private String title;
+    private List<String> tags;
 }
