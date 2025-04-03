@@ -54,7 +54,7 @@ public class MCQSQuestionTypeBasedStrategy extends IQuestionTypeBasedStrategy {
 
             // If no answer was attempted, return 0 marks
             if (attemptedOptionIds.isEmpty()) {
-                setAnswerStatus(QuestionResponseEnum.INCORRECT.name());
+                setAnswerStatus(QuestionResponseEnum.PENDING.name());
                 return 0.0;
             }
 
