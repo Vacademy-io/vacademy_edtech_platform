@@ -21,5 +21,5 @@ public class AIManualEvaluationQuestionPaperResponse {
     private Double totalMarks;
     private List<String> answerTips;
     private String explanation;
-    private String topicWiseUnderstanding;
+    private List<String> topicWiseUnderstanding;
 }
