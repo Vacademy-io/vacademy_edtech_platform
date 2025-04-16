@@ -78,6 +78,7 @@ const GenerateAiQuestionPaperComponent = () => {
                 if (response) {
                     // setOpenAssessmentDialog(true);
                     setAssessmentData(questionsCompleteResponseData);
+                    setOpenCompleteAssessmentDialog(true);
                     // handleGenerateQuestionsForAssessment();
                     setUploadedFilePDFId(response.pdf_id);
                 }
