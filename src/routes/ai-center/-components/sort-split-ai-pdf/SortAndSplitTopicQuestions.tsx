@@ -2,7 +2,6 @@ import { getInstituteId } from "@/constants/helper";
 import { useFileUpload } from "@/hooks/use-file-upload";
 import { useEffect, useRef, useState } from "react";
 import {
-    handleGenerateAssessmentQuestions,
     handleSortSplitPDF,
     handleStartProcessUploadedFile,
 } from "../../-services/ai-center-service";
