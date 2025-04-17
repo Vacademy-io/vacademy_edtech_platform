@@ -16,7 +16,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { transformQuestionsToGenerateAssessmentAI } from "../../-utils/helper";
 import { GenerateCard } from "../GenerateCard";
 import GenerateCompleteAssessment from "../GenerateCompleteAssessment";
-import { questionsCompleteResponseData } from "../../-dummy-files/dummy-data";
 
 const GenerateAiQuestionFromImageComponent = () => {
     const instituteId = getInstituteId();
@@ -59,10 +58,6 @@ const GenerateAiQuestionFromImageComponent = () => {
         },
     });
 
-    // const handleOpenAssessmentDialog = (open: boolean) => {
-    //     setOpenAssessmentDialog(open);
-    // };
-
     const handleUploadClick = () => {
         fileInputRef.current?.click();
     };
@@ -80,11 +75,8 @@ const GenerateAiQuestionFromImageComponent = () => {
             if (fileId) {
                 const response = await handleStartProcessUploadedFile(fileId);
                 if (response) {
-                    // setOpenAssessmentDialog(true);
-                    setAssessmentData(questionsCompleteResponseData);
-                    setOpenCompleteAssessmentDialog(true);
-                    // handleGenerateQuestionsForAssessment();
                     setUploadedFilePDFId(response.pdf_id);
+                    handleGenerateQuestionsForAssessment(response.pdf_id);
                 }
             }
             event.target.value = "";
@@ -186,8 +178,8 @@ const GenerateAiQuestionFromImageComponent = () => {
         generateAssessmentMutation.mutate({ pdfId: uploadedFilePDFId, userPrompt: propmtInput });
     };
 
-    const handleGenerateQuestionsForAssessment = () => {
-        if (!uploadedFilePDFId) return;
+    const handleGenerateQuestionsForAssessment = (fileId?: string) => {
+        if (!fileId && !uploadedFilePDFId) return;
 
         clearPolling();
         pollingCountRef.current = 0;
@@ -304,7 +296,7 @@ const GenerateAiQuestionFromImageComponent = () => {
                 isUploading={isUploading}
                 fileInputRef={fileInputRef}
                 handleFileChange={handleFileChange}
-                cardTitle="Generate Question From Image"
+                cardTitle="Extract Questions from Image"
                 cardDescription="Upload JPG/JPEG/PNG"
                 inputFormat=".jpg,.jpeg,.png"
             />
