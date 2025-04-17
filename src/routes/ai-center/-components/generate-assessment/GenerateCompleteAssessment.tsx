@@ -183,11 +183,6 @@ const GenerateCompleteAssessment = ({
                                                 >
                                                     Generate Questions
                                                 </MyButton>
-                                                <ExportQuestionPaperAI
-                                                    responseQuestionsData={
-                                                        assessmentData?.questions
-                                                    }
-                                                />
                                             </div>
                                         </DialogContent>
                                     </Dialog>
