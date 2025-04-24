@@ -9,11 +9,11 @@ import java.util.Set;
 @Data
 public class EvaluationResultFromDeepSeek {
 
-    @JsonProperty("evaluation_results")
-    private Set<EvaluationResult> evaluationResults;
+    @JsonProperty("evaluation_data")
+    private Set<EvaluationData> evaluationData;
 
     @Data
-    public static class EvaluationResult {
+    public static class EvaluationData {
 
         @JsonProperty("user_id")
         private String userId;
@@ -26,6 +26,58 @@ public class EvaluationResultFromDeepSeek {
 
         @JsonProperty("contact_number")
         private String contactNumber;
+
+        @JsonProperty("response_id")
+        private String responseId;
+
+        // STEP 1: Extracted Answers
+        @JsonProperty("section_wise_ans_extracted")
+        private List<SectionWiseAnsExtracted> sectionWiseAnsExtracted;
+
+        // STEP 2: Evaluation Results (after extraction)
+        @JsonProperty("evaluation_result")
+        private EvaluationResult evaluationResult;
+
+        @JsonProperty("status")
+        private String status; // ANS_EXTRACTION_COMPLETED, ANS_EXTRACTION_FAILED, etc.
+    }
+
+    // STEP 1: Answer Extraction Result
+    @Data
+    public static class SectionWiseAnsExtracted {
+
+        @JsonProperty("section_id")
+        private String sectionId;
+
+        @JsonProperty("section_name")
+        private String sectionName;
+
+        @JsonProperty("question_wise_ans_extracted")
+        private List<QuestionWiseAnsExtracted> questionWiseAnsExtracted;
+    }
+
+    @Data
+    public static class QuestionWiseAnsExtracted {
+
+        @JsonProperty("question_id")
+        private String questionId;
+
+        @JsonProperty("question_order")
+        private Integer questionOrder;
+
+        @JsonProperty("question_text")
+        private String questionText;
+
+        @JsonProperty("answer_html")
+        private String answerHtml;
+
+        @JsonProperty("status")
+        private String status; // ATTEMPTED, NOT_ATTEMPTED
+    }
+
+    // STEP 2: Evaluation Result after answer extraction
+    @Data
+    public static class EvaluationResult {
 
         @JsonProperty("total_marks_obtained")
         private Double totalMarksObtained;
@@ -74,6 +126,9 @@ public class EvaluationResultFromDeepSeek {
         @JsonProperty("question_order")
         private Integer questionOrder;
 
+        @JsonProperty("question_text")
+        private String questionText;
+
         @JsonProperty("marks_obtained")
         private Double marksObtained;
 
@@ -89,7 +144,5 @@ public class EvaluationResultFromDeepSeek {
         @JsonProperty("verdict")
         private String verdict;
 
-        @JsonProperty("question_text")
-        private String questionText;
     }
 }
