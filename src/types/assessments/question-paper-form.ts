@@ -14,7 +14,6 @@ export interface MyQuestionPaperFormInterface {
 }
 
 export interface MyQuestion {
-    timestamp(timestamp: any): unknown;
     id: string;
     questionId?: string; // Optional string
     questionName: string; // Required string, must have at least 1 character
@@ -36,6 +35,7 @@ export interface MyQuestion {
     numericType?: string;
     parentRichTextContent?: string | null;
     subjectiveAnswerText?: string;
+    timestamp?: string;
     // optionsJson: string | null; //Array for numerical answers
 }
 
