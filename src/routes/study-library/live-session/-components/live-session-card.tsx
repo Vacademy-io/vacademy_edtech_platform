@@ -11,16 +11,16 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { LiveSession } from '../schedule/-services/utils';
-// import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 
 interface LiveSessionCardProps {
     session: LiveSession;
+    isDraft?: boolean;
 }
 
-export default function LiveSessionCard({ session }: LiveSessionCardProps) {
+export default function LiveSessionCard({ session, isDraft = false }: LiveSessionCardProps) {
     const joinLink =
         session.registration_form_link_for_public_sessions ||
-        `${BASE_URL_LEARNER_DASHBOARD}/register?sessionId=${session.session_id}`;
+        `${BASE_URL_LEARNER_DASHBOARD}/register/live-class?sessionId=${session.session_id}`;
     const formattedDateTime = `${session.meeting_date} ${session.start_time}`;
 
     return (
@@ -39,26 +39,6 @@ export default function LiveSessionCard({ session }: LiveSessionCardProps) {
                         {batchIdsList[0]}
                     </Badge> */}
 
-                    {/* {batchIdsList.length - 1 > 0 && (
-                        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-                            <DialogTrigger onClick={(e) => e.stopPropagation()}>
-                                <span className="text-sm text-primary-500">
-                                    +{batchIdsList.length - 1} more
-                                </span>
-                            </DialogTrigger>
-                            <DialogContent className="p-0">
-                                <h1 className="rounded-t-lg bg-primary-50 p-4 font-semibold text-primary-500">
-                                    Assessment Batches
-                                </h1>
-                                <ul className="flex list-disc flex-col gap-4 pb-4 pl-8 pr-4">
-                                    {batchIdsList.map(
-                                        (batchId, idx) => idx > 0 && <li key={idx}>{batchId}</li>
-                                    )}
-                                </ul>
-                            </DialogContent>
-                        </Dialog>
-                    )} */}
-
                     <DropdownMenu>
                         <DropdownMenuTrigger>
                             <MyButton
@@ -71,17 +51,16 @@ export default function LiveSessionCard({ session }: LiveSessionCardProps) {
                             </MyButton>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent>
-                            <DropdownMenuItem className="cursor-pointer" onClick={() => {}}>
-                                View Live Session Details
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                                className="cursor-pointer"
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                }}
-                            >
-                                Duplicate Live Session
-                            </DropdownMenuItem>
+                            {isDraft && (
+                                <DropdownMenuItem
+                                    className="cursor-pointer"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                    }}
+                                >
+                                    Edit Live Session
+                                </DropdownMenuItem>
+                            )}
                             <DropdownMenuItem
                                 className="cursor-pointer"
                                 onClick={(e) => {
