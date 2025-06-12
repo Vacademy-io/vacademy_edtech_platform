@@ -3,12 +3,18 @@
 import React from 'react';
 import CourseCatalougePage from '../../courses/-component/CourseCatalougePage'; // Adjust path as needed
 import Tab from './Tab';
-import Nav from './Nav';
-import SideBar from './SideBar';
 import HeroSection from './HeroSection';
+import { useEffect } from 'react';
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
+import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 
 const StudyCourseCatalogWrapper: React.FC = () => {
+
+  const {setNavHeading} = useNavHeadingStore()
+  useEffect(()=>{
+    setNavHeading("Courses")
+  }, [])
+
   return (
     <LayoutContainer>
     <div className="flex min-h-screen bg-white">
