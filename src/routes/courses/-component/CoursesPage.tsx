@@ -1,215 +1,219 @@
-import React, { useState, useCallback,useEffect } from 'react';
-// import { useParams } from 'react-router-dom'; // Removed
+import React, { useEffect, useState, useRef } from 'react';
 import FilterPanel from './FilterPanel.tsx';
 import SearchAndSortBar from './SearchAndSortBar.tsx';
-import CourseCards from './CourseCards.tsx';
+import CourseCard from './CourseCards.tsx';
 import Pagination from './Pagination.tsx';
-import { useCatalogStore } from '../-store/catalogStore.ts'; 
+import { useCatalogStore } from '../-store/catalogStore.ts';
+import { getPublicUrl } from "@/services/upload_file";
 
-
-
-
-// Uncommented store usage
-// imort { fetchInstituteDataById, fetchCoursesByInstituteId } from '@/services/api.ts'; // Removed API imports
-
-// Mock data - adjust as needed to match your pre-API integration static data structure
-// const mockCourses = [
-//   { id: '1', name: 'Introduction to Web Development', level: 'Beginner', description: 'Learn the basics of HTML, CSS, and JavaScript.', tags: ['Web Dev', 'HTML', 'CSS'], rating: 4.5, instructor: { name: 'Alice Wonderland' }, imageUrl: '/images/course-placeholder-1.jpg', studentCount: 150 },
-//   { id: '2', name: 'Advanced React Patterns', level: 'Advanced', description: 'Deep dive into React design patterns and performance.', tags: ['React', 'JavaScript', 'Web Dev'], rating: 4.8, instructor: { name: 'Bob The Builder' }, imageUrl: '/images/course-placeholder-2.jpg', studentCount: 95 },
-//   { id: '3', name: 'Data Science with Python', level: 'Intermediate', description: 'Explore data analysis and machine learning with Python.', tags: ['Python', 'Data Science', 'Machine Learning'], rating: 4.7, instructor: { name: 'Charlie Brown' }, imageUrl: '/images/course-placeholder-3.jpg', studentCount: 120 },
-//   { id: '4', name: 'UI/UX Design Fundamentals', level: 'Beginner', description: 'Principles of user interface and user experience design.', tags: ['Design', 'UI', 'UX'], rating: 4.3, instructor: { name: 'Diana Prince' }, imageUrl: '/images/course-placeholder-4.jpg', studentCount: 110 },
-//   { id: '5', name: 'Cloud Computing Essentials', level: 'Intermediate', description: 'Introduction to cloud platforms and services.', tags: ['Cloud', 'AWS', 'Azure'], rating: 4.6, instructor: { name: 'Edward Scissorhands' }, imageUrl: '/images/course-placeholder-5.jpg', studentCount: 80 },
-//   { id: '6', name: 'Cybersecurity Basics', level: 'Beginner', description: 'Understanding fundamental cybersecurity concepts.', tags: ['Security', 'Cybersecurity'], rating: 4.4, instructor: { name: 'Fiona Gallagher' }, imageUrl: '/images/course-placeholder-6.jpg', studentCount: 130 },
-// ];
-
-// const mockLevels = [
-//   { id: 'beginner', name: 'Beginner' },
-//   { id: 'intermediate', name: 'Intermediate' },
-//   { id: 'advanced', name: 'Advanced' },
-// ];
-
-// const mockTopics = [
-//   { id: 'webdev', name: 'Web Dev' },
-//   { id: 'datasci', name: 'Data Science' },
-//   { id: 'design', name: 'Design' },
-//   { id: 'cloud', name: 'Cloud' },
-//   { id: 'security', name: 'Security' },
-// ];
-
-// const mockInstructors = [
-//   { id: 'alice', name: 'Alice Wonderland' },
-//   { id: 'bob', name: 'Bob The Builder' },
-//   { id: 'charlie', name: 'Charlie Brown' },
-//   { id: 'diana', name: 'Diana Prince' },
-//   { id: 'edward', name: 'Edward Scissorhands' },
-//   { id: 'fiona', name: 'Fiona Gallagher' },
-// ];
-
-// Define Props interface for CoursesPage
 interface CoursesPageProps {
-  searchTerm: string;
-  onSearchChange: (term: string) => void;
-  
-  // sortOption and onSortChange are still managed locally as they don't affect API calls directly yet
-  // If sorting needs to be API-driven, these would also become props.
+  searchTerm:string;
+  onSearchChange: (value: string) => void;
+  sortOption: string;
+  onSortChange: (value: string) => void;
 
-  availableLevels: { id: string; name: string }[];
-  selectedLevelIds: string[];
-  onLevelChange: (levelId: string) => void;
+  selectedLevels: string[];
+  setSelectedLevels: (levels: string[]) => void;
 
-  availableTags: { id: string; name: string }[]; // Changed from topics
-  selectedTagNames: string[]; // Changed from selectedTopicNames
-  onTagChange: (tagName: string) => void; // Changed from onTopicChange
+  selectedTags: string[];
+  setSelectedTags: (tags: string[]) => void;
 
-  availableInstructors: { id: string; name: string }[];
-  selectedInstructorNames: string[];
-  onInstructorChange: (instructorName: string) => void;
+  selectedInstructors: string[];
+  setSelectedInstructors: (instructors: string[]) => void;
 
   clearAllFilters: () => void;
+  onApplyFilters: () => void;
 }
 
 const CoursesPage: React.FC<CoursesPageProps> = ({
   searchTerm,
   onSearchChange,
-  availableLevels,
-  selectedLevelIds,
-  onLevelChange,
-  availableTags,
-  selectedTagNames,
-  onTagChange,
-  availableInstructors,
-  selectedInstructorNames,
-  onInstructorChange,
-  clearAllFilters
+  sortOption,
+  onSortChange,
+  selectedLevels,
+  setSelectedLevels,
+  selectedTags,
+  setSelectedTags,
+  selectedInstructors,
+  setSelectedInstructors,
+  clearAllFilters,
+  onApplyFilters,
 }) => {
-
-  const {
-    dynamicCourses, 
-  } = useCatalogStore();
-
-  const [currentPage, setCurrentPage] = useState<number>(1);
-  const [totalPages, setTotalPages] = useState<number>(1); 
-  // const [searchTerm, setSearchTerm] = useState<string>(''); // Prop
-  const [sortOption, setSortOption] = useState<string>('Newest'); // Kept local for now
-
-  useEffect(() => {
-    const scrollTarget = document.getElementById('course-list');
-    scrollTarget?.scrollIntoView({ behavior: 'smooth' });
-  }, [currentPage]);
-
-  // 
-  // const [selectedLevelIds, setSelectedLevelIds] = useState<string[]>([]); // Prop
-  // const [selectedTopicNames, setSelectedTopicNames] = useState<string[]>([]); // Prop (renamed to selectedTagNames)
-  // const [selectedInstructorNames, setSelectedInstructorNames] = useState<string[]>([]); // Prop
-
-
-  const handlePageChange = useCallback((page: number) => {
-    if (page > 0 && page <= totalPages) {
-      setCurrentPage(page);
-    }
-  }, [totalPages]);
-
-  const handleTotalPagesDetermined = useCallback((calculatedTotalPages: number) => {
-    setTotalPages(calculatedTotalPages > 0 ? calculatedTotalPages : 1);
-    if (currentPage > calculatedTotalPages && calculatedTotalPages > 0) {
-      setCurrentPage(calculatedTotalPages);
-    } else if (currentPage === 0 && calculatedTotalPages > 0) { 
-      setCurrentPage(1);
-    }
-  }, [currentPage]);
-
-  // onSearchChange is now a prop
-  // const handleSearchChange = useCallback((term: string) => {
-  //   onSearchChange(term); // Call prop
-  //   setCurrentPage(1);
-  // }, [onSearchChange]);
-
-  const handleSortChange = useCallback((option: string) => {
-    setSortOption(option);
-    setCurrentPage(1); 
-  }, []);
-
-  // onLevelChange is now a prop
-  // const handleLevelChange = useCallback((levelId: string) => {
-  //   onLevelChange(levelId); // Call prop
-  //   setCurrentPage(1);
-  // }, [onLevelChange]);
-
-  // onTagChange (previously onTopicChange) is now a prop
-  // const handleTagChange = useCallback((tagName: string) => {
-  //    onTagChange(tagName); // Call prop
-  //    setCurrentPage(1);
-  // }, [onTagChange]);
+  const { courseData } = useCatalogStore();
+  const [thumbnailUrls, setThumbnailUrls] = useState<string[]>([]);
+  const [imagesLoading, setImagesLoading] = useState(false);
   
-  // onInstructorChange is now a prop
-  // const handleInstructorChange = useCallback((instructorName: string) => {
-  //   onInstructorChange(instructorName); // Call prop
-  //   setCurrentPage(1);
-  // }, [onInstructorChange]);
-
-  // clearAllFilters is now a prop
-  // const clearAllFiltersInPage = useCallback(() => {
-  //   clearAllFilters(); // Call prop
-  //   setCurrentPage(1);
-  // }, [clearAllFilters]);
-  
-  // The handlers passed as props (onSearchChange, onLevelChange, etc.) from CourseCataloguePage
-  // already handle logic like resetting to page 1.
-  // If not, then setCurrentPage(1) would be needed here after calling the prop handlers.
-  // For now, assuming parent handlers manage page reset.
-
-  // Mock courses for fallback if dynamicCourses is empty
-  const mockCoursesFallback = [
-    { id: '1', name: 'Introduction to Web Development', level: 'Beginner', description: 'Learn the basics of HTML, CSS, and JavaScript.', tags: ['Web Dev', 'HTML', 'CSS'], rating: 4.5, instructor: { name: 'Alice Wonderland' }, imageUrl: '/images/course-placeholder-1.jpg', studentCount: 150, package_name: 'Introduction to Web Development' },
-    { id: '2', name: 'Advanced React Patterns', level: 'Advanced', description: 'Deep dive into React design patterns and performance.', tags: ['React', 'JavaScript', 'Web Dev'], rating: 4.8, instructor: { name: 'Bob The Builder' }, imageUrl: '/images/course-placeholder-2.jpg', studentCount: 95, package_name: 'Advanced React Patterns' },
+  const fallbackInstructor = [
+    { id: "373jeue38", full_name: "Shyam" },
+    { id: "9ek393932", full_name: "Rajkumar" },
   ];
+  const fallbackDescription = "build responsive scalable and human-like AI application";
+  const fallbackTags = "LLMs,Reinforcement Learning";
+  const fallbackImageUrl =
+    'https://images.unsplash.com/photo-1750059397834-5b359a05dba0?q=80&w=870&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D';
 
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 4;
+
+  const paginatedCourses = courseData.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage
+  );
+
+  const totalPages = Math.ceil(courseData.length / itemsPerPage);
+
+  // Smooth scroll on page change
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [currentPage]);
+
+  // Reset page to 1 on course data change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [courseData]);
+
+  // Helper function to toggle item in array
+  const toggleItem = (
+    itemId: string,
+    list: string[],
+    setter: (newList: string[]) => void
+  ) => {
+    if (list.includes(itemId)) {
+      setter(list.filter((i) => i !== itemId));
+    } else {
+      setter([...list, itemId]);
+    }
+  };
+
+  // Convert thumbnail_file_id to URLs with individual loading (more reliable)
+  useEffect(() => {
+    const convertThumbnailsToUrls = async () => {
+      console.log(`Starting image conversion for ${courseData.length} courses`);
+
+      // Initialize with fallback images to show immediately
+      const initialUrls = new Array(courseData.length).fill(fallbackImageUrl);
+      setThumbnailUrls(initialUrls);
+
+      // Collect all valid file IDs
+      const validFileIds = courseData
+        .map((course, index) => ({
+          fileId: course.thumbnail_file_id,
+          index
+        }))
+        .filter(item => item.fileId && item.fileId.trim() !== '');
+
+      if (validFileIds.length === 0) {
+        console.log('No valid file IDs to process');
+        return;
+      }
+
+      console.log('Using individual image loading...');
+
+      const imageUrlPromises = validFileIds.map(async (item) => {
+        try {
+          console.log(`Loading image for fileId: ${item.fileId}`);
+          const url = await getPublicUrl(item.fileId);
+          if (url && typeof url === 'string' && url.trim() !== '' && url !== 'null' && url !== 'undefined') {
+            console.log(`Individual load success for index ${item.index}: ${url}`);
+            return { index: item.index, url };
+          } else {
+            console.log(`Individual load failed for index ${item.index}: ${url}`);
+            return { index: item.index, url: fallbackImageUrl };
+          }
+        } catch (error) {
+          console.error(`Failed to load image ${item.index}:`, error);
+          return { index: item.index, url: fallbackImageUrl };
+        }
+      });
+
+      const results = await Promise.allSettled(imageUrlPromises);
+
+      setThumbnailUrls(prevUrls => {
+        const newUrls = [...prevUrls];
+        results.forEach((result, i) => {
+          if (result.status === 'fulfilled') {
+            console.log(`Setting URL for index ${result.value.index}: ${result.value.url}`);
+            newUrls[result.value.index] = result.value.url;
+          } else {
+            console.log(`Failed result for index ${i}:`, result.reason);
+          }
+        });
+        return newUrls;
+      });
+    };
+
+    if (courseData.length > 0) {
+      convertThumbnailsToUrls();
+    }
+  }, [courseData]);
 
   return (
-    <div className="flex flex-col lg:flex-row p-4 lg:p-8 bg-gray-50 min-h-screen">
-      <div className="w-full lg:w-1/4 lg:pr-8 mb-8 lg:mb-0">
-        <div className="lg:sticky lg:top-8">
-          <FilterPanel 
-            levels={availableLevels}
-            tags={availableTags} // Changed from topics
-            instructors={availableInstructors}
-            selectedLevels={selectedLevelIds}
-            onLevelChange={onLevelChange} // Pass prop directly
-            selectedTags={selectedTagNames} // Changed from selectedTopics
-            onTagChange={onTagChange} // Pass prop directly, changed from onTopicChange
-            selectedInstructors={selectedInstructorNames}
-            onInstructorChange={onInstructorChange} // Pass prop directly
-            clearAllFilters={clearAllFilters} // Pass prop directly
+    <div ref={scrollRef}>
+      <div className="flex flex-col lg:flex-row p-4 lg:p-8 bg-gray-50 min-h-screen">
+        <div className="w-full lg:w-1/4 lg:pr-8 mb-8 lg:mb-0">
+          <div className="lg:sticky lg:top-8">
+            <FilterPanel
+              selectedLevels={selectedLevels}
+              onLevelChange={(id) => toggleItem(id, selectedLevels, setSelectedLevels)}
+              selectedTags={selectedTags}
+              onTagChange={(id) => toggleItem(id, selectedTags, setSelectedTags)}
+              selectedInstructors={selectedInstructors}
+              onInstructorChange={(id) => toggleItem(id, selectedInstructors, setSelectedInstructors)}
+              clearAllFilters={clearAllFilters}
+              onApplyFilters={onApplyFilters}
+            />
+          </div>
+        </div>
+
+        <div className="w-full lg:w-3/4">
+          <SearchAndSortBar
+            searchTerm={searchTerm}
+            onSearchChange={onSearchChange}
+            sortOption={sortOption}
+            onSortChange={onSortChange}
+          />
+
+          {courseData.length === 0 ? (
+            <p className="text-gray-500 text-center">No courses available</p>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-1 lg:grid-cols-2 gap-6">
+              {paginatedCourses.map((course, index) => {
+                const originalIndex = (currentPage - 1) * itemsPerPage + index;
+                const currentUrl = thumbnailUrls[originalIndex] || fallbackImageUrl;
+
+                return (
+                  <CourseCard
+                    key={index}
+                    package_name={course.package_name || 'Untitled Package'}
+                    level_name={course.level_name || 'Beginner'}
+                    thumbnailUrl={currentUrl}
+                    instructors={course.instructors?.length ? course.instructors : fallbackInstructor}
+                    rating={course.rating || 4}
+                    description={course.course_html_description_html || fallbackDescription}
+                    tags={
+                      course.comma_separeted_tags
+                        ? course.comma_separeted_tags.split(',').map((tag: string) => tag.trim())
+                        : fallbackTags.split(',').map((tag: string) => tag.trim())
+                    }
+                  />
+                );
+              })}
+            </div>
+          )}
+
+          <Pagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPageChange={(page) => setCurrentPage(page)}
           />
         </div>
-      </div>
-
-      <div className="w-full lg:w-3/4">
-        <SearchAndSortBar 
-          searchTerm={searchTerm} 
-          onSearchChange={onSearchChange} // Pass prop directly
-          sortOption={sortOption}
-          onSortChange={handleSortChange} // Local sort handler
-        />
-
-        <div id="course-list">
-        <CourseCards 
-          courses={dynamicCourses?.length ? dynamicCourses : mockCoursesFallback} // Use dynamicCourses or fallback
-          currentPage={currentPage} 
-          onTotalPagesDetermined={handleTotalPagesDetermined} 
-          searchTerm={searchTerm} // Pass searchTerm for client-side highlighting/filtering if any
-          sortOption={sortOption} // Pass sortOption for client-side sorting
-        />
-        </div>
-
-        <Pagination 
-          currentPage={currentPage} 
-          totalPages={totalPages}
-          onPageChange={handlePageChange} 
-        />
       </div>
     </div>
   );
 };
 
-export default CoursesPage; 
+export default CoursesPage;
