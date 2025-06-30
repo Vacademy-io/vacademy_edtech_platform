@@ -46,24 +46,6 @@ interface PaginatedResponse {
     size: number;
 }
 
-interface SessionDetails {
-    id: string;
-    session_name: string;
-    status: string;
-    start_date: string;
-}
-
-interface Level {
-    id: string;
-    name: string;
-    duration_in_days: number;
-}
-
-interface Session {
-    sessionDetails: SessionDetails;
-    levelDetails: Level[];
-}
-
 // Type for transformed review data
 interface Review {
     id: string;

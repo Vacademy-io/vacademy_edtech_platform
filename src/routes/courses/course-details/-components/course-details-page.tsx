@@ -8,10 +8,8 @@ import {
     FilePdf,
     PlayCircle,
     Question,
-    Plus,
     CaretDown,
     CaretRight,
-    Export,
 } from "phosphor-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
