@@ -19,4 +19,5 @@ public class PaymentPlanDTO {
     private String description;
     private String tag;
     private String featureJson;
+    private ReferralOptionDTO referralOption;
 }
