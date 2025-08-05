@@ -17,7 +17,6 @@ interface ModalLoginFormProps {
     courseId?: string;
     onSwitchToSignup?: () => void;
     onSwitchToForgotPassword?: () => void;
-    onLoginSuccess?: () => void;
 }
 
 export function ModalLoginForm({
@@ -25,7 +24,6 @@ export function ModalLoginForm({
     courseId,
     onSwitchToSignup,
     onSwitchToForgotPassword,
-    onLoginSuccess,
 }: ModalLoginFormProps) {
     const navigate = useNavigate();
     const [isEmailLogin, setIsEmailLogin] = useState(false);
@@ -162,7 +160,6 @@ export function ModalLoginForm({
                                 type={type}
                                 courseId={courseId}
                                 onSwitchToSignup={onSwitchToSignup}
-                                onLoginSuccess={onLoginSuccess}
                             />
                         ) : (
                             <UsernameLogin
@@ -171,7 +168,6 @@ export function ModalLoginForm({
                                 courseId={courseId}
                                 onSwitchToSignup={onSwitchToSignup}
                                 onSwitchToForgotPassword={onSwitchToForgotPassword}
-                                onLoginSuccess={onLoginSuccess}
                             />
                         )}
                     </motion.div>

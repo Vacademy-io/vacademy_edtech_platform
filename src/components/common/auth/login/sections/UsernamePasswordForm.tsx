@@ -31,7 +31,6 @@ interface UsernameLoginProps {
     onSwitchToEmail: () => void;
     type?: string;
     courseId?: string;
-    onLoginSuccess?: () => void;
 }
 export function UsernameLogin({
     onSwitchToEmail,
@@ -164,16 +163,10 @@ export function UsernameLogin({
                         if (type === "courseDetailsPage" || (type && type !== "mainLogin")) {
                             window.open(redirectUrl, '_blank');
                         }
-                        // Only navigate to dashboard if this is NOT a modal login (i.e., main login page)
-                        if (!type || type === "mainLogin") {
-                            navigate({
-                                to: "/dashboard",
-                            });
-                        }
-                        // Call onLoginSuccess callback if provided (for modal login)
-                        if (onLoginSuccess) {
-                            onLoginSuccess();
-                        }
+                        // Always navigate to dashboard for page login
+                        navigate({
+                            to: "/dashboard",
+                        });
                     }
                 } catch (error) {
                     console.error("Error processing decoded data:", error);
