@@ -150,7 +150,20 @@ export function UsernameLogin({
                             );
                         }
 
-                        // Redirect to dashboard
+                        // Determine redirect URL based on type and courseId
+                        let redirectUrl = "/dashboard";
+                        
+                        if (type === "courseDetailsPage" && courseId) {
+                            redirectUrl = `/study-library/courses/course-details?courseId=${courseId}&selectedTab=ALL`;
+                        } else if (type === "courseDetailsPage") {
+                            redirectUrl = "/study-library/courses";
+                        }
+                        
+                                                                           // Open in new tab if login originated from course-related pages or if type is courseDetailsPage
+                        if (type === "courseDetailsPage" || (type && type !== "mainLogin")) {
+                            window.open(redirectUrl, '_blank');
+                        }
+                        // Always navigate to dashboard for page login
                         navigate({
                             to: "/dashboard",
                         });
