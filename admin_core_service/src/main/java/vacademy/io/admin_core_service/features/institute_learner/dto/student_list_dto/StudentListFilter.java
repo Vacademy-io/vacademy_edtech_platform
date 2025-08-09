@@ -20,5 +20,6 @@ public class StudentListFilter {
     private List<String> packageSessionIds;
     private List<String> groupIds;
     private List<String> gender;
+    private List<String> paymentStatuses;
     private Map<String, String> sortColumns;
 }
