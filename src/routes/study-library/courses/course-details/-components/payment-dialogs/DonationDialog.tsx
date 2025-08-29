@@ -133,7 +133,6 @@ export const DonationDialog: React.FC<PaymentDialogProps> = ({
         document.head.appendChild(script);
       });
     } catch (error) {
-      console.error('Error loading Stripe:', error);
       throw error;
     }
   };
@@ -254,7 +253,6 @@ export const DonationDialog: React.FC<PaymentDialogProps> = ({
         minimumAmount
       };
     } catch (error) {
-      console.error("Error parsing donation metadata:", error);
       return {
         suggestedAmounts: [12, 20, 30, 50],
         minimumAmount: 0
