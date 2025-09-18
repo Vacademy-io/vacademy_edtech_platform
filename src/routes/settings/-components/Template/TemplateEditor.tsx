@@ -3,15 +3,33 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import { EmailRichTextEditor } from './EmailRichTextEditor';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Badge } from '@/components/ui/badge';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { MessageTemplate, CreateTemplateRequest, TEMPLATE_VARIABLES } from '@/types/message-template-types';
-import { Info, Edit, Plus, Eye, BookOpen, Users, Calendar, GraduationCap, School, Award, Database } from 'lucide-react';
-import { extractVariablesFromContent, insertVariableAtCursor } from './TemplateEditorUtils';
-import { TemplatePreview } from './TemplatePreview';
+import {
+    MessageTemplate,
+    CreateTemplateRequest,
+    TEMPLATE_VARIABLES,
+} from '@/types/message-template-types';
+import {
+    Info,
+    Edit,
+    Plus,
+    BookOpen,
+    Users,
+    Calendar,
+    GraduationCap,
+    School,
+    Award,
+    Database,
+} from 'lucide-react';
+import { extractVariablesFromContent } from './TemplateEditorUtils';
 
 interface TemplateEditorProps {
     template: MessageTemplate | null;
@@ -35,7 +53,6 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({
         isDefault: false,
     });
     const [templateType, setTemplateType] = useState<string>('utility');
-    const [showPreview, setShowPreview] = useState(false);
 
     useEffect(() => {
         if (template) {
@@ -73,22 +90,6 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({
         setFormData((prev) => ({ ...prev, [field]: value }));
     };
 
-    const handleAddVariable = (variable: string) => {
-        if (!formData.variables.includes(variable)) {
-            setFormData((prev) => ({
-                ...prev,
-                variables: [...prev.variables, variable],
-            }));
-        }
-    };
-
-    const handleRemoveVariable = (variable: string) => {
-        setFormData((prev) => ({
-            ...prev,
-            variables: prev.variables.filter((v) => v !== variable),
-        }));
-    };
-
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         if (!formData.name.trim() || !formData.content.trim()) {
@@ -118,13 +119,15 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({
     const getTemplateTypeOptions = (name?: string): 'marketing' | 'utility' | 'transactional' => {
         const templateName = (name || formData.name).toLowerCase();
 
-        if (templateName.includes('welcome') || templateName.includes('enrollment')) return 'marketing';
-        if (templateName.includes('assignment') || templateName.includes('reminder')) return 'utility';
-        if (templateName.includes('certificate') || templateName.includes('completion')) return 'transactional';
+        if (templateName.includes('welcome') || templateName.includes('enrollment'))
+            return 'marketing';
+        if (templateName.includes('assignment') || templateName.includes('reminder'))
+            return 'utility';
+        if (templateName.includes('certificate') || templateName.includes('completion'))
+            return 'transactional';
 
         return 'utility';
     };
-
 
     const handleInsertVariable = (variable: string) => {
         // For rich text editor, we'll insert the variable directly
@@ -135,38 +138,35 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({
 
     const getCategoryIcon = (category: string) => {
         const iconMap: Record<string, React.ReactNode> = {
-            'learner': <GraduationCap className="size-4 text-blue-600" />,
-            'course': <BookOpen className="size-4 text-green-600" />,
-            'batch': <Users className="size-4 text-purple-600" />,
-            'institute': <School className="size-4 text-orange-600" />,
-            'session': <Calendar className="size-4 text-pink-600" />,
-            'attendance': <Award className="size-4 text-indigo-600" />,
-            'general': <Database className="size-4 text-gray-600" />,
+            learner: <GraduationCap className="size-4 text-blue-600" />,
+            course: <BookOpen className="size-4 text-green-600" />,
+            batch: <Users className="size-4 text-purple-600" />,
+            institute: <School className="size-4 text-orange-600" />,
+            session: <Calendar className="size-4 text-pink-600" />,
+            attendance: <Award className="size-4 text-indigo-600" />,
+            general: <Database className="size-4 text-gray-600" />,
         };
         return iconMap[category.toLowerCase()] || <Database className="size-4 text-gray-600" />;
     };
 
     const getVariableDescription = (variable: string): string => {
         const descriptions: Record<string, string> = {
-            '{{name}}': 'Student\'s name',
-            '{{student_name}}': 'Student\'s name',
-            '{{email}}': 'Student\'s email address',
-            '{{student_email}}': 'Student\'s email address',
-            '{{mobile_number}}': 'Student\'s phone number',
-            '{{student_phone}}': 'Student\'s phone number',
-            '{{student_id}}': 'Student\'s unique ID',
+            '{{name}}': "Student's name",
+            '{{student_name}}': "Student's name",
+            '{{email}}': "Student's email address",
+            '{{student_email}}': "Student's email address",
+            '{{mobile_number}}': "Student's phone number",
+            '{{student_phone}}': "Student's phone number",
+            '{{student_id}}': "Student's unique ID",
             '{{enrollment_number}}': 'Enrollment number',
             '{{username}}': 'Login username',
             '{{registration_date}}': 'Registration date',
+            '{{student_unique_link}}': 'Student unique link',
+            '{{student_referral_code}}': 'Student referral code',
             '{{course_name}}': 'Course name',
             '{{course_description}}': 'Course description',
             '{{course_duration}}': 'Course duration',
             '{{course_price}}': 'Course price',
-            '{{session_name}}': 'Session name',
-            '{{session_date}}': 'Session date',
-            '{{session_time}}': 'Session time',
-            '{{session_duration}}': 'Session duration',
-            '{{session_link}}': 'Session link',
             '{{batch_name}}': 'Batch name',
             '{{batch_id}}': 'Batch identifier',
             '{{batch_start_date}}': 'Batch start date',
@@ -195,7 +195,7 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({
         <>
             <Dialog open={true} onOpenChange={onClose}>
                 <DialogContent className="max-h-[95vh] w-[95vw] max-w-7xl overflow-hidden p-0 sm:max-w-7xl">
-                    <DialogHeader className="px-6 py-4 border-b border-gray-200">
+                    <DialogHeader className="border-b border-gray-200 px-6 py-4">
                         <DialogTitle className="flex items-center gap-2">
                             {template ? (
                                 <>
@@ -211,9 +211,9 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({
                         </DialogTitle>
                     </DialogHeader>
 
-                    <div className="flex flex-col lg:flex-row h-[calc(95vh-120px)]">
+                    <div className="flex h-[calc(95vh-120px)] flex-col lg:flex-row">
                         {/* Main Content Area */}
-                        <div className="flex-1 p-4 sm:p-6 overflow-y-auto">
+                        <div className="flex-1 overflow-y-auto p-4 sm:p-6">
                             <form onSubmit={handleSubmit} className="space-y-6">
                                 {/* Template Name */}
                                 <div className="space-y-2">
@@ -256,11 +256,12 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({
                                         placeholder="Enter email body content..."
                                         minHeight={200}
                                         className="w-full"
+                                        subject={formData.subject}
                                     />
                                 </div>
 
                                 {/* Template Type and Status */}
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                     <div className="space-y-2">
                                         <Label className="text-sm font-medium">Email Type</Label>
                                         <Select
@@ -275,47 +276,20 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({
                                             <SelectContent>
                                                 <SelectItem value="marketing">
                                                     <div className="flex items-center gap-2">
-                                                        <div className="w-3 h-3 rounded-full bg-blue-500"></div>
+                                                        <div className="size-3 rounded-full bg-blue-500"></div>
                                                         Marketing
                                                     </div>
                                                 </SelectItem>
                                                 <SelectItem value="utility">
                                                     <div className="flex items-center gap-2">
-                                                        <div className="w-3 h-3 rounded-full bg-orange-500"></div>
+                                                        <div className="size-3 rounded-full bg-orange-500"></div>
                                                         Utility
                                                     </div>
                                                 </SelectItem>
                                                 <SelectItem value="transactional">
                                                     <div className="flex items-center gap-2">
-                                                        <div className="w-3 h-3 rounded-full bg-purple-500"></div>
+                                                        <div className="size-3 rounded-full bg-purple-500"></div>
                                                         Transactional
-                                                    </div>
-                                                </SelectItem>
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label className="text-sm font-medium">Status</Label>
-                                        <Select
-                                            value={formData.isDefault ? 'active' : 'draft'}
-                                            onValueChange={(value) => {
-                                                handleInputChange('isDefault', value === 'active');
-                                            }}
-                                        >
-                                            <SelectTrigger className="w-full">
-                                                <SelectValue placeholder="Select status" />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="draft">
-                                                    <div className="flex items-center gap-2">
-                                                        <div className="w-3 h-3 rounded-full bg-gray-500"></div>
-                                                        Draft
-                                                    </div>
-                                                </SelectItem>
-                                                <SelectItem value="active">
-                                                    <div className="flex items-center gap-2">
-                                                        <div className="w-3 h-3 rounded-full bg-green-500"></div>
-                                                        Active
                                                     </div>
                                                 </SelectItem>
                                             </SelectContent>
@@ -323,56 +297,50 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({
                                     </div>
                                 </div>
 
-                        {/* Info Alert */}
-                        <Alert>
-                            <Info className="size-4" />
-                            <AlertDescription>
-                                Use variables like {'{{name}}'} to personalize your messages.
-                                Variables will be replaced with actual data when sending messages.
-                            </AlertDescription>
-                        </Alert>
+                                {/* Info Alert */}
+                                <Alert>
+                                    <Info className="size-4" />
+                                    <AlertDescription>
+                                        Use variables like {'{{name}}'} to personalize your
+                                        messages. Variables will be replaced with actual data when
+                                        sending messages.
+                                    </AlertDescription>
+                                </Alert>
 
-                        {/* Actions */}
-                                <div className="flex flex-col sm:flex-row justify-end gap-3 pt-6 border-t">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={onClose}
-                                className="h-10 px-6"
-                            >
-                                Cancel
-                            </Button>
+                                {/* Actions */}
+                                <div className="flex flex-col justify-end gap-3 border-t pt-6 sm:flex-row">
                                     <Button
                                         type="button"
                                         variant="outline"
-                                        onClick={() => setShowPreview(true)}
-                                        className="h-10 px-6 flex items-center gap-2"
+                                        onClick={onClose}
+                                        className="h-10 px-6"
                                     >
-                                        <Eye className="size-4" />
-                                        Preview
-                            </Button>
-                            <Button
-                                type="submit"
-                                disabled={
-                                    isSaving || !formData.name.trim() || !formData.content.trim()
-                                }
-                                className="hover:bg-primary-600 h-10 bg-primary-500 px-6 text-white disabled:bg-gray-300 disabled:text-gray-500"
-                            >
-                                {isSaving
-                                    ? 'Saving...'
-                                    : template
-                                      ? 'Update Template'
-                                      : 'Create Template'}
-                            </Button>
-                        </div>
-                    </form>
+                                        Cancel
+                                    </Button>
+                                    <Button
+                                        type="submit"
+                                        disabled={
+                                            isSaving ||
+                                            !formData.name.trim() ||
+                                            !formData.content.trim()
+                                        }
+                                        className="hover:bg-primary-600 h-10 bg-primary-500 px-6 text-white disabled:bg-gray-300 disabled:text-gray-500"
+                                    >
+                                        {isSaving
+                                            ? 'Saving...'
+                                            : template
+                                              ? 'Update Template'
+                                              : 'Create Template'}
+                                    </Button>
+                                </div>
+                            </form>
                         </div>
 
                         {/* Sidebar - Dynamic Values */}
-                        <div className="w-full lg:w-80 border-t lg:border-t-0 lg:border-l border-gray-200 bg-gray-50/50 p-4 sm:p-6 overflow-y-auto">
+                        <div className="w-full overflow-y-auto border-t border-gray-200 bg-gray-50/50 p-4 sm:p-6 lg:w-80 lg:border-l lg:border-t-0">
                             <div className="space-y-6">
                                 <div>
-                                    <h3 className="text-lg font-semibold text-gray-900 mb-2">
+                                    <h3 className="mb-2 text-lg font-semibold text-gray-900">
                                         Insert Dynamic Values
                                     </h3>
                                     <p className="text-sm text-gray-600">
@@ -380,63 +348,43 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({
                                     </p>
                                 </div>
 
-                                    {/* Variable Categories */}
-                                    {Object.entries(TEMPLATE_VARIABLES).map(([category, variables]) => (
-                                        <div key={category} className="space-y-3">
-                                            <h4 className="text-sm font-medium text-gray-900 capitalize flex items-center gap-2">
-                                                {getCategoryIcon(category)}
-                                                {category}
-                                            </h4>
-                                            <div className="space-y-2">
-                                                {variables.map((variable) => (
-                                                    <div
-                                                        key={variable}
-                                                        className="p-3 bg-white border border-gray-200 rounded-lg hover:border-primary-300 hover:bg-primary-50/50 cursor-pointer transition-colors group"
-                                                        onClick={() => handleInsertVariable(variable)}
-                                                    >
-                                                        <div className="flex items-center gap-3">
-                                                            <div className="flex-shrink-0">
-                                                                <Plus className="size-4 text-gray-400 group-hover:text-primary-500 group-hover:scale-110 transition-all" />
+                                {/* Variable Categories */}
+                                {Object.entries(TEMPLATE_VARIABLES).map(([category, variables]) => (
+                                    <div key={category} className="space-y-3">
+                                        <h4 className="flex items-center gap-2 text-sm font-medium capitalize text-gray-900">
+                                            {getCategoryIcon(category)}
+                                            {category}
+                                        </h4>
+                                        <div className="space-y-2">
+                                            {variables.map((variable) => (
+                                                <div
+                                                    key={variable}
+                                                    className="group cursor-pointer rounded-lg border border-gray-200 bg-white p-3 transition-colors hover:border-primary-300 hover:bg-primary-50/50"
+                                                    onClick={() => handleInsertVariable(variable)}
+                                                >
+                                                    <div className="flex items-center gap-3">
+                                                        <div className="shrink-0">
+                                                            <Plus className="size-4 text-gray-400 transition-all group-hover:scale-110 group-hover:text-primary-500" />
+                                                        </div>
+                                                        <div className="flex-1">
+                                                            <div className="text-primary-600 group-hover:text-primary-700 font-mono text-sm">
+                                                                {variable}
                                                             </div>
-                                                            <div className="flex-1">
-                                                                <div className="text-sm font-mono text-primary-600 group-hover:text-primary-700">
-                                                                    {variable}
-                                                                </div>
-                                                                <div className="text-xs text-gray-500 mt-1">
-                                                                    {getVariableDescription(variable)}
-                                                                </div>
+                                                            <div className="mt-1 text-xs text-gray-500">
+                                                                {getVariableDescription(variable)}
                                                             </div>
                                                         </div>
                                                     </div>
-                                                ))}
-                                            </div>
+                                                </div>
+                                            ))}
                                         </div>
-                                    ))}
+                                    </div>
+                                ))}
                             </div>
                         </div>
                     </div>
                 </DialogContent>
             </Dialog>
-
-            {/* Template Preview Modal */}
-            {showPreview && (
-                <TemplatePreview
-                    template={{
-                        id: 'preview',
-                        name: formData.name || 'Preview Template',
-                        type: formData.type,
-                        subject: formData.subject || '',
-                        content: formData.content || '',
-                        variables: formData.variables || [],
-                        isDefault: formData.isDefault,
-                        createdAt: new Date().toISOString(),
-                        updatedAt: new Date().toISOString(),
-                        createdBy: 'Current User'
-                    }}
-                    isOpen={showPreview}
-                onClose={() => setShowPreview(false)}
-            />
-            )}
         </>
     );
 };
