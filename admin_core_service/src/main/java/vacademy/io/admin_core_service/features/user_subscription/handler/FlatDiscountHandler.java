@@ -1,69 +1,64 @@
 package vacademy.io.admin_core_service.features.user_subscription.handler;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
-import vacademy.io.admin_core_service.features.user_subscription.dto.FlatDiscountBenefitDTO;
-import vacademy.io.admin_core_service.features.user_subscription.dto.PaymentLogLineItemDTO;
-import vacademy.io.admin_core_service.features.user_subscription.dto.ReferralBenefitDTO;
-import vacademy.io.admin_core_service.features.user_subscription.entity.*;
+import vacademy.io.admin_core_service.features.user_subscription.dto.BenefitConfigDTO;
+import vacademy.io.admin_core_service.features.user_subscription.entity.PaymentOption;
+import vacademy.io.admin_core_service.features.user_subscription.entity.ReferralMapping;
+import vacademy.io.admin_core_service.features.user_subscription.entity.ReferralOption;
+import vacademy.io.admin_core_service.features.user_subscription.enums.ReferralBenefitLogsBeneficiary;
 import vacademy.io.admin_core_service.features.user_subscription.enums.ReferralBenefitType;
+import vacademy.io.admin_core_service.features.user_subscription.service.ReferralBenefitLogService;
 import vacademy.io.common.auth.dto.UserDTO;
-import vacademy.io.common.payment.dto.PaymentInitiationRequestDTO;
-
-import java.util.List;
+import vacademy.io.common.auth.dto.learner.LearnerPackageSessionsEnrollDTO;
 
 @Component
 public class FlatDiscountHandler implements ReferralBenefitHandler {
 
     @Autowired
-    private ObjectMapper objectMapper;
+    private ReferralBenefitLogService referralBenefitLogService;
 
     @Override
-    public List<ReferralBenefitLogs> processBenefit(String benefitJson, ReferralMapping referralMapping, ReferralOption referralOption, UserPlan userPlan, UserDTO userDTO, String beneficiary, String status) {
-        try {
-            ReferralBenefitLogs benefitLog = ReferralBenefitLogs.builder()
-                .userPlan(userPlan)
-                .referralMapping(referralMapping)
-                .userId(userDTO.getId())
-                .benefitType(ReferralBenefitType.FLAT_DISCOUNT.name())
-                .beneficiary(beneficiary)
-                .benefitValue(benefitJson)
-                .status(status)
-                .build();
-            return List.of(benefitLog);
-        } catch (Exception e) {
-            throw new RuntimeException("Failed to process flat discount benefit log", e);
-        }
+    public void processBenefit(LearnerPackageSessionsEnrollDTO learnerPackageSessionsEnrollDTO,
+                               ReferralOption referralOption,
+                               PaymentOption paymentOption,
+                               ReferralMapping referralMapping,
+                               UserDTO refereeUser,
+                               UserDTO referrer,
+                               String instituteId,
+                               BenefitConfigDTO.BenefitDTO benefitDTO,
+                               String beneficiary,
+                               String status) {
+
+        // Safely cast the benefit value
+        BenefitConfigDTO.FlatDiscountValue flatDiscountValue = (BenefitConfigDTO.FlatDiscountValue) benefitDTO.getValue();
+        double discountAmount = getDiscountedAmount(learnerPackageSessionsEnrollDTO, flatDiscountValue);
+
+        // Apply the flat discount to the payment request amount
+        learnerPackageSessionsEnrollDTO.getPaymentInitiationRequest().setAmount(
+                learnerPackageSessionsEnrollDTO.getPaymentInitiationRequest().getAmount() - discountAmount
+        );
+
+        // Determine the correct user ID for logging purposes
+        String targetUserId = beneficiary.equalsIgnoreCase(ReferralBenefitLogsBeneficiary.REFEREE.name())
+                ? refereeUser.getId()
+                : referrer.getId();
+
+        // Create a log entry for this benefit transaction
+        referralBenefitLogService.createLog(
+                referralMapping.getUserPlan(),
+                referralMapping,
+                targetUserId,
+                ReferralBenefitType.FLAT_DISCOUNT.name(),
+                beneficiary,
+                String.valueOf(discountAmount), // Log the actual discount amount applied
+                status
+        );
     }
 
-    @Override
-    public PaymentLogLineItemDTO calculateDiscount(String benefitJson, PaymentInitiationRequestDTO paymentInitiationRequestDTO) {
-        try {
-            ReferralBenefitDTO referralBenefitDTO = objectMapper.readValue(benefitJson, ReferralBenefitDTO.class);
-            FlatDiscountBenefitDTO flatDiscount = objectMapper.convertValue(referralBenefitDTO.getBenefitValue(), FlatDiscountBenefitDTO.class);
-
-            double discountAmount = flatDiscount.getAmount();
-
-            // Ensure the discount does not make the amount negative
-            discountAmount = Math.min(discountAmount, paymentInitiationRequestDTO.getAmount());
-
-            paymentInitiationRequestDTO.setAmount(paymentInitiationRequestDTO.getAmount() - discountAmount);
-
-            PaymentLogLineItemDTO lineItem = new PaymentLogLineItemDTO();
-            lineItem.setDescription("Referral Discount");
-            lineItem.setAmount(-discountAmount);
-            lineItem.setCurrency(paymentInitiationRequestDTO.getCurrency());
-            lineItem.setType("FLAT_DISCOUNT");
-
-            return lineItem;
-        } catch (Exception e) {
-            throw new RuntimeException("Failed to calculate flat discount", e);
-        }
-    }
-
-    @Override
-    public boolean supports(String benefitType) {
-        return ReferralBenefitType.FLAT_DISCOUNT.name().equalsIgnoreCase(benefitType);
+    private double getDiscountedAmount(LearnerPackageSessionsEnrollDTO learnerPackageSessionsEnrollDTO, BenefitConfigDTO.FlatDiscountValue flatDiscountValue) {
+        // Ensure the discount does not exceed the total amount
+        double amount = learnerPackageSessionsEnrollDTO.getPaymentInitiationRequest().getAmount();
+        return Math.min(amount, flatDiscountValue.getAmount());
     }
 }
