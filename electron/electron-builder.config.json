@@ -8,8 +8,13 @@
     "assets/**/*",
     "build/**/*",
     "capacitor.config.*",
-    "app/**/*"
+    "app/**/*",
+    "node_modules/**/*",
+    "node_modules/.pnpm/**/*",
+    "node_modules/.modules.yaml",
+    "package.json"
   ],
+  "asar": false,
   "publish": { 
     "provider": "github",
     "owner": "Vacademy-io",
@@ -21,8 +26,14 @@
     "oneClick": false,
     "perMachine": false,
     "allowToChangeInstallationDirectory": true,
-    "createDesktopShortcut": true
+    "createDesktopShortcut": true,
+    "differentialPackage": false,
+    "warningsAsErrors": false,
+    "displayLanguageSelector": false,
+    "installerHeaderIcon": "assets/ssdc_horizon.ico",
+    "deleteAppDataOnUninstall": false
   },
+  "compression": "store",
   "win": {
     "target": [
       "nsis:x64",
