@@ -14,11 +14,7 @@
     "node_modules/.modules.yaml",
     "package.json"
   ],
-  "asar": true,
-  "asarUnpack": [
-    "**/*.node",
-    "**/node_modules/node-notifier/**/*"
-  ],
+  "asar": false,
   "publish": { 
     "provider": "github",
     "owner": "Vacademy-io",
