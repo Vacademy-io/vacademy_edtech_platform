@@ -33,7 +33,9 @@ import java.sql.Timestamp;
 import java.util.List;
 import java.util.Optional;
 import java.util.Random;
-import java.util.UUID;
+
+import vacademy.io.admin_core_service.features.migration.enums.MigrationStatus;
+import vacademy.io.admin_core_service.features.migration.enums.UserPlanStatus;
 
 @Service
 @Slf4j
@@ -75,72 +77,95 @@ public class PracticeMemberKeapMigrationService {
     @Autowired
     private vacademy.io.admin_core_service.features.user_subscription.repository.PaymentLogRepository paymentLogRepository;
 
-    private static final String DEFAULT_PARENT_INSTITUTE_ID = "0bd9421e-2e74-4cfb-bbee-03bc09845bc6"; // The main org
-    private static final String PAYMENT_OPTION_ID = "aee3fc07-7b65-4020-a6d5-7669520bd4a5";
-    private static final String DEFAULT_PAYMENT_PLAN_ID = "e589191d-cd78-4f54-88b9-4796006cf5a9";
-    private static final String DEFAULT_ENROLL_INVITE = "65b9dcc7-aef5-484e-81dc-292b36f0ea2f";
-    private static final String INSTITUTE_PAYMENT_GATEWAY_MAPPING_ID = "ewway";
-    private static final String PACKAGE_SESSION_ID = "8886af95-1337-458d-8dbd-74eca2f11cec";
+    @Autowired
+    private vacademy.io.admin_core_service.features.migration.validator.MigrationValidator migrationValidator;
 
-    // TODO: Replace with actual Custom Field IDs
-    private static final java.util.Map<String, String> CUSTOM_FIELD_MAPPING = java.util.Map.of(
-            "Practice Name", "f0c3eb16-7421-45ed-8bcc-20d80bf9c923",
-            "Country", "74308836-4433-4bbf-9f64-ce4668866df2",
-            "State", "6da14e72-2a77-448e-988a-d70e6de5c32b",
-            "City", "c7db1741-569f-4cac-af11-b13d1ee2284e",
-            "Zip/Postal Code", "bdf3f600-aa55-45ef-b152-3280098afb43",
-            "Phone", "04193a58-8ce5-4a26-ac90-846671601b64",
-            "Job Title", "3004dfd6-2e28-4472-8742-73172ee5b4f5");
+    public byte[] processPracticeBatch(int batchSize,
+            vacademy.io.admin_core_service.features.migration.dto.MigrationConfigDTO config, String recordType) {
+        List<MigrationStagingKeapUser> pendingRootAdmins = stagingService.getPendingRootAdmins(recordType, batchSize);
 
-    public byte[] processPracticeBatch(int batchSize) {
-        List<MigrationStagingKeapUser> pendingRootAdmins = stagingService.getPendingRootAdmins(batchSize);
+        String enrollInviteId = config != null ? config.getEnrollInviteId() : null;
+        if (enrollInviteId == null) {
+            throw new VacademyException("Enroll Invite ID is required in config");
+        }
+        EnrollInvite enrollInvite = enrollInviteRepository.findById(enrollInviteId)
+                .orElseThrow(() -> new VacademyException("Enroll invite not found: " + enrollInviteId));
 
-        EnrollInvite enrollInvite = enrollInviteRepository.findById(DEFAULT_ENROLL_INVITE)
-                .orElseThrow(() -> new VacademyException("Enroll invite not found"));
+        String paymentGatewayMappingId = config != null ? config.getPaymentGatewayMappingId() : null;
+        if (paymentGatewayMappingId == null) {
+            throw new VacademyException("Payment Gateway Mapping ID is required in config");
+        }
         InstitutePaymentGatewayMapping institutePaymentGatewayMapping = institutePaymentGatewayMappingRepository
-                .findById(INSTITUTE_PAYMENT_GATEWAY_MAPPING_ID)
-                .orElseThrow(() -> new VacademyException("Institute payment gateway mapping not found"));
-        PackageSession packageSession = packageSessionRepository.findById(PACKAGE_SESSION_ID)
-                .orElseThrow(() -> new VacademyException("Package session not found"));
+                .findById(paymentGatewayMappingId)
+                .orElseThrow(() -> new VacademyException(
+                        "Institute payment gateway mapping not found: " + paymentGatewayMappingId));
+
+        String packageSessionId = config != null ? config.getPackageSessionId() : null;
+        if (packageSessionId == null) {
+            throw new VacademyException("Package Session ID is required in config");
+        }
+        PackageSession packageSession = packageSessionRepository.findById(packageSessionId)
+                .orElseThrow(() -> new VacademyException("Package session not found: " + packageSessionId));
 
         StringBuilder csvOutput = new StringBuilder();
         csvOutput.append("Email,ContactId,MigrationStatus,ErrorMessage\n");
 
         for (MigrationStagingKeapUser rootAdminStaging : pendingRootAdmins) {
-            String status = "COMPLETED";
+            String status = MigrationStatus.COMPLETED.name();
             String error = "";
             try {
                 ObjectMapper mapper = new ObjectMapper();
                 KeapUserDTO rootAdminData = mapper.readValue(rootAdminStaging.getRawData(), KeapUserDTO.class);
 
+                // 3rd Validation: Validate Root Admin
+                String rootValidationError = migrationValidator.validatePracticeUser(rootAdminData, recordType);
+                if (!rootValidationError.isEmpty()) {
+                    throw new VacademyException("Root Admin Validation Failed: " + rootValidationError);
+                }
+
                 // Fetch associated members
                 List<MigrationStagingKeapUser> members = stagingService
-                        .getPendingMembersForRootAdmin(rootAdminStaging.getKeapContactId());
+                        .getPendingMembersForRootAdmin(rootAdminStaging.getKeapContactId(), recordType);
 
-                Institute parentInstitute = instituteRepository.findById(DEFAULT_PARENT_INSTITUTE_ID)
-                        .orElseThrow(() -> new VacademyException("Parent Institute not found"));
+                // 3rd Validation: Validate Members
+                for (MigrationStagingKeapUser memberStaging : members) {
+                    KeapUserDTO memberData = mapper.readValue(memberStaging.getRawData(), KeapUserDTO.class);
+                    String memberValidationError = migrationValidator.validatePracticeUser(memberData, recordType);
+                    if (!memberValidationError.isEmpty()) {
+                        throw new VacademyException(
+                                "Member Validation Failed (" + memberData.getEmail() + "): " + memberValidationError);
+                    }
+                }
+
+                String parentInstituteId = config != null ? config.getInstituteId() : null;
+                if (parentInstituteId == null) {
+                    throw new VacademyException("Parent Institute ID is required in config");
+                }
+                Institute parentInstitute = instituteRepository.findById(parentInstituteId)
+                        .orElseThrow(() -> new VacademyException("Parent Institute not found: " + parentInstituteId));
 
                 migratePractice(rootAdminData, members, enrollInvite, institutePaymentGatewayMapping, packageSession,
-                        parentInstitute);
+                        parentInstitute, config, recordType);
 
-                stagingService.updateStatus(rootAdminStaging, "COMPLETED", null);
+                stagingService.updateStatus(rootAdminStaging, MigrationStatus.COMPLETED.name(), null);
                 for (MigrationStagingKeapUser member : members) {
-                    stagingService.updateStatus(member, "COMPLETED", null);
+                    stagingService.updateStatus(member, MigrationStatus.COMPLETED.name(), null);
                 }
 
             } catch (Exception e) {
-                status = "FAILED";
+                status = MigrationStatus.FAILED.name();
                 error = e.getMessage();
                 log.error("Failed to migrate practice for root admin id: {}", rootAdminStaging.getId(), e);
-                stagingService.updateStatus(rootAdminStaging, "FAILED", e.getMessage());
+                stagingService.updateStatus(rootAdminStaging, MigrationStatus.FAILED.name(), e.getMessage());
                 // Mark members as failed too? Or keep them pending?
                 // For now, let's mark them failed to avoid partial state issues if they are
                 // re-picked up without root admin
                 try {
                     List<MigrationStagingKeapUser> members = stagingService
-                            .getPendingMembersForRootAdmin(rootAdminStaging.getKeapContactId());
+                            .getPendingMembersForRootAdmin(rootAdminStaging.getKeapContactId(), recordType);
                     for (MigrationStagingKeapUser member : members) {
-                        stagingService.updateStatus(member, "FAILED", "Root Admin Migration Failed: " + e.getMessage());
+                        stagingService.updateStatus(member, MigrationStatus.FAILED.name(),
+                                "Root Admin Migration Failed: " + e.getMessage());
                     }
                 } catch (Exception ignored) {
                 }
@@ -156,24 +181,26 @@ public class PracticeMemberKeapMigrationService {
     @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
     public void migratePractice(KeapUserDTO rootAdminData, List<MigrationStagingKeapUser> members,
             EnrollInvite enrollInvite, InstitutePaymentGatewayMapping institutePaymentGatewayMapping,
-            PackageSession packageSession, Institute parentInstitute) throws Exception {
+            PackageSession packageSession, Institute parentInstitute,
+            vacademy.io.admin_core_service.features.migration.dto.MigrationConfigDTO config, String recordType)
+            throws Exception {
 
         // 1. Create Root Admin User
-        UserDTO rootAdminUser = createOrGetUser(rootAdminData);
+        UserDTO rootAdminUser = createOrGetUser(rootAdminData, config);
         String rootAdminUserId = rootAdminUser.getId();
         createStudentProfile(rootAdminUserId, rootAdminData);
         createUserGatewayMapping(rootAdminUserId, rootAdminData, institutePaymentGatewayMapping);
-        migrateCustomFields(rootAdminUserId, rootAdminData, enrollInvite);
+        migrateCustomFields(rootAdminUserId, rootAdminData, enrollInvite, config);
 
         // 2. Create Institute (Sub-Org)
         Institute subOrg = createSubOrg(rootAdminData);
 
         // 3. Create User Plan for Root Admin (Source = SUB_ORG)
         UserPlan plan = createUserPlanForRootAdmin(rootAdminUserId, rootAdminData, enrollInvite, subOrg,
-                parentInstitute);
+                parentInstitute, config, recordType);
 
         // 4. Link Root Admin to Sub-Org (SSIGM)
-        createAccess(rootAdminUserId, plan, rootAdminData, packageSession, subOrg, "ROOT_ADMIN,LEARNER");
+        createAccess(rootAdminUserId, plan, rootAdminData, packageSession, subOrg, "ROOT_ADMIN,LEARNER", config);
 
         // 4.1 Process Payments for Root Admin
         processUserPayments(rootAdminData.getContactId(), rootAdminData.getEmail(), plan, rootAdminUserId);
@@ -183,13 +210,13 @@ public class PracticeMemberKeapMigrationService {
         for (MigrationStagingKeapUser memberStaging : members) {
             KeapUserDTO memberData = mapper.readValue(memberStaging.getRawData(), KeapUserDTO.class);
 
-            UserDTO memberUser = createOrGetUser(memberData);
+            UserDTO memberUser = createOrGetUser(memberData, config);
             String memberUserId = memberUser.getId();
             createStudentProfile(memberUserId, memberData);
             // Members might not have gateway mapping or custom fields in this context, but
             // if they do:
             createUserGatewayMapping(memberUserId, memberData, institutePaymentGatewayMapping);
-            migrateCustomFields(memberUserId, memberData, enrollInvite);
+            migrateCustomFields(memberUserId, memberData, enrollInvite, config);
 
             // Link Member to Sub-Org (SSIGM) - No UserPlan for them
             String roles = "LEARNER"; // Default
@@ -199,7 +226,7 @@ public class PracticeMemberKeapMigrationService {
                 roles = "LEARNER";
             }
 
-            createAccess(memberUserId, plan, memberData, packageSession, subOrg, roles);
+            createAccess(memberUserId, plan, memberData, packageSession, subOrg, roles, config);
         }
     }
 
@@ -216,8 +243,12 @@ public class PracticeMemberKeapMigrationService {
     }
 
     private UserPlan createUserPlanForRootAdmin(String userId, KeapUserDTO data, EnrollInvite enrollInvite,
-            Institute subOrg, Institute parentInstitute) {
-        String planId = DEFAULT_PAYMENT_PLAN_ID;
+            Institute subOrg, Institute parentInstitute,
+            vacademy.io.admin_core_service.features.migration.dto.MigrationConfigDTO config, String recordType) {
+        String planId = config != null ? config.getPaymentPlanId() : null;
+        if (planId == null) {
+            throw new VacademyException("Payment Plan ID is required in config");
+        }
 
         // Check existing plan
         Optional<UserPlan> existingPlan = userPlanRepository.findFirstByUserIdAndPaymentPlanIdAndStatus(userId, planId,
@@ -225,13 +256,24 @@ public class PracticeMemberKeapMigrationService {
         if (existingPlan.isPresent())
             return existingPlan.get();
 
+        String paymentOptionId = config != null ? config.getPaymentOptionId() : null;
+        if (paymentOptionId == null) {
+            throw new VacademyException("Payment Option ID is required in config");
+        }
+
         UserPlan userPlan = new UserPlan();
         userPlan.setUserId(userId);
         userPlan.setPaymentPlanId(planId);
-        userPlan.setPaymentOptionId(PAYMENT_OPTION_ID);
+        userPlan.setPaymentOptionId(paymentOptionId);
 
-        String status = "ACTIVE";
-        if (data.getStatus() != null && !data.getStatus().isEmpty()) {
+        String status = UserPlanStatus.ACTIVE.name();
+
+        // Enforce status based on recordType
+        if ("PRACTICE_ACTIVE_CANCELLED".equals(recordType)) {
+            status = "CANCELLED";
+        } else if ("PRACTICE_ACTIVE_RENEW".equals(recordType)) {
+            status = "ACTIVE";
+        } else if (data.getStatus() != null && !data.getStatus().isEmpty()) {
             status = data.getStatus().toUpperCase();
         }
         userPlan.setStatus(status);
@@ -272,7 +314,8 @@ public class PracticeMemberKeapMigrationService {
     }
 
     private void createAccess(String userId, UserPlan plan, KeapUserDTO data, PackageSession packageSession,
-            Institute subOrg, String roles) {
+            Institute subOrg, String roles,
+            vacademy.io.admin_core_service.features.migration.dto.MigrationConfigDTO config) {
         // Check if access exists?
         // For migration, we assume we are creating.
 
@@ -286,9 +329,19 @@ public class PracticeMemberKeapMigrationService {
         ssigm.setStatus("ACTIVE");
         ssigm.setUserPlanId(plan.getId());
         ssigm.setPackageSession(packageSession);
+
+        String ssigmTypeId = config != null ? config.getSsigmTypeId() : null;
+        if (ssigmTypeId == null) {
+            ssigmTypeId = packageSession.getId();
+        }
+        ssigm.setTypeId(ssigmTypeId);
         // Fetch Parent Institute
-        Institute parentInstitute = instituteRepository.findById(DEFAULT_PARENT_INSTITUTE_ID)
-                .orElseThrow(() -> new VacademyException("Parent Institute not found"));
+        String parentInstituteId = config != null ? config.getInstituteId() : null;
+        if (parentInstituteId == null) {
+            throw new VacademyException("Parent Institute ID is required in config");
+        }
+        Institute parentInstitute = instituteRepository.findById(parentInstituteId)
+                .orElseThrow(() -> new VacademyException("Parent Institute not found: " + parentInstituteId));
 
         ssigm.setInstitute(parentInstitute); // Linked to Parent Institute
         ssigm.setSubOrg(subOrg); // Set Sub Org ID explicitly
@@ -297,7 +350,8 @@ public class PracticeMemberKeapMigrationService {
         ssigmRepository.save(ssigm);
     }
 
-    private UserDTO createOrGetUser(KeapUserDTO data) {
+    private UserDTO createOrGetUser(KeapUserDTO data,
+            vacademy.io.admin_core_service.features.migration.dto.MigrationConfigDTO config) {
         UserDTO userDTO = new UserDTO();
         userDTO.setEmail(data.getEmail());
         userDTO.setFullName(data.getFirstName() + " " + data.getLastName());
@@ -305,7 +359,11 @@ public class PracticeMemberKeapMigrationService {
         userDTO.setMobileNumber(data.getPhone());
         userDTO.setPassword(generateRandomPassword());
         userDTO.setRoles(List.of("STUDENT"));
-        return authService.createUserFromAuthService(userDTO, DEFAULT_PARENT_INSTITUTE_ID, false);
+        String instituteId = config != null ? config.getInstituteId() : null;
+        if (instituteId == null) {
+            throw new VacademyException("Institute ID is required in config");
+        }
+        return authService.createUserFromAuthService(userDTO, instituteId, false);
     }
 
     private String generateRandomPassword() {
@@ -348,7 +406,7 @@ public class PracticeMemberKeapMigrationService {
         if (data.getEwayToken() == null || data.getEwayToken().isEmpty())
             return;
         Optional<vacademy.io.admin_core_service.features.user_subscription.entity.UserInstitutePaymentGatewayMapping> existingMapping = userGatewayMappingRepository
-                .findByUserIdAndInstitutePaymentGatewayMappingId(userId, INSTITUTE_PAYMENT_GATEWAY_MAPPING_ID);
+                .findByUserIdAndInstitutePaymentGatewayMappingId(userId, gatewayMapping.getId());
         if (existingMapping.isPresent())
             return;
         vacademy.io.admin_core_service.features.user_subscription.entity.UserInstitutePaymentGatewayMapping mapping = new vacademy.io.admin_core_service.features.user_subscription.entity.UserInstitutePaymentGatewayMapping();
@@ -361,17 +419,19 @@ public class PracticeMemberKeapMigrationService {
         userGatewayMappingRepository.save(mapping);
     }
 
-    private void migrateCustomFields(String userId, KeapUserDTO data, EnrollInvite enrollInvite) {
-        saveCustomField(userId, "Practice Name", data.getPracticeName(), enrollInvite);
-        saveCustomField(userId, "Country", data.getCountry(), enrollInvite);
-        saveCustomField(userId, "State", data.getState(), enrollInvite);
-        saveCustomField(userId, "City", data.getCity(), enrollInvite);
-        saveCustomField(userId, "Zip/Postal Code", data.getZipCode(), enrollInvite);
-        saveCustomField(userId, "Phone", data.getPhone(), enrollInvite);
-        saveCustomField(userId, "Job Title", data.getJobType(), enrollInvite);
+    private void migrateCustomFields(String userId, KeapUserDTO data, EnrollInvite enrollInvite,
+            vacademy.io.admin_core_service.features.migration.dto.MigrationConfigDTO config) {
+        saveCustomField(userId, "Practice Name", data.getPracticeName(), enrollInvite, config);
+        saveCustomField(userId, "Country", data.getCountry(), enrollInvite, config);
+        saveCustomField(userId, "State", data.getState(), enrollInvite, config);
+        saveCustomField(userId, "City", data.getCity(), enrollInvite, config);
+        saveCustomField(userId, "Zip/Postal Code", data.getZipCode(), enrollInvite, config);
+        saveCustomField(userId, "Phone", data.getPhone(), enrollInvite, config);
+        saveCustomField(userId, "Job Title", data.getJobType(), enrollInvite, config);
     }
 
-    private void saveCustomField(String userId, String fieldName, String value, EnrollInvite enrollInvite) {
+    private void saveCustomField(String userId, String fieldName, String value, EnrollInvite enrollInvite,
+            vacademy.io.admin_core_service.features.migration.dto.MigrationConfigDTO config) {
         if (value == null || value.isEmpty())
             return;
         String sourceType = "USER";
@@ -379,7 +439,11 @@ public class PracticeMemberKeapMigrationService {
         String type = "ENROLL_INVITE";
         String typeId = enrollInvite.getId();
 
-        String customFieldId = CUSTOM_FIELD_MAPPING.get(fieldName);
+        String customFieldId = null;
+        if (config != null && config.getCustomFieldMapping() != null) {
+            customFieldId = config.getCustomFieldMapping().get(fieldName);
+        }
+
         if (customFieldId == null)
             return;
 
