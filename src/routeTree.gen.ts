@@ -67,6 +67,7 @@ import { Route as ManageInstituteBatchesIndexRouteImport } from "./routes/manage
 import { Route as LoginForgotPasswordIndexRouteImport } from "./routes/login/forgot-password/index"
 import { Route as LoginKeyIndexRouteImport } from "./routes/login/$key/index"
 import { Route as HomeworkCreationAssessmentListIndexRouteImport } from "./routes/homework-creation/assessment-list/index"
+import { Route as FinancialManagementFeePlansIndexRouteImport } from "./routes/financial-management/fee-plans/index"
 import { Route as EvaluatorAiStudentsIndexRouteImport } from "./routes/evaluator-ai/students/index"
 import { Route as EvaluatorAiEvaluationIndexRouteImport } from "./routes/evaluator-ai/evaluation/index"
 import { Route as EvaluatorAiAssessmentIndexRouteImport } from "./routes/evaluator-ai/assessment/index"
@@ -578,6 +579,16 @@ const HomeworkCreationAssessmentListIndexRoute =
     getParentRoute: () => rootRouteImport,
   } as any).lazy(() =>
     import("./routes/homework-creation/assessment-list/index.lazy").then(
+      (d) => d.Route,
+    ),
+  )
+const FinancialManagementFeePlansIndexRoute =
+  FinancialManagementFeePlansIndexRouteImport.update({
+    id: "/financial-management/fee-plans/",
+    path: "/financial-management/fee-plans/",
+    getParentRoute: () => rootRouteImport,
+  } as any).lazy(() =>
+    import("./routes/financial-management/fee-plans/index.lazy").then(
       (d) => d.Route,
     ),
   )
@@ -1223,6 +1234,7 @@ export interface FileRoutesByFullPath {
   "/evaluator-ai/assessment/": typeof EvaluatorAiAssessmentIndexRoute
   "/evaluator-ai/evaluation/": typeof EvaluatorAiEvaluationIndexRoute
   "/evaluator-ai/students/": typeof EvaluatorAiStudentsIndexRoute
+  "/financial-management/fee-plans/": typeof FinancialManagementFeePlansIndexRoute
   "/homework-creation/assessment-list/": typeof HomeworkCreationAssessmentListIndexRoute
   "/login/$key/": typeof LoginKeyIndexRoute
   "/login/forgot-password/": typeof LoginForgotPasswordIndexRoute
@@ -1354,6 +1366,7 @@ export interface FileRoutesByTo {
   "/evaluator-ai/assessment": typeof EvaluatorAiAssessmentIndexRoute
   "/evaluator-ai/evaluation": typeof EvaluatorAiEvaluationIndexRoute
   "/evaluator-ai/students": typeof EvaluatorAiStudentsIndexRoute
+  "/financial-management/fee-plans": typeof FinancialManagementFeePlansIndexRoute
   "/homework-creation/assessment-list": typeof HomeworkCreationAssessmentListIndexRoute
   "/login/$key": typeof LoginKeyIndexRoute
   "/login/forgot-password": typeof LoginForgotPasswordIndexRoute
@@ -1487,6 +1500,7 @@ export interface FileRoutesById {
   "/evaluator-ai/assessment/": typeof EvaluatorAiAssessmentIndexRoute
   "/evaluator-ai/evaluation/": typeof EvaluatorAiEvaluationIndexRoute
   "/evaluator-ai/students/": typeof EvaluatorAiStudentsIndexRoute
+  "/financial-management/fee-plans/": typeof FinancialManagementFeePlansIndexRoute
   "/homework-creation/assessment-list/": typeof HomeworkCreationAssessmentListIndexRoute
   "/login/$key/": typeof LoginKeyIndexRoute
   "/login/forgot-password/": typeof LoginForgotPasswordIndexRoute
@@ -1621,6 +1635,7 @@ export interface FileRouteTypes {
     | "/evaluator-ai/assessment/"
     | "/evaluator-ai/evaluation/"
     | "/evaluator-ai/students/"
+    | "/financial-management/fee-plans/"
     | "/homework-creation/assessment-list/"
     | "/login/$key/"
     | "/login/forgot-password/"
@@ -1752,6 +1767,7 @@ export interface FileRouteTypes {
     | "/evaluator-ai/assessment"
     | "/evaluator-ai/evaluation"
     | "/evaluator-ai/students"
+    | "/financial-management/fee-plans"
     | "/homework-creation/assessment-list"
     | "/login/$key"
     | "/login/forgot-password"
@@ -1884,6 +1900,7 @@ export interface FileRouteTypes {
     | "/evaluator-ai/assessment/"
     | "/evaluator-ai/evaluation/"
     | "/evaluator-ai/students/"
+    | "/financial-management/fee-plans/"
     | "/homework-creation/assessment-list/"
     | "/login/$key/"
     | "/login/forgot-password/"
@@ -2016,6 +2033,7 @@ export interface RootRouteChildren {
   EvaluatorAiAssessmentIndexRoute: typeof EvaluatorAiAssessmentIndexRoute
   EvaluatorAiEvaluationIndexRoute: typeof EvaluatorAiEvaluationIndexRoute
   EvaluatorAiStudentsIndexRoute: typeof EvaluatorAiStudentsIndexRoute
+  FinancialManagementFeePlansIndexRoute: typeof FinancialManagementFeePlansIndexRoute
   HomeworkCreationAssessmentListIndexRoute: typeof HomeworkCreationAssessmentListIndexRoute
   LoginKeyIndexRoute: typeof LoginKeyIndexRoute
   LoginForgotPasswordIndexRoute: typeof LoginForgotPasswordIndexRoute
@@ -2512,6 +2530,13 @@ declare module "@tanstack/react-router" {
       path: "/homework-creation/assessment-list"
       fullPath: "/homework-creation/assessment-list/"
       preLoaderRoute: typeof HomeworkCreationAssessmentListIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    "/financial-management/fee-plans/": {
+      id: "/financial-management/fee-plans/"
+      path: "/financial-management/fee-plans"
+      fullPath: "/financial-management/fee-plans/"
+      preLoaderRoute: typeof FinancialManagementFeePlansIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     "/evaluator-ai/students/": {
@@ -3077,6 +3102,7 @@ const rootRouteChildren: RootRouteChildren = {
   EvaluatorAiAssessmentIndexRoute: EvaluatorAiAssessmentIndexRoute,
   EvaluatorAiEvaluationIndexRoute: EvaluatorAiEvaluationIndexRoute,
   EvaluatorAiStudentsIndexRoute: EvaluatorAiStudentsIndexRoute,
+  FinancialManagementFeePlansIndexRoute: FinancialManagementFeePlansIndexRoute,
   HomeworkCreationAssessmentListIndexRoute:
     HomeworkCreationAssessmentListIndexRoute,
   LoginKeyIndexRoute: LoginKeyIndexRoute,
