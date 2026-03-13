@@ -19,28 +19,24 @@ import com.fasterxml.jackson.databind.annotation.JsonNaming;
 @JsonIgnoreProperties(ignoreUnknown = true)
 @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
 public class StudentFeePaymentRowDTO {
-
-    // Payment record identity
-    private String paymentId;
-
-    // Student context (enriched from auth-service)
-    private String userId;
-    private String studentName;
-    private String studentEmail;
-
-    // Course/Package context — all package sessions this payment is linked to
+    
+    // Group context
+    private String studentId;
+    private String cpoId;
     private List<String> packageSessionIds;
+    
+    // Enriched student info
+    private String studentName;
+    private String phone;
+    
+    // Enriched course/payment info
+    private String cpoName;
 
-    // Fee breakdown context
-    private String feeTypeName;
-    private Integer installmentNumber;
-
-    // Financial columns (mirrors student_fee_payment table)
-    private BigDecimal amountExpected;
-    private BigDecimal discountAmount;
-    private BigDecimal amountPaid;
-    private BigDecimal totalDue;   // Computed: (amountExpected - discountAmount) - amountPaid
-    private Date dueDate;
+    // Financial calculations
+    private BigDecimal totalExpectedAmount;
+    private BigDecimal totalPaidAmount;
+    private BigDecimal dueAmount;
+    private BigDecimal overdueAmount;
 
     // Status: PENDING, PAID, PARTIAL_PAID, OVERDUE, WAIVED
     private String status;
