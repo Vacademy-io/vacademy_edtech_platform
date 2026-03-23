@@ -16,12 +16,14 @@ import {
     submitEnquiryBulkWithLead,
     type BulkSubmitEnquiryRequest,
     type BulkSubmitEnquiryRow,
+    type BulkSubmitEnquiryResponse,
 } from '../-services/submit-enquiry';
 import {
     normalizeGender,
     parseOptionalEnquiryStatus,
     parseOptionalSourceType,
 } from './enquiry-bulk-import-utils';
+import type { BatchForSessionType } from '@/schemas/student/student-list/institute-schema';
 
 type Step = 1 | 2 | 4;
 
@@ -158,12 +160,14 @@ export const EnquiryBulkImportDialog = ({
 
     useQuery({ ...useInstituteQuery(), enabled: open });
 
-    const classOptions = useMemo(
-        () =>
-            (instituteDetails?.batches_for_sessions || []).map((batch) => ({
+    const classOptions = useMemo<{ id: string; label: string }[]>(
+        () => {
+            const batches = (instituteDetails?.batches_for_sessions ?? []) as BatchForSessionType[];
+            return batches.map((batch) => ({
                 id: batch.id,
                 label: `${batch.package_dto.package_name} - ${batch.level.level_name} - ${batch.session.session_name}`,
-            })),
+            }));
+        },
         [instituteDetails?.batches_for_sessions]
     );
 
@@ -306,7 +310,7 @@ export const EnquiryBulkImportDialog = ({
 
     const submitMutation = useMutation({
         mutationFn: (payload: BulkSubmitEnquiryRequest) => submitEnquiryBulkWithLead(payload),
-        onSuccess: (response) => {
+        onSuccess: (response: BulkSubmitEnquiryResponse) => {
             let successCount = 0;
             let failedCount = 0;
 
@@ -368,7 +372,7 @@ export const EnquiryBulkImportDialog = ({
 
     return (
         <Dialog open={open} onOpenChange={closeDialog}>
-            <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-4xl">
+            <DialogContent className="max-h-[90vh] w-[95vw] overflow-y-auto sm:max-w-[1100px]">
                 <DialogHeader>
                     <DialogTitle>Bulk Import Enquiry Responses</DialogTitle>
                     <DialogDescription>
@@ -451,7 +455,7 @@ export const EnquiryBulkImportDialog = ({
                         <div className="text-sm text-neutral-600">
                             Previewing {validRows.length} valid row(s)
                         </div>
-                        <div className="max-h-80 overflow-auto rounded-md border">
+                        <div className="max-h-80 overflow-x-auto overflow-y-auto rounded-md border">
                             <table className="w-full min-w-[920px] text-left text-sm">
                                 <thead className="bg-neutral-50">
                                     <tr>
