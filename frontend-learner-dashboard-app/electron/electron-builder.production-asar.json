@@ -10,6 +10,7 @@
     "build/**/*",
     "app/**/*",
     "capacitor.config.*",
+    "electron-flavor.json",
     "package.json",
     {
       "from": "node_modules",
@@ -29,7 +30,7 @@
   "asarUnpack": [
     "**/*.node"
   ],
-  "compression": "normal",
+  "compression": "store",
   "nodeGypRebuild": false,
   "buildDependenciesFromSource": false,
   "npmRebuild": false,
