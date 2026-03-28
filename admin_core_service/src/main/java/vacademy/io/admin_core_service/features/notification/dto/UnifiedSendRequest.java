@@ -36,6 +36,16 @@ public class UnifiedSendRequest {
         private String userId;
         private String name;
         private Map<String, String> variables;
+        private List<Attachment> attachments;
+    }
+
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class Attachment {
+        private String filename;
+        private String contentBase64;
     }
 
     @Data
@@ -56,6 +66,7 @@ public class UnifiedSendRequest {
         private String pushTitle;
         private String pushBody;
         private Map<String, String> pushData;
+        private Integer rateLimitPerSecond;
         private String source;
         private String sourceId;
     }
