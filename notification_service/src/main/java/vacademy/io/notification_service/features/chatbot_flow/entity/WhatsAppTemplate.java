@@ -11,8 +11,13 @@ import org.hibernate.annotations.UuidGenerator;
 
 import java.sql.Timestamp;
 
+/**
+ * @deprecated Use {@link NotificationTemplate} instead. This class is kept for backward compatibility
+ * during migration. It maps to the same table (renamed to notification_template).
+ */
+@Deprecated
 @Entity
-@Table(name = "whatsapp_template")
+@Table(name = "notification_template")
 @Data
 @Builder
 @NoArgsConstructor
@@ -56,7 +61,7 @@ public class WhatsAppTemplate {
     @Column(name = "header_sample_url", columnDefinition = "TEXT")
     private String headerSampleUrl;
 
-    @Column(name = "body_text", nullable = false, columnDefinition = "TEXT")
+    @Column(name = "body_text", columnDefinition = "TEXT")
     private String bodyText;
 
     @Column(name = "footer_text", columnDefinition = "TEXT")
@@ -67,6 +72,15 @@ public class WhatsAppTemplate {
 
     @Column(name = "body_sample_values", columnDefinition = "TEXT")
     private String bodySampleValues;
+
+    /**
+     * JSON array of semantic variable names for each {{N}} placeholder.
+     * e.g. ["name", "course_name", "date"]
+     * Used by unified send API for named → positional resolution.
+     * If null, falls back to body_sample_values (which are example values, not names).
+     */
+    @Column(name = "body_variable_names", columnDefinition = "TEXT")
+    private String bodyVariableNames;
 
     @Column(name = "header_sample_values", columnDefinition = "TEXT")
     private String headerSampleValues;
