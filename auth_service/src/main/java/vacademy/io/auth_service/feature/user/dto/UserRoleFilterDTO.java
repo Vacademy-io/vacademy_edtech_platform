@@ -18,4 +18,6 @@ public class UserRoleFilterDTO {
     private String name;
     private Integer pageNumber = 0;
     private Integer pageSize = 10;
+    /** Optional: when provided, restricts the result to users whose id is in this list. */
+    private List<String> userIds;
 }
