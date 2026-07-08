@@ -172,6 +172,14 @@
     --catalogue-hero-to: var(--catalogue-bg-subtle);
     --catalogue-hero-mesh-1: hsl(var(--primary-200) / 0.30);
     --catalogue-hero-mesh-2: hsl(var(--primary-400) / 0.12);
+
+    /* =============================================
+       GLASS SURFACES (style.glass in the engine)
+       Translucent surface + hairline used when the author
+       hasn't painted their own background/border.
+       ============================================= */
+    --catalogue-glass-bg: 0 0% 100% / 0.55;
+    --catalogue-glass-border: 0 0% 100%;
   }
 
   /* Dark mode overrides */
@@ -214,6 +222,10 @@
     /* Tone the hero mesh down on the dark canvas. */
     --catalogue-hero-mesh-1: hsl(var(--primary-400) / 0.16);
     --catalogue-hero-mesh-2: hsl(var(--primary-500) / 0.12);
+
+    /* Glass on a dark canvas: tinted dark surface, faint white hairline. */
+    --catalogue-glass-bg: 217 33% 12% / 0.45;
+    --catalogue-glass-border: 0 0% 100%;
   }
 }
 
@@ -344,6 +356,30 @@
     .catalogue-card-elevated:hover .catalogue-img-zoom img {
       transform: none;
     }
+  }
+
+  /* Card skins — premium surfaces for feature/persona cards. All
+     token-driven so they follow theme + dark mode. */
+  .catalogue-card-glass {
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+    background-color: hsl(var(--catalogue-glass-bg));
+    border: 1px solid hsl(var(--catalogue-glass-border) / 0.35);
+    border-radius: var(--catalogue-radius-xl);
+  }
+
+  .catalogue-card-gradient-border {
+    border: 1px solid transparent;
+    border-radius: var(--catalogue-radius-xl);
+    background:
+      linear-gradient(hsl(var(--catalogue-card-bg)), hsl(var(--catalogue-card-bg))) padding-box,
+      linear-gradient(135deg, hsl(var(--primary-400)), hsl(var(--primary-200))) border-box;
+  }
+
+  .catalogue-card-tinted {
+    background-color: hsl(var(--primary-50));
+    border: 1px solid hsl(var(--primary-200));
+    border-radius: var(--catalogue-radius-xl);
   }
 
   /* Rating chip — warm, pill-shaped, paired with a Phosphor star. */
@@ -926,30 +962,117 @@
   }
 
   /* =============================================
-     HEADING SCALE — set via data attribute
+     FLUID TYPE SCALE — set via data-heading-scale
+     Fluid clamps replace fixed sizes so headlines scale
+     with the viewport; the data attribute shifts the
+     whole scale (admin GlobalSettings.theme.headingScale).
+     Consumed via the .catalogue-display/-h1/-h2/-h3/-lead
+     utilities below. Legacy --heading-h* names stay as
+     aliases for any external consumers.
      ============================================= */
   :root {
-    --heading-h1: 2.5rem;
-    --heading-h2: 2rem;
-    --heading-h3: 1.5rem;
+    --catalogue-display: clamp(2.75rem, 5.5vw + 1rem, 4.25rem);
+    --catalogue-h1: clamp(2.25rem, 3.2vw + 1.1rem, 3rem);
+    --catalogue-h2: clamp(1.75rem, 2vw + 1rem, 2.25rem);
+    --catalogue-h3: clamp(1.25rem, 1vw + 1rem, 1.5rem);
+    --catalogue-lead: clamp(1.0625rem, 0.5vw + 0.95rem, 1.25rem);
+
+    /* Display personality — themes can override for editorial voices. */
+    --catalogue-display-weight: 700;
+    --catalogue-display-tracking: -0.025em;
+    --catalogue-display-leading: 1.08;
+    --catalogue-heading-weight: 600;
+    --catalogue-heading-tracking: -0.015em;
+
+    /* Legacy aliases (previously dead knobs; now feed the same scale). */
+    --heading-h1: var(--catalogue-h1);
+    --heading-h2: var(--catalogue-h2);
+    --heading-h3: var(--catalogue-h3);
     --body-font-size: 1rem;
   }
 
+  /* =============================================
+     MOTION PERSONALITY — data-catalogue-motion
+     Site-wide entrance duration/easing defaults; per-component
+     explicit durations still win. 'none' collapses motion.
+     ============================================= */
+  :root {
+    --catalogue-motion-duration-md: 600ms;
+    --catalogue-motion-ease: ease-out;
+  }
+
+  [data-catalogue-motion="calm"] {
+    --catalogue-motion-duration-md: 800ms;
+    --catalogue-motion-ease: ease-out;
+  }
+
+  [data-catalogue-motion="balanced"] {
+    --catalogue-motion-duration-md: 600ms;
+    --catalogue-motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  [data-catalogue-motion="dynamic"] {
+    --catalogue-motion-duration-md: 420ms;
+    --catalogue-motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  [data-catalogue-motion="none"] {
+    --catalogue-motion-duration-md: 0.01ms;
+    --catalogue-motion-ease: linear;
+  }
+
   [data-heading-scale="compact"] {
-    --heading-h1: 2rem;
-    --heading-h2: 1.5rem;
-    --heading-h3: 1.25rem;
+    --catalogue-display: clamp(2.25rem, 4vw + 1rem, 3.25rem);
+    --catalogue-h1: clamp(1.875rem, 2.4vw + 1rem, 2.5rem);
+    --catalogue-h2: clamp(1.5rem, 1.5vw + 1rem, 1.875rem);
+    --catalogue-h3: clamp(1.125rem, 0.8vw + 0.95rem, 1.375rem);
   }
 
   [data-heading-scale="large"] {
-    --heading-h1: 3.5rem;
-    --heading-h2: 2.5rem;
-    --heading-h3: 2rem;
+    --catalogue-display: clamp(3.25rem, 6.5vw + 1rem, 5rem);
+    --catalogue-h1: clamp(2.5rem, 4vw + 1.1rem, 3.5rem);
+    --catalogue-h2: clamp(2rem, 2.5vw + 1rem, 2.75rem);
+    --catalogue-h3: clamp(1.375rem, 1.2vw + 1rem, 1.75rem);
   }
 
   [data-heading-scale="display"] {
-    --heading-h1: 4.5rem;
-    --heading-h2: 3rem;
-    --heading-h3: 2.25rem;
+    --catalogue-display: clamp(3.75rem, 8vw + 1rem, 6.5rem);
+    --catalogue-h1: clamp(3rem, 5vw + 1.1rem, 4.5rem);
+    --catalogue-h2: clamp(2.25rem, 3vw + 1rem, 3.25rem);
+    --catalogue-h3: clamp(1.5rem, 1.4vw + 1rem, 2rem);
+  }
+
+  /* Type-scale utilities — size + personality in one class. */
+  .catalogue-display {
+    font-size: var(--catalogue-display);
+    font-weight: var(--catalogue-display-weight);
+    letter-spacing: var(--catalogue-display-tracking);
+    line-height: var(--catalogue-display-leading);
+  }
+
+  .catalogue-h1 {
+    font-size: var(--catalogue-h1);
+    font-weight: var(--catalogue-display-weight);
+    letter-spacing: var(--catalogue-display-tracking);
+    line-height: 1.12;
+  }
+
+  .catalogue-h2 {
+    font-size: var(--catalogue-h2);
+    font-weight: var(--catalogue-heading-weight);
+    letter-spacing: var(--catalogue-heading-tracking);
+    line-height: 1.2;
+  }
+
+  .catalogue-h3 {
+    font-size: var(--catalogue-h3);
+    font-weight: var(--catalogue-heading-weight);
+    letter-spacing: var(--catalogue-heading-tracking);
+    line-height: 1.3;
+  }
+
+  .catalogue-lead {
+    font-size: var(--catalogue-lead);
+    line-height: var(--catalogue-line-relaxed);
   }
 }
