@@ -67,6 +67,25 @@
     filter: brightness(1.08);
 }
 
+/* ─── Reduced motion ─────────────────────────────────────────────────────
+   Configured motion must respect the OS setting (WCAG 2.3.3). Entrance
+   animations are additionally short-circuited in JS (ComponentStyleWrapper)
+   because they're applied as inline styles. */
+@media (prefers-reduced-motion: reduce) {
+    .catalogue-hover-lift,
+    .catalogue-hover-lift:hover,
+    .catalogue-hover-scale,
+    .catalogue-hover-scale:hover {
+        transform: none;
+        transition: none;
+    }
+    .catalogue-hover-brighten,
+    .catalogue-hover-brighten:hover {
+        filter: none;
+        transition: none;
+    }
+}
+
 /* ─── Logo Cloud Marquee ─────────────────────────────────────────────── */
 
 @keyframes catalogue-marquee {
@@ -81,6 +100,16 @@
 
 .catalogue-marquee:hover {
     animation-play-state: paused;
+}
+
+/* Reduced-motion override for the marquee. MUST come after the base
+   .catalogue-marquee rule above — equal specificity means document order
+   decides the cascade, so placing it earlier makes it dead CSS. */
+@media (prefers-reduced-motion: reduce) {
+    .catalogue-marquee {
+        animation: none;
+        transform: none;
+    }
 }
 
 /* ─── Rich Text Block Typography ─────────────────────────────────────── */
