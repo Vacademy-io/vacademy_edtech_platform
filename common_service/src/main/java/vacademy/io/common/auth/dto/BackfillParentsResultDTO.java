@@ -8,6 +8,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.List;
+
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -18,4 +20,6 @@ public class BackfillParentsResultDTO {
     private int totalRequested;
     private int created;
     private int skipped;
+    /** One entry per successfully-created pair — lets the caller stamp its own denormalized pointers. */
+    private List<BackfillCreatedPairDTO> createdPairs;
 }
