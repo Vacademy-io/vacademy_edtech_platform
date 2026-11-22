@@ -1,0 +1,125 @@
+{
+    "page": {
+        "description": "Invoice and credit note numbering for every kind of sale, and when an order is invoiced."
+    },
+    "readiness": {
+        "title": "Before you can bill",
+        "description": "Every kind of sale this shop can make needs a series to number its bill. A sale without one is refused.",
+        "taxFirst": "Save the business and tax settings first: no document can be issued before that.",
+        "taxLink": "Open Business and tax",
+        "allSet": "Every kind of sale has a series for {{year}}.",
+        "missing_one": "1 kind of sale has no series for {{year}} yet.",
+        "missing_other": "{{count}} kinds of sale have no series for {{year}} yet.",
+        "noRegisters": "No billing counter is active yet, so counter sales are not listed. Add one on the Billing counters page.",
+        "channel": {
+            "ONLINE": "Online orders at {{where}}",
+            "ADMIN": "Staff-created orders at {{where}}",
+            "POS": "Counter sales at {{where}}"
+        },
+        "rowMissing": "Missing: these sales cannot be billed until a series is added.",
+        "rowReady": "Numbered from series {{prefix}}, next {{number}}",
+        "rowCarried": "Series {{prefix}} of last year continues from 1 this year: next {{number}}",
+        "add": "Add"
+    },
+    "series": {
+        "title": "Invoice and credit note series",
+        "description": "The most specific active series numbers a sale: register, then location, then channel, then GSTIN.",
+        "add": "Add series",
+        "empty": "No series yet.",
+        "next": "Next number {{number}}",
+        "close": "Close",
+        "reopen": "Reopen",
+        "closed": "Series closed",
+        "reopened": "Series reopened",
+        "closeTitle": "Close series {{prefix}}?",
+        "closeBody": "No new number will come from this series. Numbers already issued stay valid. Sales it numbered will need another series, or they will be refused.",
+        "fixedNote": "A series cannot be edited once created (GST: numbers run in order and are unique for the year). To change numbering, close the series and add a new one."
+    },
+    "types": {
+        "TAX_INVOICE": "Tax invoice",
+        "BILL_OF_SUPPLY": "Bill of supply",
+        "INVOICE": "Invoice",
+        "CREDIT_NOTE": "Credit note",
+        "DELIVERY_CHALLAN": "Delivery challan"
+    },
+    "channels": {
+        "ALL": "All sales",
+        "ONLINE": "Online orders",
+        "POS": "Counter sales",
+        "ADMIN": "Staff-created orders"
+    },
+    "scope": {
+        "everyLocation": "Every location",
+        "noLocation": "the shop (no online location set)"
+    },
+    "status": {
+        "ACTIVE": "Active",
+        "CLOSED": "Closed"
+    },
+    "timing": {
+        "title": "When an order is invoiced",
+        "description": "The invoice of an online or staff-created order is issued at this step.",
+        "caBanner": "Confirm with your CA before changing this.",
+        "taxFirst": "Save the business and tax settings first.",
+        "label": "Invoice at",
+        "PACKED": "When the order is packed",
+        "CONFIRMED": "When the order is confirmed",
+        "saved": "Invoice timing saved",
+        "fromNow": "Applies from now on to new orders. Invoices already issued stay as they are."
+    },
+    "books": {
+        "title": "Paper bill books",
+        "description": "Number ranges for paper bills written when a counter is down. They are added on the Billing counters page.",
+        "empty": "No paper bill book this year.",
+        "summary_one": "1 active book, {{left}} numbers left",
+        "summary_other": "{{count}} active books, {{left}} numbers left",
+        "link": "Manage bill books on Billing counters"
+    },
+    "challans": {
+        "title": "Delivery challan series",
+        "description": "Numbers for stock moved between locations. They are added under Inventory.",
+        "link": "Manage challan series in Inventory"
+    },
+    "dialog": {
+        "title": "Add series",
+        "create": "Create series",
+        "saved": "Series created",
+        "sample": "First number: {{number}}",
+        "fixedNote": "Check the prefix and the first number: a series cannot be changed after it is created.",
+        "startBanner": "Starting above 1 continues an earlier numbering. Confirm the number with your CA; the reason is kept in the audit log."
+    },
+    "fields": {
+        "documentType": "Document",
+        "prefix": "Prefix",
+        "prefixHint": "1 to 6 letters, digits, / or -",
+        "year": "Financial year",
+        "yearHint": "Leave empty for the current year ({{year}})",
+        "channel": "Sales",
+        "location": "Location",
+        "everyLocation": "Every location",
+        "register": "Billing counter",
+        "everyRegister": "Every counter",
+        "gstin": "Seller GSTIN",
+        "gstinHint": "Leave empty for any GSTIN",
+        "start": "First number",
+        "startHint": "Leave empty to start at 1",
+        "reason": "Why it starts above 1",
+        "reasonHint": "{{count}} / {{max}}"
+    },
+    "problems": {
+        "prefix": "Use 1 to 6 capital letters, digits, / or -, starting with a letter or digit.",
+        "financial_year": "Write the year as 2026-27 (or 2026 for a calendar year).",
+        "seller_gstin": "A GSTIN has 15 characters and starts with the two-digit state code.",
+        "register_location": "Pick the location of the counter.",
+        "register_channel": "A counter's series is for counter sales or all sales.",
+        "start": "The first number is a whole number from 1.",
+        "start_year": "Only a series of the current year can start above 1.",
+        "reason": "Say why the series starts above 1.",
+        "reason_length": "The reason is at most 200 characters.",
+        "too_long": "The number would be longer than 16 characters. Use a shorter prefix or a smaller first number."
+    },
+    "errors": {
+        "generic": "Could not complete this. Try again.",
+        "reload": "Reload"
+    }
+}
