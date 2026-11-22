@@ -744,6 +744,8 @@ public class PosSaleService {
         if (earlier != null) {
             return replay(user, instituteId, earlier, hash);
         }
+        // A payment mode the shop switched off is refused (a bill made before the switch replays above).
+        settings.requireTendersEnabled(instituteId, clean.tenders().stream().map(CleanTender::mode).toList());
         if (!session.isOpen()) {
             throw new ConflictException(PosSessionService.SESSION_NOT_OPEN + ": this counter is closed");
         }

@@ -70,14 +70,25 @@ public final class PosDtos {
 
     @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
     @JsonInclude(JsonInclude.Include.NON_NULL)
+    /**
+     * {@code PUT /pos/settings}. The three limits go together (all or none); {@code tenders} is
+     * the list of counter payment modes that are on (CASH always among them). A part left out
+     * keeps its stored value. {@code version} is the one the GET answered (optional).
+     */
     public record SettingsRequest(BigDecimal cashierDiscountPercent, BigDecimal cashRefundLimit,
-                                  BigDecimal cashVarianceLimit) {
+                                  BigDecimal cashVarianceLimit, List<String> tenders, String version) {
     }
 
+    /**
+     * The counter's settings: the limits ({@code configured} = a limit is stored), the payment
+     * modes that are on ({@code tenders_configured} = a list is stored; else all are on) and the
+     * version a save sends back.
+     */
     @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record SettingsView(BigDecimal cashierDiscountPercent, BigDecimal cashRefundLimit,
-                               BigDecimal cashVarianceLimit, boolean configured) {
+                               BigDecimal cashVarianceLimit, boolean configured, List<String> tenders,
+                               boolean tendersConfigured, String version) {
     }
 
     @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)

@@ -704,7 +704,7 @@ class CommerceMeasuredGoodsDatabaseProofIT {
         db.update("INSERT INTO commerce_staff_location (id, institute_id, user_id, location_id, created_by) "
                 + "VALUES (?, ?, ?, ?, ?)", UUID.randomUUID().toString(), inst, managerId, online, adminId);
         pinService.setPin(inst, managerId, PIN);
-        settings.update(admin, inst, new PosDtos.SettingsRequest(amount("5.00"), amount("500.00"), amount("0.00")));
+        settings.update(admin, inst, new PosDtos.SettingsRequest(amount("5.00"), amount("500.00"), amount("0.00"), null, null));
         PosRegisterService.Saved one = registers.create(admin, inst, new PosDtos.RegisterCreateRequest(key(), online,
                 "r1-" + run.substring(0, 4), "Front counter", "R1" + run.substring(0, 2), null));
         r1 = one.register().id();
