@@ -289,6 +289,7 @@ class LabelQueueServiceTest {
         LabelDtos.PrintDataAnswer data = service.printData(INST, staffAtL1,
                 new LabelDtos.PrintDataRequest(List.of("row-1", "row-2"), null, null));
         assertEquals(1, data.labels().size());
+        assertEquals(false, data.labels().get(0).hasMrp(), "no MRP of its own: the price stands in");
         assertEquals(3, data.totalCopies());
         assertEquals(1, data.skipped().size());
         assertEquals("row-2", data.skipped().get(0).requestId());
@@ -313,6 +314,21 @@ class LabelQueueServiceTest {
     }
 
     /** Item 1: a receipt line of more than 500 units prints in rounds of at most 500, never blocks the rest. */
+    @Test
+    void printDataSaysWhetherTheItemHasAnMrpOfItsOwn() {
+        CommerceLabelRequest bottle = pending("row-1", "ps-bottle", 1);
+        when(repository.findByInstituteIdAndIdIn(INST, List.of("row-1"))).thenReturn(List.of(bottle));
+        when(reads.itemFacts(eq(INST), anyCollection())).thenReturn(Map.of(
+                "ps-bottle", item("ps-bottle", "QUANTITY", "TRACKED", "ACTIVE")));
+        CartVariant bottlePrice = priced("450.00");
+        when(bottlePrice.mrp()).thenReturn(new BigDecimal("499.00"));
+        when(snapshots.cartVariants(eq(INST), anyCollection(), anyList())).thenReturn(Map.of("ps-bottle", bottlePrice));
+        LabelDtos.PrintDataAnswer data = service.printData(INST, staffAtL1,
+                new LabelDtos.PrintDataRequest(List.of("row-1"), null, null));
+        assertEquals(true, data.labels().get(0).hasMrp());
+        assertEquals(0, new BigDecimal("499.00").compareTo(data.labels().get(0).mrp()));
+    }
+
     @Test
     void printDataDrawsAtMost500LabelsAndMarkPrintedKeepsTheRestWaiting() {
         CommerceLabelRequest big = pending("row-1", "ps-bottle", 1200);

@@ -113,12 +113,22 @@ public final class LabelDtos {
      * pack station resolve (piece code or variant label code); {@code qr_value} is what the QR
      * holds ({@code <shop link base>/q/<code>}, or the bare code). {@code price} and {@code mrp}
      * are per display unit ({@code unit}; per base unit x {@code qty_scale}), tax included.
+     * {@code has_mrp}: whether the item has an MRP of its own ({@code mrp} falls back to the
+     * price); a label always prints an own MRP, and prints a price without one only when the
+     * shop's print settings show prices.
      */
     @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record PrintLabel(String requestId, String code, String qrValue, String sku, Names productName,
                              Names variantName, BigDecimal price, BigDecimal mrp, String currency, String unit,
-                             int qtyScale, int copies, String pieceId) {
+                             int qtyScale, int copies, String pieceId, Boolean hasMrp) {
+
+        public PrintLabel(String requestId, String code, String qrValue, String sku, Names productName,
+                          Names variantName, BigDecimal price, BigDecimal mrp, String currency, String unit,
+                          int qtyScale, int copies, String pieceId) {
+            this(requestId, code, qrValue, sku, productName, variantName, price, mrp, currency, unit, qtyScale,
+                    copies, pieceId, null);
+        }
     }
 
     /** A row that was not drawn, and why ({@code NO_PRICE}: a manager sets the price first). */
