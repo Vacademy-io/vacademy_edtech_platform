@@ -639,7 +639,7 @@ public class LabelQueueService {
                     variantNames(price), price.price().multiply(perUnit).setScale(2, java.math.RoundingMode.HALF_UP),
                     mrp == null ? null : mrp.multiply(perUnit).setScale(2, java.math.RoundingMode.HALF_UP),
                     price.currency() == null ? "INR" : price.currency(), item == null ? null : item.unit(), scale,
-                    drawn, row.getPieceId()));
+                    drawn, row.getPieceId(), price.mrp() != null));
             copies += drawn;
         }
         SkippedLabel noPrice = skipped.stream().filter(s -> "NO_PRICE".equals(s.reason())).findFirst().orElse(null);
