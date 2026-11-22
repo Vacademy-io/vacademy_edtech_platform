@@ -127,6 +127,10 @@
     body.inv-label-printing .inv-cell .inv-label-small {
         font-size: 4.5pt;
     }
+    /* The shop switched the QR off (print settings): the text takes the whole row. */
+    body.inv-label-printing .inv-label-noqr .inv-label-text {
+        grid-column: 1 / -1;
+    }
     body.inv-label-printing .inv-label-bar {
         grid-column: 1 / -1;
         display: flex;

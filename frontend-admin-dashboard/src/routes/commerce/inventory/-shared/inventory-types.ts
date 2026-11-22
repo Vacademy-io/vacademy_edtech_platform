@@ -602,6 +602,8 @@ export interface PrintLabel {
     variant_name: TextPair;
     /** MRP (else the price) per display unit, tax included; null when the item has none. */
     price: number | null;
+    /** False when the item has no MRP of its own (`price` is then its selling price); missing = true. */
+    has_mrp?: boolean;
     currency: string;
     unit: string | null;
     sku: string | null;

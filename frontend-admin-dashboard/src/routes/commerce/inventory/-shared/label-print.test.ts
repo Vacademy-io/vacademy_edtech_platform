@@ -3,13 +3,32 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/constants/helper', () => ({ getInstituteId: () => 'inst-1' }));
 
+/** An in-memory localStorage: the test runner's own may be missing. */
+const memoryStorage = () => {
+    const items = new Map<string, string>();
+    return {
+        getItem: (key: string) => items.get(key) ?? null,
+        setItem: (key: string, value: string) => void items.set(key, String(value)),
+        removeItem: (key: string) => void items.delete(key),
+        clear: () => items.clear(),
+        key: (index: number) => Array.from(items.keys())[index] ?? null,
+        get length() {
+            return items.size;
+        },
+    };
+};
+vi.stubGlobal('localStorage', memoryStorage());
+
 import type { PrintLabel } from './inventory-types';
 import {
     a4Sheets,
+    codeLine,
+    DEFAULT_LABEL_SHOW,
     expandCopies,
     LABEL_PRINTING_CLASS,
     labelCount,
     labelQuantity,
+    labelShowsPrice,
     labelsNotQueued,
     labelText,
     markPrintedBatches,
@@ -19,6 +38,9 @@ import {
     printLabels,
     printProblem,
     printRounds,
+    readLabelChoice,
+    rememberLabelChoice,
+    rememberShopLabelDefault,
 } from './label-print';
 
 const label = (code: string, copies = 1): PrintLabel => ({
@@ -159,5 +181,45 @@ describe('openPdf (challan)', () => {
             openPdf(async () => Promise.reject(new Error('409')), 'x.pdf', { open: () => tab as unknown as Window })
         ).rejects.toThrow('409');
         expect(tab.close).toHaveBeenCalled();
+    });
+});
+
+describe('shop print settings (Settings → Labels and receipts)', () => {
+    afterEach(() => localStorage.clear());
+
+    it('a device with no choice of its own starts from the shop default', () => {
+        expect(readLabelChoice()).toEqual({ template: 'STICKER_50X25', language: 'both', startPosition: 1 });
+        expect(readLabelChoice({ template: 'A4_65', language: 'en' })).toMatchObject({ template: 'A4_65', language: 'en' });
+        // The default read last time is kept on the device for the next dialog.
+        rememberShopLabelDefault({ template: 'A4_65', language: 'hi' });
+        expect(readLabelChoice()).toMatchObject({ template: 'A4_65', language: 'hi' });
+    });
+
+    it("the device's own last choice wins over the shop default", () => {
+        rememberShopLabelDefault({ template: 'A4_65', language: 'en' });
+        rememberLabelChoice({ template: 'STICKER_50X25', language: 'hi', startPosition: 7 });
+        expect(readLabelChoice()).toEqual({ template: 'STICKER_50X25', language: 'hi', startPosition: 1 });
+        expect(readLabelChoice({ template: 'A4_65', language: 'en' })).toMatchObject({ template: 'STICKER_50X25', language: 'hi' });
+    });
+
+    it('a broken stored value falls back field by field', () => {
+        localStorage.setItem('commerce.inventory.labels.inst-1', JSON.stringify({ template: 'ROLL', language: 'en' }));
+        expect(readLabelChoice({ template: 'A4_65', language: 'hi' })).toMatchObject({ template: 'A4_65', language: 'en' });
+        localStorage.setItem('commerce.inventory.labels.inst-1', '{not json');
+        expect(readLabelChoice()).toMatchObject({ template: 'STICKER_50X25', language: 'both' });
+    });
+
+    it('an MRP always prints; the price of an item without one follows the switch', () => {
+        const off = { ...DEFAULT_LABEL_SHOW, show_price: false };
+        expect(labelShowsPrice({ price: 100, has_mrp: true }, off)).toBe(true);
+        expect(labelShowsPrice({ price: 100 }, off)).toBe(true);
+        expect(labelShowsPrice({ price: 100, has_mrp: false }, off)).toBe(false);
+        expect(labelShowsPrice({ price: 100, has_mrp: false }, DEFAULT_LABEL_SHOW)).toBe(true);
+        expect(labelShowsPrice({ price: null, has_mrp: true }, DEFAULT_LABEL_SHOW)).toBe(false);
+    });
+
+    it('the code line drops the SKU only when the shop switched it off', () => {
+        expect(codeLine(label('PABCDEFGH2'))).toBe('PABCDEFGH2 · SCARF-1');
+        expect(codeLine(label('PABCDEFGH2'), false)).toBe('PABCDEFGH2');
     });
 });

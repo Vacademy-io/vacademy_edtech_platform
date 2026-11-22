@@ -2,6 +2,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+vi.mock('@/constants/helper', () => ({ getInstituteId: () => 'inst-1' }));
 vi.mock('react-i18next', () => ({
     useTranslation: () => ({
         t: (key: string) => `ui:${key}`,
@@ -39,5 +40,45 @@ describe('LabelPrintView', () => {
     it('a Hindi label (and the default both) prints the Hindi words', () => {
         render(<LabelPrintView labels={[label]} template="A4_65" language="both" startPosition={1} />);
         expect(screen.getByTestId('label-print-view').textContent).toContain('hi:inventory.labels.mrp');
+    });
+
+    it('the shop switched the SKU off: the code line keeps the code, the MRP still prints', () => {
+        render(
+            <LabelPrintView
+                labels={[label]}
+                template="STICKER_50X25"
+                language="en"
+                startPosition={1}
+                show={{ show_qr: true, show_sku: false, show_variant: true, show_price: false }}
+            />
+        );
+        expect(screen.getByTestId('label-code-line').textContent).toBe('PABCDEFGH2');
+        expect(screen.getByTestId('label-price').textContent).toContain('en:inventory.labels.mrp');
+        expect(screen.getByText('Cotton dupatta')).toBeTruthy();
+    });
+
+    it('price of an item without an MRP, QR and variant line follow the switches', () => {
+        const noMrp: PrintLabel = { ...label, has_mrp: false, variant_name: { en: 'Red', hi: null } };
+        const view = render(
+            <LabelPrintView
+                labels={[noMrp]}
+                template="STICKER_50X25"
+                language="en"
+                startPosition={1}
+                show={{ show_qr: false, show_sku: true, show_variant: false, show_price: false }}
+            />
+        );
+        expect(screen.queryByTestId('label-price')).toBeNull();
+        expect(screen.getByTestId('label-print-view').textContent).not.toContain('Red');
+        expect(screen.getByTestId('print-label').className).toContain('inv-label-noqr');
+        expect(screen.getByTestId('print-label').querySelector('.inv-label-qr')).toBeNull();
+        view.unmount();
+    });
+
+    it('without settings every line prints, as before the setting existed', () => {
+        render(<LabelPrintView labels={[{ ...label, has_mrp: false }]} template="STICKER_50X25" language="en" startPosition={1} />);
+        expect(screen.getByTestId('label-price')).toBeTruthy();
+        expect(screen.getByTestId('label-code-line').textContent).toBe('PABCDEFGH2 · DUP-1');
+        expect(screen.getByTestId('print-label').className).not.toContain('inv-label-noqr');
     });
 });

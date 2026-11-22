@@ -3,6 +3,13 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { QRCodeSVG } from 'qrcode.react';
 import { cn } from '@/lib/utils';
+import useInstituteLogoStore from '@/components/common/layout-container/sidebar/institutelogo-global-zustand';
+import {
+    DEFAULT_RECEIPT_PRINT,
+    type ReceiptPrintSettings,
+    receiptFooter,
+    usePrintSettings,
+} from '@/routes/commerce/settings/-components/print-settings-api';
 import { endReceiptPrint, printReceipt, receiptRows } from '../-shared/pos-receipt';
 import type { Receipt } from '../-shared/pos-types';
 import { usePosLang } from './pos-ui';
@@ -12,11 +19,29 @@ import './pos-receipt.css';
  * The 80 mm bill. `printable` puts it in the `.pos-receipt-print` block
  * (hidden on screen, the only thing printed while `body.pos-printing`);
  * without it the same layout is a preview on screen.
+ *
+ * The shop's print settings add a footer line (in the bill's language) and
+ * the institute logo; until they are read, or when the shop saved none, the
+ * bill prints as before. Seller, GSTIN, number, date, lines, tax rows and
+ * total are never switchable.
  */
-export function PosReceipt80({ receipt, printable = false }: { receipt: Receipt; printable?: boolean }) {
+export function PosReceipt80({
+    receipt,
+    printable = false,
+    settings,
+}: {
+    receipt: Receipt;
+    printable?: boolean;
+    /** The receipt settings to use; the test print passes the screen's unsaved values. */
+    settings?: ReceiptPrintSettings;
+}) {
     const { t } = useTranslation('commerce');
     const lang = usePosLang();
     const model = receiptRows(receipt, t, lang);
+    const saved = usePrintSettings();
+    const print = settings ?? saved?.receipt ?? DEFAULT_RECEIPT_PRINT;
+    const logo = useInstituteLogoStore((state) => state.instituteLogo);
+    const footer = receiptFooter(print, lang);
     return (
         <div
             data-testid={printable ? 'pos-receipt-print' : 'pos-receipt-preview'}
@@ -29,6 +54,9 @@ export function PosReceipt80({ receipt, printable = false }: { receipt: Receipt;
                 <p className="border-2 border-black py-1 text-center text-sm font-medium">{t('pos.receipt.void')}</p>
             )}
             <div className="flex flex-col items-center text-center">
+                {print.show_logo && logo && (
+                    <img src={logo} alt="" className="mb-1 max-h-12 max-w-40 object-contain" data-testid="receipt-logo" />
+                )}
                 <p className="text-sm font-medium">{model.shopName}</p>
                 {model.shopLines.map((line, index) => (
                     <p key={index}>{line}</p>
@@ -90,6 +118,11 @@ export function PosReceipt80({ receipt, printable = false }: { receipt: Receipt;
                 <div className="flex justify-center pt-1">
                     <QRCodeSVG value={model.qr} size={96} className="pos-receipt-qr size-24" />
                 </div>
+            )}
+            {footer && (
+                <p className="whitespace-pre-line text-center" data-testid="receipt-footer">
+                    {footer}
+                </p>
             )}
             <p className="text-center">{t('pos.receipt.thanks')}</p>
         </div>

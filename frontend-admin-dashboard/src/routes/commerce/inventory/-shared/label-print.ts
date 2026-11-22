@@ -228,9 +228,28 @@ export const A4_QR_MAX_LINK = 40;
 export const labelQrValue = (label: Pick<PrintLabel, 'qr_value' | 'code'>, a4: boolean): string =>
     a4 && label.qr_value.length > A4_QR_MAX_LINK ? label.code : label.qr_value;
 
-/** The line under the barcode: the scan code, then the SKU. */
-export const codeLine = (label: Pick<PrintLabel, 'code' | 'sku'>): string =>
-    label.sku ? `${label.code} · ${label.sku}` : label.code;
+/** The line under the barcode: the scan code, then the SKU (unless the shop switched the SKU off). */
+export const codeLine = (label: Pick<PrintLabel, 'code' | 'sku'>, withSku = true): string =>
+    withSku && label.sku ? `${label.code} · ${label.sku}` : label.code;
+
+/**
+ * The label lines a shop may switch off (Settings → Labels and receipts). The
+ * product name, the code line and the MRP of an item that has one are always
+ * printed (legal metrology); `show_price` only decides whether an item with no
+ * MRP prints its selling price. All on = what labels printed before the setting.
+ */
+export interface LabelShow {
+    show_qr: boolean;
+    show_sku: boolean;
+    show_variant: boolean;
+    show_price: boolean;
+}
+
+export const DEFAULT_LABEL_SHOW: LabelShow = { show_qr: true, show_sku: true, show_variant: true, show_price: true };
+
+/** Whether a label prints its price line: always for an item with an MRP, else when the shop shows prices. */
+export const labelShowsPrice = (label: Pick<PrintLabel, 'price' | 'has_mrp'>, show: LabelShow): boolean =>
+    label.price !== null && (label.has_mrp !== false || show.show_price);
 
 /** The page rule of one print: a sticker page of 50 × 25 mm, or A4; never a browser margin. */
 export const pageRule = (template: LabelTemplate): string =>
@@ -293,24 +312,59 @@ export function printLabels(template: LabelTemplate, win: Window = window): Prom
 }
 
 const PREFS = () => `commerce.inventory.labels.${getInstituteId() ?? 'none'}`;
+const SHOP_DEFAULT = () => `commerce.print-settings.labels.${getInstituteId() ?? 'none'}`;
 
-/** The last label size and language chosen at this institute on this device. */
-export function readLabelChoice(): LabelChoice {
+/** The shop's default label size and language (Settings → Labels and receipts). */
+export type LabelDefault = Pick<LabelChoice, 'template' | 'language'>;
+
+const validTemplate = (value: unknown): value is LabelTemplate =>
+    typeof value === 'string' && (LABEL_TEMPLATES as readonly string[]).includes(value);
+const validLanguage = (value: unknown): value is LabelLanguage =>
+    typeof value === 'string' && (LABEL_LANGUAGES as readonly string[]).includes(value);
+
+function readStored(key: string): Partial<LabelDefault> {
     try {
-        const raw = globalThis.localStorage?.getItem(PREFS());
-        const parsed = raw ? (JSON.parse(raw) as Partial<LabelChoice>) : {};
-        return {
-            template: (LABEL_TEMPLATES as readonly string[]).includes(parsed.template ?? '')
-                ? (parsed.template as LabelTemplate)
-                : DEFAULT_LABEL_CHOICE.template,
-            language: (LABEL_LANGUAGES as readonly string[]).includes(parsed.language ?? '')
-                ? (parsed.language as LabelLanguage)
-                : DEFAULT_LABEL_CHOICE.language,
-            startPosition: 1,
-        };
+        const raw = globalThis.localStorage?.getItem(key);
+        const parsed: unknown = raw ? JSON.parse(raw) : null;
+        return parsed && typeof parsed === 'object' ? (parsed as Partial<LabelDefault>) : {};
     } catch {
-        return DEFAULT_LABEL_CHOICE;
+        return {};
     }
+}
+
+/**
+ * Keeps the shop default on this device once the print settings are read, so
+ * the next label dialog starts from it before the settings load again.
+ */
+export function rememberShopLabelDefault(value: LabelDefault): void {
+    try {
+        globalThis.localStorage?.setItem(SHOP_DEFAULT(), JSON.stringify({ template: value.template, language: value.language }));
+    } catch {
+        // Blocked storage: the built-in default applies until the settings load.
+    }
+}
+
+/**
+ * The label size and language a print starts from: the last choice made at
+ * this institute on this device; else the shop default (`shopDefault`, or the
+ * one last read on this device); else the sticker in both languages.
+ */
+export function readLabelChoice(shopDefault?: LabelDefault | null): LabelChoice {
+    const device = readStored(PREFS());
+    const shop = shopDefault ?? readStored(SHOP_DEFAULT());
+    return {
+        template: validTemplate(device.template)
+            ? device.template
+            : validTemplate(shop.template)
+              ? shop.template
+              : DEFAULT_LABEL_CHOICE.template,
+        language: validLanguage(device.language)
+            ? device.language
+            : validLanguage(shop.language)
+              ? shop.language
+              : DEFAULT_LABEL_CHOICE.language,
+        startPosition: 1,
+    };
 }
 
 export function rememberLabelChoice(choice: LabelChoice): void {

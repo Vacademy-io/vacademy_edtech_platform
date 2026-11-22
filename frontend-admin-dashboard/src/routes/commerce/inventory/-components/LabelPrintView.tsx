@@ -4,12 +4,16 @@ import { useTranslation } from 'react-i18next';
 import { QRCodeSVG } from 'qrcode.react';
 import { formatMoney } from '@/components/design-system/money-cell';
 import { code128Bars, isCode128B } from '../-shared/code128';
+import { usePrintSettings } from '@/routes/commerce/settings/-components/print-settings-api';
 import type { LabelLanguage, LabelTemplate, PrintLabel } from '../-shared/inventory-types';
 import {
     a4Sheets,
     codeLine,
+    DEFAULT_LABEL_SHOW,
     expandCopies,
+    type LabelShow,
     labelQrValue,
+    labelShowsPrice,
     labelText,
     labelWordsLanguage,
     perUnit,
@@ -37,22 +41,40 @@ export function Code128Svg({ code }: { code: string }) {
     );
 }
 
-function LabelFace({ label, language, cell }: { label: PrintLabel; language: LabelLanguage; cell: boolean }) {
+/**
+ * One label. The product name, the code line and the MRP of an item that has
+ * one always print; `show` switches the QR, the SKU, the variant line and the
+ * price of an item without an MRP (all on = the label as it printed before).
+ */
+export function LabelFace({
+    label,
+    language,
+    cell,
+    show = DEFAULT_LABEL_SHOW,
+}: {
+    label: PrintLabel;
+    language: LabelLanguage;
+    cell: boolean;
+    show?: LabelShow;
+}) {
     const { t, i18n } = useTranslation('commerce');
     // The label's own words (MRP, incl. of all taxes) follow the label's language, not the admin's screen.
     const labelT = i18n?.getFixedT?.(labelWordsLanguage(language), 'commerce') ?? t;
     const name = labelText(label.product_name, language);
-    const variant = labelText(label.variant_name, language === 'both' ? 'hi' : language).main;
+    const variant = show.show_variant ? labelText(label.variant_name, language === 'both' ? 'hi' : language).main : '';
+    const face = cell ? 'inv-cell' : 'inv-sticker';
     return (
-        <div className={cell ? 'inv-cell' : 'inv-sticker'} data-testid="print-label">
-            <QRCodeSVG value={labelQrValue(label, cell)} level="M" marginSize={1} size={64} className="inv-label-qr" />
+        <div className={show.show_qr ? face : `${face} inv-label-noqr`} data-testid="print-label">
+            {show.show_qr && (
+                <QRCodeSVG value={labelQrValue(label, cell)} level="M" marginSize={1} size={64} className="inv-label-qr" />
+            )}
             <div className="inv-label-text">
                 <span className="inv-label-name">{name.main}</span>
                 {name.small && <span className="inv-label-small">{name.small}</span>}
                 {variant && <span className="inv-label-small">{variant}</span>}
-                {label.price !== null && (
+                {labelShowsPrice(label, show) && (
                     <>
-                        <span className="inv-label-price">
+                        <span className="inv-label-price" data-testid="label-price">
                             {labelT('inventory.labels.mrp', { price: formatMoney(label.price, label.currency) })}
                             {perUnit(label.unit)}
                         </span>
@@ -63,7 +85,7 @@ function LabelFace({ label, language, cell }: { label: PrintLabel; language: Lab
             <div className="inv-label-bar">
                 <Code128Svg code={label.code} />
                 <span className="inv-label-code" data-testid="label-code-line">
-                    {codeLine(label)}
+                    {codeLine(label, show.show_sku)}
                 </span>
             </div>
         </div>
@@ -73,19 +95,26 @@ function LabelFace({ label, language, cell }: { label: PrintLabel; language: Lab
 /**
  * The labels to print, portalled straight under `<body>` and hidden on
  * screen; `printLabels()` shows only this block for the one print.
- * Sticker: one label per 50 × 25 mm page. A4: sheets of 65.
+ * Sticker: one label per 50 × 25 mm page. A4: sheets of 65. The lines drawn
+ * follow the shop's print settings (`show`, else the saved ones; until they
+ * are read, every line, as before).
  */
 export function LabelPrintView({
     labels,
     template,
     language,
     startPosition,
+    show,
 }: {
     labels: PrintLabel[];
     template: LabelTemplate;
     language: LabelLanguage;
     startPosition: number;
+    /** The lines to draw; the test print passes the screen's unsaved values. */
+    show?: LabelShow;
 }) {
+    const saved = usePrintSettings();
+    const lines: LabelShow = show ?? saved?.labels ?? DEFAULT_LABEL_SHOW;
     if (typeof document === 'undefined') return null;
     const content =
         template === 'A4_65' ? (
@@ -93,7 +122,7 @@ export function LabelPrintView({
                 <div key={index} className="inv-sheet">
                     {sheet.map((label, cell) =>
                         label ? (
-                            <LabelFace key={cell} label={label} language={language} cell />
+                            <LabelFace key={cell} label={label} language={language} cell show={lines} />
                         ) : (
                             <div key={cell} className="inv-cell" />
                         )
@@ -102,7 +131,7 @@ export function LabelPrintView({
             ))
         ) : (
             expandCopies(labels).map((label, index) => (
-                <LabelFace key={index} label={label} language={language} cell={false} />
+                <LabelFace key={index} label={label} language={language} cell={false} show={lines} />
             ))
         );
     return createPortal(
