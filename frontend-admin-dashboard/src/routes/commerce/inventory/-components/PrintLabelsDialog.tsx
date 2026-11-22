@@ -29,13 +29,13 @@ import {
     printLabels,
     printProblem,
     printRounds,
-    readLabelChoice,
     rememberLabelChoice,
     splitByPrice,
 } from '../-shared/label-print';
 import { ChoiceGroup, InventoryErrorNotice, TOUCH } from './inventory-ui';
 import { LabelPrintView } from './LabelPrintView';
 import { useInventoryWrite } from './use-inventory-write';
+import { useLabelChoiceState } from '@/routes/commerce/settings/-components/print-settings-api';
 
 /** One paint after the labels are in the page, before the print dialog opens. */
 const nextFrame = () => new Promise<void>((resolve) => setTimeout(resolve, 50));
@@ -81,7 +81,8 @@ export function PrintLabelsDialog({
     const { t } = useTranslation('commerce');
     const invalidate = useInvalidateInventory();
     const write = useInventoryWrite('lbl');
-    const [choice, setChoice] = useState(readLabelChoice);
+    // This device's last choice, else the shop default (Settings → Labels and receipts).
+    const [choice, setChoice] = useLabelChoiceState();
     const [startText, setStartText] = useState('1');
     const [phase, setPhase] = useState<'choose' | 'ask'>('choose');
     const [data, setData] = useState<LabelPrintData | null>(null);

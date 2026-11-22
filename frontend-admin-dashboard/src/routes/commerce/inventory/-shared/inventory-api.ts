@@ -891,6 +891,8 @@ function normalizePrintLabel(r: Rec): PrintLabel | null {
         variant_name: textPair(r.variant_name),
         // The label shows the MRP (the variant's MRP, else its price), per display unit, tax included.
         price: num(r.mrp) ?? num(r.price),
+        // Unknown (an older server) reads as an own MRP: the price line always prints, as before.
+        has_mrp: r.has_mrp !== false,
         currency: str(r.currency) ?? 'INR',
         unit: str(r.unit),
         sku: str(r.sku),
