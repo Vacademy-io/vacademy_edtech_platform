@@ -31,4 +31,14 @@ public class DocumentSeriesDTO {
     private String status;
     /** Read-only: what the next document number will look like. */
     private String nextNumberPreview;
+    /**
+     * Read-only: the number the next document of this series gets ({@code prefix + year token
+     * + "-" + 5 digits}). Null for a bill book: which paper page comes next is not tracked.
+     */
+    private String nextNumber;
+    /**
+     * Create only: why a SYSTEM series starts above 1 (continuing an earlier numbering). Up to
+     * 200 characters; kept in the audit row, never on the series. Never in a response.
+     */
+    private String reason;
 }

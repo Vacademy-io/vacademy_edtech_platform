@@ -20,13 +20,16 @@ import vacademy.io.admin_core_service.features.commerce.pos.repository.PosRegist
 import vacademy.io.admin_core_service.features.commerce.tax.service.CommerceInputRules;
 import vacademy.io.admin_core_service.features.commerce.tax.service.CommerceTaxSettingService;
 import vacademy.io.admin_core_service.features.commerce.tax.service.GstinValidator;
+import vacademy.io.admin_core_service.features.institute.repository.InstituteRepository;
 import vacademy.io.admin_core_service.features.invoice.repository.InvoiceRepository;
 import vacademy.io.common.exceptions.ConflictException;
 import vacademy.io.common.exceptions.ResourceNotFoundException;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.regex.Pattern;
 
 import static vacademy.io.admin_core_service.features.commerce.tax.service.CommerceInputRules.enumValue;
@@ -36,6 +39,11 @@ import static vacademy.io.admin_core_service.features.commerce.tax.service.Comme
 /**
  * Setup of document series and bill books. A series is fixed once created (prefix, year, type,
  * place): only its status changes, so the numbers it has issued always read the same way.
+ *
+ * <p>Two ACTIVE SYSTEM series never share a scope (type, year, GSTIN, location, register,
+ * channel): the series picker would otherwise let the lower prefix decide and the numbering
+ * could switch mid-year. The check runs under the institute row lock, so two creates at once
+ * cannot both pass it.
  */
 @Service
 @RequiredArgsConstructor
@@ -44,6 +52,9 @@ public class CommerceDocumentSeriesService {
     /** GST allows letters, digits, slash and hyphen in a document number. */
     private static final Pattern PREFIX = Pattern.compile("^[A-Z0-9][A-Z0-9/-]{0,5}$");
     private static final Pattern FINANCIAL_YEAR = Pattern.compile("^[0-9]{4}(-[0-9]{2})?$");
+    /** Longest reason kept for a series that starts above 1. */
+    static final int MAX_REASON_LENGTH = 200;
+    public static final String SERIES_SCOPE_TAKEN = "SERIES_SCOPE_TAKEN";
 
     private final CommerceDocumentSeriesRepository seriesRepository;
     private final InvoiceRepository invoiceRepository;
@@ -60,6 +71,14 @@ public class CommerceDocumentSeriesService {
         this.registerRepository = registerRepository;
     }
 
+    /** The institute row lock that serialises the scope check; absent only in services built by hand. */
+    private InstituteRepository instituteRepository;
+
+    @Autowired(required = false)
+    public void setInstituteRepository(InstituteRepository instituteRepository) {
+        this.instituteRepository = instituteRepository;
+    }
+
     @Transactional(readOnly = true)
     public Page<DocumentSeriesDTO> list(String instituteId, int page, int size) {
         return seriesRepository.findByInstituteId(instituteId, CommerceInputRules.page(page, size,
@@ -73,8 +92,45 @@ public class CommerceDocumentSeriesService {
         return toDto(requireSeries(instituteId, seriesId));
     }
 
+    /**
+     * The create of the setup screen and the API ({@code POST /document-series}). On top of
+     * {@link #create}: a SYSTEM series that starts above 1 (continuing an earlier numbering)
+     * needs a {@code reason} of up to 200 characters and must be of the current financial year;
+     * the reason is kept in the audit row.
+     */
+    @Transactional
+    public DocumentSeriesDTO createFromSetup(String instituteId, String actorUserId, DocumentSeriesDTO request) {
+        require(request != null, "request body is required");
+        String reason = trimToNull(request.getReason());
+        SeriesKind kind = enumValue(SeriesKind.class, request.getKind(), "kind");
+        boolean system = kind == null || kind == SeriesKind.SYSTEM;
+        if (system && request.getNextValue() != null && request.getNextValue() > 1) {
+            require(reason != null, "VALIDATION: a series that starts above 1 needs a reason"
+                    + " (for example the last number of the earlier numbering)");
+            require(reason.length() <= MAX_REASON_LENGTH, "VALIDATION: the reason is at most "
+                    + MAX_REASON_LENGTH + " characters");
+            String current = FinancialYear.of(clock.today(instituteId),
+                    taxSettingService.context(instituteId).getFyStartMonth());
+            String asked = trimToNull(request.getFinancialYear());
+            require(asked == null || asked.equals(current), "VALIDATION: only a series of the current financial year ("
+                    + current + ") can start above 1");
+        } else {
+            reason = null;
+        }
+        return createSeries(instituteId, actorUserId, request, reason);
+    }
+
+    /**
+     * A new series as asked, numbering from {@code next_value} (default 1) without a reason:
+     * the register setup calls this for a register's own series and audits the register.
+     */
     @Transactional
     public DocumentSeriesDTO create(String instituteId, String actorUserId, DocumentSeriesDTO request) {
+        return createSeries(instituteId, actorUserId, request, null);
+    }
+
+    private DocumentSeriesDTO createSeries(String instituteId, String actorUserId, DocumentSeriesDTO request,
+                                           String reason) {
         require(request != null, "request body is required");
         DocumentType documentType = enumValue(DocumentType.class, request.getDocumentType(), "document_type");
         require(documentType != null, "document_type is required");
@@ -150,6 +206,8 @@ public class CommerceDocumentSeriesService {
             series.setNextValue(start);
         }
 
+        lockInstitute(instituteId);
+        requireScopeFree(series);
         if (seriesRepository.findByInstituteIdAndPrefixAndFinancialYear(instituteId, prefix, financialYear)
                 .isPresent()) {
             throw new ConflictException("A series with the prefix " + prefix + " already exists for " + financialYear);
@@ -164,17 +222,31 @@ public class CommerceDocumentSeriesService {
         }
 
         series = seriesRepository.save(series);
+        Map<String, Object> after = auditView(series);
+        if (series.getNextValue() != null && series.getNextValue() > 1 && SeriesKind.SYSTEM.name().equals(series.getKind())) {
+            after.put("next_value", series.getNextValue());
+        }
+        if (reason != null) {
+            after.put("reason", reason);
+        }
         auditService.record(instituteId, actorUserId, locationId, "DOCUMENT_SERIES_CREATED", "DOCUMENT_SERIES",
-                series.getId(), null, CommerceInputRules.json(auditView(series)), null);
+                series.getId(), null, CommerceInputRules.json(after), null);
         return toDto(series);
     }
 
-    /** Close or reopen. Nothing else about a series can change. */
+    /**
+     * Close or reopen. Nothing else about a series can change. Reopening a SYSTEM series whose
+     * scope an ACTIVE series has taken meanwhile is refused (409 SERIES_SCOPE_TAKEN).
+     */
     @Transactional
     public DocumentSeriesDTO setStatus(String instituteId, String actorUserId, String seriesId, String status) {
         SeriesStatus wanted = enumValue(SeriesStatus.class, status, "status");
         require(wanted != null, "status is required");
         CommerceDocumentSeries series = requireSeries(instituteId, seriesId);
+        if (wanted == SeriesStatus.ACTIVE && !wanted.name().equals(series.getStatus())) {
+            lockInstitute(instituteId);
+            requireScopeFree(series);
+        }
         if (!wanted.name().equals(series.getStatus())) {
             String before = CommerceInputRules.json(auditView(series));
             series.setStatus(wanted.name());
@@ -183,6 +255,53 @@ public class CommerceDocumentSeriesService {
                     "DOCUMENT_SERIES", series.getId(), before, CommerceInputRules.json(auditView(series)), null);
         }
         return toDto(series);
+    }
+
+    /** The location a series belongs to (null: every location), for the location check of a write. */
+    @Transactional(readOnly = true)
+    public String locationOf(String instituteId, String seriesId) {
+        return requireSeries(instituteId, seriesId).getLocationId();
+    }
+
+    /**
+     * Takes the institute row lock until the transaction ends. Every create and reopen takes it
+     * before the scope check, so two of them never pass the check together. Row lock only: no
+     * session setting is touched (the pooler runs in transaction mode).
+     */
+    private void lockInstitute(String instituteId) {
+        if (instituteRepository != null) {
+            instituteRepository.findByIdForUpdate(instituteId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Institute not found"));
+        }
+    }
+
+    /** 409 SERIES_SCOPE_TAKEN when another ACTIVE SYSTEM series has the identical scope. */
+    private void requireScopeFree(CommerceDocumentSeries series) {
+        if (!SeriesKind.SYSTEM.name().equals(series.getKind())) {
+            return;
+        }
+        List<CommerceDocumentSeries> active = seriesRepository.findByInstituteIdAndDocumentTypeAndFinancialYearAndStatus(
+                series.getInstituteId(), series.getDocumentType(), series.getFinancialYear(),
+                SeriesStatus.ACTIVE.name());
+        for (CommerceDocumentSeries other : active) {
+            if (SeriesKind.SYSTEM.name().equals(other.getKind())
+                    && !Objects.equals(other.getId(), series.getId())
+                    && sameScope(other, series)) {
+                throw new ConflictException(SERIES_SCOPE_TAKEN + ": " + other.getPrefix()
+                        + " already numbers these documents for " + series.getFinancialYear()
+                        + "; close it first, or choose another location, register or channel");
+            }
+        }
+    }
+
+    /** Same type, year, seller GSTIN, location, register and channel. */
+    static boolean sameScope(CommerceDocumentSeries a, CommerceDocumentSeries b) {
+        return Objects.equals(a.getDocumentType(), b.getDocumentType())
+                && Objects.equals(a.getFinancialYear(), b.getFinancialYear())
+                && Objects.equals(a.getSellerGstin(), b.getSellerGstin())
+                && Objects.equals(a.getLocationId(), b.getLocationId())
+                && Objects.equals(a.getRegisterId(), b.getRegisterId())
+                && Objects.equals(a.getChannel(), b.getChannel());
     }
 
     /** 400 unless the register is a register of this institute at {@code locationId}. */
@@ -215,11 +334,16 @@ public class CommerceDocumentSeriesService {
                 .bookFrom(series.getBookFrom())
                 .bookTo(series.getBookTo())
                 .status(series.getStatus())
-                .nextNumberPreview(system && series.getNextValue() != null
-                        ? DocumentNumberAllocator.format(series.getPrefix(), series.getFinancialYear(),
-                                series.getNextValue())
-                        : null)
+                .nextNumberPreview(nextNumber(series))
+                .nextNumber(nextNumber(series))
                 .build();
+    }
+
+    /** The next number of a SYSTEM series; null for a bill book or a challan book. */
+    static String nextNumber(CommerceDocumentSeries series) {
+        return SeriesKind.SYSTEM.name().equals(series.getKind()) && series.getNextValue() != null
+                ? DocumentNumberAllocator.format(series.getPrefix(), series.getFinancialYear(), series.getNextValue())
+                : null;
     }
 
     private static Map<String, Object> auditView(CommerceDocumentSeries series) {
