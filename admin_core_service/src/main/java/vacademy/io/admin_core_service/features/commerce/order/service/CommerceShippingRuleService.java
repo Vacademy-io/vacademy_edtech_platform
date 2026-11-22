@@ -13,7 +13,11 @@ import vacademy.io.admin_core_service.features.commerce.order.shipping.CommerceS
 import vacademy.io.admin_core_service.features.commerce.tax.enums.TaxMode;
 import vacademy.io.admin_core_service.features.commerce.tax.service.CommerceTaxClassService;
 import vacademy.io.admin_core_service.features.commerce.tax.service.CommerceTaxSettingService;
+import org.springframework.dao.DataIntegrityViolationException;
+import vacademy.io.admin_core_service.features.institute.repository.InstituteRepository;
+import vacademy.io.common.exceptions.ConflictException;
 import vacademy.io.common.exceptions.InvalidRequestException;
+import vacademy.io.common.exceptions.VacademyException;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -26,6 +30,14 @@ import java.util.Map;
 /**
  * Reads and saves the institute's shipping rule. A save archives the live row and inserts a
  * new one, so a rule an order was priced with is never rewritten.
+ *
+ * <p>Two saves at once: a save locks the institute row, then compares the rule the screen loaded
+ * ({@code replaces_id}) with the live one; a save made on a rule that was replaced meanwhile is
+ * refused with 409 {@code SHIPPING_RULE_CHANGED}, and so is a clash on the one-live-rule index
+ * (never a 500). The audit row holds the rule before and after.
+ *
+ * <p>The reads are read-only transactions (the replica): a read right after a save may still show
+ * the earlier rule, so the screen keeps the save's answer instead of reading again.
  */
 @Slf4j
 @Service
@@ -33,12 +45,15 @@ import java.util.Map;
 public class CommerceShippingRuleService {
 
     static final String ACTIVE = "ACTIVE";
+    /** The refusal code of a save made on a rule that was replaced since it was loaded. */
+    public static final String SHIPPING_RULE_CHANGED = "SHIPPING_RULE_CHANGED";
 
     private final CommerceShippingRuleRepository ruleRepository;
     private final CommerceTaxClassService taxClassService;
     private final CommerceTaxSettingService taxSettingService;
     private final CommerceAuditService auditService;
     private final ObjectMapper objectMapper;
+    private final InstituteRepository instituteRepository;
 
     /** The live rule as the calculator reads it; null when the seller has saved none. */
     @Transactional(readOnly = true)
@@ -81,6 +96,19 @@ public class CommerceShippingRuleService {
                     "tax_class_id is required: a delivery or COD charge is taxed and needs a tax class");
         }
 
+        // One save at a time per institute; the rule the screen loaded must still be the live one.
+        instituteRepository.findByIdForUpdate(instituteId)
+                .orElseThrow(() -> new VacademyException("Institute not found"));
+        CommerceShippingRule live = ruleRepository
+                .findFirstByInstituteIdAndStatusOrderByCreatedAtDesc(instituteId, ACTIVE).orElse(null);
+        String loaded = request.getReplacesId() == null || request.getReplacesId().isBlank()
+                ? null : request.getReplacesId().trim();
+        String liveId = live == null ? null : live.getId();
+        if (!java.util.Objects.equals(loaded, liveId)) {
+            throw changed();
+        }
+        ShippingRuleDTO before = live == null ? null : toDto(live);
+
         ruleRepository.archiveActive(instituteId);
         CommerceShippingRule rule = new CommerceShippingRule();
         rule.setInstituteId(instituteId);
@@ -98,11 +126,22 @@ public class CommerceShippingRuleService {
         rule.setTaxClassId(taxClassId);
         rule.setStatus(ACTIVE);
         rule.setCreatedBy(actorUserId);
-        CommerceShippingRule saved = ruleRepository.save(rule);
+        CommerceShippingRule saved;
+        try {
+            saved = ruleRepository.saveAndFlush(rule);
+        } catch (DataIntegrityViolationException e) {
+            // The one-live-rule index: another save went in first.
+            throw changed();
+        }
         ShippingRuleDTO dto = toDto(saved);
-        auditService.record(instituteId, actorUserId, "SHIPPING_RULE_SAVED", "SHIPPING_RULE", saved.getId(),
-                json(dto));
+        auditService.record(instituteId, actorUserId, null, "SHIPPING_RULE_SAVED", "SHIPPING_RULE", saved.getId(),
+                before == null ? null : json(before), json(dto), null);
         return dto;
+    }
+
+    private static ConflictException changed() {
+        return new ConflictException(SHIPPING_RULE_CHANGED
+                + ": the delivery charge rule was changed by someone else since you opened it; reload to see it");
     }
 
     private static CommerceShippingCalculator.Basis basis(String raw) {

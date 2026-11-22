@@ -13,6 +13,9 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.never;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 /** Setup screens open on any one commerce feature; every other refusal of the guard stands. */
 class CommerceSetupAccessTest {
@@ -60,5 +63,41 @@ class CommerceSetupAccessTest {
             assertEquals(code, e.getCode());
             verify(strict, times(1)).require(eq(user), eq("inst-1"), any(), eq(MANAGER));
         }
+    }
+
+    // ------------------------------------------------------------------ institute-wide writes
+
+    @Test
+    void instituteWideAnAdminOrAScopedManagerPasses() {
+        when(guard.isInstituteWide(user, "inst-1")).thenReturn(true);
+        access.requireInstituteWide(user, "inst-1", MANAGER);
+        verify(guard).isInstituteWide(user, "inst-1");
+    }
+
+    @Test
+    void instituteWideAnUnscopedManagerIsRefused() {
+        when(guard.isInstituteWide(user, "inst-1")).thenReturn(false);
+        CommerceAccessDeniedException e = assertThrows(CommerceAccessDeniedException.class,
+                () -> access.requireInstituteWide(user, "inst-1", MANAGER));
+        assertEquals(CommerceAccessDeniedException.INSTITUTE_WIDE_REQUIRED, e.getCode());
+    }
+
+    @Test
+    void instituteWideNoFeatureIsRefusedAsFeatureDisabledBeforeTheScopeIsRead() {
+        doThrow(refusal(CommerceAccessDeniedException.FEATURE_DISABLED))
+                .when(guard).require(eq(user), eq("inst-1"), any(), eq(MANAGER));
+        CommerceAccessDeniedException e = assertThrows(CommerceAccessDeniedException.class,
+                () -> access.requireInstituteWide(user, "inst-1", MANAGER));
+        assertEquals(CommerceAccessDeniedException.FEATURE_DISABLED, e.getCode());
+        verify(guard, never()).isInstituteWide(any(), any());
+    }
+
+    @Test
+    void requireWriteFollowsTheFlag() {
+        when(guard.isInstituteWide(user, "inst-1")).thenReturn(false);
+        access.requireWrite(user, "inst-1", MANAGER, false);
+        verify(guard, never()).isInstituteWide(any(), any());
+        assertThrows(CommerceAccessDeniedException.class, () -> access.requireWrite(user, "inst-1", MANAGER, true));
+        assertFalse(CommerceSetupAccess.WRITE_NEEDS_INSTITUTE_WIDE, "off until the owner agrees (Q3)");
     }
 }

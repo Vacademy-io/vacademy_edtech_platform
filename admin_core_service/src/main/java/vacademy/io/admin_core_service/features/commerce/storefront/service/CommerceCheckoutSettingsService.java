@@ -17,12 +17,15 @@ import vacademy.io.common.exceptions.VacademyException;
 import vacademy.io.common.institute.entity.Institute;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import vacademy.io.admin_core_service.features.commerce.audit.CommerceAuditService;
+import vacademy.io.admin_core_service.features.commerce.order.cod.CommerceCodAvailability;
 import vacademy.io.admin_core_service.features.commerce.returns.policy.CommerceReturnPolicy;
 import vacademy.io.admin_core_service.features.commerce.returns.policy.CommerceReturnSettings;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -37,6 +40,14 @@ import java.util.Map;
  * limits, bot check, ...) and every other setting of the institute stays as
  * stored. A value staff typed that is not allowed is refused (400), never replaced by a
  * default.
+ *
+ * <p>The settings screens also get the delivery promise ({@code dispatchPromise}) and the
+ * checkout hold ({@code holdMinutes}), whether the deployment allows COD at all
+ * ({@code cod.platform_enabled}, read only) and a {@code version} ({@link SettingsVersion} of the
+ * keys this writer owns). A PUT that sends a version that no longer matches is refused with 409
+ * {@code SETTINGS_CHANGED} and writes nothing. Every save that changes something writes one
+ * {@code commerce_audit} row per changed section with its value before and after; a save that
+ * changes nothing writes nothing.
  */
 @Service
 public class CommerceCheckoutSettingsService {
@@ -48,6 +59,39 @@ public class CommerceCheckoutSettingsService {
     private static final java.util.regex.Pattern PINCODE = java.util.regex.Pattern.compile("^[1-9][0-9]{5}$");
     static final String KEY = CommerceStockSettings.SETTING_KEY;
     private static final ObjectMapper MAPPER = new ObjectMapper();
+
+    /** The longest delivery promise per language. */
+    public static final int MAX_DISPATCH_PROMISE_LENGTH = 120;
+    /** The checkout hold staff may set, in minutes (the reader accepts 1..1440 for older values). */
+    public static final int MIN_HOLD_MINUTES = 5;
+    public static final int MAX_HOLD_MINUTES = 60;
+    /** The most the stock reader accepts; a stored value above it reads as the default. */
+    private static final int MAX_READ_HOLD_MINUTES = 24 * 60;
+
+    static final String STORED_DISPATCH_PROMISE = "dispatchPromise";
+    static final String STORED_HOLD_MINUTES = "holdMinutes";
+
+    /** Audit kinds, one per section of the setting this writer owns. */
+    public static final String AUDIT_COD = "COD_SETTINGS_CHANGED";
+    public static final String AUDIT_RETURNS = "RETURN_POLICY_CHANGED";
+    public static final String AUDIT_ORDER_DESK = "ORDER_DESK_SETTINGS_CHANGED";
+    public static final String AUDIT_CHECKOUT = "CHECKOUT_SETTINGS_CHANGED";
+    static final String AUDIT_REFERENCE_TYPE = "COMMERCE_SETTING";
+
+    /** Stored keys per audit kind, in the order the rows are written. */
+    static final Map<String, List<String>> AUDIT_SECTIONS;
+
+    static {
+        Map<String, List<String>> sections = new LinkedHashMap<>();
+        sections.put(AUDIT_CHECKOUT, List.of("buyerIdentity", "otp", STORED_HOLD_MINUTES, STORED_DISPATCH_PROMISE));
+        sections.put(AUDIT_COD, List.of("cod"));
+        sections.put(AUDIT_ORDER_DESK, List.of("orders"));
+        sections.put(AUDIT_RETURNS, List.of(CommerceReturnSettings.KEY));
+        AUDIT_SECTIONS = java.util.Collections.unmodifiableMap(sections);
+    }
+
+    /** The stored keys the {@code version} covers: every key this writer owns. */
+    static final List<String> VERSION_KEYS = AUDIT_SECTIONS.values().stream().flatMap(List::stream).toList();
 
     private final InstituteRepository instituteRepository;
     private final InstituteSettingWriter settingWriter;
@@ -72,12 +116,71 @@ public class CommerceCheckoutSettingsService {
         this.returnSettings = returnSettings;
     }
 
-    /** The values in force (defaults where the setting has none). */
+    /** The audit writer; always present in the application, absent only in tests built by hand. */
+    private CommerceAuditService auditService;
+
+    @Autowired(required = false)
+    public void setAuditService(CommerceAuditService auditService) {
+        this.auditService = auditService;
+    }
+
+    /** The deployment COD switch; absent in tests built by hand, then the switch reads as off. */
+    private CommerceCodAvailability codAvailability = CommerceCodAvailability.off();
+
+    @Autowired(required = false)
+    public void setCodAvailability(CommerceCodAvailability codAvailability) {
+        this.codAvailability = codAvailability == null ? CommerceCodAvailability.off() : codAvailability;
+    }
+
+    /** The values in force (defaults where the setting has none), with the {@code version} to send back. */
     public Map<String, Object> get(String instituteId) {
-        Map<String, Object> answer = view(storefrontSettings.read(instituteId));
+        StorefrontSettings settings = storefrontSettings.read(instituteId);
+        Map<String, Object> answer = view(settings);
         answer.put("returns", CommerceReturnPolicy.view(returnSettings == null ? CommerceReturnPolicy.defaults()
                 : returnSettings.read(instituteId)));
+        addScreenKeys(answer, storedData(instituteId), settings);
         return answer;
+    }
+
+    /** The stored {@code data} of the setting, or an empty object (no institute, no setting, unreadable). */
+    private JsonNode storedData(String instituteId) {
+        try {
+            String settingJson = instituteRepository.findById(instituteId).map(Institute::getSetting).orElse(null);
+            JsonNode data = currentEntry(settingJson).get("data");
+            return data == null ? MAPPER.createObjectNode() : data;
+        } catch (RuntimeException e) {
+            return MAPPER.createObjectNode();
+        }
+    }
+
+    /** Adds the keys the settings screens read beside {@link #view}: version, COD switch, promise, hold. */
+    private void addScreenKeys(Map<String, Object> answer, JsonNode data, StorefrontSettings settings) {
+        Object cod = answer.get("cod");
+        if (cod instanceof Map<?, ?> map) {
+            @SuppressWarnings("unchecked")
+            Map<String, Object> codView = (Map<String, Object>) map;
+            codView.put("platform_enabled", codAvailability.placementEnabled());
+        }
+        Map<String, Object> promise = new LinkedHashMap<>();
+        Map<String, String> stored = settings == null || settings.dispatchPromise() == null ? Map.of()
+                : settings.dispatchPromise();
+        promise.put("hi", stored.get("hi"));
+        promise.put("en", stored.get("en"));
+        answer.put("dispatch_promise", promise);
+        answer.put("hold_minutes", holdMinutes(data));
+        answer.put(SettingsVersion.FIELD, SettingsVersion.of(data, VERSION_KEYS));
+    }
+
+    /** {@code holdMinutes} as the stock code reads it: 1..1440, else 15. */
+    static int holdMinutes(JsonNode data) {
+        JsonNode node = data == null ? null : data.get(STORED_HOLD_MINUTES);
+        if (node != null && node.isNumber()) {
+            int minutes = node.intValue();
+            if (minutes >= 1 && minutes <= MAX_READ_HOLD_MINUTES) {
+                return minutes;
+            }
+        }
+        return CommerceStockSettings.DEFAULT_HOLD_MINUTES;
     }
 
     /**
@@ -100,6 +203,8 @@ public class CommerceCheckoutSettingsService {
         JsonNode existingData = entry.get("data");
         ObjectNode data = existingData instanceof ObjectNode o ? o : entry.putObject("data");
         StorefrontSettings current = StorefrontSettings.parse(data);
+        JsonNode before = normalized(data);
+        SettingsVersion.check(body, SettingsVersion.of(before, VERSION_KEYS));
 
         if (body.has("buyer_identity")) {
             BuyerIdentity mode = BuyerIdentity.strict(body.path("buyer_identity").isTextual()
@@ -184,10 +289,113 @@ public class CommerceCheckoutSettingsService {
             returnPolicy = CommerceReturnPolicy.fromBody(returns, returnPolicy);
             data.set(CommerceReturnSettings.KEY, CommerceReturnPolicy.toStored(returnPolicy));
         }
-        settingWriter.putSettingKey(institute, KEY, entry, InstituteSettingWriter.Actor.tenant(userId));
-        Map<String, Object> answer = view(StorefrontSettings.parse(data));
+        if (body.has("dispatch_promise")) {
+            JsonNode promise = dispatchPromise(body.get("dispatch_promise"));
+            if (promise == null) {
+                data.remove(STORED_DISPATCH_PROMISE);
+            } else {
+                data.set(STORED_DISPATCH_PROMISE, promise);
+            }
+        }
+        if (body.has("hold_minutes")) {
+            data.put(STORED_HOLD_MINUTES, wholeNumber(body.path("hold_minutes"), "hold_minutes",
+                    MIN_HOLD_MINUTES, MAX_HOLD_MINUTES));
+        }
+        JsonNode after = normalized(data);
+        if (!after.equals(before)) {
+            settingWriter.putSettingKey(institute, KEY, entry, InstituteSettingWriter.Actor.tenant(userId));
+            audit(instituteId, userId, before, after);
+        }
+        StorefrontSettings written = StorefrontSettings.parse(after);
+        Map<String, Object> answer = view(written);
         answer.put("returns", CommerceReturnPolicy.view(returnPolicy));
+        addScreenKeys(answer, after, written);
         return answer;
+    }
+
+    /** One audit row per section whose stored value changed, with the section before and after. */
+    private void audit(String instituteId, String userId, JsonNode before, JsonNode after) {
+        if (auditService == null) {
+            return;
+        }
+        for (Map.Entry<String, List<String>> section : AUDIT_SECTIONS.entrySet()) {
+            ObjectNode was = section(before, section.getValue());
+            ObjectNode now = section(after, section.getValue());
+            if (!was.equals(now)) {
+                auditService.record(instituteId, userId, null, section.getKey(), AUDIT_REFERENCE_TYPE, KEY,
+                        was.toString(), now.toString(), null);
+            }
+        }
+    }
+
+    /** The named keys of {@code data} (a key not stored is left out). */
+    private static ObjectNode section(JsonNode data, List<String> keys) {
+        ObjectNode out = MAPPER.createObjectNode();
+        for (String key : keys) {
+            JsonNode value = data == null ? null : data.get(key);
+            if (value != null && !value.isNull()) {
+                out.set(key, value.deepCopy());
+            }
+        }
+        return out;
+    }
+
+    /**
+     * The value as it reads back once stored: serialised and parsed again, so a 4000.00 just
+     * written equals the 4000.0 read later (versions and "nothing changed" compare like for like).
+     */
+    private static JsonNode normalized(JsonNode node) {
+        try {
+            return MAPPER.readTree(MAPPER.writeValueAsString(node));
+        } catch (Exception e) {
+            throw new VacademyException("Commerce settings could not be serialised");
+        }
+    }
+
+    /**
+     * {@code dispatch_promise}: null clears it; else an object with the keys {@code hi} and
+     * {@code en} (each text of at most {@value #MAX_DISPATCH_PROMISE_LENGTH} characters after
+     * trimming, or null). Blank values are left out; nothing left reads as cleared (null).
+     */
+    static ObjectNode dispatchPromise(JsonNode node) {
+        if (node == null || node.isNull()) {
+            return null;
+        }
+        if (!node.isObject()) {
+            throw new InvalidRequestException("invalid_request: dispatch_promise is a JSON object with hi and en");
+        }
+        ObjectNode out = MAPPER.createObjectNode();
+        java.util.Iterator<Map.Entry<String, JsonNode>> fields = node.fields();
+        while (fields.hasNext()) {
+            Map.Entry<String, JsonNode> field = fields.next();
+            if (!"hi".equals(field.getKey()) && !"en".equals(field.getKey())) {
+                throw new InvalidRequestException("invalid_request: dispatch_promise has the keys hi and en");
+            }
+            JsonNode value = field.getValue();
+            if (value == null || value.isNull()) {
+                continue;
+            }
+            if (!value.isTextual()) {
+                throw new InvalidRequestException("invalid_request: dispatch_promise values are text");
+            }
+            String text = value.asText().trim();
+            if (text.length() > MAX_DISPATCH_PROMISE_LENGTH) {
+                throw new InvalidRequestException("invalid_request: dispatch_promise." + field.getKey()
+                        + " is at most " + MAX_DISPATCH_PROMISE_LENGTH + " characters");
+            }
+            if (!text.isEmpty()) {
+                out.put(field.getKey(), text);
+            }
+        }
+        // Stored in a fixed order: hi, then en.
+        ObjectNode ordered = MAPPER.createObjectNode();
+        if (out.has("hi")) {
+            ordered.set("hi", out.get("hi"));
+        }
+        if (out.has("en")) {
+            ordered.set("en", out.get("en"));
+        }
+        return ordered.isEmpty() ? null : ordered;
     }
 
     /** The key of the buyer-message values in {@code COMMERCE_SETTING}. */
