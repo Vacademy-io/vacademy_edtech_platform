@@ -11,7 +11,7 @@ import { COMMERCE_ROLE, resolveCommerceAccess } from '@/lib/commerce/commerce-ac
 import type { CommerceAccessState } from '@/lib/commerce/use-commerce-access';
 import type { SaleAnswer, SaleRequest } from '../-shared/pos-types';
 
-const state = vi.hoisted(() => ({ access: null as unknown }));
+const state = vi.hoisted(() => ({ access: null as unknown, tenders: null as unknown }));
 
 vi.mock('@/lib/commerce/use-commerce-access', () => ({ useCommerceAccess: () => state.access }));
 vi.mock('@/constants/helper', () => ({ getInstituteId: () => 'inst-1' }));
@@ -20,6 +20,19 @@ vi.mock('react-i18next', () => ({
 }));
 vi.mock('../-shared/pos-api', () => ({
     fetchApprovers: vi.fn(async () => [{ user_id: 'm-1', full_name: 'Test Manager' }]),
+    // The shop's counter modes: `state.tenders` null = the setting is missing (all on).
+    fetchPosSettings: vi.fn(async () => {
+        const { enabledTenderModes } = await import('../-shared/pos-tenders');
+        return {
+            cashier_discount_percent: 5,
+            cash_refund_limit: 0,
+            cash_variance_limit: 0,
+            configured: false,
+            tenders: enabledTenderModes(state.tenders),
+            tenders_configured: state.tenders !== null,
+            version: 'v-1',
+        };
+    }),
 }));
 vi.mock('../-shared/pos-receipt', async (importOriginal) => ({
     ...(await importOriginal<typeof import('../-shared/pos-receipt')>()),
@@ -109,6 +122,7 @@ describe('PosPayDialog', () => {
 
     beforeEach(() => {
         sessionStorage.clear();
+        state.tenders = null;
         state.access = {
             ...resolveCommerceAccess({ roles: [COMMERCE_ROLE.POS_CASHIER], isFeatureOn: () => true }),
             isResolved: true,
@@ -321,5 +335,30 @@ describe('PosPayDialog', () => {
         fireEvent.click(confirm());
         expect(submit).not.toHaveBeenCalled();
         expect(screen.getByText('pos.offline')).toBeTruthy();
+    });
+
+    it('the shop switched modes off: their buttons are hidden, cash stays', async () => {
+        state.tenders = ['CASH', 'UPI'];
+        renderPay(vi.fn());
+        await waitFor(() => expect(screen.queryByText('orders.tender.CARD')).toBeNull());
+        expect(screen.queryByText('pos.tender.OTHER')).toBeNull();
+        expect(screen.getAllByText('orders.tender.UPI').length).toBeGreaterThan(0);
+        expect(screen.getAllByText('orders.tender.CASH').length).toBeGreaterThan(0);
+    });
+
+    it('cheque on without bank transfer: Other adds a cheque row', async () => {
+        state.tenders = ['CASH', 'CHEQUE'];
+        renderPay(vi.fn());
+        await waitFor(() => expect(screen.queryByText('orders.tender.UPI')).toBeNull());
+        fireEvent.click(screen.getByText('pos.tender.OTHER'));
+        expect(await screen.findByTestId('pos-tender-CHEQUE')).toBeTruthy();
+        expect(screen.queryByText('orders.tender.BANK_TRANSFER')).toBeNull();
+    });
+
+    it('no setting stored: every mode has its button', async () => {
+        renderPay(vi.fn());
+        expect(await screen.findByText('orders.tender.CARD')).toBeTruthy();
+        expect(screen.getByText('orders.tender.UPI')).toBeTruthy();
+        expect(screen.getByText('pos.tender.OTHER')).toBeTruthy();
     });
 });

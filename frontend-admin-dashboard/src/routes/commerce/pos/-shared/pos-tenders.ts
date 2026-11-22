@@ -1,4 +1,4 @@
-import { type PosTenderMode, REFERENCE_REQUIRED_MODES, type TenderRequest } from './pos-types';
+import { type PosTenderMode, REFERENCE_REQUIRED_MODES, TENDER_MODES_POS, type TenderRequest } from './pos-types';
 
 /**
  * Tender maths of the Pay dialog (contract §7.5), pure. Every sum is done in
@@ -123,4 +123,43 @@ export function newTenderRow(mode: PosTenderMode, rest: number): TenderRow {
     rowCounter += 1;
     const amount = rest > 0 ? rest.toFixed(2) : '';
     return { key: `t${rowCounter}`, mode, amount, reference: '', cashTendered: '' };
+}
+
+// ─── The shop's counter payment modes (COMMERCE_SETTING pos.tenders) ─────────
+
+/**
+ * The counter modes that are on, from the server's `tenders` list, in the fixed order. Fail-safe
+ * as the server: missing, not a list, empty or holding anything else = all five on; CASH is
+ * always on (refunds and the float use it). The server refuses an off mode anyway
+ * (`TENDER_NOT_ENABLED`); hiding it only spares the cashier the refusal.
+ */
+export function enabledTenderModes(value: unknown): PosTenderMode[] {
+    if (!Array.isArray(value) || value.length === 0) return [...TENDER_MODES_POS];
+    const on = new Set<string>();
+    for (const item of value) {
+        const mode = typeof item === 'string' ? item.trim().toUpperCase() : '';
+        if (!(TENDER_MODES_POS as readonly string[]).includes(mode)) return [...TENDER_MODES_POS];
+        on.add(mode);
+    }
+    on.add('CASH');
+    return TENDER_MODES_POS.filter((mode) => on.has(mode));
+}
+
+/** The "Other" button's modes that are on (bank transfer, cheque). */
+export const OTHER_TENDER_MODES = ['BANK_TRANSFER', 'CHEQUE'] as const satisfies readonly PosTenderMode[];
+
+export function otherModesOn(enabled: readonly PosTenderMode[]): PosTenderMode[] {
+    return OTHER_TENDER_MODES.filter((mode) => enabled.includes(mode));
+}
+
+export type PayButton = 'CASH' | 'UPI' | 'CARD' | 'OTHER';
+
+/** The Pay dialog's add-a-payment buttons for the modes that are on. */
+export function payButtons(enabled: readonly PosTenderMode[]): PayButton[] {
+    const buttons: PayButton[] = [];
+    (['CASH', 'UPI', 'CARD'] as const).forEach((mode) => {
+        if (enabled.includes(mode)) buttons.push(mode);
+    });
+    if (otherModesOn(enabled).length > 0) buttons.push('OTHER');
+    return buttons;
 }

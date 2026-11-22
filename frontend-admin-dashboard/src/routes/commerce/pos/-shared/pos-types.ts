@@ -583,6 +583,11 @@ export interface PosSettings {
     cash_refund_limit: number;
     cash_variance_limit: number;
     configured: boolean;
+    /** The counter payment modes that are on (all five when the shop saved none). */
+    tenders: PosTenderMode[];
+    tenders_configured: boolean;
+    /** The settings version a save sends back; null from an older server. */
+    version: string | null;
 }
 
 export interface DocumentSeries {

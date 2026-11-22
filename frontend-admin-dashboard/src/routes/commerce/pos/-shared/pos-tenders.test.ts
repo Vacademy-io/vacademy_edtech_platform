@@ -5,6 +5,9 @@ import {
     canPay,
     change,
     creditApplied,
+    enabledTenderModes,
+    otherModesOn,
+    payButtons,
     remaining,
     tenderProblem,
     toPaise,
@@ -68,5 +71,25 @@ describe('pos tenders', () => {
             { mode: 'CASH', amount: '1000.00', cash_tendered: '2000.00' },
             { mode: 'UPI', amount: '1050.50', reference: 'UPI ref 4411' },
         ]);
+    });
+});
+
+describe('the shop\'s counter modes', () => {
+    const all = ['CASH', 'UPI', 'CARD', 'BANK_TRANSFER', 'CHEQUE'];
+
+    it('all on when the setting is missing or broken', () => {
+        for (const broken of [undefined, null, 'CASH', [], ['CASH', 'GATEWAY'], [1], {}]) {
+            expect(enabledTenderModes(broken)).toEqual(all);
+        }
+        expect(payButtons(enabledTenderModes(undefined))).toEqual(['CASH', 'UPI', 'CARD', 'OTHER']);
+    });
+
+    it('off modes are hidden, in the fixed order, cash always on', () => {
+        expect(enabledTenderModes(['upi', 'CASH', 'UPI'])).toEqual(['CASH', 'UPI']);
+        expect(enabledTenderModes(['CARD'])).toEqual(['CASH', 'CARD']);
+        expect(payButtons(['CASH', 'UPI'])).toEqual(['CASH', 'UPI']);
+        expect(payButtons(['CASH', 'CHEQUE'])).toEqual(['CASH', 'OTHER']);
+        expect(otherModesOn(['CASH', 'CHEQUE'])).toEqual(['CHEQUE']);
+        expect(otherModesOn(['CASH', 'UPI'])).toEqual([]);
     });
 });

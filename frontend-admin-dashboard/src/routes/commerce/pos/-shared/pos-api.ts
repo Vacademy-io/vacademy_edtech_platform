@@ -1,5 +1,6 @@
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { asPage, asRecord, instituteParams, num, str } from '@/routes/commerce/-shared/commerce-api';
+import { enabledTenderModes } from './pos-tenders';
 import {
     COMMERCE_DOCUMENT_SERIES,
     COMMERCE_POS_BILL_BOOK,
@@ -489,6 +490,9 @@ export function normalizeSettings(data: unknown): PosSettings {
         cash_refund_limit: money(r.cash_refund_limit),
         cash_variance_limit: money(r.cash_variance_limit),
         configured: bool(r.configured),
+        tenders: enabledTenderModes(r.tenders),
+        tenders_configured: bool(r.tenders_configured),
+        version: str(r.version) ?? null,
     };
 }
 
