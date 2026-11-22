@@ -13,6 +13,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import vacademy.io.admin_core_service.features.commerce.document.dto.DocumentSeriesDTO;
 import vacademy.io.admin_core_service.features.commerce.document.service.CommerceDocumentSeriesService;
+import vacademy.io.admin_core_service.features.commerce.document.service.CommerceSeriesReadinessService;
+import vacademy.io.admin_core_service.features.commerce.document.service.SeriesReadiness;
+import vacademy.io.admin_core_service.features.commerce.security.CommerceAccessDeniedException;
 import vacademy.io.admin_core_service.features.commerce.security.CommerceAccessGuard;
 import vacademy.io.admin_core_service.features.commerce.security.CommerceFeature;
 import vacademy.io.admin_core_service.features.commerce.security.CommerceRole;
@@ -21,8 +24,13 @@ import vacademy.io.common.auth.model.CustomUserDetails;
 import java.util.Set;
 
 /**
- * Document series and bill books ({@code /document-series}). The
- * store manager writes; the accountant reads.
+ * Document series and bill books ({@code /document-series}). The store manager writes; the
+ * accountant reads. A shop with the billing counter only (no orders module) works through the
+ * counter feature.
+ *
+ * <p>Writes (create, close, reopen): a store manager under the orders or the counter feature;
+ * a series of one location needs the manager at that location, a series for every location
+ * needs a manager who acts for every location (an institute ADMIN passes both).
  */
 @RestController
 @RequestMapping("/admin-core-service/commerce/v1/document-series")
@@ -35,6 +43,7 @@ public class CommerceDocumentSeriesController {
     private static final Set<CommerceRole> POS_READ = Set.of(CommerceRole.STORE_MANAGER);
 
     private final CommerceDocumentSeriesService seriesService;
+    private final CommerceSeriesReadinessService readinessService;
     private final CommerceAccessGuard commerceAccessGuard;
 
     @GetMapping
@@ -46,6 +55,20 @@ public class CommerceDocumentSeriesController {
         commerceAccessGuard.requireEither(user, instituteId, CommerceFeature.ORDERS, READ, CommerceFeature.POS,
                 POS_READ);
         return ResponseEntity.ok(seriesService.list(instituteId, page, size));
+    }
+
+    /**
+     * What is missing before the shop can bill: per kind of sale, the series that would number
+     * it, or MISSING. {@code financialYear} defaults to the current one.
+     */
+    @GetMapping("/readiness")
+    public ResponseEntity<SeriesReadiness.Result> readiness(
+            @RequestParam("instituteId") String instituteId,
+            @RequestParam(value = "financialYear", required = false) String financialYear,
+            @RequestAttribute("user") CustomUserDetails user) {
+        commerceAccessGuard.requireEither(user, instituteId, CommerceFeature.ORDERS, READ, CommerceFeature.POS,
+                POS_READ);
+        return ResponseEntity.ok(readinessService.readiness(instituteId, financialYear));
     }
 
     @GetMapping("/{seriesId}")
@@ -63,8 +86,9 @@ public class CommerceDocumentSeriesController {
             @RequestBody DocumentSeriesDTO request,
             @RequestParam("instituteId") String instituteId,
             @RequestAttribute("user") CustomUserDetails user) {
-        commerceAccessGuard.require(user, instituteId, CommerceFeature.ORDERS, WRITE);
-        return ResponseEntity.ok(seriesService.create(instituteId, user.getUserId(), request));
+        CommerceFeature feature = requireManager(user, instituteId);
+        requirePlace(user, instituteId, feature, request == null ? null : request.getLocationId());
+        return ResponseEntity.ok(seriesService.createFromSetup(instituteId, user.getUserId(), request));
     }
 
     /** Close or reopen a series: {@code status=ACTIVE|CLOSED}. */
@@ -74,7 +98,37 @@ public class CommerceDocumentSeriesController {
             @RequestParam("status") String status,
             @RequestParam("instituteId") String instituteId,
             @RequestAttribute("user") CustomUserDetails user) {
-        commerceAccessGuard.require(user, instituteId, CommerceFeature.ORDERS, WRITE);
+        CommerceFeature feature = requireManager(user, instituteId);
+        requirePlace(user, instituteId, feature, seriesService.locationOf(instituteId, seriesId));
         return ResponseEntity.ok(seriesService.setStatus(instituteId, user.getUserId(), seriesId, status));
+    }
+
+    /**
+     * A store manager (or ADMIN) under the orders feature, else under the counter feature.
+     * Returns the feature that passed; when neither does, the refusal of the orders check.
+     */
+    private CommerceFeature requireManager(CustomUserDetails user, String instituteId) {
+        try {
+            commerceAccessGuard.require(user, instituteId, CommerceFeature.ORDERS, WRITE);
+            return CommerceFeature.ORDERS;
+        } catch (CommerceAccessDeniedException first) {
+            try {
+                commerceAccessGuard.require(user, instituteId, CommerceFeature.POS, WRITE);
+                return CommerceFeature.POS;
+            } catch (CommerceAccessDeniedException second) {
+                throw first;
+            }
+        }
+    }
+
+    /** A location's series: the manager at that location. No location: institute-wide staff. */
+    private void requirePlace(CustomUserDetails user, String instituteId, CommerceFeature feature,
+                              String locationId) {
+        if (locationId != null && !locationId.isBlank()) {
+            commerceAccessGuard.require(user, instituteId, feature, WRITE, locationId.trim());
+        } else if (!commerceAccessGuard.isInstituteWide(user, instituteId)) {
+            throw new CommerceAccessDeniedException(CommerceAccessDeniedException.INSTITUTE_WIDE_REQUIRED,
+                    "a series for every location needs a manager who acts for every location");
+        }
     }
 }
