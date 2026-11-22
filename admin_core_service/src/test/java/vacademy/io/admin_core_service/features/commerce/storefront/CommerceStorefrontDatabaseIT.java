@@ -19,6 +19,8 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.support.TransactionTemplate;
 import vacademy.io.admin_core_service.features.catalog_api.service.CatalogMediaResolver;
 import vacademy.io.admin_core_service.features.commerce.audit.CommerceAuditService;
+import vacademy.io.admin_core_service.features.institute.repository.InstituteRepository;
+import vacademy.io.common.institute.entity.Institute;
 import vacademy.io.admin_core_service.features.commerce.order.dto.ShippingRuleDTO;
 import vacademy.io.admin_core_service.features.commerce.order.entity.CommerceShippingRule;
 import vacademy.io.admin_core_service.features.commerce.order.pincode.CommercePincodeService;
@@ -449,7 +451,7 @@ class CommerceStorefrontDatabaseIT {
         when(taxSettings.context(any())).thenReturn(CommerceTaxContext.builder().mode(TaxMode.UNREGISTERED).build());
         CommerceShippingRuleService service = new CommerceShippingRuleService(repository,
                 mock(CommerceTaxClassService.class), taxSettings, mock(CommerceAuditService.class),
-                new ObjectMapper());
+                new ObjectMapper(), lockedInstitute());
         TransactionTemplate tx = new TransactionTemplate(transactionManager);
 
         assertNull(tx.execute(s -> service.activeRule(institute)));
@@ -473,7 +475,7 @@ class CommerceStorefrontDatabaseIT {
 
         // A second save archives the first row and leaves exactly one ACTIVE row.
         ShippingRuleDTO second = tx.execute(s -> service.save(institute, "user-1", ShippingRuleDTO.builder()
-                .basis("FLAT").tiers(List.of(tier(null, new BigDecimal("80")))).build()));
+                .basis("FLAT").tiers(List.of(tier(null, new BigDecimal("80")))).replacesId(first.getId()).build()));
         assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM commerce_shipping_rule WHERE institute_id = ?"
                 + " AND status = 'ACTIVE'", Integer.class, institute));
         assertEquals("ARCHIVED", jdbc.queryForObject("SELECT status FROM commerce_shipping_rule WHERE id = ?",
@@ -494,6 +496,13 @@ class CommerceStorefrontDatabaseIT {
         }));
         assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM commerce_shipping_rule WHERE institute_id = ?"
                 + " AND status = 'ACTIVE'", Integer.class, institute));
+    }
+
+    /** The institute row lock of a save; this test has no institute row, so the lock is stood in for. */
+    private InstituteRepository lockedInstitute() {
+        InstituteRepository institutes = mock(InstituteRepository.class);
+        when(institutes.findByIdForUpdate(institute)).thenReturn(java.util.Optional.of(new Institute()));
+        return institutes;
     }
 
     private static Map<String, Object> tier(BigDecimal upTo, BigDecimal charge) {

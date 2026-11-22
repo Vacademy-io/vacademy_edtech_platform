@@ -1,6 +1,7 @@
 package vacademy.io.admin_core_service.features.commerce.order.dto;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 import com.fasterxml.jackson.databind.annotation.JsonNaming;
 import lombok.AllArgsConstructor;
@@ -30,4 +31,10 @@ public class ShippingRuleDTO {
     private BigDecimal codCharge;
     private String taxClassId;
     private String status;
+    /**
+     * On a save: the id of the rule the screen loaded (null when there was none). A save whose
+     * rule was replaced meanwhile is refused with 409 {@code SHIPPING_RULE_CHANGED}. Not sent back.
+     */
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private String replacesId;
 }

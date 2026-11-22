@@ -6,6 +6,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import vacademy.io.admin_core_service.features.commerce.security.CommerceAccessDeniedException;
+import vacademy.io.admin_core_service.features.commerce.security.CommerceAccessGuard;
+import vacademy.io.admin_core_service.features.commerce.storefront.model.StorefrontSettings;
 import vacademy.io.admin_core_service.features.commerce.security.CommerceRole;
 import vacademy.io.admin_core_service.features.commerce.security.CommerceSetupAccess;
 import vacademy.io.admin_core_service.features.commerce.storefront.service.CommerceCheckoutSettingsService;
@@ -83,7 +85,7 @@ class CommerceCheckoutSettingsControllerTest {
         assertEquals(Set.of(CommerceRole.STORE_MANAGER, CommerceRole.ACCOUNTANT),
                 CommerceCheckoutSettingsController.READ);
         doThrow(new CommerceAccessDeniedException(CommerceAccessDeniedException.FEATURE_DISABLED, "no"))
-                .when(setupAccess).require(user, "inst-1", CommerceCheckoutSettingsController.WRITE);
+                .when(setupAccess).requireWrite(user, "inst-1", CommerceCheckoutSettingsController.WRITE, false);
 
         assertThrows(CommerceAccessDeniedException.class,
                 () -> controller.update(JSON.createObjectNode(), "inst-1", user));
@@ -100,7 +102,7 @@ class CommerceCheckoutSettingsControllerTest {
 
         Map<String, Object> answer = controller.update(body, "inst-1", user).getBody();
 
-        verify(setupAccess).require(user, "inst-1", CommerceCheckoutSettingsController.WRITE);
+        verify(setupAccess).requireWrite(user, "inst-1", CommerceCheckoutSettingsController.WRITE, false);
         JsonNode entry = written();
         JsonNode data = entry.get("data");
         assertEquals("COMMERCE_SETTING", entry.get("key").asText());
@@ -174,5 +176,53 @@ class CommerceCheckoutSettingsControllerTest {
             assertThrows(InvalidRequestException.class, () -> controller.update(JSON.readTree(body), "inst-1", user),
                     body);
         }
+    }
+
+    @Test
+    void withTheInstituteWideRuleOnAManagerOfOneStoreIsRefusedAndNothingIsWritten() throws Exception {
+        CommerceSetupAccess realAccess = new CommerceSetupAccess(guard());
+        CommerceCheckoutSettingsController strict = new CommerceCheckoutSettingsController(
+                new CommerceCheckoutSettingsService(instituteRepository, settingWriter,
+                        mock(CommerceStorefrontSettings.class)), realAccess);
+        strict.writeNeedsInstituteWide = true;
+        when(scopedGuard.isInstituteWide(user, "inst-1")).thenReturn(false);
+
+        CommerceAccessDeniedException e = assertThrows(CommerceAccessDeniedException.class,
+                () -> strict.update(JSON.readTree("{\"hold_minutes\": 30}"), "inst-1", user));
+        assertEquals(CommerceAccessDeniedException.INSTITUTE_WIDE_REQUIRED, e.getCode());
+        verify(settingWriter, never()).putSettingKey(any(), anyString(), any(), any());
+
+        // With the rule off (today), the same manager saves.
+        strict.writeNeedsInstituteWide = false;
+        strict.update(JSON.readTree("{\"hold_minutes\": 30}"), "inst-1", user);
+        assertEquals(30, written().get("data").get("holdMinutes").asInt());
+    }
+
+    @Test
+    void anAccountantMayReadButAPutIsRefused() throws Exception {
+        CommerceAccessGuard accountantGuard = mock(CommerceAccessGuard.class);
+        // The accountant holds a role in READ but not in WRITE: the guard refuses WRITE.
+        doThrow(new CommerceAccessDeniedException(CommerceAccessDeniedException.ROLE_NOT_ALLOWED, "no"))
+                .when(accountantGuard).require(eq(user), eq("inst-1"), any(),
+                        eq(CommerceCheckoutSettingsController.WRITE));
+        CommerceStorefrontSettings storefront = mock(CommerceStorefrontSettings.class);
+        when(storefront.read("inst-1")).thenReturn(StorefrontSettings.defaults());
+        CommerceCheckoutSettingsController withGuard = new CommerceCheckoutSettingsController(
+                new CommerceCheckoutSettingsService(instituteRepository, settingWriter, storefront),
+                new CommerceSetupAccess(accountantGuard));
+
+        assertTrue(withGuard.get("inst-1", user).getBody().containsKey("version"));
+        CommerceAccessDeniedException e = assertThrows(CommerceAccessDeniedException.class,
+                () -> withGuard.update(JSON.readTree("{\"hold_minutes\": 30}"), "inst-1", user));
+        assertEquals(CommerceAccessDeniedException.ROLE_NOT_ALLOWED, e.getCode());
+        verify(settingWriter, never()).putSettingKey(any(), anyString(), any(), any());
+    }
+
+    private CommerceAccessGuard scopedGuard;
+
+    /** A guard that lets the store manager in on every feature; the scope is stubbed per test. */
+    private CommerceAccessGuard guard() {
+        scopedGuard = mock(CommerceAccessGuard.class);
+        return scopedGuard;
     }
 }
