@@ -119,6 +119,9 @@ describe('PosSellPage', () => {
             cash_refund_limit: 0,
             cash_variance_limit: 0,
             configured: false,
+            tenders: ['CASH', 'UPI', 'CARD', 'BANK_TRANSFER', 'CHEQUE'],
+            tenders_configured: false,
+            version: null,
         });
         mocked.quoteBill.mockResolvedValue(quote(900, [{ ref: 'l1', net: 900 }]));
     });
@@ -308,6 +311,9 @@ describe('PosSellPage: measured goods fix round (WP-44 W6, W8)', () => {
             cash_refund_limit: 0,
             cash_variance_limit: 0,
             configured: false,
+            tenders: ['CASH', 'UPI', 'CARD', 'BANK_TRANSFER', 'CHEQUE'],
+            tenders_configured: false,
+            version: null,
         });
         mocked.quoteBill.mockResolvedValue(quote(900, [{ ref: 'l1', net: 900 }]));
     });

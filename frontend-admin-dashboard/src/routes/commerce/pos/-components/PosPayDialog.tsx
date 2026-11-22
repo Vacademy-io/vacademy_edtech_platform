@@ -9,13 +9,17 @@ import type { ManagerApproval } from '@/routes/commerce/-shared/commerce-types';
 import { OrderNotice } from '@/routes/commerce/orders/-components/order-ui';
 import { readAutoPrint, writeAutoPrint } from '../-shared/pos-catalogue';
 import { type PosError, readPosError } from '../-shared/pos-errors';
+import { usePosSettings } from '../-shared/pos-hooks';
 import { printReceipt } from '../-shared/pos-receipt';
 import type { AttemptStore } from '../-shared/pos-session-store';
 import {
     type TenderRow,
     change,
     creditApplied,
+    enabledTenderModes,
     newTenderRow,
+    otherModesOn,
+    payButtons,
     remaining,
     tenderProblem,
     toPaise,
@@ -69,6 +73,14 @@ export interface PosPayDialogProps {
     onTotalMoved?: () => void;
 }
 
+/** Static classes for the add-a-payment row (one column per button that is on). */
+const BUTTON_COLUMNS: Record<number, string> = {
+    1: 'grid-cols-1',
+    2: 'grid-cols-2',
+    3: 'grid-cols-3',
+    4: 'grid-cols-4',
+};
+
 const MODE_ICON: Record<string, typeof Money> = {
     CASH: Money,
     UPI: QrCode,
@@ -117,6 +129,12 @@ export function PosPayDialog({
     const { t } = useTranslation('commerce');
     const errorText = usePosErrorText();
     const pin = usePinGate(registerId);
+    // The shop's counter modes: an off mode has no button (the server refuses it anyway). Not
+    // loaded or unreadable = all on, as before the setting existed.
+    const posSettings = usePosSettings(open);
+    const modesOn = enabledTenderModes(posSettings.data?.tenders);
+    const otherModes = otherModesOn(modesOn);
+    const buttons = payButtons(modesOn);
     const [rows, setRows] = useState<TenderRow[]>([]);
     const [remainderMethod, setRemainderMethod] = useState<string>('CASH');
     const [remainderRef, setRemainderRef] = useState('');
@@ -381,15 +399,19 @@ export function PosPayDialog({
                             </OrderNotice>
                         )}
                         {due > 0 && (
-                            <div className="grid grid-cols-4 gap-2" role="group" aria-label={t('pos.pay.addMode')}>
-                                {(['CASH', 'UPI', 'CARD', 'OTHER'] as const).map((mode) => {
+                            <div
+                                className={cn('grid gap-2', BUTTON_COLUMNS[buttons.length] ?? 'grid-cols-4')}
+                                role="group"
+                                aria-label={t('pos.pay.addMode')}
+                            >
+                                {buttons.map((mode) => {
                                     const Icon = MODE_ICON[mode] ?? Money;
                                     return (
                                         <button
                                             key={mode}
                                             type="button"
                                             disabled={mode === 'CASH' && rows.some((row) => row.mode === 'CASH')}
-                                            onClick={() => addMode(mode === 'OTHER' ? 'BANK_TRANSFER' : mode)}
+                                            onClick={() => addMode(mode === 'OTHER' ? otherModes[0] ?? 'BANK_TRANSFER' : mode)}
                                             className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg border border-neutral-300 text-body text-foreground hover:border-primary-500 hover:bg-primary-50 disabled:opacity-40"
                                         >
                                             <Icon size={22} />
@@ -404,6 +426,7 @@ export function PosPayDialog({
                                 <TenderRowEditor
                                     key={row.key}
                                     row={row}
+                                    otherModes={otherModes}
                                     onChange={(change) => update(row.key, change)}
                                     onRemove={() => setRows((prev) => prev.filter((r) => r.key !== row.key))}
                                 />
@@ -486,10 +509,13 @@ export function PosPayDialog({
 
 function TenderRowEditor({
     row,
+    otherModes,
     onChange,
     onRemove,
 }: {
     row: TenderRow;
+    /** The "Other" modes that are on; the row's own mode is always offered. */
+    otherModes: readonly PosTenderMode[];
     onChange: (change: Partial<TenderRow>) => void;
     onRemove: () => void;
 }) {
@@ -502,7 +528,9 @@ function TenderRowEditor({
             <div className="flex items-center justify-between gap-2">
                 {isOther ? (
                     <div role="radiogroup" aria-label={t('pos.tender.OTHER')} className="flex gap-2">
-                        {(['BANK_TRANSFER', 'CHEQUE'] as const).map((mode) => (
+                        {(['BANK_TRANSFER', 'CHEQUE'] as const)
+                            .filter((mode) => mode === row.mode || otherModes.includes(mode))
+                            .map((mode) => (
                             <button
                                 key={mode}
                                 type="button"
