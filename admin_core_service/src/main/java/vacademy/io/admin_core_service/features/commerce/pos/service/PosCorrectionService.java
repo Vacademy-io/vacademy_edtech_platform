@@ -92,6 +92,7 @@ public class PosCorrectionService {
     private final CommerceApprovalService approvalService;
     private final CommerceAuditService auditService;
     private final CommerceRequestGuard requestGuard;
+    private final PosSettingsService settings;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -105,7 +106,8 @@ public class PosCorrectionService {
                                 StockMovementRepository movementRepository, StockLedgerService ledger,
                                 CommercePieceRepository pieceRepository, CommerceReturnRepository returnRepository,
                                 CommerceInvoiceService invoiceService, CommerceApprovalService approvalService,
-                                CommerceAuditService auditService, CommerceRequestGuard requestGuard) {
+                                CommerceAuditService auditService, CommerceRequestGuard requestGuard,
+                                PosSettingsService settings) {
         this.access = access;
         this.receipts = receipts;
         this.sessionRepository = sessionRepository;
@@ -125,6 +127,7 @@ public class PosCorrectionService {
         this.approvalService = approvalService;
         this.auditService = auditService;
         this.requestGuard = requestGuard;
+        this.settings = settings;
     }
 
     // ================================================================== void
@@ -382,6 +385,8 @@ public class PosCorrectionService {
         if (done != null) {
             return answer(user, instituteId, done.value(), true);
         }
+        // The new mode must be one the shop's counters take (a change made before the switch replays above).
+        settings.requireTendersEnabled(instituteId, List.of(mode));
         requireOwnDrawer(instituteId, seen, actor, false);
         if (!manager && request.approval() == null) {
             throw PosSessionService.approvalRequired(PosApprovalAction.POS_TENDER_CHANGE, "a payment mode is changed "

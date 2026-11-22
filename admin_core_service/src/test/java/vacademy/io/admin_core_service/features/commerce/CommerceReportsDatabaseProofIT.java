@@ -1102,7 +1102,7 @@ class CommerceReportsDatabaseProofIT {
         assign(accountantId, l2);
         assign(warehouseId, l1);
         pinService.setPin(inst, managerId, PIN);
-        settings.update(admin, inst, new PosDtos.SettingsRequest(amount("5.00"), amount("2000.00"), amount("0.00")));
+        settings.update(admin, inst, new PosDtos.SettingsRequest(amount("5.00"), amount("2000.00"), amount("0.00"), null, null));
         r1 = registers.create(admin, inst, new PosDtos.RegisterCreateRequest(key(), l1, "r1-" + run.substring(0, 4),
                 "Front counter", "RA" + r2, null)).register().id();
         r2Register = registers.create(admin, inst, new PosDtos.RegisterCreateRequest(key(), l2,

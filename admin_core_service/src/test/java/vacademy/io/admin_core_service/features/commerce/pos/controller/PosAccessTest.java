@@ -169,7 +169,7 @@ class PosAccessTest {
     @Test
     void theLimitsAreWrittenByAnAdminOnly() {
         PosDtos.SettingsRequest body = new PosDtos.SettingsRequest(new BigDecimal("10"), new BigDecimal("100"),
-                new BigDecimal("10"));
+                new BigDecimal("10"), null, null);
         assertEquals("ROLE_NOT_ALLOWED", code(() -> settings.update(manager, INST, body)));
         assertEquals("ROLE_NOT_ALLOWED", code(() -> settings.update(cashierC, INST, body)));
         verify(institutes, never()).findByIdForUpdate(anyString());

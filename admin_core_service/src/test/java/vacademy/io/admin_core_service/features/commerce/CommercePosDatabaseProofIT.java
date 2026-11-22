@@ -588,7 +588,7 @@ class CommercePosDatabaseProofIT {
         assertEquals("ROLE_NOT_ALLOWED", denied(() -> registers.create(cashier, inst,
                 new PosDtos.RegisterCreateRequest(key(), store, "r9-" + run.substring(0, 4), "No", null, null))));
         assertEquals("ROLE_NOT_ALLOWED", denied(() -> settings.update(manager, inst,
-                new PosDtos.SettingsRequest(amount("50"), amount("99999"), amount("99999")))));
+                new PosDtos.SettingsRequest(amount("50"), amount("99999"), amount("99999"), null, null))));
         for (CustomUserDetails outsider : List.of(warehouse, accountant)) {
             assertEquals("ROLE_NOT_ALLOWED", denied(() -> catalogue.catalogue(outsider, inst, r1, null)));
             assertEquals("ROLE_NOT_ALLOWED", denied(() -> registers.list(outsider, inst, null)));
@@ -601,7 +601,7 @@ class CommercePosDatabaseProofIT {
         same("0", unset.cashRefundLimit(), "default cash refund limit");
         same("0", unset.cashVarianceLimit(), "default variance limit");
         PosDtos.SettingsView set = settings.update(admin, inst, new PosDtos.SettingsRequest(amount("5.00"),
-                amount("500.00"), amount("0.00")));
+                amount("500.00"), amount("0.00"), null, null));
         assertTrue(set.configured());
         same("500", settings.get(manager, inst).cashRefundLimit(), "refund limit");
 
@@ -1856,7 +1856,7 @@ class CommercePosDatabaseProofIT {
                     new PosDtos.RegisterUpdateRequest(key(), "Nope", null)));
             routes.put("settings.get", () -> settings.get(outsider, inst));
             routes.put("settings.update", () -> settings.update(outsider, inst, new PosDtos.SettingsRequest(
-                    amount("100"), amount("1"), amount("1"))));
+                    amount("100"), amount("1"), amount("1"), null, null)));
             routes.put("catalogue", () -> catalogue.catalogue(outsider, inst, r1, null));
             routes.put("scan", () -> catalogue.scan(outsider, inst, r1, "P0001"));
             routes.put("approvers", () -> catalogue.approvers(outsider, inst, r1));

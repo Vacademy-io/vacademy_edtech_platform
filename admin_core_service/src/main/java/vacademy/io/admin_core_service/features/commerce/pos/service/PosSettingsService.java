@@ -8,9 +8,12 @@ import jakarta.persistence.PersistenceContext;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.http.HttpStatus;
 import vacademy.io.admin_core_service.features.commerce.audit.CommerceAuditService;
+import vacademy.io.admin_core_service.features.commerce.order.enums.TenderMode;
 import vacademy.io.admin_core_service.features.commerce.pos.dto.PosDtos;
 import vacademy.io.admin_core_service.features.commerce.stock.service.CommerceStockSettings;
+import vacademy.io.admin_core_service.features.commerce.storefront.service.SettingsVersion;
 import vacademy.io.admin_core_service.features.commerce.tax.service.CommerceInputRules;
 import vacademy.io.admin_core_service.features.institute.repository.InstituteRepository;
 import vacademy.io.admin_core_service.features.institute.service.setting.InstituteSettingService;
@@ -22,8 +25,15 @@ import vacademy.io.common.institute.entity.Institute;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.EnumSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 
 /**
  * The counter's limits in {@code COMMERCE_SETTING.limits}: {@code cashierDiscountPercent},
@@ -34,6 +44,13 @@ import java.util.Map;
  * cash refund and a non-zero close difference by a cashier need a manager's PIN (limit 0).
  * A write is read-modify-write under the institute row lock, as the other commerce setting
  * writers do: only these three keys change.
+ *
+ * <p>The counter's payment modes in {@code COMMERCE_SETTING.pos.tenders}: the modes of
+ * {@link TenderMode#STAFF_RECEIVED} that are on, CASH always among them (refunds and the float
+ * run on cash). Missing or unreadable = all five on (the behaviour before the setting existed).
+ * The sale, the paper-bill entry and a tender change refuse a mode that is off
+ * ({@code TENDER_NOT_ENABLED}, 422); a quote, a refund, a return and a staff order are not
+ * limited. A save takes effect for the next bill; bills already made are not touched.
  */
 @Slf4j
 @Service
@@ -45,6 +62,12 @@ public class PosSettingsService {
     static final String DISCOUNT = "cashierDiscountPercent";
     static final String REFUND = "cashRefundLimit";
     static final String VARIANCE = "cashVarianceLimit";
+    static final String POS = "pos";
+    static final String TENDERS = "tenders";
+    /** The refusal of a payment mode the shop switched off. */
+    public static final String TENDER_NOT_ENABLED = "TENDER_NOT_ENABLED";
+    /** The stored sections the version covers. */
+    static final List<String> VERSIONED = List.of(LIMITS, POS);
     private static final BigDecimal MAX_AMOUNT = new BigDecimal("9999999.99");
     private static final BigDecimal HUNDRED = new BigDecimal("100");
     private static final BigDecimal ZERO = BigDecimal.ZERO.setScale(2);
@@ -73,27 +96,53 @@ public class PosSettingsService {
     public record Limits(BigDecimal cashierDiscountPercent, BigDecimal cashRefundLimit, BigDecimal cashVarianceLimit,
                          boolean configured) {
 
-        PosDtos.SettingsView view() {
-            return new PosDtos.SettingsView(cashierDiscountPercent, cashRefundLimit, cashVarianceLimit, configured);
+    }
+
+    /** The counter payment modes that are on; {@code configured} = a readable list is stored. */
+    public record Tenders(Set<TenderMode> on, boolean configured) {
+
+        /** The modes in the order of {@link TenderMode}. */
+        public List<String> names() {
+            List<String> names = new ArrayList<>();
+            for (TenderMode mode : TenderMode.values()) {
+                if (on.contains(mode)) {
+                    names.add(mode.name());
+                }
+            }
+            return names;
         }
     }
 
     /** {@code GET /pos/settings}: anyone at a till. */
     public PosDtos.SettingsView get(CustomUserDetails user, String instituteId) {
         access.require(user, instituteId, PosAccess.TILL);
-        return limits(instituteId).view();
+        JsonNode root = storedData(instituteId);
+        Limits limits = root == null ? safeLimits() : parse(root.path(LIMITS));
+        Tenders tenders = root == null ? allTenders() : parseTenders(root.path(POS));
+        return view(limits, tenders, root == null ? null : SettingsVersion.of(root, VERSIONED));
     }
 
-    /** {@code PUT /pos/settings}: an institute ADMIN only. */
+    /**
+     * {@code PUT /pos/settings}: an institute ADMIN only. The limits (all three together) and the
+     * tenders are each optional; a part left out keeps its stored value. A save that changes
+     * nothing writes no setting and no audit row.
+     */
     @Transactional
     public PosDtos.SettingsView update(CustomUserDetails user, String instituteId, PosDtos.SettingsRequest request) {
         access.require(user, instituteId, PosAccess.ADMIN_ONLY);
         if (request == null) {
             throw new InvalidRequestException("VALIDATION: the request has no body");
         }
-        BigDecimal percent = percent(request.cashierDiscountPercent());
-        BigDecimal refund = amount(request.cashRefundLimit(), "cash_refund_limit");
-        BigDecimal variance = amount(request.cashVarianceLimit(), "cash_variance_limit");
+        boolean limitsSent = request.cashierDiscountPercent() != null || request.cashRefundLimit() != null
+                || request.cashVarianceLimit() != null;
+        boolean tendersSent = request.tenders() != null;
+        if (!limitsSent && !tendersSent) {
+            throw new InvalidRequestException("VALIDATION: send the three limits, tenders, or both");
+        }
+        BigDecimal percent = limitsSent ? percent(request.cashierDiscountPercent()) : null;
+        BigDecimal refund = limitsSent ? amount(request.cashRefundLimit(), "cash_refund_limit") : null;
+        BigDecimal variance = limitsSent ? amount(request.cashVarianceLimit(), "cash_variance_limit") : null;
+        Set<TenderMode> tenders = tendersSent ? tenders(request.tenders()) : null;
 
         Institute institute = instituteRepository.findByIdForUpdate(instituteId)
                 .orElseThrow(() -> new VacademyException("Institute not found"));
@@ -103,31 +152,151 @@ public class PosSettingsService {
         ObjectNode entry = currentEntry(institute.getSetting());
         JsonNode existingData = entry.get("data");
         ObjectNode data = existingData instanceof ObjectNode o ? o : entry.putObject("data");
+        String version = SettingsVersion.of(data, VERSIONED);
+        if (request.version() != null) {
+            SettingsVersion.check(MAPPER.createObjectNode().put(SettingsVersion.FIELD, request.version()), version);
+        }
+
         JsonNode existingLimits = data.get(LIMITS);
-        ObjectNode limits = existingLimits instanceof ObjectNode o ? o : data.putObject(LIMITS);
-        Limits before = parse(limits);
-        limits.put(DISCOUNT, percent);
-        limits.put(REFUND, refund);
-        limits.put(VARIANCE, variance);
+        Limits beforeLimits = parse(existingLimits);
+        Tenders beforeTenders = parseTenders(data.get(POS));
+        JsonNode storedLimits = existingLimits == null ? null : existingLimits.deepCopy();
+        JsonNode storedPos = data.get(POS) == null ? null : data.get(POS).deepCopy();
+
+        if (limitsSent) {
+            ObjectNode limits = existingLimits instanceof ObjectNode o ? o : data.putObject(LIMITS);
+            limits.put(DISCOUNT, percent);
+            limits.put(REFUND, refund);
+            limits.put(VARIANCE, variance);
+        }
+        if (tendersSent) {
+            JsonNode existingPos = data.get(POS);
+            ObjectNode pos = existingPos instanceof ObjectNode o ? o : data.putObject(POS);
+            pos.set(TENDERS, MAPPER.valueToTree(new Tenders(tenders, true).names()));
+        }
+        boolean limitsChanged = limitsSent && !Objects.equals(storedLimits, data.get(LIMITS));
+        boolean tendersChanged = tendersSent && !Objects.equals(storedPos, data.get(POS));
+        Limits afterLimits = parse(data.get(LIMITS));
+        Tenders afterTenders = parseTenders(data.get(POS));
+        if (!limitsChanged && !tendersChanged) {
+            return view(beforeLimits, beforeTenders, version);
+        }
         settingWriter.putSettingKey(institute, KEY, entry, InstituteSettingWriter.Actor.tenant(user.getUserId()));
 
-        Limits after = new Limits(percent, refund, variance, true);
-        auditService.record(instituteId, user.getUserId(), null, "POS_LIMITS_CHANGED", "INSTITUTE", instituteId,
-                CommerceInputRules.json(auditView(before)), CommerceInputRules.json(auditView(after)), null);
-        return after.view();
+        if (limitsChanged) {
+            auditService.record(instituteId, user.getUserId(), null, "POS_LIMITS_CHANGED", "INSTITUTE", instituteId,
+                    CommerceInputRules.json(auditView(beforeLimits)), CommerceInputRules.json(auditView(afterLimits)),
+                    null);
+        }
+        if (tendersChanged) {
+            auditService.record(instituteId, user.getUserId(), null, "POS_TENDERS_CHANGED", "INSTITUTE", instituteId,
+                    CommerceInputRules.json(tenderAudit(beforeTenders)),
+                    CommerceInputRules.json(tenderAudit(afterTenders)), null);
+        }
+        return view(afterLimits, afterTenders, SettingsVersion.of(data, VERSIONED));
+    }
+
+    /** The counter payment modes that are on for an institute; all five where nothing (readable) is stored. */
+    public Tenders tenders(String instituteId) {
+        JsonNode root = storedData(instituteId);
+        return root == null ? allTenders() : parseTenders(root.path(POS));
+    }
+
+    /**
+     * Refuses a counter payment in a mode the shop switched off.
+     *
+     * @throws VacademyException 422 {@code TENDER_NOT_ENABLED: <mode> ...}
+     */
+    public void requireTendersEnabled(String instituteId, Collection<TenderMode> modes) {
+        if (modes == null || modes.isEmpty()) {
+            return;
+        }
+        Set<TenderMode> on = tenders(instituteId).on();
+        for (TenderMode mode : modes) {
+            if (mode != null && !on.contains(mode)) {
+                throw new VacademyException(HttpStatus.UNPROCESSABLE_ENTITY, TENDER_NOT_ENABLED + ": " + mode.name()
+                        + " is switched off for this shop's counters; take the payment another way");
+            }
+        }
     }
 
     /** The limits in force for an institute; the safe defaults where nothing (readable) is stored. */
     public Limits limits(String instituteId) {
+        JsonNode root = storedData(instituteId);
+        return root == null ? safeLimits() : parse(root.path(LIMITS));
+    }
+
+    /** The stored COMMERCE_SETTING data (an empty object when none), or null when it cannot be read. */
+    private JsonNode storedData(String instituteId) {
         try {
             Object data = instituteSettingService.getSettingByInstituteIdAndKey(instituteId, KEY);
             JsonNode root = data == null ? MAPPER.createObjectNode() : MAPPER.valueToTree(data);
-            return parse(root.path(LIMITS));
+            return root == null || !root.isObject() ? MAPPER.createObjectNode() : root;
         } catch (RuntimeException e) {
-            log.warn("Could not read the counter limits of institute {}; the safe defaults apply: {}", instituteId,
+            log.warn("Could not read the counter settings of institute {}; the safe defaults apply: {}", instituteId,
                     e.getMessage());
-            return new Limits(DEFAULT_DISCOUNT_PERCENT, ZERO, ZERO, false);
+            return null;
         }
+    }
+
+    private static Limits safeLimits() {
+        return new Limits(DEFAULT_DISCOUNT_PERCENT, ZERO, ZERO, false);
+    }
+
+    private static Tenders allTenders() {
+        return new Tenders(Collections.unmodifiableSet(EnumSet.copyOf(TenderMode.STAFF_RECEIVED)), false);
+    }
+
+    /**
+     * The stored {@code pos} object's tender list. Missing, not a list, empty, or holding anything
+     * but a counter mode = all five on (fail-safe: today's behaviour). CASH is added when a stored
+     * list lacks it.
+     */
+    static Tenders parseTenders(JsonNode pos) {
+        JsonNode list = pos == null || !pos.isObject() ? null : pos.get(TENDERS);
+        if (list == null || !list.isArray() || list.isEmpty()) {
+            return allTenders();
+        }
+        EnumSet<TenderMode> on = EnumSet.noneOf(TenderMode.class);
+        for (JsonNode item : list) {
+            TenderMode mode = item != null && item.isTextual() ? TenderMode.of(item.asText()) : null;
+            if (mode == null || !TenderMode.STAFF_RECEIVED.contains(mode)) {
+                return allTenders();
+            }
+            on.add(mode);
+        }
+        on.add(TenderMode.CASH);
+        return new Tenders(Collections.unmodifiableSet(on), true);
+    }
+
+    /** A sent tender list: counter modes only, CASH among them; duplicates merged. */
+    static Set<TenderMode> tenders(List<String> sent) {
+        EnumSet<TenderMode> on = EnumSet.noneOf(TenderMode.class);
+        for (String value : sent) {
+            TenderMode mode = TenderMode.of(value);
+            if (mode == null || !TenderMode.STAFF_RECEIVED.contains(mode)) {
+                throw new InvalidRequestException("VALIDATION: tenders holds CASH, UPI, CARD, BANK_TRANSFER or "
+                        + "CHEQUE");
+            }
+            on.add(mode);
+        }
+        if (!on.contains(TenderMode.CASH)) {
+            throw new InvalidRequestException("VALIDATION: CASH stays on at the counter (refunds and the cash "
+                    + "float use it)");
+        }
+        return on;
+    }
+
+    private static PosDtos.SettingsView view(Limits limits, Tenders tenders, String version) {
+        return new PosDtos.SettingsView(limits.cashierDiscountPercent(), limits.cashRefundLimit(),
+                limits.cashVarianceLimit(), limits.configured(), tenders.names(), tenders.configured(), version);
+    }
+
+    private static Map<String, Object> tenderAudit(Tenders tenders) {
+        Map<String, Object> view = new LinkedHashMap<>();
+        view.put("tenders", tenders.names());
+        view.put("configured", tenders.configured());
+        return view;
     }
 
     /** The three keys of a stored {@code limits} object; a missing or unreadable key takes its default. */
