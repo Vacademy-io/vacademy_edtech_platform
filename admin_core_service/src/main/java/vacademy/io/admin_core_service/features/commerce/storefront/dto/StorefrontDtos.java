@@ -153,6 +153,11 @@ public final class StorefrontDtos {
     public static class ContentBlock {
         String code;
         String html;
+        /**
+         * The shop's title for blocks with this code (its content block preset) in the served
+         * language, else in another; null when the shop has no preset for the code.
+         */
+        String title;
     }
 
     /** A product attribute that is not an option, for the specs panel. */

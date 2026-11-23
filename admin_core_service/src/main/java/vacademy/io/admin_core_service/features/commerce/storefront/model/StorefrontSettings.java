@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * What the storefront and the cart read from the institute setting {@code COMMERCE_SETTING}
@@ -31,7 +32,8 @@ import java.util.Set;
  *   "buyerIdentity": "EITHER",
  *   "otp": { "instituteHourlyCap": 300 },
  *   "offers": { ... as on a product page ... },
- *   "basketPricing": { ... as on a product page ... } }
+ *   "basketPricing": { ... as on a product page ... },
+ *   "contentBlocks": [ { "code": "care", "title": { "hi": "...", "en": "Care" } } ] }
  * </pre>
  * A missing or unreadable value takes its default; nothing here can switch a check off by being
  * broken (COD stays off, the low-stock threshold stays 3, the largest quantity of one cart
@@ -55,12 +57,41 @@ import java.util.Set;
  *
  * <p>{@code orders.refundShippingOnRto} (the order desk): when a prepaid parcel comes back, the
  * delivery charge is refunded too (true, the default) or kept (false). Only a JSON false keeps it.
+ *
+ * <p>{@code contentBlocks} are the shop's content block presets: a code the product editor offers
+ * in "Add block" and a title per language that the public product view puts on a block with that
+ * code. A product's blocks are its own text; a preset only names them. An entry with a bad code, a
+ * second entry with the same code and entries past the 30th are dropped; a title over 60
+ * characters or in a language other than hi/en is dropped.
  */
 public record StorefrontSettings(String baseLocale, int lowStockThreshold, String leadMediaTag,
                                  List<BigDecimal> priceBands, Map<String, String> dispatchPromise,
                                  Cod cod, String pricingRulesJson, int maxOrderQuantity,
                                  List<String> mediaTags, BuyerIdentity buyerIdentity,
-                                 int otpInstituteHourlyCap, boolean refundShippingOnRto) {
+                                 int otpInstituteHourlyCap, boolean refundShippingOnRto,
+                                 List<ContentBlockPreset> contentBlocks) {
+
+    /** Without content block presets: none. */
+    public StorefrontSettings(String baseLocale, int lowStockThreshold, String leadMediaTag,
+                              List<BigDecimal> priceBands, Map<String, String> dispatchPromise,
+                              Cod cod, String pricingRulesJson, int maxOrderQuantity,
+                              List<String> mediaTags, BuyerIdentity buyerIdentity,
+                              int otpInstituteHourlyCap, boolean refundShippingOnRto) {
+        this(baseLocale, lowStockThreshold, leadMediaTag, priceBands, dispatchPromise, cod, pricingRulesJson,
+                maxOrderQuantity, mediaTags, buyerIdentity, otpInstituteHourlyCap, refundShippingOnRto, List.of());
+    }
+
+    /** A content block preset: its code and its title per language ({@code hi}, {@code en}; may be empty). */
+    public record ContentBlockPreset(String code, Map<String, String> title) {
+    }
+
+    /** The code of a content block, as the product editor checks it. */
+    public static final Pattern CONTENT_BLOCK_CODE = Pattern.compile("^[a-z0-9]+(_[a-z0-9]+)*$");
+    public static final int MAX_CONTENT_BLOCK_CODE_LENGTH = 64;
+    public static final int MAX_CONTENT_BLOCKS = 30;
+    public static final int MAX_CONTENT_BLOCK_TITLE_LENGTH = 60;
+    /** The languages a preset title may have. */
+    public static final List<String> CONTENT_BLOCK_TITLE_LOCALES = List.of("hi", "en");
 
     /** Without the order-desk keys: the delivery charge is refunded on an RTO. */
     public StorefrontSettings(String baseLocale, int lowStockThreshold, String leadMediaTag,
@@ -140,7 +171,20 @@ public record StorefrontSettings(String baseLocale, int lowStockThreshold, Strin
         }
         return new StorefrontSettings(locale.trim().toLowerCase(Locale.ROOT), lowStockThreshold, leadMediaTag,
                 priceBands, dispatchPromise, cod, pricingRulesJson, maxOrderQuantity, mediaTags, buyerIdentity,
-                otpInstituteHourlyCap, refundShippingOnRto);
+                otpInstituteHourlyCap, refundShippingOnRto, contentBlocks);
+    }
+
+    /** The title per language of the preset with this code, or null when the shop has no such preset. */
+    public Map<String, String> contentBlockTitle(String code) {
+        if (code == null || contentBlocks == null) {
+            return null;
+        }
+        for (ContentBlockPreset preset : contentBlocks) {
+            if (preset.code().equals(code)) {
+                return preset.title();
+            }
+        }
+        return null;
     }
 
     /**
@@ -262,7 +306,42 @@ public record StorefrontSettings(String baseLocale, int lowStockThreshold, Strin
         boolean refundShippingOnRto = !(refundShipping.isBoolean() && !refundShipping.asBoolean());
         return new StorefrontSettings(baseLocale, threshold, text(root.path("leadMediaTag")), List.copyOf(bands),
                 Map.copyOf(promise), cod, rules, maxQuantity, List.copyOf(tags), buyerIdentity, otpCap,
-                refundShippingOnRto);
+                refundShippingOnRto, contentBlocks(root.path("contentBlocks")));
+    }
+
+    /**
+     * The content block presets as stored: fail-safe, so a broken entry is dropped and never
+     * breaks the rest (a bad code, a repeated code, entries past the 30th, a title that is not
+     * text, longer than 60 characters or in another language).
+     */
+    public static List<ContentBlockPreset> contentBlocks(JsonNode node) {
+        List<ContentBlockPreset> out = new ArrayList<>();
+        if (node == null || !node.isArray()) {
+            return List.of();
+        }
+        Set<String> seen = new LinkedHashSet<>();
+        for (JsonNode entry : node) {
+            if (out.size() >= MAX_CONTENT_BLOCKS) {
+                break;
+            }
+            String code = entry == null ? null : text(entry.path("code"));
+            if (code == null || code.length() > MAX_CONTENT_BLOCK_CODE_LENGTH
+                    || !CONTENT_BLOCK_CODE.matcher(code).matches() || !seen.add(code)) {
+                continue;
+            }
+            Map<String, String> title = new LinkedHashMap<>();
+            JsonNode titleNode = entry.path("title");
+            if (titleNode.isObject()) {
+                for (String locale : CONTENT_BLOCK_TITLE_LOCALES) {
+                    String value = text(titleNode.path(locale));
+                    if (value != null && value.length() <= MAX_CONTENT_BLOCK_TITLE_LENGTH) {
+                        title.put(locale, value);
+                    }
+                }
+            }
+            out.add(new ContentBlockPreset(code, Map.copyOf(title)));
+        }
+        return List.copyOf(out);
     }
 
     /** A whole number within [min, max]; anything else (a fraction too) is the fallback. */

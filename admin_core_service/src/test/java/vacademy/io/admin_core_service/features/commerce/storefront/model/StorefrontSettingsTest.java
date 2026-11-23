@@ -140,4 +140,33 @@ class StorefrontSettingsTest {
         org.junit.jupiter.api.Assertions.assertFalse(
                 parse("{\"orders\": {\"refundShippingOnRto\": false}}").refundShippingOnRto());
     }
+
+    @Test
+    void contentBlockPresetsAreReadAndBrokenEntriesDropped() throws Exception {
+        StorefrontSettings settings = parse("""
+                {"contentBlocks": [
+                   {"code": "care", "title": {"hi": " देखभाल ", "en": "Care", "fr": "Soin"}},
+                   {"code": "Care_Bad"},
+                   {"code": "two__underscores"},
+                   {"code": "care", "title": {"en": "Second care"}},
+                   {"code": "story", "title": {"en": "%s"}},
+                   {"code": 7},
+                   "story",
+                   {"code": "size_guide", "title": "not an object"}]}
+                """.formatted("x".repeat(61)));
+        assertEquals(List.of("care", "story", "size_guide"),
+                settings.contentBlocks().stream().map(StorefrontSettings.ContentBlockPreset::code).toList());
+        assertEquals(java.util.Map.of("hi", "देखभाल", "en", "Care"), settings.contentBlockTitle("care"));
+        assertEquals(java.util.Map.of(), settings.contentBlockTitle("story"), "a title over 60 is dropped");
+        assertNull(settings.contentBlockTitle("missing"));
+
+        StringBuilder many = new StringBuilder("{\"contentBlocks\": [");
+        for (int i = 0; i < 40; i++) {
+            many.append(i == 0 ? "" : ",").append("{\"code\": \"b").append(i).append("\"}");
+        }
+        assertEquals(30, parse(many.append("]}").toString()).contentBlocks().size());
+        assertTrue(parse("{\"contentBlocks\": \"care\"}").contentBlocks().isEmpty());
+        assertTrue(StorefrontSettings.defaults().contentBlocks().isEmpty());
+        assertEquals(settings.contentBlocks(), settings.withBaseLocale("hi").contentBlocks());
+    }
 }
