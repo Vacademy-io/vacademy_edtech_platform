@@ -259,4 +259,15 @@ class CommerceCheckoutSettingsServiceTest {
         assertThrows(InvalidRequestException.class, () -> put(tooMany));
         verify(settingWriter, never()).putSettingKey(any(), anyString(), any(), any());
     }
+
+    /** A misspelt top-level key is refused (400) instead of being a silent no-op; nothing is written. */
+    @Test
+    void anUnknownTopLevelKeyIsRefusedAndWritesNothing() throws Exception {
+        String before = institute.getSetting();
+        InvalidRequestException e = assertThrows(InvalidRequestException.class,
+                () -> put("{\"return\": {\"window_days\": 10}}"));
+        assertTrue(e.getMessage().contains("unknown field return"), e.getMessage());
+        assertEquals(before, institute.getSetting());
+        verify(settingWriter, times(0)).putSettingKey(any(), anyString(), any(), any());
+    }
 }

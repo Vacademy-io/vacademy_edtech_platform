@@ -24,9 +24,11 @@ import vacademy.io.admin_core_service.features.commerce.returns.policy.CommerceR
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * The checkout keys of {@code COMMERCE_SETTING} for staff: buyer identity, the hourly OTP cap,
@@ -63,6 +65,9 @@ public class CommerceCheckoutSettingsService {
     /** The longest delivery promise per language. */
     public static final int MAX_DISPATCH_PROMISE_LENGTH = 120;
     /** The checkout hold staff may set, in minutes (the reader accepts 1..1440 for older values). */
+    /** The top-level keys a PUT may carry. */
+    static final Set<String> BODY_KEYS = Set.of("buyer_identity", "otp_institute_hourly_cap", "cod", "orders",
+            "returns", "dispatch_promise", "hold_minutes", SettingsVersion.FIELD);
     public static final int MIN_HOLD_MINUTES = 5;
     public static final int MAX_HOLD_MINUTES = 60;
     /** The most the stock reader accepts; a stored value above it reads as the default. */
@@ -192,6 +197,13 @@ public class CommerceCheckoutSettingsService {
     public Map<String, Object> update(String instituteId, String userId, JsonNode body) {
         if (body == null || !body.isObject()) {
             throw new InvalidRequestException("invalid_request: the body is a JSON object");
+        }
+        // A misspelt key would otherwise be a silent no-op (as the storefront and print writers, refuse it).
+        for (Iterator<String> names = body.fieldNames(); names.hasNext(); ) {
+            String name = names.next();
+            if (!BODY_KEYS.contains(name)) {
+                throw new InvalidRequestException("invalid_request: unknown field " + name);
+            }
         }
         Institute institute = instituteRepository.findByIdForUpdate(instituteId)
                 .orElseThrow(() -> new VacademyException("Institute not found"));
