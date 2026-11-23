@@ -33,6 +33,11 @@ vi.mock('@tanstack/react-router', () => ({
     useBlocker: () => undefined,
     useNavigate: () => () => undefined,
 }));
+// The print settings read is covered by its own tests; here it stays off the network.
+vi.mock('@/routes/commerce/settings/-components/print-settings-api', async (importOriginal) => ({
+    ...(await importOriginal<object>()),
+    usePrintSettings: () => null,
+}));
 vi.mock('../-shared/pos-api', () => ({
     fetchSession: vi.fn(),
     fetchCatalogue: vi.fn(),
