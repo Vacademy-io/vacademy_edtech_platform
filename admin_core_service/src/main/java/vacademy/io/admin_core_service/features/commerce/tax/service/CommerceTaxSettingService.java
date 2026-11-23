@@ -57,6 +57,11 @@ public class CommerceTaxSettingService {
         require(request != null, "request body is required");
         CommerceTaxSetting setting = settingRepository.findByInstituteId(instituteId).orElse(null);
         CommerceTaxContext before = setting == null ? defaults() : toContext(setting);
+        if (setting == null && onlyInvoiceTiming(request)) {
+            // Saving the timing alone would create the row and mark tax as set up, lifting the stop on issuing.
+            throw new ConflictException("TAX_NOT_CONFIGURED: set up tax first (tax mode and seller details), then "
+                    + "choose when invoices are made");
+        }
         if (setting == null) {
             setting = new CommerceTaxSetting();
             setting.setInstituteId(instituteId);
@@ -107,6 +112,15 @@ public class CommerceTaxSettingService {
         auditService.record(instituteId, actorUserId, null, "TAX_SETTING_CHANGED", "TAX_SETTING", setting.getId(),
                 CommerceInputRules.json(auditView(before)), CommerceInputRules.json(auditView(after)), null);
         return toDto(after);
+    }
+
+    /** A body that sets the invoice timing and nothing else. */
+    private static boolean onlyInvoiceTiming(TaxSettingDTO request) {
+        return request.getInvoiceAt() != null && request.getTaxMode() == null && request.getSlabBasis() == null
+                && request.getSlabCompare() == null && request.getRoundTotalTo() == null
+                && request.getSellerGstin() == null && request.getSellerStateCode() == null
+                && request.getSellerLegalName() == null && request.getSellerAddress() == null
+                && request.getFyStartMonth() == null;
     }
 
     private void validate(String instituteId, CommerceTaxSetting setting, CommerceTaxContext before) {
