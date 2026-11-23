@@ -490,7 +490,7 @@ public final class StorefrontViews {
                         Translation::shortDescription))
                 .descriptionHtml(StorefrontLocale.field(product.translations(), chain,
                         t -> CatalogHtml.sanitize(t.descriptionHtml()), html -> true))
-                .contentBlocks(contentBlocks(product, chain))
+                .contentBlocks(contentBlocks(product, chain, settings))
                 .brand(product.brand())
                 .unit(product.unit())
                 .qtyScale(product.qtyScale())
@@ -517,9 +517,32 @@ public final class StorefrontViews {
      * text is dropped. HTML is sanitised on the way out.
      */
     static List<StorefrontDtos.ContentBlock> contentBlocks(Product product, List<String> chain) {
+        return contentBlocks(product, chain, null);
+    }
+
+    /**
+     * As {@link #contentBlocks(Product, List)}, and a block whose code has a preset in the shop
+     * settings gets the preset's title in the chain's language (else another); without a preset
+     * the title is null.
+     */
+    static List<StorefrontDtos.ContentBlock> contentBlocks(Product product, List<String> chain,
+                                                          StorefrontSettings settings) {
         List<Map<String, Object>> raw = StorefrontLocale.field(product.translations(), chain,
                 Translation::contentBlocks, blocks -> !cleanBlocks(blocks).isEmpty());
-        return raw == null ? List.of() : cleanBlocks(raw);
+        if (raw == null) {
+            return List.of();
+        }
+        List<StorefrontDtos.ContentBlock> blocks = cleanBlocks(raw);
+        if (settings == null || settings.contentBlocks() == null || settings.contentBlocks().isEmpty()) {
+            return blocks;
+        }
+        List<StorefrontDtos.ContentBlock> titled = new ArrayList<>(blocks.size());
+        for (StorefrontDtos.ContentBlock block : blocks) {
+            Map<String, String> title = settings.contentBlockTitle(block.getCode());
+            titled.add(title == null ? block : StorefrontDtos.ContentBlock.builder().code(block.getCode())
+                    .html(block.getHtml()).title(StorefrontLocale.text(title, chain)).build());
+        }
+        return titled;
     }
 
     private static List<StorefrontDtos.ContentBlock> cleanBlocks(List<Map<String, Object>> blocks) {

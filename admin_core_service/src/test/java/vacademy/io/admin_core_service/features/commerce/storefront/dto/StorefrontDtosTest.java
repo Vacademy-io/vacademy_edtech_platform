@@ -36,7 +36,7 @@ class StorefrontDtosTest {
             Map.entry("Option", Set.of("code", "name", "kind", "values")),
             Map.entry("Variant", Set.of("id", "sku", "label", "optionValues", "price", "stock", "weightGrams",
                     "lengthMm", "widthMm", "heightMm", "image", "position")),
-            Map.entry("ContentBlock", Set.of("code", "html")),
+            Map.entry("ContentBlock", Set.of("code", "html", "title")),
             Map.entry("Spec", Set.of("code", "name", "values")),
             Map.entry("Alternate", Set.of("locale", "path")),
             Map.entry("Seo", Set.of("title", "description", "canonicalPath", "alternates")),

@@ -117,4 +117,28 @@ class StorefrontViewsTest {
         assertEquals(250L, shop.settings().maxLineBaseUnits(10), "the cart's limit at scale 10, in base units");
         assertTrue(new ObjectMapper().writeValueAsString(detail).contains("\"max_order_quantity\":25"));
     }
+
+    @Test
+    void aBlockGetsThePresetTitleOnlyWhenTheShopHasAPreset() throws Exception {
+        StorefrontSnapshot shop = StorefrontTestData.shop();
+        StorefrontSnapshot.Product product = StorefrontTestData.product("p-t", "t", true, 1, null, "T",
+                StorefrontTestData.variant("ps-t", "TST-0001", true, 3, "100.00", null, Map.of()), Set.of(),
+                Map.of(), null);
+        List<StorefrontDtos.ContentBlock> plain = StorefrontViews.contentBlocks(product, EN, shop.settings());
+        assertEquals("care", plain.get(0).getCode());
+        assertNull(plain.get(0).getTitle(), "no preset, no title");
+
+        var withPresets = vacademy.io.admin_core_service.features.commerce.storefront.model.StorefrontSettings.parse(
+                new ObjectMapper().readTree("""
+                        {"contentBlocks": [{"code": "care", "title": {"hi": "देखभाल", "en": "Care"}},
+                                           {"code": "story", "title": {"hi": "कहानी"}}]}
+                        """));
+        List<StorefrontDtos.ContentBlock> titled = StorefrontViews.contentBlocks(product, EN, withPresets);
+        assertEquals(1, titled.size(), "a block with no visible text is still dropped");
+        assertEquals("Care", titled.get(0).getTitle());
+        assertEquals("<p>Dry clean only</p>", titled.get(0).getHtml());
+        assertEquals("देखभाल", StorefrontViews.contentBlocks(product, StorefrontLocale.chain("hi", "hi"), withPresets)
+                .get(0).getTitle(), "the served language first");
+        assertTrue(new ObjectMapper().writeValueAsString(titled.get(0)).contains("\"title\":\"Care\""));
+    }
 }
