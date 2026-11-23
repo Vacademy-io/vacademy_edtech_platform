@@ -215,4 +215,17 @@ class PosSettingsServiceTest {
         assertEquals(16, view.version().length());
         verify(access).require(any(), eq(INST), eq(PosAccess.TILL));
     }
+
+    /** The version a limits save answers equals the next read's (the stored 500.00 reads back as 500.0). */
+    @Test
+    void theVersionALimitsSaveAnswersIsTheNextReadsVersion() throws Exception {
+        stored("{\"pos\":{\"tenders\":[\"CASH\",\"UPI\"]}}");
+        PosDtos.SettingsView saved = service.update(admin(), INST, new PosDtos.SettingsRequest(new BigDecimal("5"),
+                new BigDecimal("500"), new BigDecimal("100"), null, null));
+        stored(MAPPER.writeValueAsString(savedData()));
+        assertEquals(service.get(admin(), INST).version(), saved.version());
+        // A second save sent with that version passes.
+        service.update(admin(), INST, new PosDtos.SettingsRequest(new BigDecimal("6"), new BigDecimal("500"),
+                new BigDecimal("100"), null, saved.version()));
+    }
 }
