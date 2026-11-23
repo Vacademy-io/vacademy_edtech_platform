@@ -968,6 +968,50 @@ class CommerceShopSettingsDatabaseProofIT {
         }
     }
 
+    /**
+     * Financial-year carry-over and the scope rule agree. PX numbers last year for a third register and has no row
+     * this year: the year's first bill would carry it over, so a new QX of the same scope for this year is refused.
+     * A QX that already holds the scope this year (set up ahead, before the year began) takes over: the first bill
+     * is QX…-00001, PX is not carried over and readiness shows QX.
+     */
+    @Test
+    @Order(15)
+    void d5_lastYearsSeriesIsNotCarriedOverIntoAScopeThisYearAlreadyHolds() {
+        header(instB);
+        String register3 = registers.create(admin, instB, new PosDtos.RegisterCreateRequest(key(), store2B,
+                "rd-" + run.substring(0, 4), "Third counter", null, null)).register().id();
+        receive(instB, store2B, itemB, 5);
+        String session3 = sessions.open(admin, instB, new PosDtos.SessionOpenRequest(key(), register3,
+                new BigDecimal("0.00"), null)).session().id();
+        String year = readiness(instB, admin).financialYear();
+        int start = Integer.parseInt(year.substring(0, 4));
+        String lastYear = (start - 1) + "-" + String.format("%02d", start % 100);
+        String px = seriesService.create(instB, adminId, DocumentSeriesDTO.builder().documentType("TAX_INVOICE")
+                .prefix("PX").channel("POS").locationId(store2B).registerId(register3).financialYear(lastYear).build())
+                .getId();
+
+        // (a) The carry-over candidate holds the scope for this year.
+        long series = count("SELECT count(*) FROM commerce_document_series WHERE institute_id = ?", instB);
+        refused("SERIES_SCOPE_TAKEN: PX", () -> createSeries(instB, admin, posSeries("QX", store2B, register3)));
+        assertEquals(series, count("SELECT count(*) FROM commerce_document_series WHERE institute_id = ?", instB));
+
+        // (b) A QX of this year already holding the scope (made ahead of the year) wins over the carry-over.
+        db.update("INSERT INTO commerce_document_series (id, institute_id, seller_gstin, location_id, register_id, "
+                + "channel, document_type, kind, prefix, financial_year, next_value, status) SELECT ?, institute_id, "
+                + "seller_gstin, location_id, register_id, channel, document_type, kind, 'QX', ?, 1, 'ACTIVE' FROM "
+                + "commerce_document_series WHERE id = ?", UUID.randomUUID().toString(), year, px);
+        SeriesReadiness.Case ready = posCase(readiness(instB, admin), register3);
+        assertEquals("QX", ready.prefix());
+        assertFalse(ready.carriedOver());
+        header(instB);
+        String number = sales.sale(admin, instB, new PosDtos.SaleRequest(key(), session3,
+                List.of(new PosDtos.SaleLine("l1", itemB, 1, null, null, null)), null, null,
+                List.of(tender("CASH", "450.00")), null, null, null, null, null)).answer().sale().document().number();
+        assertTrue(number.startsWith("QX") && number.endsWith("-00001"), number);
+        assertEquals(0, count("SELECT count(*) FROM commerce_document_series WHERE institute_id = ? AND prefix = 'PX' "
+                + "AND financial_year = ?", instB, year), "PX is not carried over");
+    }
+
     // ================================================================== P. payments
 
     @Test

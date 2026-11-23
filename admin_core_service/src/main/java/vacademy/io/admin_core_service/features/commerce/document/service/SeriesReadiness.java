@@ -12,7 +12,6 @@ import vacademy.io.admin_core_service.features.commerce.tax.enums.TaxMode;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -165,33 +164,10 @@ public final class SeriesReadiness {
         List<CommerceDocumentSeries> all = new ArrayList<>(ofType.stream()
                 .filter(s -> Objects.equals(year, s.getFinancialYear()) && ACTIVE.equals(s.getStatus())).toList());
         Set<CommerceDocumentSeries> carried = Collections.newSetFromMap(new IdentityHashMap<>());
-        int wanted;
-        try {
-            wanted = FinancialYear.startYear(year);
-        } catch (RuntimeException e) {
-            return new Candidates(all, carried);
-        }
-        Set<String> prefixesOfYear = new HashSet<>();
-        for (CommerceDocumentSeries s : ofType) {
-            if (Objects.equals(year, s.getFinancialYear())) {
-                prefixesOfYear.add(s.getPrefix());
-            }
-        }
-        List<CommerceDocumentSeries> earlier = ofType.stream()
-                .filter(s -> ACTIVE.equals(s.getStatus()) && SeriesKind.SYSTEM.name().equals(s.getKind()))
-                .filter(s -> s.getFinancialYear() != null && FinancialYear.startYear(s.getFinancialYear()) < wanted)
-                .toList();
-        Optional<Integer> latest = earlier.stream().map(s -> FinancialYear.startYear(s.getFinancialYear()))
-                .max(Comparator.naturalOrder());
-        if (latest.isPresent()) {
-            for (CommerceDocumentSeries source : earlier) {
-                if (FinancialYear.startYear(source.getFinancialYear()) == latest.get()
-                        && !prefixesOfYear.contains(source.getPrefix())) {
-                    CommerceDocumentSeries copy = copyForYear(source, year);
-                    all.add(copy);
-                    carried.add(copy);
-                }
-            }
+        for (CommerceDocumentSeries source : SeriesCarryOver.sources(ofType, year)) {
+            CommerceDocumentSeries copy = copyForYear(source, year);
+            all.add(copy);
+            carried.add(copy);
         }
         return new Candidates(all, carried);
     }

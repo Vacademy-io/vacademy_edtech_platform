@@ -224,4 +224,47 @@ class CommerceDocumentSeriesServiceTest {
                 eq("DOCUMENT_SERIES"), eq("series-new"), isNull(), after.capture(), isNull());
         assertFalse(after.getValue().contains("reason"), after.getValue());
     }
+
+    // ================================================================== carry-over (financial year roll-over)
+
+    private CommerceDocumentSeries seriesOfYear(String id, String prefix, String year) {
+        CommerceDocumentSeries s = new CommerceDocumentSeries();
+        s.setId(id);
+        s.setInstituteId(INST);
+        s.setDocumentType("TAX_INVOICE");
+        s.setKind("SYSTEM");
+        s.setPrefix(prefix);
+        s.setFinancialYear(year);
+        s.setChannel("POS");
+        s.setLocationId("loc-1");
+        s.setNextValue(40L);
+        s.setStatus("ACTIVE");
+        when(seriesRepository.findByInstituteIdAndDocumentType(INST, "TAX_INVOICE")).thenReturn(List.of(s));
+        return s;
+    }
+
+    /**
+     * INV of 2025-26 has the scope and 2026-27 (the current year) has no INV row yet: the year's first document
+     * carries INV over at any moment, so a new TI of the same scope for 2026-27 is refused, as the issuing code
+     * would otherwise end up with two ACTIVE series of one scope.
+     */
+    @Test
+    void aSeriesThatWouldBeCarriedOverIntoTheCurrentYearHoldsItsScope() {
+        seriesOfYear("s-inv", "INV", "2025-26");
+        ConflictException e = assertThrows(ConflictException.class,
+                () -> service.createFromSetup(INST, "user-1", request("TI").build()));
+        assertTrue(e.getMessage().startsWith("SERIES_SCOPE_TAKEN: INV (2025-26)"), e.getMessage());
+        verify(seriesRepository, never()).save(any());
+        // Another location is free.
+        service.createFromSetup(INST, "user-1", request("TI").locationId("loc-2").build());
+    }
+
+    /** Set up in March for the coming year: accepted; at that year's first document it takes over from INV. */
+    @Test
+    void aSeriesForTheComingYearIsAcceptedBesideThisYearsSeriesOfTheSameScope() {
+        seriesOfYear("s-inv", "INV", FY);
+        DocumentSeriesDTO created = service.createFromSetup(INST, "user-1",
+                request("TI").financialYear("2027-28").build());
+        assertEquals("2027-28", created.getFinancialYear());
+    }
 }
