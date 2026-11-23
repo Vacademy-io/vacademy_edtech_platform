@@ -99,7 +99,8 @@ class PosRegisterServiceTest {
         });
         lenient().when(seriesRepository.findByInstituteIdAndPrefixAndFinancialYear(anyString(), anyString(),
                 anyString())).thenReturn(Optional.empty());
-        lenient().when(seriesService.create(eq(INST), anyString(), any(DocumentSeriesDTO.class))).thenAnswer(call -> {
+        lenient().when(seriesService.createFromSetup(eq(INST), anyString(), any(DocumentSeriesDTO.class)))
+                .thenAnswer(call -> {
             DocumentSeriesDTO asked = call.getArgument(2);
             asked.setId("series-1");
             return asked;
@@ -148,6 +149,28 @@ class PosRegisterServiceTest {
                 new PosDtos.RegisterCreateRequest(KEY, LOC, "R1", " ", null, null)));
     }
 
+    /** A register's numbering that starts above 1 needs a reason, which goes to the series (and its audit row). */
+    @Test
+    void aRegisterNumberingAbove1NeedsAReasonAndPassesIt() {
+        InvalidRequestException none = assertThrows(InvalidRequestException.class, () -> PosRegisterService.validate(
+                new PosDtos.RegisterCreateRequest(KEY, LOC, "R1", "Front", "R1", 812L)));
+        assertTrue(none.getMessage().contains("invoice_reason"), none.getMessage());
+        assertThrows(InvalidRequestException.class, () -> PosRegisterService.validate(
+                new PosDtos.RegisterCreateRequest(KEY, LOC, "R1", "Front", "R1", 812L, " ")));
+        assertThrows(InvalidRequestException.class, () -> PosRegisterService.validate(
+                new PosDtos.RegisterCreateRequest(KEY, LOC, "R1", "Front", "R1", 812L, "x".repeat(201))));
+        // From 1 the reason is not needed (and dropped).
+        assertEquals(null, PosRegisterService.validate(
+                new PosDtos.RegisterCreateRequest(KEY, LOC, "R1", "Front", "R1", 1L, "not needed")).reason());
+
+        service.create(manager, INST, new PosDtos.RegisterCreateRequest(KEY, LOC, "R1", "Front counter", "R1", 812L,
+                "Continuing the paper numbering"));
+        ArgumentCaptor<DocumentSeriesDTO> asked = ArgumentCaptor.forClass(DocumentSeriesDTO.class);
+        verify(seriesService).createFromSetup(eq(INST), eq("manager-1"), asked.capture());
+        assertEquals(812L, asked.getValue().getNextValue());
+        assertEquals("Continuing the paper numbering", asked.getValue().getReason());
+    }
+
     // ------------------------------------------------------------------ create
 
     @Test
@@ -182,7 +205,7 @@ class PosRegisterServiceTest {
             when(taxSettings.context(INST)).thenReturn(tax(mode.getKey()));
             service.create(manager, INST, create("R1", "R1"));
             ArgumentCaptor<DocumentSeriesDTO> asked = ArgumentCaptor.forClass(DocumentSeriesDTO.class);
-            verify(seriesService).create(eq(INST), eq("manager-1"), asked.capture());
+            verify(seriesService).createFromSetup(eq(INST), eq("manager-1"), asked.capture());
             DocumentSeriesDTO series = asked.getValue();
             assertEquals(mode.getValue(), series.getDocumentType(), mode.getKey().name());
             assertEquals("SYSTEM", series.getKind());
@@ -198,7 +221,7 @@ class PosRegisterServiceTest {
     @Test
     void noPrefixMakesNoSeriesAndATakenPrefixIsRefused() {
         service.create(manager, INST, create("R1", null));
-        verify(seriesService, never()).create(anyString(), anyString(), any());
+        verify(seriesService, never()).createFromSetup(anyString(), anyString(), any());
         when(seriesRepository.findByInstituteIdAndPrefixAndFinancialYear(INST, "R1", "2026-27"))
                 .thenReturn(Optional.of(new CommerceDocumentSeries()));
         ConflictException used = assertThrows(ConflictException.class, () -> service.create(manager, INST,

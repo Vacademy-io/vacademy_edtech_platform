@@ -1,5 +1,6 @@
 package vacademy.io.admin_core_service.features.commerce.stock.dto;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 import com.fasterxml.jackson.databind.annotation.JsonNaming;
@@ -186,7 +187,16 @@ public final class StockOpsDtos {
     /** {@code POST /stock/challan-series}. */
     @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record ChallanSeriesRequest(String prefix, String locationId, Long nextValue, String financialYear) {
+    public record ChallanSeriesRequest(String prefix, String locationId, Long nextValue, String financialYear,
+                                       String reason) {
+        /** The body as sent (reason: why the numbering starts above 1). */
+        @JsonCreator
+        public ChallanSeriesRequest {
+        }
+
+        public ChallanSeriesRequest(String prefix, String locationId, Long nextValue, String financialYear) {
+            this(prefix, locationId, nextValue, financialYear, null);
+        }
     }
 
     // ================================================================== counts

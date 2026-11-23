@@ -21,9 +21,14 @@ export interface RegisterForm {
     name: string;
     invoice_prefix: string;
     invoice_next_value: string;
+    /** Why the numbering starts above 1 (needed then, as on the series screen). */
+    invoice_reason?: string;
 }
 
-export type RegisterFormProblem = 'location' | 'code' | 'name' | 'prefix' | 'nextValue';
+export type RegisterFormProblem = 'location' | 'code' | 'name' | 'prefix' | 'nextValue' | 'reason';
+
+/** A first bill number above 1 continues an earlier numbering. */
+export const startsAboveOne = (form: RegisterForm) => !!form.invoice_prefix && Number(form.invoice_next_value) > 1;
 
 /** The first thing wrong with a new register, or null. */
 export function registerFormProblem(form: RegisterForm, creating: boolean): RegisterFormProblem | null {
@@ -35,6 +40,10 @@ export function registerFormProblem(form: RegisterForm, creating: boolean): Regi
     if (creating && form.invoice_prefix && form.invoice_next_value) {
         const n = Number(form.invoice_next_value);
         if (!Number.isInteger(n) || n < 1) return 'nextValue';
+    }
+    if (creating && startsAboveOne(form)) {
+        const reason = (form.invoice_reason ?? '').trim();
+        if (reason.length < 1 || reason.length > 200) return 'reason';
     }
     return null;
 }
@@ -66,6 +75,7 @@ export function RegisterDialog({
         name: '',
         invoice_prefix: '',
         invoice_next_value: '',
+        invoice_reason: '',
     });
     const [status, setStatus] = useState<'ACTIVE' | 'INACTIVE'>('ACTIVE');
     const [touched, setTouched] = useState(false);
@@ -79,6 +89,7 @@ export function RegisterDialog({
             name: register?.name ?? '',
             invoice_prefix: '',
             invoice_next_value: '',
+            invoice_reason: '',
         });
         setStatus(register?.status === 'INACTIVE' ? 'INACTIVE' : 'ACTIVE');
         setTouched(false);
@@ -103,6 +114,7 @@ export function RegisterDialog({
                         ? {
                               invoice_prefix: form.invoice_prefix,
                               ...(form.invoice_next_value ? { invoice_next_value: Number(form.invoice_next_value) } : {}),
+                              ...(startsAboveOne(form) ? { invoice_reason: (form.invoice_reason ?? '').trim() } : {}),
                           }
                         : {}),
                 };
@@ -209,6 +221,17 @@ export function RegisterDialog({
                                 }
                             />
                         </Field>
+                        {startsAboveOne(form) && (
+                            <Field label={t('pos.registers.reason')} htmlFor="reg-reason" required error={err('reason')}>
+                                <input
+                                    id="reg-reason"
+                                    maxLength={200}
+                                    className={inputClass}
+                                    value={form.invoice_reason ?? ''}
+                                    onChange={(event) => setForm((f) => ({ ...f, invoice_reason: event.target.value }))}
+                                />
+                            </Field>
+                        )}
                     </div>
                 )}
                 {!creating && (

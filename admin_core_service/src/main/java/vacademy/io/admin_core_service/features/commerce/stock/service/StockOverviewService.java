@@ -320,8 +320,10 @@ public class StockOverviewService {
                 .locationId(blankToNull(request.locationId()))
                 .nextValue(request.nextValue())
                 .financialYear(blankToNull(request.financialYear()))
+                .reason(blankToNull(request.reason()))
                 .build();
-        return seriesService.create(instituteId, actorUserId, series);
+        // The setup rules: a start above 1 needs a reason and is for the current financial year only.
+        return seriesService.createFromSetup(instituteId, actorUserId, series);
     }
 
     /**
