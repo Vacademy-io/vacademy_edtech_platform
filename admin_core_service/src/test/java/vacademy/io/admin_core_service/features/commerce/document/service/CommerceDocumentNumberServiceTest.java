@@ -144,4 +144,29 @@ class CommerceDocumentNumberServiceTest {
         assertTrue(assertThrows(ConflictException.class, () -> number("2027-28", null, "ONLINE"))
                 .getMessage().startsWith("SERIES_NOT_CONFIGURED"));
     }
+
+    /**
+     * INV numbers 2026-27 (all locations, channel ALL). In March the manager sets up TI for 2027-28 with the same
+     * scope. The first invoice of 2027-28 must use TI: INV is not carried over into a scope TI already holds
+     * (before the fix INV was opened too and won the tie on the lower prefix, so TI never numbered anything).
+     */
+    @Test
+    void aSeriesMadeForTheNewYearIsNotShadowedByLastYearsSeriesOfTheSameScope() {
+        rows.add(series("s-inv", "INV", "2026-27", null, "ACTIVE"));
+        rows.add(series("s-ti", "TI", "2027-28", null, "ACTIVE"));
+
+        assertEquals("TI2728-00001", number("2027-28", null, "ONLINE"));
+        verify(repository, never()).openForYear(anyString(), eq("s-inv"), anyString(), anyString());
+        assertTrue(rows.stream().noneMatch(s -> s.getPrefix().equals("INV") && s.getFinancialYear().equals("2027-28")));
+    }
+
+    @Test
+    void lastYearsSeriesOfAnotherScopeIsStillCarriedOver() {
+        rows.add(series("s-inv", "INV", "2026-27", null, "ACTIVE"));
+        rows.add(series("s-del", "DEL/", "2026-27", DELHI, "ACTIVE"));
+        rows.add(series("s-ti", "TI", "2027-28", null, "ACTIVE"));
+
+        assertEquals("DEL/2728-00001", number("2027-28", DELHI, "POS"));
+        assertEquals("TI2728-00001", number("2027-28", null, "ONLINE"));
+    }
 }

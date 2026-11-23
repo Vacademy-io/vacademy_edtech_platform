@@ -6,17 +6,13 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import vacademy.io.admin_core_service.features.commerce.document.entity.CommerceDocumentSeries;
 import vacademy.io.admin_core_service.features.commerce.document.enums.DocumentType;
-import vacademy.io.admin_core_service.features.commerce.document.enums.SeriesKind;
 import vacademy.io.admin_core_service.features.commerce.document.enums.SeriesStatus;
 import vacademy.io.admin_core_service.features.commerce.document.repository.CommerceDocumentSeriesRepository;
 import vacademy.io.common.exceptions.ConflictException;
 
-import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 /**
  * Picks the series for a document and takes its next number, inside the caller's transaction.
@@ -57,46 +53,26 @@ public class CommerceDocumentNumberService {
     }
 
     /**
-     * The series for the document. Before choosing, every ACTIVE SYSTEM series of the latest
-     * earlier year that has no row yet in the wanted year is opened for it, starting at 1. All
-     * of them, not only the one this document would use: otherwise the first document of April
-     * decides which series exist, and a general series opened by an online order would take
-     * over from the series of a store whose first sale comes later. A series closed in the
-     * wanted year has a row there and is not opened again.
+     * The series for the document. Before choosing, every series the first document of the year carries over
+     * ({@link SeriesCarryOver#sources}) is opened for it, starting at 1. All of them, not only the one this
+     * document would use: otherwise the first document of April decides which series exist, and a general series
+     * opened by an online order would take over from the series of a store whose first sale comes later. A series
+     * closed in the wanted year has a row there and is not opened again; a series whose scope an ACTIVE series of
+     * the wanted year already holds is not opened either, so a series made for the new year is not shadowed.
      */
     private Optional<CommerceDocumentSeries> pick(String instituteId, DocumentType documentType,
                                                   String financialYear, String sellerGstin, String locationId,
                                                   String registerId, String channel) {
         String active = SeriesStatus.ACTIVE.name();
-        String system = SeriesKind.SYSTEM.name();
-        int wantedYear = FinancialYear.startYear(financialYear);
         List<CommerceDocumentSeries> all = seriesRepository.findByInstituteIdAndDocumentType(instituteId,
                 documentType.name());
-        Set<String> prefixesOfWantedYear = all.stream()
-                .filter(s -> financialYear.equals(s.getFinancialYear()))
-                .map(CommerceDocumentSeries::getPrefix).collect(Collectors.toSet());
-        List<CommerceDocumentSeries> earlier = all.stream()
-                .filter(s -> active.equals(s.getStatus()) && system.equals(s.getKind()))
-                .filter(s -> FinancialYear.startYear(s.getFinancialYear()) < wantedYear)
-                .toList();
-        Optional<Integer> latestYear = earlier.stream()
-                .map(s -> FinancialYear.startYear(s.getFinancialYear())).max(Comparator.naturalOrder());
         boolean opened = false;
-        if (latestYear.isPresent()) {
-            // In prefix order, so two issuers that open several series never wait on each other
-            // in a circle.
-            List<CommerceDocumentSeries> sources = earlier.stream()
-                    .sorted(Comparator.comparing(CommerceDocumentSeries::getPrefix)).toList();
-            for (CommerceDocumentSeries source : sources) {
-                if (FinancialYear.startYear(source.getFinancialYear()) == latestYear.get()
-                        && !prefixesOfWantedYear.contains(source.getPrefix())) {
-                    // Two issuers can reach the first document of a year together; the unique
-                    // key lets one insert win and the other do nothing.
-                    seriesRepository.openForYear(instituteId, source.getId(), UUID.randomUUID().toString(),
-                            financialYear);
-                    opened = true;
-                }
-            }
+        // In prefix order, so two issuers that open several series never wait on each other in a circle.
+        for (CommerceDocumentSeries source : SeriesCarryOver.sources(all, financialYear)) {
+            // Two issuers can reach the first document of a year together; the unique key lets one insert win
+            // and the other do nothing.
+            seriesRepository.openForYear(instituteId, source.getId(), UUID.randomUUID().toString(), financialYear);
+            opened = true;
         }
         List<CommerceDocumentSeries> candidates = opened
                 ? seriesRepository.findByInstituteIdAndDocumentTypeAndFinancialYearAndStatus(

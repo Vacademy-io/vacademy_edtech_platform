@@ -181,4 +181,16 @@ class SeriesReadinessTest {
         assertEquals(0, result.onlineLocations());
         assertFalse(result.taxConfigured());
     }
+
+    /** Readiness agrees with the number service: a series of this year holding the scope wins over a carry-over. */
+    @Test
+    void aSeriesOfThisYearHoldingTheScopeIsShownInsteadOfLastYearsCarryOver() {
+        CommerceDocumentSeries lastYear = series("INVOICE", "INV", "2025-26", "ALL", null, null);
+        CommerceDocumentSeries thisYear = series("INVOICE", "TI", FY, "ALL", null, null);
+        SeriesReadiness.Case online = find(run(TaxMode.UNREGISTERED, true, false, List.of(lastYear, thisYear),
+                Map.of()), "INVOICE", "ONLINE", null);
+        assertEquals("READY", online.status());
+        assertEquals("TI", online.prefix());
+        assertFalse(online.carriedOver());
+    }
 }

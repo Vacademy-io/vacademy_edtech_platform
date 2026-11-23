@@ -292,6 +292,30 @@ public class CommerceDocumentSeriesService {
                         + "; close it first, or choose another location, register or channel");
             }
         }
+        // The first document of a year carries last year's series over (SeriesCarryOver). In the current year
+        // (or an earlier one) that can happen at any moment, so a series that would be carried over into this
+        // scope counts as taken: the create cannot slip in beside it. A series made for a coming year is
+        // accepted; at that year's first document it takes over and last year's series is not carried over.
+        if (!comingYear(series)) {
+            List<CommerceDocumentSeries> ofType = seriesRepository.findByInstituteIdAndDocumentType(
+                    series.getInstituteId(), series.getDocumentType());
+            for (CommerceDocumentSeries source : SeriesCarryOver.sources(ofType, series.getFinancialYear())) {
+                if (!Objects.equals(source.getId(), series.getId())
+                        && SeriesCarryOver.sameScopeAnyYear(source, series)) {
+                    throw new ConflictException(SERIES_SCOPE_TAKEN + ": " + source.getPrefix() + " ("
+                            + source.getFinancialYear() + ") numbers these documents and carries over to "
+                            + series.getFinancialYear() + " at its first document; close it first, or choose another"
+                            + " location, register or channel");
+                }
+            }
+        }
+    }
+
+    /** True when the series is for a financial year after the current one. */
+    private boolean comingYear(CommerceDocumentSeries series) {
+        String current = FinancialYear.of(clock.today(series.getInstituteId()),
+                taxSettingService.context(series.getInstituteId()).getFyStartMonth());
+        return FinancialYear.startYear(series.getFinancialYear()) > FinancialYear.startYear(current);
     }
 
     /** Same type, year, seller GSTIN, location, register and channel. */
