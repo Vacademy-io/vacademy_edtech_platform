@@ -1,5 +1,6 @@
 package vacademy.io.admin_core_service.features.commerce.storefront.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 import com.fasterxml.jackson.databind.annotation.JsonNaming;
 import lombok.Builder;
@@ -155,8 +156,10 @@ public final class StorefrontDtos {
         String html;
         /**
          * The shop's title for blocks with this code (its content block preset) in the served
-         * language, else in another; null when the shop has no preset for the code.
+         * language, else in another; left out of the JSON when the shop has no preset for the code.
+         * Plain text: a client escapes it on render (unlike {@code html}).
          */
+        @JsonInclude(JsonInclude.Include.NON_NULL)
         String title;
     }
 

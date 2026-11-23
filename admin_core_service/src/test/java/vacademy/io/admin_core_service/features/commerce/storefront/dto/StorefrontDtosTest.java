@@ -122,4 +122,16 @@ class StorefrontDtosTest {
         }
         return out;
     }
+
+    /** A content block without a preset title has no "title" key (the public payload is unchanged for it). */
+    @Test
+    void aContentBlockWithoutATitleLeavesTheKeyOut() throws Exception {
+        ObjectMapper mapper = new ObjectMapper();
+        JsonNode plain = mapper.valueToTree(StorefrontDtos.ContentBlock.builder().code("care").html("<p>x</p>").build());
+        assertFalse(plain.has("title"), plain.toString());
+        assertEquals("care", plain.path("code").asText());
+        JsonNode titled = mapper.valueToTree(StorefrontDtos.ContentBlock.builder().code("care").html("<p>x</p>")
+                .title("Care").build());
+        assertEquals("Care", titled.path("title").asText());
+    }
 }
