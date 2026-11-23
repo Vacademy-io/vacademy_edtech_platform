@@ -2980,7 +2980,11 @@
             "everyPlace": "Every place",
             "added": "Challan numbering added",
             "prefixRule": "1 to 6 capital letters, digits, / or -.",
-            "placeRequired": "Choose the place."
+            "placeRequired": "Choose the place.",
+            "close": "Close",
+            "reopen": "Reopen",
+            "closed": "Challan numbering closed",
+            "reopened": "Challan numbering reopened"
         },
         "counts": {
             "title": "Count",

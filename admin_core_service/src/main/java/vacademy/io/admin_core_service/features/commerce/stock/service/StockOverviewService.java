@@ -34,6 +34,7 @@ import vacademy.io.admin_core_service.features.commerce.stock.repository.StockOp
 import vacademy.io.admin_core_service.features.commerce.stock.repository.StockOpsReadRepository.ReferenceLabel;
 import vacademy.io.admin_core_service.features.commerce.stock.repository.StockOpsReadRepository.ReorderRow;
 import vacademy.io.common.exceptions.InvalidRequestException;
+import vacademy.io.common.exceptions.ResourceNotFoundException;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -321,6 +322,26 @@ public class StockOverviewService {
                 .financialYear(blankToNull(request.financialYear()))
                 .build();
         return seriesService.create(instituteId, actorUserId, series);
+    }
+
+    /**
+     * The location of a challan series of this institute (null: every location).
+     *
+     * @throws ResourceNotFoundException when the id is not a delivery-challan series of this institute
+     */
+    public String challanSeriesLocation(String instituteId, String seriesId) {
+        DocumentSeriesDTO series = seriesService.get(instituteId, seriesId);
+        if (!DocumentType.DELIVERY_CHALLAN.name().equals(series.getDocumentType())) {
+            throw new ResourceNotFoundException("Challan series not found");
+        }
+        return series.getLocationId();
+    }
+
+    /** Close or reopen a challan series; reopening into a scope another ACTIVE series holds is refused (409). */
+    public DocumentSeriesDTO setChallanSeriesStatus(String instituteId, String actorUserId, String seriesId,
+                                                    String status) {
+        challanSeriesLocation(instituteId, seriesId);
+        return seriesService.setStatus(instituteId, actorUserId, seriesId, status);
     }
 
     // ================================================================== movement export

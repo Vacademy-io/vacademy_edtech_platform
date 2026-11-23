@@ -5,7 +5,7 @@ import { MyButton } from '@/components/design-system/button';
 import { PlainSelect, SectionCard } from '@/routes/commerce/-components/CatalogueBits';
 import { CommerceLoadingRows } from '@/routes/commerce/-components/CommerceStates';
 import { Field, inputClass } from '@/routes/commerce/orders/-components/order-ui';
-import { addChallanSeries } from '../-shared/inventory-api';
+import { addChallanSeries, setChallanSeriesStatus } from '../-shared/inventory-api';
 import { useChallanSeries, useInvalidateInventory, useInventoryAccess } from '../-shared/inventory-hooks';
 import type { InventoryLocation } from '../-shared/inventory-types';
 import { InventoryErrorNotice, placeLabel, TOUCH } from './inventory-ui';
@@ -46,6 +46,19 @@ export function ChallanSeriesCard({ places }: { places: InventoryLocation[] }) {
         }
     };
 
+    // Close (or reopen) a series to change the prefix within a year; the server checks the place.
+    const toggle = async (id: string, status: string | null) => {
+        setError(null);
+        const next = status === 'CLOSED' ? 'ACTIVE' : 'CLOSED';
+        try {
+            await setChallanSeriesStatus(id, next);
+            toast.success(t(next === 'CLOSED' ? 'inventory.challan.closed' : 'inventory.challan.reopened'));
+            void invalidate();
+        } catch (e) {
+            setError(e);
+        }
+    };
+
     return (
         <SectionCard title={t('inventory.transfers.challanNumbering')} description={t('inventory.challan.help')}>
             {query.isLoading && <CommerceLoadingRows rows={1} />}
@@ -57,8 +70,20 @@ export function ChallanSeriesCard({ places }: { places: InventoryLocation[] }) {
                 {(query.data ?? []).map((series) => (
                     <li key={series.id} className="flex items-center justify-between gap-3 py-2 text-body">
                         <span className="font-medium">{series.next_number_preview ?? series.prefix}</span>
-                        <span className="text-caption text-muted-foreground">
-                            {placeOf(series.location_id)} · {series.status ?? ''}
+                        <span className="flex items-center gap-3">
+                            <span className="text-caption text-muted-foreground">
+                                {placeOf(series.location_id)} · {series.status ?? ''}
+                            </span>
+                            {(series.location_id || access.isAdmin) && (
+                                <MyButton
+                                    type="button"
+                                    buttonType="secondary"
+                                    scale="small"
+                                    onAsyncClick={() => toggle(series.id, series.status)}
+                                >
+                                    {t(series.status === 'CLOSED' ? 'inventory.challan.reopen' : 'inventory.challan.close')}
+                                </MyButton>
+                            )}
                         </span>
                     </li>
                 ))}

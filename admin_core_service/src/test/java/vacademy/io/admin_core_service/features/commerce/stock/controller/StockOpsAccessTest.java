@@ -325,6 +325,24 @@ class StockOpsAccessTest {
         assertEquals("ROLE_NOT_ALLOWED", code(() -> transfers.challanSeries(cashier, INST)));
     }
 
+    /** A stock-only shop closes and reopens its challan series with the roles of the create. */
+    @Test
+    void aChallanSeriesIsClosedOrReopenedByAManagerAtItsPlaceOrByAdmin() {
+        when(overviewService.challanSeriesLocation(INST, "dc-l1")).thenReturn(L1);
+        when(overviewService.challanSeriesLocation(INST, "dc-all")).thenReturn(null);
+        assertEquals("ROLE_NOT_ALLOWED", code(() -> transfers.challanSeriesStatus(w1, INST, "dc-l1", "CLOSED")));
+        assertEquals("ROLE_NOT_ALLOWED", code(() -> transfers.challanSeriesStatus(cashier, INST, "dc-l1", "CLOSED")));
+        assertEquals("LOCATION_NOT_ALLOWED", code(() -> transfers.challanSeriesStatus(user("manager-x",
+                "COMMERCE_STORE_MANAGER"), INST, "dc-l1", "CLOSED")));
+        assertEquals("ROLE_NOT_ALLOWED", code(() -> transfers.challanSeriesStatus(manager, INST, "dc-all", "CLOSED")));
+        transfers.challanSeriesStatus(manager, INST, "dc-l1", "CLOSED");
+        transfers.challanSeriesStatus(admin, INST, "dc-all", "ACTIVE");
+        verify(overviewService).setChallanSeriesStatus(INST, "manager-m", "dc-l1", "CLOSED");
+        verify(overviewService).setChallanSeriesStatus(INST, "admin-a", "dc-all", "ACTIVE");
+        verify(overviewService, org.mockito.Mockito.times(2)).setChallanSeriesStatus(anyString(), anyString(),
+                anyString(), anyString());
+    }
+
     @Test
     void theBlindRecounterDoesNotSeeTheCountItRechecks() {
         StockCount recount = count("c-2", "RECOUNT", "manager-m", "c-1", "OPEN");

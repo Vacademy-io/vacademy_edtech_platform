@@ -159,16 +159,37 @@ public class StockTransferController {
         if (request == null) {
             throw new InvalidRequestException("VALIDATION: request body is required");
         }
-        if (request.locationId() != null && !request.locationId().isBlank()) {
-            access.requireAt(user, instituteId, StockOpsAccess.MANAGER, request.locationId().trim());
+        requireChallanSeriesWriter(user, instituteId, request.locationId());
+        return ResponseEntity.ok(overviewService.createChallanSeries(instituteId, user.getUserId(), request));
+    }
+
+    /**
+     * Close or reopen a challan series ({@code status=ACTIVE|CLOSED}), with the roles of the create: a manager at
+     * the series' location; a series of every location only by an institute ADMIN. A shop with only the stock
+     * feature can so replace its challan prefix within a year.
+     */
+    @PostMapping("/challan-series/{seriesId}/status")
+    public ResponseEntity<DocumentSeriesDTO> challanSeriesStatus(@RequestAttribute("user") CustomUserDetails user,
+                                                                 @RequestParam("instituteId") String instituteId,
+                                                                 @PathVariable("seriesId") String seriesId,
+                                                                 @RequestParam("status") String status) {
+        access.require(user, instituteId, StockOpsAccess.MANAGER);
+        requireChallanSeriesWriter(user, instituteId, overviewService.challanSeriesLocation(instituteId, seriesId));
+        return ResponseEntity.ok(overviewService.setChallanSeriesStatus(instituteId, user.getUserId(), seriesId,
+                status));
+    }
+
+    /** A manager at {@code locationId}; with no location, an institute ADMIN. */
+    private void requireChallanSeriesWriter(CustomUserDetails user, String instituteId, String locationId) {
+        if (locationId != null && !locationId.isBlank()) {
+            access.requireAt(user, instituteId, StockOpsAccess.MANAGER, locationId.trim());
         } else {
             access.require(user, instituteId, StockOpsAccess.MANAGER);
             if (!StockAccess.isAdmin(user)) {
                 throw new CommerceAccessDeniedException(CommerceAccessDeniedException.ROLE_NOT_ALLOWED,
-                        "a series for every location is added by an institute admin; name a location");
+                        "a series for every location is changed by an institute admin; name a location");
             }
         }
-        return ResponseEntity.ok(overviewService.createChallanSeries(instituteId, user.getUserId(), request));
     }
 
     private StockTransfer readable(CustomUserDetails user, String instituteId, String transferId) {
