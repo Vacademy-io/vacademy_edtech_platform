@@ -266,4 +266,19 @@ class CommerceTaxClassServiceTest {
         assertEquals("COMPOSITION",
                 settingService.update(INST, "m", TaxSettingDTO.builder().taxMode("COMPOSITION").build()).getTaxMode());
     }
+
+    /** Saving only the invoice timing with no tax settings would mark tax as set up; it is refused instead. */
+    @Test
+    void theInvoiceTimingAloneDoesNotSetUpTax() {
+        ConflictException refused = assertThrows(ConflictException.class, () -> settingService.update(INST, "m",
+                TaxSettingDTO.builder().invoiceAt("CONFIRMED").build()));
+        assertTrue(refused.getMessage().startsWith("TAX_NOT_CONFIGURED"), refused.getMessage());
+        verify(settings, never()).save(any());
+        assertFalse(settingService.context(INST).isConfigured());
+
+        // Once tax is set up, the timing saves on its own.
+        settingService.update(INST, "m", TaxSettingDTO.builder().taxMode("COMPOSITION").build());
+        assertEquals("CONFIRMED", settingService.update(INST, "m", TaxSettingDTO.builder().invoiceAt("CONFIRMED")
+                .build()).getInvoiceAt());
+    }
 }
