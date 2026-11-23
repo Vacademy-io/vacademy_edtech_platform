@@ -5,7 +5,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
-import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import vacademy.io.admin_core_service.features.capabilities.service.CapabilityResolver;
@@ -15,7 +14,6 @@ import vacademy.io.admin_core_service.features.commerce.security.CommerceAccessG
 import vacademy.io.admin_core_service.features.commerce.security.repository.CommerceStaffLocationRepository;
 import vacademy.io.admin_core_service.features.institute.entity.InstitutePaymentGatewayMapping;
 import vacademy.io.admin_core_service.features.institute.repository.InstitutePaymentGatewayMappingRepository;
-import vacademy.io.admin_core_service.features.institute.service.InstitutePaymentGatewayMappingService;
 import vacademy.io.admin_core_service.features.institute.service.setting.InstituteSettingService;
 import vacademy.io.common.auth.dto.UserServiceDTO;
 import vacademy.io.common.auth.model.CustomUserDetails;
@@ -61,16 +59,19 @@ class CommercePaymentSetupServiceTest {
 
     @BeforeEach
     void setUp() {
-        InstitutePaymentGatewayMappingService mappingService = new InstitutePaymentGatewayMappingService();
-        ReflectionTestUtils.setField(mappingService, "institutePaymentGatewayMappingRepository", mappings);
-        ReflectionTestUtils.setField(mappingService, "objectMapper", new ObjectMapper());
         service = new CommercePaymentSetupService(
                 new CommerceAccessGuard(capabilities, mock(CommerceStaffLocationRepository.class)), mappings,
-                mappingService, instituteSettings, new CommerceCodAvailability(true), posSettings);
+                instituteSettings, new CommerceCodAvailability(true), posSettings);
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.addHeader("clientId", INST);
         RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
         lenient().when(capabilities.isFeatureGranted(INST, "commerce.orders")).thenReturn(true);
+        // The projection as the database answers it: vendor, status and apiKey (else keyId) cut out of the JSON.
+        lenient().when(mappings.findStatusRows(eq(INST), anyList())).thenAnswer(call -> {
+            List<String> statuses = call.getArgument(1);
+            return rows.stream().filter(r -> statuses.contains(r.getStatus())).map(CommercePaymentSetupServiceTest::statusRow)
+                    .toList();
+        });
         lenient().when(mappings.findAllByInstituteIdAndStatusIn(eq(INST), anyList())).thenAnswer(call -> rows);
         lenient().when(mappings.findByInstituteIdAndVendorAndStatusIn(eq(INST), eq("RAZORPAY"), anyList()))
                 .thenAnswer(call -> {
@@ -92,6 +93,46 @@ class CommercePaymentSetupServiceTest {
         dto.setUsername("admin-1");
         dto.setAuthorities(List.of("ADMIN"));
         return new CustomUserDetails(dto);
+    }
+
+    private static String cut(String data, String key) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("\"" + key + "\"\\s*:\\s*\"([^\"]*)\"")
+                .matcher(data == null ? "" : data);
+        return m.find() ? m.group(1) : null;
+    }
+
+    private static InstitutePaymentGatewayMappingRepository.GatewayStatusRow statusRow(
+            InstitutePaymentGatewayMapping row) {
+        String apiKey = cut(row.getPaymentGatewaySpecificData(), "apiKey");
+        String keyId = apiKey != null ? apiKey : cut(row.getPaymentGatewaySpecificData(), "keyId");
+        return new InstitutePaymentGatewayMappingRepository.GatewayStatusRow() {
+            @Override
+            public String getVendor() {
+                return row.getVendor();
+            }
+
+            @Override
+            public String getStatus() {
+                return row.getStatus();
+            }
+
+            @Override
+            public String getPublicKeyId() {
+                return keyId;
+            }
+        };
+    }
+
+    /** The read never loads a whole mapping row (with its credential JSON): only the status projection. */
+    @Test
+    void theReadUsesTheStatusProjectionAndNeverLoadsTheCredentialRow() {
+        mapping("ACTIVE", KEY_ID);
+        assertEquals("…Q7x2", service.get(admin(), INST).online().keyHint());
+        org.mockito.Mockito.verify(mappings).findStatusRows(eq(INST), anyList());
+        org.mockito.Mockito.verify(mappings, org.mockito.Mockito.never()).findAllByInstituteIdAndStatusIn(any(),
+                any());
+        org.mockito.Mockito.verify(mappings, org.mockito.Mockito.never()).findByInstituteIdAndVendorAndStatusIn(any(),
+                any(), any());
     }
 
     private void mapping(String status, String keyId) {

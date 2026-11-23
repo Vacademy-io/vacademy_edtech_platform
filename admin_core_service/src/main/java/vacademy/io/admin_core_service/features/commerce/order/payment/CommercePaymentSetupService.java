@@ -17,25 +17,22 @@ import vacademy.io.admin_core_service.features.commerce.security.CommerceRole;
 import vacademy.io.admin_core_service.features.commerce.stock.service.CommerceStockSettings;
 import vacademy.io.admin_core_service.features.commerce.storefront.model.StorefrontSettings;
 import vacademy.io.admin_core_service.features.common.enums.StatusEnum;
-import vacademy.io.admin_core_service.features.institute.entity.InstitutePaymentGatewayMapping;
 import vacademy.io.admin_core_service.features.institute.repository.InstitutePaymentGatewayMappingRepository;
-import vacademy.io.admin_core_service.features.institute.service.InstitutePaymentGatewayMappingService;
 import vacademy.io.admin_core_service.features.institute.service.setting.InstituteSettingService;
 import vacademy.io.common.auth.model.CustomUserDetails;
 
 import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 /**
  * {@code GET /payment-setup}: how a shop can be paid, as a status read for the Payments settings
  * card. Online payment reuses the institute's gateway mapping, whose keys the institute ADMIN
  * enters in the institute settings (Payment gateways); this service <b>never reads, keeps, logs
- * or returns a credential</b>. Of the mapping it uses only the row's status and, through
- * {@link InstitutePaymentGatewayMappingService#getPaymentGatewayOpenDetails}, the public key id,
- * of which only the last four characters and the live/test prefix leave this class.
+ * or returns a credential</b>. Of the mapping it reads only the vendor, the status and the public
+ * key id ({@link InstitutePaymentGatewayMappingRepository#findStatusRows}, cut out of the stored JSON
+ * in the database), of which only the last four characters and the live/test prefix leave this class.
  *
  * <p>Not read-only: it runs on the primary, so a status changed a moment ago is seen.
  */
@@ -80,19 +77,16 @@ public class CommercePaymentSetupService {
 
     private final CommerceAccessGuard guard;
     private final InstitutePaymentGatewayMappingRepository mappingRepository;
-    private final InstitutePaymentGatewayMappingService mappingService;
     private final InstituteSettingService instituteSettingService;
     private final CommerceCodAvailability codAvailability;
     private final PosSettingsService posSettings;
 
     public CommercePaymentSetupService(CommerceAccessGuard guard,
                                        InstitutePaymentGatewayMappingRepository mappingRepository,
-                                       InstitutePaymentGatewayMappingService mappingService,
                                        InstituteSettingService instituteSettingService,
                                        CommerceCodAvailability codAvailability, PosSettingsService posSettings) {
         this.guard = guard;
         this.mappingRepository = mappingRepository;
-        this.mappingService = mappingService;
         this.instituteSettingService = instituteSettingService;
         this.codAvailability = codAvailability;
         this.posSettings = posSettings;
@@ -109,17 +103,26 @@ public class CommercePaymentSetupService {
                 guard.featureOn(instituteId, CommerceFeature.ACCOUNTS));
     }
 
-    /** The gateway row's status and the public key hint; nothing else of the row is looked at. */
+    /**
+     * The gateway row's status and the public key hint. Only the vendor, the status and the public key id are
+     * read (a projection): the stored credential JSON is never loaded into the application.
+     */
     Online online(String instituteId) {
-        List<InstitutePaymentGatewayMapping> rows = mappingRepository.findAllByInstituteIdAndStatusIn(instituteId,
-                List.of(StatusEnum.ACTIVE.name(), StatusEnum.INACTIVE.name()));
+        List<InstitutePaymentGatewayMappingRepository.GatewayStatusRow> rows = mappingRepository.findStatusRows(
+                instituteId, List.of(StatusEnum.ACTIVE.name(), StatusEnum.INACTIVE.name()));
         boolean active = false;
         boolean inactive = false;
-        for (InstitutePaymentGatewayMapping row : rows == null ? List.<InstitutePaymentGatewayMapping>of() : rows) {
+        String keyId = null;
+        for (InstitutePaymentGatewayMappingRepository.GatewayStatusRow row
+                : rows == null ? List.<InstitutePaymentGatewayMappingRepository.GatewayStatusRow>of() : rows) {
             if (row == null || row.getVendor() == null || !VENDOR.equalsIgnoreCase(row.getVendor().trim())) {
                 continue;
             }
             if (StatusEnum.ACTIVE.name().equals(row.getStatus())) {
+                if (!active) {
+                    keyId = row.getPublicKeyId() == null || row.getPublicKeyId().isBlank() ? null
+                            : row.getPublicKeyId().trim();
+                }
                 active = true;
             } else {
                 inactive = true;
@@ -128,21 +131,7 @@ public class CommercePaymentSetupService {
         if (!active) {
             return new Online(VENDOR, inactive ? GatewayStatus.INACTIVE : GatewayStatus.NOT_SET, null, KeyMode.UNKNOWN);
         }
-        String keyId = publicKeyId(instituteId);
         return new Online(VENDOR, GatewayStatus.ACTIVE, keyHint(keyId), mode(keyId));
-    }
-
-    /** The public key id of the active mapping, or null; a failure is logged by its type only. */
-    private String publicKeyId(String instituteId) {
-        try {
-            Map<String, Object> open = mappingService.getPaymentGatewayOpenDetails(instituteId, VENDOR);
-            Object keyId = open == null ? null : open.get("keyId");
-            return keyId instanceof String s && !s.isBlank() ? s.trim() : null;
-        } catch (RuntimeException e) {
-            log.warn("Could not read the public key id of the payment gateway of institute {} ({})", instituteId,
-                    e.getClass().getSimpleName());
-            return null;
-        }
     }
 
     /** "…" + the last four characters of the public key id; null when there is none or it is too short. */
