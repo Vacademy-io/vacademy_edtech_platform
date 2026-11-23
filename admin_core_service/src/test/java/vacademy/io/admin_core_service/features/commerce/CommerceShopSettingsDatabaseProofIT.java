@@ -972,7 +972,7 @@ class CommerceShopSettingsDatabaseProofIT {
 
     @Test
     @Order(20)
-    void p1_switchedOffPaymentModesAreRefusedAtTheCounterOnly() {
+    void p1_switchedOffPaymentModesAreRefusedAtALiveSaleOnly() {
         // A card bill before the change.
         PosDtos.SaleRequest cardBody = saleBody("CARD");
         header(instB);
@@ -1004,16 +1004,26 @@ class CommerceShopSettingsDatabaseProofIT {
         header(instB);
         assertTrue(sales.sale(admin, instB, cardBody).replayed(), "a retry of the earlier card bill replays");
 
+        // A tender change records what the customer really paid: a mode switched off since is accepted.
         String cashTenderId = text("SELECT id FROM commerce_order_tender WHERE order_id = ?",
                 cashBill.answer().sale().orderId());
-        refused("TENDER_NOT_ENABLED: CARD", () -> corrections.changeTender(admin, instB, cashBill.answer().sale()
-                .orderId(), cashTenderId, new PosDtos.TenderChangeRequest(key(), "CARD", "REF1", null)));
-        assertEquals("CASH", text("SELECT mode FROM commerce_order_tender WHERE id = ?", cashTenderId));
         header(instB);
         corrections.changeTender(admin, instB, cashBill.answer().sale().orderId(), cashTenderId,
-                new PosDtos.TenderChangeRequest(key(), "UPI", "REF2", null));
-        assertEquals(1, count("SELECT count(*) FROM commerce_order_tender WHERE order_id = ? AND mode = 'UPI' AND "
+                new PosDtos.TenderChangeRequest(key(), "CARD", "REF1", null));
+        assertEquals(1, count("SELECT count(*) FROM commerce_order_tender WHERE order_id = ? AND mode = 'CARD' AND "
                 + "status = 'RECEIVED'", cashBill.answer().sale().orderId()));
+
+        // A paper bill paid by cheque before CHEQUE was switched off is keyed in as a cheque.
+        seriesService.create(instB, adminId, DocumentSeriesDTO.builder().documentType("TAX_INVOICE")
+                .kind("MANUAL_BOOK").prefix("BB").locationId(storeB).bookFrom(400L).bookTo(499L).build());
+        header(instB);
+        PosSaleService.Outcome paper = sales.billBook(admin, instB, new PosDtos.SaleRequest(key(), sessionB,
+                List.of(new PosDtos.SaleLine("l1", itemB, 1, null, null, null)), null, null,
+                List.of(tender("CHEQUE", "450.00")), null, null, null, "412", LocalDate.now(INDIA).toString()));
+        assertEquals(1, count("SELECT count(*) FROM commerce_order_tender WHERE order_id = ? AND mode = 'CHEQUE'",
+                paper.answer().sale().orderId()));
+        assertEquals("412", text("SELECT external_invoice_number FROM invoice WHERE commerce_order_id = ?",
+                paper.answer().sale().orderId()));
     }
 
     @Test

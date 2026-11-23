@@ -5,7 +5,7 @@
  * blocks Confirm.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { COMMERCE_ROLE, resolveCommerceAccess } from '@/lib/commerce/commerce-access';
 import type { CommerceAccessState } from '@/lib/commerce/use-commerce-access';
@@ -77,12 +77,12 @@ const body = (): SaleRequest => ({
     notify: true,
 });
 
-type HarnessProps = Omit<PosPayDialogProps, 'attempts' | 'attemptScope'>;
+type HarnessProps = Omit<PosPayDialogProps, 'attempts' | 'attemptScope'> & { scope?: string };
 
 /** The dialog with the till's attempt store (session `sess-1`), as the sell screen gives it. */
-function Harness(props: HarnessProps) {
+function Harness({ scope = 'sale', ...props }: HarnessProps) {
     const attempts = useAttemptStore('inst-1', 'sess-1', 'pos');
-    return <PosPayDialog {...props} attempts={attempts} attemptScope="sale" />;
+    return <PosPayDialog {...props} attempts={attempts} attemptScope={scope} />;
 }
 
 const props = (
@@ -353,6 +353,21 @@ describe('PosPayDialog', () => {
         fireEvent.click(screen.getByText('pos.tender.OTHER'));
         expect(await screen.findByTestId('pos-tender-CHEQUE')).toBeTruthy();
         expect(screen.queryByText('orders.tender.BANK_TRANSFER')).toBeNull();
+    });
+
+    it('a paper bill offers every mode, also ones the shop switched off since', async () => {
+        state.tenders = ['CASH', 'UPI'];
+        render(
+            <QueryClientProvider client={client()}>
+                <Harness {...props(vi.fn(), { scope: 'billBook' })} />
+            </QueryClientProvider>
+        );
+        // Give a settings read the time to land (it would hide CARD and Other at a live sale).
+        await act(async () => {
+            await new Promise((resolve) => setTimeout(resolve, 100));
+        });
+        expect(screen.getByText('orders.tender.CARD')).toBeTruthy();
+        expect(screen.getByText('pos.tender.OTHER')).toBeTruthy();
     });
 
     it('no setting stored: every mode has its button', async () => {

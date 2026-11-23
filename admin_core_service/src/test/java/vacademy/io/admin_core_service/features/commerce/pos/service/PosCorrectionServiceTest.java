@@ -103,10 +103,7 @@ class PosCorrectionServiceTest {
     void setUp() {
         service = new PosCorrectionService(access, receipts, sessions, reads, desk, writer, orders, lineRepository,
                 tenderRepository, legacy, events, movements, ledger, pieces, returns, invoices, approvals, audit,
-                guard, new PosSettingsService(instituteSettings,
-                        mock(vacademy.io.admin_core_service.features.institute.repository.InstituteRepository.class),
-                        mock(vacademy.io.admin_core_service.features.institute.setting_history.InstituteSettingWriter
-                                .class), audit, access));
+                guard);
         order.setId(ORDER);
         order.setInstituteId(INST);
         order.setChannel("POS");
@@ -441,21 +438,13 @@ class PosCorrectionServiceTest {
     // ================================================================== counter payment modes
 
     @Test
-    void aChangeToAModeTheShopSwitchedOffIsRefusedBeforeThePinOrAnyWrite() {
+    void aChangeToAModeTheShopSwitchedOffIsAllowedBecauseItRecordsWhatTheCustomerPaid() {
+        // A tender change corrects a bill to what was really paid, even when that mode was switched off since.
         when(instituteSettings.getSettingByInstituteIdAndKey(INST, "COMMERCE_SETTING"))
                 .thenReturn(java.util.Map.of("pos", java.util.Map.of("tenders", List.of("CASH", "UPI"))));
         CustomUserDetails cashier = user("cashier-1", "COMMERCE_POS_CASHIER");
-        vacademy.io.common.exceptions.VacademyException off = assertThrows(
-                vacademy.io.common.exceptions.VacademyException.class, () -> service.changeTender(cashier, INST, ORDER,
-                        "t-1", new PosDtos.TenderChangeRequest(KEY, "CARD", "SLIP 0001", pin())));
-        assertEquals(org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY, off.getStatus());
-        assertTrue(off.getMessage().startsWith("TENDER_NOT_ENABLED: CARD"), off.getMessage());
-        verify(guard, never()).run(any(), any(), any());
-        verify(approvals, never()).approve(any(), any(), any(), any(), any(), any(), any(), any(), any(), any());
-
-        // A mode that is on goes on (here to the request guard).
         when(guard.run(any(), any(), any())).thenReturn(new CommerceRequestGuard.Outcome<>(ORDER, false));
-        service.changeTender(cashier, INST, ORDER, "t-1", new PosDtos.TenderChangeRequest(KEY, "UPI", "UPI 4411",
+        service.changeTender(cashier, INST, ORDER, "t-1", new PosDtos.TenderChangeRequest(KEY, "CARD", "SLIP 0001",
                 pin()));
         verify(guard).run(any(), any(), any());
     }

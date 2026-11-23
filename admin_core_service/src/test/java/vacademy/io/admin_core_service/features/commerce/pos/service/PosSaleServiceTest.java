@@ -59,9 +59,10 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * The counter's payment modes at the sale and the paper-bill entry: a mode the shop switched off
- * is refused with 422 {@code TENDER_NOT_ENABLED} before anything is priced or written; a mode
- * that is on goes on to pricing; with no setting stored every mode is on (today's behaviour).
+ * The counter's payment modes: at a live sale a mode the shop switched off is refused with 422
+ * {@code TENDER_NOT_ENABLED} before anything is priced or written; a mode that is on goes on to
+ * pricing; a paper-bill entry records a payment that already happened and takes any valid mode;
+ * with no setting stored every mode is on (today's behaviour).
  */
 @SuppressWarnings("unchecked")
 class PosSaleServiceTest {
@@ -153,10 +154,13 @@ class PosSaleServiceTest {
     }
 
     @Test
-    void anOffModeIsRefusedOnAPaperBillEntry() {
+    void aPaperBillEntryTakesAModeSwitchedOffAfterThePaperBillWasWritten() {
+        // A cheque paper bill written before CHEQUE was switched off is still keyed in as a cheque.
         tendersOn("CASH", "UPI");
-        refused("CARD", () -> service.billBook(manager(), INST, paperBill("CARD")));
-        verifyNoInteractions(orderService, writer, ledger, holds, invoices, counters);
+        assertEquals("priced", assertThrows(IllegalStateException.class,
+                () -> service.billBook(manager(), INST, paperBill("CHEQUE"))).getMessage());
+        assertEquals("priced", assertThrows(IllegalStateException.class,
+                () -> service.billBook(manager(), INST, paperBill("CARD"))).getMessage());
     }
 
     @Test

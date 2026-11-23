@@ -129,10 +129,12 @@ export function PosPayDialog({
     const { t } = useTranslation('commerce');
     const errorText = usePosErrorText();
     const pin = usePinGate(registerId);
-    // The shop's counter modes: an off mode has no button (the server refuses it anyway). Not
-    // loaded or unreadable = all on, as before the setting existed.
-    const posSettings = usePosSettings(open);
-    const modesOn = enabledTenderModes(posSettings.data?.tenders);
+    // The shop's counter modes: at a live sale an off mode has no button (the server refuses it
+    // anyway). Not loaded or unreadable = all on, as before the setting existed. A paper bill
+    // records a payment that already happened, so it offers every mode.
+    const paperBill = attemptScope === 'billBook';
+    const posSettings = usePosSettings(open && !paperBill);
+    const modesOn = paperBill ? enabledTenderModes(null) : enabledTenderModes(posSettings.data?.tenders);
     const otherModes = otherModesOn(modesOn);
     const buttons = payButtons(modesOn);
     const [rows, setRows] = useState<TenderRow[]>([]);
