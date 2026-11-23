@@ -4,14 +4,14 @@ import { toast } from 'sonner';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
 import { cn } from '@/lib/utils';
-import { useChangeTender } from '../-shared/pos-hooks';
+import { useChangeTender, usePosSettings } from '../-shared/pos-hooks';
+import { enabledTenderModes } from '../-shared/pos-tenders';
 import { modeLabel } from '../-shared/pos-receipt';
 import {
     type PosTenderMode,
     REFERENCE_REQUIRED_MODES,
     type SaleAnswer,
     type SaleTender,
-    TENDER_MODES_POS,
 } from '../-shared/pos-types';
 import { usePinWrite } from './PosPinGate';
 import { PosErrorNotice, PosField, posInputClass, rupees } from './pos-ui';
@@ -41,14 +41,28 @@ export function PosTenderChangeDialog({
     const [touched, setTouched] = useState(false);
     const [error, setError] = useState<unknown>(null);
     const open = !!tender;
+    // Only the modes the shop has on (the server refuses an off one); not loaded = all on.
+    const posSettings = usePosSettings(open);
+    const modesOn = enabledTenderModes(posSettings.data?.tenders);
+    const modesKey = modesOn.join(',');
 
     useEffect(() => {
         if (!tender) return;
-        setMode(tender.mode === 'CASH' ? 'UPI' : 'CASH');
+        setMode(modesOn.find((m) => m !== tender.mode) ?? 'CASH');
         setReference('');
         setTouched(false);
         setError(null);
+        // The modes are read when the dialog opens; the effect below follows them.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [tender]);
+
+    // Settings that arrive after opening: move off a mode the shop has switched off.
+    useEffect(() => {
+        if (!tender || modesOn.includes(mode)) return;
+        setMode(modesOn.find((m) => m !== tender.mode) ?? 'CASH');
+        // modesKey stands for modesOn (a new array each render).
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [tender, modesKey, mode]);
 
     const needsRef = REFERENCE_REQUIRED_MODES.has(mode);
     const refOk = !needsRef || /^[A-Za-z0-9 /_.:#-]{1,100}$/.test(reference.trim());
@@ -97,7 +111,7 @@ export function PosTenderChangeDialog({
                             })}
                         </p>
                         <div role="radiogroup" aria-label={t('pos.tenderChange.to')} className="grid grid-cols-3 gap-2">
-                            {TENDER_MODES_POS.map((m) => (
+                            {modesOn.map((m) => (
                                 <button
                                     key={m}
                                     type="button"

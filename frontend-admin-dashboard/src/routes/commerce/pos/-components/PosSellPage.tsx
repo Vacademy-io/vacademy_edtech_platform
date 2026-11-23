@@ -61,6 +61,7 @@ import { PosSearchResults } from './PosSearchResults';
 import { PosShell } from './PosShell';
 import { PosTotals } from './PosTotals';
 import { PosErrorNotice, PosField, posInputClass, rupees, usePosErrorText, usePosLang } from './pos-ui';
+import { usePrintSettings } from '@/routes/commerce/settings/-components/print-settings-api';
 
 /** P2: the bill (contract §7.3). */
 export function PosSellPage({ sessionId, exchange }: { sessionId: string; exchange?: CartExchange | null }) {
@@ -361,6 +362,8 @@ export function PosBillingWorkspace({
     }, [quote.data, quote.isPlaceholderData, apply, cartRef]);
 
     const settings = usePosSettings(!access.isManager);
+    // Read the print settings now so the first bill of the session prints its footer (one cached read).
+    usePrintSettings();
     // The quote names the credit when this cashier may use it; without a number it needs a manager's
     // PIN (asked when the bill is paid) and the amount found with the return counts meanwhile.
     const creditNeedsPin = !!cart.exchange && !!quoteData && quoteCurrent && quoteData.exchange_credit === null;
