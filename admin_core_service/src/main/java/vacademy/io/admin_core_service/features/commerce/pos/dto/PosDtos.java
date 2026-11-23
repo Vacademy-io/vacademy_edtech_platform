@@ -1,5 +1,6 @@
 package vacademy.io.admin_core_service.features.commerce.pos.dto;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 import com.fasterxml.jackson.databind.annotation.JsonNaming;
@@ -40,7 +41,16 @@ public final class PosDtos {
     @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record RegisterCreateRequest(String clientRequestId, String locationId, String code, String name,
-                                        String invoicePrefix, Long invoiceNextValue) {
+                                        String invoicePrefix, Long invoiceNextValue, String invoiceReason) {
+        /** The body as sent (invoice_reason: why the register's numbering starts above 1). */
+        @JsonCreator
+        public RegisterCreateRequest {
+        }
+
+        public RegisterCreateRequest(String clientRequestId, String locationId, String code, String name,
+                                     String invoicePrefix, Long invoiceNextValue) {
+            this(clientRequestId, locationId, code, name, invoicePrefix, invoiceNextValue, null);
+        }
     }
 
     @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)

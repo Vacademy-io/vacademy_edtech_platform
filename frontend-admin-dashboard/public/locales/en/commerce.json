@@ -2603,6 +2603,7 @@
             "prefix": "Bill number prefix (optional)",
             "prefixHint": "Gives this counter its own bill numbers, like C1-0001.",
             "nextValue": "First bill number",
+            "reason": "Why the numbering starts above 1",
             "status": "Status",
             "openNow": "Open now",
             "setup": "Setup",
@@ -2618,7 +2619,8 @@
                 "code": "Use 1 to 16 capital letters, digits or hyphens.",
                 "name": "Write a name of up to 60 characters.",
                 "prefix": "Use 1 to 6 capital letters, digits, / or -, starting with a letter or digit.",
-                "nextValue": "The first number is a whole number from 1."
+                "nextValue": "The first number is a whole number from 1.",
+                "reason": "Write why the numbering starts above 1 (up to 200 characters)."
             }
         },
         "billBooks": {

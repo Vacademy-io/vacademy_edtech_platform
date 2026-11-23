@@ -248,7 +248,7 @@ public class PosRegisterService {
 
     /** The create request as validated. */
     record CleanCreate(String clientRequestId, String locationId, String code, String name, String prefix,
-                       Long nextValue) {
+                       Long nextValue, String reason) {
     }
 
     static CleanCreate validate(PosDtos.RegisterCreateRequest request) {
@@ -280,7 +280,12 @@ public class PosRegisterService {
         } else if (next != null) {
             throw validation("invoice_next_value is given with an invoice_prefix");
         }
-        return new CleanCreate(key, locationId, code, name, prefix, next);
+        // A numbering that starts above 1 continues an earlier one: the reason is kept in the series audit row.
+        String reason = next != null && next > 1 ? CommerceInputRules.trimToNull(request.invoiceReason()) : null;
+        if (next != null && next > 1 && (reason == null || reason.length() > 200)) {
+            throw validation("a numbering that starts above 1 needs an invoice_reason of up to 200 characters");
+        }
+        return new CleanCreate(key, locationId, code, name, prefix, next, reason);
     }
 
     private static String name(String raw) {
@@ -340,7 +345,8 @@ public class PosRegisterService {
                 throw new ConflictException(SERIES_PREFIX_IN_USE + ": a series with the prefix " + clean.prefix()
                         + " already exists for " + year + "; choose another prefix");
             }
-            series = seriesService.create(instituteId, actor, DocumentSeriesDTO.builder()
+            // The setup rules of the series screen: a start above 1 with its reason, in the current year.
+            series = seriesService.createFromSetup(instituteId, actor, DocumentSeriesDTO.builder()
                     .documentType(saleDocumentType(tax.getMode()).name())
                     .kind(SeriesKind.SYSTEM.name())
                     .channel(DocumentChannel.POS.name())
@@ -349,6 +355,7 @@ public class PosRegisterService {
                     .locationId(location.getId())
                     .registerId(register.getId())
                     .nextValue(clean.nextValue() == null ? 1L : clean.nextValue())
+                    .reason(clean.reason())
                     .build());
         }
         Map<String, Object> detail = auditView(register);
