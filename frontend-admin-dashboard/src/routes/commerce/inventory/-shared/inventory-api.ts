@@ -567,6 +567,13 @@ export async function addChallanSeries(body: { prefix: string; location_id?: str
     await post(COMMERCE_STOCK_CHALLAN_SERIES, body);
 }
 
+/** Close or reopen a challan series (a manager at its place; a series of every place: an admin). */
+export async function setChallanSeriesStatus(id: string, status: 'ACTIVE' | 'CLOSED'): Promise<void> {
+    await authenticatedAxiosInstance.post<unknown>(`${COMMERCE_STOCK_CHALLAN_SERIES}/${encodeURIComponent(id)}/status`, null, {
+        params: { ...instituteParams(), status },
+    });
+}
+
 // ─── Counts ──────────────────────────────────────────────────────────────────
 
 function normalizeCountRow(r: Rec): CountRow | null {
