@@ -251,10 +251,16 @@ import { Route as ErpAttendanceSetupIndexRouteImport } from "./routes/erp/attend
 import { Route as ErpAttendanceRegularizationsIndexRouteImport } from "./routes/erp/attendance/regularizations/index"
 import { Route as EngagementEnginesDashboardOutcomesIndexRouteImport } from "./routes/engagement-engines/dashboard/outcomes/index"
 import { Route as CommerceSettingsTaxClassesIndexRouteImport } from "./routes/commerce/settings/tax-classes/index"
+import { Route as CommerceSettingsStorefrontIndexRouteImport } from "./routes/commerce/settings/storefront/index"
 import { Route as CommerceSettingsStaffIndexRouteImport } from "./routes/commerce/settings/staff/index"
+import { Route as CommerceSettingsShippingIndexRouteImport } from "./routes/commerce/settings/shipping/index"
+import { Route as CommerceSettingsReturnsIndexRouteImport } from "./routes/commerce/settings/returns/index"
 import { Route as CommerceSettingsRegistersIndexRouteImport } from "./routes/commerce/settings/registers/index"
+import { Route as CommerceSettingsPaymentsIndexRouteImport } from "./routes/commerce/settings/payments/index"
 import { Route as CommerceSettingsNotificationsIndexRouteImport } from "./routes/commerce/settings/notifications/index"
 import { Route as CommerceSettingsLocationsIndexRouteImport } from "./routes/commerce/settings/locations/index"
+import { Route as CommerceSettingsLabelsIndexRouteImport } from "./routes/commerce/settings/labels/index"
+import { Route as CommerceSettingsDocumentsIndexRouteImport } from "./routes/commerce/settings/documents/index"
 import { Route as CommerceSettingsBusinessIndexRouteImport } from "./routes/commerce/settings/business/index"
 import { Route as CommerceReportsAuditIndexRouteImport } from "./routes/commerce/reports/audit/index"
 import { Route as CommerceProductsImportIndexRouteImport } from "./routes/commerce/products/import/index"
@@ -2142,6 +2148,16 @@ const CommerceSettingsTaxClassesIndexRoute =
       (d) => d.Route,
     ),
   )
+const CommerceSettingsStorefrontIndexRoute =
+  CommerceSettingsStorefrontIndexRouteImport.update({
+    id: "/commerce/settings/storefront/",
+    path: "/commerce/settings/storefront/",
+    getParentRoute: () => rootRouteImport,
+  } as any).lazy(() =>
+    import("./routes/commerce/settings/storefront/index.lazy").then(
+      (d) => d.Route,
+    ),
+  )
 const CommerceSettingsStaffIndexRoute =
   CommerceSettingsStaffIndexRouteImport.update({
     id: "/commerce/settings/staff/",
@@ -2150,6 +2166,26 @@ const CommerceSettingsStaffIndexRoute =
   } as any).lazy(() =>
     import("./routes/commerce/settings/staff/index.lazy").then((d) => d.Route),
   )
+const CommerceSettingsShippingIndexRoute =
+  CommerceSettingsShippingIndexRouteImport.update({
+    id: "/commerce/settings/shipping/",
+    path: "/commerce/settings/shipping/",
+    getParentRoute: () => rootRouteImport,
+  } as any).lazy(() =>
+    import("./routes/commerce/settings/shipping/index.lazy").then(
+      (d) => d.Route,
+    ),
+  )
+const CommerceSettingsReturnsIndexRoute =
+  CommerceSettingsReturnsIndexRouteImport.update({
+    id: "/commerce/settings/returns/",
+    path: "/commerce/settings/returns/",
+    getParentRoute: () => rootRouteImport,
+  } as any).lazy(() =>
+    import("./routes/commerce/settings/returns/index.lazy").then(
+      (d) => d.Route,
+    ),
+  )
 const CommerceSettingsRegistersIndexRoute =
   CommerceSettingsRegistersIndexRouteImport.update({
     id: "/commerce/settings/registers/",
@@ -2157,6 +2193,16 @@ const CommerceSettingsRegistersIndexRoute =
     getParentRoute: () => rootRouteImport,
   } as any).lazy(() =>
     import("./routes/commerce/settings/registers/index.lazy").then(
+      (d) => d.Route,
+    ),
+  )
+const CommerceSettingsPaymentsIndexRoute =
+  CommerceSettingsPaymentsIndexRouteImport.update({
+    id: "/commerce/settings/payments/",
+    path: "/commerce/settings/payments/",
+    getParentRoute: () => rootRouteImport,
+  } as any).lazy(() =>
+    import("./routes/commerce/settings/payments/index.lazy").then(
       (d) => d.Route,
     ),
   )
@@ -2177,6 +2223,24 @@ const CommerceSettingsLocationsIndexRoute =
     getParentRoute: () => rootRouteImport,
   } as any).lazy(() =>
     import("./routes/commerce/settings/locations/index.lazy").then(
+      (d) => d.Route,
+    ),
+  )
+const CommerceSettingsLabelsIndexRoute =
+  CommerceSettingsLabelsIndexRouteImport.update({
+    id: "/commerce/settings/labels/",
+    path: "/commerce/settings/labels/",
+    getParentRoute: () => rootRouteImport,
+  } as any).lazy(() =>
+    import("./routes/commerce/settings/labels/index.lazy").then((d) => d.Route),
+  )
+const CommerceSettingsDocumentsIndexRoute =
+  CommerceSettingsDocumentsIndexRouteImport.update({
+    id: "/commerce/settings/documents/",
+    path: "/commerce/settings/documents/",
+    getParentRoute: () => rootRouteImport,
+  } as any).lazy(() =>
+    import("./routes/commerce/settings/documents/index.lazy").then(
       (d) => d.Route,
     ),
   )
@@ -2982,10 +3046,16 @@ export interface FileRoutesByFullPath {
   "/commerce/products/import/": typeof CommerceProductsImportIndexRoute
   "/commerce/reports/audit/": typeof CommerceReportsAuditIndexRoute
   "/commerce/settings/business/": typeof CommerceSettingsBusinessIndexRoute
+  "/commerce/settings/documents/": typeof CommerceSettingsDocumentsIndexRoute
+  "/commerce/settings/labels/": typeof CommerceSettingsLabelsIndexRoute
   "/commerce/settings/locations/": typeof CommerceSettingsLocationsIndexRoute
   "/commerce/settings/notifications/": typeof CommerceSettingsNotificationsIndexRoute
+  "/commerce/settings/payments/": typeof CommerceSettingsPaymentsIndexRoute
   "/commerce/settings/registers/": typeof CommerceSettingsRegistersIndexRoute
+  "/commerce/settings/returns/": typeof CommerceSettingsReturnsIndexRoute
+  "/commerce/settings/shipping/": typeof CommerceSettingsShippingIndexRoute
   "/commerce/settings/staff/": typeof CommerceSettingsStaffIndexRoute
+  "/commerce/settings/storefront/": typeof CommerceSettingsStorefrontIndexRoute
   "/commerce/settings/tax-classes/": typeof CommerceSettingsTaxClassesIndexRoute
   "/engagement-engines/dashboard/outcomes/": typeof EngagementEnginesDashboardOutcomesIndexRoute
   "/erp/attendance/regularizations/": typeof ErpAttendanceRegularizationsIndexRoute
@@ -3293,10 +3363,16 @@ export interface FileRoutesByTo {
   "/commerce/products/import": typeof CommerceProductsImportIndexRoute
   "/commerce/reports/audit": typeof CommerceReportsAuditIndexRoute
   "/commerce/settings/business": typeof CommerceSettingsBusinessIndexRoute
+  "/commerce/settings/documents": typeof CommerceSettingsDocumentsIndexRoute
+  "/commerce/settings/labels": typeof CommerceSettingsLabelsIndexRoute
   "/commerce/settings/locations": typeof CommerceSettingsLocationsIndexRoute
   "/commerce/settings/notifications": typeof CommerceSettingsNotificationsIndexRoute
+  "/commerce/settings/payments": typeof CommerceSettingsPaymentsIndexRoute
   "/commerce/settings/registers": typeof CommerceSettingsRegistersIndexRoute
+  "/commerce/settings/returns": typeof CommerceSettingsReturnsIndexRoute
+  "/commerce/settings/shipping": typeof CommerceSettingsShippingIndexRoute
   "/commerce/settings/staff": typeof CommerceSettingsStaffIndexRoute
+  "/commerce/settings/storefront": typeof CommerceSettingsStorefrontIndexRoute
   "/commerce/settings/tax-classes": typeof CommerceSettingsTaxClassesIndexRoute
   "/engagement-engines/dashboard/outcomes": typeof EngagementEnginesDashboardOutcomesIndexRoute
   "/erp/attendance/regularizations": typeof ErpAttendanceRegularizationsIndexRoute
@@ -3607,10 +3683,16 @@ export interface FileRoutesById {
   "/commerce/products/import/": typeof CommerceProductsImportIndexRoute
   "/commerce/reports/audit/": typeof CommerceReportsAuditIndexRoute
   "/commerce/settings/business/": typeof CommerceSettingsBusinessIndexRoute
+  "/commerce/settings/documents/": typeof CommerceSettingsDocumentsIndexRoute
+  "/commerce/settings/labels/": typeof CommerceSettingsLabelsIndexRoute
   "/commerce/settings/locations/": typeof CommerceSettingsLocationsIndexRoute
   "/commerce/settings/notifications/": typeof CommerceSettingsNotificationsIndexRoute
+  "/commerce/settings/payments/": typeof CommerceSettingsPaymentsIndexRoute
   "/commerce/settings/registers/": typeof CommerceSettingsRegistersIndexRoute
+  "/commerce/settings/returns/": typeof CommerceSettingsReturnsIndexRoute
+  "/commerce/settings/shipping/": typeof CommerceSettingsShippingIndexRoute
   "/commerce/settings/staff/": typeof CommerceSettingsStaffIndexRoute
+  "/commerce/settings/storefront/": typeof CommerceSettingsStorefrontIndexRoute
   "/commerce/settings/tax-classes/": typeof CommerceSettingsTaxClassesIndexRoute
   "/engagement-engines/dashboard/outcomes/": typeof EngagementEnginesDashboardOutcomesIndexRoute
   "/erp/attendance/regularizations/": typeof ErpAttendanceRegularizationsIndexRoute
@@ -3922,10 +4004,16 @@ export interface FileRouteTypes {
     | "/commerce/products/import/"
     | "/commerce/reports/audit/"
     | "/commerce/settings/business/"
+    | "/commerce/settings/documents/"
+    | "/commerce/settings/labels/"
     | "/commerce/settings/locations/"
     | "/commerce/settings/notifications/"
+    | "/commerce/settings/payments/"
     | "/commerce/settings/registers/"
+    | "/commerce/settings/returns/"
+    | "/commerce/settings/shipping/"
     | "/commerce/settings/staff/"
+    | "/commerce/settings/storefront/"
     | "/commerce/settings/tax-classes/"
     | "/engagement-engines/dashboard/outcomes/"
     | "/erp/attendance/regularizations/"
@@ -4233,10 +4321,16 @@ export interface FileRouteTypes {
     | "/commerce/products/import"
     | "/commerce/reports/audit"
     | "/commerce/settings/business"
+    | "/commerce/settings/documents"
+    | "/commerce/settings/labels"
     | "/commerce/settings/locations"
     | "/commerce/settings/notifications"
+    | "/commerce/settings/payments"
     | "/commerce/settings/registers"
+    | "/commerce/settings/returns"
+    | "/commerce/settings/shipping"
     | "/commerce/settings/staff"
+    | "/commerce/settings/storefront"
     | "/commerce/settings/tax-classes"
     | "/engagement-engines/dashboard/outcomes"
     | "/erp/attendance/regularizations"
@@ -4546,10 +4640,16 @@ export interface FileRouteTypes {
     | "/commerce/products/import/"
     | "/commerce/reports/audit/"
     | "/commerce/settings/business/"
+    | "/commerce/settings/documents/"
+    | "/commerce/settings/labels/"
     | "/commerce/settings/locations/"
     | "/commerce/settings/notifications/"
+    | "/commerce/settings/payments/"
     | "/commerce/settings/registers/"
+    | "/commerce/settings/returns/"
+    | "/commerce/settings/shipping/"
     | "/commerce/settings/staff/"
+    | "/commerce/settings/storefront/"
     | "/commerce/settings/tax-classes/"
     | "/engagement-engines/dashboard/outcomes/"
     | "/erp/attendance/regularizations/"
@@ -4851,10 +4951,16 @@ export interface RootRouteChildren {
   CommerceProductsImportIndexRoute: typeof CommerceProductsImportIndexRoute
   CommerceReportsAuditIndexRoute: typeof CommerceReportsAuditIndexRoute
   CommerceSettingsBusinessIndexRoute: typeof CommerceSettingsBusinessIndexRoute
+  CommerceSettingsDocumentsIndexRoute: typeof CommerceSettingsDocumentsIndexRoute
+  CommerceSettingsLabelsIndexRoute: typeof CommerceSettingsLabelsIndexRoute
   CommerceSettingsLocationsIndexRoute: typeof CommerceSettingsLocationsIndexRoute
   CommerceSettingsNotificationsIndexRoute: typeof CommerceSettingsNotificationsIndexRoute
+  CommerceSettingsPaymentsIndexRoute: typeof CommerceSettingsPaymentsIndexRoute
   CommerceSettingsRegistersIndexRoute: typeof CommerceSettingsRegistersIndexRoute
+  CommerceSettingsReturnsIndexRoute: typeof CommerceSettingsReturnsIndexRoute
+  CommerceSettingsShippingIndexRoute: typeof CommerceSettingsShippingIndexRoute
   CommerceSettingsStaffIndexRoute: typeof CommerceSettingsStaffIndexRoute
+  CommerceSettingsStorefrontIndexRoute: typeof CommerceSettingsStorefrontIndexRoute
   CommerceSettingsTaxClassesIndexRoute: typeof CommerceSettingsTaxClassesIndexRoute
   EngagementEnginesDashboardOutcomesIndexRoute: typeof EngagementEnginesDashboardOutcomesIndexRoute
   ErpAttendanceRegularizationsIndexRoute: typeof ErpAttendanceRegularizationsIndexRoute
@@ -6632,6 +6738,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof CommerceSettingsTaxClassesIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    "/commerce/settings/storefront/": {
+      id: "/commerce/settings/storefront/"
+      path: "/commerce/settings/storefront"
+      fullPath: "/commerce/settings/storefront/"
+      preLoaderRoute: typeof CommerceSettingsStorefrontIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     "/commerce/settings/staff/": {
       id: "/commerce/settings/staff/"
       path: "/commerce/settings/staff"
@@ -6639,11 +6752,32 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof CommerceSettingsStaffIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    "/commerce/settings/shipping/": {
+      id: "/commerce/settings/shipping/"
+      path: "/commerce/settings/shipping"
+      fullPath: "/commerce/settings/shipping/"
+      preLoaderRoute: typeof CommerceSettingsShippingIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    "/commerce/settings/returns/": {
+      id: "/commerce/settings/returns/"
+      path: "/commerce/settings/returns"
+      fullPath: "/commerce/settings/returns/"
+      preLoaderRoute: typeof CommerceSettingsReturnsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     "/commerce/settings/registers/": {
       id: "/commerce/settings/registers/"
       path: "/commerce/settings/registers"
       fullPath: "/commerce/settings/registers/"
       preLoaderRoute: typeof CommerceSettingsRegistersIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    "/commerce/settings/payments/": {
+      id: "/commerce/settings/payments/"
+      path: "/commerce/settings/payments"
+      fullPath: "/commerce/settings/payments/"
+      preLoaderRoute: typeof CommerceSettingsPaymentsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     "/commerce/settings/notifications/": {
@@ -6658,6 +6792,20 @@ declare module "@tanstack/react-router" {
       path: "/commerce/settings/locations"
       fullPath: "/commerce/settings/locations/"
       preLoaderRoute: typeof CommerceSettingsLocationsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    "/commerce/settings/labels/": {
+      id: "/commerce/settings/labels/"
+      path: "/commerce/settings/labels"
+      fullPath: "/commerce/settings/labels/"
+      preLoaderRoute: typeof CommerceSettingsLabelsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    "/commerce/settings/documents/": {
+      id: "/commerce/settings/documents/"
+      path: "/commerce/settings/documents"
+      fullPath: "/commerce/settings/documents/"
+      preLoaderRoute: typeof CommerceSettingsDocumentsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     "/commerce/settings/business/": {
@@ -7405,11 +7553,17 @@ const rootRouteChildren: RootRouteChildren = {
   CommerceProductsImportIndexRoute: CommerceProductsImportIndexRoute,
   CommerceReportsAuditIndexRoute: CommerceReportsAuditIndexRoute,
   CommerceSettingsBusinessIndexRoute: CommerceSettingsBusinessIndexRoute,
+  CommerceSettingsDocumentsIndexRoute: CommerceSettingsDocumentsIndexRoute,
+  CommerceSettingsLabelsIndexRoute: CommerceSettingsLabelsIndexRoute,
   CommerceSettingsLocationsIndexRoute: CommerceSettingsLocationsIndexRoute,
   CommerceSettingsNotificationsIndexRoute:
     CommerceSettingsNotificationsIndexRoute,
+  CommerceSettingsPaymentsIndexRoute: CommerceSettingsPaymentsIndexRoute,
   CommerceSettingsRegistersIndexRoute: CommerceSettingsRegistersIndexRoute,
+  CommerceSettingsReturnsIndexRoute: CommerceSettingsReturnsIndexRoute,
+  CommerceSettingsShippingIndexRoute: CommerceSettingsShippingIndexRoute,
   CommerceSettingsStaffIndexRoute: CommerceSettingsStaffIndexRoute,
+  CommerceSettingsStorefrontIndexRoute: CommerceSettingsStorefrontIndexRoute,
   CommerceSettingsTaxClassesIndexRoute: CommerceSettingsTaxClassesIndexRoute,
   EngagementEnginesDashboardOutcomesIndexRoute:
     EngagementEnginesDashboardOutcomesIndexRoute,

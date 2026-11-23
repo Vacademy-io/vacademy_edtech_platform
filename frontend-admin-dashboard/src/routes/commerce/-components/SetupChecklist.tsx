@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link } from '@tanstack/react-router';
 import { ArrowRight, Info } from '@phosphor-icons/react';
@@ -12,6 +13,9 @@ import {
     useTaxSettings,
 } from '@/routes/commerce/-shared/commerce-hooks';
 import { buildSetupChecklist, setupProgress } from '@/routes/commerce/-shared/setup-checklist';
+import { useSeriesReadiness } from '@/routes/commerce/settings/-components/documents-api';
+import { fetchPaymentSetup, paymentSetupKeys } from '@/routes/commerce/settings/-components/payments-api';
+import { fetchShippingRule, shippingRuleKeys } from '@/routes/commerce/settings/-components/shipping-api';
 import { CommerceLoadingRows, CommerceStatusChip } from './CommerceStates';
 
 /**
@@ -29,16 +33,36 @@ export function SetupChecklist() {
     const canReadTax = access.isManager && access.isFeatureOn(COMMERCE_FEATURE.TAX_REPORTS);
     const canReadStock = access.isManager && access.isFeatureOn(COMMERCE_FEATURE.STOCK);
     const canReadPin = access.isManager && access.isFeatureOn(COMMERCE_FEATURE.POS);
+    const ordersOn = access.isFeatureOn(COMMERCE_FEATURE.ORDERS);
+    const posOn = access.isFeatureOn(COMMERCE_FEATURE.POS);
+    const canReadShipping = access.isManager && ordersOn;
+    // Payment setup and series readiness answer a manager with orders or the counter.
+    const canReadMoney = access.isManager && (ordersOn || posOn);
 
     const taxSettings = useTaxSettings(canReadTax);
     const taxClasses = useTaxClasses(canReadTax);
     const locations = useLocations(canReadStock);
     const pin = useMyPinStatus(canReadPin);
+    const shippingRule = useQuery({
+        queryKey: shippingRuleKeys.all(),
+        queryFn: fetchShippingRule,
+        enabled: canReadShipping,
+        staleTime: 60_000,
+    });
+    const paymentSetup = useQuery({
+        queryKey: paymentSetupKeys.all(),
+        queryFn: fetchPaymentSetup,
+        enabled: canReadMoney,
+        staleTime: 60_000,
+    });
+    const readiness = useSeriesReadiness(canReadMoney);
 
     const loading =
         (canReadTax && (taxSettings.isLoading || taxClasses.isLoading)) ||
         (canReadStock && locations.isLoading) ||
-        (canReadPin && pin.isLoading);
+        (canReadPin && pin.isLoading) ||
+        (canReadShipping && shippingRule.isLoading) ||
+        (canReadMoney && (paymentSetup.isLoading || readiness.isLoading));
 
     const items = useMemo(
         () =>
@@ -47,8 +71,23 @@ export function SetupChecklist() {
                 taxClasses: taxClasses.data,
                 locations: locations.data,
                 hasPin: pin.data?.has_pin,
+                shippingRule: shippingRule.data,
+                paymentSetup: paymentSetup.data,
+                seriesReadiness: readiness.data,
+                ordersOn,
+                posOn,
             }),
-        [taxSettings.data, taxClasses.data, locations.data, pin.data]
+        [
+            taxSettings.data,
+            taxClasses.data,
+            locations.data,
+            pin.data,
+            shippingRule.data,
+            paymentSetup.data,
+            readiness.data,
+            ordersOn,
+            posOn,
+        ]
     );
     const progress = useMemo(() => setupProgress(items), [items]);
     const blocking = progress.remaining.filter((item) => item.blocksOrders);

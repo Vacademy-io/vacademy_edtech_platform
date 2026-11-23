@@ -442,8 +442,6 @@ describe('commerce strings: every key the code asks for exists', () => {
             'staff',
             'notifications',
             'registers',
-        ]);
-        expect(SETTINGS_CARDS.filter((card) => !card.to).map((card) => card.id)).toEqual([
             'shipping',
             'payments',
             'documents',
@@ -451,6 +449,7 @@ describe('commerce strings: every key the code asks for exists', () => {
             'labels',
             'storefront',
         ]);
+        expect(SETTINGS_CARDS.filter((card) => !card.to).map((card) => card.id)).toEqual([]);
     });
     it('report and audit log keys built at run time exist for every value (WP-51)', () => {
         const need: string[] = [];
