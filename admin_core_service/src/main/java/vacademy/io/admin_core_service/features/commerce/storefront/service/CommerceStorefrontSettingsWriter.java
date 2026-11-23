@@ -101,8 +101,11 @@ public class CommerceStorefrontSettingsWriter {
         this.entityManager = entityManager;
     }
 
-    /** The values in force (built-in tags when the shop has no list), the site and the {@code version}. */
-    @Transactional(readOnly = true)
+    /**
+     * The values in force (built-in tags when the shop has no list), the site and the {@code version}. No
+     * transaction of its own: the site lookup may fail inside its own transaction (a site tag naming a deleted
+     * catalogue), and that must not mark a surrounding one rollback-only and turn the read into a 500.
+     */
     public Map<String, Object> get(String instituteId) {
         JsonNode data;
         try {
@@ -451,6 +454,10 @@ public class CommerceStorefrontSettingsWriter {
             return null;
         }
         if (tag == null || tag.isBlank()) {
+            return null;
+        }
+        if (!siteResolver.catalogueExists(instituteId, tag)) {
+            log.warn("storefront settings: the site tag {} of institute {} names no live catalogue", tag, instituteId);
             return null;
         }
         CourseCatalogueResponse site;
