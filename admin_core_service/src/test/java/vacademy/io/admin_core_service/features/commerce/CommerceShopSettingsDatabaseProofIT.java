@@ -39,6 +39,8 @@ import vacademy.io.admin_core_service.features.commerce.document.service.SeriesR
 import vacademy.io.admin_core_service.features.commerce.label.controller.CommercePrintSettingsController;
 import vacademy.io.admin_core_service.features.commerce.media.CommerceRenditionClient;
 import vacademy.io.admin_core_service.features.commerce.order.checkout.CheckoutException;
+import vacademy.io.admin_core_service.features.commerce.order.payment.CommercePaidOrderReconcileJob;
+import vacademy.io.admin_core_service.features.commerce.order.payment.CommercePaymentGuard;
 import vacademy.io.admin_core_service.features.commerce.order.checkout.CommerceCheckoutService;
 import vacademy.io.admin_core_service.features.commerce.order.controller.CommerceShippingRuleController;
 import vacademy.io.admin_core_service.features.commerce.order.desk.CommerceStaffOrderService;
@@ -170,6 +172,8 @@ class CommerceShopSettingsDatabaseProofIT {
     @Autowired private PosSaleService sales;
     @Autowired private PosSettingsService posSettings;
     @Autowired private PosCorrectionService corrections;
+    @Autowired private CommercePaymentGuard paymentGuard;
+    @Autowired private CommercePaidOrderReconcileJob reconcileJob;
     @Autowired private CommerceCheckoutSettingsController checkoutSettings;
     @Autowired private CommerceShippingRuleController shippingRule;
     @Autowired private CommerceDocumentSeriesController seriesController;
@@ -865,6 +869,45 @@ class CommerceShopSettingsDatabaseProofIT {
         assertEquals(h + 1, history(instA));
         // Back to 10 for later cases.
         putCheckout(instA, admin, "{\"returns\":{\"window_days\":10}}");
+    }
+
+    /**
+     * The checkout hold is stamped on the order when it is placed (commerce_order.hold_expires_at) and the
+     * reconcile job reads that stamp, not today's setting. An order placed 6 minutes ago under a 60-minute hold
+     * is not cut when the manager lowers the hold to 5.
+     */
+    @Test
+    @Order(9)
+    void s6_aLoweredCheckoutHoldDoesNotCutAnOrderPlacedUnderTheLongerHold() {
+        putCheckout(instA, admin, "{\"hold_minutes\":60}");
+        String source = text("SELECT id FROM commerce_order WHERE institute_id = ? ORDER BY created_at LIMIT 1", instA);
+        assertNotNull(source);
+        String id = UUID.randomUUID().toString();
+        long placed = System.currentTimeMillis() - 6 * 60_000L;
+        // A prepaid online order as checkout writes it under the 60-minute hold (placed + 60 min), no payment yet.
+        db.update("INSERT INTO commerce_order SELECT (jsonb_populate_record(o, jsonb_build_object('id', ?::text, "
+                        + "'order_number', ?::text, 'client_request_id', ?::text, 'request_hash', NULL, "
+                        + "'payment_group_id', ?::text, 'channel', 'ONLINE', 'status', 'PENDING_PAYMENT', "
+                        + "'payment_status', 'UNPAID', 'payment_method', 'PREPAID', 'cod_amount', NULL, "
+                        + "'confirmed_at', NULL, 'packed_at', NULL, 'shipped_at', NULL, 'delivered_at', NULL, "
+                        + "'created_at', ?::timestamp, 'hold_expires_at', ?::timestamp))).* "
+                        + "FROM commerce_order o WHERE o.id = ?",
+                id, "HOLD-" + run, "hold-" + run, UUID.randomUUID().toString(), new java.sql.Timestamp(placed),
+                new java.sql.Timestamp(placed + 60 * 60_000L), source);
+        putCheckout(instA, admin, "{\"hold_minutes\":5}");
+        assertEquals(5, ((Number) getCheckout(instA, admin).get("hold_minutes")).intValue());
+
+        java.util.Date now = new java.util.Date();
+        List<CommercePaymentGuard.DueOrder> due = paymentGuard.unpaidOrdersPastHold(
+                new java.util.Date(now.getTime() - 3 * 60_000L), new java.util.Date(now.getTime() - 60_000L),
+                new java.util.Date(now.getTime() - 7L * 24 * 60 * 60_000L), 200);
+        assertTrue(due.stream().noneMatch(d -> d.id().equals(id)), "not due: its stamped hold runs 54 more minutes");
+        reconcileJob.run();
+        assertEquals("PENDING_PAYMENT", text("SELECT status FROM commerce_order WHERE id = ?", id));
+
+        // Leave nothing behind for the later cases.
+        db.update("DELETE FROM commerce_order WHERE id = ?", id);
+        putCheckout(instA, admin, "{\"hold_minutes\":15}");
     }
 
     // ================================================================== D. document series (shop B)
