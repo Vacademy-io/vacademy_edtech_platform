@@ -3645,7 +3645,14 @@
                 "TRANSFER_UPDATED": "ट्रांसफ़र बदला",
                 "TRANSFER_DISPATCHED": "ट्रांसफ़र भेजा",
                 "TRANSFER_RECEIVED": "ट्रांसफ़र मिला",
-                "TRANSFER_CANCELLED": "ट्रांसफ़र रद्द"
+                "TRANSFER_CANCELLED": "ट्रांसफ़र रद्द",
+                "RETURN_POLICY_CHANGED": "वापसी के नियम बदले",
+                "CHECKOUT_SETTINGS_CHANGED": "चेकआउट की सेटिंग बदली",
+                "COD_SETTINGS_CHANGED": "कैश ऑन डिलीवरी की सेटिंग बदली",
+                "ORDER_DESK_SETTINGS_CHANGED": "ऑर्डर डेस्क की सेटिंग बदली",
+                "POS_TENDERS_CHANGED": "काउंटर पर भुगतान के तरीके बदले",
+                "PRINT_SETTINGS_CHANGED": "लेबल और बिल छपाई की सेटिंग बदली",
+                "STOREFRONT_SETTINGS_CHANGED": "ऑनलाइन स्टोर की सेटिंग बदली"
             },
             "actions": {
                 "POS_DISCOUNT": "सीमा से ज़्यादा छूट",

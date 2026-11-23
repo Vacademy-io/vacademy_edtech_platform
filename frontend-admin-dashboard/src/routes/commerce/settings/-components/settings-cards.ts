@@ -16,9 +16,10 @@ import {
 import { COMMERCE_FEATURE, type CommerceFeatureKey } from '@/lib/commerce/commerce-access';
 
 /**
- * The Commerce Settings cards. A card with a `to` opens a page
- * that has a backend today; a card without one is designed but its endpoints are
- * not built, and is drawn as "coming soon" so nobody clicks into a dead screen.
+ * The Commerce Settings cards. A card with a `to` opens its page; a card
+ * without one would be drawn as "coming soon" (none today). Each card's
+ * `anyFeature` matches the page gate of its route, so the grid and the page
+ * agree on when it is available.
  * Titles and descriptions live in the `commerce` strings under `settings.cards`.
  */
 export interface SettingsCard {
@@ -66,10 +67,40 @@ export const SETTINGS_CARDS: readonly SettingsCard[] = [
         to: '/commerce/settings/registers',
         anyFeature: [COMMERCE_FEATURE.POS],
     },
-    { id: 'shipping', icon: Truck },
-    { id: 'payments', icon: CreditCard },
-    { id: 'documents', icon: FileText },
-    { id: 'returns', icon: ArrowUUpLeft },
-    { id: 'labels', icon: Printer },
-    { id: 'storefront', icon: Browser },
+    {
+        id: 'shipping',
+        icon: Truck,
+        to: '/commerce/settings/shipping',
+        anyFeature: [COMMERCE_FEATURE.ORDERS],
+    },
+    {
+        id: 'payments',
+        icon: CreditCard,
+        to: '/commerce/settings/payments',
+        anyFeature: [COMMERCE_FEATURE.ORDERS, COMMERCE_FEATURE.POS],
+    },
+    {
+        id: 'documents',
+        icon: FileText,
+        to: '/commerce/settings/documents',
+        anyFeature: [COMMERCE_FEATURE.ORDERS, COMMERCE_FEATURE.POS],
+    },
+    {
+        id: 'returns',
+        icon: ArrowUUpLeft,
+        to: '/commerce/settings/returns',
+        anyFeature: [COMMERCE_FEATURE.ORDERS, COMMERCE_FEATURE.POS],
+    },
+    {
+        id: 'labels',
+        icon: Printer,
+        to: '/commerce/settings/labels',
+        anyFeature: [COMMERCE_FEATURE.STOCK, COMMERCE_FEATURE.POS],
+    },
+    {
+        id: 'storefront',
+        icon: Browser,
+        to: '/commerce/settings/storefront',
+        anyFeature: [COMMERCE_FEATURE.CATALOGUE],
+    },
 ];

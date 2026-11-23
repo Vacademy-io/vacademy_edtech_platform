@@ -3645,7 +3645,14 @@
                 "TRANSFER_UPDATED": "Transfer changed",
                 "TRANSFER_DISPATCHED": "Transfer sent",
                 "TRANSFER_RECEIVED": "Transfer received",
-                "TRANSFER_CANCELLED": "Transfer cancelled"
+                "TRANSFER_CANCELLED": "Transfer cancelled",
+                "RETURN_POLICY_CHANGED": "Return rules changed",
+                "CHECKOUT_SETTINGS_CHANGED": "Checkout settings changed",
+                "COD_SETTINGS_CHANGED": "Cash on delivery settings changed",
+                "ORDER_DESK_SETTINGS_CHANGED": "Order desk settings changed",
+                "POS_TENDERS_CHANGED": "Counter payment modes changed",
+                "PRINT_SETTINGS_CHANGED": "Label and bill print settings changed",
+                "STOREFRONT_SETTINGS_CHANGED": "Storefront settings changed"
             },
             "actions": {
                 "POS_DISCOUNT": "Discount above the limit",

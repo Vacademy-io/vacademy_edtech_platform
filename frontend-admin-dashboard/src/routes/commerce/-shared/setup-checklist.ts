@@ -3,7 +3,7 @@ import type { CommerceLocation, CommerceTaxSettings, TaxClass } from './commerce
 /**
  * The setup checklist on Commerce Home: nine items, each linking
  * to its Settings card. Pure, so the rules are testable: which items are done,
- * which are not needed, which wait for a backend that is not built yet.
+ * which are not needed, which still wait for a screen (item 3 only).
  *
  * The tenth item (accounts: opening balances) belongs to `commerce.accounts`
  * and is added with that feature.
@@ -32,12 +32,36 @@ export interface SetupItem {
     blocksOrders: boolean;
 }
 
+/** The parts of `GET /shipping-rule` the checklist reads (id null = no rule saved). */
+export interface SetupShippingRule {
+    id: string | null;
+    status: string | null;
+}
+
+/** The parts of `GET /payment-setup` the checklist reads. */
+export interface SetupPaymentSetup {
+    online: { status: string };
+    pos: { tenders_on: readonly string[] };
+}
+
+/** The parts of `GET /document-series/readiness` the checklist reads. */
+export interface SetupSeriesReadiness {
+    missing: number;
+    cases: readonly { status: string }[];
+}
+
 /** `undefined` = not loaded or could not be read (status UNKNOWN, never TODO). */
 export interface SetupInputs {
     taxSettings: CommerceTaxSettings | undefined;
     locations: CommerceLocation[] | undefined;
     taxClasses: TaxClass[] | undefined;
     hasPin: boolean | undefined;
+    shippingRule?: SetupShippingRule;
+    paymentSetup?: SetupPaymentSetup;
+    seriesReadiness?: SetupSeriesReadiness;
+    /** Whether the institute has online orders / the counter; undefined = not known. */
+    ordersOn?: boolean;
+    posOn?: boolean;
 }
 
 const businessStatus = (settings: CommerceTaxSettings | undefined): SetupItemStatus => {
@@ -56,6 +80,30 @@ const taxClassStatus = (
     if (settings.tax_mode && settings.tax_mode !== 'REGULAR') return 'NOT_NEEDED';
     if (!taxClasses) return 'UNKNOWN';
     return taxClasses.some((taxClass) => taxClass.rules.length > 0) ? 'DONE' : 'TODO';
+};
+
+// Online orders charge delivery from the active rule; a shop without online orders needs none.
+const shippingStatus = (inputs: SetupInputs): SetupItemStatus => {
+    if (inputs.ordersOn === false) return 'NOT_NEEDED';
+    const rule = inputs.shippingRule;
+    if (!rule) return 'UNKNOWN';
+    return rule.id && (rule.status ?? 'ACTIVE').toUpperCase() === 'ACTIVE' ? 'DONE' : 'TODO';
+};
+
+// Online orders need an active gateway; a counter-only shop is ready once a payment mode is on.
+const paymentsStatus = (inputs: SetupInputs): SetupItemStatus => {
+    if (inputs.ordersOn === false && inputs.posOn === false) return 'NOT_NEEDED';
+    const setup = inputs.paymentSetup;
+    if (!setup) return 'UNKNOWN';
+    if (inputs.ordersOn === false) return setup.pos.tenders_on.length > 0 ? 'DONE' : 'TODO';
+    return setup.online.status === 'ACTIVE' ? 'DONE' : 'TODO';
+};
+
+// Every kind of sale the shop can make has a number series.
+const seriesStatus = (readiness: SetupSeriesReadiness | undefined): SetupItemStatus => {
+    if (!readiness) return 'UNKNOWN';
+    const missing = readiness.missing > 0 || readiness.cases.some((c) => c.status === 'MISSING');
+    return missing ? 'TODO' : 'DONE';
 };
 
 export function buildSetupChecklist(inputs: SetupInputs): SetupItem[] {
@@ -97,10 +145,11 @@ export function buildSetupChecklist(inputs: SetupInputs): SetupItem[] {
             taxClassStatus(taxSettings, taxClasses),
             '/commerce/settings/tax-classes'
         ),
-        item(5, 'shipping', 'COMING_SOON', null),
-        item(6, 'payments', 'COMING_SOON', null),
-        item(7, 'documentSeries', 'COMING_SOON', null),
-        item(8, 'labels', 'COMING_SOON', null),
+        item(5, 'shipping', shippingStatus(inputs), '/commerce/settings/shipping'),
+        item(6, 'payments', paymentsStatus(inputs), '/commerce/settings/payments'),
+        item(7, 'documentSeries', seriesStatus(inputs.seriesReadiness), '/commerce/settings/documents'),
+        // Labels and bills print with the built-in defaults until the shop changes them.
+        item(8, 'labels', 'DONE', '/commerce/settings/labels'),
         item(
             9,
             'staff',
