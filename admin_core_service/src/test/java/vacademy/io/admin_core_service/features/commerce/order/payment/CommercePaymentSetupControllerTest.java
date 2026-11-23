@@ -15,7 +15,6 @@ import vacademy.io.admin_core_service.features.commerce.security.CommerceAccessD
 import vacademy.io.admin_core_service.features.commerce.security.CommerceAccessGuard;
 import vacademy.io.admin_core_service.features.commerce.security.repository.CommerceStaffLocationRepository;
 import vacademy.io.admin_core_service.features.institute.repository.InstitutePaymentGatewayMappingRepository;
-import vacademy.io.admin_core_service.features.institute.service.InstitutePaymentGatewayMappingService;
 import vacademy.io.admin_core_service.features.institute.service.setting.InstituteSettingService;
 import vacademy.io.common.auth.dto.UserServiceDTO;
 import vacademy.io.common.auth.model.CustomUserDetails;
@@ -49,10 +48,9 @@ class CommercePaymentSetupControllerTest {
     void setUp() {
         CommercePaymentSetupService service = new CommercePaymentSetupService(
                 new CommerceAccessGuard(capabilities, mock(CommerceStaffLocationRepository.class)), mappings,
-                mock(InstitutePaymentGatewayMappingService.class), mock(InstituteSettingService.class),
-                CommerceCodAvailability.off(), posSettings);
+                mock(InstituteSettingService.class), CommerceCodAvailability.off(), posSettings);
         controller = new CommercePaymentSetupController(service);
-        lenient().when(mappings.findAllByInstituteIdAndStatusIn(eq(INST), anyList())).thenReturn(List.of());
+        lenient().when(mappings.findStatusRows(eq(INST), anyList())).thenReturn(List.of());
         lenient().when(posSettings.tenders(INST)).thenReturn(new PosSettingsService.Tenders(
                 Set.copyOf(TenderMode.STAFF_RECEIVED), false));
         clientId(INST);
