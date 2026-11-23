@@ -1,6 +1,6 @@
 /**
- * Settings build (lane Z, from lane P's open point): the tender change dialog
- * offers only the payment modes the shop has on; not loaded = all five.
+ * The tender change dialog records what the customer really paid, so it offers
+ * all five modes, also ones the shop has since switched off for new sales.
  */
 import type { ReactNode } from 'react';
 import { render, screen } from '@testing-library/react';
@@ -58,7 +58,7 @@ describe('PosTenderChangeDialog', () => {
         state.tenders = undefined;
     });
 
-    it('offers all five modes while the shop settings are not loaded', () => {
+    it('offers all five modes with no shop settings', () => {
         renderDialog();
         expect(offered()).toEqual([
             'orders.tender.CASH',
@@ -69,11 +69,17 @@ describe('PosTenderChangeDialog', () => {
         ]);
     });
 
-    it('hides the modes the shop switched off and starts on an allowed one', () => {
+    it('still offers a mode the shop switched off, because the change records what was paid', () => {
         state.tenders = ['CASH', 'CHEQUE'];
         renderDialog();
-        expect(offered()).toEqual(['orders.tender.CASH', 'orders.tender.CHEQUE']);
+        expect(offered()).toEqual([
+            'orders.tender.CASH',
+            'orders.tender.UPI',
+            'orders.tender.CARD',
+            'orders.tender.BANK_TRANSFER',
+            'orders.tender.CHEQUE',
+        ]);
         const checked = screen.getAllByRole('radio').find((radio) => radio.getAttribute('aria-checked') === 'true');
-        expect(checked?.textContent).toBe('orders.tender.CHEQUE');
+        expect(checked?.textContent).toBe('orders.tender.UPI');
     });
 });
