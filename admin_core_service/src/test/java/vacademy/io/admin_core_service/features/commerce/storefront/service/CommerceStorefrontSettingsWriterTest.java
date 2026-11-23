@@ -126,10 +126,23 @@ class CommerceStorefrontSettingsWriterTest {
         assertEquals(false, writer.get("inst-1").get("media_tags_configured"));
     }
 
+    /** A site tag naming a deleted or archived catalogue: no lookup that would throw, the site reads as none. */
+    @Test
+    void aSiteTagOfAMissingCatalogueReadsAsNoSiteWithoutTheLookup() {
+        when(siteResolver.resolve("inst-1")).thenReturn(new CatalogSiteResolver.Resolution("gone", "settings", null,
+                null));
+        when(siteResolver.catalogueExists("inst-1", "gone")).thenReturn(false);
+        assertNull(writer.get("inst-1").get("site"));
+        org.mockito.Mockito.verify(catalogueService, org.mockito.Mockito.never())
+                .getCatalogueByInstituteAndTag(org.mockito.ArgumentMatchers.anyString(),
+                        org.mockito.ArgumentMatchers.anyString());
+    }
+
     @Test
     void theSitePanelShowsTheSiteLanguagesBaseFirst() {
         when(siteResolver.resolve("inst-1")).thenReturn(new CatalogSiteResolver.Resolution("my shop", "settings", null,
                 null));
+        when(siteResolver.catalogueExists("inst-1", "my shop")).thenReturn(true);
         when(catalogueService.getCatalogueByInstituteAndTag("inst-1", "my shop")).thenReturn(CourseCatalogueResponse
                 .builder().id("cat-1").catalogueJson("""
                         {"globalSettings": {"i18n": {"enabled": true, "defaultLocale": "HI",

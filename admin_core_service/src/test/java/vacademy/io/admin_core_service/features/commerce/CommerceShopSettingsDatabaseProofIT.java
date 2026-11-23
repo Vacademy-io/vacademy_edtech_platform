@@ -1362,6 +1362,21 @@ class CommerceShopSettingsDatabaseProofIT {
         return r;
     }
 
+    /** A site tag that names a deleted catalogue: the storefront settings read answers with no site, not a 500. */
+    @Test
+    @Order(44)
+    void f4_aSiteTagOfADeletedCatalogueDoesNotBreakTheRead() {
+        db.update("INSERT INTO institute_catalog_api_settings (institute_id, site_tag) VALUES (?, ?)", instA,
+                "gone-" + run);
+        try {
+            Map<String, Object> got = getStorefront(instA, admin);
+            assertNull(got.get("site"));
+            assertNotNull(got.get("version"));
+        } finally {
+            db.update("DELETE FROM institute_catalog_api_settings WHERE institute_id = ?", instA);
+        }
+    }
+
     @Test
     @Order(50)
     void t1_learnersShoppersAndOtherShopsAreRefusedEverywhere() {
