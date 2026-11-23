@@ -193,7 +193,17 @@ public class PosSettingsService {
                     CommerceInputRules.json(tenderAudit(beforeTenders)),
                     CommerceInputRules.json(tenderAudit(afterTenders)), null);
         }
-        return view(afterLimits, afterTenders, SettingsVersion.of(data, VERSIONED));
+        // Hashed as a later read sees the stored JSON (500.00 is read back as 500.0), so this version is the next read's.
+        return view(afterLimits, afterTenders, SettingsVersion.of(normalized(data), VERSIONED));
+    }
+
+    /** The JSON as it reads back from storage: written and parsed again. */
+    private static JsonNode normalized(JsonNode node) {
+        try {
+            return MAPPER.readTree(MAPPER.writeValueAsString(node));
+        } catch (Exception e) {
+            throw new VacademyException("Counter settings could not be serialised");
+        }
     }
 
     /** The counter payment modes that are on for an institute; all five where nothing (readable) is stored. */
