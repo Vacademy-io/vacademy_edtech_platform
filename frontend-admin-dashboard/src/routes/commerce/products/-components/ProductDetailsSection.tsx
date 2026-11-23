@@ -20,6 +20,7 @@ import {
     translationHasText,
     translationIsComplete,
 } from '@/routes/commerce/-shared/product-form';
+import { presetTitle, useContentBlockPresets } from '@/routes/commerce/settings/-components/storefront-settings-api';
 
 const toBlockCode = (raw: string) =>
     raw
@@ -114,7 +115,14 @@ export function ProductDetailsSection({
 
 function LanguageFields({ locale }: { locale: ProductLocale }) {
     const { t } = useTranslation('commerce');
+    const { t: tsf } = useTranslation('commerceSettingsStorefront');
     const form = useFormContext<ProductFormValues>();
+    const presets = useContentBlockPresets();
+    const usedCodes = new Set(
+        (useWatch({ control: form.control, name: `translations.${locale}.content_blocks` }) ?? []).map(
+            (block) => block.code
+        )
+    );
     const other: ProductLocale = locale === 'hi' ? 'en' : 'hi';
     const base = `translations.${locale}` as const;
     const blocks = useFieldArray({ control: form.control, name: `${base}.content_blocks` });
@@ -151,6 +159,11 @@ function LanguageFields({ locale }: { locale: ProductLocale }) {
             { shouldDirty: true, shouldValidate: true }
         );
         toast.success(t('products.details.copied'));
+    };
+
+    const addPreset = (code: string) => {
+        if (form.getValues(`${base}.content_blocks`).some((block) => block.code === code)) return;
+        blocks.append({ code, html: '' });
     };
 
     const addBlock = () => {
@@ -227,9 +240,14 @@ function LanguageFields({ locale }: { locale: ProductLocale }) {
                         className="flex flex-col gap-2 rounded-lg border border-border p-3"
                     >
                         <div className="flex items-center justify-between gap-2">
-                            <span className="font-mono text-caption text-foreground">
-                                {form.getValues(`${base}.content_blocks.${index}.code`)}
-                            </span>
+                            <BlockHeading
+                                code={form.getValues(`${base}.content_blocks.${index}.code`)}
+                                title={(() => {
+                                    const code = form.getValues(`${base}.content_blocks.${index}.code`);
+                                    const preset = presets.find((p) => p.code === code);
+                                    return preset ? presetTitle(preset, locale) : null;
+                                })()}
+                            />
                             <MyButton
                                 buttonType="text"
                                 scale="small"
@@ -256,6 +274,32 @@ function LanguageFields({ locale }: { locale: ProductLocale }) {
                         <FieldError message={fieldErrors?.content_blocks?.[index]?.code?.message} />
                     </div>
                 ))}
+                {presets.some((preset) => !usedCodes.has(preset.code)) && (
+                    <div className="flex flex-col gap-1.5" data-testid="block-presets">
+                        <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-caption text-muted-foreground">
+                                {tsf('productEditor.presets')}
+                            </span>
+                            {presets
+                                .filter((preset) => !usedCodes.has(preset.code))
+                                .map((preset) => (
+                                    <MyButton
+                                        key={preset.code}
+                                        buttonType="secondary"
+                                        scale="small"
+                                        type="button"
+                                        onClick={() => addPreset(preset.code)}
+                                    >
+                                        <Plus size={14} />
+                                        {presetTitle(preset, locale) ?? preset.code}
+                                    </MyButton>
+                                ))}
+                        </div>
+                        <p className="text-caption text-muted-foreground">
+                            {tsf('productEditor.presetsHint')}
+                        </p>
+                    </div>
+                )}
                 <div className="flex flex-wrap items-end gap-2">
                     <div className="flex min-w-0 flex-1 flex-col gap-1.5 sm:max-w-xs">
                         <label
@@ -312,5 +356,17 @@ function LanguageFields({ locale }: { locale: ProductLocale }) {
                 </div>
             </div>
         </div>
+    );
+}
+
+/** A block's code, with the shop preset's heading when the code has one. */
+function BlockHeading({ code, title }: { code: string; title: string | null }) {
+    return (
+        <span className="flex min-w-0 items-baseline gap-2">
+            {title && <span className="text-body font-medium text-foreground">{title}</span>}
+            <span className={cn('font-mono text-caption', title ? 'text-muted-foreground' : 'text-foreground')}>
+                {code}
+            </span>
+        </span>
     );
 }
