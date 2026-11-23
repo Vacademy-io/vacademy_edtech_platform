@@ -118,7 +118,7 @@ public class PosSettingsService {
         access.require(user, instituteId, PosAccess.TILL);
         JsonNode root = storedData(instituteId);
         Limits limits = root == null ? safeLimits() : parse(root.path(LIMITS));
-        Tenders tenders = root == null ? allTenders() : parseTenders(root.path(POS));
+        Tenders tenders = root == null ? allTenders() : parseTenders(root.path(POS), instituteId);
         return view(limits, tenders, root == null ? null : SettingsVersion.of(root, VERSIONED));
     }
 
@@ -159,7 +159,7 @@ public class PosSettingsService {
 
         JsonNode existingLimits = data.get(LIMITS);
         Limits beforeLimits = parse(existingLimits);
-        Tenders beforeTenders = parseTenders(data.get(POS));
+        Tenders beforeTenders = parseTenders(data.get(POS), instituteId);
         JsonNode storedLimits = existingLimits == null ? null : existingLimits.deepCopy();
         JsonNode storedPos = data.get(POS) == null ? null : data.get(POS).deepCopy();
 
@@ -209,7 +209,7 @@ public class PosSettingsService {
     /** The counter payment modes that are on for an institute; all five where nothing (readable) is stored. */
     public Tenders tenders(String instituteId) {
         JsonNode root = storedData(instituteId);
-        return root == null ? allTenders() : parseTenders(root.path(POS));
+        return root == null ? allTenders() : parseTenders(root.path(POS), instituteId);
     }
 
     /**
@@ -263,20 +263,35 @@ public class PosSettingsService {
      * list lacks it.
      */
     static Tenders parseTenders(JsonNode pos) {
+        return parseTenders(pos, null);
+    }
+
+    /** As {@link #parseTenders(JsonNode)}; a stored list that is present but broken is logged (WARN). */
+    static Tenders parseTenders(JsonNode pos, String instituteId) {
         JsonNode list = pos == null || !pos.isObject() ? null : pos.get(TENDERS);
-        if (list == null || !list.isArray() || list.isEmpty()) {
+        if (list == null || list.isNull()) {
             return allTenders();
+        }
+        if (!list.isArray() || list.isEmpty()) {
+            return discarded(instituteId, "not a list of modes");
         }
         EnumSet<TenderMode> on = EnumSet.noneOf(TenderMode.class);
         for (JsonNode item : list) {
             TenderMode mode = item != null && item.isTextual() ? TenderMode.of(item.asText()) : null;
             if (mode == null || !TenderMode.STAFF_RECEIVED.contains(mode)) {
-                return allTenders();
+                return discarded(instituteId, "an entry is not a counter payment mode");
             }
             on.add(mode);
         }
         on.add(TenderMode.CASH);
         return new Tenders(Collections.unmodifiableSet(on), true);
+    }
+
+    /** Every mode on (fail-safe, today's behaviour), with a WARN so a broken stored list is seen. */
+    private static Tenders discarded(String instituteId, String why) {
+        log.warn("The stored counter payment modes of institute {} are discarded ({}); every mode is on",
+                instituteId, why);
+        return allTenders();
     }
 
     /** A sent tender list: counter modes only, CASH among them; duplicates merged. */

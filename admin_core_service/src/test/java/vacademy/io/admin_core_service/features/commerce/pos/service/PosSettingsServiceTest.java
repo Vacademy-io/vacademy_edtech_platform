@@ -228,4 +228,30 @@ class PosSettingsServiceTest {
         service.update(admin(), INST, new PosDtos.SettingsRequest(new BigDecimal("6"), new BigDecimal("500"),
                 new BigDecimal("100"), null, saved.version()));
     }
+
+    /** A stored list that is present but broken still reads as every mode on, and says so in a WARN line. */
+    @Test
+    void aDiscardedStoredTenderListIsLoggedAsAWarning() throws Exception {
+        ch.qos.logback.core.read.ListAppender<ch.qos.logback.classic.spi.ILoggingEvent> logs =
+                new ch.qos.logback.core.read.ListAppender<>();
+        logs.start();
+        ch.qos.logback.classic.Logger logger =
+                (ch.qos.logback.classic.Logger) org.slf4j.LoggerFactory.getLogger(PosSettingsService.class);
+        logger.addAppender(logs);
+        try {
+            stored("{\"pos\":{\"tenders\":[\"CASH\",\"BOGUS\"]}}");
+            assertEquals(EnumSet.copyOf(TenderMode.STAFF_RECEIVED), service.tenders(INST).on());
+            assertTrue(logs.list.stream().anyMatch(e -> e.getLevel() == ch.qos.logback.classic.Level.WARN
+                    && e.getFormattedMessage().contains(INST)
+                    && e.getFormattedMessage().contains("discarded")), logs.list.toString());
+
+            // Nothing stored is not broken: no warning.
+            logs.list.clear();
+            stored("{}");
+            service.tenders(INST);
+            assertTrue(logs.list.isEmpty(), logs.list.toString());
+        } finally {
+            logger.detachAppender(logs);
+        }
+    }
 }
