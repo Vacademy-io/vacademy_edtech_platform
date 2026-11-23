@@ -1024,7 +1024,8 @@ class CommerceShopSettingsDatabaseProofIT {
         String register3 = registers.create(admin, instB, new PosDtos.RegisterCreateRequest(key(), store2B,
                 "rd-" + run.substring(0, 4), "Third counter", null, null)).register().id();
         receive(instB, store2B, itemB, 5);
-        String session3 = sessions.open(admin, instB, new PosDtos.SessionOpenRequest(key(), register3,
+        // The admin already has shop B's front counter open; the manager of the second store opens this one.
+        String session3 = sessions.open(managerOther, instB, new PosDtos.SessionOpenRequest(key(), register3,
                 new BigDecimal("0.00"), null)).session().id();
         String year = readiness(instB, admin).financialYear();
         int start = Integer.parseInt(year.substring(0, 4));
@@ -1047,7 +1048,7 @@ class CommerceShopSettingsDatabaseProofIT {
         assertEquals("QX", ready.prefix());
         assertFalse(ready.carriedOver());
         header(instB);
-        String number = sales.sale(admin, instB, new PosDtos.SaleRequest(key(), session3,
+        String number = sales.sale(managerOther, instB, new PosDtos.SaleRequest(key(), session3,
                 List.of(new PosDtos.SaleLine("l1", itemB, 1, null, null, null)), null, null,
                 List.of(tender("CASH", "450.00")), null, null, null, null, null)).answer().sale().document().number();
         assertTrue(number.startsWith("QX") && number.endsWith("-00001"), number);
