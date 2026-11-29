@@ -81,3 +81,18 @@ describe("removePersistedAssessmentState", () => {
     expect(kv.has("ASSESSMENT_STATE_a-2_att-2")).toBe(true);
   });
 });
+
+describe("resetAssessment", () => {
+  it("clears the tab-switch count and the proctoring auto-submit request", () => {
+    startAttempt();
+    useAssessmentStore.setState({ tabSwitchCount: 3 });
+    useAssessmentStore.getState().requestProctorAutoSubmit();
+
+    useAssessmentStore.getState().resetAssessment();
+
+    const state = useAssessmentStore.getState();
+    expect(state.assessment).toBeNull();
+    expect(state.tabSwitchCount).toBe(0);
+    expect(state.proctorAutoSubmitRequested).toBe(false);
+  });
+});
