@@ -199,6 +199,7 @@ public class RenewalChargeService {
         }
         log.info("[LapsedExpiry] {} candidate plan(s) past term with no charge armed", candidates.size());
         int expired = 0, keptPaused = 0, keptNoGrace = 0, keptNotSubscription = 0, keptWithinGrace = 0;
+        int cancelledAccessClosed = 0;
         for (UserPlan plan : candidates) {
             try {
                 if (enrolmentBreakGuard != null && enrolmentBreakGuard.isPlanPaused(plan.getId())) {
@@ -218,17 +219,30 @@ public class RenewalChargeService {
                     keptWithinGrace++;
                     continue;
                 }
-                expirePlan(plan, "term ended " + gracePolicy.lastAccessDay(plan)
+                String reason = "term ended " + gracePolicy.lastAccessDay(plan)
                         + ", grace ran to " + gracePolicy.lastGraceDay(plan)
-                        + ", and no charge was armed");
+                        + ", and no charge was armed";
+                if (UserPlanStatusEnum.CANCELED.name().equals(plan.getStatus())) {
+                    // Already cancelled: only the access is outstanding. Leave the status alone
+                    // so the record of them having cancelled survives -- overwriting it with
+                    // EXPIRED would say the membership ran out, which is not what happened --
+                    // and just take the class away now the paid term is over.
+                    deactivateMappings(plan);
+                    log.warn("[LapsedExpiry] Plan {} was cancelled and its access outlived the "
+                            + "paid term -- access rows deactivated ({})", plan.getId(), reason);
+                    cancelledAccessClosed++;
+                    continue;
+                }
+                expirePlan(plan, reason);
                 expired++;
             } catch (Exception e) {
                 log.error("[LapsedExpiry] Could not expire plan {}: {}", plan.getId(), e.getMessage(), e);
             }
         }
-        log.info("[LapsedExpiry] Done — expired={} keptWithinGrace={} keptNoGraceConfigured={} "
-                + "keptNotSubscription={} keptPaused={}",
-                expired, keptWithinGrace, keptNoGrace, keptNotSubscription, keptPaused);
+        log.info("[LapsedExpiry] Done — expired={} cancelledAccessClosed={} keptWithinGrace={} "
+                + "keptNoGraceConfigured={} keptNotSubscription={} keptPaused={}",
+                expired, cancelledAccessClosed, keptWithinGrace, keptNoGrace,
+                keptNotSubscription, keptPaused);
     }
 
     /**
