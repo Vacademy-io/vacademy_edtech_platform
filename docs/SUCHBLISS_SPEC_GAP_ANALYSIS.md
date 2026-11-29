@@ -492,3 +492,38 @@ Measured both ways -- **0 recipients now, 0 with the 7 forced to EXPIRED, 0 newl
 Win-back is event-driven on a cancellation event, which `expirePlan` does not emit. The daily
 class reminder and attendance recap key on ACTIVE mappings, so a lapsed learner simply leaves
 the roster with no message, which remains the open client decision.
+
+### 13.6 The 1-rupee trap, and why section 13.2 stands
+
+Section 13.2 was challenged on a good question: if a first-timer always gets the trial now,
+how can anyone be new AND pay full price? Chasing that produced a wrong answer first, so
+both the wrong answer and the evidence that settled it are recorded here.
+
+The wrong answer was that `is_trial = false` plans which took a 1-rupee first payment are
+mislabelled trials, which would have made 13.2 a regression affecting 20 learners to fix 4.
+The welcome config was rolled back on that basis and then restored.
+
+**What settles it: 1 rupee is also the mandate-authorisation charge.** Razorpay autopay
+registration takes 1 rupee to authorise the mandate, so a full-price member starts with a
+1-rupee payment too. Counted across every SuchBliss plan:
+
+| `is_trial` | shape | plans | what it is |
+|---|---|---|---|
+| true | 1 rupee, and **never a second payment** | 59 | a real trial |
+| false | 1 rupee **then the full charge 2-13 days later** | 20 | full price, the 1 rupee was mandate setup |
+| false | a single full-price charge | 4 | full price, no mandate charge |
+
+**0 of 59** `is_trial = true` plans ever took a second PAID payment, and only 2 ever took a
+full-price one, so a trial plan is a 1-rupee-only artifact that never converts in place. The
+1-rupee log carries `charge_automatically = true` and a Razorpay `customer_id`; the real
+charge carries neither. A 2-day gap between the two cannot be a 14-day trial.
+
+Consequences:
+
+- `is_trial` is accurate for these rows, so `membershipType` is safe to gate the welcome on
+  and 13.2 stands. The full-price audience is 24 plans, not 4.
+- **The first PAID amount is NOT a usable discriminator**, because 1 rupee appears in both
+  populations. A proposal to re-key trial eligibility on it was abandoned for that reason.
+- **The eligibility hole claimed during that detour does not exist.** PR #3931 keys on
+  `is_trial = true` AND a PAID payment, and those 20 plans were never trials, so no phone
+  number regains a trial through this route.
