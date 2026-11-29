@@ -36,7 +36,7 @@ from ..services.tutor.compile_estimate import estimate_compile
 from ..services.tutor.slide_source import source_kinds_for_slides
 from ..services.voice_tts import (
     _EDGE_DEFAULT_VOICES, clone_voice_smallest, default_voice_for, list_cloned_voices_smallest, list_smallest_voices,
-    sarvam_voice_catalogue, smallest_available,
+    plivo_available, plivo_voice_catalogue, sarvam_voice_catalogue, smallest_available,
 )
 from ..services.tutor.runtime.settings import TutorSettings, resolve_settings
 from ..services.platform_settings_service import get_platform_setting
@@ -621,7 +621,8 @@ async def tutor_options(
     clones are never listed. Avatars come only from the registry."""
     from ..services import spatius_service
     from ..services.tutor import asset_registry
-    voices: Dict[str, List[Dict[str, Any]]] = {"sarvam": sarvam_voice_catalogue(), "google": [], "edge": [], "smallest": []}
+    voices: Dict[str, List[Dict[str, Any]]] = {"sarvam": sarvam_voice_catalogue(), "google": [], "edge": [], "smallest": [],
+                                               "plivo": plivo_voice_catalogue() if plivo_available() else []}
     for lang, vid in _EDGE_DEFAULT_VOICES.items():
         voices["edge"].append({"id": vid, "name": vid.split("-")[-1].replace("Neural", ""), "gender": "female", "languages": [lang]})
     for lang in tutor_langs.LOCALES.values():
@@ -655,6 +656,7 @@ async def tutor_options(
     except Exception:  # noqa: BLE001
         default_provider, default_voice = "sarvam", ""
     return {"voices": voices, "models": models, "smallest_available": smallest_available(),
+            "plivo_available": plivo_available(),
             "defaults": {"tts_provider": default_provider, "tts_voice": default_voice},
             "avatar_available": spatius_service.available(), "avatar_provider": "spatius" if spatius_service.available() else None,
             "avatars": avatars, "fees": _one_time_fees(db)}

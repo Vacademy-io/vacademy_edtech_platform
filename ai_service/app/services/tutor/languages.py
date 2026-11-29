@@ -124,6 +124,11 @@ def tutor_voice_for(provider: str, voice: Optional[str], lang: str) -> str:
 
     loc = locale(lang)
     v = (voice or "").strip()
+    if provider == "plivo":
+        # Each Plivo voice speaks one language: Meera reads the Hindi lines,
+        # a same-gender voice the English ones (see plivo_voice_for).
+        from ..voice_tts import plivo_voice_for
+        return plivo_voice_for(v, loc)
     if not v:
         return default_voice_for(provider, loc)
     if lang in ("en", "hi") or voice_matches_locale(v, loc):

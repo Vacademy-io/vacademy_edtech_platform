@@ -105,6 +105,11 @@ export const VoicePicker: React.FC<
                                 {v.languages?.includes('hindi') && provider === 'smallest' && (
                                     <span className="ms-2 text-xs text-neutral-400">EN·HI</span>
                                 )}
+                                {provider === 'plivo' && v.languages?.[0] && (
+                                    <span className="ms-2 text-xs capitalize text-neutral-400">
+                                        {v.languages[0]} only
+                                    </span>
+                                )}
                                 {v.age && (
                                     <span className="ms-2 text-xs text-neutral-400">{v.age}</span>
                                 )}

@@ -793,7 +793,7 @@ def record_media_usage(*, kind: str, institute_id: str, user_id: str, session_id
                 prompt_tokens=0, completion_tokens=0, total_tokens=0,
                 request_type=RequestType.TTS_PREMIUM if kind == "tts" else RequestType.TRANSCRIPTION,
                 institute_id=institute_id, user_id=user_id,
-                model=({"sarvam": "sarvam:bulbul-v3", "google": "google:chirp3-hd", "edge": "edge:neural", "smallest": "smallest:lightning-v3.1"}.get(provider, provider)
+                model=({"sarvam": "sarvam:bulbul-v3", "google": "google:chirp3-hd", "edge": "edge:neural", "smallest": "smallest:lightning-v3.1", "plivo": "plivo:koyal-v1"}.get(provider, provider)
                        if kind == "tts" else "sarvam:saaras-v3"),
                 request_id=session_id,
                 tts_provider=provider if kind == "tts" else "sarvam",

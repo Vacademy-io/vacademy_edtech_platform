@@ -55,6 +55,100 @@ def smallest_available() -> bool:
     return bool(os.environ.get("SMALLEST_API_KEY"))
 
 
+# Plivo TTS, model koyal-v1 (owner 2026-11-29: Meera is the tutor's default
+# voice, as on AI calling). Batch REST, documented at
+# plivo.com/docs/models/text-to-speech/api/batch (read 2026-11-29).
+# Authenticated with the Plivo account's Auth ID / Auth Token (HTTP Basic).
+PLIVO_TTS_URL = os.environ.get("PLIVO_TTS_HTTP_URL") or "https://api.plivo.com"
+PLIVO_TTS_MODEL = "koyal-v1"
+PLIVO_DEFAULT_VOICE = "meera"
+# name → (vendor voice id, gender, language). Same table as the voice bot's
+# voice_bot_service/app/plivo_tts.py (PLIVO_VOICES): keep the two in step.
+# Every Plivo voice speaks ONE language (Meera: Hindi only); asking a voice
+# for another language is a 400, so the tutor picks a voice per language.
+PLIVO_VOICES: Dict[str, Tuple[str, str, str]] = {
+    "meera": ("6uWzc4xFj31t4jNJUaED", "female", "hi"),
+    "ritika": ("Hiqcy02wuf8a4sCMcdNO", "female", "hi"),
+    "aman": ("OmziUEKO4d83QuGMo3bP", "male", "hi"),
+    "ishaan": ("nzWUWk5ShuIYGSosxESk", "male", "hi"),
+    "nisha": ("H25SvwivznBqsIx1R7hX", "female", "en-IN"),
+    "prerna": ("3gVUACYdS3ibtu8qPruB", "female", "en-IN"),
+    "aarav": ("vGOW5Fzss7kzS9IxCObo", "male", "en-IN"),
+    "karan": ("34AUgJTl9p1TLO99Mc7E", "male", "en-IN"),
+    "allison": ("GhXTeeZNT1zacg9RUbXa", "female", "en-US"),
+    "hailey": ("lC7qzMoRE7SSjaNCVeff", "female", "en-US"),
+    "garrett": ("P2WNP5RVUP1t6dK9PY52", "male", "en-US"),
+    "terrell": ("ieA6hQ563LgXTiOgy6kz", "male", "en-US"),
+    "travis": ("Ak70ycoSdDYbeq5sAXsc", "male", "en-US"),
+    "eleanor": ("Ic0DJ4TLN1ELIYmzwi6H", "female", "en-GB"),
+    "poppy": ("0isEP1KMeZPsGSP5qj2A", "female", "en-GB"),
+    "archie": ("zYmyWxqLSdlQ0MA4AQEV", "male", "en-GB"),
+    "tahlia": ("S4OkXYkfzKK9f6wzmQ0X", "female", "en-AU"),
+    "debasmita": ("cZncSKHriH32h4IKwAF1", "female", "bn"),
+    "ishani": ("GKrPm1RIxbJRv4yYqAxX", "female", "bn"),
+    "subhankar": ("vxMrWeHTjRflUziEla6E", "male", "bn"),
+    "nandhini": ("wDPugzmr5HSlFv9MaXk0", "female", "ta"),
+    "kathir": ("4YwYWODqig98puWmLYRz", "male", "ta"),
+    "abhiram": ("v2jq1LG20JPbAVrlTWmZ", "male", "te"),
+    "pavan": ("cXEjlQTYG6DCOlWVjGe9", "male", "te"),
+    "sanika": ("KCWPtNGDMOQ5bI9SiaIm", "female", "mr"),
+    "shravani": ("WqKlYdzJonf6PWElzV6a", "female", "mr"),
+    "akshay": ("KYAauPOeeH6Xkcy9YBA7", "male", "mr"),
+    "mandar": ("nBMKcKglpeBGawQWLrOa", "male", "mr"),
+    "hiren": ("xHCIssLpg7mFHuxJAl5D", "male", "gu"),
+    "nirav": ("9ZCJ1Lca7nXQprCrubMG", "male", "gu"),
+    "bhavana": ("iNhbJlZPe4LFctxRtJPD", "female", "kn"),
+    "spoorthi": ("Ba1rbMwhlf3aXyxKB99Q", "female", "kn"),
+    "pradeep": ("JlZpUKXSnAs3C1qmfJR8", "male", "kn"),
+}
+# The teacher's voice for a language when the picked one cannot speak it
+# (female, as the tutor's teacher is by default): Meera for Hindi, Nisha for
+# Indian English, and the first listed female voice elsewhere.
+PLIVO_DEFAULT_BY_LANG = {"hi": "meera", "en-IN": "nisha"}
+_PLIVO_LANG_NAMES = {"hi": "hindi", "en-IN": "english", "en-US": "english", "en-GB": "english", "en-AU": "english",
+                     "bn": "bengali", "ta": "tamil", "te": "telugu", "mr": "marathi", "gu": "gujarati", "kn": "kannada"}
+# Plivo's pace range; anything outside it is a 400.
+_PLIVO_PACE = (0.7, 1.2)
+
+
+def plivo_available() -> bool:
+    return bool(os.environ.get("PLIVO_TTS_AUTH_ID") and os.environ.get("PLIVO_TTS_AUTH_TOKEN"))
+
+
+def _plivo_lang_of(locale_: str) -> str:
+    """Plivo's language code for a tutor locale ("hi-IN" → "hi", "en-IN" kept)."""
+    loc = (locale_ or "en-IN").strip()
+    return loc if loc.startswith("en-") else loc.split("-")[0].lower()
+
+
+def plivo_voice_for(voice: Optional[str], locale_: str) -> str:
+    """A Plivo voice that speaks `locale_`: the picked one when it does, else
+    a voice of the same gender in that language (the teacher stays female or
+    male across the lesson's two languages), else the language's default.
+    English lessons with Meera picked speak English with Nisha."""
+    lang = _plivo_lang_of(locale_)
+    if lang.startswith("en-") and lang not in ("en-IN", "en-US", "en-GB", "en-AU"):
+        lang = "en-IN"
+    v = (voice or "").strip().lower()
+    picked = PLIVO_VOICES.get(v)
+    if picked and (picked[2] == lang or (lang.startswith("en-") and picked[2].startswith("en-"))):
+        return v
+    gender = picked[1] if picked else "female"
+    default = PLIVO_DEFAULT_BY_LANG.get(lang)
+    if default and PLIVO_VOICES[default][1] == gender:
+        return default
+    same = [n for n, (_id, g, l) in PLIVO_VOICES.items() if l == lang and g == gender]
+    if same:
+        return same[0]
+    any_ = [n for n, (_id, _g, l) in PLIVO_VOICES.items() if l == lang]
+    return default or (any_[0] if any_ else PLIVO_DEFAULT_VOICE)
+
+
+def plivo_voice_catalogue() -> List[Dict[str, Any]]:
+    return [{"id": n, "name": n.capitalize(), "gender": g, "languages": [_PLIVO_LANG_NAMES.get(l, l)], "locale": l}
+            for n, (_id, g, l) in PLIVO_VOICES.items()]
+
+
 # Smallest's `speed` is not the ratio it names. Measured 2026-09-04 on
 # lightning_v3.1 / nirupma with a 6.9 s sentence (speed → actual duration
 # ratio): 0.9 only made it 4% longer, 0.8 16%, while 1.25 made it 17% shorter.
@@ -125,6 +219,10 @@ def sarvam_voice_catalogue() -> List[Dict[str, Any]]:
 
 
 TTS_PROVIDERS: Dict[str, Dict[str, Any]] = {
+    "plivo": {
+        "label": "Plivo Koyal (Meera)",
+        "note": "One language per voice: Meera reads Hindi, Nisha English (picked per line). Needs PLIVO_TTS_AUTH_ID and PLIVO_TTS_AUTH_TOKEN on ai-service.",
+    },
     "smallest": {
         "label": "Smallest.ai Lightning v3.1",
         "note": "Indian-language specialist with instant voice cloning; needs SMALLEST_API_KEY on ai-service.",
@@ -177,6 +275,8 @@ def engine_for_voice(voice: Optional[str]) -> Optional[str]:
         return "google"
     if v.lower() in SARVAM_V3_SPEAKERS:
         return "sarvam"
+    if v.lower() in PLIVO_VOICES:
+        return "plivo"
     return None
 
 
@@ -195,6 +295,8 @@ def default_voice_for(provider: str, language: str) -> str:
         return _EDGE_DEFAULT_VOICES.get(lang) or _EDGE_DEFAULT_VOICES["en-IN"]
     if provider == "smallest":
         return SMALLEST_DEFAULT_VOICE
+    if provider == "plivo":
+        return plivo_voice_for(None, lang)
     return "shubh"
 
 
@@ -214,6 +316,8 @@ def list_tts_providers() -> List[Dict[str, Any]]:
             available = bool(os.environ.get("SARVAM_API_KEY"))
         elif pid == "smallest":
             available = smallest_available()
+        elif pid == "plivo":
+            available = plivo_available()
         elif pid == "google":
             available = _google_available()
         out.append(
@@ -314,6 +418,44 @@ async def _smallest(text: str, language: str, voice: str, pace: Optional[float] 
         return r.content, "audio/mpeg"
 
 
+def plivo_batch_body(text: str, voice: Optional[str], language: str, pace: Optional[float]) -> Dict[str, Any]:
+    """The POST /TTS/ body: mp3 at 24 kHz (48 kbps, Plivo's only bitrate
+    there) — the same size class as Smallest's mp3. PURE. Fields are left
+    out rather than sent as null: Plivo answers a null with 400."""
+    name = plivo_voice_for(voice, language)
+    vid, _g, lang = PLIVO_VOICES[name]
+    body: Dict[str, Any] = {
+        "voice_id": vid,
+        "text": text,
+        "model_id": PLIVO_TTS_MODEL,
+        "language": lang,
+        "output_format": {"container": "mp3", "encoding": "mp3", "sample_rate": 24000, "bitrate": 48000},
+    }
+    if pace and abs(pace - 1.0) >= 0.02:
+        body["pace"] = round(min(max(float(pace), _PLIVO_PACE[0]), _PLIVO_PACE[1]), 3)
+    return body
+
+
+async def _plivo(text: str, language: str, voice: str, pace: Optional[float] = None) -> Tuple[bytes, str]:
+    """One batch call → mp3. An error raises, and the caller speaks the line
+    through Sarvam instead."""
+    import base64
+    import httpx
+
+    auth_id = (os.environ.get("PLIVO_TTS_AUTH_ID") or "").strip()
+    token = (os.environ.get("PLIVO_TTS_AUTH_TOKEN") or "").strip()
+    if not auth_id or not token:
+        raise RuntimeError("PLIVO_TTS_AUTH_ID / PLIVO_TTS_AUTH_TOKEN are not set")
+    basic = base64.b64encode(f"{auth_id}:{token}".encode()).decode()
+    async with httpx.AsyncClient(timeout=30.0) as client:
+        r = await client.post(f"{PLIVO_TTS_URL.rstrip('/')}/v1/Account/{auth_id}/TTS/",
+                              json=plivo_batch_body(text, voice, language, pace),
+                              headers={"Authorization": f"Basic {basic}", "Content-Type": "application/json"})
+        if r.status_code >= 400:
+            raise RuntimeError(f"Plivo TTS {r.status_code}: {r.text[:200]}")
+        return r.content, "audio/mpeg"
+
+
 async def clone_voice_smallest(*, audio: bytes, filename: str, display_name: str,
                                language: Optional[str] = None, description: Optional[str] = None) -> Dict[str, Any]:
     """Instant clone from a 5-15 s sample (< 5 MB; mp3/wav/mp4/webm).
@@ -356,7 +498,7 @@ async def list_cloned_voices_smallest() -> List[Dict[str, Any]]:
     return [i for i in (items or []) if isinstance(i, dict)]
 
 
-_ENGINES = {"sarvam": _sarvam, "google": _google, "edge": _edge, "smallest": _smallest}
+_ENGINES = {"sarvam": _sarvam, "google": _google, "edge": _edge, "smallest": _smallest, "plivo": _plivo}
 
 
 async def synthesize_speech(
@@ -403,6 +545,7 @@ async def synthesize_speech(
         return b"", "audio/wav", "sarvam"
 
 
-__all__ = ["SARVAM_DEFAULT_FEMALE", "SARVAM_V3_SPEAKERS", "SMALLEST_DEFAULT_VOICE", "TTS_PROVIDERS", "clone_voice_smallest",
+__all__ = ["PLIVO_DEFAULT_VOICE", "PLIVO_VOICES", "plivo_available", "plivo_batch_body", "plivo_voice_catalogue", "plivo_voice_for",
+           "SARVAM_DEFAULT_FEMALE", "SARVAM_V3_SPEAKERS", "SMALLEST_DEFAULT_VOICE", "TTS_PROVIDERS", "clone_voice_smallest",
            "default_voice_for", "engine_for_voice", "list_cloned_voices_smallest", "list_smallest_voices", "list_tts_providers",
            "sarvam_speaker", "sarvam_voice_catalogue", "smallest_available", "smallest_speed_for_ratio", "smallest_voice_known", "synthesize_speech"]

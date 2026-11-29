@@ -144,6 +144,16 @@ jobs:
                 --from=secret/ai-navana-tts --keys=NAVANA_API_KEY
             fi
 
+            # Plivo TTS (koyal-v1; the Live AI Tutor's default voice, Meera). The keys
+            # live in the GitHub `voice-bot` environment (the repo is at the 100-secret
+            # cap), which this job cannot read, so they come from the k8s secret
+            # `ai-plivo-tts` (PLIVO_TTS_AUTH_ID, PLIVO_TTS_AUTH_TOKEN). Without it the
+            # tutor speaks Plivo lessons through Sarvam.
+            if kubectl get secret ai-plivo-tts --namespace "$NAMESPACE" >/dev/null 2>&1; then
+              kubectl set env deployment/"$DEPLOYMENT_NAME" --namespace "$NAMESPACE" \
+                --from=secret/ai-plivo-tts --keys=PLIVO_TTS_AUTH_ID,PLIVO_TTS_AUTH_TOKEN >/dev/null
+            fi
+
             # OpenRouter management key: read-only use, for the account balance on the
             # portal's Balance tab. Only when the secret is present; without it the tab
             # falls back to the per-key limit.
