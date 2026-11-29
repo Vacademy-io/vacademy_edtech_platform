@@ -13,6 +13,8 @@ public interface ClassRecordRepository extends JpaRepository<ClassRecord, String
 
     Optional<ClassRecord> findByPackageSessionIdAndSlideId(String packageSessionId, String slideId);
 
+    List<ClassRecord> findByPackageSessionIdIn(java.util.Collection<String> packageSessionIds);
+
     @Query(value = """
             SELECT r.* FROM class_record r
              WHERE r.institute_id = :instituteId

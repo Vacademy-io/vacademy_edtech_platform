@@ -16,6 +16,8 @@ import vacademy.io.admin_core_service.features.class_notes.dto.InkRequestDTO;
 import vacademy.io.admin_core_service.features.class_notes.dto.ShareRequestDTO;
 import vacademy.io.admin_core_service.features.class_notes.dto.SittingProgressRequestDTO;
 import vacademy.io.admin_core_service.features.class_notes.dto.StartSittingRequestDTO;
+import vacademy.io.admin_core_service.features.class_notes.dto.ContinueTeachingDTO;
+import vacademy.io.admin_core_service.features.class_notes.service.ClassContinueService;
 import vacademy.io.admin_core_service.features.class_notes.service.ClassNotesService;
 import vacademy.io.common.auth.model.CustomUserDetails;
 
@@ -32,9 +34,19 @@ import java.util.Map;
 public class ClassNotesStaffController {
 
     private final ClassNotesService service;
+    private final ClassContinueService continueService;
 
-    public ClassNotesStaffController(ClassNotesService service) {
+    public ClassNotesStaffController(ClassNotesService service, ClassContinueService continueService) {
         this.service = service;
+        this.continueService = continueService;
+    }
+
+    /** The caller's "Continue teaching" card. The teacher is always the token's user. */
+    @GetMapping("/continue")
+    public ResponseEntity<ContinueTeachingDTO> continueTeaching(
+            @RequestParam("instituteId") String instituteId,
+            @RequestAttribute("user") CustomUserDetails user) {
+        return ResponseEntity.ok(continueService.continueTeaching(user, instituteId));
     }
 
     @PostMapping("/sitting/start")
