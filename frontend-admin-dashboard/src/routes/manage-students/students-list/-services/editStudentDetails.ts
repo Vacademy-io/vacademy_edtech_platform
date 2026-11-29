@@ -6,6 +6,7 @@ import { EDIT_LEARNER_DETAILS } from '@/constants/urls';
 import { toast } from 'sonner';
 import { useStudentSidebar } from '../-context/selected-student-sidebar-context';
 import { getCustomFieldSettingsFromCache } from '@/services/custom-field-settings';
+import { isBlankPhone } from '@/lib/phone-validation';
 
 export const useEditStudentDetails = () => {
     const queryClient = useQueryClient();
@@ -42,7 +43,8 @@ export const useEditStudentDetails = () => {
                     city: data.city || '',
                     region: data.state || '',
                     pin_code: data.pin_code || '',
-                    mobile_number: data.contact_number || '',
+                    // A dial-code-only value ("+91") means no number was entered.
+                    mobile_number: isBlankPhone(data.contact_number) ? '' : data.contact_number || '',
                     date_of_birth: data.date_of_birth || '',
                     gender: data.gender,
                     profile_pic_file_id: data.face_file_id || '',
