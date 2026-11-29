@@ -3,7 +3,8 @@
         "reorderFailed": "تم إنشاء الشريحة لكن إعادة الترتيب فشلت",
         "fileSelected": "تم تحديد ملف PPT بنجاح",
         "selectFileFirst": "يرجى تحديد ملف أولاً",
-        "uploadSuccess": "تم رفع عرض PPT بنجاح!"
+        "uploadSuccess": "تم رفع عرض PPT بنجاح!",
+        "uploadedAsPdf": "تم الرفع كملف PDF. تعذّر الحفاظ على الحركات في هذا العرض التقديمي."
     },
     "errors": {
         "onlyPptOrPptx": "يرجى رفع ملفات PPT أو PPTX فقط",

@@ -3,7 +3,8 @@
         "reorderFailed": "Diapositive créée mais la réorganisation a échoué",
         "fileSelected": "Fichier PPT sélectionné avec succès",
         "selectFileFirst": "Veuillez d'abord sélectionner un fichier",
-        "uploadSuccess": "PPT téléversé avec succès !"
+        "uploadSuccess": "PPT téléversé avec succès !",
+        "uploadedAsPdf": "Téléversé en PDF. Les animations de cette présentation n'ont pas pu être conservées."
     },
     "errors": {
         "onlyPptOrPptx": "Veuillez téléverser uniquement des fichiers PPT ou PPTX",

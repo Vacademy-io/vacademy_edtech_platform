@@ -324,6 +324,7 @@ export const AddPptDialog = ({
 
         try {
             let response: string;
+            let fellBackToPdf = false;
             try {
                 // Prefer the interactive animated slideshow.
                 response = await uploadAsAnimated();
@@ -333,11 +334,17 @@ export const AddPptDialog = ({
                 console.warn('Animated conversion failed; falling back to PDF.', animErr);
                 setStatusMessage(t('status.fallingBackToPdf'));
                 response = await uploadAsPdf();
+                fellBackToPdf = true;
             }
 
             if (response) {
                 openState?.(false);
-                toast.success(t('toast.uploadSuccess'));
+                if (fellBackToPdf) {
+                    // Don't hide the downgrade: the teacher expected a PPT with animations.
+                    toast.warning(t('toast.uploadedAsPdf'), { duration: 10000 });
+                } else {
+                    toast.success(t('toast.uploadSuccess'));
+                }
             }
             setUploadProgress(100);
             setStatusMessage('');

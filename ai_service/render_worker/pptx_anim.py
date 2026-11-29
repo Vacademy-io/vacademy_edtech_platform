@@ -76,10 +76,42 @@ def _write(path: str, data: bytes) -> None:
 
 
 def _slide_paths(unzipped):
-    slides_dir = Path(unzipped) / "ppt" / "slides"
-    paths = [str(p) for p in slides_dir.glob("slide*.xml")]
-    # numeric sort by the trailing index (slide2 before slide10)
-    return sorted(paths, key=lambda p: int("".join(c for c in Path(p).stem[5:] if c.isdigit()) or "0"))
+    """Slides a learner should see, in slideshow order.
+
+    Follows presentation.xml's sldIdLst (the real deck order — slide file numbers
+    need not match it, and orphan slide parts may exist) and drops hidden slides
+    (<p:sld show="0">). LibreOffice leaves hidden slides out of the PDF, so keeping
+    them in the plan made page and plan counts disagree and the whole conversion
+    fail (e.g. 66 planned steps vs 56 pages for a deck with 10 hidden slides).
+    Every caller uses this one list, so plan/steps/GIF indices stay aligned.
+    """
+    root = Path(unzipped) / "ppt"
+    try:
+        rels = {
+            r.get("Id"): r.get("Target")
+            for r in etree.parse(str(root / "_rels" / "presentation.xml.rels")).getroot()
+        }
+        lst = etree.parse(str(root / "presentation.xml")).getroot().find("p:sldIdLst", NS)
+        ordered = []
+        for s in (lst if lst is not None else []):
+            target = rels.get(s.get(f"{{{R}}}id"), "")
+            path = os.path.normpath(str(root / target.lstrip("/")))
+            if target.startswith("/"):
+                path = os.path.normpath(str(Path(unzipped) / target.lstrip("/")))
+            if os.path.exists(path):
+                ordered.append(path)
+    except (OSError, etree.XMLSyntaxError):
+        ordered = []
+    if not ordered:
+        # Fallback: numeric filename sort (slide2 before slide10).
+        slides_dir = root / "slides"
+        ordered = sorted(
+            (str(p) for p in slides_dir.glob("slide*.xml")),
+            key=lambda p: int("".join(c for c in Path(p).stem[5:] if c.isdigit()) or "0"),
+        )
+
+    visible = [p for p in ordered if etree.parse(p).getroot().get("show") not in ("0", "false")]
+    return visible or ordered  # an all-hidden deck still renders something
 
 
 def _animated_groups(slide_root):
