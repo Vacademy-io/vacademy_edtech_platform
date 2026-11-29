@@ -286,8 +286,11 @@ public class ClassNotesService {
         return record;
     }
 
-    /** {@code CLASS_NOTES_SETTING.autoShareWithLearners}; false when absent or unreadable. */
-    boolean autoShareWithLearners(String instituteId) {
+    /**
+     * {@code CLASS_NOTES_SETTING.autoShareWithLearners}; false when absent or unreadable. Public
+     * because the class board starts its boards from the same institute default.
+     */
+    public boolean autoShareWithLearners(String instituteId) {
         try {
             Object raw = instituteSettingService.getSettingByInstituteIdAndKey(instituteId,
                     SettingKeyEnums.CLASS_NOTES_SETTING.name());
