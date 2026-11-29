@@ -24,7 +24,7 @@ import { SlidesMenuOption } from './slides-menu-options/slides-menu-option';
 import { plugins, TOOLS, MARKS } from '@/constants/study-library/yoopta-editor-plugins-tools';
 import { useRouter, useBlocker } from '@tanstack/react-router';
 import { getPublicUrl } from '@/services/upload_file';
-import DeckPlayer from './deck-player';
+import { DeckTeachEntry } from './teach/deck-teach-entry';
 import { PlanComposerDialog } from '@/routes/engagement/-components/PlanComposerDialog';
 import { PublishDialog } from './publish-slide-dialog';
 import { UnpublishDialog } from './unpublish-slide-dialog';
@@ -2544,7 +2544,17 @@ export const SlideMaterial = ({
                         '';
                 setContent(
                     <div className="size-full">
-                        <DeckPlayer baseUrl={deckBase} />
+                        {/* Deck player + the staff "Teach" button (class notes). */}
+                        <DeckTeachEntry
+                            baseUrl={deckBase}
+                            slideId={activeItem.id}
+                            slideTitle={activeItem.title || ''}
+                            chapterId={chapterId || ''}
+                            courseId={courseId || ''}
+                            levelId={levelId || ''}
+                            sessionId={sessionId || ''}
+                            canTeach={!isLearnerView}
+                        />
                     </div>
                 );
                 return;

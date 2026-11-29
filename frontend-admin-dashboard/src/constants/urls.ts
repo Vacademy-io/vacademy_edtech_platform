@@ -2229,3 +2229,14 @@ export const CAPABILITIES_ME = `${BASE_URL}/admin-core-service/capabilities/v1/m
 // MANAGED institutes; see services/capability-catalog.ts.
 export const CAPABILITIES_CATALOG = `${BASE_URL}/admin-core-service/capabilities/v1/catalog`;
 export const LEARNER_PROFILE_BASE = `${BASE_URL}/admin-core-service/learner-profile/v1`;
+
+// Class notes — Teach mode for animated decks: per-batch ink, position and class log.
+export const CLASS_NOTES_BASE = `${BASE_URL}/admin-core-service/class-notes/v1`;
+export const CLASS_NOTES_START_SITTING = `${CLASS_NOTES_BASE}/staff/sitting/start`;
+export const CLASS_NOTES_LOG = `${CLASS_NOTES_BASE}/staff/log`;
+export const classNotesSittingProgressUrl = (sittingId: string) =>
+    `${CLASS_NOTES_BASE}/staff/sitting/${encodeURIComponent(sittingId)}/progress`;
+export const classNotesInkUrl = (recordId: string, pageKey: number) =>
+    `${CLASS_NOTES_BASE}/staff/record/${encodeURIComponent(recordId)}/ink/${pageKey}`;
+export const classNotesShareUrl = (recordId: string) =>
+    `${CLASS_NOTES_BASE}/staff/record/${encodeURIComponent(recordId)}/share`;
