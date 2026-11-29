@@ -1,5 +1,6 @@
 package vacademy.io.admin_core_service.features.course.service;
 
+import vacademy.io.admin_core_service.features.content_scope.service.ContentScopeGuard;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -86,6 +87,7 @@ public class CourseApprovalService {
     private final EnrollInviteService enrollInviteService;
     private final PackagePageContentService packagePageContentService;
     private final ContentIndexMarker contentIndexMarker;
+    private final ContentScopeGuard contentScopeGuard;
     /**
      * Create a temporary copy of a published course for teacher editing
      */
@@ -166,6 +168,8 @@ public class CourseApprovalService {
         PackageInstitute packageInstitute = packageInstituteRepository.findTopByPackageEntity_IdOrderByCreatedAtDesc(courseId).orElse(null);
         String result;
         if (course.getOriginalCourseId() != null) {
+            // Branch lectures: the merge rewrites the original's shared content.
+            contentScopeGuard.requireUnrestrictedForCourse(teacher, course.getOriginalCourseId());
             // Editable copy of a published course - merge changes back
             result = mergeChangesIntoOriginal(course, packageInstitute);
             deleteTempCourse(course);

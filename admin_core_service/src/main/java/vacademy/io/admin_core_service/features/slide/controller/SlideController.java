@@ -23,8 +23,9 @@ public class SlideController {
                                                    @RequestParam String moduleId,
                                                    @RequestParam String subjectId,
                                                    @RequestParam String packageSessionId,
-                                                   @RequestParam("instituteId") String instituteId) {
-        return ResponseEntity.ok(slideService.addOrUpdateDocumentSlide(addDocumentSlideDTO, chapterId,moduleId,subjectId,packageSessionId, instituteId));
+                                                   @RequestParam("instituteId") String instituteId,
+                                                   @RequestAttribute("user") CustomUserDetails user) {
+        return ResponseEntity.ok(slideService.addOrUpdateDocumentSlide(addDocumentSlideDTO, chapterId,moduleId,subjectId,packageSessionId, instituteId, user));
     }
 
     @PostMapping("/add-update-video-slide")
@@ -33,8 +34,9 @@ public class SlideController {
                                                 @RequestParam String moduleId,
                                                 @RequestParam String subjectId,
                                                 @RequestParam String packageSessionId,
-                                                @RequestParam String instituteId) {
-        return ResponseEntity.ok(slideService.addOrUpdateVideoSlide(addVideoSlideDTO, chapterId,moduleId,subjectId,packageSessionId, instituteId));
+                                                @RequestParam String instituteId,
+                                                @RequestAttribute("user") CustomUserDetails user) {
+        return ResponseEntity.ok(slideService.addOrUpdateVideoSlide(addVideoSlideDTO, chapterId,moduleId,subjectId,packageSessionId, instituteId, user));
     }
 
     @WithoutAnswerKeys(AnswerKeySurface.AUTHORING)
@@ -48,8 +50,9 @@ public class SlideController {
             @RequestParam String chapterId,
             @RequestParam String slideId,
             @RequestParam String instituteId,
-            @RequestParam String status) {
-        return ResponseEntity.ok(slideService.updateSlideStatus(instituteId, chapterId, slideId, status));
+            @RequestParam String status,
+            @RequestAttribute("user") CustomUserDetails user) {
+        return ResponseEntity.ok(slideService.updateSlideStatus(instituteId, chapterId, slideId, status, user));
     }
 
     @PutMapping("/update-slide-order")

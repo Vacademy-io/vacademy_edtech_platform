@@ -1,5 +1,6 @@
 package vacademy.io.admin_core_service.features.slide.service;
 
+import vacademy.io.admin_core_service.features.content_scope.service.ContentScopeGuard;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.transaction.Transactional;
@@ -69,6 +70,7 @@ public class SlideService {
     private final ChapterPackageSessionMappingRepository chapterPackageSessionMappingRepository;
     private final OfflineManifestVersionService offlineManifestVersionService;
     private final ContentIndexMarker contentIndexMarker;
+    private final ContentScopeGuard contentScopeGuard;
 
     @Transactional
     public String addOrUpdateDocumentSlide(AddDocumentSlideDTO addDocumentSlideDTO,
@@ -76,7 +78,12 @@ public class SlideService {
             String moduleId,
             String subjectId,
             String packageSessionId,
-            String instituteId) {
+            String instituteId,
+            CustomUserDetails user) {
+        // Branch lectures: a branch-scoped caller may write slides only in their own chapters.
+        contentScopeGuard.requireSlideWrite(user, chapterId, addDocumentSlideDTO.getId(),
+                addDocumentSlideDTO.getDocumentSlide() == null ? null
+                        : addDocumentSlideDTO.getDocumentSlide().getId());
         String slideId = addDocumentSlideDTO.getId();
         if (addDocumentSlideDTO.isNewSlide()) {
             return addDocumentSlide(addDocumentSlideDTO, chapterId, instituteId);
@@ -109,7 +116,10 @@ public class SlideService {
             String moduleId,
             String subjectId,
             String packageSessionId,
-            String instituteId) {
+            String instituteId,
+            CustomUserDetails user) {
+        contentScopeGuard.requireSlideWrite(user, chapterId, addVideoSlideDTO.getId(),
+                addVideoSlideDTO.getVideoSlide() == null ? null : addVideoSlideDTO.getVideoSlide().getId());
         String slideId = addVideoSlideDTO.getId();
         if (addVideoSlideDTO.isNewSlide()) {
             return addVideoSlide(addVideoSlideDTO, chapterId, instituteId);
@@ -234,7 +244,10 @@ public class SlideService {
             String moduleId,
             String subjectId,
             String packageSessionId,
-            String instituteId) {
+            String instituteId,
+            CustomUserDetails user) {
+        contentScopeGuard.requireSlideWrite(user, chapterId, addScormSlideDTO.getId(),
+                addScormSlideDTO.getScormSlide() == null ? null : addScormSlideDTO.getScormSlide().getId());
         String slideId = addScormSlideDTO.getId();
         if (addScormSlideDTO.isNewSlide()) {
             return addScormSlide(addScormSlideDTO, chapterId, instituteId);
@@ -318,6 +331,14 @@ public class SlideService {
         videoSlideRepository.save(videoSlide);
     }
 
+    /** Publish / unpublish / delete from an end user: the branch-lectures check, then the change. */
+    public String updateSlideStatus(String instituteId, String chapterId, String slideId, String status,
+            CustomUserDetails user) {
+        contentScopeGuard.requireSlideWrite(user, chapterId, slideId);
+        return updateSlideStatus(instituteId, chapterId, slideId, status);
+    }
+
+    /** The status change itself, with no caller check: for callers that have already made one. */
     public String updateSlideStatus(String instituteId, String chapterId, String slideId, String status) {
         ChapterToSlides chapterToSlides = chapterToSlidesRepository.findByChapterIdAndSlideId(chapterId, slideId)
                 .orElseThrow(() -> new VacademyException("Slide not found for the given chapter"));
@@ -381,6 +402,8 @@ public class SlideService {
     @Transactional
     public String updateSlideOrder(List<UpdateSlideOrderDTO> updateSlideOrderDTOs, String chapterId,
             CustomUserDetails user) {
+        // Only this chapter's placements are rewritten, so the chapter decides.
+        contentScopeGuard.requireChapterWrite(user, chapterId);
         List<String> slideIds = extractDistinctSlideIds(updateSlideOrderDTOs);
         List<ChapterToSlides> chapterToSlides = fetchMappings(chapterId, slideIds);
         Map<String, UpdateSlideOrderDTO> updateMap = mapUpdates(updateSlideOrderDTOs);
@@ -423,6 +446,9 @@ public class SlideService {
             String requestedStatus,
             String position,
             CustomUserDetails user) {
+        // Branch lectures: a copy is a new slide, so only the chapter it lands in must be own;
+        // copying out of a shared lecture into an own one is allowed.
+        contentScopeGuard.requireChapterWrite(user, newChapterId);
         Slide slide = getSlideById(slideId);
         Chapter chapter = getChapterById(newChapterId);
 
@@ -587,6 +613,9 @@ public class SlideService {
             String requestedStatus,
             String position,
             CustomUserDetails user) {
+        // Branch lectures: a move takes the slide out of one chapter and puts it in another, so both must be own.
+        contentScopeGuard.requireSlideWrite(user, oldChapterId, slideId);
+        contentScopeGuard.requireChapterWrite(user, newChapterId);
         ChapterToSlides existingMapping = getChapterToSlides(oldChapterId, slideId);
         Chapter newChapter = getChapterById(newChapterId);
 

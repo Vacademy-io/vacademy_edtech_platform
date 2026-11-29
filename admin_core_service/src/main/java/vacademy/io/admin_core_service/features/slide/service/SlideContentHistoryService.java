@@ -1,5 +1,6 @@
 package vacademy.io.admin_core_service.features.slide.service;
 
+import vacademy.io.admin_core_service.features.content_scope.service.ContentScopeGuard;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import lombok.RequiredArgsConstructor;
@@ -45,6 +46,7 @@ public class SlideContentHistoryService {
     private final VideoSlideRepository videoSlideRepository;
     private final AudioSlideRepository audioSlideRepository;
     private final ChapterToSlidesRepository chapterToSlidesRepository;
+    private final ContentScopeGuard contentScopeGuard;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -77,6 +79,8 @@ public class SlideContentHistoryService {
     @Transactional
     public SlideContentRestoreResponseDTO restore(String slideId, Long historyId, String source,
             String chapterId, CustomUserDetails user) {
+        // Branch lectures: restoring rewrites the slide's draft, so every chapter it sits in must be own.
+        contentScopeGuard.requireSlideWrite(user, chapterId, slideId);
         Slide slide = getSlide(slideId);
         SlideContentHistory entry = getEntryForSlide(slide, historyId);
 
