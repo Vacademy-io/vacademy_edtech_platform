@@ -420,110 +420,91 @@ newly blocked, 56 are unaffected.
 
 ---
 
-## 13. Welcome routing (2026-11-28)
+## 13. Welcome routing (2026-11-30)
 
-Audited after the lapsed-expiry deploy, by replaying every send against the plan that
-triggered it. Two of the three things flagged on first reading were real; one was not.
+### 13.1 The rule, from the client spec
 
-### 13.1 Not a defect: the welcome-back branch
+Two messages, decided by one question: has this person ever successfully paid here.
 
-`suchbliss_welcome_back_v1` has never sent, which first read as broken. It is not. The
-branch and the `returningLearner` flag that drives it landed on **2026-11-25 20:35**
-(`aad7eccc58`, node `suchbliss_welcome_back_send`), and **no enrolment has happened since**.
-Zero sends is the expected state, not a fault. Recorded because the measurement looks
-alarming on its own.
-
-### 13.2 Real: a full-price learner was told their free trial was confirmed
-
-`welcomeList` fired on `returningLearner != true` and nothing else, so a learner paying the
-full price who had no earlier membership was greeted with the trial message. The 25 Nov
-guard catches a **returning** learner, so the remaining audience is the genuinely new
-full-price learner, and that is the common case: of 20 full-price enrolments in 90 days,
-**15 were genuinely new** and 5 returning.
-
-`PaymentLogService` already published `membershipType` as TRIAL or PAID for precisely this
-decision, and its own comment says to gate the trial message on it. No node read it -- a
-query across every institute found `membershipType` referenced by **zero** nodes and
-`returningLearner` by exactly one, SuchBliss's own transform, so the blast radius was one
-institute.
-
-Three mutually exclusive branches now:
-
-| context | message |
+| situation | message |
 |---|---|
-| `membershipType == TRIAL` | `suchbliss_trial_confirmed_v5` |
-| `PAID` and `returningLearner == true` | `suchbliss_welcome_back_v1` |
-| `PAID` and not returning | `suchbliss_payment_received_updated` |
+| First successful payment, new user or a returning one who never paid (spec 2, 4A) | welcome |
+| Already paid before, now buys a regular membership (spec 4B) | welcome-back |
+| Trial converts on the autopay charge (spec 3A) | payment confirmation, a separate workflow |
+| Already an active paid member (spec 4C) | no payment at all, straight to the dashboard |
 
-Replayed over all 51 enrolments of the last 90 days: 31 trial, 5 welcome-back, 15 new-paid,
-**0 silent and 0 double sends**. Exactly one branch fires per learner.
+Trial versus full price does not enter into it. Nor does the amount: 1 rupee is both the
+trial price AND the Razorpay mandate-authorisation charge, so a full-price member also
+starts with a 1-rupee payment. Either way it is a payment and it counts.
 
-`renewal != true` already means the context came from `PaymentLogService`, because
-`RenewalPaymentService.emitRenewalEvent` sets `renewal = true` unconditionally for both of
-its PAYMENT_SUCCESS call sites. So `membershipType` is always present on this path and
-gating on it cannot silence a message that used to send.
+### 13.2 The defect: returning members were not recognised
 
-The new-paid branch also requires `planEndDateLabel`, which the code below publishes. That
-is deliberate: until the code is deployed the branch stays silent rather than sending a
-template with an empty parameter, which Meta rejects. Before the deploy a first-time paid
-member gets nothing, which is still better than being told a free trial is confirmed.
+`returningLearner` was computed from
+`countEarlierMembershipsForLearnerAtInstitute`, which asks whether an earlier plan carries
+an access row with status ACTIVE or INACTIVE. That is not the same question as whether the
+learner has paid, and it fails in both directions.
 
-### 13.3 Real: a welcome that reached nobody
+Measured over all 83 paying enrolments at SuchBliss, bounded to the plans that existed at
+the moment of each payment, **18 were misrouted**:
 
-Name and phone are resolved inside `PaymentLogService` from the auth service, in a
-`try/catch` that only logs a warning. When that lookup returned nothing the context carried
-no phone, the send expression evaluated to an empty list, and the run was recorded
-**COMPLETED having messaged nobody** -- indistinguishable from nothing to do. Four learners
-were enrolled and charged without a welcome that way (Priyanka Gulia 2 Sep, Vibhuti grover
-24 Sep, Nitika Maheshwari 4 Oct, Ruchi Dhir 21 Oct); each had a trigger on its invite and an
-execution that ran and sent nothing, which is how the cause was isolated.
+- **17 returning learners greeted as new.** Their earlier plan had no access row at all, or
+  only a DELETED one, so the check found nothing. Geeta is the clearest: paid 1 rupee on
+  13 Aug on a plan with no access rows, came back and paid again on 31 Aug, and was greeted
+  as a brand-new member both times. Ankita Chandra, Jyoti Diwan and Rachna have the same
+  shape. Piyush Srivastava is the other variant, having paid earlier under a different
+  account on the same phone number, which a user-id scoped check cannot see.
+- **1 first-time learner greeted as returning.** Nitika Maheshwari, 31 Aug: an abandoned
+  checkout had left her an access row with no money behind it.
 
-`fillMissingLearnerContact` now falls back to the learner record for whichever field is
-missing, never overwriting one the auth service supplied, and logs at ERROR when a phone is
-still absent afterwards.
+Note for anyone re-measuring this: the flag is time dependent. Counting the plans that exist
+today rather than the ones that existed at the payment produces a much larger and wholly
+fictional number, including an inversion that does not occur.
 
-### 13.4 Checked and unaffected by the lapsed sweep
+### 13.3 The fix
 
-The sweep sets plans EXPIRED and mappings INACTIVE at 15:30, and `sb_paytocontinue_001` runs
-at 18:00 and does select `up.status IN (CANCELED, PAYMENT_FAILED, EXPIRED)`. It is not
-affected: its window is `end_date` within one day back and two ahead, and it already matched
-`auto_renewal_enabled = false`, which is exactly what a stranded plan looked like before.
-Measured both ways -- **0 recipients now, 0 with the 7 forced to EXPIRED, 0 newly messaged**.
-Win-back is event-driven on a cancellation event, which `expirePlan` does not emit. The daily
-class reminder and attendance recap key on ACTIVE mappings, so a lapsed learner simply leaves
-the roster with no message, which remains the open client decision.
+`countEarlierPaidEnrolmentsAtInstitute` replaces it: an earlier plan carrying a PAID
+payment, matched across every account on the same phone number where the institute treats
+the phone as the identity (spec 9.1, since returning through a fresh signup is normal
+there), commerce plans excluded so buying a book does not count, and bounded to plans
+created no later than the one being judged so a replayed payment event cannot flip the
+answer.
 
-### 13.6 The 1-rupee trap, and why section 13.2 stands
+Same trap, and the same resolution, as the trial-eligibility rule in section 1, which also
+moved off access rows and onto a PAID payment.
 
-Section 13.2 was challenged on a good question: if a first-timer always gets the trial now,
-how can anyone be new AND pay full price? Chasing that produced a wrong answer first, so
-both the wrong answer and the evidence that settled it are recorded here.
+### 13.4 What was tried and reverted, so it is not tried again
 
-The wrong answer was that `is_trial = false` plans which took a 1-rupee first payment are
-mislabelled trials, which would have made 13.2 a regression affecting 20 learners to fix 4.
-The welcome config was rolled back on that basis and then restored.
+A three-way split gating the welcome on `membershipType` (TRIAL or PAID) was applied as
+config and rolled back twice before the rule above was confirmed against the spec. It is
+wrong for two independent reasons: the spec asks for two messages, not three, and
+trial-ness is not the question. The reasoning that led there is recorded in
+[[project_is_trial_three_questions]] along with the counts that disprove it.
 
-**What settles it: 1 rupee is also the mandate-authorisation charge.** Razorpay autopay
-registration takes 1 rupee to authorise the mandate, so a full-price member starts with a
-1-rupee payment too. Counted across every SuchBliss plan:
+### 13.5 Not a defect
 
-| `is_trial` | shape | plans | what it is |
-|---|---|---|---|
-| true | 1 rupee, and **never a second payment** | 59 | a real trial |
-| false | 1 rupee **then the full charge 2-13 days later** | 20 | full price, the 1 rupee was mandate setup |
-| false | a single full-price charge | 4 | full price, no mandate charge |
+`suchbliss_welcome_back_v1` having never sent is not a fault. The branch and the
+`returningLearner` flag landed on 2026-11-25 20:35 and no enrolment has happened since. It
+does mean the template is unproven in Meta, so the first returning member is its live test.
 
-**0 of 59** `is_trial = true` plans ever took a second PAID payment, and only 2 ever took a
-full-price one, so a trial plan is a 1-rupee-only artifact that never converts in place. The
-1-rupee log carries `charge_automatically = true` and a Razorpay `customer_id`; the real
-charge carries neither. A 2-day gap between the two cannot be a 14-day trial.
+### 13.6 Still failing after this change
 
-Consequences:
+Audited against the spec on 2026-11-30, for a signup happening tomorrow:
 
-- `is_trial` is accurate for these rows, so `membershipType` is safe to gate the welcome on
-  and 13.2 stands. The full-price audience is 24 plans, not 4.
-- **The first PAID amount is NOT a usable discriminator**, because 1 rupee appears in both
-  populations. A proposal to re-key trial eligibility on it was abandoned for that reason.
-- **The eligibility hole claimed during that detour does not exist.** PR #3931 keys on
-  `is_trial = true` AND a PAID payment, and those 20 plans were never trials, so no phone
-  number regains a trial through this route.
+1. **Spec 3B, the payment-failure notification, does not exist.** SuchBliss has no
+   PAYMENT_FAILED trigger at all; its only live triggers are PAYMENT_SUCCESS and
+   SUBSCRIPTION_CANCELLED. A learner whose conversion charge fails is told nothing, gets no
+   retry link, and loses access when grace ends. `sb_paytocontinue_001` does not catch them
+   either, because its roster wants autopay off or a CANCELED, PAYMENT_FAILED or EXPIRED
+   status with end_date within one day back and two ahead, while a failing trial stays
+   ACTIVE with autopay on throughout grace.
+2. **Spec 9.4 and 2 step 5, mandate verification, is not implemented.** Nothing on the
+   enrolment path checks that the mandate was authorised, so a member can activate with no
+   usable mandate and silently never renew. That is the shape pallavi bedi and Shumaila
+   faizi were in. The ERROR line added in section 12.4 reports it afterwards only.
+3. **Spec 9.1 and 4C are half enforced.** `validateNotAlreadySubmitted` does block a second
+   enrolment, but `existsActiveMembership` is scoped to the user id, so a new email on the
+   same phone number is not blocked. That is how the duplicate-phone families arose, one of
+   them with 15 accounts. This change makes the message phone-aware; it does not stop the
+   duplicate account.
+4. **Not verified at all:** the dashboard redirect of sections 1 and 7, payment verification
+   in 9.3, and gateway-callback idempotency in 9.6 beyond the welcome trigger key.

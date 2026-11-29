@@ -160,6 +160,14 @@ public class PaymentLogService {
     @Autowired(required = false)
     private vacademy.io.admin_core_service.features.institute_learner.repository.InstituteStudentRepository learnerContactRepository;
 
+    /**
+     * Whether the institute treats the phone number as the learner identity, which decides
+     * whether the returning-learner count spans every account on one number. Optional for the
+     * same reason as the repository above, and every use is null checked.
+     */
+    @Autowired(required = false)
+    private vacademy.io.admin_core_service.features.enroll_invite.service.PhoneIdentifierInviteSubmissionGuard phoneIdentifierGuard;
+
     @Autowired
     private PaymentPlanDatesLoader paymentPlanDatesLoader;
 
@@ -1210,20 +1218,37 @@ public class PaymentLogService {
                 // earlier plan lapsed and who now checks out a NEW plan through an invite
                 // arrives with renewal unset and used to be greeted as a first time signup.
                 //
-                // membershipType is TRIAL or PAID. priorMembershipCount counts the earlier
-                // memberships that actually GRANTED ACCESS, so an abandoned checkout does not
-                // make a first time learner look like a returning one. returningLearner is that
-                // count being non zero -- gate the returning message on returningLearner, and a
-                // trial message on membershipType, never on isTrial being falsy alone, which
-                // would catch every first time payer as well.
+                // membershipType is TRIAL or PAID, published for anything that needs it.
+                //
+                // priorMembershipCount counts the times this learner has ALREADY PAID here, and
+                // returningLearner is that count being non zero. The rule is simply whoever paid
+                // once, left, and came back and paid again: the first payment of a membership is
+                // the only one greeted as new. That first payment is often 1 rupee, because that
+                // is both the trial price and the mandate authorisation charge, and it still
+                // counts as having paid.
+                //
+                // It used to count earlier memberships that GRANTED ACCESS, which answers a
+                // different question and got this one wrong both ways. Measured at SuchBliss over
+                // all 83 paying enrolments, bounded to the plans that existed at each payment,
+                // 18 were misrouted: 17 returning learners were greeted as new, because their
+                // earlier plan carried no access row or only a DELETED one, or because they had
+                // paid under another account on the same phone number, and 1 first-time learner
+                // was greeted as returning, an abandoned checkout having left her an access row
+                // with no money behind it. Same trap as the trial-eligibility rule, which moved
+                // off mappings onto a PAID payment for exactly this reason.
+                //
+                // The flag is time dependent: counting the plans that exist today rather than the
+                // ones that existed at the payment gives a much larger and wholly fictional
+                // number, which is why the query bounds on created_at.
                 boolean paidPlanIsTrial = Boolean.TRUE.equals(paidPlan.getIsTrial());
                 successCtx.put("isTrial", paidPlanIsTrial);
                 successCtx.put("membershipType", paidPlanIsTrial ? "TRIAL" : "PAID");
                 long priorMembershipCount = 0L;
                 try {
                     priorMembershipCount = userPlanRepository
-                            .countEarlierMembershipsForLearnerAtInstitute(
-                                    paymentLog.getUserId(), instituteId, paidPlan.getId());
+                            .countEarlierPaidEnrolmentsAtInstitute(
+                                    paymentLog.getUserId(), instituteId, paidPlan.getId(),
+                                    returningLearnerPhone10(instituteId, successCtx));
                 } catch (Exception pe) {
                     // Never fail a successful payment over a welcome message. Zero means the
                     // workflow sees returningLearner false, which is the pre-existing behaviour.
@@ -3181,6 +3206,32 @@ public class PaymentLogService {
 
     private static String asText(Object value) {
         return value == null ? null : String.valueOf(value);
+    }
+
+    /**
+     * The last ten digits of the payer phone, but only where the institute treats the phone
+     * number as the learner identity -- there, one number fronts several accounts and coming
+     * back through a fresh signup is the normal way to return, so the returning-learner count
+     * has to span them. Everywhere else this returns an empty string, which keeps the count to
+     * the single account and leaves those institutes behaving exactly as before.
+     */
+    private String returningLearnerPhone10(String instituteId, Map<String, Object> ctx) {
+        try {
+            if (phoneIdentifierGuard == null
+                    || !phoneIdentifierGuard.usesPhoneIdentifier(instituteId)) {
+                return "";
+            }
+            String phone = asText(ctx.get("phone"));
+            if (!StringUtils.hasText(phone)) {
+                return "";
+            }
+            String digits = phone.replaceAll("[^0-9]", "");
+            return digits.length() >= 10 ? digits.substring(digits.length() - 10) : "";
+        } catch (Exception e) {
+            log.warn("Could not resolve the payer phone for the returning-learner check, "
+                    + "counting the one account only: {}", e.getMessage());
+            return "";
+        }
     }
 
     /**
