@@ -2240,3 +2240,6 @@ export const classNotesInkUrl = (recordId: string, pageKey: number) =>
     `${CLASS_NOTES_BASE}/staff/record/${encodeURIComponent(recordId)}/ink/${pageKey}`;
 export const classNotesShareUrl = (recordId: string) =>
     `${CLASS_NOTES_BASE}/staff/record/${encodeURIComponent(recordId)}/share`;
+
+// Branch lectures: what the signed-in user may edit in shared course content.
+export const CONTENT_SCOPE_ME = `${BASE_URL}/admin-core-service/content-scope/v1/me`;

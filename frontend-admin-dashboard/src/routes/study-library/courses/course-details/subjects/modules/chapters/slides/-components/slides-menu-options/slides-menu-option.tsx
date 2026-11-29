@@ -3,6 +3,7 @@ import { MyDropdown } from '@/components/design-system/dropdown';
 import { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getSlidesMenuOptions } from '@/routes/study-library/courses/course-details/subjects/modules/chapters/slides/-constants/slides-menu-options';
+import { useLectureReadOnly } from '@/components/study-library/lecture-scope/lecture-scope';
 import { DotsThree } from '@phosphor-icons/react';
 import { CopyToDialog } from './copy-dialog';
 import { MoveToDialog } from './move-dialog';
@@ -37,6 +38,9 @@ export const SlidesMenuOption = ({
     const [loadingDripConditions, setLoadingDripConditions] = useState(false);
     const [dripConditionsEnabled, setDripConditionsEnabled] = useState(true);
     const offlineAccessEnabled = useOfflineAccessEnabled();
+    // Shared lecture opened view-only (branch lectures): its slides cannot be
+    // moved, deleted or given rules. Copying one into your own lecture is still offered.
+    const lectureReadOnly = useLectureReadOnly();
 
     const { activeItem, items } = useContentStore();
     const router = useRouter();
@@ -81,10 +85,11 @@ export const SlidesMenuOption = ({
         const filtered = getSlidesMenuOptions(t).filter((item) => {
             if (item.value === 'drip-conditions') return dripConditionsEnabled;
             if (item.value === 'offline-availability') return offlineAccessEnabled;
+            if (lectureReadOnly && item.value !== 'copy') return false;
             return true;
         });
         return [...extraOptions, ...filtered];
-    }, [dripConditionsEnabled, offlineAccessEnabled, extraOptions, t]);
+    }, [dripConditionsEnabled, offlineAccessEnabled, extraOptions, t, lectureReadOnly]);
 
     const handleSelect = async (value: string) => {
         switch (value) {

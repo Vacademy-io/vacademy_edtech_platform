@@ -14,6 +14,7 @@ import {
 import { zodResolver } from '@hookform/resolvers/zod';
 import { UploadQuestionPaperFormType } from '@/routes/assessment/question-papers/-components/QuestionPaperUpload';
 import { uploadQuestionPaperFormSchema } from '@/routes/assessment/question-papers/-utils/upload-question-paper-form-schema';
+import { useLectureReadOnly } from '@/components/study-library/lecture-scope/lecture-scope';
 import VideoQuestionsTimeFrameAddDialog from './video-questions-add-timeframe';
 import VideoQuestionsTimeFrameEditDialog from './video-questions-edit-timeframe';
 import VideoQuestionDialogEditPreview from './slides-sidebar/video-question-dialog-edit-preview';
@@ -101,6 +102,8 @@ interface YouTubePlayerProps {
 
 export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({ videoUrl }) => {
     const { t } = useTranslation('studyLibraryYoutubePlayer');
+    // Shared lecture opened view-only (branch lectures): no question authoring.
+    const lectureReadOnly = useLectureReadOnly();
     const searchParams = Route.useSearch();
     // Convert formRefData from a ref to useState to trigger re-renders
     const isAddTimeFrameRef = useRef<HTMLButtonElement | null>(null);
@@ -580,7 +583,7 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({ videoUrl }) => {
 
             {/* Add Question Form */}
 
-            <div className="flex gap-2">
+            <div className={cn('flex gap-2', lectureReadOnly && 'hidden')}>
                 {showInVideoQuestion && (
                     <VideoQuestionsTimeFrameAddDialog
                         addedQuestionForm={addedQuestionForm}
@@ -614,7 +617,12 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({ videoUrl }) => {
                 {formData.questions?.length === 0 ? (
                     <p className="text-sm italic text-gray-500"></p>
                 ) : (
-                    <ul className="max-h-60 space-y-1 overflow-y-auto">
+                    <ul
+                        className={cn(
+                            'max-h-60 space-y-1 overflow-y-auto',
+                            lectureReadOnly && 'pointer-events-none'
+                        )}
+                    >
                         {formData.questions?.map((question, idx) => (
                             <li
                                 key={idx}

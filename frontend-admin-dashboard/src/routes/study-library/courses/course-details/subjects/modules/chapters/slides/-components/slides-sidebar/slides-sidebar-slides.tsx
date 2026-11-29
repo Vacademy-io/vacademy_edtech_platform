@@ -1,3 +1,4 @@
+import { useLectureReadOnly } from '@/components/study-library/lecture-scope/lecture-scope';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { Sortable, SortableDragHandle, SortableItem } from '@/components/ui/sortable';
@@ -222,6 +223,7 @@ const SlideItem = ({
         );
     };
 
+    const lectureReadOnly = useLectureReadOnly();
     const getStatusBadge = () => {
         const status = slide.status;
         if (status === 'DRAFT') {
@@ -363,20 +365,23 @@ const SlideItem = ({
                         </Tooltip>
                     </TooltipProvider>
 
-                    {/* Drag handle with enhanced styling */}
-                    <div className="drag-handle-container opacity-100 transition-opacity duration-200">
-                        <SortableDragHandle
-                            variant="ghost"
-                            size="icon"
-                            className="size-6 cursor-grab rounded-md transition-all duration-200 hover:scale-105 hover:bg-neutral-100 active:scale-95 active:cursor-grabbing"
-                            onClick={(e) => {
-                                // Prevent the slide click when clicking the drag handle
-                                e.stopPropagation();
-                            }}
-                        >
-                            <DotsSixVertical className="size-3 shrink-0 text-neutral-400" />
-                        </SortableDragHandle>
-                    </div>
+                    {/* Drag handle with enhanced styling. Not shown on a shared
+                        lecture opened view-only (branch lectures). */}
+                    {!lectureReadOnly && (
+                        <div className="drag-handle-container opacity-100 transition-opacity duration-200">
+                            <SortableDragHandle
+                                variant="ghost"
+                                size="icon"
+                                className="size-6 cursor-grab rounded-md transition-all duration-200 hover:scale-105 hover:bg-neutral-100 active:scale-95 active:cursor-grabbing"
+                                onClick={(e) => {
+                                    // Prevent the slide click when clicking the drag handle
+                                    e.stopPropagation();
+                                }}
+                            >
+                                <DotsSixVertical className="size-3 shrink-0 text-neutral-400" />
+                            </SortableDragHandle>
+                        </div>
+                    )}
                 </div>
             </div>
         </SortableItem>

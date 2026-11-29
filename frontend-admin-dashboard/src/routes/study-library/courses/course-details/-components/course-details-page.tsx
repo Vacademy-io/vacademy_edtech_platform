@@ -84,6 +84,7 @@ import {
     transformApiDataToCourseData,
 } from '../-utils/helper';
 import { CourseStructureDetails } from './course-structure-details';
+import { useContentScope } from '@/services/content-scope';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import {
     getTerminology,
@@ -1359,6 +1360,13 @@ export const CourseDetailsPage = () => {
     const isInReviewCourse = courseStatus === 'IN_REVIEW';
     const isTeacherOnPublishedCourse =
         !isAdmin && isPublishedCourse && !allowDirectEditPublished;
+    // Branch lectures: true only when the institute turned the feature on AND
+    // this user is limited to their own batches. They add their own lectures
+    // to a published course, so they must be able to move between their
+    // batches and are not told to make an editable copy.
+    const contentScope = useContentScope();
+    const branchRestricted = contentScope.enabled && contentScope.restricted;
+    const lockBatchSelectors = isTeacherOnPublishedCourse && !branchRestricted;
     const showSelectors = !(
         coursePage?.viewCourseConfiguration === false &&
         sessionOptions.length <= 1 &&
@@ -1391,7 +1399,10 @@ export const CourseDetailsPage = () => {
     const { instituteDetails } = useInstituteDetailsStore();
     // Show restriction message for non-editable courses
     const shouldShowRestriction =
-        !isAdmin && !allowDirectEditPublished && (isPublishedCourse || isInReviewCourse);
+        !isAdmin &&
+        !allowDirectEditPublished &&
+        !branchRestricted &&
+        (isPublishedCourse || isInReviewCourse);
 
     // Show dashboard loader while loading
     if (isLoading) {
@@ -1743,7 +1754,7 @@ export const CourseDetailsPage = () => {
                                                 <Select
                                                     value={selectedSession}
                                                     onValueChange={handleSessionChange}
-                                                    disabled={isTeacherOnPublishedCourse}
+                                                    disabled={lockBatchSelectors}
                                                 >
                                                     <SelectTrigger className="h-8 w-full rounded-md text-sm sm:w-40 lg:w-48">
                                                         <SelectValue
@@ -1832,7 +1843,7 @@ export const CourseDetailsPage = () => {
                                                     disabled={
                                                         !selectedSession ||
                                                         !selectedLevel ||
-                                                        isTeacherOnPublishedCourse ||
+                                                        lockBatchSelectors ||
                                                         batchOptions.length === 0
                                                     }
                                                 >

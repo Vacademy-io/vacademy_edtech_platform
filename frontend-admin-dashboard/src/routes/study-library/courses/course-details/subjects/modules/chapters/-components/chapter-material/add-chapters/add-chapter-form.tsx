@@ -33,6 +33,9 @@ import {
 import { ADMIN_DISPLAY_SETTINGS_KEY, TEACHER_DISPLAY_SETTINGS_KEY, CUSTOM_ROLE_DISPLAY_SETTINGS_KEY } from '@/types/display-settings';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
+import { MyRadioButton } from '@/components/design-system/radio';
+import { useContentScope, wasContentScopeRefusal } from '@/services/content-scope';
+import { keepLectureBatchIds, lectureBatchOptions } from '@/lib/content-scope';
 
 const buildFormSchema = (t: TFunction) =>
     z.object({
@@ -83,7 +86,7 @@ export const AddChapterForm = ({
     hideSubmitButton = false,
     onFormReady,
 }: AddChapterFormProps) => {
-    const { t } = useTranslation('studyLibraryAddChapterForm');
+    const { t } = useTranslation(['studyLibraryAddChapterForm', 'contentScope']);
     const router = useRouter();
     const courseId: string = router.state.location.search.courseId || '';
     const subjectId: string = router.state.location.search.subjectId || subject_id || '';
@@ -110,6 +113,25 @@ export const AddChapterForm = ({
     // we treat the chapter as belonging ONLY to that package_session_id and
     // do not allow multi-batch visibility selection.
     const isPerBatchMode = Boolean(package_session_id_override);
+
+    // Branch lectures. `branchOptions` is null unless the institute turned the
+    // feature on AND this user is limited to their own batches; null leaves the
+    // whole form exactly as it was. Otherwise the batch choice below replaces
+    // the usual visibility picker, and only the user's own batches can be sent.
+    const contentScope = useContentScope();
+    const courseBatches = useInstituteDetailsStore((s) => s.instituteDetails?.batches_for_sessions);
+    const branchOptions = useMemo(
+        () =>
+            lectureBatchOptions({
+                scope: contentScope,
+                currentBatchId: package_session_id,
+                courseBatchIds: (courseBatches ?? [])
+                    .filter((b) => b.package_dto?.id === courseId)
+                    .map((b) => b.id),
+            }),
+        [contentScope, courseBatches, courseId, package_session_id]
+    );
+    const [branchBatchChoice, setBranchBatchChoice] = useState<'current' | 'all'>('current');
     const { getPackageWiseLevels, getPackageSessionId, getAllSessions } = useInstituteDetailsStore();
     const allSessions = getAllSessions();
     const [selectedVisibilitySessionId, setSelectedVisibilitySessionId] = useState<string>(sessionId);
@@ -474,7 +496,33 @@ export const AddChapterForm = ({
                 // visibility selection or the resolved package_session_id.
                 let selectedPackageSessionIds: string | null = null;
 
-                if (isPerBatchMode) {
+                if (branchOptions) {
+                    if (mode === 'edit') {
+                        // An own lecture stays in the batches it is already in.
+                        selectedPackageSessionIds =
+                            keepLectureBatchIds(
+                                contentScope,
+                                initialValues?.chapter_in_package_sessions,
+                                package_session_id
+                            ).join(',') || null;
+                    } else if (branchOptions.canAdd) {
+                        selectedPackageSessionIds =
+                            branchBatchChoice === 'all' && branchOptions.allMyBatchIds
+                                ? branchOptions.allMyBatchIds.join(',')
+                                : branchOptions.currentBatchId;
+                    }
+                    if (!selectedPackageSessionIds) {
+                        toast.error(
+                            t('contentScope:addTo.notYourBatch', {
+                                term: getTerminology(
+                                    ContentTerms.Chapters,
+                                    SystemTerms.Chapters
+                                ).toLowerCase(),
+                            })
+                        );
+                        return;
+                    }
+                } else if (isPerBatchMode) {
                     selectedPackageSessionIds = package_session_id || null;
                 } else if (requirePackageSelection) {
                     // Deduplicate IDs using Set to prevent sending duplicate package session IDs
@@ -538,6 +586,8 @@ export const AddChapterForm = ({
                 onSubmitSuccess();
             } catch (error) {
                 console.error('Error handling chapter:', error);
+                // The server already explained why it refused (shown as a toast).
+                if (wasContentScopeRefusal(error)) return;
                 toast.error(
                     mode === 'create'
                         ? t('studyLibraryAddChapterForm:toast.chapterActionFailedCreate')
@@ -557,6 +607,9 @@ export const AddChapterForm = ({
             requirePackageSelection,
             package_session_id,
             t,
+            branchOptions,
+            branchBatchChoice,
+            contentScope,
         ]
     );
 
@@ -743,7 +796,47 @@ export const AddChapterForm = ({
                  * Batch/Subgroup in Course Details), we hide this section entirely so the
                  * chapter is always scoped to that single package_session_id.
                  */}
-                {requirePackageSelection && !isPerBatchMode && (
+                {branchOptions && mode === 'create' && !branchOptions.canAdd && (
+                    <p className="text-body text-danger-600" data-lecture-batch-blocked>
+                        {t('contentScope:addTo.notYourBatch', {
+                            term: getTerminology(
+                                ContentTerms.Chapters,
+                                SystemTerms.Chapters
+                            ).toLowerCase(),
+                        })}
+                    </p>
+                )}
+                {branchOptions && mode === 'create' && branchOptions.allMyBatchIds && (
+                    <div className="flex flex-col gap-2" data-lecture-batch-choice>
+                        <div className="text-subtitle font-semibold">
+                            {t('contentScope:addTo.label', {
+                                term: getTerminology(
+                                    ContentTerms.Chapters,
+                                    SystemTerms.Chapters
+                                ).toLowerCase(),
+                            })}
+                        </div>
+                        <MyRadioButton
+                            name="lecture-batch-choice"
+                            className="flex flex-col gap-3 text-body text-neutral-700"
+                            value={branchBatchChoice}
+                            onChange={(value) =>
+                                setBranchBatchChoice(value === 'all' ? 'all' : 'current')
+                            }
+                            options={[
+                                { value: 'current', label: t('contentScope:addTo.thisBatch') },
+                                {
+                                    value: 'all',
+                                    label: t('contentScope:addTo.allMyBatches', {
+                                        count: branchOptions.allMyBatchIds.length,
+                                    }),
+                                },
+                            ]}
+                        />
+                    </div>
+                )}
+
+                {requirePackageSelection && !isPerBatchMode && !branchOptions && (
                     <div className="flex flex-col gap-2 overflow-y-auto">
                         <div className="text-subtitle font-semibold">
                             {t('studyLibraryAddChapterForm:visibilityHeading', {
