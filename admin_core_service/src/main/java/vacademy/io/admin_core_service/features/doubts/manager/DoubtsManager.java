@@ -115,6 +115,21 @@ public class DoubtsManager {
             return ResponseEntity.ok(updateDoubt(doubtId, request, actorUserId, isStaffViewer(userDetails)));
         }
 
+        if (isInternalTicket(request)) {
+            // Staff of the institute only; raised as the caller (never on a learner's behalf, so no
+            // learner can see it) and on no batch.
+            if (!StringUtils.hasText(request.getInstituteId()) || !isInstituteStaff(userDetails, request.getInstituteId())) {
+                throw new ForbiddenException("Only institute staff can open an internal ticket");
+            }
+            if (!StringUtils.hasText(request.getHtmlText())) {
+                throw new VacademyException("Describe the ticket");
+            }
+            request.setUserId(actorUserId);
+            request.setBatchId(null);
+            request.setSourceId(null);
+            return ResponseEntity.ok(createNewDoubt(request, actorUserId, instituteId -> actorUserId));
+        }
+
         // The body's user_id is client-controlled: resolve who the doubt is raised as once the
         // doubt's institute is known (see resolveAuthorUserId).
         return ResponseEntity.ok(createNewDoubt(request, actorUserId,
@@ -132,6 +147,12 @@ public class DoubtsManager {
      * (learners are created as root users), membership via the clientId-header authorities, and a
      * learner role only counts as staff alongside ADMIN or COUNSELLOR.
      */
+    /** A new top-level internal ticket (source INTERNAL), see {@link DoubtsSourceEnum#INTERNAL}. */
+    static boolean isInternalTicket(DoubtsDto request) {
+        return request != null && DoubtsSourceEnum.INTERNAL.name().equals(request.getSource())
+                && !StringUtils.hasText(request.getParentId());
+    }
+
     String resolveAuthorUserId(CustomUserDetails caller, String requestedUserId, String instituteId) {
         String callerUserId = caller == null ? null : caller.getUserId();
         if (!StringUtils.hasText(requestedUserId) || requestedUserId.equals(callerUserId)) {
@@ -434,7 +455,7 @@ public class DoubtsManager {
      */
     private String sanitizeDoubtHtml(String source, String htmlText) {
         if (htmlText == null) return null;
-        if (!DoubtsSourceEnum.GENERAL.name().equals(source)) return htmlText;
+        if (!DoubtsSourceEnum.GENERAL.name().equals(source) && !DoubtsSourceEnum.INTERNAL.name().equals(source)) return htmlText;
         return org.springframework.web.util.HtmlUtils.htmlEscape(htmlText).replace("\n", "<br>");
     }
 
@@ -549,9 +570,14 @@ public class DoubtsManager {
             // Resolve the sub-org routing up front — it decides whether the PARENT institute's
             // cascade even runs. A doubt from a sub-org learner can be handled by the sub-org
             // exclusively (parent staff not notified) or additively (parent staff notified too).
-            SubOrgRouting subOrg = resolveSubOrgRouting(savedDoubt, instituteId, setting);
+            boolean internal = DoubtsSourceEnum.INTERNAL.name().equals(savedDoubt.getSource());
+            SubOrgRouting subOrg = internal ? SubOrgRouting.none() : resolveSubOrgRouting(savedDoubt, instituteId, setting);
 
-            if (subOrg.isSubOrgLearner() && subOrg.exclusive()) {
+            if (internal) {
+                // Internal ticket: only the teammates the creator picked.
+                addExplicitAssignees(request, assigneeIds);
+                explicitAssigneeIds(request).forEach(id -> assigneeRules.putIfAbsent(id, MANUAL_RULE));
+            } else if (subOrg.isSubOrgLearner() && subOrg.exclusive()) {
                 // EXCLUSIVE sub-org handling: notify ONLY the sub-org's own staff. The parent
                 // institute's teachers/admins are deliberately NOT added as assignees, so they get
                 // no email/push/bell — but the doubt still surfaces in their Doubt Management inbox
@@ -643,7 +669,15 @@ public class DoubtsManager {
         // Fire "doubt raised" notifications after the assignees are resolved. Only for top-level
         // doubts (not replies) and only when we have at least one recipient to notify. Notification
         // failures are swallowed inside the service and must not affect the doubt creation response.
-        if (savedDoubt.getParentId() == null && !finalAssigneeIds.isEmpty() && instituteId != null) {
+        boolean internalTicket = savedDoubt.getParentId() == null
+                && DoubtsSourceEnum.INTERNAL.name().equals(savedDoubt.getSource());
+        if (internalTicket) {
+            // Teammates picked by the creator hear about it; the creator never does.
+            List<String> notify = finalAssigneeIds.stream().filter(id -> !id.equals(actorUserId)).toList();
+            if (!notify.isEmpty() && instituteId != null) {
+                doubtNotificationService.notifyDoubtRaised(savedDoubt, notify, instituteId);
+            }
+        } else if (savedDoubt.getParentId() == null && !finalAssigneeIds.isEmpty() && instituteId != null) {
             doubtNotificationService.notifyDoubtRaised(savedDoubt, finalAssigneeIds, instituteId);
         } else if (savedDoubt.getParentId() == null && finalAssigneeIds.isEmpty()
                 && !isDeliberatelyUnassigned(savedDoubt, instituteId)) {
@@ -667,7 +701,7 @@ public class DoubtsManager {
         // recipes can react. Only for top-level doubts (replies don't count as
         // a "raised" event) and only when we know the institute. Wrapped so
         // workflow failures can't affect the doubt creation response.
-        if (savedDoubt.getParentId() == null && instituteId != null && !instituteId.isBlank()) {
+        if (!internalTicket && savedDoubt.getParentId() == null && instituteId != null && !instituteId.isBlank()) {
             try {
                 java.util.Map<String, Object> ctx = new java.util.HashMap<>();
                 ctx.put("doubtId", savedDoubt.getId());
@@ -1346,7 +1380,9 @@ public class DoubtsManager {
         // Fire notifications outside the try/catch — notification-service errors must never surface
         // as a doubt-update failure. The service itself also swallows its own errors; this is
         // defence-in-depth.
-        if (resolvedDoubtForNotification != null) {
+        // An internal ticket's "author" is a staff member: no "your doubt is resolved" message.
+        if (resolvedDoubtForNotification != null
+                && !DoubtsSourceEnum.INTERNAL.name().equals(resolvedDoubtForNotification.getSource())) {
             try {
                 String instituteId = resolveNotificationInstituteId(resolvedDoubtForNotification);
                 if (instituteId != null) {

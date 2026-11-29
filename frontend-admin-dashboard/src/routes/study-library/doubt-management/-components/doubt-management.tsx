@@ -6,6 +6,7 @@ import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore
 import { DoubtInbox } from './inbox/doubt-inbox';
 import { DoubtBoard } from './board/doubt-board';
 import { DoubtViewToggle } from './doubt-view-toggle';
+import { NewTicketDialog } from './new-ticket-dialog';
 import { useDoubtFilters } from '../-stores/filter-store';
 import { useDoubtView } from '../-stores/view-store';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
@@ -44,7 +45,14 @@ export const DoubtManagement = () => {
 
     return (
         <div className="flex flex-col gap-4">
-            <Filters actions={<DoubtViewToggle value={view} onChange={setView} />} />
+            <Filters
+                actions={
+                    <div className="flex items-center gap-2">
+                        <NewTicketDialog />
+                        <DoubtViewToggle value={view} onChange={setView} />
+                    </div>
+                }
+            />
             {view === 'board' ? <DoubtBoard /> : <DoubtInbox initialDoubtId={doubtId} />}
         </div>
     );
