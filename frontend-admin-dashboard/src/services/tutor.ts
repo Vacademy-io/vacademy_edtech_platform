@@ -229,7 +229,7 @@ export interface TutorModeSetting {
     enabled?: boolean;
     defaultOn?: boolean;
     teacherName?: string;
-    ttsProvider?: 'smallest' | 'sarvam' | 'google';
+    ttsProvider?: 'plivo' | 'smallest' | 'sarvam' | 'google';
     ttsModel?: string;
     ttsVoice?: string;
     languages?: string[];
@@ -324,11 +324,13 @@ export const TUTOR_VOICE_PACES: Array<{ value: number; label: string }> = [
 
 export const TUTOR_MODE_SETTING_KEY = 'TUTOR_MODE_SETTING';
 
-/** Voice providers the runtime can speak with today; Smallest.ai lands with the browser path (WP7). */
+/** Voice providers the runtime can speak with. Plivo voices speak one language each: the
+ * server picks Meera for Hindi lines and a same-gender voice for English ones. */
 export const TUTOR_TTS_PROVIDERS: Array<{
     value: NonNullable<TutorModeSetting['ttsProvider']>;
     label: string;
 }> = [
+    { value: 'plivo', label: 'Plivo (Meera)' },
     { value: 'smallest', label: 'Smallest.ai (voice cloning)' },
     { value: 'sarvam', label: 'Sarvam' },
     { value: 'google', label: 'Google' },
@@ -512,6 +514,7 @@ export interface TutorOptions {
     voices: Record<string, TutorVoiceOption[]>;
     models: TutorModelOption[];
     smallest_available: boolean;
+    plivo_available?: boolean;
     /** The premium teacher avatar (Spatius) is configured on the server. */
     avatar_available?: boolean;
     /** Avatars this institute may use: platform stock + its own (any status). */

@@ -39,9 +39,9 @@ const DEFAULTS: TutorModeSetting = {
     enabled: true,
     defaultOn: true,
     teacherName: 'Asha',
-    // Sarvam is what the runtime speaks with today; Smallest.ai arrives with
-    // the browser TTS path (WP7) and is listed as coming soon until then.
-    ttsProvider: 'sarvam',
+    // Blank = the platform's engine (Plivo / Meera since 2026-11-29). A value
+    // here used to be saved with every edit of this card and pinned Sarvam.
+    ttsProvider: undefined,
     ttsVoice: '',
     languages: ['en', 'hi'],
     sessionLanguage: 'course',
@@ -134,6 +134,8 @@ export const TutorModeDefaultsCard: React.FC = () => {
         };
     }, []);
 
+    const provider = value.ttsProvider || options?.defaults?.tts_provider || 'plivo';
+
     const update = <K extends keyof TutorModeSetting>(key: K, v: TutorModeSetting[K]) => {
         setValue((s) => ({ ...s, [key]: v }));
         setDirty(true);
@@ -208,7 +210,7 @@ export const TutorModeDefaultsCard: React.FC = () => {
                     <div className="space-y-1">
                         <Label>Voice provider</Label>
                         <Select
-                            value={value.ttsProvider ?? 'sarvam'}
+                            value={provider}
                             onValueChange={(v) => {
                                 update('ttsProvider', v as TutorModeSetting['ttsProvider']);
                                 if (!voiceFitsProvider(options, v, value.ttsVoice))
@@ -232,8 +234,8 @@ export const TutorModeDefaultsCard: React.FC = () => {
                         <VoicePicker
                             value={value.ttsVoice || undefined}
                             onChange={(v) => update('ttsVoice', v ?? '')}
-                            provider={value.ttsProvider ?? 'sarvam'}
-                            voices={options?.voices?.[value.ttsProvider ?? 'sarvam'] ?? []}
+                            provider={provider}
+                            voices={options?.voices?.[provider] ?? []}
                             inheritLabel="Provider default (female)"
                         />
                     </div>

@@ -232,10 +232,12 @@ SETTING_SPECS: Dict[str, SettingSpec] = {
             key="tutor.voice.provider",
             group="tutor",
             label="Tutor voice provider",
-            description="TTS engine for the Live AI Tutor's browser sessions. Smallest.ai when its key is present, else Sarvam. Institutes and courses can override; a failing engine falls back to Sarvam per line.",
+            description="TTS engine for the Live AI Tutor's browser sessions. Plivo (Meera) when its keys are present, else Smallest.ai, else Sarvam. Institutes and courses can override; a failing engine falls back to Sarvam per line.",
             type="enum",
-            default=lambda: os.environ.get("TUTOR_TTS_PROVIDER") or ("smallest" if os.environ.get("SMALLEST_API_KEY") else "sarvam"),
-            options=("smallest", "sarvam", "google", "edge"),
+            default=lambda: os.environ.get("TUTOR_TTS_PROVIDER") or (
+                "plivo" if os.environ.get("PLIVO_TTS_AUTH_ID") and os.environ.get("PLIVO_TTS_AUTH_TOKEN")
+                else "smallest" if os.environ.get("SMALLEST_API_KEY") else "sarvam"),
+            options=("plivo", "smallest", "sarvam", "google", "edge"),
         ),
         SettingSpec(
             key="tutor.transcription.provider",
@@ -258,7 +260,7 @@ SETTING_SPECS: Dict[str, SettingSpec] = {
             key="tutor.voice.voice",
             group="tutor",
             label="Tutor voice",
-            description="Default (female) voice id for the tutor's provider. Blank = provider default. Hindi verb gender follows the voice.",
+            description="Default (female) voice id for the tutor's provider. Blank = provider default (Plivo: Meera for Hindi lines, Nisha for English). Hindi verb gender follows the voice.",
             type="string",
             default=lambda: os.environ.get("TUTOR_TTS_VOICE") or "",
             nullable=True,

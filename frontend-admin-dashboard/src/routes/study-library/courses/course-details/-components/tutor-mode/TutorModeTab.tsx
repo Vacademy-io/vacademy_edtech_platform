@@ -94,7 +94,7 @@ const PLATFORM_DEFAULTS: Required<
     >
 > = {
     teacherName: 'Asha',
-    ttsProvider: 'sarvam',
+    ttsProvider: 'plivo',
     languages: ['en', 'hi'],
     sessionLanguage: 'course',
     strictness: 'normal',

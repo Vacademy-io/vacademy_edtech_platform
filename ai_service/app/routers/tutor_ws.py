@@ -51,7 +51,7 @@ from ..services.tutor.runtime.settings import TutorSettings, resolve_settings
 from ..services import spatius_service
 from ..services.tutor.slide_source import package_belongs_to_institute
 from ..services.voice_tts import (
-    SARVAM_DEFAULT_FEMALE, SMALLEST_DEFAULT_VOICE, sarvam_speaker, smallest_available,
+    SARVAM_DEFAULT_FEMALE, SMALLEST_DEFAULT_VOICE, plivo_available, sarvam_speaker, smallest_available,
     synthesize_speech,
 )
 from .voice_agent import MIN_SPEECH_WAV_BYTES, TTS_CHUNK_SIZE, _SENTENCE_END, _transcode_to_wav
@@ -179,7 +179,7 @@ WARMUP_POLL_SECONDS = 2.0
 SPOKEN_CHARS_PER_SECOND = 14.0
 # "Okay"-type replies that mean "go on", not an answer.
 SHORT_OK = ("ok", "okay", "yes", "haan", "हाँ", "ji", "जी", "hmm", "sure", "next", "fine")
-SERVER_TTS_PROVIDERS = ("smallest", "sarvam", "google", "edge")
+SERVER_TTS_PROVIDERS = ("plivo", "smallest", "sarvam", "google", "edge")
 # Voice lessons are metered per started minute (design §4.8, tool
 # tutor_live_minute); the first minute is charged at open, the next every 60 s.
 LIVE_METER_SECONDS = 60
@@ -449,7 +449,8 @@ async def tutor_socket(websocket: WebSocket, tutor_session_id: str) -> None:
         svc.note_start_progress(tutor_session_id, lesson.slide_id, pointer.done)
         sarvam = SarvamService()
         tts_provider = ctx["tts_provider"]
-        if tts_provider not in SERVER_TTS_PROVIDERS or (tts_provider == "smallest" and not smallest_available()):
+        if tts_provider not in SERVER_TTS_PROVIDERS or (tts_provider == "smallest" and not smallest_available()) \
+                or (tts_provider == "plivo" and not plivo_available()):
             tts_provider = "sarvam"
         tts_voice = ctx["tts_voice"]
         live_model: Optional[str] = ctx.get("live_model")

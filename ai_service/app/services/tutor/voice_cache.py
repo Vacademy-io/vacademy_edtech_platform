@@ -253,10 +253,12 @@ async def warm_plan(
     """Synthesise every line of a compiled plan for each language, once.
     Charges `tutor_voice_prepare` per slide per language only when at least
     one line was actually synthesised (a re-run of a warmed plan is free)."""
-    from ..voice_tts import sarvam_speaker, smallest_available, synthesize_speech, SARVAM_DEFAULT_FEMALE, SMALLEST_DEFAULT_VOICE
+    from ..voice_tts import (plivo_available, sarvam_speaker, smallest_available, synthesize_speech,
+                             SARVAM_DEFAULT_FEMALE, SMALLEST_DEFAULT_VOICE)
     from . import plan_store
     from ...models.teaching_plan import TeachingPlan
-    if provider == "edge" or (provider == "smallest" and not smallest_available()):
+    if provider == "edge" or (provider == "smallest" and not smallest_available()) \
+            or (provider == "plivo" and not plivo_available()):
         return {"skipped": "provider not prepared"}
     with db_session() as db:
         plan = db.get(TeachingPlan, plan_id)
