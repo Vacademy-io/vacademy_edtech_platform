@@ -156,6 +156,11 @@ export const DISCUSSION_POST_REPORT = (postId: string) =>
 // Class notes: what a teacher wrote over an animated deck (PPT_ANIM) for one
 // batch, and how far that class got. Read-only for learners.
 export const CLASS_NOTES_LEARNER_RECORD = `${BASE_URL}/admin-core-service/class-notes/v1/learner/record`;
+
+// Class boards: a teacher's canvas for one batch, shared with its learners. Read-only here.
+export const CLASS_BOARD_LEARNER_BOARDS = `${BASE_URL}/admin-core-service/class-board/v1/learner/boards`;
+export const CLASS_BOARD_LEARNER_BOARD = (boardId: string) =>
+  `${CLASS_BOARD_LEARNER_BOARDS}/${encodeURIComponent(boardId)}`;
 export const SUBMIT_SLIDE_ANSWERS = `${BASE_URL}/admin-core-service/learner-tracking/activity-log/video-question-slide/add-or-update`;
 export const SUBMIT_ASSIGNMENT_SLIDE_ANSWERS = `${BASE_URL}/admin-core-service/learner-tracking/activity-log/assignment-slide/add-or-update-assignment-slide-activity-log`;
 export const GET_ASSIGNMENT_ACTIVITY_LOGS = `${BASE_URL}/admin-core-service/learner-tracking/activity-log/assignment-slide/assignment-slide-activity-logs`;

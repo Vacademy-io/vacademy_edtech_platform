@@ -67,6 +67,7 @@ import { Route as SubscriptionsUsernameIndexRouteImport } from './routes/subscri
 import { Route as SubOrgLearnersUsernameIndexRouteImport } from './routes/sub-org-learners/$username/index'
 import { Route as StudyLibraryLiveClassIndexRouteImport } from './routes/study-library/live-class/index'
 import { Route as StudyLibraryCoursesIndexRouteImport } from './routes/study-library/courses/index'
+import { Route as StudyLibraryClassBoardIndexRouteImport } from './routes/study-library/class-board/index'
 import { Route as ReportsAttendanceIndexRouteImport } from './routes/reports/attendance/index'
 import { Route as RegisterLiveClassIndexRouteImport } from './routes/register/live-class/index'
 import { Route as ProfileOnboardingIndexRouteImport } from './routes/profile/onboarding/index'
@@ -433,6 +434,12 @@ const StudyLibraryCoursesIndexRoute =
   StudyLibraryCoursesIndexRouteImport.update({
     id: '/study-library/courses/',
     path: '/study-library/courses/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const StudyLibraryClassBoardIndexRoute =
+  StudyLibraryClassBoardIndexRouteImport.update({
+    id: '/study-library/class-board/',
+    path: '/study-library/class-board/',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ReportsAttendanceIndexRoute = ReportsAttendanceIndexRouteImport.update({
@@ -917,6 +924,7 @@ export interface FileRoutesByFullPath {
   '/profile/onboarding': typeof ProfileOnboardingIndexRoute
   '/register/live-class': typeof RegisterLiveClassIndexRoute
   '/reports/attendance': typeof ReportsAttendanceIndexRoute
+  '/study-library/class-board': typeof StudyLibraryClassBoardIndexRoute
   '/study-library/courses': typeof StudyLibraryCoursesIndexRoute
   '/study-library/live-class': typeof StudyLibraryLiveClassIndexRoute
   '/sub-org-learners/$username': typeof SubOrgLearnersUsernameIndexRoute
@@ -1044,6 +1052,7 @@ export interface FileRoutesByTo {
   '/profile/onboarding': typeof ProfileOnboardingIndexRoute
   '/register/live-class': typeof RegisterLiveClassIndexRoute
   '/reports/attendance': typeof ReportsAttendanceIndexRoute
+  '/study-library/class-board': typeof StudyLibraryClassBoardIndexRoute
   '/study-library/courses': typeof StudyLibraryCoursesIndexRoute
   '/study-library/live-class': typeof StudyLibraryLiveClassIndexRoute
   '/sub-org-learners/$username': typeof SubOrgLearnersUsernameIndexRoute
@@ -1174,6 +1183,7 @@ export interface FileRoutesById {
   '/profile/onboarding/': typeof ProfileOnboardingIndexRoute
   '/register/live-class/': typeof RegisterLiveClassIndexRoute
   '/reports/attendance/': typeof ReportsAttendanceIndexRoute
+  '/study-library/class-board/': typeof StudyLibraryClassBoardIndexRoute
   '/study-library/courses/': typeof StudyLibraryCoursesIndexRoute
   '/study-library/live-class/': typeof StudyLibraryLiveClassIndexRoute
   '/sub-org-learners/$username/': typeof SubOrgLearnersUsernameIndexRoute
@@ -1305,6 +1315,7 @@ export interface FileRouteTypes {
     | '/profile/onboarding'
     | '/register/live-class'
     | '/reports/attendance'
+    | '/study-library/class-board'
     | '/study-library/courses'
     | '/study-library/live-class'
     | '/sub-org-learners/$username'
@@ -1432,6 +1443,7 @@ export interface FileRouteTypes {
     | '/profile/onboarding'
     | '/register/live-class'
     | '/reports/attendance'
+    | '/study-library/class-board'
     | '/study-library/courses'
     | '/study-library/live-class'
     | '/sub-org-learners/$username'
@@ -1561,6 +1573,7 @@ export interface FileRouteTypes {
     | '/profile/onboarding/'
     | '/register/live-class/'
     | '/reports/attendance/'
+    | '/study-library/class-board/'
     | '/study-library/courses/'
     | '/study-library/live-class/'
     | '/sub-org-learners/$username/'
@@ -1690,6 +1703,7 @@ export interface RootRouteChildren {
   ProfileOnboardingIndexRoute: typeof ProfileOnboardingIndexRoute
   RegisterLiveClassIndexRoute: typeof RegisterLiveClassIndexRoute
   ReportsAttendanceIndexRoute: typeof ReportsAttendanceIndexRoute
+  StudyLibraryClassBoardIndexRoute: typeof StudyLibraryClassBoardIndexRoute
   StudyLibraryCoursesIndexRoute: typeof StudyLibraryCoursesIndexRoute
   StudyLibraryLiveClassIndexRoute: typeof StudyLibraryLiveClassIndexRoute
   SubOrgLearnersUsernameIndexRoute: typeof SubOrgLearnersUsernameIndexRoute
@@ -2123,6 +2137,13 @@ declare module '@tanstack/react-router' {
       path: '/study-library/live-class'
       fullPath: '/study-library/live-class'
       preLoaderRoute: typeof StudyLibraryLiveClassIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/study-library/class-board/': {
+      id: '/study-library/class-board/'
+      path: '/study-library/class-board'
+      fullPath: '/study-library/class-board'
+      preLoaderRoute: typeof StudyLibraryClassBoardIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/study-library/courses/': {
@@ -2746,6 +2767,7 @@ const rootRouteChildren: RootRouteChildren = {
   ProfileOnboardingIndexRoute: ProfileOnboardingIndexRoute,
   RegisterLiveClassIndexRoute: RegisterLiveClassIndexRoute,
   ReportsAttendanceIndexRoute: ReportsAttendanceIndexRoute,
+  StudyLibraryClassBoardIndexRoute: StudyLibraryClassBoardIndexRoute,
   StudyLibraryCoursesIndexRoute: StudyLibraryCoursesIndexRoute,
   StudyLibraryLiveClassIndexRoute: StudyLibraryLiveClassIndexRoute,
   SubOrgLearnersUsernameIndexRoute: SubOrgLearnersUsernameIndexRoute,

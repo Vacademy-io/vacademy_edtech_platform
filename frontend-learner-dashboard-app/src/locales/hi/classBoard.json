@@ -1,0 +1,66 @@
+{
+    "entry": {
+        "title": "क्लास बोर्ड",
+        "subtitle": "आपके शिक्षक ने कक्षा में जो लिखा और दिखाया।",
+        "updated": "{{date}} को अपडेट किया गया",
+        "open": "{{name}} खोलें",
+        "untitled": "बिना नाम का बोर्ड"
+    },
+    "viewer": {
+        "back": "वापस",
+        "loading": "बोर्ड खुल रहा है…",
+        "inkFailed": "कुछ चित्र नहीं दिखाए जा सके।"
+    },
+    "unavailable": {
+        "title": "यह बोर्ड उपलब्ध नहीं है",
+        "description": "हो सकता है यह अब आपकी कक्षा के साथ साझा न हो।"
+    },
+    "empty": {
+        "title": "इस बोर्ड पर अभी कुछ नहीं है",
+        "description": "आपके शिक्षक ने यहाँ अभी कुछ नहीं जोड़ा है।"
+    },
+    "offline": {
+        "title": "आप ऑफ़लाइन हैं",
+        "description": "यह बोर्ड खोलने के लिए इंटरनेट से जुड़ें।"
+    },
+    "error": {
+        "title": "बोर्ड नहीं खुल सका",
+        "description": "कृपया थोड़ी देर में फिर कोशिश करें।"
+    },
+    "toolbar": {
+        "zoomIn": "ज़ूम इन",
+        "zoomOut": "ज़ूम आउट",
+        "zoomLevel": "{{percent}}%",
+        "fitAll": "पूरा बोर्ड दिखाएं",
+        "fullscreen": "फ़ुल स्क्रीन",
+        "exitFullscreen": "फ़ुल स्क्रीन से बाहर निकलें"
+    },
+    "sections": {
+        "title": "इस बोर्ड पर",
+        "open": "भाग",
+        "close": "बंद करें",
+        "previous": "पिछला भाग",
+        "next": "अगला भाग",
+        "count_one": "{{count}} भाग",
+        "count_other": "{{count}} भाग",
+        "kind": {
+            "frame": "फ़्रेम",
+            "deck": "स्लाइड",
+            "pdf": "PDF",
+            "video": "वीडियो",
+            "item": "आइटम"
+        }
+    },
+    "embed": {
+        "unavailable": "यह आइटम उपलब्ध नहीं है",
+        "loading": "लोड हो रहा है…",
+        "previousStep": "पिछला चरण",
+        "nextStep": "अगला चरण",
+        "previousPage": "पिछला पेज",
+        "nextPage": "अगला पेज",
+        "position": "{{current}} / {{total}}",
+        "play": "चलाएं",
+        "pause": "रोकें",
+        "seek": "आगे-पीछे करें"
+    }
+}

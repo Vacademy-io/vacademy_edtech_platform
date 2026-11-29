@@ -57,6 +57,7 @@ import { usePaymentStatusSync } from "../-hooks/use-payment-status-sync";
 import { useCourseDisplaySettings } from "../-hooks/use-course-display-settings";
 import { useEnrollmentActions } from "../-hooks/use-enrollment-actions";
 import { TutorEntryCard } from "@/components/tutor/TutorEntryCard";
+import { ClassBoardsEntryCard } from "@/components/class-board/class-boards-entry-card";
 import { useFunTheme } from "@/hooks/use-fun-theme";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { courseColourClass } from "@/components/design-system/fun/course-palette";
@@ -729,6 +730,12 @@ export const CourseDetailsPage = () => {
                       courseId={searchParams.courseId || ""}
                       packageSessionId={packageSessionIdForCurrentLevel || ""}
                       selectedTab={searchParams.selectedTab}
+                    />
+                    {/* Class boards the teacher shared with this batch (renders nothing when there are none) */}
+                    <ClassBoardsEntryCard
+                      packageSessionId={packageSessionIdForCurrentLevel || ""}
+                      courseId={funCourseId}
+                      selectedTab={typeof selectedTab === "string" ? selectedTab : undefined}
                     />
                     <CourseStructureDetails
                       selectedSession={selectedSession}
