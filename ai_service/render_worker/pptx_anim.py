@@ -114,75 +114,537 @@ def _slide_paths(unzipped):
     return visible or ordered  # an all-hidden deck still renders something
 
 
-def _animated_groups(slide_root):
-    """Ordered build-step groups of ENTRANCE-animated shape ids.
-
-    Each inner list is the set of shapes revealed by ONE click. Shapes that play
-    together on a single click ("with/after previous") stay in the same group, so
-    the player reveals them together instead of splitting one click into several
-    cross-fades. Only entrance effects (<p:cTn presetClass="entr">) count, so
-    always-visible shapes (and emphasis/exit effects) are never hidden.
-
-    Click boundaries are the on-click start conditions (<p:cond delay="indefinite">)
-    inside the main sequence; entrance effects before the first click form the
-    first group. Returns [] when there are no entrance animations (one step).
-    """
-    timing = slide_root.find(".//p:timing", NS)
-    if timing is None:
-        return []
-
-    # Scope to the main (click-driven) sequence. Interactive/triggered sequences
-    # don't fit a linear slideshow, so we ignore them (their shapes stay visible).
-    scope = timing
-    for ctn in timing.iter(f"{{{P}}}cTn"):
-        if ctn.get("nodeType") == "mainSeq":
-            scope = ctn
-            break
-
-    groups, current, seen = [], [], set()
-    for ctn in scope.iter(f"{{{P}}}cTn"):
-        cond_lst = ctn.find("./p:stCondLst", NS)
-        if cond_lst is not None and any(
-            c.get("delay") == "indefinite" for c in cond_lst.findall("./p:cond", NS)
-        ):
-            if current:  # an on-click trigger starts a new build step
-                groups.append(current)
-                current = []
-        if ctn.get("presetClass") == "entr":
-            for tgt in ctn.iter(f"{{{P}}}spTgt"):
-                sid = tgt.get("spid")
-                if sid and sid not in seen:
-                    seen.add(sid)
-                    current.append(sid)
-    if current:
-        groups.append(current)
-    return groups
-
-
 def _shape_id(shape):
     nv = shape.find(".//p:cNvPr", NS)
     return nv.get("id") if nv is not None else None
 
 
-def _strip(slide_xml_bytes, remove_ids):
-    """Return slide XML with the given shape ids removed, and <p:timing> dropped.
+# ---------------------------------------------------------------------------
+# Animation model
+#
+# A "target" is either a whole shape (spid, None) or one paragraph of a shape's
+# text (spid, n). A slide "state" is the frozenset of targets that are HIDDEN.
+# Every effect that changes the state becomes its own rendered page, so the
+# pixel difference between two consecutive pages is exactly that effect's
+# element — which is cut out (transparent PNG + rect) for the player to animate.
+# ---------------------------------------------------------------------------
 
-    Removing timing guarantees the kept (revealed) shapes render visible
-    regardless of how a given LibreOffice build treats animation start-states.
+# presetSubtype direction bits: 1 top, 2 right, 4 bottom, 8 left
+_DIR_BITS = ((8, "left"), (2, "right"), (1, "top"), (4, "bottom"))
+_FILTER_DIR = {"left": "left", "right": "right", "up": "top", "down": "bottom"}
+_SPEED_MS = {"slow": 1000, "med": 750, "fast": 500}
+
+
+def _num(v, default=0):
+    try:
+        return int(float(v))
+    except (TypeError, ValueError):
+        return default
+
+
+def _dir_from_subtype(sub, default="bottom"):
+    s = _num(sub, 0)
+    for bit, name in _DIR_BITS:
+        if s & bit:
+            return name
+    return default
+
+
+def _local(el):
+    return etree.QName(el).localname
+
+
+def _classify(effect_ctn):
+    """Map one effect's <p:cTn presetClass=...> to {kind, dir} for the player."""
+    preset = _num(effect_ctn.get("presetID"), 0)
+    sub = effect_ctn.get("presetSubtype")
+    attrs, filters, has_scale = set(), [], False
+    for el in effect_ctn.iter():
+        name = _local(el) if isinstance(el.tag, str) else ""
+        if name == "attrName" and el.text:
+            attrs.add(el.text.strip())
+        elif name == "animEffect" and el.get("filter"):
+            filters.append(el.get("filter").strip())
+        elif name == "animScale":
+            has_scale = True
+
+    if preset == 2 or ({"ppt_x", "ppt_y"} & attrs and not filters):
+        return {"kind": "fly", "dir": _dir_from_subtype(sub)}
+    if "ppt_y" in attrs and filters:  # Float In / Rise Up / Ascend: small slide + fade
+        return {"kind": "float", "dir": "bottom" if preset != 47 else "top"}
+    if has_scale or {"ppt_w", "ppt_h"} & attrs:
+        return {"kind": "zoom", "dir": None}
+    for f in filters:
+        base, _, arg = f.partition("(")
+        arg = arg.rstrip(")")
+        if base == "wipe":
+            d = _dir_from_subtype(sub, "") or _FILTER_DIR.get(arg, "left")
+            return {"kind": "wipe", "dir": d}
+        if base == "barn":  # Split
+            return {"kind": "split", "dir": arg or "outVertical"}
+        if base in ("circle", "box", "diamond", "plus"):
+            return {"kind": base, "dir": arg or "out"}
+        if base in ("fade", "dissolve"):
+            return {"kind": "fade", "dir": None}
+        return {"kind": "fade", "dir": None}  # blinds, checkerboard, wheel, … → fade
+    return {"kind": "appear", "dir": None}
+
+
+def _effect_duration(effect_ctn):
+    """Longest behaviour (delay + dur) inside one effect, in ms."""
+    best = 0
+    for c in effect_ctn.iter(f"{{{P}}}cTn"):
+        if c is effect_ctn:
+            continue
+        dur = _num(c.get("dur"), 0) if c.get("dur") not in (None, "indefinite") else 0
+        delay = 0
+        cl = c.find("./p:stCondLst", NS)
+        if cl is not None:
+            delay = max([_num(x.get("delay"), 0) for x in cl.findall("./p:cond", NS)] or [0])
+        if dur > 1:
+            best = max(best, delay + dur)
+    return best  # 0 → instant (Appear)
+
+
+def _targets(effect_ctn):
+    """Targets an effect acts on: [(spid, (st, end) | None)]."""
+    out = []
+    for tgt in effect_ctn.iter(f"{{{P}}}spTgt"):
+        sid = tgt.get("spid")
+        if not sid:
+            continue
+        prg = tgt.find("./p:txEl/p:pRg", NS)
+        rng = (_num(prg.get("st")), _num(prg.get("end"))) if prg is not None else None
+        if (sid, rng) not in out:
+            out.append((sid, rng))
+    return out
+
+
+def _keys(target):
+    sid, rng = target
+    if rng is None:
+        return [(sid, None)]
+    return [(sid, n) for n in range(rng[0], rng[1] + 1)]
+
+
+def _parse_timeline(slide_root):
+    """Main-sequence click groups: [{"auto": bool, "effects": [effect, ...]}].
+
+    effect = {cls: entr|exit|emph, targets, kind, dir, dur, delay}; delay is
+    relative to the start of its click group (with/after-previous offsets summed).
+    Interactive (triggered) sequences are ignored — they don't fit a linear show.
     """
+    timing = slide_root.find(".//p:timing", NS)
+    if timing is None:
+        return []
+    main = None
+    for ctn in timing.iter(f"{{{P}}}cTn"):
+        if ctn.get("nodeType") == "mainSeq":
+            main = ctn
+            break
+    if main is None:
+        return []
+    lst = main.find("./p:childTnLst", NS)
+    if lst is None:
+        return []
+
+    def cond_delay(ctn):
+        cl = ctn.find("./p:stCondLst", NS)
+        if cl is None:
+            return 0, False
+        click = any(c.get("delay") == "indefinite" for c in cl.findall("./p:cond", NS))
+        d = max([_num(c.get("delay"), 0) for c in cl.findall("./p:cond", NS)
+                 if c.get("delay") not in (None, "indefinite")] or [0])
+        return d, click
+
+    groups = []
+    for par in lst.findall("./p:par", NS):
+        gctn = par.find("./p:cTn", NS)
+        if gctn is None:
+            continue
+        _, click = cond_delay(gctn)
+        effects = []
+
+        def walk(ctn, offset):
+            for child in ctn.findall("./p:childTnLst/*", NS):
+                c = child.find("./p:cTn", NS)
+                if c is None:
+                    continue
+                d, _ = cond_delay(c)
+                if c.get("presetClass"):
+                    cls = c.get("presetClass")
+                    if cls not in ("entr", "exit", "emph"):
+                        continue
+                    eff = {"cls": cls, "targets": _targets(c), "delay": offset + d,
+                           "dur": _effect_duration(c)}
+                    eff.update(_classify(c))
+                    if eff["targets"]:
+                        effects.append(eff)
+                else:
+                    walk(c, offset + d)
+
+        walk(gctn, 0)
+        if effects:
+            groups.append({"auto": not click, "effects": effects})
+    return groups
+
+
+def _slide_steps(slide_root):
+    """Build the per-slide plan.
+
+    Returns (states, steps):
+      states: [frozenset hidden-targets] — one rendered page each; states[0] is
+              the slide before any animation.
+      steps:  click steps; steps[0] is the resting state on arrival. Each step =
+              {"state": page index the step rests on, "from": page index it
+              animates from, "effects": [{..., "before": i, "after": j}]}.
+    Effects that don't change what's visible (emphasis, a re-entrance) are dropped.
+    """
+    groups = _parse_timeline(slide_root)
+    hidden = set()
+    seen = set()
+    for g in groups:
+        for e in g["effects"]:
+            for t in e["targets"]:
+                for k in _keys(t):
+                    if k in seen:
+                        continue
+                    seen.add(k)
+                    if e["cls"] == "entr":
+                        hidden.add(k)
+    states = [frozenset(hidden)]
+    steps = [{"state": 0, "from": 0, "effects": []}]
+
+    for gi, g in enumerate(groups):
+        if g["auto"] and gi > 0:
+            step = steps[-1]  # "after previous" chained onto the last click
+            offset = max([x["delay"] + x["dur"] for x in step["effects"]] or [0])
+        elif g["auto"]:
+            step = steps[0]
+            offset = 0
+        else:
+            step = {"state": len(states) - 1, "from": len(states) - 1, "effects": []}
+            steps.append(step)
+            offset = 0
+        for e in sorted(g["effects"], key=lambda x: x["delay"]):
+            if e["cls"] == "emph":
+                continue
+            cur = set(states[-1])
+            for t in e["targets"]:
+                for k in _keys(t):
+                    (cur.discard if e["cls"] == "entr" else cur.add)(k)
+            if frozenset(cur) == states[-1]:
+                continue
+            states.append(frozenset(cur))
+            step["effects"].append({
+                "kind": e["kind"], "dir": e["dir"], "exit": e["cls"] == "exit",
+                "dur": e["dur"], "delay": e["delay"] + offset,
+                "before": len(states) - 2, "after": len(states) - 1,
+            })
+        step["state"] = len(states) - 1
+
+    # A click that changed nothing visible is not a step the learner must click through.
+    steps = [steps[0]] + [s for s in steps[1:] if s["effects"]]
+    return states, steps
+
+
+def _hide_text(p_el):
+    """Make one <a:p> invisible without changing layout (transparent glyphs+bullet)."""
+    A = NS["a"]
+    fill_tags = {f"{{{A}}}{t}" for t in ("noFill", "solidFill", "gradFill", "blipFill",
+                                          "pattFill", "grpFill")}
+
+    def transparent_fill():
+        sf = etree.Element(f"{{{A}}}solidFill")
+        clr = etree.SubElement(sf, f"{{{A}}}srgbClr", val="FFFFFF")
+        etree.SubElement(clr, f"{{{A}}}alpha", val="0")
+        return sf
+
+    for run in p_el.findall("./a:r", NS) + p_el.findall("./a:fld", NS):
+        if run.find("./a:rPr", NS) is None:
+            run.insert(0, etree.Element(f"{{{A}}}rPr"))
+    # Every run property in the paragraph — including the ones nested inside inline
+    # equations (a14:m → m:r → a:rPr), which aren't plain <a:r> runs.
+    for rpr in p_el.iter(f"{{{A}}}rPr"):
+        for c in list(rpr):
+            if c.tag in fill_tags or c.tag in (f"{{{A}}}effectLst", f"{{{A}}}highlight",
+                                               f"{{{A}}}effectDag"):
+                rpr.remove(c)
+        ln = rpr.find("./a:ln", NS)
+        if ln is not None:
+            for c in list(ln):
+                if c.tag in fill_tags:
+                    ln.remove(c)
+            ln.insert(0, etree.Element(f"{{{A}}}noFill"))
+        # fill goes right after <a:ln> (or first) per the CT_TextCharacterProperties order
+        rpr.insert(1 if ln is not None else 0, transparent_fill())
+        u = rpr.find("./a:uFill", NS)
+        if u is not None:
+            rpr.remove(u)
+    # Bullets / auto-numbers ignore colour transparency in LibreOffice, so drop the
+    # bullet instead. With no bullet and indent 0 every line starts at marL — the
+    # same place the text of a hanging-bullet paragraph starts — so wrapping, and
+    # therefore the position of every following paragraph, is unchanged.
+    ppr = p_el.find("./a:pPr", NS)
+    if ppr is None:
+        ppr = etree.Element(f"{{{A}}}pPr")
+        p_el.insert(0, ppr)
+    if ppr.find("./a:buNone", NS) is not None:
+        return  # no bullet to hide
+    for c in list(ppr):
+        if _local(c) in ("buAutoNum", "buChar", "buBlip"):
+            ppr.remove(c)
+    pos = 0
+    for i, c in enumerate(ppr):
+        if _local(c) in ("lnSpc", "spcBef", "spcAft", "buClrTx", "buClr", "buSzTx",
+                         "buSzPct", "buSzPts", "buFontTx", "buFont"):
+            pos = i + 1
+    ppr.insert(pos, etree.Element(f"{{{A}}}buNone"))
+    ppr.set("indent", "0")
+
+
+MC_NS = "http://schemas.openxmlformats.org/markup-compatibility/2006"
+_band_cache = {}
+
+
+def _paragraph_rows(img_path, n):
+    """Row ranges [(top, bottom)] of the n text paragraphs in a picture of a text box.
+
+    PowerPoint stores text boxes that contain equations twice: real text + Office
+    Math (mc:Choice, which LibreOffice can't draw — the equations vanish) and a
+    picture of the whole box (mc:Fallback, what LibreOffice renders). To build such
+    a box paragraph by paragraph we split the picture into paragraphs: a text line
+    whose ink starts at the left edge (the bullet / first-line column) opens a new
+    paragraph; wrapped lines and centred display equations don't. When that finds
+    too many starts (an un-bulleted paragraph that wraps), the n-1 with the biggest
+    gap above them win — paragraph spacing is larger than line spacing.
+    Returns None when the picture can't be split into exactly n paragraphs.
+    """
+    key = (img_path, n)
+    if key in _band_cache:
+        return _band_cache[key]
+    import numpy as np
+    from PIL import Image
+
+    rows_out = None
+    try:
+        a = np.asarray(Image.open(img_path).convert("RGBA")).astype(np.int16)
+        alpha = a[..., 3]
+        if (alpha < 250).mean() > 0.3:
+            ink = alpha > 40
+        else:
+            ink = np.abs(a[..., :3] - a[0, 0, :3]).max(axis=2) > 40
+        H, W = ink.shape
+        has = ink.any(axis=1)
+        bands, y = [], 0
+        while y < H:
+            if has[y]:
+                y0 = y
+                while y < H and has[y]:
+                    y += 1
+                bands.append((y0, y))
+            y += 1
+        if bands and n > 0:
+            lefts = [int(np.nonzero(ink[y0:y1].any(axis=0))[0].min()) for y0, y1 in bands]
+            lo, tol = min(lefts), max(4, int(0.02 * W))
+            cands = [i for i, l in enumerate(lefts) if l - lo <= tol]
+            if cands and cands[0] != 0:
+                cands = [0] + cands
+            if len(cands) > n:
+                gap = {i: bands[i][0] - bands[i - 1][1] for i in cands if i > 0}
+                keep = sorted(sorted(gap, key=lambda i: -gap[i])[: n - 1])
+                cands = [0] + keep
+            if len(cands) == n:
+                tops = [bands[i][0] for i in cands]
+                rows_out = []
+                for k, t in enumerate(tops):
+                    start = 0 if k == 0 else max(0, t - 3)
+                    end = H if k == n - 1 else max(start, tops[k + 1] - 3)
+                    rows_out.append((start, end))
+    except Exception:  # noqa: BLE001
+        rows_out = None
+    _band_cache[key] = rows_out
+    return rows_out
+
+
+def _picture_text(root, slide_path, hidden, flat_dir, num):
+    """Hide paragraphs of picture-fallback text boxes (see _paragraph_rows).
+
+    Writes a per-state copy of the picture with the hidden paragraphs' rows made
+    transparent and points the Fallback shape at it. Returns relationship XML
+    snippets to add to this flattened slide's rels.
+    """
+    paras = {}
+    for sid, n in hidden:
+        if n is not None:
+            paras.setdefault(sid, set()).add(n)
+    if not paras:
+        return []
+    rels = _slide_rels(slide_path)
+    extra = []
+    for fb in root.iter(f"{{{MC_NS}}}Fallback"):
+        for sp in fb.iter(f"{{{P}}}sp"):
+            sid = _shape_id(sp)
+            blip = sp.find("./p:spPr/a:blipFill/a:blip", NS)
+            if sid not in paras or blip is None:
+                continue
+            target = rels.get(blip.get(f"{{{R}}}embed") or "")
+            if not target:
+                continue
+            img = os.path.normpath(os.path.join(os.path.dirname(slide_path), target))
+            # paragraph list comes from the real-text twin (same id, in mc:Choice)
+            twin = None
+            alt = fb.getparent()
+            for c in alt.iter(f"{{{P}}}sp"):
+                if c is not sp and _shape_id(c) == sid and c.find("./p:txBody", NS) is not None:
+                    twin = c
+                    break
+            if twin is None or not os.path.exists(img):
+                continue
+            all_p = twin.findall("./p:txBody/a:p", NS)
+            # empty paragraphs draw nothing, so they have no rows in the picture
+            nonempty = [i for i, p_el in enumerate(all_p)
+                        if "".join(t.text or "" for t in p_el.iter()
+                                   if _local(t) == "t" and isinstance(t.tag, str)).strip()]
+            rows = _paragraph_rows(img, len(nonempty))
+            from PIL import Image
+
+            im = Image.open(img).convert("RGBA")
+            px = im.load()
+            if rows is None:
+                # Can't split it: show the whole box from its first paragraph's click.
+                if all(i in paras[sid] for i in nonempty):
+                    im = Image.new("RGBA", im.size, (0, 0, 0, 0))
+            else:
+                import numpy as np
+
+                arr = np.array(im)
+                for k, i in enumerate(nonempty):
+                    if i in paras[sid]:
+                        t0, t1 = rows[k]
+                        arr[t0:t1, :, 3] = 0
+                im = Image.fromarray(arr, "RGBA")
+            name = f"anim_s{num}_{sid}.png"
+            im.save(os.path.join(flat_dir, "ppt", "media", name))
+            rid = f"rIdAnim{sid}"
+            blip.set(f"{{{R}}}embed", rid)
+            extra.append(
+                f'<Relationship Id="{rid}" '
+                f'Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" '
+                f'Target="../media/{name}"/>'
+            )
+    return extra
+
+
+def _strip(slide_xml_bytes, hidden):
+    """Slide XML in a given animation state: hidden shapes removed, hidden
+    paragraphs made transparent, and <p:timing> dropped so LibreOffice renders
+    the remaining content as plain visible content."""
     root = etree.fromstring(slide_xml_bytes)
-    if remove_ids:
-        shapes = (
-            root.findall(".//p:sp", NS)
-            + root.findall(".//p:pic", NS)
-            + root.findall(".//p:graphicFrame", NS)
-        )
+    if hidden:
+        whole = {sid for sid, n in hidden if n is None}
+        paras = {}
+        for sid, n in hidden:
+            if n is not None:
+                paras.setdefault(sid, set()).add(n)
+        shapes = []
+        for tag in ("sp", "pic", "graphicFrame", "grpSp", "cxnSp"):
+            shapes += root.findall(f".//p:{tag}", NS)
         for shp in shapes:
-            if _shape_id(shp) in remove_ids:
-                shp.getparent().remove(shp)
+            sid = _shape_id(shp)
+            if sid in whole:
+                if shp.getparent() is not None:
+                    shp.getparent().remove(shp)
+            elif sid in paras:
+                body = shp.find("./p:txBody", NS)
+                if body is None:
+                    continue
+                for n, p_el in enumerate(body.findall("./a:p", NS)):
+                    if n in paras[sid]:
+                        _hide_text(p_el)
     for timing in root.findall(".//p:timing", NS):
         timing.getparent().remove(timing)
+    for tr in root.findall("./p:transition", NS):
+        root.remove(tr)
     return etree.tostring(root, xml_declaration=True, encoding="UTF-8", standalone=True)
+
+
+def _transition(slide_root):
+    """The slide's entry transition → {type, dir, dur} for the player (or None)."""
+    MC = "http://schemas.openxmlformats.org/markup-compatibility/2006"
+    tr = slide_root.find("./p:transition", NS)
+    if tr is None:
+        # newer transitions sit in mc:AlternateContent; the Fallback is plain p:transition
+        for alt in slide_root.findall(f"./{{{MC}}}AlternateContent"):
+            tr = alt.find(f"./{{{MC}}}Fallback/p:transition", NS)
+            if tr is None:
+                tr = alt.find(f".//p:transition", NS)
+            if tr is not None:
+                break
+    if tr is None:
+        return None
+    dur = None
+    for k, v in tr.attrib.items():
+        if k.endswith("}dur") or k == "dur":
+            dur = _num(v, 0) or None
+    dur = dur or _SPEED_MS.get(tr.get("spd", "fast"), 500)
+    kids = [c for c in tr if isinstance(c.tag, str) and _local(c) not in ("sndAc", "extLst")]
+    if not kids:
+        return None
+    k = kids[0]
+    kind = _local(k)
+    dmap = {"l": "left", "r": "right", "u": "top", "d": "bottom"}
+    d = dmap.get(k.get("dir", ""), None)
+    if kind in ("fade", "dissolve"):
+        return {"type": "fade", "dur": dur}
+    if kind in ("push", "pull", "cover", "wipe"):
+        # ECMA dir = direction the motion travels (push "l" → new slide enters from the right)
+        return {"type": "cover" if kind == "pull" else kind, "dir": d or "left", "dur": dur}
+    if kind in ("split", "circle", "zoom", "randomBar", "blinds", "checker", "strips",
+                "wedge", "wheel", "diamond", "plus", "newsflash", "random"):
+        return {"type": "fade", "dur": dur}
+    return None  # cut
+
+
+def _cutout(before_png, after_png, out_path, exit_=False, thresh=10, grow=2):
+    """Diff two consecutive pages; save the changed pixels as a transparent PNG.
+
+    Entrance → the element's pixels from the AFTER page; exit → from the BEFORE page.
+    Returns the rect as slide fractions {x,y,w,h}, or None when nothing changed.
+    For an exit the AFTER-page pixels (what is revealed underneath) are saved
+    alongside as <out>_under.png so the player can uncover them as it animates out.
+    """
+    import numpy as np
+    from PIL import Image
+
+    a = np.asarray(Image.open(before_png).convert("RGB"), dtype=np.int16)
+    b = np.asarray(Image.open(after_png).convert("RGB"), dtype=np.int16)
+    if a.shape != b.shape:
+        return None
+    mask = np.abs(a - b).max(axis=2) > thresh
+    if not mask.any():
+        return None
+    # grow the mask a little so anti-aliased glyph edges come along with the glyphs
+    for _ in range(grow):
+        m = mask.copy()
+        m[1:, :] |= mask[:-1, :]
+        m[:-1, :] |= mask[1:, :]
+        m[:, 1:] |= mask[:, :-1]
+        m[:, :-1] |= mask[:, 1:]
+        mask = m
+    ys, xs = np.nonzero(mask)
+    y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+    H, W = mask.shape
+    alpha = (mask[y0:y1, x0:x1] * 255).astype(np.uint8)
+
+    def save(src, path):
+        rgba = np.dstack([src[y0:y1, x0:x1].astype(np.uint8), alpha])
+        Image.fromarray(rgba, "RGBA").save(path, optimize=True)
+
+    save(a if exit_ else b, out_path)
+    if exit_:
+        save(b, out_path.replace(".png", "_under.png"))
+    return {"x": x0 / W, "y": y0 / H, "w": (x1 - x0) / W, "h": (y1 - y0) / H}
 
 
 def _slide_size(unzipped):
@@ -268,27 +730,20 @@ def _gif_overlays(slide_path, sld_cx, sld_cy):
 
 
 def _build_plan(unzipped):
-    """Return (plan, steps_per_slide).
+    """Return (plan, slides).
 
-    plan: list of (orig_index, remove_ids_set), one entry per output page.
-    steps_per_slide: list[int], number of pages for each original slide.
+    plan:   [(orig_slide_index, hidden_state)] — one rendered page per entry.
+    slides: per original slide {"first": first page index, "states": n,
+            "steps": [...], "transition": ...} (see _slide_steps).
     """
-    plan, steps_per_slide = [], []
+    plan, slides = [], []
     for i, sp in enumerate(_slide_paths(unzipped)):
         root = etree.parse(sp).getroot()
-        groups = _animated_groups(root)
-        if not groups:
-            plan.append((i, set()))
-            steps_per_slide.append(1)
-            continue
-        # Step k reveals groups[0..k-1]; hide everything in groups[k:].
-        for step in range(len(groups) + 1):
-            hidden = set()
-            for g in groups[step:]:
-                hidden.update(g)
-            plan.append((i, hidden))
-        steps_per_slide.append(len(groups) + 1)
-    return plan, steps_per_slide
+        states, steps = _slide_steps(root)
+        slides.append({"first": len(plan), "steps": steps, "transition": _transition(root)})
+        for st in states:
+            plan.append((i, st))
+    return plan, slides
 
 
 def _flatten(unzipped, plan, flat_dir, flat_pptx):
@@ -316,10 +771,27 @@ def _flatten(unzipped, plan, flat_dir, flat_pptx):
     for idx, (oi, remove) in enumerate(plan):
         num = idx + 1
         name = f"slide{num}.xml"
-        _write(f"{flat_dir}/ppt/slides/{name}", _strip(orig_xml[oi], remove))
-        if orig_rels[oi] is not None:
+        slide_xml = _strip(orig_xml[oi], remove)
+        extra_rels = []
+        if any(n is not None for _, n in remove):
+            sroot = etree.fromstring(slide_xml)
+            extra_rels = _picture_text(sroot, slide_paths[oi], remove, flat_dir, num)
+            if extra_rels:
+                slide_xml = etree.tostring(sroot, xml_declaration=True, encoding="UTF-8",
+                                           standalone=True)
+        _write(f"{flat_dir}/ppt/slides/{name}", slide_xml)
+        rels_xml = orig_rels[oi]
+        if extra_rels:
+            if rels_xml is None:
+                rels_xml = f'<Relationships xmlns="{REL}"></Relationships>'.encode()
+            rr = etree.fromstring(rels_xml)
+            for x in etree.fromstring(f'<r xmlns="{REL}">' + "".join(extra_rels) + "</r>"):
+                rr.append(x)
+            rels_xml = etree.tostring(rr, xml_declaration=True, encoding="UTF-8",
+                                      standalone=True)
+        if rels_xml is not None:
             rels_dir.mkdir(parents=True, exist_ok=True)
-            _write(f"{flat_dir}/ppt/slides/_rels/{name}.rels", orig_rels[oi])
+            _write(f"{flat_dir}/ppt/slides/_rels/{name}.rels", rels_xml)
         ct_over.append(
             f'<Override PartName="/ppt/slides/{name}" ContentType="{SLIDE_CT}"/>'
         )
@@ -341,6 +813,10 @@ def _flatten(unzipped, plan, flat_dir, flat_pptx):
     frag = etree.fromstring(f'<r xmlns="{CT}">' + "".join(ct_over) + "</r>")
     for c in frag:
         ctr.append(c)
+    # per-state pictures written by _picture_text are PNGs
+    if not any(d.get("Extension", "").lower() == "png" for d in ctr.findall(f"{{{CT}}}Default")):
+        png = etree.Element(f"{{{CT}}}Default", Extension="png", ContentType="image/png")
+        ctr.insert(0, png)
     ct.write(ctp, xml_declaration=True, encoding="UTF-8", standalone=True)
 
     # presentation.xml.rels — swap slide relationships (keep master/theme/etc.)
@@ -433,10 +909,17 @@ def _render(flat_pptx, work, out_images, dpi):
 
 
 def convert(pptx_path, out_dir, dpi=110, image_subdir="images"):
-    """Convert a .pptx into step images + manifest.json under out_dir.
+    """Convert a .pptx into step images, effect cut-outs and manifest.json.
 
-    Returns the manifest dict: {"slides": [[img, ...], ...], "steps_per_slide": [...]}
-    where each inner list is one original slide's ordered build-step images.
+    manifest (version 2, back-compatible with the v1 player):
+      slides[s][k]      image the slide rests on after click k (k=0: on arrival)
+      steps_per_slide   len(slides[s])
+      aspect            real slide size (EMU)
+      overlays[s][k][]  animated GIFs re-played on top (optional)
+      builds[s][k]      {"from"?: image, "effects": [{img, under?, x,y,w,h, kind,
+                        dir, exit, dur, delay}]} — how to animate INTO step k
+                        (from slides[s][k-1], or from "from" for k=0)
+      transitions[s]    {"type","dir"?,"dur"} | null — how slide s enters
     """
     out_dir = os.path.abspath(out_dir)
     work = os.path.join(out_dir, "_work")
@@ -444,6 +927,8 @@ def convert(pptx_path, out_dir, dpi=110, image_subdir="images"):
     flat_dir = os.path.join(work, "flat")
     flat_pptx = os.path.join(work, "flat.pptx")
     img_dir = os.path.join(out_dir, image_subdir)
+    fx_subdir = "fx"
+    fx_dir = os.path.join(out_dir, fx_subdir)
 
     if os.path.exists(out_dir):
         shutil.rmtree(out_dir)
@@ -452,7 +937,7 @@ def convert(pptx_path, out_dir, dpi=110, image_subdir="images"):
     with zipfile.ZipFile(pptx_path) as z:
         z.extractall(unzipped)
 
-    plan, steps_per_slide = _build_plan(unzipped)
+    plan, slide_plans = _build_plan(unzipped)
     _flatten(unzipped, plan, flat_dir, flat_pptx)
     pages = _render(flat_pptx, work, img_dir, dpi)
 
@@ -477,32 +962,69 @@ def convert(pptx_path, out_dir, dpi=110, image_subdir="images"):
             g["url"] = f"{media_subdir}/{name}"
         gifs_by_slide[i] = found
 
-    # group images (and each step's visible GIF overlays) back into original slides
-    slides, overlays, idx = [], [], 0
-    for si, count in enumerate(steps_per_slide):
-        group = [
-            f"{image_subdir}/{os.path.basename(pages[idx + k])}" for k in range(count)
-        ]
-        slides.append(group)
-        # A GIF is visible at step k when its shape isn't in that step's hidden set,
-        # so an animated GIF revealed by a build step only appears from that step on.
-        step_overlays = []
-        for k in range(count):
-            hidden = plan[idx + k][1]
+    def rel(page_idx):
+        return f"{image_subdir}/{os.path.basename(pages[page_idx])}"
+
+    slides, overlays, builds, transitions = [], [], [], []
+    used_pages = set()
+    for si, sp_plan in enumerate(slide_plans):
+        base = sp_plan["first"]
+        group, step_overlays, step_builds = [], [], []
+        for k, step in enumerate(sp_plan["steps"]):
+            rest = base + step["state"]
+            used_pages.add(rest)
+            group.append(rel(rest))
+            hidden = plan[rest][1]
             step_overlays.append([
                 {"url": g["url"], "x": g["x"], "y": g["y"], "w": g["w"], "h": g["h"]}
                 for g in gifs_by_slide.get(si, [])
-                if g["id"] not in hidden
+                if (g["id"], None) not in hidden
             ])
+            effects = []
+            for n, e in enumerate(step["effects"]):  # noqa: B007
+                os.makedirs(fx_dir, exist_ok=True)
+                name = f"s{si + 1}_k{k}_e{n + 1}.png"
+                rect = _cutout(pages[base + e["before"]], pages[base + e["after"]],
+                               os.path.join(fx_dir, name), exit_=e["exit"])
+                if rect is None:
+                    continue  # nothing visible changed (e.g. off-slide shape)
+                fx = {"img": f"{fx_subdir}/{name}", **rect, "kind": e["kind"],
+                      "dir": e["dir"], "exit": e["exit"], "dur": e["dur"],
+                      "delay": e["delay"]}
+                if e["exit"]:
+                    fx["under"] = f"{fx_subdir}/{name.replace('.png', '_under.png')}"
+                effects.append(fx)
+            if k > 0 and not effects:
+                # Nothing visible changed on this click (e.g. a box we couldn't split):
+                # don't make the learner click through a dead step.
+                group.pop()
+                step_overlays.pop()
+                continue
+            build = {"effects": effects}
+            if k == 0 and effects:
+                start = base + step["from"]
+                used_pages.add(start)
+                build["from"] = rel(start)
+            step_builds.append(build)
+        slides.append(group)
         overlays.append(step_overlays)
-        idx += count
+        builds.append(step_builds)
+        transitions.append(sp_plan["transition"])
+
+    # Intermediate per-effect pages only existed to cut the effects out.
+    for i, p in enumerate(pages):
+        if i not in used_pages:
+            os.remove(p)
 
     manifest = {
+        "version": 2,
         "slides": slides,
-        "steps_per_slide": steps_per_slide,
+        "steps_per_slide": [len(g) for g in slides],
         # Real slide ratio so the player can size the stage exactly (4:3 decks too)
         # — overlay rects are fractions of the slide, so the box must match.
         "aspect": {"w": sld_cx, "h": sld_cy},
+        "builds": builds,
+        "transitions": transitions,
     }
     if any(any(s) for s in overlays):
         manifest["overlays"] = overlays
@@ -545,6 +1067,12 @@ def convert_deck_to_s3(pptx_url, deck_id, dpi=110, progress_cb=None):
         for done, png in enumerate(pngs, start=1):
             s3.upload(png, f"{prefix}/images/{png.name}", content_type="image/png")
             _p(70 + int(25 * done / total))
+
+        # Per-effect cut-outs the player animates (wipe/fade/fly… of one element).
+        fx_dir = out / "fx"
+        if fx_dir.is_dir():
+            for fx in sorted(fx_dir.glob("*.png")):
+                s3.upload(fx, f"{prefix}/fx/{fx.name}", content_type="image/png")
 
         # Animated GIFs the player re-overlays on top of the snapshots.
         media_dir = out / "media"
