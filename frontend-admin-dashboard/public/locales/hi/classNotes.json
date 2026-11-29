@@ -19,7 +19,8 @@
         "batch": "बैच: {{batch}}",
         "resuming": "स्लाइड {{number}} से जारी",
         "slideCounter": "{{current}} / {{total}}",
-        "endClass": "कक्षा समाप्त करें"
+        "endClass": "कक्षा समाप्त करें",
+        "resumingPage": "पेज {{number}} से जारी"
     },
     "tools": {
         "pointer": "पॉइंटर (स्लाइड बदलने के लिए टैप या स्वाइप करें)",
@@ -27,7 +28,9 @@
         "highlighter": "हाइलाइटर",
         "eraser": "इरेज़र",
         "undo": "पूर्ववत करें",
-        "clear": "इस स्लाइड को साफ़ करें"
+        "clear": "इस स्लाइड को साफ़ करें",
+        "pointerPage": "पॉइंटर (पेज बदलने के लिए टैप या स्वाइप करें)",
+        "clearPage": "इस पेज को साफ़ करें"
     },
     "colors": {
         "black": "काला",
@@ -54,7 +57,10 @@
         "unsaved": "कुछ नोट्स अभी सेव नहीं हुए हैं।",
         "keepTeaching": "पढ़ाना जारी रखें",
         "done": "हो गया",
-        "closeAnyway": "बिना सेव किए बंद करें"
+        "closeAnyway": "बिना सेव किए बंद करें",
+        "coveredPages": "इस कक्षा में पढ़ाए गए पेज: {{total}} में से {{from}} से {{to}}",
+        "coveredPage": "इस कक्षा में पढ़ाया गया पेज: {{total}} में से {{number}}",
+        "shareHelpPage": "छात्र देख पाएँगे कि आपने पेजों पर क्या लिखा और कक्षा कहाँ तक पहुँची।"
     },
     "log": {
         "button": "क्लास लॉग",
@@ -70,6 +76,17 @@
         "notShared": "साझा नहीं",
         "sittingSlides": "स्लाइड {{from}} से {{to}}",
         "sittingSlide": "स्लाइड {{number}}",
-        "unknownTeacher": "शिक्षक"
+        "unknownTeacher": "शिक्षक",
+        "coveredPages": "{{total}} में से {{covered}} पेज पढ़ाए गए",
+        "coveredPagesNoTotal": "{{covered}} पेज पढ़ाए गए",
+        "sittingPages": "पेज {{from}} से {{to}}",
+        "sittingPage": "पेज {{number}}"
+    },
+    "pdf": {
+        "loadFailed": "PDF लोड नहीं हो सका।",
+        "noPages": "इस PDF में कोई पेज नहीं है।",
+        "pageFailed": "यह पेज नहीं दिखाया जा सका।",
+        "pageAlt": "पेज {{number}}",
+        "loadingPage": "पेज लोड हो रहा है…"
     }
 }

@@ -6,6 +6,7 @@ import { MyButton } from '@/components/design-system/button';
 import { Switch } from '@/components/ui/switch';
 import { setClassNotesShared } from '@/services/class-notes';
 import type { TeachSaveStatus } from './use-teach-sync';
+import type { TeachUnit } from './teach-stage';
 
 /**
  * Shown when the teacher ends the class: what was covered in this sitting and
@@ -18,6 +19,8 @@ interface EndOfClassPanelProps {
     recordId: string;
     initiallyShared: boolean;
     batchName: string;
+    /** What one unit of the lecture is called: a deck slide or a PDF page. */
+    unit?: TeachUnit;
     /** 1-based, inclusive. */
     fromSlide: number;
     toSlide: number;
@@ -32,6 +35,7 @@ export function EndOfClassPanel({
     recordId,
     initiallyShared,
     batchName,
+    unit = 'slide',
     fromSlide,
     toSlide,
     totalSlides,
@@ -76,8 +80,15 @@ export function EndOfClassPanel({
 
                 <p className="text-body">
                     {fromSlide === toSlide
-                        ? t('end.coveredOne', { number: toSlide, total: totalSlides })
-                        : t('end.covered', { from: fromSlide, to: toSlide, total: totalSlides })}
+                        ? t(unit === 'page' ? 'end.coveredPage' : 'end.coveredOne', {
+                              number: toSlide,
+                              total: totalSlides,
+                          })
+                        : t(unit === 'page' ? 'end.coveredPages' : 'end.covered', {
+                              from: fromSlide,
+                              to: toSlide,
+                              total: totalSlides,
+                          })}
                 </p>
 
                 <div className="flex items-start justify-between gap-3 rounded-md border border-neutral-200 p-3">
@@ -85,7 +96,9 @@ export function EndOfClassPanel({
                         <span className="text-body font-semibold text-neutral-700">
                             {t('end.share')}
                         </span>
-                        <span className="text-caption text-neutral-500">{t('end.shareHelp')}</span>
+                        <span className="text-caption text-neutral-500">
+                            {t(unit === 'page' ? 'end.shareHelpPage' : 'end.shareHelp')}
+                        </span>
                     </label>
                     <Switch
                         id="class-notes-share"

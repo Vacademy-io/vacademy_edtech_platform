@@ -19,7 +19,8 @@
         "batch": "Groupe : {{batch}}",
         "resuming": "Reprise à la diapositive {{number}}",
         "slideCounter": "{{current}} / {{total}}",
-        "endClass": "Terminer le cours"
+        "endClass": "Terminer le cours",
+        "resumingPage": "Reprise à la page {{number}}"
     },
     "tools": {
         "pointer": "Pointeur (touchez ou balayez pour changer de diapositive)",
@@ -27,7 +28,9 @@
         "highlighter": "Surligneur",
         "eraser": "Gomme",
         "undo": "Annuler",
-        "clear": "Effacer cette diapositive"
+        "clear": "Effacer cette diapositive",
+        "pointerPage": "Pointeur (touchez ou balayez pour changer de page)",
+        "clearPage": "Effacer cette page"
     },
     "colors": {
         "black": "Noir",
@@ -54,7 +57,10 @@
         "unsaved": "Certaines notes ne sont pas encore enregistrées.",
         "keepTeaching": "Continuer le cours",
         "done": "Terminé",
-        "closeAnyway": "Fermer sans enregistrer"
+        "closeAnyway": "Fermer sans enregistrer",
+        "coveredPages": "Pages vues pendant ce cours : {{from}} à {{to}} sur {{total}}",
+        "coveredPage": "Page vue pendant ce cours : {{number}} sur {{total}}",
+        "shareHelpPage": "Les élèves verront ce que vous avez écrit sur les pages et où le cours s'est arrêté."
     },
     "log": {
         "button": "Journal de classe",
@@ -70,6 +76,17 @@
         "notShared": "Non partagé",
         "sittingSlides": "Diapositives {{from}} à {{to}}",
         "sittingSlide": "Diapositive {{number}}",
-        "unknownTeacher": "Enseignant"
+        "unknownTeacher": "Enseignant",
+        "coveredPages": "{{covered}} pages vues sur {{total}}",
+        "coveredPagesNoTotal": "{{covered}} pages vues",
+        "sittingPages": "Pages {{from}} à {{to}}",
+        "sittingPage": "Page {{number}}"
+    },
+    "pdf": {
+        "loadFailed": "Impossible de charger le PDF.",
+        "noPages": "Ce PDF ne contient aucune page.",
+        "pageFailed": "Impossible d'afficher cette page.",
+        "pageAlt": "Page {{number}}",
+        "loadingPage": "Chargement de la page…"
     }
 }
