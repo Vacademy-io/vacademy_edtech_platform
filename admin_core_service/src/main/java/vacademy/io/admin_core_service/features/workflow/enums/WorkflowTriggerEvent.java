@@ -63,6 +63,8 @@ public enum WorkflowTriggerEvent {
     MEMBERSHIP_PAYMENT_DUE,
     /** A membership has stayed unpaid for the institute's red-list days. Staff alert. */
     MEMBERSHIP_PAYMENT_RED_LIST,
+    /** A learner's return from a break is a few days away (JOURNEY_STATUS_SETTING.return_reminder). */
+    LEARNER_RETURN_REMINDER,
     ENROLLMENT_REPORTS,
 
     // Lead TAT / Follow-up SLA (emit-only; delivery handled by the workflow engine)
