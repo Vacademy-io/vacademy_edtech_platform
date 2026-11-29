@@ -24,7 +24,7 @@ from ..api_key_resolver import ApiKeyResolver
 from ..chat_llm_client import ChatLLMClient
 from ...repositories.copy_check_rubric_repository import CopyCheckRubricRepository
 from ...repositories import copy_check_render_snapshot_repository as render_snapshot
-from . import annotator, answer_language, callbacks, cbe_render, cancellation, copy_structure, deduction_check, deduction_scheme, evaluation_table, language_check, language_feedback, language_vision, locate, math_reread, option_letter, orientation, review, token_ledger, typed_answers, vision_transcript
+from . import annotator, answer_language, batch_grading, callbacks, cbe_render, cancellation, copy_structure, deduction_check, deduction_scheme, evaluation_table, language_check, language_feedback, language_vision, locate, math_reread, option_letter, orientation, review, token_ledger, typed_answers, vision_transcript
 from .choice_groups import counted_awarded, counted_flags, resolve_paper_max
 from .failure import (
     COPY_UNREADABLE,
@@ -1110,6 +1110,24 @@ async def run(req: dict[str, Any], job_id: str, db: Session) -> str:
         # only once the whole copy is graded: a structure the grader goes on to
         # disagree with must not have changed a single mark.
         to_pin: list[tuple[dict[str, Any], list[str], dict[str, Any]]] = []
+        # Objective questions marked several per call (batch_grading.py), when
+        # the platform switch is on. Only the FIRST grading call of such a
+        # question is replaced; a question the batch skipped or was unsure of
+        # is not in here and gets its own call below. Partner copies stay as
+        # they are.
+        pre_graded: dict[str, dict[str, Any]] = {}
+        if not is_api_actor(billing["billing_actor"]) and batch_grading.enabled():
+            try:
+                pre_graded = await batch_grading.pregrade(
+                    grader, questions, all_labels, rubric_resolver, layout_map, preferred_model,
+                    located, question_order, all_page_ids, structure_answers,
+                    check=lambda: cancellation.check(job_id, process_id),
+                )
+            except cancellation.Cancelled:
+                raise
+            except Exception:
+                logger.exception("Batch grading failed; marking every question on its own")
+                pre_graded = {}
         for index, q in enumerate(questions):
             q["neighbour_labels"] = [lbl for i, lbl in enumerate(all_labels) if i != index][:80]
             cancellation.check(job_id, process_id)
@@ -1125,7 +1143,9 @@ async def run(req: dict[str, Any], job_id: str, db: Session) -> str:
             narrowed = page_ids is not None and len(page_ids) < len(all_page_ids)
             try:
                 rubric = await rubric_resolver.resolve(q, preferred_model)
-                raw = await grader.grade_question(q, rubric, layout_map, preferred_model, page_ids)
+                raw = pre_graded.pop(qid, None)
+                if raw is None:
+                    raw = await grader.grade_question(q, rubric, layout_map, preferred_model, page_ids)
                 if narrowed and _looks_unattempted(raw) and (
                         located.get(qid) != [] or label_on_copy(q, layout_map)):
                     # The locator said the answer is on these pages (or did not

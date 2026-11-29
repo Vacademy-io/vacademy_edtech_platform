@@ -456,6 +456,25 @@ SETTING_SPECS["llm.model_routes"] = SettingSpec(
     max_length=6000,
 )
 
+# Copy check: objective questions (keyed MCQ / true-false / one-mark answers) are
+# marked several per model call instead of one each (copy_check/batch_grading.py).
+# Off by default; any question the batch leaves out, or is unsure of, is marked
+# by the usual single call.
+SETTING_SPECS["copy_check.batch_objective"] = SettingSpec(
+    key="copy_check.batch_objective",
+    group="rollout",
+    label="Copy check: mark objective questions several per call",
+    description=(
+        "Off (default) = every question is marked by its own model call. On = MCQ, true/false and "
+        "one-mark questions that have an answer key are marked up to 10 per call on copies checked "
+        "from the dashboard, which cuts the cost of MCQ-heavy papers; a question the batch skips or "
+        "is unsure of is still marked on its own. Takes up to 30 s. Also settable via "
+        "COPY_CHECK_BATCH_OBJECTIVE."
+    ),
+    type="bool",
+    default=lambda: _env_bool("COPY_CHECK_BATCH_OBJECTIVE", False),
+)
+
 SETTING_SPECS["security.credit_history_scope"] = SettingSpec(
     key="security.credit_history_scope",
     group="rollout",

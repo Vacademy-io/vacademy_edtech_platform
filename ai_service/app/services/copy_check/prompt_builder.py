@@ -754,6 +754,129 @@ ANCHORING - this decides whether the mark reaches the page at all.
   content match, not from the student's numbering."""
 
 
+# ---------------------------- Several objective questions in one call ---------
+
+BATCH_SYSTEM_NOTE = (
+    "\n\nSEVERAL QUESTIONS IN ONE CALL\n"
+    "This call carries several questions of one copy. Everything above applies to each of them "
+    "separately. Return one result per question in the `results` array."
+)
+
+
+def build_batch_grading_prompt(
+    questions: list[dict[str, Any]],
+    rubrics: dict[str, dict[str, Any]],
+    layout_map: dict[str, Any],
+    page_ids: list[str] | None = None,
+    other_labels: list[str] | None = None,
+) -> str:
+    """One prompt for several objective questions of a copy (batch_grading.py).
+
+    The transcript and the rules are sent once instead of once per question;
+    each question keeps its own block (label, hints, options, key, rubric) and
+    gets its own verdict object, in the single-question shape, in `results`.
+    """
+    blocks: list[str] = []
+    type_rules: list[str] = []
+    for n, q in enumerate(questions, 1):
+        rubric = rubrics[str(q["question_id"])]
+        max_marks = float(rubric.get("max_marks") or q.get("max_marks") or 0)
+        rule = _type_instructions(q.get("question_type"), bool(q.get("correct_answer")),
+                                  bool(letters_out_of_order(q.get("options"))))
+        if rule and rule not in type_rules:
+            type_rules.append(rule)
+        context = _question_context(q)
+        blocks.append(
+            f"### Question #{n}\n"
+            f"**Question as numbered on the paper:** {paper_label_for(q)}\n"
+            f"{_section_hint(q)}{_answer_rows_hint(q, layout_map)}"
+            f"**Question type:** {q.get('question_type')}   **Maximum marks (MAX):** {max_marks:g}\n"
+            f"**Question:**\n{q['question_text']}\n"
+            + (context + "\n" if context else "")
+            + _model_answer_block(q)
+            + f"**Evaluation rubric (JSON):** {json.dumps(rubric)}\n"
+        )
+    count = len(questions)
+    question_blocks = "\n".join(blocks)
+    type_block = "\n".join(type_rules)
+    others = ", ".join((other_labels or [])[:80]) or "none supplied"
+    return f"""Mark the student's handwritten answers to the {count} questions below. Mark each one on
+its own, exactly as if it were the only question you were asked about: find ITS answer in the
+transcript, judge it against ITS key and rubric, and put its marks on ITS rows. One question's
+answer never counts for another.
+
+{question_blocks}
+**Other questions on the paper that may appear on the same pages (not in this list - do NOT grade these):** {others}
+
+**Student's transcript (row id + text per page):**
+{_transcript_for_prompt(layout_map, page_ids)}
+
+**Type-specific grading:**
+{type_block}
+
+**Annotation regime for each question:**
+Objective/short answer: `tick` or `cross` on the answer row, plus ONE `score`. Wrong answer also gets a `margin_note` naming the correct answer. No praise.
+
+**Handwriting you are unsure of:**
+- The transcript is a machine reading of handwriting. It can be wrong: a "not" or "no"
+  added or dropped, a word written in the margin or above the line missed.
+- If a point would lose marks only because of a reading you are unsure of (hard to read,
+  garbled, contradicting the student's own conclusion, or on a page marked HARD TO READ),
+  do not mark it wrong: give that point no marks yet, start its reason with
+  "Needs teacher review:", put no cross on that row, and add it to unclear_reads.
+
+**Hard constraints, for EACH question (checked by code - a violation is re-prompted):**
+- marks_awarded <= that question's MAX, in 0.5 steps.
+- Sum of criteria_breakdown[].marks == marks_awarded.
+- criteria_breakdown has one entry per rubric criterion, with the rubric's exact criteria_name.
+- Every `target` is a row id (or region_id) that exists in the transcript, on the stated page_id.
+- If attempted or cancelled: EXACTLY ONE annotation with style "score", text "x/MAX",
+  placement right_margin, on the LAST row of that answer. Zero scores or two scores is an error.
+- If marks_awarded < MAX: EXACTLY ONE "margin_note" with the deduction reason
+  (2-8 words, a teacher's fragment specific to this answer, no mark figures), placement below_line on the last row
+  (left_margin if that row is the foot of the page).
+- `text` is required on score, cross-for-MCQ, margin_note and region_note; null on tick and underline.
+- extracted_answer is the student's writing VERBATIM, errors preserved, never the printed question. "" if unattempted.
+- Unattempted question: marks_awarded 0, extracted_answer "", annotations [].
+
+**Output: STRICT JSON only, no prose before or after. One entry per question, #1 to #{count}, in order - never skip one.**
+{{"results": [
+  {{
+    "question": "#1",
+    "marks_awarded": <float>,
+    "verdict": "correct|partial|wrong|cancelled|unattempted",
+    "extracted_answer": "<verbatim>",
+    "feedback": "<1-2 sentences grounded in the rubric>",
+    "confidence": <0..1>,
+    "criteria_breakdown": [
+      {{"criteria_name": "<exact rubric name>", "marks": <float>, "reason": "<'X mark(s) deducted because ...' with a row id, or why full marks>"}}
+    ],
+    "student_label": "<the label the student wrote above this answer, e.g. 'Q8', or null>",
+    "answer_rows": ["<first row id of the answer>", "<last row id>"],
+    "answer_rows_duplicate": ["<first row>", "<last row>"] or null,
+    "unclear_reads": [{{"part": "<e.g. 2(a)(iii)>", "row": "<row id>", "why": "<what is unclear>"}}] or [],
+    "annotations": [
+      {{"style": "tick|cross|underline|score|margin_note|region_note",
+        "target": "<row id from the transcript>", "page_id": "<page_id>",
+        "anchor_text": "<the student's words on that row, copied VERBATIM>",
+        "placement": "right_of_line|right_margin|left_margin|below_line|under_word",
+        "text": "<'x/y' for score, the note for margin_note, else null>"}}
+    ]
+  }}
+]}}
+
+ANCHORING - this decides whether the mark reaches the page at all.
+- target is a row id copied EXACTLY from the transcript, e.g. "p3_r12". Never
+  invent one, never give pixel coordinates, never give a page number alone.
+- anchor_text is REQUIRED on every annotation: the student's words on that row
+  exactly as written, misspellings and all. Never the printed question.
+- target and anchor_text must name the SAME row.
+- If you cannot find the exact row, anchor to the closest row you can quote.
+  A mark one row off is acceptable; an omitted mark is not.
+- student_label and answer_rows record WHERE each answer lives, from the
+  content match, not from the student's numbering."""
+
+
 # ---------------------------- Grand total (code, not model) -------------------
 
 def grand_total_annotation(results: list[dict[str, Any]], paper_max: float,
