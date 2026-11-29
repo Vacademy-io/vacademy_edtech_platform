@@ -25,7 +25,7 @@ import { plugins, TOOLS, MARKS } from '@/constants/study-library/yoopta-editor-p
 import { useRouter, useBlocker } from '@tanstack/react-router';
 import { getPublicUrl } from '@/services/upload_file';
 import { useLectureReadOnly } from '@/components/study-library/lecture-scope/lecture-scope';
-import { DeckTeachEntry } from './teach/deck-teach-entry';
+import { DeckTeachEntry, TeachLauncher } from './teach/deck-teach-entry';
 import { PlanComposerDialog } from '@/routes/engagement/-components/PlanComposerDialog';
 import { PublishDialog } from './publish-slide-dialog';
 import { UnpublishDialog } from './unpublish-slide-dialog';
@@ -2592,12 +2592,27 @@ export const SlideMaterial = ({
 
                 const url = await getPublicUrl(data || '');
                 setContent(
-                    <div className="flex h-full flex-col">
+                    <div className="relative flex h-full flex-col">
                         <Suspense
                             fallback={<div className="h-full w-full animate-pulse bg-gray-100" />}
                         >
                             <PDFViewer pdfUrl={url} />
                         </Suspense>
+                        {/* The staff "Teach" button (class notes), as on decks; it sits
+                            just below the viewer's own toolbar. Stays on shared
+                            (read-only) lectures; off in learner preview. */}
+                        <TeachLauncher
+                            kind="pdf"
+                            source={url}
+                            slideId={activeItem.id}
+                            slideTitle={activeItem.title || ''}
+                            chapterId={chapterId || ''}
+                            courseId={courseId || ''}
+                            levelId={levelId || ''}
+                            sessionId={sessionId || ''}
+                            canTeach={!isLearnerView}
+                            buttonClassName="end-6 top-14"
+                        />
                         {/* Live AI Tutor: the only way a PDF slide can be taught. */}
                         {!viewOnly && <TeachingDescriptionCard slideId={activeItem.id} kind="pdf" />}
                     </div>

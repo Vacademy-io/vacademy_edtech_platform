@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useQueries } from '@tanstack/react-query';
 import { Notebook, Spinner, WarningCircle } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { MyButton } from '@/components/design-system/button';
@@ -6,7 +7,7 @@ import { MyDialog } from '@/components/design-system/dialog';
 import { StatusChip } from '@/components/design-system/status-chips';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { formatDateTime } from '@/lib/formatters';
-import { useClassLog } from '@/services/class-notes';
+import { fetchPdfSlideIds, useClassLog } from '@/services/class-notes';
 import type { ClassLogEntry, ClassSitting } from '@/services/class-notes';
 import { useGetUserBasicDetails } from '@/services/get_user_basic_details';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
@@ -80,6 +81,27 @@ function ClassLogList({
         return names;
     }, [teachers.data]);
 
+    // A PDF lecture is taught page by page: find which lectures are PDFs so
+    // their rows say "pages". Until that is known a row keeps the "slides" wording.
+    const chapterIds = useMemo(() => {
+        const ids: string[] = [];
+        (log.data || []).forEach((entry) => {
+            if (entry.chapter_id && ids.indexOf(entry.chapter_id) === -1)
+                ids.push(entry.chapter_id);
+        });
+        return ids.sort();
+    }, [log.data]);
+    const pdfLists = useQueries({
+        queries: chapterIds.map((chapterId) => ({
+            queryKey: ['CLASS_NOTES_LOG_PDF_SLIDES', chapterId],
+            queryFn: () => fetchPdfSlideIds(chapterId),
+            staleTime: 60 * 60 * 1000,
+            retry: false,
+        })),
+    });
+    const pdfSlideIds: Record<string, true> = {};
+    pdfLists.forEach((list) => (list.data || []).forEach((id) => (pdfSlideIds[id] = true)));
+
     if (log.isLoading) {
         return (
             <div className="flex items-center justify-center gap-2 py-10 text-body text-neutral-500">
@@ -114,7 +136,12 @@ function ClassLogList({
                 <p className="py-8 text-center text-body text-neutral-500">{t('log.empty')}</p>
             ) : (
                 entries.map((entry) => (
-                    <ClassLogCard key={entry.id} entry={entry} teacherNames={teacherNames} />
+                    <ClassLogCard
+                        key={entry.id}
+                        entry={entry}
+                        teacherNames={teacherNames}
+                        page={pdfSlideIds[entry.slide_id] === true}
+                    />
                 ))
             )}
         </div>
@@ -124,9 +151,12 @@ function ClassLogList({
 function ClassLogCard({
     entry,
     teacherNames,
+    page,
 }: {
     entry: ClassLogEntry;
     teacherNames: Record<string, string>;
+    /** The lecture is a PDF: count pages, not slides. */
+    page: boolean;
 }) {
     const { t } = useTranslation('classNotes');
     // max_slide_reached is a 0-based slide index, so "covered" is one more.
@@ -144,8 +174,10 @@ function ClassLogCard({
                     </p>
                     <p className="text-caption text-neutral-500">
                         {total > 0
-                            ? t('log.covered', { covered, total })
-                            : t('log.coveredNoTotal', { covered })}
+                            ? t(page ? 'log.coveredPages' : 'log.covered', { covered, total })
+                            : t(page ? 'log.coveredPagesNoTotal' : 'log.coveredNoTotal', {
+                                  covered,
+                              })}
                         {entry.last_taught_at &&
                             ` · ${t('log.lastTaught', { date: formatDateTime(entry.last_taught_at) })}`}
                     </p>
@@ -164,6 +196,7 @@ function ClassLogCard({
                         <SittingRow
                             key={sitting.id || `${sitting.started_at}-${i}`}
                             sitting={sitting}
+                            page={page}
                             teacherName={
                                 (sitting.teacher_user_id &&
                                     teacherNames[sitting.teacher_user_id]) ||
@@ -177,7 +210,15 @@ function ClassLogCard({
     );
 }
 
-function SittingRow({ sitting, teacherName }: { sitting: ClassSitting; teacherName: string }) {
+function SittingRow({
+    sitting,
+    teacherName,
+    page,
+}: {
+    sitting: ClassSitting;
+    teacherName: string;
+    page: boolean;
+}) {
     const { t } = useTranslation('classNotes');
     const from = Math.min(sitting.from_slide, sitting.to_slide) + 1;
     const to = Math.max(sitting.from_slide, sitting.to_slide) + 1;
@@ -191,8 +232,8 @@ function SittingRow({ sitting, teacherName }: { sitting: ClassSitting; teacherNa
             </span>
             <span className="tabular-nums">
                 {from === to
-                    ? t('log.sittingSlide', { number: to })
-                    : t('log.sittingSlides', { from, to })}
+                    ? t(page ? 'log.sittingPage' : 'log.sittingSlide', { number: to })
+                    : t(page ? 'log.sittingPages' : 'log.sittingSlides', { from, to })}
             </span>
         </li>
     );

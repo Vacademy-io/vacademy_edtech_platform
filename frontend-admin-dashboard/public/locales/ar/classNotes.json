@@ -19,7 +19,8 @@
         "batch": "الدفعة: {{batch}}",
         "resuming": "المتابعة من الشريحة {{number}}",
         "slideCounter": "{{current}} / {{total}}",
-        "endClass": "إنهاء الحصة"
+        "endClass": "إنهاء الحصة",
+        "resumingPage": "المتابعة من الصفحة {{number}}"
     },
     "tools": {
         "pointer": "المؤشر (انقر أو اسحب لتغيير الشريحة)",
@@ -27,7 +28,9 @@
         "highlighter": "قلم تظليل",
         "eraser": "ممحاة",
         "undo": "تراجع",
-        "clear": "مسح هذه الشريحة"
+        "clear": "مسح هذه الشريحة",
+        "pointerPage": "المؤشر (انقر أو اسحب لتغيير الصفحة)",
+        "clearPage": "مسح هذه الصفحة"
     },
     "colors": {
         "black": "أسود",
@@ -54,7 +57,10 @@
         "unsaved": "بعض الملاحظات لم تُحفظ بعد.",
         "keepTeaching": "متابعة التدريس",
         "done": "تم",
-        "closeAnyway": "إغلاق دون حفظ"
+        "closeAnyway": "إغلاق دون حفظ",
+        "coveredPages": "الصفحات التي تمت تغطيتها في هذه الحصة: من {{from}} إلى {{to}} من أصل {{total}}",
+        "coveredPage": "الصفحة التي تمت تغطيتها في هذه الحصة: {{number}} من أصل {{total}}",
+        "shareHelpPage": "سيرى الطلاب ما كتبته على الصفحات وإلى أين وصلت الحصة."
     },
     "log": {
         "button": "سجل الحصص",
@@ -70,6 +76,17 @@
         "notShared": "غير مشارَك",
         "sittingSlides": "الشرائح من {{from}} إلى {{to}}",
         "sittingSlide": "الشريحة {{number}}",
-        "unknownTeacher": "المعلّم"
+        "unknownTeacher": "المعلّم",
+        "coveredPages": "تمت تغطية {{covered}} من {{total}} صفحة",
+        "coveredPagesNoTotal": "تمت تغطية {{covered}} صفحة",
+        "sittingPages": "الصفحات من {{from}} إلى {{to}}",
+        "sittingPage": "الصفحة {{number}}"
+    },
+    "pdf": {
+        "loadFailed": "تعذّر تحميل ملف PDF.",
+        "noPages": "لا يحتوي ملف PDF هذا على صفحات.",
+        "pageFailed": "تعذّر عرض هذه الصفحة.",
+        "pageAlt": "الصفحة {{number}}",
+        "loadingPage": "جارٍ تحميل الصفحة…"
     }
 }

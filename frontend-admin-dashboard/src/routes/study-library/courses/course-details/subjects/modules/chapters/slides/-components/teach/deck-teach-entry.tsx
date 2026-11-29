@@ -4,35 +4,44 @@ import { useTranslation } from 'react-i18next';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyRadioButton } from '@/components/design-system/radio';
+import { cn } from '@/lib/utils';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { useModulesWithChaptersStore } from '@/stores/study-library/use-modules-with-chapters-store';
 import DeckPlayer from '../deck-player';
 import { resolveTeachBatches, teachBatchLabel } from './teach-batches';
 import type { TeachBatch } from './teach-batches';
+import type { TeachKind } from './teach-stage';
 
 // Loaded only when a teacher presses Teach.
 const TeachPlayer = lazy(() => import('./teach-player'));
 
 /**
- * The deck player plus the staff-only "Teach" entry point. The player itself
- * is untouched; Teach opens a separate full-screen presenter with a pen layer
- * and saves ink + progress for the batch being taught.
+ * The staff-only "Teach" entry point for a lecture slide: the button, the batch
+ * choice and the full-screen Teach player. It positions its button over the
+ * top corner of the nearest positioned ancestor, so the slide's own viewer is
+ * left untouched.
  */
-interface DeckTeachEntryProps {
-    baseUrl: string;
+interface TeachLauncherProps {
+    /** Animated deck or PDF. */
+    kind: TeachKind;
+    /** Deck base URL, or the PDF's URL. */
+    source: string;
     slideId: string;
     slideTitle: string;
     chapterId: string;
     courseId: string;
     levelId: string;
     sessionId: string;
-    /** False in learner preview: the plain player, no Teach. */
+    /** False in learner preview: no Teach. */
     canTeach: boolean;
+    /** Where the button sits (defaults to the top corner). */
+    buttonClassName?: string;
 }
 
-export function DeckTeachEntry({
-    baseUrl,
+export function TeachLauncher({
+    kind,
+    source,
     slideId,
     slideTitle,
     chapterId,
@@ -40,7 +49,8 @@ export function DeckTeachEntry({
     levelId,
     sessionId,
     canTeach,
-}: DeckTeachEntryProps) {
+    buttonClassName,
+}: TeachLauncherProps) {
     const { t } = useTranslation('classNotes');
     const instituteDetails = useInstituteDetailsStore((s) => s.instituteDetails);
     const modulesWithChapters = useModulesWithChaptersStore((s) => s.modulesWithChaptersData);
@@ -67,7 +77,7 @@ export function DeckTeachEntry({
     }, [instituteDetails, modulesWithChapters, chapterId, courseId, levelId, sessionId]);
 
     const instituteId = getCurrentInstituteId() || '';
-    const showTeach = canTeach && !!baseUrl && !!slideId && !!instituteId;
+    const showTeach = canTeach && !!source && !!slideId && !!instituteId;
 
     const onTeach = () => {
         if (choice.auto) {
@@ -86,14 +96,15 @@ export function DeckTeachEntry({
     };
 
     return (
-        <div className="relative size-full">
-            <DeckPlayer baseUrl={baseUrl} />
-
+        <>
             {showTeach && (
                 <MyButton
                     buttonType="primary"
                     scale="medium"
-                    className="absolute end-3 top-3 shadow-lg sm:min-w-0"
+                    className={cn(
+                        'absolute shadow-lg sm:min-w-0',
+                        buttonClassName || 'end-3 top-3'
+                    )}
                     onClick={onTeach}
                     title={
                         choice.auto
@@ -153,7 +164,8 @@ export function DeckTeachEntry({
             {teaching && (
                 <Suspense fallback={null}>
                     <TeachPlayer
-                        baseUrl={baseUrl}
+                        kind={kind}
+                        source={source}
                         instituteId={instituteId}
                         packageSessionId={teaching.id}
                         batchName={teachBatchLabel(teaching)}
@@ -164,6 +176,19 @@ export function DeckTeachEntry({
                     />
                 </Suspense>
             )}
+        </>
+    );
+}
+
+/** The deck player plus Teach. The player itself is untouched. */
+export function DeckTeachEntry({
+    baseUrl,
+    ...launcher
+}: Omit<TeachLauncherProps, 'kind' | 'source' | 'buttonClassName'> & { baseUrl: string }) {
+    return (
+        <div className="relative size-full">
+            <DeckPlayer baseUrl={baseUrl} />
+            <TeachLauncher kind="deck" source={baseUrl} {...launcher} />
         </div>
     );
 }

@@ -19,7 +19,8 @@
         "batch": "Batch: {{batch}}",
         "resuming": "Resuming from slide {{number}}",
         "slideCounter": "{{current}} / {{total}}",
-        "endClass": "End class"
+        "endClass": "End class",
+        "resumingPage": "Resuming from page {{number}}"
     },
     "tools": {
         "pointer": "Pointer (tap or swipe to change slide)",
@@ -27,7 +28,9 @@
         "highlighter": "Highlighter",
         "eraser": "Eraser",
         "undo": "Undo",
-        "clear": "Clear this slide"
+        "clear": "Clear this slide",
+        "pointerPage": "Pointer (tap or swipe to change page)",
+        "clearPage": "Clear this page"
     },
     "colors": {
         "black": "Black",
@@ -54,7 +57,10 @@
         "unsaved": "Some notes are not saved yet.",
         "keepTeaching": "Keep teaching",
         "done": "Done",
-        "closeAnyway": "Close without saving"
+        "closeAnyway": "Close without saving",
+        "coveredPages": "Pages covered in this class: {{from}} to {{to}} of {{total}}",
+        "coveredPage": "Page covered in this class: {{number}} of {{total}}",
+        "shareHelpPage": "Students will see what you wrote on the pages and how far the class got."
     },
     "log": {
         "button": "Class log",
@@ -70,6 +76,17 @@
         "notShared": "Not shared",
         "sittingSlides": "Slides {{from}} to {{to}}",
         "sittingSlide": "Slide {{number}}",
-        "unknownTeacher": "Teacher"
+        "unknownTeacher": "Teacher",
+        "coveredPages": "Covered {{covered}} of {{total}} pages",
+        "coveredPagesNoTotal": "Covered {{covered}} pages",
+        "sittingPages": "Pages {{from}} to {{to}}",
+        "sittingPage": "Page {{number}}"
+    },
+    "pdf": {
+        "loadFailed": "Couldn't load the PDF.",
+        "noPages": "This PDF has no pages.",
+        "pageFailed": "Couldn't show this page.",
+        "pageAlt": "Page {{number}}",
+        "loadingPage": "Loading page…"
     }
 }

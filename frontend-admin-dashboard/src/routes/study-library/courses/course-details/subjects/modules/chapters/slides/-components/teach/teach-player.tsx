@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -23,32 +23,58 @@ import { useTranslation } from 'react-i18next';
 import { MyButton } from '@/components/design-system/button';
 import { cn } from '@/lib/utils';
 import { InkCanvas } from '@/components/common/class-notes/ink-canvas';
+import type { InkRect } from '@/components/common/class-notes/ink-canvas';
 import { INK_COLORS, INK_DEFAULT_HIGHLIGHT_COLOR } from '@/components/common/class-notes/ink-model';
 import type { InkStroke, InkTool } from '@/components/common/class-notes/ink-model';
 import { startClassSitting } from '@/services/class-notes';
 import type { StartSittingRequest, StartedSitting } from '@/services/class-notes';
-import DeckPlayer from '../deck-player';
-import type { DeckPlayerHost } from '../deck-player';
+import { DeckTeachStage, fetchDeckSlideCount } from './deck-teach-stage';
 import { EndOfClassPanel } from './end-of-class-panel';
 import { useTeachSync } from './use-teach-sync';
 import type { TeachSaveStatus } from './use-teach-sync';
+import type {
+    TeachKind,
+    TeachLoadError,
+    TeachStageControls,
+    TeachStageKind,
+    TeachStep,
+} from './teach-stage';
 
 /**
- * Teach mode — a full-screen presenter for an animated deck with a pen layer.
- * Ink, the class position and each sitting are saved per batch (package
- * session), so the same central lecture keeps a separate record for every
- * batch that is taught from it.
+ * Teach mode — a full-screen presenter with a pen layer. Ink, the class
+ * position and each sitting are saved per batch (package session), so the same
+ * central lecture keeps a separate record for every batch taught from it.
  *
- * The slide itself is drawn by the normal DeckPlayer in host mode, so Teach
- * shows exactly the same builds, exits and transitions; this file adds the
- * toolbar, the ink layer (through the player's overlay slot) and the saving.
+ * What is presented is a "stage" (see teach-stage.ts): an animated deck (the
+ * normal DeckPlayer in host mode, so its builds and transitions are the real
+ * ones) or a PDF shown page by page. Everything else here — toolbar, ink,
+ * saving, resume, end-of-class panel — is shared by both.
  *
  * Rendered in a portal over the whole app; nothing here runs until a teacher
  * presses Teach.
  */
+const STAGES: Record<TeachKind, TeachStageKind> = {
+    deck: {
+        unit: 'slide',
+        countUnits: fetchDeckSlideCount,
+        Stage: DeckTeachStage,
+    },
+    // pdf.js is loaded only when a teacher teaches from a PDF.
+    pdf: {
+        unit: 'page',
+        countUnits: (source) => import('./pdf/pdf-document').then((m) => m.countPdfPages(source)),
+        Stage: lazy(() => import('./pdf/pdf-teach-stage')),
+        release: (source) => {
+            void import('./pdf/pdf-document').then((m) => m.closePdf(source));
+        },
+    },
+};
+
 export interface TeachPlayerProps {
-    /** Deck prefix; `<baseUrl>manifest.json` is the manifest. */
-    baseUrl: string;
+    /** What is being taught from. Defaults to an animated deck. */
+    kind?: TeachKind;
+    /** Deck prefix (`<source>manifest.json` is the manifest), or the PDF's URL. */
+    source: string;
     instituteId: string;
     packageSessionId: string;
     batchName: string;
@@ -64,42 +90,35 @@ const DARK_ICON_BUTTON = 'rounded-full hover:bg-neutral-50/10';
 const SWIPE_MIN_PX = 40;
 const TAP_MAX_PX = 10;
 
-type DeckCountError = 'noSlides' | 'loadFailed';
-
-/** The server needs the deck's slide count before the sitting can open. */
-async function fetchDeckSlideCount(baseUrl: string): Promise<number> {
-    const base = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
-    const response = await fetch(`${base}manifest.json`);
-    if (!response.ok) throw new Error('loadFailed');
-    const manifest = (await response.json()) as { slides?: unknown[][] };
-    const slides = Array.isArray(manifest.slides) ? manifest.slides : [];
-    if (!slides.some((group) => Array.isArray(group) && group.length > 0)) {
-        throw new Error('noSlides');
-    }
-    return slides.length;
-}
-
 function errorStatus(error: unknown): number | undefined {
     return (error as { response?: { status?: number } } | null)?.response?.status;
 }
 
 export default function TeachPlayer(props: TeachPlayerProps) {
-    const { baseUrl, instituteId, packageSessionId, slideId, chapterId, onClose } = props;
+    const { source, instituteId, packageSessionId, slideId, chapterId, onClose } = props;
+    const kind: TeachKind = props.kind ?? 'deck';
+    const stage = STAGES[kind];
     const { t } = useTranslation('classNotes');
     const { t: tDeck } = useTranslation('studyLibraryDeckPlayer');
     const queryClient = useQueryClient();
     const containerRef = useRef<HTMLDivElement>(null);
     const deck = useQuery({
-        queryKey: ['CLASS_NOTES_DECK_SLIDE_COUNT', baseUrl],
-        queryFn: () => fetchDeckSlideCount(baseUrl),
+        queryKey: ['CLASS_NOTES_TEACH_UNIT_COUNT', kind, source],
+        queryFn: () => stage.countUnits(source),
         retry: false,
         staleTime: Infinity,
     });
-    const deckError: DeckCountError | null = deck.isError
-        ? deck.error?.message === 'noSlides'
-            ? 'noSlides'
+    const deckError: TeachLoadError | null = deck.isError
+        ? deck.error?.message === 'empty'
+            ? 'empty'
             : 'loadFailed'
         : null;
+    // Let the stage free what it opened for this lecture (e.g. the PDF document).
+    useEffect(() => {
+        const release = stage.release;
+        if (!release) return;
+        return () => release(source);
+    }, [stage, source]);
     const [isFullscreen, setIsFullscreen] = useState(false);
 
     const start = useMutation({
@@ -173,7 +192,11 @@ export default function TeachPlayer(props: TeachPlayerProps) {
         body = (
             <TeachMessage
                 icon={<WarningCircle size={32} className="text-danger-500" />}
-                text={tDeck(`error.${deckError}`)}
+                text={
+                    kind === 'pdf'
+                        ? t(deckError === 'empty' ? 'pdf.noPages' : 'pdf.loadFailed')
+                        : tDeck(deckError === 'empty' ? 'error.noSlides' : 'error.loadFailed')
+                }
                 actions={
                     <MyButton buttonType="secondary" scale="medium" onClick={onClose}>
                         {t('player.close')}
@@ -226,6 +249,7 @@ export default function TeachPlayer(props: TeachPlayerProps) {
                 // A new sitting is a new session: never carry ink state across.
                 key={start.data.sitting_id}
                 {...props}
+                stage={stage}
                 started={start.data}
                 isFullscreen={isFullscreen}
                 onToggleFullscreen={toggleFullscreen}
@@ -269,13 +293,15 @@ function TeachMessage({
 }
 
 interface TeachSessionProps extends TeachPlayerProps {
+    stage: TeachStageKind;
     started: StartedSitting;
     isFullscreen: boolean;
     onToggleFullscreen: () => void;
 }
 
 function TeachSession({
-    baseUrl,
+    source,
+    stage,
     started,
     batchName,
     slideTitle,
@@ -285,16 +311,13 @@ function TeachSession({
 }: TeachSessionProps) {
     const { t } = useTranslation('classNotes');
     const { t: tDeck } = useTranslation('studyLibraryDeckPlayer');
-    // Resume where this batch stopped; the player clamps it if the deck changed.
+    const page = stage.unit === 'page';
+    const Stage = stage.Stage;
+    // Resume where this batch stopped; the stage clamps it if the lecture changed.
     const initialIndex = Math.max(0, started.position_index || 0);
-    // Where the deck is now, as reported by the player (null until it has loaded).
-    const [step, setStep] = useState<{
-        index: number;
-        slideIndex: number;
-        stepCount: number;
-        slideCount: number;
-    } | null>(null);
-    const controls = useRef<{ go: (delta: number) => void } | null>(null);
+    // Where the lecture is now, as reported by the stage (null until it has loaded).
+    const [step, setStep] = useState<TeachStep | null>(null);
+    const controls = useRef<TeachStageControls | null>(null);
     const [tool, setTool] = useState<InkTool>('pointer');
     const [penColor, setPenColor] = useState<string>(INK_COLORS[1] ?? INK_DEFAULT_HIGHLIGHT_COLOR);
     const [highlightColor, setHighlightColor] = useState<string>(INK_DEFAULT_HIGHLIGHT_COLOR);
@@ -308,8 +331,8 @@ function TeachSession({
     const slideCount = step?.slideCount ?? started.total_slides ?? 0;
     const visited = useRef<{ from: number; to: number } | null>(null);
 
-    // The player owns navigation (and its rule that a "next" during an
-    // animation just completes it); Teach only asks it to move.
+    // The stage owns navigation (for a deck: the player's rule that a "next"
+    // during an animation just completes it); Teach only asks it to move.
     const go = useCallback((delta: number) => controls.current?.go(delta), []);
 
     // Every step change: remember how far the class got and save the position.
@@ -397,23 +420,15 @@ function TeachSession({
     const atEnd = !step || index >= total - 1;
     const resuming = !!step && step.index > 0 && step.index === initialIndex;
 
-    const host: DeckPlayerHost = {
-        initialIndex,
-        controlsRef: controls,
-        onStep: setStep,
-        // The ink sits inside the player's stage, on the letterboxed slide
-        // rect and above the animation layers, so it stays put while builds
-        // and transitions play underneath.
-        renderOverlay: ({ fit }) => (
-            <InkCanvas
-                rect={fit ? { left: fit.l, top: fit.t, width: fit.w, height: fit.h } : null}
-                strokes={strokes}
-                tool={ending ? 'pointer' : tool}
-                color={activeColor}
-                onChange={onInkChange}
-            />
-        ),
-    };
+    const renderInk = (rect: InkRect | null) => (
+        <InkCanvas
+            rect={rect}
+            strokes={strokes}
+            tool={ending ? 'pointer' : tool}
+            color={activeColor}
+            onChange={onInkChange}
+        />
+    );
 
     return (
         <>
@@ -435,7 +450,9 @@ function TeachSession({
                         {resuming && (
                             <span className="text-primary-300">
                                 {' · '}
-                                {t('player.resuming', { number: slideIndex + 1 })}
+                                {t(page ? 'player.resumingPage' : 'player.resuming', {
+                                    number: slideIndex + 1,
+                                })}
                             </span>
                         )}
                     </p>
@@ -454,7 +471,15 @@ function TeachSession({
                     gesture.current = null;
                 }}
             >
-                <DeckPlayer baseUrl={baseUrl} host={host} />
+                <Suspense fallback={null}>
+                    <Stage
+                        source={source}
+                        initialIndex={initialIndex}
+                        controlsRef={controls}
+                        onStep={setStep}
+                        renderInk={renderInk}
+                    />
+                </Suspense>
             </div>
 
             {/* Toolbar */}
@@ -476,7 +501,7 @@ function TeachSession({
                 <Divider />
 
                 <ToolButton
-                    label={t('tools.pointer')}
+                    label={t(page ? 'tools.pointerPage' : 'tools.pointer')}
                     active={tool === 'pointer'}
                     onClick={() => setTool('pointer')}
                 >
@@ -536,7 +561,7 @@ function TeachSession({
                     <ArrowCounterClockwise size={22} className="text-neutral-50" />
                 </ToolButton>
                 <ToolButton
-                    label={t('tools.clear')}
+                    label={t(page ? 'tools.clearPage' : 'tools.clear')}
                     disabled={strokes.length === 0}
                     onClick={() => sync.clearSlide(slideIndex)}
                 >
@@ -564,6 +589,7 @@ function TeachSession({
                     recordId={started.id}
                     initiallyShared={started.shared_with_learners}
                     batchName={batchName}
+                    unit={stage.unit}
                     fromSlide={(visited.current?.from ?? slideIndex) + 1}
                     toSlide={(visited.current?.to ?? slideIndex) + 1}
                     totalSlides={slideCount}

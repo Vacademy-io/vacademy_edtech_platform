@@ -3,6 +3,7 @@ import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import {
     CLASS_NOTES_LOG,
     CLASS_NOTES_START_SITTING,
+    GET_SLIDES,
     classNotesInkUrl,
     classNotesShareUrl,
     classNotesSittingProgressUrl,
@@ -126,3 +127,27 @@ export const useClassLog = (instituteId: string, packageSessionId: string, enabl
         // Always show what was actually taught, not a cached copy.
         staleTime: 0,
     });
+
+/**
+ * Which lecture slides of a chapter are PDFs. The class log does not carry the
+ * lecture's type, and a PDF is taught page by page, so the log asks the
+ * chapter's slide list (the same call the slides screen makes) to word its
+ * rows as "pages" instead of "slides".
+ */
+export const fetchPdfSlideIds = async (chapterId: string): Promise<string[]> => {
+    const response = await authenticatedAxiosInstance.get<
+        Array<{ id?: string; source_type?: string; document_slide?: { type?: string } | null }>
+    >(GET_SLIDES, { params: { chapterId } });
+    const slides = Array.isArray(response.data) ? response.data : [];
+    return pdfSlideIdsOf(slides);
+};
+
+export const pdfSlideIdsOf = (
+    slides: Array<{ id?: string; source_type?: string; document_slide?: { type?: string } | null }>
+): string[] =>
+    slides
+        .filter(
+            (slide) => slide?.source_type === 'DOCUMENT' && slide.document_slide?.type === 'PDF'
+        )
+        .map((slide) => slide.id || '')
+        .filter(Boolean);
