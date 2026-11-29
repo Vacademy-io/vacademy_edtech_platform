@@ -88,5 +88,21 @@
         "pageFailed": "यह पेज नहीं दिखाया जा सका।",
         "pageAlt": "पेज {{number}}",
         "loadingPage": "पेज लोड हो रहा है…"
+    },
+    "continue": {
+        "heading": "पढ़ाना जारी रखें",
+        "resume": "जारी रखें",
+        "start": "शुरू करें",
+        "open": "खोलें",
+        "taughtRecently": "हाल ही में पढ़ाया गया",
+        "finished": "पूरा हुआ",
+        "slideOf": "{{total}} में से स्लाइड {{current}}",
+        "pageOf": "{{total}} में से पेज {{current}}",
+        "slide": "स्लाइड {{current}}",
+        "page": "पेज {{current}}",
+        "nextFor": "{{batch}} के लिए अगला: {{title}}",
+        "after": "{{title}} के बाद",
+        "showMore": "{{count}} और दिखाएँ",
+        "showLess": "कम दिखाएँ"
     }
 }

@@ -2234,6 +2234,7 @@ export const LEARNER_PROFILE_BASE = `${BASE_URL}/admin-core-service/learner-prof
 export const CLASS_NOTES_BASE = `${BASE_URL}/admin-core-service/class-notes/v1`;
 export const CLASS_NOTES_START_SITTING = `${CLASS_NOTES_BASE}/staff/sitting/start`;
 export const CLASS_NOTES_LOG = `${CLASS_NOTES_BASE}/staff/log`;
+export const CLASS_NOTES_CONTINUE = `${CLASS_NOTES_BASE}/staff/continue`;
 export const classNotesSittingProgressUrl = (sittingId: string) =>
     `${CLASS_NOTES_BASE}/staff/sitting/${encodeURIComponent(sittingId)}/progress`;
 export const classNotesInkUrl = (recordId: string, pageKey: number) =>

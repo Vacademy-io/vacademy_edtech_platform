@@ -88,5 +88,21 @@
         "pageFailed": "Impossible d'afficher cette page.",
         "pageAlt": "Page {{number}}",
         "loadingPage": "Chargement de la page…"
+    },
+    "continue": {
+        "heading": "Continuer le cours",
+        "resume": "Reprendre",
+        "start": "Commencer",
+        "open": "Ouvrir",
+        "taughtRecently": "Enseigné récemment",
+        "finished": "Terminé",
+        "slideOf": "Diapositive {{current}} sur {{total}}",
+        "pageOf": "Page {{current}} sur {{total}}",
+        "slide": "Diapositive {{current}}",
+        "page": "Page {{current}}",
+        "nextFor": "Suite pour {{batch}} : {{title}}",
+        "after": "Après {{title}}",
+        "showMore": "Afficher {{count}} de plus",
+        "showLess": "Afficher moins"
     }
 }

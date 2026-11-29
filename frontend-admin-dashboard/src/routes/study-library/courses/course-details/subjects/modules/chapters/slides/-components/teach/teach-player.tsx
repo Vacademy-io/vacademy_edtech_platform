@@ -26,7 +26,7 @@ import { InkCanvas } from '@/components/common/class-notes/ink-canvas';
 import type { InkRect } from '@/components/common/class-notes/ink-canvas';
 import { INK_COLORS, INK_DEFAULT_HIGHLIGHT_COLOR } from '@/components/common/class-notes/ink-model';
 import type { InkStroke, InkTool } from '@/components/common/class-notes/ink-model';
-import { startClassSitting } from '@/services/class-notes';
+import { CONTINUE_TEACHING_QUERY_KEY, startClassSitting } from '@/services/class-notes';
 import type { StartSittingRequest, StartedSitting } from '@/services/class-notes';
 import { DeckTeachStage, fetchDeckSlideCount } from './deck-teach-stage';
 import { EndOfClassPanel } from './end-of-class-panel';
@@ -184,6 +184,8 @@ export default function TeachPlayer(props: TeachPlayerProps) {
 
     const close = useCallback(() => {
         void queryClient.invalidateQueries({ queryKey: ['CLASS_NOTES_LOG'] });
+        // The dashboard's "Continue teaching" card must show this class at once.
+        void queryClient.invalidateQueries({ queryKey: [CONTINUE_TEACHING_QUERY_KEY] });
         onClose();
     }, [queryClient, onClose]);
 

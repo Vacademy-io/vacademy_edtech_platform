@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import {
+    CLASS_NOTES_CONTINUE,
     CLASS_NOTES_LOG,
     CLASS_NOTES_START_SITTING,
     GET_SLIDES,
@@ -151,3 +152,72 @@ export const pdfSlideIdsOf = (
         )
         .map((slide) => slide.id || '')
         .filter(Boolean);
+
+/** Where a lecture sits in ONE batch: the ids the slides page needs to open it there. */
+export interface ContinuePlace {
+    package_session_id: string | null;
+    batch_name: string | null;
+    course_id: string | null;
+    course_name: string | null;
+    level_id: string | null;
+    level_name: string | null;
+    session_id: string | null;
+    session_name: string | null;
+    subject_id: string | null;
+    subject_name: string | null;
+    module_id: string | null;
+    module_name: string | null;
+    chapter_id: string | null;
+    chapter_name: string | null;
+    slide_id: string | null;
+    slide_title: string | null;
+    slide_type: string | null;
+    /** "PPT_ANIM", "PDF", ... for a document slide; null otherwise. */
+    document_type: string | null;
+}
+
+/** A lecture this teacher has taught. */
+export interface ContinueRecentItem extends ContinuePlace {
+    record_id: string;
+    position_index: number;
+    position_slide: number;
+    total_slides: number | null;
+    max_slide_reached: number;
+    finished: boolean;
+    last_taught_at: string | null;
+    shared_with_learners: boolean;
+}
+
+/** The lecture after a batch's finished one. */
+export interface ContinueNextItem extends ContinuePlace {
+    after_chapter_name: string | null;
+    after_slide_id: string | null;
+    after_slide_title: string | null;
+}
+
+export interface ContinueTeaching {
+    recent: ContinueRecentItem[];
+    next: ContinueNextItem[];
+}
+
+export const fetchContinueTeaching = async (instituteId: string): Promise<ContinueTeaching> => {
+    const response = await authenticatedAxiosInstance.get<ContinueTeaching>(CLASS_NOTES_CONTINUE, {
+        params: { instituteId },
+    });
+    return {
+        recent: Array.isArray(response.data?.recent) ? response.data.recent : [],
+        next: Array.isArray(response.data?.next) ? response.data.next : [],
+    };
+};
+
+export const CONTINUE_TEACHING_QUERY_KEY = 'CLASS_NOTES_CONTINUE';
+
+/** The dashboard's "Continue teaching" card. Never retried: a failure just hides the card. */
+export const useContinueTeaching = (instituteId: string) =>
+    useQuery({
+        queryKey: [CONTINUE_TEACHING_QUERY_KEY, instituteId],
+        queryFn: () => fetchContinueTeaching(instituteId),
+        enabled: !!instituteId,
+        retry: false,
+        staleTime: 0,
+    });
