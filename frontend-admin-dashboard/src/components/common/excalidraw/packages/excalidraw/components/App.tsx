@@ -576,6 +576,8 @@ class App extends React.Component<AppProps, AppState> {
   unmounted: boolean = false;
   actionManager: ActionManager;
   device: Device = deviceContextInitialValue;
+  /** Vacademy: editor below the phone breakpoint on a tablet/desktop screen. */
+  private isNarrowEditor = false;
 
   private excalidrawContainerRef = React.createRef<HTMLDivElement>();
 
@@ -1574,6 +1576,7 @@ class App extends React.Component<AppProps, AppState> {
             this.state.viewModeEnabled ||
             this.state.openDialog?.name === "elementLinkSelector",
           "excalidraw--mobile": this.device.editor.isMobile,
+          "excalidraw--narrow": this.isNarrowEditor,
         })}
         style={{
           ["--ui-pointerEvents" as any]: shouldBlockPointerEvents
@@ -2439,10 +2442,26 @@ class App extends React.Component<AppProps, AppState> {
         ? this.props.UIOptions.dockedSidebarBreakpoint
         : MQ_RIGHT_SIDEBAR_MIN_WIDTH;
 
+    // Vacademy: use the phone layout only when the screen itself is
+    // phone-sized. On an iPad the slide editor sits next to two sidebars, so
+    // the editor alone is under the phone breakpoint, and the phone layout
+    // hides the properties panel (stroke, background, opacity) behind a
+    // bottom-bar button that is often off-screen. A narrow editor on a bigger
+    // screen keeps the desktop layout in a wrapped form
+    // (`excalidraw--narrow` in styles.scss).
+    const { clientWidth: viewportWidth, clientHeight: viewportHeight } =
+      document.body;
+    const editorIsNarrow = this.isMobileBreakpoint(editorWidth, editorHeight);
+    const isMobile =
+      editorIsNarrow && this.isMobileBreakpoint(viewportWidth, viewportHeight);
+    const isNarrowEditorChanged =
+      this.isNarrowEditor !== (editorIsNarrow && !isMobile);
+    this.isNarrowEditor = editorIsNarrow && !isMobile;
+
     const prevEditorState = this.device.editor;
 
     const nextEditorState = updateObject(prevEditorState, {
-      isMobile: this.isMobileBreakpoint(editorWidth, editorHeight),
+      isMobile,
       canFitSidebar: editorWidth > sidebarBreakpoint,
     });
 
@@ -2450,7 +2469,7 @@ class App extends React.Component<AppProps, AppState> {
       this.device = { ...this.device, editor: nextEditorState };
       return true;
     }
-    return false;
+    return isNarrowEditorChanged;
   };
 
   private clearImageShapeCache(filesMap?: BinaryFiles) {
@@ -2580,9 +2599,9 @@ class App extends React.Component<AppProps, AppState> {
       .forEach((element) => ShapeCache.delete(element));
     this.refreshViewportBreakpoints();
     this.updateDOMRect();
-    if (!supportsResizeObserver) {
-      this.refreshEditorBreakpoints();
-    }
+    // Vacademy: always refresh, the editor's phone layout now also depends
+    // on the viewport size (see refreshEditorBreakpoints).
+    this.refreshEditorBreakpoints();
     this.setState({});
   });
 
