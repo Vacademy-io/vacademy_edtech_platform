@@ -352,7 +352,14 @@
         "previous": "السابق",
         "next": "التالي",
         "playFullScreen": "التشغيل بملء الشاشة",
-        "slideAlt": "الشريحة {{number}}"
+        "slideAlt": "الشريحة {{number}}",
+        "classNotes": {
+            "toggle": "ملاحظات الحصة",
+            "show": "إظهار ملاحظات الحصة",
+            "hide": "إخفاء ملاحظات الحصة",
+            "covered": "تمت التغطية في الحصة حتى الشريحة {{slide}} من {{total}}",
+            "coveredWithDate": "تمت التغطية في الحصة حتى الشريحة {{slide}} من {{total}} · {{date}}"
+        }
     },
     "docViewer": {
         "pausedHeading": "القراءة متوقفة مؤقتًا",

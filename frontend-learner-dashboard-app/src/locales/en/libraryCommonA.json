@@ -332,7 +332,14 @@
         "previous": "Previous",
         "next": "Next",
         "playFullScreen": "Play full screen",
-        "slideAlt": "Slide {{number}}"
+        "slideAlt": "Slide {{number}}",
+        "classNotes": {
+            "toggle": "Class notes",
+            "show": "Show class notes",
+            "hide": "Hide class notes",
+            "covered": "Covered in class up to slide {{slide}} of {{total}}",
+            "coveredWithDate": "Covered in class up to slide {{slide}} of {{total}} · {{date}}"
+        }
     },
     "docViewer": {
         "pausedHeading": "Reading Paused",

@@ -332,7 +332,14 @@
         "previous": "पिछला",
         "next": "अगला",
         "playFullScreen": "फ़ुल स्क्रीन में चलाएं",
-        "slideAlt": "स्लाइड {{number}}"
+        "slideAlt": "स्लाइड {{number}}",
+        "classNotes": {
+            "toggle": "कक्षा के नोट्स",
+            "show": "कक्षा के नोट्स दिखाएं",
+            "hide": "कक्षा के नोट्स छिपाएं",
+            "covered": "कक्षा में {{total}} में से स्लाइड {{slide}} तक पढ़ाया गया",
+            "coveredWithDate": "कक्षा में {{total}} में से स्लाइड {{slide}} तक पढ़ाया गया · {{date}}"
+        }
     },
     "docViewer": {
         "pausedHeading": "पढ़ना रोका गया",

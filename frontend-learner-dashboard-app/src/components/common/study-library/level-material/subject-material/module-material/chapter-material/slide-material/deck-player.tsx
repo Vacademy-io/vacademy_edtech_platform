@@ -19,6 +19,13 @@ import {
   type DeckBuild,
   type DeckTransition,
 } from "./deck-effects";
+import { ClassNotesInk } from "./class-notes/class-notes-ink";
+import {
+  ClassNotesCoveredChip,
+  ClassNotesProgressMarker,
+  ClassNotesToggle,
+} from "./class-notes/deck-class-notes";
+import { useClassNotes } from "./class-notes/use-class-notes";
 
 /**
  * DeckPlayer — plays a .pptx converted to build-step snapshot images
@@ -88,10 +95,16 @@ function toAbsBuild(b: DeckBuild | undefined, base: string): DeckBuild | undefin
 
 interface DeckPlayerProps {
   baseUrl: string;
+  /** The slide this deck belongs to; enables the learner's shared class notes. */
+  slideId?: string;
 }
 
-export default function DeckPlayer({ baseUrl }: DeckPlayerProps) {
+export default function DeckPlayer({ baseUrl, slideId }: DeckPlayerProps) {
   const { t } = useTranslation("libraryCommonA");
+  // Class notes: null unless this learner's batch has shared notes for the deck
+  // (not shared, loading, failed, offline → null, and the player is unchanged).
+  const classNotes = useClassNotes(slideId);
+  const [showClassNotes, setShowClassNotes] = useState(true);
   const [steps, setSteps] = useState<FlatStep[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [index, setIndex] = useState(0);
@@ -365,6 +378,12 @@ export default function DeckPlayer({ baseUrl }: DeckPlayerProps) {
   // Width tracks position through the deck — a genuinely dynamic value, so it
   // rides an inline style (kept out of the className per the design system).
   const progressStyle = { width: `${total > 1 ? (index / (total - 1)) * 100 : 100}%` };
+  // Class notes ink for the slide on screen (keyed by slide, not build step).
+  // Held back while a slide transition runs: the outgoing slide is still on screen then.
+  const inkStrokes =
+    showClassNotes && current && !playing?.transition
+      ? classNotes?.inkBySlide.get(current.slideIndex)
+      : undefined;
 
   return (
     <div
@@ -478,11 +497,15 @@ export default function DeckPlayer({ baseUrl }: DeckPlayerProps) {
               }}
             />
           ))}
+        {/* Class notes ink: last in the stage, so it sits above every animated layer. */}
+        {fit && inkStrokes && <ClassNotesInk fit={fit} strokes={inkStrokes} />}
       </div>
+      <ClassNotesCoveredChip notes={classNotes} slideCount={slideCount} visible={controlsVisible} />
 
       {/* Deck progress */}
       <div className="absolute inset-x-0 bottom-0 h-1 bg-neutral-50/15">
         <div className="h-full bg-primary-500 transition-all duration-300" style={progressStyle} />
+        <ClassNotesProgressMarker notes={classNotes} steps={steps} />
       </div>
 
       {/* Floating control pill — auto-hides on idle, reappears on mouse move */}
@@ -519,6 +542,11 @@ export default function DeckPlayer({ baseUrl }: DeckPlayerProps) {
           <CaretRight size={18} className={atEnd ? "text-neutral-50/30" : "text-neutral-50"} />
         </MyButton>
         <span className="mx-1 h-5 w-px bg-neutral-50/25" aria-hidden />
+        <ClassNotesToggle
+          notes={classNotes}
+          on={showClassNotes}
+          onToggle={() => setShowClassNotes((on) => !on)}
+        />
         <MyButton
           layoutVariant="icon"
           scale="medium"
