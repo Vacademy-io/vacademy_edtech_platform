@@ -333,6 +333,9 @@ public class WorkflowAiCatalogController {
         t.add(trigger("MEMBERSHIP_PAYMENT_RED_LIST", "USER_PLAN", "null (institute-wide)",
                 keysOf("MEMBERSHIP_PAYMENT_RED_LIST"),
                 "Emitted once when a membership is unpaid for the red-list days; meant for a staff alert (send to an admin address), not the learner. Same keys as MEMBERSHIP_PAYMENT_DUE."));
+        t.add(trigger("LEARNER_RETURN_REMINDER", "INSTITUTE", "null (institute-wide, hourly scan from 09:00 institute time)",
+                keysOf("LEARNER_RETURN_REMINDER"),
+                "One event per learner and return date, a few days before they come back from a break (pause/hold end, or the next action date of a break or re-entry status). learnerName/learnerEmail/learnerMobile are flat keys (no 'user' object); courseName is null for a break on every course. Each return is emitted once; use EVENT_BASED idempotency."));
         t.add(trigger("MEMBERSHIP_EXPIRY", "USER_PLAN", "null (institute-wide, daily 09:00 cron)",
                 keysOf("MEMBERSHIP_EXPIRY"),
                 "Emitted by a daily scheduler, once per expiring plan; ids only (no 'user' object) — QUERY for the learner if a name/email is needed. Use EVENT_BASED idempotency."));

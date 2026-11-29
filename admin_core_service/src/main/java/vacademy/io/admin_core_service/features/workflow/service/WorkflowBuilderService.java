@@ -1003,7 +1003,9 @@ public class WorkflowBuilderService {
                 || "MEMBERSHIP_EXPIRY".equals(eventName)
                 // FeeReminderService: eventId = plan:dueDate:step, so each step dedups exactly once.
                 || "MEMBERSHIP_PAYMENT_DUE".equals(eventName)
-                || "MEMBERSHIP_PAYMENT_RED_LIST".equals(eventName);
+                || "MEMBERSHIP_PAYMENT_RED_LIST".equals(eventName)
+                // ReturnReminderService: eventId = user:batch:returnDate, once per return.
+                || "LEARNER_RETURN_REMINDER".equals(eventName);
     }
 
     /**

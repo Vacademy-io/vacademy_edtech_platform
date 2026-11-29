@@ -55,7 +55,26 @@ export interface JourneyStatusSettings {
     reentry_auto_return: boolean;
     /** Not saved: true when the institute has ever saved this setting (on or off). */
     configured?: boolean;
+    /** Reminder before a learner's return from a break (off by default). */
+    return_reminder?: JourneyReturnReminder;
 }
+
+export interface JourneyReturnReminder {
+    enabled: boolean;
+    /** Remind this many days before the return date (1–30). */
+    days_before: number;
+    /** Fire the LEARNER_RETURN_REMINDER workflow (the institute's own workflow sends it). */
+    notify_learner: boolean;
+    /** One bell alert to admins listing who returns. */
+    notify_staff: boolean;
+}
+
+export const RETURN_REMINDER_DEFAULTS: JourneyReturnReminder = {
+    enabled: false,
+    days_before: 2,
+    notify_learner: true,
+    notify_staff: true,
+};
 
 export const JOURNEY_STATUS_SETTING_KEY = 'JOURNEY_STATUS_SETTING';
 export const JOURNEY_STATUS_SETTINGS_QUERY_KEY = 'journey-status-settings';
@@ -106,6 +125,7 @@ const withDefaults = (data?: Partial<JourneyStatusSettings> | null): JourneyStat
         ...(data ?? {}),
         statuses,
         auto_risk: { ...d.auto_risk, ...(data?.auto_risk ?? {}) },
+        return_reminder: { ...RETURN_REMINDER_DEFAULTS, ...(data?.return_reminder ?? {}) },
     };
 };
 
@@ -134,6 +154,7 @@ export const saveJourneyStatusSettings = async (data: JourneyStatusSettings): Pr
                 status_on_resume: data.status_on_resume,
                 auto_risk: data.auto_risk,
                 reentry_auto_return: data.reentry_auto_return,
+                return_reminder: data.return_reminder ?? RETURN_REMINDER_DEFAULTS,
             },
         },
         { params: { instituteId, settingKey: JOURNEY_STATUS_SETTING_KEY } }

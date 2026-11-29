@@ -89,6 +89,10 @@ public class TriggerContextKeyRegistry {
                     "daysOverdue", "stage", "step", "amount", "currency", "planName", "autopay",
                     "learnerName", "learnerEmail", "learnerMobile", "payLink"));
         }
+        // ReturnReminderService.fire. Flat learner keys; courseName/packageSessionId null for a break on every course.
+        AUDITED.put(WorkflowTriggerEvent.LEARNER_RETURN_REMINDER.name(), Set.of("userId", "packageSessionId",
+                "courseName", "returnDate", "daysToReturn", "source", "statusLabel", "learnerName", "learnerEmail",
+                "learnerMobile"));
         // CommerceNotificationSender (commerce/notify/CommerceNotificationDispatcher.workflowContext).
         // customerPhone only for a proved phone, customerEmail only for a deliverable address,
         // userId and orderLink only when known; the trigger's own keys below.

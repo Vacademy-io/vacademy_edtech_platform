@@ -34,6 +34,7 @@ import {
     type JourneyStatusDef,
     type JourneyStatusSettings as Settings,
 } from '@/services/journey-status';
+import { ReturnReminderSection } from './ReturnReminderSection';
 
 const NONE = '__none__';
 
@@ -457,6 +458,12 @@ export default function JourneyStatusSettings() {
                                     </p>
                                 )}
                             </section>
+
+                            <ReturnReminderSection
+                                value={settings.return_reminder}
+                                onChange={(next) => update({ return_reminder: next })}
+                                disabled={off}
+                            />
 
                             {/* At Risk check */}
                             <section className="space-y-4" aria-labelledby="journey-risk-title">
