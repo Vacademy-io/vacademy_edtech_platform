@@ -338,7 +338,9 @@
             "show": "Show class notes",
             "hide": "Hide class notes",
             "covered": "Covered in class up to slide {{slide}} of {{total}}",
-            "coveredWithDate": "Covered in class up to slide {{slide}} of {{total}} · {{date}}"
+            "coveredWithDate": "Covered in class up to slide {{slide}} of {{total}} · {{date}}",
+            "coveredPage": "Covered in class up to page {{page}} of {{total}}",
+            "coveredPageWithDate": "Covered in class up to page {{page}} of {{total}} · {{date}}"
         }
     },
     "docViewer": {

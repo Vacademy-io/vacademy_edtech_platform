@@ -338,7 +338,9 @@
             "show": "कक्षा के नोट्स दिखाएं",
             "hide": "कक्षा के नोट्स छिपाएं",
             "covered": "कक्षा में {{total}} में से स्लाइड {{slide}} तक पढ़ाया गया",
-            "coveredWithDate": "कक्षा में {{total}} में से स्लाइड {{slide}} तक पढ़ाया गया · {{date}}"
+            "coveredWithDate": "कक्षा में {{total}} में से स्लाइड {{slide}} तक पढ़ाया गया · {{date}}",
+            "coveredPage": "कक्षा में {{total}} में से पेज {{page}} तक पढ़ाया गया",
+            "coveredPageWithDate": "कक्षा में {{total}} में से पेज {{page}} तक पढ़ाया गया · {{date}}"
         }
     },
     "docViewer": {

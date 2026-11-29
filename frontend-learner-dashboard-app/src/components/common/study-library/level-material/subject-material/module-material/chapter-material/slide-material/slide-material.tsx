@@ -1243,6 +1243,7 @@ export const SlideMaterial = ({
                     key={activeItem.id}
                     pdfUrl={url}
                     startPage={start?.page}
+                    classNotesSlideId={activeItem.id}
                   />
                 </div>
               </div>

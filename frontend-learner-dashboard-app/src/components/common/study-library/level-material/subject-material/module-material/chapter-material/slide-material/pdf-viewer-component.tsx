@@ -41,6 +41,7 @@ import { useLessonNotesStore } from "@/stores/study-library/lesson-notes-store";
 import { pinchScale } from "./pdf-pinch";
 import { isRetryablePdfLoadError, toPublicBucketFallbackUrl } from "./pdf-cdn-fallback";
 import { SlideDownloadTypeKey } from "@/constants/slide-download-permission";
+import { PdfClassNotesBar, createPdfClassNotes } from "./class-notes/pdf-class-notes";
 
 /** Renders nothing visible but the loader; switches the viewer to the fallback on mount. */
 const SwitchToFallback = ({ onSwitch, label }: { onSwitch: () => void; label: string }) => {
@@ -76,11 +77,14 @@ export const PdfViewerComponent = forwardRef<PdfViewerComponentRef, {
   handleDocumentLoad: (e: DocumentLoadEvent) => void;
   handlePageChange: (e: PageChangeEvent) => void;
   initialPage?: number;
+  /** A lecture slide's id: also shows that class's shared notes on the pages. */
+  classNotesSlideId?: string;
 }>(({
   pdfUrl,
   handleDocumentLoad,
   handlePageChange,
-  initialPage = 0
+  initialPage = 0,
+  classNotesSlideId
 }, ref) => {
   const { t } = useTranslation("libraryCommonB");
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -195,6 +199,8 @@ export const PdfViewerComponent = forwardRef<PdfViewerComponentRef, {
       }),
     []
   );
+  // Class notes ink per page; draws nothing unless a lecture has shared notes.
+  const classNotes = useMemo(createPdfClassNotes, []);
   const notesPanelOpen = useLessonNotesStore((state) => state.panelOpen);
   const areaMode = useLessonNotesStore((state) => state.areaMode);
 
@@ -431,6 +437,7 @@ export const PdfViewerComponent = forwardRef<PdfViewerComponentRef, {
               pageNavigationPluginInstance,
               fullScreenPluginInstance,
               notesPlugin,
+              classNotes.plugin,
             ]}
             defaultScale={SpecialZoomLevel.PageWidth}
             initialPage={initialPage}
@@ -439,6 +446,9 @@ export const PdfViewerComponent = forwardRef<PdfViewerComponentRef, {
           <div className="flex h-full w-full items-center justify-center text-sm text-neutral-400">
             {t("pdfViewer.loading")}
           </div>
+        )}
+        {classNotesSlideId && (
+          <PdfClassNotesBar slideId={classNotesSlideId} controller={classNotes} />
         )}
       </div>
     </Worker>

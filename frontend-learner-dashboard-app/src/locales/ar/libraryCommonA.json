@@ -358,7 +358,9 @@
             "show": "إظهار ملاحظات الحصة",
             "hide": "إخفاء ملاحظات الحصة",
             "covered": "تمت التغطية في الحصة حتى الشريحة {{slide}} من {{total}}",
-            "coveredWithDate": "تمت التغطية في الحصة حتى الشريحة {{slide}} من {{total}} · {{date}}"
+            "coveredWithDate": "تمت التغطية في الحصة حتى الشريحة {{slide}} من {{total}} · {{date}}",
+            "coveredPage": "تمت التغطية في الحصة حتى الصفحة {{page}} من {{total}}",
+            "coveredPageWithDate": "تمت التغطية في الحصة حتى الصفحة {{page}} من {{total}} · {{date}}"
         }
     },
     "docViewer": {
