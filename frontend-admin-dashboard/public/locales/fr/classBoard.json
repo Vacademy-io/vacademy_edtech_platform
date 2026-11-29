@@ -1,0 +1,144 @@
+{
+    "entry": {
+        "button": "Tableau de classe"
+    },
+    "bar": {
+        "back": "Retour",
+        "boards": "Tableaux de ce groupe",
+        "share": "Partager avec les élèves",
+        "shareOn": "Les élèves de ce groupe peuvent maintenant voir ce tableau.",
+        "shareOff": "Ce tableau n'est plus partagé avec les élèves.",
+        "shareFailed": "Impossible de modifier le partage. Veuillez réessayer.",
+        "content": "Contenu",
+        "fullscreen": "Plein écran",
+        "exitFullscreen": "Quitter le plein écran"
+    },
+    "save": {
+        "saved": "Enregistré",
+        "unsaved": "Enregistrement…",
+        "saving": "Enregistrement…",
+        "retrying": "Hors ligne. L'enregistrement reprendra au retour de la connexion.",
+        "conflict": "Modifié ailleurs",
+        "too_big": "Trop volumineux pour être enregistré"
+    },
+    "size": {
+        "near": "Ce tableau est presque plein. Les images prennent le plus de place : supprimez-en pour continuer à enregistrer.",
+        "over": "Ce tableau est trop volumineux pour être enregistré. Supprimez des images."
+    },
+    "load": {
+        "loading": "Ouverture du tableau…",
+        "noBatch": "Ouvrez le tableau de classe depuis un cours, pour un groupe.",
+        "listFailed": "Impossible d'ouvrir les tableaux de ce groupe. Vous n'y avez peut-être pas accès.",
+        "boardFailed": "Impossible d'ouvrir ce tableau. Il a peut-être été supprimé.",
+        "openLatest": "Ouvrir le dernier tableau",
+        "retry": "Réessayer",
+        "unreadable": "Le contenu enregistré de ce tableau est illisible : il s'est ouvert vide."
+    },
+    "boards": {
+        "heading": "Tableaux",
+        "new": "Nouveau tableau",
+        "firstName": "Tableau 1",
+        "numbered": "Tableau {{number}}",
+        "copyName": "{{name}} (copie)",
+        "current": "Ouvert",
+        "updated": "Modifié le {{date}}",
+        "rename": "Renommer",
+        "delete": "Supprimer",
+        "saveName": "Enregistrer le nom",
+        "cancel": "Annuler",
+        "namePlaceholder": "Nom du tableau",
+        "deleteTitle": "Supprimer ce tableau ?",
+        "deleteBody": "« {{name}} » et tout ce qui y est dessiné seront supprimés. Cette action est définitive.",
+        "deleteConfirm": "Supprimer le tableau",
+        "deleted": "Tableau supprimé.",
+        "createFailed": "Impossible de créer un tableau. Veuillez réessayer.",
+        "renameFailed": "Impossible de renommer le tableau. Veuillez réessayer.",
+        "deleteFailed": "Impossible de supprimer le tableau. Veuillez réessayer."
+    },
+    "conflict": {
+        "title": "Ce tableau a été modifié ailleurs",
+        "body": "Quelqu'un a enregistré ce tableau depuis un autre écran après son ouverture ici. Votre dessin est toujours là et n'a pas écrasé le sien.",
+        "reload": "Le recharger",
+        "keepCopy": "Garder le mien comme copie",
+        "copyFailed": "Impossible d'enregistrer votre copie. Vérifiez la connexion et réessayez.",
+        "copied": "Votre version a été enregistrée sous « {{name}} »."
+    },
+    "leave": {
+        "title": "Ce tableau n'est pas encore enregistré",
+        "body": "Les dernières modifications n'ont pas atteint le serveur. Si vous partez maintenant, elles seront perdues.",
+        "leave": "Partir quand même",
+        "stay": "Rester"
+    },
+    "empty": {
+        "title": "Commencez à écrire",
+        "body": "Dessinez n'importe où, ou touchez Contenu pour placer une leçon sur le tableau."
+    },
+    "tools": {
+        "label": "Outils du tableau",
+        "select": "Sélectionner et déplacer",
+        "hand": "Déplacer le tableau",
+        "pen": "Stylo",
+        "highlighter": "Surligneur",
+        "eraser": "Gomme",
+        "rectangle": "Rectangle",
+        "ellipse": "Cercle",
+        "line": "Ligne",
+        "arrow": "Flèche",
+        "text": "Texte",
+        "undo": "Annuler",
+        "redo": "Rétablir",
+        "deleteSelection": "Supprimer la sélection",
+        "zoomIn": "Zoom avant",
+        "zoomOut": "Zoom arrière",
+        "zoomReset": "Revenir à 100 %",
+        "zoomValue": "{{percent}} %",
+        "fit": "Tout afficher"
+    },
+    "colours": {
+        "black": "Noir",
+        "red": "Rouge",
+        "blue": "Bleu",
+        "green": "Vert",
+        "orange": "Orange",
+        "violet": "Violet"
+    },
+    "kind": {
+        "deck": "Diapositives",
+        "pdf": "PDF",
+        "video": "Vidéo"
+    },
+    "strip": {
+        "prev": "Étape précédente",
+        "next": "Étape suivante",
+        "prevPage": "Page précédente",
+        "nextPage": "Page suivante",
+        "slideCounter": "Diapo {{current}} / {{total}}",
+        "pageCounter": "Page {{current}} / {{total}}",
+        "loading": "Chargement…",
+        "play": "Lire",
+        "pause": "Pause",
+        "seek": "Position dans la vidéo",
+        "remove": "Retirer du tableau",
+        "removed": "Retiré du tableau."
+    },
+    "embed": {
+        "loading": "Chargement",
+        "pdfFailed": "Impossible d'ouvrir ce PDF.",
+        "videoFailed": "Impossible de lire cette vidéo."
+    },
+    "drawer": {
+        "heading": "Ajouter depuis le cours",
+        "help": "Touchez des diapositives, un PDF ou une vidéo pour le placer sur le tableau.",
+        "search": "Rechercher par titre",
+        "loading": "Chargement…",
+        "searching": "Recherche…",
+        "error": "Chargement impossible. Veuillez réessayer.",
+        "retry": "Réessayer",
+        "empty": "Ce cours n'a pas encore de diapositives, de PDF ni de vidéo importée.",
+        "emptyModule": "Pas de diapositives, de PDF ni de vidéo importée ici.",
+        "noMatch": "Aucun titre ne correspond.",
+        "noBatch": "Ce groupe est introuvable.",
+        "unnamedSubject": "Matière",
+        "unnamedModule": "Module"
+    }
+}

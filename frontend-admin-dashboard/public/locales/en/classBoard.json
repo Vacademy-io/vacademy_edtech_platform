@@ -1,0 +1,144 @@
+{
+    "entry": {
+        "button": "Class board"
+    },
+    "bar": {
+        "back": "Back",
+        "boards": "Boards for this batch",
+        "share": "Share with students",
+        "shareOn": "Students of this batch can now see this board.",
+        "shareOff": "This board is no longer shared with students.",
+        "shareFailed": "Could not change sharing. Please try again.",
+        "content": "Content",
+        "fullscreen": "Full screen",
+        "exitFullscreen": "Exit full screen"
+    },
+    "save": {
+        "saved": "Saved",
+        "unsaved": "Saving…",
+        "saving": "Saving…",
+        "retrying": "Offline. Will save when the connection is back.",
+        "conflict": "Changed elsewhere",
+        "too_big": "Too big to save"
+    },
+    "size": {
+        "near": "This board is almost full. Pictures take the most space: remove some to keep saving.",
+        "over": "This board is too big to save. Remove some pictures."
+    },
+    "load": {
+        "loading": "Opening the board…",
+        "noBatch": "Open the class board from a course, for one batch.",
+        "listFailed": "Could not open the boards for this batch. You may not have access to it.",
+        "boardFailed": "Could not open this board. It may have been deleted.",
+        "openLatest": "Open the latest board",
+        "retry": "Try again",
+        "unreadable": "This board's saved content could not be read, so it opened empty."
+    },
+    "boards": {
+        "heading": "Boards",
+        "new": "New board",
+        "firstName": "Board 1",
+        "numbered": "Board {{number}}",
+        "copyName": "{{name}} (copy)",
+        "current": "Open now",
+        "updated": "Edited {{date}}",
+        "rename": "Rename",
+        "delete": "Delete",
+        "saveName": "Save name",
+        "cancel": "Cancel",
+        "namePlaceholder": "Board name",
+        "deleteTitle": "Delete this board?",
+        "deleteBody": "\"{{name}}\" and everything drawn on it will be removed. This cannot be undone.",
+        "deleteConfirm": "Delete board",
+        "deleted": "Board deleted.",
+        "createFailed": "Could not create a board. Please try again.",
+        "renameFailed": "Could not rename the board. Please try again.",
+        "deleteFailed": "Could not delete the board. Please try again."
+    },
+    "conflict": {
+        "title": "This board was changed elsewhere",
+        "body": "Someone saved this board from another screen after you opened it. Your drawing is still here and has not been saved over theirs.",
+        "reload": "Reload it",
+        "keepCopy": "Keep mine as a copy",
+        "copyFailed": "Could not save your copy. Check the connection and try again.",
+        "copied": "Your version was saved as \"{{name}}\"."
+    },
+    "leave": {
+        "title": "This board is not saved yet",
+        "body": "The last changes have not reached the server. If you leave now they will be lost.",
+        "leave": "Leave anyway",
+        "stay": "Stay"
+    },
+    "empty": {
+        "title": "Start writing",
+        "body": "Draw anywhere, or tap Content to put a lecture on the board."
+    },
+    "tools": {
+        "label": "Board tools",
+        "select": "Select and move",
+        "hand": "Move the board",
+        "pen": "Pen",
+        "highlighter": "Highlighter",
+        "eraser": "Eraser",
+        "rectangle": "Rectangle",
+        "ellipse": "Circle",
+        "line": "Line",
+        "arrow": "Arrow",
+        "text": "Text",
+        "undo": "Undo",
+        "redo": "Redo",
+        "deleteSelection": "Delete selected",
+        "zoomIn": "Zoom in",
+        "zoomOut": "Zoom out",
+        "zoomReset": "Back to 100%",
+        "zoomValue": "{{percent}}%",
+        "fit": "Show everything"
+    },
+    "colours": {
+        "black": "Black",
+        "red": "Red",
+        "blue": "Blue",
+        "green": "Green",
+        "orange": "Orange",
+        "violet": "Violet"
+    },
+    "kind": {
+        "deck": "Slides",
+        "pdf": "PDF",
+        "video": "Video"
+    },
+    "strip": {
+        "prev": "Previous step",
+        "next": "Next step",
+        "prevPage": "Previous page",
+        "nextPage": "Next page",
+        "slideCounter": "Slide {{current}} / {{total}}",
+        "pageCounter": "Page {{current}} / {{total}}",
+        "loading": "Loading…",
+        "play": "Play",
+        "pause": "Pause",
+        "seek": "Position in the video",
+        "remove": "Remove from board",
+        "removed": "Removed from the board."
+    },
+    "embed": {
+        "loading": "Loading",
+        "pdfFailed": "This PDF could not be opened.",
+        "videoFailed": "This video could not be played."
+    },
+    "drawer": {
+        "heading": "Add from the course",
+        "help": "Tap slides, a PDF or a video to put it on the board.",
+        "search": "Search by title",
+        "loading": "Loading…",
+        "searching": "Searching…",
+        "error": "Could not load this. Please try again.",
+        "retry": "Try again",
+        "empty": "This course has no slides, PDFs or uploaded videos yet.",
+        "emptyModule": "No slides, PDFs or uploaded videos here.",
+        "noMatch": "Nothing matches that title.",
+        "noBatch": "This batch could not be found.",
+        "unnamedSubject": "Subject",
+        "unnamedModule": "Module"
+    }
+}

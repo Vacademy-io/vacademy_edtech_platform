@@ -2242,5 +2242,13 @@ export const classNotesInkUrl = (recordId: string, pageKey: number) =>
 export const classNotesShareUrl = (recordId: string) =>
     `${CLASS_NOTES_BASE}/staff/record/${encodeURIComponent(recordId)}/share`;
 
+// Class board — a teacher's infinite canvas per batch (many named boards, autosaved).
+export const CLASS_BOARD_BASE = `${BASE_URL}/admin-core-service/class-board/v1`;
+export const CLASS_BOARD_STAFF_BOARDS = `${CLASS_BOARD_BASE}/staff/boards`;
+export const classBoardUrl = (boardId: string) =>
+    `${CLASS_BOARD_STAFF_BOARDS}/${encodeURIComponent(boardId)}`;
+export const classBoardSceneUrl = (boardId: string) =>
+    `${CLASS_BOARD_STAFF_BOARDS}/${encodeURIComponent(boardId)}/scene`;
+
 // Branch lectures: what the signed-in user may edit in shared course content.
 export const CONTENT_SCOPE_ME = `${BASE_URL}/admin-core-service/content-scope/v1/me`;

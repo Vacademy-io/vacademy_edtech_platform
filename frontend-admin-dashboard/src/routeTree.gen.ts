@@ -100,6 +100,7 @@ import { Route as StudyLibraryLiveSessionIndexRouteImport } from "./routes/study
 import { Route as StudyLibraryGamificationIndexRouteImport } from "./routes/study-library/gamification/index"
 import { Route as StudyLibraryDoubtManagementIndexRouteImport } from "./routes/study-library/doubt-management/index"
 import { Route as StudyLibraryCoursesIndexRouteImport } from "./routes/study-library/courses/index"
+import { Route as StudyLibraryClassBoardIndexRouteImport } from "./routes/study-library/class-board/index"
 import { Route as StudyLibraryBulkContentUploadingIndexRouteImport } from "./routes/study-library/bulk-content-uploading/index"
 import { Route as StudyLibraryAttendanceTrackerIndexRouteImport } from "./routes/study-library/attendance-tracker/index"
 import { Route as StudyLibraryAiCopilotIndexRouteImport } from "./routes/study-library/ai-copilot/index"
@@ -920,6 +921,16 @@ const StudyLibraryCoursesIndexRoute =
     getParentRoute: () => rootRouteImport,
   } as any).lazy(() =>
     import("./routes/study-library/courses/index.lazy").then((d) => d.Route),
+  )
+const StudyLibraryClassBoardIndexRoute =
+  StudyLibraryClassBoardIndexRouteImport.update({
+    id: "/study-library/class-board/",
+    path: "/study-library/class-board/",
+    getParentRoute: () => rootRouteImport,
+  } as any).lazy(() =>
+    import("./routes/study-library/class-board/index.lazy").then(
+      (d) => d.Route,
+    ),
   )
 const StudyLibraryBulkContentUploadingIndexRoute =
   StudyLibraryBulkContentUploadingIndexRouteImport.update({
@@ -2901,6 +2912,7 @@ export interface FileRoutesByFullPath {
   "/study-library/ai-copilot/": typeof StudyLibraryAiCopilotIndexRoute
   "/study-library/attendance-tracker/": typeof StudyLibraryAttendanceTrackerIndexRoute
   "/study-library/bulk-content-uploading/": typeof StudyLibraryBulkContentUploadingIndexRoute
+  "/study-library/class-board/": typeof StudyLibraryClassBoardIndexRoute
   "/study-library/courses/": typeof StudyLibraryCoursesIndexRoute
   "/study-library/doubt-management/": typeof StudyLibraryDoubtManagementIndexRoute
   "/study-library/gamification/": typeof StudyLibraryGamificationIndexRoute
@@ -3209,6 +3221,7 @@ export interface FileRoutesByTo {
   "/study-library/ai-copilot": typeof StudyLibraryAiCopilotIndexRoute
   "/study-library/attendance-tracker": typeof StudyLibraryAttendanceTrackerIndexRoute
   "/study-library/bulk-content-uploading": typeof StudyLibraryBulkContentUploadingIndexRoute
+  "/study-library/class-board": typeof StudyLibraryClassBoardIndexRoute
   "/study-library/courses": typeof StudyLibraryCoursesIndexRoute
   "/study-library/doubt-management": typeof StudyLibraryDoubtManagementIndexRoute
   "/study-library/gamification": typeof StudyLibraryGamificationIndexRoute
@@ -3520,6 +3533,7 @@ export interface FileRoutesById {
   "/study-library/ai-copilot/": typeof StudyLibraryAiCopilotIndexRoute
   "/study-library/attendance-tracker/": typeof StudyLibraryAttendanceTrackerIndexRoute
   "/study-library/bulk-content-uploading/": typeof StudyLibraryBulkContentUploadingIndexRoute
+  "/study-library/class-board/": typeof StudyLibraryClassBoardIndexRoute
   "/study-library/courses/": typeof StudyLibraryCoursesIndexRoute
   "/study-library/doubt-management/": typeof StudyLibraryDoubtManagementIndexRoute
   "/study-library/gamification/": typeof StudyLibraryGamificationIndexRoute
@@ -3832,6 +3846,7 @@ export interface FileRouteTypes {
     | "/study-library/ai-copilot/"
     | "/study-library/attendance-tracker/"
     | "/study-library/bulk-content-uploading/"
+    | "/study-library/class-board/"
     | "/study-library/courses/"
     | "/study-library/doubt-management/"
     | "/study-library/gamification/"
@@ -4140,6 +4155,7 @@ export interface FileRouteTypes {
     | "/study-library/ai-copilot"
     | "/study-library/attendance-tracker"
     | "/study-library/bulk-content-uploading"
+    | "/study-library/class-board"
     | "/study-library/courses"
     | "/study-library/doubt-management"
     | "/study-library/gamification"
@@ -4450,6 +4466,7 @@ export interface FileRouteTypes {
     | "/study-library/ai-copilot/"
     | "/study-library/attendance-tracker/"
     | "/study-library/bulk-content-uploading/"
+    | "/study-library/class-board/"
     | "/study-library/courses/"
     | "/study-library/doubt-management/"
     | "/study-library/gamification/"
@@ -4752,6 +4769,7 @@ export interface RootRouteChildren {
   StudyLibraryAiCopilotIndexRoute: typeof StudyLibraryAiCopilotIndexRoute
   StudyLibraryAttendanceTrackerIndexRoute: typeof StudyLibraryAttendanceTrackerIndexRoute
   StudyLibraryBulkContentUploadingIndexRoute: typeof StudyLibraryBulkContentUploadingIndexRoute
+  StudyLibraryClassBoardIndexRoute: typeof StudyLibraryClassBoardIndexRoute
   StudyLibraryCoursesIndexRoute: typeof StudyLibraryCoursesIndexRoute
   StudyLibraryDoubtManagementIndexRoute: typeof StudyLibraryDoubtManagementIndexRoute
   StudyLibraryGamificationIndexRoute: typeof StudyLibraryGamificationIndexRoute
@@ -5524,6 +5542,13 @@ declare module "@tanstack/react-router" {
       path: "/study-library/courses"
       fullPath: "/study-library/courses/"
       preLoaderRoute: typeof StudyLibraryCoursesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    "/study-library/class-board/": {
+      id: "/study-library/class-board/"
+      path: "/study-library/class-board"
+      fullPath: "/study-library/class-board/"
+      preLoaderRoute: typeof StudyLibraryClassBoardIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     "/study-library/bulk-content-uploading/": {
@@ -7269,6 +7294,7 @@ const rootRouteChildren: RootRouteChildren = {
     StudyLibraryAttendanceTrackerIndexRoute,
   StudyLibraryBulkContentUploadingIndexRoute:
     StudyLibraryBulkContentUploadingIndexRoute,
+  StudyLibraryClassBoardIndexRoute: StudyLibraryClassBoardIndexRoute,
   StudyLibraryCoursesIndexRoute: StudyLibraryCoursesIndexRoute,
   StudyLibraryDoubtManagementIndexRoute: StudyLibraryDoubtManagementIndexRoute,
   StudyLibraryGamificationIndexRoute: StudyLibraryGamificationIndexRoute,

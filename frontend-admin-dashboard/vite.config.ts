@@ -514,6 +514,7 @@ export default defineConfig(({ mode }) => {
                 'src/components/common/student-slide-tracking/**/*.test.{ts,tsx}',
                 'src/components/quill/**/*.test.{ts,tsx}',
                 'src/components/common/class-notes/**/*.test.{ts,tsx}',
+                'src/components/common/class-board/**/*.test.{ts,tsx}',
             ],
         },
         server: {
