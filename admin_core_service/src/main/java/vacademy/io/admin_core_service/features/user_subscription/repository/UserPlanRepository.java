@@ -575,12 +575,26 @@ public interface UserPlanRepository extends JpaRepository<UserPlan, String> {
          * while reporting one error per candidate. The invite is fetched for the same reason:
          * the grace period, the billing timezone and the vendor all live on it.
          */
+        /**
+         * <p>CANCELED plans are selected too, and only while they still hold an ACTIVE access
+         * row. Cancelling sets the status and saves the plan
+         * ({@code SubscriptionService.cancelSubscription}) and never touches the access rows,
+         * which is correct until the paid term runs out and wrong the moment it does: the
+         * learner keeps the class for ever. Nothing else closed that, because the sweep used to
+         * look at ACTIVE plans only. The ACTIVE-row condition is what makes this idempotent --
+         * once the rows are off, the plan stops being selected -- and it is why the status is
+         * left CANCELED rather than overwritten, so the record of them having cancelled
+         * survives. Measured 2026-11-30: 1 such plan at SuchBliss, 26 platform-wide.
+         */
         @Query("""
                 SELECT up FROM UserPlan up
                 LEFT JOIN FETCH up.enrollInvite ei
                 LEFT JOIN FETCH up.paymentPlan pp
                 LEFT JOIN FETCH up.paymentOption po
-                WHERE up.status = 'ACTIVE'
+                WHERE up.status IN ('ACTIVE', 'CANCELED')
+                  AND (up.status = 'ACTIVE'
+                       OR EXISTS (SELECT 1 FROM StudentSessionInstituteGroupMapping m
+                                  WHERE m.userPlanId = up.id AND m.status = 'ACTIVE'))
                   AND up.endDate IS NOT NULL
                   AND up.endDate < :now
                   AND (up.autoRenewalEnabled IS NULL
