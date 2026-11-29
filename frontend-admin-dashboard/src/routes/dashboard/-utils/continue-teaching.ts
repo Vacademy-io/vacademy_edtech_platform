@@ -131,6 +131,9 @@ export function continueBatchName(place: ContinuePlace): string {
 export const TEACH_SLIDES_ROUTE =
     '/study-library/courses/course-details/subjects/modules/chapters/slides' as const;
 
+/** The page a class started from the card returns to when it ends. */
+export type TeachReturnTarget = 'dashboard' | 'lms-dashboard';
+
 export interface TeachDeepLinkSearch {
     courseId: string;
     levelId: string;
@@ -142,14 +145,17 @@ export interface TeachDeepLinkSearch {
     /** The batch (package session) to teach: the slides page starts Teach for it at once. */
     teach: string;
     /** Where to go back to when the class ends. */
-    teachFrom: 'dashboard';
+    teachFrom: TeachReturnTarget;
 }
 
 /**
  * Search params that open the slides page on this lecture and start Teach for
  * this batch straight away. Null when the lecture cannot be opened that way.
  */
-export function teachDeepLink(place: ContinuePlace): TeachDeepLinkSearch | null {
+export function teachDeepLink(
+    place: ContinuePlace,
+    returnTo: TeachReturnTarget = 'dashboard'
+): TeachDeepLinkSearch | null {
     if (!teachable(place)) return null;
     return {
         courseId: place.course_id || '',
@@ -160,7 +166,7 @@ export function teachDeepLink(place: ContinuePlace): TeachDeepLinkSearch | null 
         slideId: place.slide_id || '',
         sessionId: place.session_id || '',
         teach: place.package_session_id || '',
-        teachFrom: 'dashboard',
+        teachFrom: returnTo,
     };
 }
 

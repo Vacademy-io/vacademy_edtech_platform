@@ -21,7 +21,7 @@ import {
     planContinueRows,
     teachDeepLink,
 } from '../-utils/continue-teaching';
-import type { ContinueGroups } from '../-utils/continue-teaching';
+import type { ContinueGroups, TeachReturnTarget } from '../-utils/continue-teaching';
 
 /**
  * "Continue teaching" — the lectures this teacher taught last (with a Resume
@@ -32,15 +32,28 @@ import type { ContinueGroups } from '../-utils/continue-teaching';
  * returned at least one row, and nothing at all if the call fails. A teacher
  * or an institute that never uses Teach sees the dashboard exactly as before.
  */
-export default function ContinueTeachingWidget({ instituteId }: { instituteId: string }) {
+export default function ContinueTeachingWidget({
+    instituteId,
+    returnTo = 'dashboard',
+}: {
+    instituteId: string;
+    /** Where End class brings the teacher back to. */
+    returnTo?: TeachReturnTarget;
+}) {
     const { data, isSuccess } = useContinueTeaching(instituteId);
     if (!isSuccess) return null;
     const groups = groupContinueTeaching(data);
     if (isContinueEmpty(groups)) return null;
-    return <ContinueTeachingCard groups={groups} />;
+    return <ContinueTeachingCard groups={groups} returnTo={returnTo} />;
 }
 
-function ContinueTeachingCard({ groups }: { groups: ContinueGroups }) {
+function ContinueTeachingCard({
+    groups,
+    returnTo,
+}: {
+    groups: ContinueGroups;
+    returnTo: TeachReturnTarget;
+}) {
     const { t } = useTranslation('classNotes');
     const navigate = useNavigate();
     const [expanded, setExpanded] = useState(false);
@@ -51,7 +64,7 @@ function ContinueTeachingCard({ groups }: { groups: ContinueGroups }) {
 
     // Opens the slides page on this lecture; the page starts Teach for the batch at once.
     const open = (place: ContinuePlace) => {
-        const search = teachDeepLink(place);
+        const search = teachDeepLink(place, returnTo);
         if (!search) return;
         // The slides page keeps showing the slide it last had open in a chapter
         // and only follows the link's slideId when it has none. Forget that

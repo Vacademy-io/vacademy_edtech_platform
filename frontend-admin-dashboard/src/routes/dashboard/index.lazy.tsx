@@ -177,13 +177,17 @@ function DashboardPage() {
 
     return (
         <LayoutContainer>
-            {/* Continue teaching — the lectures this teacher taught last, one tap from
-                Teach. Above the switch so it shows on both the CRM and the classic
-                dashboard. Renders nothing at all unless the teacher has used Teach, so
-                it needs no display setting and changes nothing for anyone else. */}
-            <ContinueTeachingWidget instituteId={getCurrentInstituteId() || ''} />
             <DashboardSwitch
-                legacy={<DashboardComponent onOpenAllAlerts={() => setShowAllAlerts(true)} />}
+                legacy={
+                    <>
+                        {/* Continue teaching — the lectures this teacher taught last, one
+                            tap from Teach. Part of the LMS-style dashboard only: people
+                            whose home is the CRM Dashboard get it on the LMS Dashboard
+                            page instead. Renders nothing unless the teacher has used Teach. */}
+                        <ContinueTeachingWidget instituteId={getCurrentInstituteId() || ''} />
+                        <DashboardComponent onOpenAllAlerts={() => setShowAllAlerts(true)} />
+                    </>
+                }
             />
             <BaseDialog open={showAllAlerts} onOpenChange={setShowAllAlerts}>
                 <BaseDialogContent className="max-w-lg p-0">
