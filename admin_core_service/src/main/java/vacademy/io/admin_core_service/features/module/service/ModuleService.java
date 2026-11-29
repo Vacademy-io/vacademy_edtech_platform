@@ -1,5 +1,6 @@
 package vacademy.io.admin_core_service.features.module.service;
 
+import vacademy.io.admin_core_service.features.content_scope.service.ContentScopeGuard;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -43,6 +44,7 @@ public class ModuleService {
     private final ChapterPackageSessionMappingRepository chapterPackageSessionMappingRepository;
     private final LearnerTrackingAsyncService learnerTrackingAsyncService;
     private final SubjectService subjectService;
+    private final ContentScopeGuard contentScopeGuard;
 
     // Add module to subject
     @Transactional
@@ -51,6 +53,9 @@ public class ModuleService {
         if (subjectId == null) {
             throw new VacademyException("Subject ID cannot be null");
         }
+        // Branch lectures: modules are shared structure, refused for a branch-scoped caller.
+        contentScopeGuard.requireStructureWrite(user,
+                packageSessionId == null ? null : List.of(packageSessionId), List.of(subjectId), null);
 
         // Validate module details
         validateModule(moduleDTO);
@@ -109,6 +114,7 @@ public class ModuleService {
         if (moduleId == null) {
             throw new VacademyException("Module ID cannot be null");
         }
+        contentScopeGuard.requireStructureWrite(user, null, null, List.of(moduleId));
 
         // Find module by ID
         Module module = moduleRepository.findById(moduleId)
@@ -132,6 +138,9 @@ public class ModuleService {
         if (moduleIds == null || moduleIds.isEmpty()) {
             throw new VacademyException("Module IDs cannot be null or empty");
         }
+        contentScopeGuard.requireStructureWrite(user,
+                packageSessionId == null ? null : List.of(packageSessionId),
+                subjectId == null ? null : List.of(subjectId), moduleIds);
 
         List<Module> modules = moduleRepository.findAllById(moduleIds);
 
@@ -183,6 +192,7 @@ public class ModuleService {
         List<String> moduleIds = updateModuleOrderDTOS.stream()
                 .map(UpdateModuleOrderDTO::getModuleId)
                 .toList();
+        contentScopeGuard.requireStructureWrite(user, null, subjectIds, moduleIds);
 
         // Fetch all mappings at once (assumes a batch method in repository)
         List<SubjectModuleMapping> existingMappings = subjectModuleMappingRepository
@@ -228,6 +238,10 @@ public class ModuleService {
             throw new VacademyException("Subject ID cannot be null");
         }
 
+        contentScopeGuard.requireStructureWrite(user,
+                commaSeparatedPackageSessionIds == null ? null
+                        : List.of(commaSeparatedPackageSessionIds.split(",")),
+                List.of(subjectId), null);
         if (subjectId.equalsIgnoreCase("DEFAULT")) {
             subjectService.addDefaultSubject(commaSeparatedPackageSessionIds);
         }

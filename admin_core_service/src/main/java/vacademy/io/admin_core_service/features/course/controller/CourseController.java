@@ -1,5 +1,6 @@
 package vacademy.io.admin_core_service.features.course.controller;
 
+import vacademy.io.admin_core_service.features.content_scope.service.ContentScopeGuard;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -36,6 +37,7 @@ public class CourseController {
     private final CourseRestructureService courseRestructureService;
     private final CourseDuplicateService courseDuplicateService;
     private final InstituteAccessValidator instituteAccessValidator;
+    private final ContentScopeGuard contentScopeGuard;
 
     @PostMapping("/add-course/{instituteId}")
     @Auditable(
@@ -128,6 +130,13 @@ public class CourseController {
     public ResponseEntity<CopyCourseContentResponse> copyCourseContent(
             @RequestBody CopyCourseContentRequest request,
             @RequestAttribute("user") CustomUserDetails userDetails) {
+        // Branch lectures: whole-batch content copy is not for a branch-scoped caller.
+        java.util.List<String> copyBatches = new java.util.ArrayList<>();
+        copyBatches.add(request.getSourcePackageSessionId());
+        if (request.getTargetPackageSessionIds() != null) {
+            copyBatches.addAll(request.getTargetPackageSessionIds());
+        }
+        contentScopeGuard.requireUnrestrictedForBatches(userDetails, copyBatches);
         CopyCourseContentResponse result = courseContentCopyService.copy(
                 request.getSourcePackageSessionId(),
                 request.getTargetPackageSessionIds(),
@@ -155,6 +164,7 @@ public class CourseController {
             @RequestBody(required = false) DuplicateCourseRequest request,
             @RequestAttribute("user") CustomUserDetails userDetails) {
         instituteAccessValidator.requireInstituteStaff(userDetails, instituteId);
+        contentScopeGuard.requireUnrestrictedForCourse(userDetails, courseId);
         return ResponseEntity.ok(courseDuplicateService.duplicate(instituteId, courseId,
                 request == null ? null : request.getNewCourseName(), userDetails));
     }
@@ -190,6 +200,7 @@ public class CourseController {
             @RequestBody CourseRestructureRequestDTO request,
             @RequestAttribute("user") CustomUserDetails userDetails) {
         instituteAccessValidator.requireInstituteStaff(userDetails, instituteId);
+        contentScopeGuard.requireUnrestrictedForCourse(userDetails, courseId);
         return ResponseEntity.ok(courseRestructureService.restructure(instituteId, courseId, request,
                 userDetails.getUserId()));
     }

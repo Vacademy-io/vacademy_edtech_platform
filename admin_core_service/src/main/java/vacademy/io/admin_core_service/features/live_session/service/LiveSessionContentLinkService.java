@@ -1,5 +1,6 @@
 package vacademy.io.admin_core_service.features.live_session.service;
 
+import vacademy.io.admin_core_service.features.content_scope.service.ContentScopeGuard;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
@@ -71,9 +72,16 @@ public class LiveSessionContentLinkService {
     private final InstituteAccessValidator instituteAccessValidator;
     private final ObjectMapper objectMapper;
     private final ContentIndexMarker contentIndexMarker;
+    private final ContentScopeGuard contentScopeGuard;
 
     @Transactional
     public List<ContentLinkOutcomeDTO> linkContent(LinkContentRequestDTO request, CustomUserDetails user) {
+        // Branch lectures: "add to course" creates slides, so each destination chapter must be the
+        // caller's own. The automated overload below (recording auto-link) has no end user and is not checked.
+        if (request != null && request.getDestinations() != null) {
+            contentScopeGuard.requireChaptersWrite(user, request.getDestinations().stream()
+                    .filter(java.util.Objects::nonNull).map(ContentLinkDestinationDTO::getChapterId).toList());
+        }
         return linkContent(request, user != null ? user.getUserId() : null);
     }
 
@@ -214,6 +222,7 @@ public class LiveSessionContentLinkService {
             throw new VacademyException(HttpStatus.NOT_FOUND, "Content link not found");
         }
         requireStaffOfSessionInstitute(link, user);
+        contentScopeGuard.requireSlideWrite(user, link.getChapterId(), link.getSlideId());
 
         Slide slide = slideRepository.findById(link.getSlideId())
                 .orElseThrow(() -> new VacademyException(HttpStatus.NOT_FOUND, "Slide not found"));
@@ -249,6 +258,7 @@ public class LiveSessionContentLinkService {
         }
 
         LiveSession liveSession = requireStaffOfSessionInstitute(link, user);
+        contentScopeGuard.requireSlideWrite(user, link.getChapterId(), link.getSlideId());
 
         // Reuses the same path as PUT /slide/v1/update-status — soft-deletes both
         // the chapter_to_slides mapping and the slide itself rather than a hard

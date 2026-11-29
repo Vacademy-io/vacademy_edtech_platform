@@ -76,7 +76,7 @@ public class ScormController {
             @RequestParam String subjectId,
             @RequestAttribute("user") CustomUserDetails userDetails) {
         return slideService.addOrUpdateScormSlide(slideDTO, chapterId, moduleId, subjectId, packageSessionId,
-                instituteId);
+                instituteId, userDetails);
     }
 
     private ScormSlideDTO mapToDTO(ScormSlide slide) {

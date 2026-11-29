@@ -1,12 +1,9 @@
 package vacademy.io.admin_core_service.features.class_notes.service;
 
-import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
-import org.springframework.web.context.request.RequestAttributes;
-import org.springframework.web.context.request.RequestContextHolder;
-import org.springframework.web.context.request.ServletRequestAttributes;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
+import vacademy.io.admin_core_service.features.content_scope.service.BranchScope;
 import vacademy.io.admin_core_service.features.faculty.repository.FacultySubjectPackageSessionMappingRepository;
 import vacademy.io.admin_core_service.features.institute_learner.repository.StudentSessionInstituteGroupMappingRepository;
 import vacademy.io.admin_core_service.features.packages.repository.PackageSessionRepository;
@@ -16,7 +13,6 @@ import vacademy.io.common.exceptions.ForbiddenException;
 import vacademy.io.common.exceptions.VacademyException;
 
 import java.util.List;
-import java.util.Map;
 
 /**
  * Who may touch a batch's class record.
@@ -26,11 +22,10 @@ import java.util.Map;
  * header must equal the institute), the batch must belong to that institute, and a
  * branch-scoped caller must hold an active faculty mapping for the batch.
  *
- * <p>Branch scoping is the rule the batch list uses (InstituteInitManager.buildInstituteInfoDTO):
- * a caller with neither ADMIN nor TEACHER in the institute who has faculty mappings sees only
- * the batches those mappings name. The same caller may only teach those batches here. Like the
- * batch list, a caller whose mappings name no batch of this institute is not narrowed, and the
- * root flag is not consulted (learners and staff alike carry it).
+ * <p>Branch scoping is the shared rule in {@link BranchScope} (the one the batch list uses): a
+ * caller with neither ADMIN nor TEACHER in the institute who has faculty mappings may only teach
+ * the batches those mappings name. A caller whose mappings name no batch of this institute is
+ * not narrowed.
  *
  * <p>Learner: a live membership in the batch, always checked. LearnerContentAccessGuard is
  * not used because it is off by default and lets any staff role through; a class's ink must
@@ -39,13 +34,11 @@ import java.util.Map;
 @Component
 public class ClassNotesAccessGuard {
 
-    private static final List<String> ACTIVE = List.of("ACTIVE");
-
     private final InstituteAccessValidator instituteAccessValidator;
     private final PackageSessionRepository packageSessionRepository;
     private final FacultySubjectPackageSessionMappingRepository facultyMappingRepository;
     private final StudentSessionInstituteGroupMappingRepository membershipRepository;
-    private final JwtService jwtService;
+    private final BranchScope branchScope;
 
     public ClassNotesAccessGuard(InstituteAccessValidator instituteAccessValidator,
             PackageSessionRepository packageSessionRepository,
@@ -56,7 +49,7 @@ public class ClassNotesAccessGuard {
         this.packageSessionRepository = packageSessionRepository;
         this.facultyMappingRepository = facultyMappingRepository;
         this.membershipRepository = membershipRepository;
-        this.jwtService = jwtService;
+        this.branchScope = new BranchScope(facultyMappingRepository, jwtService);
     }
 
     /** Throws unless {@code user} is staff of {@code instituteId} and may act on this batch of it. */
@@ -70,10 +63,9 @@ public class ClassNotesAccessGuard {
         if (!instituteId.equals(owner)) {
             throw new ForbiddenException("Access denied: this batch does not belong to institute " + instituteId);
         }
-        if (isBranchScoped(user, instituteId)) {
-            List<String> allowed = facultyMappingRepository
-                    .findAccessIdsByUserIdAndInstituteId(user.getUserId(), instituteId, ACTIVE);
-            if (allowed != null && !allowed.isEmpty() && !allowed.contains(packageSessionId)) {
+        if (branchScope.isBranchScoped(user, instituteId)) {
+            List<String> allowed = branchScope.grantedBatchIds(user, instituteId);
+            if (!allowed.isEmpty() && !allowed.contains(packageSessionId)) {
                 throw new ForbiddenException("Access denied: this batch is not assigned to you");
             }
         }
@@ -95,57 +87,5 @@ public class ClassNotesAccessGuard {
             return false;
         }
         return membershipRepository.existsActiveMembership(user.getUserId(), List.of(packageSessionId));
-    }
-
-    private boolean isBranchScoped(CustomUserDetails user, String instituteId) {
-        return !hasAdminOrTeacherRole(user, instituteId) && hasFacultyAssigned(user);
-    }
-
-    private boolean hasFacultyAssigned(CustomUserDetails user) {
-        boolean fromAuthorities = user.getAuthorities() != null && user.getAuthorities().stream()
-                .anyMatch(a -> a != null && "HAS_FACULTY_ASSIGNED".equalsIgnoreCase(a.getAuthority()));
-        if (fromAuthorities) {
-            return true;
-        }
-        return facultyMappingRepository.findByUserId(user.getUserId()).stream()
-                .anyMatch(m -> "ACTIVE".equals(m.getStatus()));
-    }
-
-    /** Same two sources as the batch list: the principal's authorities, then the token's roles. */
-    private boolean hasAdminOrTeacherRole(CustomUserDetails user, String instituteId) {
-        boolean fromAuthorities = user.getAuthorities() != null && user.getAuthorities().stream()
-                .anyMatch(a -> a != null && isAdminOrTeacher(a.getAuthority()));
-        if (fromAuthorities) {
-            return true;
-        }
-        try {
-            List<String> roles = tokenRoles(instituteId);
-            return roles != null && roles.stream().anyMatch(ClassNotesAccessGuard::isAdminOrTeacher);
-        } catch (Exception e) {
-            return false;
-        }
-    }
-
-    private static boolean isAdminOrTeacher(String name) {
-        return "ADMIN".equalsIgnoreCase(name) || "TEACHER".equalsIgnoreCase(name);
-    }
-
-    @SuppressWarnings("unchecked")
-    private List<String> tokenRoles(String instituteId) {
-        RequestAttributes attributes = RequestContextHolder.getRequestAttributes();
-        if (!(attributes instanceof ServletRequestAttributes servletAttributes)) {
-            return null;
-        }
-        HttpServletRequest request = servletAttributes.getRequest();
-        String header = request.getHeader("Authorization");
-        if (header == null || !header.startsWith("Bearer ")) {
-            return null;
-        }
-        Map<String, Object> authorities = jwtService.extractClaim(header.substring(7),
-                claims -> (Map<String, Object>) claims.get("authorities"));
-        if (authorities == null || !(authorities.get(instituteId) instanceof Map<?, ?> forInstitute)) {
-            return null;
-        }
-        return forInstitute.get("roles") instanceof List<?> roles ? (List<String>) roles : null;
     }
 }

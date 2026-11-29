@@ -1,5 +1,6 @@
 package vacademy.io.admin_core_service.features.slide.service;
 
+import vacademy.io.admin_core_service.features.content_scope.service.ContentScopeGuard;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -39,7 +40,11 @@ public class QuestionSlideService {
     @Autowired
     private OptionRepository optionRepository;
 
+    @Autowired
+    private ContentScopeGuard contentScopeGuard;
+
     public String addOrUpdateQuestionSlide(SlideDTO slideDTO, String chapterId,String moduleId,String subjectId,String packageSessionId, CustomUserDetails userDetails) {
+        contentScopeGuard.requireSlideWrite(userDetails, chapterId, slideDTO);
         if (slideDTO.isNewSlide()) {
             return addQuestionSlide(slideDTO, chapterId);
         }

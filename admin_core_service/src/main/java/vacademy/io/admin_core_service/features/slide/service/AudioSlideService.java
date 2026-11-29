@@ -1,5 +1,6 @@
 package vacademy.io.admin_core_service.features.slide.service;
 
+import vacademy.io.admin_core_service.features.content_scope.service.ContentScopeGuard;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -40,6 +41,7 @@ public class AudioSlideService {
     private final ChapterRepository chapterRepository;
     private final SlideNotificationService slideNotificationService;
     private final ContentIndexMarker contentIndexMarker;
+    private final ContentScopeGuard contentScopeGuard;
 
     /**
      * Add or update an audio slide using the full SlideDTO.
@@ -48,6 +50,8 @@ public class AudioSlideService {
     public String addOrUpdateAudioSlide(SlideDTO slideDTO, String chapterId,
             String packageSessionId, String moduleId,
             String subjectId, CustomUserDetails userDetails) {
+        // Branch lectures: a branch-scoped caller may write slides only in their own chapters.
+        contentScopeGuard.requireSlideWrite(userDetails, chapterId, slideDTO);
         if (slideDTO.isNewSlide()) {
             return addAudioSlide(slideDTO, chapterId);
         } else {
@@ -61,7 +65,9 @@ public class AudioSlideService {
     @Transactional
     public String addOrUpdateAudioSlideSimple(AddAudioSlideDTO dto, String chapterId,
             String moduleId, String subjectId,
-            String packageSessionId, String instituteId) {
+            String packageSessionId, String instituteId, CustomUserDetails userDetails) {
+        contentScopeGuard.requireSlideWrite(userDetails, chapterId, dto.getId(),
+                dto.getAudioSlide() == null ? null : dto.getAudioSlide().getId());
 
         String status = dto.getStatus() != null ? dto.getStatus() : SlideStatus.DRAFT.name();
 

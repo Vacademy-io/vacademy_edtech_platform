@@ -1,5 +1,6 @@
 package vacademy.io.admin_core_service.features.session.contoller;
 
+import vacademy.io.admin_core_service.features.content_scope.service.ContentScopeGuard;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -17,6 +18,7 @@ import java.util.List;
 public class SessionController {
 
     private final SessionService sessionService;
+    private final ContentScopeGuard contentScopeGuard;
 
     @GetMapping("/session-details")
     public ResponseEntity<List<SessionDTOWithDetails>> getSessionsByInstituteId(
@@ -57,8 +59,11 @@ public class SessionController {
     @PostMapping("/copy-study-material")
     public ResponseEntity<Boolean> copyStudyMaterial(
             @RequestParam String fromPackageSessionId,
-            @RequestParam String toPackageSessionId) {
-
+            @RequestParam String toPackageSessionId,
+            @RequestAttribute("user") CustomUserDetails user) {
+        // Branch lectures: copies a whole batch's subjects, modules and lectures; not for a branch-scoped caller.
+        contentScopeGuard.requireUnrestrictedForBatches(user,
+                java.util.Arrays.asList(fromPackageSessionId, toPackageSessionId));
         boolean success = sessionService.copyStudyMaterial(fromPackageSessionId, toPackageSessionId);
         return ResponseEntity.ok(success);
     }

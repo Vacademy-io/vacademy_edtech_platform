@@ -74,5 +74,11 @@ public enum SettingKeyEnums {
     // starting value of shared_with_learners on a NEW class record; the teacher can
     // still share or unshare each record. Absence of the key means not shared.
     // Read by ClassNotesService; written via GenericSettingStrategy like any other key.
-    CLASS_NOTES_SETTING
+    CLASS_NOTES_SETTING,
+    // Branch lectures: data { "branchLectures": boolean }. When true, a branch-scoped staff
+    // member (custom role + faculty batch grants) may write only chapters linked solely to
+    // their own batches; shared chapters, subjects and modules are read-only for them.
+    // Absence of the key means off: no checks at all. Read by ContentScopeGuard; written
+    // via GenericSettingStrategy like any other key.
+    CONTENT_OWNERSHIP_SETTING
 }
