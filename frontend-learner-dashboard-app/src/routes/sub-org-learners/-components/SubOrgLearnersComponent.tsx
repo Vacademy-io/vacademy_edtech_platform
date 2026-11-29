@@ -35,6 +35,15 @@ interface SubOrgLearnersComponentProps {
 // LEARNER org-role, so we always send LEARNER — the role is no longer user-selectable.
 const STAFF_ORG_ROLE = 'LEARNER';
 
+// The Practice Name custom field always carries the sub-org's own name. Match on
+// a normalised label or the generated key, so a renamed label ("Practice name",
+// "Practice Name ") or an admin-created key ("practice_name_inst_<id>") still hits.
+const isPracticeNameField = (field: InstituteCustomField): boolean => {
+  const name = (field.custom_field?.fieldName || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  const key = (field.custom_field?.fieldKey || '').toLowerCase();
+  return name === 'practice name' || key === 'practice_name' || key.startsWith('practice_name_inst_');
+};
+
 export function SubOrgLearnersComponent({ adminMappings, instituteDetails }: SubOrgLearnersComponentProps) {
   const { t } = useTranslation('registrationB');
   const admin = getTerminology(RoleTerms.Admin, SystemTerms.Admin);
@@ -117,14 +126,6 @@ export function SubOrgLearnersComponent({ adminMappings, instituteDetails }: Sub
           const fields = response.institute_custom_fields || [];
           setInstituteCustomFields(fields);
 
-          // Pre-fill Practice Name if it exists
-          const practiceNameField = fields.find(f => f.custom_field.fieldName === 'Practice Name');
-          if (practiceNameField && selectedMapping.sub_org_details?.institute_name) {
-            setFormData((prev: any) => ({
-              ...prev,
-              [practiceNameField.custom_field.fieldKey]: selectedMapping.sub_org_details.institute_name
-            }));
-          }
         } catch (error) {
           console.error("Failed to fetch custom fields", error);
           toast.error(t('subOrgLearners.toast.loadFormConfigFailed'));
@@ -146,6 +147,20 @@ export function SubOrgLearnersComponent({ adminMappings, instituteDetails }: Sub
       loadMembers();
     }
   }, [selectedPackageSession]);
+
+  // Practice Name = the selected sub-org's name. Re-applied whenever the dialog
+  // opens or the batch/sub-org changes, because the form is reset after each add.
+  const practiceNameField = instituteCustomFields.find(isPracticeNameField);
+  const practiceNameKey = practiceNameField?.custom_field.fieldKey;
+  const subOrgName =
+    adminMappings.find(m => m.package_session_id === selectedPackageSession)?.sub_org_details?.institute_name || '';
+
+  useEffect(() => {
+    if (!practiceNameKey || !subOrgName) return;
+    setFormData((prev: any) =>
+      prev[practiceNameKey] === subOrgName ? prev : { ...prev, [practiceNameKey]: subOrgName }
+    );
+  }, [practiceNameKey, subOrgName, isAddModalOpen]);
 
   // Seat limit of the selected batch: same numbers add-member enforces. Failing to read
   // it just hides the badge; the backend still refuses adds past the limit.
@@ -281,7 +296,10 @@ export function SubOrgLearnersComponent({ adminMappings, instituteDetails }: Sub
     // Construct custom_field_values
     const customFieldValues = instituteCustomFields.map(field => ({
       custom_field_id: field.custom_field.id,
-      value: formData[field.custom_field.fieldKey] || ''
+      value:
+        isPracticeNameField(field) && subOrgName
+          ? subOrgName
+          : formData[field.custom_field.fieldKey] || ''
     })).filter(item => item.value !== '');
 
     setIsAdding(true);
@@ -477,8 +495,8 @@ export function SubOrgLearnersComponent({ adminMappings, instituteDetails }: Sub
     const { fieldKey, fieldName, fieldType, isMandatory, config } = field.custom_field;
     const displayName = capitalizeFieldName(fieldName);
 
-    // Check if field is "Practice Name" to disable it
-    if (fieldName === 'Practice Name') {
+    // Practice Name is the sub-org's own name: shown prefilled, not editable.
+    if (isPracticeNameField(field)) {
       return (
         <div key={field.id}>
           <Label htmlFor={fieldKey}>{displayName} {isMandatory && '*'}</Label>
@@ -583,12 +601,7 @@ export function SubOrgLearnersComponent({ adminMappings, instituteDetails }: Sub
                   </div>
                 ) : instituteCustomFields.length > 0 ? (
                   <>
-                    {instituteCustomFields
-                      .filter(field => {
-                        const fieldName = field.custom_field.fieldName;
-                        // Only hide Practice Name from the form (it's auto-filled)
-                        return fieldName !== 'Practice Name';
-                      })
+                    {[...instituteCustomFields]
                       .sort((a, b) => (a.custom_field.formOrder || 0) - (b.custom_field.formOrder || 0))
                       .map(field => renderField(field))}
                   </>
