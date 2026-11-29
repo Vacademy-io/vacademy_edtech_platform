@@ -1,6 +1,16 @@
 import { isAxiosError } from 'axios';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
-import { CLASS_BOARD_STAFF_BOARDS, classBoardSceneUrl, classBoardUrl } from '@/constants/urls';
+import {
+    ADD_CHAPTER,
+    ADD_UPDATE_DOCUMENT_SLIDE,
+    CLASS_BOARD_STAFF_BOARDS,
+    classBoardSceneUrl,
+    classBoardUrl,
+} from '@/constants/urls';
+import { TokenKey } from '@/constants/auth/tokens';
+import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
+import { UploadFileInS3 } from '@/services/upload_file';
+import type { PresentationSlidePayload } from '@/components/common/class-board/board-export';
 import type { BoardSendResult } from '@/components/common/class-board/board-save';
 
 /**
@@ -104,4 +114,77 @@ export const saveClassBoardScene = async (
         }
         throw error;
     }
+};
+
+// ---- Save to lecture --------------------------------------------------------
+// A board (or a selection) saved as a normal whiteboard slide: the same upload
+// and the same add-update-document-slide call the slide editor makes.
+
+/** Creates a lecture (chapter) in a module for the given batches. Returns its id. */
+export const createBoardLecture = async (input: {
+    subjectId: string;
+    moduleId: string;
+    packageSessionIds: readonly string[];
+    name: string;
+}): Promise<string> => {
+    const id = crypto.randomUUID();
+    const response = await authenticatedAxiosInstance.post(
+        ADD_CHAPTER,
+        {
+            id,
+            chapter_name: input.name,
+            status: 'ACTIVE',
+            file_id: null,
+            description: '',
+            // null: the server appends the lecture after the others.
+            chapter_order: null,
+        },
+        {
+            params: {
+                subjectId: input.subjectId,
+                moduleId: input.moduleId,
+                commaSeparatedPackageSessionIds: input.packageSessionIds.join(','),
+            },
+        }
+    );
+    const data = response.data as { id?: string } | string | null;
+    if (typeof data === 'string' && data) return data;
+    return (data && typeof data === 'object' && data.id) || id;
+};
+
+/** Uploads the whiteboard file the way the slide editor does. Returns the file id. */
+export const uploadPresentationFile = async (
+    slideId: string,
+    file: unknown,
+    instituteId: string
+): Promise<string> => {
+    const token = getTokenDecodedData(getTokenFromCookie(TokenKey.accessToken));
+    const json = new File(
+        [new Blob([JSON.stringify(file)], { type: 'application/json' })],
+        `excalidraw_${slideId}_${Date.now()}.json`,
+        { type: 'application/json' }
+    );
+    const fileId = await UploadFileInS3(
+        json,
+        () => undefined,
+        token?.sub || '',
+        instituteId,
+        'ADMIN',
+        true
+    );
+    if (!fileId) throw new Error('upload failed');
+    return fileId;
+};
+
+export const addPresentationSlide = async (
+    place: {
+        chapterId: string;
+        moduleId: string;
+        subjectId: string;
+        packageSessionId: string;
+        instituteId: string;
+    },
+    payload: PresentationSlidePayload
+): Promise<void> => {
+    await authenticatedAxiosInstance.post(ADD_UPDATE_DOCUMENT_SLIDE, payload, { params: place });
 };

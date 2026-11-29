@@ -11,7 +11,9 @@
         "shareFailed": "Impossible de modifier le partage. Veuillez réessayer.",
         "content": "Contenu",
         "fullscreen": "Plein écran",
-        "exitFullscreen": "Quitter le plein écran"
+        "exitFullscreen": "Quitter le plein écran",
+        "shareHelp": "Les élèves voient les tableaux partagés dans leur application.",
+        "saveToLecture": "Enregistrer dans une leçon"
     },
     "save": {
         "saved": "Enregistré",
@@ -119,7 +121,9 @@
         "pause": "Pause",
         "seek": "Position dans la vidéo",
         "remove": "Retirer du tableau",
-        "removed": "Retiré du tableau."
+        "removed": "Retiré du tableau.",
+        "teach": "Enseigner ceci",
+        "teachNotFound": "Cette leçon est introuvable dans le cours : le mode Enseigner n'a pas pu s'ouvrir."
     },
     "embed": {
         "loading": "Chargement",
@@ -140,5 +144,52 @@
         "noBatch": "Ce groupe est introuvable.",
         "unnamedSubject": "Matière",
         "unnamedModule": "Module"
+    },
+    "teach": {
+        "heading": "Ouvrir sur un tableau de classe",
+        "help": "Choisissez un tableau de {{batch}}. Ce cours est d'abord terminé et enregistré, puis la leçon est placée sur le tableau là où vous en êtes.",
+        "working": "Enregistrement du cours et placement de la leçon…",
+        "unsaved": "Le cours n'a pas pu être enregistré. Vérifiez la connexion et réessayez.",
+        "too_big": "Ce tableau est plein. Choisissez-en un autre ou un nouveau.",
+        "failed": "La leçon n'a pas pu être placée sur le tableau. Veuillez réessayer.",
+        "keepTeaching": "Continuer le cours"
+    },
+    "save2": {
+        "heading": "Enregistrer dans une leçon",
+        "scopeBoard": "Tout le tableau est enregistré comme une diapositive de tableau blanc. Le tableau lui-même n'est pas modifié.",
+        "scopeSelection_one": "Seul l'élément sélectionné est enregistré comme diapositive de tableau blanc. Le tableau lui-même n'est pas modifié.",
+        "scopeSelection_many": "Seuls les {{count}} éléments sélectionnés sont enregistrés comme diapositive de tableau blanc. Le tableau lui-même n'est pas modifié.",
+        "scopeSelection_other": "Seuls les {{count}} éléments sélectionnés sont enregistrés comme diapositive de tableau blanc. Le tableau lui-même n'est pas modifié.",
+        "existing": "Une leçon existante",
+        "new": "Une nouvelle leçon",
+        "module": "Module",
+        "lecture": "Leçon",
+        "unnamedLecture": "Leçon",
+        "newLectureName": "Nom de la nouvelle leçon",
+        "slideName": "Nom de la diapositive",
+        "publishNow": "Publier maintenant",
+        "publishHelp": "Sans cocher, la diapositive est enregistrée comme brouillon que les élèves ne voient pas encore.",
+        "restrictedHelp": "Vous pouvez enregistrer dans les leçons de vos propres groupes, ou dans une nouvelle leçon pour ce groupe.",
+        "nowhere": "Ce cours n'a pas encore de leçon où enregistrer.",
+        "nowhereRestricted": "Il n'y a ici aucune leçon à vous, et vous ne pouvez pas en ajouter à ce groupe.",
+        "save": "Enregistrer",
+        "preparing": "Préparation du tableau…",
+        "uploading": "Enregistrement dans la leçon…",
+        "bigBody": "Cette diapositive fera environ {{size}} Mo, surtout des images. Elle risque de s'ouvrir lentement pour les élèves. L'envoyer quand même ?",
+        "uploadAnyway": "Envoyer quand même",
+        "back": "Retour",
+        "failed": "Le tableau n'a pas pu être enregistré dans la leçon. Veuillez réessayer.",
+        "prepareFailed": "Le tableau n'a pas pu être préparé. Veuillez réessayer.",
+        "doneDraft": "« {{title}} » a été enregistré comme brouillon dans « {{lecture}} ».",
+        "donePublished": "« {{title}} » a été publié dans « {{lecture}} ».",
+        "placeholders_one": "Un élément n'a pas pu être capturé en image et a été enregistré comme carte de titre.",
+        "placeholders_many": "{{count}} éléments n'ont pas pu être capturés en image et ont été enregistrés comme cartes de titre.",
+        "placeholders_other": "{{count}} éléments n'ont pas pu être capturés en image et ont été enregistrés comme cartes de titre.",
+        "openLecture": "Ouvrir la leçon",
+        "close": "Terminé",
+        "whatSelection_one": "Seulement l'élément sélectionné",
+        "whatSelection_many": "Seulement les {{count}} éléments sélectionnés",
+        "whatSelection_other": "Seulement les {{count}} éléments sélectionnés",
+        "whatBoard": "Tout le tableau"
     }
 }

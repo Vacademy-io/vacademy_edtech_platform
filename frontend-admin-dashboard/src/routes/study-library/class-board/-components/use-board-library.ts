@@ -40,6 +40,23 @@ export interface BoardBatchRef {
     sessionId: string;
 }
 
+/** The batch's course (for its subjects). Shared by the drawer, "Save to lecture" and "Teach this". */
+export const boardCourseQuery = (courseId: string) => ({
+    queryKey: ['CLASS_BOARD_LIBRARY', 'course', courseId] as const,
+    queryFn: () => fetchCourseStudyLibraryDetails(courseId),
+    staleTime: STALE_MS,
+});
+
+/** One subject's modules with their lectures (chapters) for the batch. */
+export const boardModulesQuery = (subjectId: string, packageSessionId: string) => ({
+    queryKey: ['CLASS_BOARD_LIBRARY', 'modules', subjectId, packageSessionId] as const,
+    queryFn: async (): Promise<ModulesWithChapters[]> => {
+        const data = await fetchModulesWithChapters(subjectId, packageSessionId);
+        return Array.isArray(data) ? data : [];
+    },
+    staleTime: STALE_MS,
+});
+
 export interface LibraryChapter {
     id: string;
     name: string;
@@ -74,7 +91,7 @@ export interface BoardLibrary {
     retry: () => void;
 }
 
-function subjectsOf(data: unknown, batch: BoardBatchRef): SubjectType[] {
+export function subjectsOf(data: unknown, batch: BoardBatchRef): SubjectType[] {
     const courses = (Array.isArray(data) ? data : data ? [data] : []) as CourseWithSessionsType[];
     const course = courses.find((item) => item?.course?.id === batch.courseId) ?? courses[0];
     const session = (course?.sessions || []).find(
@@ -99,10 +116,8 @@ export function useBoardLibrary(
     const packageSessionId = batch?.packageSessionId ?? '';
 
     const course = useQuery({
-        queryKey: ['CLASS_BOARD_LIBRARY', 'course', batch?.courseId],
-        queryFn: () => fetchCourseStudyLibraryDetails(batch?.courseId ?? ''),
+        ...boardCourseQuery(batch?.courseId ?? ''),
         enabled: enabled && !!batch?.courseId,
-        staleTime: STALE_MS,
     });
     const subjects = useMemo(
         () => (batch && course.data ? subjectsOf(course.data, batch) : []),
@@ -111,13 +126,8 @@ export function useBoardLibrary(
 
     const moduleQueries = useQueries({
         queries: subjects.map((subject) => ({
-            queryKey: ['CLASS_BOARD_LIBRARY', 'modules', subject.id, packageSessionId],
-            queryFn: async (): Promise<ModulesWithChapters[]> => {
-                const data = await fetchModulesWithChapters(subject.id, packageSessionId);
-                return Array.isArray(data) ? data : [];
-            },
+            ...boardModulesQuery(subject.id, packageSessionId),
             enabled,
-            staleTime: STALE_MS,
         })),
     });
 

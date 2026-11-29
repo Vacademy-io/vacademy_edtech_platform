@@ -7,7 +7,6 @@ import {
     getSceneVersion,
     newElementWith,
 } from '@excalidraw/excalidraw';
-import { newEmbeddableElement } from '@excalidraw/excalidraw/element/newElement';
 import { getStateForZoom } from '@excalidraw/excalidraw/scene/zoom';
 import { getNormalizedZoom } from '@excalidraw/excalidraw/scene/normalize';
 import type {
@@ -37,16 +36,27 @@ import type { BoardSaveStatus } from '@/components/common/class-board/board-save
 import {
     BOARD_BACKGROUND,
     customDataWithEmbed,
-    embedLink,
     isBoardEmbedLink,
     parseScene,
     readEmbedData,
     sameEmbedState,
     serializeScene,
+    utf8Bytes,
 } from '@/components/common/class-board/board-scene';
+import {
+    exportEmbedIds,
+    presentationFile,
+    selectExportElements,
+    toStockScene,
+} from '@/components/common/class-board/board-export';
+import type { ExportImage } from '@/components/common/class-board/board-export';
 import type { BoardEmbedData } from '@/components/common/class-board/board-scene';
 import { placeEmbed } from '@/components/common/class-board/board-placement';
-import type { SceneRect } from '@/components/common/class-board/board-placement';
+import {
+    createEmbedElement,
+    insertEmbedElement,
+    occupiedRects,
+} from '@/components/common/class-board/embed-element';
 import {
     DEFAULT_INK,
     boardToolFromEditor,
@@ -63,10 +73,17 @@ import { BoardToolbar } from './board-toolbar';
 import { BoardTopBar } from './board-top-bar';
 import { BoardsDialog } from './boards-dialog';
 import { ContentDrawer } from './content-drawer';
+import { captureEmbed } from './export/capture-embeds';
+import { SaveToLectureDialog } from './export/save-to-lecture-dialog';
+import type {
+    ExportScope,
+    PreparedExport,
+    SavedLecturePlace,
+} from './export/save-to-lecture-dialog';
 import { EmbedStrips } from './embed-strips';
 import type { EmbedStripsHandle, StripEmbed, StripGeometry } from './embed-strips';
 import { BoardEmbed } from './embeds/board-embed';
-import { embedAspect } from './embed-aspect';
+import { embedAspect } from '@/components/common/class-board/embed-aspect';
 import type { BoardBatchRef } from './use-board-library';
 import './class-board.css';
 
@@ -131,6 +148,10 @@ export interface BoardWorkspaceProps {
     onReload: () => void;
     /** Save `sceneJson` as a new board and open it. Rejects when that fails. */
     onKeepCopy: (sceneJson: string) => Promise<void>;
+    /** Open Teach mode on a placed lecture (called once the board is saved). */
+    onTeachLecture: (data: BoardEmbedData) => void;
+    /** Open the lecture a board was just saved into. */
+    onOpenLecture: (place: SavedLecturePlace) => void;
 }
 
 export function BoardWorkspace({
@@ -149,6 +170,8 @@ export function BoardWorkspace({
     onShareChange,
     onReload,
     onKeepCopy,
+    onTeachLecture,
+    onOpenLecture,
 }: BoardWorkspaceProps) {
     const { t } = useTranslation('classBoard');
     const boardId = board.id;
@@ -168,6 +191,7 @@ export function BoardWorkspace({
     const [isEmpty, setIsEmpty] = useState(parsed.elements.length === 0);
     const [drawerOpen, setDrawerOpen] = useState(false);
     const [boardsOpen, setBoardsOpen] = useState(false);
+    const [saveToOpen, setSaveToOpen] = useState(false);
     const [isFullscreen, setIsFullscreen] = useState(false);
     const [copyBusy, setCopyBusy] = useState(false);
     const [pendingLeave, setPendingLeave] = useState<(() => void) | null>(null);
@@ -543,6 +567,56 @@ export function BoardWorkspace({
         [deleteElements]
     );
 
+    // "Teach this": save the board first, then hand over to Teach mode.
+    const teachEmbed = (id: string) => {
+        const instance = apiRef.current;
+        const element = instance?.getSceneElements().find((item) => item.id === id);
+        const data = runtime.getLive(id) ?? (element ? readEmbedData(element) : null);
+        if (data && data.kind !== 'video') leave(() => onTeachLecture(data));
+    };
+
+    // ------------------------------------------------- save to lecture ---
+
+    // The board (or the selection) as a stock whiteboard file: every placed
+    // lecture is replaced by a picture of what it shows now. Reads the scene;
+    // never changes it.
+    const prepareExport = useCallback(
+        async (what: ExportScope): Promise<PreparedExport> => {
+            const instance = apiRef.current;
+            if (!instance) throw new Error('board not ready');
+            const selected =
+                what === 'selection' ? Object.keys(instance.getAppState().selectedElementIds) : [];
+            const chosen = selectExportElements(instance.getSceneElements(), selected);
+            const images: Record<string, ExportImage> = {};
+            let placeholders = 0;
+            for (const id of exportEmbedIds(chosen)) {
+                const element = chosen.find((item) => item.id === id);
+                const stored = element ? readEmbedData(element) : null;
+                if (!element || !stored) continue;
+                const live = runtime.getLive(id);
+                const data = live && live.kind === stored.kind ? live : stored;
+                const shot = await captureEmbed(
+                    id,
+                    data,
+                    { width: element.width, height: element.height },
+                    tRef.current(`kind.${data.kind}`)
+                );
+                images[id] = shot.image;
+                if (shot.placeholder) placeholders += 1;
+            }
+            const now = Date.now();
+            const scene = toStockScene({
+                elements: chosen,
+                files: instance.getFiles() as unknown as Record<string, unknown>,
+                images,
+                now,
+            });
+            const file = presentationFile(scene, parsed.background || BOARD_BACKGROUND, now);
+            return { file, bytes: utf8Bytes(JSON.stringify(file)), placeholders };
+        },
+        [runtime, parsed.background]
+    );
+
     // ----------------------------------------------------------- content ---
 
     const placeItem = useCallback(async (item: BoardLibraryItem) => {
@@ -551,47 +625,30 @@ export function BoardWorkspace({
         const aspect = await embedAspect(item.data);
         const state = instance.getAppState();
         const elements = instance.getSceneElementsIncludingDeleted();
-        const occupied: SceneRect[] = [];
-        let lastEmbedAt = -1;
-        elements.forEach((element, i) => {
-            if (element.isDeleted || element.type !== 'embeddable') return;
-            lastEmbedAt = i;
-            occupied.push({
-                x: element.x,
-                y: element.y,
-                width: element.width,
-                height: element.height,
-            });
-        });
         const rect = placeEmbed({
             viewport: { width: state.width, height: state.height },
             scrollX: state.scrollX,
             scrollY: state.scrollY,
             zoom: state.zoom.value,
             aspect,
-            occupied,
+            occupied: occupiedRects(elements),
         });
-        const element = newEmbeddableElement({
-            type: 'embeddable',
-            x: rect.x,
-            y: rect.y,
-            width: rect.width,
-            height: rect.height,
-            // Nothing of the element itself is drawn: the player shows through.
-            strokeColor: 'transparent',
-            backgroundColor: 'transparent',
-            roughness: 0,
-            roundness: null,
-            link: embedLink(item.slideId),
-            customData: customDataWithEmbed(null, item.data),
-        });
-        // Lectures live at the bottom of the stack (they are drawn under the
-        // ink anyway), above earlier lectures: a tap on ink over a lecture
-        // picks the ink, as the eye expects.
-        const next = elements.slice();
-        // The new element has no order key yet; updateScene gives it one for its place.
-        next.splice(lastEmbedAt + 1, 0, element as unknown as (typeof elements)[number]);
+        const element = createEmbedElement(rect, item.data);
+        // Same placement code as Teach's "Open on board" (embed-element.ts).
+        const next = insertEmbedElement(elements, element as unknown as (typeof elements)[number]);
         instance.updateScene({ elements: next, captureUpdate: CaptureUpdateAction.IMMEDIATELY });
+        // Placed beside another lecture, it may be off screen: bring it into view.
+        const left = (rect.x + state.scrollX) * state.zoom.value;
+        const top = (rect.y + state.scrollY) * state.zoom.value;
+        if (
+            left < 0 ||
+            top < 0 ||
+            left + rect.width * state.zoom.value > state.width ||
+            top + rect.height * state.zoom.value > state.height - TOOLBAR_INSET
+        ) {
+            const placed = instance.getSceneElements().find((item) => item.id === element.id);
+            if (placed) instance.scrollToContent(placed, { animate: true, fitToContent: false });
+        }
         setFocusedId(element.id);
         setDrawerOpen(false);
     }, []);
@@ -660,8 +717,9 @@ export function BoardWorkspace({
         else document.documentElement.requestFullscreen?.().catch(() => undefined);
     };
 
-    // Test hook (headless checks), same idea as the panel's __PANEL_DEBUG__.
+    // Development only: a hook for headless checks (never in a production build).
     useEffect(() => {
+        if (!import.meta.env.DEV) return undefined;
         const host = window as unknown as { __CLASS_BOARD_DEBUG__?: unknown };
         host.__CLASS_BOARD_DEBUG__ = {
             api: () => apiRef.current,
@@ -697,6 +755,7 @@ export function BoardWorkspace({
                     onBack={() => leave(onBack)}
                     onOpenBoards={() => setBoardsOpen(true)}
                     onOpenContent={() => setDrawerOpen(true)}
+                    onSaveToLecture={() => setSaveToOpen(true)}
                     onShareChange={onShareChange}
                     onToggleFullscreen={toggleFullscreen}
                 />
@@ -742,6 +801,7 @@ export function BoardWorkspace({
                         bottomInset={TOOLBAR_INSET}
                         onFocus={setFocusedId}
                         onRemove={removeEmbed}
+                        onTeach={teachEmbed}
                     />
 
                     <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-center p-2 sm:p-3">
@@ -771,6 +831,19 @@ export function BoardWorkspace({
                     onOpenChange={setDrawerOpen}
                     batch={batch}
                     onPlace={placeItem}
+                />
+
+                <SaveToLectureDialog
+                    open={saveToOpen}
+                    onOpenChange={setSaveToOpen}
+                    batch={batch}
+                    boardName={board.name}
+                    selectionCount={selectionCount}
+                    prepare={prepareExport}
+                    onOpenLecture={(place) => {
+                        setSaveToOpen(false);
+                        leave(() => onOpenLecture(place));
+                    }}
                 />
 
                 <BoardsDialog

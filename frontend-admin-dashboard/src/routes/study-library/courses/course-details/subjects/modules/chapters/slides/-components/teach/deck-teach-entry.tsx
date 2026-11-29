@@ -13,6 +13,8 @@ import DeckPlayer from '../deck-player';
 import { resolveTeachBatches, teachBatchLabel } from './teach-batches';
 import type { TeachBatch } from './teach-batches';
 import type { TeachKind } from './teach-stage';
+import { CLASS_BOARD_ROUTE, parseTeachReturn, teachReturnTarget } from './teach-return';
+import type { TeachReturn } from './teach-return';
 
 // Loaded only when a teacher presses Teach.
 const TeachPlayer = lazy(() => import('./teach-player'));
@@ -38,6 +40,11 @@ interface TeachLauncherProps {
     canTeach: boolean;
     /** Where the button sits (defaults to the top corner). */
     buttonClassName?: string;
+    /**
+     * What a class board stores for this lecture when it differs from `source`:
+     * a PDF's file id (its `source` is a signed URL that expires).
+     */
+    boardSource?: string;
 }
 
 export function TeachLauncher({
@@ -51,6 +58,7 @@ export function TeachLauncher({
     sessionId,
     canTeach,
     buttonClassName,
+    boardSource,
 }: TeachLauncherProps) {
     const { t } = useTranslation('classNotes');
     const instituteDetails = useInstituteDetailsStore((s) => s.instituteDetails);
@@ -90,7 +98,9 @@ export function TeachLauncher({
             state.location.search as { slideId?: string; teach?: string; teachFrom?: string },
     });
     const autoStarted = useRef(false);
-    const backToDashboard = useRef<'/dashboard' | '/lms-dashboard' | null>(null);
+    // Where to go back to when the class ends: a dashboard (its "Continue
+    // teaching" card) or the class board Teach was opened from. See teach-return.ts.
+    const backToDashboard = useRef<TeachReturn>(null);
     const teachParam = search.teach;
     const teachFrom = search.teachFrom;
     const forThisSlide = search.slideId === slideId;
@@ -98,12 +108,7 @@ export function TeachLauncher({
         if (!teachParam || autoStarted.current || !showTeach || !forThisSlide) return;
         if (!instituteDetails) return; // the batch list is still loading
         autoStarted.current = true;
-        backToDashboard.current =
-            teachFrom === 'dashboard'
-                ? '/dashboard'
-                : teachFrom === 'lms-dashboard'
-                  ? '/lms-dashboard'
-                  : null;
+        backToDashboard.current = parseTeachReturn(teachFrom);
         void navigate({
             to: '.',
             search: ((prev: Record<string, unknown>) => ({
@@ -127,13 +132,26 @@ export function TeachLauncher({
     }, [teachParam, teachFrom, forThisSlide, showTeach, instituteDetails, choice, navigate]);
 
     const closeTeach = () => {
+        const target = teachReturnTarget(backToDashboard.current, teaching?.id ?? '');
+        backToDashboard.current = null;
         setTeaching(null);
-        if (backToDashboard.current) {
-            const to = backToDashboard.current;
-            backToDashboard.current = null;
-            void navigate({ to });
+        if (target) void navigate(target);
+    };
+
+    // "Open on board" in Teach: the class has been ended there; go to the board.
+    const openBoard = (boardId: string) => {
+        const batchId = teaching?.id ?? '';
+        backToDashboard.current = null;
+        setTeaching(null);
+        if (batchId) {
+            void navigate({
+                to: CLASS_BOARD_ROUTE,
+                search: { packageSessionId: batchId, boardId },
+            });
         }
     };
+    // A deck's source is what a board stores; a PDF needs its file id.
+    const boardLectureSource = kind === 'deck' ? source : boardSource || '';
 
     const onTeach = () => {
         if (choice.auto) {
@@ -229,6 +247,11 @@ export function TeachLauncher({
                         slideTitle={slideTitle}
                         chapterId={chapterId || null}
                         onClose={closeTeach}
+                        board={
+                            boardLectureSource
+                                ? { source: boardLectureSource, onOpened: openBoard }
+                                : undefined
+                        }
                     />
                 </Suspense>
             )}
@@ -240,7 +263,9 @@ export function TeachLauncher({
 export function DeckTeachEntry({
     baseUrl,
     ...launcher
-}: Omit<TeachLauncherProps, 'kind' | 'source' | 'buttonClassName'> & { baseUrl: string }) {
+}: Omit<TeachLauncherProps, 'kind' | 'source' | 'buttonClassName' | 'boardSource'> & {
+    baseUrl: string;
+}) {
     return (
         <div className="relative size-full">
             <DeckPlayer baseUrl={baseUrl} />

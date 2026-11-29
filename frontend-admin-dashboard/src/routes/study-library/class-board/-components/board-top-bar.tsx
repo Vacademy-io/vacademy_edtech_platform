@@ -5,6 +5,7 @@ import {
     CloudSlash,
     CornersIn,
     CornersOut,
+    FloppyDisk,
     FolderOpen,
     Spinner,
     WarningCircle,
@@ -25,6 +26,7 @@ interface BoardTopBarProps {
     onBack: () => void;
     onOpenBoards: () => void;
     onOpenContent: () => void;
+    onSaveToLecture: () => void;
     onShareChange: (shared: boolean) => void;
     onToggleFullscreen: () => void;
 }
@@ -42,6 +44,7 @@ export function BoardTopBar({
     onBack,
     onOpenBoards,
     onOpenContent,
+    onSaveToLecture,
     onShareChange,
     onToggleFullscreen,
 }: BoardTopBarProps) {
@@ -86,16 +89,39 @@ export function BoardTopBar({
                 <SaveIndicator status={saveStatus} />
             </div>
 
-            <label className="flex shrink-0 cursor-pointer items-center gap-2 text-caption text-neutral-600">
+            <label
+                className="flex shrink-0 cursor-pointer items-center gap-2 text-caption text-neutral-600"
+                title={t('bar.shareHelp')}
+            >
                 <Switch
                     checked={shared}
                     disabled={shareBusy}
                     onCheckedChange={onShareChange}
                     aria-label={t('bar.share')}
+                    aria-describedby="board-share-help"
                     data-testid="board-share"
                 />
-                <span className="hidden md:inline">{t('bar.share')}</span>
+                <span className="hidden flex-col md:flex">
+                    <span className="font-semibold text-neutral-700">{t('bar.share')}</span>
+                    <span id="board-share-help" className="hidden text-neutral-500 xl:block">
+                        {t('bar.shareHelp')}
+                    </span>
+                </span>
             </label>
+
+            <MyButton
+                type="button"
+                buttonType="secondary"
+                scale="large"
+                className={cn(BAR_BUTTON, 'px-3')}
+                onClick={onSaveToLecture}
+                title={t('bar.saveToLecture')}
+                aria-label={t('bar.saveToLecture')}
+                data-testid="board-save-to-lecture"
+            >
+                <FloppyDisk size={20} />
+                <span className="hidden lg:inline">{t('bar.saveToLecture')}</span>
+            </MyButton>
 
             <MyButton
                 type="button"

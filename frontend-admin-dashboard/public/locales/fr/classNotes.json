@@ -30,7 +30,8 @@
         "undo": "Annuler",
         "clear": "Effacer cette diapositive",
         "pointerPage": "Pointeur (touchez ou balayez pour changer de page)",
-        "clearPage": "Effacer cette page"
+        "clearPage": "Effacer cette page",
+        "openOnBoard": "Ouvrir sur un tableau de classe"
     },
     "colors": {
         "black": "Noir",

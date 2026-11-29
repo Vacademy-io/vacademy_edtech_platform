@@ -12,9 +12,15 @@ interface BoardEmbedProps {
 }
 
 function BoardEmbedInner({ id, data }: BoardEmbedProps) {
-    if (data.kind === 'deck') return <DeckEmbed id={id} data={data} />;
-    if (data.kind === 'pdf') return <PdfEmbed id={id} data={data} />;
-    return <VideoEmbed id={id} data={data} />;
+    // The data attribute lets "Save to lecture" find this lecture's player
+    // (to grab a video frame).
+    return (
+        <div className="size-full" data-board-embed={id}>
+            {data.kind === 'deck' && <DeckEmbed id={id} data={data} />}
+            {data.kind === 'pdf' && <PdfEmbed id={id} data={data} />}
+            {data.kind === 'video' && <VideoEmbed id={id} data={data} />}
+        </div>
+    );
 }
 
 /**

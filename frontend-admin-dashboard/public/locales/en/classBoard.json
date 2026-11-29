@@ -11,7 +11,9 @@
         "shareFailed": "Could not change sharing. Please try again.",
         "content": "Content",
         "fullscreen": "Full screen",
-        "exitFullscreen": "Exit full screen"
+        "exitFullscreen": "Exit full screen",
+        "shareHelp": "Students see shared boards in their app.",
+        "saveToLecture": "Save to lecture"
     },
     "save": {
         "saved": "Saved",
@@ -119,7 +121,9 @@
         "pause": "Pause",
         "seek": "Position in the video",
         "remove": "Remove from board",
-        "removed": "Removed from the board."
+        "removed": "Removed from the board.",
+        "teach": "Teach this",
+        "teachNotFound": "This lecture could not be found in the course, so Teach could not be opened."
     },
     "embed": {
         "loading": "Loading",
@@ -140,5 +144,49 @@
         "noBatch": "This batch could not be found.",
         "unnamedSubject": "Subject",
         "unnamedModule": "Module"
+    },
+    "teach": {
+        "heading": "Open on a class board",
+        "help": "Choose a board of {{batch}}. This class is ended and saved first, then the lecture is placed on the board where you are now.",
+        "working": "Saving the class and placing the lecture…",
+        "unsaved": "The class could not be saved. Check the connection and try again.",
+        "too_big": "That board is full. Choose another board or a new one.",
+        "failed": "The lecture could not be placed on the board. Please try again.",
+        "keepTeaching": "Keep teaching"
+    },
+    "save2": {
+        "heading": "Save to lecture",
+        "scopeBoard": "The whole board is saved as one whiteboard slide. The board itself is not changed.",
+        "scopeSelection_one": "Only the selected item is saved as a whiteboard slide. The board itself is not changed.",
+        "scopeSelection_other": "Only the {{count}} selected items are saved as a whiteboard slide. The board itself is not changed.",
+        "existing": "An existing lecture",
+        "new": "A new lecture",
+        "module": "Module",
+        "lecture": "Lecture",
+        "unnamedLecture": "Lecture",
+        "newLectureName": "Name of the new lecture",
+        "slideName": "Name of the slide",
+        "publishNow": "Publish now",
+        "publishHelp": "Left unticked, the slide is saved as a draft that students do not see yet.",
+        "restrictedHelp": "You can save into lectures of your own batches, or into a new lecture for this batch.",
+        "nowhere": "This course has no lectures to save into yet.",
+        "nowhereRestricted": "There is no lecture of your own here, and you cannot add one to this batch.",
+        "save": "Save",
+        "preparing": "Getting the board ready…",
+        "uploading": "Saving to the lecture…",
+        "bigBody": "This slide will be about {{size}} MB, mostly pictures. It may open slowly for students. Upload it anyway?",
+        "uploadAnyway": "Upload anyway",
+        "back": "Back",
+        "failed": "The board could not be saved to the lecture. Please try again.",
+        "prepareFailed": "The board could not be prepared. Please try again.",
+        "doneDraft": "\"{{title}}\" was saved as a draft in \"{{lecture}}\".",
+        "donePublished": "\"{{title}}\" was published in \"{{lecture}}\".",
+        "placeholders_one": "One item could not be captured as a picture and was saved as a title card.",
+        "placeholders_other": "{{count}} items could not be captured as pictures and were saved as title cards.",
+        "openLecture": "Open the lecture",
+        "close": "Done",
+        "whatSelection_one": "Only the selected item",
+        "whatSelection_other": "Only the {{count}} selected items",
+        "whatBoard": "The whole board"
     }
 }

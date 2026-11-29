@@ -30,7 +30,8 @@
         "undo": "Undo",
         "clear": "Clear this slide",
         "pointerPage": "Pointer (tap or swipe to change page)",
-        "clearPage": "Clear this page"
+        "clearPage": "Clear this page",
+        "openOnBoard": "Open on a class board"
     },
     "colors": {
         "black": "Black",
