@@ -78,6 +78,12 @@ interface FileVideoPlayerProps {
     videoRef: React.RefObject<HTMLVideoElement>;
     allowDownload?: boolean;
     onError?: (e: React.SyntheticEvent<HTMLVideoElement, Event>) => void;
+    /**
+     * Picture only, filling its box: no control bar, play button, keys or
+     * click-to-play. For a host that drives the video through `videoRef` with
+     * its own controls (the class board). Leave unset for the normal player.
+     */
+    bare?: boolean;
 }
 
 /**
@@ -89,7 +95,13 @@ interface FileVideoPlayerProps {
  * the custom controls stay visible while full screen (native fullscreen
  * would hide any overlay).
  */
-export function FileVideoPlayer({ src, videoRef, allowDownload = false, onError }: FileVideoPlayerProps) {
+export function FileVideoPlayer({
+    src,
+    videoRef,
+    allowDownload = false,
+    onError,
+    bare = false,
+}: FileVideoPlayerProps) {
     const { t } = useTranslation('fileVideoPlayer');
     const containerRef = useRef<HTMLDivElement>(null);
     const progressRef = useRef<HTMLDivElement>(null);
@@ -334,14 +346,15 @@ export function FileVideoPlayer({ src, videoRef, allowDownload = false, onError 
     return (
         <div
             ref={containerRef}
-            tabIndex={0}
-            onKeyDown={onKeyDown}
+            tabIndex={bare ? undefined : 0}
+            onKeyDown={bare ? undefined : onKeyDown}
             onMouseMove={revealControls}
             onMouseLeave={() => {
                 if (isPlaying && isFullscreen) setControlsVisible(false);
             }}
             className={cn(
                 'group relative w-full select-none bg-black outline-none',
+                bare && 'h-full',
                 isFullscreen
                     ? 'flex h-screen items-center justify-center'
                     : 'overflow-hidden rounded-lg',
@@ -351,11 +364,18 @@ export function FileVideoPlayer({ src, videoRef, allowDownload = false, onError 
             {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
             <video
                 ref={videoRef}
-                className={cn('block', isFullscreen ? 'max-h-screen w-auto max-w-full' : 'h-auto w-full')}
+                className={cn(
+                    'block',
+                    bare
+                        ? 'size-full object-contain'
+                        : isFullscreen
+                          ? 'max-h-screen w-auto max-w-full'
+                          : 'h-auto w-full'
+                )}
                 playsInline
                 preload="metadata"
                 controlsList={allowDownload ? undefined : 'nodownload'}
-                onClick={togglePlay}
+                onClick={bare ? undefined : togglePlay}
                 onPlay={() => setIsPlaying(true)}
                 onPause={() => setIsPlaying(false)}
                 onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
@@ -377,7 +397,7 @@ export function FileVideoPlayer({ src, videoRef, allowDownload = false, onError 
             </video>
 
             {/* Center play affordance while paused */}
-            {!isPlaying && (
+            {!isPlaying && !bare && (
                 <button
                     type="button"
                     aria-label={t('controls.play')}
@@ -394,7 +414,8 @@ export function FileVideoPlayer({ src, videoRef, allowDownload = false, onError 
             <div
                 className={cn(
                     'absolute inset-x-0 bottom-0 z-20 flex flex-col gap-1.5 bg-gradient-to-t from-black/80 to-transparent px-3 pb-2 pt-8 transition-opacity duration-200',
-                    controlsVisible ? 'opacity-100' : 'pointer-events-none opacity-0'
+                    controlsVisible ? 'opacity-100' : 'pointer-events-none opacity-0',
+                    bare && 'hidden'
                 )}
             >
                 {/* Seek bar */}

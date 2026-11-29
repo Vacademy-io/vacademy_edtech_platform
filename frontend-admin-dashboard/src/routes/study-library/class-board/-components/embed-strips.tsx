@@ -1,0 +1,335 @@
+import {
+    forwardRef,
+    memo,
+    useCallback,
+    useEffect,
+    useImperativeHandle,
+    useRef,
+    useSyncExternalStore,
+} from 'react';
+import {
+    CaretLeft,
+    CaretRight,
+    FilePdf,
+    FilmStrip,
+    Pause,
+    Play,
+    PresentationChart,
+    X,
+} from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
+import { MyButton } from '@/components/design-system/button';
+import { Slider } from '@/components/ui/slider';
+import { cn } from '@/lib/utils';
+import type { BoardRuntime } from '@/components/common/class-board/board-runtime';
+import type { BoardEmbedKind } from '@/components/common/class-board/board-scene';
+import { embedViewRect, placeStrip } from '@/components/common/class-board/strip-layout';
+import type { EmbedBox, CanvasView } from '@/components/common/class-board/strip-layout';
+
+/**
+ * The control strips: one small bar per placed lecture, in a layer ABOVE the
+ * canvases, stuck under the lecture's bottom edge.
+ *
+ * Following pan / zoom / move / resize is done outside React: `layout()` reads
+ * the editor's scroll, zoom and elements and writes a transform on each
+ * strip's DOM node, at most once per frame. React only renders a strip when
+ * the list of lectures changes or that lecture's own status does.
+ */
+
+export interface StripEmbed {
+    id: string;
+    kind: BoardEmbedKind;
+    title: string;
+}
+
+export interface EmbedStripsHandle {
+    /** Ask for the strips to be put back under their embeds (coalesced per frame). */
+    layout: () => void;
+}
+
+export interface StripGeometry {
+    view: CanvasView;
+    viewport: { width: number; height: number };
+    /** Where each embed is, in scene units. */
+    boxes: Record<string, EmbedBox>;
+}
+
+interface EmbedStripsProps {
+    embeds: readonly StripEmbed[];
+    runtime: BoardRuntime;
+    focusedId: string | null;
+    /** Read at layout time — must be cheap and must not set state. */
+    readGeometry: () => StripGeometry | null;
+    /** Room kept free for the board's own bars. */
+    bottomInset: number;
+    onFocus: (id: string) => void;
+    onRemove: (id: string) => void;
+}
+
+const EDGE = 8;
+const GAP = 8;
+
+export const EmbedStrips = forwardRef<EmbedStripsHandle, EmbedStripsProps>(function EmbedStrips(
+    { embeds, runtime, focusedId, readGeometry, bottomInset, onFocus, onRemove },
+    ref
+) {
+    const nodes = useRef<Record<string, HTMLDivElement | null>>({});
+    const frame = useRef<number | null>(null);
+    const readRef = useRef(readGeometry);
+    readRef.current = readGeometry;
+    const embedsRef = useRef(embeds);
+    embedsRef.current = embeds;
+    const insetRef = useRef(bottomInset);
+    insetRef.current = bottomInset;
+
+    const run = useCallback(() => {
+        frame.current = null;
+        const geometry = readRef.current();
+        embedsRef.current.forEach((embed) => {
+            const node = nodes.current[embed.id];
+            if (!node) return;
+            const box = geometry ? geometry.boxes[embed.id] : undefined;
+            if (!geometry || !box) {
+                node.style.visibility = 'hidden';
+                return;
+            }
+            const placed = placeStrip({
+                embed: embedViewRect(box, geometry.view),
+                strip: { width: node.offsetWidth, height: node.offsetHeight },
+                viewport: geometry.viewport,
+                insets: { top: EDGE, right: EDGE, bottom: insetRef.current, left: EDGE },
+                gap: GAP,
+            });
+            node.style.transform = `translate3d(${placed.x}px, ${placed.y}px, 0)`;
+            node.style.visibility = placed.visible ? 'visible' : 'hidden';
+        });
+    }, []);
+
+    const layout = useCallback(() => {
+        if (frame.current !== null) return;
+        frame.current = window.requestAnimationFrame(run);
+    }, [run]);
+
+    useImperativeHandle(ref, () => ({ layout }), [layout]);
+
+    // A new / removed strip, or a strip whose size changed, needs placing.
+    useEffect(() => {
+        layout();
+    }, [embeds, bottomInset, layout]);
+    useEffect(() => {
+        window.addEventListener('resize', layout);
+        return () => {
+            window.removeEventListener('resize', layout);
+            if (frame.current !== null) window.cancelAnimationFrame(frame.current);
+            frame.current = null;
+        };
+    }, [layout]);
+
+    const setNode = useCallback(
+        (id: string, node: HTMLDivElement | null) => {
+            nodes.current[id] = node;
+            if (node) layout();
+        },
+        [layout]
+    );
+
+    return (
+        <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
+            {embeds.map((embed) => (
+                <EmbedStrip
+                    key={embed.id}
+                    embed={embed}
+                    runtime={runtime}
+                    focused={focusedId === embed.id}
+                    setNode={setNode}
+                    onFocus={onFocus}
+                    onRemove={onRemove}
+                    onResize={layout}
+                />
+            ))}
+        </div>
+    );
+});
+
+function formatTime(totalSeconds: number): string {
+    const whole = Math.max(0, Math.floor(isFinite(totalSeconds) ? totalSeconds : 0));
+    const minutes = Math.floor(whole / 60);
+    const seconds = whole % 60;
+    return `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+}
+
+const KIND_ICON = {
+    deck: PresentationChart,
+    pdf: FilePdf,
+    video: FilmStrip,
+} as const;
+
+interface EmbedStripProps {
+    embed: StripEmbed;
+    runtime: BoardRuntime;
+    focused: boolean;
+    setNode: (id: string, node: HTMLDivElement | null) => void;
+    onFocus: (id: string) => void;
+    onRemove: (id: string) => void;
+    onResize: () => void;
+}
+
+const EmbedStrip = memo(function EmbedStrip({
+    embed,
+    runtime,
+    focused,
+    setNode,
+    onFocus,
+    onRemove,
+    onResize,
+}: EmbedStripProps) {
+    const { t } = useTranslation('classBoard');
+    const id = embed.id;
+    const subscribe = useCallback(
+        (listener: () => void) => runtime.subscribe(id, listener),
+        [runtime, id]
+    );
+    const status = useSyncExternalStore(subscribe, () => runtime.getStatus(id));
+    const nodeRef = useRef<HTMLDivElement | null>(null);
+
+    const attach = useCallback(
+        (node: HTMLDivElement | null) => {
+            nodeRef.current = node;
+            setNode(id, node);
+        },
+        [id, setNode]
+    );
+
+    // The strip's own size changes with its content (counter, scrubber).
+    useEffect(() => {
+        const node = nodeRef.current;
+        if (!node || typeof ResizeObserver === 'undefined') return undefined;
+        const observer = new ResizeObserver(onResize);
+        observer.observe(node);
+        return () => observer.disconnect();
+    }, [onResize]);
+
+    const controls = () => runtime.getControls(id);
+    const ready = !!status && status.ready;
+    const Icon = KIND_ICON[embed.kind];
+    const title = embed.title || t(`kind.${embed.kind}`);
+
+    return (
+        <div
+            ref={attach}
+            data-board-strip={id}
+            data-focused={focused ? 'true' : 'false'}
+            // Placed by layout() with a transform measured from the left edge
+            // (in both directions); `invisible` until layout() first places it
+            // (it then sets visibility itself).
+            className={cn(
+                'pointer-events-auto invisible absolute top-0 flex max-w-full touch-manipulation select-none items-center gap-1 rounded-full bg-neutral-900/90 p-1 text-neutral-50 shadow-lg ltr:left-0 rtl:left-0',
+                focused && 'ring-2 ring-primary-400'
+            )}
+            onPointerDown={() => onFocus(id)}
+            // A long press on a touch board must not open the browser menu.
+            onContextMenu={(event) => event.preventDefault()}
+        >
+            <span className="flex min-w-0 items-center gap-2 pe-1 ps-3" title={title}>
+                <Icon size={18} className="shrink-0" aria-hidden />
+                <span className="hidden max-w-40 truncate text-caption font-semibold sm:block">
+                    {title}
+                </span>
+            </span>
+
+            {embed.kind === 'video' ? (
+                <>
+                    <StripButton
+                        label={status?.playing ? t('strip.pause') : t('strip.play')}
+                        disabled={!ready}
+                        onClick={() => controls()?.togglePlay?.()}
+                    >
+                        {status?.playing ? (
+                            <Pause size={22} weight="fill" />
+                        ) : (
+                            <Play size={22} weight="fill" />
+                        )}
+                    </StripButton>
+                    <Slider
+                        aria-label={t('strip.seek')}
+                        className="w-28 touch-none py-4 sm:w-40"
+                        min={0}
+                        max={status && status.duration > 0 ? status.duration : 1}
+                        step={0.1}
+                        value={[status ? Math.min(status.time, status.duration || 0) : 0]}
+                        disabled={!ready || !(status && status.duration > 0)}
+                        onValueChange={(value) => {
+                            const next = value[0];
+                            if (typeof next === 'number') controls()?.seek?.(next);
+                        }}
+                    />
+                    <span className="w-24 text-center text-caption font-semibold tabular-nums">
+                        {formatTime(status?.time ?? 0)} / {formatTime(status?.duration ?? 0)}
+                    </span>
+                </>
+            ) : (
+                <>
+                    <StripButton
+                        label={t(embed.kind === 'pdf' ? 'strip.prevPage' : 'strip.prev')}
+                        disabled={!ready || !!status?.atStart}
+                        onClick={() => controls()?.step(-1)}
+                    >
+                        <CaretLeft size={22} weight="bold" />
+                    </StripButton>
+                    <span
+                        className="min-w-24 px-1 text-center text-caption font-semibold tabular-nums"
+                        aria-live="polite"
+                    >
+                        {ready && status
+                            ? t(embed.kind === 'pdf' ? 'strip.pageCounter' : 'strip.slideCounter', {
+                                  current: status.current,
+                                  total: status.total,
+                              })
+                            : t('strip.loading')}
+                    </span>
+                    <StripButton
+                        label={t(embed.kind === 'pdf' ? 'strip.nextPage' : 'strip.next')}
+                        disabled={!ready || !!status?.atEnd}
+                        onClick={() => controls()?.step(1)}
+                    >
+                        <CaretRight size={22} weight="bold" />
+                    </StripButton>
+                </>
+            )}
+
+            <span className="mx-1 h-6 w-px shrink-0 bg-neutral-50/25" aria-hidden />
+            <StripButton label={t('strip.remove')} onClick={() => onRemove(id)}>
+                <X size={20} weight="bold" />
+            </StripButton>
+        </div>
+    );
+});
+
+/** A finger-sized round button for the dark strip. */
+function StripButton({
+    label,
+    disabled,
+    onClick,
+    children,
+}: {
+    label: string;
+    disabled?: boolean;
+    onClick: () => void;
+    children: React.ReactNode;
+}) {
+    return (
+        <MyButton
+            type="button"
+            layoutVariant="icon"
+            scale="large"
+            buttonType="text"
+            aria-label={label}
+            title={label}
+            disable={disabled}
+            onClick={onClick}
+            className="size-11 shrink-0 touch-manipulation rounded-full text-neutral-50 hover:bg-neutral-50/15 active:bg-neutral-50/25 disabled:bg-transparent disabled:text-neutral-50/30"
+        >
+            {children}
+        </MyButton>
+    );
+}
