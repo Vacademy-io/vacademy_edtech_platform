@@ -37,6 +37,13 @@ import { AutofillDecoy } from '@/components/design-system/autofill-decoy';
 import { CustomFieldRenderer } from '@/components/common/custom-fields/CustomFieldRenderer';
 import { isOptionFieldType } from '@/routes/audience-manager/list/-utils/parseFieldOptions';
 import { cn } from '@/lib/utils';
+import {
+    CountryRegionTuple,
+    findLocationFieldIds,
+    loadCountryRegionData,
+    orderLocationFields,
+    statesForCountry,
+} from '../utils/location-fields';
 
 // field_type is stored as dropdown / DROPDOWN / select / radio / multi_select depending on
 // where the field was created, so an exact 'dropdown' check left most choice fields as text.
@@ -375,9 +382,41 @@ export const ManualUserEntry = ({ onAdd, editingRow, onEditSave, onEditCancel }:
         // Required custom fields + the ones switched on for "Learner's Enrollment"
         return {
             visibleSystemFields: sysFields,
-            enrollmentCustomFields: getEnrollmentFormCustomFields(settings),
+            // Country, State and City sit together in that order, as on the invite form.
+            enrollmentCustomFields: orderLocationFields(getEnrollmentFormCustomFields(settings)),
         };
     }, [t, fieldSettings]);
+
+    // ─── Country → State lists (same data as the learner invite form) ────
+    const locationFieldIds = useMemo(
+        () => findLocationFieldIds(enrollmentCustomFields),
+        [enrollmentCustomFields]
+    );
+    const [countryRegionData, setCountryRegionData] =
+        useState<ReadonlyArray<CountryRegionTuple> | null>(null);
+    useEffect(() => {
+        if (!locationFieldIds.country || countryRegionData) return;
+        let cancelled = false;
+        loadCountryRegionData()
+            .then((data) => {
+                if (!cancelled) setCountryRegionData(data);
+            })
+            .catch((err) => console.error('Failed to load country/state list:', err));
+        return () => {
+            cancelled = true;
+        };
+    }, [locationFieldIds.country, countryRegionData]);
+
+    /** Countries offered when the institute's Country field has no options of its own. */
+    const countryNames = useMemo(
+        () => countryRegionData?.map((c) => c[0]) ?? [],
+        [countryRegionData]
+    );
+
+    const statesFor = (row: EditableRow): string[] =>
+        countryRegionData && locationFieldIds.country
+            ? statesForCountry(row.custom_fields[locationFieldIds.country], countryRegionData)
+            : [];
 
     // Custom fields sit with the core fields; only optional system fields stay
     // behind "More fields".
@@ -389,9 +428,27 @@ export const ManualUserEntry = ({ onAdd, editingRow, onEditSave, onEditCancel }:
 
     const updateCustomField = (idx: number, cfId: string, value: string) => {
         setRows((prev) =>
-            prev.map((r, i) =>
-                i === idx ? { ...r, custom_fields: { ...r.custom_fields, [cfId]: value } } : r
-            )
+            prev.map((r, i) => {
+                if (i !== idx) return r;
+                const custom_fields = { ...r.custom_fields, [cfId]: value };
+                // A new country drops a state that does not belong to it. A typed
+                // state the old country had no list for is left alone when the new
+                // one has no list either.
+                const stateId = locationFieldIds.state;
+                if (cfId === locationFieldIds.country && stateId && countryRegionData) {
+                    const state = custom_fields[stateId];
+                    const next = statesForCountry(value, countryRegionData);
+                    const prevStates = statesForCountry(r.custom_fields[cfId], countryRegionData);
+                    if (
+                        state &&
+                        !next.includes(state) &&
+                        (next.length > 0 || prevStates.includes(state))
+                    ) {
+                        custom_fields[stateId] = '';
+                    }
+                }
+                return { ...r, custom_fields };
+            })
         );
     };
 
@@ -691,6 +748,26 @@ export const ManualUserEntry = ({ onAdd, editingRow, onEditSave, onEditCancel }:
                             {/* Custom fields — required ones + those on for "Learner's Enrollment" */}
                             {enrollmentCustomFields.map((cf: CustomField) => {
                                 const missing = submitted && isMissingRequired(row, cf);
+                                const kind = choiceKindOf(cf);
+                                // State lists follow the chosen country; a Country field
+                                // with no options of its own gets the full country list.
+                                let selectOptions: string[] | null =
+                                    kind === 'single' && cf.options ? cf.options : null;
+                                if (cf.id === locationFieldIds.state) {
+                                    const states = statesFor(row);
+                                    if (states.length > 0) selectOptions = states;
+                                } else if (
+                                    cf.id === locationFieldIds.country &&
+                                    !kind &&
+                                    countryNames.length > 0
+                                ) {
+                                    selectOptions = countryNames;
+                                }
+                                // Keep a saved value that is not in the list (edit mode).
+                                const current = row.custom_fields[cf.id] || '';
+                                if (selectOptions && current && !selectOptions.includes(current)) {
+                                    selectOptions = [current, ...selectOptions];
+                                }
                                 return (
                                     <div key={cf.id}>
                                         <Label className="mb-1 text-xs text-neutral-500">
@@ -699,7 +776,7 @@ export const ManualUserEntry = ({ onAdd, editingRow, onEditSave, onEditCancel }:
                                                 <span className="ml-1 text-danger-500">*</span>
                                             )}
                                         </Label>
-                                        {choiceKindOf(cf) === 'multi' ? (
+                                        {kind === 'multi' ? (
                                             <div
                                                 className={cn(
                                                     missing && 'rounded-md ring-1 ring-danger-400'
@@ -715,13 +792,13 @@ export const ManualUserEntry = ({ onAdd, editingRow, onEditSave, onEditCancel }:
                                                     }
                                                 />
                                             </div>
-                                        ) : choiceKindOf(cf) === 'single' && cf.options ? (
+                                        ) : selectOptions ? (
                                             <select
                                                 className={cn(
                                                     'flex h-9 w-full rounded-md border border-neutral-200 bg-white px-3 py-1 text-sm transition-colors focus:border-primary-500 focus:outline-none',
                                                     missing && 'border-danger-400'
                                                 )}
-                                                value={row.custom_fields[cf.id] || ''}
+                                                value={current}
                                                 onChange={(e) =>
                                                     updateCustomField(idx, cf.id, e.target.value)
                                                 }
@@ -729,7 +806,7 @@ export const ManualUserEntry = ({ onAdd, editingRow, onEditSave, onEditCancel }:
                                                 <option value="">
                                                     {t('extra.selectOption', { name: cf.name })}
                                                 </option>
-                                                {cf.options.map((opt) => (
+                                                {selectOptions.map((opt) => (
                                                     <option key={opt} value={opt}>
                                                         {opt}
                                                     </option>
