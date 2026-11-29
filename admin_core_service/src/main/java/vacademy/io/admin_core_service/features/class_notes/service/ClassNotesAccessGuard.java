@@ -71,6 +71,20 @@ public class ClassNotesAccessGuard {
         }
     }
 
+    /**
+     * For routes that name no batch: throws unless {@code user} is staff of {@code instituteId},
+     * then says which of its batches the caller is limited to. Null means not limited (the same
+     * callers {@link #requireStaffForBatch} does not narrow); otherwise only these batches.
+     */
+    public java.util.Set<String> requireStaffAndBatchLimit(CustomUserDetails user, String instituteId) {
+        instituteAccessValidator.requireInstituteStaff(user, instituteId);
+        if (!branchScope.isBranchScoped(user, instituteId)) {
+            return null;
+        }
+        List<String> allowed = branchScope.grantedBatchIds(user, instituteId);
+        return allowed.isEmpty() ? null : new java.util.HashSet<>(allowed);
+    }
+
     /** The caller's branch for this batch: the sub-org of their active mapping on it, else null. */
     public String callerSubOrgIdForBatch(CustomUserDetails user, String packageSessionId) {
         List<String> ids = facultyMappingRepository

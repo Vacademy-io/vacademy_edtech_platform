@@ -918,6 +918,7 @@ class ClassNotesDatabaseProofIT {
                 "PUT " + root + "/staff/record/{recordId}/ink/{pageKey}",
                 "PUT " + root + "/staff/record/{recordId}/share",
                 "GET " + root + "/staff/log",
+                "GET " + root + "/staff/continue",
                 "GET " + root + "/learner/record")), mapped);
 
         HttpClient client = HttpClient.newHttpClient();
@@ -926,13 +927,300 @@ class ClassNotesDatabaseProofIT {
         for (String path : List.of(
                 "/staff/record?instituteId=" + inst + "&packageSessionId=" + batch1 + "&slideId=" + lecture,
                 "/staff/log?instituteId=" + inst + "&packageSessionId=" + batch1,
+                "/staff/continue?instituteId=" + inst,
                 "/learner/record?packageSessionId=" + batch1 + "&slideId=" + lecture)) {
             HttpResponse<String> response = client.send(HttpRequest.newBuilder(URI.create(base + path)).GET().build(),
                     HttpResponse.BodyHandlers.ofString());
             statuses.add(path + " -> " + response.statusCode());
             assertTrue(response.statusCode() == 401 || response.statusCode() == 403, path + " -> " + response.statusCode());
             assertFalse(response.body().contains("strokes"), response.body());
+            assertFalse(response.body().contains("recent"), response.body());
         }
         System.out.println("CLASS_NOTES_PROOF_NO_TOKEN " + statuses);
+    }
+
+    // ------------------------------------------------------- continue teaching
+
+    private JsonNode continueCard(CustomUserDetails user, String clientInstitute, String institute) {
+        as(clientInstitute);
+        ResponseEntity<vacademy.io.admin_core_service.features.class_notes.dto.ContinueTeachingDTO> response =
+                staff.continueTeaching(institute, user);
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        return json(response.getBody());
+    }
+
+    /** "batch/slide" of each item, in the order returned. */
+    private static List<String> items(JsonNode list) {
+        List<String> out = new ArrayList<>();
+        list.forEach(item -> out.add(item.get("package_session_id").asText() + "/" + item.get("slide_id").asText()));
+        return out;
+    }
+
+    private String structureRow(String table, String nameColumn, String name) {
+        String id = UUID.randomUUID().toString();
+        db.update("INSERT INTO " + table + " (id, " + nameColumn + ", status) VALUES (?, ?, 'ACTIVE')", id, name);
+        return id;
+    }
+
+    private void link(String sql, Object... args) {
+        Object[] all = new Object[args.length + 1];
+        all[0] = UUID.randomUUID().toString();
+        System.arraycopy(args, 0, all, 1, args.length);
+        db.update(sql, all);
+    }
+
+    /** A slide of {@code sourceType} placed in a chapter; a DOCUMENT gets its document_slide row of {@code documentType}. */
+    private String placedSlide(String chapterId, String title, String sourceType, String documentType, String status,
+            Integer slideOrder) {
+        String id = UUID.randomUUID().toString();
+        String source = UUID.randomUUID().toString();
+        if (documentType != null) {
+            db.update("INSERT INTO document_slide (id, type, title) VALUES (?, ?, ?)", source, documentType, title);
+        }
+        db.update("INSERT INTO slide (id, source_id, source_type, title, status) VALUES (?, ?, ?, ?, ?)",
+                id, source, sourceType, title, status);
+        link("INSERT INTO chapter_to_slides (id, chapter_id, slide_id, slide_order, status) VALUES (?, ?, ?, ?, ?)",
+                chapterId, id, slideOrder, status);
+        return id;
+    }
+
+    @Test
+    @Order(13)
+    void continueTeachingShowsWhatThisTeacherTaughtAndWhatComesNext() {
+        // ---- a course of its own: two batches that reach the same chapter through different subjects and modules
+        String cInst = UUID.randomUUID().toString();
+        db.update("INSERT INTO institutes (id, name) VALUES (?, ?)", cInst, "Continue Proof " + run);
+        String course = UUID.randomUUID().toString();
+        String courseName = "Chemistry " + run;
+        db.update("INSERT INTO package (id, status, package_name) VALUES (?, 'ACTIVE', ?)", course, courseName);
+        link("INSERT INTO package_institute (id, package_id, institute_id) VALUES (?, ?, ?)", course, cInst);
+        String level11 = structureRow("level", "level_name", "Class 11");
+        String level12 = structureRow("level", "level_name", "Class 12");
+        String year = structureRow("session", "session_name", "2026-27");
+        String cb1 = UUID.randomUUID().toString();
+        String cb2 = UUID.randomUUID().toString();
+        String cb3 = UUID.randomUUID().toString();
+        db.update("INSERT INTO package_session (id, package_id, level_id, session_id, status) VALUES (?, ?, ?, ?, 'ACTIVE')",
+                cb1, course, level11, year);
+        db.update("INSERT INTO package_session (id, package_id, level_id, session_id, status) VALUES (?, ?, ?, ?, 'ACTIVE')",
+                cb2, course, level12, year);
+        db.update("INSERT INTO package_session (id, package_id, level_id, session_id, status) VALUES (?, ?, ?, ?, 'ACTIVE')",
+                cb3, course, level11, year);
+
+        String s1 = structureRow("subject", "subject_name", "Physical Chemistry");
+        String s2 = structureRow("subject", "subject_name", "Chemistry (12)");
+        String m1 = structureRow("modules", "module_name", "Thermo");
+        String m2 = structureRow("modules", "module_name", "Thermo revision");
+        String m3 = structureRow("modules", "module_name", "Equilibrium");
+        String ch1 = structureRow("chapter", "chapter_name", "First law");
+        String ch2 = structureRow("chapter", "chapter_name", "Second law");
+        String ch9 = structureRow("chapter", "chapter_name", "Le Chatelier");
+        // Batches 1 and 3 reach chapter 1 through subject 1 / module 1; batch 2 through subject 2 / module 2.
+        for (String batch : List.of(cb1, cb3)) {
+            link("INSERT INTO subject_session (id, subject_id, session_id, subject_order) VALUES (?, ?, ?, 1)", s1, batch);
+        }
+        link("INSERT INTO subject_session (id, subject_id, session_id, subject_order) VALUES (?, ?, ?, 1)", s2, cb2);
+        link("INSERT INTO subject_module_mapping (id, subject_id, module_id, module_order) VALUES (?, ?, ?, 1)", s1, m1);
+        link("INSERT INTO subject_module_mapping (id, subject_id, module_id, module_order) VALUES (?, ?, ?, 2)", s1, m3);
+        link("INSERT INTO subject_module_mapping (id, subject_id, module_id, module_order) VALUES (?, ?, ?, 1)", s2, m2);
+        link("INSERT INTO module_chapter_mapping (id, chapter_id, module_id) VALUES (?, ?, ?)", ch1, m1);
+        link("INSERT INTO module_chapter_mapping (id, chapter_id, module_id) VALUES (?, ?, ?)", ch1, m2);
+        link("INSERT INTO module_chapter_mapping (id, chapter_id, module_id) VALUES (?, ?, ?)", ch2, m1);
+        link("INSERT INTO module_chapter_mapping (id, chapter_id, module_id) VALUES (?, ?, ?)", ch9, m3);
+        // Chapter 2 is given the LOWER id-independent order number 2; chapter 1 is 1. Batch 3 has only chapter 1.
+        String cpsm = "INSERT INTO chapter_package_session_mapping (id, chapter_id, package_session_id, status, chapter_order) "
+                + "VALUES (?, ?, ?, 'ACTIVE', ?)";
+        link(cpsm, ch1, cb1, 1);
+        link(cpsm, ch2, cb1, 2);
+        link(cpsm, ch9, cb1, 1);
+        link(cpsm, ch1, cb2, 1);
+        link(cpsm, ch1, cb3, 1);
+
+        // Chapter 1 as the slide list shows it: L1 (no slide_order, so first), a video, a draft deck,
+        // a Word-type document, then the PDF lecture L2.
+        String l1 = placedSlide(ch1, "L1 Heat and work", "DOCUMENT", "PPT_ANIM", "PUBLISHED", null);
+        String video = placedSlide(ch1, "Recap video", "VIDEO", null, "PUBLISHED", 0);
+        String draft = placedSlide(ch1, "L1b draft deck", "DOCUMENT", "PPT_ANIM", "DRAFT", 1);
+        String wordDoc = placedSlide(ch1, "Worksheet", "DOCUMENT", "DOC", "PUBLISHED", 2);
+        String l2 = placedSlide(ch1, "L2 Enthalpy", "DOCUMENT", "PDF", "PUBLISHED", 3);
+        String l3 = placedSlide(ch2, "L3 Entropy", "DOCUMENT", "PPT_ANIM", "PUBLISHED", 0);
+        String l9 = placedSlide(ch9, "L9 Other module", "DOCUMENT", "PPT_ANIM", "PUBLISHED", 0);
+
+        CustomUserDetails teacherC = principal("teacher-c-" + run, "TEACHER");
+        CustomUserDetails teacherD = principal("teacher-d-" + run, "TEACHER");
+        CustomUserDetails branchC = principal("branch-c-" + run, "BRANCH FACULTY");
+        String grant = "INSERT INTO faculty_subject_package_session_mapping (id, user_id, package_session_id, name, status, "
+                + "user_type, access_type, access_id, linkage_type, suborg_id) "
+                + "VALUES (?, ?, ?, 'Branch C', 'ACTIVE', 'ROLE', 'PACKAGE_SESSION', ?, 'SUB_ORG', ?)";
+        link(grant, branchC.getUserId(), cb1, cb1, subOrg);
+        link(grant, branchC.getUserId(), cb3, cb3, subOrg);
+
+        // ---- nothing taught yet: exactly two empty lists
+        assertEquals("{\"recent\":[],\"next\":[]}", continueCard(teacherC, cInst, cInst).toString());
+
+        // ---- one finished lecture: resume shows it, and "next" is L2, past the video, the draft and the Word document
+        ClassRecordDTO c1 = start(teacherC, cInst, cInst, cb1, l1, ch1, 10);
+        progress(teacherC, cInst, c1.getSittingId(), 18, 9);
+        JsonNode card = continueCard(teacherC, cInst, cInst);
+        assertEquals(List.of(cb1 + "/" + l1), items(card.get("recent")));
+        assertTrue(card.get("recent").get(0).get("finished").asBoolean());
+        assertEquals(List.of(cb1 + "/" + l2), items(card.get("next")));
+        JsonNode nextL2 = card.get("next").get(0);
+        assertEquals("L2 Enthalpy", nextL2.get("slide_title").asText());
+        assertEquals("DOCUMENT", nextL2.get("slide_type").asText());
+        assertEquals("PDF", nextL2.get("document_type").asText());
+        assertEquals(ch1, nextL2.get("chapter_id").asText());
+        assertEquals("First law", nextL2.get("chapter_name").asText());
+        assertEquals("First law", nextL2.get("after_chapter_name").asText());
+        assertEquals(l1, nextL2.get("after_slide_id").asText());
+        assertEquals(m1, nextL2.get("module_id").asText());
+        assertEquals(s1, nextL2.get("subject_id").asText());
+        assertEquals(course, nextL2.get("course_id").asText());
+        for (String skipped : List.of(video, draft, wordDoc)) {
+            assertFalse(card.toString().contains(skipped), "a slide Teach cannot open or an unpublished one was offered");
+        }
+        System.out.println("CLASS_NOTES_PROOF_CONTINUE_FIRST " + card);
+
+        // ---- two lectures in batch 1 and one in batch 2: newest taught first, each named and identified for ITS batch
+        ClassRecordDTO c2 = start(teacherC, cInst, cInst, cb2, l1, ch1, 10);
+        progress(teacherC, cInst, c2.getSittingId(), 8, 4);
+        ClassRecordDTO c3 = start(teacherC, cInst, cInst, cb1, l2, ch1, 5);
+        progress(teacherC, cInst, c3.getSittingId(), 2, 2);
+        card = continueCard(teacherC, cInst, cInst);
+        assertEquals(List.of(cb1 + "/" + l2, cb2 + "/" + l1, cb1 + "/" + l1), items(card.get("recent")));
+        JsonNode newest = card.get("recent").get(0);
+        assertEquals(c3.getId(), newest.get("record_id").asText());
+        assertEquals("Class 11 " + courseName, newest.get("batch_name").asText());
+        assertEquals(course, newest.get("course_id").asText());
+        assertEquals(courseName, newest.get("course_name").asText());
+        assertEquals(level11, newest.get("level_id").asText());
+        assertEquals("Class 11", newest.get("level_name").asText());
+        assertEquals(year, newest.get("session_id").asText());
+        assertEquals("2026-27", newest.get("session_name").asText());
+        assertEquals(s1, newest.get("subject_id").asText());
+        assertEquals("Physical Chemistry", newest.get("subject_name").asText());
+        assertEquals(m1, newest.get("module_id").asText());
+        assertEquals("Thermo", newest.get("module_name").asText());
+        assertEquals(ch1, newest.get("chapter_id").asText());
+        assertEquals("First law", newest.get("chapter_name").asText());
+        assertEquals("L2 Enthalpy", newest.get("slide_title").asText());
+        assertEquals("DOCUMENT", newest.get("slide_type").asText());
+        assertEquals("PDF", newest.get("document_type").asText());
+        assertEquals(2, newest.get("position_index").asInt());
+        assertEquals(2, newest.get("position_slide").asInt());
+        assertEquals(5, newest.get("total_slides").asInt());
+        assertEquals(2, newest.get("max_slide_reached").asInt());
+        assertFalse(newest.get("finished").asBoolean());
+        assertFalse(newest.get("shared_with_learners").asBoolean());
+        assertTrue(newest.get("last_taught_at").asText().matches("\\d{4}-\\d{2}-\\d{2}T.*Z"), newest.get("last_taught_at").asText());
+        // The same chapter and slide, but batch 2 reaches them through ITS subject and module.
+        JsonNode inBatch2 = card.get("recent").get(1);
+        assertEquals(c2.getId(), inBatch2.get("record_id").asText());
+        assertEquals("Class 12 " + courseName, inBatch2.get("batch_name").asText());
+        assertEquals(level12, inBatch2.get("level_id").asText());
+        assertEquals(s2, inBatch2.get("subject_id").asText());
+        assertEquals("Chemistry (12)", inBatch2.get("subject_name").asText());
+        assertEquals(m2, inBatch2.get("module_id").asText());
+        assertEquals("Thermo revision", inBatch2.get("module_name").asText());
+        assertEquals(ch1, inBatch2.get("chapter_id").asText());
+        assertEquals("PPT_ANIM", inBatch2.get("document_type").asText());
+        assertFalse(inBatch2.get("finished").asBoolean());
+        assertTrue(card.get("recent").get(2).get("finished").asBoolean());
+        // Batch 1's latest lecture (L2) is unfinished and so is batch 2's: nothing is "next".
+        assertEquals(0, card.get("next").size());
+
+        // ---- the keys, exactly
+        Set<String> place = Set.of("package_session_id", "batch_name", "course_id", "course_name", "level_id",
+                "level_name", "session_id", "session_name", "subject_id", "subject_name", "module_id", "module_name",
+                "chapter_id", "chapter_name", "slide_id", "slide_title", "slide_type", "document_type");
+        Set<String> recentKeys = new TreeSet<>(place);
+        recentKeys.addAll(List.of("record_id", "position_index", "position_slide", "total_slides", "max_slide_reached",
+                "finished", "last_taught_at", "shared_with_learners"));
+        Set<String> nextKeys = new TreeSet<>(place);
+        nextKeys.addAll(List.of("after_chapter_name", "after_slide_id", "after_slide_title"));
+        assertEquals(new TreeSet<>(List.of("recent", "next")), keys(card));
+        assertEquals(recentKeys, keys(newest));
+        assertEquals(nextKeys, keys(nextL2));
+
+        // ---- finishing L2 moves "next" to the following chapter of the same module
+        progress(teacherC, cInst, c3.getSittingId(), 4, 4);
+        card = continueCard(teacherC, cInst, cInst);
+        assertEquals(List.of(cb1 + "/" + l2, cb2 + "/" + l1, cb1 + "/" + l1), items(card.get("recent")));
+        assertTrue(card.get("recent").get(0).get("finished").asBoolean());
+        assertEquals(List.of(cb1 + "/" + l3), items(card.get("next")));
+        assertEquals(ch2, card.get("next").get(0).get("chapter_id").asText());
+        assertEquals("Second law", card.get("next").get(0).get("chapter_name").asText());
+        assertEquals("First law", card.get("next").get(0).get("after_chapter_name").asText());
+        assertEquals("L2 Enthalpy", card.get("next").get(0).get("after_slide_title").asText());
+        System.out.println("CLASS_NOTES_PROOF_CONTINUE_EXAMPLE " + card);
+
+        // ---- another teacher finishes L3 in batch 1: it is skipped, and "next" does not cross into another module
+        ClassRecordDTO d1 = start(teacherD, cInst, cInst, cb1, l3, ch2, 3);
+        progress(teacherD, cInst, d1.getSittingId(), 2, 2);
+        card = continueCard(teacherC, cInst, cInst);
+        assertEquals(List.of(cb1 + "/" + l2, cb2 + "/" + l1, cb1 + "/" + l1), items(card.get("recent")));
+        assertEquals(0, card.get("next").size());
+        assertFalse(card.toString().contains(l9), "next crossed into another module");
+        assertFalse(card.toString().contains(d1.getId()), "another teacher's record appeared");
+        // ... and that teacher sees only their own lecture.
+        JsonNode cardD = continueCard(teacherD, cInst, cInst);
+        assertEquals(List.of(cb1 + "/" + l3), items(cardD.get("recent")));
+        assertEquals(d1.getId(), cardD.get("recent").get(0).get("record_id").asText());
+        assertEquals("Second law", cardD.get("recent").get(0).get("chapter_name").asText());
+        assertEquals(0, cardD.get("next").size());
+
+        // ---- batch 2: finishing its lecture gives a "next" with batch 2's own subject and module
+        progress(teacherC, cInst, c2.getSittingId(), 18, 9);
+        card = continueCard(teacherC, cInst, cInst);
+        assertEquals(List.of(cb2 + "/" + l1, cb1 + "/" + l2, cb1 + "/" + l1), items(card.get("recent")));
+        assertEquals(List.of(cb2 + "/" + l2), items(card.get("next")));
+        JsonNode nextBatch2 = card.get("next").get(0);
+        assertEquals("Class 12 " + courseName, nextBatch2.get("batch_name").asText());
+        assertEquals(s2, nextBatch2.get("subject_id").asText());
+        assertEquals(m2, nextBatch2.get("module_id").asText());
+        assertEquals(level12, nextBatch2.get("level_id").asText());
+        assertEquals(ch1, nextBatch2.get("chapter_id").asText());
+
+        // ---- a branch-scoped teacher: both granted batches while granted, never the one whose grant was removed
+        ClassRecordDTO b3 = start(branchC, cInst, cInst, cb3, l1, ch1, 10);
+        progress(branchC, cInst, b3.getSittingId(), 6, 3);
+        ClassRecordDTO b1 = start(branchC, cInst, cInst, cb1, l1, ch1, 10);
+        progress(branchC, cInst, b1.getSittingId(), 18, 9);
+        assertEquals(c1.getId(), b1.getId());
+        JsonNode cardBranch = continueCard(branchC, cInst, cInst);
+        assertEquals(List.of(cb1 + "/" + l1, cb3 + "/" + l1), items(cardBranch.get("recent")));
+        assertEquals(1, db.update("UPDATE faculty_subject_package_session_mapping SET status = 'INACTIVE' "
+                + "WHERE user_id = ? AND package_session_id = ?", branchC.getUserId(), cb3));
+        cardBranch = continueCard(branchC, cInst, cInst);
+        assertEquals(List.of(cb1 + "/" + l1), items(cardBranch.get("recent")));
+        assertFalse(cardBranch.toString().contains(cb3), "a batch outside the caller's grants was returned");
+        assertFalse(cardBranch.toString().contains(b3.getId()));
+        // The branch teacher's sittings changed nothing in the first teacher's order.
+        assertEquals(List.of(cb2 + "/" + l1, cb1 + "/" + l2, cb1 + "/" + l1),
+                items(continueCard(teacherC, cInst, cInst).get("recent")));
+
+        // ---- refused: staff signed in to another institute, and a learner
+        as(otherInst);
+        assertThrows(ForbiddenException.class, () -> staff.continueTeaching(cInst, otherAdmin));
+        as(cInst);
+        assertThrows(ForbiddenException.class, () -> staff.continueTeaching(cInst, learner1));
+
+        // ---- a lecture unlinked from the batch disappears: first the chapter link of batch 2, then a slide of batch 1
+        long recordsBefore = count("SELECT count(*) FROM class_record");
+        long sittingsBefore = count("SELECT count(*) FROM class_record_sitting");
+        assertEquals(1, db.update("UPDATE chapter_package_session_mapping SET status = 'DELETED' "
+                + "WHERE chapter_id = ? AND package_session_id = ?", ch1, cb2));
+        card = continueCard(teacherC, cInst, cInst);
+        assertEquals(List.of(cb1 + "/" + l2, cb1 + "/" + l1), items(card.get("recent")));
+        assertFalse(card.toString().contains(cb2), "a lecture unlinked from its batch was still returned");
+        assertEquals(1, db.update("UPDATE chapter_to_slides SET status = 'DELETED' WHERE chapter_id = ? AND slide_id = ?",
+                ch1, l2));
+        card = continueCard(teacherC, cInst, cInst);
+        assertEquals(List.of(cb1 + "/" + l1), items(card.get("recent")));
+        assertFalse(card.toString().contains(l2));
+        assertEquals(0, card.get("next").size());
+        // Reading the card wrote nothing.
+        assertEquals(recordsBefore, count("SELECT count(*) FROM class_record"));
+        assertEquals(sittingsBefore, count("SELECT count(*) FROM class_record_sitting"));
     }
 }
