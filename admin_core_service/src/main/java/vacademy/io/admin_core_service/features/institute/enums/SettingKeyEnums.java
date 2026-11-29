@@ -69,5 +69,10 @@ public enum SettingKeyEnums {
     // enforced by ai_service (app/mcp/access.py), which owns the MCP server.
     // Deliberately opt-in: absence of the key means the server is off, and
     // learner roles are stripped from allowed_roles server-side regardless.
-    MCP_SERVER_SETTING
+    MCP_SERVER_SETTING,
+    // Class notes (Teach mode): {"autoShareWithLearners": false}. Only decides the
+    // starting value of shared_with_learners on a NEW class record; the teacher can
+    // still share or unshare each record. Absence of the key means not shared.
+    // Read by ClassNotesService; written via GenericSettingStrategy like any other key.
+    CLASS_NOTES_SETTING
 }
