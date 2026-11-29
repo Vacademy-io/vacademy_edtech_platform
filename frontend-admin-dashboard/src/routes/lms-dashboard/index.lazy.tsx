@@ -23,6 +23,7 @@ import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import type { DashboardWidgetId, DisplaySettingsData } from '@/types/display-settings';
 import { useDashboardUpcomingSessions } from '@/routes/dashboard/-hooks/useDashboardSources';
+import ContinueTeachingWidget from '@/routes/dashboard/-components/ContinueTeachingWidget';
 import MentorshipStatsWidget from '@/routes/dashboard/-components/MentorshipStatsWidget';
 import DailyActivityTrendWidget from '@/routes/dashboard/-components/analytics-widgets/DailyActivityTrendWidget';
 import { UnresolvedDoubtsWidget } from '@/routes/dashboard/-components/UnresolvedDoubtsWidget';
@@ -101,6 +102,7 @@ function LmsDashboardPage() {
     return (
         <LayoutContainer>
             <div className="flex flex-col gap-5">
+                <ContinueTeachingWidget instituteId={instituteId} returnTo="lms-dashboard" />
                 <div>
                     <h1 className="font-semibold text-neutral-900">
                         <span className="text-h2">{t('lms.title')}</span>

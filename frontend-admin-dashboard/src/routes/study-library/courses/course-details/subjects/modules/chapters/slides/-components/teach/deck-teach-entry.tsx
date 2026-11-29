@@ -90,7 +90,7 @@ export function TeachLauncher({
             state.location.search as { slideId?: string; teach?: string; teachFrom?: string },
     });
     const autoStarted = useRef(false);
-    const backToDashboard = useRef(false);
+    const backToDashboard = useRef<'/dashboard' | '/lms-dashboard' | null>(null);
     const teachParam = search.teach;
     const teachFrom = search.teachFrom;
     const forThisSlide = search.slideId === slideId;
@@ -98,7 +98,12 @@ export function TeachLauncher({
         if (!teachParam || autoStarted.current || !showTeach || !forThisSlide) return;
         if (!instituteDetails) return; // the batch list is still loading
         autoStarted.current = true;
-        backToDashboard.current = teachFrom === 'dashboard';
+        backToDashboard.current =
+            teachFrom === 'dashboard'
+                ? '/dashboard'
+                : teachFrom === 'lms-dashboard'
+                  ? '/lms-dashboard'
+                  : null;
         void navigate({
             to: '.',
             search: ((prev: Record<string, unknown>) => ({
@@ -124,8 +129,9 @@ export function TeachLauncher({
     const closeTeach = () => {
         setTeaching(null);
         if (backToDashboard.current) {
-            backToDashboard.current = false;
-            void navigate({ to: '/dashboard' });
+            const to = backToDashboard.current;
+            backToDashboard.current = null;
+            void navigate({ to });
         }
     };
 
