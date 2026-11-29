@@ -457,6 +457,9 @@ importers:
       concurrently:
         specifier: ^9.1.2
         version: 9.2.0
+      country-region-data:
+        specifier: ^4.1.0
+        version: 4.1.0
       country-telephone-data:
         specifier: ^0.6.3
         version: 0.6.3
@@ -8153,6 +8156,9 @@ packages:
     peerDependenciesMeta:
       typescript:
         optional: true
+
+  country-region-data@4.1.0:
+    resolution: {integrity: sha512-20fGwnpj5Q3HlQTHdMUstpD4pixphymWBj1f9/EonKEvnEDCaq1S3peE1O7NLxHI1zSa6W+5do/u7xS7UVfZtw==}
 
   country-telephone-data@0.6.3:
     resolution: {integrity: sha512-3tQLA0vec+NDVlcaHhXGqILq/oQRsv4fRi4EedCfJqUuJUjQGdcSPM8r2IJIT2kZ5yWbiOCkXMgy7YTo8FNS2w==}
@@ -25271,6 +25277,8 @@ snapshots:
       path-type: 4.0.0
     optionalDependencies:
       typescript: 5.6.3
+
+  country-region-data@4.1.0: {}
 
   country-telephone-data@0.6.3: {}
 
