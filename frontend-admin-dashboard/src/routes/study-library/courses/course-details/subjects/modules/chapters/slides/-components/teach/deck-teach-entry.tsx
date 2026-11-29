@@ -1,4 +1,5 @@
-import { Suspense, lazy, useMemo, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { ChalkboardTeacher } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { MyButton } from '@/components/design-system/button';
@@ -78,6 +79,55 @@ export function TeachLauncher({
 
     const instituteId = getCurrentInstituteId() || '';
     const showTeach = canTeach && !!source && !!slideId && !!instituteId;
+
+    // Direct launch (dashboard "Continue teaching" card): the slides page was
+    // opened with ?teach=<batch id>. Start Teach for that batch as soon as this
+    // slide's launcher is ready, then drop the param so a refresh or Back does
+    // not start another sitting.
+    const navigate = useNavigate();
+    const search = useRouterState({
+        select: (state) =>
+            state.location.search as { slideId?: string; teach?: string; teachFrom?: string },
+    });
+    const autoStarted = useRef(false);
+    const backToDashboard = useRef(false);
+    const teachParam = search.teach;
+    const teachFrom = search.teachFrom;
+    const forThisSlide = search.slideId === slideId;
+    useEffect(() => {
+        if (!teachParam || autoStarted.current || !showTeach || !forThisSlide) return;
+        if (!instituteDetails) return; // the batch list is still loading
+        autoStarted.current = true;
+        backToDashboard.current = teachFrom === 'dashboard';
+        void navigate({
+            to: '.',
+            search: ((prev: Record<string, unknown>) => ({
+                ...prev,
+                teach: undefined,
+                teachFrom: undefined,
+            })) as never,
+            replace: true,
+        });
+        const batch = ((instituteDetails.batches_for_sessions || []) as TeachBatch[]).find(
+            (b) => b.id === teachParam && b.status !== 'DELETED'
+        );
+        if (batch) {
+            setTeaching(batch);
+        } else if (choice.auto) {
+            setTeaching(choice.auto);
+        } else {
+            setPicked(choice.options[0]?.id ?? '');
+            setPickerOpen(true);
+        }
+    }, [teachParam, teachFrom, forThisSlide, showTeach, instituteDetails, choice, navigate]);
+
+    const closeTeach = () => {
+        setTeaching(null);
+        if (backToDashboard.current) {
+            backToDashboard.current = false;
+            void navigate({ to: '/dashboard' });
+        }
+    };
 
     const onTeach = () => {
         if (choice.auto) {
@@ -172,7 +222,7 @@ export function TeachLauncher({
                         slideId={slideId}
                         slideTitle={slideTitle}
                         chapterId={chapterId || null}
-                        onClose={() => setTeaching(null)}
+                        onClose={closeTeach}
                     />
                 </Suspense>
             )}

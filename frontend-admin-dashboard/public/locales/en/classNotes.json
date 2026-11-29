@@ -88,5 +88,21 @@
         "pageFailed": "Couldn't show this page.",
         "pageAlt": "Page {{number}}",
         "loadingPage": "Loading page…"
+    },
+    "continue": {
+        "heading": "Continue teaching",
+        "resume": "Resume",
+        "start": "Start",
+        "open": "Open",
+        "taughtRecently": "Taught recently",
+        "finished": "Finished",
+        "slideOf": "Slide {{current}} of {{total}}",
+        "pageOf": "Page {{current}} of {{total}}",
+        "slide": "Slide {{current}}",
+        "page": "Page {{current}}",
+        "nextFor": "Next for {{batch}}: {{title}}",
+        "after": "After {{title}}",
+        "showMore": "Show {{count}} more",
+        "showLess": "Show less"
     }
 }

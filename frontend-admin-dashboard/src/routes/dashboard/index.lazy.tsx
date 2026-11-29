@@ -1,5 +1,6 @@
 import {
     getActiveRoleDisplaySettingsKey,
+    getCurrentInstituteId,
     getRolesForCurrentInstitute,
 } from '@/lib/auth/instituteUtils';
 import { createLazyFileRoute } from '@tanstack/react-router';
@@ -90,6 +91,7 @@ import {
 import RecentTransactionsWidget from './-components/RecentTransactionsWidget';
 import FreshInstituteEmptyState from './-components/FreshInstituteEmptyState';
 import TrackedWidget from './-components/TrackedWidget';
+import ContinueTeachingWidget from './-components/ContinueTeachingWidget';
 import { LmsConnectionHealthWidget } from './-components/LmsConnectionHealthWidget';
 import { bundleForRoles } from './-config/dashboard-role-bundles';
 import RoleTypeComponent from './-components/RoleTypeComponent';
@@ -175,6 +177,11 @@ function DashboardPage() {
 
     return (
         <LayoutContainer>
+            {/* Continue teaching — the lectures this teacher taught last, one tap from
+                Teach. Above the switch so it shows on both the CRM and the classic
+                dashboard. Renders nothing at all unless the teacher has used Teach, so
+                it needs no display setting and changes nothing for anyone else. */}
+            <ContinueTeachingWidget instituteId={getCurrentInstituteId() || ''} />
             <DashboardSwitch
                 legacy={<DashboardComponent onOpenAllAlerts={() => setShowAllAlerts(true)} />}
             />
