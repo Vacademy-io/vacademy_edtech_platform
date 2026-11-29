@@ -417,3 +417,78 @@ SuchBliss plans for months this way.
 Section 1, unchanged: the mapping arm and the `end_date` clause are gone from both
 eligibility queries. 19 phone numbers regain a wrongly burned trial, 1 (Richa Arora) is
 newly blocked, 56 are unaffected.
+
+---
+
+## 13. Welcome routing (2026-11-28)
+
+Audited after the lapsed-expiry deploy, by replaying every send against the plan that
+triggered it. Two of the three things flagged on first reading were real; one was not.
+
+### 13.1 Not a defect: the welcome-back branch
+
+`suchbliss_welcome_back_v1` has never sent, which first read as broken. It is not. The
+branch and the `returningLearner` flag that drives it landed on **2026-11-25 20:35**
+(`aad7eccc58`, node `suchbliss_welcome_back_send`), and **no enrolment has happened since**.
+Zero sends is the expected state, not a fault. Recorded because the measurement looks
+alarming on its own.
+
+### 13.2 Real: a full-price learner was told their free trial was confirmed
+
+`welcomeList` fired on `returningLearner != true` and nothing else, so a learner paying the
+full price who had no earlier membership was greeted with the trial message. The 25 Nov
+guard catches a **returning** learner, so the remaining audience is the genuinely new
+full-price learner, and that is the common case: of 20 full-price enrolments in 90 days,
+**15 were genuinely new** and 5 returning.
+
+`PaymentLogService` already published `membershipType` as TRIAL or PAID for precisely this
+decision, and its own comment says to gate the trial message on it. No node read it -- a
+query across every institute found `membershipType` referenced by **zero** nodes and
+`returningLearner` by exactly one, SuchBliss's own transform, so the blast radius was one
+institute.
+
+Three mutually exclusive branches now:
+
+| context | message |
+|---|---|
+| `membershipType == TRIAL` | `suchbliss_trial_confirmed_v5` |
+| `PAID` and `returningLearner == true` | `suchbliss_welcome_back_v1` |
+| `PAID` and not returning | `suchbliss_payment_received_updated` |
+
+Replayed over all 51 enrolments of the last 90 days: 31 trial, 5 welcome-back, 15 new-paid,
+**0 silent and 0 double sends**. Exactly one branch fires per learner.
+
+`renewal != true` already means the context came from `PaymentLogService`, because
+`RenewalPaymentService.emitRenewalEvent` sets `renewal = true` unconditionally for both of
+its PAYMENT_SUCCESS call sites. So `membershipType` is always present on this path and
+gating on it cannot silence a message that used to send.
+
+The new-paid branch also requires `planEndDateLabel`, which the code below publishes. That
+is deliberate: until the code is deployed the branch stays silent rather than sending a
+template with an empty parameter, which Meta rejects. Before the deploy a first-time paid
+member gets nothing, which is still better than being told a free trial is confirmed.
+
+### 13.3 Real: a welcome that reached nobody
+
+Name and phone are resolved inside `PaymentLogService` from the auth service, in a
+`try/catch` that only logs a warning. When that lookup returned nothing the context carried
+no phone, the send expression evaluated to an empty list, and the run was recorded
+**COMPLETED having messaged nobody** -- indistinguishable from nothing to do. Four learners
+were enrolled and charged without a welcome that way (Priyanka Gulia 2 Sep, Vibhuti grover
+24 Sep, Nitika Maheshwari 4 Oct, Ruchi Dhir 21 Oct); each had a trigger on its invite and an
+execution that ran and sent nothing, which is how the cause was isolated.
+
+`fillMissingLearnerContact` now falls back to the learner record for whichever field is
+missing, never overwriting one the auth service supplied, and logs at ERROR when a phone is
+still absent afterwards.
+
+### 13.4 Checked and unaffected by the lapsed sweep
+
+The sweep sets plans EXPIRED and mappings INACTIVE at 15:30, and `sb_paytocontinue_001` runs
+at 18:00 and does select `up.status IN (CANCELED, PAYMENT_FAILED, EXPIRED)`. It is not
+affected: its window is `end_date` within one day back and two ahead, and it already matched
+`auto_renewal_enabled = false`, which is exactly what a stranded plan looked like before.
+Measured both ways -- **0 recipients now, 0 with the 7 forced to EXPIRED, 0 newly messaged**.
+Win-back is event-driven on a cancellation event, which `expirePlan` does not emit. The daily
+class reminder and attendance recap key on ACTIVE mappings, so a lapsed learner simply leaves
+the roster with no message, which remains the open client decision.
