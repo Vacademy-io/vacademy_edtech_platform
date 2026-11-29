@@ -3,7 +3,8 @@
         "reorderFailed": "Slide created but reordering failed",
         "fileSelected": "PPT file selected successfully",
         "selectFileFirst": "Please select a file first",
-        "uploadSuccess": "PPT uploaded successfully!"
+        "uploadSuccess": "PPT uploaded successfully!",
+        "uploadedAsPdf": "Uploaded as a PDF. Animations couldn't be preserved for this presentation."
     },
     "errors": {
         "onlyPptOrPptx": "Please upload only PPT or PPTX files",
