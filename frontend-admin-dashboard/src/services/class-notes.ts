@@ -1,0 +1,128 @@
+import { useQuery } from '@tanstack/react-query';
+import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
+import {
+    CLASS_NOTES_LOG,
+    CLASS_NOTES_START_SITTING,
+    classNotesInkUrl,
+    classNotesShareUrl,
+    classNotesSittingProgressUrl,
+} from '@/constants/urls';
+
+/**
+ * Class notes (Teach mode) — staff API. One record per (batch, lecture slide):
+ * the ink the teacher wrote, where the class stopped and each sitting.
+ * Payloads are snake_case, matching admin_core_service class-notes/v1.
+ */
+
+export interface ClassInkPage {
+    /** 0-based deck slide index. */
+    page_key: number;
+    strokes_json: string;
+}
+
+export interface ClassSitting {
+    id?: string | null;
+    teacher_user_id: string | null;
+    started_at: string | null;
+    ended_at: string | null;
+    /** 0-based deck slides. */
+    from_slide: number;
+    to_slide: number;
+}
+
+export interface ClassRecord {
+    exists: true;
+    id: string;
+    institute_id: string;
+    package_session_id: string;
+    slide_id: string;
+    chapter_id: string | null;
+    sub_org_id: string | null;
+    /** Flat build-step index in the deck. */
+    position_index: number;
+    /** 0-based deck slide. */
+    position_slide: number;
+    total_slides: number | null;
+    max_slide_reached: number;
+    shared_with_learners: boolean;
+    last_taught_at: string | null;
+    ink: ClassInkPage[];
+    sittings: ClassSitting[];
+}
+
+export interface StartedSitting extends ClassRecord {
+    sitting_id: string;
+}
+
+export interface StartSittingRequest {
+    institute_id: string;
+    package_session_id: string;
+    slide_id: string;
+    chapter_id: string | null;
+    total_slides: number;
+}
+
+export interface ClassLogEntry {
+    id: string;
+    slide_id: string;
+    slide_title: string | null;
+    chapter_id: string | null;
+    position_index: number;
+    position_slide: number;
+    total_slides: number | null;
+    max_slide_reached: number;
+    shared_with_learners: boolean;
+    last_taught_at: string | null;
+    sittings: ClassSitting[];
+}
+
+export const startClassSitting = async (body: StartSittingRequest): Promise<StartedSitting> => {
+    const response = await authenticatedAxiosInstance.post<StartedSitting>(
+        CLASS_NOTES_START_SITTING,
+        body
+    );
+    return response.data;
+};
+
+export const saveClassSittingProgress = async (
+    sittingId: string,
+    body: { position_index: number; position_slide: number }
+): Promise<void> => {
+    await authenticatedAxiosInstance.put(classNotesSittingProgressUrl(sittingId), body);
+};
+
+export const saveClassInk = async (
+    recordId: string,
+    pageKey: number,
+    strokesJson: string
+): Promise<void> => {
+    await authenticatedAxiosInstance.put(classNotesInkUrl(recordId, pageKey), {
+        strokes_json: strokesJson,
+    });
+};
+
+export const setClassNotesShared = async (recordId: string, shared: boolean): Promise<void> => {
+    await authenticatedAxiosInstance.put(classNotesShareUrl(recordId), { shared });
+};
+
+export const fetchClassLog = async (
+    instituteId: string,
+    packageSessionId: string
+): Promise<ClassLogEntry[]> => {
+    const response = await authenticatedAxiosInstance.get<ClassLogEntry[]>(CLASS_NOTES_LOG, {
+        params: { instituteId, packageSessionId },
+    });
+    return Array.isArray(response.data) ? response.data : [];
+};
+
+export const classLogQueryKey = (instituteId: string, packageSessionId: string) =>
+    ['CLASS_NOTES_LOG', instituteId, packageSessionId] as const;
+
+export const useClassLog = (instituteId: string, packageSessionId: string, enabled: boolean) =>
+    useQuery({
+        queryKey: classLogQueryKey(instituteId, packageSessionId),
+        queryFn: () => fetchClassLog(instituteId, packageSessionId),
+        enabled: enabled && !!instituteId && !!packageSessionId,
+        // Always show what was actually taught, not a cached copy.
+        staleTime: 0,
+    });

@@ -59,6 +59,7 @@ import i18next from 'i18next';
 import { TranslateCourseDialog } from './translate-course-dialog';
 import { DuplicateCourseDialog } from '../../-components/duplicate-course-dialog';
 import { OfflineSettingsDialog } from './OfflineSettingsDialog';
+import { ClassLogButton } from './class-log/class-log-button';
 import { ComingSoonButton } from './ComingSoonDialog';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
@@ -1519,6 +1520,10 @@ export const CourseDetailsPage = () => {
                                                     courseId={effectiveCourseId}
                                                 />
                                             </>
+                                        )}
+                                        {/* Class notes: what each class of this batch covered in Teach mode. */}
+                                        {packageSessionIds && (
+                                            <ClassLogButton packageSessionId={packageSessionIds} />
                                         )}
                                         {Boolean(isAdmin) && effectiveCourseId && (
                                             <DuplicateCourseDialog
