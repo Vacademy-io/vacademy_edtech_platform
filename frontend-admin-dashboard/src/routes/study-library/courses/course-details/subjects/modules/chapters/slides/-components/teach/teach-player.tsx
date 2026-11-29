@@ -6,6 +6,7 @@ import {
     ArrowCounterClockwise,
     CaretLeft,
     CaretRight,
+    ChalkboardSimple,
     CheckCircle,
     CloudSlash,
     CornersIn,
@@ -30,6 +31,8 @@ import { CONTINUE_TEACHING_QUERY_KEY, startClassSitting } from '@/services/class
 import type { StartSittingRequest, StartedSitting } from '@/services/class-notes';
 import { DeckTeachStage, fetchDeckSlideCount } from './deck-teach-stage';
 import { EndOfClassPanel } from './end-of-class-panel';
+import { OpenOnBoardPanel } from './open-on-board-panel';
+import type { BoardEmbedData } from '@/components/common/class-board/board-scene';
 import { useTeachSync } from './use-teach-sync';
 import type { TeachSaveStatus } from './use-teach-sync';
 import type {
@@ -82,6 +85,12 @@ export interface TeachPlayerProps {
     slideTitle: string;
     chapterId: string | null;
     onClose: () => void;
+    /**
+     * Offers "Open on board": the lecture is placed on one of the batch's class
+     * boards at the step Teach is on. `source` is what a board stores for this
+     * lecture (the deck base URL, or the PDF's file id — not its signed URL).
+     */
+    board?: { source: string; onOpened: (boardId: string) => void };
 }
 
 const NO_STROKES: InkStroke[] = [];
@@ -189,6 +198,17 @@ export default function TeachPlayer(props: TeachPlayerProps) {
         onClose();
     }, [queryClient, onClose]);
 
+    // Leaving for a class board: same clean-up as closing, then open the board.
+    const boardOpened = props.board?.onOpened;
+    const openedOnBoard = useCallback(
+        (boardId: string) => {
+            void queryClient.invalidateQueries({ queryKey: ['CLASS_NOTES_LOG'] });
+            void queryClient.invalidateQueries({ queryKey: [CONTINUE_TEACHING_QUERY_KEY] });
+            boardOpened?.(boardId);
+        },
+        [queryClient, boardOpened]
+    );
+
     let body: ReactNode;
     if (deckError) {
         body = (
@@ -256,6 +276,7 @@ export default function TeachPlayer(props: TeachPlayerProps) {
                 isFullscreen={isFullscreen}
                 onToggleFullscreen={toggleFullscreen}
                 onClose={close}
+                onBoardOpened={openedOnBoard}
             />
         );
     }
@@ -299,9 +320,17 @@ interface TeachSessionProps extends TeachPlayerProps {
     started: StartedSitting;
     isFullscreen: boolean;
     onToggleFullscreen: () => void;
+    onBoardOpened: (boardId: string) => void;
 }
 
 function TeachSession({
+    kind = 'deck',
+    instituteId,
+    packageSessionId,
+    slideId,
+    chapterId,
+    board,
+    onBoardOpened,
     source,
     stage,
     started,
@@ -324,6 +353,7 @@ function TeachSession({
     const [penColor, setPenColor] = useState<string>(INK_COLORS[1] ?? INK_DEFAULT_HIGHLIGHT_COLOR);
     const [highlightColor, setHighlightColor] = useState<string>(INK_DEFAULT_HIGHLIGHT_COLOR);
     const [ending, setEnding] = useState(false);
+    const [choosingBoard, setChoosingBoard] = useState(false);
     const sync = useTeachSync(started);
     const { reportPosition, flushSlide, flushAll, setSlideInk } = sync;
 
@@ -355,7 +385,7 @@ function TeachSession({
 
     // Clickers and keyboards: arrows, Space, PageUp/PageDown.
     useEffect(() => {
-        if (ending) return;
+        if (ending || choosingBoard) return;
         const onKey = (e: KeyboardEvent) => {
             if (e.altKey || e.ctrlKey || e.metaKey) return;
             const next = e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ';
@@ -369,7 +399,7 @@ function TeachSession({
         };
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
-    }, [ending, go]);
+    }, [ending, choosingBoard, go]);
 
     // Pointer tool: a tap moves on (a tap on the left third goes back) and a
     // swipe moves in its direction. With a drawing tool the ink layer keeps
@@ -400,6 +430,20 @@ function TeachSession({
         // Always stamp the final position — this is what closes the sitting.
         reportPosition(index, slideIndex, true);
         void flushAll();
+    }, [reportPosition, flushAll, index, slideIndex]);
+
+    // "Open on board": the lecture as a board stores it, at the step Teach is on.
+    const boardLecture = useMemo<BoardEmbedData | null>(() => {
+        if (!board || !board.source) return null;
+        const base = { slide_id: slideId, chapter_id: chapterId, title: slideTitle };
+        return kind === 'pdf'
+            ? { ...base, kind: 'pdf', source: { file_id: board.source }, state: { page: index } }
+            : { ...base, kind: 'deck', source: { base_url: board.source }, state: { index } };
+    }, [board, kind, slideId, chapterId, slideTitle, index]);
+    // Ends the sitting exactly as "End class" does, and waits for the saves.
+    const endSitting = useCallback(() => {
+        reportPosition(index, slideIndex, true);
+        return flushAll();
     }, [reportPosition, flushAll, index, slideIndex]);
 
     const strokes = sync.inkPages[slideIndex] ?? NO_STROKES;
@@ -572,6 +616,14 @@ function TeachSession({
 
                 <Divider />
 
+                {boardLecture && (
+                    <ToolButton
+                        label={t('tools.openOnBoard')}
+                        onClick={() => setChoosingBoard(true)}
+                    >
+                        <ChalkboardSimple size={22} className="text-neutral-50" />
+                    </ToolButton>
+                )}
                 <ToolButton
                     label={
                         isFullscreen ? tDeck('aria.exitFullScreen') : tDeck('aria.playFullScreen')
@@ -585,6 +637,18 @@ function TeachSession({
                     )}
                 </ToolButton>
             </div>
+
+            {choosingBoard && boardLecture && !ending && (
+                <OpenOnBoardPanel
+                    instituteId={instituteId}
+                    packageSessionId={packageSessionId}
+                    batchName={batchName}
+                    lecture={boardLecture}
+                    endSitting={endSitting}
+                    onOpened={onBoardOpened}
+                    onCancel={() => setChoosingBoard(false)}
+                />
+            )}
 
             {ending && (
                 <EndOfClassPanel

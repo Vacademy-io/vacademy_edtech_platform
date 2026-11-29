@@ -19,7 +19,9 @@ import {
 import type { ClassBoardItem } from '@/services/class-board';
 import { teachBatchLabel } from '@/routes/study-library/courses/course-details/subjects/modules/chapters/slides/-components/teach/teach-batches';
 import type { TeachBatch } from '@/routes/study-library/courses/course-details/subjects/modules/chapters/slides/-components/teach/teach-batches';
+import type { BoardEmbedData } from '@/components/common/class-board/board-scene';
 import { BoardWorkspace } from './board-workspace';
+import { lookUpLecturePlace } from './use-board-lectures';
 import type { BoardBatchRef } from './use-board-library';
 
 /**
@@ -36,6 +38,18 @@ interface ClassBoardScreenProps {
     boardId: string | null;
     onOpenBoard: (id: string, replace: boolean) => void;
     onBack: () => void;
+    /** Open the slides page on a lecture; `teach` also starts Teach mode there and returns to this board. */
+    onOpenSlide: (place: LecturePlace, teach: { boardId: string } | null) => void;
+}
+
+export interface LecturePlace {
+    courseId: string;
+    levelId: string;
+    sessionId: string;
+    subjectId: string;
+    moduleId: string;
+    chapterId: string;
+    slideId: string;
 }
 
 export function ClassBoardScreen({
@@ -43,6 +57,7 @@ export function ClassBoardScreen({
     boardId,
     onOpenBoard,
     onBack,
+    onOpenSlide,
 }: ClassBoardScreenProps) {
     // `ready`: the first board's name must not be created before its wording has loaded.
     const { t, ready } = useTranslation('classBoard', { useSuspense: false });
@@ -209,6 +224,32 @@ export function ClassBoardScreen({
         onOpenBoard(created.id, true);
     };
 
+    /** "Teach this": find the lecture in the course, then open Teach on it for this batch. */
+    const onTeachLecture = (data: BoardEmbedData) => {
+        if (!batch || !boardId) return;
+        lookUpLecturePlace(queryClient, batch, data.chapter_id).then(
+            (place) => {
+                if (!place) {
+                    toast.error(t('strip.teachNotFound'));
+                    return;
+                }
+                onOpenSlide(
+                    {
+                        courseId: batch.courseId,
+                        levelId: batch.levelId,
+                        sessionId: batch.sessionId,
+                        subjectId: place.subjectId,
+                        moduleId: place.moduleId,
+                        chapterId: data.chapter_id || '',
+                        slideId: data.slide_id,
+                    },
+                    { boardId }
+                );
+            },
+            () => toast.error(t('strip.teachNotFound'))
+        );
+    };
+
     if (!instituteId || !packageSessionId) {
         return <Notice message={t('load.noBatch')} onBack={onBack} />;
     }
@@ -269,6 +310,19 @@ export function ClassBoardScreen({
             onShareChange={onShareChange}
             onReload={() => setLoadNonce((n) => n + 1)}
             onKeepCopy={onKeepCopy}
+            onTeachLecture={onTeachLecture}
+            onOpenLecture={(place) => {
+                if (!batch) return;
+                onOpenSlide(
+                    {
+                        courseId: batch.courseId,
+                        levelId: batch.levelId,
+                        sessionId: batch.sessionId,
+                        ...place,
+                    },
+                    null
+                );
+            }}
         />
     );
 }

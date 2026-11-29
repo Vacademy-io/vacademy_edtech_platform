@@ -2612,6 +2612,8 @@ export const SlideMaterial = ({
                             sessionId={sessionId || ''}
                             canTeach={!isLearnerView}
                             buttonClassName="end-6 top-14"
+                            // What a class board stores for this PDF ("Open on board").
+                            boardSource={data || ''}
                         />
                         {/* Live AI Tutor: the only way a PDF slide can be taught. */}
                         {!viewOnly && <TeachingDescriptionCard slideId={activeItem.id} kind="pdf" />}

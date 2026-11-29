@@ -53,7 +53,7 @@ describe('placement sizing', () => {
         expect(big.width).toBe(1280);
     });
 
-    it('steps aside when another item already starts on that spot', () => {
+    it('goes to the right of a lecture that is in the way, never on top of it', () => {
         const first = placeEmbed({ viewport, scrollX: 0, scrollY: 0, zoom: 1, aspect: 16 / 9 });
         const second = placeEmbed({
             viewport,
@@ -63,17 +63,40 @@ describe('placement sizing', () => {
             aspect: 16 / 9,
             occupied: [first],
         });
-        expect(second.x).toBe(first.x + 40);
-        expect(second.y).toBe(first.y + 40);
+        expect(second.x).toBe(first.x + first.width + 48);
+        expect(second.y).toBe(first.y);
         const third = placeEmbed({
             viewport,
             scrollX: 0,
             scrollY: 0,
             zoom: 1,
-            aspect: 16 / 9,
+            aspect: 210 / 297,
             occupied: [first, second],
         });
-        expect(third.x).toBe(first.x + 80);
+        expect(third.x).toBe(second.x + second.width + 48);
+        // The gap is the same on screen at any zoom.
+        const zoomed = placeEmbed({
+            viewport,
+            scrollX: 0,
+            scrollY: 0,
+            zoom: 2,
+            aspect: 16 / 9,
+            occupied: [{ x: 300, y: 100, width: 200, height: 200 }],
+        });
+        expect(zoomed.x).toBe(300 + 200 + 24);
+    });
+
+    it('stays in the centre when the other lectures are elsewhere', () => {
+        const first = placeEmbed({ viewport, scrollX: 0, scrollY: 0, zoom: 1, aspect: 16 / 9 });
+        const far = placeEmbed({
+            viewport,
+            scrollX: 0,
+            scrollY: 0,
+            zoom: 1,
+            aspect: 16 / 9,
+            occupied: [{ x: first.x, y: first.y + 2000, width: 800, height: 450 }],
+        });
+        expect(far).toEqual(first);
     });
 
     it('falls back to 16:9 for an unusable aspect or zoom', () => {

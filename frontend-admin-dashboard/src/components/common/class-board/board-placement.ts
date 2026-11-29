@@ -1,7 +1,8 @@
 /**
  * Where a lecture lands when the teacher taps it in the drawer: centred in
  * what is on screen right now, at a size that reads well and keeps the
- * content's own proportions. Pure — see the tests.
+ * content's own proportions — or just to the right of the lectures already
+ * there, so two lectures never cover each other. Pure — see the tests.
  */
 
 export interface SceneRect {
@@ -29,8 +30,8 @@ const HEIGHT_SHARE = 0.7;
 /** Limits in screen pixels, so a placed item is neither a stamp nor a wall. */
 const MIN_SCREEN_WIDTH = 240;
 const MAX_SCREEN_WIDTH = 1280;
-const CASCADE_STEP = 40;
-const SAME_SPOT = 8;
+/** Space left between two lectures placed side by side (screen pixels). */
+export const PLACEMENT_GAP = 48;
 
 export function safeAspect(aspect: number | null | undefined): number {
     return typeof aspect === 'number' && isFinite(aspect) && aspect > 0.05 && aspect < 20
@@ -62,18 +63,25 @@ export function placeEmbed(input: PlacementInput): SceneRect {
     const centreX = viewWidth / 2 / zoom - input.scrollX;
     const centreY = viewHeight / 2 / zoom - input.scrollY;
     let x = Math.round(centreX - width / 2);
-    let y = Math.round(centreY - height / 2);
+    const y = Math.round(centreY - height / 2);
 
-    // Step down-right while another item starts on (nearly) the same spot.
+    // Never on top of another lecture: move to the right of whatever is in
+    // the way, with room between them (their control strips sit side by side).
     const occupied = input.occupied || [];
-    const step = CASCADE_STEP / zoom;
-    const near = SAME_SPOT / zoom;
+    const gap = PLACEMENT_GAP / zoom;
+    const blocking = (px: number) =>
+        occupied.find(
+            (rect) =>
+                px < rect.x + rect.width + gap &&
+                px + width + gap > rect.x &&
+                y < rect.y + rect.height &&
+                y + height > rect.y
+        );
     let guard = 0;
-    const taken = (px: number, py: number) =>
-        occupied.some((rect) => Math.abs(rect.x - px) <= near && Math.abs(rect.y - py) <= near);
-    while (taken(x, y) && guard < 50) {
-        x = Math.round(x + step);
-        y = Math.round(y + step);
+    let hit = blocking(x);
+    while (hit && guard < 100) {
+        x = Math.round(hit.x + hit.width + gap);
+        hit = blocking(x);
         guard += 1;
     }
     return { x, y, width, height };

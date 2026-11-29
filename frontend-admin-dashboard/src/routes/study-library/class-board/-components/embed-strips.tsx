@@ -10,6 +10,7 @@ import {
 import {
     CaretLeft,
     CaretRight,
+    ChalkboardTeacher,
     FilePdf,
     FilmStrip,
     Pause,
@@ -64,13 +65,15 @@ interface EmbedStripsProps {
     bottomInset: number;
     onFocus: (id: string) => void;
     onRemove: (id: string) => void;
+    /** Open Teach mode on this lecture (decks and PDFs). */
+    onTeach: (id: string) => void;
 }
 
 const EDGE = 8;
 const GAP = 8;
 
 export const EmbedStrips = forwardRef<EmbedStripsHandle, EmbedStripsProps>(function EmbedStrips(
-    { embeds, runtime, focusedId, readGeometry, bottomInset, onFocus, onRemove },
+    { embeds, runtime, focusedId, readGeometry, bottomInset, onFocus, onRemove, onTeach },
     ref
 ) {
     const nodes = useRef<Record<string, HTMLDivElement | null>>({});
@@ -144,6 +147,7 @@ export const EmbedStrips = forwardRef<EmbedStripsHandle, EmbedStripsProps>(funct
                     setNode={setNode}
                     onFocus={onFocus}
                     onRemove={onRemove}
+                    onTeach={onTeach}
                     onResize={layout}
                 />
             ))}
@@ -171,6 +175,7 @@ interface EmbedStripProps {
     setNode: (id: string, node: HTMLDivElement | null) => void;
     onFocus: (id: string) => void;
     onRemove: (id: string) => void;
+    onTeach: (id: string) => void;
     onResize: () => void;
 }
 
@@ -181,6 +186,7 @@ const EmbedStrip = memo(function EmbedStrip({
     setNode,
     onFocus,
     onRemove,
+    onTeach,
     onResize,
 }: EmbedStripProps) {
     const { t } = useTranslation('classBoard');
@@ -224,7 +230,7 @@ const EmbedStrip = memo(function EmbedStrip({
             // (it then sets visibility itself).
             className={cn(
                 'pointer-events-auto invisible absolute top-0 flex max-w-full touch-manipulation select-none items-center gap-1 rounded-full bg-neutral-900/90 p-1 text-neutral-50 shadow-lg ltr:left-0 rtl:left-0',
-                focused && 'ring-2 ring-primary-400'
+                focused && 'z-10 ring-2 ring-primary-400'
             )}
             onPointerDown={() => onFocus(id)}
             // A long press on a touch board must not open the browser menu.
@@ -298,6 +304,15 @@ const EmbedStrip = memo(function EmbedStrip({
             )}
 
             <span className="mx-1 h-6 w-px shrink-0 bg-neutral-50/25" aria-hidden />
+            {embed.kind !== 'video' && (
+                <StripButton
+                    label={t('strip.teach')}
+                    onClick={() => onTeach(id)}
+                    testId={`strip-teach-${id}`}
+                >
+                    <ChalkboardTeacher size={22} />
+                </StripButton>
+            )}
             <StripButton label={t('strip.remove')} onClick={() => onRemove(id)}>
                 <X size={20} weight="bold" />
             </StripButton>
@@ -310,11 +325,13 @@ function StripButton({
     label,
     disabled,
     onClick,
+    testId,
     children,
 }: {
     label: string;
     disabled?: boolean;
     onClick: () => void;
+    testId?: string;
     children: React.ReactNode;
 }) {
     return (
@@ -327,6 +344,7 @@ function StripButton({
             title={label}
             disable={disabled}
             onClick={onClick}
+            data-testid={testId}
             className="size-11 shrink-0 touch-manipulation rounded-full text-neutral-50 hover:bg-neutral-50/15 active:bg-neutral-50/25 disabled:bg-transparent disabled:text-neutral-50/30"
         >
             {children}
