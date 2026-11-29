@@ -47,16 +47,24 @@ import { getFieldsForLocation, type FieldForLocation } from '@/lib/custom-fields
 import { CustomFieldRenderer } from '@/components/common/custom-fields/CustomFieldRenderer';
 import { getSystemFieldColumnVisibility } from '@/components/design-system/utils/constants/system-field-columns';
 import { cn } from '@/lib/utils';
+import { useUserIdentifierSetting } from '@/services/user-identifier-setting';
+import { isBlankPhone } from '@/lib/phone-validation';
 
-const buildEditStudentDetailsFormSchema = (t: TFunction) =>
+// Phone is only mandatory when the institute signs learners in by phone
+// (USER_IDENTIFIER = PHONE). Otherwise a learner without a number must still be
+// editable. The widget can hold a dial-code-only value ("+91"), so blankness is
+// judged by isBlankPhone, not by string length.
+const buildEditStudentDetailsFormSchema = (t: TFunction, phoneRequired = false) =>
     z.object({
         user_id: z.string().min(1, t('manageStudentsEditStudentDetails:validation.required')),
         username: z.string().optional(),
         email: z.string().email(t('manageStudentsEditStudentDetails:validation.invalidEmail')),
         full_name: z.string().min(1, t('manageStudentsEditStudentDetails:validation.required')),
-        contact_number: z
-            .string()
-            .min(1, t('manageStudentsEditStudentDetails:validation.required')),
+        contact_number: phoneRequired
+            ? z.string().refine((v) => !isBlankPhone(v), {
+                  message: t('manageStudentsEditStudentDetails:validation.required'),
+              })
+            : z.string().optional(),
         gender: z.string().optional(),
         date_of_birth: z.string().optional(),
         address_line: z.string().optional(),
@@ -215,7 +223,12 @@ const controlTypeFor = (fieldType: string | undefined, value: string): string =>
 
 export const EditStudentDetails = () => {
     const { t } = useTranslation('manageStudentsEditStudentDetails');
-    const editStudentDetailsFormSchema = useMemo(() => buildEditStudentDetailsFormSchema(t), [t]);
+    const { data: userIdentifier } = useUserIdentifierSetting();
+    const phoneRequired = userIdentifier === 'PHONE';
+    const editStudentDetailsFormSchema = useMemo(
+        () => buildEditStudentDetailsFormSchema(t, phoneRequired),
+        [t, phoneRequired]
+    );
     const { selectedStudent, setSelectedStudent } = useStudentSidebar();
     const { data: studentDetails } = useGetStudentDetails(selectedStudent?.user_id || '');
     const form = useForm<EditStudentDetailsFormValues>({
@@ -447,7 +460,7 @@ export const EditStudentDetails = () => {
                     ...selectedStudent,
                     ...payload,
                     id: selectedStudent.id,
-                    mobile_number: payload.contact_number,
+                    mobile_number: payload.contact_number ?? '',
                     region: payload.state ?? null,
                     linked_institute_name: payload.institute_name ?? null,
                     face_file_id: payload.face_file_id ?? '',
@@ -609,7 +622,7 @@ export const EditStudentDetails = () => {
                                 placeholder={t('fields.mobile.placeholder')}
                                 name="contact_number"
                                 control={form.control}
-                                required={true}
+                                required={phoneRequired}
                             />
                             {form.formState.errors.contact_number?.message && (
                                 <p className="mt-1 text-caption text-danger-600">
