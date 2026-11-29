@@ -24,6 +24,7 @@ import { SlidesMenuOption } from './slides-menu-options/slides-menu-option';
 import { plugins, TOOLS, MARKS } from '@/constants/study-library/yoopta-editor-plugins-tools';
 import { useRouter, useBlocker } from '@tanstack/react-router';
 import { getPublicUrl } from '@/services/upload_file';
+import { useLectureReadOnly } from '@/components/study-library/lecture-scope/lecture-scope';
 import { DeckTeachEntry } from './teach/deck-teach-entry';
 import { PlanComposerDialog } from '@/routes/engagement/-components/PlanComposerDialog';
 import { PublishDialog } from './publish-slide-dialog';
@@ -271,6 +272,12 @@ import AssessmentCreateForm from './assessment-create-form';
 import { SlideHistoryDialog } from './slide-history-dialog';
 import { SlideContentErrorBoundary } from './slide-content-error-boundary';
 
+/** Slide kinds whose whole body is an editor form (nothing to play or scroll inside). */
+const isFormOnlySlide = (slide: Slide | null | undefined): boolean => {
+    const type = slide?.source_type?.toUpperCase();
+    return type === 'QUIZ' || type === 'QUESTION' || type === 'ASSIGNMENT';
+};
+
 export const SlideMaterial = ({
     setGetCurrentEditorHTMLContent,
     setSaveDraft,
@@ -285,6 +292,12 @@ export const SlideMaterial = ({
     customSaveFunction?: (slide: Slide) => Promise<void>;
 }) => {
     const { t } = useTranslation('slideEditor');
+    // Branch lectures: true only for a shared lecture opened by a user who may
+    // edit just their own. `viewOnly` then switches off every control that
+    // changes a slide, while the slide still shows what staff normally see
+    // (drafts included) and Teach stays available.
+    const lectureReadOnly = useLectureReadOnly();
+    const viewOnly = isLearnerView || lectureReadOnly;
     const { t: tPublish } = useTranslation('studyLibraryHandlePublishSlide');
     // Role display settings for toggles like Manage Doubts visibility
     const [roleDisplay, setRoleDisplay] = useState<DisplaySettingsData | null>(null);
@@ -1032,7 +1045,7 @@ export const SlideMaterial = ({
                         value={editor.children}
                         selectionBoxRoot={selectionRef}
                         autoFocus={true}
-                        readOnly={isLearnerView}
+                        readOnly={viewOnly}
                         onMount={handleEditorMount}
                         onChange={() => {
                             // Check emptiness from JSON structure (instant, no serialization)
@@ -2411,7 +2424,7 @@ export const SlideMaterial = ({
                             activeItem={activeItem}
                         />
                         {/* Live AI Tutor: the only way a video slide can be taught. */}
-                        {!isLearnerView && <TeachingDescriptionCard slideId={activeItem.id} kind="video" />}
+                        {!viewOnly && <TeachingDescriptionCard slideId={activeItem.id} kind="video" />}
                     </div>
                 );
             }
@@ -2505,7 +2518,7 @@ export const SlideMaterial = ({
                                 }}
                                 fileId={fileId || undefined}
                                 onChange={handleExcalidrawChange}
-                                editable={!isLearnerView && activeItem.status !== 'PUBLISHED'}
+                                editable={!viewOnly && activeItem.status !== 'PUBLISHED'}
                                 isSaving={isSaving}
                                 onEditorReady={(state) => {
                                     getCurrentExcalidrawStateRef.current = state;
@@ -2586,7 +2599,7 @@ export const SlideMaterial = ({
                             <PDFViewer pdfUrl={url} />
                         </Suspense>
                         {/* Live AI Tutor: the only way a PDF slide can be taught. */}
-                        {!isLearnerView && <TeachingDescriptionCard slideId={activeItem.id} kind="pdf" />}
+                        {!viewOnly && <TeachingDescriptionCard slideId={activeItem.id} kind="pdf" />}
                     </div>
                 );
                 return;
@@ -2614,10 +2627,10 @@ export const SlideMaterial = ({
                         <JupyterNotebookSlide
                             notebookData={notebookData}
                             // Allow editing even in PUBLISHED for non-learner
-                            isEditable={!isLearnerView}
+                            isEditable={!viewOnly}
                             onDataChange={async (updatedNotebookData) => {
                                 // Only allow data changes if not in learner view
-                                if (isLearnerView) return;
+                                if (viewOnly) return;
 
                                 // Save the notebook data to backend
                                 try {
@@ -2700,7 +2713,7 @@ export const SlideMaterial = ({
                     <DiscussionSlideEditor
                         key={`discussion-${activeItem.id}-${historyRestoreKeyRef.current}`}
                         slide={activeItem}
-                        isEditable={!isLearnerView}
+                        isEditable={!viewOnly}
                     />
                 );
                 return;
@@ -2713,7 +2726,7 @@ export const SlideMaterial = ({
                     <SpreadsheetSlideEditor
                         key={`spreadsheet-${activeItem.id}-${historyRestoreKeyRef.current}`}
                         slide={activeItem}
-                        isEditable={!isLearnerView}
+                        isEditable={!viewOnly}
                     />
                 );
                 return;
@@ -2732,7 +2745,7 @@ export const SlideMaterial = ({
                     <Editor
                         key={`activity-${activeItem.id}-${historyRestoreKeyRef.current}`}
                         slide={activeItem}
-                        isEditable={!isLearnerView}
+                        isEditable={!viewOnly}
                     />
                 );
                 return;
@@ -2758,7 +2771,7 @@ export const SlideMaterial = ({
                         <ScratchProjectSlide
                             scratchData={scratchData}
                             // Allow editing even in PUBLISHED when non-admin flow hides publish buttons
-                            isEditable={!isLearnerView && (hidePublishButtons || true)}
+                            isEditable={!viewOnly && (hidePublishButtons || true)}
                             onDataChange={async (updatedScratchData) => {
                                 // Save the scratch data to backend
                                 try {
@@ -2855,7 +2868,7 @@ export const SlideMaterial = ({
                             key={`code-editor-${activeItem.id}`}
                             codeData={codeData}
                             // Allow editing even in PUBLISHED when non-admin flow hides publish buttons
-                            isEditable={!isLearnerView && (hidePublishButtons || true)}
+                            isEditable={!viewOnly && (hidePublishButtons || true)}
                             onDataChange={async (updatedCodeData) => {
                                 // Update the slide data when user changes code
                                 try {
@@ -3033,7 +3046,7 @@ export const SlideMaterial = ({
                         // reads the slide's HTML on mount (same key kept the old text on screen)
                         key={`${activeItem.id}-${historyRestoreKeyRef.current}`}
                         slide={activeItem}
-                        isLearnerView={isLearnerView}
+                        isLearnerView={viewOnly}
                         onHtmlChange={handleHtmlDocChange}
                     />
                 );
@@ -3107,7 +3120,7 @@ export const SlideMaterial = ({
                                 key={`${slideForThisLoad.id}-${historyRestoreKeyRef.current}`}
                                 slideId={slideForThisLoad.id}
                                 initialHtml={initialHtml}
-                                readOnly={isLearnerView}
+                                readOnly={viewOnly}
                                 registerHtmlGetter={(fn) => {
                                     lexicalGetHtmlRef.current = fn;
                                 }}
@@ -3356,7 +3369,7 @@ export const SlideMaterial = ({
     const handleHtmlDocChange = useCallback(
         (slideId: string, htmlString: string) => {
             htmlDocRef.current = { slideId, html: htmlString };
-            if (isLearnerView) return;
+            if (viewOnly) return;
             const slideForSave = useContentStore
                 .getState()
                 .items?.find((s) => s.id === slideId) as Slide | undefined;
@@ -3372,7 +3385,7 @@ export const SlideMaterial = ({
             }, 4000);
         },
         // eslint-disable-next-line react-hooks/exhaustive-deps
-        [isLearnerView]
+        [viewOnly]
     );
 
     // Clear any pending HTML-doc autosave on unmount.
@@ -3383,6 +3396,8 @@ export const SlideMaterial = ({
     }, []);
 
     const SaveDraft = async (slideToSave?: Slide | null) => {
+        // Shared lecture opened view-only: nothing here may be saved.
+        if (lectureReadOnly) return;
         setIsSaving(true);
         // Pessimistic until a branch actually persists: SaveDraft swallows most
         // failures (guard refusals, declined 409 confirm, network errors) with a
@@ -4310,11 +4325,16 @@ export const SlideMaterial = ({
         historyRestoreNonce,
         // Document + Quiz: re-render when the admin replaces the document.
         documentQuizFileId,
+        // Rebuild the editors as view-only once a lecture is known to be shared.
+        lectureReadOnly,
     ]);
 
     // ⋯ menu entries for the relocated header actions, per slide type.
     const slidesExtraMenuOptions = useMemo<DropdownItem[]>(() => {
         const options: DropdownItem[] = [{ label: 'Activity Stats', value: 'activity-stats' }];
+        // Shared lecture opened view-only: history restore, export (it saves
+        // first) and editor conversion all change the slide.
+        if (lectureReadOnly) return options;
         if (
             activeItem?.source_type === 'DOCUMENT' &&
             activeItem?.document_slide?.type !== 'PRESENTATION'
@@ -4345,6 +4365,7 @@ export const SlideMaterial = ({
         activeItem?.id,
         activeItem?.status,
         getRestorableLocalDraftHtml,
+        lectureReadOnly,
     ]);
 
     // Which editor the active DOC slide uses — drives the small header badge so
@@ -4671,7 +4692,7 @@ export const SlideMaterial = ({
                                         {docEditorKind === 'lexical' ? 'New editor' : 'Legacy editor'}
                                     </span>
                                 )}
-                                {!isLearnerView && (
+                                {!viewOnly && (
                                     <PencilSimpleLine
                                         className="shrink-0 cursor-pointer hover:text-primary-500"
                                         onClick={() => setIsEditing(true)}
@@ -4705,7 +4726,7 @@ export const SlideMaterial = ({
                                         />
                                     )}
 
-                                {isExternalVideoLink && (
+                                {isExternalVideoLink && !lectureReadOnly && (
                                     <MyButton
                                         buttonType="secondary"
                                         scale="medium"
@@ -4717,7 +4738,8 @@ export const SlideMaterial = ({
                                     </MyButton>
                                 )}
 
-                                {(!hidePublishButtons || // Show for admin users OR
+                                {!lectureReadOnly &&
+                                    (!hidePublishButtons || // Show for admin users OR
                                     (hidePublishButtons && // Show for non-admin users if it's an editable slide type
                                         (activeItem?.document_slide?.type === 'DOC' ||
                                             activeItem?.document_slide?.type === 'PDF' ||
@@ -4806,7 +4828,7 @@ export const SlideMaterial = ({
                                 {/* Publish/Unpublish — shown to ALL roles (no auto-publish anymore).
                                     The confirm step is a compact popover anchored to this button
                                     (no full-screen modal); the button below is its anchor. */}
-                                {activeItem.status === 'PUBLISHED' ? (
+                                {lectureReadOnly ? null : activeItem.status === 'PUBLISHED' ? (
                                     <UnpublishDialog
                                         isOpen={isUnpublishDialogOpen}
                                         setIsOpen={setIsUnpublishDialogOpen}
@@ -5044,7 +5066,7 @@ export const SlideMaterial = ({
             {/* Bottom floating bar — the ONE active-slide unsaved signal. Discard
                 is deliberately isolated here, away from Save Draft/Publish, to
                 prevent accidental destructive clicks. */}
-            {!isLearnerView && activeSlideHasRealChanges && (
+            {!viewOnly && activeSlideHasRealChanges && (
                 <div
                     data-assistant-fab="avoid-phone"
                     role="region"
@@ -5134,7 +5156,17 @@ export const SlideMaterial = ({
                 <SlideContentErrorBoundary
                     resetKey={assessmentCreateMode ? 'assessment-create' : (activeItem?.id ?? null)}
                 >
-                    {assessmentCreateMode ? <AssessmentCreateForm /> : content}
+                    {assessmentCreateMode ? (
+                        <AssessmentCreateForm />
+                    ) : lectureReadOnly && isFormOnlySlide(activeItem) ? (
+                        // Quiz / question / assignment editors have no view-only
+                        // mode of their own, so a shared lecture shows them inert.
+                        <div className="pointer-events-none" aria-disabled="true">
+                            {content}
+                        </div>
+                    ) : (
+                        content
+                    )}
                 </SlideContentErrorBoundary>
             </div>
 

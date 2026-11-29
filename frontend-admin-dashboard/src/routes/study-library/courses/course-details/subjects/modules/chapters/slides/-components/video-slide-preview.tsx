@@ -12,6 +12,7 @@ import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { AIContentPlayer } from '@/components/ai-video-player/AIContentPlayer';
 import { SplitScreenSlide } from './split-screen-slide';
 import { FileVideoPlayer } from './file-video-player';
+import { useLectureReadOnly } from '@/components/study-library/lecture-scope/lecture-scope';
 import { FileVideoQuestionsEditor } from './file-video-questions-editor';
 import { useSlideDownloadAccess } from '@/hooks/useSlideDownloadAccess';
 import { resolveVideoSourceType, extractVimeoId } from '@/utils/video-source-type';
@@ -25,6 +26,8 @@ import { AiVideoRenderBar } from './ai-video-render-bar';
 
 const VideoSlidePreview = ({ activeItem, embedUrl }: { activeItem: Slide; embedUrl?: string }) => {
     const { t } = useTranslation('studyLibraryVideoSlidePreview');
+    // Shared lecture opened view-only (branch lectures): no question authoring.
+    const lectureReadOnly = useLectureReadOnly();
     const { videoSeekTime, clearVideoSeekTime } = useMediaNavigationStore();
     // Per-role enforcement: keep native video download off unless this role is allowed.
     const { canDownload } = useSlideDownloadAccess();
@@ -449,7 +452,7 @@ const VideoSlidePreview = ({ activeItem, embedUrl }: { activeItem: Slide; embedU
                         />
                         {/* In-video question authoring + Convert to Split Screen,
                             same as the YouTube editor — driven by the shared videoRef. */}
-                        <FileVideoQuestionsEditor videoRef={videoRef} />
+                        {!lectureReadOnly && <FileVideoQuestionsEditor videoRef={videoRef} />}
                     </>
                 )}
             </div>

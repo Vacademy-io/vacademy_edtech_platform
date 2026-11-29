@@ -1,0 +1,15 @@
+{
+    "tag": {
+        "shared": "Shared",
+        "onlyThisBatch": "Only this batch",
+        "onlyBatches_one": "Only {{count}} batch",
+        "onlyBatches_other": "Only {{count}} batches"
+    },
+    "sharedHint": "Shared {{term}}. Add your own {{term}} to put your material here.",
+    "addTo": {
+        "label": "Who sees this {{term}}",
+        "thisBatch": "This batch",
+        "allMyBatches": "All my batches ({{count}})",
+        "notYourBatch": "You can add a {{term}} only in your own batches. Open one of your batches and try again."
+    }
+}

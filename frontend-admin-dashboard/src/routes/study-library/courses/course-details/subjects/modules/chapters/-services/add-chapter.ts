@@ -40,7 +40,10 @@ export const useAddChapter = () => {
                 );
                 return response.data;
             } catch (error) {
-                throw new Error(i18next.t('studyLibraryAddChapter:failedToAddChapter'));
+                // Keep the original failure reachable (a server refusal carries its own message).
+                const failure = new Error(i18next.t('studyLibraryAddChapter:failedToAddChapter'));
+                (failure as Error & { cause?: unknown }).cause = error;
+                throw failure;
             }
         },
         onSuccess: () => {

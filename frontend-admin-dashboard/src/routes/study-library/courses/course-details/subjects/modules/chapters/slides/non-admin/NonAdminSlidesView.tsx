@@ -35,6 +35,11 @@ import { PreviewChangesButton } from '@/components/study-library/course-comparis
 import { getDisplaySettingsFromCache } from '@/services/display-settings';
 import { getActiveRoleDisplaySettingsKey } from '@/lib/auth/instituteUtils';
 import { useTranslation } from 'react-i18next';
+import { useLectureScope } from '@/services/content-scope';
+import {
+    LectureReadOnlyProvider,
+    SharedLectureHint,
+} from '@/components/study-library/lecture-scope/lecture-scope';
 
 const SlideMaterial = React.lazy(() =>
     import(
@@ -81,10 +86,27 @@ export function NonAdminSlidesView({
     // When the role's display settings allow direct edit of published courses,
     // bypass the read-only lock and surface the manual Publish/Unpublish UI by
     // forwarding hidePublishButtons={false} to SlideMaterial.
-    const allowDirectEditPublished =
+    const roleAllowsDirectEditPublished =
         getDisplaySettingsFromCache(getActiveRoleDisplaySettingsKey())?.coursePage
             ?.directEditPublishedCourse === true;
-    const isReadOnlyMode = !isDraftCourse && !allowDirectEditPublished;
+
+    // Branch lectures. 'default' (feature off, or this user is not limited to
+    // their own batches) leaves everything below exactly as it was. Otherwise
+    // an own lecture is edited in place, like a role with direct edit, and a
+    // shared lecture is view-only whatever the course status or role says.
+    const lectureBatchIds = useMemo(() => {
+        for (const m of modulesWithChaptersData ?? []) {
+            const found = m.chapters.find((c) => c.chapter.id === chapterId);
+            if (found) return found.chapter_in_package_sessions ?? [];
+        }
+        return undefined;
+    }, [modulesWithChaptersData, chapterId]);
+    const lectureAccess = useLectureScope({ courseId }).resolve(lectureBatchIds).access;
+    const isSharedLecture = lectureAccess === 'shared';
+    const allowDirectEditPublished =
+        lectureAccess === 'default' ? roleAllowsDirectEditPublished : lectureAccess === 'own';
+    const canChangeSlides = !isSharedLecture && (isDraftCourse || allowDirectEditPublished);
+    const isReadOnlyMode = !canChangeSlides;
 
     // Non-admin slides management
     const { unsavedChanges, showApprovalButton, saveSlideAsPublished } =
@@ -183,11 +205,7 @@ export function NonAdminSlidesView({
                         relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2
                         ${isLearnerView ? 'bg-primary-500' : 'bg-neutral-300'}
                     `}
-                    title={
-                        isLearnerView
-                            ? t('switchToInstructorView')
-                            : t('switchToLearnerView')
-                    }
+                    title={isLearnerView ? t('switchToInstructorView') : t('switchToLearnerView')}
                 >
                     <span
                         className={`
@@ -219,7 +237,7 @@ export function NonAdminSlidesView({
             // `sticky bottom-0` pin correctly whether the list is short or long.
             <div className="flex min-h-full w-full flex-col">
                 {/* Course Status Alert for Read-Only Mode */}
-                {isReadOnlyMode && (
+                {isReadOnlyMode && !isSharedLecture && (
                     <div className="w-full p-3">
                         <Alert className="border-orange-200 bg-orange-50">
                             <Lock className="size-4 text-orange-600" />
@@ -333,7 +351,7 @@ export function NonAdminSlidesView({
                     `directEditPublishedCourse` flag lets the teacher edit published
                     courses in place. Hidden in learner view. */}
                 {(unsavedChanges.hasChanges ||
-                    (!isLearnerView && (isDraftCourse || allowDirectEditPublished))) && (
+                    (!isLearnerView && (canChangeSlides || isSharedLecture))) && (
                     <div className="sticky bottom-0 z-10 mt-auto flex w-full flex-col gap-2 border-t border-primary-100 bg-primary-50/95 px-2 py-3 backdrop-blur-sm">
                         {unsavedChanges.hasChanges && (
                             <Alert className="border-amber-200 bg-amber-50 py-2">
@@ -344,8 +362,11 @@ export function NonAdminSlidesView({
                                 </AlertDescription>
                             </Alert>
                         )}
-                        {!isLearnerView && (isDraftCourse || allowDirectEditPublished) && (
-                            <ChapterSidebarAddButton />
+                        {!isLearnerView && canChangeSlides && <ChapterSidebarAddButton />}
+                        {/* Where "Add" would be: say why it is not there. Waits
+                            until the lecture's batches are known. */}
+                        {!isLearnerView && isSharedLecture && lectureBatchIds !== undefined && (
+                            <SharedLectureHint className="px-1" />
                         )}
                     </div>
                 )}
@@ -362,6 +383,9 @@ export function NonAdminSlidesView({
             handleSlideOrderChange,
             isLearnerView,
             isDraftCourse,
+            canChangeSlides,
+            isSharedLecture,
+            lectureBatchIds,
             unsavedChanges,
             chapterId,
             moduleId,
@@ -385,77 +409,79 @@ export function NonAdminSlidesView({
     // see their slide edits silently dropped on save.
     const customSaveDraft = useCallback(
         async (slide: Slide) => {
-            if (isDraftCourse || allowDirectEditPublished) {
+            if (canChangeSlides) {
                 const currentEditorContent = getCurrentEditorHTMLContentRef.current();
                 await saveSlideAsPublished(slide, true, currentEditorContent);
             }
         },
-        [isDraftCourse, allowDirectEditPublished, saveSlideAsPublished]
+        [canChangeSlides, saveSlideAsPublished]
     );
 
     return (
-        <SaveDraftProvider
-            getCurrentEditorHTMLContent={() => getCurrentEditorHTMLContentRef.current()}
-            saveDraft={customSaveDraft}
-        >
-            <LayoutContainer
-                internalSidebarComponent={SidebarComponent}
-                hasInternalSidebarComponent={true}
+        <LectureReadOnlyProvider value={isSharedLecture}>
+            <SaveDraftProvider
+                getCurrentEditorHTMLContent={() => getCurrentEditorHTMLContentRef.current()}
+                saveDraft={customSaveDraft}
             >
-                <InitStudyLibraryProvider courseId={courseId}>
-                    <ModulesWithChaptersProvider>
-                        <SidebarProvider defaultOpen={false}>
+                <LayoutContainer
+                    internalSidebarComponent={SidebarComponent}
+                    hasInternalSidebarComponent={true}
+                >
+                    <InitStudyLibraryProvider courseId={courseId}>
+                        <ModulesWithChaptersProvider>
                             <SidebarProvider defaultOpen={false}>
-                                <Suspense
-                                    fallback={
-                                        <div className="size-full animate-pulse bg-gray-100" />
-                                    }
-                                >
-                                    <SlideMaterial
-                                        setGetCurrentEditorHTMLContent={(fn) =>
-                                            (getCurrentEditorHTMLContentRef.current = fn)
+                                <SidebarProvider defaultOpen={false}>
+                                    <Suspense
+                                        fallback={
+                                            <div className="size-full animate-pulse bg-gray-100" />
                                         }
-                                        setSaveDraft={() => {}} // Not used when customSaveFunction is provided
-                                        isLearnerView={isLearnerView}
-                                        hidePublishButtons={!allowDirectEditPublished}
-                                        customSaveFunction={customSaveDraft}
-                                    />
-                                </Suspense>
+                                    >
+                                        <SlideMaterial
+                                            setGetCurrentEditorHTMLContent={(fn) =>
+                                                (getCurrentEditorHTMLContentRef.current = fn)
+                                            }
+                                            setSaveDraft={() => {}} // Not used when customSaveFunction is provided
+                                            isLearnerView={isLearnerView}
+                                            hidePublishButtons={!allowDirectEditPublished}
+                                            customSaveFunction={customSaveDraft}
+                                        />
+                                    </Suspense>
+                                </SidebarProvider>
                             </SidebarProvider>
-                        </SidebarProvider>
-                    </ModulesWithChaptersProvider>
-                </InitStudyLibraryProvider>
-            </LayoutContainer>
+                        </ModulesWithChaptersProvider>
+                    </InitStudyLibraryProvider>
+                </LayoutContainer>
 
-            {/* Action Buttons Container */}
-            <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2">
-                {/* The floating assistant button steps aside while this stack shows
+                {/* Action Buttons Container */}
+                <div className="fixed bottom-4 end-4 z-50 flex flex-col gap-2">
+                    {/* The floating assistant button steps aside while this stack shows
                     (Send for Approval marks itself). */}
-                {!allowDirectEditPublished && <span hidden data-assistant-fab="avoid" />}
-                {/* Preview / View Content button — only relevant in the
+                    {!allowDirectEditPublished && <span hidden data-assistant-fab="avoid" />}
+                    {/* Preview / View Content button — only relevant in the
                     Copy-to-Edit / approval flow. In direct-edit mode the
                     teacher is editing the live course in place, so there's
                     no separate "original" to preview. */}
-                {!allowDirectEditPublished && (
-                    <PreviewChangesButton
-                        currentCourseId={courseId}
-                        originalCourseId={originalCourseId}
-                        subjectId={subjectId}
-                        packageSessionId={sessionId}
-                        chapterId={chapterId}
-                        disabled={unsavedChanges.hasChanges}
-                    />
-                )}
+                    {!allowDirectEditPublished && (
+                        <PreviewChangesButton
+                            currentCourseId={courseId}
+                            originalCourseId={originalCourseId}
+                            subjectId={subjectId}
+                            packageSessionId={sessionId}
+                            chapterId={chapterId}
+                            disabled={unsavedChanges.hasChanges}
+                        />
+                    )}
 
-                {/* Send for Approval Button - Only show for draft courses with changes */}
-                {isDraftCourse && (
-                    <SendForApprovalButton
-                        courseId={courseId}
-                        hasChanges={showApprovalButton}
-                        disabled={unsavedChanges.hasChanges}
-                    />
-                )}
-            </div>
-        </SaveDraftProvider>
+                    {/* Send for Approval Button - Only show for draft courses with changes */}
+                    {isDraftCourse && !isSharedLecture && (
+                        <SendForApprovalButton
+                            courseId={courseId}
+                            hasChanges={showApprovalButton}
+                            disabled={unsavedChanges.hasChanges}
+                        />
+                    )}
+                </div>
+            </SaveDraftProvider>
+        </LectureReadOnlyProvider>
     );
 }
