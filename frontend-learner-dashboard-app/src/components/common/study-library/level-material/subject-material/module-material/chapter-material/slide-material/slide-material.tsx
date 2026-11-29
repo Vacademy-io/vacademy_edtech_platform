@@ -1347,7 +1347,7 @@ export const SlideMaterial = ({
             setContent(
               <div className="flex h-full w-full items-center justify-center animate-in fade-in duration-100 motion-reduce:animate-none">
                 <div className="aspect-video w-full overflow-hidden rounded-lg border border-neutral-200">
-                  <DeckPlayer baseUrl={deckBase} />
+                  <DeckPlayer baseUrl={deckBase} slideId={activeItem.id} />
                 </div>
               </div>
             );

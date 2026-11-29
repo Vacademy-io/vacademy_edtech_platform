@@ -337,7 +337,14 @@
         "previous": "Précédent",
         "next": "Suivant",
         "playFullScreen": "Lire en plein écran",
-        "slideAlt": "Diapositive {{number}}"
+        "slideAlt": "Diapositive {{number}}",
+        "classNotes": {
+            "toggle": "Notes du cours",
+            "show": "Afficher les notes du cours",
+            "hide": "Masquer les notes du cours",
+            "covered": "Vu en cours jusqu'à la diapositive {{slide}} sur {{total}}",
+            "coveredWithDate": "Vu en cours jusqu'à la diapositive {{slide}} sur {{total}} · {{date}}"
+        }
     },
     "docViewer": {
         "pausedHeading": "Lecture en pause",

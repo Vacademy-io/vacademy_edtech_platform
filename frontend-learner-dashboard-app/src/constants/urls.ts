@@ -152,6 +152,10 @@ export const DISCUSSION_POST_REACTIONS = (postId: string) =>
   `${DISCUSSION_POST(postId)}/reactions`;
 export const DISCUSSION_POST_REPORT = (postId: string) =>
   `${DISCUSSION_POST(postId)}/report`;
+
+// Class notes: what a teacher wrote over an animated deck (PPT_ANIM) for one
+// batch, and how far that class got. Read-only for learners.
+export const CLASS_NOTES_LEARNER_RECORD = `${BASE_URL}/admin-core-service/class-notes/v1/learner/record`;
 export const SUBMIT_SLIDE_ANSWERS = `${BASE_URL}/admin-core-service/learner-tracking/activity-log/video-question-slide/add-or-update`;
 export const SUBMIT_ASSIGNMENT_SLIDE_ANSWERS = `${BASE_URL}/admin-core-service/learner-tracking/activity-log/assignment-slide/add-or-update-assignment-slide-activity-log`;
 export const GET_ASSIGNMENT_ACTIVITY_LOGS = `${BASE_URL}/admin-core-service/learner-tracking/activity-log/assignment-slide/assignment-slide-activity-logs`;
