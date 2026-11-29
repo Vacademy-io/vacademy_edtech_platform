@@ -536,6 +536,31 @@ def _picture_text(root, slide_path, hidden, flat_dir, num):
     return extra
 
 
+def _use_math_fallback(root):
+    """Swap every Office Math block (mc:AlternateContent whose Choice requires a14)
+    for PowerPoint's own Fallback — plain Unicode text or a picture of the box.
+
+    LibreOffice can't draw Office Math, and which branch it picks depends on its
+    version: 7.4 (prod, Debian bookworm) takes the Choice and silently DROPS every
+    equation ("…with . The pressure…", empty answer options); newer builds take
+    the Fallback. Resolving it here makes the render independent of the version.
+    """
+    for alt in list(root.iter(f"{{{MC_NS}}}AlternateContent")):
+        choice = alt.find(f"{{{MC_NS}}}Choice")
+        fallback = alt.find(f"{{{MC_NS}}}Fallback")
+        if choice is None or fallback is None:
+            continue
+        if "a14" not in (choice.get("Requires") or "").split():
+            continue
+        parent = alt.getparent()
+        if parent is None:
+            continue
+        i = parent.index(alt)
+        for k, c in enumerate(list(fallback)):
+            parent.insert(i + k, c)
+        parent.remove(alt)
+
+
 def _strip(slide_xml_bytes, hidden):
     """Slide XML in a given animation state: hidden shapes removed, hidden
     paragraphs made transparent, and <p:timing> dropped so LibreOffice renders
@@ -772,13 +797,14 @@ def _flatten(unzipped, plan, flat_dir, flat_pptx):
         num = idx + 1
         name = f"slide{num}.xml"
         slide_xml = _strip(orig_xml[oi], remove)
+        sroot = etree.fromstring(slide_xml)
         extra_rels = []
         if any(n is not None for _, n in remove):
-            sroot = etree.fromstring(slide_xml)
+            # needs the Choice twin for the paragraph list, so before the swap below
             extra_rels = _picture_text(sroot, slide_paths[oi], remove, flat_dir, num)
-            if extra_rels:
-                slide_xml = etree.tostring(sroot, xml_declaration=True, encoding="UTF-8",
-                                           standalone=True)
+        _use_math_fallback(sroot)
+        slide_xml = etree.tostring(sroot, xml_declaration=True, encoding="UTF-8",
+                                   standalone=True)
         _write(f"{flat_dir}/ppt/slides/{name}", slide_xml)
         rels_xml = orig_rels[oi]
         if extra_rels:
