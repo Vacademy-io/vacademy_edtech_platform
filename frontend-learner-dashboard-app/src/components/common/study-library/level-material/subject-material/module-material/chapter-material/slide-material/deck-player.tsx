@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MutableRefObject } from "react";
 import { useTranslation } from "react-i18next";
 import {
   CaretLeft,
@@ -93,13 +93,34 @@ function toAbsBuild(b: DeckBuild | undefined, base: string): DeckBuild | undefin
   };
 }
 
+/**
+ * Optional hooks for a host that presents the deck with its own controls (the
+ * class board). Leave `host` unset and the player behaves exactly as it always
+ * has. With a host: the player's own pill, progress bar and click-to-advance
+ * are off, and the host drives it through `controlsRef` (the same `go` as the
+ * buttons, so the animations are unchanged).
+ */
+export interface DeckPlayerHost {
+  /** Flat step to open on. Shown as it rests — nothing is replayed. */
+  initialIndex?: number;
+  /** Called once the deck has loaded and after every step change. */
+  onStep?: (step: { index: number; slideIndex: number; stepCount: number; slideCount: number }) => void;
+  /** Called when the deck cannot be loaded. */
+  onError?: () => void;
+  /** Filled with the player's navigation while it is mounted. */
+  controlsRef?: MutableRefObject<{ go: (delta: number) => void } | null>;
+}
+
 interface DeckPlayerProps {
   baseUrl: string;
   /** The slide this deck belongs to; enables the learner's shared class notes. */
   slideId?: string;
+  host?: DeckPlayerHost;
 }
 
-export default function DeckPlayer({ baseUrl, slideId }: DeckPlayerProps) {
+export default function DeckPlayer({ baseUrl, slideId, host }: DeckPlayerProps) {
+  const hostRef = useRef(host);
+  hostRef.current = host;
   const { t } = useTranslation("libraryCommonA");
   // Class notes: null unless this learner's batch has shared notes for the deck
   // (not shared, loading, failed, offline → null, and the player is unchanged).
@@ -160,9 +181,19 @@ export default function DeckPlayer({ baseUrl, slideId }: DeckPlayerProps) {
         });
         if (!flat.length) {
           setError(t("deckPlayer.noSlides"));
+          hostRef.current?.onError?.();
           return;
         }
         setSteps(flat);
+        // Host: open on the saved step as it rests (no animation).
+        const startAt = Math.min(
+          flat.length - 1,
+          Math.max(0, Math.floor(hostRef.current?.initialIndex || 0))
+        );
+        if (startAt > 0) {
+          setIndex(startAt);
+          return;
+        }
         const first = flat[0]?.build;
         if (first?.from && first.effects.length && !prefersReducedMotion()) {
           setPlaying({ id: ++playSeq.current, base: first.from, build: first });
@@ -171,6 +202,7 @@ export default function DeckPlayer({ baseUrl, slideId }: DeckPlayerProps) {
       .catch((e) => {
         if (cancelled) return;
         setError(t("deckPlayer.loadFailed"));
+        hostRef.current?.onError?.();
         console.error("[DeckPlayer] manifest load failed", e);
       });
 
@@ -231,6 +263,26 @@ export default function DeckPlayer({ baseUrl, slideId }: DeckPlayerProps) {
     },
     [steps, playing, total, index]
   );
+
+  // Host mode: hand out navigation and report where the deck is.
+  useEffect(() => {
+    const controls = hostRef.current?.controlsRef;
+    if (!controls) return;
+    controls.current = { go };
+    return () => {
+      controls.current = null;
+    };
+  }, [go]);
+  useEffect(() => {
+    const step = steps?.[index];
+    if (!steps || !step) return;
+    hostRef.current?.onStep?.({
+      index,
+      slideIndex: step.slideIndex,
+      stepCount: steps.length,
+      slideCount: (steps[steps.length - 1]?.slideIndex ?? 0) + 1,
+    });
+  }, [steps, index]);
 
   // Run the current animation; when everything has finished, rest on the step image.
   useLayoutEffect(() => {
@@ -397,8 +449,8 @@ export default function DeckPlayer({ baseUrl, slideId }: DeckPlayerProps) {
     >
       <div
         ref={stageRef}
-        className="relative size-full cursor-pointer"
-        onClick={() => go(1)}
+        className={cn("relative size-full", !host && "cursor-pointer")}
+        onClick={host ? undefined : () => go(1)}
       >
         {fade && prev && (
           <img
@@ -503,7 +555,7 @@ export default function DeckPlayer({ baseUrl, slideId }: DeckPlayerProps) {
       <ClassNotesCoveredChip notes={classNotes} slideCount={slideCount} visible={controlsVisible} />
 
       {/* Deck progress */}
-      <div className="absolute inset-x-0 bottom-0 h-1 bg-neutral-50/15">
+      <div className={cn("absolute inset-x-0 bottom-0 h-1 bg-neutral-50/15", host && "hidden")}>
         <div className="h-full bg-primary-500 transition-all duration-300" style={progressStyle} />
         <ClassNotesProgressMarker notes={classNotes} steps={steps} />
       </div>
@@ -513,7 +565,8 @@ export default function DeckPlayer({ baseUrl, slideId }: DeckPlayerProps) {
         onMouseEnter={revealControls}
         className={cn(
           "absolute bottom-4 start-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full bg-neutral-900/70 px-2 py-1 shadow-lg backdrop-blur-sm transition-opacity duration-300",
-          controlsVisible ? "opacity-100" : "pointer-events-none opacity-0"
+          controlsVisible ? "opacity-100" : "pointer-events-none opacity-0",
+          host && "hidden"
         )}
       >
         <MyButton

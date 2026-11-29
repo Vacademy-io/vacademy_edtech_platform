@@ -1,0 +1,66 @@
+{
+    "entry": {
+        "title": "Tableaux de classe",
+        "subtitle": "Ce que votre enseignant a écrit et montré en cours.",
+        "updated": "Mis à jour le {{date}}",
+        "open": "Ouvrir {{name}}",
+        "untitled": "Tableau sans titre"
+    },
+    "viewer": {
+        "back": "Retour",
+        "loading": "Ouverture du tableau…",
+        "inkFailed": "Certains dessins n'ont pas pu être affichés."
+    },
+    "unavailable": {
+        "title": "Ce tableau n'est pas disponible",
+        "description": "Il n'est peut-être plus partagé avec votre classe."
+    },
+    "empty": {
+        "title": "Rien sur ce tableau pour l'instant",
+        "description": "Votre enseignant n'a encore rien ajouté ici."
+    },
+    "offline": {
+        "title": "Vous êtes hors ligne",
+        "description": "Connectez-vous à Internet pour ouvrir ce tableau."
+    },
+    "error": {
+        "title": "Impossible d'ouvrir le tableau",
+        "description": "Veuillez réessayer dans un instant."
+    },
+    "toolbar": {
+        "zoomIn": "Zoom avant",
+        "zoomOut": "Zoom arrière",
+        "zoomLevel": "{{percent}} %",
+        "fitAll": "Afficher tout le tableau",
+        "fullscreen": "Plein écran",
+        "exitFullscreen": "Quitter le plein écran"
+    },
+    "sections": {
+        "title": "Sur ce tableau",
+        "open": "Sections",
+        "close": "Fermer",
+        "previous": "Section précédente",
+        "next": "Section suivante",
+        "count_one": "{{count}} section",
+        "count_other": "{{count}} sections",
+        "kind": {
+            "frame": "Cadre",
+            "deck": "Diapositives",
+            "pdf": "PDF",
+            "video": "Vidéo",
+            "item": "Élément"
+        }
+    },
+    "embed": {
+        "unavailable": "Cet élément n'est pas disponible",
+        "loading": "Chargement…",
+        "previousStep": "Étape précédente",
+        "nextStep": "Étape suivante",
+        "previousPage": "Page précédente",
+        "nextPage": "Page suivante",
+        "position": "{{current}} / {{total}}",
+        "play": "Lire",
+        "pause": "Pause",
+        "seek": "Avancer ou reculer"
+    }
+}
