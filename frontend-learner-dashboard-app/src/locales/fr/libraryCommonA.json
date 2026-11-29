@@ -343,7 +343,9 @@
             "show": "Afficher les notes du cours",
             "hide": "Masquer les notes du cours",
             "covered": "Vu en cours jusqu'à la diapositive {{slide}} sur {{total}}",
-            "coveredWithDate": "Vu en cours jusqu'à la diapositive {{slide}} sur {{total}} · {{date}}"
+            "coveredWithDate": "Vu en cours jusqu'à la diapositive {{slide}} sur {{total}} · {{date}}",
+            "coveredPage": "Vu en cours jusqu'à la page {{page}} sur {{total}}",
+            "coveredPageWithDate": "Vu en cours jusqu'à la page {{page}} sur {{total}} · {{date}}"
         }
     },
     "docViewer": {

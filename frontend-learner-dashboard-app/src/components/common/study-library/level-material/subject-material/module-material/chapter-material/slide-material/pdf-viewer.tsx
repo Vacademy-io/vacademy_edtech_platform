@@ -30,12 +30,15 @@ interface PDFViewerProps {
    * progress. Clamped to the page count once the document has loaded.
    */
   startPage?: number;
+  /** A lecture slide's id: also shows that class's shared notes on the pages. */
+  classNotesSlideId?: string;
 }
 
 const PDFViewer: React.FC<PDFViewerProps> = ({
   documentId,
   pdfUrl,
   startPage,
+  classNotesSlideId,
 }) => {
   const { t } = useTranslation("studyContent");
   const { addActivity } = useTrackingStore();
@@ -724,6 +727,7 @@ const PDFViewer: React.FC<PDFViewerProps> = ({
         handlePageChange={handlePageChange}
         handleDocumentLoad={handleDocumentLoad}
         initialPage={openAtPageIndex}
+        classNotesSlideId={classNotesSlideId}
       />
     </div>
   );
