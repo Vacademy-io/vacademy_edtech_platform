@@ -52,7 +52,11 @@ async function removeStoredAttempt(logMissing: boolean) {
 }
 
 export interface LiveTestController {
-  /** Submits the attempt (3 tries) and leaves the exam screen. Throws when every try fails. */
+  /**
+   * Submits the attempt (3 tries) and leaves the exam screen. Throws when every
+   * try fails. A call while one is running joins it; once the paper is in, it
+   * does nothing.
+   */
   handleSubmit: () => Promise<void>;
   showSubmitModal: boolean;
   setShowSubmitModal: (open: boolean) => void;
@@ -103,6 +107,11 @@ export function useLiveTestController({
   const [showWarningModal, setShowWarningModal] = useState(false);
   const [showExitWarningModal, setShowExitWarningModal] = useState(false);
   const hasAutoSubmittedRef = useRef(false);
+  // One submit per attempt. The auto-submits (tab switches, proctoring,
+  // time-up) and the dialogs can all ask for it, and a timer queued in a
+  // background tab can fire only after the paper is in and the store reset.
+  const submitInFlightRef = useRef<Promise<void> | null>(null);
+  const submittedRef = useRef(false);
 
   // The question palette's "Submit paper" (and any other surface) asks
   // through the UI context; the submit flow lives here only.
@@ -193,6 +202,7 @@ export function useLiveTestController({
         if (!data) {
           throw new Error("Submission returned no data");
         }
+        submittedRef.current = true;
 
         state.submitAssessment();
         toast.success(t("navbar.toast.submitSuccess"));
@@ -261,6 +271,9 @@ export function useLiveTestController({
 
         return;
       } catch (err) {
+        // The paper is in and a step after it (cleanup, leaving the screen)
+        // failed. Sending again would post the reset, empty store.
+        if (submittedRef.current) throw err;
         lastError = err;
         console.error(
           `Submission attempt ${attempt}/${SUBMIT_MAX_ATTEMPTS} failed:`,
@@ -283,7 +296,15 @@ export function useLiveTestController({
   // Auto-submits fire from effects; they always call the latest submit.
   const handleSubmitRef = useRef(handleSubmit);
   handleSubmitRef.current = handleSubmit;
-  const submitLatest = useCallback(() => handleSubmitRef.current(), []);
+  const submitLatest = useCallback(() => {
+    if (submittedRef.current) return Promise.resolve();
+    if (!submitInFlightRef.current) {
+      submitInFlightRef.current = handleSubmitRef.current().finally(() => {
+        submitInFlightRef.current = null;
+      });
+    }
+    return submitInFlightRef.current;
+  }, []);
 
   // Tab switches (3) or the proctoring ceiling end a non-MANUAL attempt.
   useEffect(() => {
