@@ -152,6 +152,14 @@ public class PaymentLogService {
     @Autowired
     private UserPlanRepository userPlanRepository;
 
+    /**
+     * Learner name and phone of last resort, for the PAYMENT_SUCCESS workflow context when the
+     * auth service answers with nothing. Optional on purpose: this service is also built by
+     * hand in tests, where the field stays null, so every use is null checked.
+     */
+    @Autowired(required = false)
+    private vacademy.io.admin_core_service.features.institute_learner.repository.InstituteStudentRepository learnerContactRepository;
+
     @Autowired
     private PaymentPlanDatesLoader paymentPlanDatesLoader;
 
@@ -1167,6 +1175,21 @@ public class PaymentLogService {
                     }
                 } catch (Exception ue) {
                     log.warn("Could not enrich PAYMENT_SUCCESS context with user details: {}", ue.getMessage());
+                }
+                // The auth service is the preferred source, but when it answers with nothing the
+                // context carried no phone at all, and a SEND_WHATSAPP audience expression that
+                // requires one then evaluates to an empty list: the run is recorded COMPLETED
+                // having messaged nobody, which reads as nothing to do rather than as a failure.
+                // Measured at SuchBliss on 2026-11-28, four learners enrolled and were charged
+                // without ever being welcomed that way, each with an execution that ran and sent
+                // nothing. The learner record holds the same two fields, so fall back to it, and
+                // fill only what is missing so a good value from auth is never overwritten.
+                fillMissingLearnerContact(successCtx, paymentLog.getUserId());
+                // The day a paid term runs to, formatted the way the other labels here are, so a
+                // paid welcome can state the validity. Absent for a plan with no end date.
+                String endLabel = planEndLabel(paidPlan);
+                if (StringUtils.hasText(endLabel)) {
+                    successCtx.put("planEndDateLabel", endLabel);
                 }
                 // Programme start label ("20th July") for welcome templates. Published
                 // under both keys: 'nextMonday' for templates already using it, and the
@@ -3112,6 +3135,78 @@ public class PaymentLogService {
         return TrialStartResolver.label(
                 java.time.ZonedDateTime.now(TrialStartResolver.zoneFromInvite(settingJson))
                         .plusDays(1));
+    }
+
+    /**
+     * Fills name and phone on a workflow context from the learner record, for whichever of the
+     * two the auth service did not supply. Never throws and never overwrites a value that is
+     * already there: the auth service stays the source of truth, this only closes the gap that
+     * made a welcome message silently reach nobody.
+     */
+    private void fillMissingLearnerContact(Map<String, Object> ctx, String userId) {
+        boolean needName = !StringUtils.hasText(asText(ctx.get("name")));
+        boolean needPhone = !StringUtils.hasText(asText(ctx.get("phone")));
+        if (!needName && !needPhone) {
+            return;
+        }
+        if (learnerContactRepository == null || !StringUtils.hasText(userId)) {
+            log.warn("PAYMENT_SUCCESS context for user {} has no {} and no learner record to "
+                    + "fall back on, so a message keyed on it will reach nobody",
+                    userId, needPhone ? "phone" : "name");
+            return;
+        }
+        try {
+            learnerContactRepository.findTopByUserIdOrderByCreatedAtDesc(userId).ifPresent(st -> {
+                if (!StringUtils.hasText(asText(ctx.get("name")))
+                        && StringUtils.hasText(st.getFullName())) {
+                    ctx.put("name", st.getFullName());
+                }
+                if (!StringUtils.hasText(asText(ctx.get("phone")))
+                        && StringUtils.hasText(st.getMobileNumber())) {
+                    ctx.put("phone", st.getMobileNumber());
+                }
+            });
+        } catch (Exception e) {
+            log.warn("Could not read the learner record to complete the PAYMENT_SUCCESS context "
+                    + "for user {}: {}", userId, e.getMessage());
+        }
+        if (!StringUtils.hasText(asText(ctx.get("phone")))) {
+            // Worth a loud line: every WhatsApp welcome is keyed on this, so the learner pays
+            // and hears nothing, and the workflow run still reports COMPLETED.
+            log.error("PAYMENT_SUCCESS context for user {} still has no phone after the learner "
+                    + "record fallback -- any WhatsApp message on this event will reach nobody",
+                    userId);
+        }
+    }
+
+    private static String asText(Object value) {
+        return value == null ? null : String.valueOf(value);
+    }
+
+    /**
+     * The day a plan term runs to, in the invite billing timezone and in the same wording the
+     * start labels use. Empty when the plan has no end date, which is a lifetime enrolment and
+     * has no validity to quote.
+     */
+    private String planEndLabel(UserPlan plan) {
+        if (plan == null || plan.getEndDate() == null) {
+            return null;
+        }
+        String settingJson = null;
+        try {
+            if (plan.getEnrollInvite() != null) {
+                settingJson = plan.getEnrollInvite().getSettingJson();
+            }
+        } catch (Exception e) {
+            log.debug("Could not read invite setting for the plan end-date label: {}", e.getMessage());
+        }
+        try {
+            return TrialStartResolver.label(plan.getEndDate().toInstant()
+                    .atZone(TrialStartResolver.zoneFromInvite(settingJson)));
+        } catch (Exception e) {
+            log.debug("Could not format the plan end-date label: {}", e.getMessage());
+            return null;
+        }
     }
 
     private String trialStartLabel(UserPlan plan) {
