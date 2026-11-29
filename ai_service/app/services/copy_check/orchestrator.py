@@ -24,7 +24,7 @@ from ..api_key_resolver import ApiKeyResolver
 from ..chat_llm_client import ChatLLMClient
 from ...repositories.copy_check_rubric_repository import CopyCheckRubricRepository
 from ...repositories import copy_check_render_snapshot_repository as render_snapshot
-from . import annotator, answer_language, callbacks, cbe_render, cancellation, copy_structure, deduction_check, deduction_scheme, evaluation_table, language_check, language_feedback, language_vision, locate, math_reread, option_letter, orientation, review, typed_answers, vision_transcript
+from . import annotator, answer_language, callbacks, cbe_render, cancellation, copy_structure, deduction_check, deduction_scheme, evaluation_table, language_check, language_feedback, language_vision, locate, math_reread, option_letter, orientation, review, token_ledger, typed_answers, vision_transcript
 from .choice_groups import counted_awarded, counted_flags, resolve_paper_max
 from .failure import (
     COPY_UNREADABLE,
@@ -640,7 +640,7 @@ async def run(req: dict[str, Any], job_id: str, db: Session) -> str:
         # token_sink=grader makes criteria-generation usage count against the
         # same per-copy budget as grading calls (#12).
         return await call_llm_for_criteria(
-            llm, system, user, model or eval_model, institute_id, token_sink=grader,
+            llm, system, user, model or eval_model, institute_id, token_sink=token_ledger.sink(grader, "rubric"),
         )
 
     # Pre-load all rubric state into memory. The DB session is closed after the
@@ -686,6 +686,21 @@ async def run(req: dict[str, Any], job_id: str, db: Session) -> str:
                 await heartbeat
             except (asyncio.CancelledError, Exception):
                 pass
+
+    # Per-step token ledger (token_ledger.py): written once per copy, whatever
+    # the outcome; saved onto the usage row only when the copy was billed.
+    ledger_done = [False]
+
+    def _ledger(outcome: str, *, save: bool = False, pages: Optional[int] = None) -> None:
+        if ledger_done[0]:
+            return
+        ledger_done[0] = True
+        token_ledger.record(job_id, token_ledger.build(
+            grader,
+            lane="TYPED" if req.get("answer_mode") == "TYPED" else "COPY",
+            outcome=outcome, pages=pages, questions=len(questions or []),
+            model=preferred_model or eval_model,
+        ), save=save)
 
     try:
         if not questions:
@@ -782,6 +797,7 @@ async def run(req: dict[str, Any], job_id: str, db: Session) -> str:
             # actually read are charged (typed_per_answer each, fixed price).
             plan = charge_plan(billing, typed=True, num_answers=graded)
             if plan is None:
+                _ledger("free")
                 return RUN_NO_CHARGE
             record_tool_billing(
                 request_type=RequestType.EVALUATION,
@@ -794,6 +810,7 @@ async def run(req: dict[str, Any], job_id: str, db: Session) -> str:
                 **plan,
                 **charge_metering(billing, req, plan["tool_params"]),
             )
+            _ledger("billed", save=True)
             return RUN_BILLED
 
         # 0a. A copy declared in a language the copy check cannot read is
@@ -815,7 +832,7 @@ async def run(req: dict[str, Any], job_id: str, db: Session) -> str:
             await _progress("ORIENTATION_CHECK")
             straightened = await orientation.straighten_copy(
                 pdf_url, llm, eval_model,
-                institute_id=institute_id, token_sink=grader,
+                institute_id=institute_id, token_sink=token_ledger.sink(grader, "orientation"),
                 label=str(req.get("attempt_id") or process_id),
             )
             pdf_url = straightened.pdf_url
@@ -851,7 +868,7 @@ async def run(req: dict[str, Any], job_id: str, db: Session) -> str:
             paper_text = language_vision.paper_text(questions)
             detected = await answer_language.detect(
                 llm, language_vision.language_model(), samples, page_ids,
-                paper_text, institute_id=institute_id, token_sink=grader,
+                paper_text, institute_id=institute_id, token_sink=token_ledger.sink(grader, "answer_language"),
             )
             if detected.unsupported is not None:
                 raise CopyCheckFailure(
@@ -908,7 +925,7 @@ async def run(req: dict[str, Any], job_id: str, db: Session) -> str:
                 # vision model; the grading model made up most of such a page.
                 model=answer_language.reading_model(reading_ctx, eval_model),
                 institute_id=institute_id,
-                token_sink=grader,
+                token_sink=token_ledger.sink(grader, "vision"),
                 cancellation_check=lambda: cancellation.is_cancelled(job_id, process_id),
             )
         except cancellation.Cancelled:
@@ -955,7 +972,7 @@ async def run(req: dict[str, Any], job_id: str, db: Session) -> str:
                     pdf_url, layout_map, llm,
                     model=eval_model,
                     institute_id=institute_id,
-                    token_sink=grader,
+                    token_sink=token_ledger.sink(grader, "math_reread"),
                     cancellation_check=lambda: cancellation.is_cancelled(job_id, process_id),
                 )
             except cancellation.Cancelled:
@@ -977,7 +994,7 @@ async def run(req: dict[str, Any], job_id: str, db: Session) -> str:
         else:
             located = await locate.locate_answers(
                 llm, questions, layout_map, eval_model,
-                institute_id=institute_id, token_sink=grader,
+                institute_id=institute_id, token_sink=token_ledger.sink(grader, "locate"),
             )
         # 2b-bis. The copy's structure: which rows hold each objective answer and
         # how each page is laid out. Steers the grader to the right row and the
@@ -998,7 +1015,7 @@ async def run(req: dict[str, Any], job_id: str, db: Session) -> str:
                     logger.warning("Copy structure: could not render pages; reading the rows only", exc_info=True)
             structure = await copy_structure.analyse(
                 llm, questions, layout_map, samples, eval_model,
-                institute_id=institute_id, token_sink=grader,
+                institute_id=institute_id, token_sink=token_ledger.sink(grader, "copy_structure"),
             )
             if structure:
                 # Saved on the layout so a teacher's re-draw lays the page out the same way.
@@ -1045,7 +1062,7 @@ async def run(req: dict[str, Any], job_id: str, db: Session) -> str:
                 vision = await language_vision.find_errors(
                     llm, layout_map, pdf_url, model=language_model, scheme=scheme,
                     question_text=language_vision.paper_text(questions), allow_hindi=allow_hindi,
-                    institute_id=institute_id, token_sink=grader,
+                    institute_id=institute_id, token_sink=token_ledger.sink(grader, "language_vision"),
                     cancellation_check=lambda: cancellation.is_cancelled(job_id, process_id),
                     images=page_images, language=answer_language.of(reading_ctx), hindi_notes=hindi_notes,
                 ) if page_images else None
@@ -1053,7 +1070,7 @@ async def run(req: dict[str, Any], job_id: str, db: Session) -> str:
                 language_errors, language_checked_pages = vision
             else:
                 language_errors = await language_feedback.find_errors(
-                    llm, layout_map, eval_model, institute_id=institute_id, token_sink=grader,
+                    llm, layout_map, eval_model, institute_id=institute_id, token_sink=token_ledger.sink(grader, "language_feedback"),
                     cancellation_check=lambda: cancellation.is_cancelled(job_id, process_id),
                     allow_hindi=allow_hindi, language=answer_language.of(reading_ctx),
                 )
@@ -1063,7 +1080,7 @@ async def run(req: dict[str, Any], job_id: str, db: Session) -> str:
         # question id -> the language errors in its answer.
         language_found: dict[str, list[dict[str, Any]]] = {}
         checker = (deduction_check.DeductionChecker(
-            pdf_url, layout_map, check_llm, institute_id=institute_id, token_sink=grader,
+            pdf_url, layout_map, check_llm, institute_id=institute_id, token_sink=token_ledger.sink(grader, "deduction_check"),
             model=deduction_model,
         ) if DEDUCTION_CHECK else None)
         all_page_ids = [str(p.get("page_id")) for p in layout_map.get("pages") or []]
@@ -1326,7 +1343,7 @@ async def run(req: dict[str, Any], job_id: str, db: Session) -> str:
         if scheme and language_checked_pages is not None:
             table_data = await _apply_scheme(
                 verdicts, questions, scheme, language_found, language_checked_pages, layout_map,
-                llm, language_model, page_images, institute_id, grader)
+                llm, language_model, page_images, institute_id, token_ledger.sink(grader, "evaluation_table"))
             if table_data:
                 # Each correction carries what it cost, for the comments panel.
                 deduction_scheme.mark_deductions(verdicts, table_data.get("marks") or {},
@@ -1411,6 +1428,7 @@ async def run(req: dict[str, Any], job_id: str, db: Session) -> str:
         plan = charge_plan(billing, typed=False, layout_pages=_layout_page_count(layout_map))
         if plan is None:
             logger.warning("copy-check %s: copy with no page count; not billed", process_id)
+            _ledger("free")
             return RUN_NO_CHARGE
         record_tool_billing(
             request_type=RequestType.EVALUATION,
@@ -1423,6 +1441,7 @@ async def run(req: dict[str, Any], job_id: str, db: Session) -> str:
             **plan,
             **charge_metering(billing, req, plan["tool_params"]),
         )
+        _ledger("billed", save=True, pages=_layout_page_count(layout_map))
         return RUN_BILLED
     except (cancellation.Cancelled, OcrCancelled):
         logger.info(f"copy-check job {job_id} cancelled")
@@ -1440,5 +1459,7 @@ async def run(req: dict[str, Any], job_id: str, db: Session) -> str:
                                error_code=error_code_for(e))
         return RUN_FAILED
     finally:
+        # Cancelled or failed: the tokens were still spent (never charged).
+        _ledger("failed")
         heartbeat.cancel()
         cancellation.cleanup(job_id, process_id=process_id)

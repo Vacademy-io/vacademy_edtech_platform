@@ -14,6 +14,7 @@ holding that question's answer (see orchestrator step 2b).
 """
 from __future__ import annotations
 
+import contextvars
 import json
 import logging
 import re
@@ -124,6 +125,56 @@ def _breakdown_contradicts_total(payload: dict[str, Any]) -> bool:
     return awarded > 0 and bsum <= 0
 
 
+# Which step of the copy-check a grading-side call belongs to. A contextvar,
+# not an attribute: questions are graded concurrently, and an escalation on one
+# question must not relabel another question's first call.
+_GRADE_STAGE: contextvars.ContextVar[str] = contextvars.ContextVar("copy_check_grade_stage", default="grade")
+
+
+def _usage_int(value: Any) -> int:
+    try:
+        return max(0, int(value or 0))
+    except (TypeError, ValueError):
+        return 0
+
+
+def usage_breakdown(usage: Optional[dict[str, Any]]) -> dict[str, int]:
+    """{prompt, cached, completion, reasoning} from an OpenAI-shaped usage
+    object. `cached` is the part of `prompt` the gateway served from its
+    prompt cache (Isoquant/OpenAI: prompt_tokens_details.cached_tokens)."""
+    usage = usage or {}
+    prompt = usage.get("prompt_tokens")
+    completion = usage.get("completion_tokens")
+    if prompt is None and completion is None:
+        prompt = usage.get("total_tokens") or usage.get("totalTokenCount") or 0
+        completion = 0
+    pdet = usage.get("prompt_tokens_details") or {}
+    cdet = usage.get("completion_tokens_details") or {}
+    cached = (pdet.get("cached_tokens") if isinstance(pdet, dict) else None) or usage.get("cached_tokens") or 0
+    reasoning = (cdet.get("reasoning_tokens") if isinstance(cdet, dict) else None) or 0
+    return {
+        "prompt": _usage_int(prompt),
+        "cached": _usage_int(cached),
+        "completion": _usage_int(completion),
+        "reasoning": _usage_int(reasoning),
+    }
+
+
+class _StageSink:
+    """What a pipeline step gets as `token_sink`: the grader's own counters,
+    with every call labelled by the step that made it (token ledger)."""
+
+    def __init__(self, grader: "CopyCheckGrader", stage: str):
+        self._grader = grader
+        self.stage = stage
+
+    def add_usage(self, usage: dict[str, Any]) -> None:
+        self._grader.add_usage(usage, stage=self.stage)
+
+    def add_tokens(self, n: int) -> None:
+        self._grader.add_tokens(n, stage=self.stage)
+
+
 class CopyCheckGrader:
     def __init__(
         self,
@@ -155,6 +206,9 @@ class CopyCheckGrader:
         self._prompt_tokens = 0
         self._completion_tokens = 0
         self._escalations_used = 0
+        # Token ledger: {stage: {calls, prompt, cached, completion, reasoning}}.
+        # Diagnostics only - billing still reads prompt/completion_tokens.
+        self._stages: dict[str, dict[str, int]] = {}
 
     def _system_for(self, question: dict[str, Any], typed: bool) -> str:
         """System prompt for this question: the question's own subject (Java
@@ -173,7 +227,22 @@ class CopyCheckGrader:
             return system
         return system + examiner_instructions_block(self.exam_context)
 
-    def add_tokens(self, n: int) -> None:
+    def sink(self, stage: str) -> _StageSink:
+        """A token_sink for one pipeline step (vision, locate, ...)."""
+        return _StageSink(self, stage)
+
+    def _ledger_add(self, stage: str, part: dict[str, int]) -> None:
+        row = self._stages.setdefault(
+            stage or "other", {"calls": 0, "prompt": 0, "cached": 0, "completion": 0, "reasoning": 0})
+        row["calls"] += 1
+        for key, value in part.items():
+            row[key] = row.get(key, 0) + value
+
+    def stage_ledger(self) -> dict[str, dict[str, int]]:
+        """Copy of the per-step token ledger."""
+        return {k: dict(v) for k, v in self._stages.items()}
+
+    def add_tokens(self, n: int, stage: str = "rubric") -> None:
         """External counter for non-grading calls (e.g. criteria generation
         in rubric.RubricResolver) so the per-copy budget covers every LLM call,
         not just the grading ones. Criteria generation is input-heavy, so count
@@ -181,13 +250,14 @@ class CopyCheckGrader:
         n = max(0, int(n or 0))
         self._tokens_used += n
         self._prompt_tokens += n
+        self._ledger_add(stage, {"prompt": n, "cached": 0, "completion": 0, "reasoning": 0})
         if self._tokens_used > WARN_TOKENS_PER_COPY:
             logger.warning(
                 "copy-check token usage high: %d (warn threshold %d)",
                 self._tokens_used, WARN_TOKENS_PER_COPY,
             )
 
-    def add_usage(self, usage: dict[str, Any]) -> None:
+    def add_usage(self, usage: dict[str, Any], stage: Optional[str] = None) -> None:
         """Same warn-threshold accounting as add_tokens, but also splits
         prompt vs completion tokens (calculate_credits prices input/output
         tokens differently for billing). Self-contained — does NOT delegate
@@ -197,14 +267,10 @@ class CopyCheckGrader:
         report the split — grading calls are dominated by the resent
         OCR+rubric context anyway, so this is a conservative under-charge
         rather than an over-charge."""
-        usage = usage or {}
-        prompt = usage.get("prompt_tokens")
-        completion = usage.get("completion_tokens")
-        if prompt is None and completion is None:
-            prompt = usage.get("total_tokens") or usage.get("totalTokenCount") or 0
-            completion = 0
-        prompt = max(0, int(prompt or 0))
-        completion = max(0, int(completion or 0))
+        part = usage_breakdown(usage)
+        prompt = part["prompt"]
+        completion = part["completion"]
+        self._ledger_add(stage or _GRADE_STAGE.get(), part)
         self._prompt_tokens += prompt
         self._completion_tokens += completion
         self._tokens_used += prompt + completion
@@ -250,10 +316,13 @@ class CopyCheckGrader:
                 question["question_id"], self.default_model,
                 coerce_confidence(verdict.get("confidence")),
             )
+            label = _GRADE_STAGE.set("grade_escalation")
             try:
                 verdict = await self._call(question, rubric, layout_map, self.default_model, page_ids)
             except Exception as e:
                 logger.warning(f"Escalation failed, keeping initial verdict: {e}")
+            finally:
+                _GRADE_STAGE.reset(label)
         return verdict
 
     async def _call(
@@ -362,7 +431,7 @@ class CopyCheckGrader:
                     user_id=self.user_id,
                     model=model,
                 )
-                self.add_usage(fix.get("usage"))
+                self.add_usage(fix.get("usage"), stage="grade_repair")
                 repaired = _parse_json_or_retry_payload(fix.get("content") or "")
                 if not _breakdown_contradicts_total(repaired):
                     return repaired
@@ -392,6 +461,7 @@ class CopyCheckGrader:
             # explicitly picked a premium model.
             model=model,
         )
+        self.add_usage(retry.get("usage"), stage="grade_repair")
         return _parse_json_or_retry_payload(retry.get("content") or "")
 
 
