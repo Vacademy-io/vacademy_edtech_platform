@@ -109,6 +109,8 @@ export interface JourneyStatusSettings {
     /** A pause longer than this many days sets status_on_long_break instead. Null = off. */
     long_break_days?: number | null;
     status_on_long_break?: string | null;
+    /** Statuses the long-break rule moves; null/absent = plain break statuses (kind BREAK keeping content). */
+    long_break_from?: string[] | null;
     /** Not saved (from the journey settings endpoint): Breaks and holds on for the institute. */
     breaks_enabled?: boolean;
     /** Not saved: true when the institute has ever saved this setting (on or off). */
@@ -220,6 +222,7 @@ export const saveJourneyStatusSettings = async (data: JourneyStatusSettings): Pr
                 ...(data.status_rules ? { status_rules: data.status_rules } : {}),
                 long_break_days: data.long_break_days ?? null,
                 status_on_long_break: data.status_on_long_break ?? null,
+                long_break_from: data.long_break_from ?? null,
             },
         },
         { params: { instituteId, settingKey: JOURNEY_STATUS_SETTING_KEY } }

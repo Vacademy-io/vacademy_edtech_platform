@@ -87,6 +87,8 @@
         "days": "Pause longue au-delà de (jours)",
         "daysHint": "0 = désactivé. Compte les jours prévus de la pause, ou les jours écoulés pour une pause sans fin.",
         "status": "Statut d'une pause longue",
-        "statusHint": "Seuls les apprenants sur un simple statut de pause sont déplacés."
+        "statusHint": "Seuls les apprenants sur un simple statut de pause sont déplacés.",
+        "from": "S'applique aux apprenants en",
+        "fromHint": "Seuls ces statuts sont déplacés. Une pause qui commence sur l'un d'eux compte aussi."
     }
 }
