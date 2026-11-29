@@ -572,9 +572,13 @@ public class JourneyStatusService {
                 actorName != null ? actorName : "Breaks and holds", null, true);
     }
 
-    /** Which current statuses the long-break rule moves: kind BREAK whose rule keeps all content. */
+    /**
+     * Which current statuses the long-break rule moves: the statuses listed in long_break_from when
+     * set (Nrithya: Temporary Break only), else kind BREAK whose rule keeps all content.
+     */
     public static boolean longBreakApplies(JourneyStatusConfig cfg, String currentKey) {
         if (currentKey == null || currentKey.equals(cfg.statusOnLongBreak())) return false;
+        if (cfg.longBreakFrom() != null) return cfg.longBreakFrom().contains(currentKey);
         if (!"BREAK".equals(cfg.kindOf(currentKey))) return false;
         JourneyStatusRules.Rule r = cfg.ruleFor(currentKey);
         return r == null || !r.restrictsContent();

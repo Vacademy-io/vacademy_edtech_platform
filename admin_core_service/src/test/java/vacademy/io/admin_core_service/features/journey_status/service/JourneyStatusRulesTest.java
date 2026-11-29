@@ -166,6 +166,32 @@ class JourneyStatusRulesTest {
         assertFalse(JourneyStatusService.longBreakApplies(c, "at_risk"));
     }
 
+    @Test
+    void longBreakFromLimitsTheRuleToTheListedStatuses() throws Exception {
+        JourneyStatusConfig c = withSuggestedRules(", \"long_break_days\": 45, \"long_break_from\": [\"temporary_break\", \"nope\", \"suspended\"]");
+        assertEquals(java.util.List.of("temporary_break"), c.longBreakFrom()); // unknown and target keys dropped
+        assertTrue(JourneyStatusService.longBreakApplies(c, "temporary_break"));
+        assertFalse(JourneyStatusService.longBreakApplies(c, "break_plan"));
+        assertFalse(JourneyStatusService.longBreakApplies(c, "journey_pause"));
+        LocalDate start = LocalDate.of(2026, 12, 1);
+        // the pause status is Temporary Break, which is listed: a long pause still goes to Suspended
+        assertEquals("suspended", c.statusForPause(start, start.plusDays(60), start));
+    }
+
+    @Test
+    void longBreakFromWithoutThePauseStatusKeepsThePauseStatus() throws Exception {
+        JourneyStatusConfig c = withSuggestedRules(", \"long_break_days\": 45, \"long_break_from\": [\"break_plan\"]");
+        LocalDate start = LocalDate.of(2026, 12, 1);
+        assertEquals("temporary_break", c.statusForPause(start, start.plusDays(60), start));
+        assertTrue(JourneyStatusService.longBreakApplies(c, "break_plan"));
+        assertFalse(JourneyStatusService.longBreakApplies(c, "temporary_break"));
+    }
+
+    @Test
+    void longBreakFromAbsentKeepsOldBehaviour() throws Exception {
+        assertNull(withSuggestedRules(", \"long_break_days\": 45").longBreakFrom());
+    }
+
     // ---------------------------------------------------------------- backfill dry run
 
     @Test

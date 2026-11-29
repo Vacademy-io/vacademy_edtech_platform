@@ -10,6 +10,7 @@ import { toast } from 'sonner';
 import { ArrowDown, ArrowUp, Plus, Trash, ClockCounterClockwise } from '@phosphor-icons/react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ColorPicker } from '@/components/ui/color-picker';
@@ -27,6 +28,7 @@ import {
     JOURNEY_CONTENT_ACCESS,
     JOURNEY_RULE_ALL_ON,
     suggestedJourneyRule,
+    journeyRuleEffect,
     useJourneyStatusSettings,
     type JourneyContentAccess,
     type JourneyStatusRule,
@@ -294,8 +296,26 @@ export default function JourneyStatusSettings() {
                 settings.status_on_long_break ??
                 settings.statuses.find((s) => s.kind === 'STOPPED')?.key ??
                 null,
+            long_break_from:
+                settings.long_break_from ??
+                (settings.status_on_pause ? [settings.status_on_pause] : null),
         });
     const stoppedStatuses = settings.statuses.filter((s) => s.kind === 'STOPPED');
+    // Statuses the long-break rule can move; unset = plain break statuses (kind BREAK keeping content).
+    const longBreakCandidates = settings.statuses.filter(
+        (s) => s.kind === 'BREAK' && s.key !== settings.status_on_long_break
+    );
+    const longBreakFrom =
+        settings.long_break_from ??
+        longBreakCandidates
+            .filter((s) => !rules || journeyRuleEffect(rules[s.key]) !== 'PAUSE')
+            .map((s) => s.key);
+    const toggleLongBreakFrom = (key: string, on: boolean) =>
+        update({
+            long_break_from: on
+                ? [...longBreakFrom.filter((k) => k !== key), key]
+                : longBreakFrom.filter((k) => k !== key),
+        });
     const riskStatuses = settings.statuses.filter((s) => s.kind === 'RISK');
     const activeStatuses = settings.statuses.filter((s) => s.kind === 'ACTIVE');
     const breakStatuses = settings.statuses.filter((s) => s.kind === 'BREAK');
@@ -648,6 +668,23 @@ export default function JourneyStatusSettings() {
                                         />
                                         <p className="text-caption text-neutral-500">{t('longBreak.statusHint')}</p>
                                     </div>
+                                    <fieldset className="space-y-2">
+                                        <legend className="text-body font-medium text-neutral-700">
+                                            {t('longBreak.from')}
+                                        </legend>
+                                        {longBreakCandidates.map((s) => (
+                                            <div key={s.key} className="flex items-center gap-2">
+                                                <Checkbox
+                                                    id={`journey-long-from-${s.key}`}
+                                                    checked={longBreakFrom.includes(s.key)}
+                                                    onCheckedChange={(v) => toggleLongBreakFrom(s.key, v === true)}
+                                                    disabled={off || !settings.long_break_days}
+                                                />
+                                                <Label htmlFor={`journey-long-from-${s.key}`}>{s.label}</Label>
+                                            </div>
+                                        ))}
+                                        <p className="text-caption text-neutral-500">{t('longBreak.fromHint')}</p>
+                                    </fieldset>
                                 </div>
                             </section>
 

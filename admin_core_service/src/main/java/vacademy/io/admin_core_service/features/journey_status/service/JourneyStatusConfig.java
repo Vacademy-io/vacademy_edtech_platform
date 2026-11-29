@@ -26,7 +26,8 @@ import java.util.Set;
  *   "reentry_auto_return": true,           // a Re-entry learner goes back to the default status after its date
  *   "status_rules": { "suspended": { "fee_reminders": false, ... } },  // what each status keeps (JourneyStatusRules)
  *   "long_break_days": 45,                 // a pause longer than this sets status_on_long_break instead
- *   "status_on_long_break": "suspended" }
+ *   "status_on_long_break": "suspended",
+ *   "long_break_from": ["temporary_break"] } // statuses the long-break rule moves; absent = plain break statuses
  * </pre>
  *
  * <p>status_rules and long_break_days are off when absent, so a setting saved before they existed
@@ -42,7 +43,8 @@ public record JourneyStatusConfig(
         boolean reentryAutoReturn,
         Map<String, JourneyStatusRules.Rule> statusRules,
         Integer longBreakDays,
-        String statusOnLongBreak) {
+        String statusOnLongBreak,
+        List<String> longBreakFrom) {
 
     public static final String SETTING_KEY = "JOURNEY_STATUS_SETTING";
     public static final Set<String> KINDS = Set.of("ACTIVE", "BREAK", "RISK", "STOPPED", "REENTRY");
@@ -115,10 +117,19 @@ public record JourneyStatusConfig(
         String stopped = firstOfKind(statuses, "STOPPED");
         String onLong = pick(missing ? null : data.path("status_on_long_break").asText(null), keys,
                 keys.contains("suspended") ? "suspended" : stopped);
+        List<String> longFrom = null;
+        if (!missing && data.path("long_break_from").isArray()) {
+            List<String> l = new java.util.ArrayList<>();
+            for (JsonNode n : data.path("long_break_from")) {
+                String k = n.asText(null);
+                if (k != null && keys.contains(k) && !k.equals(onLong) && !l.contains(k)) l.add(k);
+            }
+            longFrom = List.copyOf(l);
+        }
         return new JourneyStatusConfig(!missing && data.path("enabled").asBoolean(false), List.copyOf(statuses),
                 defaultStatus, onPause, onResume, risk,
                 missing || !data.has("reentry_auto_return") || data.path("reentry_auto_return").asBoolean(true),
-                rules == null ? null : Map.copyOf(rules), longDays, onLong);
+                rules == null ? null : Map.copyOf(rules), longDays, onLong, longFrom);
     }
 
     /** True when the institute has saved "What each status keeps" (else nothing is enforced). */
@@ -138,7 +149,8 @@ public record JourneyStatusConfig(
 
     /** The status a pause of {@code days} gets: the long-break status beyond long_break_days, else the pause status. */
     public String statusForPause(java.time.LocalDate startsOn, java.time.LocalDate endsOn, java.time.LocalDate today) {
-        if (statusOnLongBreak != null && JourneyStatusRules.isLongBreak(longBreakDays, startsOn, endsOn, today)) {
+        if (statusOnLongBreak != null && JourneyStatusRules.isLongBreak(longBreakDays, startsOn, endsOn, today)
+                && (longBreakFrom == null || longBreakFrom.contains(statusOnPause))) {
             return statusOnLongBreak;
         }
         return statusOnPause;
@@ -213,6 +225,7 @@ public record JourneyStatusConfig(
         m.put("suggested_rules", suggested);
         m.put("long_break_days", longBreakDays);
         m.put("status_on_long_break", statusOnLongBreak);
+        m.put("long_break_from", longBreakFrom);
         return m;
     }
 

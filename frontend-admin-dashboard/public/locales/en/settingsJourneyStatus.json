@@ -87,6 +87,8 @@
         "days": "Long break after (days)",
         "daysHint": "0 = off. Counts the pause's planned days, or the days so far for an open-ended pause.",
         "status": "Status for a long break",
-        "statusHint": "Only learners on a plain break status are moved."
+        "statusHint": "Only learners on a plain break status are moved.",
+        "from": "Applies to learners on",
+        "fromHint": "Only these statuses move. A pause that starts on one of them counts too."
     }
 }
