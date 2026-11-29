@@ -1298,4 +1298,53 @@ public interface UserPlanRepository extends JpaRepository<UserPlan, String> {
                  WHERE up.id = :id AND up.nextChargeAt IS NOT NULL
                 """)
         int claimForRenewal(@Param("id") String id, @Param("now") java.util.Date now);
+
+        /**
+         * How many times this learner has ALREADY PAID at this institute, before the plan being
+         * excluded. Drives the welcome-back message: whoever paid once, left, and came back and
+         * paid again is a returning member, and the first payment of a membership is the only one
+         * greeted as new. That first payment is often 1 rupee, because that is both the trial
+         * price and the mandate authorisation charge, and it still counts as having paid.
+         *
+         * <p>Counts a PAID payment, deliberately not an enrolment row.
+         * {@link #countEarlierMembershipsForLearnerAtInstitute} answers a different question and
+         * gets this one wrong both ways: an abandoned checkout leaves an ACTIVE mapping in the
+         * holding batch with no money behind it, while a plan that really was paid can be left
+         * with only a DELETED row. Measured at SuchBliss over all 83 paying enrolments, 18 were
+         * misrouted -- 17 returning learners greeted as new and 1 first-timer greeted as
+         * returning. Same trap as the trial-eligibility rule, which moved off mappings onto a
+         * PAID payment for exactly this reason.
+         *
+         * <p>The person is {@code userId} and, when {@code phone10} is not blank, every account
+         * whose student mobile number ends in those ten digits -- where the phone number is the
+         * identity, one number fronts several accounts and returning through a fresh signup is
+         * normal. Pass an empty string, never null, to count the one account only. Only the ten
+         * digits are compared because stored numbers mix 918130434435, bare ten-digit and
+         * non-Indian forms.
+         *
+         * <p>Commerce plans are excluded, so buying a book does not make a first-time member read
+         * as returning. Only plans created no later than the excluded one count, so the answer
+         * does not drift if the payment event is replayed after the learner has paid again.
+         */
+        @Query(value = """
+                SELECT COUNT(DISTINCT up.id)
+                FROM user_plan up
+                JOIN enroll_invite ei ON ei.id = up.enroll_invite_id
+                WHERE ei.institute_id = :instituteId
+                  AND up.id <> :excludePlanId
+                  AND (up.user_id = :userId
+                       OR (:phone10 <> '' AND EXISTS (
+                            SELECT 1 FROM student s
+                            WHERE s.user_id = up.user_id
+                              AND length(regexp_replace(coalesce(s.mobile_number, ''), '[^0-9]', '', 'g')) >= 10
+                              AND right(regexp_replace(s.mobile_number, '[^0-9]', '', 'g'), 10) = :phone10)))
+                  AND EXISTS (SELECT 1 FROM payment_log pl
+                              WHERE pl.user_plan_id = up.id AND pl.payment_status = 'PAID')
+                  AND up.created_at <= (SELECT x.created_at FROM user_plan x
+                                         WHERE x.id = :excludePlanId)
+                  AND""" + CommercePlans.NOT_COMMERCE_PLAN, nativeQuery = true)
+        long countEarlierPaidEnrolmentsAtInstitute(@Param("userId") String userId,
+                        @Param("instituteId") String instituteId,
+                        @Param("excludePlanId") String excludePlanId,
+                        @Param("phone10") String phone10);
 }
