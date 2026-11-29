@@ -328,7 +328,9 @@ public class JourneyRiskService {
     /** "user|batch" for running breaks on a batch, "user|" for running breaks on the whole learner. */
     private Set<String> onBreak(String instituteId) {
         Set<String> out = new HashSet<>();
-        jdbc.query("SELECT user_id, package_session_id FROM enrolment_break WHERE institute_id = ? AND status = 'ACTIVE'",
+        // Breaks the journey status rules made follow the status; they must not freeze the check.
+        jdbc.query("SELECT user_id, package_session_id FROM enrolment_break WHERE institute_id = ? AND status = 'ACTIVE' "
+                        + "AND source IS DISTINCT FROM 'JOURNEY_STATUS'",
                 rs -> {
                     String ps = rs.getString("package_session_id");
                     out.add(rs.getString("user_id") + "|" + (ps == null ? "" : ps));

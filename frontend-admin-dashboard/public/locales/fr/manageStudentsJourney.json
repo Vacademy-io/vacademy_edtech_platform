@@ -17,7 +17,10 @@
         "importedCase": "Dossier importé ({{status}})",
         "startReentry": "Démarrer la reprise",
         "byReentry": "Défini par la reprise",
-        "byReentryReturn": "Retour après la reprise"
+        "byReentryReturn": "Retour après la reprise",
+        "restrictionPause": "En pause par ce statut",
+        "restrictionHold": "Rappels suspendus par ce statut",
+        "staffBreakApplies": "Une pause définie par l'équipe est en cours ; ses réglages s'appliquent."
     },
     "dialog": {
         "title": "Changer le statut de parcours",
@@ -38,7 +41,17 @@
         "saving": "Enregistrement…",
         "saved_one": "{{count}} statut modifié.",
         "saved_other": "{{count}} statuts modifiés.",
-        "failed": "Impossible de changer le statut."
+        "failed": "Impossible de changer le statut.",
+        "whatItDoes": "Effet de ce statut",
+        "breaksOffHint": "Les pauses et suspensions sont désactivées : seul le statut change. Activez-les dans les paramètres pour appliquer ceci.",
+        "staffBreakHint": "Appliqué comme une pause sur ce groupe. Si l'équipe y a déjà mis une pause, ce sont ses réglages qui s'appliquent.",
+        "nothingSent": "Rien n'est envoyé à l'apprenant.",
+        "ruleStaffBreak_one": "{{count}} groupe a déjà une pause définie par l'équipe ; ses réglages s'appliquent.",
+        "ruleStaffBreak_other": "{{count}} groupes ont déjà une pause définie par l'équipe ; leurs réglages s'appliquent.",
+        "ruleBreaksOff_one": "Pauses désactivées : la règle n'a pas été appliquée à {{count}} groupe.",
+        "ruleBreaksOff_other": "Pauses désactivées : la règle n'a pas été appliquée à {{count}} groupes.",
+        "ruleSkipped_one": "La règle n'a pas pu être appliquée à {{count}} groupe (voir Pauses et suspensions).",
+        "ruleSkipped_other": "La règle n'a pas pu être appliquée à {{count}} groupes (voir Pauses et suspensions)."
     },
     "reentry": {
         "title": "Démarrer la reprise",
@@ -159,5 +172,23 @@
             "noMessage": "Aucun e-mail, WhatsApp ni rappel n'est envoyé pour ce qui est créé ici.",
             "payment": "Paiement supplémentaire : {{amount}} dû le {{date}} (ajouté aux frais de l'apprenant)."
         }
+    },
+    "rule": {
+        "feeOn": "Rappels de frais maintenus",
+        "feeOff": "Rappels de frais arrêtés",
+        "classOn": "Rappels de cours maintenus",
+        "classOff": "Rappels de cours arrêtés",
+        "materials": {
+            "ALL": "Supports conservés",
+            "RECEIVED": "Seulement les supports déjà reçus",
+            "NONE": "Aucun support"
+        },
+        "recordings": {
+            "ALL": "Enregistrements conservés",
+            "RECEIVED": "Seulement les enregistrements déjà reçus",
+            "NONE": "Aucun enregistrement"
+        },
+        "billingPaused": "Facturation en pause",
+        "allNormal": "Tout reste normal"
     }
 }

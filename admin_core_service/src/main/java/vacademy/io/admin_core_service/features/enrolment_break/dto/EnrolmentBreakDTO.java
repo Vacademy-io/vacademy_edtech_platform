@@ -46,4 +46,10 @@ public class EnrolmentBreakDTO {
     private String suggestedResumeMode;
     /** The institute's "keep dates after this many paused days" setting, when set. */
     private Integer keepDatesAfterDays;
+    /** Null = set by staff; JOURNEY_STATUS = made by the journey status rules (ends when the status changes). */
+    private String source;
+    /** A pause: study materials kept (ALL / RECEIVED / NONE). */
+    private String materialsAccess;
+    /** A pause: class recordings kept (ALL / RECEIVED / NONE). */
+    private String recordingsAccess;
 }

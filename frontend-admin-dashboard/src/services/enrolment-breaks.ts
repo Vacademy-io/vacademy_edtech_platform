@@ -68,6 +68,11 @@ export interface EnrolmentBreak {
     suggested_resume_mode?: ResumeMode | null;
     /** The institute's "keep dates after this many paused days" setting, when set. */
     keep_dates_after_days?: number | null;
+    /** Null = set by staff; JOURNEY_STATUS = made by the journey status rules (ends when the status changes). */
+    source?: string | null;
+    /** A pause: study materials / class recordings kept (ALL, RECEIVED = only what came before it, NONE). */
+    materials_access?: 'ALL' | 'RECEIVED' | 'NONE' | null;
+    recordings_access?: 'ALL' | 'RECEIVED' | 'NONE' | null;
 }
 
 export interface LearnerBreaks {

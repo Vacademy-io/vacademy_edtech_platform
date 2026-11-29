@@ -17,7 +17,10 @@
         "importedCase": "Imported case ({{status}})",
         "startReentry": "Start re-entry",
         "byReentry": "Set by re-entry",
-        "byReentryReturn": "Back after re-entry"
+        "byReentryReturn": "Back after re-entry",
+        "restrictionPause": "Paused by this status",
+        "restrictionHold": "Reminders held by this status",
+        "staffBreakApplies": "A break set by staff is running; its own settings apply."
     },
     "dialog": {
         "title": "Change journey status",
@@ -38,7 +41,17 @@
         "saving": "Saving…",
         "saved_one": "{{count}} status changed.",
         "saved_other": "{{count}} statuses changed.",
-        "failed": "Could not change the status."
+        "failed": "Could not change the status.",
+        "whatItDoes": "What this status does",
+        "breaksOffHint": "Breaks and holds is switched off, so only the status changes. Switch it on in Settings to apply this.",
+        "staffBreakHint": "Applied as a break on this batch. If staff already set a break here, that break's own settings apply instead.",
+        "nothingSent": "Nothing is sent to the learner.",
+        "ruleStaffBreak_one": "{{count}} batch already has a break set by staff; its own settings apply.",
+        "ruleStaffBreak_other": "{{count}} batches already have a break set by staff; their own settings apply.",
+        "ruleBreaksOff_one": "Breaks and holds is off: the rule was not applied to {{count}} batch.",
+        "ruleBreaksOff_other": "Breaks and holds is off: the rule was not applied to {{count}} batches.",
+        "ruleSkipped_one": "The rule could not be applied to {{count}} batch (see Breaks and holds).",
+        "ruleSkipped_other": "The rule could not be applied to {{count}} batches (see Breaks and holds)."
     },
     "reentry": {
         "title": "Start re-entry",
@@ -159,5 +172,23 @@
             "noMessage": "No email, WhatsApp or reminder is sent for anything created here.",
             "payment": "Extra payment: {{amount}} due {{date}} (added to the learner's fees)."
         }
+    },
+    "rule": {
+        "feeOn": "Fee reminders continue",
+        "feeOff": "Fee reminders stop",
+        "classOn": "Class reminders continue",
+        "classOff": "Class reminders stop",
+        "materials": {
+            "ALL": "Materials stay",
+            "RECEIVED": "Only materials already received",
+            "NONE": "No materials"
+        },
+        "recordings": {
+            "ALL": "Recordings stay",
+            "RECEIVED": "Only recordings already received",
+            "NONE": "No recordings"
+        },
+        "billingPaused": "Billing pauses",
+        "allNormal": "Everything stays as normal"
     }
 }

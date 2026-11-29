@@ -22,7 +22,14 @@ import {
 } from '@/components/ui/select';
 import { MyButton } from '@/components/design-system/button';
 import { MyInput } from '@/components/design-system/input';
+import { JourneyRuleSummary } from '@/components/shared/journey-rule-summary';
 import {
+    JOURNEY_CONTENT_ACCESS,
+    JOURNEY_RULE_ALL_ON,
+    suggestedJourneyRule,
+    useJourneyStatusSettings,
+    type JourneyContentAccess,
+    type JourneyStatusRule,
     JOURNEY_KINDS,
     JOURNEY_STATUS_QUERY_KEY,
     JOURNEY_STATUS_SETTINGS_DEFAULTS,
@@ -110,12 +117,112 @@ const NumberField = ({
     </div>
 );
 
+/** Per status: fee reminders, class reminders, study materials, class recordings. */
+const StatusRulesTable = ({
+    statuses,
+    rules,
+    onChange,
+    disabled,
+}: {
+    statuses: JourneyStatusDef[];
+    rules: Record<string, JourneyStatusRule>;
+    onChange: (key: string, rule: JourneyStatusRule) => void;
+    disabled?: boolean;
+}) => {
+    const { t } = useTranslation('settingsJourneyStatus');
+    const accessSelect = (
+        id: string,
+        label: string,
+        value: JourneyContentAccess,
+        set: (v: JourneyContentAccess) => void
+    ) => (
+        <div className="space-y-1">
+            <Label htmlFor={id} className="text-caption text-neutral-500 md:sr-only">
+                {label}
+            </Label>
+            <Select value={value} onValueChange={(v) => set(v as JourneyContentAccess)} disabled={disabled}>
+                <SelectTrigger id={id} className="w-full">
+                    <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                    {JOURNEY_CONTENT_ACCESS.map((a) => (
+                        <SelectItem key={a} value={a}>
+                            {t(`keeps.access.${a}`)}
+                        </SelectItem>
+                    ))}
+                </SelectContent>
+            </Select>
+        </div>
+    );
+    return (
+        <div className="rounded-lg border border-neutral-200">
+            <div className="hidden grid-cols-12 gap-3 border-b border-neutral-200 bg-neutral-50 px-3 py-2 text-caption font-semibold text-neutral-600 md:grid">
+                <span className="col-span-3">{t('keeps.status')}</span>
+                <span className="col-span-2">{t('keeps.fee')}</span>
+                <span className="col-span-2">{t('keeps.class')}</span>
+                <span className="col-span-2">{t('keeps.materials')}</span>
+                <span className="col-span-3">{t('keeps.recordings')}</span>
+            </div>
+            <ul className="divide-y divide-neutral-100">
+                {statuses.map((s) => {
+                    const rule = rules[s.key] ?? JOURNEY_RULE_ALL_ON;
+                    const set = (patch: Partial<JourneyStatusRule>) => onChange(s.key, { ...rule, ...patch });
+                    return (
+                        <li key={s.key} className="grid grid-cols-1 gap-3 p-3 md:grid-cols-12 md:items-center">
+                            <div className="min-w-0 md:col-span-3">
+                                <p className="truncate text-body font-semibold text-neutral-800">{s.label}</p>
+                                <JourneyRuleSummary rule={rule} className="text-neutral-500" />
+                            </div>
+                            <div className="flex items-center gap-2 md:col-span-2">
+                                <Switch
+                                    id={`keeps-fee-${s.key}`}
+                                    checked={rule.fee_reminders}
+                                    onCheckedChange={(v) => set({ fee_reminders: v })}
+                                    disabled={disabled}
+                                />
+                                <Label htmlFor={`keeps-fee-${s.key}`} className="text-caption text-neutral-600">
+                                    <span className="md:sr-only">{t('keeps.fee')}: </span>
+                                    {rule.fee_reminders ? t('keeps.on') : t('keeps.off')}
+                                </Label>
+                            </div>
+                            <div className="flex items-center gap-2 md:col-span-2">
+                                <Switch
+                                    id={`keeps-class-${s.key}`}
+                                    checked={rule.class_reminders}
+                                    onCheckedChange={(v) => set({ class_reminders: v })}
+                                    disabled={disabled}
+                                />
+                                <Label htmlFor={`keeps-class-${s.key}`} className="text-caption text-neutral-600">
+                                    <span className="md:sr-only">{t('keeps.class')}: </span>
+                                    {rule.class_reminders ? t('keeps.on') : t('keeps.off')}
+                                </Label>
+                            </div>
+                            <div className="md:col-span-2">
+                                {accessSelect(`keeps-materials-${s.key}`, t('keeps.materials'), rule.materials, (v) =>
+                                    set({ materials: v })
+                                )}
+                            </div>
+                            <div className="md:col-span-3">
+                                {accessSelect(`keeps-recordings-${s.key}`, t('keeps.recordings'), rule.recordings, (v) =>
+                                    set({ recordings: v })
+                                )}
+                            </div>
+                        </li>
+                    );
+                })}
+            </ul>
+        </div>
+    );
+};
+
 export default function JourneyStatusSettings() {
     const { t } = useTranslation('settingsJourneyStatus');
     const queryClient = useQueryClient();
     const [settings, setSettings] = useState<Settings>(JOURNEY_STATUS_SETTINGS_DEFAULTS);
     const [hasChanges, setHasChanges] = useState(false);
     const [newLabel, setNewLabel] = useState('');
+    // Breaks and holds on/off comes from the journey endpoint (the rules need it to apply).
+    const { settings: served } = useJourneyStatusSettings();
 
     const { data, isLoading, isError, refetch } = useQuery({
         queryKey: [JOURNEY_STATUS_SETTINGS_QUERY_KEY, 'page'],
@@ -151,7 +258,8 @@ export default function JourneyStatusSettings() {
         key === settings.default_status ||
         key === settings.status_on_pause ||
         key === settings.status_on_resume ||
-        key === settings.auto_risk.status;
+        key === settings.auto_risk.status ||
+        key === settings.status_on_long_break;
 
     const newKey = toJourneyKey(newLabel);
     const addError =
@@ -175,6 +283,19 @@ export default function JourneyStatusSettings() {
     });
 
     const off = !settings.enabled;
+    const rules = settings.status_rules ?? null;
+    const setRule = (key: string, rule: JourneyStatusRule) =>
+        update({ status_rules: { ...(rules ?? {}), [key]: rule } });
+    const useSuggested = () =>
+        update({
+            status_rules: Object.fromEntries(settings.statuses.map((s) => [s.key, suggestedJourneyRule(s)])),
+            long_break_days: settings.long_break_days ?? 45,
+            status_on_long_break:
+                settings.status_on_long_break ??
+                settings.statuses.find((s) => s.kind === 'STOPPED')?.key ??
+                null,
+        });
+    const stoppedStatuses = settings.statuses.filter((s) => s.kind === 'STOPPED');
     const riskStatuses = settings.statuses.filter((s) => s.kind === 'RISK');
     const activeStatuses = settings.statuses.filter((s) => s.kind === 'ACTIVE');
     const breakStatuses = settings.statuses.filter((s) => s.kind === 'BREAK');
@@ -421,6 +542,111 @@ export default function JourneyStatusSettings() {
                                         <p className="text-caption text-neutral-500">
                                             {t('rules.onResumeHint')}
                                         </p>
+                                    </div>
+                                </div>
+                            </section>
+
+                            {/* What each status keeps */}
+                            <section className="space-y-3" aria-labelledby="journey-keeps-title">
+                                <div>
+                                    <h3
+                                        id="journey-keeps-title"
+                                        className="text-subtitle font-semibold text-neutral-800"
+                                    >
+                                        {t('keeps.title')}
+                                    </h3>
+                                    <p className="text-caption text-neutral-500">{t('keeps.hint')}</p>
+                                </div>
+                                {!rules ? (
+                                    <div className="flex flex-col gap-3 rounded-lg bg-neutral-50 p-3 ring-1 ring-neutral-200 sm:flex-row sm:items-center sm:justify-between">
+                                        <p className="text-caption text-neutral-600">{t('keeps.notSet')}</p>
+                                        <div className="flex shrink-0 gap-2">
+                                            <MyButton
+                                                type="button"
+                                                buttonType="secondary"
+                                                scale="small"
+                                                disable={off}
+                                                onClick={() =>
+                                                    update({
+                                                        status_rules: Object.fromEntries(
+                                                            settings.statuses.map((s) => [s.key, { ...JOURNEY_RULE_ALL_ON }])
+                                                        ),
+                                                    })
+                                                }
+                                            >
+                                                {t('keeps.startBlank')}
+                                            </MyButton>
+                                            <MyButton
+                                                type="button"
+                                                buttonType="primary"
+                                                scale="small"
+                                                disable={off}
+                                                onClick={useSuggested}
+                                            >
+                                                {t('keeps.useSuggested')}
+                                            </MyButton>
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <>
+                                        <StatusRulesTable
+                                            statuses={settings.statuses}
+                                            rules={rules}
+                                            onChange={setRule}
+                                            disabled={off}
+                                        />
+                                        <div className="flex flex-wrap items-center justify-between gap-2">
+                                            <p className="text-caption text-neutral-500">{t('keeps.howItWorks')}</p>
+                                            <MyButton
+                                                type="button"
+                                                buttonType="text"
+                                                scale="small"
+                                                disable={off}
+                                                onClick={() => update({ status_rules: null })}
+                                            >
+                                                {t('keeps.turnOff')}
+                                            </MyButton>
+                                        </div>
+                                        {served.breaks_enabled === false && (
+                                            <p className="rounded-md bg-warning-50 p-3 text-caption text-warning-700 ring-1 ring-warning-200">
+                                                {t('keeps.breaksOff')}
+                                            </p>
+                                        )}
+                                    </>
+                                )}
+                            </section>
+
+                            {/* Long break */}
+                            <section className="space-y-3" aria-labelledby="journey-long-title">
+                                <div>
+                                    <h3
+                                        id="journey-long-title"
+                                        className="text-subtitle font-semibold text-neutral-800"
+                                    >
+                                        {t('longBreak.title')}
+                                    </h3>
+                                    <p className="text-caption text-neutral-500">{t('longBreak.hint')}</p>
+                                </div>
+                                <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                                    <NumberField
+                                        id="journey-long-days"
+                                        label={t('longBreak.days')}
+                                        hint={t('longBreak.daysHint')}
+                                        value={settings.long_break_days ?? 0}
+                                        max={366}
+                                        onChange={(n) => update({ long_break_days: n > 0 ? n : null })}
+                                        disabled={off}
+                                    />
+                                    <div className="space-y-1">
+                                        <Label htmlFor="journey-long-status">{t('longBreak.status')}</Label>
+                                        <StatusSelect
+                                            id="journey-long-status"
+                                            value={settings.status_on_long_break ?? null}
+                                            statuses={stoppedStatuses.length ? stoppedStatuses : settings.statuses}
+                                            onChange={(v) => update({ status_on_long_break: v })}
+                                            disabled={off || !settings.long_break_days}
+                                        />
+                                        <p className="text-caption text-neutral-500">{t('longBreak.statusHint')}</p>
                                     </div>
                                 </div>
                             </section>

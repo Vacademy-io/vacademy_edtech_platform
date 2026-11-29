@@ -18,8 +18,11 @@ import {
     FormMessage,
 } from '@/components/ui/form';
 import { Textarea } from '@/components/ui/textarea';
+import { JourneyRuleSummary } from '@/components/shared/journey-rule-summary';
 import {
     JOURNEY_STATUS_QUERY_KEY,
+    journeyRuleEffect,
+    journeyRuleFor,
     setJourneyStatus,
     type JourneyStatusSettings,
 } from '@/services/journey-status';
@@ -87,6 +90,8 @@ export const ChangeJourneyStatusDialog = ({
 
     const chosenStatus = form.watch('status');
     const chosenKind = settings.statuses.find((s) => s.key === chosenStatus)?.kind;
+    const chosenRule = journeyRuleFor(settings, chosenStatus);
+    const chosenEffect = journeyRuleEffect(chosenRule);
     useEffect(() => {
         if (onReentry && chosenKind === 'REENTRY' && chosenStatus !== initialStatus) {
             const b = form.getValues('batch');
@@ -136,6 +141,12 @@ export const ChangeJourneyStatusDialog = ({
         },
         onSuccess: (res) => {
             toast.success(t('dialog.saved', { count: res.updated }));
+            const staff = res.rules?.STAFF_BREAK ?? 0;
+            const off = res.rules?.BREAKS_OFF ?? 0;
+            const skipped = res.rules?.SKIPPED ?? 0;
+            if (staff > 0) toast.info(t('dialog.ruleStaffBreak', { count: staff }));
+            if (off > 0) toast.warning(t('dialog.ruleBreaksOff', { count: off }));
+            if (skipped > 0) toast.warning(t('dialog.ruleSkipped', { count: skipped }));
             queryClient.invalidateQueries({ queryKey: [JOURNEY_STATUS_QUERY_KEY] });
             onClose();
         },
@@ -231,7 +242,23 @@ export const ChangeJourneyStatusDialog = ({
                             </FormItem>
                         )}
                     />
-                    <p className="text-caption text-neutral-500">{t('dialog.noMessages')}</p>
+                    {chosenRule ? (
+                        <div className="space-y-1 rounded-md bg-neutral-50 p-3 ring-1 ring-neutral-200">
+                            <p className="text-caption font-semibold text-neutral-700">
+                                {t('dialog.whatItDoes')}
+                            </p>
+                            <JourneyRuleSummary rule={chosenRule} />
+                            {chosenEffect !== 'NONE' && settings.breaks_enabled === false && (
+                                <p className="text-caption text-warning-700">{t('dialog.breaksOffHint')}</p>
+                            )}
+                            {chosenEffect !== 'NONE' && settings.breaks_enabled !== false && (
+                                <p className="text-caption text-neutral-500">{t('dialog.staffBreakHint')}</p>
+                            )}
+                            <p className="text-caption text-neutral-500">{t('dialog.nothingSent')}</p>
+                        </div>
+                    ) : (
+                        <p className="text-caption text-neutral-500">{t('dialog.noMessages')}</p>
+                    )}
                 </form>
             </Form>
         </MyDialog>

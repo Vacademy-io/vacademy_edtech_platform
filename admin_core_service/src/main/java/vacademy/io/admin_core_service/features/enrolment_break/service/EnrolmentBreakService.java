@@ -179,6 +179,8 @@ public class EnrolmentBreakService {
         if (!d.preview.getBlockers().isEmpty()) {
             throw new VacademyException(blockerMessage(d.preview.getBlockers().get(0)));
         }
+        handOverJourneyBreaks(req.getUserId(), instituteId, d.course == null ? null : d.course.getPackageSessionId(),
+                d.preview.getStartsOn(), d.today);
         EnrolmentBreak b = new EnrolmentBreak();
         b.setInstituteId(instituteId);
         b.setUserId(req.getUserId());
@@ -246,7 +248,8 @@ public class EnrolmentBreakService {
 
         String psId = course == null ? null : course.getPackageSessionId();
         for (EnrolmentBreak b : existing) {
-            if (!b.isLive()) continue;
+            // A break the journey status rules made gives way to one staff create (handOverJourneyBreaks).
+            if (!b.isLive() || b.isJourneyOwned()) continue;
             boolean sameScope = b.getPackageSessionId() == null || psId == null
                     || psId.equals(b.getPackageSessionId());
             if (sameScope && overlaps(b.getStartsOn(), b.getEndsOn(), startsOn, endsOn)) {
@@ -325,7 +328,7 @@ public class EnrolmentBreakService {
             }
             for (EnrolmentBreak other : repository.findByUserIdAndInstituteIdAndStatusIn(b.getUserId(), instituteId,
                     List.of(EnrolmentBreak.STATUS_SCHEDULED, EnrolmentBreak.STATUS_ACTIVE))) {
-                if (other.getId().equals(b.getId())) continue;
+                if (other.getId().equals(b.getId()) || other.isJourneyOwned()) continue;
                 boolean sameScope = other.getPackageSessionId() == null || b.getPackageSessionId() == null
                         || b.getPackageSessionId().equals(other.getPackageSessionId());
                 if (sameScope && overlaps(other.getStartsOn(), other.getEndsOn(), b.getStartsOn(), newEnd)) {
@@ -341,6 +344,7 @@ public class EnrolmentBreakService {
         }
         b = repository.save(b);
         log("BREAK_CHANGED", b, admin, title(b, "changed"), b.getNote(), meta);
+        if (meta.containsKey("ends_on") && EnrolmentBreak.STATUS_ACTIVE.equals(b.getStatus())) journeyPauseChanged(b, admin);
         guard.invalidate();
         return toDto(b, courseLabel(b.getPackageSessionId()), today);
     }
@@ -764,6 +768,9 @@ public class EnrolmentBreakService {
                 .planEndBefore(b.getPlanEndBefore()).planEndAfter(b.getPlanEndAfter())
                 .startedAt(b.getStartedAt()).endedAt(b.getEndedAt()).createdAt(b.getCreatedAt())
                 .createdByUserId(b.getCreatedByUserId())
+                .source(b.getSource())
+                .materialsAccess(b.isPause() ? b.effectiveMaterialsAccess() : null)
+                .recordingsAccess(b.isPause() ? b.effectiveRecordingsAccess() : null)
                 .suggestedResumeMode(b.isPause() && EnrolmentBreak.STATUS_ACTIVE.equals(b.getStatus()) && today != null
                         ? settings.defaultResumeMode(b.getInstituteId(), (int) Math.max(0, ChronoUnit.DAYS.between(b.getStartsOn(), today)))
                         : null)
@@ -798,17 +805,143 @@ public class EnrolmentBreakService {
      * fails the break.
      */
     private void journeyPause(EnrolmentBreak b, CustomUserDetails admin, boolean started) {
-        if (journeyStatusService == null || !b.isPause() || b.getPackageSessionId() == null) return;
+        // A pause the journey status made follows the status; it must never move the status itself.
+        if (journeyStatusService == null || !b.isPause() || b.getPackageSessionId() == null || b.isJourneyOwned()) return;
         try {
             String actorId = admin != null ? admin.getUserId() : null;
             String actorName = admin != null ? admin.getFullName() : null;
             if (started) {
-                journeyStatusService.onPauseStarted(b.getInstituteId(), b.getUserId(), b.getPackageSessionId(), actorId, actorName);
+                journeyStatusService.onPauseStarted(b.getInstituteId(), b.getUserId(), b.getPackageSessionId(),
+                        b.getStartsOn(), b.getEndsOn(), actorId, actorName);
             } else {
                 journeyStatusService.onPauseEnded(b.getInstituteId(), b.getUserId(), b.getPackageSessionId(), actorId, actorName);
             }
         } catch (Exception e) {
             log.warn("[enrolment-break] journey status not updated for break {}: {}", b.getId(), e.getMessage());
+        }
+    }
+
+    /** A staff pause got longer (or open ended): journey status may move to the long-break status. */
+    private void journeyPauseChanged(EnrolmentBreak b, CustomUserDetails admin) {
+        if (journeyStatusService == null || !b.isPause() || b.getPackageSessionId() == null || b.isJourneyOwned()) return;
+        try {
+            journeyStatusService.onPauseChanged(b.getInstituteId(), b.getUserId(), b.getPackageSessionId(),
+                    b.getStartsOn(), b.getEndsOn(), admin != null ? admin.getUserId() : null,
+                    admin != null ? admin.getFullName() : null);
+        } catch (Exception e) {
+            log.warn("[enrolment-break] journey status not updated for break {}: {}", b.getId(), e.getMessage());
+        }
+    }
+
+    // ------------------------------------------------------------------ journey status rules
+
+    /** What the journey status rules ask for on one batch (JourneyStatusRules.Effect, as plain values). */
+    public record JourneySpec(String kind, boolean stopClassReminders, boolean stopFeeReminders, boolean removeAccess,
+                              String materials, String recordings, String reason) {}
+
+    /** Live breaks of a learner covering this batch (on the batch or on all their courses). */
+    public List<EnrolmentBreak> liveBreaksFor(String instituteId, String userId, String packageSessionId) {
+        List<EnrolmentBreak> out = new ArrayList<>();
+        for (EnrolmentBreak b : repository.findByUserIdAndInstituteIdAndStatusIn(userId, instituteId,
+                List.of(EnrolmentBreak.STATUS_SCHEDULED, EnrolmentBreak.STATUS_ACTIVE))) {
+            if (b.getPackageSessionId() == null || b.getPackageSessionId().equals(packageSessionId)) out.add(b);
+        }
+        return out;
+    }
+
+    /** True when a journey-owned break already does exactly what {@code spec} asks. */
+    public static boolean matches(EnrolmentBreak b, JourneySpec spec) {
+        return b.getKind().equals(spec.kind())
+                && b.isStopClassReminders() == spec.stopClassReminders()
+                && b.isStopFeeReminders() == spec.stopFeeReminders()
+                && b.isRemoveAccess() == spec.removeAccess()
+                && b.effectiveMaterialsAccess().equals(spec.materials())
+                && b.effectiveRecordingsAccess().equals(spec.recordings());
+    }
+
+    /**
+     * Creates and starts (today, open ended) the break a journey status asks for, marked
+     * JOURNEY_STATUS. Never throws for an expected reason (it runs inside the status change's
+     * transaction): returns null plus the reason in {@code why[0]} when it cannot be made
+     * (a staff break overlaps, the learner is not in the batch, ...). Breaks being switched off
+     * is the caller's check. Sends nothing.
+     */
+    public EnrolmentBreak createForJourney(String instituteId, String userId, String packageSessionId, JourneySpec spec,
+                                           String actorId, String[] why) {
+        EnrolmentBreakRequestDTO req = EnrolmentBreakRequestDTO.builder()
+                .userId(userId).kind(spec.kind()).packageSessionId(packageSessionId)
+                .stopClassReminders(spec.stopClassReminders()).stopFeeReminders(spec.stopFeeReminders())
+                .removeAccess(spec.removeAccess()).build();
+        Draft d = draft(req, instituteId);
+        List<String> blockers = new ArrayList<>(d.preview.getBlockers());
+        // A hold that keeps both kinds of reminder is not a break; the caller never asks for one.
+        if (!blockers.isEmpty()) {
+            if (why != null) why[0] = blockers.get(0);
+            return null;
+        }
+        EnrolmentBreak b = new EnrolmentBreak();
+        b.setInstituteId(instituteId);
+        b.setUserId(userId);
+        b.setPackageSessionId(packageSessionId);
+        b.setUserPlanId(d.course == null ? null : d.course.getUserPlanId());
+        b.setKind(d.preview.getKind());
+        b.setStopClassReminders(spec.stopClassReminders());
+        b.setStopFeeReminders(spec.stopFeeReminders());
+        b.setRemoveAccess(EnrolmentBreak.KIND_PAUSE.equals(d.preview.getKind()) && spec.removeAccess());
+        b.setMaterialsAccess(b.isPause() ? spec.materials() : null);
+        b.setRecordingsAccess(b.isPause() ? spec.recordings() : null);
+        b.setSource(EnrolmentBreak.SOURCE_JOURNEY_STATUS);
+        b.setStartsOn(d.today);
+        b.setEndsOn(null);
+        b.setReason(trimTo(spec.reason(), 100));
+        b.setStatus(EnrolmentBreak.STATUS_SCHEDULED);
+        b.setCreatedByUserId(actorId);
+        b = repository.save(b);
+        start(b);
+        log("BREAK_CREATED", b, null, title(b, "created by journey status"), spec.reason(), Map.of(
+                "kind", b.getKind(), "starts_on", b.getStartsOn().toString(), "ends_on", "",
+                "source", EnrolmentBreak.SOURCE_JOURNEY_STATUS));
+        guard.invalidate();
+        return b;
+    }
+
+    /**
+     * Ends a break the journey status made (only those: a staff break is never passed here). A
+     * running pause resumes with the institute's default resume choice, exactly like Resume.
+     */
+    public void endForJourney(EnrolmentBreak b, String note) {
+        if (b == null || !b.isJourneyOwned() || !b.isLive()) return;
+        LocalDate today = guard.today(b.getInstituteId());
+        if (EnrolmentBreak.STATUS_SCHEDULED.equals(b.getStatus())) {
+            b.setStatus(EnrolmentBreak.STATUS_CANCELLED);
+            b.setEndKind(EnrolmentBreak.END_CANCELLED);
+            b.setEndedAt(LocalDateTime.now());
+            repository.save(b);
+            log("BREAK_CANCELLED", b, null, title(b, "cancelled by journey status"), note, Map.of());
+            guard.invalidate();
+            return;
+        }
+        finish(b, EnrolmentBreakEndRequestDTO.builder().note(note).build(), today, EnrolmentBreak.END_MANUAL, null);
+    }
+
+    /**
+     * Staff are creating a break on this scope: journey-owned breaks there give way. One that
+     * would overlap ends now when the staff break starts today, else the day before it starts.
+     */
+    private void handOverJourneyBreaks(String userId, String instituteId, String packageSessionId, LocalDate staffStart,
+                                       LocalDate today) {
+        for (EnrolmentBreak j : repository.findByUserIdAndInstituteIdAndStatusIn(userId, instituteId,
+                List.of(EnrolmentBreak.STATUS_SCHEDULED, EnrolmentBreak.STATUS_ACTIVE))) {
+            if (!j.isJourneyOwned()) continue;
+            boolean sameScope = packageSessionId == null || packageSessionId.equals(j.getPackageSessionId());
+            if (!sameScope || !overlaps(j.getStartsOn(), j.getEndsOn(), staffStart, null)) continue;
+            if (!staffStart.isAfter(today)) {
+                endForJourney(j, "Replaced by a break set by staff");
+            } else {
+                j.setEndsOn(staffStart.minusDays(1).isBefore(j.getStartsOn()) ? j.getStartsOn() : staffStart.minusDays(1));
+                repository.save(j);
+                guard.invalidate();
+            }
         }
     }
 

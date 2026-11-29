@@ -36,6 +36,12 @@ public class EnrolmentBreakGuard {
 
     public enum Category { CLASS, FEE }
 
+    /** Course content a pause can take away (see {@link #contentCutoff}). */
+    public enum Content { MATERIALS, RECORDINGS }
+
+    /** {@link #contentCutoff} for "nothing at all". */
+    public static final LocalDate NOTHING = LocalDate.MIN;
+
     private static final long TTL_MS = 60_000L;
 
     private final EnrolmentBreakRepository repository;
@@ -218,6 +224,56 @@ public class EnrolmentBreakGuard {
             log.warn("[enrolment-break] access-pause check failed for {}: {}", userId, e.getMessage());
         }
         return false;
+    }
+
+    /**
+     * What a running pause leaves this learner of a batch's {@code content}: null = everything
+     * (no restriction), {@link #NOTHING} = none of it, any other date = only what was released
+     * before that day (the pause's first day). A pause that removes access removes recordings
+     * too. Fail-open like every check here.
+     */
+    public LocalDate contentCutoff(String userId, String packageSessionId, Content content) {
+        if (userId == null || packageSessionId == null || content == null) return null;
+        try {
+            LocalDate cutoff = null;
+            for (EnrolmentBreak b : active()) {
+                if (!b.isPause() || !EnrolmentBreak.STATUS_ACTIVE.equals(b.getStatus()) || !userId.equals(b.getUserId())) continue;
+                if (b.getPackageSessionId() != null && !packageSessionId.equals(b.getPackageSessionId())) continue;
+                LocalDate c = cutoffOf(b, content);
+                if (c != null && (cutoff == null || c.isBefore(cutoff))) cutoff = c;
+            }
+            return cutoff;
+        } catch (Exception e) {
+            log.warn("[enrolment-break] content check failed for {}: {}", userId, e.getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * Every batch of this learner whose {@code content} a running pause restricts, with its cut-off
+     * (see {@link #contentCutoff}). Empty for nearly everyone, from memory.
+     */
+    public Map<String, LocalDate> contentCutoffs(String userId, Content content) {
+        Map<String, LocalDate> out = new java.util.HashMap<>();
+        if (userId == null || content == null) return out;
+        try {
+            for (EnrolmentBreak b : active()) {
+                if (!b.isPause() || !EnrolmentBreak.STATUS_ACTIVE.equals(b.getStatus()) || !userId.equals(b.getUserId())
+                        || b.getPackageSessionId() == null) continue;
+                LocalDate c = cutoffOf(b, content);
+                if (c != null) out.merge(b.getPackageSessionId(), c, (x, y) -> x.isBefore(y) ? x : y);
+            }
+        } catch (Exception e) {
+            log.warn("[enrolment-break] content check failed for {}: {}", userId, e.getMessage());
+        }
+        return out;
+    }
+
+    static LocalDate cutoffOf(EnrolmentBreak b, Content content) {
+        String access = content == Content.MATERIALS ? b.effectiveMaterialsAccess() : b.effectiveRecordingsAccess();
+        if (EnrolmentBreak.ACCESS_NONE.equals(access)) return NOTHING;
+        if (EnrolmentBreak.ACCESS_RECEIVED.equals(access)) return b.getStartsOn();
+        return null;
     }
 
     /** The subset of these plans that are paused. */

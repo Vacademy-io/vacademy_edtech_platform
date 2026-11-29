@@ -58,5 +58,35 @@
         "hint": "Démarrez une reprise depuis le profil de l'élève : le groupe passe au statut Reprise, avec un cours supplémentaire ou un cours passerelle pour rattraper.",
         "autoReturn": "Repasser à {{status}} après la date de reprise",
         "noStatus": "Ajoutez un statut de type Reprise pour utiliser le formulaire de reprise."
+    },
+    "keeps": {
+        "title": "Ce que chaque statut conserve",
+        "hint": "Choisissez ce que l'apprenant garde pour chaque statut. Un changement de statut l'applique via Pauses et suspensions ; revenir à un statut qui garde tout y met fin.",
+        "status": "Statut",
+        "fee": "Rappels de frais",
+        "class": "Rappels de cours",
+        "materials": "Supports de cours",
+        "recordings": "Enregistrements des cours",
+        "on": "Oui",
+        "off": "Non",
+        "access": {
+            "ALL": "Tout",
+            "RECEIVED": "Déjà reçus seulement",
+            "NONE": "Rien"
+        },
+        "notSet": "Non défini : chaque statut garde tout, comme aujourd'hui. Définissez-le pour arrêter des rappels ou limiter le contenu selon le statut.",
+        "startBlank": "Partir de tout activé",
+        "useSuggested": "Utiliser les règles suggérées",
+        "howItWorks": "Seuls des rappels s'arrêtent → suspension des rappels (la facturation continue). Du contenu limité → pause (facturation en pause, dates décalées à la reprise). Les pauses définies par l'équipe ne sont jamais modifiées.",
+        "turnOff": "Ne plus utiliser ces règles",
+        "breaksOff": "Les pauses et suspensions sont désactivées pour cet établissement : ces règles ne s'appliquent pas. Activez-les dans Paramètres → Pauses et suspensions."
+    },
+    "longBreak": {
+        "title": "Pauses longues",
+        "hint": "Une pause plus longue que ceci fait passer l'apprenant à un autre statut au lieu du statut de pause (par exemple Suspendu après 45 jours).",
+        "days": "Pause longue au-delà de (jours)",
+        "daysHint": "0 = désactivé. Compte les jours prévus de la pause, ou les jours écoulés pour une pause sans fin.",
+        "status": "Statut d'une pause longue",
+        "statusHint": "Seuls les apprenants sur un simple statut de pause sont déplacés."
     }
 }

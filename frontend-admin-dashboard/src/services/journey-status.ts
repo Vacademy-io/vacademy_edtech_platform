@@ -44,6 +44,57 @@ export interface JourneyAutoRisk {
     auto_return: boolean;
 }
 
+/** How much of the course a learner keeps on a status. */
+export type JourneyContentAccess = 'ALL' | 'RECEIVED' | 'NONE';
+
+export const JOURNEY_CONTENT_ACCESS: JourneyContentAccess[] = ['ALL', 'RECEIVED', 'NONE'];
+
+/** "What each status keeps" for one status (JourneyStatusRules on the server). */
+export interface JourneyStatusRule {
+    fee_reminders: boolean;
+    class_reminders: boolean;
+    materials: JourneyContentAccess;
+    recordings: JourneyContentAccess;
+}
+
+export const JOURNEY_RULE_ALL_ON: JourneyStatusRule = {
+    fee_reminders: true,
+    class_reminders: true,
+    materials: 'ALL',
+    recordings: 'ALL',
+};
+
+/** What a rule does through Breaks and holds: nothing, a hold (reminders only) or a pause (billing pauses too). */
+export const journeyRuleEffect = (rule: JourneyStatusRule | null | undefined): 'NONE' | 'HOLD' | 'PAUSE' => {
+    if (!rule) return 'NONE';
+    if (rule.materials !== 'ALL' || rule.recordings !== 'ALL') return 'PAUSE';
+    if (!rule.fee_reminders || !rule.class_reminders) return 'HOLD';
+    return 'NONE';
+};
+
+/** Same suggestion the server makes (JourneyStatusRules.suggested): Nrithya's table. */
+export const suggestedJourneyRule = (s: JourneyStatusDef): JourneyStatusRule => {
+    if (s.key.includes('journey_pause') || s.key === 'pause') {
+        return { fee_reminders: false, class_reminders: false, materials: 'RECEIVED', recordings: 'RECEIVED' };
+    }
+    if (s.kind === 'BREAK' || s.kind === 'RISK') {
+        return { fee_reminders: true, class_reminders: false, materials: 'ALL', recordings: 'ALL' };
+    }
+    if (s.kind === 'STOPPED') {
+        return { fee_reminders: false, class_reminders: false, materials: 'NONE', recordings: 'NONE' };
+    }
+    return { ...JOURNEY_RULE_ALL_ON };
+};
+
+/** The rule of a status; null while the institute has not saved the rules (nothing enforced). */
+export const journeyRuleFor = (
+    settings: JourneyStatusSettings,
+    key?: string | null
+): JourneyStatusRule | null => {
+    if (!settings.status_rules) return null;
+    return (key && settings.status_rules[key]) || JOURNEY_RULE_ALL_ON;
+};
+
 export interface JourneyStatusSettings {
     enabled: boolean;
     statuses: JourneyStatusDef[];
@@ -53,6 +104,13 @@ export interface JourneyStatusSettings {
     auto_risk: JourneyAutoRisk;
     /** A learner the re-entry flow put on Re-entry goes back to the default status after its date. */
     reentry_auto_return: boolean;
+    /** What each status keeps; null/absent = not set, nothing is enforced. */
+    status_rules?: Record<string, JourneyStatusRule> | null;
+    /** A pause longer than this many days sets status_on_long_break instead. Null = off. */
+    long_break_days?: number | null;
+    status_on_long_break?: string | null;
+    /** Not saved (from the journey settings endpoint): Breaks and holds on for the institute. */
+    breaks_enabled?: boolean;
     /** Not saved: true when the institute has ever saved this setting (on or off). */
     configured?: boolean;
     /** Reminder before a learner's return from a break (off by default). */
@@ -106,6 +164,9 @@ export const JOURNEY_STATUS_SETTINGS_DEFAULTS: JourneyStatusSettings = {
         auto_return: true,
     },
     reentry_auto_return: true,
+    status_rules: null,
+    long_break_days: null,
+    status_on_long_break: 'suspended',
 };
 
 /** "Temporary Break" → "temporary_break" (the server normalises keys the same way). */
@@ -155,6 +216,10 @@ export const saveJourneyStatusSettings = async (data: JourneyStatusSettings): Pr
                 auto_risk: data.auto_risk,
                 reentry_auto_return: data.reentry_auto_return,
                 return_reminder: data.return_reminder ?? RETURN_REMINDER_DEFAULTS,
+                // Only saved once staff have set them: absent = old behaviour (nothing enforced).
+                ...(data.status_rules ? { status_rules: data.status_rules } : {}),
+                long_break_days: data.long_break_days ?? null,
+                status_on_long_break: data.status_on_long_break ?? null,
             },
         },
         { params: { instituteId, settingKey: JOURNEY_STATUS_SETTING_KEY } }
@@ -208,6 +273,21 @@ export interface JourneyEnrolment {
     on_pause?: boolean;
     /** This row is a temporary extra-class link, not an enrolment of its own. */
     extra_class?: boolean;
+    /** The running break the journey status rules made for this batch, if any. */
+    journey_break?: JourneyBreakSummary | null;
+    /** A break set by staff covers this batch (its own settings apply; the rules add nothing). */
+    staff_break?: boolean;
+}
+
+export interface JourneyBreakSummary {
+    id: string;
+    kind: 'HOLD' | 'PAUSE';
+    stop_class_reminders: boolean;
+    stop_fee_reminders: boolean;
+    materials: JourneyContentAccess;
+    recordings: JourneyContentAccess;
+    stop_billing: boolean;
+    starts_on: string | null;
 }
 
 export interface JourneyHistoryEntry {
@@ -228,6 +308,7 @@ export interface JourneyHistoryEntry {
 
 export interface LearnerJourney {
     enabled: boolean;
+    breaks_enabled?: boolean;
     enrolments: JourneyEnrolment[];
     history: JourneyHistoryEntry[];
 }
@@ -259,7 +340,7 @@ export interface SetJourneyStatusRequest {
 export const setJourneyStatus = async (
     instituteId: string,
     body: SetJourneyStatusRequest
-): Promise<{ updated: number }> => {
+): Promise<{ updated: number; rules?: Record<string, number> }> => {
     const res = await authenticatedAxiosInstance.post(JOURNEY_STATUS_SET, body, {
         params: { instituteId },
     });

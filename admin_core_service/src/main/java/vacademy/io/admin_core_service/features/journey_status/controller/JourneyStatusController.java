@@ -55,7 +55,10 @@ public class JourneyStatusController {
                                                         @RequestAttribute("user") CustomUserDetails user) {
         instituteAccessValidator.requireInstituteStaffOrSuperAdmin(user, instituteId);
         service.forget(instituteId);
-        return ResponseEntity.ok(service.config(instituteId).toJson());
+        Map<String, Object> out = new java.util.LinkedHashMap<>(service.config(instituteId).toJson());
+        // The status rules are enforced through Breaks and holds; the UI shows a hint while it is off.
+        out.put("breaks_enabled", service.breaksEnabled(instituteId));
+        return ResponseEntity.ok(out);
     }
 
     /** One learner's status in each current batch, and their journey history. */
@@ -120,9 +123,25 @@ public class JourneyStatusController {
         } catch (Exception e) {
             throw new VacademyException("Next action date must be a date (YYYY-MM-DD)");
         }
-        int changed = service.setManual(instituteId, targets, req.getStatusKey(), req.getReason(), next,
-                user.getUserId(), user.getFullName());
-        return ResponseEntity.ok(Map.of("updated", changed));
+        JourneyStatusService.SetResult r = service.setManualWithOutcomes(instituteId, targets, req.getStatusKey(),
+                req.getReason(), next, user.getUserId(), user.getFullName());
+        // rules: how "What each status keeps" went (CREATED, KEPT, ENDED, STAFF_BREAK, BREAKS_OFF, ...).
+        return ResponseEntity.ok(Map.of("updated", r.changed(), "rules", r.rules()));
+    }
+
+    /**
+     * Applies "What each status keeps" to statuses set before the rules were saved. dry_run (the
+     * default) only counts what would happen. Institute admins only; sends nothing.
+     */
+    @PostMapping("/apply-rules")
+    @Auditable(entityType = "INSTITUTE", action = "UPDATE", entityIdExpr = "#instituteId",
+            descriptionExpr = "'applied journey status rules (dry run ' + #dryRun + ')'")
+    public ResponseEntity<Map<String, Object>> applyRules(@RequestParam("instituteId") String instituteId,
+                                                          @RequestParam(value = "dryRun", defaultValue = "true") boolean dryRun,
+                                                          @RequestAttribute("user") CustomUserDetails user) {
+        instituteAccessValidator.requireInstituteAdminOrSuperAdmin(user, instituteId);
+        service.forget(instituteId);
+        return ResponseEntity.ok(service.applyRulesToExisting(instituteId, dryRun, user.getUserId()));
     }
 
     /**

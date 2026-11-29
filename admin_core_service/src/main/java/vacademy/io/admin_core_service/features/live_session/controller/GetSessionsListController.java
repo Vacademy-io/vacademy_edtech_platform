@@ -93,7 +93,8 @@ public class GetSessionsListController {
             @RequestParam(value = "endDate", required = false) String endDate,
             @RequestAttribute("user") CustomUserDetails user) {
         return ResponseEntity.ok(learnerPastSessionService.getPastSessions(
-                batchId, userId, instituteId, page, size, startDate, endDate));
+                batchId, userId, instituteId, page, size, startDate, endDate,
+                user == null ? null : user.getUserId()));
     }
 
     @GetMapping("/by-user-id")

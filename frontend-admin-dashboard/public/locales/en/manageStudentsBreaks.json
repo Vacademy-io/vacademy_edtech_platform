@@ -24,7 +24,8 @@
         "add": "Add break",
         "allTaken": "Every course already has a break.",
         "offNotice": "Breaks and holds are switched off for new breaks. This one continues until it ends, and you can still end it here.",
-        "noEndDate": "no end date"
+        "noEndDate": "no end date",
+        "byJourney": "Set by journey status. Changing the status ends it."
     },
     "status": {
         "onHold": "On hold",
@@ -38,7 +39,8 @@
         "classOff": "Class reminders off",
         "feeOff": "Fee reminders off",
         "accessOff": "Course access off",
-        "billingOff": "No charges or expiry"
+        "billingOff": "No charges or expiry",
+        "receivedOnly": "Limited course content"
     },
     "reasons": {
         "TRAVEL": "Travel",
