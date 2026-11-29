@@ -1185,12 +1185,6 @@ public class PaymentLogService {
                 // nothing. The learner record holds the same two fields, so fall back to it, and
                 // fill only what is missing so a good value from auth is never overwritten.
                 fillMissingLearnerContact(successCtx, paymentLog.getUserId());
-                // The day a paid term runs to, formatted the way the other labels here are, so a
-                // paid welcome can state the validity. Absent for a plan with no end date.
-                String endLabel = planEndLabel(paidPlan);
-                if (StringUtils.hasText(endLabel)) {
-                    successCtx.put("planEndDateLabel", endLabel);
-                }
                 // Programme start label ("20th July") for welcome templates. Published
                 // under both keys: 'nextMonday' for templates already using it, and the
                 // accurate 'trialStartDate' for anyone whose start day isn't Monday.
@@ -3181,32 +3175,6 @@ public class PaymentLogService {
 
     private static String asText(Object value) {
         return value == null ? null : String.valueOf(value);
-    }
-
-    /**
-     * The day a plan term runs to, in the invite billing timezone and in the same wording the
-     * start labels use. Empty when the plan has no end date, which is a lifetime enrolment and
-     * has no validity to quote.
-     */
-    private String planEndLabel(UserPlan plan) {
-        if (plan == null || plan.getEndDate() == null) {
-            return null;
-        }
-        String settingJson = null;
-        try {
-            if (plan.getEnrollInvite() != null) {
-                settingJson = plan.getEnrollInvite().getSettingJson();
-            }
-        } catch (Exception e) {
-            log.debug("Could not read invite setting for the plan end-date label: {}", e.getMessage());
-        }
-        try {
-            return TrialStartResolver.label(plan.getEndDate().toInstant()
-                    .atZone(TrialStartResolver.zoneFromInvite(settingJson)));
-        } catch (Exception e) {
-            log.debug("Could not format the plan end-date label: {}", e.getMessage());
-            return null;
-        }
     }
 
     private String trialStartLabel(UserPlan plan) {
