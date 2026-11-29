@@ -26,7 +26,8 @@
         "add": "Ajouter une pause",
         "allTaken": "Chaque cours a déjà une pause.",
         "offNotice": "Les nouvelles pauses sont désactivées. Celle-ci continue jusqu’à sa fin, et vous pouvez toujours la terminer ici.",
-        "noEndDate": "sans date de fin"
+        "noEndDate": "sans date de fin",
+        "byJourney": "Défini par le statut de parcours. Changer le statut y met fin."
     },
     "status": {
         "onHold": "Rappels suspendus",
@@ -40,7 +41,8 @@
         "classOff": "Rappels de cours arrêtés",
         "feeOff": "Rappels de paiement arrêtés",
         "accessOff": "Accès au cours coupé",
-        "billingOff": "Ni prélèvement ni expiration"
+        "billingOff": "Ni prélèvement ni expiration",
+        "receivedOnly": "Contenu du cours limité"
     },
     "reasons": {
         "TRAVEL": "Voyage",

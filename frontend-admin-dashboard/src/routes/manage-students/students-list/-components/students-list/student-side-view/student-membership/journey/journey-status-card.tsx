@@ -4,6 +4,7 @@ import { CaretDown, CaretRight, Compass } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { JourneyStatusBadge } from '@/components/shared/journey-status-badge';
+import { JourneyRuleSummary } from '@/components/shared/journey-rule-summary';
 import {
     findJourneyStatus,
     findReentryStatus,
@@ -142,6 +143,26 @@ export const JourneyStatusCard = ({ userId, instituteId, learnerName }: JourneyS
                                     )}
                                     {subline(e) && (
                                         <p className="text-caption text-neutral-500">{subline(e)}</p>
+                                    )}
+                                    {e.journey_break && (
+                                        <div className="rounded-md bg-neutral-50 px-2 py-1 ring-1 ring-neutral-200">
+                                            <p className="text-caption font-semibold text-neutral-700">
+                                                {e.journey_break.kind === 'PAUSE'
+                                                    ? t('card.restrictionPause')
+                                                    : t('card.restrictionHold')}
+                                            </p>
+                                            <JourneyRuleSummary
+                                                rule={{
+                                                    fee_reminders: !e.journey_break.stop_fee_reminders,
+                                                    class_reminders: !e.journey_break.stop_class_reminders,
+                                                    materials: e.journey_break.materials,
+                                                    recordings: e.journey_break.recordings,
+                                                }}
+                                            />
+                                        </div>
+                                    )}
+                                    {!e.journey_break && e.staff_break && settings.status_rules && (
+                                        <p className="text-caption text-neutral-500">{t('card.staffBreakApplies')}</p>
                                     )}
                                 </div>
                                 <MyButton

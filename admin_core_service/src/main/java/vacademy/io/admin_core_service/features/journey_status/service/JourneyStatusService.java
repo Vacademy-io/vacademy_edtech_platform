@@ -61,6 +61,15 @@ public class JourneyStatusService {
 
     @Autowired private JdbcTemplate jdbc;
     @Autowired private PlatformTransactionManager transactionManager;
+    /** Lazy: JourneyBreakRules → EnrolmentBreakService → this. */
+    @Autowired private org.springframework.beans.factory.ObjectProvider<JourneyBreakRules> breakRules;
+    @Autowired(required = false)
+    private vacademy.io.admin_core_service.features.enrolment_break.service.EnrolmentBreakGuard breakGuard;
+    @Autowired(required = false)
+    private vacademy.io.admin_core_service.features.enrolment_break.service.EnrolmentBreakSettings breakSettings;
+
+    /** Rule outcomes of a staff change on this thread (for the bulk result); set by setManualWithOutcomes. */
+    private static final ThreadLocal<Map<String, Integer>> OUTCOMES = new ThreadLocal<>();
 
     private record Cached(JourneyStatusConfig config, long at) {}
 
@@ -79,6 +88,11 @@ public class JourneyStatusService {
 
     public boolean isEnabled(String instituteId) {
         return config(instituteId).enabled();
+    }
+
+    /** Breaks and holds on for the institute (the status rules need it to start a break). */
+    public boolean breaksEnabled(String instituteId) {
+        return breakSettings != null && breakSettings.isEnabled(instituteId);
     }
 
     public void forget(String instituteId) {
@@ -142,11 +156,51 @@ public class JourneyStatusService {
             e.put("extra_class", Boolean.TRUE.equals(r.get("extra_class")));
             enrolments.add(e);
         }
+        Map<String, List<Map<String, Object>>> breaksByBatch = liveBreaksByBatch(instituteId, userId);
+        for (Map<String, Object> e : enrolments) {
+            List<Map<String, Object>> live = new ArrayList<>(breaksByBatch.getOrDefault((String) e.get("package_session_id"), List.of()));
+            live.addAll(breaksByBatch.getOrDefault("", List.of()));
+            Map<String, Object> journey = null;
+            boolean staff = false;
+            for (Map<String, Object> b : live) {
+                if ("JOURNEY_STATUS".equals(b.get("source"))) journey = b; else staff = true;
+            }
+            e.put("journey_break", journey);
+            e.put("staff_break", staff);
+        }
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("enabled", cfg.enabled());
         out.put("config", cfg.toJson());
+        out.put("breaks_enabled", breakSettings != null && breakSettings.isEnabled(instituteId));
         out.put("enrolments", enrolments);
         out.put("history", history(instituteId, userId));
+        return out;
+    }
+
+    /** Running breaks of a learner keyed by batch ("" = all courses), with what each keeps. */
+    private Map<String, List<Map<String, Object>>> liveBreaksByBatch(String instituteId, String userId) {
+        Map<String, List<Map<String, Object>>> out = new HashMap<>();
+        for (Map<String, Object> r : jdbc.queryForList("""
+                SELECT id, kind, package_session_id, source, stop_class_reminders, stop_fee_reminders, remove_access,
+                       materials_access, recordings_access, starts_on
+                  FROM enrolment_break
+                 WHERE institute_id = ? AND user_id = ? AND status = 'ACTIVE'
+                """, instituteId, userId)) {
+            Map<String, Object> b = new LinkedHashMap<>();
+            boolean pause = "PAUSE".equals(r.get("kind"));
+            boolean remove = Boolean.TRUE.equals(r.get("remove_access"));
+            b.put("id", r.get("id"));
+            b.put("kind", r.get("kind"));
+            b.put("source", r.get("source"));
+            b.put("stop_class_reminders", Boolean.TRUE.equals(r.get("stop_class_reminders")));
+            b.put("stop_fee_reminders", Boolean.TRUE.equals(r.get("stop_fee_reminders")));
+            b.put("materials", !pause ? "ALL" : r.get("materials_access") != null ? r.get("materials_access") : remove ? "NONE" : "ALL");
+            b.put("recordings", !pause ? "ALL" : r.get("recordings_access") != null ? r.get("recordings_access") : remove ? "NONE" : "ALL");
+            b.put("stop_billing", pause);
+            b.put("starts_on", r.get("starts_on") == null ? null : r.get("starts_on").toString());
+            String ps = (String) r.get("package_session_id");
+            out.computeIfAbsent(ps == null ? "" : ps, k -> new ArrayList<>()).add(b);
+        }
         return out;
     }
 
@@ -283,6 +337,14 @@ public class JourneyStatusService {
      */
     public int setManual(String instituteId, List<Target> targets, String statusKey, String reason,
                          LocalDate nextActionDate, String actorId, String actorName) {
+        return setManualWithOutcomes(instituteId, targets, statusKey, reason, nextActionDate, actorId, actorName).changed();
+    }
+
+    /** How a staff change went: statuses changed, and how often each rule outcome happened (JourneyBreakRules.Outcome). */
+    public record SetResult(int changed, Map<String, Integer> rules) {}
+
+    public SetResult setManualWithOutcomes(String instituteId, List<Target> targets, String statusKey, String reason,
+                                           LocalDate nextActionDate, String actorId, String actorName) {
         JourneyStatusConfig cfg = config(instituteId);
         if (!cfg.enabled()) throw new VacademyException("Journey status is switched off for this institute");
         String key = cfg.resolve(statusKey);
@@ -293,13 +355,19 @@ public class JourneyStatusService {
         if (resolved.size() > MAX_BULK) throw new VacademyException("At most " + MAX_BULK + " enrolments at a time");
         String why = trimTo(reason, 500);
         int changed = 0;
-        TransactionTemplate tx = new TransactionTemplate(transactionManager);
-        for (Target t : resolved) {
-            Boolean ok = tx.execute(s -> apply(instituteId, cfg, t.userId(), t.packageSessionId(), key, why, nextActionDate,
-                    SOURCE_MANUAL, actorId, actorName, null, true));
-            if (Boolean.TRUE.equals(ok)) changed++;
+        Map<String, Integer> outcomes = new LinkedHashMap<>();
+        OUTCOMES.set(outcomes);
+        try {
+            TransactionTemplate tx = new TransactionTemplate(transactionManager);
+            for (Target t : resolved) {
+                Boolean ok = tx.execute(s -> apply(instituteId, cfg, t.userId(), t.packageSessionId(), key, why, nextActionDate,
+                        SOURCE_MANUAL, actorId, actorName, null, true));
+                if (Boolean.TRUE.equals(ok)) changed++;
+            }
+        } finally {
+            OUTCOMES.remove();
         }
-        return changed;
+        return new SetResult(changed, outcomes);
     }
 
     /**
@@ -390,7 +458,19 @@ public class JourneyStatusService {
             timeline(instituteId, cfg, userId, packageSessionId, fromKey, toKey, reason, nextActionDate, source, actorId, actorName,
                     extraMeta, extraLines);
         }
+        enforceRules(instituteId, cfg, userId, packageSessionId, toKey, actorId);
         return true;
+    }
+
+    /** "What each status keeps": start / keep / end the journey-owned break (JourneyBreakRules). */
+    private void enforceRules(String instituteId, JourneyStatusConfig cfg, String userId, String packageSessionId,
+                              String toKey, String actorId) {
+        if (!cfg.rulesSet()) return; // rules never saved: behaviour exactly as before
+        JourneyBreakRules rules = breakRules == null ? null : breakRules.getIfAvailable();
+        if (rules == null) return;
+        JourneyBreakRules.Outcome o = rules.reconcile(instituteId, cfg, userId, packageSessionId, toKey, actorId);
+        Map<String, Integer> sink = OUTCOMES.get();
+        if (sink != null) sink.merge(o.name(), 1, Integer::sum);
     }
 
     /** The stored row for a learner-in-batch, or null when they are on the default status. */
@@ -449,16 +529,181 @@ public class JourneyStatusService {
      * it is on a stopped status. Runs after the break commits, in its own transaction, and never
      * fails the break. Nothing happens while the setting is off.
      */
-    public void onPauseStarted(String instituteId, String userId, String packageSessionId, String actorId, String actorName) {
+    public void onPauseStarted(String instituteId, String userId, String packageSessionId, LocalDate startsOn,
+                               LocalDate endsOn, String actorId, String actorName) {
         afterCommit(() -> {
             JourneyStatusConfig cfg = config(instituteId);
-            if (!cfg.enabled() || cfg.statusOnPause() == null || packageSessionId == null) return;
+            if (!cfg.enabled() || packageSessionId == null) return;
+            // Longer than long_break_days: the long-break status (Suspended) instead of the pause status.
+            String target = cfg.statusForPause(startsOn, endsOn, today(instituteId));
+            if (target == null) return;
             Map<String, Object> cur = current(instituteId, userId, packageSessionId);
             String key = cur == null ? cfg.defaultStatus() : (String) cur.get("status_key");
-            if ("STOPPED".equals(cfg.kindOf(key)) || cfg.statusOnPause().equals(key)) return;
-            apply(instituteId, cfg, userId, packageSessionId, cfg.statusOnPause(), "Pause started", null,
+            if ("STOPPED".equals(cfg.kindOf(key)) || target.equals(key)) return;
+            boolean isLong = !target.equals(cfg.statusOnPause());
+            apply(instituteId, cfg, userId, packageSessionId, target,
+                    isLong ? "Pause longer than " + cfg.longBreakDays() + " days" : "Pause started", null,
                     SOURCE_BREAK, actorId, actorName != null ? actorName : "Breaks and holds", null, true);
         });
+    }
+
+    /** A staff pause was extended (or made open ended): it may now be a long break. */
+    public void onPauseChanged(String instituteId, String userId, String packageSessionId, LocalDate startsOn,
+                               LocalDate endsOn, String actorId, String actorName) {
+        afterCommit(() -> moveToLongBreak(instituteId, userId, packageSessionId, startsOn, endsOn, actorId, actorName));
+    }
+
+    /**
+     * Moves a learner on a long staff pause to the long-break status when their status is a plain
+     * break status (kind BREAK whose rule keeps all content: Break Plan, Temporary Break). A status
+     * that already restricts content (Journey Pause) or of any other kind is left alone. Returns
+     * true when the status changed. Runs in the caller's transaction.
+     */
+    boolean moveToLongBreak(String instituteId, String userId, String packageSessionId, LocalDate startsOn,
+                            LocalDate endsOn, String actorId, String actorName) {
+        JourneyStatusConfig cfg = config(instituteId);
+        if (!cfg.enabled() || packageSessionId == null || cfg.statusOnLongBreak() == null
+                || !JourneyStatusRules.isLongBreak(cfg.longBreakDays(), startsOn, endsOn, today(instituteId))) return false;
+        Map<String, Object> cur = current(instituteId, userId, packageSessionId);
+        String key = cur == null ? cfg.defaultStatus() : (String) cur.get("status_key");
+        if (!longBreakApplies(cfg, key)) return false;
+        return apply(instituteId, cfg, userId, packageSessionId, cfg.statusOnLongBreak(),
+                "Pause longer than " + cfg.longBreakDays() + " days", null, SOURCE_BREAK, actorId,
+                actorName != null ? actorName : "Breaks and holds", null, true);
+    }
+
+    /** Which current statuses the long-break rule moves: kind BREAK whose rule keeps all content. */
+    public static boolean longBreakApplies(JourneyStatusConfig cfg, String currentKey) {
+        if (currentKey == null || currentKey.equals(cfg.statusOnLongBreak())) return false;
+        if (!"BREAK".equals(cfg.kindOf(currentKey))) return false;
+        JourneyStatusRules.Rule r = cfg.ruleFor(currentKey);
+        return r == null || !r.restrictsContent();
+    }
+
+    /**
+     * Daily: staff pauses (open ended or extended) that have run past long_break_days move their
+     * learner to the long-break status. Only institutes with journey status on and the rule set.
+     * Returns how many moved. Sends nothing.
+     */
+    public int longBreakSweep() {
+        int moved = 0;
+        List<String> institutes = jdbc.queryForList(
+                "SELECT DISTINCT institute_id FROM enrolment_break WHERE status = 'ACTIVE' AND kind = 'PAUSE' "
+                        + "AND source IS DISTINCT FROM 'JOURNEY_STATUS'", String.class);
+        for (String instituteId : institutes) {
+            forget(instituteId);
+            JourneyStatusConfig cfg = config(instituteId);
+            if (!cfg.enabled() || cfg.longBreakDays() == null || cfg.statusOnLongBreak() == null) continue;
+            List<Map<String, Object>> pauses = jdbc.queryForList("""
+                    SELECT user_id, package_session_id, starts_on, ends_on FROM enrolment_break
+                     WHERE institute_id = ? AND status = 'ACTIVE' AND kind = 'PAUSE' AND package_session_id IS NOT NULL
+                       AND source IS DISTINCT FROM 'JOURNEY_STATUS'
+                    """, instituteId);
+            TransactionTemplate tx = new TransactionTemplate(transactionManager);
+            for (Map<String, Object> p : pauses) {
+                LocalDate start = ((Date) p.get("starts_on")).toLocalDate();
+                LocalDate end = p.get("ends_on") == null ? null : ((Date) p.get("ends_on")).toLocalDate();
+                try {
+                    Boolean ok = tx.execute(s -> moveToLongBreak(instituteId, (String) p.get("user_id"),
+                            (String) p.get("package_session_id"), start, end, null, null));
+                    if (Boolean.TRUE.equals(ok)) moved++;
+                } catch (Exception e) {
+                    log.warn("[journey-status] long-break check failed for {}: {}", p.get("user_id"), e.getMessage());
+                }
+            }
+        }
+        return moved;
+    }
+
+    /**
+     * Applies "What each status keeps" to every stored status of the institute (rows changed before
+     * the rules were saved). {@code dryRun} only counts what would happen per outcome. Rows on the
+     * default status without a row need nothing (the default keeps everything unless its rule says
+     * otherwise; those are counted under "default_rows_not_covered"). Sends nothing.
+     */
+    public Map<String, Object> applyRulesToExisting(String instituteId, boolean dryRun, String actorId) {
+        JourneyStatusConfig cfg = config(instituteId);
+        if (!cfg.enabled()) throw new VacademyException("Journey status is switched off for this institute");
+        if (!cfg.rulesSet()) throw new VacademyException("Save \"What each status keeps\" first");
+        List<Map<String, Object>> rows = jdbc.queryForList("""
+                SELECT DISTINCT j.user_id, j.package_session_id, j.status_key
+                  FROM learner_journey_status j
+                  JOIN student_session_institute_group_mapping m
+                    ON m.user_id = j.user_id AND m.package_session_id = j.package_session_id AND m.institute_id = j.institute_id
+                 WHERE j.institute_id = ? AND m.status IN ('ACTIVE', 'INACTIVE')
+                   AND (m.type IS NULL OR m.type NOT IN ('ABANDONED_CART', 'PAYMENT_FAILED'))
+                """, instituteId);
+        // Live breaks once for the whole institute: "user|batch" (and "user|" for all-course breaks).
+        Map<String, List<Map<String, Object>>> live = new HashMap<>();
+        for (Map<String, Object> b : jdbc.queryForList("""
+                SELECT user_id, package_session_id, source, kind, stop_class_reminders, stop_fee_reminders, remove_access,
+                       materials_access, recordings_access
+                  FROM enrolment_break WHERE institute_id = ? AND status IN ('ACTIVE', 'SCHEDULED')
+                """, instituteId)) {
+            String ps = (String) b.get("package_session_id");
+            live.computeIfAbsent(b.get("user_id") + "|" + (ps == null ? "" : ps), k -> new ArrayList<>()).add(b);
+        }
+        boolean breaksOn = breakSettings != null && breakSettings.isEnabled(instituteId);
+        Map<String, Integer> counts = new LinkedHashMap<>();
+        Map<String, Map<String, Integer>> byStatus = new LinkedHashMap<>();
+        TransactionTemplate tx = new TransactionTemplate(transactionManager);
+        JourneyBreakRules rules = breakRules.getIfAvailable();
+        for (Map<String, Object> r : rows) {
+            String userId = (String) r.get("user_id"), ps = (String) r.get("package_session_id"), key = (String) r.get("status_key");
+            String outcome;
+            if (dryRun) {
+                outcome = predict(cfg, key, live.getOrDefault(userId + "|" + ps, List.of()),
+                        live.getOrDefault(userId + "|", List.of()), breaksOn);
+            } else {
+                try {
+                    outcome = tx.execute(s -> rules.reconcile(instituteId, cfg, userId, ps, key, actorId)).name();
+                } catch (Exception e) {
+                    log.warn("[journey-status] rules not applied to {}|{}: {}", userId, ps, e.getMessage());
+                    outcome = "FAILED";
+                }
+            }
+            counts.merge(outcome, 1, Integer::sum);
+            byStatus.computeIfAbsent(key, k -> new LinkedHashMap<>()).merge(outcome, 1, Integer::sum);
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("dry_run", dryRun);
+        out.put("rows", rows.size());
+        out.put("outcomes", counts);
+        out.put("by_status", byStatus);
+        out.put("breaks_enabled", breaksOn);
+        return out;
+    }
+
+    /** What reconcile would do, from the rows read up front (no writes). */
+    static String predict(JourneyStatusConfig cfg, String key, List<Map<String, Object>> onBatch,
+                          List<Map<String, Object>> allCourses, boolean breaksOn) {
+        JourneyStatusRules.Effect want = JourneyStatusRules.effect(cfg.ruleFor(key));
+        boolean staff = false, mine = false, match = false;
+        List<Map<String, Object>> all = new ArrayList<>(onBatch);
+        all.addAll(allCourses);
+        for (Map<String, Object> b : all) {
+            if (!"JOURNEY_STATUS".equals(b.get("source"))) { staff = true; continue; }
+            mine = true;
+            boolean pause = "PAUSE".equals(b.get("kind"));
+            boolean remove = Boolean.TRUE.equals(b.get("remove_access"));
+            String mat = !pause ? "ALL" : b.get("materials_access") != null ? (String) b.get("materials_access") : remove ? "NONE" : "ALL";
+            String rec = !pause ? "ALL" : b.get("recordings_access") != null ? (String) b.get("recordings_access") : remove ? "NONE" : "ALL";
+            if (!want.none() && want.kind().equals(b.get("kind"))
+                    && want.stopClassReminders() == Boolean.TRUE.equals(b.get("stop_class_reminders"))
+                    && want.stopFeeReminders() == Boolean.TRUE.equals(b.get("stop_fee_reminders"))
+                    && want.removeAccess() == remove && want.materials().equals(mat) && want.recordings().equals(rec)) {
+                match = true;
+            }
+        }
+        if (want.none()) return mine ? "ENDED" : "NOTHING";
+        if (match) return "KEPT";
+        if (staff) return "STAFF_BREAK";
+        if (!breaksOn) return "BREAKS_OFF";
+        return "CREATED";
+    }
+
+    private LocalDate today(String instituteId) {
+        return breakGuard != null ? breakGuard.today(instituteId) : LocalDate.now(java.time.ZoneId.of("Asia/Kolkata"));
     }
 
     /** The pause ended: a batch still on a break status goes back to the resume status. */

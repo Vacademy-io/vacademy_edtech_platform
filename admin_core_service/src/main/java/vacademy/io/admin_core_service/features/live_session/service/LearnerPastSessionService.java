@@ -74,8 +74,64 @@ public class LearnerPastSessionService {
     private final LearnerPublicSessionVisibilityService publicSessionVisibilityService;
     private final LiveSessionAttendanceOnlyModeService attendanceOnlyModeService;
     private final ObjectMapper objectMapper;
+    /** Recordings / class materials a learner on a pause keeps (Breaks and holds, journey status rules). */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private vacademy.io.admin_core_service.features.enrolment_break.service.EnrolmentBreakGuard breakGuard;
 
     public LearnerPastSessionsResponseDTO getPastSessions(String batchId, String userId, String instituteId,
+            int page, Integer size, String startDate, String endDate) {
+        return getPastSessions(batchId, userId, instituteId, page, size, startDate, endDate, null);
+    }
+
+    /**
+     * As above; {@code callerUserId} is the signed-in user. A running pause on {@code batchId} for
+     * the learner (the userId asked for, or the caller) strips the recordings and class materials it
+     * takes away: all of them, or those of classes on or after the pause's first day.
+     */
+    public LearnerPastSessionsResponseDTO getPastSessions(String batchId, String userId, String instituteId,
+            int page, Integer size, String startDate, String endDate, String callerUserId) {
+        LearnerPastSessionsResponseDTO out = getPastSessionsUnrestricted(batchId, userId, instituteId, page, size,
+                startDate, endDate);
+        restrictToPause(out, batchId, userId, callerUserId);
+        return out;
+    }
+
+    private void restrictToPause(LearnerPastSessionsResponseDTO out, String batchId, String userId, String callerUserId) {
+        if (breakGuard == null || out == null || out.getContent() == null || out.getContent().isEmpty()
+                || !StringUtils.hasText(batchId) || !breakGuard.anyLive()) return;
+        java.time.LocalDate rec = stricter(
+                breakGuard.contentCutoff(userId, batchId, vacademy.io.admin_core_service.features.enrolment_break.service.EnrolmentBreakGuard.Content.RECORDINGS),
+                breakGuard.contentCutoff(callerUserId, batchId, vacademy.io.admin_core_service.features.enrolment_break.service.EnrolmentBreakGuard.Content.RECORDINGS));
+        java.time.LocalDate mat = stricter(
+                breakGuard.contentCutoff(userId, batchId, vacademy.io.admin_core_service.features.enrolment_break.service.EnrolmentBreakGuard.Content.MATERIALS),
+                breakGuard.contentCutoff(callerUserId, batchId, vacademy.io.admin_core_service.features.enrolment_break.service.EnrolmentBreakGuard.Content.MATERIALS));
+        if (rec == null && mat == null) return;
+        for (LearnerPastSessionDTO dto : out.getContent()) {
+            if (rec != null && dto.getRecordings() != null && !keeps(dto.getMeetingDate(), rec)) {
+                dto.setRecordings(Collections.emptyList());
+            }
+            if (mat != null && dto.getMaterials() != null && !keeps(dto.getMeetingDate(), mat)) {
+                dto.setMaterials(Collections.emptyList());
+            }
+        }
+    }
+
+    /** True when a class on {@code meetingDate} was before the cut-off (NOTHING keeps none). */
+    static boolean keeps(java.util.Date meetingDate, java.time.LocalDate cutoff) {
+        if (vacademy.io.admin_core_service.features.enrolment_break.service.EnrolmentBreakGuard.NOTHING.equals(cutoff)) return false;
+        if (meetingDate == null) return false;
+        java.time.LocalDate day = meetingDate instanceof java.sql.Date d ? d.toLocalDate()
+                : meetingDate.toInstant().atZone(java.time.ZoneOffset.UTC).toLocalDate();
+        return day.isBefore(cutoff);
+    }
+
+    private static java.time.LocalDate stricter(java.time.LocalDate a, java.time.LocalDate b) {
+        if (a == null) return b;
+        if (b == null) return a;
+        return a.isBefore(b) ? a : b;
+    }
+
+    private LearnerPastSessionsResponseDTO getPastSessionsUnrestricted(String batchId, String userId, String instituteId,
             int page, Integer size, String startDate, String endDate) {
 
         int pageSize = (size == null || size <= 0) ? DEFAULT_PAGE_SIZE : size;

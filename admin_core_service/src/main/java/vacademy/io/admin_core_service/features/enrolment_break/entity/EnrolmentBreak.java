@@ -41,6 +41,14 @@ public class EnrolmentBreak {
     public static final String RESUME_KEEP = "KEEP_DATES";
     public static final String RESUME_NEW_DATE = "NEW_DATE";
 
+    /** Created and ended by the journey status rules (JourneyBreakRules), never by hand. */
+    public static final String SOURCE_JOURNEY_STATUS = "JOURNEY_STATUS";
+
+    /** Content kept during a pause: everything, only what was released before it started, nothing. */
+    public static final String ACCESS_ALL = "ALL";
+    public static final String ACCESS_RECEIVED = "RECEIVED";
+    public static final String ACCESS_NONE = "NONE";
+
     @Id
     @Column(name = "id")
     private String id;
@@ -117,6 +125,18 @@ public class EnrolmentBreak {
     @Column(name = "created_by_user_id")
     private String createdByUserId;
 
+    /** Null = staff (Breaks and holds); JOURNEY_STATUS = owned by the journey status rules. */
+    @Column(name = "source")
+    private String source;
+
+    /** Study materials kept during a pause (ALL / RECEIVED / NONE); null = from remove_access. */
+    @Column(name = "materials_access")
+    private String materialsAccess;
+
+    /** Class recordings kept during a pause (ALL / RECEIVED / NONE); null = from remove_access. */
+    @Column(name = "recordings_access")
+    private String recordingsAccess;
+
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 
@@ -142,6 +162,26 @@ public class EnrolmentBreak {
 
     public boolean isLive() {
         return STATUS_ACTIVE.equals(status) || STATUS_SCHEDULED.equals(status);
+    }
+
+    public boolean isJourneyOwned() {
+        return SOURCE_JOURNEY_STATUS.equals(source);
+    }
+
+    /** Study materials this break leaves the learner (only a pause takes any away). */
+    public String effectiveMaterialsAccess() {
+        return effectiveAccess(materialsAccess);
+    }
+
+    /** Class recordings this break leaves the learner (a pause that removes access removes them too). */
+    public String effectiveRecordingsAccess() {
+        return effectiveAccess(recordingsAccess);
+    }
+
+    private String effectiveAccess(String stored) {
+        if (!isPause()) return ACCESS_ALL;
+        if (stored != null) return stored;
+        return removeAccess ? ACCESS_NONE : ACCESS_ALL;
     }
 
     /** True when the break covers this day (inclusive on both ends). */

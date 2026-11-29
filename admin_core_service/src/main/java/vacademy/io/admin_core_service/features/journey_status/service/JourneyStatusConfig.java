@@ -23,8 +23,14 @@ import java.util.Set;
  *   "status_on_resume": "learning",        // set when the pause ends, if the learner is still on a break status
  *   "auto_risk": { "enabled": true, "status": "at_risk", "missed_classes": 3,
  *                  "fee_overdue_days": 15, "auto_return": true },
- *   "reentry_auto_return": true }          // a Re-entry learner goes back to the default status after its date
+ *   "reentry_auto_return": true,           // a Re-entry learner goes back to the default status after its date
+ *   "status_rules": { "suspended": { "fee_reminders": false, ... } },  // what each status keeps (JourneyStatusRules)
+ *   "long_break_days": 45,                 // a pause longer than this sets status_on_long_break instead
+ *   "status_on_long_break": "suspended" }
  * </pre>
+ *
+ * <p>status_rules and long_break_days are off when absent, so a setting saved before they existed
+ * behaves exactly as before.
  */
 public record JourneyStatusConfig(
         boolean enabled,
@@ -33,7 +39,10 @@ public record JourneyStatusConfig(
         String statusOnPause,
         String statusOnResume,
         AutoRisk autoRisk,
-        boolean reentryAutoReturn) {
+        boolean reentryAutoReturn,
+        Map<String, JourneyStatusRules.Rule> statusRules,
+        Integer longBreakDays,
+        String statusOnLongBreak) {
 
     public static final String SETTING_KEY = "JOURNEY_STATUS_SETTING";
     public static final Set<String> KINDS = Set.of("ACTIVE", "BREAK", "RISK", "STOPPED", "REENTRY");
@@ -97,9 +106,42 @@ public record JourneyStatusConfig(
                 rMissing || !r.has("missed_classes") ? 3 : clamp(r.path("missed_classes").asInt(3), 0, 20),
                 rMissing || !r.has("fee_overdue_days") ? 15 : clamp(r.path("fee_overdue_days").asInt(15), 0, 365),
                 rMissing || r.path("auto_return").asBoolean(true));
+        Map<String, JourneyStatusRules.Rule> rules = missing ? null : JourneyStatusRules.parse(data.path("status_rules"), keys);
+        Integer longDays = null;
+        if (!missing && data.path("long_break_days").canConvertToInt()) {
+            int d = data.path("long_break_days").asInt(0);
+            if (d > 0) longDays = Math.min(d, 366);
+        }
+        String stopped = firstOfKind(statuses, "STOPPED");
+        String onLong = pick(missing ? null : data.path("status_on_long_break").asText(null), keys,
+                keys.contains("suspended") ? "suspended" : stopped);
         return new JourneyStatusConfig(!missing && data.path("enabled").asBoolean(false), List.copyOf(statuses),
                 defaultStatus, onPause, onResume, risk,
-                missing || !data.has("reentry_auto_return") || data.path("reentry_auto_return").asBoolean(true));
+                missing || !data.has("reentry_auto_return") || data.path("reentry_auto_return").asBoolean(true),
+                rules == null ? null : Map.copyOf(rules), longDays, onLong);
+    }
+
+    /** True when the institute has saved "What each status keeps" (else nothing is enforced). */
+    public boolean rulesSet() {
+        return statusRules != null;
+    }
+
+    /**
+     * What this status keeps; null when the rules are not set (nothing to enforce). A status
+     * missing from the saved rules keeps everything.
+     */
+    public JourneyStatusRules.Rule ruleFor(String key) {
+        if (statusRules == null) return null;
+        JourneyStatusRules.Rule r = key == null ? null : statusRules.get(key);
+        return r == null ? JourneyStatusRules.Rule.ALL_ON : r;
+    }
+
+    /** The status a pause of {@code days} gets: the long-break status beyond long_break_days, else the pause status. */
+    public String statusForPause(java.time.LocalDate startsOn, java.time.LocalDate endsOn, java.time.LocalDate today) {
+        if (statusOnLongBreak != null && JourneyStatusRules.isLongBreak(longBreakDays, startsOn, endsOn, today)) {
+            return statusOnLongBreak;
+        }
+        return statusOnPause;
     }
 
     public Status status(String key) {
@@ -159,6 +201,18 @@ public record JourneyStatusConfig(
         r.put("auto_return", autoRisk.autoReturn());
         m.put("auto_risk", r);
         m.put("reentry_auto_return", reentryAutoReturn);
+        if (statusRules != null) {
+            Map<String, Object> rules = new LinkedHashMap<>();
+            for (Status s : statuses) rules.put(s.key(), ruleFor(s.key()).toJson());
+            m.put("status_rules", rules);
+        } else {
+            m.put("status_rules", null);
+        }
+        Map<String, Object> suggested = new LinkedHashMap<>();
+        JourneyStatusRules.suggested(statuses).forEach((k, rule) -> suggested.put(k, rule.toJson()));
+        m.put("suggested_rules", suggested);
+        m.put("long_break_days", longBreakDays);
+        m.put("status_on_long_break", statusOnLongBreak);
         return m;
     }
 

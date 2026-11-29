@@ -103,6 +103,9 @@ const LiveBreak = ({
                         <p className="truncate text-caption text-neutral-500">
                             {brk.course_label || t('card.allCourses')}
                         </p>
+                        {brk.source === 'JOURNEY_STATUS' && (
+                            <p className="text-caption text-neutral-600">{t('card.byJourney')}</p>
+                        )}
                     </div>
                 </div>
                 <div className="shrink-0 text-end text-caption text-neutral-600">
@@ -142,6 +145,17 @@ const LiveBreak = ({
                         label={t('effects.feeOff')}
                     />
                 )}
+                {brk.kind === 'PAUSE' &&
+                    !brk.remove_access &&
+                    (brk.materials_access === 'RECEIVED' ||
+                        brk.recordings_access === 'RECEIVED' ||
+                        brk.materials_access === 'NONE' ||
+                        brk.recordings_access === 'NONE') && (
+                        <EffectChip
+                            icon={<LockSimple className="size-3" />}
+                            label={t('effects.receivedOnly')}
+                        />
+                    )}
                 {brk.kind === 'PAUSE' && brk.remove_access && (
                     <EffectChip
                         icon={<LockSimple className="size-3" />}
