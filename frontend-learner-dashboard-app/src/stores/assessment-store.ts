@@ -336,6 +336,8 @@ export const useAssessmentStore = create<AssessmentStore>((set, get) => ({
       questionTimeSpent: {},
       pdfFile: null,
       tabSwitchCount: 0,
+      // Else the next test opened without a reload auto-submits on load.
+      proctorAutoSubmitRequested: false,
       isSubmitted: false,
     }),
 
