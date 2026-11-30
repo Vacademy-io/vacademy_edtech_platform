@@ -25,6 +25,9 @@ import vacademy.io.admin_core_service.features.institute.repository.InstituteRep
 import vacademy.io.admin_core_service.features.institute.service.TemplateService;
 import vacademy.io.admin_core_service.features.institute.service.setting.InstituteSettingService;
 import vacademy.io.admin_core_service.features.invoice.dto.*;
+import vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot;
+import vacademy.io.admin_core_service.features.billing_profile.service.BillingProfileResolver;
+import vacademy.io.admin_core_service.features.billing_profile.service.BillingProfileNumbering;
 import vacademy.io.admin_core_service.features.invoice.entity.Invoice;
 import vacademy.io.admin_core_service.features.invoice.entity.InvoiceLineItem;
 import vacademy.io.admin_core_service.features.invoice.entity.InvoicePaymentLogMapping;
@@ -92,7 +95,7 @@ public class InvoiceService {
 
     /** Field-injected and null in tests that build this service by hand; every use checks. */
     @org.springframework.beans.factory.annotation.Autowired
-    private vacademy.io.admin_core_service.features.billing_profile.service.BillingProfileResolver billingProfileResolver;
+    private BillingProfileResolver billingProfileResolver;
 
     @Autowired
     private vacademy.io.admin_core_service.features.user_subscription.service.PaymentDateDefaults paymentDateDefaults;
@@ -2099,7 +2102,7 @@ public class InvoiceService {
      * worked out then). Only for documents being created: an existing document keeps the
      * details stored with it, see {@link #storedSellerProfile}.
      */
-    private vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot resolveSellerProfile(String instituteId, java.util.function.Supplier<String> centre) {
+    private BillingProfileSnapshot resolveSellerProfile(String instituteId, java.util.function.Supplier<String> centre) {
         if (billingProfileResolver == null) {
             return null;
         }
@@ -2117,20 +2120,20 @@ public class InvoiceService {
                 : null));
     }
 
-    private static vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot sellerOf(InvoiceData invoiceData) {
+    private static BillingProfileSnapshot sellerOf(InvoiceData invoiceData) {
         return invoiceData != null ? invoiceData.getSellerProfile() : null;
     }
 
     /** The seller details stored with an issued document, or null when it was issued without a profile. */
     @SuppressWarnings("unchecked")
-    private vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot storedSellerProfile(Invoice invoice) {
+    private BillingProfileSnapshot storedSellerProfile(Invoice invoice) {
         String json = invoice != null ? invoice.getInvoiceDataJson() : null;
-        if (!StringUtils.hasText(json) || !json.contains(vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot.JSON_KEY)) {
+        if (!StringUtils.hasText(json) || !json.contains(BillingProfileSnapshot.JSON_KEY)) {
             return null;
         }
         try {
             Map<String, Object> data = INVOICE_JSON_MAPPER.readValue(json, Map.class);
-            return vacademy.io.admin_core_service.features.billing_profile.service.BillingProfileResolver.fromStored(data.get(vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot.JSON_KEY));
+            return BillingProfileResolver.fromStored(data.get(BillingProfileSnapshot.JSON_KEY));
         } catch (Exception e) {
             log.warn("Could not read the stored seller details of invoice {}: {}", invoice.getId(), e.getMessage());
             return null;
@@ -2139,14 +2142,14 @@ public class InvoiceService {
 
     /** The institute as the document names it: with the billing profile's identity when one applies. */
     private Institute sellerInstitute(InvoiceData invoiceData) {
-        vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot seller = sellerOf(invoiceData);
+        BillingProfileSnapshot seller = sellerOf(invoiceData);
         return seller != null ? seller.overlayOn(invoiceData.getInstitute()) : invoiceData.getInstitute();
     }
 
     /** The registrations of a billing profile, one per line, for {@code {{seller_tax_ids}}}. */
-    private String sellerTaxIdsHtml(vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot seller) {
+    private String sellerTaxIdsHtml(BillingProfileSnapshot seller) {
         StringBuilder html = new StringBuilder();
-        for (vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot.TaxId id : seller.allTaxIds()) {
+        for (BillingProfileSnapshot.TaxId id : seller.allTaxIds()) {
             if (html.length() > 0) {
                 html.append("<br/>");
             }
@@ -2183,7 +2186,7 @@ public class InvoiceService {
         InvoiceNumberContext numberContext =
                 buildInvoiceNumberContext(instituteId, institute, config, invoiceData, docType);
         InvoiceNumberAllocation allocation = invoiceNumberService.generate(
-                vacademy.io.admin_core_service.features.billing_profile.service.BillingProfileNumbering.apply(sellerOf(invoiceData), config, numberContext), numberContext);
+                BillingProfileNumbering.apply(sellerOf(invoiceData), config, numberContext), numberContext);
         applyAllocation(invoiceData, allocation);
         log.debug("Generated invoice number: {} (seq {})", allocation.number(), allocation.seqNo());
         return allocation;
@@ -2233,7 +2236,7 @@ public class InvoiceService {
                 InvoiceNumberContext retryContext =
                         buildInvoiceNumberContext(instituteId, institute, config, invoiceData, docType);
                 InvoiceNumberAllocation retryAllocation = invoiceNumberService.nextAfterCollision(
-                        vacademy.io.admin_core_service.features.billing_profile.service.BillingProfileNumbering.apply(sellerOf(invoiceData), config, retryContext), retryContext,
+                        BillingProfileNumbering.apply(sellerOf(invoiceData), config, retryContext), retryContext,
                         attempt + 1);
                 log.warn("Invoice number {} collided for institute {} — retrying as {} (attempt {}).",
                         invoiceNumber, instituteId, retryAllocation.number(), attempt + 1);
@@ -2266,7 +2269,7 @@ public class InvoiceService {
         InvoiceNumberContext numberContext =
                 buildInvoiceNumberContext(instituteId, institute, config, invoiceData, docType);
         return invoiceNumberService.preview(
-                vacademy.io.admin_core_service.features.billing_profile.service.BillingProfileNumbering.apply(sellerOf(invoiceData), config, numberContext), numberContext);
+                BillingProfileNumbering.apply(sellerOf(invoiceData), config, numberContext), numberContext);
     }
 
     // ── Proforma ─────────────────────────────────────────────────────────────
@@ -2329,7 +2332,7 @@ public class InvoiceService {
         InvoiceNumberContext context = buildInvoiceNumberContext(
                 instituteId, institute, config, invoiceData, DOC_TYPE_PROFORMA);
         context.setSeqNamespace(DOC_TYPE_PROFORMA);
-        config = vacademy.io.admin_core_service.features.billing_profile.service.BillingProfileNumbering.apply(sellerOf(invoiceData), config, context);
+        config = BillingProfileNumbering.apply(sellerOf(invoiceData), config, context);
         InvoiceNumberAllocation allocation = invoiceNumberService.generate(config, context);
         applyAllocation(invoiceData, allocation);
         log.info("Allocated proforma number {} (seq {} in {}) for institute {}",
@@ -2376,7 +2379,7 @@ public class InvoiceService {
         InvoiceNumberContext context = buildInvoiceNumberContext(
                 instituteId, institute, config, invoiceData, DOC_TYPE_PROFORMA);
         context.setSeqNamespace(DOC_TYPE_PROFORMA);
-        config = vacademy.io.admin_core_service.features.billing_profile.service.BillingProfileNumbering.apply(sellerOf(invoiceData), config, context);
+        config = BillingProfileNumbering.apply(sellerOf(invoiceData), config, context);
         return invoiceNumberService.preview(config, context);
     }
 
@@ -2452,7 +2455,7 @@ public class InvoiceService {
                 InvoiceNumberContext retryContext = buildInvoiceNumberContext(
                         invoice.getInstituteId(), institute, config, numberingData, docType);
                 InvoiceNumberAllocation retry = invoiceNumberService.nextAfterCollision(
-                        vacademy.io.admin_core_service.features.billing_profile.service.BillingProfileNumbering.apply(sellerOf(numberingData), config, retryContext), retryContext,
+                        BillingProfileNumbering.apply(sellerOf(numberingData), config, retryContext), retryContext,
                         attempt + 1);
                 log.warn("Invoice number {} collided while finalizing proforma {} for institute {} "
                                 + "— retrying as {} (attempt {}).",
@@ -2867,7 +2870,7 @@ public class InvoiceService {
 
         // Institute info. Under a billing profile the seller's identity stands in for the
         // institute's; with none, this is the institute row itself, as always.
-        final vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot seller = invoiceData.getSellerProfile();
+        final BillingProfileSnapshot seller = invoiceData.getSellerProfile();
         Institute institute = sellerInstitute(invoiceData);
         filled = filled.replace("{{institute_name}}",
                 ov.apply("institute_name", institute.getInstituteName()));
@@ -4557,7 +4560,7 @@ public class InvoiceService {
             // could not be stored: every later re-render reads them from here.
             if (invoiceData.getSellerProfile() != null && storedSellerProfile(invoice) == null) {
                 invoice.setInvoiceDataJson(mergeInvoiceDataJson(invoice.getInvoiceDataJson(),
-                        Map.of(vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot.JSON_KEY, vacademy.io.admin_core_service.features.billing_profile.service.BillingProfileResolver.toStored(invoiceData.getSellerProfile()))));
+                        Map.of(BillingProfileSnapshot.JSON_KEY, BillingProfileResolver.toStored(invoiceData.getSellerProfile()))));
             }
 
             invoice = invoiceRepository.save(invoice);
@@ -5717,10 +5720,10 @@ public class InvoiceService {
 
         // Billing profiles: the seller identity each learner's invoice is issued under, from the
         // learner's centre. Empty for an institute with no profile, and nothing below differs then.
-        Map<String, vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot> sellerByUser = new HashMap<>();
+        Map<String, BillingProfileSnapshot> sellerByUser = new HashMap<>();
         if (billingProfileResolver != null && billingProfileResolver.hasProfiles(request.getInstituteId())) {
             for (String billedUserId : request.getUserIds()) {
-                vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot profile = billingProfileResolver.resolve(request.getInstituteId(),
+                BillingProfileSnapshot profile = billingProfileResolver.resolve(request.getInstituteId(),
                         centreResolver != null
                                 ? centreResolver.centreOfLearner(billedUserId, request.getInstituteId()) : null);
                 if (profile != null) {
@@ -5760,7 +5763,7 @@ public class InvoiceService {
             if (StringUtils.hasText(effectiveNotes)) {
                 renderOverrides.put("notes", effectiveNotes);
             }
-            vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot sellerProfile = sellerByUser.get(userId);
+            BillingProfileSnapshot sellerProfile = sellerByUser.get(userId);
             if (sellerProfile != null) {
                 renderOverrides.keySet().removeAll(SELLER_IDENTITY_KEYS);
             }
@@ -5830,7 +5833,7 @@ public class InvoiceService {
             try {
                 Map<String, Object> dataJson = new HashMap<>();
                 if (sellerProfile != null) {
-                    dataJson.put(vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot.JSON_KEY, vacademy.io.admin_core_service.features.billing_profile.service.BillingProfileResolver.toStored(sellerProfile));
+                    dataJson.put(BillingProfileSnapshot.JSON_KEY, BillingProfileResolver.toStored(sellerProfile));
                 }
                 if (StringUtils.hasText(effectiveNotes)) dataJson.put("notes", effectiveNotes);
                 if (!renderOverrides.isEmpty()) dataJson.put("overrides", renderOverrides);
@@ -6714,7 +6717,7 @@ public class InvoiceService {
         boolean proformaMode = isProformaEnabled(institute);
         InvoiceData numberingData =
                 numberingDataForAdminInvoice(institute, user, LocalDateTime.now(), currency);
-        vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot sellerProfile = resolveSellerProfile(instituteId,
+        BillingProfileSnapshot sellerProfile = resolveSellerProfile(instituteId,
                 () -> centreResolver != null ? centreResolver.centreOfLearner(userId, instituteId) : null);
         numberingData.setSellerProfile(sellerProfile);
         InvoiceNumberAllocation allocation = proformaMode
@@ -6745,7 +6748,7 @@ public class InvoiceService {
         if (sellerProfile != null) {
             invoice.setBillingProfileId(sellerProfile.getProfileId());
             invoice.setInvoiceDataJson(mergeInvoiceDataJson(invoice.getInvoiceDataJson(),
-                    Map.of(vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot.JSON_KEY, vacademy.io.admin_core_service.features.billing_profile.service.BillingProfileResolver.toStored(sellerProfile))));
+                    Map.of(BillingProfileSnapshot.JSON_KEY, BillingProfileResolver.toStored(sellerProfile))));
         }
         if (proformaMode) {
             Map<String, Object> proformaState = new HashMap<>();
@@ -7226,7 +7229,7 @@ public class InvoiceService {
         // The seller identity the document will carry: the one stored with the invoice being
         // edited, else the billing profile of the (first) billed learner's centre. Null for an
         // institute with no profile.
-        vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot previewSeller = StringUtils.hasText(request.getEditingInvoiceId())
+        BillingProfileSnapshot previewSeller = StringUtils.hasText(request.getEditingInvoiceId())
                 ? storedSellerProfile(invoiceRepository.findById(request.getEditingInvoiceId()).orElse(null))
                 : resolveSellerProfile(request.getInstituteId(),
                         () -> billedUserId != null && centreResolver != null
@@ -7366,7 +7369,7 @@ public class InvoiceService {
             String templateHtml) {
         Map<String, String> d = new HashMap<>();
         UserDTO user = invoiceData.getUser();
-        final vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot seller = invoiceData.getSellerProfile();
+        final BillingProfileSnapshot seller = invoiceData.getSellerProfile();
         Institute institute = sellerInstitute(invoiceData);
         // Remembered billing details (if any) win over the raw user record for the
         // user-linked fields, so a previously-entered Bill-To prefills next time.
@@ -7597,7 +7600,7 @@ public class InvoiceService {
             }
             // Seller details stored when the document was issued under a billing profile. A
             // document issued without one has none and keeps rendering from the institute.
-            vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot storedSeller = vacademy.io.admin_core_service.features.billing_profile.service.BillingProfileResolver.fromStored(json.get(vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot.JSON_KEY));
+            BillingProfileSnapshot storedSeller = BillingProfileResolver.fromStored(json.get(BillingProfileSnapshot.JSON_KEY));
             if (storedSeller != null) {
                 data.setSellerProfile(storedSeller);
             }
