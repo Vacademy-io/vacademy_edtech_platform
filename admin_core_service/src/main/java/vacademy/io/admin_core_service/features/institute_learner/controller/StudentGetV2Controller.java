@@ -54,15 +54,15 @@ public class StudentGetV2Controller {
 
     /**
      * "Select all", step one: every learner id the list shows for this filter, from one read on the
-     * replica (no pages, no count). Fetch the rows with /by-user-ids.
+     * replica (no pages, no count). Fetch the rows with /by-user-ids. When use_list_pages is true the
+     * list's rows cannot be rebuilt by id (one row per enrollment); page through /all instead.
      */
     @PostMapping("/all/user-ids")
     public ResponseEntity<MatchingUserIdsResponse> getMatchingUserIds(
             @RequestAttribute(name = "user") CustomUserDetails user,
             @RequestBody StudentListFilter studentListFilter) {
         requireStaffOfEveryInstitute(user, studentListFilter);
-        List<String> userIds = studentListManager.getMatchingUserIds(user, studentListFilter);
-        return ResponseEntity.ok(new MatchingUserIdsResponse(userIds, userIds.size()));
+        return ResponseEntity.ok(studentListManager.getMatchingUserIds(user, studentListFilter));
     }
 
     /**
