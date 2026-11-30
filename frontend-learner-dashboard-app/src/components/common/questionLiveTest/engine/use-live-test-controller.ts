@@ -22,7 +22,7 @@ import {
 import { useLiveTestUi } from "../live-test-ui-context";
 import { openAttemptReport } from "@/services/student-report-routing";
 import { buildAttemptPayload } from "./attempt-payload";
-import { getServerStartMs, readStoredAssessmentId } from "./attempt-storage";
+import { getServerStartMs, readAttemptAssessmentId } from "./attempt-storage";
 import {
   shouldAutoSubmitOnTimeUp,
   shouldAutoSubmitOnViolation,
@@ -129,7 +129,7 @@ export function useLiveTestController({
 
   const sendFormattedData = async () => {
     const state = useAssessmentStore.getState();
-    const assessmentId = await readStoredAssessmentId();
+    const assessmentId = await readAttemptAssessmentId();
     const formattedData = buildAttemptPayload(state, {
       assessmentId: assessmentId ?? "",
       status: "END",
@@ -187,7 +187,7 @@ export function useLiveTestController({
     commitCbeEditors();
     const state = useAssessmentStore.getState();
     const attemptId = state.assessment?.attempt_id;
-    const submittedAssessmentId = await readStoredAssessmentId();
+    const submittedAssessmentId = await readAttemptAssessmentId();
 
     if (!attemptId) {
       console.error("Attempt ID is missing. Cannot proceed with submission.");

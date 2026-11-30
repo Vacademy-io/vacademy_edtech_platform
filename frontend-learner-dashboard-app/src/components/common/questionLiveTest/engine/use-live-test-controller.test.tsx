@@ -45,7 +45,7 @@ vi.mock("../live-test-ui-context", () => ({ useLiveTestUi: () => ({ submitReques
 vi.mock("@/services/student-report-routing", () => ({ openAttemptReport: vi.fn() }));
 vi.mock("./attempt-storage", () => ({
   getServerStartMs: async () => 0,
-  readStoredAssessmentId: async () => "a-1",
+  readAttemptAssessmentId: async () => "a-1",
 }));
 vi.mock("./attempt-payload", () => ({ buildAttemptPayload: () => ({}) }));
 vi.mock("./instant-result", () => ({
