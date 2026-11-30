@@ -19,24 +19,18 @@ export interface BuiltinInfo {
     /** HERO is required: it can move but never be deleted. */
     removable: boolean;
     defaultOptions: BuiltinOptions;
-    /** Left out of the Fun look's home (learner FUN_HOME_LEAVES_OUT). */
-    hiddenInFun: boolean;
+    /** The Fun look draws it as its own card (learner FUN_DRAWS_OWN_CARD). A theme
+     *  never hides a widget: this only changes how it looks. */
+    funOwnCard: boolean;
     /** Shows only when its own learner-side setting allows it. */
     ownGate: boolean;
 }
 
-const FUN_LEAVES_OUT: ReadonlySet<BuiltinWidget> = new Set<BuiltinWidget>([
+const FUN_OWN_CARD: ReadonlySet<BuiltinWidget> = new Set<BuiltinWidget>([
     'TODAY_TASKS',
     'UPCOMING_LIVE_CLASSES',
     'STATS_ROW',
     'GAMIFICATION',
-    'LEARNING_ANALYTICS',
-    'MY_MEMBERSHIP',
-    'MY_BOOKS',
-    'MY_ORDERS',
-    'THIS_WEEK_ATTENDANCE',
-    'MY_MENTORS',
-    'GET_APP',
 ]);
 
 const OWN_GATE: ReadonlySet<BuiltinWidget> = new Set<BuiltinWidget>([
@@ -91,7 +85,7 @@ export const BUILTIN_INFO: Record<BuiltinWidget, BuiltinInfo> = Object.fromEntri
             defaultPlacement: PLACEMENT[widget],
             removable: widget !== 'HERO',
             defaultOptions: defaultBuiltinOptions(widget),
-            hiddenInFun: FUN_LEAVES_OUT.has(widget),
+            funOwnCard: FUN_OWN_CARD.has(widget),
             ownGate: OWN_GATE.has(widget),
         },
     ])

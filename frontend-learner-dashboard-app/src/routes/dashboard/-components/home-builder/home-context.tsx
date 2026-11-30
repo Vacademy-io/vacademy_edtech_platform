@@ -22,7 +22,7 @@ export interface HomeBuilderContextValue {
 const noop = () => {};
 
 export const HomeBuilderContext = createContext<HomeBuilderContextValue>({
-  linkContext: { readerMode: false, playSkin: false },
+  linkContext: { readerMode: false },
   openLink: noop,
   analytics: { view: noop, click: noop, flush: noop },
   nowMs: 0,

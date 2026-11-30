@@ -98,7 +98,7 @@ class CustomWidgetImportTest {
         PublishChecks checks = new PublishChecks(jdbc, new LinkMetaService(jdbc), mock(ShelfResolver.class));
         PublishChecks.Result r = checks.check(INST, parse(new ArrayList<>()).blocks(), NOW);
         assertEquals(List.of(), r.errors());
-        assertTrue(r.warnings().stream().anyMatch(w -> w.code().equals("NOT_IN_FUN_SKIN") && w.blockKey().equals("tt")));
+        assertTrue(r.warnings().stream().noneMatch(w -> w.code().equals("NOT_IN_FUN_SKIN")));
     }
 
     @Test

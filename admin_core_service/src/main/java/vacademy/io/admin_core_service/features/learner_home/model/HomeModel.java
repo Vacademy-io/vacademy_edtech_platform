@@ -44,18 +44,10 @@ public final class HomeModel {
     }
 
     public enum BuiltinWidget {
-        HERO(false), PINS(false), NOTEBOOK_REVIEW(false), COMPANIONS(false), TODAY_TASKS(true),
-        CONTINUE_LEARNING(false), ENROLLED_COURSES(false), STATS_ROW(true), LEARNING_ANALYTICS(true),
-        MY_MEMBERSHIP(true), MY_BOOKS(true), MY_ORDERS(true), UPCOMING_LIVE_CLASSES(true),
-        THIS_WEEK_ATTENDANCE(true), MY_MENTORS(true), GET_APP(true), GAMIFICATION(true), RAISE_QUERY(false),
-        EXPLORE_BUTTONS(false);
-
-        /** The Fun skin's home leaves this widget out (FUN_HOME_LEAVES_OUT in the learner app). */
-        public final boolean hiddenInFunSkin;
-
-        BuiltinWidget(boolean hiddenInFunSkin) {
-            this.hiddenInFunSkin = hiddenInFunSkin;
-        }
+        // A theme never hides a widget: the home decides what shows, the theme only how.
+        HERO, PINS, NOTEBOOK_REVIEW, COMPANIONS, TODAY_TASKS, CONTINUE_LEARNING, ENROLLED_COURSES,
+        STATS_ROW, LEARNING_ANALYTICS, MY_MEMBERSHIP, MY_BOOKS, MY_ORDERS, UPCOMING_LIVE_CLASSES,
+        THIS_WEEK_ATTENDANCE, MY_MENTORS, GET_APP, GAMIFICATION, RAISE_QUERY, EXPLORE_BUTTONS
     }
 
     /** Curated shortcut icons (phosphor component names). The two apps keep a copy of this list. */

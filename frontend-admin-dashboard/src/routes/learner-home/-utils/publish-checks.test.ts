@@ -284,10 +284,9 @@ describe('per-type checks', () => {
         ).toEqual(['OUT_OF_RANGE']);
     });
 
-    it('built-ins: Fun warning only for a Fun institute', () => {
-        const blocks = [hero(), createBuiltinBlock('MY_MENTORS')];
+    it('built-ins: no theme warning, a theme never hides a widget', () => {
+        const blocks = [hero(), createBuiltinBlock('MY_MENTORS'), createBuiltinBlock('TODAY_TASKS')];
         expect(warnCodes(blocks)).toEqual([]);
-        expect(warnCodes(blocks, { funSkin: true })).toEqual(['FUN_HIDDEN']);
     });
 });
 
@@ -342,12 +341,12 @@ describe('contract rules', () => {
                 code: 'LINK_TARGET_INACTIVE',
                 severity: 'error' as const,
             },
-            { block_key: 'c', path: null, code: 'NOT_IN_FUN_SKIN', severity: 'warning' as const },
+            { block_key: 'c', path: null, code: 'STATS_NO_CARDS', severity: 'warning' as const },
         ];
         expect(mergeIssues(client, server).map((i) => i.code)).toEqual([
             'IMAGE_REQUIRED',
             'LINK_TARGET_INACTIVE',
-            'NOT_IN_FUN_SKIN',
+            'STATS_NO_CARDS',
         ]);
     });
 });

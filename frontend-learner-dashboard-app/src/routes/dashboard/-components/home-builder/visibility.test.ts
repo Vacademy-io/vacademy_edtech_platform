@@ -16,7 +16,6 @@ const PAST = "2026-11-16T09:59:00Z";
 const FUTURE = "2026-11-16T10:01:00Z";
 const ctx = (over: Partial<PrepareContext> = {}): PrepareContext => ({
   readerMode: false,
-  playSkin: false,
   isPhone: true,
   nowMs: NOW,
   funSkin: false,
@@ -184,9 +183,10 @@ describe("features, notices, Fun leave-outs", () => {
     expect(prepareBlocks([notice], ctx())).toEqual([]);
   });
 
-  it("the Fun skin leaves out the same widgets as its classic home", () => {
+  it("the Fun skin skips only the widgets it draws as its own cards", () => {
     expect(funKeepsBuiltin("STATS_ROW")).toBe(false);
-    expect(funKeepsBuiltin("MY_MENTORS")).toBe(false);
+    expect(funKeepsBuiltin("MY_MENTORS")).toBe(true);
+    expect(funKeepsBuiltin("GET_APP")).toBe(true);
     expect(funKeepsBuiltin("HERO")).toBe(true);
     expect(funKeepsBuiltin("EXPLORE_BUTTONS")).toBe(true);
     const blocks = [builtin("h", "HERO"), builtin("s", "STATS_ROW"), builtin("e", "ENROLLED_COURSES")];

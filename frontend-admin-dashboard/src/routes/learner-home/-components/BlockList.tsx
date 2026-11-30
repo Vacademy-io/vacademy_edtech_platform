@@ -266,11 +266,6 @@ function BlockRow({
                                 {t(`devices.${block.devices}`)}
                             </Badge>
                         )}
-                        {builtin?.hiddenInFun && (
-                            <Badge variant="secondary" className="font-normal">
-                                {t('list.funBadge')}
-                            </Badge>
-                        )}
                         {errorCount > 0 && (
                             <Badge variant="destructive" className="font-normal">
                                 {t('list.issues', { count: errorCount })}
