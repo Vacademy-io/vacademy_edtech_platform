@@ -2,12 +2,14 @@ package vacademy.io.admin_core_service.features.centre.service;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import vacademy.io.admin_core_service.features.enroll_invite.entity.EnrollInvite;
 import vacademy.io.admin_core_service.features.enroll_invite.entity.PackageSessionLearnerInvitationToPaymentOption;
 import vacademy.io.admin_core_service.features.enroll_invite.repository.PackageSessionLearnerInvitationToPaymentOptionRepository;
 import vacademy.io.admin_core_service.features.fee_management.dto.DiscountSpecDTO;
 import vacademy.io.admin_core_service.features.fee_management.service.CpoValidationService;
+import vacademy.io.admin_core_service.features.learner.dto.CentreFeePlanOptionsDTO;
 import vacademy.io.admin_core_service.features.learner.dto.SubOrgEnrollRequestDTO;
 import vacademy.io.admin_core_service.features.user_subscription.entity.PaymentOption;
 import vacademy.io.admin_core_service.features.user_subscription.entity.PaymentPlan;
@@ -20,9 +22,14 @@ import vacademy.io.admin_core_service.features.user_subscription.repository.User
 import vacademy.io.common.exceptions.VacademyException;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * Enrolling a learner into a centre on one of the institute's fee plans, instead of the
@@ -119,23 +126,108 @@ public class CentreFeePlanEnrolment {
     /** The active invite of the institute offering this option for the batch: the centre's own first, else the head office's. */
     private EnrollInvite offeringInvite(PaymentOption option, String packageSessionId, String instituteId,
             String subOrgId) {
-        EnrollInvite headOffice = null;
+        Offer offer = offersForBatch(packageSessionId, instituteId, subOrgId).get(option.getId());
+        return offer == null ? null : offer.invite();
+    }
+
+    /** One option offered for a batch, with the invite that offers it to this centre. */
+    private record Offer(PaymentOption option, EnrollInvite invite) {
+    }
+
+    /**
+     * Every option offered for the batch to this centre, by option id: through an active invite
+     * of the institute that is the head office's or the centre's own. Where both offer the same
+     * option the centre's own invite is the one kept. The one rule behind both what may be
+     * chosen ({@link #resolve}) and what is listed ({@link #options}).
+     */
+    private Map<String, Offer> offersForBatch(String packageSessionId, String instituteId, String subOrgId) {
+        Map<String, Offer> offers = new LinkedHashMap<>();
+        Set<String> fromCentre = new HashSet<>();
         for (PackageSessionLearnerInvitationToPaymentOption offered : offeredOptionRepository
                 .findActiveByPackageSessionIdsAndInstituteId(List.of(packageSessionId), instituteId)) {
-            if (offered.getPaymentOption() == null || !option.getId().equals(offered.getPaymentOption().getId())
+            if (offered.getPaymentOption() == null || offered.getPaymentOption().getId() == null
                     || offered.getEnrollInvite() == null) {
                 continue;
             }
+            PaymentOption option = offered.getPaymentOption();
             EnrollInvite invite = offered.getEnrollInvite();
             if (StringUtils.hasText(invite.getSubOrgId())) {
-                if (invite.getSubOrgId().equals(subOrgId)) {
-                    return invite;
+                if (invite.getSubOrgId().equals(subOrgId) && fromCentre.add(option.getId())) {
+                    offers.put(option.getId(), new Offer(option, invite));
                 }
-            } else if (headOffice == null) {
-                headOffice = invite;
+            } else {
+                offers.putIfAbsent(option.getId(), new Offer(option, invite));
             }
         }
-        return headOffice;
+        return offers;
+    }
+
+    /**
+     * The fee plans this centre may choose when adding a learner to the batch: exactly the
+     * options {@link #resolve} accepts for it. Free options are left out (choosing none is the
+     * usual flow), and so is a fee schedule that could not be used for the batch. With the
+     * setting off nothing is looked up.
+     */
+    @Transactional(readOnly = true)
+    public CentreFeePlanOptionsDTO options(String instituteId, String subOrgId, String packageSessionId) {
+        if (!centreSettings.of(instituteId).centreFeePlanEnrolment()) {
+            return CentreFeePlanOptionsDTO.builder().enabled(false).options(List.of()).build();
+        }
+        List<CentreFeePlanOptionsDTO.Option> listed = new ArrayList<>();
+        if (StringUtils.hasText(packageSessionId) && StringUtils.hasText(subOrgId)) {
+            for (Offer offer : offersForBatch(packageSessionId, instituteId, subOrgId).values()) {
+                PaymentOption option = offer.option();
+                if (PaymentOptionType.FREE.name().equalsIgnoreCase(option.getType())) {
+                    continue;
+                }
+                Choice choice = new Choice(option, offer.invite(), packageSessionId);
+                if (choice.isFeeSchedule() && !feeScheduleUsable(option, packageSessionId)) {
+                    continue;
+                }
+                listed.add(describe(choice));
+            }
+        }
+        return CentreFeePlanOptionsDTO.builder().enabled(true).options(listed).build();
+    }
+
+    /** Whether {@link #resolve} would take this fee schedule for the batch. */
+    private boolean feeScheduleUsable(PaymentOption option, String packageSessionId) {
+        if (!StringUtils.hasText(option.getComplexPaymentOptionId())) {
+            return false;
+        }
+        try {
+            cpoValidationService.validateCpoForPackageSession(packageSessionId, option.getComplexPaymentOptionId());
+            return true;
+        } catch (VacademyException e) {
+            return false;
+        }
+    }
+
+    private CentreFeePlanOptionsDTO.Option describe(Choice choice) {
+        PaymentOption option = choice.option();
+        EnrollInvite invite = choice.invite();
+        Double amount = null;
+        String currency = invite.getCurrency();
+        // One price is clear only for a plain option with a single plan; a fee schedule's
+        // bills carry their own amounts.
+        List<PaymentPlan> plans = option.getPaymentPlans();
+        if (!choice.isFeeSchedule() && plans != null && plans.size() == 1) {
+            amount = plans.get(0).getActualPrice();
+            if (StringUtils.hasText(plans.get(0).getCurrency())) {
+                currency = plans.get(0).getCurrency();
+            }
+        }
+        return CentreFeePlanOptionsDTO.Option.builder()
+                .paymentOptionId(option.getId())
+                .name(option.getName())
+                .type(option.getType())
+                .isFeeSchedule(choice.isFeeSchedule())
+                .complexPaymentOptionId(choice.isFeeSchedule() ? option.getComplexPaymentOptionId() : null)
+                .amount(amount)
+                .currency(currency)
+                .enrollInviteId(invite.getId())
+                .offeredBy(StringUtils.hasText(invite.getSubOrgId()) ? "CENTRE" : "INSTITUTE")
+                .build();
     }
 
     /**
