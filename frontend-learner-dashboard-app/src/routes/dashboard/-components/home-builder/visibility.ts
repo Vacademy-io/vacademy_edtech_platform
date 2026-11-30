@@ -65,7 +65,7 @@ export const BUILTIN_LEGACY_IDS: Partial<Record<BuiltinWidget, string>> = {
   GAMIFICATION: "gamification",
 };
 
-/** False for a built-in the Fun home leaves out (FUN_HOME_LEAVES_OUT). */
+/** False for a built-in the Fun home draws as its own card (FUN_DRAWS_OWN_CARD). */
 export function funKeepsBuiltin(widget: BuiltinWidget): boolean {
   const legacyId = BUILTIN_LEGACY_IDS[widget];
   return legacyId ? funHomeKeeps(legacyId) : true;

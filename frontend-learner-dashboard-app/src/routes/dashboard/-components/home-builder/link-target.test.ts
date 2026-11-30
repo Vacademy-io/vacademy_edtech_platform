@@ -12,7 +12,7 @@ import {
 } from "./link-target";
 import type { ResolvedLink } from "@/types/learner-home";
 
-const web: LinkContext = { readerMode: false, playSkin: false, primaryBatchId: "ps-1" };
+const web: LinkContext = { readerMode: false, primaryBatchId: "ps-1" };
 const reader: LinkContext = { ...web, readerMode: true };
 
 describe("toNavigation: every kind to its route", () => {
@@ -122,8 +122,8 @@ describe("FEATURE targets", () => {
     expect(toNavigation({ kind: "FEATURE", feature: "LEADERBOARD" }, { ...web, primaryBatchId: null })).toBeNull();
   });
 
-  it("store shortcuts are hidden in the play skin and in reader mode", () => {
-    expect(toNavigation({ kind: "FEATURE", feature: "STORE_MEMBERSHIPS" }, { ...web, playSkin: true })).toBeNull();
+  it("store shortcuts are hidden in reader mode only, never by a skin", () => {
+    expect(toNavigation({ kind: "FEATURE", feature: "STORE_MEMBERSHIPS" }, web)).not.toBeNull();
     expect(toNavigation({ kind: "FEATURE", feature: "STORE_MEMBERSHIPS" }, reader)).toBeNull();
   });
 });

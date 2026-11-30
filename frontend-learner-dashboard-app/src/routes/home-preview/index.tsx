@@ -72,7 +72,7 @@ function HomePreviewPage() {
   );
   const skin = useMemo(() => ({ fun, play, cleanerPlay }), [fun, play, cleanerPlay]);
   // The admin cannot evaluate per-learner conditions: every feature counts as on.
-  const linkContext: LinkContext = useMemo(() => ({ readerMode: false, playSkin: play }), [play]);
+  const linkContext: LinkContext = useMemo(() => ({ readerMode: false }), []);
 
   if (!inFrame) return null;
 

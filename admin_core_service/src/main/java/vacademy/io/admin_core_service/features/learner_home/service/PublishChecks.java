@@ -71,9 +71,6 @@ public class PublishChecks {
                     }
                 }
             }
-            if (b.builtinWidget() != null && b.builtinWidget().hiddenInFunSkin) {
-                warnings.add(new Issue(k, "builtin_widget", "NOT_IN_FUN_SKIN", "Not shown in the Fun look"));
-            }
             switch (b.type()) {
                 case BANNER_CAROUSEL -> banner(k, (BannerConfig) b.config(), now, errors, warnings);
                 case SHORTCUTS -> shortcuts(k, (ShortcutsConfig) b.config(), errors);

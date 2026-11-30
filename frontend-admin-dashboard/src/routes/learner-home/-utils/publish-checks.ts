@@ -66,8 +66,6 @@ export interface CheckContext {
     /** Batch / learner-tag ids known to the institute; unknown ids are warnings. */
     batchIds?: ReadonlySet<string>;
     tagIds?: ReadonlySet<string>;
-    /** The institute uses the Fun look: warn about built-ins it leaves out. */
-    funSkin?: boolean;
     settings?: LayoutSettings;
 }
 
@@ -365,9 +363,6 @@ function checkBlock(c: Collector, block: HomeBlock, ctx: CheckContext) {
                 (block.config.options.cards ?? []).length === 0
             ) {
                 c.warn(key, 'config.options.cards', 'STATS_NO_CARDS');
-            }
-            if (ctx.funSkin && info.hiddenInFun && block.enabled) {
-                c.warn(key, null, 'FUN_HIDDEN');
             }
             break;
         }

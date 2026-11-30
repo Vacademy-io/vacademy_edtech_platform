@@ -39,8 +39,6 @@ export type HomeNavigation =
 export interface LinkContext {
   /** shouldHidePaidPurchaseUI(): native iOS or a Mac App Store build. */
   readerMode: boolean;
-  /** The play (K-12) skin hides store shortcuts, as it hides the Explore buttons. */
-  playSkin: boolean;
   /** FEATURE availability; a feature missing from the map counts as available. */
   features?: Partial<Record<FeatureKey, boolean>>;
   /** The learner's primary batch, for LEADERBOARD. */
@@ -185,7 +183,7 @@ export function toNavigation(
 function featureNavigation(feature: FeatureKey, ctx: LinkContext): HomeNavigation | null {
   if (ctx.features && ctx.features[feature] === false) return null;
   if (feature === "STORE_MEMBERSHIPS" || feature === "STORE_BOOKS") {
-    if (ctx.readerMode || ctx.playSkin) return null;
+    if (ctx.readerMode) return null;
     return {
       kind: "route",
       to: "/collections",

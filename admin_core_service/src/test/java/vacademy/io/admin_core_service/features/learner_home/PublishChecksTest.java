@@ -92,7 +92,7 @@ class PublishChecksTest {
     }
 
     @Test
-    void endedBlockConditionalFeatureFunSkinAndAssessmentWarn() {
+    void endedBlockConditionalFeatureAndAssessmentWarn() {
         List<Block> b = blocks(
                 "{'block_key':'n','type':'NOTICE','ends_at':'2026-11-10T00:00:00Z','config':{'title':'t',"
                         + "'button':{'label':'Notes','link':{'kind':'FEATURE','feature':'NOTEBOOK'}}}}",
@@ -103,7 +103,7 @@ class PublishChecksTest {
         List<String> w = codes(r.warnings());
         assertTrue(w.contains("BLOCK_ENDED"));
         assertTrue(w.contains("FEATURE_CONDITIONAL"));
-        assertTrue(w.contains("NOT_IN_FUN_SKIN"));
+        assertFalse(w.contains("NOT_IN_FUN_SKIN"), "a theme never hides a widget");
         assertTrue(w.contains("ASSESSMENT_NOT_VERIFIED"));
     }
 

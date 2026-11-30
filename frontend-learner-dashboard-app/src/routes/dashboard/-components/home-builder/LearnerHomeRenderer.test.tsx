@@ -101,7 +101,7 @@ function render(props: Partial<LearnerHomeRendererProps> = {}) {
     isLg: false,
     isPhone: true,
     skin: { fun: false, play: false, cleanerPlay: false },
-    linkContext: { readerMode: false, playSkin: false },
+    linkContext: { readerMode: false },
     followDeps: {
       navigate: vi.fn(),
       openExternal: vi.fn(),
@@ -202,7 +202,7 @@ describe("LearnerHomeRenderer", () => {
   });
 
   it("reader mode: the selling-only slide and the store tile are gone", () => {
-    render({ linkContext: { readerMode: true, playSkin: false } });
+    render({ linkContext: { readerMode: true } });
     expect(host.querySelectorAll('[aria-roledescription="carousel.roleSlide"]')).toHaveLength(2);
     expect(host.querySelectorAll('[data-block-key="tiles"] li')).toHaveLength(1);
   });

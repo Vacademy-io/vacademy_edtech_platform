@@ -98,7 +98,7 @@ export function BuiltinEditor({
             <ul className="space-y-1 text-caption text-neutral-600">
                 {!info.removable && <Note text={t('builtin.heroRequired')} />}
                 {info.ownGate && <Note text={t('builtin.gateNote')} />}
-                {info.hiddenInFun && <Note text={t('builtin.funNote')} />}
+                {info.funOwnCard && <Note text={t('builtin.funNote')} />}
                 <Note text={t('builtin.placeholderNote')} />
             </ul>
         </div>

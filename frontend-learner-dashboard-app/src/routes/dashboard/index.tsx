@@ -391,7 +391,7 @@ export function DashboardComponent() {
         builderHome
           ? prepareBlocks(
               builderHome.blocks.filter((b) => b.type === "BUILTIN"),
-              { readerMode: false, playSkin: false, isPhone: isPhoneDevice, nowMs: Date.now(), funSkin: false }
+              { readerMode: false, isPhone: isPhoneDevice, nowMs: Date.now(), funSkin: false }
             )
           : []
       ),
@@ -1299,7 +1299,7 @@ export function DashboardComponent() {
   const railRef = useRef<HTMLDivElement>(null);
   const [railHasContent, setRailHasContent] = useState(true);
 
-  // Fun: the classic widgets its home leaves out (one list, in home-widgets.ts).
+  // Fun: the widgets its home draws as its own cards (one list, in home-widgets.ts).
   const funLeavesOut = (id: string) =>
     isFunTheme && !showForInstitutes([HOLISTIC_INSTITUTE_ID]) && !funHomeKeeps(id);
   const exploreHasStore = !classFirst || storeSiteExists === true;
@@ -1480,8 +1480,7 @@ export function DashboardComponent() {
     // that wants the membership widget but not a "go buy more" CTA had no way
     // to say so, and the row rendered its padding even when both buttons were
     // hidden.
-    EXPLORE_BUTTONS: !isPlayTheme &&
-      !shouldHidePaidPurchaseUI() &&
+    EXPLORE_BUTTONS: !shouldHidePaidPurchaseUI() &&
       (showExploreMemberships || showExploreBooks) && (
         <div className="flex flex-wrap items-center justify-center gap-3 mt-4 pb-12 px-4">
           {showExploreMemberships && (
@@ -1566,19 +1565,19 @@ export function DashboardComponent() {
     {
       id: "myMembership" as const,
       order: getWidgetOrder("myMembership"),
-      visible: !isPlayTheme && isWidgetVisible("myMembership"),
+      visible: isWidgetVisible("myMembership"),
       render: builtinFragments.MY_MEMBERSHIP,
     },
     {
       id: "myBooks" as const,
       order: getWidgetOrder("myBooks"),
-      visible: !isPlayTheme && isWidgetVisible("myBooks"),
+      visible: isWidgetVisible("myBooks"),
       render: builtinFragments.MY_BOOKS,
     },
     {
       id: "myOrders" as const,
       order: getWidgetOrder("myOrders"),
-      visible: !isPlayTheme && isWidgetVisible("myOrders"),
+      visible: isWidgetVisible("myOrders"),
       render: builtinFragments.MY_ORDERS,
     },
   ]
@@ -1718,11 +1717,10 @@ export function DashboardComponent() {
   const homeLinkContext: LinkContext = useMemo(
     () => ({
       readerMode: shouldHidePaidPurchaseUI(),
-      playSkin: isPlayTheme,
       features: homeFeatures,
       primaryBatchId: batchId,
     }),
-    [isPlayTheme, homeFeatures, batchId]
+    [homeFeatures, batchId]
   );
   const homeFollowDeps: Omit<FollowDeps, "beforeLeave"> = {
     navigate: (opts) => {
