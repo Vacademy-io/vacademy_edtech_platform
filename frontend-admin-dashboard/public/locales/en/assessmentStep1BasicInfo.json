@@ -83,7 +83,7 @@
         },
         "aiEvaluation": {
             "label": "Evaluate submissions with AI",
-            "description": "Grade each submission automatically when it is submitted. Uses institute credits per question graded; a teacher still reviews and releases the result."
+            "description": "Grade each submission automatically when it is submitted. Uses institute credits: 1 for each page of a handwritten copy, or 1 for each typed answer. A teacher still reviews and releases the result."
         },
         "omrMode": {
             "label": "OMR sheet (pen & paper) mode",
