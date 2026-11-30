@@ -8,6 +8,7 @@
     "loadingData": "جارٍ تحميل بيانات {{termLower}}...",
     "bulkActionsBar": {
         "selecting": "جارٍ التحديد…",
+        "selectingProgress": "جارٍ تحديد {{loaded}} من {{total}}…",
         "selectAllCount_zero": "تحديد الكل ({{count}})",
         "selectAllCount_one": "تحديد الكل ({{count}})",
         "selectAllCount_two": "تحديد الكل ({{count}})",

@@ -8,6 +8,7 @@
     "loadingData": "Chargement des données {{termLower}}...",
     "bulkActionsBar": {
         "selecting": "Sélection en cours…",
+        "selectingProgress": "Sélection de {{loaded}} sur {{total}}…",
         "selectAllCount_one": "Tout sélectionner ({{count}})",
         "selectAllCount_many": "Tout sélectionner ({{count}})",
         "selectAllCount_other": "Tout sélectionner ({{count}})",
