@@ -31,6 +31,13 @@ public class UnifiedSendRequest {
 
     private List<Recipient> recipients;
 
+    /**
+     * Learners to email, in place of {@link #recipients}: one bulk email to thousands of learners
+     * arrives as their ids, and each recipient is built on the server while the send runs. See
+     * {@link LearnerRecipients}.
+     */
+    private LearnerRecipients learners;
+
     private SendOptions options;
 
     /**
@@ -64,6 +71,29 @@ public class UnifiedSendRequest {
          * Only used for EMAIL channel. Ignored for WhatsApp/Push.
          */
         private List<Attachment> attachments;
+    }
+
+    /**
+     * A bulk email to learners given by id. Their rows come from admin-core a block at a time while the
+     * send runs, and each learner's variables are filled the way the admin app fills them, so the email
+     * reads the same as one sent with every recipient listed.
+     */
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class LearnerRecipients {
+        private List<String> userIds;
+        /** Variables that are the same for every learner (institute details, today's date), as the admin app filled them. */
+        private Map<String, String> sharedVariables;
+        /** True when the message has no {{variables}}: each learner then gets only name and email. */
+        private Boolean minimalVariables;
+        /** Origin of the admin app, for {{student_unique_link}}. */
+        private String studentLinkBase;
+        /** The admin's date format (java.time pattern) for {{registration_date}}; null for d/M/yyyy. */
+        private String datePattern;
+        /** The admin's time zone, for {{registration_date}}. */
+        private String timeZone;
     }
 
     @Data
