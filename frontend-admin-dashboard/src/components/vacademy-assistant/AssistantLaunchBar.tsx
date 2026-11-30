@@ -16,7 +16,9 @@ import { VoiceInputControls, VoiceInputStatusMessage } from './VoiceInput';
 import { useVoiceInput } from '@/hooks/use-voice-input';
 
 /** Dashboard composer. Sends through the same dock and session as the global assistant. */
-export function AssistantLaunchBar() {
+/** `flush` drops the top margin, for pages that space their sections with a gap. */
+export function AssistantLaunchBar({ flush = false }: { flush?: boolean } = {}) {
+    const top = flush ? '' : 'mt-5 ';
     const { t } = useTranslation('dashboardIndex');
     const chatbotName = useInstituteChatbotName();
     const entitlement = useEntitlement();
@@ -55,7 +57,7 @@ export function AssistantLaunchBar() {
     if (isPending) {
         return (
             <div
-                className="mt-5 space-y-4 rounded-xl border border-neutral-200 bg-white p-5 sm:p-6"
+                className={`${top}space-y-4 rounded-xl border border-neutral-200 bg-white p-5 sm:p-6`}
                 role="status"
                 aria-label={t('assistant.loading')}
             >
@@ -73,7 +75,9 @@ export function AssistantLaunchBar() {
 
     if (isError && !capabilities) {
         return (
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-neutral-200 bg-white p-4">
+            <div
+                className={`${top}flex flex-wrap items-center justify-between gap-3 rounded-xl border border-neutral-200 bg-white p-4`}
+            >
                 <p role="status" className="text-sm text-neutral-600">
                     {t('assistant.unavailable')}
                 </p>
@@ -105,7 +109,7 @@ export function AssistantLaunchBar() {
     return (
         <section
             aria-labelledby={`${id}-heading`}
-            className="mt-5 rounded-xl border border-primary-100 bg-primary-50/40 p-4 sm:p-5"
+            className={`${top}rounded-xl border border-primary-100 bg-primary-50/40 p-4 sm:p-5`}
         >
             <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-2 text-xs font-semibold text-neutral-700">

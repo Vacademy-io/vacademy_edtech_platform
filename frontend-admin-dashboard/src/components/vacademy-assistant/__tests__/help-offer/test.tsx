@@ -1,0 +1,197 @@
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { createInstance } from 'i18next';
+import { I18nextProvider } from 'react-i18next';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import copy from '../../../../../public/locales/en/dashboardIndex.json';
+import { useAssistDock } from '@/components/assist-dock/store';
+import { AssistantHelpOffer, HELP_OFFER_VISIBLE_MS } from '../../AssistantHelpOffer';
+import {
+    DASHBOARD_OFFER_DELAY_MS,
+    HOP_PAGES,
+    REPEAT_CLICKS,
+    STUCK_GAP_MS,
+    canOffer,
+    offerHelpIfIdle,
+    useHelpOffers,
+} from '../../help-offer';
+import { readExpanded } from '../../VacademyAssistant';
+
+let pathname = '/dashboard';
+
+vi.mock('@tanstack/react-router', () => ({
+    useRouterState: ({ select }: { select: (s: unknown) => unknown }) =>
+        select({ location: { pathname } }),
+}));
+vi.mock('@/lib/auth/sessionUtility', () => ({
+    getTokenFromCookie: () => 'token',
+    getTokenDecodedData: () => ({ fullname: 'Asha Verma' }),
+}));
+// VacademyAssistant's own imports are not needed for readExpanded.
+vi.mock('@/lib/auth/axiosInstance', () => ({ default: { get: vi.fn(), post: vi.fn() } }));
+
+const offer = copy.assistant.helpOffer;
+const i18n = createInstance();
+void i18n.init({
+    lng: 'en',
+    resources: { en: { dashboardIndex: copy } },
+    interpolation: { escapeValue: false },
+});
+const wrap = ({ children }: { children: ReactNode }) => (
+    <I18nextProvider i18n={i18n}>{children}</I18nextProvider>
+);
+
+if (typeof globalThis.localStorage === 'undefined' || !globalThis.localStorage) {
+    const store = new Map<string, string>();
+    Object.defineProperty(globalThis, 'localStorage', {
+        configurable: true,
+        value: {
+            getItem: (k: string) => store.get(k) ?? null,
+            setItem: (k: string, v: string) => void store.set(k, String(v)),
+            removeItem: (k: string) => void store.delete(k),
+            clear: () => store.clear(),
+        },
+    });
+}
+
+beforeEach(() => {
+    localStorage.clear();
+    pathname = '/dashboard';
+    useAssistDock.setState({
+        panel: 'none',
+        assistantFabEnabled: true,
+        tipTopic: null,
+        helpOffer: null,
+        welcome: false,
+        activeTutorial: null,
+        pendingPrompt: null,
+    });
+});
+afterEach(() => {
+    vi.useRealTimers();
+});
+
+describe('panel size', () => {
+    it('opens wide by default and remembers a shrink', () => {
+        expect(readExpanded()).toBe(true);
+        localStorage.setItem('assistantPanelExpanded', '0');
+        expect(readExpanded()).toBe(false);
+    });
+});
+
+describe('help offer rules', () => {
+    it('greets on the dashboard once a day', () => {
+        expect(offerHelpIfIdle('dashboard')).toBe(true);
+        expect(useAssistDock.getState().helpOffer).toBe('dashboard');
+        useAssistDock.setState({ helpOffer: null });
+        expect(offerHelpIfIdle('dashboard')).toBe(false);
+        expect(canOffer('dashboard', Date.now() + 24 * 60 * 60 * 1000)).toBe(true);
+    });
+
+    it('offers help when stuck at most once per gap', () => {
+        const now = Date.now();
+        expect(offerHelpIfIdle('stuck', now)).toBe(true);
+        useAssistDock.setState({ helpOffer: null });
+        expect(offerHelpIfIdle('stuck', now + 1000)).toBe(false);
+        expect(offerHelpIfIdle('stuck', now + STUCK_GAP_MS)).toBe(true);
+    });
+
+    it('never shows over the panel, a tip, the welcome or when the assistant is unavailable', () => {
+        for (const state of [
+            { panel: 'assistant' as const },
+            { tipTopic: 'leads' },
+            { welcome: true },
+            { assistantFabEnabled: false },
+        ]) {
+            useAssistDock.setState({ panel: 'none', tipTopic: null, welcome: false, assistantFabEnabled: true, ...state });
+            expect(offerHelpIfIdle('stuck')).toBe(false);
+        }
+        expect(useAssistDock.getState().helpOffer).toBeNull();
+    });
+
+    it('opening the panel clears the offer', () => {
+        useAssistDock.setState({ helpOffer: 'stuck' });
+        useAssistDock.getState().setPanel('assistant');
+        expect(useAssistDock.getState().helpOffer).toBeNull();
+    });
+});
+
+describe('detecting a stuck user', () => {
+    it('greets a few seconds after the dashboard opens', () => {
+        vi.useFakeTimers();
+        renderHook(() => useHelpOffers(true));
+        expect(useAssistDock.getState().helpOffer).toBeNull();
+        act(() => void vi.advanceTimersByTime(DASHBOARD_OFFER_DELAY_MS));
+        expect(useAssistDock.getState().helpOffer).toBe('dashboard');
+    });
+
+    it('offers help after hopping between pages', () => {
+        pathname = '/manage-students/students-list';
+        const { rerender } = renderHook(() => useHelpOffers(true));
+        for (let i = 1; i < HOP_PAGES; i++) {
+            pathname = `/page-${i}`;
+            rerender();
+        }
+        expect(useAssistDock.getState().helpOffer).toBe('stuck');
+    });
+
+    it('offers help after clicking the same thing again and again, but not in a text box', () => {
+        pathname = '/audience-manager/recent-leads';
+        renderHook(() => useHelpOffers(true));
+        const input = document.createElement('input');
+        const button = document.createElement('button');
+        document.body.append(input, button);
+        for (let i = 0; i < REPEAT_CLICKS; i++) fireEvent.click(input);
+        expect(useAssistDock.getState().helpOffer).toBeNull();
+        for (let i = 0; i < REPEAT_CLICKS; i++) fireEvent.click(button);
+        expect(useAssistDock.getState().helpOffer).toBe('stuck');
+        input.remove();
+        button.remove();
+    });
+
+    it('does nothing while the assistant is not offered', () => {
+        vi.useFakeTimers();
+        renderHook(() => useHelpOffers(false));
+        act(() => void vi.advanceTimersByTime(DASHBOARD_OFFER_DELAY_MS));
+        expect(useAssistDock.getState().helpOffer).toBeNull();
+    });
+});
+
+describe('the offer card', () => {
+    it('says how may I help by name and sends a typed question to the chat', () => {
+        useAssistDock.setState({ helpOffer: 'stuck' });
+        render(<AssistantHelpOffer />, { wrapper: wrap });
+        expect(screen.getByText('Hi Asha, how may I help?')).toBeInTheDocument();
+        expect(screen.getByText(offer.stuck)).toBeInTheDocument();
+        fireEvent.change(screen.getByLabelText(offer.inputLabel), {
+            target: { value: 'How do I add a counsellor?' },
+        });
+        fireEvent.click(screen.getByRole('button', { name: offer.send }));
+        expect(useAssistDock.getState()).toMatchObject({
+            panel: 'assistant',
+            pendingPrompt: 'How do I add a counsellor?',
+            helpOffer: null,
+        });
+    });
+
+    it('opens the chat when sent empty, closes itself, and can be turned off', () => {
+        vi.useFakeTimers();
+        useAssistDock.setState({ helpOffer: 'dashboard' });
+        const { unmount } = render(<AssistantHelpOffer />, { wrapper: wrap });
+        expect(screen.getByText(offer.dashboard)).toBeInTheDocument();
+        act(() => void vi.advanceTimersByTime(HELP_OFFER_VISIBLE_MS));
+        expect(useAssistDock.getState().helpOffer).toBeNull();
+        unmount();
+
+        act(() => useAssistDock.setState({ helpOffer: 'dashboard' }));
+        render(<AssistantHelpOffer />, { wrapper: wrap });
+        fireEvent.click(screen.getByRole('button', { name: offer.send }));
+        expect(useAssistDock.getState().panel).toBe('assistant');
+
+        act(() => useAssistDock.setState({ panel: 'none', helpOffer: 'stuck' }));
+        fireEvent.click(screen.getByRole('button', { name: offer.stop }));
+        expect(useAssistDock.getState().helpOffer).toBeNull();
+        expect(canOffer('stuck', Date.now() + STUCK_GAP_MS)).toBe(false);
+        expect(canOffer('dashboard', Date.now() + 2 * 24 * 60 * 60 * 1000)).toBe(false);
+    });
+});

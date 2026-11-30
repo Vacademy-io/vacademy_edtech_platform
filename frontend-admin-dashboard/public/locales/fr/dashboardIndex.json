@@ -327,6 +327,17 @@
                     "inviteTeam": "Comment inviter mon équipe ?"
                 }
             }
+        },
+        "helpOffer": {
+            "title": "Bonjour {{name}}, comment puis-je vous aider ?",
+            "titleNoName": "Bonjour ! Comment puis-je vous aider ?",
+            "dashboard": "Posez-moi une question sur votre établissement : prospects, frais, apprenants ou comment faire quelque chose.",
+            "stuck": "Vous cherchez quelque chose ? Dites-moi ce que vous voulez faire et je vous aide.",
+            "placeholder": "Tapez votre question…",
+            "inputLabel": "Votre question",
+            "send": "Demander",
+            "dismiss": "Fermer",
+            "stop": "Ne plus afficher"
         }
     },
     "quickActions": {

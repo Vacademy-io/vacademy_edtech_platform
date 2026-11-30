@@ -282,12 +282,31 @@ function prefersReducedMotion(): boolean {
     }
 }
 
+const EXPANDED_KEY = 'assistantPanelExpanded';
+
+/** The panel opens wide unless this user shrank it last time (kept per browser). */
+export function readExpanded(): boolean {
+    try {
+        return localStorage.getItem(EXPANDED_KEY) !== '0';
+    } catch {
+        return true;
+    }
+}
+
+function writeExpanded(expanded: boolean) {
+    try {
+        localStorage.setItem(EXPANDED_KEY, expanded ? '1' : '0');
+    } catch {
+        // storage disabled: the panel simply opens wide next time
+    }
+}
+
 export function VacademyAssistant() {
     const { t } = useTranslation('dashboardIndex');
     const chatbotName = useInstituteChatbotName();
     const pathname = useRouterState({ select: (s) => s.location.pathname });
     const [input, setInput] = useState('');
-    const [expanded, setExpanded] = useState(false);
+    const [expanded, setExpanded] = useState(readExpanded);
     const [view, setView] = useState<'chat' | 'history'>('chat');
     const panel = useAssistDock((s) => s.panel);
     const setPanel = useAssistDock((s) => s.setPanel);
@@ -530,7 +549,12 @@ export function VacademyAssistant() {
                                 ? t('assistant.panel.actions.shrink')
                                 : t('assistant.panel.actions.expand')
                         }
-                        onClick={() => setExpanded((e) => !e)}
+                        onClick={() =>
+                            setExpanded((e) => {
+                                writeExpanded(!e);
+                                return !e;
+                            })
+                        }
                         className="hidden sm:flex"
                     >
                         {expanded ? (

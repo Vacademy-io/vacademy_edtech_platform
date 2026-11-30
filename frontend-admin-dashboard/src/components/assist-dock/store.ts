@@ -57,14 +57,22 @@ interface AssistDockState {
     welcome: boolean;
     openWelcome: () => void;
     clearWelcome: () => void;
+    /** "How may I help?" beside the floating button: a daily dashboard greeting, or after
+     *  the user looks stuck (null = none); see vacademy-assistant/help-offer. */
+    helpOffer: HelpOfferReason | null;
+    offerHelp: (reason: HelpOfferReason) => void;
+    clearHelpOffer: () => void;
 }
+
+export type HelpOfferReason = 'dashboard' | 'stuck';
 
 export const useAssistDock = create<AssistDockState>((set) => ({
     panel: 'none',
-    setPanel: (panel) => set({ panel }),
-    togglePanel: (panel) => set((s) => ({ panel: s.panel === panel ? 'none' : panel })),
+    setPanel: (panel) => set(panel === 'none' ? { panel } : { panel, helpOffer: null }),
+    togglePanel: (panel) =>
+        set((s) => (s.panel === panel ? { panel: 'none' } : { panel, helpOffer: null })),
     pendingPrompt: null,
-    askAssistant: (prompt) => set({ panel: 'assistant', pendingPrompt: prompt }),
+    askAssistant: (prompt) => set({ panel: 'assistant', pendingPrompt: prompt, helpOffer: null }),
     clearPendingPrompt: () => set({ pendingPrompt: null }),
     activeTutorial: null,
     openTutorial: (file, title) => set({ activeTutorial: { file, title } }),
@@ -77,8 +85,11 @@ export const useAssistDock = create<AssistDockState>((set) => ({
     showTip: (tipTopic) => set({ tipTopic }),
     clearTip: () => set({ tipTopic: null }),
     welcome: false,
-    openWelcome: () => set({ panel: 'assistant', welcome: true, tipTopic: null }),
+    openWelcome: () => set({ panel: 'assistant', welcome: true, tipTopic: null, helpOffer: null }),
     clearWelcome: () => set({ welcome: false }),
+    helpOffer: null,
+    offerHelp: (helpOffer) => set({ helpOffer }),
+    clearHelpOffer: () => set({ helpOffer: null }),
     minimized: readMinimized(),
     setMinimized: (minimized) => {
         try {

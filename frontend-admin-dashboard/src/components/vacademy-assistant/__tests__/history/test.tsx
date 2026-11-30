@@ -165,7 +165,7 @@ describe('assistant panel empty state', () => {
     it('greets by first name, lists capabilities, starters and the three latest chats', async () => {
         render(tree());
         expect(
-            await screen.findByRole('heading', { name: 'Hi Asha, how can I help?' })
+            await screen.findByRole('heading', { name: 'Hi Asha, how may I help?' })
         ).toBeTruthy();
         expect(await screen.findByText('How-to guidance')).toBeTruthy();
         expect(screen.getByText('Fees & payments')).toBeTruthy();
