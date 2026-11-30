@@ -26,11 +26,15 @@ public class LiveClassDashboardController {
 
     private final LiveClassDashboardService dashboardService;
     private final LiveClassDashboardDetailService detailService;
+    /** The live class dashboard is for institute staff. */
+    private final vacademy.io.admin_core_service.core.security.StaffRouteGuard staffRouteGuard;
 
     @PostMapping("/dashboard")
     public ResponseEntity<LiveClassDashboardResponse> getDashboard(
             @RequestBody LiveClassDashboardRequest request,
             @RequestAttribute("user") CustomUserDetails user) {
+        staffRouteGuard.staffOfInstitute("liveClassDashboard.dashboard", user,
+                request == null ? null : request.getInstituteId());
         return ResponseEntity.ok(dashboardService.getDashboard(request));
     }
 
@@ -39,6 +43,8 @@ public class LiveClassDashboardController {
     public ResponseEntity<LiveClassDashboardDetails.ClassLearnersResponse> getClassLearners(
             @RequestBody LiveClassDashboardRequest request,
             @RequestAttribute("user") CustomUserDetails user) {
+        staffRouteGuard.staffOfInstitute("liveClassDashboard.classLearners", user,
+                request == null ? null : request.getInstituteId());
         return ResponseEntity.ok(detailService.getClassLearners(request));
     }
 
@@ -47,6 +53,8 @@ public class LiveClassDashboardController {
     public ResponseEntity<LiveClassDashboardDetails.AtRiskResponse> getAtRisk(
             @RequestBody LiveClassDashboardRequest request,
             @RequestAttribute("user") CustomUserDetails user) {
+        staffRouteGuard.staffOfInstitute("liveClassDashboard.atRisk", user,
+                request == null ? null : request.getInstituteId());
         return ResponseEntity.ok(detailService.getAtRisk(request));
     }
 
@@ -55,6 +63,8 @@ public class LiveClassDashboardController {
     public ResponseEntity<LiveClassDashboardDetails.FeedbackWallResponse> getFeedbackComments(
             @RequestBody LiveClassDashboardRequest request,
             @RequestAttribute("user") CustomUserDetails user) {
+        staffRouteGuard.staffOfInstitute("liveClassDashboard.feedbackComments", user,
+                request == null ? null : request.getInstituteId());
         return ResponseEntity.ok(detailService.getFeedbackWall(request));
     }
 }

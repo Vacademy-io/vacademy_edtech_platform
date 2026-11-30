@@ -300,7 +300,11 @@ public class DoubtsManager {
      */
     private boolean isStaffViewer(CustomUserDetails user) {
         if (user == null) return false;
-        if (hasRole(user, "ADMIN") || hasRole(user, "TEACHER") || user.isRootUser()) return true;
+        if (hasRole(user, "ADMIN") || hasRole(user, "TEACHER")) return true;
+        if (user.isRootUser()) {
+            vacademy.io.admin_core_service.core.security.InstituteAccessValidator.logRootFlagOnly("doubts.staffViewer", user, !hasRole(user, "STUDENT"));
+            return true;
+        }
         return !hasRole(user, "STUDENT");
     }
 

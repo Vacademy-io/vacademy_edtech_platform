@@ -30,6 +30,10 @@ public class UserInstituteController {
     @Autowired
     private InstituteInitManager instituteInitManager;
 
+    /** The institute's own listings are for its members. */
+    @Autowired
+    private vacademy.io.admin_core_service.core.security.StaffRouteGuard staffRouteGuard;
+
     @PostMapping("/internal/create")
     public ResponseEntity<InstituteIdAndNameDTO> registerUserInstitutes(@RequestBody InstituteInfoDTO request) {
         // Debug logging for institute fields - to trace production issues
@@ -58,19 +62,28 @@ public class UserInstituteController {
     }
 
     @GetMapping("/details-non-batches/{instituteId}")
-    public ResponseEntity<InstituteInfoDTO> getInstituteDetailsNonBatches(@PathVariable String instituteId) {
+    public ResponseEntity<InstituteInfoDTO> getInstituteDetailsNonBatches(
+            @PathVariable String instituteId,
+            @RequestAttribute(name = "user", required = false) CustomUserDetails user) {
+        staffRouteGuard.stagedMemberOfInstitute("institute.detailsNonBatches", user, instituteId);
         InstituteInfoDTO instituteInfoDTO = instituteInitManager.getInstituteDetails(instituteId, false);
         return ResponseEntity.ok(instituteInfoDTO);
     }
 
     @GetMapping("/setup/{instituteId}")
-    public ResponseEntity<InstituteSetupDTO> getInstituteSetupDetails(@PathVariable String instituteId) {
+    public ResponseEntity<InstituteSetupDTO> getInstituteSetupDetails(
+            @PathVariable String instituteId,
+            @RequestAttribute(name = "user", required = false) CustomUserDetails user) {
+        staffRouteGuard.stagedMemberOfInstitute("institute.setup", user, instituteId);
         InstituteSetupDTO instituteSetupDTO = instituteInitManager.getInstituteSetupDetails(instituteId, true);
         return ResponseEntity.ok(instituteSetupDTO);
     }
 
     @GetMapping("/setup-without-batches/{instituteId}")
-    public ResponseEntity<InstituteSetupDTO> getInstituteSetupDetailsWithoutBatches(@PathVariable String instituteId) {
+    public ResponseEntity<InstituteSetupDTO> getInstituteSetupDetailsWithoutBatches(
+            @PathVariable String instituteId,
+            @RequestAttribute(name = "user", required = false) CustomUserDetails user) {
+        staffRouteGuard.stagedMemberOfInstitute("institute.setupWithoutBatches", user, instituteId);
         InstituteSetupDTO instituteSetupDTO = instituteInitManager.getInstituteSetupDetails(instituteId, false);
         return ResponseEntity.ok(instituteSetupDTO);
     }
@@ -147,8 +160,10 @@ public class UserInstituteController {
             @RequestParam(required = false) List<String> packageSessionIds,
             @RequestParam(required = false) String sortBy,
             @RequestParam(required = false) String sortDirection,
-            @RequestParam(required = false) List<String> statuses) {
+            @RequestParam(required = false) List<String> statuses,
+            @RequestAttribute(name = "user", required = false) CustomUserDetails user) {
 
+        staffRouteGuard.stagedMemberOfInstitute("institute.paginatedBatches", user, instituteId);
         PaginatedPackageSessionResponse response = instituteInitManager.getPaginatedPackageSessions(
                 instituteId, page, size, sessionId, levelId, packageId, search,
                 packageSessionIds, sortBy, sortDirection, statuses);
@@ -167,8 +182,10 @@ public class UserInstituteController {
     @PostMapping("/batches-by-ids/{instituteId}")
     public ResponseEntity<BatchLookupResponse> getBatchesByIds(
             @PathVariable String instituteId,
-            @RequestBody BatchLookupRequest request) {
+            @RequestBody BatchLookupRequest request,
+            @RequestAttribute(name = "user", required = false) CustomUserDetails user) {
 
+        staffRouteGuard.stagedMemberOfInstitute("institute.batchesByIds", user, instituteId);
         BatchLookupResponse response = instituteInitManager.getBatchesByIds(
                 instituteId, request.getIds());
         return ResponseEntity.ok(response);
@@ -185,8 +202,10 @@ public class UserInstituteController {
     @GetMapping("/batches-summary/{instituteId}")
     public ResponseEntity<BatchesSummaryResponse> getBatchesSummary(
             @PathVariable String instituteId,
-            @RequestParam(required = false) List<String> statuses) {
+            @RequestParam(required = false) List<String> statuses,
+            @RequestAttribute(name = "user", required = false) CustomUserDetails user) {
 
+        staffRouteGuard.stagedMemberOfInstitute("institute.batchesSummary", user, instituteId);
         BatchesSummaryResponse response = instituteInitManager.getBatchesSummary(instituteId, statuses);
         return ResponseEntity.ok(response);
     }

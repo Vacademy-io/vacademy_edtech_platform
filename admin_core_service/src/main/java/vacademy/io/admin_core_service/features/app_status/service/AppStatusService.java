@@ -120,6 +120,8 @@ public class AppStatusService {
         }
 
         if (user.isRootUser()) {
+            vacademy.io.admin_core_service.core.security.InstituteAccessValidator.logRootFlagOnly("appStatus.instituteAccess", user,
+                    vacademy.io.admin_core_service.core.security.InstituteAccessValidator.isAdminPrincipalOf(user, instituteId));
             return;
         }
 

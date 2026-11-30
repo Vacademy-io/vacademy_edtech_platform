@@ -90,13 +90,17 @@ public class UtmAttributionController {
 
     /** True only when EVERY role the caller holds is a learner-side one. */
     private boolean isLearnerOnly(CustomUserDetails user) {
-        if (user == null || user.isRootUser()) return false;
+        if (user == null) return false;
         var authorities = user.getAuthorities();
-        if (authorities == null || authorities.isEmpty()) return false;
-        return authorities.stream()
+        boolean learnerOnly = authorities != null && !authorities.isEmpty() && authorities.stream()
                 .map(a -> a.getAuthority())
                 .filter(a -> a != null)
                 .allMatch(a -> LEARNER_ROLES.contains(a.toUpperCase(Locale.ROOT)));
+        if (user.isRootUser()) {
+            vacademy.io.admin_core_service.core.security.InstituteAccessValidator.logRootFlagOnly("utmAttribution.staffOnly", user, !learnerOnly);
+            return false;
+        }
+        return learnerOnly;
     }
 
     /**

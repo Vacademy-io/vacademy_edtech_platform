@@ -27,6 +27,8 @@ import java.util.List;
 public class SalesDashboardController {
 
     private final SalesDashboardService service;
+    /** These reports are for institute staff. */
+    private final vacademy.io.admin_core_service.core.security.StaffRouteGuard staffRouteGuard;
 
     @GetMapping("/kpi")
     public ResponseEntity<KpiDTO> kpi(
@@ -35,6 +37,7 @@ public class SalesDashboardController {
             @RequestParam(value = "from", required = false) Long fromMillis,
             @RequestParam(value = "to", required = false) Long toMillis,
             @RequestAttribute("user") CustomUserDetails user) {
+        staffRouteGuard.staffOfInstitute("salesDashboard.kpi", user, instituteId);
         return ResponseEntity.ok(service.kpi(instituteId, teamId,
                 ts(fromMillis), ts(toMillis), user.getUserId()));
     }
@@ -46,6 +49,7 @@ public class SalesDashboardController {
             @RequestParam(value = "from", required = false) Long fromMillis,
             @RequestParam(value = "to", required = false) Long toMillis,
             @RequestAttribute("user") CustomUserDetails user) {
+        staffRouteGuard.staffOfInstitute("salesDashboard.conversionFunnel", user, instituteId);
         return ResponseEntity.ok(service.conversionFunnel(instituteId, teamId,
                 ts(fromMillis), ts(toMillis), user.getUserId()));
     }
@@ -54,7 +58,10 @@ public class SalesDashboardController {
     public ResponseEntity<List<TimeSeriesPointDTO>> reassignments(
             @RequestParam("instituteId") String instituteId,
             @RequestParam(value = "from", required = false) Long fromMillis,
-            @RequestParam(value = "to", required = false) Long toMillis) {
+            @RequestParam(value = "to", required = false) Long toMillis,
+            @org.springframework.web.bind.annotation.RequestAttribute(name = "user", required = false)
+            vacademy.io.common.auth.model.CustomUserDetails user) {
+        staffRouteGuard.staffOfInstitute("salesDashboard.reassignments", user, instituteId);
         // Default to last 30 days when range is omitted.
         long now = System.currentTimeMillis();
         Timestamp from = fromMillis != null ? new Timestamp(fromMillis) : new Timestamp(now - 30L * 86_400_000);
@@ -69,6 +76,7 @@ public class SalesDashboardController {
             @RequestParam(value = "hours_ahead", defaultValue = "48") int hoursAhead,
             @RequestParam(value = "limit", defaultValue = "20") int limit,
             @RequestAttribute("user") CustomUserDetails user) {
+        staffRouteGuard.staffOfInstitute("salesDashboard.upcomingFollowups", user, instituteId);
         return ResponseEntity.ok(service.upcomingFollowups(instituteId, teamId, hoursAhead, limit, user.getUserId()));
     }
 
@@ -78,6 +86,7 @@ public class SalesDashboardController {
             @RequestParam(value = "team_id", required = false) String teamId,
             @RequestParam(value = "limit", defaultValue = "20") int limit,
             @RequestAttribute("user") CustomUserDetails user) {
+        staffRouteGuard.staffOfInstitute("salesDashboard.missedFollowups", user, instituteId);
         return ResponseEntity.ok(service.missedFollowups(instituteId, teamId, limit, user.getUserId()));
     }
 
@@ -88,6 +97,7 @@ public class SalesDashboardController {
             @RequestParam(value = "from", required = false) Long fromMillis,
             @RequestParam(value = "to", required = false) Long toMillis,
             @RequestAttribute("user") CustomUserDetails user) {
+        staffRouteGuard.staffOfInstitute("salesDashboard.newVsExisting", user, instituteId);
         long now = System.currentTimeMillis();
         Timestamp from = fromMillis != null ? new Timestamp(fromMillis) : new Timestamp(now - 30L * 86_400_000);
         Timestamp to = toMillis != null ? new Timestamp(toMillis) : new Timestamp(now);
@@ -102,6 +112,7 @@ public class SalesDashboardController {
             @RequestParam(value = "from", required = false) Long fromMillis,
             @RequestParam(value = "to", required = false) Long toMillis,
             @RequestAttribute("user") CustomUserDetails user) {
+        staffRouteGuard.staffOfInstitute("salesDashboard.conversionBySource", user, instituteId);
         return ResponseEntity.ok(service.conversionBySource(instituteId, teamId,
                 ts(fromMillis), ts(toMillis), user.getUserId(), counsellorUserId));
     }
@@ -114,6 +125,7 @@ public class SalesDashboardController {
             @RequestParam(value = "from", required = false) Long fromMillis,
             @RequestParam(value = "to", required = false) Long toMillis,
             @RequestAttribute("user") CustomUserDetails user) {
+        staffRouteGuard.staffOfInstitute("salesDashboard.callsPerDay", user, instituteId);
         long now = System.currentTimeMillis();
         Timestamp from = fromMillis != null ? new Timestamp(fromMillis) : new Timestamp(now - 30L * 86_400_000);
         Timestamp to = toMillis != null ? new Timestamp(toMillis) : new Timestamp(now);
@@ -123,7 +135,10 @@ public class SalesDashboardController {
     @GetMapping("/campaign-cards")
     public ResponseEntity<List<CampaignCardDTO>> campaignCards(
             @RequestParam("instituteId") String instituteId,
-            @RequestParam(value = "period", defaultValue = "WEEK") String period) {
+            @RequestParam(value = "period", defaultValue = "WEEK") String period,
+            @org.springframework.web.bind.annotation.RequestAttribute(name = "user", required = false)
+            vacademy.io.common.auth.model.CustomUserDetails user) {
+        staffRouteGuard.staffOfInstitute("salesDashboard.campaignCards", user, instituteId);
         return ResponseEntity.ok(service.campaignCards(instituteId, period));
     }
 
@@ -131,14 +146,20 @@ public class SalesDashboardController {
     public ResponseEntity<List<LeaderboardEntryDTO>> counsellorLeaderboard(
             @RequestParam("instituteId") String instituteId,
             @RequestParam(value = "team_id", required = false) String teamId,
-            @RequestParam(value = "limit", defaultValue = "10") int limit) {
+            @RequestParam(value = "limit", defaultValue = "10") int limit,
+            @org.springframework.web.bind.annotation.RequestAttribute(name = "user", required = false)
+            vacademy.io.common.auth.model.CustomUserDetails user) {
+        staffRouteGuard.staffOfInstitute("salesDashboard.counsellorLeaderboard", user, instituteId);
         return ResponseEntity.ok(service.counsellorLeaderboard(instituteId, teamId, limit));
     }
 
     @GetMapping("/insights")
     public ResponseEntity<List<InsightDTO>> insights(
             @RequestParam("instituteId") String instituteId,
-            @RequestParam(value = "team_id", required = false) String teamId) {
+            @RequestParam(value = "team_id", required = false) String teamId,
+            @org.springframework.web.bind.annotation.RequestAttribute(name = "user", required = false)
+            vacademy.io.common.auth.model.CustomUserDetails user) {
+        staffRouteGuard.staffOfInstitute("salesDashboard.insights", user, instituteId);
         return ResponseEntity.ok(service.insights(instituteId, teamId));
     }
 

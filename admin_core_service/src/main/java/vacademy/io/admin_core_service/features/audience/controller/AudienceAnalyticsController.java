@@ -21,6 +21,8 @@ import java.sql.Timestamp;
 public class AudienceAnalyticsController {
 
     private final AudienceAnalyticsService audienceAnalyticsService;
+    /** These reports are for institute staff. */
+    private final vacademy.io.admin_core_service.core.security.StaffRouteGuard staffRouteGuard;
 
     @PostMapping("/center-heatmap")
     @Operation(
@@ -29,8 +31,11 @@ public class AudienceAnalyticsController {
                       "Supports filtering by campaign status and date range."
     )
     public ResponseEntity<CenterHeatmapResponseDTO> getCenterHeatmap(
-            @RequestBody @Valid CenterHeatmapRequestDTO request
+            @RequestBody @Valid CenterHeatmapRequestDTO request,
+            @org.springframework.web.bind.annotation.RequestAttribute(name = "user", required = false)
+            vacademy.io.common.auth.model.CustomUserDetails user
     ) {
+        staffRouteGuard.staffOfInstitute("audienceAnalytics.getCenterHeatmap", user, request == null ? null : request.getInstituteId());
         log.info("GET /v1/audience/center-heatmap - Request: {}", request);
 
         // Convert LocalDateTime to Timestamp for repository

@@ -28,6 +28,10 @@ public class SubOrgLearnerController {
     @Autowired
     private InstituteAccessValidator instituteAccessValidator;
 
+    /** Sub-organization reads: an admin of that sub-organization, or staff of its parent institute. */
+    @Autowired
+    private vacademy.io.admin_core_service.core.security.StaffRouteGuard staffRouteGuard;
+
     @Autowired
     private vacademy.io.admin_core_service.features.suborg.service.SubOrgBulkMemberService subOrgBulkMemberService;
 
@@ -38,6 +42,7 @@ public class SubOrgLearnerController {
             @RequestParam("sub_org_id") String subOrgId,
             @RequestAttribute(value = "user", required = false) CustomUserDetails user) {
 
+        staffRouteGuard.stagedSubOrgAdminOrStaff("subOrgs.members", user, subOrgId, null);
         subOrgAccessScopeService.assertNotCrossSubOrg(user, subOrgId);
         SubOrgResponseDTO response = subOrgLearnerService
                 .getUsersByPackageSessionAndSubOrg(packageSessionId, subOrgId);
@@ -154,6 +159,8 @@ public class SubOrgLearnerController {
             @RequestBody SubOrgTerminateRequestDTO request,
             @RequestAttribute(value = "user", required = false) CustomUserDetails user) {
 
+        staffRouteGuard.stagedSubOrgAdminOrStaff("subOrgs.terminateMember", user,
+                request == null ? null : request.getSubOrgId(), null);
         SubOrgTerminateResponseDTO response = subOrgLearnerService.terminateLearners(request,user);
 
         return ResponseEntity.ok(response);
@@ -164,6 +171,7 @@ public class SubOrgLearnerController {
             @RequestParam("userId") String userId,
             @RequestAttribute(value = "user", required = false) CustomUserDetails user) {
 
+        staffRouteGuard.stagedSelfOrSubOrgAdminOrStaff("subOrgs.memberAdminDetails", user, userId);
         UserAdminDetailsResponseDTO response = subOrgLearnerService.getAdminDetailsByUserId(userId);
 
         return ResponseEntity.ok(response);
@@ -175,6 +183,7 @@ public class SubOrgLearnerController {
             @RequestParam("subOrgId") String subOrgId,
             @RequestAttribute(value = "user", required = false) CustomUserDetails user) {
 
+        staffRouteGuard.stagedSubOrgAdminOrStaff("subOrgs.subOrgAdmins", user, subOrgId, null);
         subOrgAccessScopeService.assertNotCrossSubOrg(user, subOrgId);
         SubOrgAdminsResponseDTO response = subOrgLearnerService.getSubOrgAdmins(userId, packageSessionId, subOrgId);
 
@@ -191,6 +200,7 @@ public class SubOrgLearnerController {
             @RequestParam("packageSessionId") String packageSessionId,
             @RequestAttribute(value = "user", required = false) CustomUserDetails user) {
 
+        staffRouteGuard.stagedSubOrgAdminOrStaffOfBatch("subOrgs.byPackageSession", user, packageSessionId);
         return ResponseEntity.ok(subOrgLearnerService.getSubOrgsByPackageSession(packageSessionId));
     }
 
@@ -205,7 +215,9 @@ public class SubOrgLearnerController {
             @RequestParam("search") String search,
             @RequestAttribute(value = "user", required = false) CustomUserDetails user) {
 
-        instituteAccessValidator.validateUserAccess(user, instituteId);
+        staffRouteGuard.stagedSubOrgAdminOrStaff("subOrgs.search", user, null, null, instituteId,
+                () -> instituteId == null ? java.util.List.of() : java.util.List.of(instituteId),
+                () -> instituteAccessValidator.validateUserAccess(user, instituteId));
         java.util.List<String> visible = subOrgAccessScopeService.resolveVisibleSubOrgIds(user, instituteId);
         return ResponseEntity.ok(subOrgLearnerService.searchInstituteSubOrgs(instituteId, search, visible));
     }
@@ -215,6 +227,7 @@ public class SubOrgLearnerController {
             @RequestParam("subOrgId") String subOrgId,
             @RequestAttribute(value = "user", required = false) CustomUserDetails user) {
 
+        staffRouteGuard.stagedSubOrgAdminOrStaff("subOrgs.allAdmins", user, subOrgId, null);
         subOrgAccessScopeService.assertNotCrossSubOrg(user, subOrgId);
         SubOrgAdminsResponseDTO response = subOrgLearnerService.getAllAdminsBySubOrg(subOrgId);
 

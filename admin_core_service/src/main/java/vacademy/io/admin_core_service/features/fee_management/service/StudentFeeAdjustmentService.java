@@ -241,6 +241,12 @@ public class StudentFeeAdjustmentService {
     public boolean canApproveAdjustment(CustomUserDetails user, String instituteId) {
         List<String> approvalRoles = getApprovalRoles(instituteId);
         if (approvalRoles.isEmpty()) {
+            boolean admin = vacademy.io.admin_core_service.core.security.InstituteAccessValidator.hasAnyAuthority(user, "ADMIN");
+            if (user.isRootUser() != admin) {
+                vacademy.io.admin_core_service.core.security.InstituteAccessValidator.logWouldDiffer("feeAdjustments.canApprove", user,
+                        admin ? "admin_authority_would_allow" : "root_flag_only",
+                        user.isRootUser() ? "allow" : "refuse");
+            }
             return user.isRootUser();
         }
         return approvalRoles.stream()

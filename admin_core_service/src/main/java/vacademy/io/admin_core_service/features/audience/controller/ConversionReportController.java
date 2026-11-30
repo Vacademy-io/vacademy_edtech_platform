@@ -24,6 +24,8 @@ import vacademy.io.common.auth.model.CustomUserDetails;
 public class ConversionReportController {
 
     private final ConversionReportService conversionReportService;
+    /** These reports are for institute staff. */
+    private final vacademy.io.admin_core_service.core.security.StaffRouteGuard staffRouteGuard;
 
     /** Leads enrolled into a converting course in the window: totals, per counsellor, lead rows. */
     @GetMapping("/conversions")
@@ -34,6 +36,7 @@ public class ConversionReportController {
             @RequestParam(required = false) String teamId,
             @RequestParam(required = false) String counsellorUserId,
             @RequestAttribute("user") CustomUserDetails user) {
+        staffRouteGuard.staffOfInstitute("crmReports.getConversions", user, instituteId);
         return ResponseEntity.ok(conversionReportService.getConversions(
                 instituteId, fromDate, toDate, teamId, counsellorUserId, user.getUserId()));
     }

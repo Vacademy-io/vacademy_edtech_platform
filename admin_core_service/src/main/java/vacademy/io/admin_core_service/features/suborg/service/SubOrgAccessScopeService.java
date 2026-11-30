@@ -101,6 +101,7 @@ public class SubOrgAccessScopeService {
             return null;
         }
         if (user.isRootUser()) {
+            logRootFlagDecision("subOrgScope.visibleSubOrgs", user, parentInstituteId, null, false, false);
             return null;
         }
 
@@ -213,7 +214,11 @@ public class SubOrgAccessScopeService {
         if (!StringUtils.hasText(subOrgId)) {
             throw new VacademyException(HttpStatus.BAD_REQUEST, "subOrgId is required");
         }
-        if (user == null || !StringUtils.hasText(user.getUserId()) || user.isRootUser()) {
+        if (user == null || !StringUtils.hasText(user.getUserId())) {
+            return;
+        }
+        if (user.isRootUser()) {
+            logRootFlagDecision("subOrgScope.canAccessSubOrg", user, parentInstituteId, subOrgId, false, false);
             return;
         }
 
@@ -253,8 +258,11 @@ public class SubOrgAccessScopeService {
      * never revoke an existing non-admin flow.
      */
     public void assertNotCrossSubOrg(CustomUserDetails user, String subOrgId) {
-        if (user == null || !StringUtils.hasText(user.getUserId())
-                || user.isRootUser() || !StringUtils.hasText(subOrgId)) {
+        if (user == null || !StringUtils.hasText(user.getUserId()) || !StringUtils.hasText(subOrgId)) {
+            return;
+        }
+        if (user.isRootUser()) {
+            logRootFlagDecision("subOrgScope.notCrossSubOrg", user, null, subOrgId, false, true);
             return;
         }
         List<String> assigned = subOrgLeadScopeService.callerSubOrgIds(user.getUserId());
@@ -280,7 +288,13 @@ public class SubOrgAccessScopeService {
      * </ul>
      */
     public void assertRolePermission(CustomUserDetails user, String instituteId, String permissionKey) {
-        if (user == null || !StringUtils.hasText(user.getUserId()) || user.isRootUser()) {
+        if (user == null || !StringUtils.hasText(user.getUserId())) {
+            return;
+        }
+        if (user.isRootUser()) {
+            if (!READ_PERMISSIONS.contains(permissionKey)) {
+                logRootFlagDecision("subOrgScope.rolePermission", user, instituteId, null, true, false);
+            }
             return;
         }
         if (!subOrgLeadScopeService.callerSubOrgIds(user.getUserId()).isEmpty()) {
@@ -330,6 +344,58 @@ public class SubOrgAccessScopeService {
             log.warn("hasRolePermission({}, {}, {}) failed, falling back to default: {}",
                     userId, instituteId, permissionKey, e.getMessage());
             return defaultValue;
+        }
+    }
+
+    /** Bounded lookups for the log-only evaluation below; absent in tests that build this class by hand. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private vacademy.io.admin_core_service.core.security.RecordInstituteResolver recordInstituteResolver;
+
+    /**
+     * Log-only, for a caller the root flag decides for: evaluates the assignment part of the
+     * decision other callers get and logs {@code INSTITUTE_GUARD_WOULD_REFUSE} when it differs.
+     * Reads the ADMIN authority from the principal; the caller's sub-org assignments are looked
+     * up (once per request, through the bounded lookup pool) only when the answer depends on
+     * them. Role grants of Display Settings are not consulted. Never throws.
+     *
+     * @param subOrgId          the sub-org being opened, or null for an institute-wide decision
+     * @param assignedAllowed   whether a caller with any assignment is allowed whatever the sub-org
+     * @param unassignedAllowed whether a caller with no assignment is allowed without being ADMIN
+     */
+    @SuppressWarnings("unchecked")
+    private void logRootFlagDecision(String route, CustomUserDetails user, String instituteId, String subOrgId,
+                                     boolean assignedAllowed, boolean unassignedAllowed) {
+        try {
+            boolean unassignedOk = unassignedAllowed || (StringUtils.hasText(instituteId)
+                    ? vacademy.io.admin_core_service.core.security.InstituteAccessValidator.isAdminPrincipalOf(user, instituteId)
+                    : vacademy.io.admin_core_service.core.security.InstituteAccessValidator.hasAnyAuthority(user, "ADMIN"));
+            boolean allowed;
+            if (!assignedAllowed && subOrgId == null && !unassignedOk) {
+                // Differs whether or not the caller is assigned: no lookup needed.
+                allowed = false;
+            } else if (assignedAllowed && unassignedOk) {
+                allowed = true;
+            } else {
+                if (recordInstituteResolver == null) {
+                    return;
+                }
+                org.springframework.web.context.request.RequestAttributes attributes =
+                        org.springframework.web.context.request.RequestContextHolder.getRequestAttributes();
+                List<String> assigned = attributes == null ? null : (List<String>) attributes.getAttribute(
+                        "subOrgScope.assigned", org.springframework.web.context.request.RequestAttributes.SCOPE_REQUEST);
+                if (assigned == null) {
+                    assigned = recordInstituteResolver.subOrgsAssignedTo(user.getUserId());
+                    if (attributes != null) {
+                        attributes.setAttribute("subOrgScope.assigned", assigned,
+                                org.springframework.web.context.request.RequestAttributes.SCOPE_REQUEST);
+                    }
+                }
+                allowed = assigned.isEmpty() ? unassignedOk
+                        : assignedAllowed || (subOrgId != null && assigned.contains(subOrgId));
+            }
+            vacademy.io.admin_core_service.core.security.InstituteAccessValidator.logRootFlagOnly(route, user, allowed);
+        } catch (RuntimeException e) {
+            // logging only
         }
     }
 

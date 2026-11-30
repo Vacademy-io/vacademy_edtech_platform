@@ -166,6 +166,8 @@ public class SubOrgRegistrationAdminController {
         }
 
         if (user.isRootUser()) {
+            vacademy.io.admin_core_service.core.security.InstituteAccessValidator.logRootFlagOnly("subOrgRegistrations.instituteAdmin", user,
+                    vacademy.io.admin_core_service.core.security.InstituteAccessValidator.isAdminPrincipalOf(user, instituteId));
             return;
         }
 

@@ -25,29 +25,40 @@ public class AttendanceReport {
 
     private final AttendanceReportService attendanceReportService;
     private final LearnerLiveSessionService learnerLiveSessionService;
+    /** Attendance reports are for institute staff; a learner reads only their own. */
+    private final vacademy.io.admin_core_service.core.security.StaffRouteGuard staffRouteGuard;
 
     @GetMapping("/by-session-id")
     ResponseEntity<List<AttendanceReportDTO>> getReportBySessionIds(@RequestParam("sessionId") String sessionId , @RequestParam("scheduleId") String scheduleId , @RequestParam("accessType") String accessType , @RequestAttribute("user") CustomUserDetails user){
+        staffRouteGuard.stagedStaffOfLiveClass("liveSessionReports.bySession", user, sessionId, scheduleId);
         return ResponseEntity.ok(attendanceReportService.generateReport(sessionId , scheduleId , accessType));
     }
 
     @GetMapping("/by-batch-session")
     public ResponseEntity<List<StudentAttendanceDTO>> getAttendanceReportByBatchSessionId(
-            @RequestParam("batchSessionId") String batchSessionId , @RequestParam("startDate") LocalDate start, @RequestParam("endDate") LocalDate end
+            @RequestParam("batchSessionId") String batchSessionId , @RequestParam("startDate") LocalDate start, @RequestParam("endDate") LocalDate end,
+            @RequestAttribute(name = "user", required = false) CustomUserDetails user
     ) {
+        staffRouteGuard.stagedStaffOfPackageSession("liveSessionReports.byBatch", user, batchSessionId);
         List<StudentAttendanceDTO> report = attendanceReportService.getGroupedAttendanceReport(batchSessionId , start , end);
         return ResponseEntity.ok(report);
     }
     @PostMapping("/all-attendance")
     public ResponseEntity<Page<StudentAttendanceDTO>> getAttendanceFilterRequest(@RequestBody AttendanceFilterRequest attendanceFilterRequest, @RequestParam(defaultValue = "0") int page,
-                                                                 @RequestParam(defaultValue = "10") int size) {
+                                                                 @RequestParam(defaultValue = "10") int size,
+                                                                 @RequestAttribute(name = "user", required = false) CustomUserDetails user) {
+        staffRouteGuard.staffOfInstitute("liveSessionReports.allAttendance", user,
+                attendanceFilterRequest == null ? null : attendanceFilterRequest.getInstituteId());
         Pageable pageable = PageRequest.of(page, size); // page 0, size 10
         return  new ResponseEntity<>(attendanceReportService.getAllByAttendanceFilterRequest(attendanceFilterRequest, pageable), HttpStatus.OK);
 
     }
 
     @GetMapping("/public-registration")
-    public ResponseEntity<Map<String, List<CustomFieldDTO>>> getPublicRegisteredData(@RequestParam("SessionId") String sessionId){
+    public ResponseEntity<Map<String, List<CustomFieldDTO>>> getPublicRegisteredData(
+            @RequestParam("SessionId") String sessionId,
+            @RequestAttribute(name = "user", required = false) CustomUserDetails user) {
+        staffRouteGuard.stagedStaffOfLiveSession("liveSessionReports.publicRegistration", user, sessionId);
         return ResponseEntity.ok(attendanceReportService.getGuestWiseCustomFields(sessionId));
     }
 
@@ -60,12 +71,16 @@ public class AttendanceReport {
     @PostMapping("/learner-fields")
     public ResponseEntity<LearnerReportFieldsDTO> getLearnerReportFields(
             @RequestParam("sessionId") String sessionId,
-            @RequestBody(required = false) List<String> userIds) {
+            @RequestBody(required = false) List<String> userIds,
+            @RequestAttribute(name = "user", required = false) CustomUserDetails user) {
+        staffRouteGuard.staffOfLiveSession("liveSessionReports.learnerFields", user, sessionId);
         return ResponseEntity.ok(attendanceReportService.getLearnerReportFields(sessionId, userIds));
     }
 
     @GetMapping("/student-report")
-    public ResponseEntity<StudentAttendanceReportDTO> getStudentReport(@RequestParam("userId") String userId , @RequestParam("batchId") String batchId , @RequestParam("startDate") LocalDate start, @RequestParam("endDate") LocalDate end){
+    public ResponseEntity<StudentAttendanceReportDTO> getStudentReport(@RequestParam("userId") String userId , @RequestParam("batchId") String batchId , @RequestParam("startDate") LocalDate start, @RequestParam("endDate") LocalDate end,
+            @RequestAttribute(name = "user", required = false) CustomUserDetails user){
+        staffRouteGuard.stagedSelfOrStaffOfBatch("liveSessionReports.studentReport", user, userId, batchId);
         return ResponseEntity.ok(attendanceReportService.getStudentReport(userId , batchId , start ,end));
     }
 
@@ -81,6 +96,7 @@ public class AttendanceReport {
             @RequestParam("endDate") LocalDate end,
             @RequestParam(value = "batchId", required = false) String batchId,
             @RequestAttribute("user") CustomUserDetails user) {
+        staffRouteGuard.stagedSelfOrStaffOfBatch("liveSessionReports.learnerLiveSessions", user, userId, batchId);
         return ResponseEntity.ok(learnerLiveSessionService.getLearnerLiveSessions(userId, batchId, start, end));
     }
 
@@ -91,6 +107,7 @@ public class AttendanceReport {
             @RequestParam(value = "limit", defaultValue = "5") int limit,
             @RequestParam(value = "batchId", required = false) String batchId,
             @RequestAttribute("user") CustomUserDetails user) {
+        staffRouteGuard.stagedSelfOrStaffOfBatch("liveSessionReports.learnerUpcomingSessions", user, userId, batchId);
         return ResponseEntity.ok(learnerLiveSessionService.getLearnerUpcomingClasses(userId, batchId, limit));
     }
 
@@ -98,6 +115,7 @@ public class AttendanceReport {
     public ResponseEntity<Page<LiveClassFeedbackProjection>> searchFeedback(
             @RequestBody LiveClassFeedbackSearchRequest request,
             @RequestAttribute("user") CustomUserDetails user) {
+        staffRouteGuard.staffOfInstitute("liveSessionReports.feedbackSearch", user, request.getInstituteId());
         int page = request.getPage() != null ? request.getPage() : 0;
         int size = request.getSize() != null ? request.getSize() : 20;
         Pageable pageable = PageRequest.of(page, size);
@@ -109,6 +127,7 @@ public class AttendanceReport {
             @RequestParam("instituteId") String instituteId,
             @RequestParam(value = "batchIds", required = false) List<String> batchIds,
             @RequestAttribute("user") CustomUserDetails user) {
+        staffRouteGuard.staffOfInstitute("liveSessionReports.feedbackSubjects", user, instituteId);
         return ResponseEntity.ok(attendanceReportService.getDistinctSubjects(instituteId, batchIds));
     }
 

@@ -583,6 +583,8 @@ public class WhiteLabelService {
         if (!admin) {
             throw new VacademyException("Only an admin of this institute can remove a domain");
         }
+        vacademy.io.admin_core_service.core.security.InstituteAccessValidator.logRootFlagOnly("whiteLabel.deleteDomain", user,
+                vacademy.io.admin_core_service.core.security.InstituteAccessValidator.isAdminPrincipalOf(user, instituteId));
         InstituteDomainRouting row = routingRepository.findById(routingId)
                 .filter(r -> r.getInstituteId() != null && instituteId.equals(r.getInstituteId().trim()))
                 .orElseThrow(() -> new VacademyException("Domain not found for this institute"));

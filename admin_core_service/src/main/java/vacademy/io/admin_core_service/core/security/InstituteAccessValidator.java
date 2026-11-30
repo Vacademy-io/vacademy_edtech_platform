@@ -10,11 +10,15 @@ import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import vacademy.io.common.auth.entity.UserRole;
 import vacademy.io.common.auth.model.CustomUserDetails;
+import vacademy.io.common.auth.service.JwtService;
 import vacademy.io.common.auth.util.SuperAdminAuthUtil;
 import vacademy.io.common.exceptions.ForbiddenException;
 import vacademy.io.common.exceptions.VacademyException;
 
+import java.util.Collection;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.Supplier;
@@ -111,11 +115,427 @@ public class InstituteAccessValidator {
         logWouldRefuse(route, user, institute, reason, "allow");
     }
 
+    /**
+     * security.institute-guards.enforce-institutes (env SECURITY_INSTITUTE_GUARDS_ENFORCE_INSTITUTES),
+     * comma separated institute ids, default empty. The record checks ({@link #guardRecord},
+     * {@link #guardStaffOfRecord} and the staff principal check's staged part) decide for a
+     * listed institute even while {@code security.institute-guards.enforce} is off.
+     */
+    @Value("${security.institute-guards.enforce-institutes:}")
+    private String enforcedInstitutesRaw;
+
+    private volatile Set<String> enforcedInstitutes;
+
+    private Set<String> enforcedInstitutes() {
+        Set<String> parsed = enforcedInstitutes;
+        if (parsed == null) {
+            parsed = new HashSet<>();
+            if (enforcedInstitutesRaw != null) {
+                for (String id : enforcedInstitutesRaw.split(",")) {
+                    if (!id.isBlank()) {
+                        parsed.add(id.trim());
+                    }
+                }
+            }
+            enforcedInstitutes = parsed;
+        }
+        return parsed;
+    }
+
+    /** True when the record checks decide for {@code instituteId}: the global flag, or the institute is listed. */
+    public boolean isEnforcedFor(String instituteId) {
+        return instituteGuardsEnforced || (instituteId != null && enforcedInstitutes().contains(instituteId));
+    }
+
+    /**
+     * security.institute-guards.staff-principal.enforce (env
+     * SECURITY_INSTITUTE_GUARDS_STAFF_PRINCIPAL_ENFORCE), default true. False: {@link #requireStaffPrincipal}
+     * only logs {@code INSTITUTE_GUARD_WOULD_REFUSE}, unless enforcement is on (see {@link #isEnforcedFor}).
+     */
+    @Value("${security.institute-guards.staff-principal.enforce:true}")
+    private boolean staffPrincipalEnforced = true;
+
+    /**
+     * The caller must be institute staff: ADMIN, TEACHER, EVALUATOR, MENTOR, COUNSELLOR or a
+     * custom institute role; learner roles (STUDENT / PARENT / GUARDIAN) and commerce roles are
+     * not staff roles. A platform super admin on the allowlist passes.
+     *
+     * <p>Decided from the principal's authorities; when the request carries none, from the role
+     * names in the caller's signed token. No lookup. The institute a request names is not
+     * compared with the header here - that is the record check ({@link #guardRecord}).
+     * A caller that cannot be classified from that data is handled as a staged case: logged as
+     * {@code INSTITUTE_GUARD_WOULD_REFUSE} and decided by {@link #isEnforcedFor}.
+     */
+    public void requireStaffPrincipal(String route, CustomUserDetails user) {
+        if (user != null && isPlatformSuperAdmin(user)) {
+            return;
+        }
+        // "Staged" outcomes are decided by the enforcement flags; "refused" ones also by the switch above.
+        String refused = null;
+        String staged = null;
+        if (user == null) {
+            refused = "no_user";
+        } else {
+            Set<String> authorities = authorityNames(user);
+            if (authorities.isEmpty()) {
+                Set<String> tokenRoles = null;
+                try {
+                    tokenRoles = signedTokenRoleNames();
+                } catch (RuntimeException e) {
+                    // Not readable.
+                }
+                if (tokenRoles == null) {
+                    staged = "token_roles_unreadable";
+                } else {
+                    Set<String> roles = upperCased(tokenRoles);
+                    boolean commerce = roles.stream().anyMatch(COMMERCE_ROLE_NAMES::contains);
+                    roles.removeAll(COMMERCE_ROLE_NAMES);
+                    roles.removeAll(LEARNER_ROLE_NAMES);
+                    if (!roles.isEmpty()) {
+                        staged = "no_institute_context";
+                    } else if (commerce) {
+                        staged = "commerce_only";
+                    } else {
+                        refused = "no_staff_role_in_token";
+                    }
+                }
+            } else {
+                boolean learner = authorities.stream().anyMatch(LEARNER_ROLE_NAMES::contains);
+                boolean overridden = authorities.stream().anyMatch(LEARNER_OVERRIDING_ROLE_NAMES::contains);
+                boolean commerce = authorities.stream().anyMatch(COMMERCE_ROLE_NAMES::contains);
+                authorities.removeAll(COMMERCE_ROLE_NAMES);
+                authorities.removeAll(LEARNER_ROLE_NAMES);
+                if (authorities.isEmpty()) {
+                    if (commerce) {
+                        staged = "commerce_only";
+                    } else {
+                        refused = "learner_only";
+                    }
+                } else if (learner && !overridden) {
+                    staged = "learner_with_other_authority";
+                } else {
+                    return;
+                }
+            }
+        }
+        String institute = currentClientIdHeader();
+        if ((refused != null && staffPrincipalEnforced) || isEnforcedFor(institute)) {
+            throw new ForbiddenException("Access denied: staff role required");
+        }
+        logWouldRefuse(route, user, institute, refused != null ? refused : staged, "allow");
+        markLogged(route);
+    }
+
+    /**
+     * The role names the caller's signed token carries, over every institute. Empty when the
+     * token carries none; null when they cannot be read (no request, no bearer token, no
+     * {@code authorities} claim, or a claim of another shape).
+     */
+    protected Set<String> signedTokenRoleNames() {
+        RequestAttributes attributes = RequestContextHolder.getRequestAttributes();
+        if (!(attributes instanceof ServletRequestAttributes servletAttributes)) {
+            return null;
+        }
+        String header = servletAttributes.getRequest().getHeader("Authorization");
+        if (header == null || !header.startsWith("Bearer ")) {
+            return null;
+        }
+        Object claim = JwtService.parseSignedClaims(header.substring(7)).get("authorities");
+        if (!(claim instanceof java.util.Map<?, ?> byInstitute)) {
+            return null;
+        }
+        Set<String> names = new HashSet<>();
+        for (Object forInstitute : byInstitute.values()) {
+            if (!(forInstitute instanceof java.util.Map<?, ?> entry)) {
+                return null;
+            }
+            Object roles = entry.get("roles");
+            if (roles == null) {
+                continue;
+            }
+            if (!(roles instanceof Collection<?> list)) {
+                return null;
+            }
+            for (Object role : list) {
+                if (role != null && !role.toString().isBlank()) {
+                    names.add(role.toString());
+                }
+            }
+        }
+        return names;
+    }
+
+    private static Set<String> upperCased(Set<String> names) {
+        Set<String> out = new HashSet<>();
+        for (String name : names) {
+            if (name != null && !name.isBlank()) {
+                out.add(name.trim().toUpperCase());
+            }
+        }
+        return out;
+    }
+
+    private static final String LOGGED_MARKER = "instituteGuard.staffCheckLogged.";
+
+    /** Remembers, for this request, that the staff check already logged this route. */
+    private static void markLogged(String route) {
+        RequestAttributes attributes = RequestContextHolder.getRequestAttributes();
+        if (attributes != null) {
+            attributes.setAttribute(LOGGED_MARKER + route, Boolean.TRUE, RequestAttributes.SCOPE_REQUEST);
+        }
+    }
+
+    private static boolean alreadyLogged(String route) {
+        RequestAttributes attributes = RequestContextHolder.getRequestAttributes();
+        return attributes != null
+                && attributes.getAttribute(LOGGED_MARKER + route, RequestAttributes.SCOPE_REQUEST) != null;
+    }
+
+    /** Non-throwing form of {@link #requireStaffPrincipal} without the log line. */
+    public boolean isStaffPrincipal(CustomUserDetails user) {
+        if (user == null) {
+            return false;
+        }
+        if (isPlatformSuperAdmin(user)) {
+            return true;
+        }
+        Set<String> authorities = authorityNames(user);
+        authorities.removeAll(COMMERCE_ROLE_NAMES);
+        authorities.removeAll(LEARNER_ROLE_NAMES);
+        return !authorities.isEmpty();
+    }
+
+    /**
+     * {@link #requireStaffPrincipal} now, plus the staged record check: staff of the institute
+     * the record belongs to ({@link #requireInstituteStaffOrSuperAdmin}).
+     *
+     * @param recordInstitutes resolves the institute(s) of the record from the server's own
+     *                         data; see {@link #guardRecord}
+     */
+    public void guardStaffOfRecord(String route, CustomUserDetails user,
+                                   Supplier<? extends Collection<String>> recordInstitutes) {
+        requireStaffPrincipal(route, user);
+        guardRecord(route, user, recordInstitutes, this::requireInstituteStaffOrSuperAdmin, null);
+    }
+
+    /** {@link #guardStaffOfRecord} for a route that names the institute itself. */
+    public void guardStaffOfInstitute(String route, CustomUserDetails user, String instituteId) {
+        guardStaffOfRecord(route, user, () -> instituteId == null ? List.of() : List.of(instituteId));
+    }
+
+    /**
+     * Staged check against the institute(s) a record belongs to.
+     *
+     * <p>Enforcement is on for an institute when {@code security.institute-guards.enforce} is
+     * true or the institute is in {@code security.institute-guards.enforce-institutes}. For such
+     * an institute {@code check} decides. For any other institute {@code check} only decides
+     * whether {@code INSTITUTE_GUARD_WOULD_REFUSE} is logged, and {@code previousCheck} (may be
+     * null) then runs exactly as before.
+     *
+     * <p>When the lookup fails or finds no institute: with the global flag on the request is
+     * refused; otherwise {@code reason=institute_unresolved} is logged and nothing is refused.
+     * While the global flag is off, no error of the lookup or of {@code check} for an
+     * institute that is not listed reaches the caller.
+     */
+    public void guardRecord(String route, CustomUserDetails user,
+                            Supplier<? extends Collection<String>> recordInstitutes,
+                            BiConsumer<CustomUserDetails, String> check, Runnable previousCheck) {
+        Set<String> institutes = new LinkedHashSet<>();
+        try {
+            Collection<String> resolved = recordInstitutes.get();
+            if (resolved != null) {
+                for (String id : resolved) {
+                    if (id != null && !id.isBlank()) {
+                        institutes.add(id);
+                    }
+                }
+            }
+        } catch (RuntimeException e) {
+            institutes.clear();
+            if (!instituteGuardsEnforced) {
+                log.warn("INSTITUTE_GUARD_LOOKUP_FAILED route={} user={} error={}", route,
+                        user != null ? logId(user.getUserId()) : null, e.getClass().getSimpleName());
+            }
+        }
+        if (institutes.isEmpty()) {
+            if (instituteGuardsEnforced) {
+                if (isPlatformSuperAdmin(user)) {
+                    return;
+                }
+                throw new ForbiddenException("Access denied: the institute of this record could not be resolved");
+            }
+            runPrevious(route, user, null, "institute_unresolved", previousCheck);
+            return;
+        }
+        String stagedInstitute = null;
+        String stagedReason = null;
+        boolean enforcedForAll = true;
+        for (String institute : institutes) {
+            if (isEnforcedFor(institute)) {
+                check.accept(user, institute);
+                continue;
+            }
+            enforcedForAll = false;
+            if (stagedReason != null) {
+                continue;
+            }
+            try {
+                check.accept(user, institute);
+            } catch (RuntimeException e) {
+                stagedInstitute = institute;
+                stagedReason = refusalReason(e);
+            }
+        }
+        if (enforcedForAll) {
+            return;
+        }
+        if (stagedReason == null) {
+            if (previousCheck != null) {
+                previousCheck.run();
+            }
+            return;
+        }
+        runPrevious(route, user, stagedInstitute, stagedReason, previousCheck);
+    }
+
+    private void runPrevious(String route, CustomUserDetails user, String institute, String reason,
+                             Runnable previousCheck) {
+        // One line per route and request: the staff check's own line stands for the record check too.
+        boolean logged = alreadyLogged(route);
+        if (previousCheck != null) {
+            try {
+                previousCheck.run();
+            } catch (RuntimeException e) {
+                if (!logged) {
+                    logWouldRefuse(route, user, institute, reason, "refuse");
+                }
+                throw e;
+            }
+        }
+        if (!logged) {
+            logWouldRefuse(route, user, institute, reason, "allow");
+        }
+    }
+
+    /**
+     * Logs {@code INSTITUTE_GUARD_WOULD_REFUSE} when {@code newRuleAllows} is false for a
+     * decision that is made by another rule today. Never throws and changes nothing.
+     */
+    public void logIfWouldRefuse(String route, CustomUserDetails user, String instituteId, String reason,
+                                 boolean newRuleAllows) {
+        if (!newRuleAllows) {
+            try {
+                if (alreadyLogged(route)) {
+                    return;
+                }
+                logWouldRefuse(route, user, instituteId, reason, "allow");
+            } catch (RuntimeException ignored) {
+                // logging only
+            }
+        }
+    }
+
+    /**
+     * For a decision the root flag makes today. Logs {@code INSTITUTE_GUARD_WOULD_REFUSE} with
+     * {@code reason=root_flag_only} when the caller carries the root flag and
+     * {@code authorityRuleAllows} is false, i.e. a rule based on the caller's authorities
+     * would not have allowed it. At most one line per route and request. Never throws and
+     * changes nothing.
+     */
+    public static void logRootFlagOnly(String route, CustomUserDetails user, boolean authorityRuleAllows) {
+        if (user != null && user.isRootUser() && !authorityRuleAllows) {
+            logWouldDiffer(route, user, "root_flag_only", "allow");
+        }
+    }
+
+    /**
+     * Logs the {@code INSTITUTE_GUARD_WOULD_REFUSE} line for a decision that stays as it is;
+     * {@code previousOutcome} is what the request gets today. At most one line per route and
+     * request. Never throws.
+     */
+    public static void logWouldDiffer(String route, CustomUserDetails user, String reason, String previousOutcome) {
+        try {
+            String institute = null;
+            RequestAttributes attributes = RequestContextHolder.getRequestAttributes();
+            if (attributes != null) {
+                String marker = "instituteGuard.logged." + route;
+                if (attributes.getAttribute(marker, RequestAttributes.SCOPE_REQUEST) != null) {
+                    return;
+                }
+                attributes.setAttribute(marker, Boolean.TRUE, RequestAttributes.SCOPE_REQUEST);
+                if (attributes instanceof ServletRequestAttributes servletAttributes) {
+                    institute = servletAttributes.getRequest().getHeader("clientId");
+                }
+            }
+            log.warn("INSTITUTE_GUARD_WOULD_REFUSE route={} user={} institute={} reason={} previous={}",
+                    route, user != null ? logId(user.getUserId()) : null, logId(institute), reason, previousOutcome);
+        } catch (RuntimeException ignored) {
+            // logging only
+        }
+    }
+
+    /** True when the caller holds one of {@code names} among its authorities (case-insensitive). */
+    public static boolean hasAnyAuthority(CustomUserDetails user, String... names) {
+        if (user == null || user.getAuthorities() == null) {
+            return false;
+        }
+        for (GrantedAuthority authority : user.getAuthorities()) {
+            if (authority == null || authority.getAuthority() == null) {
+                continue;
+            }
+            for (String name : names) {
+                if (name.equalsIgnoreCase(authority.getAuthority().trim())) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * True when the caller holds the ADMIN authority and it was minted for {@code instituteId}
+     * (the {@code clientId} header names it). Reads the principal and the header only.
+     */
+    public static boolean isAdminPrincipalOf(CustomUserDetails user, String instituteId) {
+        if (!hasAnyAuthority(user, "ADMIN") || instituteId == null) {
+            return false;
+        }
+        RequestAttributes attributes = RequestContextHolder.getRequestAttributes();
+        return attributes instanceof ServletRequestAttributes servletAttributes
+                && instituteId.equals(servletAttributes.getRequest().getHeader("clientId"));
+    }
+
+    private static Set<String> authorityNames(CustomUserDetails user) {
+        Set<String> authorities = new HashSet<>();
+        if (user.getAuthorities() != null) {
+            for (GrantedAuthority authority : user.getAuthorities()) {
+                if (authority != null && authority.getAuthority() != null && !authority.getAuthority().isBlank()) {
+                    authorities.add(authority.getAuthority().trim().toUpperCase());
+                }
+            }
+        }
+        return authorities;
+    }
+
     /** Logs a refusal the enforced check would have made; ids only. */
     public void logWouldRefuse(String route, CustomUserDetails user, String instituteId, String reason,
                                String previousOutcome) {
         log.warn("INSTITUTE_GUARD_WOULD_REFUSE route={} user={} institute={} reason={} previous={}",
-                route, user != null ? user.getUserId() : null, instituteId, reason, previousOutcome);
+                route, user != null ? logId(user.getUserId()) : null, logId(instituteId), reason, previousOutcome);
+    }
+
+    private static final java.util.regex.Pattern LOG_ID = java.util.regex.Pattern.compile("[A-Za-z0-9_-]{1,64}");
+
+    /**
+     * An id as it is written to the {@code INSTITUTE_GUARD_*} lines: letters, digits, {@code _}
+     * and {@code -}, at most 64 characters. Anything else is written as {@code invalid}; a
+     * missing id as {@code null}.
+     */
+    static String logId(String id) {
+        if (id == null) {
+            return null;
+        }
+        return LOG_ID.matcher(id).matches() ? id : "invalid";
     }
 
     private static String refusalReason(RuntimeException e) {
@@ -126,6 +546,11 @@ public class InstituteAccessValidator {
         if (message.contains("staff role required")) return "not_staff";
         if (message.contains("does not belong")) return "not_member";
         if (message.contains("not found")) return "not_found";
+        if (message.contains("could not be resolved")) return "institute_unresolved";
+        if (message.contains("own record")) return "not_self";
+        if (message.contains("sub-organization admin")) return "not_suborg_admin";
+        if (message.contains("super admin")) return "not_super_admin";
+        if (message.contains("another institute")) return "other_institute";
         return e.getClass().getSimpleName();
     }
 
@@ -445,6 +870,11 @@ public class InstituteAccessValidator {
     private static boolean hasAdminAuthority(CustomUserDetails user) {
         return user.getAuthorities() != null && user.getAuthorities().stream()
                 .anyMatch(a -> a.getAuthority() != null && a.getAuthority().equalsIgnoreCase("ADMIN"));
+    }
+
+    /** The institute named by the request's {@code clientId} header (the one the authorities are for), or null. */
+    public String clientInstituteId() {
+        return currentClientIdHeader();
     }
 
     private String currentClientIdHeader() {
