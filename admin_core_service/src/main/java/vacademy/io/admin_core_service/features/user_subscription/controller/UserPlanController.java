@@ -48,6 +48,11 @@ public class UserPlanController {
     @Autowired(required = false)
     private vacademy.io.admin_core_service.features.centre.service.CentreScopeGuard centreScopeGuard;
 
+    // The payment / discount rule (CENTRE_SETTING.centreCollection), watched only on this
+    // controller: evaluated, one line logged when it would refuse, nobody refused by it.
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private vacademy.io.admin_core_service.features.centre.service.CollectionRights collectionRights;
+
     private java.util.List<String> centreIds(CustomUserDetails user, String instituteId, java.util.List<String> requested) {
         return centreScopeGuard != null ? centreScopeGuard.scopedSubOrgIds(user, instituteId, requested) : requested;
     }
@@ -421,6 +426,10 @@ public class UserPlanController {
             @RequestAttribute("user") CustomUserDetails userDetails) {
         instituteAccessValidator.guardStaff("userPlans.recordManualRenewal", userDetails, instituteId);
         centrePlan(userDetails, userPlanId);
+        if (collectionRights != null) {
+            collectionRights.watch("userPlans.recordManualRenewal", userDetails, vacademy.io.admin_core_service.features.centre.service.CollectionRights.Action.RECORD_PAYMENT,
+                    vacademy.io.admin_core_service.features.centre.service.CollectionRights.Target.plan(userPlanId), null);
+        }
         return ResponseEntity.ok(adminManualRenewalService.renew(userPlanId, instituteId, request, userDetails));
     }
 

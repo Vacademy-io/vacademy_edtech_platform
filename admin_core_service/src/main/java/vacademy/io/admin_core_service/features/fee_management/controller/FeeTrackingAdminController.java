@@ -93,6 +93,32 @@ public class FeeTrackingAdminController {
     @Autowired(required = false)
     private vacademy.io.admin_core_service.features.centre.service.CentreScopeGuard centreScopeGuard;
 
+    // Who may record a payment or give a discount (CENTRE_SETTING.centreCollection). On the
+    // routes of this controller the rule is only watched: it is evaluated and a line is logged
+    // when it would refuse; nobody is refused by it here. Null in tests that build this by hand.
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private vacademy.io.admin_core_service.features.centre.service.CollectionRights collectionRights;
+
+    private void watchCollection(String route, CustomUserDetails user, vacademy.io.admin_core_service.features.centre.service.CollectionRights.Action action, vacademy.io.admin_core_service.features.centre.service.CollectionRights.Target target,
+            java.util.function.Supplier<java.math.BigDecimal> discountPercent) {
+        if (collectionRights != null) {
+            collectionRights.watch(route, user, action, target, discountPercent);
+        }
+    }
+
+    /** A concession on one bill as a percent of what the bill expects; null for anything else. */
+    private java.math.BigDecimal concessionPercent(String billId, String adjustmentType, java.math.BigDecimal amount) {
+        if (amount == null || !"CONCESSION".equalsIgnoreCase(adjustmentType)) {
+            return null;
+        }
+        return studentFeePaymentRepository.findById(billId)
+                .map(bill -> bill.getAmountExpected() != null && bill.getAmountExpected().signum() > 0
+                        ? amount.multiply(java.math.BigDecimal.valueOf(100))
+                                .divide(bill.getAmountExpected(), 4, java.math.RoundingMode.UP)
+                        : java.math.BigDecimal.valueOf(100))
+                .orElse(null);
+    }
+
     private void centreLearner(CustomUserDetails user, String instituteId, String learnerUserId) {
         if (centreScopeGuard != null) {
             centreScopeGuard.requireLearner(user, instituteId, learnerUserId);
@@ -262,6 +288,8 @@ public class FeeTrackingAdminController {
         feeAccessGuard.requireStaffOfBillsInstitute(user,
                 studentFeePaymentRepository.findByUserIdAndStatusNot(userId, "PAID"), instituteId);
         centreLearner(user, instituteId, userId);
+        watchCollection("feeTracking.allocate", user, vacademy.io.admin_core_service.features.centre.service.CollectionRights.Action.RECORD_PAYMENT,
+                vacademy.io.admin_core_service.features.centre.service.CollectionRights.Target.learner(instituteId, userId), null);
 
         feeLedgerAllocationService.allocatePaymentForUser(userId, amount, instituteId, allocationScope);
         return ResponseEntity.noContent().build();
@@ -289,6 +317,8 @@ public class FeeTrackingAdminController {
         feeAccessGuard.requireStaffForBills(user, request.getInstituteId(),
                 studentFeePaymentRepository.findAllById(request.getStudentFeePaymentIds()));
         centreBills(user, request.getInstituteId(), request.getStudentFeePaymentIds());
+        watchCollection("feeTracking.allocateSelected", user, vacademy.io.admin_core_service.features.centre.service.CollectionRights.Action.RECORD_PAYMENT,
+                vacademy.io.admin_core_service.features.centre.service.CollectionRights.Target.bills(request.getStudentFeePaymentIds()), null);
 
         String invoiceId = feeLedgerAllocationService.allocatePaymentForSelectedInstallments(
                 userId, request.getInstituteId(), request.getStudentFeePaymentIds(),
@@ -328,6 +358,10 @@ public class FeeTrackingAdminController {
     ) {
         requireStaffForBill(adminUser, instituteId, request.getStudentFeePaymentId());
         AdjustmentType type = AdjustmentType.valueOf(request.getAdjustmentType().toUpperCase());
+        watchCollection("feeTracking.adjustmentSubmit", adminUser, vacademy.io.admin_core_service.features.centre.service.CollectionRights.Action.PLAN_DISCOUNT,
+                vacademy.io.admin_core_service.features.centre.service.CollectionRights.Target.bills(java.util.List.of(request.getStudentFeePaymentId())),
+                () -> concessionPercent(request.getStudentFeePaymentId(), request.getAdjustmentType(),
+                        request.getAdjustmentAmount()));
 
         StudentFeeAdjustmentService.AdjustmentResult result = studentFeeAdjustmentService.submitAdjustment(
                 request.getStudentFeePaymentId(),
@@ -363,6 +397,8 @@ public class FeeTrackingAdminController {
         // FEE_ADJUSTMENT_SETTINGS.approvalRoles (which may name non-admin roles).
         requireStaffForBill(adminUser, instituteId, request.getStudentFeePaymentId());
         AdjustmentStatus action = AdjustmentStatus.valueOf(request.getAction().toUpperCase());
+        watchCollection("feeTracking.adjustmentReview", adminUser, vacademy.io.admin_core_service.features.centre.service.CollectionRights.Action.PLAN_DISCOUNT,
+                vacademy.io.admin_core_service.features.centre.service.CollectionRights.Target.bills(java.util.List.of(request.getStudentFeePaymentId())), null);
 
         StudentFeeAdjustmentService.AdjustmentResult result = studentFeeAdjustmentService.reviewAdjustment(
                 request.getStudentFeePaymentId(),

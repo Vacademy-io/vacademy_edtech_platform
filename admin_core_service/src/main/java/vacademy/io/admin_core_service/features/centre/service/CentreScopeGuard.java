@@ -212,6 +212,55 @@ public class CentreScopeGuard {
         }
     }
 
+    // ------------------------------------------------------------------ the record rule, for a given set of centres
+
+    /**
+     * The record rule on its own, for a caller whose centres are already known: true when the
+     * record's centre is one of {@code centres}; a record with no centre is judged by its
+     * learner (a live enrolment in one of them). Used by {@link CollectionRights}, which
+     * decides who is centre staff by its own rule and must not depend on the scoping setting.
+     */
+    public boolean recordWithin(Set<String> centres, String recordCentreId, String learnerUserId) {
+        if (centres == null || centres.isEmpty()) {
+            return false;
+        }
+        if (StringUtils.hasText(recordCentreId)) {
+            return centres.contains(recordCentreId);
+        }
+        return centreResolver.learnerInAnyCentre(learnerUserId, centres);
+    }
+
+    /** {@link #recordWithin} for a plan: its centre as it resolves now, else its learner. False for an unknown plan. */
+    public boolean planWithin(Set<String> centres, String userPlanId) {
+        Object[] plan = one("SELECT up.user_id, up.id FROM user_plan up WHERE up.id = :id", userPlanId);
+        if (plan == null) {
+            return false;
+        }
+        return recordWithin(centres, centreResolver.centreOfPlan(userPlanId), str(plan[0]));
+    }
+
+    /** {@link #recordWithin} for every one of these bills. False when none is found. */
+    public boolean billsWithin(Set<String> centres, Collection<String> billIds) {
+        if (billIds == null || billIds.isEmpty()) {
+            return false;
+        }
+        @SuppressWarnings("unchecked")
+        List<Object[]> bills = entityManager.createNativeQuery(
+                        "SELECT b.sub_org_id, b.user_plan_id, b.user_id FROM student_fee_payment b WHERE b.id IN (:ids)")
+                .setParameter("ids", billIds)
+                .getResultList();
+        if (bills.isEmpty()) {
+            return false;
+        }
+        for (Object[] bill : bills) {
+            String centre = bill[0] != null ? str(bill[0]) : centreResolver.centreOfPlan(str(bill[1]));
+            if (!recordWithin(centres, centre, str(bill[2]))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /** Refuses a narrowed caller outright, for routes that only work on the whole institute. */
     public void refuseIfNarrowed(CustomUserDetails user, String instituteId, String message) {
         if (callerCentres(user, instituteId) != null) {

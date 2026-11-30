@@ -32,6 +32,7 @@ import vacademy.io.admin_core_service.features.user_subscription.repository.User
 import vacademy.io.admin_core_service.features.user_subscription.service.PaymentLogService;
 import vacademy.io.admin_core_service.features.user_subscription.util.PaymentOptionJsonDiscountAccessor;
 import vacademy.io.admin_core_service.features.common.util.JsonUtil;
+import vacademy.io.admin_core_service.features.centre.service.CollectionRights;
 import vacademy.io.admin_core_service.features.faculty.repository.FacultySubjectPackageSessionMappingRepository;
 import vacademy.io.common.exceptions.VacademyException;
 import vacademy.io.common.payment.enums.PaymentGateway;
@@ -232,7 +233,8 @@ public class CpoSideViewService {
     public CpoSideViewInstallmentsResponseDTO modifyInstallment(
             String sfpId, ModifyInstallmentRequestDTO req, String appliedBy) {
 
-        assertNotSubOrgAdmin(appliedBy, "modify installment");
+        requireCollectionRight(appliedBy, CollectionRights.Action.MODIFY_INSTALLMENT,
+                CollectionRights.Target.bills(List.of(sfpId)), null, "modify installment");
 
         StudentFeePayment sfp = studentFeePaymentRepository.findById(sfpId)
                 .orElseThrow(() -> new VacademyException("StudentFeePayment not found: " + sfpId));
@@ -270,7 +272,8 @@ public class CpoSideViewService {
     public CpoSideViewInstallmentsResponseDTO splitInstallment(
             String sfpId, SplitInstallmentRequestDTO req, String appliedBy) {
 
-        assertNotSubOrgAdmin(appliedBy, "split an installment");
+        requireCollectionRight(appliedBy, CollectionRights.Action.SPLIT_INSTALLMENT,
+                CollectionRights.Target.bills(List.of(sfpId)), null, "split an installment");
 
         if (req == null || req.getAmount() == null) {
             throw new VacademyException("Amount to move is required");
@@ -285,7 +288,11 @@ public class CpoSideViewService {
     public CpoSideViewInstallmentsResponseDTO setCpoDiscount(
             String userPlanId, ApplyCpoDiscountRequestDTO req, String appliedBy) {
 
-        assertNotSubOrgAdmin(appliedBy, "apply CPO discount");
+        requireCollectionRight(appliedBy, CollectionRights.Action.PLAN_DISCOUNT,
+                CollectionRights.Target.plan(userPlanId),
+                () -> req.isRemove() ? null
+                        : collectionRights.planDiscountPercent(userPlanId, req.getDiscount(), req.getCustomShares()),
+                "apply CPO discount");
 
         if (req.getDiscount() == null && !req.isRemove()) {
             throw new VacademyException("Either discount or remove=true must be supplied");
@@ -380,7 +387,8 @@ public class CpoSideViewService {
     @Transactional
     public String recordOfflinePaymentLog(String userPlanId, RecordOfflinePaymentRequestDTO req, String appliedBy) {
 
-        assertNotSubOrgAdmin(appliedBy, "record offline payment");
+        requireCollectionRight(appliedBy, CollectionRights.Action.RECORD_PAYMENT,
+                CollectionRights.Target.plan(userPlanId), null, "record offline payment");
 
         // Audit log up front. We had a prod incident where an offline payment
         // landed as ₹1 instead of the intended amount; logging the exact wire
@@ -512,6 +520,25 @@ public class CpoSideViewService {
     }
 
     private static BigDecimal nz(BigDecimal b) { return b == null ? BigDecimal.ZERO : b; }
+
+    /** Field-injected and null in tests that build this service by hand. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private CollectionRights collectionRights;
+
+    /**
+     * Who may change a fee plan's ledger: decided by {@link CollectionRights}, which reads the
+     * institute's centre settings (with none set, centre staff are refused, as always). Falls
+     * back to the fixed rule below only where that bean is not wired.
+     */
+    private void requireCollectionRight(String userId, CollectionRights.Action action,
+            CollectionRights.Target target, java.util.function.Supplier<BigDecimal> discountPercent,
+            String legacyLabel) {
+        if (collectionRights == null) {
+            assertNotSubOrgAdmin(userId, legacyLabel);
+            return;
+        }
+        collectionRights.require(userId, action, target, discountPercent);
+    }
 
     /**
      * Rejects ledger mutations by sub-org admins. Fingerprint mirrors

@@ -39,6 +39,10 @@ public class BulkLearnerManagementController {
     private final vacademy.io.admin_core_service.core.security.StaffRouteGuard staffRouteGuard;
     private final AdminDiscountPermissionService adminDiscountPermissionService;
 
+    // The payment / discount rule (CENTRE_SETTING.centreCollection), watched only here.
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private vacademy.io.admin_core_service.features.centre.service.CollectionRights collectionRights;
+
     /**
      * Bulk assign users to multiple package sessions.
      * <p>
@@ -80,6 +84,15 @@ public class BulkLearnerManagementController {
                 .anyMatch(a -> AdminDiscountService.isRequested(a.getAdminDiscount()));
         if (discountRequested) {
             adminDiscountPermissionService.requireCanApplyDiscounts(userDetails, request.getInstituteId());
+        }
+
+        // An assignment that records a payment or sets fee-plan terms: evaluated against the
+        // collection rule and logged when it would refuse; never refused by it here.
+        if (collectionRights != null && request.getAssignments() != null && request.getAssignments().stream()
+                .anyMatch(a -> a != null && (a.getCpoConfig() != null
+                        || (a.getCpoPaymentAmount() != null && a.getCpoPaymentAmount() > 0)))) {
+            collectionRights.watch("learnerManagement.bulkAssign", userDetails, vacademy.io.admin_core_service.features.centre.service.CollectionRights.Action.RECORD_PAYMENT,
+                    vacademy.io.admin_core_service.features.centre.service.CollectionRights.Target.learner(request.getInstituteId(), null), null);
         }
 
         String adminUserId = userDetails != null ? userDetails.getUserId() : null;
