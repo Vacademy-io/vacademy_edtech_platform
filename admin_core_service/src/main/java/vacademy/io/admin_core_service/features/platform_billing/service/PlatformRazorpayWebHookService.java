@@ -983,6 +983,11 @@ public class PlatformRazorpayWebHookService {
         }
 
         String packName = items.isEmpty() ? "AI Credits" : items.get(0).getPackCodeSnapshot();
+        if (!items.isEmpty() && items.get(0).getPackId() == null
+                && items.get(0).getDescriptionSnapshot() != null && !items.get(0).getDescriptionSnapshot().isBlank()) {
+            // A purchase with no catalogue pack (product page top-up): its own wording, not its code.
+            packName = items.get(0).getDescriptionSnapshot();
+        }
         String totalDisplay = formatMajor(payment.getTotalAmountMinor(), payment.getCurrency());
 
         // Render the GST tax invoice and attach it. A render failure must not

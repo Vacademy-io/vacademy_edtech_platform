@@ -23,7 +23,7 @@ public class ProductPlanDTO {
     private Integer priceInr;
     /** AI credits included for the plan period (1 credit checks 1 page). */
     private Integer credits;
-    /** How many users (teachers) can use it. */
+    /** How many users (teachers) can use it. Null = not limited. */
     private Integer users;
     /**
      * Who the plan is for, on a product sold two ways: PLATFORM (the dashboard) or API (calls from the

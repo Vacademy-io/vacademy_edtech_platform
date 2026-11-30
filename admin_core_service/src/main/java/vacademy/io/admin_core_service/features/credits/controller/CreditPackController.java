@@ -13,6 +13,9 @@ import vacademy.io.admin_core_service.features.credits.dto.CreditPackPurchaseReq
 import vacademy.io.admin_core_service.features.credits.dto.CreditPackPurchaseResponseDTO;
 import vacademy.io.admin_core_service.features.credits.dto.PlatformInvoiceSummaryDTO;
 import vacademy.io.admin_core_service.features.credits.service.CreditPackService;
+import vacademy.io.admin_core_service.features.credits.service.ProductPagesTopUpService;
+import vacademy.io.admin_core_service.features.credits.dto.PagesOfferDTO;
+import vacademy.io.admin_core_service.features.credits.dto.PagesPurchaseRequestDTO;
 import vacademy.io.admin_core_service.features.platform_billing.entity.PlatformInvoice;
 import vacademy.io.admin_core_service.features.platform_billing.entity.PlatformPayment;
 import vacademy.io.admin_core_service.features.platform_billing.repository.PlatformInvoiceRepository;
@@ -52,6 +55,9 @@ public class CreditPackController {
     private InstituteAccessValidator instituteAccessValidator;
 
     @Autowired
+    private ProductPagesTopUpService productPagesTopUpService;
+
+    @Autowired
     private PlatformPaymentRepository platformPaymentRepository;
 
     @Autowired
@@ -81,6 +87,29 @@ public class CreditPackController {
                 request.getInstituteId(), request.getPackId(), buyer, request.getReturnUrl(),
                 request.getBuyerGstin(), request.getBuyerStateCode());
         return ResponseEntity.ok(response);
+    }
+
+    /** What a product workspace (Evalezy) pays per page to add pages: pay-as-you-go, or its plan's top-up price. */
+    @GetMapping("/pages-offer")
+    public ResponseEntity<PagesOfferDTO> pagesOffer(
+            @RequestAttribute("user") CustomUserDetails user,
+            @RequestParam("instituteId") String instituteId) {
+        instituteAccessValidator.requireInstituteStaff(user, instituteId);
+        return ResponseEntity.ok(productPagesTopUpService.offer(instituteId));
+    }
+
+    /** Buy any number of pages (from the minimum) at the server's price; pays like a credit pack. */
+    @PostMapping("/purchase-pages")
+    public ResponseEntity<CreditPackPurchaseResponseDTO> purchasePages(
+            @RequestAttribute("user") CustomUserDetails user,
+            @RequestBody PagesPurchaseRequestDTO request) {
+        if (request == null || request.getInstituteId() == null || request.getPages() == null) {
+            throw new VacademyException("instituteId and pages are required");
+        }
+        instituteAccessValidator.requireInstituteAdmin(user, request.getInstituteId());
+        return ResponseEntity.ok(productPagesTopUpService.purchase(
+                request.getInstituteId(), request.getPages(), toUserDTO(user), request.getReturnUrl(),
+                request.getBuyerGstin(), request.getBuyerStateCode()));
     }
 
     /** Current GST identity for the institute — prefills the top-up modal. */

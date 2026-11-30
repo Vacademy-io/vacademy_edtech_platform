@@ -801,9 +801,11 @@ def estimate_tool_cost(
         current_user, x_internal_service_token, request.institute_id, authorization
     )
     try:
-        return estimator.estimate_with_balance(
+        result = estimator.estimate_with_balance(
             request.tool_key, request.params, request.institute_id
         )
+        # A plan's page pool counts as money for the tools it pays for (see add_plan_allowance).
+        return estimator.add_plan_allowance(result, request.tool_key, request.institute_id)
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
 

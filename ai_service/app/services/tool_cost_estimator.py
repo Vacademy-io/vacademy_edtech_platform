@@ -1072,6 +1072,36 @@ class ToolCostEstimator:
                     result["trial_expired"] = True
         return result
 
+    def add_plan_allowance(self, result: Dict[str, Any], tool_key: str, institute_id: Optional[str]) -> Dict[str, Any]:
+        """Count a live plan's remaining allowance as money available for this tool.
+
+        A plan with a pool of credits (Evalezy: pages) pays for a copy check
+        before the credit balance does, but the balance was all a caller could
+        see - so a gate comparing price with `current_balance` (the copy-check
+        credit gate) refused a workspace with pages left in its plan. When the
+        plan pays for this tool from its allowance, `current_balance` becomes
+        allowance + balance, with the two parts kept in `wallet_balance` and
+        `plan_allowance_remaining`. Unchanged without such a plan."""
+        if not institute_id or result.get("current_balance") is None or result.get("trial_expired"):
+            return result
+        try:
+            from .metering import plan_wiring
+            remaining = plan_wiring.allowance_remaining_for(self.db, institute_id=institute_id, tool_key=tool_key)
+        except Exception as exc:  # noqa: BLE001
+            logger.debug("plan allowance not added to the estimate: %s", exc)
+            return result
+        if remaining is None:
+            return result
+        estimated = Decimal(str(result.get("estimated_credits") or 0))
+        wallet = Decimal(str(result["current_balance"]))
+        total = wallet + remaining
+        result["wallet_balance"] = float(wallet)
+        result["plan_allowance_remaining"] = float(remaining)
+        result["current_balance"] = float(total)
+        result["balance_after"] = float(total - estimated)
+        result["sufficient"] = total >= estimated
+        return result
+
     @staticmethod
     def _resolve_minutes(params: Dict[str, Any]) -> int:
         """Audio minutes (rounded UP) from either duration_seconds or audio_minutes."""

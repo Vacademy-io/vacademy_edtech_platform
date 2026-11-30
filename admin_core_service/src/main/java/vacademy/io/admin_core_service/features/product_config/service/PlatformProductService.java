@@ -268,8 +268,9 @@ public class PlatformProductService {
                         "Plan price must be between 0 and " + MAX_PLAN_NUMBER);
                 require(plan.getCredits() != null && plan.getCredits() >= 0 && plan.getCredits() <= MAX_PLAN_NUMBER,
                         "Plan credits must be between 0 and " + MAX_PLAN_NUMBER);
-                require(plan.getUsers() != null && plan.getUsers() >= 1 && plan.getUsers() <= 100_000,
-                        "Plan users must be at least 1");
+                // Left empty = not limited: any number of users.
+                require(plan.getUsers() == null || (plan.getUsers() >= 1 && plan.getUsers() <= 100_000),
+                        "Plan users must be at least 1, or empty for no limit");
                 require(plan.getAccessMode() == null || ACCESS_MODES.contains(plan.getAccessMode().trim().toUpperCase(Locale.ROOT)),
                         "Plan access must be PLATFORM or API");
                 require(plan.getValidityMonths() == null || (plan.getValidityMonths() >= 1 && plan.getValidityMonths() <= 60),
