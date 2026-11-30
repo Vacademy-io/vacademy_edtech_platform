@@ -388,7 +388,8 @@ public class StudentListManager {
         }
 
         // Two-phase approach: 1) get IDs (combined UNION when audience-only included), 2) enrich page IDs.
-        Page<String> idPage = findCombinedUserIds(studentListFilter, PageRequest.of(pageNo, pageSize));
+        // The id page and its count run in one read-write transaction, so they stay on the primary.
+        Page<String> idPage = findCombinedUserIds(studentListFilter, PageRequest.of(pageNo, pageSize), false);
 
         List<String> pagedUserIds = idPage.getContent();
         if (pagedUserIds.isEmpty()) {
@@ -412,6 +413,80 @@ public class StudentListManager {
                 .last(pageNo >= totalPages - 1)
                 .membershipTypesAvailable(membershipTypesAvailable(studentListFilter.getInstituteIds()))
                 .build());
+    }
+
+    /** Most learner ids {@link #getMatchingUserIds} returns; far above the largest institute. */
+    public static final int MAX_MATCHING_USER_IDS = 200_000;
+    /** Most learners {@link #getStudentsByUserIds} returns in one call. */
+    public static final int MAX_USER_IDS_PER_CALL = 500;
+
+    /**
+     * Every learner id the list shows for this filter, in list order, read in ONE pass on the replica:
+     * no OFFSET pages and no COUNT. "Select all", step one.
+     *
+     * <p>The list's id query aggregates and sorts the whole institute whatever the page size (for 63k
+     * learners about 16k buffers and 250-380 ms, the same for 10 rows as for 1,000), and each page also
+     * runs a COUNT of the same size. Paging through everyone therefore re-ran it twice per page; this
+     * runs it once. The rows then come from {@link #getStudentsByUserIds} in small batches.
+     */
+    public List<String> getMatchingUserIds(CustomUserDetails user, StudentListFilter studentListFilter) {
+        if (prepareListFilter(user, studentListFilter)) {
+            return List.of();
+        }
+        if (needsFullJoinQuery(studentListFilter)) {
+            if (foldLocationIntoMatchedIds(studentListFilter)) {
+                return List.of();
+            }
+            // The full JOIN query returns whole rows and always counts, but it is still one read of
+            // the institute rather than one per page.
+            Pageable everything = createPageable(studentListFilter, 0, MAX_MATCHING_USER_IDS);
+            Page<StudentListV2Projection> page = onReplica(() -> fetchStudentPage(studentListFilter, everything));
+            return page == null ? List.of() : page.getContent().stream()
+                    .map(StudentListV2Projection::getUserId)
+                    .filter(Objects::nonNull)
+                    .distinct()
+                    .collect(Collectors.toList());
+        }
+        // Offset 0 and fewer rows than the page size: Spring Data skips the count query.
+        return findCombinedUserIds(studentListFilter, PageRequest.of(0, MAX_MATCHING_USER_IDS), true).getContent();
+    }
+
+    /**
+     * The list's rows for these learners, in the order given: "Select all", step two. A few index
+     * lookups per learner on the replica (about 1 ms each), so the cost follows how many learners were
+     * selected instead of re-running the list's filter.
+     *
+     * <p>Only learners the caller may see come back: enrolled in the institute (within the filter's
+     * batches, and a faculty member's own), or audience respondents of it when the caller sees the
+     * whole institute. Ids are the caller's input, so this check is what keeps other people's records
+     * out.
+     */
+    public List<StudentV2DTO> getStudentsByUserIds(CustomUserDetails user, StudentListFilter scope,
+                                                   List<String> userIds) {
+        List<String> requested = userIds == null ? List.of() : userIds.stream()
+                .filter(StringUtils::hasText)
+                .distinct()
+                .limit(MAX_USER_IDS_PER_CALL)
+                .collect(Collectors.toList());
+        if (requested.isEmpty() || CollectionUtils.isEmpty(scope.getInstituteIds())) {
+            return List.of();
+        }
+        applyFacultyAccessFilter(user, scope);
+        List<String> batches = scope.getPackageSessionIds() == null ? List.of() : scope.getPackageSessionIds()
+                .stream().filter(StringUtils::hasText).collect(Collectors.toList());
+        return onReplica(() -> {
+            Set<String> visible = new HashSet<>(instituteStudentRepository.findUserIdsVisibleInInstitute(
+                    requested, scope.getInstituteIds(), batches, batches.isEmpty()));
+            List<String> allowed = requested.stream().filter(visible::contains).collect(Collectors.toList());
+            return allowed.isEmpty() ? List.<StudentV2DTO>of() : slimRows(allowed, scope);
+        });
+    }
+
+    /** Runs a read in a read-only transaction, which the routing data source sends to the replica. */
+    private <T> T onReplica(java.util.function.Supplier<T> read) {
+        TransactionTemplate transaction = new TransactionTemplate(transactionManager);
+        transaction.setReadOnly(true);
+        return transaction.execute(status -> read.get());
     }
 
     /**
@@ -592,11 +667,15 @@ public class StudentListManager {
      * statements, and the generic plan Postgres switches to after five executions does not fold the
      * optional-filter guards, 2-5x slower here. SET LOCAL ends with the transaction, so nothing leaks to
      * other clients on the pooled connection.
+     *
+     * @param onReplica read on the replica (a read-only transaction routes there) instead of the primary
      */
-    private Page<String> findCombinedUserIds(StudentListFilter studentListFilter, Pageable pageable) {
+    private Page<String> findCombinedUserIds(StudentListFilter studentListFilter, Pageable pageable, boolean onReplica) {
         boolean hasNameSearch = StringUtils.hasText(studentListFilter.getName());
         boolean includeAudienceOnly = includeAudienceOnly(studentListFilter);
-        return new TransactionTemplate(transactionManager).execute(status -> {
+        TransactionTemplate transaction = new TransactionTemplate(transactionManager);
+        transaction.setReadOnly(onReplica);
+        return transaction.execute(status -> {
             entityManager.unwrap(Session.class).doWork(connection -> {
                 try (Statement statement = connection.createStatement()) {
                     statement.execute("SET LOCAL plan_cache_mode = force_custom_plan");
