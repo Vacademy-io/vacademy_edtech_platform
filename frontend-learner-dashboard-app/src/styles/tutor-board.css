@@ -108,3 +108,39 @@
 .tutor-board-preview .tb-latex { display: block; max-width: 100%; overflow-wrap: anywhere; word-break: break-word; }
 .tutor-board-preview .tb-latex .katex, .tutor-board-preview .tb-latex .katex-display { overflow-wrap: normal; word-break: normal; }
 .tutor-board-preview .tb-table { display: block; max-width: 100%; overflow-x: auto; }
+
+/* Dark skins (Neon City, Pulse) turn the 50-200 tints into night shades app-wide.
+   The whiteboard stays a sheet of white paper with dark ink, so it takes the
+   light tints back here, or its notes, formulas and tables go dark behind dark
+   text. A custom property set on the board beats the one it would inherit from
+   <html>, !important there or not. */
+html:is(.ui-neon-city, .ui-pulse) .tutor-board-preview .tutor-board {
+    --success-50: 138 76% 97%;
+    --success-100: 141 84% 93%;
+    --success-200: 141 79% 85%;
+    --success-300: 142 77% 73%;
+    --success-400: 142 69% 58%;
+    --success-500: 142 72% 29%;
+    --warning-50: 48 100% 96%;
+    --warning-100: 48 96% 89%;
+    --warning-200: 48 97% 77%;
+    --warning-300: 46 97% 65%;
+    --warning-400: 43 96% 56%;
+    --warning-500: 32 95% 44%;
+}
+html.ui-neon-city .tutor-board-preview .tutor-board {
+    --primary-50: 330 100% 97%;
+    --primary-100: 330 100% 93%;
+    --primary-200: 330 90% 85%;
+    --primary-300: 334 85% 72%;
+    --primary-400: 336 90% 58%;
+    --primary-500: 336 85% 44%;
+}
+html.ui-pulse .tutor-board-preview .tutor-board {
+    --primary-50: 78 70% 95%;
+    --primary-100: 78 70% 88%;
+    --primary-200: 78 65% 76%;
+    --primary-300: 78 60% 55%;
+    --primary-400: 80 70% 38%;
+    --primary-500: 82 80% 26%;
+}
