@@ -97,7 +97,8 @@
             "previous": "पिछला",
             "previousAriaLabel": "पिछला प्रश्न",
             "next": "अगला",
-            "saveAndNext": "सेव करें और अगला"
+            "saveAndNext": "सेव करें और अगला",
+            "sectionOpensLater": "{{section}} इस सेक्शन का समय पूरा होने पर खुलेगा।"
         }
     },
     "coding": {
