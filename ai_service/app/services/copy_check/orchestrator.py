@@ -322,9 +322,9 @@ async def _grade_typed(
     return total_awarded, total_max, evaluated, graded
 
 
-# Tool keys (spec 10.1): the dashboard prices per graded question with
-# real-token overage; the partner API prices per page (typed: per non-blank
-# answer) at a fixed price.
+# Tool keys (spec 10.1): both channels price a handwritten copy per page at a
+# fixed price (typed: per non-blank answer). The dashboard does not count a
+# blank page (blank_page_count); the partner API prices the pages it quoted.
 DASHBOARD_TOOL_KEY = "copy_check_evaluation"
 API_TOOL_KEY = "copy_check_evaluation_api"
 API_ACTOR_PREFIX = "apikey:"
@@ -349,6 +349,7 @@ def charge_plan(
     typed: bool,
     num_answers: int = 0,
     layout_pages: Optional[int] = None,
+    blank_pages: int = 0,
 ) -> Optional[dict[str, Any]]:
     """The record_tool_billing arguments for a completed copy (spec 10.1,
     10.8), or None when nothing is chargeable.
@@ -356,6 +357,9 @@ def charge_plan(
     Both channels price the copy's pages as counted at upload (`page_count`;
     the OCR'd page count if the request had none), or the non-blank typed
     answers (none = nothing was read, no charge); the rate is the row's.
+    Dashboard copies are not charged for `blank_pages` (pages with no writing;
+    a checked copy is never less than one page). The API charges what it
+    quoted at upload, blank pages included, as its docs say.
     Dashboard (no `apikey:` actor): copy_check_evaluation, no user attribution.
     API: copy_check_evaluation_api; user_id = the billing actor, user_role
     API_KEY. A rate_snapshot for the chosen key is passed through.
@@ -372,7 +376,10 @@ def charge_plan(
             pages = layout_pages or 0
         if int(pages) <= 0:
             return None
-        params = {"num_pages": int(pages)}
+        pages = int(pages)
+        if not is_api_actor(actor) and blank_pages > 0:
+            pages = max(1, pages - int(blank_pages))
+        params = {"num_pages": pages}
     if not is_api_actor(actor):
         return {
             "tool_key": DASHBOARD_TOOL_KEY,
@@ -445,6 +452,44 @@ def _snapshot_key(snapshot: Any) -> Optional[str]:
 def _layout_page_count(layout_map: Any) -> Optional[int]:
     pages = layout_map.get("pages") if isinstance(layout_map, dict) else None
     return len(pages) if isinstance(pages, list) else None
+
+
+# A reader asked for a page's text sometimes answers a blank page with a few
+# words of its own ("blank page"); real writing on a page is longer than this.
+_BLANK_PAGE_MAX_CHARS = 40
+# Rows that are not the student's: a page number is at most this long.
+_BLANK_ROW_MAX_CHARS = 6
+# The line a phone scanner app prints on every page ("Scanned with OKEN Scanner").
+_SCANNER_MARK = re.compile(r"scanned\s+(with|by|using)\b|camscanner|oken\s*scanner|adobe\s*scan", re.IGNORECASE)
+
+
+def _without_scanner_mark(text: Any) -> str:
+    return "\n".join(line for line in str(text or "").splitlines() if not _SCANNER_MARK.search(line)).strip()
+
+
+def is_blank_page(page: Any) -> bool:
+    """No writing on this page: nothing but a page number or a scanner app's
+    mark in its rows, no unread writing, no drawn region, and next to nothing
+    in the page reading. A page the handwriting read failed on keeps its OCR
+    rows, so it is never blank by mistake."""
+    if not isinstance(page, dict):
+        return False
+    written = 0
+    for line in page.get("lines") or []:
+        if not isinstance(line, dict) or line.get("illegible"):
+            return False
+        written += len(_without_scanner_mark(line.get("text")))
+    if written > _BLANK_ROW_MAX_CHARS or page.get("regions"):
+        return False
+    return len(_without_scanner_mark(page.get("vision_text"))) < _BLANK_PAGE_MAX_CHARS
+
+
+def blank_page_count(layout_map: Any) -> int:
+    """Pages of the copy with no writing: not charged on the dashboard."""
+    pages = layout_map.get("pages") if isinstance(layout_map, dict) else None
+    if not isinstance(pages, list):
+        return 0
+    return sum(1 for page in pages if is_blank_page(page))
 
 
 def _printed_labels(questions: list[dict[str, Any]]) -> dict[str, str]:
@@ -1445,7 +1490,11 @@ async def run(req: dict[str, Any], job_id: str, db: Session) -> str:
         # best-effort so a billing error never fails a delivered evaluation
         # (the nightly reconciliation flags a completed copy left unbilled).
         # Cancelled/failed copies are intentionally not charged.
-        plan = charge_plan(billing, typed=False, layout_pages=_layout_page_count(layout_map))
+        blank = blank_page_count(layout_map)
+        plan = charge_plan(billing, typed=False, layout_pages=_layout_page_count(layout_map), blank_pages=blank)
+        if blank:
+            logger.info("copy-check job %s: %d blank page(s) of %s not charged", job_id, blank,
+                        _layout_page_count(layout_map))
         if plan is None:
             logger.warning("copy-check %s: copy with no page count; not billed", process_id)
             _ledger("free")
