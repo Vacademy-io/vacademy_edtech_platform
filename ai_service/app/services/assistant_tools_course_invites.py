@@ -584,6 +584,11 @@ async def _action_create_invite(args: Dict[str, Any], ctx: ToolContext) -> Dict[
         "showRelatedCourses": False, "includeInstituteLogo": True, "blendHeaderWithBackground": False,
         "restrictToSameBatch": False, "includePaymentPlans": True, "customHtml": "",
     }
+    # The learner page reads the image ids; the dashboard's invite editor previews the cached URLs, so a
+    # copied course image needs both (update_invite sets both the same way).
+    for slot in ("preview", "banner"):
+        if meta[_IMAGE_SLOTS[slot][0]]:
+            await _set_image(ctx, meta, slot, meta[_IMAGE_SLOTS[slot][0]])
     vendor = vendors[0] if vendors else {}
     currency = next((p.get("currency") for p in option.get("payment_plans") or [] if p.get("currency")), None) or "INR"
     name = str(args.get("name") or course["name"]).strip()[:120]
