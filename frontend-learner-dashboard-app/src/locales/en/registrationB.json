@@ -245,6 +245,11 @@
       "addingLabel": "Adding...",
       "dialogTitle": "Add New Staff",
       "phonePlaceholder": "+1 234 567 8900",
+      "feePlan": {
+        "label": "Fee plan",
+        "none": "No fee plan (as before)",
+        "helper": "Fees will be due as per the selected plan."
+      },
       "fallback": {
         "emailLabel": "Email *",
         "emailPlaceholder": "staff@example.com",

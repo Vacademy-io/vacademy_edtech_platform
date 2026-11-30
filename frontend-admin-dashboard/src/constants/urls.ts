@@ -1389,6 +1389,8 @@ export const GET_SUB_ORG_ADMINS = `${BASE_URL}/admin-core-service/sub-org/v1/sub
 export const GET_SUB_ORG_ALL_ADMINS = `${BASE_URL}/admin-core-service/sub-org/v1/all-admins`;
 export const GET_SUB_ORG_MEMBERS = `${BASE_URL}/admin-core-service/sub-org/v1/members`;
 export const ADD_SUB_ORG_MEMBER = `${BASE_URL}/admin-core-service/sub-org/v1/add-member`;
+/** Fee plans that may be chosen when adding a member to one batch of a sub-org. */
+export const SUB_ORG_FEE_PLAN_OPTIONS = `${BASE_URL}/admin-core-service/sub-org/v1/fee-plan-options`;
 /** Parent-institute staff: many learners into one batch of a sub-org (existing ACTIVE ones are moved). */
 export const BULK_ADD_SUB_ORG_MEMBERS = `${BASE_URL}/admin-core-service/sub-org/v1/bulk-add-members`;
 /** Parent-institute staff: move learners' existing ACTIVE enrollments into a sub-org. */

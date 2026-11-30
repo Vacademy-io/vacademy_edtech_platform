@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { AdminMappings, StudentMapping, getMembers, addMember, terminateMembers, AddMemberRequest, getInstituteCustomFields, InstituteCustomField, getSeatUsage, SeatUsageResponse } from '@/services/sub-organization-learner-management';
+import { AdminMappings, StudentMapping, getMembers, addMember, terminateMembers, AddMemberRequest, getInstituteCustomFields, InstituteCustomField, getSeatUsage, SeatUsageResponse, getFeePlanOptions, FeePlanOption } from '@/services/sub-organization-learner-management';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -35,6 +35,9 @@ interface SubOrgLearnersComponentProps {
 // LEARNER org-role, so we always send LEARNER — the role is no longer user-selectable.
 const STAFF_ORG_ROLE = 'LEARNER';
 
+// Select value for "no fee plan": the add request is then sent exactly as before.
+const NO_FEE_PLAN = 'NONE';
+
 // The Practice Name custom field always carries the sub-org's own name. Match on
 // a normalised label or the generated key, so a renamed label ("Practice name",
 // "Practice Name ") or an admin-created key ("practice_name_inst_<id>") still hits.
@@ -65,6 +68,10 @@ export function SubOrgLearnersComponent({ adminMappings, instituteDetails }: Sub
   const [terminateAccessTillDate, setTerminateAccessTillDate] = useState<string>('');
   const [isBulkUploadOpen, setIsBulkUploadOpen] = useState(false);
   const [seatUsage, setSeatUsage] = useState<SeatUsageResponse | null>(null);
+  // Fee plans that may be chosen for the selected batch. Empty unless the institute
+  // offers the choice; the field is then not rendered and nothing extra is sent.
+  const [feePlanOptions, setFeePlanOptions] = useState<FeePlanOption[]>([]);
+  const [selectedFeePlan, setSelectedFeePlan] = useState<string>(NO_FEE_PLAN);
 
   // Form states for add member
   const [formData, setFormData] = useState<any>({
@@ -161,6 +168,29 @@ export function SubOrgLearnersComponent({ adminMappings, instituteDetails }: Sub
       prev[practiceNameKey] === subOrgName ? prev : { ...prev, [practiceNameKey]: subOrgName }
     );
   }, [practiceNameKey, subOrgName, isAddModalOpen]);
+
+  // Fee plans for the selected batch, read when the add dialog opens or the batch
+  // changes. Not offered, none listed, or a failed read all leave the form as it was.
+  const feePlanMapping = adminMappings.find(m => m.package_session_id === selectedPackageSession);
+  const feePlanSubOrgId = feePlanMapping?.sub_org_id;
+  const feePlanInstituteId = feePlanMapping?.institute_id;
+  useEffect(() => {
+    setFeePlanOptions([]);
+    setSelectedFeePlan(NO_FEE_PLAN);
+    if (!isAddModalOpen || !selectedPackageSession || !feePlanSubOrgId || !feePlanInstituteId) return;
+    let cancelled = false;
+    getFeePlanOptions(selectedPackageSession, feePlanSubOrgId, feePlanInstituteId)
+      .then((response) => {
+        if (cancelled) return;
+        setFeePlanOptions(response?.enabled && Array.isArray(response.options) ? response.options : []);
+      })
+      .catch(() => {
+        if (!cancelled) setFeePlanOptions([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isAddModalOpen, selectedPackageSession, feePlanSubOrgId, feePlanInstituteId]);
 
   // Seat limit of the selected batch: same numbers add-member enforces. Failing to read
   // it just hides the badge; the backend still refuses adds past the limit.
@@ -318,6 +348,13 @@ export function SubOrgLearnersComponent({ adminMappings, instituteDetails }: Sub
         comma_separated_org_roles: STAFF_ORG_ROLE,
         custom_field_values: customFieldValues.length > 0 ? customFieldValues : undefined
       };
+      // Only a plan picked from the list just read for this batch is sent.
+      if (
+        selectedFeePlan !== NO_FEE_PLAN &&
+        feePlanOptions.some(option => option.payment_option_id === selectedFeePlan)
+      ) {
+        memberData.payment_option_id = selectedFeePlan;
+      }
 
       await addMember(memberData);
 
@@ -640,6 +677,31 @@ export function SubOrgLearnersComponent({ adminMappings, instituteDetails }: Sub
                       />
                     </div>
                   </>
+                )}
+
+                {feePlanOptions.length > 0 && (
+                  <div className="space-y-2">
+                    <Label htmlFor="fee_plan">{t('subOrgLearners.addStaff.feePlan.label')}</Label>
+                    <Select value={selectedFeePlan} onValueChange={setSelectedFeePlan} disabled={isAdding}>
+                      <SelectTrigger id="fee_plan" className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value={NO_FEE_PLAN}>{t('subOrgLearners.addStaff.feePlan.none')}</SelectItem>
+                        {feePlanOptions.map(option => (
+                          <SelectItem key={option.payment_option_id} value={option.payment_option_id}>
+                            {option.name || option.payment_option_id}
+                            {option.amount != null
+                              ? ` · ${option.currency ? `${option.currency} ` : ''}${option.amount}`
+                              : ''}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {selectedFeePlan !== NO_FEE_PLAN && (
+                      <p className="text-xs text-gray-500">{t('subOrgLearners.addStaff.feePlan.helper')}</p>
+                    )}
+                  </div>
                 )}
 
                 <div className="flex flex-col sm:flex-row justify-end gap-stack pt-4">

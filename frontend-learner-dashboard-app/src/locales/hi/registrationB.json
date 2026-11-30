@@ -245,6 +245,11 @@
       "addingLabel": "जोड़ा जा रहा है...",
       "dialogTitle": "नया स्टाफ़ सदस्य जोड़ें",
       "phonePlaceholder": "+1 234 567 8900",
+      "feePlan": {
+        "label": "शुल्क योजना",
+        "none": "कोई शुल्क योजना नहीं (पहले की तरह)",
+        "helper": "शुल्क चुनी गई योजना के अनुसार देय होगा।"
+      },
       "fallback": {
         "emailLabel": "ईमेल *",
         "emailPlaceholder": "staff@example.com",

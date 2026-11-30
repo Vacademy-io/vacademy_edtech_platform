@@ -45,6 +45,14 @@ import PhoneInput from 'react-phone-input-2';
 import { validatePhoneField } from '@/lib/phone-validation';
 import 'react-phone-input-2/lib/bootstrap.css';
 import { getPreferredPhoneCountries } from '@/services/domain-routing';
+import { CENTRE_SETTINGS_QUERY_KEY, fetchCentreSettings } from '@/services/centre-settings';
+import {
+    CENTRE_FEE_PLAN_OPTIONS_QUERY_KEY,
+    NO_FEE_PLAN,
+    feePlanOptionValue,
+    fetchCentreFeePlanOptions,
+    resolveFeePlanChoice,
+} from '@/services/centre-fee-plan-options';
 
 interface SubOrgDetailModalProps {
     open: boolean;
@@ -301,6 +309,16 @@ export function SubOrgDetailModal({ open, onOpenChange, org }: SubOrgDetailModal
     );
 }
 
+/** The fee schedule picked when the sub-org was created (its org-level invite carries it). */
+function subOrgDefaultCpoIdOf(scopedInvites: any[]): string | null {
+    for (const inv of scopedInvites as any[]) {
+        if (inv?.payment_type === 'CPO' && inv?.complex_payment_option_id) {
+            return String(inv.complex_payment_option_id);
+        }
+    }
+    return null;
+}
+
 export function AddUserToSubOrgSection({
     subOrgId,
     instituteId,
@@ -329,17 +347,66 @@ export function AddUserToSubOrgSection({
     // A CPO mirror id → backend generates SFPs + applies cpoConfig + FIFO-allocates payment.
     const [selectedPaymentOptionId, setSelectedPaymentOptionId] = useState<string>('FREE');
 
+    // Auto-derive every PS this sub-org owns + the auth role for the admin — both were
+    // chosen at sub-org creation, so the admin shouldn't be re-asked here.
+    type AdminPs = { id: string; label: string };
+    const adminPsList: AdminPs[] = ((): AdminPs[] => {
+        const seen = new Map<string, AdminPs>();
+        for (const inv of scopedInvites as any[]) {
+            for (const ps of (inv?.package_sessions || []) as any[]) {
+                if (!ps?.id || seen.has(ps.id)) continue;
+                const label = [ps.package_name, ps.level_name, ps.session_name]
+                    .filter(Boolean)
+                    .join(' · ') || ps.id;
+                seen.set(ps.id, { id: ps.id, label });
+            }
+        }
+        return Array.from(seen.values());
+    })();
+
+    // Fee plan choice for a centre (CENTRE_SETTING.centreFeePlanEnrolment). Off, unread or
+    // failed to read: everything below behaves as it always has. On: a plan can be attached
+    // only when the member is added to exactly one batch, and only one offered for that batch.
+    const { data: centreSettings } = useQuery({
+        queryKey: [CENTRE_SETTINGS_QUERY_KEY, instituteId],
+        queryFn: () => fetchCentreSettings(instituteId),
+        enabled: showForm && !!instituteId,
+        staleTime: 30000,
+        refetchOnWindowFocus: false,
+    });
+    const feePlanChoiceOn = centreSettings?.centreFeePlanEnrolment === true;
+    const singleBatchId = adminPsList.length === 1 ? adminPsList[0]?.id : undefined;
+    const { data: offeredFeePlans } = useQuery({
+        queryKey: [CENTRE_FEE_PLAN_OPTIONS_QUERY_KEY, instituteId, subOrgId, singleBatchId],
+        queryFn: () => fetchCentreFeePlanOptions(instituteId, subOrgId, singleBatchId as string),
+        enabled: showForm && feePlanChoiceOn && !!instituteId && !!subOrgId && !!singleBatchId,
+        staleTime: 30000,
+    });
+    const offeredFeePlanOptions = offeredFeePlans?.options ?? [];
+    const feePlanChoice = resolveFeePlanChoice({
+        enabled: feePlanChoiceOn,
+        batchCount: adminPsList.length,
+        selected: selectedPaymentOptionId,
+        options: offeredFeePlanOptions,
+    });
+    // The plan the form shows and sends, and the fee schedule its installment editor works
+    // on. With the setting off both are the selection itself.
+    const planValue = feePlanChoice.value;
+    const scheduleValue = feePlanChoice.isFeeSchedule ? planValue : NO_FEE_PLAN;
+    const defaultPlanOffered =
+        !feePlanChoiceOn ||
+        (!feePlanChoice.blocked &&
+            offeredFeePlanOptions.some(
+                (option) => feePlanOptionValue(option) === subOrgDefaultCpoIdOf(scopedInvites)
+            ));
+
     // Default the admin-payment selection to whatever was picked at sub-org creation
     // (the org-level invite carries the CPO id). Falls back to FREE when the sub-org
     // was created without a CPO. Admin can flip it manually afterwards.
-    const subOrgDefaultCpoId = useMemo<string | null>(() => {
-        for (const inv of scopedInvites as any[]) {
-            if (inv?.payment_type === 'CPO' && inv?.complex_payment_option_id) {
-                return String(inv.complex_payment_option_id);
-            }
-        }
-        return null;
-    }, [scopedInvites]);
+    const subOrgDefaultCpoId = useMemo<string | null>(
+        () => subOrgDefaultCpoIdOf(scopedInvites),
+        [scopedInvites]
+    );
     // Seed once the CPO id actually shows up in the scoped-invites response. The
     // previous one-shot guard marked the form "seeded" before the query had loaded,
     // so the dropdown stayed on "FREE" even when the sub-org was CPO-backed — and
@@ -349,8 +416,9 @@ export function AddUserToSubOrgSection({
         if (!showForm) return;
         if (!subOrgDefaultCpoId) return; // data not loaded yet OR sub-org isn't CPO
         if (selectedPaymentOptionId !== 'FREE') return; // user already picked something
+        if (!defaultPlanOffered) return; // fee plan choice on: not a plan for this one batch
         setSelectedPaymentOptionId(subOrgDefaultCpoId);
-    }, [showForm, subOrgDefaultCpoId, selectedPaymentOptionId]);
+    }, [showForm, subOrgDefaultCpoId, selectedPaymentOptionId, defaultPlanOffered]);
     // Per-installment edits keyed by aft_installment_id.
     type InstallmentEdit = {
         amount?: string;
@@ -394,15 +462,15 @@ export function AddUserToSubOrgSection({
 
     // Fetch the full CPO template when admin picks one. Used to render the installment editor.
     const { data: cpoFullDetails, isLoading: isLoadingCpoTemplate } = useQuery({
-        queryKey: ['sub-org-add-user-cpo-full', selectedPaymentOptionId],
+        queryKey: ['sub-org-add-user-cpo-full', scheduleValue],
         queryFn: async () => {
             // selectedPaymentOptionId is the PaymentOption mirror id; we need the CPO id.
             // Find the matching cpo in cpoList — they share the same id-space via mirror.
-            const url = `${BASE_URL}/admin-core-service/v1/fee-management/cpo/${selectedPaymentOptionId}/full`;
+            const url = `${BASE_URL}/admin-core-service/v1/fee-management/cpo/${scheduleValue}/full`;
             const resp = await authenticatedAxiosInstance({ method: 'GET', url });
             return resp.data;
         },
-        enabled: showForm && selectedPaymentOptionId !== 'FREE' && !!selectedPaymentOptionId,
+        enabled: showForm && scheduleValue !== 'FREE' && !!scheduleValue,
         staleTime: 30000,
     });
 
@@ -434,23 +502,6 @@ export function AddUserToSubOrgSection({
         }
         rows.sort((a, b) => a.installmentNumber - b.installmentNumber);
         return rows;
-    })();
-
-    // Auto-derive every PS this sub-org owns + the auth role for the admin — both were
-    // chosen at sub-org creation, so the admin shouldn't be re-asked here.
-    type AdminPs = { id: string; label: string };
-    const adminPsList: AdminPs[] = ((): AdminPs[] => {
-        const seen = new Map<string, AdminPs>();
-        for (const inv of scopedInvites as any[]) {
-            for (const ps of (inv?.package_sessions || []) as any[]) {
-                if (!ps?.id || seen.has(ps.id)) continue;
-                const label = [ps.package_name, ps.level_name, ps.session_name]
-                    .filter(Boolean)
-                    .join(' · ') || ps.id;
-                seen.set(ps.id, { id: ps.id, label });
-            }
-        }
-        return Array.from(seen.values());
     })();
 
     // First auth role from any invite's setting_json (e.g. {"setting":{"SUB_ORG_SETTING":
@@ -577,8 +628,8 @@ export function AddUserToSubOrgSection({
             generate_invoice: paymentMode === 'OFFLINE' ? generateInvoice : undefined,
         };
 
-        if (selectedPaymentOptionId !== 'FREE') {
-            request.payment_option_id = selectedPaymentOptionId;
+        if (planValue !== 'FREE') {
+            request.payment_option_id = planValue;
 
             // Build cpo_config from per-installment edits + CPO-level discount, but only
             // include rows the admin actually touched.
@@ -617,7 +668,8 @@ export function AddUserToSubOrgSection({
                     value: Number(cpoDiscountValue),
                 };
             }
-            if (overrides.installment_overrides || overrides.cpo_discount) {
+            // Installment terms belong to a fee schedule only.
+            if (scheduleValue !== 'FREE' && (overrides.installment_overrides || overrides.cpo_discount)) {
                 request.cpo_config = overrides;
             }
         }
@@ -713,24 +765,41 @@ export function AddUserToSubOrgSection({
                             </Label>
                         </div>
                         <Select
-                            value={selectedPaymentOptionId}
+                            value={planValue}
                             onValueChange={setSelectedPaymentOptionId}
+                            disabled={feePlanChoice.blocked}
                         >
                             <SelectTrigger>
                                 <SelectValue placeholder={t('addUser.pickPlanPlaceholder')} />
                             </SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="FREE">{t('addUser.freeOption')}</SelectItem>
-                                {cpoList.map((c) => (
-                                    <SelectItem key={c.id} value={c.id}>
-                                        {t('addUser.cpoOption', { name: c.name })}
-                                    </SelectItem>
-                                ))}
+                                {feePlanChoiceOn
+                                    ? offeredFeePlanOptions.map((option) => (
+                                          <SelectItem
+                                              key={option.payment_option_id}
+                                              value={feePlanOptionValue(option)}
+                                          >
+                                              {option.is_fee_schedule
+                                                  ? t('addUser.cpoOption', { name: option.name })
+                                                  : option.name || option.payment_option_id}
+                                          </SelectItem>
+                                      ))
+                                    : cpoList.map((c) => (
+                                          <SelectItem key={c.id} value={c.id}>
+                                              {t('addUser.cpoOption', { name: c.name })}
+                                          </SelectItem>
+                                      ))}
                             </SelectContent>
                         </Select>
-                        {selectedPaymentOptionId !== 'FREE' && (
+                        {scheduleValue !== 'FREE' && (
                             <p className="text-[10px] text-muted-foreground">
                                 {t('addUser.cpoHelper')}
+                            </p>
+                        )}
+                        {feePlanChoice.blocked && (
+                            <p className="text-xs text-muted-foreground">
+                                {t('addUser.singleBatchPlanNote', { count: adminPsList.length })}
                             </p>
                         )}
                     </div>
@@ -738,7 +807,7 @@ export function AddUserToSubOrgSection({
                     {/* Installment editor — shows when a CPO is picked above. Per-installment
                         amount + due-date + discount overrides, plus a CPO-level discount.
                         Applied to the admin's own SFP rows via CpoEnrollmentConfigApplier. */}
-                    {selectedPaymentOptionId !== 'FREE' && (
+                    {scheduleValue !== 'FREE' && (
                         <div className="space-y-3 rounded-md border bg-white p-3">
                             <Label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                                 {t('addUser.installmentsLabel')}
