@@ -20,7 +20,7 @@ TTS_USD_PER_1K_CHARS = {
     "navana": 0.0144,      # Navana (Bodhi): ₹12 per 10k chars, at Sarvam's ₹83.3/$ above
     "google": 0.016,       # Chirp3-HD: $16 per 1M chars
     "edge": 0.0,
-    "plivo": 0.0,          # Koyal v1: Plivo publishes no TTS price yet; set it from the first invoice
+    "plivo": 0.0065,       # Koyal v1: $0.0065 (Rs 0.65) per 1K chars, Plivo launch post 2026-11-30
 }
 # USD per hour of audio transcribed.
 STT_USD_PER_HOUR = {
