@@ -41,7 +41,7 @@ class BulkEmailBatchTest {
 
     @BeforeEach
     void setUp() {
-        service = new BatchProcessorService(batches, objectMapper, new BulkEmailLanes(600_000, 3), logs);
+        service = new BatchProcessorService(batches, objectMapper, new BulkEmailLanes(600_000, 600_000, 3), logs);
         service.setChannelRouter(router);
         when(batches.claimBatch(anyString(), any())).thenReturn(1);
         when(logs.countEmailOutcomesSince(anyString(), any())).thenReturn(Collections.emptyList());
@@ -191,11 +191,11 @@ class BulkEmailBatchTest {
 
     @Test
     void lanesHoldTheInstituteToItsRate() {
-        BulkEmailLanes lanes = new BulkEmailLanes(600, 3); // 10 per second
+        BulkEmailLanes lanes = new BulkEmailLanes(600, 600_000, 3); // 10 per second per institute
         long start = System.nanoTime();
-        lanes.acquire(INSTITUTE, 5);
-        lanes.acquire(INSTITUTE, 5);
-        lanes.acquire(INSTITUTE, 1);
+        lanes.acquire(INSTITUTE, "STUDENT_MANAGEMENT_BULK_EMAIL", 5);
+        lanes.acquire(INSTITUTE, "STUDENT_MANAGEMENT_BULK_EMAIL", 5);
+        lanes.acquire(INSTITUTE, "STUDENT_MANAGEMENT_BULK_EMAIL", 1);
         assertThat(TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start)).isGreaterThanOrEqualTo(800);
     }
 
