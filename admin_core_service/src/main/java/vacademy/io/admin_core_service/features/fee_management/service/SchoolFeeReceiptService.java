@@ -29,6 +29,9 @@ import vacademy.io.admin_core_service.features.fee_management.entity.FeeType;
 import vacademy.io.admin_core_service.features.institute.repository.InstituteRepository;
 import vacademy.io.admin_core_service.features.institute.service.TemplateService;
 import vacademy.io.admin_core_service.features.institute.service.setting.InstituteSettingService;
+import vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot;
+import vacademy.io.admin_core_service.features.billing_profile.service.BillingProfileResolver;
+import vacademy.io.admin_core_service.features.billing_profile.service.BillingProfileNumbering;
 import vacademy.io.admin_core_service.features.invoice.entity.Invoice;
 import vacademy.io.admin_core_service.features.invoice.entity.InvoiceLineItem;
 import vacademy.io.admin_core_service.features.invoice.repository.InvoiceLineItemRepository;
@@ -141,14 +144,14 @@ public class SchoolFeeReceiptService {
 
     /** Null in tests that build this service by hand; every use checks. */
     @Autowired(required = false)
-    private vacademy.io.admin_core_service.features.billing_profile.service.BillingProfileResolver billingProfileResolver;
+    private BillingProfileResolver billingProfileResolver;
 
     /**
      * The billing profile a new receipt for these bills is issued under: the profile of the
      * centre the bills share (the centre the receipt is filed under), else the institute's
      * default profile, else none. Always none for an institute that has no profile.
      */
-    private vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot sellerProfileFor(String instituteId, List<StudentFeePayment> bills) {
+    private BillingProfileSnapshot sellerProfileFor(String instituteId, List<StudentFeePayment> bills) {
         if (billingProfileResolver == null || bills == null) {
             return null;
         }
@@ -158,7 +161,7 @@ public class SchoolFeeReceiptService {
     }
 
     /** The institute as the receipt names it: with the billing profile's identity when one applies. */
-    private static Institute sellerInstitute(Institute institute, vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot seller) {
+    private static Institute sellerInstitute(Institute institute, BillingProfileSnapshot seller) {
         return seller != null ? seller.overlayOn(institute) : institute;
     }
 
@@ -166,12 +169,12 @@ public class SchoolFeeReceiptService {
      * Fills the tokens that exist only for a billing profile's details. With no profile the
      * template is returned as it is.
      */
-    private static String withSellerDetails(String template, vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot seller) {
+    private static String withSellerDetails(String template, BillingProfileSnapshot seller) {
         if (seller == null || template == null) {
             return template;
         }
         StringBuilder taxIds = new StringBuilder();
-        for (vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot.TaxId id : seller.allTaxIds()) {
+        for (BillingProfileSnapshot.TaxId id : seller.allTaxIds()) {
             if (taxIds.length() > 0) {
                 taxIds.append("<br/>");
             }
@@ -261,7 +264,7 @@ public class SchoolFeeReceiptService {
             BigDecimal balanceDue = totalExpected.add(totalPenalty).subtract(totalConcession).subtract(totalPaid);
 
             // 5. Generate receipt number
-            final vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot sellerProfile = sellerProfileFor(instituteId, feePayments);
+            final BillingProfileSnapshot sellerProfile = sellerProfileFor(instituteId, feePayments);
             InvoiceNumberAllocation receiptAllocation = generateReceiptNumber(instituteId, userId,
                     firstUserPlanId(feePayments), sellerProfile);
             String receiptNumber = receiptAllocation.number();
@@ -376,7 +379,7 @@ public class SchoolFeeReceiptService {
             BigDecimal balanceDue = totalExpected.add(totalPenalty).subtract(totalConcession).subtract(totalPaid);
 
             // 5. Generate receipt number
-            final vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot sellerProfile = sellerProfileFor(instituteId, feePayments);
+            final BillingProfileSnapshot sellerProfile = sellerProfileFor(instituteId, feePayments);
             InvoiceNumberAllocation receiptAllocation = generateReceiptNumber(instituteId, userId,
                     firstUserPlanId(feePayments), sellerProfile);
             String receiptNumber = receiptAllocation.number();
@@ -469,7 +472,7 @@ public class SchoolFeeReceiptService {
         }
         BigDecimal balanceDue = totalExpected.add(totalPenalty).subtract(totalConcession).subtract(totalPaid);
 
-        final vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot sellerProfile = sellerProfileFor(instituteId, feePayments);
+        final BillingProfileSnapshot sellerProfile = sellerProfileFor(instituteId, feePayments);
         InvoiceNumberAllocation receiptAllocation = generateReceiptNumber(instituteId, userId,
                 firstUserPlanId(feePayments), sellerProfile);
         String receiptNumber = receiptAllocation.number();
@@ -531,7 +534,7 @@ public class SchoolFeeReceiptService {
     }
 
     private InvoiceNumberAllocation generateReceiptNumber(String instituteId, String userId, String userPlanId,
-            vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot sellerProfile) {
+            BillingProfileSnapshot sellerProfile) {
         Institute institute = instituteRepository.findById(instituteId).orElse(null);
         InvoiceNumberConfig config = InvoiceNumberConfig.fromInvoiceSettings(
                 institute != null ? getInvoiceSettings(institute) : null);
@@ -573,7 +576,7 @@ public class SchoolFeeReceiptService {
                 .build();
 
         // A billing profile with its own series numbers its receipts there; otherwise unchanged.
-        config = vacademy.io.admin_core_service.features.billing_profile.service.BillingProfileNumbering.apply(sellerProfile, config, context);
+        config = BillingProfileNumbering.apply(sellerProfile, config, context);
         InvoiceNumberAllocation allocation = invoiceNumberService.generate(config, context);
         log.debug("Generated receipt number: {}", allocation.number());
         return allocation;
@@ -1199,7 +1202,7 @@ public class SchoolFeeReceiptService {
             BigDecimal totalConcession, BigDecimal totalPenalty,
             BigDecimal balanceDue, String currency,
             String source, String sourceId, List<StudentFeePayment> coveredBills,
-            vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot sellerProfile) {
+            BillingProfileSnapshot sellerProfile) {
         Invoice invoice = new Invoice();
         if (sellerProfile != null) {
             invoice.setBillingProfileId(sellerProfile.getProfileId());
@@ -1242,7 +1245,7 @@ public class SchoolFeeReceiptService {
             receiptData.put("amountPaidNow", amountPaid);
             if (sellerProfile != null) {
                 // The seller details as issued, so a later re-render never follows a profile edit.
-                receiptData.put(vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot.JSON_KEY, vacademy.io.admin_core_service.features.billing_profile.service.BillingProfileResolver.toStored(sellerProfile));
+                receiptData.put(BillingProfileSnapshot.JSON_KEY, BillingProfileResolver.toStored(sellerProfile));
             }
             ObjectMapper objectMapper = new ObjectMapper();
             invoice.setInvoiceDataJson(objectMapper.writeValueAsString(receiptData));
