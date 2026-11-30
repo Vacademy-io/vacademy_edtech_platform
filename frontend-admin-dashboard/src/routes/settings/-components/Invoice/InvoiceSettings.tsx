@@ -60,6 +60,7 @@ import { InvoiceNumberingSection } from './InvoiceNumberingSection';
 import { InvoiceSeriesSection, seriesErrors, seriesValueOf } from './InvoiceSeriesSection';
 import { InvoiceNumberingChangeDialog } from './InvoiceNumberingChangeDialog';
 import { InvoiceReceiptDateSection } from './InvoiceReceiptDateSection';
+import { InvoiceLogoSection } from './InvoiceLogoSection';
 
 function getInjectablePlaceholders(
     t: TFunction
@@ -933,6 +934,7 @@ export default function InvoiceSettings() {
             </section>
 
             <section id="grp-templates" className="space-y-6">
+            <InvoiceLogoSection />
             <InvoiceTemplatesSection type="INVOICE" />
             <InvoiceTemplatesSection type="INVOICE_EMAIL" />
             </section>

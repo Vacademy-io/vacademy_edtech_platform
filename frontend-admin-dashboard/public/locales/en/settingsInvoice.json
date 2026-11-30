@@ -128,5 +128,20 @@
             "description": "Override the default components for a specific package type. At invoice time, each line item uses its package type's components, falling back to the default set above.",
             "emptyOverride": "No override for {{packageType}} — the default components above will apply."
         }
+    },
+    "invoiceLogo": {
+        "title": "Invoice logo",
+        "description": "Printed on invoice PDFs whose template shows the invoice logo. Leave it empty to use the institute logo.",
+        "upload": "Upload logo",
+        "change": "Change logo",
+        "remove": "Remove",
+        "empty": "No invoice logo. The institute logo is used.",
+        "previewAlt": "Invoice logo",
+        "loading": "Loading invoice logo…",
+        "loadFailed": "Could not load the invoice logo.",
+        "saved": "Invoice logo saved",
+        "removed": "Invoice logo removed",
+        "saveFailed": "Could not save the invoice logo",
+        "uploadFailed": "Logo upload failed"
     }
 }
