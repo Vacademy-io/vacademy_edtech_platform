@@ -167,6 +167,62 @@ export async function purchaseCreditPack({
     return response.data;
 }
 
+// ─── Product pages (Evalezy: 1 credit checks 1 page) ─────────────────
+
+/** What a product workspace pays to add pages: pay-as-you-go, or its plan's top-up price. */
+export interface PagesOffer {
+    product: string | null;
+    available: boolean;
+    unavailable_reason: string | null;
+    basis: 'PAY_AS_YOU_GO' | 'PLAN_TOP_UP' | null;
+    plan_key: string | null;
+    plan_name: string | null;
+    currency: 'INR' | 'USD' | null;
+    /** Rupees for one page, before GST (up to 4 decimals). */
+    price_per_page: number | null;
+    min_pages: number | null;
+    max_pages: number | null;
+    top_up_markup_percent: number | null;
+    /** 1800 = 18% GST; null when it could not be worked out yet. */
+    tax_rate_bps: number | null;
+}
+
+export async function fetchPagesOffer(instituteId: string): Promise<PagesOffer> {
+    const response = await authenticatedAxiosInstance.get<PagesOffer>(
+        `${API_BASE}/pages-offer?instituteId=${encodeURIComponent(instituteId)}`
+    );
+    return response.data;
+}
+
+export interface PurchasePagesInput {
+    instituteId: string;
+    pages: number;
+    returnUrl?: string;
+    buyerGstin?: string;
+    buyerStateCode?: string;
+}
+
+/** Buy pages at the server's price; pays and resumes exactly like a credit pack (topup_pp). */
+export async function purchasePages({
+    instituteId,
+    pages,
+    returnUrl,
+    buyerGstin,
+    buyerStateCode,
+}: PurchasePagesInput): Promise<CreditPackPurchaseResponse> {
+    const response = await authenticatedAxiosInstance.post<CreditPackPurchaseResponse>(
+        `${API_BASE}/purchase-pages`,
+        {
+            institute_id: instituteId,
+            pages,
+            return_url: returnUrl,
+            buyer_gstin: buyerGstin,
+            buyer_state_code: buyerStateCode,
+        }
+    );
+    return response.data;
+}
+
 export async function fetchBillingProfile(instituteId: string): Promise<BillingProfile> {
     const response = await authenticatedAxiosInstance.get<BillingProfile>(
         `${API_BASE}/billing-profile?instituteId=${encodeURIComponent(instituteId)}`
@@ -250,6 +306,29 @@ export const useCreditPacksQuery = (instituteId: string | null | undefined, enab
         enabled: !!instituteId && enabled,
         staleTime: 5 * 60_000, // packs change rarely
         retry: false,
+    });
+};
+
+/** Resolves to the offer, or null when the endpoint is not there or refuses (older backend, not staff). */
+export const usePagesOfferQuery = (instituteId: string | null | undefined, enabled = true) => {
+    return useQuery({
+        queryKey: ['GET_PAGES_OFFER', instituteId],
+        queryFn: async () => {
+            try {
+                return await fetchPagesOffer(instituteId!);
+            } catch {
+                return null;
+            }
+        },
+        enabled: !!instituteId && enabled,
+        staleTime: 60_000,
+        retry: false,
+    });
+};
+
+export const usePurchasePagesMutation = () => {
+    return useMutation({
+        mutationFn: (input: PurchasePagesInput) => purchasePages(input),
     });
 };
 
