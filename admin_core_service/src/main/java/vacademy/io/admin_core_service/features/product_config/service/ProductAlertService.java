@@ -53,6 +53,34 @@ public class ProductAlertService {
         return send(products.get(productKey), event, false);
     }
 
+    /**
+     * A sign-up that was started and not finished (ProductSignupStartService): the same alert, to
+     * the same people, saying so, with the plan the person was after. Never throws.
+     */
+    public AlertResultDTO signupAbandoned(String productKey, SignupEventDTO event) {
+        try {
+            ProductSettingsDTO product = products.get(productKey);
+            String method = ProductSignupStartService.ABANDONED_METHOD
+                    + (StringUtils.hasText(event.getPlan()) ? " (plan: " + oneLine(event.getPlan()) + ")" : "");
+            SignupEventDTO shown = event.toBuilder().instituteId(null).method(method).trialEnds("-").build();
+            AlertResultDTO result = new AlertResultDTO();
+            String who = StringUtils.hasText(event.getInstituteName()) ? event.getInstituteName() : event.getEmail();
+            String subject = oneLine(product.getDisplayName()) + " sign-up started, not finished: " + oneLine(who);
+            String html = mailBody(product, shown).replace("<strong>New ", "<strong>Unfinished ");
+            for (String to : split(product.getSignupAlertEmails())) {
+                result.add("EMAIL", to, sendMail(product, shown, to, subject, html));
+            }
+            List<String> variables = variables(product, shown);
+            for (String to : split(product.getSignupAlertWhatsapp())) {
+                result.add("WHATSAPP", to, sendWhatsApp(product, to, variables));
+            }
+            return result;
+        } catch (Exception e) {
+            log.warn("[signup-alert] unfinished sign-up of {} not reported: {}", productKey, e.getMessage());
+            return new AlertResultDTO();
+        }
+    }
+
     /** A sample alert to the saved recipients, to check the setup end to end. */
     public AlertResultDTO sendTest(String productKey) {
         SignupEventDTO sample = SignupEventDTO.builder()
@@ -169,6 +197,7 @@ public class ProductAlertService {
         row(rows, "Institute", event.getInstituteName());
         row(rows, "Email", event.getEmail());
         row(rows, "Phone", event.getPhone());
+        row(rows, "Country", event.getCountry());
         row(rows, "Signed up with", event.getMethod());
         row(rows, "Came from", event.getSource());
         row(rows, "UTM", utmLine(event));

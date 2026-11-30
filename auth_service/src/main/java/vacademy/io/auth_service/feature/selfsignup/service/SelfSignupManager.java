@@ -83,7 +83,50 @@ public class SelfSignupManager {
                 .name("there")
                 .product(product.getProductKey())
                 .build(), "");
+        reportStart(product, email, request);
         return "OTP sent to " + email;
+    }
+
+    /**
+     * Who started signing up, from the first screen (name, phone, institute), so the team can reach
+     * someone who does not finish. Only when the page sent any of it; never in the way of the code.
+     */
+    private void reportStart(ProductConfigDTO product, String email, SelfSignupOtpRequest request) {
+        try {
+            if (!StringUtils.hasText(request.getFullName()) && !StringUtils.hasText(request.getPhone())
+                    && !StringUtils.hasText(request.getInstituteName())) {
+                return;
+            }
+            java.util.Map<String, Object> event = new java.util.HashMap<>();
+            event.put("email", email);
+            event.put("full_name", emptyToNull(request.getFullName()));
+            String digits = request.getPhone() == null ? "" : request.getPhone().replaceAll("\\D", "");
+            event.put("phone", digits.isEmpty() ? null : digits);
+            event.put("institute_name", emptyToNull(request.getInstituteName()));
+            event.put("country", countryOf(request.getCountry(), digits));
+            event.put("plan", StringUtils.hasText(request.getBuy()) ? request.getBuy().trim() : emptyToNull(request.getPlan()));
+            event.put("source", emptyToNull(request.getSource()));
+            putUtm(event, request.getUtmSource(), request.getUtmMedium(), request.getUtmCampaign(),
+                    request.getUtmContent(), request.getUtmTerm());
+            alertClient.signupStarted(product.getProductKey(), event);
+        } catch (Exception e) {
+            log.warn("[self-signup] start not reported for {}: {}", email, e.getMessage());
+        }
+    }
+
+    static final String INDIA = "India";
+
+    /**
+     * The institute's country: what the form says, else India for an Indian phone number (+91),
+     * else unknown. admin-core bills an institute in rupees with GST only when its country is
+     * India; sign-up never set it, so every self-signed-up Indian school was priced in dollars.
+     */
+    static String countryOf(String country, String phoneDigits) {
+        if (StringUtils.hasText(country)) {
+            String c = country.trim();
+            return c.length() <= 80 ? c : c.substring(0, 80);
+        }
+        return phoneDigits != null && phoneDigits.length() == 12 && phoneDigits.startsWith("91") ? INDIA : null;
     }
 
     public SelfSignupVerifyResponse verifyOtp(SelfSignupOtpRequest request) {
@@ -245,6 +288,7 @@ public class SelfSignupManager {
         institute.setType(type);
         institute.setCity(emptyToNull(request.getCity()));
         institute.setState(emptyToNull(request.getState()));
+        institute.setCountry(countryOf(request.getCountry(), phone));
         institute.setStaffStrength(teachers);
         institute.setModuleRequestIds(List.of(ASSESS_MODULE_ID));
         institute.setProduct(product.getProductKey());
@@ -273,8 +317,10 @@ public class SelfSignupManager {
                 email, phone, google, trialEnds, request.getSource());
         putUtm(event, request.getUtmSource(), request.getUtmMedium(), request.getUtmCampaign(),
                 request.getUtmContent(), request.getUtmTerm());
+        event.put("country", institute.getCountry());
         if (buying != null) {
             event.put("trial_ends", "No trial: buying " + buying);
+            event.put("plan", buying);
         }
         alertClient.signupCompleted(product.getProductKey(), event);
         return tokens;
@@ -324,6 +370,7 @@ public class SelfSignupManager {
         institute.setInstituteName(fullName);
         institute.setEmail(email);
         institute.setPhone(phone);
+        institute.setCountry(countryOf(null, phone));
         institute.setType("other");
         institute.setModuleRequestIds(List.of(ASSESS_MODULE_ID));
         institute.setProduct(product.getProductKey());

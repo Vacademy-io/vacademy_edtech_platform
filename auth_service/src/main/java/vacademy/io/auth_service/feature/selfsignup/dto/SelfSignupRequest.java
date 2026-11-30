@@ -21,6 +21,8 @@ public class SelfSignupRequest {
     private String instituteType;
     private String city;
     private String state;
+    /** The institute's country; decides the billing currency (India = INR with GST). Empty on older pages. */
+    private String country;
     private Integer teachers;
 
     /**

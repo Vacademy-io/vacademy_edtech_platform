@@ -24,6 +24,7 @@ public class InternalProductConfigController {
     private final TelleoTrialService trialService;
     private final vacademy.io.admin_core_service.features.product_config.service.ProductDemoLeadService demoLeads;
     private final vacademy.io.admin_core_service.features.product_config.service.ProductPlanAccessService planAccess;
+    private final vacademy.io.admin_core_service.features.product_config.service.ProductSignupStartService signupStarts;
 
     @GetMapping("/{productKey}")
     public ProductSettingsDTO get(@PathVariable String productKey) {
@@ -61,6 +62,15 @@ public class InternalProductConfigController {
             @org.springframework.web.bind.annotation.RequestBody SignupEventDTO event) {
         // An instant-demo sign-up is also a lead in our own CRM (best-effort, before the alerts).
         demoLeads.capture(productKey, event);
+        // The start reported from the first screen is finished: nothing to chase.
+        signupStarts.completed(productKey, event == null ? null : event.getEmail());
         return alerts.signupCompleted(productKey, event);
+    }
+
+    /** auth_service, when the first sign-up screen is submitted: remember who started. */
+    @org.springframework.web.bind.annotation.PostMapping("/{productKey}/signup-started")
+    public void signupStarted(@org.springframework.web.bind.annotation.PathVariable String productKey,
+            @org.springframework.web.bind.annotation.RequestBody SignupEventDTO event) {
+        signupStarts.started(productKey, event);
     }
 }

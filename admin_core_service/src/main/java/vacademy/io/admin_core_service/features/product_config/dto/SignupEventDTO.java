@@ -10,7 +10,7 @@ import lombok.NoArgsConstructor;
 
 /** One completed self sign-up, as auth_service reports it. All of it was typed by the person. */
 @Data
-@Builder
+@Builder(toBuilder = true)
 @NoArgsConstructor
 @AllArgsConstructor
 @JsonIgnoreProperties(ignoreUnknown = true)
@@ -30,4 +30,8 @@ public class SignupEventDTO {
     private String utmCampaign;
     private String utmContent;
     private String utmTerm;
+    /** The country the person chose (sign-up) or typed on the first screen. */
+    private String country;
+    /** The plan the person was buying or looking at (the website's plan key), when there was one. */
+    private String plan;
 }
