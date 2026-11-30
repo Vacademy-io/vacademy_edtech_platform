@@ -256,6 +256,51 @@ public class CollectionRights {
         return percent;
     }
 
+    /** True when the caller holds an ACTIVE centre assignment; false when that cannot be read. */
+    public boolean isCentreStaff(String callerUserId) {
+        if (!StringUtils.hasText(callerUserId)) {
+            return false;
+        }
+        try {
+            List<String> links = facultyMappingRepository.findDistinctSubOrgIdsByUserAndLinkage(callerUserId, ACTIVE);
+            return links != null && !links.isEmpty();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /**
+     * For an enrolment made by centre staff: a discount of {@code percent} of the plan's fee
+     * must be within the institute's limit. Callers who are not centre staff are not limited.
+     */
+    public void requireEnrolmentDiscountWithinLimit(String callerUserId, String instituteId, BigDecimal percent) {
+        if (percent == null || percent.signum() <= 0 || !isCentreStaff(callerUserId)) {
+            return;
+        }
+        BigDecimal limit = centreSettings.of(instituteId).centreMaxDiscountPercent();
+        if (percent.compareTo(limit) > 0) {
+            throw new VacademyException("This discount is above the limit of "
+                    + limit.stripTrailingZeros().toPlainString()
+                    + "% a centre can give. Ask the institute admin, or raise a concession request.");
+        }
+    }
+
+    /** What has been taken off a plan's fee so far, as a percent of the fee before any discount. */
+    public BigDecimal planDiscountGivenPercent(String userPlanId) {
+        Object[] row = (Object[]) entityManager.createNativeQuery(
+                        "SELECT COALESCE(SUM(COALESCE(b.original_amount, b.amount_expected, 0)), 0),"
+                                + " COALESCE(SUM(COALESCE(b.amount_expected, 0)), 0)"
+                                + " FROM student_fee_payment b WHERE b.user_plan_id = :planId")
+                .setParameter("planId", userPlanId)
+                .getSingleResult();
+        BigDecimal gross = new BigDecimal(row[0].toString());
+        BigDecimal net = new BigDecimal(row[1].toString());
+        if (gross.signum() <= 0 || net.compareTo(gross) >= 0) {
+            return BigDecimal.ZERO;
+        }
+        return gross.subtract(net).multiply(BigDecimal.valueOf(100)).divide(gross, 4, RoundingMode.UP);
+    }
+
     private BigDecimal planGross(String userPlanId) {
         Object sum = entityManager.createNativeQuery(
                         "SELECT COALESCE(SUM(COALESCE(b.original_amount, b.amount_expected, 0)), 0)"
