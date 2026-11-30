@@ -158,6 +158,17 @@ export const DISCUSSION_POST_REPORT = (postId: string) =>
 export const CLASS_NOTES_LEARNER_RECORD = `${BASE_URL}/admin-core-service/class-notes/v1/learner/record`;
 
 // Class boards: a teacher's canvas for one batch, shared with its learners. Read-only here.
+// Fees: a learner's own fee-plan installments, receipts and online payment.
+export const LEARNER_FEE_MY_DUES = `${BASE_URL}/admin-core-service/learner/v1/fee/my-dues`;
+export const LEARNER_FEE_MY_RECEIPTS = `${BASE_URL}/admin-core-service/learner/v1/fee/my-receipts`;
+export const LEARNER_FEE_PAY_INSTALLMENTS = `${BASE_URL}/admin-core-service/learner/v1/fee/pay-installments`;
+export const STUDENT_FEE_INVOICE_RECEIPTS = (userId: string) =>
+  `${BASE_URL}/admin-core-service/v1/admin/student-fee/${encodeURIComponent(userId)}/invoice-receipts`;
+export const STUDENT_FEE_RECEIPT_DOWNLOAD_URL = (invoiceId: string) =>
+  `${BASE_URL}/admin-core-service/v1/admin/student-fee/receipt/${encodeURIComponent(invoiceId)}/download-url`;
+export const USER_PLAN_WITH_PAYMENT_LOGS = (userPlanId: string) =>
+  `${BASE_URL}/admin-core-service/v1/user-plan/${encodeURIComponent(userPlanId)}/with-payment-logs`;
+
 export const CLASS_BOARD_LEARNER_BOARDS = `${BASE_URL}/admin-core-service/class-board/v1/learner/boards`;
 export const CLASS_BOARD_LEARNER_BOARD = (boardId: string) =>
   `${CLASS_BOARD_LEARNER_BOARDS}/${encodeURIComponent(boardId)}`;

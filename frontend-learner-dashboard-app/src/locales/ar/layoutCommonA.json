@@ -20,6 +20,7 @@
     },
     "sidebar": {
         "tabs": {
+            "fees": "الرسوم",
             "dashboard": "لوحة التحكم",
             "learningCenter": "مركز التعلّم",
             "homework": "الواجبات",

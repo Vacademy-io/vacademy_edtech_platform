@@ -20,6 +20,7 @@
     },
     "sidebar": {
         "tabs": {
+            "fees": "Frais",
             "dashboard": "Tableau de bord",
             "learningCenter": "Centre d'apprentissage",
             "homework": "Devoirs",

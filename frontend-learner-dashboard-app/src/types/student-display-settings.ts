@@ -609,4 +609,16 @@ export interface StudentDisplaySettingsData {
   postLoginRedirectRoute: string;
   /** Header, navigation placement, footer bar and wallpaper. */
   layout?: StudentLayoutSettings;
+  /** The learner's Fees screen (fee-plan installments, receipts, online payment). */
+  fees?: StudentFeesSettings;
+}
+
+export interface StudentFeesSettings {
+  /**
+   * Opt-in. Whether students see Fees (the sidebar entry, the screen and the
+   * dashboard "Fees due" card). Default FALSE: an institute sees no change —
+   * not even a request for fee data — until it saves this as true. Once on,
+   * Fees still only appears for a learner who has fee-plan installments.
+   */
+  visible?: boolean;
 }
