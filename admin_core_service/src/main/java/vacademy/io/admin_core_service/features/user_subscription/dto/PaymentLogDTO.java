@@ -39,4 +39,10 @@ public class PaymentLogDTO {
 
     /** Rows of one payment stored per course share this (V642); null for a payment on its own. */
     private String paymentGroupId;
+    /** The centre the payment belongs to; left out of the JSON when there is none. */
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private String subOrgId;
+    /** That centre's name, filled by the admin payment list only. */
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private String subOrgName;
 }

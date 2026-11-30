@@ -81,6 +81,15 @@ import java.util.stream.Collectors;
 @Slf4j
 @Service
 public class InvoiceService {
+
+    /** Field-injected and null in tests that build this service by hand; every use checks. */
+    @org.springframework.beans.factory.annotation.Autowired
+    private vacademy.io.admin_core_service.features.centre.service.CentreResolver centreResolver;
+
+    /** Field-injected and null in tests that build this service by hand; every use checks. */
+    @org.springframework.beans.factory.annotation.Autowired
+    private vacademy.io.admin_core_service.features.centre.service.CentreStampService centreStampService;
+
     @Autowired
     private vacademy.io.admin_core_service.features.user_subscription.service.PaymentDateDefaults paymentDateDefaults;
 
@@ -4405,6 +4414,11 @@ public class InvoiceService {
                 invoice.setSource("USER_PLAN");
                 invoice.setSourceId(firstPaymentLog.getUserPlan().getId());
             }
+            // The centre the payments behind this invoice share (null = head office or mixed).
+            if (centreStampService != null) {
+                centreStampService.stampNewInvoiceFromPayments(invoice,
+                        paymentLogs.stream().map(PaymentLog::getId).toList());
+            }
 
             // Save invoice data as JSON
             try {
@@ -4477,6 +4491,9 @@ public class InvoiceService {
             mapping.setInvoice(invoice);
             mapping.setPaymentLog(paymentLog);
             invoice.setInstituteId(instituteId);
+            if (centreStampService != null && paymentLog.getId() != null) {
+                centreStampService.stampNewInvoiceFromPayments(invoice, List.of(paymentLog.getId()));
+            }
             invoice.setInvoiceDate(invoiceData.getInvoiceDate());
             invoice.setDueDate(invoiceData.getDueDate());
             invoice.setSubtotal(invoiceData.getSubtotal());
@@ -5075,10 +5092,36 @@ public class InvoiceService {
             String instituteId, String userId, String status,
             LocalDateTime startDate, LocalDateTime endDate,
             int page, int size) {
+        return getInvoicesByInstituteId(instituteId, userId, status, startDate, endDate, page, size, null);
+    }
+
+    /**
+     * As above with the optional centre filter (CentreFilter: centre ids and/or "NONE"). With no
+     * filter this runs the same query as before.
+     */
+    public Page<InvoiceDTO> getInvoicesByInstituteId(
+            String instituteId, String userId, String status,
+            LocalDateTime startDate, LocalDateTime endDate,
+            int page, int size, List<String> subOrgIds) {
         Pageable pageable = PageRequest.of(page, size);
-        Page<Invoice> invoicePage = invoiceRepository.findByInstituteIdWithFilters(
-                instituteId, userId, status, startDate, endDate, pageable);
-        return invoicePage.map(this::mapToDTO);
+        vacademy.io.admin_core_service.features.centre.service.CentreFilter centres =
+                vacademy.io.admin_core_service.features.centre.service.CentreFilter.of(subOrgIds);
+        Page<Invoice> invoicePage = centres.isActive()
+                ? invoiceRepository.findByInstituteIdWithFiltersInCentres(
+                        instituteId, userId, status,
+                        startDate != null ? startDate : LocalDateTime.of(1900, 1, 1, 0, 0),
+                        endDate != null ? endDate : LocalDateTime.of(9999, 12, 31, 0, 0),
+                        centres.idsOrNoMatch(), centres.includesNoCentre(), pageable)
+                : invoiceRepository.findByInstituteIdWithFilters(
+                        instituteId, userId, status, startDate, endDate, pageable);
+        Page<InvoiceDTO> dtos = invoicePage.map(this::mapToDTO);
+        // Centre names for the page only; no lookup when no invoice on it has a centre.
+        if (centreResolver != null) {
+            Map<String, String> names = centreResolver.namesOf(dtos.getContent().stream()
+                    .map(InvoiceDTO::getSubOrgId).filter(java.util.Objects::nonNull).toList());
+            dtos.getContent().forEach(dto -> dto.setSubOrgName(names.get(dto.getSubOrgId())));
+        }
+        return dtos;
     }
 
     /**
@@ -5622,6 +5665,10 @@ public class InvoiceService {
             // Source tracking: admin-created invoices point back to the billed user
             invoice.setSource("ADMIN_MANUAL");
             invoice.setSourceId(userId);
+            // No plan or bill behind a hand-raised invoice: the learner's one centre, if they have one.
+            if (centreStampService != null) {
+                centreStampService.stampNewInvoiceFromLearner(invoice, userId, request.getInstituteId());
+            }
 
             // Persist notes + overrides so a later PDF regeneration reproduces the admin's edits.
             try {
@@ -5979,6 +6026,10 @@ public class InvoiceService {
         offlinePaymentDetailsService.apply(paymentLogId, paidVia,
                 userDetails != null ? userDetails.getUserId() : null);
         paymentLogService.recordOfflinePaymentLiveActivity(paymentLogId, invoice.getInstituteId());
+        // A payment taken against an invoice is filed under the invoice's centre.
+        if (centreStampService != null) {
+            centreStampService.writePaymentCentre(paymentLogId, invoice.getSubOrgId());
+        }
 
         // 3. A proforma becomes a real invoice at the moment it is paid — this is where the
         // institute's actual invoice number gets drawn. Runs before the PAID flip so the
@@ -6417,7 +6468,7 @@ public class InvoiceService {
 
         // Create PaymentLog with userPlan=null
         String paymentLogId = createAdminInvoicePaymentLog(userId, invoice.getTotalAmount().doubleValue(),
-                vendorInfo.getVendor(), vendorInfo.getVendorId(), invoice.getCurrency());
+                vendorInfo.getVendor(), vendorInfo.getVendorId(), invoice.getCurrency(), invoice.getSubOrgId());
 
         paymentRequest.setOrderId(paymentLogId);
 
@@ -6518,6 +6569,9 @@ public class InvoiceService {
         invoice.setStatus(INVOICE_STATUS_PENDING_PAYMENT);
         invoice.setTaxIncluded(tax.taxIncluded());
         invoice.setSource(INVOICE_SOURCE_LIVE_SESSION);
+        if (centreStampService != null) {
+            centreStampService.stampNewInvoiceFromLearner(invoice, userId, instituteId);
+        }
         invoice.setSourceId(registrationId);
         if (proformaMode) {
             Map<String, Object> proformaState = new HashMap<>();
@@ -6691,7 +6745,7 @@ public class InvoiceService {
     }
 
     private String createAdminInvoicePaymentLog(String userId, double amount, String vendor, String vendorId,
-            String currency) {
+            String currency, String centreId) {
         PaymentLog log = new PaymentLog();
         log.setStatus("INITIATED");
         log.setPaymentAmount(amount);
@@ -6702,6 +6756,7 @@ public class InvoiceService {
         log.setDate(new java.util.Date());
         log.setCurrency(currency);
         log.setUserPlan(null);
+        log.setSubOrgId(centreId);
         return paymentLogRepository.save(log).getId();
     }
 
@@ -7489,6 +7544,7 @@ public class InvoiceService {
                 .taxIncluded(invoice.getTaxIncluded())
                 .source(invoice.getSource())
                 .sourceId(invoice.getSourceId())
+                .subOrgId(invoice.getSubOrgId())
                 .notes(readInvoiceDataJsonField(invoice.getInvoiceDataJson(), "notes"))
                 .productLink(InvoiceProductLinkService.read(invoice.getInvoiceDataJson()))
                 .createdAt(invoice.getCreatedAt())

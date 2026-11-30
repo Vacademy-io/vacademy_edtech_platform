@@ -26,4 +26,10 @@ public class PaymentDashboardRequestDTO {
     private List<String> packageSessionIds;
     /** IANA zone months and days are cut in (e.g. Asia/Kolkata). Defaults to UTC. */
     private String timeZone;
+
+    /**
+     * Optional centre filter (CentreFilter): centre ids, and/or "NONE" for records with no
+     * centre. Absent or empty = every centre, exactly as before.
+     */
+    private List<String> subOrgIds;
 }

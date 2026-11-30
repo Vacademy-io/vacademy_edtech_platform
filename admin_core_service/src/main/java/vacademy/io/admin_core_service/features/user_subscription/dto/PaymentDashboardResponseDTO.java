@@ -52,6 +52,27 @@ public class PaymentDashboardResponseDTO {
     /** Balances still to come, by the month they fall due (null month = no due date). */
     private List<ForecastMonth> forecast;
 
+    /**
+     * Collected in the period per centre of the payment, with one row (subOrgId null, name
+     * "No centre") for payments that belong to none; the rows add up to kpis.collected. Left
+     * out of the JSON for an institute none of whose payments in the period has a centre.
+     */
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private List<CentreSlice> centres;
+
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
+    public static class CentreSlice {
+        private String subOrgId;
+        private String subOrgName;
+        private Double collected;
+        private Long payments;
+        private Long payers;
+    }
+
     @Data
     @Builder
     @NoArgsConstructor

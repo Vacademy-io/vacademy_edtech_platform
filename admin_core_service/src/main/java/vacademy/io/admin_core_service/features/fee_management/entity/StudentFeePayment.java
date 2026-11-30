@@ -100,6 +100,14 @@ public class StudentFeePayment {
     @Column(name = "institute_id")
     private String instituteId;
 
+    /**
+     * The centre (sub-organisation) this row belongs to; null for a head-office row and for
+     * rows written before the column existed. Written once on insert; later changes go through
+     * CentreStampService so a full-row save can never put back an older value.
+     */
+    @Column(name = "sub_org_id", updatable = false)
+    private String subOrgId;
+
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
 

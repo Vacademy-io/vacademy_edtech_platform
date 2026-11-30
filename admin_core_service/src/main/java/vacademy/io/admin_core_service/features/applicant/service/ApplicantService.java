@@ -79,6 +79,10 @@ public class ApplicantService {
     @Autowired
     private vacademy.io.admin_core_service.features.user_subscription.service.PaymentDateDefaults paymentDateDefaults;
 
+    /** Field-injected and null in tests that build this service by hand; every use checks. */
+    @org.springframework.beans.factory.annotation.Autowired
+    private vacademy.io.admin_core_service.features.centre.service.CentreStampService centreStampService;
+
 
         @Autowired
         private ApplicantRepository applicantRepository;
@@ -1599,6 +1603,9 @@ public class ApplicantService {
                         // 2.1. Create PaymentLog for audit trail (matching online payment behavior)
                         PaymentLog paymentLog = new PaymentLog();
                         paymentLog.setUserPlan(userPlan);
+                        if (centreStampService != null && userPlan != null) {
+                                centreStampService.stampNewPaymentLog(paymentLog, userPlan.getId());
+                        }
                         paymentLog.setUserId(childUserId);
                         paymentLog.setPaymentAmount(requestDTO.getAmount());
                         paymentLog.setVendor("MANUAL");

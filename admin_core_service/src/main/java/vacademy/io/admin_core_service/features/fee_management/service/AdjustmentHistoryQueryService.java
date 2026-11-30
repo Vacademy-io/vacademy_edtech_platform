@@ -121,7 +121,9 @@ public class AdjustmentHistoryQueryService {
                         filter != null ? filter.getActorUserId() : null,
                         filter != null ? filter.getStartDate() : null,
                         filter != null ? filter.getEndDate() : null,
-                        billIdFilter);
+                        billIdFilter,
+                        vacademy.io.admin_core_service.features.centre.service.CentreFilter
+                                .of(filter != null ? filter.getSubOrgIds() : null));
 
         Pageable pageable = PageRequest.of(page, size,
                 Sort.by(Sort.Direction.DESC, "createdAt"));

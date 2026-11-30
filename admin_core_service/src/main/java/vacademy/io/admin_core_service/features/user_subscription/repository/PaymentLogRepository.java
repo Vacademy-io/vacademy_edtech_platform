@@ -328,6 +328,9 @@ public interface PaymentLogRepository extends JpaRepository<PaymentLog, String> 
           AND (:noPaymentModeFilter = true
                 OR pl.payment_mode IN (:paymentModes)
                 OR CONCAT(pl.payment_mode, '|', pl.payment_sub_mode) IN (:paymentModes))
+          -- Optional centre filter (CentreFilter). Folded away when no centre is asked for.
+          AND (:noCentreFilter = true OR pl.sub_org_id IN (:centreIds)
+                OR (:centreIncludesNone = true AND pl.sub_org_id IS NULL))
           AND NOT EXISTS (
                 SELECT 1 FROM package_session_learner_invitation_to_payment_option psli_int
                 WHERE psli_int.enroll_invite_id = ei.id
@@ -376,6 +379,8 @@ public interface PaymentLogRepository extends JpaRepository<PaymentLog, String> 
           AND (:noPaymentModeFilter = true
                 OR pl.payment_mode IN (:paymentModes)
                 OR CONCAT(pl.payment_mode, '|', pl.payment_sub_mode) IN (:paymentModes))
+          AND (:noCentreFilter = true OR pl.sub_org_id IN (:centreIds)
+                OR (:centreIncludesNone = true AND pl.sub_org_id IS NULL))
           -- Same batch rule as the arm above. Without it a payment that happens to carry an
           -- invoice walked straight past the batch filter, so filtering by batch quietly showed
           -- rows from every other batch as well.
@@ -426,6 +431,8 @@ public interface PaymentLogRepository extends JpaRepository<PaymentLog, String> 
           -- An invoice raised on its own belongs to no batch, so a batch filter cannot vouch
           -- for it and it drops out, exactly as it does under the plan filter.
           AND :noPackageSessionFilter = true
+          AND (:noCentreFilter = true OR i.sub_org_id IN (:centreIds)
+                OR (:centreIncludesNone = true AND i.sub_org_id IS NULL))
           AND i.institute_id = :instituteId
           AND i.created_at >= :startDate
           AND i.created_at <= :endDate
@@ -511,6 +518,9 @@ public interface PaymentLogRepository extends JpaRepository<PaymentLog, String> 
       @Param("paymentModes") List<String> paymentModes,
       @Param("noPaymentModeFilter") boolean noPaymentModeFilter,
       @Param("abandonedAfterHours") long abandonedAfterHours,
+      @Param("noCentreFilter") boolean noCentreFilter,
+      @Param("centreIds") List<String> centreIds,
+      @Param("centreIncludesNone") boolean centreIncludesNone,
       @Param("noBucketFilter") boolean noBucketFilter,
       @Param("bucketPaid") boolean bucketPaid,
       @Param("bucketPending") boolean bucketPending,
@@ -586,6 +596,9 @@ public interface PaymentLogRepository extends JpaRepository<PaymentLog, String> 
       @Param("paymentModes") List<String> paymentModes,
       @Param("noPaymentModeFilter") boolean noPaymentModeFilter,
       @Param("abandonedAfterHours") long abandonedAfterHours,
+      @Param("noCentreFilter") boolean noCentreFilter,
+      @Param("centreIds") List<String> centreIds,
+      @Param("centreIncludesNone") boolean centreIncludesNone,
       @Param("noBucketFilter") boolean noBucketFilter,
       @Param("bucketPaid") boolean bucketPaid,
       @Param("bucketPending") boolean bucketPending,
@@ -643,7 +656,10 @@ public interface PaymentLogRepository extends JpaRepository<PaymentLog, String> 
       @Param("noPaymentPlanFilter") boolean noPaymentPlanFilter,
       @Param("paymentModes") List<String> paymentModes,
       @Param("noPaymentModeFilter") boolean noPaymentModeFilter,
-      @Param("abandonedAfterHours") long abandonedAfterHours);
+      @Param("abandonedAfterHours") long abandonedAfterHours,
+      @Param("noCentreFilter") boolean noCentreFilter,
+      @Param("centreIds") List<String> centreIds,
+      @Param("centreIncludesNone") boolean centreIncludesNone);
 
   /**
    * Per-status totals for exactly the rows {@link #findCombinedPaymentLogIdsPaginated} would
@@ -693,7 +709,10 @@ public interface PaymentLogRepository extends JpaRepository<PaymentLog, String> 
       @Param("noPaymentPlanFilter") boolean noPaymentPlanFilter,
       @Param("paymentModes") List<String> paymentModes,
       @Param("noPaymentModeFilter") boolean noPaymentModeFilter,
-      @Param("abandonedAfterHours") long abandonedAfterHours);
+      @Param("abandonedAfterHours") long abandonedAfterHours,
+      @Param("noCentreFilter") boolean noCentreFilter,
+      @Param("centreIds") List<String> centreIds,
+      @Param("centreIncludesNone") boolean centreIncludesNone);
 
 
   /**

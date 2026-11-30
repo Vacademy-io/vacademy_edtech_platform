@@ -129,6 +129,14 @@ public class PaymentLog {
     @Column(name = "payment_group_id")
     private String paymentGroupId;
 
+    /**
+     * The centre (sub-organisation) this row belongs to; null for a head-office row and for
+     * rows written before the column existed. Written once on insert; later changes go through
+     * CentreStampService so a full-row save can never put back an older value.
+     */
+    @Column(name = "sub_org_id", updatable = false)
+    private String subOrgId;
+
     public PaymentLogDTO mapToDTO() {
         PaymentLogDTO paymentLogDTO = new PaymentLogDTO();
         paymentLogDTO.setId(id);
@@ -153,6 +161,7 @@ public class PaymentLog {
         paymentLogDTO.setPaymentDetailsJson(paymentDetailsJson);
         paymentLogDTO.setRecordedByUserId(recordedByUserId);
         paymentLogDTO.setPaymentGroupId(paymentGroupId);
+        paymentLogDTO.setSubOrgId(subOrgId);
 
         // Safely parse transactionId if possible
         if (paymentSpecificData != null) {

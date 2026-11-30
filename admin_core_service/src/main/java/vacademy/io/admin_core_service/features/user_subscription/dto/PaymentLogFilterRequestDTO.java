@@ -95,5 +95,11 @@ public class PaymentLogFilterRequestDTO {
      * widgets) keeps receiving one row per payment_log exactly as before.
      */
     private Boolean groupPayments;
+
+    /**
+     * Optional centre filter (CentreFilter): centre ids, and/or "NONE" for payments and invoices
+     * with no centre. Absent or empty = every centre, exactly as before.
+     */
+    private List<String> subOrgIds;
 }
 

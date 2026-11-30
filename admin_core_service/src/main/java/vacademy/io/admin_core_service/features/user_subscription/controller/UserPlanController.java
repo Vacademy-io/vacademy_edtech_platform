@@ -43,6 +43,33 @@ public class UserPlanController {
     @Autowired
     private vacademy.io.admin_core_service.core.security.StaffRouteGuard staffRouteGuard;
 
+    // Centre scoping (CENTRE_SETTING.scopeFinanceToCentre), applied after the access checks
+    // above and never instead of them. Null only in tests that build this controller by hand.
+    @Autowired(required = false)
+    private vacademy.io.admin_core_service.features.centre.service.CentreScopeGuard centreScopeGuard;
+
+    private java.util.List<String> centreIds(CustomUserDetails user, String instituteId, java.util.List<String> requested) {
+        return centreScopeGuard != null ? centreScopeGuard.scopedSubOrgIds(user, instituteId, requested) : requested;
+    }
+
+    private void centreScope(CustomUserDetails user, BillingSummaryRequestDTO request) {
+        if (request != null) {
+            request.setSubOrgIds(centreIds(user, request.getInstituteId(), request.getSubOrgIds()));
+        }
+    }
+
+    private void centrePlan(CustomUserDetails user, String userPlanId) {
+        if (centreScopeGuard != null) {
+            centreScopeGuard.requirePlan(user, null, userPlanId);
+        }
+    }
+
+    private void centrePayment(CustomUserDetails user, String instituteId, String paymentLogId) {
+        if (centreScopeGuard != null) {
+            centreScopeGuard.requirePayment(user, instituteId, paymentLogId);
+        }
+    }
+
     @GetMapping("/{userPlanId}/with-payment-logs")
     public ResponseEntity<UserPlanDTO> getUserPlanWithPaymentLogs(
             @PathVariable String userPlanId,
@@ -80,6 +107,9 @@ public class UserPlanController {
 
         staffRouteGuard.stagedSelfOrStaffOfInstitute("userPlans.paymentLogs", userDetails,
                 filterDTO == null ? null : filterDTO.getUserId(), filterDTO == null ? null : filterDTO.getInstituteId());
+        if (filterDTO != null) {
+            filterDTO.setSubOrgIds(centreIds(userDetails, filterDTO.getInstituteId(), filterDTO.getSubOrgIds()));
+        }
         Page<PaymentLogWithUserPlanDTO> paymentLogs = paymentLogService
                 .getPaymentLogsForInstitute(filterDTO, pageNo, pageSize);
         return ResponseEntity.ok(paymentLogs);
@@ -96,6 +126,9 @@ public class UserPlanController {
             @RequestBody PaymentLogFilterRequestDTO filterDTO) {
         staffRouteGuard.staffOfInstitute("userPlans.paymentLogSummary", userDetails,
                 filterDTO == null ? null : filterDTO.getInstituteId());
+        if (filterDTO != null) {
+            filterDTO.setSubOrgIds(centreIds(userDetails, filterDTO.getInstituteId(), filterDTO.getSubOrgIds()));
+        }
         return ResponseEntity.ok(paymentLogService.getPaymentLogSummary(filterDTO));
     }
 
@@ -110,6 +143,18 @@ public class UserPlanController {
             @RequestBody CollectionSummaryRequestDTO request) {
         staffRouteGuard.staffOfInstitute("userPlans.collectionSummary", userDetails,
                 request == null ? null : request.getInstituteId());
+        // This summary takes one centre at most: a centre-scoped caller gets their own centre,
+        // and must name one when they hold several.
+        if (centreScopeGuard != null && request != null) {
+            java.util.Set<String> own = centreScopeGuard.callerCentres(userDetails, request.getInstituteId());
+            if (own != null && !own.contains(request.getSubOrgId())) {
+                if (own.size() != 1 || org.springframework.util.StringUtils.hasText(request.getSubOrgId())) {
+                    throw new vacademy.io.common.exceptions.ForbiddenException(
+                            "Access denied: choose one of your own centres");
+                }
+                request.setSubOrgId(own.iterator().next());
+            }
+        }
         return ResponseEntity.ok(paymentLogService.getCollectionSummary(request));
     }
 
@@ -124,6 +169,7 @@ public class UserPlanController {
             @RequestBody BillingSummaryRequestDTO request) {
         staffRouteGuard.staffOfInstitute("userPlans.billingSummary", userDetails,
                 request == null ? null : request.getInstituteId());
+        centreScope(userDetails, request);
         return ResponseEntity.ok(paymentLogService.getBillingSummary(request));
     }
 
@@ -148,6 +194,7 @@ public class UserPlanController {
             @RequestParam(value = "dueMonth", required = false) String dueMonth) {
         staffRouteGuard.staffOfInstitute("userPlans.outstandingLearners", userDetails,
                 request == null ? null : request.getInstituteId());
+        centreScope(userDetails, request);
         return ResponseEntity.ok(paymentLogService.getOutstandingLearners(
                 request, pageNo, pageSize, includeNotYetDue, dueMonth));
     }
@@ -162,6 +209,7 @@ public class UserPlanController {
             @RequestBody BillingSummaryRequestDTO request) {
         staffRouteGuard.staffOfInstitute("userPlans.instalmentForecast", userDetails,
                 request == null ? null : request.getInstituteId());
+        centreScope(userDetails, request);
         return ResponseEntity.ok(paymentLogService.getInstalmentForecast(request));
     }
 
@@ -176,6 +224,10 @@ public class UserPlanController {
             @RequestParam("userId") String userId) {
         staffRouteGuard.staffOfInstitute("userPlans.learnerPlanBreakdown", userDetails,
                 request == null ? null : request.getInstituteId());
+        centreScope(userDetails, request);
+        if (centreScopeGuard != null && request != null) {
+            centreScopeGuard.requireLearner(userDetails, request.getInstituteId(), userId);
+        }
         return ResponseEntity.ok(paymentLogService.getLearnerPlanBreakdown(request, userId));
     }
 
@@ -199,6 +251,7 @@ public class UserPlanController {
             @RequestBody(required = false) VoidPaymentRequestDTO request,
             @RequestAttribute("user") CustomUserDetails userDetails) {
         instituteAccessValidator.guardStaff("userPlans.voidPayment", userDetails, instituteId);
+        centrePayment(userDetails, instituteId, paymentLogId);
         return ResponseEntity.ok(paymentVoidService.voidPayment(
                 paymentLogId,
                 instituteId,
@@ -238,6 +291,7 @@ public class UserPlanController {
             @RequestParam("instituteId") String instituteId,
             @RequestAttribute("user") CustomUserDetails userDetails) {
         instituteAccessValidator.guardStaff("userPlans.deletePayment", userDetails, instituteId);
+        centrePayment(userDetails, instituteId, paymentLogId);
         return ResponseEntity.ok(paymentDeletionService.deletePayment(
                 paymentLogId, instituteId, userDetails != null ? userDetails.getUserId() : null));
     }
@@ -254,6 +308,7 @@ public class UserPlanController {
 
         staffRouteGuard.staffOfPaymentLog("userPlans.updateTracking", userDetails,
                 trackingDTO == null ? null : trackingDTO.getPaymentLogId());
+        centrePayment(userDetails, null, trackingDTO == null ? null : trackingDTO.getPaymentLogId());
         paymentLogService.updatePaymentLogTracking(trackingDTO);
         return ResponseEntity.ok().build();
     }
@@ -276,6 +331,7 @@ public class UserPlanController {
             @RequestAttribute("user") CustomUserDetails userDetails) {
 
         staffRouteGuard.staffOfUserPlan("userPlans.cancel", userDetails, userPlanId);
+        centrePlan(userDetails, userPlanId);
         userPlanService.cancelUserPlan(userPlanId, force);
         return ResponseEntity.ok().build();
     }
@@ -312,6 +368,7 @@ public class UserPlanController {
             @RequestAttribute("user") CustomUserDetails userDetails) {
 
         staffRouteGuard.staffOfUserPlan("userPlans.changeOptions", userDetails, userPlanId);
+        centrePlan(userDetails, userPlanId);
         return ResponseEntity.ok(userPlanService.getPlanChangeOptions(userPlanId, instituteId));
     }
 
@@ -331,6 +388,7 @@ public class UserPlanController {
             @RequestAttribute("user") CustomUserDetails userDetails) {
 
         staffRouteGuard.staffOfUserPlan("userPlans.changePlan", userDetails, userPlanId);
+        centrePlan(userDetails, userPlanId);
         return ResponseEntity.ok(
                 userPlanService.adminChangePlan(userPlanId, instituteId, request, userDetails));
     }
@@ -342,6 +400,7 @@ public class UserPlanController {
             @RequestParam String instituteId,
             @RequestAttribute("user") CustomUserDetails userDetails) {
         instituteAccessValidator.guardStaff("userPlans.previewManualRenewal", userDetails, instituteId);
+        centrePlan(userDetails, userPlanId);
         return ResponseEntity.ok(adminManualRenewalService.preview(userPlanId, instituteId));
     }
 
@@ -361,6 +420,7 @@ public class UserPlanController {
             @RequestBody ManualRenewalRequestDTO request,
             @RequestAttribute("user") CustomUserDetails userDetails) {
         instituteAccessValidator.guardStaff("userPlans.recordManualRenewal", userDetails, instituteId);
+        centrePlan(userDetails, userPlanId);
         return ResponseEntity.ok(adminManualRenewalService.renew(userPlanId, instituteId, request, userDetails));
     }
 
@@ -381,6 +441,7 @@ public class UserPlanController {
             @RequestBody ChangePlanEndDateRequestDTO request,
             @RequestAttribute("user") CustomUserDetails userDetails) {
         instituteAccessValidator.guardStaff("userPlans.changePlanEndDate", userDetails, instituteId);
+        centrePlan(userDetails, userPlanId);
         return ResponseEntity.ok(adminManualRenewalService.changeEndDate(userPlanId, instituteId, request, userDetails));
     }
 

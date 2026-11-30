@@ -202,7 +202,16 @@ public class FeeTrackingService {
 
                     UserDTO user = userMap.get(first.getUserId());
 
+                    // The group is in due-date order: the latest bill that names a centre wins.
+                    String rowCentreId = null;
+                    for (StudentFeePayment p : group) {
+                        if (p.getSubOrgId() != null) {
+                            rowCentreId = p.getSubOrgId();
+                        }
+                    }
+
                     aggregatedRows.add(StudentFeePaymentRowDTO.builder()
+                            .subOrgId(rowCentreId)
                             .studentId(first.getUserId())
                             .cpoId(first.getCpoId())
                             .packageSessionIds(packageSessionMap.getOrDefault(first.getUserPlanId(), Collections.emptyList()))
@@ -259,6 +268,12 @@ public class FeeTrackingService {
                 List<StudentFeePaymentRowDTO> pagedRows = new ArrayList<>();
                 if (startIndex < aggregatedRows.size()) {
                     pagedRows = aggregatedRows.subList(startIndex, endIndex);
+                }
+                // Centre names for the page only; no lookup at all when no row has a centre.
+                if (centreResolver != null) {
+                    Map<String, String> centreNames = centreResolver.namesOf(pagedRows.stream()
+                            .map(StudentFeePaymentRowDTO::getSubOrgId).filter(Objects::nonNull).toList());
+                    pagedRows.forEach(r -> r.setSubOrgName(centreNames.get(r.getSubOrgId())));
                 }
 
                 return new PageImpl<>(pagedRows, PageRequest.of(request.getPage(), request.getSize()), aggregatedRows.size());
@@ -387,6 +402,10 @@ public class FeeTrackingService {
         @Autowired
         private CollectionDashboardRepository collectionDashboardRepository;
 
+        /** Field-injected and null in tests that build this service by hand; every use checks. */
+        @Autowired
+        private vacademy.io.admin_core_service.features.centre.service.CentreResolver centreResolver;
+
         @Transactional(readOnly = true)
         public CollectionDashboardResponseDTO getCollectionDashboard(CollectionDashboardRequestDTO request) {
                 String instituteId = request.getInstituteId();
@@ -398,14 +417,22 @@ public class FeeTrackingService {
                                 : Collections.emptyList();
                 boolean hasFeeTypes = !feeTypeIds.isEmpty();
 
+                vacademy.io.admin_core_service.features.centre.service.CentreFilter centres =
+                                vacademy.io.admin_core_service.features.centre.service.CentreFilter
+                                                .of(request.getSubOrgIds());
+
                 Object[] sr = collectionDashboardRepository.getCollectionSummary(
-                                instituteId, sessionId, hasFeeTypes, feeTypeIds);
+                                instituteId, sessionId, hasFeeTypes, feeTypeIds, centres);
 
                 List<Object[]> classRows = collectionDashboardRepository.getClassWiseBreakdown(
-                                instituteId, sessionId, hasFeeTypes, feeTypeIds);
+                                instituteId, sessionId, hasFeeTypes, feeTypeIds, centres);
 
                 List<Object[]> modeRows = collectionDashboardRepository.getPaymentModeBreakdown(
-                                instituteId, sessionId, hasFeeTypes, feeTypeIds);
+                                instituteId, sessionId, hasFeeTypes, feeTypeIds, centres);
+
+                List<CollectionDashboardResponseDTO.CentreWiseBreakdownDTO> centreWiseBreakdown =
+                                centreWiseBreakdown(collectionDashboardRepository.getCentreWiseBreakdown(
+                                                instituteId, sessionId, hasFeeTypes, feeTypeIds, centres));
 
                 List<CollectionDashboardResponseDTO.ClassWiseBreakdownDTO> classWiseBreakdown = classRows.stream()
                                 .map(row -> CollectionDashboardResponseDTO.ClassWiseBreakdownDTO.builder()
@@ -432,7 +459,28 @@ public class FeeTrackingService {
                                 .totalOverdue(toBD(sr[3]))
                                 .classWiseBreakdown(classWiseBreakdown)
                                 .paymentModeBreakdown(paymentModeBreakdown)
+                                .centreWiseBreakdown(centreWiseBreakdown)
                                 .build();
+        }
+
+        /** Null (left out of the response) unless at least one row belongs to a centre. */
+        private List<CollectionDashboardResponseDTO.CentreWiseBreakdownDTO> centreWiseBreakdown(List<Object[]> rows) {
+                List<String> centreIds = rows.stream().map(r -> (String) r[0]).filter(Objects::nonNull)
+                                .collect(Collectors.toList());
+                if (centreIds.isEmpty()) {
+                        return null;
+                }
+                Map<String, String> names = centreResolver != null ? centreResolver.namesOf(centreIds) : Map.of();
+                return rows.stream()
+                                .map(row -> CollectionDashboardResponseDTO.CentreWiseBreakdownDTO.builder()
+                                                .subOrgId((String) row[0])
+                                                .subOrgName(row[0] == null ? "No centre" : names.get((String) row[0]))
+                                                .projectedRevenue(toBD(row[1]))
+                                                .expectedToDate(toBD(row[2]))
+                                                .collectedToDate(toBD(row[3]))
+                                                .overdue(toBD(row[4]))
+                                                .build())
+                                .collect(Collectors.toList());
         }
 
         private BigDecimal toBD(Object val) {
@@ -452,8 +500,20 @@ public class FeeTrackingService {
 
         @Transactional(readOnly = true)
         public List<StudentFeePaymentDTO> getPendingAdjustments(String instituteId) {
+                return getPendingAdjustments(instituteId, null);
+        }
+
+        /** As above, narrowed to bills of the given centres (CentreFilter; null or empty = all). */
+        @Transactional(readOnly = true)
+        public List<StudentFeePaymentDTO> getPendingAdjustments(String instituteId, List<String> subOrgIds) {
                 List<StudentFeePayment> pending = studentFeePaymentRepository
                         .findBillsWithCurrentResultingStatus(instituteId, "PENDING_FOR_APPROVAL");
+                vacademy.io.admin_core_service.features.centre.service.CentreFilter centres =
+                                vacademy.io.admin_core_service.features.centre.service.CentreFilter.of(subOrgIds);
+                if (centres.isActive()) {
+                        pending = pending.stream().filter(b -> centres.matches(b.getSubOrgId()))
+                                        .collect(Collectors.toList());
+                }
                 if (pending.isEmpty()) return Collections.emptyList();
 
                 Map<String, FeeMeta> metaMap = buildFeeMetaMap(pending);

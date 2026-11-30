@@ -789,6 +789,11 @@ public interface UserPlanRepository extends JpaRepository<UserPlan, String> {
                             WHERE psli.enroll_invite_id = ei.id
                               AND psli.status = 'ACTIVE'
                               AND psli.package_session_id IN (:packageSessionIds)))
+                     AND (:noCentreFilter = true
+                          OR """ + vacademy.io.admin_core_service.features.centre.service.CentreResolver.PLAN_CENTRE_EXPR + """
+                             IN (:centreIds)
+                          OR (:centreIncludesNone = true AND """ + vacademy.io.admin_core_service.features.centre.service.CentreResolver.PLAN_CENTRE_EXPR + """
+                             IS NULL))
                 ), invoice_obligations AS (
                   SELECT inv.id AS user_plan_id,
                          inv.user_id AS user_id,
@@ -818,6 +823,8 @@ public interface UserPlanRepository extends JpaRepository<UserPlan, String> {
                      AND inv.created_at <= :endDate
                      AND inv.status <> 'REJECTED'
                      AND :noPackageSessions = true
+                     AND (:noCentreFilter = true OR inv.sub_org_id IN (:centreIds)
+                          OR (:centreIncludesNone = true AND inv.sub_org_id IS NULL))
                      AND NOT EXISTS (SELECT 1 FROM invoice_payment_log_mapping um
                                       WHERE um.invoice_id = inv.id)
                 ), obligations AS (
@@ -931,7 +938,15 @@ public interface UserPlanRepository extends JpaRepository<UserPlan, String> {
                         @Param("endDate") LocalDateTime endDate,
                         @Param("noPackageSessions") boolean noPackageSessions,
                         @Param("packageSessionIds") List<String> packageSessionIds,
+                        @Param("noCentreFilter") boolean noCentreFilter,
+                        @Param("centreIds") List<String> centreIds,
+                        @Param("centreIncludesNone") boolean centreIncludesNone,
                         @Param("upcomingDays") int upcomingDays);
+
+        /** Without a centre filter: the call every screen made before the filter existed. */
+        default List<LearnerPlanBreakdownProjection> findLearnerPlanBreakdown(String instituteId, String userId, LocalDateTime startDate, LocalDateTime endDate, boolean noPackageSessions, List<String> packageSessionIds, int upcomingDays) {
+                return findLearnerPlanBreakdown(instituteId, userId, startDate, endDate, noPackageSessions, packageSessionIds, true, List.of(vacademy.io.admin_core_service.features.centre.service.CentreFilter.NO_MATCH), false, upcomingDays);
+        }
 
         /**
          * Collected / Due / Upcoming for the KPI cards.
@@ -978,6 +993,8 @@ public interface UserPlanRepository extends JpaRepository<UserPlan, String> {
                        LIMIT 1
                     ) inv ON true
                    WHERE pl.payment_status = 'PAID'
+                     AND (:noCentreFilter = true OR pl.sub_org_id IN (:centreIds)
+                          OR (:centreIncludesNone = true AND pl.sub_org_id IS NULL))
                      AND""" + CommercePlans.NOT_COMMERCE_LOG_PL + """
                      AND """ + PaymentLogRepository.PAID_AT + """
                        >= :startDate
@@ -1037,7 +1054,15 @@ public interface UserPlanRepository extends JpaRepository<UserPlan, String> {
                         @Param("endDate") LocalDateTime endDate,
                         @Param("noPackageSessions") boolean noPackageSessions,
                         @Param("packageSessionIds") List<String> packageSessionIds,
+                        @Param("noCentreFilter") boolean noCentreFilter,
+                        @Param("centreIds") List<String> centreIds,
+                        @Param("centreIncludesNone") boolean centreIncludesNone,
                         @Param("upcomingDays") int upcomingDays);
+
+        /** Without a centre filter: the call every screen made before the filter existed. */
+        default BillingSummaryProjection getBillingSummary(String instituteId, LocalDateTime startDate, LocalDateTime endDate, boolean noPackageSessions, List<String> packageSessionIds, int upcomingDays) {
+                return getBillingSummary(instituteId, startDate, endDate, noPackageSessions, packageSessionIds, true, List.of(vacademy.io.admin_core_service.features.centre.service.CentreFilter.NO_MATCH), false, upcomingDays);
+        }
 
         /**
          * The learners behind the Due card: who owes money now, how much, what falls due
@@ -1081,11 +1106,19 @@ public interface UserPlanRepository extends JpaRepository<UserPlan, String> {
                         @Param("endDate") LocalDateTime endDate,
                         @Param("noPackageSessions") boolean noPackageSessions,
                         @Param("packageSessionIds") List<String> packageSessionIds,
+                        @Param("noCentreFilter") boolean noCentreFilter,
+                        @Param("centreIds") List<String> centreIds,
+                        @Param("centreIncludesNone") boolean centreIncludesNone,
                         @Param("upcomingDays") int upcomingDays,
                         @Param("noSearchFilter") boolean noSearchFilter,
                         @Param("searchString") String searchString,
                         @Param("searchPhoneDigits") String searchPhoneDigits,
                         Pageable pageable);
+
+        /** Without a centre filter: the call every screen made before the filter existed. */
+        default Page<OutstandingLearnerProjection> findOutstandingLearners(String instituteId, LocalDateTime startDate, LocalDateTime endDate, boolean noPackageSessions, List<String> packageSessionIds, int upcomingDays, boolean noSearchFilter, String searchString, String searchPhoneDigits, Pageable pageable) {
+                return findOutstandingLearners(instituteId, startDate, endDate, noPackageSessions, packageSessionIds, true, List.of(vacademy.io.admin_core_service.features.centre.service.CentreFilter.NO_MATCH), false, upcomingDays, noSearchFilter, searchString, searchPhoneDigits, pageable);
+        }
 
         /**
          * The learners behind the "Outstanding" card: everyone with a balance still to collect on
@@ -1135,11 +1168,19 @@ public interface UserPlanRepository extends JpaRepository<UserPlan, String> {
                         @Param("endDate") LocalDateTime endDate,
                         @Param("noPackageSessions") boolean noPackageSessions,
                         @Param("packageSessionIds") List<String> packageSessionIds,
+                        @Param("noCentreFilter") boolean noCentreFilter,
+                        @Param("centreIds") List<String> centreIds,
+                        @Param("centreIncludesNone") boolean centreIncludesNone,
                         @Param("upcomingDays") int upcomingDays,
                         @Param("noSearchFilter") boolean noSearchFilter,
                         @Param("searchString") String searchString,
                         @Param("searchPhoneDigits") String searchPhoneDigits,
                         Pageable pageable);
+
+        /** Without a centre filter: the call every screen made before the filter existed. */
+        default Page<BalanceLearnerProjection> findLearnersWithBalance(String instituteId, LocalDateTime startDate, LocalDateTime endDate, boolean noPackageSessions, List<String> packageSessionIds, int upcomingDays, boolean noSearchFilter, String searchString, String searchPhoneDigits, Pageable pageable) {
+                return findLearnersWithBalance(instituteId, startDate, endDate, noPackageSessions, packageSessionIds, true, List.of(vacademy.io.admin_core_service.features.centre.service.CentreFilter.NO_MATCH), false, upcomingDays, noSearchFilter, searchString, searchPhoneDigits, pageable);
+        }
 
         /**
          * The Upcoming card split by calendar month: how much falls due each month and from how
@@ -1163,7 +1204,15 @@ public interface UserPlanRepository extends JpaRepository<UserPlan, String> {
                         @Param("endDate") LocalDateTime endDate,
                         @Param("noPackageSessions") boolean noPackageSessions,
                         @Param("packageSessionIds") List<String> packageSessionIds,
+                        @Param("noCentreFilter") boolean noCentreFilter,
+                        @Param("centreIds") List<String> centreIds,
+                        @Param("centreIncludesNone") boolean centreIncludesNone,
                         @Param("upcomingDays") int upcomingDays);
+
+        /** Without a centre filter: the call every screen made before the filter existed. */
+        default List<UpcomingMonthProjection> getUpcomingByMonth(String instituteId, LocalDateTime startDate, LocalDateTime endDate, boolean noPackageSessions, List<String> packageSessionIds, int upcomingDays) {
+                return getUpcomingByMonth(instituteId, startDate, endDate, noPackageSessions, packageSessionIds, true, List.of(vacademy.io.admin_core_service.features.centre.service.CentreFilter.NO_MATCH), false, upcomingDays);
+        }
 
         /**
          * Billed / paid / overdue / outstanding across live instalment (CPO) plans only — the fee
@@ -1187,7 +1236,15 @@ public interface UserPlanRepository extends JpaRepository<UserPlan, String> {
                         @Param("endDate") LocalDateTime endDate,
                         @Param("noPackageSessions") boolean noPackageSessions,
                         @Param("packageSessionIds") List<String> packageSessionIds,
+                        @Param("noCentreFilter") boolean noCentreFilter,
+                        @Param("centreIds") List<String> centreIds,
+                        @Param("centreIncludesNone") boolean centreIncludesNone,
                         @Param("upcomingDays") int upcomingDays);
+
+        /** Without a centre filter: the call every screen made before the filter existed. */
+        default InstalmentProgressProjection getInstalmentProgress(String instituteId, LocalDateTime startDate, LocalDateTime endDate, boolean noPackageSessions, List<String> packageSessionIds, int upcomingDays) {
+                return getInstalmentProgress(instituteId, startDate, endDate, noPackageSessions, packageSessionIds, true, List.of(vacademy.io.admin_core_service.features.centre.service.CentreFilter.NO_MATCH), false, upcomingDays);
+        }
 
         /**
          * The learners behind one month of {@link #getUpcomingByMonth}: everyone with something
@@ -1227,6 +1284,9 @@ public interface UserPlanRepository extends JpaRepository<UserPlan, String> {
                         @Param("endDate") LocalDateTime endDate,
                         @Param("noPackageSessions") boolean noPackageSessions,
                         @Param("packageSessionIds") List<String> packageSessionIds,
+                        @Param("noCentreFilter") boolean noCentreFilter,
+                        @Param("centreIds") List<String> centreIds,
+                        @Param("centreIncludesNone") boolean centreIncludesNone,
                         @Param("upcomingDays") int upcomingDays,
                         @Param("monthStart") LocalDate monthStart,
                         @Param("monthEnd") LocalDate monthEnd,
@@ -1234,6 +1294,11 @@ public interface UserPlanRepository extends JpaRepository<UserPlan, String> {
                         @Param("searchString") String searchString,
                         @Param("searchPhoneDigits") String searchPhoneDigits,
                         Pageable pageable);
+
+        /** Without a centre filter: the call every screen made before the filter existed. */
+        default Page<MonthDueLearnerProjection> findLearnersDueInMonth(String instituteId, LocalDateTime startDate, LocalDateTime endDate, boolean noPackageSessions, List<String> packageSessionIds, int upcomingDays, LocalDate monthStart, LocalDate monthEnd, boolean noSearchFilter, String searchString, String searchPhoneDigits, Pageable pageable) {
+                return findLearnersDueInMonth(instituteId, startDate, endDate, noPackageSessions, packageSessionIds, true, List.of(vacademy.io.admin_core_service.features.centre.service.CentreFilter.NO_MATCH), false, upcomingDays, monthStart, monthEnd, noSearchFilter, searchString, searchPhoneDigits, pageable);
+        }
 
         /**
          * Enrolment date and next due date for a page of plans, for the optional Enrolled on and

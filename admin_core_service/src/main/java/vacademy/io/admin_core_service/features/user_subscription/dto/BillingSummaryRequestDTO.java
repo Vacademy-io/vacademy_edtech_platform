@@ -41,4 +41,10 @@ public class BillingSummaryRequestDTO {
      * (outstanding-learners) read it; the summary cards ignore it and keep describing everyone.
      */
     private String searchString;
+
+    /**
+     * Optional centre filter (CentreFilter): centre ids, and/or "NONE" for records with no
+     * centre. Absent or empty = every centre, exactly as before.
+     */
+    private List<String> subOrgIds;
 }

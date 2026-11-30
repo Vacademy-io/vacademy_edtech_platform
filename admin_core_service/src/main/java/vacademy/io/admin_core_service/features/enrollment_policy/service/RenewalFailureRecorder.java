@@ -36,12 +36,19 @@ public class RenewalFailureRecorder {
 
     private final PaymentLogRepository paymentLogRepository;
 
+    /** Field-injected and null in tests that build this service by hand; every use checks. */
+    @org.springframework.beans.factory.annotation.Autowired
+    private vacademy.io.admin_core_service.features.centre.service.CentreStampService centreStampService;
+
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void record(UserPlan plan, double amount, String currency, String vendor, String vendorId, String reason) {
         try {
             PaymentLog failed = new PaymentLog();
             failed.setUserId(plan.getUserId());
             failed.setUserPlan(plan);
+            if (centreStampService != null) {
+                centreStampService.stampNewPaymentLog(failed, plan.getId());
+            }
             failed.setPaymentAmount(amount);
             failed.setCurrency(currency);
             failed.setVendor(vendor);

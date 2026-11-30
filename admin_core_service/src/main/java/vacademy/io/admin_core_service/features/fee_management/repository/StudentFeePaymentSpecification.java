@@ -86,6 +86,16 @@ public class StudentFeePaymentSpecification {
                 predicates.add(cb.or(packagePredicates.toArray(new Predicate[0])));
             }
 
+            // --- 8. Centre filter (optional; absent = no predicate) ---
+            vacademy.io.admin_core_service.features.centre.service.CentreFilter centre =
+                    vacademy.io.admin_core_service.features.centre.service.CentreFilter.of(filters.getSubOrgIds());
+            if (centre.isActive()) {
+                Predicate inCentres = root.get("subOrgId").in(centre.idsOrNoMatch());
+                predicates.add(centre.includesNoCentre()
+                        ? cb.or(inCentres, cb.isNull(root.get("subOrgId")))
+                        : inCentres);
+            }
+
             return cb.and(predicates.toArray(new Predicate[0]));
         };
     }
