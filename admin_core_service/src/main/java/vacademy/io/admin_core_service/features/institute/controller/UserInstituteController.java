@@ -92,6 +92,14 @@ public class UserInstituteController {
     public ResponseEntity<String> updateInstitute(@RequestAttribute("user") CustomUserDetails user,
             @RequestParam("instituteId") String instituteId,
             @RequestBody InstituteInfoDTO instituteInfoDTO) {
+        // Staged: staff of this institute, or - when it is a sub-organization - staff of its
+        // parent or an active admin of the sub-organization.
+        staffRouteGuard.stagedSubOrgAdminOrStaff("institute.update", user, instituteId, null, null, () -> {
+            java.util.Set<String> institutes = new java.util.LinkedHashSet<>();
+            institutes.add(instituteId);
+            institutes.addAll(staffRouteGuard.records().ofSubOrg(instituteId));
+            return institutes;
+        }, null);
         return instituteService.updateInstituteDetails(user, instituteId, instituteInfoDTO);
     }
 
