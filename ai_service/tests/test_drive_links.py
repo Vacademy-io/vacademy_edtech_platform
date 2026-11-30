@@ -121,3 +121,23 @@ async def test_website_import_image_handles_drive_links(monkeypatch):
     assert seen == [DOWNLOAD]
     assert out["error"] == "not_shared" and out["message"] == DRIVE_NOT_SHARED
 
+
+@pytest.mark.asyncio
+async def test_import_pdf_keeps_its_file_name_unless_one_is_given(monkeypatch):
+    from app.services.assistant_tools_course_edit import execute_course_edit
+    from test_course_tools import ctx
+
+    names = []
+
+    async def _fetch(url, **kw):
+        return b"%PDF-1.7", "application/pdf", "pdf"
+
+    async def _upload(c, content, name, ctype):
+        names.append(name)
+        return "file-1"
+    monkeypatch.setattr(cbd, "fetch_public_file", _fetch)
+    monkeypatch.setattr(cbd, "upload_to_media", _upload)
+    await execute_course_edit({"action": "import_pdf", "url": "https://example.com/files/My Notes(1).PDF"}, ctx())
+    await execute_course_edit({"action": "import_pdf", "url": "https://example.com/a.pdf",
+                               "file_name": "Polity | Part 1 & 2"}, ctx())
+    assert names == ["my_notes(1).pdf", "polity_part_1_2.pdf"]
