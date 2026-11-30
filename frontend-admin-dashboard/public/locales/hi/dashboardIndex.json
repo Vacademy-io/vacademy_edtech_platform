@@ -256,6 +256,12 @@
                 "loading": "चैट खुल रही है…"
             },
             "followUps": "सुझाए गए अगले सवाल",
+            "videos": {
+                "label": "इससे जुड़े वीडियो",
+                "watch": "देखें",
+                "webinarRecording": "वेबिनार रिकॉर्डिंग",
+                "opensInNewTab": "नए टैब में खुलेगा"
+            },
             "activity": {
                 "thinking": "सोच रहा है…",
                 "working": "काम चल रहा है…"

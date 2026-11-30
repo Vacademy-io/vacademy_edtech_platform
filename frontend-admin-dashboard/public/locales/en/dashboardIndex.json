@@ -256,6 +256,12 @@
                 "loading": "Opening the chat…"
             },
             "followUps": "Suggested follow-ups",
+            "videos": {
+                "label": "Related videos",
+                "watch": "Watch",
+                "webinarRecording": "Webinar recording",
+                "opensInNewTab": "Opens in a new tab"
+            },
             "activity": {
                 "thinking": "Thinking…",
                 "working": "Working on it…"

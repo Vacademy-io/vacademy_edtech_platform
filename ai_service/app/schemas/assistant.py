@@ -80,12 +80,24 @@ class AssistantChatCard(BaseModel):
     warnings: Optional[List[str]] = None
 
 
+class AssistantChatVideo(BaseModel):
+    """A training video or webinar recording suggested under an answer."""
+    id: str
+    kind: Literal["training", "webinar"]
+    title: str
+    section: Optional[str] = None
+    url: str
+
+
 class AssistantChatMessage(BaseModel):
     id: str
     role: Literal["user", "assistant", "action"]
     content: str
     created_at: Optional[str] = None
     suggestions: Optional[List[str]] = Field(None, description="Follow-up questions offered after this answer.")
+    videos: Optional[List[AssistantChatVideo]] = Field(
+        None, description="Training videos and webinar recordings on the answer's topic."
+    )
     action: Optional[AssistantChatCard] = None
 
 
