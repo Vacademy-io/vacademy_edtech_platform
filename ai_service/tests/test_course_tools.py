@@ -128,6 +128,7 @@ class Backend:
         self.calls.append({"method": method, "path": path, "params": params or {}, "body": body})
         if path.endswith("/add-course/inst-1"):
             self.created_name = body["course_name"]
+            self.created_media = {k: body.get(k) for k in ("course_preview_image_media_id", "course_banner_media_id")}
             return "course-new"
         if path.endswith("/course/v1/copy-content"):
             return {"copiedSubjects": 1, "copiedModules": 1, "copiedChapters": 1, "copiedSlides": 1, "warnings": []}
@@ -146,9 +147,13 @@ class Backend:
         if path.endswith("/save-setting"):
             self.settings = body["setting_data"]
             return "ok"
+        if path.endswith("/payment-option/get-payment-options"):
+            return json.loads(json.dumps(getattr(self, "payment_options", [])))
         if path.endswith("/v1/payment-option") and method == "POST":
             return {**body, "id": self._id("po")}
         if path.endswith("/v1/enroll-invite") and method == "POST":
+            if getattr(self, "invite_error", None):
+                return self.invite_error
             return self._id("inv")
         if "/course/v1/update-course/" in path and method == "PUT":
             for col in ("course_preview_image_media_id", "course_banner_media_id", "course_media_id"):
@@ -178,7 +183,8 @@ def backend(monkeypatch):
         if cid == b.course["id"]:
             return dict(b.course)
         if cid == "course-new":
-            return {**b.course, "id": "course-new", "name": getattr(b, "created_name", None)}
+            return {**b.course, "id": "course-new", "name": getattr(b, "created_name", None),
+                    **getattr(b, "created_media", {})}
         return None
     monkeypatch.setattr(cbd, "course_row", _course_row)
     monkeypatch.setattr(cbd, "active_batch_id", lambda c, cid: "ps-1")
@@ -1179,3 +1185,166 @@ async def test_a_failed_copy_reports_the_draft_course(backend, monkeypatch):
                       "chapters": [{"name": "Extra"}]})
     assert out["error"] == "copy_failed" and out["course_id"] == "course-new"
     assert not [c for c in backend.calls if c["path"].endswith("/add-chapter")]
+
+
+# ── create_pdf_course: a course that is one PDF, in one call ───────────
+PDF_COURSE_GATE = {"enabled_tools": ["course_edits", "course_invite_edits"], "role_overrides": {}}
+TEST_PLAN = {"id": "po-test10", "name": "eBook Rs 10", "type": "ONE_TIME", "require_approval": False,
+             "payment_plans": [{"name": "TEST", "actual_price": 10, "currency": "INR", "validity_in_days": None}]}
+
+
+def pdf_course_ctx(gate=PDF_COURSE_GATE):
+    c = ctx()
+    c.gate_setting, c.gate_checked = gate, True
+    return c
+
+
+async def pdf_course(args, gate=PDF_COURSE_GATE):
+    return json.loads(await execute_course_edit({"action": "create_pdf_course", **args}, pdf_course_ctx(gate)))
+
+
+@pytest.fixture
+def files(monkeypatch):
+    """Fake downloads + media uploads: PDFs become file-pdf-N, images file-img-N."""
+    rec = {"fetched": [], "uploaded": []}
+
+    async def _fetch(url, **kw):
+        rec["fetched"].append(url)
+        if "application/pdf" in kw.get("allowed_types", {}):
+            return b"%PDF-1.7", "application/pdf", "pdf"
+        return b"png", "image/png", "png"
+
+    async def _upload(c, content, name, ctype):
+        rec["uploaded"].append(name)
+        return f"file-{'pdf' if ctype == 'application/pdf' else 'img'}-{len(rec['uploaded'])}"
+    monkeypatch.setattr(cbd, "fetch_public_file", _fetch)
+    monkeypatch.setattr(cbd, "upload_to_media", _upload)
+    return rec
+
+
+def _writes(backend):
+    return [c for c in backend.calls if c["method"] in ("POST", "PUT") and not c["path"].endswith("get-payment-options")]
+
+
+PDF_COURSE = {"course": {"name": "Wildlife Sanctuaries of India", "tags": ["State PCS", "Geography"]},
+         "pdf_url": "https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQr/view?usp=sharing",
+         "thumbnail": {"image_url": "https://drive.google.com/file/d/1thumbAbCdEfGhIj/view"},
+         "payment_option": "ebook rs 10"}
+
+
+@pytest.mark.asyncio
+async def test_create_pdf_course_does_the_whole_course_in_one_call(backend, files):
+    backend.payment_options = [TEST_PLAN]
+    out = await pdf_course(PDF_COURSE)
+    assert "error" not in out, out
+    paths = [c["path"] for c in backend.calls]
+    course_at = next(i for i, p in enumerate(paths) if p.endswith("/add-course/inst-1"))
+    invite_at = paths.index("/admin-core-service/v1/enroll-invite")
+    default_at = paths.index("/admin-core-service/v1/enroll-invite/update-default-enroll-invite-config")
+    submit_at = paths.index("/admin-core-service/teacher/course-approval/v1/submit-for-review")
+    assert course_at < invite_at < default_at < submit_at
+    body = backend.calls[course_at]["body"]
+    assert body["course_depth"] == 2 and body["status"] == "DRAFT" and body["about_the_course_html"] == ""
+    assert body["course_preview_image_media_id"] == body["course_banner_media_id"] == "file-img-2"
+    assert body["tags"] == ["State PCS", "Geography"]
+    slide = next(c for c in backend.calls if "/slide/" in c["path"] and c["method"] == "POST")["body"]
+    assert slide["status"] == "PUBLISHED" and slide["document_slide"]["type"] == "PDF"
+    assert slide["document_slide"]["data"] == "file-pdf-1" and slide["title"] == "Wildlife Sanctuaries of India"
+    invite = backend.calls[invite_at]["body"]
+    assert invite["package_session_to_payment_options"][0]["payment_option"]["id"] == "po-test10"
+    meta = json.loads(invite["web_page_meta_data_json"])
+    assert meta["coursePreview"] == meta["courseBanner"] == "file-img-2"
+    assert meta["coursePreviewBlob"] == meta["courseBannerBlob"] == "https://cdn/file-img-2"
+    assert not any(c["path"].endswith("/v1/payment-option") for c in backend.calls)  # the plan is reused
+    assert out["course"]["status"] == "IN_REVIEW" and out["invite"]["is_default"] is True
+    assert out["pdf"] == {"file_id": "file-pdf-1", "slide_id": slide["id"], "title": "Wildlife Sanctuaries of India",
+                          "status": "PUBLISHED"}
+    assert out["payment"]["id"] == "po-test10" and "add_to_folder" in out["next"]
+    assert len(files["uploaded"]) == 2  # one PDF, one thumbnail — imported once, used four times
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("args, code", [
+    ({"payment_option": "Gold plan"}, "unknown_payment_option"),
+    ({"payment_option": None}, "missing_argument"),
+    ({"payment": {"type": "ONE_TIME", "price": 10, "currency": "INR"}}, "missing_argument"),  # both
+    ({"payment_option": None, "payment": {"type": "ONE_TIME", "price": 10}}, "invalid_payment"),  # no currency
+    ({"pdf_file_id": "file-x"}, "missing_argument"),  # pdf_url and pdf_file_id
+    ({"pdf_url": "http://example.com/a.pdf"}, "bad_request"),
+    ({"thumbnail": {"image_url": "http://example.com/t.png"}}, "invalid_thumbnail"),
+    ({"course": {}}, "missing_argument"),
+])
+async def test_create_pdf_course_checks_everything_before_writing(backend, files, args, code):
+    backend.payment_options = [TEST_PLAN]
+    out = await pdf_course({**PDF_COURSE, **args})
+    assert out["error"] == code, out
+    assert not _writes(backend) and not files["fetched"]
+
+
+@pytest.mark.asyncio
+async def test_create_pdf_course_names_the_plans_when_the_name_is_ambiguous_or_paid_without_gateway(backend, files):
+    backend.payment_options = [TEST_PLAN, {**TEST_PLAN, "id": "po-other"}]
+    out = await pdf_course(PDF_COURSE)
+    assert out["error"] == "several_payment_options" and {o["id"] for o in out["payment_options"]} == {
+        "po-test10", "po-other"}
+    backend.payment_options, backend.vendors = [TEST_PLAN], []
+    out = await pdf_course(PDF_COURSE)
+    assert out["error"] == "no_payment_gateway"
+    assert not _writes(backend) and not files["fetched"]
+
+
+@pytest.mark.asyncio
+async def test_create_pdf_course_needs_the_invite_tool_too(backend, files):
+    out = await pdf_course(PDF_COURSE, gate={"enabled_tools": ["course_edits"], "role_overrides": {}})
+    assert out["error"] == "tool_not_permitted" and "invite links" in out["message"]
+    assert not backend.calls and not files["fetched"]
+
+
+@pytest.mark.asyncio
+async def test_create_pdf_course_with_a_new_plan_left_as_draft(backend, files):
+    out = await pdf_course({**PDF_COURSE, "payment_option": None, "thumbnail": None, "status": "DRAFT",
+                       "payment": {"type": "ONE_TIME", "price": 10, "currency": "INR"},
+                       "submit_for_review": False})
+    assert "error" not in out, out
+    paths = [c["path"] for c in backend.calls]
+    assert "/admin-core-service/v1/payment-option" in paths
+    assert not any(p.endswith("/submit-for-review") for p in paths)
+    slide = next(c for c in backend.calls if "/slide/" in c["path"] and c["method"] == "POST")["body"]
+    assert slide["status"] == "DRAFT" and out["course"]["status"] == "DRAFT" and "thumbnail" not in out
+    assert "submit_for_review" in out["next"]
+
+
+@pytest.mark.asyncio
+async def test_create_pdf_course_stops_with_the_finishing_calls_when_the_invite_fails(backend, files):
+    backend.payment_options = [TEST_PLAN]
+    backend.invite_error = {"error": "bad_request", "message": "boom"}
+    out = await pdf_course(PDF_COURSE)
+    assert out["stopped_at"] == "invite" and out["course"]["id"] == "course-new"
+    assert "create_invite" in out["finish_with"] and "submit_for_review" in out["finish_with"]
+    assert not any(c["path"].endswith("/submit-for-review") for c in backend.calls)
+
+
+@pytest.mark.asyncio
+async def test_create_pdf_course_reuses_an_imported_pdf(backend, files):
+    backend.payment_options = [TEST_PLAN]
+    out = await pdf_course({**PDF_COURSE, "pdf_url": None, "pdf_file_id": "file-already-1", "thumbnail": {"file_id": "file-thumb-77"}})
+    assert "error" not in out, out
+    assert files["fetched"] == []
+    body = next(c for c in backend.calls if c["path"].endswith("/add-course/inst-1"))["body"]
+    assert body["course_preview_image_media_id"] == "file-thumb-77"
+    assert out["pdf"]["file_id"] == "file-already-1"
+
+
+@pytest.mark.asyncio
+async def test_create_pdf_course_splits_comma_tags_and_names_a_half_made_course(backend, files, monkeypatch):
+    backend.payment_options = [TEST_PLAN]
+    out = await pdf_course({**PDF_COURSE, "course": {"name": "Polity", "tags": "State PCS, Polity"}})
+    assert "error" not in out, out
+    body = next(c for c in backend.calls if c["path"].endswith("/add-course/inst-1"))["body"]
+    assert body["tags"] == ["State PCS", "Polity"] and out["tags"] == ["State PCS", "Polity"]
+
+    backend.new_batch_ids = []
+    monkeypatch.setattr(cbd, "course_batches", lambda c, cid: [])
+    out = await pdf_course(PDF_COURSE)
+    assert out["error"] == "create_failed" and out["stopped_at"] == "course"
+    assert "course-new" in out["note"] and "No course was created" not in out["note"]

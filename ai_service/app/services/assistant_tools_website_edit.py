@@ -361,13 +361,16 @@ WEBSITE_EDIT_SCHEMA: Dict[str, Any] = {
             "the media library so it can be placed. Returns url + sha256; the same file imported twice returns "
             "the copy already hosted. Figma MCP asset links (https://www.figma.com/api/mcp/asset/…) expire in "
             "7 days — import them in the same session. SVGs are sanitised. Images on pages must come from "
-            "list_media or import_image — never invent URLs.\n"
+            "list_media or import_image — never invent URLs. An image the admin ATTACHED in the chat never reaches "
+            "this tool (you do not hold its bytes): do not base64 it or try upload_url — ask for a public link; a "
+            "Google Drive share link works once the file is shared as 'Anyone with the link'.\n"
             "- import_scorm (url | data_base64 + file_name): a SCORM package (.zip with imsmanifest.xml — e.g. a "
             "flip-book preview) is unpacked and hosted the way a course's SCORM slide is; returns launch_url for a "
             "scormViewer block (props.launchUrl), which plays it on the page without login. A public https link "
             "takes up to 150 MB, base64 up to 25 MB. Put only a SAMPLE package on a public page — never the full "
             "paid one from inside a course.\n"
-            "- upload_url (file_name): for a LOCAL file (an image or a SCORM .zip) too big for data_base64 — a presigned "
+            "- upload_url (file_name): for a file on the disk YOU run on (an image or a SCORM .zip) too big for "
+            "data_base64 — not for a chat attachment (ask for a link instead) — a presigned "
             "POST valid 15 minutes for exactly one file (image ≤ 25 MB, zip ≤ 150 MB). Send it with the returned curl "
             "command (or the url + fields as multipart form), then import_image(url=file_url) / import_scorm(url=file_url). "
             "Never expose a local file through a public tunnel instead.\n"
@@ -413,7 +416,7 @@ WEBSITE_EDIT_SCHEMA: Dict[str, Any] = {
                 "props": {"type": "object", "description": "add_section: prop overrides for the new block."},
                 "url": {"type": "string", "description": "import_image: public https image URL (incl. Figma MCP asset links). import_scorm: public https link to the SCORM .zip."},
                 "urls": {"type": "array", "items": {"type": "string"}, "description": "import_image: several public https image URLs at once (max 16)."},
-                "data_base64": {"type": "string", "description": "import_image: the image file itself, base64 or a data: URL (max 10 MB) — for local files / design exports. import_scorm: the SCORM .zip itself (max 25 MB)."},
+                "data_base64": {"type": "string", "description": "import_image: the image file itself, base64 or a data: URL (max 10 MB) — only for bytes you really hold (a local file, a design export), never a chat attachment. import_scorm: the SCORM .zip itself (max 25 MB)."},
                 "file_name": {"type": "string", "description": "import_image / import_scorm with data_base64: the file's name. upload_url: the local file's name (its extension decides the allowed type)."},
                 "kind": {"type": "string", "enum": list(IMAGE_KINDS)},
                 "caption": {"type": "string"},
@@ -1983,6 +1986,7 @@ async def _action_import_image(args: Dict[str, Any], ctx: ToolContext) -> Dict[s
 
 
 async def _import_one_image(args: Dict[str, Any], ctx: ToolContext) -> Dict[str, Any]:
+    from .drive_links import DRIVE_NOT_SHARED, drive_download_url, drive_link_problem, is_drive_url
     from .safe_http import SafeFetchError, safe_fetch
     from .website_image_import import (
         MAX_SOURCE_BYTES, ImageImportError, decode_base64_image, prepare_image,
@@ -2000,10 +2004,13 @@ async def _import_one_image(args: Dict[str, Any], ctx: ToolContext) -> Dict[str,
         url = str(args.get("url") or "").strip()
         if not url.lower().startswith("https://"):
             return _err("bad_request", message=_figma_url_problem(url) or "Only https image URLs can be imported.")
-        if problem := _figma_url_problem(url):
+        if problem := _figma_url_problem(url) or drive_link_problem(url):
             return _err("bad_request", message=problem)
+        # A Drive share link answers a viewer page; its download form answers the file.
+        drive = is_drive_url(url)
         try:
-            fetched = await safe_fetch(url, max_bytes=MAX_SOURCE_BYTES, headers={"User-Agent": "VacademyImageImport/1.0"})
+            fetched = await safe_fetch(drive_download_url(url), max_bytes=MAX_SOURCE_BYTES,
+                                       headers={"User-Agent": "VacademyImageImport/1.0"})
         except SafeFetchError as exc:
             if exc.code in ("blocked_host", "blocked_address", "bad_url"):
                 return _err("bad_request", message="That address is not a public website." if exc.code != "bad_url" else exc.message)
@@ -2013,6 +2020,8 @@ async def _import_one_image(args: Dict[str, Any], ctx: ToolContext) -> Dict[str,
             return _err("fetch_failed", message="The image could not be downloaded.")
         if fetched.status_code != 200 or not fetched.content:
             return _err("fetch_failed", message=f"The image could not be downloaded (HTTP {fetched.status_code}).")
+        if drive and (fetched.content_type or "").startswith("text/html"):
+            return _err("not_shared", message=DRIVE_NOT_SHARED)
         raw, declared, source, file_name = fetched.content, fetched.content_type, url, None
 
     kind = args.get("kind") if args.get("kind") in IMAGE_KINDS else "photo"

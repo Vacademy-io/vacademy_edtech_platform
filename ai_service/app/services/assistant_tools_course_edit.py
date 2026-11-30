@@ -29,6 +29,8 @@ Actions
     publish_slides     publish DRAFT slides (course / chapter / listed) — the admin's "approve slides"
     submit_for_review  DRAFT course → IN_REVIEW (an admin approves it in the dashboard)
     update_media       a course's preview image, banner and intro media (any status)
+    create_pdf_course  a course that is one PDF, in one call: PDF + thumbnail + price link (default invite) →
+                       DRAFT course with its one PDF slide, submitted for review
 """
 from __future__ import annotations
 
@@ -47,6 +49,7 @@ COURSE_EDIT_GROUP_KEY = "course_edits"
 COURSE_EDIT_ACTIONS = (
     "create_course", "add_chapter", "add_slide", "update_slide", "reorder",
     "import_image", "import_pdf", "discard_slide", "publish_slides", "submit_for_review", "update_media",
+    "create_pdf_course",
 )
 
 #: media key → the course column it sets, and the invite image slot it fills when that is empty.
@@ -70,6 +73,20 @@ COURSE_EDIT_SCHEMA: Dict[str, Any] = {
             "Build courses as DRAFTS. You write the outline and every slide yourself (read courses(action='schema') "
             "first); this tool validates and saves — no AI credits are used and nothing goes live from here. "
             "Pick an `action`:\n"
+            "- create_pdf_course (course:{name, tags?, about_html?}, pdf_url | pdf_file_id, thumbnail?: {image_url} | "
+            "{file_id}, payment_option | payment: PAYMENT, pdf_title?, invite_name?, submit_for_review?): a course "
+            "whose content is ONE PDF, with its price link, in ONE call — use it whenever the admin wants a course "
+            "made of a single PDF, never the step-by-step build. Institutes may rename 'course' (whoami terminology, "
+            "e.g. Course → 'eBook'): talk in their word — an 'eBook' there IS a course. payment_option is an "
+            "existing plan's id or exact name from "
+            "courses(action='payment_setup'); payment is a new plan (see course_invites_edit); submit_for_review "
+            "defaults to true. Checks everything first, then imports the PDF and the thumbnail, "
+            "creates the DRAFT course (depth 2) with its one PDF slide saved PUBLISHED (learners see it only once "
+            "the course is approved; status='DRAFT' keeps it a draft), puts the thumbnail on the course and its "
+            "invite as preview + banner, creates the invite with that price as the default (validity comes from "
+            "the plan; a ONE_TIME plan without validity_days = lifetime) and submits the course for review. The "
+            "description stays empty unless course.about_html is given. Folder placement comes after approval "
+            "(catalog_data_edit add_to_folder).\n"
             "- create_course (course:{name, depth?, about_html?, why_learn_html?, who_should_learn_html?, tags?}, "
             "chapters | modules | subjects, media?: MEDIA): creates a DRAFT course with its structure. Slides inside chapters may be "
             "full slide specs (saved now) or {type, title} placeholders (returned in `todo` for add_slide). Returns "
@@ -87,6 +104,8 @@ COURSE_EDIT_SCHEMA: Dict[str, Any] = {
             "- reorder (chapter_id, slide_ids:[…]): the chapter's full slide order.\n"
             "- import_image (url): public https image → institute media URL to use in document HTML.\n"
             "- import_pdf (url): public https PDF → file_id for a {type:'pdf'} slide.\n"
+            "Files come as public https links: a Google Drive share link works once the file is shared as 'Anyone "
+            "with the link'. A file attached in the chat never reaches this tool — ask the admin for its link.\n"
             "- discard_slide (slide_id): remove a slide of a DRAFT course.\n"
             "- publish_slides (course_id, chapter_id?, slide_ids?): publish DRAFT slides (all of the course, one "
             "chapter, or the listed ones) — ONLY when the admin asks to publish / approve slides. On a live course "
@@ -106,7 +125,8 @@ COURSE_EDIT_SCHEMA: Dict[str, Any] = {
             "type": "object",
             "properties": {
                 "action": {"type": "string", "enum": list(COURSE_EDIT_ACTIONS)},
-                "course": {"type": "object", "description": "create_course: course metadata (name required)."},
+                "course": {"type": "object", "description": "create_course / create_pdf_course: course metadata (name "
+                                                            "required)."},
                 "copy_from": {"type": "object", "description": "create_course: {course_id, batch_id?} — copy an "
                               "existing course's content into the new course, then extend it."},
                 "chapters": {"type": "array", "items": {"type": "object"},
@@ -129,11 +149,28 @@ COURSE_EDIT_SCHEMA: Dict[str, Any] = {
                                                           "(may carry its own status)."},
                 "status": {"type": "string", "enum": list(cc.SLIDE_STATUSES),
                            "description": "Slide status for create_course / add_slide / update_slide. Default DRAFT; "
-                                          "PUBLISHED only when the admin asks for published slides."},
+                                          "PUBLISHED only when the admin asks for published slides. "
+                                          "create_pdf_course: default PUBLISHED (the course's PDF), DRAFT keeps "
+                                          "it hidden."},
                 "position": {"type": "integer", "description": "add_slide: 1-based position (default: last)."},
                 "url": {"type": "string", "description": "import_image / import_pdf: public https URL."},
                 "media": {"type": "object", "description": "create_course / update_media: MEDIA "
                                                           "{preview?, banner?, intro?}."},
+                "pdf_url": {"type": "string", "description": "create_pdf_course: the PDF's public https link (a Google "
+                                                           "Drive share link works)."},
+                "pdf_file_id": {"type": "string", "description": "create_pdf_course: a PDF already imported (import_pdf)."},
+                "pdf_title": {"type": "string", "description": "create_pdf_course: the PDF slide's title (default: the "
+                                                             "course name)."},
+                "thumbnail": {"type": "object", "description": "create_pdf_course: {image_url} | {file_id} — the course's "
+                                                             "and the invite's preview + banner."},
+                "payment_option": {"type": "string", "description": "create_pdf_course: an existing payment plan's id or "
+                                                                  "exact name (courses(action='payment_setup'))."},
+                "payment": {"type": "object", "description": "create_pdf_course: a NEW plan instead — PAYMENT (see "
+                                                           "course_invites_edit)."},
+                "invite_name": {"type": "string", "description": "create_pdf_course: the invite's name (default: the "
+                                                               "course name)."},
+                "submit_for_review": {"type": "boolean", "description": "create_pdf_course: submit when done (default "
+                                                                      "true)."},
             },
             "required": ["action"],
         },
@@ -772,7 +809,10 @@ async def _action_import_pdf(args: Dict[str, Any], ctx: ToolContext) -> Dict[str
     content, ctype, ext = fetched
     from urllib.parse import urlparse
     base = (urlparse(args["url"]).path.rsplit("/", 1)[-1] or "document").rsplit(".", 1)[0][:60] or "document"
-    file_id = await cbd.upload_to_media(ctx, content, f"{base}.{ext}".replace(" ", "_").lower(), ctype)
+    # create_pdf_course names the file after the course (a Drive link's path ends in 'view' / 'uc').
+    named = "_".join("".join(ch if ch.isalnum() or ch in "-_" else " " for ch in str(args.get("file_name") or "")).split())
+    name = f"{named[:60]}.{ext}" if named else f"{base}.{ext}".replace(" ", "_")
+    file_id = await cbd.upload_to_media(ctx, content, name.lower(), ctype)
     if cbd.is_error(file_id):
         return file_id
     return {"file_id": file_id, "bytes": len(content),
@@ -875,6 +915,206 @@ async def _action_update_media(args: Dict[str, Any], ctx: ToolContext) -> Dict[s
             "editor_url": cbd.course_editor_url(ctx, course["id"])}
 
 
+# ── create_pdf_course: a course that is one PDF, in one call ───────────
+#
+# Built step by step, such a course (what an institute that renames Course to "eBook" sells) took the
+# connected AI 10+ calls (import PDF, import thumbnail, create course,
+# create invite, set its images, make it default, submit) and up to half an hour of working out the order.
+# This runs the same steps, through the same actions, after checking every input first — so a bad price
+# or link never leaves a half-built course behind.
+
+_PDF_COURSE_KEYS = ("about_html", "why_learn_html", "who_should_learn_html", "tags")
+
+
+def _norm_name(value: Any) -> str:
+    return " ".join(str(value or "").split()).casefold()
+
+
+async def _pdf_course_price(ctx: ToolContext, args: Dict[str, Any], name: str) -> Tuple[Optional[Dict[str, Any]], Optional[Dict[str, Any]]]:
+    """
+    create_pdf_course's price, read and checked before anything is written: ({create_invite args}, {the plan}) or
+    (None, error). An existing plan is named by id or by its exact name; a new one is a PAYMENT spec.
+    """
+    from .assistant_tools_course_invites import build_payment_option, describe_option
+
+    ref = str(args.get("payment_option") or args.get("payment_option_id") or "").strip()
+    spec = args.get("payment")
+    if bool(ref) == bool(spec):
+        return None, _err("missing_argument", needs=["payment_option or payment"], message=(
+            "Pass exactly one: payment_option (an existing plan's id or exact name — courses(action='payment_setup') "
+            "lists them) or payment (a new plan). Ask the admin for the price — never assume free or paid."))
+    vendors = await cbd.payment_vendors(ctx)
+    if spec:
+        option, problem = build_payment_option(ctx, spec, name)
+        if problem:
+            return None, _err("invalid_payment", message=problem + " Nothing was created.")
+        if option["type"] != "FREE" and not vendors:
+            return None, _err("no_payment_gateway", message=(
+                "This institute has no payment gateway set up, so a paid course cannot take payments. Nothing was "
+                "created. An admin connects one under Settings → Payment."))
+        return {"payment": spec}, describe_option(option)
+    options = await cbd.admin_core(
+        ctx, "POST", "/admin-core-service/v1/payment-option/get-payment-options",
+        body={"source": "INSTITUTE", "source_id": ctx.principal.institute_id, "exclude_types": ["CPO"]})
+    if not isinstance(options, list):
+        return None, _err("fetch_failed", message="The institute's payment plans could not be read. Nothing was created.")
+    pool = [o for o in options if isinstance(o, dict) and o.get("id")]
+    hits = [o for o in pool if o["id"] == ref] or [o for o in pool if _norm_name(o.get("name")) == _norm_name(ref)]
+    listed = [{"id": o["id"], "name": o.get("name"), "type": o.get("type")} for o in pool][:30]
+    if not hits:
+        return None, _err("unknown_payment_option", message=(
+            f"No payment plan is called '{ref}'. Nothing was created. Pick one of these (or ask the admin)."),
+            payment_options=listed)
+    if len(hits) > 1:
+        return None, _err("several_payment_options", message=(
+            f"Several payment plans are called '{ref}'. Nothing was created. Ask the admin which one and pass its id."),
+            payment_options=[{"id": o["id"], "name": o.get("name"), "type": o.get("type")} for o in hits])
+    option = hits[0]
+    if option.get("type") not in ("FREE", "DONATION") and not vendors:
+        return None, _err("no_payment_gateway", message=(
+            "No payment gateway is set up, so this paid plan cannot take payments. Nothing was created."))
+    return {"payment_option_id": option["id"]}, describe_option(option)
+
+
+def _pdf_course_stopped(step: str, problem: Dict[str, Any], course_id: str, done: List[str], finish: str,
+                   ctx: ToolContext) -> Dict[str, Any]:
+    """A step after the course was created failed: say what exists and the calls that finish the job."""
+    return {**problem, "stopped_at": step, "done": done,
+            "course": {"id": course_id, "status": (cbd.course_row(ctx, course_id) or {}).get("status")},
+            "finish_with": finish, "editor_url": cbd.course_editor_url(ctx, course_id)}
+
+
+async def _action_create_pdf_course(args: Dict[str, Any], ctx: ToolContext) -> Dict[str, Any]:
+    from .assistant_tools_course_invites import INVITES_EDIT_TOOL_NAME, execute_course_invites_edit
+
+    course_in = dict(args.get("course")) if isinstance(args.get("course"), dict) else {}
+    if isinstance(course_in.get("tags"), str):  # "A, B" → ["A", "B"]
+        course_in["tags"] = [t.strip() for t in course_in["tags"].split(",") if t.strip()]
+    name = cc.clean_title(course_in.get("name") or args.get("name"))
+    pdf_url = str(args.get("pdf_url") or "").strip()
+    pdf_file_id = str(args.get("pdf_file_id") or "").strip()
+    if not name or bool(pdf_url) == bool(pdf_file_id):
+        return _err("missing_argument", action="create_pdf_course", needs=["course.name", "pdf_url or pdf_file_id"],
+                    message="Pass course.name and the PDF as pdf_url (public https — a Google Drive share link works "
+                            "once shared as 'Anyone with the link') or pdf_file_id (from import_pdf), one of them.")
+    if pdf_url and not pdf_url.lower().startswith("https://"):
+        return _err("bad_request", message="pdf_url must be a public https link. A file attached in the chat cannot "
+                                           "be passed — ask the admin for its link.")
+    thumbnail = args.get("thumbnail")
+    thumbnail = None if thumbnail in (None, "", {}, "none") else thumbnail
+    if thumbnail is not None:
+        problem = cbd.check_media_spec(thumbnail, "thumbnail")
+        if problem:
+            return _err("invalid_thumbnail", message=problem + " Nothing was created.")
+    status, problem = _status_of({}, {"status": args.get("status") or "PUBLISHED"})
+    if problem:
+        return _err("bad_request", message=problem)
+    title = cc.clean_title(args.get("pdf_title")) or name
+    if pdf_file_id:
+        _, report = cc.build_slide_request({"type": "pdf", "title": title, "file_id": pdf_file_id},
+                                           slide_order=1, status=status)
+        if report.get("problem"):
+            return _err("invalid_pdf", message=report["problem"])
+    submit = args.get("submit_for_review") is not False
+    # The price link is course_invites_edit's work: the caller must be allowed that tool too.
+    if not ctx.may_use(INVITES_EDIT_TOOL_NAME):
+        return _err("tool_not_permitted", message=(
+            "create_pdf_course also creates the course's price link, which needs 'Courses: invite links & payment plans' "
+            "switched on for this connection. Nothing was created. Tell the admin to switch it on under AI access "
+            "settings, or build the course with create_course and set the price in the dashboard."))
+    price_args, plan = await _pdf_course_price(ctx, args, name)
+    if price_args is None:
+        return plan
+
+    done: List[str] = []
+    if pdf_url:
+        imported = await _action_import_pdf({"url": pdf_url, "file_name": title}, ctx)
+        if cbd.is_error(imported):
+            return {**imported, "stopped_at": "pdf", "message": f"{imported.get('message', '')} Nothing was created."}
+        pdf_file_id = imported["file_id"]
+        done.append("PDF imported")
+    media: Optional[Dict[str, Any]] = None
+    thumbnail_id = None
+    if thumbnail is not None:
+        resolved, problem = await cbd.resolve_media(ctx, thumbnail, "thumbnail")
+        if problem:
+            return _err("invalid_thumbnail", message=problem + " Nothing was created.", stopped_at="thumbnail",
+                        pdf_file_id=pdf_file_id)
+        thumbnail_id = resolved[1]
+        media = {"preview": {"file_id": thumbnail_id}, "banner": {"file_id": thumbnail_id}}
+        done.append("thumbnail imported")
+
+    created = await _action_create_course({
+        "course": {**{k: course_in[k] for k in _PDF_COURSE_KEYS if k in course_in}, "name": name, "depth": 2},
+        "slides": [{"type": "pdf", "title": title, "file_id": pdf_file_id}], "status": status,
+        **({"media": media} if media else {}),
+    }, ctx)
+    if cbd.is_error(created):
+        made = created.get("course_id")  # admin-core made the course but its batches were not found
+        return {**created, "stopped_at": "course", "pdf_file_id": pdf_file_id,
+                **({"thumbnail_file_id": thumbnail_id} if thumbnail_id else {}),
+                "note": (f"A DRAFT course ({made}) exists but is incomplete: open it in the dashboard before retrying."
+                         if made else "No course was created. Retry create_pdf_course with pdf_file_id (and "
+                         "thumbnail {file_id}) so the files are not imported again.")}
+    course_id = created["course"]["id"]
+    saved_name = created["course"]["name"]
+    slides = [s for c in created.get("chapters") or [] for s in c.get("slides") or []]
+    if not slides:
+        return _pdf_course_stopped("pdf_slide", _err("save_failed", message="The DRAFT course was created but its PDF "
+                                                "slide was not saved.", failures=created.get("failures")),
+                              course_id, done + ["DRAFT course created"],
+                              "course_edit(add_slide, chapter_id from courses(action='get'), slide={type:'pdf', "
+                              f"title, file_id:'{pdf_file_id}'}}), then course_invites_edit(create_invite, "
+                              "make_default=true) and course_edit(submit_for_review).", ctx)
+    done.append(f"DRAFT course created with the PDF slide ({status})")
+    if media:
+        done.append("thumbnail set as the course's preview and banner")
+
+    invite = json.loads(await execute_course_invites_edit(
+        {"action": "create_invite", "course_id": course_id, "make_default": True,
+         "name": str(args.get("invite_name") or saved_name).strip()[:120], **price_args}, ctx))
+    if "error" in invite:
+        return _pdf_course_stopped("invite", invite, course_id, done,
+                              f"course_invites_edit(create_invite, course_id='{course_id}', make_default=true, "
+                              "payment_option | payment), then course_edit(submit_for_review).", ctx)
+    invite_view = invite.get("invite") or {}
+    done.append("invite created" + (" and made the default" if invite_view.get("is_default") else ""))
+
+    status_now = cbd.STATUS_DRAFT
+    if submit:
+        submitted = await _action_submit_for_review({"course_id": course_id}, ctx)
+        if cbd.is_error(submitted):
+            return _pdf_course_stopped("submit_for_review", submitted, course_id, done,
+                                  f"course_edit(submit_for_review, course_id='{course_id}').", ctx)
+        status_now = cbd.STATUS_IN_REVIEW
+        done.append("submitted for review")
+
+    notes = [n for n in invite.get("notes") or [] if "submit_for_review" not in n]
+    if invite_view.get("is_default") is False:
+        notes.append("The invite is not the course's default: make it the default (course_invites_edit("
+                     "make_default)) or the catalogue keeps the auto-created one.")
+    return {
+        "course": {"id": course_id, "name": saved_name, "status": status_now},
+        "pdf": {"file_id": pdf_file_id, "slide_id": slides[0].get("id"), "title": slides[0].get("title"),
+                "status": status},
+        **({"thumbnail": {"file_id": thumbnail_id,
+                          "used_for": ["course preview", "course banner", "invite preview", "invite banner"]}}
+           if thumbnail_id else {}),
+        "invite": {"id": invite_view.get("id"), "name": invite_view.get("name"), "link": invite_view.get("link"),
+                   "is_default": invite_view.get("is_default")},
+        "payment": invite.get("payment") or plan,
+        "tags": [t for t in course_in["tags"] if isinstance(t, str)][:10]
+        if isinstance(course_in.get("tags"), list) else [],
+        "done": done,
+        "notes": notes + (created.get("media_notes") or []),
+        "next": ("An admin approves it in the dashboard (Courses → Approval); it goes live on approval. After that, "
+                 "put it in its folder with catalog_data_edit(add_to_folder, items=[{course_id, invite_id}]) — a "
+                 "live folder page refuses a course that is not approved yet." if submit else
+                 "The course is a DRAFT: run courses(action='review'), then course_edit(submit_for_review)."),
+        "editor_url": cbd.course_editor_url(ctx, course_id),
+    }
+
+
 _ACTIONS = {
     "create_course": _action_create_course, "add_chapter": _action_add_chapter, "add_slide": _action_add_slide,
     "update_slide": _action_update_slide, "reorder": _action_reorder, "import_image": _action_import_image,
@@ -882,6 +1122,7 @@ _ACTIONS = {
     "import_pdf": _action_import_pdf, "discard_slide": _action_discard_slide,
     "publish_slides": _action_publish_slides,
     "submit_for_review": _action_submit_for_review,
+    "create_pdf_course": _action_create_pdf_course,
 }
 
 
