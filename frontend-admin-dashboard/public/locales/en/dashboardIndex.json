@@ -211,8 +211,8 @@
                 "thinking": "Thinking…",
                 "pastChat": "Past chat"
             },
-            "greeting": "Hi {{name}}, how can I help?",
-            "greetingNoName": "Hi! How can I help?",
+            "greeting": "Hi {{name}}, how may I help?",
+            "greetingNoName": "Hi! How may I help?",
             "greetingHint": "Ask about your institute, or start with one of these.",
             "canHelpWith": "What I can help with",
             "showAllCapabilities": "Show all ({{count}})",
@@ -327,6 +327,17 @@
                     "inviteTeam": "How do I invite my team?"
                 }
             }
+        },
+        "helpOffer": {
+            "title": "Hi {{name}}, how may I help?",
+            "titleNoName": "Hi! How may I help?",
+            "dashboard": "Ask me anything about your institute — leads, fees, learners or how to do something.",
+            "stuck": "Looking for something? Tell me what you're trying to do and I'll help.",
+            "placeholder": "Type your question…",
+            "inputLabel": "Your question",
+            "send": "Ask",
+            "dismiss": "Close",
+            "stop": "Don't show this again"
         }
     },
     "quickActions": {

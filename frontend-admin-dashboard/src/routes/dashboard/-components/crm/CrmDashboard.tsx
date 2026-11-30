@@ -22,6 +22,7 @@ import FinanceSummaryWidget from '../FinanceSummaryWidget';
 import { useAttentionItems } from './attention-items';
 import { useNavSnapshotStore } from '@/lib/capabilities/use-entitlement';
 import { PlatformNotices, useDashboardWidgetVisibility } from './BusinessWidgets';
+import { AssistantLaunchBar } from '@/components/vacademy-assistant/AssistantLaunchBar';
 import {
     fetchCrmDashboard,
     isEmptyBlock,
@@ -407,6 +408,8 @@ export function CrmDashboard({
                     )}
                 </div>
             </div>
+
+            {widgetVisibility.visible('assistantLaunchBar') && <AssistantLaunchBar flush />}
 
             <PlatformNotices />
 
