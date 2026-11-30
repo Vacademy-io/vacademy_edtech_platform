@@ -89,6 +89,16 @@ class CollectionRightsTest {
     }
 
     @Test
+    void anInstituteAdminWithACentreAssignmentIsNeverNarrowed() {
+        setting(false, "0");
+        when(guard.callerIsInstituteAdmin(STAFF, INSTITUTE)).thenReturn(true);
+        for (Action action : Action.values()) {
+            assertTrue(rights.decide(STAFF, action, Target.plan("plan-of-centre-b"), () -> new BigDecimal("90")).allowed());
+        }
+        rights.requireEnrolmentDiscountWithinLimit(STAFF, INSTITUTE, new BigDecimal("90"));
+    }
+
+    @Test
     void byDefaultCentreStaffAreRefusedWithTheSameMessageAsBefore() {
         setting(false, "0");
         assertEquals(Outcome.INSTITUTE_ONLY, rights.decide(STAFF, Action.RECORD_PAYMENT, Target.plan(PLAN), null).outcome());

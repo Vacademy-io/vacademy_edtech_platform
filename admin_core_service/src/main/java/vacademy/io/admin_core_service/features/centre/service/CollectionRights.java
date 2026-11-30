@@ -30,6 +30,8 @@ import java.util.function.Supplier;
  *   <li>A caller with no ACTIVE centre assignment (a faculty mapping linked to a
  *       sub-organisation) is not centre staff and is always allowed here; the route's own access
  *       checks decide the rest.</li>
+ *   <li>A caller who holds ADMIN in the record's institute is always allowed, even with a
+ *       centre assignment.</li>
  *   <li>Centre staff are refused unless the record's institute has turned
  *       {@code CENTRE_SETTING.centreCollection} on. This is the default and is what applied
  *       before the setting existed.</li>
@@ -154,10 +156,14 @@ public class CollectionRights {
         if (links == null || links.isEmpty()) {
             return Decision.allow("not_centre_staff");
         }
+        String instituteId = instituteOf(target);
+        if (centreScopeGuard.callerIsInstituteAdmin(callerUserId, instituteId)) {
+            // An institute admin who also holds a centre assignment is never narrowed.
+            return Decision.allow("institute_admin");
+        }
         if (!action.opensWithCentreCollection) {
             return new Decision(Outcome.INSTITUTE_ONLY, "institute_only_action", null);
         }
-        String instituteId = instituteOf(target);
         CentreSettings.Values settings = centreSettings.of(instituteId);
         if (!StringUtils.hasText(instituteId) || !settings.centreCollection()) {
             return new Decision(Outcome.INSTITUTE_ONLY, "centre_collection_off", null);
@@ -274,7 +280,8 @@ public class CollectionRights {
      * must be within the institute's limit. Callers who are not centre staff are not limited.
      */
     public void requireEnrolmentDiscountWithinLimit(String callerUserId, String instituteId, BigDecimal percent) {
-        if (percent == null || percent.signum() <= 0 || !isCentreStaff(callerUserId)) {
+        if (percent == null || percent.signum() <= 0 || !isCentreStaff(callerUserId)
+                || centreScopeGuard.callerIsInstituteAdmin(callerUserId, instituteId)) {
             return;
         }
         BigDecimal limit = centreSettings.of(instituteId).centreMaxDiscountPercent();

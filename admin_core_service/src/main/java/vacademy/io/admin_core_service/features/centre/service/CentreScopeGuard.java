@@ -121,6 +121,27 @@ public class CentreScopeGuard {
         return centres;
     }
 
+    /**
+     * True when the signed-in caller of this request is {@code callerUserId} and holds ADMIN in
+     * the institute (or is a platform super admin). Read from the request's principal; false
+     * outside a request or when the ids differ.
+     */
+    public boolean callerIsInstituteAdmin(String callerUserId, String instituteId) {
+        if (callerUserId == null || instituteId == null || instituteId.isBlank()) {
+            return false;
+        }
+        try {
+            RequestAttributes request = RequestContextHolder.getRequestAttributes();
+            Object principal = request == null ? null : request.getAttribute("user", RequestAttributes.SCOPE_REQUEST);
+            if (!(principal instanceof CustomUserDetails user) || !callerUserId.equals(user.getUserId())) {
+                return false;
+            }
+            return branchScope.isAdminIn(user, instituteId) || instituteAccessValidator.isPlatformSuperAdmin(user);
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
     private Set<String> resolveCallerCentres(CustomUserDetails user, String instituteId) {
         if (!scopeEnabled(instituteId)) {
             return null;
