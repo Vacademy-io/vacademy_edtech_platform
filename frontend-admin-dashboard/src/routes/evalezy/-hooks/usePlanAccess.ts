@@ -69,4 +69,12 @@ export const isPaymentPending = (access: PlanAccess | undefined) =>
 
 /** More than one user allowed (or not limited): the workspace can add teachers. */
 export const canAddTeachers = (access: PlanAccess | undefined) =>
-    !!access && (access.seat_limit == null ? access.status === 'MANAGED' : access.seat_limit > 1);
+    !!access &&
+    (access.seat_limit == null
+        ? // No limit: a workspace we set up, or a plan with any number of teachers.
+          access.status === 'MANAGED' || access.status === 'PLAN'
+        : access.seat_limit > 1);
+
+/** A live plan that does not limit its teachers. */
+export const hasUnlimitedTeachers = (access: PlanAccess | undefined) =>
+    access?.status === 'PLAN' && access.seat_limit == null;

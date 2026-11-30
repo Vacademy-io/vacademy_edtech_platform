@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { FormProvider, useForm } from 'react-hook-form';
@@ -24,8 +24,10 @@ import { inviteTeamMember } from '@/routes/manage-institute/teams/-services/team
 import { signupErrorMessage } from '@/routes/signup/-services/self-signup';
 import { PlanBillingDocuments } from '@/components/common/ai-credits/PlanBillingDocuments';
 import { useBillingDocumentsQuery } from '@/services/ai-plans/storefront';
+import { copiesFor, formatCount, inr, PAGES_PER_COPY, perPagePrice } from './-lib/pages';
 import {
     canAddTeachers,
+    hasUnlimitedTeachers,
     PLAN_ACCESS_QUERY_KEY,
     usePlanAccess,
     type PlanAccess,
@@ -38,15 +40,8 @@ export const Route = createFileRoute('/evalezy/plan')({
 
 const TEACHERS_QUERY_KEY = 'EVALEZY_TEACHERS';
 
-const inr = (amount: number | null | undefined) =>
-    amount == null
-        ? ''
-        : new Intl.NumberFormat('en-IN', {
-              style: 'currency',
-              currency: 'INR',
-              maximumFractionDigits: 2,
-              minimumFractionDigits: 0,
-          }).format(amount);
+/** Bigger institutes: a price agreed with us, not bought online. */
+const ENTERPRISE_URL = 'https://evalezy.com/demo/?utm_source=app&utm_campaign=enterprise';
 
 const shortDate = (iso: string | null | undefined) =>
     iso
@@ -145,8 +140,9 @@ const CurrentPlanCard = ({ access }: { access: PlanAccess }) => {
             <ul className="flex flex-col gap-1 text-body text-neutral-600">
                 {onPlan && access.plan_credits != null && (
                     <li>
-                        {t('plan.creditsIncluded', {
-                            credits: access.plan_credits.toLocaleString('en-IN'),
+                        {t('plan.pagesIncluded', {
+                            pages: formatCount(access.plan_credits),
+                            copies: formatCount(copiesFor(access.plan_credits)),
                         })}
                     </li>
                 )}
@@ -166,6 +162,12 @@ const CurrentPlanCard = ({ access }: { access: PlanAccess }) => {
                         {access.seat_limit === 1
                             ? t('plan.oneTeacher')
                             : t('plan.upToUsers', { count: access.seat_limit })}
+                    </li>
+                )}
+                {hasUnlimitedTeachers(access) && (
+                    <li className="flex items-center gap-1">
+                        <Users size={14} />
+                        {t('plan.unlimitedTeachers')}
                     </li>
                 )}
             </ul>
@@ -208,26 +210,47 @@ const PlanCards = ({ access }: { access: PlanAccess }) => {
             ? t('plan.year')
             : t('plan.months', { count: access.plan_validity_months });
 
-    const bullets = (p: ProductPlan, i: number) => [
-        t('plan.bulletCredits', {
-            credits: (p.credits ?? 0).toLocaleString('en-IN'),
-            period,
-        }),
-        ...(access.extra_credit_price_inr != null
-            ? [t('plan.bulletExtra', { price: inr(access.extra_credit_price_inr) })]
-            : []),
-        (p.users ?? 1) <= 1
-            ? t('plan.bulletOneTeacher')
-            : t('plan.bulletTeachers', { count: p.users ?? 1 }),
-        i > 0 ? t('plan.bulletEverything', { plan: plans[0]?.name }) : t('plan.bulletBasics'),
-    ];
+    // A plan sold as a pool of pages: no teacher limit, reports included, cheaper top-ups.
+    const isPagePool = (p: ProductPlan) => p.users == null;
+    const bullets = (p: ProductPlan, i: number) =>
+        isPagePool(p)
+            ? [
+                  t('plan.bulletPages', {
+                      pages: formatCount(p.credits ?? 0),
+                      copies: formatCount(copiesFor(p.credits ?? 0)),
+                      perCopy: PAGES_PER_COPY,
+                      period,
+                  }),
+                  ...(perPagePrice(p.price_inr, p.credits)
+                      ? [t('plan.bulletPerPage', { price: perPagePrice(p.price_inr, p.credits) })]
+                      : []),
+                  t('plan.bulletUnlimitedTeachers'),
+                  t('plan.bulletReports'),
+                  t('plan.bulletTopUp'),
+              ]
+            : [
+                  t('plan.bulletCredits', {
+                      credits: (p.credits ?? 0).toLocaleString('en-IN'),
+                      period,
+                  }),
+                  ...(access.extra_credit_price_inr != null
+                      ? [t('plan.bulletExtra', { price: inr(access.extra_credit_price_inr) })]
+                      : []),
+                  (p.users ?? 1) <= 1
+                      ? t('plan.bulletOneTeacher')
+                      : t('plan.bulletTeachers', { count: p.users ?? 1 }),
+                  i > 0
+                      ? t('plan.bulletEverything', { plan: plans[0]?.name })
+                      : t('plan.bulletBasics'),
+              ];
+    const pagePool = plans.some(isPagePool);
 
     return (
         <section className="flex flex-col gap-3">
             <h2 className="text-subtitle font-semibold text-neutral-800">
                 {access.status === 'PLAN' ? t('plan.otherPlans') : t('plan.choose')}
             </h2>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {plans.map((p, i) => {
                     const current = i === currentIndex;
                     // Buying a smaller plan than the live one is not offered here.
@@ -255,6 +278,7 @@ const PlanCards = ({ access }: { access: PlanAccess }) => {
                                 <span className="text-body font-normal text-neutral-500">
                                     {' '}
                                     / {period}
+                                    {isPagePool(p) && ` ${t('plan.plusGst')}`}
                                 </span>
                             </p>
                             <ul className="flex flex-1 flex-col gap-1">
@@ -288,11 +312,83 @@ const PlanCards = ({ access }: { access: PlanAccess }) => {
                         </div>
                     );
                 })}
+                {pagePool && (
+                    <>
+                        {access.status !== 'PLAN' && (
+                            <ExtraCard
+                                title={t('plan.paygTitle')}
+                                price={t('plan.paygPrice', {
+                                    price: inr(access.extra_credit_price_inr ?? 1),
+                                })}
+                                lines={[t('plan.paygLine1'), t('plan.paygLine2')]}
+                                action={
+                                    !isIOS() && isOwner ? (
+                                        <MyButton
+                                            buttonType="secondary"
+                                            className="w-full"
+                                            onClick={() =>
+                                                void navigate({
+                                                    to: '/evalezy/credits',
+                                                    search: { add: '1' },
+                                                })
+                                            }
+                                        >
+                                            {t('plan.paygBuy')}
+                                        </MyButton>
+                                    ) : null
+                                }
+                            />
+                        )}
+                        <ExtraCard
+                            title={t('plan.enterpriseTitle')}
+                            price={t('plan.enterprisePrice')}
+                            lines={[t('plan.enterpriseLine1'), t('plan.enterpriseLine2')]}
+                            action={
+                                <a
+                                    href={ENTERPRISE_URL}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="text-body font-semibold text-primary-500 underline"
+                                >
+                                    {t('plan.enterpriseCta')}
+                                </a>
+                            }
+                        />
+                    </>
+                )}
             </div>
+            {pagePool && <p className="text-caption text-neutral-500">{t('plan.pagesNote')}</p>}
             {!isIOS() && <p className="text-caption text-neutral-500">{t('plan.payNote')}</p>}
         </section>
     );
 };
+
+/** A card next to the plans that is not a plan: pay-as-you-go, Enterprise. */
+const ExtraCard = ({
+    title,
+    price,
+    lines,
+    action,
+}: {
+    title: string;
+    price: string;
+    lines: string[];
+    action: ReactNode;
+}) => (
+    <div className="flex flex-col gap-3 rounded-lg border border-dashed border-neutral-300 bg-white p-4">
+        <h3 className="text-subtitle font-semibold text-neutral-800">{title}</h3>
+        <p className="text-h3 font-semibold text-neutral-800">{price}</p>
+        <ul className="flex flex-1 flex-col gap-1">
+            {lines.map((line) => (
+                <li key={line} className="flex items-start gap-1 text-body text-neutral-600">
+                    <CheckCircle size={16} className="mt-0.5 shrink-0 text-success-600" />
+                    {line}
+                </li>
+            ))}
+        </ul>
+        {action}
+    </div>
+);
 
 const TeachersCard = ({ access }: { access: PlanAccess }) => {
     const { t } = useTranslation('evalezy');

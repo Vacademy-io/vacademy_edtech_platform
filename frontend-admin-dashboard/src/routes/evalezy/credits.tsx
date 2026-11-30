@@ -17,20 +17,27 @@ import { UsageAnalyticsV2 } from '@/components/common/ai-credits/UsageAnalyticsV
 import { UsageHistoryV2 } from '@/components/common/ai-credits/UsageHistoryV2';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { isIOS } from '@/native';
-import { consumeTopUpReturnId } from '@/services/ai-credits/credit-pack-services';
+import {
+    consumeTopUpReturnId,
+    usePagesOfferQuery,
+} from '@/services/ai-credits/credit-pack-services';
 import { useAiCreditsQuery } from '@/services/ai-credits/get-ai-credits';
 import { useUsageConfigQuery } from '@/services/ai-credits/usage-v2';
 import { useStorefrontQuery } from '@/services/ai-plans/storefront';
 import { AiPlanBilling } from '@/routes/settings/-components/ai-plan/AiPlanBilling';
-import { formatCredits } from './-lib/format-credits';
+import { PagesTopUpModal } from './-components/PagesTopUpModal';
+import { usePagesLeft } from './-hooks/usePagesLeft';
+import { copiesFor, formatCount } from './-lib/pages';
 
 export const Route = createFileRoute('/evalezy/credits')({
     // buy=<plan>: a "Buy" link from the website, carried through sign-up; opens that plan's checkout.
     // Passthrough: payment returns (topup_pp, plan_pp, razorpay_*) are read from the URL by their own code.
     // (Typed as { buy } only: an index-signature type would widen every route's search type.)
-    validateSearch: (search: Record<string, unknown>): { buy?: string } => ({
+    // add=1: open "Add pages" straight away (the plan page's pay-as-you-go card).
+    validateSearch: (search: Record<string, unknown>): { buy?: string; add?: string } => ({
         ...search,
         buy: typeof search.buy === 'string' && search.buy ? search.buy : undefined,
+        add: search.add ? '1' : undefined,
     }),
     component: EvalezyCredits,
 });
@@ -46,10 +53,14 @@ function EvalezyCredits() {
     const queryClient = useQueryClient();
     const instituteId = getCurrentInstituteId();
     const credits = useAiCreditsQuery(true);
+    const pagesLeft = usePagesLeft();
+    // Evalezy's own top-up (any number of pages at its price); absent on an older backend
+    // or outside India, where the platform's credit packs are offered as before.
+    const pagesOffer = usePagesOfferQuery(instituteId);
     const usageConfig = useUsageConfigQuery(instituteId, true);
     const [topUpOpen, setTopUpOpen] = useState(false);
     const [resumePaymentId, setResumePaymentId] = useState<string | null>(null);
-    const { buy } = Route.useSearch();
+    const { buy, add } = Route.useSearch();
     const navigate = Route.useNavigate();
     // Plans are offered when the storefront answers for this admin (never on iOS).
     const storefront = useStorefrontQuery(instituteId);
@@ -73,6 +84,13 @@ function EvalezyCredits() {
         setResumePaymentId(paymentId);
         setTopUpOpen(true);
     }, []);
+
+    // "Add pages" from the plan page.
+    useEffect(() => {
+        if (!add) return;
+        setTopUpOpen(true);
+        void navigate({ search: (prev) => ({ ...prev, add: undefined }), replace: true });
+    }, [add, navigate]);
 
     // Back from the browser in the app: a recharge may have landed while it was away.
     useEffect(() => {
@@ -104,7 +122,14 @@ function EvalezyCredits() {
         );
     }
 
-    const { current_balance: balance, is_low_balance: isLow } = credits.data;
+    const left = pagesLeft.data ?? {
+        plan: 0,
+        extra: Number(credits.data.current_balance) || 0,
+        total: Number(credits.data.current_balance) || 0,
+        isLow: !!credits.data.is_low_balance,
+        planEndsAt: null,
+    };
+    const ownTopUp = pagesOffer.data?.available ? pagesOffer.data : null;
 
     return (
         <div className="flex flex-col gap-4">
@@ -117,12 +142,32 @@ function EvalezyCredits() {
                     </span>
                     <div className="min-w-0">
                         <p className="text-h2 font-semibold text-neutral-800">
-                            {formatCredits(balance)}
+                            {formatCount(left.total)}
                         </p>
-                        <p className="text-caption text-neutral-500">{t('credits.left')}</p>
+                        <p className="text-caption text-neutral-500">
+                            {t('credits.leftCopies', {
+                                copies: formatCount(copiesFor(left.total)),
+                            })}
+                        </p>
                     </div>
                 </div>
-                {isLow && (
+                {left.plan > 0 && (
+                    <p className="text-caption text-neutral-600">
+                        {t('credits.split', {
+                            plan: formatCount(left.plan),
+                            extra: formatCount(left.extra),
+                        })}
+                        {left.planEndsAt &&
+                            ` ${t('credits.planTill', {
+                                date: new Date(left.planEndsAt).toLocaleDateString('en-IN', {
+                                    day: 'numeric',
+                                    month: 'short',
+                                    year: 'numeric',
+                                }),
+                            })}`}
+                    </p>
+                )}
+                {left.isLow && (
                     <p className="flex items-start gap-1 rounded-md bg-warning-50 p-2 text-caption text-warning-700">
                         <Warning size={14} className="mt-px shrink-0" weight="fill" />
                         {t('credits.low')}
@@ -196,16 +241,30 @@ function EvalezyCredits() {
                 </section>
             )}
 
-            {canRecharge && (
-                <TopUpModal
-                    open={topUpOpen}
-                    onOpenChange={(open) => {
-                        setTopUpOpen(open);
-                        if (!open) setResumePaymentId(null);
-                    }}
-                    resumePaymentId={resumePaymentId}
-                />
-            )}
+            {canRecharge &&
+                (ownTopUp ? (
+                    <PagesTopUpModal
+                        open={topUpOpen}
+                        onOpenChange={(open) => {
+                            setTopUpOpen(open);
+                            if (!open) setResumePaymentId(null);
+                        }}
+                        offer={ownTopUp}
+                        resumePaymentId={resumePaymentId}
+                    />
+                ) : (
+                    // Wait for the offer before falling back, so the wrong dialog never flashes.
+                    !pagesOffer.isLoading && (
+                        <TopUpModal
+                            open={topUpOpen}
+                            onOpenChange={(open) => {
+                                setTopUpOpen(open);
+                                if (!open) setResumePaymentId(null);
+                            }}
+                            resumePaymentId={resumePaymentId}
+                        />
+                    )
+                ))}
         </div>
     );
 }

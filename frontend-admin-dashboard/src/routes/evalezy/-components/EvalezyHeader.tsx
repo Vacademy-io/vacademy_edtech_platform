@@ -16,7 +16,7 @@ import { MyDropdown } from '@/components/design-system/dropdown';
 import { removeCookiesAndLogout } from '@/lib/auth/sessionUtility';
 import { isEvalezyMode } from '@/lib/evalezy-mode';
 import { cn } from '@/lib/utils';
-import { useAiCreditsQuery } from '@/services/ai-credits/get-ai-credits';
+import { usePagesLeft } from '../-hooks/usePagesLeft';
 import { formatCredits, formatCreditsShort } from '../-lib/format-credits';
 
 /**
@@ -29,7 +29,11 @@ export const EvalezyHeader = () => {
     const navigate = useNavigate();
     const queryClient = useQueryClient();
     const inPortal = !isEvalezyMode();
-    const { data: credits } = useAiCreditsQuery(true);
+    // Plan pages + pages bought on top: what the workspace can still check.
+    const { data: pagesLeft } = usePagesLeft();
+    const credits = pagesLeft
+        ? { current_balance: pagesLeft.total, is_low_balance: pagesLeft.isLow }
+        : undefined;
 
     const menu = [
         { label: t('tutorials.menu'), value: 'help', icon: <PlayCircle size={16} /> },
