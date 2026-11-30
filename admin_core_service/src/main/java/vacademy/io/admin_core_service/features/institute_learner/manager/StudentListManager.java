@@ -367,6 +367,60 @@ public class StudentListManager {
 
     public ResponseEntity<AllStudentV2Response> getLinkedStudentsV2(CustomUserDetails user,
                                                                     StudentListFilter studentListFilter, int pageNo, int pageSize) {
+        if (prepareListFilter(user, studentListFilter)) {
+            return ResponseEntity.ok(emptyV2Response(studentListFilter, pageNo, pageSize));
+        }
+
+        // Complex filters (custom fields, payment status, invite filter) and
+        // custom-field sorting require the full JOIN query
+        if (needsFullJoinQuery(studentListFilter)) {
+            if (foldLocationIntoMatchedIds(studentListFilter)) {
+                return ResponseEntity.ok(emptyV2Response(studentListFilter, pageNo, pageSize));
+            }
+            Pageable pageable = createPageable(studentListFilter, pageNo, pageSize);
+            Page<StudentListV2Projection> page = fetchStudentPage(studentListFilter, pageable);
+            List<StudentV2DTO> content = page != null ? mapProjectionsToDTOs(page.getContent()) : new ArrayList<>();
+            // The read-only demo user never gets a learner's password.
+            if (!content.isEmpty() && !vacademy.io.common.auth.demo.DemoReadOnlyGate.isDemoCaller(user)) {
+                enrichWithUserCredentials(content);
+            }
+            return ResponseEntity.ok(buildResponse(content, page, pageSize, false));
+        }
+
+        // Two-phase approach: 1) get IDs (combined UNION when audience-only included), 2) enrich page IDs.
+        Page<String> idPage = findCombinedUserIds(studentListFilter, PageRequest.of(pageNo, pageSize));
+
+        List<String> pagedUserIds = idPage.getContent();
+        if (pagedUserIds.isEmpty()) {
+            return ResponseEntity.ok(AllStudentV2Response.builder()
+                    .content(new ArrayList<>()).pageNo(pageNo).pageSize(pageSize)
+                    .totalElements(0L).totalPages(0).last(true)
+                    .membershipTypesAvailable(membershipTypesAvailable(studentListFilter.getInstituteIds()))
+                    .build());
+        }
+
+        List<StudentV2DTO> content = slimRows(pagedUserIds, studentListFilter);
+
+        long totalElements = idPage.getTotalElements();
+        int totalPages = (int) Math.ceil((double) totalElements / pageSize);
+        return ResponseEntity.ok(AllStudentV2Response.builder()
+                .content(content)
+                .pageNo(pageNo)
+                .pageSize(pageSize)
+                .totalElements(totalElements)
+                .totalPages(totalPages)
+                .last(pageNo >= totalPages - 1)
+                .membershipTypesAvailable(membershipTypesAvailable(studentListFilter.getInstituteIds()))
+                .build());
+    }
+
+    /**
+     * Applies the caller's access rules and resolves the derived filters (custom-field sort, typed
+     * custom fields, campaign, journey status) onto the filter, as every learner-list read needs.
+     *
+     * @return true when the filter can match nobody
+     */
+    private boolean prepareListFilter(CustomUserDetails user, StudentListFilter studentListFilter) {
         applyFacultyAccessFilter(user, studentListFilter);
         // City / region: trimmed + lower-cased once here; every query below compares lower-cased.
         vacademy.io.admin_core_service.features.institute_learner.service.LearnerLocationFilterService
@@ -385,7 +439,6 @@ public class StudentListManager {
                 }
             }
         }
-        boolean hasCustomFieldSort = StringUtils.hasText(studentListFilter.getSortCustomFieldId());
 
         // Pre-resolve typed (operator-aware) custom-field filters into user-id
         // sets. Positive operators intersect into a matched set (empty → no
@@ -398,11 +451,7 @@ public class StudentListManager {
                             studentListFilter.getCustomFieldTypedFilters(),
                             vacademy.io.admin_core_service.features.common.service.CustomFieldListFilterResolver.Surface.USER);
             if (typedResolution.shortCircuitsToEmpty()) {
-                return ResponseEntity.ok(AllStudentV2Response.builder()
-                        .content(new ArrayList<>()).pageNo(pageNo).pageSize(pageSize)
-                        .totalElements(0L).totalPages(0).last(true)
-                        .membershipTypesAvailable(membershipTypesAvailable(studentListFilter.getInstituteIds()))
-                        .build());
+                return true;
             }
             studentListFilter.setCfTypedMatchedUserIds(
                     typedResolution.matchedIds == null ? null : new ArrayList<>(typedResolution.matchedIds));
@@ -429,11 +478,7 @@ public class StudentListManager {
                             vacademy.io.admin_core_service.features.common.service.CustomFieldListFilterResolver.Surface.USER,
                             utmInstituteId));
             if (combined.shortCircuitsToEmpty()) {
-                return ResponseEntity.ok(AllStudentV2Response.builder()
-                        .content(new ArrayList<>()).pageNo(pageNo).pageSize(pageSize)
-                        .totalElements(0L).totalPages(0).last(true)
-                        .membershipTypesAvailable(membershipTypesAvailable(studentListFilter.getInstituteIds()))
-                        .build());
+                return true;
             }
             studentListFilter.setCfTypedMatchedUserIds(
                     combined.matchedIds == null ? null : new ArrayList<>(combined.matchedIds));
@@ -459,17 +504,18 @@ public class StudentListManager {
                     .and(new vacademy.io.admin_core_service.features.common.service.CustomFieldListFilterResolver.Resolution(
                             journeyMatched, null));
             if (combined.shortCircuitsToEmpty()) {
-                return ResponseEntity.ok(AllStudentV2Response.builder()
-                        .content(new ArrayList<>()).pageNo(pageNo).pageSize(pageSize)
-                        .totalElements(0L).totalPages(0).last(true)
-                        .membershipTypesAvailable(membershipTypesAvailable(studentListFilter.getInstituteIds()))
-                        .build());
+                return true;
             }
             studentListFilter.setCfTypedMatchedUserIds(
                     combined.matchedIds == null ? null : new ArrayList<>(combined.matchedIds));
             studentListFilter.setCfTypedExcludedUserIds(
                     combined.excludedIds == null ? null : new ArrayList<>(combined.excludedIds));
         }
+        return false;
+    }
+
+    /** Complex filters (custom fields, payment status, invite filter) and custom-field sorting need the full JOIN query. */
+    private static boolean needsFullJoinQuery(StudentListFilter studentListFilter) {
         boolean hasTypedCustomFieldFilters =
                 (studentListFilter.getCfTypedMatchedUserIds() != null && !studentListFilter.getCfTypedMatchedUserIds().isEmpty())
                         || (studentListFilter.getCfTypedExcludedUserIds() != null && !studentListFilter.getCfTypedExcludedUserIds().isEmpty());
@@ -477,8 +523,43 @@ public class StudentListManager {
         boolean hasCustomFieldFilters = (studentListFilter.getCustomFieldFilters() != null && !studentListFilter.getCustomFieldFilters().isEmpty())
                 || hasTypedCustomFieldFilters;
         boolean hasEnrollInviteFilter = studentListFilter.getServerEnrollInviteIds() != null && !studentListFilter.getServerEnrollInviteIds().isEmpty();
-        boolean hasNameSearch = StringUtils.hasText(studentListFilter.getName());
         boolean hasPaymentStatusFilter = studentListFilter.getPaymentStatuses() != null && !studentListFilter.getPaymentStatuses().isEmpty();
+        boolean hasCustomFieldSort = StringUtils.hasText(studentListFilter.getSortCustomFieldId());
+        return hasCustomFieldFilters || hasEnrollInviteFilter || hasPaymentStatusFilter || hasCustomFieldSort;
+    }
+
+    /**
+     * For the full JOIN query, which has no city or region clause: folds the location filter into the
+     * matched/excluded user-id sets.
+     *
+     * @return true when nobody can match
+     */
+    private boolean foldLocationIntoMatchedIds(StudentListFilter studentListFilter) {
+        // City / region: this path has no city or region clause, so the matching learners
+        // are folded into the same matched-id set the custom-field and UTM filters use.
+        // The fast path below filters them in its own SQL instead.
+        vacademy.io.admin_core_service.features.common.service.CustomFieldListFilterResolver.Resolution
+                location = learnerLocationFilterService.resolve(studentListFilter);
+        if (location != null) {
+            vacademy.io.admin_core_service.features.common.service.CustomFieldListFilterResolver.Resolution
+                    combined = new vacademy.io.admin_core_service.features.common.service.CustomFieldListFilterResolver.Resolution(
+                            studentListFilter.getCfTypedMatchedUserIds() == null ? null
+                                    : new java.util.HashSet<>(studentListFilter.getCfTypedMatchedUserIds()),
+                            studentListFilter.getCfTypedExcludedUserIds() == null ? null
+                                    : new java.util.HashSet<>(studentListFilter.getCfTypedExcludedUserIds()))
+                    .and(location);
+            if (combined.shortCircuitsToEmpty()) {
+                return true;
+            }
+            studentListFilter.setCfTypedMatchedUserIds(
+                    combined.matchedIds == null ? null : new ArrayList<>(combined.matchedIds));
+            studentListFilter.setCfTypedExcludedUserIds(
+                    combined.excludedIds == null ? null : new ArrayList<>(combined.excludedIds));
+        }
+        return false;
+    }
+
+    private static boolean includeAudienceOnly(StudentListFilter studentListFilter) {
         // Sub-org is a plain ssigm column, so the default two-phase paginator filters it directly
         // (sub_org_id clause added to findPagedCombinedUserIdsForLearnerList). hasSubOrgFilter only
         // (a) excludes audience-only rows below, and (b) — in fetchStudentPage — forces the
@@ -486,49 +567,11 @@ public class StudentListManager {
         // @Query variants have no sub_org_id clause).
         boolean hasSubOrgFilter = studentListFilter.getSubOrgIds() != null && !studentListFilter.getSubOrgIds().isEmpty();
 
-        // Complex filters (custom fields, payment status, invite filter) and
-        // custom-field sorting require the full JOIN query
-        if (hasCustomFieldFilters || hasEnrollInviteFilter || hasPaymentStatusFilter || hasCustomFieldSort) {
-            // City / region: this path has no city or region clause, so the matching learners
-            // are folded into the same matched-id set the custom-field and UTM filters use.
-            // The fast path below filters them in its own SQL instead.
-            vacademy.io.admin_core_service.features.common.service.CustomFieldListFilterResolver.Resolution
-                    location = learnerLocationFilterService.resolve(studentListFilter);
-            if (location != null) {
-                vacademy.io.admin_core_service.features.common.service.CustomFieldListFilterResolver.Resolution
-                        combined = new vacademy.io.admin_core_service.features.common.service.CustomFieldListFilterResolver.Resolution(
-                                studentListFilter.getCfTypedMatchedUserIds() == null ? null
-                                        : new java.util.HashSet<>(studentListFilter.getCfTypedMatchedUserIds()),
-                                studentListFilter.getCfTypedExcludedUserIds() == null ? null
-                                        : new java.util.HashSet<>(studentListFilter.getCfTypedExcludedUserIds()))
-                        .and(location);
-                if (combined.shortCircuitsToEmpty()) {
-                    return ResponseEntity.ok(AllStudentV2Response.builder()
-                            .content(new ArrayList<>()).pageNo(pageNo).pageSize(pageSize)
-                            .totalElements(0L).totalPages(0).last(true)
-                            .membershipTypesAvailable(membershipTypesAvailable(studentListFilter.getInstituteIds()))
-                            .build());
-                }
-                studentListFilter.setCfTypedMatchedUserIds(
-                        combined.matchedIds == null ? null : new ArrayList<>(combined.matchedIds));
-                studentListFilter.setCfTypedExcludedUserIds(
-                        combined.excludedIds == null ? null : new ArrayList<>(combined.excludedIds));
-            }
-            Pageable pageable = createPageable(studentListFilter, pageNo, pageSize);
-            Page<StudentListV2Projection> page = fetchStudentPage(studentListFilter, pageable);
-            List<StudentV2DTO> content = page != null ? mapProjectionsToDTOs(page.getContent()) : new ArrayList<>();
-            // The read-only demo user never gets a learner's password.
-            if (!content.isEmpty() && !vacademy.io.common.auth.demo.DemoReadOnlyGate.isDemoCaller(user)) {
-                enrichWithUserCredentials(content);
-            }
-            return ResponseEntity.ok(buildResponse(content, page, pageSize, false));
-        }
-
         // The learner-list is a superset: institute-enrolled users + audience-only respondents.
         // Audience-only rows are dropped the moment any enrollment-scoped filter is active
         // (status, batch, group, source/type/typeId, destPSID, levelId, subOrgUserType, subOrgId,
         // date range); gender / audience / name search are user-scoped and do not gate them out.
-        boolean includeAudienceOnly = CollectionUtils.isEmpty(studentListFilter.getStatuses())
+        return CollectionUtils.isEmpty(studentListFilter.getStatuses())
                 && CollectionUtils.isEmpty(studentListFilter.getPackageSessionIds())
                 && CollectionUtils.isEmpty(studentListFilter.getGroupIds())
                 && CollectionUtils.isEmpty(studentListFilter.getSources())
@@ -541,14 +584,19 @@ public class StudentListManager {
                 && CollectionUtils.isEmpty(studentListFilter.getMembershipTypes())
                 && studentListFilter.getStartDate() == null
                 && studentListFilter.getEndDate() == null;
+    }
 
-        // Two-phase approach: 1) get IDs (combined UNION when audience-only included), 2) enrich page IDs.
-        // The id page and its count run in one read-write transaction (stays on the primary; a
-        // read-only one would route to the replica) with per-call planning. Through pgbouncer these
-        // are named prepared statements, and the generic plan Postgres switches to after five
-        // executions does not fold the optional-filter guards: 2-5x slower here. SET LOCAL ends with
-        // the transaction, so nothing leaks to other clients on the pooled connection.
-        Page<String> idPage = new TransactionTemplate(transactionManager).execute(status -> {
+    /**
+     * Phase one of the learner list: the ids of one page, in list order, for a prepared filter.
+     * Per-call planning (SET LOCAL plan_cache_mode): through pgbouncer these are named prepared
+     * statements, and the generic plan Postgres switches to after five executions does not fold the
+     * optional-filter guards, 2-5x slower here. SET LOCAL ends with the transaction, so nothing leaks to
+     * other clients on the pooled connection.
+     */
+    private Page<String> findCombinedUserIds(StudentListFilter studentListFilter, Pageable pageable) {
+        boolean hasNameSearch = StringUtils.hasText(studentListFilter.getName());
+        boolean includeAudienceOnly = includeAudienceOnly(studentListFilter);
+        return new TransactionTemplate(transactionManager).execute(status -> {
             entityManager.unwrap(Session.class).doWork(connection -> {
                 try (Statement statement = connection.createStatement()) {
                     statement.execute("SET LOCAL plan_cache_mode = force_custom_plan");
@@ -576,7 +624,7 @@ public class StudentListManager {
                 studentListFilter.getRegions(),
                 studentListFilter.getName(),
                 includeAudienceOnly,
-                PageRequest.of(pageNo, pageSize))
+                pageable)
                     : instituteStudentRepository.findPagedCombinedUserIdsForLearnerListNoName(
                 studentListFilter.getStatuses(),
                 studentListFilter.getGender(),
@@ -598,18 +646,16 @@ public class StudentListManager {
                 studentListFilter.getRegions(),
                 null,
                 includeAudienceOnly,
-                PageRequest.of(pageNo, pageSize));
+                pageable);
         });
+    }
 
-        List<String> pagedUserIds = idPage.getContent();
-        if (pagedUserIds.isEmpty()) {
-            return ResponseEntity.ok(AllStudentV2Response.builder()
-                    .content(new ArrayList<>()).pageNo(pageNo).pageSize(pageSize)
-                    .totalElements(0L).totalPages(0).last(true)
-                    .membershipTypesAvailable(membershipTypesAvailable(studentListFilter.getInstituteIds()))
-                    .build());
-        }
-
+    /**
+     * Phase two of the learner list: the slim rows for these learner ids, in the same order. Skips the
+     * user_plan/payment_log/enroll_invite joins and the auth-service credential call; side-view tabs
+     * hydrate plan/payment/credentials on demand.
+     */
+    private List<StudentV2DTO> slimRows(List<String> pagedUserIds, StudentListFilter studentListFilter) {
         // Slim enrichment: skip user_plan/payment_log/enroll_invite joins and the
         // auth-service credential call. Side-view tabs hydrate plan/payment/credentials
         // on demand. Heavy path above already handles paymentStatus/enrollInvite/customField filters.
@@ -667,18 +713,15 @@ public class StudentListManager {
             dto.setAllPackageSessionIds(psIds.stream().distinct().collect(Collectors.toList()));
         }
         // No enrichWithUserCredentials on the slim path — password isn't shown in the list.
+        return content;
+    }
 
-        long totalElements = idPage.getTotalElements();
-        int totalPages = (int) Math.ceil((double) totalElements / pageSize);
-        return ResponseEntity.ok(AllStudentV2Response.builder()
-                .content(content)
-                .pageNo(pageNo)
-                .pageSize(pageSize)
-                .totalElements(totalElements)
-                .totalPages(totalPages)
-                .last(pageNo >= totalPages - 1)
+    private AllStudentV2Response emptyV2Response(StudentListFilter studentListFilter, int pageNo, int pageSize) {
+        return AllStudentV2Response.builder()
+                .content(new ArrayList<>()).pageNo(pageNo).pageSize(pageSize)
+                .totalElements(0L).totalPages(0).last(true)
                 .membershipTypesAvailable(membershipTypesAvailable(studentListFilter.getInstituteIds()))
-                .build());
+                .build();
     }
 
     private Pageable createPageable(StudentListFilter filter, int pageNo, int pageSize) {
