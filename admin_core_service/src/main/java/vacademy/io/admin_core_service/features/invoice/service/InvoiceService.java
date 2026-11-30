@@ -360,7 +360,8 @@ public class InvoiceService {
             "tax_label", "tax_rate", "country", "country_code", "tax_registration_number",
             "hsn_code", "notes",
             "course_name", "course_code", "user_mobile", "institute_tagline",
-            "parent_name", "year_group", "billing_month", "billing_year", "institute_email");
+            "parent_name", "year_group", "billing_month", "billing_year", "institute_email",
+            "institute_website", "institute_pin_code", "institute_legal_name");
 
     /**
      * Overrides that only make sense for a single billed user. Stripped for bulk
@@ -406,6 +407,16 @@ public class InvoiceService {
         PLACEHOLDER_META.put("institute_email", new PlaceholderMeta("Institute Email", "INSTITUTE", true, "text"));
         PLACEHOLDER_META.put("institute_tagline",
                 new PlaceholderMeta("Institute Tagline", "INSTITUTE", true, "text"));
+        // Letterheads that print the website and the PIN / postcode on lines of their own, rather
+        // than inside the one-block {{institute_postal_address}}.
+        PLACEHOLDER_META.put("institute_website",
+                new PlaceholderMeta("Institute Website", "INSTITUTE", true, "text"));
+        PLACEHOLDER_META.put("institute_pin_code",
+                new PlaceholderMeta("Institute PIN / Postcode", "INSTITUTE", true, "text"));
+        // The registered business name a tax invoice is issued under, when it differs from the
+        // brand name (INVOICE_SETTING.legalName, set in Settings > Invoice > Country & Tax).
+        PLACEHOLDER_META.put("institute_legal_name",
+                new PlaceholderMeta("Registered (Legal) Name", "INSTITUTE", true, "text"));
         PLACEHOLDER_META.put("tax_label", new PlaceholderMeta("Tax Label", "TAX", true, "text"));
         PLACEHOLDER_META.put("tax_rate", new PlaceholderMeta("Tax Rate", "TAX", true, "text"));
         PLACEHOLDER_META.put("country", new PlaceholderMeta("Country", "TAX", true, "text"));
@@ -2772,6 +2783,14 @@ public class InvoiceService {
                         : (institute.getEmail() != null ? institute.getEmail() : "")));
         filled = filled.replace("{{institute_email}}",
                 ov.apply("institute_email", institute.getEmail() != null ? institute.getEmail() : ""));
+        filled = filled.replace("{{institute_website}}",
+                ov.apply("institute_website", escapeHtml(nz(institute.getWebsiteUrl()))));
+        filled = filled.replace("{{institute_pin_code}}",
+                ov.apply("institute_pin_code", escapeHtml(nz(institute.getPinCode()))));
+        if (filled.contains("{{institute_legal_name}}")) {
+            filled = filled.replace("{{institute_legal_name}}",
+                    ov.apply("institute_legal_name", escapeHtml(invoiceLegalName(getInvoiceSettings(institute)))));
+        }
 
         // Billing month: month and year are edited separately, and the period is built from
         // whatever they ended up as, so the three can never disagree on one invoice.
@@ -3129,6 +3148,12 @@ public class InvoiceService {
      * Each entry holds: label, rate (percent), amount (already summed). Returns an
      * empty string when nothing is configured so templates can hide the section.
      */
+    /** INVOICE_SETTING.legalName, trimmed; empty when not set. */
+    static String invoiceLegalName(Map<String, Object> invoiceSettings) {
+        Object value = invoiceSettings != null ? invoiceSettings.get("legalName") : null;
+        return value instanceof String ? ((String) value).trim() : "";
+    }
+
     /** One tax component of an invoice: its name, its rate in percent and its share of the tax. */
     record TaxComponentShare(String label, BigDecimal rate, BigDecimal amount) {}
 
@@ -7101,7 +7126,10 @@ public class InvoiceService {
         if (institute != null) {
             d.put("institute_tagline", nz(institute.getDescription()));
             d.put("institute_email", nz(institute.getEmail()));
+            d.put("institute_website", nz(institute.getWebsiteUrl()));
+            d.put("institute_pin_code", nz(institute.getPinCode()));
         }
+        d.put("institute_legal_name", invoiceLegalName(invoiceSettings));
         d.put("user_mobile", user != null ? nz(user.getMobileNumber()) : "");
 
         LocalDate billingDate = billingPeriodDate(invoiceData);
