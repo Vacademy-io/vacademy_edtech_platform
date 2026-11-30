@@ -74,8 +74,13 @@ public class ChapterService {
                 subjectModuleMapping.getSubject(), subjectModuleMapping.getModule());
         processPackageSessionMappings(chapter, commaSeparatedPackageSessionIds, chapterDTO.getChapterOrder());
         List<ModuleChapterMapping> moduleChapterMappings = new ArrayList<>();
+        // Batches that share one module resolve to the same module more than once;
+        // link the chapter to each distinct module a single time.
+        Set<String> linkedModuleIds = new HashSet<>();
         for (Module module : modules) {
-            moduleChapterMappings.add(new ModuleChapterMapping(chapter, module));
+            if (module != null && linkedModuleIds.add(module.getId())) {
+                moduleChapterMappings.add(new ModuleChapterMapping(chapter, module));
+            }
         }
         moduleChapterMappingRepository.saveAll(moduleChapterMappings);
         String[] packageSessionIds = getPackageSessionIds(commaSeparatedPackageSessionIds);

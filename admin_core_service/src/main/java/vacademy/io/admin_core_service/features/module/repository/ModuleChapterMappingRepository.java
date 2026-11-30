@@ -94,7 +94,11 @@ public interface ModuleChapterMappingRepository extends JpaRepository<ModuleChap
                     AND mo.source = 'MODULE'
                     AND mo.operation = :moduleOperation
                     AND mo.user_id = :userId
-                LEFT JOIN module_chapter_mapping mcm ON mcm.module_id = m.id
+                LEFT JOIN LATERAL (
+                    SELECT DISTINCT mcm1.chapter_id
+                    FROM module_chapter_mapping mcm1
+                    WHERE mcm1.module_id = m.id
+                ) mcm ON TRUE
                 LEFT JOIN chapter c ON c.id = mcm.chapter_id AND c.status IN (:chapterStatusList)
                 JOIN chapter_package_session_mapping cpsm
                     ON cpsm.chapter_id = c.id
@@ -682,7 +686,11 @@ public interface ModuleChapterMappingRepository extends JpaRepository<ModuleChap
                     AND mo.source = 'MODULE'
                     AND mo.operation = :moduleOperation
                     AND mo.user_id = :userId
-                LEFT JOIN module_chapter_mapping mcm ON mcm.module_id = m.id
+                LEFT JOIN LATERAL (
+                    SELECT DISTINCT mcm1.chapter_id
+                    FROM module_chapter_mapping mcm1
+                    WHERE mcm1.module_id = m.id
+                ) mcm ON TRUE
                 LEFT JOIN chapter c ON c.id = mcm.chapter_id AND c.status IN (:chapterStatusList)
                 JOIN chapter_package_session_mapping cpsm
                     ON cpsm.chapter_id = c.id
