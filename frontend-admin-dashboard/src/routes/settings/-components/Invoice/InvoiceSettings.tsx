@@ -61,6 +61,9 @@ import { InvoiceSeriesSection, seriesErrors, seriesValueOf } from './InvoiceSeri
 import { InvoiceNumberingChangeDialog } from './InvoiceNumberingChangeDialog';
 import { InvoiceReceiptDateSection } from './InvoiceReceiptDateSection';
 import { InvoiceLogoSection } from './InvoiceLogoSection';
+import { RichTextEditor } from '@/components/editor/RichTextEditor';
+import { Textarea } from '@/components/ui/textarea';
+import { richEditorWouldDropMarkup } from './terms-html';
 
 function getInjectablePlaceholders(
     t: TFunction
@@ -389,9 +392,13 @@ export default function InvoiceSettings() {
         staleTime: 5 * 60 * 1000,
     });
 
+    // Decided from the stored text, once per load, so the box never switches while typing.
+    const [termsAsHtml, setTermsAsHtml] = useState(false);
+
     useEffect(() => {
         if (data) {
             setSettings(data);
+            setTermsAsHtml(richEditorWouldDropMarkup(data.termsAndConditions?.default));
             setHasChanges(false);
         }
     }, [data]);
@@ -747,6 +754,45 @@ export default function InvoiceSettings() {
                     />
                 </CardContent>
             </Card>
+
+            {/* Notes & terms printed on every invoice (INVOICE_SETTING.termsAndConditions.default) */}
+            <Card>
+                <CardHeader>
+                    <CardTitle className="text-base">{t('terms.title')}</CardTitle>
+                    <CardDescription>{t('terms.description')}</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    {termsAsHtml ? (
+                        <div className="space-y-2">
+                            <p className="text-xs text-muted-foreground">{t('terms.htmlModeHint')}</p>
+                            <Textarea
+                                aria-label={t('terms.title')}
+                                className="min-h-36 font-mono text-xs"
+                                value={settings.termsAndConditions?.default ?? ''}
+                                onChange={(e) =>
+                                    update({
+                                        termsAndConditions: {
+                                            ...settings.termsAndConditions,
+                                            default: e.target.value,
+                                        },
+                                    })
+                                }
+                            />
+                        </div>
+                    ) : (
+                        <RichTextEditor
+                            value={settings.termsAndConditions?.default ?? ''}
+                            onChange={(html) =>
+                                update({
+                                    termsAndConditions: { ...settings.termsAndConditions, default: html },
+                                })
+                            }
+                            placeholder={t('terms.placeholder')}
+                            minHeight={140}
+                        />
+                    )}
+                </CardContent>
+            </Card>
             </section>
 
             <section id="grp-numbering" className="space-y-6">
@@ -792,6 +838,19 @@ export default function InvoiceSettings() {
                                     updateCountry({ taxRegistrationNumber: e.target.value })
                                 }
                             />
+                        </div>
+                        <div className="space-y-1.5">
+                            <Label htmlFor="invoice-legal-name">{t('tax.legalName.label')}</Label>
+                            <Input
+                                id="invoice-legal-name"
+                                className="max-w-xs"
+                                placeholder={t('tax.legalName.placeholder')}
+                                value={settings.legalName ?? ''}
+                                onChange={(e) => update({ legalName: e.target.value })}
+                            />
+                            <p className="text-xs text-muted-foreground">
+                                {t('tax.legalName.hint')}
+                            </p>
                         </div>
                         <div className="space-y-1.5">
                             <Label htmlFor="invoice-hsn-sac">{t('tax.hsnSac.label')}</Label>
