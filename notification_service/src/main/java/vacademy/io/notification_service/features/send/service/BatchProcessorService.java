@@ -79,6 +79,24 @@ public class BatchProcessorService {
         this.channelRouter = channelRouter;
     }
 
+    // Reads learner rows for sends given as learner ids — set by UnifiedSendService, like the router.
+    private LearnerRecipientList.LearnerRows learnerRows;
+
+    void setLearnerRows(LearnerRecipientList.LearnerRows learnerRows) {
+        this.learnerRows = learnerRows;
+    }
+
+    /** The send's recipients: as listed, or, for a send given as learner ids, built a block at a time. */
+    List<UnifiedSendRequest.Recipient> recipientsOf(UnifiedSendRequest request) {
+        if (request.getLearners() == null) {
+            return request.getRecipients();
+        }
+        if (learnerRows == null) {
+            throw new IllegalStateException("Learner rows reader not initialized");
+        }
+        return new LearnerRecipientList(request.getInstituteId(), request.getLearners(), learnerRows);
+    }
+
     @Async
     public void processAsyncBatch(String batchId) {
         if (channelRouter == null) {
@@ -165,7 +183,7 @@ public class BatchProcessorService {
             UnifiedSendRequest request = objectMapper.readValue(
                     batch.getRequestPayload(), UnifiedSendRequest.class);
 
-            List<UnifiedSendRequest.Recipient> allRecipients = request.getRecipients();
+            List<UnifiedSendRequest.Recipient> allRecipients = recipientsOf(request);
             List<UnifiedSendResponse.RecipientResult> results = new ArrayList<>();
             int chunkSize = paced ? EMAIL_CHUNK_SIZE : DEFAULT_CHUNK_SIZE;
 
