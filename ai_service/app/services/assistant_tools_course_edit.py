@@ -87,6 +87,8 @@ COURSE_EDIT_SCHEMA: Dict[str, Any] = {
             "- reorder (chapter_id, slide_ids:[…]): the chapter's full slide order.\n"
             "- import_image (url): public https image → institute media URL to use in document HTML.\n"
             "- import_pdf (url): public https PDF → file_id for a {type:'pdf'} slide.\n"
+            "Files come as public https links: a Google Drive share link works once the file is shared as 'Anyone "
+            "with the link'. A file attached in the chat never reaches this tool — ask the admin for its link.\n"
             "- discard_slide (slide_id): remove a slide of a DRAFT course.\n"
             "- publish_slides (course_id, chapter_id?, slide_ids?): publish DRAFT slides (all of the course, one "
             "chapter, or the listed ones) — ONLY when the admin asks to publish / approve slides. On a live course "
