@@ -758,10 +758,10 @@ html.ui-fun .fun-nav .fun-nav__item--active > span { font-weight: 900; }
 html.ui-fun .fun-nav .fun-nav__item:focus-visible { outline: 3px solid var(--fun-ink); outline-offset: 2px; }
 
 /* ── Laptop sidebar ──────────────────────────────────────────────────── */
-/* A-Laptop's sidebar is 221 wide (the app's is 17rem, 272): white, with the 2px nav
-   line. The fill goes on the whole panel (its footer sits outside the content box)
+/* The laptop sidebar keeps the app's 17rem (272): at 221 labels like "Learning
+   Center" and "Assessment Centre" were cut off. White, with the 2px nav line. The fill goes on the whole panel (its footer sits outside the content box)
    and the line on the fixed frame, in place of its 1px border. */
-html.ui-fun .group\/sidebar-wrapper { --sidebar-width: 13.8125rem !important; }
+html.ui-fun .group\/sidebar-wrapper { --sidebar-width: 17rem !important; }
 html.ui-fun .fun-sidebar { background: var(--fun-ground); }
 html.ui-fun [data-sidebar="sidebar"]:has(> .fun-sidebar) { background: var(--fun-ground); }
 html.ui-fun .group\/sidebar-wrapper .fixed:has(> [data-sidebar="sidebar"] > .fun-sidebar) { border-inline-end: 2px solid var(--fun-line-nav); }
