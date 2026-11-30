@@ -27,12 +27,19 @@ final class LearnerRecipientList extends AbstractList<UnifiedSendRequest.Recipie
     static final int BLOCK = 500;
     /** Blocks kept, so a chunk that straddles two blocks does not read them over and over. */
     private static final int BLOCKS_KEPT = 2;
-    private static final long[] RETRY_WAIT_MS = {2_000, 10_000, 30_000};
+    static final long[] RETRY_WAIT_MS = {2_000, 10_000, 30_000};
 
     /** Reads learner rows from admin-core; throws when it cannot answer. */
     @FunctionalInterface
     interface LearnerRows {
         List<JsonNode> read(String instituteId, List<String> userIds) throws Exception;
+    }
+
+    /** admin-core could not give the learners' rows, even after retrying. Nothing was sent for them. */
+    static final class RowsUnavailableException extends RuntimeException {
+        RowsUnavailableException(String message, Throwable cause) {
+            super(message, cause);
+        }
     }
 
     private final String instituteId;
@@ -111,7 +118,7 @@ final class LearnerRecipientList extends AbstractList<UnifiedSendRequest.Recipie
                 }
             }
         }
-        throw new IllegalStateException("Could not read the learners to email from admin-core: "
+        throw new RowsUnavailableException("Could not read the learners to email from admin-core: "
                 + (last != null ? last.getMessage() : "interrupted"), last);
     }
 }
