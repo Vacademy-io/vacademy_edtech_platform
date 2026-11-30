@@ -15,6 +15,7 @@ import {
     CaretRight,
     Sparkle,
     Star,
+    Receipt,
 } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { Button } from '@/components/ui/button';
@@ -85,6 +86,7 @@ export const InvoiceTemplatesSection: React.FC<InvoiceTemplatesSectionProps> = (
     const [deleteId, setDeleteId] = useState<string | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
     const [isGenerating, setIsGenerating] = useState(false);
+    const [isGeneratingGst, setIsGeneratingGst] = useState(false);
     const [isBuiltInBusy, setIsBuiltInBusy] = useState(false);
     // Shown in a sandboxed iframe: the layout's own <style> (body, *, @page rules) would
     // otherwise apply to the whole admin page while the preview is open.
@@ -186,6 +188,30 @@ export const InvoiceTemplatesSection: React.FC<InvoiceTemplatesSectionProps> = (
         }
     };
 
+    // A ready-made GST tax invoice: plain HTML (opens in the HTML template editor), every value
+    // a placeholder filled from this institute's data and invoice settings.
+    const handleCreateGstLayout = async () => {
+        setIsGeneratingGst(true);
+        try {
+            const { GST_TAX_INVOICE_LAYOUT_HTML } = await import('./gst-tax-invoice-layout');
+            const created = await createMessageTemplate({
+                name: t('gstLayout.name'),
+                type: 'INVOICE',
+                subject: 'Invoice {{invoice_number}}',
+                content: GST_TAX_INVOICE_LAYOUT_HTML,
+                variables: extractVariables(GST_TAX_INVOICE_LAYOUT_HTML),
+                templateType: 'INVOICE',
+            });
+            toast.success(t('toasts.gstInvoiceCreated'));
+            navigate({ to: '/templates/edit/$templateId', params: { templateId: created.id } });
+        } catch (error) {
+            console.error('Error creating GST tax invoice layout:', error);
+            toast.error(t('toasts.generateSampleFailed'));
+        } finally {
+            setIsGeneratingGst(false);
+        }
+    };
+
     const handleCustomizeBuiltIn = async () => {
         setIsBuiltInBusy(true);
         try {
@@ -278,6 +304,22 @@ export const InvoiceTemplatesSection: React.FC<InvoiceTemplatesSectionProps> = (
                             )}
                             {isGenerating ? t('actions.generating') : t('actions.generateSample')}
                         </Button>
+                        {type === 'INVOICE' && (
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={handleCreateGstLayout}
+                                disabled={isGeneratingGst}
+                                title={t('actions.generateGstInvoiceTitle')}
+                            >
+                                {isGeneratingGst ? (
+                                    <CircleNotch className="me-2 size-4 animate-spin" />
+                                ) : (
+                                    <Receipt className="me-2 size-4" />
+                                )}
+                                {isGeneratingGst ? t('actions.generating') : t('actions.generateGstInvoice')}
+                            </Button>
+                        )}
                         <MyButton buttonType="primary" scale="medium" onClick={handleCreate}>
                             <Plus className="mr-2 size-4" />
                             {t('actions.createTemplate')}
