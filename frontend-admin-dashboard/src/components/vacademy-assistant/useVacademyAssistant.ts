@@ -24,6 +24,7 @@ import type {
     AssistantMessageData,
     AssistantPastChat,
     AssistantStatus,
+    AssistantVideo,
 } from './types';
 
 interface StreamFrame {
@@ -161,6 +162,34 @@ export function followUps(value: unknown): string[] | undefined {
     return out.length ? out : undefined;
 }
 
+/** Most video cards shown under an answer (the server sends at most this many). */
+const MAX_VIDEOS = 3;
+
+/**
+ * Video cards from a message event or a history message: well-formed entries with an http(s)
+ * link only, at most three. Nothing when the answer came without any.
+ */
+export function relatedVideos(value: unknown): AssistantVideo[] | undefined {
+    if (!Array.isArray(value)) return undefined;
+    const out: AssistantVideo[] = [];
+    for (const v of value) {
+        if (!v || typeof v !== 'object') continue;
+        const { id, kind, title, section, url } = v as Record<string, unknown>;
+        if (typeof id !== 'string' || !id || typeof title !== 'string' || !title.trim()) continue;
+        if (kind !== 'training' && kind !== 'webinar') continue;
+        if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) continue;
+        out.push({
+            id,
+            kind,
+            title: title.trim(),
+            section: typeof section === 'string' ? section.trim() : undefined,
+            url,
+        });
+        if (out.length >= MAX_VIDEOS) break;
+    }
+    return out.length ? out : undefined;
+}
+
 /**
  * A history chat as panel messages. Its cards are read-only: one still open in its own chat is
  * shown as expired, since continuing the chat retires it.
@@ -189,6 +218,7 @@ export function messagesFromHistory(view: AssistantChatView): AssistantMessage[]
             role: m.role === 'user' ? 'user' : 'assistant',
             content: m.content ?? '',
             suggestions: m.role === 'assistant' ? followUps(m.suggestions) : undefined,
+            videos: m.role === 'assistant' ? relatedVideos(m.videos) : undefined,
         };
     });
 }
@@ -248,30 +278,35 @@ export function useVacademyAssistant() {
         });
     }, []);
 
-    const finalizeAssistant = useCallback((content: string, suggestions?: string[]) => {
-        setMessages((prev) => {
-            const next = [...prev];
-            const last = next[next.length - 1];
-            if (last && last.role === 'assistant' && last.streaming) {
-                next[next.length - 1] = {
-                    ...last,
-                    content: content || last.content,
-                    streaming: false,
-                    suggestions,
-                };
-            } else if (content) {
-                next.push({
-                    id: crypto.randomUUID(),
-                    role: 'assistant',
-                    content,
-                    streaming: false,
-                    createdAt: nowIso(),
-                    suggestions,
-                });
-            }
-            return next;
-        });
-    }, []);
+    const finalizeAssistant = useCallback(
+        (content: string, suggestions?: string[], videos?: AssistantVideo[]) => {
+            setMessages((prev) => {
+                const next = [...prev];
+                const last = next[next.length - 1];
+                if (last && last.role === 'assistant' && last.streaming) {
+                    next[next.length - 1] = {
+                        ...last,
+                        content: content || last.content,
+                        streaming: false,
+                        suggestions,
+                        videos,
+                    };
+                } else if (content) {
+                    next.push({
+                        id: crypto.randomUUID(),
+                        role: 'assistant',
+                        content,
+                        streaming: false,
+                        createdAt: nowIso(),
+                        suggestions,
+                        videos,
+                    });
+                }
+                return next;
+            });
+        },
+        []
+    );
 
     const runStream = useCallback(
         async (sessionId: string) => {
@@ -323,13 +358,14 @@ export function useVacademyAssistant() {
                             const data = frame.data as AssistantMessageData;
                             if (data?.type === 'assistant') {
                                 setActivity(null);
+                                const meta = data.metadata as {
+                                    suggestions?: unknown;
+                                    videos?: unknown;
+                                } | null;
                                 finalizeAssistant(
                                     data.content || '',
-                                    followUps(
-                                        data.suggestions ??
-                                            (data.metadata as { suggestions?: unknown } | null)
-                                                ?.suggestions
-                                    )
+                                    followUps(data.suggestions ?? meta?.suggestions),
+                                    relatedVideos(data.videos ?? meta?.videos)
                                 );
                             } else if (data?.type === 'tool_call') {
                                 // One progress line in a fixed slot (it replaces the previous

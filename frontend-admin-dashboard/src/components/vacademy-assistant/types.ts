@@ -32,6 +32,19 @@ export interface AssistantAction {
     warnings?: string[];
 }
 
+/**
+ * A training video or webinar recording suggested under an answer, matched to the question by
+ * the help search (ai_service assistant_related_videos.py).
+ */
+export interface AssistantVideo {
+    id: string;
+    kind: 'training' | 'webinar';
+    title: string;
+    /** Where it sits in the Training library, e.g. "LMS › Assessments"; empty for webinars. */
+    section?: string;
+    url: string;
+}
+
 export interface AssistantMessage {
     id: string;
     role: AssistantRole;
@@ -44,6 +57,8 @@ export interface AssistantMessage {
     createdAt?: string;
     /** Follow-up questions offered after an assistant answer (at most three). */
     suggestions?: string[];
+    /** Videos on the answer's topic, shown as cards under it (at most three). */
+    videos?: AssistantVideo[];
 }
 
 /** `event: action_request` — the backend proposed a write and wants confirmation. */
@@ -72,6 +87,8 @@ export interface AssistantMessageData {
     created_at?: string;
     /** Follow-up questions for an assistant answer (also in metadata.suggestions). */
     suggestions?: string[];
+    /** Videos on the answer's topic (also in metadata.videos). */
+    videos?: unknown;
 }
 
 /** GET /assistant/sessions — one of the caller's chats. */
@@ -102,6 +119,7 @@ export interface AssistantChatView {
         content: string;
         created_at?: string | null;
         suggestions?: string[] | null;
+        videos?: unknown;
         action?: {
             summary: string;
             status: 'pending' | 'applying' | 'executed' | 'cancelled' | 'failed' | 'expired';
