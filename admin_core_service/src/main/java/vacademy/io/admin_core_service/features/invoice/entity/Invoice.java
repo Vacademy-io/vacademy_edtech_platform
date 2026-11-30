@@ -114,6 +114,14 @@ public class Invoice {
     @Column(name = "sub_org_id", updatable = false)
     private String subOrgId;
 
+    /**
+     * The billing profile this document was issued under; null for a document issued with
+     * the institute's own details. Written once on insert. The profile's details as they were
+     * at that moment are kept in {@code invoiceDataJson} under {@code seller_profile}.
+     */
+    @Column(name = "billing_profile_id", updatable = false)
+    private String billingProfileId;
+
     @Column(name = "created_at", insertable = false, updatable = false)
     private LocalDateTime createdAt;
 

@@ -66,6 +66,13 @@ public class InvoiceNumberContext {
      */
     private String seqNamespace;
 
+    /**
+     * Set when the document numbers in a billing profile's own series (see
+     * {@code BillingProfileNumbering}): the profile whose issuers queue up behind one
+     * another. Null for every other allocation, which then behaves exactly as before.
+     */
+    private String billingProfileId;
+
     // ── Lazy: only invoked when the format needs them ───────────────────────
     private Supplier<String> enrollmentNumberSupplier;
     private Supplier<InvoicePackageContextProjection> packageContextSupplier;

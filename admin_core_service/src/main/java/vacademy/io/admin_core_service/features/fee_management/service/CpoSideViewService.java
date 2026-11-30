@@ -343,6 +343,30 @@ public class CpoSideViewService {
      * its payment log id. An admission package records one per course and then issues a single
      * receipt for all of them.
      */
+    /** Field-injected and null in tests that build this service by hand; every use checks. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private vacademy.io.admin_core_service.features.billing_profile.service.BillingProfileResolver billingProfileResolver;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private vacademy.io.admin_core_service.features.centre.service.CentreResolver centreResolver;
+
+    /**
+     * When the plan's centre issues under a billing profile that lists the offline payment
+     * modes it accepts, a payment in any other mode is refused. No profile, no list, or no
+     * mode on the request: nothing is checked.
+     */
+    private void requireModeAcceptedByBillingProfile(String instituteId, String userPlanId,
+            OfflinePaymentDetailsService.Resolved paymentDetails) {
+        if (billingProfileResolver == null || paymentDetails == null || paymentDetails.mode() == null) {
+            return;
+        }
+        var profile = billingProfileResolver.resolve(instituteId,
+                () -> centreResolver != null ? centreResolver.centreOfPlan(userPlanId) : null);
+        if (profile != null && !profile.acceptsOfflineMode(paymentDetails.mode())) {
+            throw new VacademyException("This payment mode is not accepted for this learner's centre.");
+        }
+    }
+
     /** The plan's institute, from its fee bills — UserPlan has no instituteId column. */
     private String instituteIdOf(String userPlanId, UserPlan plan) {
         return studentFeePaymentRepository.findByUserPlanId(userPlanId).stream()
@@ -379,6 +403,7 @@ public class CpoSideViewService {
         // Validate how it was paid before anything is written.
         OfflinePaymentDetailsService.Resolved paymentDetails =
                 offlinePaymentDetailsService.resolve(instituteId, req.getPaymentDetails(), req.getReference());
+        requireModeAcceptedByBillingProfile(instituteId, userPlanId, paymentDetails);
         // First payment of this enrolment: pin the numbering-series field (e.g. branch) picked
         // in the dialog, so this and every later receipt of the course use its series.
         offlinePaymentDetailsService.pinNumberingValue(instituteId, userPlanId, plan.getUserId(),

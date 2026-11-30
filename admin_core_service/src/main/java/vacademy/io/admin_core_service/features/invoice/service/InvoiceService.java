@@ -90,6 +90,10 @@ public class InvoiceService {
     @org.springframework.beans.factory.annotation.Autowired
     private vacademy.io.admin_core_service.features.centre.service.CentreStampService centreStampService;
 
+    /** Field-injected and null in tests that build this service by hand; every use checks. */
+    @org.springframework.beans.factory.annotation.Autowired
+    private vacademy.io.admin_core_service.features.billing_profile.service.BillingProfileResolver billingProfileResolver;
+
     @Autowired
     private vacademy.io.admin_core_service.features.user_subscription.service.PaymentDateDefaults paymentDateDefaults;
 
@@ -781,6 +785,7 @@ public class InvoiceService {
 
             // 1. Build invoice data from payment log(s)
             InvoiceData invoiceData = buildInvoiceDataFromMultiplePaymentLogs(paymentLogs, instituteId);
+            attachSellerProfileFromPayments(invoiceData, instituteId, paymentLogs);
 
             // 2. Generate invoice number and set it in invoice data
             allocateInvoiceNumber(instituteId, invoiceData, DOC_TYPE_ENROLLMENT);
@@ -2078,6 +2083,85 @@ public class InvoiceService {
         }
     }
 
+    // ── Billing profile (seller identity) ────────────────────────────────────
+
+    /**
+     * Identity fields a billing profile fixes on its documents. On a document issued under a
+     * profile these come from the profile and cannot be retyped per invoice.
+     */
+    private static final Set<String> SELLER_IDENTITY_KEYS = Set.of(
+            "institute_name", "institute_address", "institute_contact", "institute_email",
+            "institute_website", "institute_pin_code", "institute_legal_name", "tax_registration_number");
+
+    /**
+     * The billing profile a NEW document of this institute is issued under, or null when none
+     * applies (always null for an institute that has no profile; {@code centre} is not even
+     * worked out then). Only for documents being created: an existing document keeps the
+     * details stored with it, see {@link #storedSellerProfile}.
+     */
+    private vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot resolveSellerProfile(String instituteId, java.util.function.Supplier<String> centre) {
+        if (billingProfileResolver == null) {
+            return null;
+        }
+        return billingProfileResolver.resolve(instituteId, centre);
+    }
+
+    /** {@link #resolveSellerProfile} for a document covering these payments: the centre they share. */
+    private void attachSellerProfileFromPayments(InvoiceData invoiceData, String instituteId,
+                                                 List<PaymentLog> paymentLogs) {
+        if (invoiceData == null || paymentLogs == null) {
+            return;
+        }
+        invoiceData.setSellerProfile(resolveSellerProfile(instituteId, () -> centreStampService != null
+                ? centreStampService.centreOfPayments(paymentLogs.stream().map(PaymentLog::getId).toList())
+                : null));
+    }
+
+    private static vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot sellerOf(InvoiceData invoiceData) {
+        return invoiceData != null ? invoiceData.getSellerProfile() : null;
+    }
+
+    /** The seller details stored with an issued document, or null when it was issued without a profile. */
+    @SuppressWarnings("unchecked")
+    private vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot storedSellerProfile(Invoice invoice) {
+        String json = invoice != null ? invoice.getInvoiceDataJson() : null;
+        if (!StringUtils.hasText(json) || !json.contains(vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot.JSON_KEY)) {
+            return null;
+        }
+        try {
+            Map<String, Object> data = INVOICE_JSON_MAPPER.readValue(json, Map.class);
+            return vacademy.io.admin_core_service.features.billing_profile.service.BillingProfileResolver.fromStored(data.get(vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot.JSON_KEY));
+        } catch (Exception e) {
+            log.warn("Could not read the stored seller details of invoice {}: {}", invoice.getId(), e.getMessage());
+            return null;
+        }
+    }
+
+    /** The institute as the document names it: with the billing profile's identity when one applies. */
+    private Institute sellerInstitute(InvoiceData invoiceData) {
+        vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot seller = sellerOf(invoiceData);
+        return seller != null ? seller.overlayOn(invoiceData.getInstitute()) : invoiceData.getInstitute();
+    }
+
+    /** The registrations of a billing profile, one per line, for {@code {{seller_tax_ids}}}. */
+    private String sellerTaxIdsHtml(vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot seller) {
+        StringBuilder html = new StringBuilder();
+        for (vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot.TaxId id : seller.allTaxIds()) {
+            if (html.length() > 0) {
+                html.append("<br/>");
+            }
+            if (StringUtils.hasText(id.getLabel())) {
+                html.append(escapeHtml(id.getLabel().trim())).append(": ");
+            }
+            html.append(escapeHtml(id.getValue().trim()));
+        }
+        return html.toString();
+    }
+
+    private String sellerMultiline(String text) {
+        return StringUtils.hasText(text) ? escapeHtml(text.trim()).replace("\n", "<br/>") : "";
+    }
+
     /**
      * Allocate the next invoice number for this institute, resolving every token the
      * configured format uses from {@code invoiceData}.
@@ -2096,8 +2180,10 @@ public class InvoiceService {
         Institute institute = resolveInstituteForNumbering(instituteId, invoiceData);
         InvoiceNumberConfig config = InvoiceNumberConfig.fromInvoiceSettings(
                 institute != null ? getInvoiceSettings(institute) : null);
-        InvoiceNumberAllocation allocation = invoiceNumberService.generate(config,
-                buildInvoiceNumberContext(instituteId, institute, config, invoiceData, docType));
+        InvoiceNumberContext numberContext =
+                buildInvoiceNumberContext(instituteId, institute, config, invoiceData, docType);
+        InvoiceNumberAllocation allocation = invoiceNumberService.generate(
+                vacademy.io.admin_core_service.features.billing_profile.service.BillingProfileNumbering.apply(sellerOf(invoiceData), config, numberContext), numberContext);
         applyAllocation(invoiceData, allocation);
         log.debug("Generated invoice number: {} (seq {})", allocation.number(), allocation.seqNo());
         return allocation;
@@ -2144,8 +2230,10 @@ public class InvoiceService {
                 Institute institute = resolveInstituteForNumbering(instituteId, invoiceData);
                 InvoiceNumberConfig config = InvoiceNumberConfig.fromInvoiceSettings(
                         institute != null ? getInvoiceSettings(institute) : null);
-                InvoiceNumberAllocation retryAllocation = invoiceNumberService.nextAfterCollision(config,
-                        buildInvoiceNumberContext(instituteId, institute, config, invoiceData, docType),
+                InvoiceNumberContext retryContext =
+                        buildInvoiceNumberContext(instituteId, institute, config, invoiceData, docType);
+                InvoiceNumberAllocation retryAllocation = invoiceNumberService.nextAfterCollision(
+                        vacademy.io.admin_core_service.features.billing_profile.service.BillingProfileNumbering.apply(sellerOf(invoiceData), config, retryContext), retryContext,
                         attempt + 1);
                 log.warn("Invoice number {} collided for institute {} — retrying as {} (attempt {}).",
                         invoiceNumber, instituteId, retryAllocation.number(), attempt + 1);
@@ -2175,8 +2263,10 @@ public class InvoiceService {
         Institute institute = resolveInstituteForNumbering(instituteId, invoiceData);
         InvoiceNumberConfig config = InvoiceNumberConfig.fromInvoiceSettings(
                 institute != null ? getInvoiceSettings(institute) : null);
-        return invoiceNumberService.preview(config,
-                buildInvoiceNumberContext(instituteId, institute, config, invoiceData, docType));
+        InvoiceNumberContext numberContext =
+                buildInvoiceNumberContext(instituteId, institute, config, invoiceData, docType);
+        return invoiceNumberService.preview(
+                vacademy.io.admin_core_service.features.billing_profile.service.BillingProfileNumbering.apply(sellerOf(invoiceData), config, numberContext), numberContext);
     }
 
     // ── Proforma ─────────────────────────────────────────────────────────────
@@ -2239,6 +2329,7 @@ public class InvoiceService {
         InvoiceNumberContext context = buildInvoiceNumberContext(
                 instituteId, institute, config, invoiceData, DOC_TYPE_PROFORMA);
         context.setSeqNamespace(DOC_TYPE_PROFORMA);
+        config = vacademy.io.admin_core_service.features.billing_profile.service.BillingProfileNumbering.apply(sellerOf(invoiceData), config, context);
         InvoiceNumberAllocation allocation = invoiceNumberService.generate(config, context);
         applyAllocation(invoiceData, allocation);
         log.info("Allocated proforma number {} (seq {} in {}) for institute {}",
@@ -2285,6 +2376,7 @@ public class InvoiceService {
         InvoiceNumberContext context = buildInvoiceNumberContext(
                 instituteId, institute, config, invoiceData, DOC_TYPE_PROFORMA);
         context.setSeqNamespace(DOC_TYPE_PROFORMA);
+        config = vacademy.io.admin_core_service.features.billing_profile.service.BillingProfileNumbering.apply(sellerOf(invoiceData), config, context);
         return invoiceNumberService.preview(config, context);
     }
 
@@ -2337,6 +2429,9 @@ public class InvoiceService {
         Institute institute = instituteRepository.findById(invoice.getInstituteId()).orElse(null);
         InvoiceData numberingData = numberingDataForAdminInvoice(
                 institute, user, invoice.getInvoiceDate(), invoice.getCurrency());
+        // A document raised under a billing profile draws its real number from that profile's
+        // series, using the details stored with it when it was raised.
+        numberingData.setSellerProfile(storedSellerProfile(invoice));
         InvoiceNumberConfig config = InvoiceNumberConfig.fromInvoiceSettings(
                 institute != null ? getInvoiceSettings(institute) : null);
 
@@ -2354,9 +2449,10 @@ public class InvoiceService {
                 if (attempt >= maxAttempts - 1) {
                     throw e;
                 }
-                InvoiceNumberAllocation retry = invoiceNumberService.nextAfterCollision(config,
-                        buildInvoiceNumberContext(invoice.getInstituteId(), institute, config,
-                                numberingData, docType),
+                InvoiceNumberContext retryContext = buildInvoiceNumberContext(
+                        invoice.getInstituteId(), institute, config, numberingData, docType);
+                InvoiceNumberAllocation retry = invoiceNumberService.nextAfterCollision(
+                        vacademy.io.admin_core_service.features.billing_profile.service.BillingProfileNumbering.apply(sellerOf(numberingData), config, retryContext), retryContext,
                         attempt + 1);
                 log.warn("Invoice number {} collided while finalizing proforma {} for institute {} "
                                 + "— retrying as {} (attempt {}).",
@@ -2769,8 +2865,10 @@ public class InvoiceService {
                 ov.apply("due_date", invoiceData.getDueDate() != null
                         ? invoiceData.getDueDate().format(DISPLAY_DATE_FORMATTER) : ""));
 
-        // Institute info
-        Institute institute = invoiceData.getInstitute();
+        // Institute info. Under a billing profile the seller's identity stands in for the
+        // institute's; with none, this is the institute row itself, as always.
+        final vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot seller = invoiceData.getSellerProfile();
+        Institute institute = sellerInstitute(invoiceData);
         filled = filled.replace("{{institute_name}}",
                 ov.apply("institute_name", institute.getInstituteName()));
         filled = filled.replace("{{institute_address}}",
@@ -2798,7 +2896,10 @@ public class InvoiceService {
                 ov.apply("institute_pin_code", escapeHtml(nz(institute.getPinCode()))));
         if (filled.contains("{{institute_legal_name}}")) {
             filled = filled.replace("{{institute_legal_name}}",
-                    ov.apply("institute_legal_name", escapeHtml(invoiceLegalName(getInvoiceSettings(institute)))));
+                    ov.apply("institute_legal_name", escapeHtml(
+                            seller != null && StringUtils.hasText(seller.getLegalName())
+                                    ? seller.getLegalName().trim()
+                                    : invoiceLegalName(getInvoiceSettings(institute)))));
         }
 
         // Billing month: month and year are edited separately, and the period is built from
@@ -2816,7 +2917,8 @@ public class InvoiceService {
         filled = filled.replace("{{institute_logo}}", instituteLogoHtml);
         // Only resolved when asked for: it costs a settings read and a media lookup.
         filled = filled.replace("{{invoice_logo_url}}",
-                template != null && template.contains("{{invoice_logo_url}}") ? invoiceLogoUrl(institute) : "");
+                template != null && template.contains("{{invoice_logo_url}}")
+                        ? invoiceLogoUrl(institute, seller != null ? seller.getLogoFileId() : null) : "");
 
         // Institute theme color - replace in CSS and HTML
         // Use dark turquoise for BILL TO section and footer
@@ -2967,6 +3069,9 @@ public class InvoiceService {
                     ? country.get("taxRegistrationNumber").toString() : "";
             hsnSacCode = country.get("hsnSacCode") != null ? country.get("hsnSacCode").toString() : "";
         }
+        if (seller != null && StringUtils.hasText(seller.getTaxId())) {
+            taxRegistrationNumber = escapeHtml(seller.getTaxId().trim());
+        }
         // Tax components are computed per line item by package type during buildInvoiceData;
         // render the aggregated breakdown (label, rate %, computed amount).
         List<Map<String, Object>> aggComps = invoiceData.getAggregatedTaxComponents();
@@ -3043,6 +3148,16 @@ public class InvoiceService {
                 ? currencySymbol + money(primaryItem.getUnitPrice()) : "");
         filled = filled.replace("{{amount}}", primaryItem != null && primaryItem.getAmount() != null
                 ? currencySymbol + money(primaryItem.getAmount()) : "");
+
+        // Tokens that exist only for a billing profile's details. Substituted only on a
+        // document issued under a profile, so every other document renders exactly as before.
+        if (seller != null) {
+            filled = filled.replace("{{seller_tax_id_label}}",
+                    escapeHtml(StringUtils.hasText(seller.getTaxIdLabel()) ? seller.getTaxIdLabel().trim() : ""));
+            filled = filled.replace("{{seller_tax_ids}}", sellerTaxIdsHtml(seller));
+            filled = filled.replace("{{seller_bank_details}}", sellerMultiline(seller.getBankDetails()));
+            filled = filled.replace("{{seller_footer}}", sellerMultiline(seller.getFooterText()));
+        }
 
         // Terms & Conditions
         String termsHtml = buildTermsAndConditionsHtml(invoiceData);
@@ -3400,9 +3515,11 @@ public class InvoiceService {
      * URL rather than an img tag, so the template decides the size. Empty when neither resolves,
      * so a template can wrap its img in {@code {{#if invoice_logo_url}}}.
      */
-    private String invoiceLogoUrl(Institute institute) {
+    private String invoiceLogoUrl(Institute institute, String sellerLogoFileId) {
         Object configured = getInvoiceSettings(institute).get("invoiceLogoFileId");
-        String fileId = configured instanceof String && StringUtils.hasText((String) configured)
+        // A billing profile's own logo comes first; without one this is the institute's choice.
+        String fileId = StringUtils.hasText(sellerLogoFileId) ? sellerLogoFileId.trim()
+                : configured instanceof String && StringUtils.hasText((String) configured)
                 ? ((String) configured).trim()
                 : institute.getLogoFileId();
         if (!StringUtils.hasText(fileId)) {
@@ -3674,6 +3791,11 @@ public class InvoiceService {
     private String buildTermsAndConditionsHtml(InvoiceData invoiceData) {
         if (invoiceData == null || invoiceData.getInstitute() == null) {
             return "";
+        }
+        // A billing profile's own terms replace the institute's on its documents.
+        if (invoiceData.getSellerProfile() != null
+                && StringUtils.hasText(invoiceData.getSellerProfile().getTermsText())) {
+            return sellerMultiline(invoiceData.getSellerProfile().getTermsText());
         }
 
         Map<String, Object> invoiceSettings = getInvoiceSettings(invoiceData.getInstitute());
@@ -4325,6 +4447,7 @@ public class InvoiceService {
             return generateInvoice(logs.get(0).getUserPlan(), logs.get(0), instituteId);
         }
         InvoiceData invoiceData = buildInvoiceDataFromMultiplePaymentLogs(logs, instituteId);
+        attachSellerProfileFromPayments(invoiceData, instituteId, logs);
         allocateInvoiceNumber(instituteId, invoiceData, DOC_TYPE_ENROLLMENT);
         String templateHtml = loadInvoiceTemplate(instituteId);
         RenderedInvoice rendered = renderAndSaveWithCollisionRetry(
@@ -4419,6 +4542,9 @@ public class InvoiceService {
                 centreStampService.stampNewInvoiceFromPayments(invoice,
                         paymentLogs.stream().map(PaymentLog::getId).toList());
             }
+            if (invoiceData.getSellerProfile() != null) {
+                invoice.setBillingProfileId(invoiceData.getSellerProfile().getProfileId());
+            }
 
             // Save invoice data as JSON
             try {
@@ -4426,6 +4552,12 @@ public class InvoiceService {
                 invoice.setInvoiceDataJson(objectMapper.writeValueAsString(invoiceData));
             } catch (Exception e) {
                 log.warn("Failed to serialize invoice data to JSON", e);
+            }
+            // The seller details must stay with the document even when the full data above
+            // could not be stored: every later re-render reads them from here.
+            if (invoiceData.getSellerProfile() != null && storedSellerProfile(invoice) == null) {
+                invoice.setInvoiceDataJson(mergeInvoiceDataJson(invoice.getInvoiceDataJson(),
+                        Map.of(vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot.JSON_KEY, vacademy.io.admin_core_service.features.billing_profile.service.BillingProfileResolver.toStored(invoiceData.getSellerProfile()))));
             }
 
             invoice = invoiceRepository.save(invoice);
@@ -5583,11 +5715,27 @@ public class InvoiceService {
         // Invoice date: admin-chosen or now.
         LocalDateTime invoiceDate = request.getInvoiceDate() != null ? request.getInvoiceDate() : LocalDateTime.now();
 
+        // Billing profiles: the seller identity each learner's invoice is issued under, from the
+        // learner's centre. Empty for an institute with no profile, and nothing below differs then.
+        Map<String, vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot> sellerByUser = new HashMap<>();
+        if (billingProfileResolver != null && billingProfileResolver.hasProfiles(request.getInstituteId())) {
+            for (String billedUserId : request.getUserIds()) {
+                vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot profile = billingProfileResolver.resolve(request.getInstituteId(),
+                        centreResolver != null
+                                ? centreResolver.centreOfLearner(billedUserId, request.getInstituteId()) : null);
+                if (profile != null) {
+                    sellerByUser.put(billedUserId, profile);
+                }
+            }
+        }
+
         // Remember institute-linked details for next time (any admin, any future invoice) —
         // institute-wide, so done once per request regardless of bulk/single. Only genuine
         // deviations are persisted (see instituteEditsFromOverrides); own transaction, so a
         // settings-save failure can never break invoice creation.
-        try {
+        // Not when a billing profile applies: the identity on those documents is the profile's,
+        // and must not be written back as the institute's own.
+        if (sellerByUser.isEmpty()) try {
             Map<String, String> instituteEdits =
                     instituteEditsFromOverrides(baseOverrides, institute, currentInstituteProfile);
             invoiceInstituteProfileService.upsert(institute, invoiceSettings, instituteEdits);
@@ -5612,6 +5760,10 @@ public class InvoiceService {
             if (StringUtils.hasText(effectiveNotes)) {
                 renderOverrides.put("notes", effectiveNotes);
             }
+            vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot sellerProfile = sellerByUser.get(userId);
+            if (sellerProfile != null) {
+                renderOverrides.keySet().removeAll(SELLER_IDENTITY_KEYS);
+            }
 
             // Invoice number: honour a unique admin override, else auto-generate.
             // Uniqueness is checked WITHIN the institute — since V432 invoice_number is
@@ -5631,6 +5783,7 @@ public class InvoiceService {
                 }
                 InvoiceData numberingData =
                         numberingDataForAdminInvoice(institute, user, invoiceDate, request.getCurrency());
+                numberingData.setSellerProfile(sellerProfile);
                 // Proforma institutes raise unpaid invoices out of a separate PRO series; the
                 // real invoice number is only drawn when the money arrives.
                 allocation = proformaMode
@@ -5669,10 +5822,16 @@ public class InvoiceService {
             if (centreStampService != null) {
                 centreStampService.stampNewInvoiceFromLearner(invoice, userId, request.getInstituteId());
             }
+            if (sellerProfile != null) {
+                invoice.setBillingProfileId(sellerProfile.getProfileId());
+            }
 
             // Persist notes + overrides so a later PDF regeneration reproduces the admin's edits.
             try {
                 Map<String, Object> dataJson = new HashMap<>();
+                if (sellerProfile != null) {
+                    dataJson.put(vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot.JSON_KEY, vacademy.io.admin_core_service.features.billing_profile.service.BillingProfileResolver.toStored(sellerProfile));
+                }
                 if (StringUtils.hasText(effectiveNotes)) dataJson.put("notes", effectiveNotes);
                 if (!renderOverrides.isEmpty()) dataJson.put("overrides", renderOverrides);
                 if (adminInvoiceDiscount != null) {
@@ -5850,6 +6009,11 @@ public class InvoiceService {
         if (StringUtils.hasText(effectiveNotes)) {
             renderOverrides.put("notes", effectiveNotes);
         }
+        // Issued under a billing profile: the identity stays the one stored with the invoice.
+        final boolean profileDocument = storedSellerProfile(invoice) != null;
+        if (profileDocument) {
+            renderOverrides.keySet().removeAll(SELLER_IDENTITY_KEYS);
+        }
 
         // ── Apply the edit ──
         invoice.setSubtotal(subtotal);
@@ -5919,8 +6083,10 @@ public class InvoiceService {
                     invoiceBillingProfileService.loadAsMap(invoiceUserId, invoiceInstituteId);
             invoiceBillingProfileService.upsert(invoiceUserId, invoiceInstituteId,
                     billingEditsFromOverrides(renderOverrides, user, currentBp));
-            invoiceInstituteProfileService.upsert(institute, invoiceSettings,
-                    instituteEditsFromOverrides(overrides, institute, currentInstituteProfile));
+            if (!profileDocument) {
+                invoiceInstituteProfileService.upsert(institute, invoiceSettings,
+                        instituteEditsFromOverrides(overrides, institute, currentInstituteProfile));
+            }
         } catch (Exception e) {
             log.warn("Failed to persist remembered profiles while editing invoice {}: {}",
                     invoiceId, e.getMessage());
@@ -6548,6 +6714,9 @@ public class InvoiceService {
         boolean proformaMode = isProformaEnabled(institute);
         InvoiceData numberingData =
                 numberingDataForAdminInvoice(institute, user, LocalDateTime.now(), currency);
+        vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot sellerProfile = resolveSellerProfile(instituteId,
+                () -> centreResolver != null ? centreResolver.centreOfLearner(userId, instituteId) : null);
+        numberingData.setSellerProfile(sellerProfile);
         InvoiceNumberAllocation allocation = proformaMode
                 ? allocateProformaNumber(instituteId, numberingData)
                 : allocateInvoiceNumber(instituteId, numberingData, DOC_TYPE_LIVE_SESSION);
@@ -6573,6 +6742,11 @@ public class InvoiceService {
             centreStampService.stampNewInvoiceFromLearner(invoice, userId, instituteId);
         }
         invoice.setSourceId(registrationId);
+        if (sellerProfile != null) {
+            invoice.setBillingProfileId(sellerProfile.getProfileId());
+            invoice.setInvoiceDataJson(mergeInvoiceDataJson(invoice.getInvoiceDataJson(),
+                    Map.of(vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot.JSON_KEY, vacademy.io.admin_core_service.features.billing_profile.service.BillingProfileResolver.toStored(sellerProfile))));
+        }
         if (proformaMode) {
             Map<String, Object> proformaState = new HashMap<>();
             proformaState.put(JSON_KEY_PROFORMA, true);
@@ -6795,6 +6969,9 @@ public class InvoiceService {
                 .notes(notes)
                 .overrides(overrides)
                 .build();
+
+        // The seller details stored with this invoice when it was raised, if any.
+        invoiceData.setSellerProfile(storedSellerProfile(invoice));
 
         String templateHtml = loadInvoiceTemplate(institute.getId());
         String filled = replaceTemplatePlaceholders(templateHtml, invoiceData);
@@ -7046,6 +7223,17 @@ public class InvoiceService {
 
         boolean singleUser = request.getUserIds() != null && request.getUserIds().size() == 1;
         Map<String, String> userOverrides = sanitizeOverrides(request.getOverrides(), singleUser);
+        // The seller identity the document will carry: the one stored with the invoice being
+        // edited, else the billing profile of the (first) billed learner's centre. Null for an
+        // institute with no profile.
+        vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot previewSeller = StringUtils.hasText(request.getEditingInvoiceId())
+                ? storedSellerProfile(invoiceRepository.findById(request.getEditingInvoiceId()).orElse(null))
+                : resolveSellerProfile(request.getInstituteId(),
+                        () -> billedUserId != null && centreResolver != null
+                                ? centreResolver.centreOfLearner(billedUserId, request.getInstituteId()) : null);
+        if (previewSeller != null) {
+            userOverrides.keySet().removeAll(SELLER_IDENTITY_KEYS);
+        }
         String effectiveNotes = userOverrides.containsKey("notes")
                 ? userOverrides.get("notes")
                 : firstNonBlank(request.getNotes(), invoiceInstituteProfileService.loadAsMap(invoiceSettings).get("notes"));
@@ -7075,6 +7263,7 @@ public class InvoiceService {
         InvoiceData previewNumberingData = numberingDataForAdminInvoice(institute, user,
                 request.getInvoiceDate() != null ? request.getInvoiceDate() : LocalDateTime.now(),
                 request.getCurrency());
+        previewNumberingData.setSellerProfile(previewSeller);
         String invoiceNumber = numberAvailable
                 ? overrideNumber.trim()
                 : (proformaMode
@@ -7105,6 +7294,7 @@ public class InvoiceService {
                 .lineItems(buildAdminLineItemData(request.getLineItems(), taxAmount, taxIncluded, taxRate, taxLabel))
                 .notes(effectiveNotes)
                 .billingProfile(billingProfile)
+                .sellerProfile(previewSeller)
                 .build();
 
         // Render EVERY editable placeholder through the escaping override path (defaults merged
@@ -7176,7 +7366,8 @@ public class InvoiceService {
             String templateHtml) {
         Map<String, String> d = new HashMap<>();
         UserDTO user = invoiceData.getUser();
-        Institute institute = invoiceData.getInstitute();
+        final vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot seller = invoiceData.getSellerProfile();
+        Institute institute = sellerInstitute(invoiceData);
         // Remembered billing details (if any) win over the raw user record for the
         // user-linked fields, so a previously-entered Bill-To prefills next time.
         Map<String, String> bp = invoiceData.getBillingProfile() != null
@@ -7197,7 +7388,10 @@ public class InvoiceService {
         // Institute-level defaults: a previously-saved override (INVOICE_SETTING) wins over
         // the institute's raw record, so a corrected name/address/contact prefills for every
         // future invoice from any admin — see InvoiceInstituteProfileService.
-        Map<String, String> ip = invoiceInstituteProfileService.loadAsMap(invoiceSettings);
+        // (Under a billing profile the identity is the profile's; the institute's remembered
+        // corrections do not apply to it.)
+        Map<String, String> ip = seller != null ? new HashMap<>()
+                : invoiceInstituteProfileService.loadAsMap(invoiceSettings);
         if (institute != null) {
             d.put("institute_name", firstNonBlank(ip.get("institute_name"), institute.getInstituteName()));
             d.put("institute_address", firstNonBlank(ip.get("institute_address"), institute.getAddress()));
@@ -7211,7 +7405,8 @@ public class InvoiceService {
             d.put("institute_website", nz(institute.getWebsiteUrl()));
             d.put("institute_pin_code", nz(institute.getPinCode()));
         }
-        d.put("institute_legal_name", invoiceLegalName(invoiceSettings));
+        d.put("institute_legal_name", seller != null && StringUtils.hasText(seller.getLegalName())
+                ? seller.getLegalName().trim() : invoiceLegalName(invoiceSettings));
         d.put("user_mobile", user != null ? nz(user.getMobileNumber()) : "");
 
         LocalDate billingDate = billingPeriodDate(invoiceData);
@@ -7264,6 +7459,9 @@ public class InvoiceService {
             d.put("tax_registration_number", c.get("taxRegistrationNumber") != null
                     ? c.get("taxRegistrationNumber").toString() : "");
             d.put("hsn_code", c.get("hsnSacCode") != null ? c.get("hsnSacCode").toString() : "");
+        }
+        if (seller != null && StringUtils.hasText(seller.getTaxId())) {
+            d.put("tax_registration_number", seller.getTaxId().trim());
         }
         String shareSym = getCurrencySymbol(invoiceData.getCurrency() != null ? invoiceData.getCurrency() : "INR");
         List<TaxComponentShare> taxShares = taxComponentShares(invoiceData.getAggregatedTaxComponents(),
@@ -7396,6 +7594,12 @@ public class InvoiceService {
                     if (k != null && v != null) overrides.put(k.toString(), v.toString());
                 });
                 data.setOverrides(overrides);
+            }
+            // Seller details stored when the document was issued under a billing profile. A
+            // document issued without one has none and keeps rendering from the institute.
+            vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot storedSeller = vacademy.io.admin_core_service.features.billing_profile.service.BillingProfileResolver.fromStored(json.get(vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot.JSON_KEY));
+            if (storedSeller != null) {
+                data.setSellerProfile(storedSeller);
             }
         } catch (Exception e) {
             log.warn("Failed to parse invoice_data_json for invoice {}: {}", invoice.getId(), e.getMessage());
