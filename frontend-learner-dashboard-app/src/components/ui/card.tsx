@@ -8,6 +8,8 @@ const Card = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <div
     ref={ref}
+    // Lets a skin style a widget's own card without reaching into its classes.
+    data-card=""
     className={cn(
       "rounded-lg border bg-card text-card-foreground shadow",
       className

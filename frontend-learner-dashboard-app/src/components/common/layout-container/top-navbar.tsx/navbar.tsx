@@ -33,7 +33,7 @@ import { getInstituteLogoQuery } from "@/services/institute-logo";
 import { useIsIOS } from "@/hooks/useIsIOS";
 import { getTerminology } from "@/components/common/layout-container/sidebar/utils";
 import { RoleTerms, SystemTerms } from "@/types/naming-settings";
-import { Question } from "@phosphor-icons/react";
+import { ChatCircleDots } from "@phosphor-icons/react";
 import { useQueryDialogStore } from "@/stores/useQueryDialogStore";
 import { useDoubtManagementSetting } from "@/services/doubt-management-settings";
 import { QueryDialog } from "@/components/common/queries/QueryDialog";
@@ -606,7 +606,7 @@ export function Navbar() {
                 onClick={() => openQueryDialog()}
                 className={`${funBar ? "fun-navbar__icon " : ""}hidden h-9 w-9 items-center justify-center rounded-md text-primary-600 transition-colors sm:flex duration-200 hover:bg-primary-50 hover:text-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 dark:text-primary-400 dark:hover:bg-neutral-700 dark:hover:text-primary-300 [.ui-play_&]:rounded-full [.ui-play_&]:border [.ui-play_&]:border-border [.ui-play_&]:bg-primary/10`}
               >
-                <Question className="h-4 w-4 md:h-5 md:w-5" />
+                <ChatCircleDots className="h-4 w-4 md:h-5 md:w-5" />
               </button>
             </TooltipTrigger>
             <TooltipContent className="bg-primary-400 text-white" side="bottom">

@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { Question } from "@phosphor-icons/react";
+import { ChatCircleDots } from "@phosphor-icons/react";
 import { useDoubtManagementSetting } from "@/services/doubt-management-settings";
 import { useMyQueries } from "@/services/my-queries";
 import { useQueryDialogStore } from "@/stores/useQueryDialogStore";
@@ -21,7 +21,7 @@ export function FunQueryRow() {
   return (
     <button type="button" className="fun-row fun-row--query" onClick={() => open(hasOpen ? "my-queries" : "raise")}>
       <span className="fun-row__icon fun-row__icon--query" aria-hidden="true">
-        <Question weight="bold" />
+        <ChatCircleDots weight="bold" />
       </span>
       <span className="fun-row__words">
         <span className="fun-row__title">{t("raiseQuery.title")}</span>
