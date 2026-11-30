@@ -72,14 +72,9 @@ export class TemplateVariableResolverManager {
             }
         }
 
-        // Extract {variable} format
-        const singleBraceRegex = /\{([^}]+)\}/g;
-        while ((match = singleBraceRegex.exec(templateContent)) !== null) {
-            const variableName = `{${match[1]}}`;
-            if (!variables.includes(variableName)) {
-                variables.push(variableName);
-            }
-        }
+        // Only {{variable}} counts. The notification service fills nothing else, and a single-brace
+        // pass read every CSS rule in an HTML email's <style> block ("{ padding:0; }") as a missing
+        // variable, blocking the send.
 
         console.log('🔍 Extracted variables from template:', variables);
         return variables;
