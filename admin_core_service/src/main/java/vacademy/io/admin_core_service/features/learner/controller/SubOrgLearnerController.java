@@ -154,6 +154,24 @@ public class SubOrgLearnerController {
                 subOrgLearnerService.getSeatUsageForPortal(subOrgId, instituteId, packageSessionId));
     }
 
+    @Autowired
+    private vacademy.io.admin_core_service.features.centre.service.CentreFeePlanEnrolment centreFeePlanEnrolment;
+
+    /**
+     * The fee plans that may be chosen when adding a learner of this sub-organization to one
+     * batch: what add-member accepts as {@code payment_option_id} for it. Disabled and empty
+     * unless the institute has turned the choice on. Same access as adding a member.
+     */
+    @GetMapping("/fee-plan-options")
+    public ResponseEntity<CentreFeePlanOptionsDTO> getFeePlanOptions(
+            @RequestParam("subOrgId") String subOrgId,
+            @RequestParam("instituteId") String instituteId,
+            @RequestParam("packageSessionId") String packageSessionId,
+            @RequestAttribute(value = "user", required = false) CustomUserDetails user) {
+        requireSubOrgAdminOrStaff(user, subOrgId, instituteId);
+        return ResponseEntity.ok(centreFeePlanEnrolment.options(instituteId, subOrgId, packageSessionId));
+    }
+
     private static boolean isSuperAdmin(CustomUserDetails user) {
         try {
             SuperAdminAuthUtil.requireSuperAdmin(user);
