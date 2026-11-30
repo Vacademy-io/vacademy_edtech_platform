@@ -257,6 +257,11 @@ class Settings(BaseSettings):
     notification_service_base_url: str = os.getenv(
         "NOTIFICATION_SERVICE_BASE_URL", "http://notification-service:8076"
     )
+    # community_service base URL: the Vacademy Assistant reads the Assist Dock's
+    # training videos and webinar recordings there, to suggest related videos.
+    community_service_base_url: str = os.getenv(
+        "COMMUNITY_SERVICE_BASE_URL", "http://community-service:8073"
+    )
 
     # JWT Configuration (Shared with Java services)
     # Read from JWT_SECRET_KEY (same value as common_service JwtService). The

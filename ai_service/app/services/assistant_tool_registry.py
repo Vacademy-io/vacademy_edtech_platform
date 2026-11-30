@@ -327,7 +327,9 @@ _SEARCH_HELP_KNOWLEDGE_SCHEMA: Dict[str, Any] = {
             "carry url, a full link to that page on the institute's own admin portal, "
             "which you should give the user when present. Answer only from what it returns. "
             "When nothing matches, say there is no documented procedure for it and never "
-            "invent steps, menu names or links."
+            "invent steps, menu names or links. In the admin dashboard it may also return "
+            "videos: related training videos and webinar recordings, which the chat shows "
+            "under your answer. Use it too when the user asks for a video or tutorial on a task."
         ),
         "parameters": {
             "type": "object",
@@ -344,6 +346,12 @@ _SEARCH_HELP_KNOWLEDGE_SCHEMA: Dict[str, Any] = {
 
 
 _HELP_UNAVAILABLE = {"results": [], "note": "Help search is temporarily unavailable."}
+
+_RELATED_VIDEOS_NOTE = (
+    "videos are training videos or webinar recordings on the same topic. The chat shows them as "
+    "cards under your answer: after the steps, add one short line pointing to them (for example "
+    "'There is also a short video on this below.'). Never paste links to them or name other videos."
+)
 
 
 def _help_embedding_keys(ctx: ToolContext) -> tuple:
@@ -419,7 +427,25 @@ async def _execute_search_help_knowledge(args: Dict[str, Any], ctx: ToolContext)
         logger.warning("search_help_knowledge failed: %s", type(e).__name__)
         return json.dumps(_HELP_UNAVAILABLE)
 
+    # Related videos are for the dashboard's chat, which plays them; MCP callers get none.
+    videos: List[Dict[str, Any]] = []
+    if not ctx.via_mcp:
+        from .assistant_related_videos import find_related_videos
+
+        videos = [
+            {k: v[k] for k in ("id", "kind", "title", "section")}
+            for v in await find_related_videos(query, ctx, embedding_service, HELP_KNOWLEDGE_INSTITUTE_ID)
+        ]
+
     if not rows:
+        if videos:
+            return json.dumps({
+                "results": [],
+                "videos": videos,
+                "note": "No matching help article was found, so give no steps and avoid inventing steps. "
+                        "Tell the user you don't have a written procedure for this, and that the related "
+                        "video shown under your answer may help. Never paste links to the videos.",
+            })
         return json.dumps({
             "results": [],
             "note": "No matching help article was found. Tell the user you don't have a "
@@ -437,7 +463,11 @@ async def _execute_search_help_knowledge(args: Dict[str, Any], ctx: ToolContext)
         })
     if not ctx.via_mcp:
         # The dashboard turns route_path into an in-app link itself.
-        return json.dumps({"results": results})
+        out_in_product: Dict[str, Any] = {"results": results}
+        if videos:
+            out_in_product["videos"] = videos
+            out_in_product["videos_note"] = _RELATED_VIDEOS_NOTE
+        return json.dumps(out_in_product)
 
     # An AI app outside the dashboard needs a full link, on the institute's OWN
     # admin portal (white-label domains included), else the platform dashboard,

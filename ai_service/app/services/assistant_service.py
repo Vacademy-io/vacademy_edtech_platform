@@ -51,6 +51,7 @@ from ..services.assistant_tool_registry import (
 from ..mcp.constants import OFF_LOOP_TOOLS
 from ..services.crm_data import LEAD_CONTENT_RULE
 from ..services import assistant_suggestions as sugg
+from ..services import assistant_related_videos as related_videos
 
 logger = logging.getLogger(__name__)
 
@@ -231,9 +232,13 @@ def _msg_event(msg) -> dict:
         "metadata": msg.meta_data,
         "created_at": msg.created_at.isoformat(),
     }
-    suggestions = (msg.meta_data or {}).get("suggestions") if isinstance(msg.meta_data, dict) else None
+    meta = msg.meta_data if isinstance(msg.meta_data, dict) else {}
+    suggestions = meta.get("suggestions")
     if msg.message_type == "assistant" and suggestions:
         event["suggestions"] = list(suggestions)
+    videos = meta.get("videos")
+    if msg.message_type == "assistant" and isinstance(videos, list) and videos:
+        event["videos"] = list(videos)
     return event
 
 
@@ -492,6 +497,11 @@ class AssistantAgentService:
                 suggestions = meta.get("suggestions") if row.message_type == "assistant" else None
                 if isinstance(suggestions, list) and suggestions:
                     item["suggestions"] = [str(x) for x in suggestions][: sugg.MAX_SUGGESTIONS]
+                videos = meta.get("videos") if row.message_type == "assistant" else None
+                if isinstance(videos, list) and videos:
+                    cards = [v for v in videos if related_videos.is_card(v)][: related_videos.MAX_VIDEOS]
+                    if cards:
+                        item["videos"] = cards
             messages.append(item)
         return {
             "id": session_id,
@@ -871,6 +881,8 @@ class AssistantAgentService:
         # confirmation card gets none.
         usable_names = {spec.name for spec in usable_specs}
         turn_blocked = False
+        # Videos the turn's help searches matched; shown as cards under the answer.
+        video_refs: List[Dict[str, Any]] = []
         iteration = 0
         while iteration < _MAX_ITERATIONS:
             iteration += 1
@@ -934,12 +946,18 @@ class AssistantAgentService:
                         suggestions = sugg.validate_suggestions(
                             raw_suggestions, usable_names, all_tools=ASSISTANT_TOOLS.keys(), asked=latest.content,
                         )
+                    answer_meta: Dict[str, Any] = {}
+                    if suggestions:
+                        answer_meta["suggestions"] = suggestions
+                    videos = related_videos.cards_for(video_refs)
+                    if videos:
+                        answer_meta["videos"] = videos
                     with self._get_db() as db:
                         msg = ChatMessageRepository(db).create_message(
                             session_id=session_id,
                             message_type="assistant",
                             content=content,
-                            metadata={"suggestions": suggestions} if suggestions else None,
+                            metadata=answer_meta or None,
                         )
                         msg_data = _msg_event(msg)
                     yield {"event": "message", "data": msg_data}
@@ -975,6 +993,8 @@ class AssistantAgentService:
                     )
                     if pending_action or sugg.refused_or_failed(tool_result):
                         turn_blocked = True
+                    if tool_name == "search_help_knowledge":
+                        video_refs.extend(related_videos.refs_in_tool_result(tool_result))
                     spec = ASSISTANT_TOOLS.get(tool_name)
                     if spec is not None and spec.topic and spec.topic not in active_topics:
                         active_topics.add(spec.topic)
