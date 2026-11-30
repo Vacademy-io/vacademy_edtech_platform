@@ -14,7 +14,7 @@ import { Form } from '@/components/ui/form';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { phoneSchema } from '@/lib/phone-validation';
+import { isBlankPhone, phoneSchema } from '@/lib/phone-validation';
 import {
     grantUserAccess,
     inviteUser,
@@ -48,7 +48,7 @@ function buildMemberSchema(t: TFunction) {
     return z.object({
         fullName: z.string().min(1, t('validation.fullNameRequired')),
         email: z.string().email(t('validation.invalidEmail')),
-        mobileNumber: phoneSchema({ required: true, label: t('form.phoneLabel') }),
+        mobileNumber: phoneSchema({ label: t('form.phoneLabel') }),
         roleId: z.string().optional(),
         hasFacultyAssigned: z.boolean().default(false),
         linkageType: z.enum(['DIRECT', 'INHERITED', 'PARTNERSHIP']).optional(),
@@ -241,7 +241,9 @@ export function AddMemberForm({ open, onOpenChange, onSuccess, mode = 'institute
                     user: {
                         email: data.email,
                         full_name: data.fullName,
-                        mobile_number: data.mobileNumber,
+                        mobile_number: isBlankPhone(data.mobileNumber)
+                            ? undefined
+                            : data.mobileNumber,
                     },
                     role_name: roleName,
                     role_id: roleId,
@@ -388,7 +390,6 @@ export function AddMemberForm({ open, onOpenChange, onSuccess, mode = 'institute
                                             name="mobileNumber"
                                             placeholder={t('form.phonePlaceholder')}
                                             control={control}
-                                            required={true}
                                         />
                                     </div>
 
