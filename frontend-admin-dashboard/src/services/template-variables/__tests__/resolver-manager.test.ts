@@ -21,3 +21,27 @@ describe('TemplateVariableResolverManager.extractVariables', () => {
         ]);
     });
 });
+
+describe('TemplateVariableResolverManager.resolveTemplateVariables', () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const manager = new TemplateVariableResolverManager();
+
+    it('does not report server-filled membership tags as missing', async () => {
+        const result = await manager.resolveTemplateVariables(
+            'Hi {{learner_name}}, {{practice_name}} ends on {{expiry_date}} ({{expiry_date_long}}). Renew: {{subscription_link}}'
+        );
+
+        expect(result.missingVariables).toEqual([]);
+        expect(result.success).toBe(true);
+    });
+
+    it('still reports an unknown variable as missing', async () => {
+        const result = await manager.resolveTemplateVariables(
+            'Hi {{learner_name}}, your code is {{not_a_real_variable}}'
+        );
+
+        expect(result.missingVariables).toEqual(['{{not_a_real_variable}}']);
+        expect(result.success).toBe(false);
+    });
+});

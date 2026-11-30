@@ -139,9 +139,10 @@ export class TemplateVariableResolverManager {
         context?: VariableContext
     ): Promise<VariableResolutionResult> {
         // Membership tags are filled per recipient by the notification service on send, so they
-        // are neither resolvable here nor missing.
+        // are neither resolvable here nor missing. The list holds bare keys ("learner_name") while
+        // extracted variables keep their braces ("{{learner_name}}"), so strip them to compare.
         const variables = this.extractVariables(templateContent).filter(
-            (v) => !isServerResolvedEmailVariable(v)
+            (v) => !isServerResolvedEmailVariable(v.replace(/^\{\{\s*|\s*\}\}$/g, ''))
         );
         const availableVariables: Record<string, string> = {};
         const missingVariables: string[] = [];
