@@ -86,7 +86,8 @@ public class BatchProcessorService {
         if (batch == null) return;
 
         if (isPacedEmail(batch.getChannel(), batch.getSource())) {
-            emailLanes.submit(batch.getInstituteId(), batch.getSource(), null, batchId, () -> runBatch(batchId));
+            emailLanes.submit(batch.getInstituteId(), batch.getSource(), batch.getSourceId(), batchId,
+                    () -> runBatch(batchId));
         } else {
             runBatch(batchId);
         }
@@ -106,7 +107,8 @@ public class BatchProcessorService {
                 if (emailLanes.isPending(batchId)) continue;
                 if (sendBatchRepository.requeueStaleBatch(batchId, staleBefore, now) == 1) {
                     log.warn("Resuming interrupted email batch {}", batchId);
-                    emailLanes.submit((String) row[1], (String) row[2], null, batchId, () -> runBatch(batchId));
+                    String sendId = row.length > 3 ? (String) row[3] : null;
+                    emailLanes.submit((String) row[1], (String) row[2], sendId, batchId, () -> runBatch(batchId));
                 }
             }
         } catch (Exception e) {
