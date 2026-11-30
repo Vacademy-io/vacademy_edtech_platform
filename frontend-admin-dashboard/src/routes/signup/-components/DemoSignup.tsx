@@ -128,7 +128,9 @@ const DemoForm = ({
             title={t('demo.title')}
             subtitle={
                 credits != null
-                    ? t('demo.subtitleCredits', { days: product.trial_days, credits })
+                    ? product.product === 'evalezy'
+                        ? t('demo.subtitlePages', { days: product.trial_days, credits })
+                        : t('demo.subtitleCredits', { days: product.trial_days, credits })
                     : t('demo.subtitle', { days: product.trial_days })
             }
         >

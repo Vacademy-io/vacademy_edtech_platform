@@ -2,7 +2,8 @@
     "demo": {
         "title": "Try Evalezy free",
         "subtitle": "{{days}} days free. Just your name, email and phone.",
-        "subtitleCredits": "{{days}} days free with {{credits}} AI credits (1 credit = 1 page checked). Just your name, email and phone.",
+        "subtitleCredits": "{{days}} days free with {{credits}} credits. Just your name, email and phone.",
+        "subtitlePages": "{{days}} days free with {{credits}} pages of checking. Just your name, email and phone.",
         "emailInvalid": "Enter a valid email address",
         "alreadyUsed": "This email has already been used for a demo. Log in with the details we emailed you.",
         "note": "No card needed. Your login details are sent to this email.",
@@ -24,7 +25,7 @@
         "trialEnded": "Trial ended",
         "freeTrial": "Free trial",
         "managed": "Custom plan",
-        "creditsIncluded": "{{credits}} AI credits included",
+        "creditsIncluded": "{{credits}} pages included",
         "validTill": "Valid till {{date}}",
         "trialEndsOn": "Trial ends on {{date}}",
         "trialEndedOn": "Trial ended on {{date}}. Your reports are safe.",
@@ -33,7 +34,7 @@
         "year": "year",
         "months": "{{count}} months",
         "bulletCredits": "{{credits}} pages checked, valid for a {{period}}",
-        "bulletExtra": "Extra credits {{price}} each (1 credit = 1 page)",
+        "bulletExtra": "Extra pages {{price}} each",
         "bulletOneTeacher": "For one teacher",
         "bulletTeachers": "Shared by up to {{count}} teachers",
         "bulletEverything": "Everything in {{plan}}",
@@ -222,7 +223,7 @@
         "tabHistory": "History",
         "tabUsage": "Usage",
         "bills": "Bills",
-        "loadError": "The credits could not be loaded.",
+        "loadError": "Your pages could not be loaded.",
         "retry": "Try again",
         "plansTitle": "Plans",
         "plansSubtitle": "Buy a yearly plan with pages included. Paying here adds the plan's pages to this account.",
@@ -292,15 +293,15 @@
         "tooLarge": "The paper is larger than {{mb}} MB",
         "tooManyPages": "Papers longer than {{max}} pages can't be read",
         "uploadFailed": "Could not upload the paper; try again",
-        "readCost": "Reading the paper: about {{credits}} credits",
-        "insufficient": "Not enough credits to read this paper. Add credits and try again.",
+        "readCost": "Reading the paper: about {{credits}} pages",
+        "insufficient": "Not enough pages left to read this paper. Add pages and try again.",
         "howItWorks": "After you create it, the AI reads the paper in the background (a few minutes). You review the questions and marks, then upload the answer copies.",
         "submit": "Create & read the paper",
         "creating": "Creating…",
         "created": "Assessment created. The AI is reading the paper.",
         "createFailed": "Could not create the assessment",
         "readFailed": "The assessment was created, but reading the paper did not start. Start it again below.",
-        "readNoCredits": "The assessment was created, but there are not enough credits to read the paper."
+        "readNoCredits": "The assessment was created, but there are not enough pages left to read the paper."
     },
     "copyView": {
         "back": "Back"
@@ -322,11 +323,11 @@
         "noInput": "Adding copies is turned off for your institute.",
         "checkSettings": "Checking settings",
         "costPending": "Working out the cost…",
-        "cost_one": "1 copy · {{pages}} · {{credits}} credits",
-        "cost_other": "{{count}} copies · {{pages}} · {{credits}} credits",
-        "balance_one": "Balance: {{count}}",
-        "balance_other": "Balance: {{count}}",
-        "insufficient": "Not enough credits for these copies. Remove some copies or add credits.",
+        "cost_one": "1 copy · {{pages}} · up to {{credits}} pages used",
+        "cost_other": "{{count}} copies · {{pages}} · up to {{credits}} pages used",
+        "balance_one": "Pages left: {{count}}",
+        "balance_other": "Pages left: {{count}}",
+        "insufficient": "Not enough pages left for these copies. Remove some copies or add pages.",
         "send_one": "Check {{count}} copy",
         "send_other": "Check {{count}} copies",
         "sending": "Sending {{done}} of {{total}}…",
@@ -442,7 +443,7 @@
                     "Enter your work email and tap Email me a code.",
                     "Type the 6-digit code from your inbox and tap Verify email.",
                     "Add your name, phone and a password, then your institute, its type, how many teachers, city and state.",
-                    "Tap Start trial. You land in the app with free AI credits (1 credit checks 1 page)."
+                    "Tap Start trial. You land in the app with free pages of checking."
                 ]
             },
             "03-create-test": {
@@ -452,7 +453,7 @@
                     "On the home screen, tap New.",
                     "Type the test name and the paper's total marks.",
                     "Take photos of the paper, or tap Upload PDF or photos (page 1 first).",
-                    "Check the page order and tap Use this page. The credits for reading the paper are shown first.",
+                    "Check the page order and tap Use this page. The pages it takes to read the paper are shown first.",
                     "Tap Create & read the paper. The questions are ready in a few minutes."
                 ]
             },
@@ -473,7 +474,7 @@
                 "steps": [
                     "Open your test and scroll to Add copies.",
                     "Tap Upload files. Each PDF is one copy; photos picked together make one copy.",
-                    "Remove a copy with the bin icon. Pages and credits are shown before you start.",
+                    "Remove a copy with the bin icon. The pages each copy uses are shown before you start.",
                     "Open Checking settings and add the subject and class / board.",
                     "Tap Check copies."
                 ]
