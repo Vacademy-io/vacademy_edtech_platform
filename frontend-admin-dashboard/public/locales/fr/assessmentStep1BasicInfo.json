@@ -79,7 +79,7 @@
         },
         "aiEvaluation": {
             "label": "Évaluer les copies avec l'IA",
-            "description": "Corrige chaque copie automatiquement dès son envoi. Consomme des crédits par question corrigée ; un enseignant relit et publie le résultat."
+            "description": "Corrige chaque copie automatiquement dès son envoi. Consomme des crédits de l'établissement : 1 par page d'une copie manuscrite, ou 1 par réponse saisie. Un enseignant relit et publie le résultat."
         }
     },
     "unusedFields": {

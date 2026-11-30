@@ -49,9 +49,11 @@ student, what the institute is charged, and where it breaks.
 - **The AI never publishes a result.** Marks land as a draft. The teacher gets a bell
   alert and an email, reviews and overrides marks if needed, then presses **Release
   Result**. Only then does the student see marks and the checked copy.
-- **Price: 1 credit per copy + 0.2 credit per question, rounded up.** It is charged per
-  question, not per page. 1 credit = ₹0.93 to the institute. Failed and cancelled checks
-  are free.
+- **Price: by the page (since 4 Nov 2026).** A handwritten copy costs 1 credit for each page
+  checked; blank pages of a dashboard copy are not counted (30 Nov 2026). A typed answer costs
+  1 credit. Evalezy sells this as yearly plans with a pool of pages, or pay as you go at ₹1 a
+  page. Failed and cancelled checks are free. **Sections 12.1 and 13 below still describe the
+  older per-question price and are out of date.**
 - **Timing.** A copy usually takes 1–8 minutes. A typed answer takes about 20 seconds.
 
 ---
