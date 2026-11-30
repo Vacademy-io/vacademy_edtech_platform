@@ -23,6 +23,7 @@ import json
 import logging
 import re
 import unicodedata
+from difflib import SequenceMatcher
 from typing import Any, Optional
 
 from . import answer_language, deduction_scheme
@@ -555,6 +556,143 @@ def annotations(errors: list[dict[str, Any]], qid: Any) -> list[dict[str, Any]]:
         if e.get("words"):
             out[-1]["words"] = list(e["words"])
     return out
+
+
+def _same(text: Any) -> str:
+    """Lower-case letters, digits and combining marks only (language_vision.norm,
+    which imports this module). An Indic vowel sign is a mark, not punctuation:
+    dropping it would make "कि" and "की" the same word."""
+    kept = "".join(ch if unicodedata.category(ch)[0] in "LMN" else " "
+                   for ch in unicodedata.normalize("NFC", str(text or "")).lower())
+    return " ".join(kept.split())
+
+
+# Marks a word can carry at either end without being a different word.
+_EDGE_PUNCT = ".,;:!?\"'()[]{}-\u2013\u2014\u2192\u2026\u0964"
+
+
+def _ends(a: list[str], b: list[str], eq: Any) -> tuple[int, int]:
+    """How many words `a` and `b` share at the start, and then at the end."""
+    p = 0
+    while p < min(len(a), len(b)) and eq(a[p], b[p]):
+        p += 1
+    s = 0
+    while s < min(len(a), len(b)) - p and eq(a[-1 - s], b[-1 - s]):
+        s += 1
+    return p, s
+
+
+def _exact(a: str, b: str) -> bool:
+    return a == b
+
+
+def _loose(a: str, b: str) -> bool:
+    """The same word, a full stop or comma at its edge and its case aside: a
+    grammar fix that also capitalises its first word ("Promoter because his
+    name to" -> "promoter because his name is") is about the "is"."""
+    return a == b or (a.strip(_EDGE_PUNCT).casefold() == b.strip(_EDGE_PUNCT).casefold() != "")
+
+
+def on_copy(ann: dict[str, Any], row_text: Any,
+            next_text: Any = None) -> Optional[dict[str, Any]]:
+    """The part of a `language` annotation drawn on the copy: only the words
+    that change.
+
+    A model quotes whole phrases ("alteration in memorandum" -> "alteration in
+    the memorandum") and the copy wrote all of it in red beside the line, so
+    the student's line read as written twice - 91 of 120 corrections on a law
+    copy checked 2026-11-30. The words the quote and the correction share are
+    dropped from both ends; an added or removed word keeps one neighbour, so
+    "the" has a word to sit on ("memorandum" -> "the memorandum"). A stray
+    full stop or comma does not keep a shared word in, unless the error is
+    about punctuation. The changed words are found on the row through the
+    quote, so a word the transcript already spells right ("comparison" for the
+    ink's "comparision") is still corrected where it stands.
+
+    None - nothing drawn - only when the words the correction adds at the end
+    are the next row's first words: the student did write them, a line down.
+    The feedback paragraph still lists it. A correction with a scheme symbol is
+    always drawn, since its deduction is in the marks.
+
+    Anything this cannot place - changed words on another row, word numbers
+    that no longer fit the row, a scheme's whole-sentence mark - is returned
+    as it was, and drawn as before. Works on the row's words under the rule
+    (`words`), so a snapshot redrawn after this change is trimmed too."""
+    text = str(ann.get("text") or "")
+    row = unicodedata.normalize("NFC", str(row_text or ""))
+    found = [(m.start(), m.end()) for m in re.finditer(r"\S+", row)]
+    try:
+        i0, i1, n = (int(v) for v in list(ann.get("words") or [])[:3])
+    except (TypeError, ValueError):
+        return ann
+    if not text or n != len(found) or not 0 <= i0 <= i1 < n:
+        return ann
+    tail = ""
+    if ann.get("symbol"):
+        # annotations() stores the symbol as written ("XX"), after the correction.
+        sym = str(ann["symbol"])
+        if ann.get("kind") == "sentence" or not text.endswith(f" {sym}"):
+            return ann
+        text, tail = text[:-len(sym) - 1], f" {sym}"
+    quote = [row[a:b] for a, b in found[i0:i1 + 1]]
+    said = unicodedata.normalize("NFC", str(ann.get("anchor_text") or "")).split() or quote
+    if ann.get("kind") != "punctuation":
+        # A comma the model quoted on its own ("Here , corporate") is not a word.
+        said = [w for w in said if _same(w)] or said
+    fix = text.split()
+    # The correction rewrites the model's quote, so the shared words are found
+    # between those two; the row then says where the changed ones sit.
+    eq = _exact if ann.get("kind") == "punctuation" else _loose
+    p, s = _ends(said, fix, eq)
+    if len(said) == len(fix) == p + s:
+        p, s = _ends(said, fix, _exact)        # only a mark changed: keep it
+    if (not p and not s) or len(said) == len(fix) == p + s:
+        return ann
+    if len(said) == p + s and not s and next_text is not None and not ann.get("symbol"):
+        added = _same(" ".join(fix[p:]))
+        # Not a lone "the" or "a": the next row opening with one is chance.
+        if len(added) >= 4 and f"{_same(next_text)} ".startswith(f"{added} "):
+            return None
+    if len(said) == p + s or len(fix) == p + s:
+        # A word added or taken out: keep the word after it, else the one before.
+        if s:
+            s -= 1
+        else:
+            p -= 1
+    a0, a1 = p, len(said) - s
+    # Quote word -> row word: the same word, or one of an equal run of words
+    # read differently ("acti" on the ink, "actively" in the transcript).
+    to_row: dict[int, int] = {}
+    for op, x0, x1, y0, y1 in SequenceMatcher(None, [_same(w) for w in said], [_same(w) for w in quote],
+                                              autojunk=False).get_opcodes():
+        if op == "equal" or (op == "replace" and x1 - x0 == y1 - y0):
+            to_row.update((x0 + k, y0 + k) for k in range(x1 - x0))
+    core = [to_row[k] for k in range(a0, a1) if k in to_row]
+    left = [to_row[k] for k in range(a0) if k in to_row]
+    right = [to_row[k] for k in range(a1, len(said)) if k in to_row]
+    if core:
+        q0, q1 = min(core), max(core)
+    else:
+        q0 = left[-1] + 1 if left else 0
+        q1 = right[0] - 1 if right else len(quote) - 1
+        # Only one side is known: as many row words as the quote changes.
+        if not right:
+            q1 = min(q1, q0 + (a1 - a0) - 1)
+        if not left:
+            q0 = max(q0, q1 - (a1 - a0) + 1)
+    while q0 < q1 and not _same(quote[q0]):
+        q0 += 1                                # an arrow or a dash before the words
+    while q1 > q0 and not _same(quote[q1]):
+        q1 -= 1
+    if q0 > q1 or q1 - q0 > (a1 - a0) + 1:
+        return ann                             # not on this row: as before
+    j0, j1 = i0 + q0, i0 + q1
+    return dict(ann,
+                text=" ".join(fix[p:len(fix) - s]) + tail,
+                anchor_text=row[found[j0][0]:found[j1][1]],
+                words=[j0, j1, n],
+                span=[round(_visual_fraction(row, found[j0][0]), 4),
+                      round(_visual_fraction(row, found[j1][1]), 4)])
 
 
 def symbols(error: dict[str, Any]) -> str:
