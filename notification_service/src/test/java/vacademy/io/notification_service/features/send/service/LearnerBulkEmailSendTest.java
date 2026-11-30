@@ -181,4 +181,57 @@ class LearnerBulkEmailSendTest {
         assertThat(delivered.get(7).getEmail()).isNull();
         assertThat(blockReads).containsExactly(500, 120);
     }
+
+    @Test
+    void whenAdminCoreCannotAnswerTheBatchWaitsForRecoveryInsteadOfFailing() throws Exception {
+        SendBatchRepository repo = mock(SendBatchRepository.class);
+        SendChannelRouter router = mock(SendChannelRouter.class);
+        BulkEmailDailyBudget budget = mock(BulkEmailDailyBudget.class);
+        NotificationLogRepository logs = mock(NotificationLogRepository.class);
+        when(budget.tryReserve(anyInt())).thenReturn(true);
+        when(repo.claimBatch(anyString(), any())).thenReturn(1);
+        when(logs.countEmailOutcomesSince(anyString(), any())).thenReturn(Collections.emptyList());
+        when(router.routeSync(any())).thenAnswer(call -> {
+            UnifiedSendRequest chunk = call.getArgument(0);
+            return UnifiedSendResponse.builder().results(chunk.getRecipients().stream()
+                    .map(r -> UnifiedSendResponse.RecipientResult.builder().email(r.getEmail())
+                            .success(true).status("SENT").build())
+                    .toList()).build();
+        });
+        BulkEmailLanes lanes = new BulkEmailLanes(600_000, 600_000, 3);
+        BatchProcessorService real = new BatchProcessorService(repo, objectMapper, lanes, logs, budget);
+        real.setChannelRouter(router);
+        real.learnerReadRetryWaitMs = new long[] {0, 0, 0};
+        // Each learner list retries before giving up; this reader fails every call after the first block.
+        int[] reads = {0};
+        real.setLearnerRows((institute, ids) -> {
+            if (reads[0]++ > 0) throw new IllegalStateException("admin-core down");
+            List<JsonNode> rows = new ArrayList<>();
+            for (String id : ids) {
+                ObjectNode row = objectMapper.createObjectNode();
+                row.put("user_id", id);
+                row.put("email", id + "@example.com");
+                rows.add(row);
+            }
+            return rows;
+        });
+
+        // Resumed at 490: the chunk 490-514 straddles the first block and the unreadable second one.
+        List<String> ids = IntStream.range(0, 620).mapToObj(i -> "u" + i).toList();
+        SendBatch batch = SendBatch.builder().id("b1").instituteId(INSTITUTE).channel("EMAIL").source(BLAST)
+                .sourceId("send-1").totalRecipients(620).sentCount(490).failedCount(0).status("QUEUED")
+                .requestPayload(objectMapper.writeValueAsString(request("EMAIL", BLAST, ids))).build();
+        when(repo.findById("b1")).thenReturn(Optional.of(batch));
+
+        real.processAsyncBatch("b1");
+
+        verify(repo, timeout(5000)).claimBatch(eq("b1"), any());
+        for (int waited = 0; lanes.isPending("b1") && waited < 5000; waited += 20) {
+            Thread.sleep(20);
+        }
+        assertThat(lanes.isPending("b1")).isFalse();
+        assertThat(reads[0]).isEqualTo(5);
+        verify(router, never()).routeSync(any());
+        verify(repo, never()).finishBatch(anyString(), anyString(), anyInt(), anyInt(), any(), any(), any());
+    }
 }

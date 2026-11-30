@@ -81,6 +81,8 @@ public class BatchProcessorService {
 
     // Reads learner rows for sends given as learner ids — set by UnifiedSendService, like the router.
     private LearnerRecipientList.LearnerRows learnerRows;
+    // Waits between failed reads of learner rows; tests shorten them.
+    long[] learnerReadRetryWaitMs = LearnerRecipientList.RETRY_WAIT_MS;
 
     void setLearnerRows(LearnerRecipientList.LearnerRows learnerRows) {
         this.learnerRows = learnerRows;
@@ -94,7 +96,8 @@ public class BatchProcessorService {
         if (learnerRows == null) {
             throw new IllegalStateException("Learner rows reader not initialized");
         }
-        return new LearnerRecipientList(request.getInstituteId(), request.getLearners(), learnerRows);
+        return new LearnerRecipientList(request.getInstituteId(), request.getLearners(), learnerRows,
+                learnerReadRetryWaitMs);
     }
 
     @Async
@@ -190,6 +193,19 @@ public class BatchProcessorService {
             for (int i = sent + failed; i < allRecipients.size(); i += chunkSize) {
                 int end = Math.min(i + chunkSize, allRecipients.size());
                 List<UnifiedSendRequest.Recipient> chunk = allRecipients.subList(i, end);
+                if (allRecipients instanceof LearnerRecipientList) {
+                    // Read this chunk's learners before any of it goes out, so a failed read sends nobody twice.
+                    try {
+                        chunk = new ArrayList<>(chunk);
+                    } catch (LearnerRecipientList.RowsUnavailableException e) {
+                        // Left running: once it has been quiet for STALE_AFTER_MINUTES, recovery puts it back
+                        // on its lane and it carries on from here. An admin-core outage delays the send
+                        // instead of ending it.
+                        log.warn("Email batch {} of institute {} waits at {} of {}: {}",
+                                batchId, instituteId, i, allRecipients.size(), e.getMessage());
+                        return;
+                    }
+                }
 
                 String stopReason = canAutoStop ? currentStopReason(instituteId) : null;
                 if (stopReason != null) {
