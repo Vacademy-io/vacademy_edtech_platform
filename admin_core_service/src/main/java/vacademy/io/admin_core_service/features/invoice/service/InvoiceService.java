@@ -6957,7 +6957,7 @@ public class InvoiceService {
                 .proformaNumber(finalizedFromProformaNumber(invoice))
                 .invoiceDate(invoice.getInvoiceDate())
                 .dueDate(invoice.getDueDate())
-                .subtotal(subtotal)
+                .subtotal(displaySubtotal(subtotal, taxAmount, totalAmount, taxIncluded))
                 .discountAmount(BigDecimal.ZERO)
                 .taxAmount(taxAmount)
                 .totalAmount(totalAmount)
@@ -7061,6 +7061,27 @@ public class InvoiceService {
                     .build());
         }
         return lineItemData;
+    }
+
+    /**
+     * The figure {{subtotal}} should print. Templates read it as PRE-TAX and pair it with
+     * {{tax_amount}} to show "Subtotal + Tax = Total". Admin and live-session invoices store
+     * the GROSS line sum as subtotal, which for a tax-inclusive invoice is the same number as
+     * the total — so the PDF read 5,000 + 762.71 = 5,000. Strip the embedded tax back out.
+     *
+     * Only when subtotal equals total: enrolment invoices already store the net subtotal
+     * (subtotal + tax = total), and regenerating one through the persisted path must not
+     * subtract the tax a second time.
+     */
+    static BigDecimal displaySubtotal(BigDecimal subtotal, BigDecimal taxAmount,
+            BigDecimal totalAmount, Boolean taxIncluded) {
+        if (subtotal == null || taxAmount == null || totalAmount == null
+                || !Boolean.TRUE.equals(taxIncluded)
+                || taxAmount.compareTo(BigDecimal.ZERO) <= 0
+                || subtotal.compareTo(totalAmount) != 0) {
+            return subtotal;
+        }
+        return subtotal.subtract(taxAmount);
     }
 
     private String buildTaxLineDescription(String taxLabel, BigDecimal taxRate) {
@@ -7283,7 +7304,7 @@ public class InvoiceService {
                         ? DOCUMENT_NUMBER_LABEL_PROFORMA : DOCUMENT_NUMBER_LABEL_INVOICE)
                 .invoiceDate(request.getInvoiceDate() != null ? request.getInvoiceDate() : LocalDateTime.now())
                 .dueDate(request.getDueDate())
-                .subtotal(subtotal)
+                .subtotal(displaySubtotal(subtotal, taxAmount, totalAmount, taxIncluded))
                 .discountAmount(BigDecimal.ZERO)
                 .taxAmount(taxAmount)
                 .totalAmount(totalAmount)
@@ -7563,7 +7584,8 @@ public class InvoiceService {
                 .proformaNumber(finalizedFromProformaNumber(invoice))
                 .invoiceDate(invoice.getInvoiceDate())
                 .dueDate(invoice.getDueDate())
-                .subtotal(invoice.getSubtotal())
+                .subtotal(displaySubtotal(invoice.getSubtotal(), invoice.getTaxAmount(),
+                        invoice.getTotalAmount(), invoice.getTaxIncluded()))
                 .discountAmount(invoice.getDiscountAmount())
                 .taxAmount(invoice.getTaxAmount())
                 .totalAmount(invoice.getTotalAmount())
