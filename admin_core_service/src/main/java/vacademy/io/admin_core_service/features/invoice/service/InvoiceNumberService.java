@@ -6,6 +6,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import vacademy.io.admin_core_service.features.billing_profile.service.BillingProfileNumbering;
 import vacademy.io.admin_core_service.features.invoice.dto.InvoiceNumberAllocation;
 import vacademy.io.admin_core_service.features.invoice.dto.InvoiceNumberConfig;
 import vacademy.io.admin_core_service.features.invoice.dto.InvoiceNumberContext;
@@ -64,6 +66,7 @@ public class InvoiceNumberService {
      * invoice.
      */
     public InvoiceNumberAllocation generate(InvoiceNumberConfig config, InvoiceNumberContext context) {
+        queueBehindProfileIssuers(context);
         InvoiceNumberConfig effective = resolveUsableConfig(selectSeries(config, context));
         String scopeKey = scopeKeyFor(effective, context);
         InvoiceNumberAllocation reused = reuseReleased(effective, context, scopeKey);
@@ -71,6 +74,29 @@ public class InvoiceNumberService {
             return reused;
         }
         return renderFrom(effective, context, scopeKey, nextSeq(effective, context.getInstituteId(), scopeKey), 0);
+    }
+
+    /**
+     * For a billing profile's series only: takes a row lock on the profile until the caller's
+     * transaction ends, so two documents of one profile are numbered one after the other rather
+     * than both reading the same highest position. The lock is skipped when there is no write
+     * transaction to hold it; the unique number constraint still settles that case, through
+     * {@link #nextAfterCollision}. Never throws.
+     */
+    private void queueBehindProfileIssuers(InvoiceNumberContext context) {
+        if (entityManager == null || !BillingProfileNumbering.isProfileSeries(context)
+                || !TransactionSynchronizationManager.isActualTransactionActive()
+                || TransactionSynchronizationManager.isCurrentTransactionReadOnly()) {
+            return;
+        }
+        try {
+            entityManager.createNativeQuery("SELECT id FROM billing_profile WHERE id = ?1 FOR UPDATE")
+                    .setParameter(1, context.getBillingProfileId())
+                    .getResultList();
+        } catch (Exception e) {
+            log.warn("Could not queue behind other issuers of billing profile {}: {}",
+                    context.getBillingProfileId(), e.getMessage());
+        }
     }
 
     /**
@@ -132,6 +158,13 @@ public class InvoiceNumberService {
     public InvoiceNumberAllocation nextAfterCollision(InvoiceNumberConfig config,
                                                       InvoiceNumberContext context,
                                                       int attempt) {
+        if (BillingProfileNumbering.isProfileSeries(context)) {
+            // A profile's series has no pre-V432 numbers in it, so the insert was lost to another
+            // document of the same series, which is committed by now. Counting on from the
+            // highest issued position gives the very next number; adding the attempt count on
+            // top (as below) would leave that one unused.
+            return generate(config, context);
+        }
         InvoiceNumberConfig effective = resolveUsableConfig(selectSeries(config, context));
         String scopeKey = scopeKeyFor(effective, context);
         long start = nextSeq(effective, context.getInstituteId(), scopeKey);

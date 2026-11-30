@@ -139,6 +139,65 @@ public class SchoolFeeReceiptService {
     @Autowired
     private vacademy.io.admin_core_service.features.common.repository.CustomFieldValuesRepository customFieldValuesRepository;
 
+    /** Null in tests that build this service by hand; every use checks. */
+    @Autowired(required = false)
+    private vacademy.io.admin_core_service.features.billing_profile.service.BillingProfileResolver billingProfileResolver;
+
+    /**
+     * The billing profile a new receipt for these bills is issued under: the profile of the
+     * centre the bills share (the centre the receipt is filed under), else the institute's
+     * default profile, else none. Always none for an institute that has no profile.
+     */
+    private vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot sellerProfileFor(String instituteId, List<StudentFeePayment> bills) {
+        if (billingProfileResolver == null || bills == null) {
+            return null;
+        }
+        return billingProfileResolver.resolve(instituteId,
+                () -> vacademy.io.admin_core_service.features.centre.service.CentreResolver
+                        .singleCentre(bills.stream().map(StudentFeePayment::getSubOrgId).toList()));
+    }
+
+    /** The institute as the receipt names it: with the billing profile's identity when one applies. */
+    private static Institute sellerInstitute(Institute institute, vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot seller) {
+        return seller != null ? seller.overlayOn(institute) : institute;
+    }
+
+    /**
+     * Fills the tokens that exist only for a billing profile's details. With no profile the
+     * template is returned as it is.
+     */
+    private static String withSellerDetails(String template, vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot seller) {
+        if (seller == null || template == null) {
+            return template;
+        }
+        StringBuilder taxIds = new StringBuilder();
+        for (vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot.TaxId id : seller.allTaxIds()) {
+            if (taxIds.length() > 0) {
+                taxIds.append("<br/>");
+            }
+            if (StringUtils.hasText(id.getLabel())) {
+                taxIds.append(escapeText(id.getLabel().trim())).append(": ");
+            }
+            taxIds.append(escapeText(id.getValue().trim()));
+        }
+        return template
+                .replace("{{seller_legal_name}}", escapeText(seller.getLegalName()))
+                .replace("{{seller_tax_id_label}}", escapeText(seller.getTaxIdLabel()))
+                .replace("{{seller_tax_id}}", escapeText(seller.getTaxId()))
+                .replace("{{seller_tax_ids}}", taxIds.toString())
+                .replace("{{seller_bank_details}}", escapeText(seller.getBankDetails()).replace("\n", "<br/>"))
+                .replace("{{seller_footer}}", escapeText(seller.getFooterText()).replace("\n", "<br/>"))
+                .replace("{{seller_terms}}", escapeText(seller.getTermsText()).replace("\n", "<br/>"));
+    }
+
+    private static String escapeText(String value) {
+        if (value == null) {
+            return "";
+        }
+        return value.trim().replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+                .replace("\"", "&quot;");
+    }
+
     /**
      * Generate a school fee receipt PDF and send it via email.
      * This is the only public method — called from SchoolEnrollService after FIFO
@@ -202,14 +261,16 @@ public class SchoolFeeReceiptService {
             BigDecimal balanceDue = totalExpected.add(totalPenalty).subtract(totalConcession).subtract(totalPaid);
 
             // 5. Generate receipt number
-            InvoiceNumberAllocation receiptAllocation = generateReceiptNumber(instituteId, userId, firstUserPlanId(feePayments));
+            final vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot sellerProfile = sellerProfileFor(instituteId, feePayments);
+            InvoiceNumberAllocation receiptAllocation = generateReceiptNumber(instituteId, userId,
+                    firstUserPlanId(feePayments), sellerProfile);
             String receiptNumber = receiptAllocation.number();
 
             // 6. Load school fee receipt template
-            String templateHtml = loadSchoolFeeReceiptTemplate(instituteId);
+            String templateHtml = withSellerDetails(loadSchoolFeeReceiptTemplate(instituteId), sellerProfile);
 
             // 7. Replace placeholders (includes fee table HTML)
-            String filledTemplate = replacePlaceholders(templateHtml, user, institute, feePayments,
+            String filledTemplate = replacePlaceholders(templateHtml, user, sellerInstitute(institute, sellerProfile), feePayments,
                     receiptNumber, amountPaid, transactionId, paymentMode,
                     totalExpected, totalPaid, totalConcession, totalPenalty, balanceDue, currency);
 
@@ -222,7 +283,7 @@ public class SchoolFeeReceiptService {
             // 10. Save to invoice table
             Invoice invoice = saveReceipt(userId, instituteId, receiptAllocation, pdfFileId,
                     amountPaid, totalExpected, totalPaid, totalConcession, totalPenalty, balanceDue, currency,
-                    "STUDENT_FEE_PAYMENT", feePayments.get(0).getId(), feePayments);
+                    "STUDENT_FEE_PAYMENT", feePayments.get(0).getId(), feePayments, sellerProfile);
 
             // 11. Save line items (one per installment)
             saveLineItems(invoice, feePayments, currency);
@@ -315,14 +376,16 @@ public class SchoolFeeReceiptService {
             BigDecimal balanceDue = totalExpected.add(totalPenalty).subtract(totalConcession).subtract(totalPaid);
 
             // 5. Generate receipt number
-            InvoiceNumberAllocation receiptAllocation = generateReceiptNumber(instituteId, userId, firstUserPlanId(feePayments));
+            final vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot sellerProfile = sellerProfileFor(instituteId, feePayments);
+            InvoiceNumberAllocation receiptAllocation = generateReceiptNumber(instituteId, userId,
+                    firstUserPlanId(feePayments), sellerProfile);
             String receiptNumber = receiptAllocation.number();
 
             // 6. Load school fee receipt template
-            String templateHtml = loadSchoolFeeReceiptTemplate(instituteId);
+            String templateHtml = withSellerDetails(loadSchoolFeeReceiptTemplate(instituteId), sellerProfile);
 
             // 7. Replace placeholders (includes fee table HTML)
-            String filledTemplate = replacePlaceholders(templateHtml, user, institute, feePayments,
+            String filledTemplate = replacePlaceholders(templateHtml, user, sellerInstitute(institute, sellerProfile), feePayments,
                     receiptNumber, amountPaid, transactionId, paymentMode,
                     totalExpected, totalPaid, totalConcession, totalPenalty, balanceDue, currency);
 
@@ -335,7 +398,7 @@ public class SchoolFeeReceiptService {
             // 10. Save to invoice table
             Invoice invoice = saveReceipt(userId, instituteId, receiptAllocation, pdfFileId,
                     amountPaid, totalExpected, totalPaid, totalConcession, totalPenalty, balanceDue, currency,
-                    "STUDENT_FEE_PAYMENT", feePayments.get(0).getId(), feePayments);
+                    "STUDENT_FEE_PAYMENT", feePayments.get(0).getId(), feePayments, sellerProfile);
 
             // 11. Save line items (only for paid installments)
             saveLineItems(invoice, feePayments, currency);
@@ -406,11 +469,13 @@ public class SchoolFeeReceiptService {
         }
         BigDecimal balanceDue = totalExpected.add(totalPenalty).subtract(totalConcession).subtract(totalPaid);
 
-        InvoiceNumberAllocation receiptAllocation = generateReceiptNumber(instituteId, userId, firstUserPlanId(feePayments));
+        final vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot sellerProfile = sellerProfileFor(instituteId, feePayments);
+        InvoiceNumberAllocation receiptAllocation = generateReceiptNumber(instituteId, userId,
+                firstUserPlanId(feePayments), sellerProfile);
         String receiptNumber = receiptAllocation.number();
-        String templateHtml = loadSchoolFeeReceiptTemplate(instituteId);
+        String templateHtml = withSellerDetails(loadSchoolFeeReceiptTemplate(instituteId), sellerProfile);
 
-        String filledTemplate = replacePlaceholders(templateHtml, user, institute, feePayments,
+        String filledTemplate = replacePlaceholders(templateHtml, user, sellerInstitute(institute, sellerProfile), feePayments,
                 receiptNumber, totalPaid, receiptNumber, "STATEMENT",
                 totalExpected, totalPaid, totalConcession, totalPenalty, balanceDue, currency);
 
@@ -420,7 +485,7 @@ public class SchoolFeeReceiptService {
         // Save invoice record
         saveReceipt(userId, instituteId, receiptAllocation, pdfFileId,
                 totalPaid, totalExpected, totalPaid, totalConcession, totalPenalty, balanceDue, currency,
-                "STUDENT_FEE_PAYMENT", feePayments.get(0).getId(), feePayments);
+                "STUDENT_FEE_PAYMENT", feePayments.get(0).getId(), feePayments, sellerProfile);
 
         return pdfFileId;
     }
@@ -465,7 +530,8 @@ public class SchoolFeeReceiptService {
                 .map(StudentFeePayment::getUserPlanId).filter(StringUtils::hasText).findFirst().orElse(null);
     }
 
-    private InvoiceNumberAllocation generateReceiptNumber(String instituteId, String userId, String userPlanId) {
+    private InvoiceNumberAllocation generateReceiptNumber(String instituteId, String userId, String userPlanId,
+            vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot sellerProfile) {
         Institute institute = instituteRepository.findById(instituteId).orElse(null);
         InvoiceNumberConfig config = InvoiceNumberConfig.fromInvoiceSettings(
                 institute != null ? getInvoiceSettings(institute) : null);
@@ -506,6 +572,8 @@ public class SchoolFeeReceiptService {
                 .docType(RECEIPT_PREFIX)
                 .build();
 
+        // A billing profile with its own series numbers its receipts there; otherwise unchanged.
+        config = vacademy.io.admin_core_service.features.billing_profile.service.BillingProfileNumbering.apply(sellerProfile, config, context);
         InvoiceNumberAllocation allocation = invoiceNumberService.generate(config, context);
         log.debug("Generated receipt number: {}", allocation.number());
         return allocation;
@@ -1130,8 +1198,12 @@ public class SchoolFeeReceiptService {
             BigDecimal totalExpected, BigDecimal totalPaid,
             BigDecimal totalConcession, BigDecimal totalPenalty,
             BigDecimal balanceDue, String currency,
-            String source, String sourceId, List<StudentFeePayment> coveredBills) {
+            String source, String sourceId, List<StudentFeePayment> coveredBills,
+            vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot sellerProfile) {
         Invoice invoice = new Invoice();
+        if (sellerProfile != null) {
+            invoice.setBillingProfileId(sellerProfile.getProfileId());
+        }
         // A receipt is filed under the centre its bills share (null = head office or mixed).
         if (coveredBills != null) {
             invoice.setSubOrgId(vacademy.io.admin_core_service.features.centre.service.CentreResolver
@@ -1168,6 +1240,10 @@ public class SchoolFeeReceiptService {
             receiptData.put("totalPenalty", totalPenalty);
             receiptData.put("balanceDue", balanceDue);
             receiptData.put("amountPaidNow", amountPaid);
+            if (sellerProfile != null) {
+                // The seller details as issued, so a later re-render never follows a profile edit.
+                receiptData.put(vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot.JSON_KEY, vacademy.io.admin_core_service.features.billing_profile.service.BillingProfileResolver.toStored(sellerProfile));
+            }
             ObjectMapper objectMapper = new ObjectMapper();
             invoice.setInvoiceDataJson(objectMapper.writeValueAsString(receiptData));
         } catch (Exception e) {

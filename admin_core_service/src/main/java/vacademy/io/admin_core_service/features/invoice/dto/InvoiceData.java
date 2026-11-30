@@ -130,6 +130,16 @@ public class InvoiceData {
      * so the admin doesn't re-type them. Null when the user has no saved profile.
      */
     private Map<String, String> billingProfile;
+
+    /**
+     * The seller identity this document is issued under, when a billing profile applies to
+     * it (see {@code BillingProfileResolver}). Null, and absent from the stored JSON, for every
+     * other document: those render from the institute's own details exactly as before.
+     */
+    @com.fasterxml.jackson.annotation.JsonProperty(
+            vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot.JSON_KEY)
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private vacademy.io.admin_core_service.features.billing_profile.dto.BillingProfileSnapshot sellerProfile;
 }
 
 
