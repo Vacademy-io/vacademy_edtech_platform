@@ -130,5 +130,25 @@
         "calls": "Calls",
         "counsellors": "Counsellors",
         "pipeline": "Pipeline stages"
+    },
+    "gate": {
+        "title": "Vacademy training videos",
+        "subtitle": "Enter your email and we’ll send you a 6-digit code to open every training video.",
+        "emailLabel": "Email",
+        "emailPlaceholder": "you@school.com",
+        "sendCode": "Send code",
+        "sending": "Sending…",
+        "codeSent": "We sent a 6-digit code to {{email}}. It works for 10 minutes.",
+        "codeLabel": "Code",
+        "verify": "See the videos",
+        "verifying": "Checking…",
+        "changeEmail": "Use another email",
+        "resend": "Resend code",
+        "resendIn": "Resend in {{seconds}}s",
+        "invalidEmail": "Enter a valid email address.",
+        "invalidCode": "Enter the 6-digit code from the email.",
+        "sendFailed": "We could not send the code. Please try again.",
+        "verifyFailed": "That code did not work. Check the latest email or ask for a new code.",
+        "signOut": "Use another email"
     }
 }

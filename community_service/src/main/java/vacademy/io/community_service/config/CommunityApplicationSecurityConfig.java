@@ -62,6 +62,9 @@ public class CommunityApplicationSecurityConfig {
             "/community-service/public/v1/onboarding/**",
             // Public plan builder (rate card + quote) - open for the pricing page
             "/community-service/public/v1/pricing/**",
+            // Shareable training page: email code in, then a signed pass reads the video list.
+            // The controller checks the pass itself; only the two code routes are truly open.
+            "/community-service/public/v1/training/**",
             // /community-service/bbb/** (pool health check and start/stop) is NOT listed: it
             // needs a signed-in platform super admin (Super Admin portal); the scheduled
             // jobs run in-process and never call it over HTTP.

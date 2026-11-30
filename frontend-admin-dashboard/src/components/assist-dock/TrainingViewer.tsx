@@ -1,4 +1,13 @@
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import {
+    useCallback,
+    useDeferredValue,
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+    type ReactNode,
+} from 'react';
+import type { UseQueryResult } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useRouterState } from '@tanstack/react-router';
 import {
@@ -15,7 +24,7 @@ import { ChipToggleGroup } from '@/components/design-system/chips';
 import { Progress } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
-import { useTrainingVideos } from '@/services/training-videos';
+import { useTrainingVideos, type TrainingVideoDto } from '@/services/training-videos';
 import { useNamingSettingsVersion } from '@/hooks/useNamingSettingsVersion';
 import {
     getTerminology,
@@ -53,10 +62,27 @@ const ALL_MODULES = '__all__';
  *  - Google-style search (synonyms, Hinglish, typos, per-video keywords) — see training/search.ts
  *  - everything reads in the institute's own words (Naming Settings) — see training/terminology.ts
  */
-export function TrainingViewer({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function TrainingViewer({
+    open,
+    onClose,
+    variant = 'popup',
+    source,
+    headerEnd,
+}: {
+    open: boolean;
+    onClose: () => void;
+    /** 'page' = the public /training page: full screen, no backdrop, no close button. */
+    variant?: 'popup' | 'page';
+    /** Videos from elsewhere (the public page's pass); default is the signed-in admin list. */
+    source?: UseQueryResult<TrainingVideoDto[]>;
+    /** Replaces the close button in the header (the public page shows the verified email). */
+    headerEnd?: ReactNode;
+}) {
     const { t } = useTranslation('trainingViewer');
+    const isPage = variant === 'page';
     // Deferred like the roadmap body - only downloaded while the popup is open.
-    const videos = useTrainingVideos(open);
+    const ownVideos = useTrainingVideos(open && !source);
+    const videos = source ?? ownVideos;
     const namingVersion = useNamingSettingsVersion();
     useTrainingLocalVersion();
     const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -205,11 +231,11 @@ export function TrainingViewer({ open, onClose }: { open: boolean; onClose: () =
             else if (playing) setPlaying(null);
             else if (query) clearSearch();
             else if (browse.kind === 'section') setBrowse({ kind: 'home' });
-            else onClose();
+            else if (!isPage) onClose();
         };
         document.addEventListener('keydown', handleKey);
         return () => document.removeEventListener('keydown', handleKey);
-    }, [open, suggestOpen, playing, query, browse, onClose, clearSearch]);
+    }, [open, isPage, suggestOpen, playing, query, browse, onClose, clearSearch]);
 
     if (!open) return null;
 
@@ -335,14 +361,21 @@ export function TrainingViewer({ open, onClose }: { open: boolean; onClose: () =
 
     return (
         <div
-            className="fixed inset-0 z-50 flex justify-center bg-black/60 p-0 sm:p-4 lg:p-8"
-            role="dialog"
-            aria-modal="true"
+            className={
+                isPage
+                    ? 'flex h-dvh justify-center bg-card'
+                    : 'fixed inset-0 z-50 flex justify-center bg-black/60 p-0 sm:p-4 lg:p-8'
+            }
+            role={isPage ? 'main' : 'dialog'}
+            aria-modal={isPage ? undefined : true}
             aria-labelledby="training-viewer-title"
-            onClick={onClose}
+            onClick={isPage ? undefined : onClose}
         >
             <div
-                className="flex size-full flex-col overflow-hidden bg-card text-card-foreground shadow-xl sm:rounded-lg"
+                className={cn(
+                    'flex size-full flex-col overflow-hidden bg-card text-card-foreground',
+                    !isPage && 'shadow-xl sm:rounded-lg'
+                )}
                 onClick={(e) => e.stopPropagation()}
             >
                 {/* Header: title + search + close */}
@@ -449,16 +482,20 @@ export function TrainingViewer({ open, onClose }: { open: boolean; onClose: () =
                             </div>
                         ) : null}
                     </div>
-                    <MyButton
-                        buttonType="text"
-                        layoutVariant="icon"
-                        scale="large"
-                        aria-label={t('closeAriaLabel')}
-                        onClick={onClose}
-                        className="text-neutral-500"
-                    >
-                        <X size={20} />
-                    </MyButton>
+                    {isPage ? (
+                        headerEnd
+                    ) : (
+                        <MyButton
+                            buttonType="text"
+                            layoutVariant="icon"
+                            scale="large"
+                            aria-label={t('closeAriaLabel')}
+                            onClick={onClose}
+                            className="text-neutral-500"
+                        >
+                            <X size={20} />
+                        </MyButton>
+                    )}
                 </div>
 
                 <div className="flex min-h-0 flex-1 flex-col md:flex-row">

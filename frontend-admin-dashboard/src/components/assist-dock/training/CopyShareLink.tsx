@@ -7,6 +7,7 @@ import { MyButton } from '@/components/design-system/button';
 import { copyTextToClipboard } from '@/lib/clipboard';
 import { SHORT_LINK_SOURCE, getOrCreateShortLink, toShortCodeHint } from '@/services/short-link';
 import type { LibraryVideo } from './search';
+import { useTrainingIsPublic } from './public-context';
 
 const stripScheme = (url: string) => url.replace(/^https?:\/\//, '');
 
@@ -27,6 +28,7 @@ export function CopyShareLink({ video }: { video: LibraryVideo }) {
     const { t } = useTranslation('trainingViewer');
     const queryClient = useQueryClient();
     const [busy, setBusy] = useState(false);
+    const isPublic = useTrainingIsPublic();
 
     const copy = async () => {
         setBusy(true);
@@ -55,6 +57,9 @@ export function CopyShareLink({ video }: { video: LibraryVideo }) {
         else if (shortened) toast.success(t('shareLinkCopied', { url: stripScheme(url) }));
         else toast.success(t('shareLinkFallbackCopied'));
     };
+
+    // The shortener needs an admin session; public visitors share the page link instead.
+    if (isPublic) return null;
 
     return (
         <MyButton buttonType="secondary" scale="medium" onClick={copy} disable={busy}>
