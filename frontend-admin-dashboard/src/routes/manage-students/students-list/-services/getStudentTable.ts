@@ -1,3 +1,4 @@
+import axios from 'axios';
 import { useQuery } from '@tanstack/react-query';
 import {
     StudentFilterRequest,
@@ -94,15 +95,29 @@ export const SELECT_ALL_ROWS_PER_CALL = 500;
  *     after another, waiting at least as long as the last batch took.
  *
  * Both read the replica. Rows come back in list order, once each.
+ *
+ * Pages through the list itself (fetchAllStudentPages) when the server says rows by id would not be
+ * the list's rows — under custom-field, payment-status or invite filters the list shows one row per
+ * matching enrollment — or when the caller may not use step one (the read-only demo user) or the
+ * server does not have it yet.
  */
 export const fetchAllMatchingStudents = async (
     filters: StudentFilterRequest,
     onProgress?: (loaded: number, total: number) => void
 ): Promise<StudentTable[]> => {
-    const { data } = await authenticatedAxiosInstance.post<{ user_ids: string[]; total: number }>(
-        GET_STUDENTS_ALL_USER_IDS,
-        filters
-    );
+    let data: { user_ids: string[]; total: number; use_list_pages?: boolean };
+    try {
+        ({ data } = await authenticatedAxiosInstance.post(GET_STUDENTS_ALL_USER_IDS, filters));
+    } catch (error) {
+        const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+        if (status === 403 || status === 404 || status === 405) {
+            return fetchAllStudentPages(filters, onProgress);
+        }
+        throw error;
+    }
+    if (data.use_list_pages) {
+        return fetchAllStudentPages(filters, onProgress);
+    }
     const userIds = data.user_ids ?? [];
     onProgress?.(0, userIds.length);
 
