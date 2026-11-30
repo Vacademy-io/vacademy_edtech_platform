@@ -135,6 +135,10 @@ export const SendEmailDialog = () => {
     // Send state
     const [isSending, setIsSending] = useState(false);
     const [sendResult, setSendResult] = useState<BulkEmailResult | null>(null);
+    // A large send is queued in parts; how far that has got, for the send button.
+    const [queueProgress, setQueueProgress] = useState<{ queued: number; total: number } | null>(
+        null
+    );
     // False when the email cost estimate says the institute cannot pay for this send.
     const [emailAllowed, setEmailAllowed] = useState(true);
 
@@ -179,6 +183,7 @@ export const SendEmailDialog = () => {
     useEffect(() => {
         if (isSendEmailOpen) {
             setStep(1);
+            setQueueProgress(null);
             setSubject('');
             setBody('');
             setBodyView('edit');
@@ -290,6 +295,7 @@ export const SendEmailDialog = () => {
                 notificationType: 'EMAIL',
                 source: 'STUDENT_MANAGEMENT_BULK_EMAIL',
                 sourceId: uuidv4(),
+                onQueueProgress: (queued, total) => setQueueProgress({ queued, total }),
                 enrichmentOptions: {
                     includeCourse: true,
                     includeBatch: true,
@@ -315,6 +321,7 @@ export const SendEmailDialog = () => {
             toast.error(err instanceof Error ? err.message : t('toasts.unexpectedError'));
         } finally {
             setIsSending(false);
+            setQueueProgress(null);
         }
     }, [recipients, body, subject, variableMapping, t]);
 
@@ -551,6 +558,53 @@ export const SendEmailDialog = () => {
     // Step 3: review / result
     // -----------------------------------------------------------------------
     const renderReview = () => {
+        if (sendResult?.inProgress && !sendResult.insufficientCredits) {
+            // Paced send still going out: counts aren't final, the progress panel follows it.
+            const queued = sendResult.processedStudents;
+            return (
+                <div className="flex flex-col items-center gap-4 py-8">
+                    <PaperPlaneTilt className="size-12 text-primary-500" weight="fill" />
+                    <h3 className="text-lg font-semibold">{t('reviewStep.inBackgroundTitle')}</h3>
+                    <p className="max-w-sm text-center text-body text-neutral-600">
+                        {t('reviewStep.inBackgroundBody')}
+                    </p>
+                    <div className="w-full max-w-sm space-y-2 rounded-md border p-4 text-sm">
+                        <div className="flex justify-between">
+                            <span className="text-muted-foreground">
+                                {t('reviewStep.recipientsLabel')}
+                            </span>
+                            <span className="font-medium">
+                                {sendResult.totalStudents.toLocaleString()}
+                            </span>
+                        </div>
+                        <div className="flex justify-between">
+                            <span className="text-muted-foreground">
+                                {t('reviewStep.queuedLabel')}
+                            </span>
+                            <span className="font-medium text-primary-500">
+                                {queued.toLocaleString()}
+                            </span>
+                        </div>
+                    </div>
+                    {sendResult.errors.length > 0 && (
+                        <div className="max-h-32 w-full max-w-sm space-y-1 overflow-auto rounded-md border bg-muted/20 p-3 text-xs text-muted-foreground">
+                            {sendResult.errors.slice(0, 10).map((e, idx) => (
+                                <div key={`${e.studentId}-${idx}`}>
+                                    <span className="font-medium text-foreground">
+                                        {e.studentName || e.studentId}
+                                    </span>
+                                    : {e.error}
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                    <Button variant="outline" onClick={() => closeAllDialogs()} className="mt-2">
+                        {t('reviewStep.close')}
+                    </Button>
+                </div>
+            );
+        }
+
         if (sendResult) {
             // totalStudents = all recipients; failedStudents already includes both
             // hard failures and pre-send skips, so "sent" is simply total - failed.
@@ -693,7 +747,12 @@ export const SendEmailDialog = () => {
                     {isSending ? (
                         <>
                             <CircleNotch className="mr-2 size-4 animate-spin" />
-                            {t('reviewStep.sending')}
+                            {queueProgress
+                                ? t('reviewStep.queuingProgress', {
+                                      queued: queueProgress.queued.toLocaleString(),
+                                      total: queueProgress.total.toLocaleString(),
+                                  })
+                                : t('reviewStep.sending')}
                         </>
                     ) : (
                         <>

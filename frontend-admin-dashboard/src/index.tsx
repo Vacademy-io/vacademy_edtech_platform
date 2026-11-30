@@ -47,6 +47,7 @@ import {
 } from '@/services/domain-routing';
 import { OtaUpdateBanner } from '@/components/ota-update/OtaUpdateBanner';
 import { PaperReadWatcher } from '@/components/common/paper-reads/PaperReadWatcher';
+import { BulkSendProgressPanel } from '@/components/shared/bulk-send/BulkSendProgressPanel';
 import { resolveFontStack } from '@/utils/font';
 import { useTitleStore } from '@/stores/useTitleStore';
 import { getTokenFromCookie, getTokenDecodedData } from '@/lib/auth/sessionUtility';
@@ -413,6 +414,7 @@ if (!rootElement.innerHTML) {
                         <RouterProvider router={router} />
                         <OtaUpdateBanner />
                         <PaperReadWatcher onOpen={(path) => router.history.push(path)} />
+                        <BulkSendProgressPanel />
                         <Toaster />
                     </SidebarProvider>
                 </CourseSettingsProvider>

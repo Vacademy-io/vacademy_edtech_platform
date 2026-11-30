@@ -23,6 +23,14 @@ import {
     type UnifiedSendResponse,
 } from './unified-send-service';
 import { validateTemplateVariables, type ValidationResult } from '@/utils/template-validation';
+import {
+    SEND_PART_SIZE,
+    dedupeRecipients,
+    isBlastSource,
+    queueInParts,
+    sendIdFor,
+} from './bulk-email-parts';
+import { watchBulkSend } from '@/components/shared/bulk-send/bulk-send-watch';
 import { VariableContext } from './template-variables/types';
 import type { PageContext } from './page-context-resolver';
 import { detectCurrentPageContext } from '@/utils/page-context-detector';
@@ -51,6 +59,8 @@ export interface BulkEmailOptions {
     source: string;
     sourceId: string;
     enrichmentOptions?: DataEnrichmentOptions;
+    /** Large sends go out in parts; called as each part is queued. */
+    onQueueProgress?: (queued: number, total: number) => void;
 }
 
 export interface BulkEmailResult {
@@ -67,6 +77,10 @@ export interface BulkEmailResult {
     /** Still sending in the background. Counts are not final yet. */
     inProgress?: boolean;
     batchId?: string;
+    /** Id the send is followed by in the progress panel. */
+    sendId?: string;
+    /** Recipients that could not be queued because queuing stopped part way. */
+    notQueued?: number;
     /** Refused whole: not enough free emails or credits. Nothing went out. */
     insufficientCredits?: boolean;
 }
@@ -375,6 +389,7 @@ export class BulkEmailService {
             source,
             sourceId,
             enrichmentOptions = {},
+            onQueueProgress,
         } = options;
 
         // Auto-detect page context if not provided
@@ -503,35 +518,77 @@ export class BulkEmailService {
                 variables: u.placeholders,
             }));
 
+            // A blast is followed as one send (progress panel, time left) by its own id.
+            const sendId = sendIdFor(source, sourceId);
+            const inParts = recipients.length > SEND_PART_SIZE;
+            const toSend = inParts ? dedupeRecipients(recipients) : recipients;
+
             // Multi-recipient sends go through the durable batch queue (forceAsync):
             // the sync path sends each email inside the HTTP request and times out
             // on larger selections even though delivery continues server-side.
             // A multi-recipient mail is a commercial blast, so it asks for the unsubscribe footer.
             // The server adds it only when that keeps the same sender.
-            let unifiedResponse: UnifiedSendResponse = await sendNotification({
+            const request = {
                 instituteId: instituteId || '',
-                channel: 'EMAIL',
-                recipients,
-                forceAsync: recipients.length > 1,
+                channel: 'EMAIL' as const,
+                recipients: toSend,
+                forceAsync: toSend.length > 1,
                 options: {
                     emailSubject: subject,
                     emailBody: template,
-                    emailType: 'UTILITY_EMAIL',
-                    commercialBulk: recipients.length > 1,
+                    emailType: 'UTILITY_EMAIL' as const,
+                    commercialBulk: toSend.length > 1,
                     source: source,
-                    sourceId: sourceId,
+                    sourceId: sendId,
                 },
-            });
+            };
+            const follow = () => {
+                if (isBlastSource(source) && instituteId) {
+                    watchBulkSend(instituteId, sendId, toSend.length);
+                }
+            };
 
-            // Async batch: poll so short sends get real counts. Large sends are paced and run
-            // far longer than this poll, so running out of attempts is not a failure.
+            let unifiedResponse: UnifiedSendResponse;
+            let notQueued = 0;
+            const queueErrors: typeof errors = [];
+            if (inParts) {
+                // Thousands of recipients: queued in parts of SEND_PART_SIZE under one send id.
+                const outcome = await queueInParts(request, (queued, total) => {
+                    if (queued <= SEND_PART_SIZE) follow();
+                    onQueueProgress?.(queued, total);
+                });
+                notQueued = outcome.total - outcome.queued;
+                if (outcome.stoppedBecause) {
+                    queueErrors.push({
+                        studentId: 'all',
+                        studentName: 'Not queued',
+                        error: `${notQueued} of ${outcome.total} could not be queued (${outcome.stoppedBecause}). The ${outcome.queued} already queued are going out — do not send to everyone again.`,
+                    });
+                }
+                unifiedResponse = outcome.refused ?? {
+                    total: outcome.total,
+                    accepted: outcome.queued,
+                    failed: 0,
+                    status: 'PROCESSING',
+                };
+            } else {
+                unifiedResponse = await sendNotification(request);
+            }
+
+            // Async batch: a small send is polled so it gets real counts. Larger sends are paced and
+            // run far longer than any poll; the progress panel follows them instead.
             let inProgress = false;
-            if (unifiedResponse.batchId && unifiedResponse.status === 'PROCESSING') {
-                try {
-                    unifiedResponse = await waitForBatchCompletion(unifiedResponse.batchId);
-                } catch {
+            if (unifiedResponse.status === 'PROCESSING') {
+                if (unifiedResponse.batchId && toSend.length <= 100) {
+                    try {
+                        unifiedResponse = await waitForBatchCompletion(unifiedResponse.batchId);
+                    } catch {
+                        inProgress = true;
+                    }
+                } else {
                     inProgress = true;
                 }
+                if (inProgress && !inParts) follow();
             }
 
             // Refused whole for lack of free emails or credits: say so once, not per student.
@@ -578,13 +635,17 @@ export class BulkEmailService {
                 success: unifiedResponse.status !== 'FAILED' && unifiedResponse.status !== 'STOPPED',
                 totalStudents: students.length,
                 processedStudents: inProgress
-                    ? recipients.length
+                    ? toSend.length - notQueued
                     : unifiedResponse.accepted + unifiedResponse.failed,
-                failedStudents: inProgress ? errors.length : unifiedResponse.failed + errors.length,
-                errors: [...errors, ...heldBack],
+                failedStudents: inProgress
+                    ? errors.length + notQueued
+                    : unifiedResponse.failed + errors.length,
+                errors: [...queueErrors, ...errors, ...heldBack],
                 payload,
                 inProgress,
                 batchId: unifiedResponse.batchId,
+                sendId,
+                notQueued,
             };
 
             return result;

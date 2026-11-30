@@ -84,6 +84,10 @@
         "variableMappingsLabel": "वेरिएबल मैपिंग",
         "staticValueLabel": "स्थिर: \"{{value}}\"",
         "sending": "भेजा जा रहा है...",
+        "queuingProgress": "{{total}} में से {{queued}} कतार में डाले गए… यह टैब खुला रखें",
+        "inBackgroundTitle": "बैकग्राउंड में भेजा जा रहा है",
+        "inBackgroundBody": "ईमेल एक तय रफ़्तार से भेजे जाते हैं ताकि डिलीवरी ठीक रहे। प्रगति और बचा हुआ समय स्क्रीन के नीचे दाईं ओर देखें — आप यह विंडो बंद कर सकते हैं।",
+        "queuedLabel": "कतार में",
         "sendButton_one": "{{count}} विद्यार्थी को भेजें",
         "sendButton_other": "{{count}} विद्यार्थियों को भेजें"
     },

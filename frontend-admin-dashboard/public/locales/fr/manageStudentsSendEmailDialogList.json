@@ -88,6 +88,10 @@
         "variableMappingsLabel": "Associations de variables",
         "staticValueLabel": "Fixe : « {{value}} »",
         "sending": "Envoi en cours...",
+        "queuingProgress": "Mise en file de {{queued}} sur {{total}}… gardez cet onglet ouvert",
+        "inBackgroundTitle": "Envoi en arrière-plan",
+        "inBackgroundBody": "Les e-mails partent à un rythme régulier pour une bonne délivrabilité. Suivez la progression et le temps restant en bas à droite de l'écran — vous pouvez fermer cette fenêtre.",
+        "queuedLabel": "En file",
         "sendButton_one": "Envoyer à {{count}} étudiant",
         "sendButton_many": "Envoyer à {{count}} étudiants",
         "sendButton_other": "Envoyer à {{count}} étudiants"
