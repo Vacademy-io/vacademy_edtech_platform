@@ -134,6 +134,13 @@ public class UnifiedSendRequest {
         private String sourceId;
 
         /**
+         * Recipients in the whole send when it arrives in parts (same sourceId on each). The first part
+         * checks credits for all of them, so a send the institute cannot pay for is refused before any
+         * part goes out rather than stopping half way.
+         */
+        private Integer plannedTotal;
+
+        /**
          * Who is sending, for the WhatsApp Inbox and student timeline ("sent by workflow X"):
          * WORKFLOW + workflow id + workflow name. Stored on the log row's message_payload only —
          * notification_log.source / correlation_id are left exactly as before.

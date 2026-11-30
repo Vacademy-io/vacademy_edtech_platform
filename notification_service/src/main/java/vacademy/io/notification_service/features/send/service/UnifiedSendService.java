@@ -167,6 +167,10 @@ public class UnifiedSendService implements SendChannelRouter {
             }
             units += EmailUnits.of(copies, bytes);
         }
+        String sendId = opts.getSourceId();
+        boolean laterPart = opts.getPlannedTotal() != null && sendId != null && !sendId.isBlank()
+                && sendBatchRepository.existsByInstituteIdAndSourceId(request.getInstituteId(), sendId);
+        units = wholeSendUnits(units, request.getRecipients().size(), opts.getPlannedTotal(), laterPart);
         EmailBillingGate.Estimate estimate = emailBillingGate.estimate(request.getInstituteId(), cls,
                 (int) Math.min(units, Integer.MAX_VALUE));
         if (estimate.allowed()) {
@@ -185,6 +189,18 @@ public class UnifiedSendService implements SendChannelRouter {
         return UnifiedSendResponse.builder()
                 .total(total).accepted(0).failed(total)
                 .status("INSUFFICIENT_CREDITS").results(results).build();
+    }
+
+    /**
+     * Units to check credits for. The first part of a send that arrives in parts stands for the whole
+     * send (its units scaled up to plannedTotal), so an institute short of credits is refused before
+     * anything goes out. Later parts were covered by that check and are counted on their own.
+     */
+    static long wholeSendUnits(long partUnits, int partSize, Integer plannedTotal, boolean laterPart) {
+        if (laterPart || plannedTotal == null || partSize <= 0 || plannedTotal <= partSize) {
+            return partUnits;
+        }
+        return (long) Math.ceil(partUnits * (plannedTotal / (double) partSize));
     }
 
     // ==================== Attribution gating ====================
@@ -849,6 +865,7 @@ public class UnifiedSendService implements SendChannelRouter {
                     .status("QUEUED")
                     .requestPayload(objectMapper.writeValueAsString(request))
                     .source(request.getOptions() != null ? request.getOptions().getSource() : null)
+                    .sourceId(request.getOptions() != null ? request.getOptions().getSourceId() : null)
                     .build();
 
             sendBatchRepository.save(batch);
