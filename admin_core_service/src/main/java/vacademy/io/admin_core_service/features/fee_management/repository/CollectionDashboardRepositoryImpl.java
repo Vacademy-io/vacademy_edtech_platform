@@ -7,6 +7,8 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 
+import vacademy.io.admin_core_service.features.centre.service.CentreFilter;
+
 @Repository
 public class CollectionDashboardRepositoryImpl implements CollectionDashboardRepository {
 
@@ -136,15 +138,19 @@ public class CollectionDashboardRepositoryImpl implements CollectionDashboardRep
             "  AND sal.transaction_type NOT IN ('REFUND','BOUNCE_REVERSAL') " +
             "  AND pl.payment_status = 'PAID' ";
 
-    private String buildOptionalClauses(String sessionId, boolean hasFeeTypes, List<String> feeTypeIds) {
+    private static final String CENTRE_COLUMN = "sfp.sub_org_id";
+
+    private String buildOptionalClauses(String sessionId, boolean hasFeeTypes, List<String> feeTypeIds,
+                                        CentreFilter centres) {
         StringBuilder sb = new StringBuilder();
         if (sessionId != null) sb.append(SESSION_CLAUSE);
         if (hasFeeTypes) sb.append(buildFeeTypeClause(feeTypeIds));
+        sb.append(centres.sql(CENTRE_COLUMN));
         return sb.toString();
     }
 
     private void bindParams(Query q, String instituteId, String sessionId,
-                            boolean hasFeeTypes, List<String> feeTypeIds) {
+                            boolean hasFeeTypes, List<String> feeTypeIds, CentreFilter centres) {
         q.setParameter("instituteId", instituteId);
         if (sessionId != null) q.setParameter("sessionId", sessionId);
         if (hasFeeTypes) {
@@ -152,36 +158,83 @@ public class CollectionDashboardRepositoryImpl implements CollectionDashboardRep
                 q.setParameter("ft" + i, feeTypeIds.get(i));
             }
         }
+        centres.bind(q);
+    }
+
+    private static CentreFilter orOff(CentreFilter centres) {
+        return centres == null ? CentreFilter.of(null) : centres;
     }
 
     @Override
     public Object[] getCollectionSummary(String instituteId, String sessionId,
                                          boolean hasFeeTypes, List<String> feeTypeIds) {
-        String sql = SUMMARY_SELECT + BASE_WHERE + buildOptionalClauses(sessionId, hasFeeTypes, feeTypeIds);
+        return getCollectionSummary(instituteId, sessionId, hasFeeTypes, feeTypeIds, null);
+    }
+
+    @Override
+    public List<Object[]> getClassWiseBreakdown(String instituteId, String sessionId,
+                                                 boolean hasFeeTypes, List<String> feeTypeIds) {
+        return getClassWiseBreakdown(instituteId, sessionId, hasFeeTypes, feeTypeIds, null);
+    }
+
+    @Override
+    public List<Object[]> getPaymentModeBreakdown(String instituteId, String sessionId,
+                                                    boolean hasFeeTypes, List<String> feeTypeIds) {
+        return getPaymentModeBreakdown(instituteId, sessionId, hasFeeTypes, feeTypeIds, null);
+    }
+
+    @Override
+    public Object[] getCollectionSummary(String instituteId, String sessionId,
+                                         boolean hasFeeTypes, List<String> feeTypeIds, CentreFilter centres) {
+        CentreFilter centre = orOff(centres);
+        String sql = SUMMARY_SELECT + BASE_WHERE + buildOptionalClauses(sessionId, hasFeeTypes, feeTypeIds, centre);
         Query q = entityManager.createNativeQuery(sql);
-        bindParams(q, instituteId, sessionId, hasFeeTypes, feeTypeIds);
+        bindParams(q, instituteId, sessionId, hasFeeTypes, feeTypeIds, centre);
         return (Object[]) q.getSingleResult();
     }
 
     @Override
     @SuppressWarnings("unchecked")
     public List<Object[]> getClassWiseBreakdown(String instituteId, String sessionId,
-                                                 boolean hasFeeTypes, List<String> feeTypeIds) {
+                                                 boolean hasFeeTypes, List<String> feeTypeIds,
+                                                 CentreFilter centres) {
+        CentreFilter centre = orOff(centres);
         String sql = CLASS_WISE_SELECT + CLASS_WISE_FROM_WHERE
-                + buildOptionalClauses(sessionId, hasFeeTypes, feeTypeIds) + CLASS_WISE_GROUP;
+                + buildOptionalClauses(sessionId, hasFeeTypes, feeTypeIds, centre) + CLASS_WISE_GROUP;
         Query q = entityManager.createNativeQuery(sql);
-        bindParams(q, instituteId, sessionId, hasFeeTypes, feeTypeIds);
+        bindParams(q, instituteId, sessionId, hasFeeTypes, feeTypeIds, centre);
         return q.getResultList();
     }
 
     @Override
     @SuppressWarnings("unchecked")
     public List<Object[]> getPaymentModeBreakdown(String instituteId, String sessionId,
-                                                    boolean hasFeeTypes, List<String> feeTypeIds) {
+                                                    boolean hasFeeTypes, List<String> feeTypeIds,
+                                                    CentreFilter centres) {
+        CentreFilter centre = orOff(centres);
         String sql = PAYMENT_MODE_SELECT + PAYMENT_MODE_FROM
-                + buildOptionalClauses(sessionId, hasFeeTypes, feeTypeIds) + "GROUP BY " + PAYMENT_MODE_KEY;
+                + buildOptionalClauses(sessionId, hasFeeTypes, feeTypeIds, centre) + "GROUP BY " + PAYMENT_MODE_KEY;
         Query q = entityManager.createNativeQuery(sql);
-        bindParams(q, instituteId, sessionId, hasFeeTypes, feeTypeIds);
+        bindParams(q, instituteId, sessionId, hasFeeTypes, feeTypeIds, centre);
+        return q.getResultList();
+    }
+
+    // Same figures and the same rows as the summary, grouped by the bill's centre.
+    private static final String CENTRE_WISE_SELECT =
+            "SELECT sfp.sub_org_id, "
+            + SUMMARY_SELECT.substring("SELECT ".length());
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public List<Object[]> getCentreWiseBreakdown(String instituteId, String sessionId,
+                                                  boolean hasFeeTypes, List<String> feeTypeIds,
+                                                  CentreFilter centres) {
+        CentreFilter centre = orOff(centres);
+        String sql = CENTRE_WISE_SELECT + BASE_WHERE
+                + buildOptionalClauses(sessionId, hasFeeTypes, feeTypeIds, centre)
+                + "GROUP BY sfp.sub_org_id ORDER BY sfp.sub_org_id NULLS LAST";
+        Query q = entityManager.createNativeQuery(sql);
+        bindParams(q, instituteId, sessionId, hasFeeTypes, feeTypeIds, centre);
         return q.getResultList();
     }
 }

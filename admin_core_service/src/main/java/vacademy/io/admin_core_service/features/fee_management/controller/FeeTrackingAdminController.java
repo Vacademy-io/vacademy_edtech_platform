@@ -88,6 +88,27 @@ public class FeeTrackingAdminController {
     @Autowired
     private StudentFeePaymentRepository studentFeePaymentRepository;
 
+    // Centre scoping (CENTRE_SETTING.scopeFinanceToCentre), applied after the access checks
+    // above and never instead of them. Null only in tests that build this controller by hand.
+    @Autowired(required = false)
+    private vacademy.io.admin_core_service.features.centre.service.CentreScopeGuard centreScopeGuard;
+
+    private void centreLearner(CustomUserDetails user, String instituteId, String learnerUserId) {
+        if (centreScopeGuard != null) {
+            centreScopeGuard.requireLearner(user, instituteId, learnerUserId);
+        }
+    }
+
+    private void centreBills(CustomUserDetails user, String instituteId, java.util.Collection<String> billIds) {
+        if (centreScopeGuard != null) {
+            centreScopeGuard.requireBills(user, instituteId, billIds);
+        }
+    }
+
+    private List<String> centreIds(CustomUserDetails user, String instituteId, List<String> requested) {
+        return centreScopeGuard != null ? centreScopeGuard.scopedSubOrgIds(user, instituteId, requested) : requested;
+    }
+
     @PostMapping("/{userId}/dues")
     public ResponseEntity<StudentDuesPageResponse> getStudentDues(
             @PathVariable("userId") String userId,
@@ -95,6 +116,7 @@ public class FeeTrackingAdminController {
             @RequestBody(required = false) DuesFilterRequest filter,
             @RequestAttribute("user") CustomUserDetails user) {
         feeAccessGuard.requireStaffOrLearnerSide(user, userId, instituteId);
+        centreLearner(user, instituteId, userId);
 
         List<StudentFeePaymentDTO> dues = feeTrackingService.getStudentDues(userId, instituteId);
 
@@ -191,6 +213,7 @@ public class FeeTrackingAdminController {
             @RequestParam("instituteId") String instituteId,
             @RequestAttribute("user") CustomUserDetails user) {
         feeAccessGuard.requireStaff(user, instituteId);
+        centreLearner(user, instituteId, userId);
         return ResponseEntity.ok(feeTrackingService.getStudentReceipts(userId, instituteId));
     }
 
@@ -200,6 +223,7 @@ public class FeeTrackingAdminController {
             @RequestParam("instituteId") String instituteId,
             @RequestAttribute("user") CustomUserDetails user) {
         feeAccessGuard.requireStaffOrLearnerSide(user, userId, instituteId);
+        centreLearner(user, instituteId, userId);
         return ResponseEntity.ok(feeTrackingService.getStudentInvoiceReceipts(userId, instituteId));
     }
 
@@ -237,6 +261,7 @@ public class FeeTrackingAdminController {
         // of the institute that owns all of them (and of the named institute, if any).
         feeAccessGuard.requireStaffOfBillsInstitute(user,
                 studentFeePaymentRepository.findByUserIdAndStatusNot(userId, "PAID"), instituteId);
+        centreLearner(user, instituteId, userId);
 
         feeLedgerAllocationService.allocatePaymentForUser(userId, amount, instituteId, allocationScope);
         return ResponseEntity.noContent().build();
@@ -263,6 +288,7 @@ public class FeeTrackingAdminController {
         }
         feeAccessGuard.requireStaffForBills(user, request.getInstituteId(),
                 studentFeePaymentRepository.findAllById(request.getStudentFeePaymentIds()));
+        centreBills(user, request.getInstituteId(), request.getStudentFeePaymentIds());
 
         String invoiceId = feeLedgerAllocationService.allocatePaymentForSelectedInstallments(
                 userId, request.getInstituteId(), request.getStudentFeePaymentIds(),
@@ -391,6 +417,7 @@ public class FeeTrackingAdminController {
             return ResponseEntity.notFound().build();
         }
         feeAccessGuard.requireStaffOfBillsInstitute(user, List.of(bill), null);
+        centreBills(user, null, List.of(installmentId));
         if (size <= 0 || size > 100) size = 20;
         if (page < 0) page = 0;
         return ResponseEntity.ok(
@@ -411,6 +438,13 @@ public class FeeTrackingAdminController {
             @RequestParam("instituteId") String instituteId,
             @RequestAttribute("user") CustomUserDetails user) {
         feeAccessGuard.requireStaff(user, instituteId);
+        List<String> scoped = centreIds(user, instituteId, filter != null ? filter.getSubOrgIds() : null);
+        if (scoped != null && !scoped.isEmpty()) {
+            if (filter == null) {
+                filter = new vacademy.io.admin_core_service.features.fee_management.dto.InstituteAdjustmentHistoryFilterDTO();
+            }
+            filter.setSubOrgIds(scoped);
+        }
         return ResponseEntity.ok(
                 adjustmentHistoryQueryService.getInstituteHistory(instituteId, filter));
     }
@@ -424,7 +458,9 @@ public class FeeTrackingAdminController {
             @RequestAttribute("user") CustomUserDetails adminUser
     ) {
         feeAccessGuard.requireStaff(adminUser, instituteId);
-        List<StudentFeePaymentDTO> pending = feeTrackingService.getPendingAdjustments(instituteId);
+        // Optional ?sub_org_ids=... centre filter (CentreFilter), then the caller's centre scope.
+        List<StudentFeePaymentDTO> pending = feeTrackingService.getPendingAdjustments(instituteId,
+                centreIds(adminUser, instituteId, vacademy.io.admin_core_service.features.centre.service.CentreFilter.requestParam()));
         return ResponseEntity.ok(pending);
     }
 
@@ -437,6 +473,9 @@ public class FeeTrackingAdminController {
                 ? studentFeePaymentRepository.findById(studentFeePaymentId).map(List::of).orElse(List.of())
                 : List.of();
         feeAccessGuard.requireStaffForBills(user, instituteId, bills);
+        if (!bills.isEmpty()) {
+            centreBills(user, instituteId, List.of(studentFeePaymentId));
+        }
     }
 
     private Map<String, Object> buildAdjustmentResponse(
@@ -492,6 +531,14 @@ public class FeeTrackingAdminController {
             @RequestBody FeeSearchFilterDTO filter,
             @RequestAttribute("user") CustomUserDetails user) {
         feeAccessGuard.requireStaff(user, instituteId);
+        List<String> scoped = centreIds(user, instituteId,
+                filter.getFilters() != null ? filter.getFilters().getSubOrgIds() : null);
+        if (scoped != null && !scoped.isEmpty()) {
+            if (filter.getFilters() == null) {
+                filter.setFilters(new FeeSearchFilterDTO.Filters());
+            }
+            filter.getFilters().setSubOrgIds(scoped);
+        }
         Page<StudentFeePaymentRowDTO> results = feeTrackingService.searchFeePayments(instituteId, filter);
         return ResponseEntity.ok(results);
     }
@@ -501,6 +548,7 @@ public class FeeTrackingAdminController {
             @RequestBody CollectionDashboardRequestDTO request,
             @RequestAttribute("user") CustomUserDetails user) {
         feeAccessGuard.requireStaff(user, request.getInstituteId());
+        request.setSubOrgIds(centreIds(user, request.getInstituteId(), request.getSubOrgIds()));
         return ResponseEntity.ok(feeTrackingService.getCollectionDashboard(request));
     }
 
@@ -510,6 +558,7 @@ public class FeeTrackingAdminController {
             @RequestParam("cpoId") String cpoId,
             @RequestAttribute("user") CustomUserDetails user) {
         feeAccessGuard.requireStaffOfPaymentOption(user, cpoId);
+        centreLearner(user, null, studentId);
         return ResponseEntity.ok(feeTrackingService.getPaymentDetails(studentId, cpoId));
     }
     @GetMapping("/fee-types")
@@ -603,6 +652,9 @@ public class FeeTrackingAdminController {
             return ResponseEntity.notFound().build();
         }
         feeAccessGuard.requireStaffOrLearnerSide(user, invoice.getUserId(), invoice.getInstituteId());
+        if (centreScopeGuard != null) {
+            centreScopeGuard.requireRecord(user, invoice.getInstituteId(), invoice.getSubOrgId(), invoice.getUserId());
+        }
 
         String pdfFileId = invoice.getPdfFileId();
         if (!StringUtils.hasText(pdfFileId)) {
@@ -640,6 +692,7 @@ public class FeeTrackingAdminController {
         Invoice invoice = lineItems.get(0).getInvoice();
         if (invoice != null) {
             feeAccessGuard.requireStaff(user, invoice.getInstituteId());
+            centreBills(user, invoice.getInstituteId(), List.of(installmentId));
         }
         if (invoice == null || !StringUtils.hasText(invoice.getPdfFileId())) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
@@ -678,6 +731,7 @@ public class FeeTrackingAdminController {
         }
         feeAccessGuard.requireStaffForBills(user, instituteId,
                 studentFeePaymentRepository.findAllById(installmentIds));
+        centreBills(user, instituteId, installmentIds);
 
         String pdfFileId = schoolFeeReceiptService.generateInvoiceForInstallments(
                 userId, instituteId, installmentIds);

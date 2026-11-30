@@ -43,4 +43,13 @@ public class StudentFeePaymentRowDTO {
 
     // Per-installment statuses ordered by due date (for progress bar)
     private List<String> installmentStatuses;
+
+    /**
+     * The centre these bills are filed under (of the latest-due bill that has one); left out
+     * of the JSON when there is none.
+     */
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private String subOrgId;
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private String subOrgName;
 }

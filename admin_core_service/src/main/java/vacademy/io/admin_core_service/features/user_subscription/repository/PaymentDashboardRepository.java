@@ -62,7 +62,8 @@ public interface PaymentDashboardRepository extends JpaRepository<UserPlan, Stri
                               WHEN po.source = 'LIVE_SESSION' OR inv.source = 'LIVE_SESSION' THEN 'LIVE_SESSION'
                               WHEN UPPER(COALESCE(pl.vendor, '')) IN ('MANUAL', 'OFFLINE')
                                    OR inv.source = 'ADMIN_MANUAL' THEN 'MANUAL'
-                              ELSE 'ONLINE' END AS source_kind
+                              ELSE 'ONLINE' END AS source_kind,
+                         pl.sub_org_id AS centre_id
                     FROM payment_log pl
                     LEFT JOIN user_plan up ON up.id = pl.user_plan_id
                     LEFT JOIN enroll_invite ei ON ei.id = up.enroll_invite_id
@@ -77,6 +78,8 @@ public interface PaymentDashboardRepository extends JpaRepository<UserPlan, Stri
                        LIMIT 1
                     ) inv ON true
                    WHERE pl.payment_status = 'PAID'
+                     AND (:noCentreFilter = true OR pl.sub_org_id IN (:centreIds)
+                          OR (:centreIncludesNone = true AND pl.sub_org_id IS NULL))
                      AND""" + PaymentGroupSql.NOT_ORDER_PARENT_PL + "AND" + CommercePlans.NOT_COMMERCE_LOG_PL + """
                      AND """ + PaymentLogRepository.PAID_AT + """
                        >= :startDate
@@ -134,13 +137,24 @@ public interface PaymentDashboardRepository extends JpaRepository<UserPlan, Stri
                   FROM paid_rows r
                   LEFT JOIN session_weights sw ON sw.enroll_invite_id = r.enroll_invite_id
                  GROUP BY sw.package_session_id
+                UNION ALL
+                SELECT 'CENTRE', centre_id, SUM(amount), COUNT(DISTINCT pay_key), COUNT(DISTINCT payer_id)
+                  FROM paid_rows GROUP BY centre_id
                 """, nativeQuery = true)
         List<DashboardBreakdownProjection> collectedBreakdown(
                         @Param("instituteId") String instituteId,
                         @Param("startDate") LocalDateTime startDate,
                         @Param("endDate") LocalDateTime endDate,
                         @Param("noPackageSessions") boolean noPackageSessions,
-                        @Param("packageSessionIds") List<String> packageSessionIds);
+                        @Param("packageSessionIds") List<String> packageSessionIds,
+                        @Param("noCentreFilter") boolean noCentreFilter,
+                        @Param("centreIds") List<String> centreIds,
+                        @Param("centreIncludesNone") boolean centreIncludesNone);
+
+        /** Without a centre filter: the call every screen made before the filter existed. */
+        default List<DashboardBreakdownProjection> collectedBreakdown(String instituteId, LocalDateTime startDate, LocalDateTime endDate, boolean noPackageSessions, List<String> packageSessionIds) {
+                return collectedBreakdown(instituteId, startDate, endDate, noPackageSessions, packageSessionIds, true, List.of(vacademy.io.admin_core_service.features.centre.service.CentreFilter.NO_MATCH), false);
+        }
 
         /** Collected per calendar month (yyyy-MM) in the admin's time zone. */
         @Query(value = PAID_ROWS_CTE + """
@@ -156,7 +170,15 @@ public interface PaymentDashboardRepository extends JpaRepository<UserPlan, Stri
                         @Param("endDate") LocalDateTime endDate,
                         @Param("noPackageSessions") boolean noPackageSessions,
                         @Param("packageSessionIds") List<String> packageSessionIds,
+                        @Param("noCentreFilter") boolean noCentreFilter,
+                        @Param("centreIds") List<String> centreIds,
+                        @Param("centreIncludesNone") boolean centreIncludesNone,
                         @Param("timeZone") String timeZone);
+
+        /** Without a centre filter: the call every screen made before the filter existed. */
+        default List<DashboardSeriesProjection> collectedByMonth(String instituteId, LocalDateTime startDate, LocalDateTime endDate, boolean noPackageSessions, List<String> packageSessionIds, String timeZone) {
+                return collectedByMonth(instituteId, startDate, endDate, noPackageSessions, packageSessionIds, true, List.of(vacademy.io.admin_core_service.features.centre.service.CentreFilter.NO_MATCH), false, timeZone);
+        }
 
         /** Collected per calendar day (yyyy-MM-dd) in the admin's time zone. */
         @Query(value = PAID_ROWS_CTE + """
@@ -172,7 +194,15 @@ public interface PaymentDashboardRepository extends JpaRepository<UserPlan, Stri
                         @Param("endDate") LocalDateTime endDate,
                         @Param("noPackageSessions") boolean noPackageSessions,
                         @Param("packageSessionIds") List<String> packageSessionIds,
+                        @Param("noCentreFilter") boolean noCentreFilter,
+                        @Param("centreIds") List<String> centreIds,
+                        @Param("centreIncludesNone") boolean centreIncludesNone,
                         @Param("timeZone") String timeZone);
+
+        /** Without a centre filter: the call every screen made before the filter existed. */
+        default List<DashboardSeriesProjection> collectedByDay(String instituteId, LocalDateTime startDate, LocalDateTime endDate, boolean noPackageSessions, List<String> packageSessionIds, String timeZone) {
+                return collectedByDay(instituteId, startDate, endDate, noPackageSessions, packageSessionIds, true, List.of(vacademy.io.admin_core_service.features.centre.service.CentreFilter.NO_MATCH), false, timeZone);
+        }
 
         /**
          * Learners whose FIRST payment (over [startDate, endDate], normally all time) falls in the
@@ -195,10 +225,18 @@ public interface PaymentDashboardRepository extends JpaRepository<UserPlan, Stri
                         @Param("endDate") LocalDateTime endDate,
                         @Param("noPackageSessions") boolean noPackageSessions,
                         @Param("packageSessionIds") List<String> packageSessionIds,
+                        @Param("noCentreFilter") boolean noCentreFilter,
+                        @Param("centreIds") List<String> centreIds,
+                        @Param("centreIncludesNone") boolean centreIncludesNone,
                         @Param("currentFrom") LocalDateTime currentFrom,
                         @Param("currentTo") LocalDateTime currentTo,
                         @Param("previousFrom") LocalDateTime previousFrom,
                         @Param("previousTo") LocalDateTime previousTo);
+
+        /** Without a centre filter: the call every screen made before the filter existed. */
+        default DashboardNewPayersProjection countNewPayers(String instituteId, LocalDateTime startDate, LocalDateTime endDate, boolean noPackageSessions, List<String> packageSessionIds, LocalDateTime currentFrom, LocalDateTime currentTo, LocalDateTime previousFrom, LocalDateTime previousTo) {
+                return countNewPayers(instituteId, startDate, endDate, noPackageSessions, packageSessionIds, true, List.of(vacademy.io.admin_core_service.features.centre.service.CentreFilter.NO_MATCH), false, currentFrom, currentTo, previousFrom, previousTo);
+        }
 
         /** Learners by the month (yyyy-MM, admin's time zone) of their first payment. */
         @Query(value = PAID_ROWS_CTE + """
@@ -221,8 +259,16 @@ public interface PaymentDashboardRepository extends JpaRepository<UserPlan, Stri
                         @Param("endDate") LocalDateTime endDate,
                         @Param("noPackageSessions") boolean noPackageSessions,
                         @Param("packageSessionIds") List<String> packageSessionIds,
+                        @Param("noCentreFilter") boolean noCentreFilter,
+                        @Param("centreIds") List<String> centreIds,
+                        @Param("centreIncludesNone") boolean centreIncludesNone,
                         @Param("timeZone") String timeZone,
                         @Param("fromDate") LocalDateTime fromDate);
+
+        /** Without a centre filter: the call every screen made before the filter existed. */
+        default List<DashboardSeriesProjection> newPayersByMonth(String instituteId, LocalDateTime startDate, LocalDateTime endDate, boolean noPackageSessions, List<String> packageSessionIds, String timeZone, LocalDateTime fromDate) {
+                return newPayersByMonth(instituteId, startDate, endDate, noPackageSessions, packageSessionIds, true, List.of(vacademy.io.admin_core_service.features.centre.service.CentreFilter.NO_MATCH), false, timeZone, fromDate);
+        }
 
         /**
          * Overdue and still-to-come per package session (null = unassigned), over the same live
@@ -254,7 +300,15 @@ public interface PaymentDashboardRepository extends JpaRepository<UserPlan, Stri
                         @Param("endDate") LocalDateTime endDate,
                         @Param("noPackageSessions") boolean noPackageSessions,
                         @Param("packageSessionIds") List<String> packageSessionIds,
+                        @Param("noCentreFilter") boolean noCentreFilter,
+                        @Param("centreIds") List<String> centreIds,
+                        @Param("centreIncludesNone") boolean centreIncludesNone,
                         @Param("upcomingDays") int upcomingDays);
+
+        /** Without a centre filter: the call every screen made before the filter existed. */
+        default List<DashboardBatchBalanceProjection> balancesByBatch(String instituteId, LocalDateTime startDate, LocalDateTime endDate, boolean noPackageSessions, List<String> packageSessionIds, int upcomingDays) {
+                return balancesByBatch(instituteId, startDate, endDate, noPackageSessions, packageSessionIds, true, List.of(vacademy.io.admin_core_service.features.centre.service.CentreFilter.NO_MATCH), false, upcomingDays);
+        }
 
         /**
          * The Due figure split by how late it is: each overdue instalment by its own due date, a
@@ -306,7 +360,15 @@ public interface PaymentDashboardRepository extends JpaRepository<UserPlan, Stri
                         @Param("endDate") LocalDateTime endDate,
                         @Param("noPackageSessions") boolean noPackageSessions,
                         @Param("packageSessionIds") List<String> packageSessionIds,
+                        @Param("noCentreFilter") boolean noCentreFilter,
+                        @Param("centreIds") List<String> centreIds,
+                        @Param("centreIncludesNone") boolean centreIncludesNone,
                         @Param("upcomingDays") int upcomingDays);
+
+        /** Without a centre filter: the call every screen made before the filter existed. */
+        default List<DashboardAgeingProjection> overdueAgeing(String instituteId, LocalDateTime startDate, LocalDateTime endDate, boolean noPackageSessions, List<String> packageSessionIds, int upcomingDays) {
+                return overdueAgeing(instituteId, startDate, endDate, noPackageSessions, packageSessionIds, true, List.of(vacademy.io.admin_core_service.features.centre.service.CentreFilter.NO_MATCH), false, upcomingDays);
+        }
 
         /** Display names for the package sessions (batches) on the dashboard. */
         @Query(value = """

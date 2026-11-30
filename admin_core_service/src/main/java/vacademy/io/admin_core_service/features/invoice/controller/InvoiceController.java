@@ -44,6 +44,17 @@ public class InvoiceController {
     @Autowired
     private vacademy.io.admin_core_service.features.user_subscription.service.PaymentDeletionService paymentDeletionService;
 
+    // Centre scoping (CENTRE_SETTING.scopeFinanceToCentre), applied after the access checks
+    // above and never instead of them. Null only in tests that build this controller by hand.
+    @Autowired(required = false)
+    private vacademy.io.admin_core_service.features.centre.service.CentreScopeGuard centreScopeGuard;
+
+    private void centreInvoice(CustomUserDetails user, String instituteId, String invoiceId) {
+        if (centreScopeGuard != null) {
+            centreScopeGuard.requireInvoice(user, instituteId, invoiceId);
+        }
+    }
+
     /**
      * Get invoice by ID. Cross-tenant guard: fetch first (the id alone doesn't reveal the
      * institute), then verify the caller belongs to the invoice's institute before returning
@@ -57,6 +68,9 @@ public class InvoiceController {
             @RequestAttribute("user") CustomUserDetails userDetails) {
         InvoiceDTO invoice = invoiceService.getInvoiceById(invoiceId);
         instituteAccessValidator.guardStaff("invoices.getInvoice", userDetails, invoice.getInstituteId());
+        if (centreScopeGuard != null) {
+            centreScopeGuard.requireRecord(userDetails, invoice.getInstituteId(), invoice.getSubOrgId(), invoice.getUserId());
+        }
         return ResponseEntity.ok(invoice);
     }
 
@@ -139,8 +153,15 @@ public class InvoiceController {
         // Staff of the institute (security.institute-guards.enforce; when off this route keeps having no check).
         instituteAccessValidator.guard("invoices.getInvoicesByInstitute", userDetails, () -> instituteId,
                 instituteAccessValidator::requireInstituteStaffOrSuperAdmin, () -> { });
-        Page<InvoiceDTO> invoices = invoiceService.getInvoicesByInstituteId(
-                instituteId, userId, status, startDate, endDate, page, size);
+        // Optional ?sub_org_ids=... centre filter (CentreFilter), then the caller's centre scope.
+        List<String> subOrgIds = vacademy.io.admin_core_service.features.centre.service.CentreFilter.requestParam();
+        List<String> centreIds = centreScopeGuard != null
+                ? centreScopeGuard.scopedSubOrgIds(userDetails, instituteId, subOrgIds) : subOrgIds;
+        // No centre asked for and none forced: the call this route has always made.
+        Page<InvoiceDTO> invoices = centreIds == null || centreIds.isEmpty()
+                ? invoiceService.getInvoicesByInstituteId(instituteId, userId, status, startDate, endDate, page, size)
+                : invoiceService.getInvoicesByInstituteId(
+                        instituteId, userId, status, startDate, endDate, page, size, centreIds);
         return ResponseEntity.ok(invoices);
     }
 
@@ -163,6 +184,10 @@ public class InvoiceController {
             @RequestAttribute("user") CustomUserDetails userDetails,
             jakarta.servlet.http.HttpServletResponse response) {
         instituteAccessValidator.guardStaff("invoices.bulkDownloadInvoices", userDetails, instituteId);
+        if (centreScopeGuard != null) {
+            centreScopeGuard.refuseIfNarrowed(userDetails, instituteId,
+                    "Access denied: the bulk export covers every centre of the institute");
+        }
         InvoiceBulkExportService.ExportPlan plan = invoiceBulkExportService.plan(instituteId, startDate, endDate);
         response.setContentType("application/zip");
         response.setHeader("Content-Disposition", "attachment; filename=\"invoices.zip\"");
@@ -192,6 +217,12 @@ public class InvoiceController {
             @RequestBody vacademy.io.admin_core_service.features.invoice.dto.PaymentLogInvoiceLookupRequestDTO request,
             @RequestAttribute("user") CustomUserDetails userDetails) {
         instituteAccessValidator.guardStaff("invoices.getInvoicesForPaymentLogs", userDetails, instituteId);
+        if (centreScopeGuard != null && request != null && request.getPaymentLogIds() != null
+                && centreScopeGuard.callerCentres(userDetails, instituteId) != null) {
+            for (String paymentLogId : request.getPaymentLogIds()) {
+                centreScopeGuard.requirePayment(userDetails, instituteId, paymentLogId);
+            }
+        }
         return ResponseEntity.ok(invoiceService.getInvoicesForPaymentLogs(
                 instituteId, request != null ? request.getPaymentLogIds() : null));
     }
@@ -284,6 +315,7 @@ public class InvoiceController {
             @Valid @RequestBody vacademy.io.admin_core_service.features.invoice.dto.AdminUpdateInvoiceRequestDTO request,
             @RequestAttribute("user") CustomUserDetails userDetails) {
         instituteAccessValidator.guardStaff("invoices.updateAdminInvoice", userDetails, instituteId);
+        centreInvoice(userDetails, instituteId, invoiceId);
         return ResponseEntity.ok(
                 invoiceService.updateAdminInvoice(invoiceId, instituteId, request, userDetails));
     }
@@ -312,6 +344,7 @@ public class InvoiceController {
             @RequestBody(required = false) vacademy.io.admin_core_service.features.invoice.dto.RejectInvoiceRequestDTO request,
             @RequestAttribute("user") CustomUserDetails userDetails) {
         instituteAccessValidator.guardStaff("invoices.rejectInvoice", userDetails, instituteId);
+        centreInvoice(userDetails, instituteId, invoiceId);
         String reason = request != null ? request.getReason() : null;
         return ResponseEntity.ok(invoiceService.rejectInvoice(invoiceId, instituteId, reason, userDetails));
     }
@@ -330,6 +363,7 @@ public class InvoiceController {
             @RequestParam String instituteId,
             @RequestAttribute("user") CustomUserDetails userDetails) {
         instituteAccessValidator.guardStaff("invoices.deleteInvoice", userDetails, instituteId);
+        centreInvoice(userDetails, instituteId, invoiceId);
         return ResponseEntity.ok(paymentDeletionService.deleteInvoice(
                 invoiceId, instituteId, userDetails != null ? userDetails.getUserId() : null));
     }
@@ -358,6 +392,7 @@ public class InvoiceController {
                 () -> invoiceService.getInvoiceInstituteId(invoiceId),
                 instituteAccessValidator::requireInstituteStaffOrSuperAdmin,
                 () -> { });
+        centreInvoice(userDetails, null, invoiceId);
         return ResponseEntity.ok(invoiceService.markInvoicePaidManually(invoiceId, request, userDetails));
     }
 
@@ -381,6 +416,7 @@ public class InvoiceController {
             @RequestParam String instituteId,
             @RequestAttribute("user") CustomUserDetails userDetails) {
         instituteAccessValidator.guardStaff("invoices.applyInvoiceProductLink", userDetails, instituteId);
+        centreInvoice(userDetails, instituteId, invoiceId);
         invoiceProductLinkService.retry(invoiceId, instituteId);
         return ResponseEntity.ok(invoiceService.getInvoiceById(invoiceId));
     }
@@ -403,6 +439,7 @@ public class InvoiceController {
     public ResponseEntity<java.util.Map<String, Object>> sendInvoiceReminder(
             @PathVariable String invoiceId,
             @RequestAttribute(value = "user", required = false) CustomUserDetails userDetails) {
+        centreInvoice(userDetails, null, invoiceId);
         return ResponseEntity.ok(invoiceService.sendInvoiceReminder(invoiceId, userDetails));
     }
 

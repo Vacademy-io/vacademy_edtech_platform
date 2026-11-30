@@ -45,6 +45,10 @@ public class StudentFeePaymentGenerationService {
     @Autowired
     private InstallmentScheduleService installmentScheduleService;
 
+    /** Field-injected and null in tests that build this service by hand; every use checks. */
+    @org.springframework.beans.factory.annotation.Autowired
+    private vacademy.io.admin_core_service.features.centre.service.CentreStampService centreStampService;
+
     /**
      * Generates StudentFeePayment rows from the CPO template chain:
      * CPO -> FeeType -> AssignedFeeValue -> AftInstallment
@@ -81,6 +85,9 @@ public class StudentFeePaymentGenerationService {
 
         List<String> createdPaymentIds = new ArrayList<>();
 
+        // The centre every bill of this plan is filed under (null = head office).
+        String centreId = centreStampService != null ? centreStampService.centreForNewBills(userPlanId) : null;
+
         for (FeeType feeType : feeTypes) {
             // Step 2: Fetch AssignedFeeValues for each FeeType
             List<AssignedFeeValue> assignedFeeValues = assignedFeeValueRepository.findByFeeTypeId(feeType.getId());
@@ -115,6 +122,7 @@ public class StudentFeePaymentGenerationService {
                     payment.setDueDate(Date.valueOf(LocalDate.now()));
                     payment.setStatus("PENDING");
                     payment.setInstituteId(instituteId);
+                    payment.setSubOrgId(centreId);
 
                     StudentFeePayment saved = studentFeePaymentRepository.save(payment);
                     createdPaymentIds.add(saved.getId());
@@ -144,6 +152,7 @@ public class StudentFeePaymentGenerationService {
                         }
                         payment.setStatus("PENDING");
                         payment.setInstituteId(instituteId);
+                    payment.setSubOrgId(centreId);
 
                         StudentFeePayment saved = studentFeePaymentRepository.save(payment);
                         createdPaymentIds.add(saved.getId());

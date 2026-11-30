@@ -41,6 +41,17 @@ public class FeeLedgerAllocationService {
     @Autowired
     private PaymentLogRepository paymentLogRepository;
 
+    /** Field-injected and null in tests that build this service by hand; every use checks. */
+    @org.springframework.beans.factory.annotation.Autowired
+    private vacademy.io.admin_core_service.features.centre.service.CentreStampService centreStampService;
+
+    /** Files a payment under the centre of the bills it has just been allocated to. */
+    private void fillPaymentCentre(String paymentLogId) {
+        if (centreStampService != null) {
+            centreStampService.fillPaymentCentre(paymentLogId);
+        }
+    }
+
     @Autowired
     private FeeAllocationEngine feeAllocationEngine;
 
@@ -162,6 +173,7 @@ public class FeeLedgerAllocationService {
                 paymentLogRepository.save(pl);
             });
         }
+        fillPaymentCentre(paymentLogId);
     }
 
     /**
@@ -205,6 +217,9 @@ public class FeeLedgerAllocationService {
         actualPaymentLog.setUserPlan(sourceLog.getUserPlan());
         actualPaymentLog.setPaymentAmount(rawAmount);
         actualPaymentLog.setPaymentSpecificData(sourceLog.getPaymentSpecificData());
+        if (centreStampService != null) {
+            centreStampService.stampNewPaymentLog(actualPaymentLog, sourceLog.getUserPlan().getId());
+        }
 
         actualPaymentLog = paymentLogRepository.save(actualPaymentLog);
 
@@ -273,6 +288,7 @@ public class FeeLedgerAllocationService {
                 paymentLogRepository.save(pl);
             });
         }
+        fillPaymentCentre(paymentLogId);
     }
 
     @Transactional
@@ -384,6 +400,8 @@ public class FeeLedgerAllocationService {
                 }
             }
         }
+
+        fillPaymentCentre(paymentLog.getId());
 
         if (!paidInstallmentIds.isEmpty()) {
             return schoolFeeReceiptService.generateAndSendReceipt(
@@ -515,6 +533,8 @@ public class FeeLedgerAllocationService {
                 }
             }
         }
+
+        fillPaymentCentre(paymentLog.getId());
 
         if (!paidInstallmentIds.isEmpty()) {
             schoolFeeReceiptService.generateAndSendReceipt(

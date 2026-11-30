@@ -60,6 +60,11 @@ public class InstallmentScheduleService {
     private static final String DELETED = "DELETED";
     private static final String DEFAULT_CURRENCY = "INR";
 
+
+    /** Field-injected and null in tests that build this service by hand; every use checks. */
+    @org.springframework.beans.factory.annotation.Autowired
+    private vacademy.io.admin_core_service.features.centre.service.CentreStampService centreStampService;
+
     private final FeeTypeRepository feeTypeRepository;
     private final AssignedFeeValueRepository assignedFeeValueRepository;
     private final AftInstallmentRepository aftInstallmentRepository;
@@ -167,6 +172,9 @@ public class InstallmentScheduleService {
         SchedulePlan plan = buildPlan(parts, schedule, LocalDate.now());
         String ccy = StringUtils.hasText(currency) ? currency : DEFAULT_CURRENCY;
 
+        // The centre every bill of this plan is filed under (null = head office).
+        String centreId = centreStampService != null ? centreStampService.centreForNewBills(userPlanId) : null;
+
         List<StudentFeePayment> bills = new ArrayList<>();
         for (PlannedBill planned : plan.bills()) {
             StudentFeePayment bill = new StudentFeePayment();
@@ -185,6 +193,7 @@ public class InstallmentScheduleService {
             bill.setDueDate(java.sql.Date.valueOf(planned.dueDate()));
             bill.setStatus("PENDING");
             bill.setInstituteId(instituteId);
+            bill.setSubOrgId(centreId);
             bills.add(bill);
         }
         List<StudentFeePayment> saved = studentFeePaymentRepository.saveAll(bills);

@@ -18,4 +18,10 @@ public class AttendanceFilterRequest {
     private LocalDate endDate;
     private List<String> batchIds;
     private List<String> liveSessionIds;
+    /**
+     * Optional centre filter (CentreFilter): centre ids, and/or "NONE" for learners in no centre.
+     * A learner counts for a batch under the centre of their enrolment in that batch. Absent or
+     * empty = every learner, as before.
+     */
+    private List<String> subOrgIds;
 }

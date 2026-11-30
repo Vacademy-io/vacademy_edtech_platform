@@ -30,6 +30,11 @@ public class PaymentDashboardController {
     @Autowired
     private vacademy.io.admin_core_service.core.security.StaffRouteGuard staffRouteGuard;
 
+    // Centre scoping (CENTRE_SETTING.scopeFinanceToCentre), applied after the access checks
+    // above and never instead of them. Null only in tests that build this controller by hand.
+    @Autowired(required = false)
+    private vacademy.io.admin_core_service.features.centre.service.CentreScopeGuard centreScopeGuard;
+
     /**
      * Collections for a period (compared with the same period a year earlier), balances as of
      * today, and the month / year / day / course / batch / source / method breakdowns — see
@@ -43,6 +48,9 @@ public class PaymentDashboardController {
         String instituteId = request != null ? request.getInstituteId() : null;
         staffRouteGuard.staffOfInstitute("userPlans.paymentDashboard", userDetails, instituteId,
                 () -> instituteAccessValidator.validateUserAccess(userDetails, instituteId));
+        if (centreScopeGuard != null && request != null) {
+            request.setSubOrgIds(centreScopeGuard.scopedSubOrgIds(userDetails, instituteId, request.getSubOrgIds()));
+        }
         return ResponseEntity.ok(paymentDashboardService.getDashboard(request));
     }
 }

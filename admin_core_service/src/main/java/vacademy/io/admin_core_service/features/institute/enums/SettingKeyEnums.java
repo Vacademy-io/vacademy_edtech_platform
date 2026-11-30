@@ -80,5 +80,11 @@ public enum SettingKeyEnums {
     // their own batches; shared chapters, subjects and modules are read-only for them.
     // Absence of the key means off: no checks at all. Read by ContentScopeGuard; written
     // via GenericSettingStrategy like any other key.
-    CONTENT_OWNERSHIP_SETTING
+    CONTENT_OWNERSHIP_SETTING,
+    // Centres: data { "scopeFinanceToCentre": boolean }. When true, a staff member who holds
+    // a centre (sub-organisation) assignment and is not an institute ADMIN sees fee, payment,
+    // invoice and attendance lists and totals for their own centres only, and is refused on
+    // another centre's learner. Absence of the key means off: nobody is narrowed. Read by
+    // CentreScopeGuard; written via GenericSettingStrategy like any other key.
+    CENTRE_SETTING
 }

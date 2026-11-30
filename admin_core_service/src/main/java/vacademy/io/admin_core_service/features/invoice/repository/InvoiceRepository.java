@@ -146,6 +146,29 @@ public interface InvoiceRepository extends JpaRepository<Invoice, String> {
                      @Param("endDate") LocalDateTime endDate,
                      Pageable pageable);
 
+       /**
+        * {@link #findByInstituteIdWithFilters} narrowed to the given centres; {@code includeNone}
+        * also takes invoices with no centre. Used only when a centre filter is present. Both
+        * date bounds are required (an open end is passed as a far-past / far-future date, as
+        * in {@link #findForBulkExport}): Postgres cannot type a null bound.
+        */
+       @Query("SELECT i FROM Invoice i WHERE i.instituteId = :instituteId " +
+                     "AND i.documentType IS NULL " +
+                     "AND (:userId IS NULL OR i.userId = :userId) " +
+                     "AND (:status IS NULL OR i.status = :status) " +
+                     "AND i.invoiceDate >= :startDate AND i.invoiceDate <= :endDate " +
+                     "AND (i.subOrgId IN (:centreIds) OR (:includeNone = true AND i.subOrgId IS NULL)) " +
+                     "ORDER BY i.createdAt DESC")
+       Page<Invoice> findByInstituteIdWithFiltersInCentres(
+                     @Param("instituteId") String instituteId,
+                     @Param("userId") String userId,
+                     @Param("status") String status,
+                     @Param("startDate") LocalDateTime startDate,
+                     @Param("endDate") LocalDateTime endDate,
+                     @Param("centreIds") List<String> centreIds,
+                     @Param("includeNone") boolean includeNone,
+                     Pageable pageable);
+
        // ---------------------------------------------------------------- commerce (WP-04)
 
        /** Whether any invoice number of the institute starts with the text: a new commerce series must not collide. */

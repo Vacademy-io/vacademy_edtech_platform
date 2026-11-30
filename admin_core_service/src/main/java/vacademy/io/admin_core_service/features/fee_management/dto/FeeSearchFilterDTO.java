@@ -30,6 +30,12 @@ public class FeeSearchFilterDTO {
         private List<String> statuses;
         private DueDateRange dueDateRange;
         private String studentSearchQuery;
+        /**
+         * Optional centre filter (CentreFilter): centre ids, and/or "NONE" for bills with no
+         * centre. Absent or empty = every centre, as before. Accepts sub_org_ids or subOrgIds.
+         */
+        @com.fasterxml.jackson.annotation.JsonAlias({"sub_org_ids"})
+        private List<String> subOrgIds;
     }
 
     @Data

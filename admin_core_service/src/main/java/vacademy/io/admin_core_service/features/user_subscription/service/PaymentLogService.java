@@ -228,6 +228,13 @@ public class PaymentLogService {
     @Autowired
     private vacademy.io.admin_core_service.features.workflow.service.WorkflowTriggerService workflowTriggerService;
 
+    /** Field-injected and null in tests that build this service by hand; every use checks. */
+    @org.springframework.beans.factory.annotation.Autowired
+    private vacademy.io.admin_core_service.features.centre.service.CentreStampService centreStampService;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private vacademy.io.admin_core_service.features.centre.service.CentreResolver centreResolver;
+
     public String createPaymentLog(String userId, double paymentAmount, String vendor, String vendorId, String currency,
             UserPlan userPlan) {
         return createPaymentLog(userId, paymentAmount, vendor, vendorId, currency, userPlan, null);
@@ -254,6 +261,10 @@ public class PaymentLogService {
         paymentLog.setDate(paymentDate != null ? paymentDate : paymentDateDefaults.defaultFor(vendor, userPlan));
         paymentLog.setCurrency(currency);
         paymentLog.setUserPlan(userPlan);
+        // The centre of the enrolment this payment is for (null = head office).
+        if (centreStampService != null && userPlan != null) {
+            centreStampService.stampNewPaymentLog(paymentLog, userPlan.getId());
+        }
 
         // If an orderId is provided (e.g. multi-package), store it in a minimal JSON
         // structure
@@ -1610,15 +1621,25 @@ public class PaymentLogService {
                 ? request.getEndDateInUtc()
                 : LocalDateTime.now();
         boolean noPackageSessions = CollectionUtils.isEmpty(request.getPackageSessionIds());
+        vacademy.io.admin_core_service.features.centre.service.CentreFilter centres = vacademy.io.admin_core_service.features.centre.service.CentreFilter.of(request.getSubOrgIds());
 
-        BillingSummaryProjection row = userPlanRepository.getBillingSummary(
+        BillingSummaryProjection row = (centres.isOff()
+                ? userPlanRepository.getBillingSummary(
                 request.getInstituteId(),
                 startDate,
                 endDate,
                 noPackageSessions,
                 // A native IN (...) needs a non-empty list even when the guard above skips it.
                 noPackageSessions ? List.of("__none__") : request.getPackageSessionIds(),
-                upcomingDays);
+                upcomingDays)
+                : userPlanRepository.getBillingSummary(
+                request.getInstituteId(),
+                startDate,
+                endDate,
+                noPackageSessions,
+                // A native IN (...) needs a non-empty list even when the guard above skips it.
+                noPackageSessions ? List.of("__none__") : request.getPackageSessionIds(), false, centres.idsOrNoMatch(), centres.includesNoCentre(),
+                upcomingDays));
 
         double collected = row != null && row.getCollected() != null ? row.getCollected() : 0d;
         double due = row != null && row.getDue() != null ? row.getDue() : 0d;
@@ -1678,11 +1699,18 @@ public class PaymentLogService {
                 : LocalDateTime.now();
         List<String> packageSessionIds = request.getPackageSessionIds();
         boolean noPackageSessions = packageSessionIds == null || packageSessionIds.isEmpty();
-        return userPlanRepository.findLearnerPlanBreakdown(
+        vacademy.io.admin_core_service.features.centre.service.CentreFilter centres = vacademy.io.admin_core_service.features.centre.service.CentreFilter.of(request.getSubOrgIds());
+        return (centres.isOff()
+                ? userPlanRepository.findLearnerPlanBreakdown(
                 request.getInstituteId(), userId, startDate, endDate, noPackageSessions,
                 // Postgres rejects an empty IN list, so hand it a value that can never match.
                 noPackageSessions ? List.of("__none__") : packageSessionIds,
-                upcomingDays).stream()
+                upcomingDays)
+                : userPlanRepository.findLearnerPlanBreakdown(
+                request.getInstituteId(), userId, startDate, endDate, noPackageSessions,
+                noPackageSessions ? List.of("__none__") : packageSessionIds,
+                false, centres.idsOrNoMatch(), centres.includesNoCentre(),
+                upcomingDays)).stream()
                 .map(row -> {
                     boolean counts = Boolean.TRUE.equals(row.getCountsTowardsDue());
                     return LearnerPlanBreakdownDTO.builder()
@@ -1742,6 +1770,7 @@ public class PaymentLogService {
                 ? request.getEndDateInUtc()
                 : LocalDateTime.now();
         boolean noPackageSessions = CollectionUtils.isEmpty(request.getPackageSessionIds());
+        vacademy.io.admin_core_service.features.centre.service.CentreFilter centres = vacademy.io.admin_core_service.features.centre.service.CentreFilter.of(request.getSubOrgIds());
 
         List<String> packageSessionIds = noPackageSessions ? List.of("__none__") : request.getPackageSessionIds();
         String search = StringUtils.hasText(request.getSearchString()) ? request.getSearchString().trim() : "";
@@ -1749,20 +1778,35 @@ public class PaymentLogService {
         String phoneDigits = phoneSearchDigits(search);
         Page<? extends OutstandingLearnerProjection> page;
         if (month != null) {
-            page = userPlanRepository.findLearnersDueInMonth(
+            page = (centres.isOff()
+                ? userPlanRepository.findLearnersDueInMonth(
                     request.getInstituteId(), startDate, endDate, noPackageSessions,
                     packageSessionIds, upcomingDays, month.atDay(1), month.plusMonths(1).atDay(1),
-                    noSearch, search, phoneDigits, PageRequest.of(pageNo, pageSize));
+                    noSearch, search, phoneDigits, PageRequest.of(pageNo, pageSize))
+                : userPlanRepository.findLearnersDueInMonth(
+                    request.getInstituteId(), startDate, endDate, noPackageSessions,
+                    packageSessionIds, false, centres.idsOrNoMatch(), centres.includesNoCentre(), upcomingDays, month.atDay(1), month.plusMonths(1).atDay(1),
+                    noSearch, search, phoneDigits, PageRequest.of(pageNo, pageSize)));
         } else if (includeNotYetDue) {
-            page = userPlanRepository.findLearnersWithBalance(
+            page = (centres.isOff()
+                ? userPlanRepository.findLearnersWithBalance(
                     request.getInstituteId(), startDate, endDate, noPackageSessions,
                     packageSessionIds, upcomingDays, noSearch, search, phoneDigits,
-                    PageRequest.of(pageNo, pageSize));
+                    PageRequest.of(pageNo, pageSize))
+                : userPlanRepository.findLearnersWithBalance(
+                    request.getInstituteId(), startDate, endDate, noPackageSessions,
+                    packageSessionIds, false, centres.idsOrNoMatch(), centres.includesNoCentre(), upcomingDays, noSearch, search, phoneDigits,
+                    PageRequest.of(pageNo, pageSize)));
         } else {
-            page = userPlanRepository.findOutstandingLearners(
+            page = (centres.isOff()
+                ? userPlanRepository.findOutstandingLearners(
                     request.getInstituteId(), startDate, endDate, noPackageSessions,
                     packageSessionIds, upcomingDays, noSearch, search, phoneDigits,
-                    PageRequest.of(pageNo, pageSize));
+                    PageRequest.of(pageNo, pageSize))
+                : userPlanRepository.findOutstandingLearners(
+                    request.getInstituteId(), startDate, endDate, noPackageSessions,
+                    packageSessionIds, false, centres.idsOrNoMatch(), centres.includesNoCentre(), upcomingDays, noSearch, search, phoneDigits,
+                    PageRequest.of(pageNo, pageSize)));
         }
 
         // Names/emails/phones live in the auth service, so resolve the page's learners in one call
@@ -1838,14 +1882,23 @@ public class PaymentLogService {
                 ? request.getEndDateInUtc()
                 : LocalDateTime.now();
         boolean noPackageSessions = CollectionUtils.isEmpty(request.getPackageSessionIds());
+        vacademy.io.admin_core_service.features.centre.service.CentreFilter centres = vacademy.io.admin_core_service.features.centre.service.CentreFilter.of(request.getSubOrgIds());
         List<String> packageSessionIds = noPackageSessions ? List.of("__none__") : request.getPackageSessionIds();
 
-        InstalmentProgressProjection progress = userPlanRepository.getInstalmentProgress(
+        InstalmentProgressProjection progress = (centres.isOff()
+                ? userPlanRepository.getInstalmentProgress(
                 request.getInstituteId(), startDate, endDate, noPackageSessions, packageSessionIds,
-                upcomingDays);
-        List<UpcomingMonthProjection> monthRows = userPlanRepository.getUpcomingByMonth(
+                upcomingDays)
+                : userPlanRepository.getInstalmentProgress(
+                request.getInstituteId(), startDate, endDate, noPackageSessions, packageSessionIds, false, centres.idsOrNoMatch(), centres.includesNoCentre(),
+                upcomingDays));
+        List<UpcomingMonthProjection> monthRows = (centres.isOff()
+                ? userPlanRepository.getUpcomingByMonth(
                 request.getInstituteId(), startDate, endDate, noPackageSessions, packageSessionIds,
-                upcomingDays);
+                upcomingDays)
+                : userPlanRepository.getUpcomingByMonth(
+                request.getInstituteId(), startDate, endDate, noPackageSessions, packageSessionIds, false, centres.idsOrNoMatch(), centres.includesNoCentre(),
+                upcomingDays));
 
         double overdue = progress != null && progress.getOverdue() != null ? progress.getOverdue() : 0d;
         double outstanding = progress != null && progress.getOutstanding() != null ? progress.getOutstanding() : 0d;
@@ -1895,7 +1948,8 @@ public class PaymentLogService {
             List<String> paymentPlanNamesBound, boolean noPaymentPlanFilter,
             List<String> paymentModesBound, boolean noPaymentModeFilter,
             boolean noBucketFilter, boolean bucketPaid, boolean bucketPending,
-            boolean bucketAbandoned, boolean bucketFailed) {
+            boolean bucketAbandoned, boolean bucketFailed,
+            vacademy.io.admin_core_service.features.centre.service.CentreFilter centres) {
     }
 
     /**
@@ -2013,7 +2067,8 @@ public class PaymentLogService {
                 noPaymentPlanFilter ? List.of("") : paymentPlanNames, noPaymentPlanFilter,
                 noPaymentModeFilter ? SENTINEL : paymentModes, noPaymentModeFilter,
                 noBucketFilter, "paid".equals(statusBucket), "pending".equals(statusBucket),
-                "abandoned".equals(statusBucket), "failed".equals(statusBucket));
+                "abandoned".equals(statusBucket), "failed".equals(statusBucket),
+                vacademy.io.admin_core_service.features.centre.service.CentreFilter.of(filterDTO.getSubOrgIds()));
     }
 
     /**
@@ -2039,7 +2094,8 @@ public class PaymentLogService {
                 f.noSearchFilter(), f.noSearchUserIds(),
                 f.searchUserIdsBound(), f.searchNumeric(), f.searchString(), f.searchPhoneDigits(),
                 f.paymentPlanNamesBound(), f.noPaymentPlanFilter(),
-                f.paymentModesBound(), f.noPaymentModeFilter(), abandonedAfterHours)
+                f.paymentModesBound(), f.noPaymentModeFilter(), abandonedAfterHours,
+                f.centres().isOff(), f.centres().idsOrNoMatch(), f.centres().includesNoCentre())
                 : paymentLogRepository.aggregateCombinedPaymentLogs(
                 f.instituteId(), f.startDate(), f.endDate(),
                 f.paymentStatusesBound(), f.noPaymentStatusFilter(),
@@ -2054,7 +2110,8 @@ public class PaymentLogService {
                 f.noSearchFilter(), f.noSearchUserIds(),
                 f.searchUserIdsBound(), f.searchNumeric(), f.searchString(), f.searchPhoneDigits(),
                 f.paymentPlanNamesBound(), f.noPaymentPlanFilter(),
-                f.paymentModesBound(), f.noPaymentModeFilter(), abandonedAfterHours);
+                f.paymentModesBound(), f.noPaymentModeFilter(), abandonedAfterHours,
+                f.centres().isOff(), f.centres().idsOrNoMatch(), f.centres().includesNoCentre());
 
         List<PaymentLogSummaryResponseDTO.StatusTotal> totals = rows.stream()
                 .map(r -> PaymentLogSummaryResponseDTO.StatusTotal.builder()
@@ -2138,6 +2195,7 @@ public class PaymentLogService {
                 f.searchUserIdsBound(), f.searchNumeric(), f.searchString(), f.searchPhoneDigits(),
                 f.paymentPlanNamesBound(), f.noPaymentPlanFilter(),
                 f.paymentModesBound(), f.noPaymentModeFilter(), abandonedAfterHours,
+                f.centres().isOff(), f.centres().idsOrNoMatch(), f.centres().includesNoCentre(),
                 f.noBucketFilter(), f.bucketPaid(), f.bucketPending(),
                 f.bucketAbandoned(), f.bucketFailed(),
                 pageable);
@@ -2177,6 +2235,7 @@ public class PaymentLogService {
         if (Boolean.TRUE.equals(filterDTO.getIncludePlanDates())) {
             attachPlanDates(byRowId.values());
         }
+        attachCentreNames(filterDTO, byRowId.values());
 
         // Emit in the order the query established (created_at DESC across both arms).
         List<PaymentLogWithUserPlanDTO> content = rows.stream()
@@ -2212,6 +2271,7 @@ public class PaymentLogService {
                 f.searchUserIdsBound(), f.searchNumeric(), f.searchString(), f.searchPhoneDigits(),
                 f.paymentPlanNamesBound(), f.noPaymentPlanFilter(),
                 f.paymentModesBound(), f.noPaymentModeFilter(), abandonedAfterHours,
+                f.centres().isOff(), f.centres().idsOrNoMatch(), f.centres().includesNoCentre(),
                 f.noBucketFilter(), f.bucketPaid(), f.bucketPending(),
                 f.bucketAbandoned(), f.bucketFailed(),
                 pageable);
@@ -2264,6 +2324,8 @@ public class PaymentLogService {
             all.addAll(byInvoiceId.values());
             attachPlanDates(all);
         }
+        attachCentreNames(filterDTO, byLogId.values());
+        attachCentreNames(filterDTO, byInvoiceId.values());
 
         List<PaymentLogWithUserPlanDTO> content = new ArrayList<>();
         for (var r : rows) {
@@ -2333,6 +2395,35 @@ public class PaymentLogService {
      * so a failure is logged and the page is returned without the two columns instead of failing
      * the whole list. Unpaid invoice rows get their due date in {@link #mapUnpaidInvoiceToDTO}.
      */
+    /**
+     * Fills each row's centre name on the institute-wide list. Skipped when the list is one
+     * learner's own payments (the learner app reads that), and no lookup is made when no row
+     * on the page has a centre.
+     */
+    private void attachCentreNames(PaymentLogFilterRequestDTO filterDTO, Collection<PaymentLogWithUserPlanDTO> rows) {
+        if (centreResolver == null || StringUtils.hasText(filterDTO.getUserId())) {
+            return;
+        }
+        Map<String, String> names = centreResolver.namesOf(rows.stream()
+                .map(PaymentLogWithUserPlanDTO::getPaymentLog).filter(Objects::nonNull)
+                .map(PaymentLogDTO::getSubOrgId).filter(Objects::nonNull).toList());
+        if (names.isEmpty()) {
+            return;
+        }
+        for (PaymentLogWithUserPlanDTO row : rows) {
+            if (row.getPaymentLog() != null && row.getPaymentLog().getSubOrgId() != null) {
+                row.getPaymentLog().setSubOrgName(names.get(row.getPaymentLog().getSubOrgId()));
+            }
+            if (row.getGroupLines() != null) {
+                for (PaymentLogWithUserPlanDTO line : row.getGroupLines()) {
+                    if (line.getPaymentLog() != null && line.getPaymentLog().getSubOrgId() != null) {
+                        line.getPaymentLog().setSubOrgName(names.get(line.getPaymentLog().getSubOrgId()));
+                    }
+                }
+            }
+        }
+    }
+
     private void attachPlanDates(Collection<PaymentLogWithUserPlanDTO> rows) {
         List<String> planIds = rows.stream()
                 .map(PaymentLogWithUserPlanDTO::getUserPlan)
@@ -2436,6 +2527,7 @@ public class PaymentLogService {
     private PaymentLogWithUserPlanDTO mapUnpaidInvoiceToDTO(Invoice invoice, Map<String, UserDTO> userMap) {
         PaymentLogDTO synthetic = new PaymentLogDTO();
         synthetic.setId(invoice.getId());
+        synthetic.setSubOrgId(invoice.getSubOrgId());
         synthetic.setUserId(invoice.getUserId());
         synthetic.setPaymentStatus(null);
         synthetic.setCurrency(invoice.getCurrency());

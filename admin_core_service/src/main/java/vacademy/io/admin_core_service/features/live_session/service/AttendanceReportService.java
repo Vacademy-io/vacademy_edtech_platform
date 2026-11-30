@@ -25,6 +25,38 @@ import java.util.stream.Collectors;
 
 @Service
 public class AttendanceReportService {
+
+    /** Null in tests that build this service by hand; every use checks. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private vacademy.io.admin_core_service.features.centre.service.CentreResolver centreResolver;
+
+    /** The by-session report narrowed to learners of the given centres (CentreFilter); null or empty = all. */
+    public List<AttendanceReportDTO> generateReport(String sessionId, String scheduleId, String accessType,
+            List<String> subOrgIds) {
+        List<AttendanceReportDTO> report = generateReport(sessionId, scheduleId, accessType);
+        vacademy.io.admin_core_service.features.centre.service.CentreFilter centres = vacademy.io.admin_core_service.features.centre.service.CentreFilter.of(subOrgIds);
+        if (centres.isOff() || centreResolver == null) {
+            return report;
+        }
+        java.util.Set<String> allowed = centreResolver.learnersMatching(
+                report.stream().map(AttendanceReportDTO::getStudentId).filter(Objects::nonNull).toList(),
+                null, centres);
+        return report.stream().filter(r -> r.getStudentId() != null && allowed.contains(r.getStudentId())).toList();
+    }
+
+    /** The by-batch report narrowed to learners whose centre for that batch passes the filter. */
+    public List<StudentAttendanceDTO> getGroupedAttendanceReport(String batchSessionId, LocalDate startDate,
+            LocalDate endDate, List<String> subOrgIds) {
+        List<StudentAttendanceDTO> report = getGroupedAttendanceReport(batchSessionId, startDate, endDate);
+        vacademy.io.admin_core_service.features.centre.service.CentreFilter centres = vacademy.io.admin_core_service.features.centre.service.CentreFilter.of(subOrgIds);
+        if (centres.isOff() || centreResolver == null) {
+            return report;
+        }
+        Map<String, String> centreOf = centreResolver.centresOf(
+                report.stream().map(StudentAttendanceDTO::getStudentId).filter(Objects::nonNull).toList(),
+                batchSessionId);
+        return report.stream().filter(r -> centres.matches(centreOf.get(r.getStudentId()))).toList();
+    }
     /** A class report never lists more learners than this; anything beyond is ignored. */
     private static final int LEARNER_CUSTOM_FIELDS_MAX_IDS = 5000;
     /** Ids per IN (...) query, so one big class doesn't become one huge bind list. */
@@ -286,6 +318,7 @@ public class AttendanceReportService {
 
         List<String> batchIds = filter.getBatchIds() != null ? filter.getBatchIds() : Collections.emptyList();
         List<String> liveSessionIds = filter.getLiveSessionIds() != null ? filter.getLiveSessionIds() : Collections.emptyList();
+        vacademy.io.admin_core_service.features.centre.service.CentreFilter centres = vacademy.io.admin_core_service.features.centre.service.CentreFilter.of(filter.getSubOrgIds());
         Page<String> studentIdsPage = liveSessionParticipantRepository.findDistinctStudentIdsWithFilters(
                 instituteId,
                 name,
@@ -295,6 +328,7 @@ public class AttendanceReportService {
                 batchIds.size(),
                 liveSessionIds,
                 liveSessionIds.size(),
+                centres.isOff(), centres.idsOrNoMatch(), centres.includesNoCentre(),
                 pageable
         );
         if (studentIdsPage.isEmpty()) {
@@ -308,7 +342,8 @@ public class AttendanceReportService {
                 batchIds,
                 batchIds.size(),
                 liveSessionIds,
-                liveSessionIds.size()
+                liveSessionIds.size(),
+                centres.isOff(), centres.idsOrNoMatch(), centres.includesNoCentre()
         );
         Map<String, StudentAttendanceDTO> groupedData = new LinkedHashMap<>();
         for (AttendanceReportProjection record : attendanceRecords) {

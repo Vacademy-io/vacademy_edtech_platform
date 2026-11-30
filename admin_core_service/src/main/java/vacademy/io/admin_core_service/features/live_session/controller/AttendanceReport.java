@@ -28,10 +28,20 @@ public class AttendanceReport {
     /** Attendance reports are for institute staff; a learner reads only their own. */
     private final vacademy.io.admin_core_service.core.security.StaffRouteGuard staffRouteGuard;
 
+    // Centre scoping (CENTRE_SETTING.scopeFinanceToCentre), applied after the access checks
+    // above and never instead of them. Null only in tests that build this controller by hand.
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private vacademy.io.admin_core_service.features.centre.service.CentreScopeGuard centreScopeGuard;
+
+    private List<String> centreIds(CustomUserDetails user, String instituteId, List<String> requested) {
+        return centreScopeGuard != null ? centreScopeGuard.scopedSubOrgIds(user, instituteId, requested) : requested;
+    }
+
     @GetMapping("/by-session-id")
     ResponseEntity<List<AttendanceReportDTO>> getReportBySessionIds(@RequestParam("sessionId") String sessionId , @RequestParam("scheduleId") String scheduleId , @RequestParam("accessType") String accessType , @RequestAttribute("user") CustomUserDetails user){
         staffRouteGuard.stagedStaffOfLiveClass("liveSessionReports.bySession", user, sessionId, scheduleId);
-        return ResponseEntity.ok(attendanceReportService.generateReport(sessionId , scheduleId , accessType));
+        return ResponseEntity.ok(attendanceReportService.generateReport(sessionId , scheduleId , accessType,
+                centreIds(user, null, vacademy.io.admin_core_service.features.centre.service.CentreFilter.requestParam())));
     }
 
     @GetMapping("/by-batch-session")
@@ -40,7 +50,8 @@ public class AttendanceReport {
             @RequestAttribute(name = "user", required = false) CustomUserDetails user
     ) {
         staffRouteGuard.stagedStaffOfPackageSession("liveSessionReports.byBatch", user, batchSessionId);
-        List<StudentAttendanceDTO> report = attendanceReportService.getGroupedAttendanceReport(batchSessionId , start , end);
+        List<StudentAttendanceDTO> report = attendanceReportService.getGroupedAttendanceReport(batchSessionId , start , end,
+                centreIds(user, null, vacademy.io.admin_core_service.features.centre.service.CentreFilter.requestParam()));
         return ResponseEntity.ok(report);
     }
     @PostMapping("/all-attendance")
@@ -49,6 +60,10 @@ public class AttendanceReport {
                                                                  @RequestAttribute(name = "user", required = false) CustomUserDetails user) {
         staffRouteGuard.staffOfInstitute("liveSessionReports.allAttendance", user,
                 attendanceFilterRequest == null ? null : attendanceFilterRequest.getInstituteId());
+        if (attendanceFilterRequest != null) {
+            attendanceFilterRequest.setSubOrgIds(centreIds(user, attendanceFilterRequest.getInstituteId(),
+                    attendanceFilterRequest.getSubOrgIds()));
+        }
         Pageable pageable = PageRequest.of(page, size); // page 0, size 10
         return  new ResponseEntity<>(attendanceReportService.getAllByAttendanceFilterRequest(attendanceFilterRequest, pageable), HttpStatus.OK);
 
@@ -81,6 +96,9 @@ public class AttendanceReport {
     public ResponseEntity<StudentAttendanceReportDTO> getStudentReport(@RequestParam("userId") String userId , @RequestParam("batchId") String batchId , @RequestParam("startDate") LocalDate start, @RequestParam("endDate") LocalDate end,
             @RequestAttribute(name = "user", required = false) CustomUserDetails user){
         staffRouteGuard.stagedSelfOrStaffOfBatch("liveSessionReports.studentReport", user, userId, batchId);
+        if (centreScopeGuard != null && user != null && !userId.equals(user.getUserId())) {
+            centreScopeGuard.requireLearner(user, null, userId);
+        }
         return ResponseEntity.ok(attendanceReportService.getStudentReport(userId , batchId , start ,end));
     }
 

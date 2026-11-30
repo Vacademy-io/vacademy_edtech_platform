@@ -53,6 +53,12 @@ public class InvoiceDTO {
     private Boolean taxIncluded;
     private String source;
     private String sourceId;
+    /** The centre the invoice is filed under; left out of the JSON when there is none. */
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private String subOrgId;
+    /** That centre's name, filled by the institute invoice list only. */
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private String subOrgName;
     // Admin-entered notes (from invoice_data_json), if any — used by the frontend
     // "Duplicate" action to prefill a new Create-Invoice dialog from this invoice.
     private String notes;

@@ -295,6 +295,16 @@ public interface LiveSessionParticipantRepository extends JpaRepository<LiveSess
         JOIN student s ON s.user_id = r.user_id
         WHERE (CAST(:name AS text) IS NULL OR LOWER(s.full_name) LIKE LOWER(CONCAT('%', CAST(:name AS text), '%')))
           AND (:batchIdsSize = 0 OR r.package_session_id IN (:batchIds))
+          AND (:noCentreFilter = true OR EXISTS (
+                SELECT 1 FROM student_session_institute_group_mapping cm
+                LEFT JOIN user_plan cup ON cup.id = cm.user_plan_id
+                LEFT JOIN enroll_invite cei ON cei.id = cup.enroll_invite_id
+                WHERE cm.user_id = r.user_id
+                  AND cm.package_session_id = r.package_session_id
+                  AND cm.status = 'ACTIVE'
+                  AND (COALESCE(cm.sub_org_id, cei.sub_org_id, cup.sub_org_id) IN (:centreIds)
+                       OR (:centreIncludesNone = true
+                           AND COALESCE(cm.sub_org_id, cei.sub_org_id, cup.sub_org_id) IS NULL))))
           AND (:liveSessionIdsSize = 0 OR r.session_id IN (:liveSessionIds))
         """,
             countQuery = """
@@ -327,6 +337,16 @@ public interface LiveSessionParticipantRepository extends JpaRepository<LiveSess
         JOIN student s ON s.user_id = r.user_id
         WHERE (CAST(:name AS text) IS NULL OR LOWER(s.full_name) LIKE LOWER(CONCAT('%', CAST(:name AS text), '%')))
           AND (:batchIdsSize = 0 OR r.package_session_id IN (:batchIds))
+          AND (:noCentreFilter = true OR EXISTS (
+                SELECT 1 FROM student_session_institute_group_mapping cm
+                LEFT JOIN user_plan cup ON cup.id = cm.user_plan_id
+                LEFT JOIN enroll_invite cei ON cei.id = cup.enroll_invite_id
+                WHERE cm.user_id = r.user_id
+                  AND cm.package_session_id = r.package_session_id
+                  AND cm.status = 'ACTIVE'
+                  AND (COALESCE(cm.sub_org_id, cei.sub_org_id, cup.sub_org_id) IN (:centreIds)
+                       OR (:centreIncludesNone = true
+                           AND COALESCE(cm.sub_org_id, cei.sub_org_id, cup.sub_org_id) IS NULL))))
           AND (:liveSessionIdsSize = 0 OR r.session_id IN (:liveSessionIds))
         """,
             nativeQuery = true
@@ -340,6 +360,9 @@ public interface LiveSessionParticipantRepository extends JpaRepository<LiveSess
             @Param("batchIdsSize") int batchIdsSize,
             @Param("liveSessionIds") List<String> liveSessionIds,
             @Param("liveSessionIdsSize") int liveSessionIdsSize,
+            @Param("noCentreFilter") boolean noCentreFilter,
+            @Param("centreIds") List<String> centreIds,
+            @Param("centreIncludesNone") boolean centreIncludesNone,
             Pageable pageable
     );
 
@@ -411,6 +434,16 @@ public interface LiveSessionParticipantRepository extends JpaRepository<LiveSess
         AND fbl.schedule_id = r.schedule_id
         AND fbl.log_type = 'FEEDBACK_SUBMITTED'
     WHERE (:batchIdsSize = 0 OR r.package_session_id IN (:batchIds))
+          AND (:noCentreFilter = true OR EXISTS (
+                SELECT 1 FROM student_session_institute_group_mapping cm
+                LEFT JOIN user_plan cup ON cup.id = cm.user_plan_id
+                LEFT JOIN enroll_invite cei ON cei.id = cup.enroll_invite_id
+                WHERE cm.user_id = r.user_id
+                  AND cm.package_session_id = r.package_session_id
+                  AND cm.status = 'ACTIVE'
+                  AND (COALESCE(cm.sub_org_id, cei.sub_org_id, cup.sub_org_id) IN (:centreIds)
+                       OR (:centreIncludesNone = true
+                           AND COALESCE(cm.sub_org_id, cei.sub_org_id, cup.sub_org_id) IS NULL))))
       AND (:liveSessionIdsSize = 0 OR r.session_id IN (:liveSessionIds))
     ORDER BY LOWER(s.full_name), ss.meeting_date
 """,nativeQuery = true)
@@ -422,7 +455,10 @@ public interface LiveSessionParticipantRepository extends JpaRepository<LiveSess
             @Param("batchIds") List<String> batchIds,
             @Param("batchIdsSize") int batchIdsSize,
             @Param("liveSessionIds") List<String> liveSessionIds,
-            @Param("liveSessionIdsSize") int liveSessionIdsSize
+            @Param("liveSessionIdsSize") int liveSessionIdsSize,
+            @Param("noCentreFilter") boolean noCentreFilter,
+            @Param("centreIds") List<String> centreIds,
+            @Param("centreIncludesNone") boolean centreIncludesNone
     );
 
     // NOTE: keep SQL "--" comments OUT of this native @Query text block. Spring Data's

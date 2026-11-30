@@ -55,6 +55,28 @@ public class BranchScope {
         return !adminOrTeacher && hasFacultyAssigned(user);
     }
 
+    /**
+     * Holds ADMIN in the institute: the principal's authority when it was loaded for this
+     * institute, else the token's roles for it. The root flag is not consulted.
+     */
+    public boolean isAdminIn(CustomUserDetails user, String instituteId) {
+        if (user == null) {
+            return false;
+        }
+        boolean fromAuthorities = principalIsFor(instituteId) && user.getAuthorities() != null
+                && user.getAuthorities().stream()
+                        .anyMatch(a -> a != null && "ADMIN".equalsIgnoreCase(a.getAuthority()));
+        if (fromAuthorities) {
+            return true;
+        }
+        try {
+            List<String> roles = tokenRoles(instituteId);
+            return roles != null && roles.stream().anyMatch("ADMIN"::equalsIgnoreCase);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     /** The batches of the institute the caller's active faculty mappings name; never null. */
     public List<String> grantedBatchIds(CustomUserDetails user, String instituteId) {
         List<String> allowed = facultyMappingRepository

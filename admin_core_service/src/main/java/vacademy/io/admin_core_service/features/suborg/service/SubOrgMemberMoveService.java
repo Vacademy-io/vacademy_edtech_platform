@@ -55,6 +55,11 @@ public class SubOrgMemberMoveService {
 
     private static final String ACTIVE = LearnerSessionStatusEnum.ACTIVE.name();
 
+
+    /** Field-injected and null in tests that build this service by hand; every use checks. */
+    @org.springframework.beans.factory.annotation.Autowired
+    private vacademy.io.admin_core_service.features.centre.service.CentreStampService centreStampService;
+
     private final StudentSessionRepository studentSessionRepository;
     private final StudentSubOrgRepository studentSubOrgRepository;
     private final InstituteStudentRepository instituteStudentRepository;
@@ -141,6 +146,14 @@ public class SubOrgMemberMoveService {
         ensureStudentSubOrg(userId, target);
         for (String left : leftSubOrgIds) {
             dropStudentSubOrgIfNoLongerMember(userId, left);
+        }
+        // Bills nobody has paid on follow the learner to the new centre; payments and
+        // invoices already issued keep the centre they were collected under.
+        if (centreStampService != null) {
+            centreStampService.restampOpenBillsOfPlans(toMove.stream()
+                    .map(move -> move.row().getUserPlanId())
+                    .filter(StringUtils::hasText)
+                    .toList());
         }
 
         log.info("Moved learner={} batch={} into sub-org={} (from {})",

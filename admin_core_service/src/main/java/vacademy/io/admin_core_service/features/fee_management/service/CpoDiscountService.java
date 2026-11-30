@@ -459,6 +459,8 @@ public class CpoDiscountService {
         added.setFeeTypeId(source.getFeeTypeId());
         added.setIsSkippable(source.getIsSkippable());
         added.setInstituteId(source.getInstituteId());
+        // Both halves of a split stay in the centre the original was billed under.
+        added.setSubOrgId(source.getSubOrgId());
         added.setOriginalAmount(baseMoved);
         added.setAmountExpected(movedStep3); // provisional; the recompute below sets the net
         added.setAmountPaid(BigDecimal.ZERO);

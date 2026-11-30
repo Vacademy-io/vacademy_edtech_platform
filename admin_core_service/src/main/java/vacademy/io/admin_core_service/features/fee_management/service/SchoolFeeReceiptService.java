@@ -222,7 +222,7 @@ public class SchoolFeeReceiptService {
             // 10. Save to invoice table
             Invoice invoice = saveReceipt(userId, instituteId, receiptAllocation, pdfFileId,
                     amountPaid, totalExpected, totalPaid, totalConcession, totalPenalty, balanceDue, currency,
-                    "STUDENT_FEE_PAYMENT", feePayments.get(0).getId());
+                    "STUDENT_FEE_PAYMENT", feePayments.get(0).getId(), feePayments);
 
             // 11. Save line items (one per installment)
             saveLineItems(invoice, feePayments, currency);
@@ -335,7 +335,7 @@ public class SchoolFeeReceiptService {
             // 10. Save to invoice table
             Invoice invoice = saveReceipt(userId, instituteId, receiptAllocation, pdfFileId,
                     amountPaid, totalExpected, totalPaid, totalConcession, totalPenalty, balanceDue, currency,
-                    "STUDENT_FEE_PAYMENT", feePayments.get(0).getId());
+                    "STUDENT_FEE_PAYMENT", feePayments.get(0).getId(), feePayments);
 
             // 11. Save line items (only for paid installments)
             saveLineItems(invoice, feePayments, currency);
@@ -420,7 +420,7 @@ public class SchoolFeeReceiptService {
         // Save invoice record
         saveReceipt(userId, instituteId, receiptAllocation, pdfFileId,
                 totalPaid, totalExpected, totalPaid, totalConcession, totalPenalty, balanceDue, currency,
-                "STUDENT_FEE_PAYMENT", feePayments.get(0).getId());
+                "STUDENT_FEE_PAYMENT", feePayments.get(0).getId(), feePayments);
 
         return pdfFileId;
     }
@@ -1130,8 +1130,13 @@ public class SchoolFeeReceiptService {
             BigDecimal totalExpected, BigDecimal totalPaid,
             BigDecimal totalConcession, BigDecimal totalPenalty,
             BigDecimal balanceDue, String currency,
-            String source, String sourceId) {
+            String source, String sourceId, List<StudentFeePayment> coveredBills) {
         Invoice invoice = new Invoice();
+        // A receipt is filed under the centre its bills share (null = head office or mixed).
+        if (coveredBills != null) {
+            invoice.setSubOrgId(vacademy.io.admin_core_service.features.centre.service.CentreResolver
+                    .singleCentre(coveredBills.stream().map(StudentFeePayment::getSubOrgId).toList()));
+        }
         invoice.setInvoiceNumber(allocation.number());
         // The sequence position must be persisted alongside the number — it IS the
         // institute's counter, so a receipt saved without it is invisible to the next
