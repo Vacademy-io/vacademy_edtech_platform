@@ -568,10 +568,16 @@ async def fetch_public_file(url: str, *, max_bytes: int, allowed_types: Dict[str
     Download a public https file (SSRF-guarded like the website importer).
     Returns (bytes, content_type, ext) or an error dict.
     """
+    from .drive_links import DRIVE_NOT_SHARED, drive_download_url, drive_link_problem, is_drive_url
     from .safe_http import WEB_PORTS, SafeFetchError, safe_fetch
 
     if not str(url or "").lower().startswith("https://"):
         return err("bad_request", message="Only public https URLs can be imported.")
+    if problem := drive_link_problem(url):
+        return err("bad_request", message=problem)
+    # A Drive share link answers a viewer page; its download form answers the file.
+    drive = is_drive_url(url)
+    url = drive_download_url(url)
     # safe_fetch re-validates every redirect hop and pins the connection to the
     # checked address (the old follow_redirects=True fetched a 302 to a private
     # address, and a second DNS lookup could be rebound).
@@ -594,6 +600,8 @@ async def fetch_public_file(url: str, *, max_bytes: int, allowed_types: Dict[str
         ctype = "application/pdf"  # servers often send octet-stream for PDFs
     ext = allowed_types.get(ctype)
     if not ext:
+        if drive and (ctype or "").startswith("text/html"):
+            return err("not_shared", message=DRIVE_NOT_SHARED)
         return err("wrong_type", message=f"Unsupported content type '{ctype or 'unknown'}'.")
     return resp.content, ctype, ext
 
