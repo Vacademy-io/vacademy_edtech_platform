@@ -72,14 +72,9 @@ export class TemplateVariableResolverManager {
             }
         }
 
-        // Extract {variable} format
-        const singleBraceRegex = /\{([^}]+)\}/g;
-        while ((match = singleBraceRegex.exec(templateContent)) !== null) {
-            const variableName = `{${match[1]}}`;
-            if (!variables.includes(variableName)) {
-                variables.push(variableName);
-            }
-        }
+        // Only {{variable}} counts. The notification service fills nothing else, and a single-brace
+        // pass read every CSS rule in an HTML email's <style> block ("{ padding:0; }") as a missing
+        // variable, blocking the send.
 
         console.log('🔍 Extracted variables from template:', variables);
         return variables;
@@ -144,9 +139,10 @@ export class TemplateVariableResolverManager {
         context?: VariableContext
     ): Promise<VariableResolutionResult> {
         // Membership tags are filled per recipient by the notification service on send, so they
-        // are neither resolvable here nor missing.
+        // are neither resolvable here nor missing. The list holds bare keys ("learner_name") while
+        // extracted variables keep their braces ("{{learner_name}}"), so strip them to compare.
         const variables = this.extractVariables(templateContent).filter(
-            (v) => !isServerResolvedEmailVariable(v)
+            (v) => !isServerResolvedEmailVariable(v.replace(/^\{\{\s*|\s*\}\}$/g, ''))
         );
         const availableVariables: Record<string, string> = {};
         const missingVariables: string[] = [];
