@@ -15,7 +15,8 @@ import type { OnChangeFn, RowSelectionState } from '@tanstack/react-table';
  * @param pageRows       rows rendered on the current page, in display order
  * @param getId          stable id for a row; used to track exclusions across pages
  * @param totalElements  total rows matching the active filters, from the server
- * @param fetchAllMatching  fetches every matching row in one call (same filters as the table)
+ * @param fetchAllMatching  fetches every matching row (same filters as the table), reporting progress
+ *                          as pages arrive
  * @param onError        called if that fetch fails, so the caller can toast in its own voice
  * @param resetKey       changes whenever the active filters/search change; clears the selection so a
  *                       bulk action can never run against rows the current filters no longer match
@@ -33,7 +34,7 @@ export function useCrossPageSelection<T>({
     pageRows: T[];
     getId: (row: T) => string;
     totalElements: number;
-    fetchAllMatching: () => Promise<T[]>;
+    fetchAllMatching: (onProgress?: (loaded: number, total: number) => void) => Promise<T[]>;
     onError?: (error: unknown) => void;
     resetKey?: string;
 }) {
@@ -46,6 +47,10 @@ export function useCrossPageSelection<T>({
     const [allMatching, setAllMatching] = useState<T[] | null>(null);
     const [excludedIds, setExcludedIds] = useState<Set<string>>(new Set());
     const [isSelectingAll, setIsSelectingAll] = useState(false);
+    // Rows loaded so far while "Select all" pages through a large list, for the button label.
+    const [selectAllProgress, setSelectAllProgress] = useState<{ loaded: number; total: number } | null>(
+        null
+    );
 
     // When the current page's rows change, refresh the stored rows and drop ticks on rows that left this
     // page (accepted, terminated, filtered out), so a bulk action never runs on rows the screen no longer
@@ -141,8 +146,9 @@ export function useCrossPageSelection<T>({
     const selectAllMatching = useCallback(async () => {
         if (!totalElements) return;
         setIsSelectingAll(true);
+        setSelectAllProgress({ loaded: 0, total: totalElements });
         try {
-            const rows = await fetchAllMatching();
+            const rows = await fetchAllMatching((loaded, total) => setSelectAllProgress({ loaded, total }));
             setAllMatching(rows);
             setExcludedIds(new Set());
             setSelectedById({});
@@ -150,6 +156,7 @@ export function useCrossPageSelection<T>({
             onError?.(error);
         } finally {
             setIsSelectingAll(false);
+            setSelectAllProgress(null);
         }
     }, [totalElements, fetchAllMatching, onError]);
 
@@ -161,6 +168,8 @@ export function useCrossPageSelection<T>({
         reset,
         selectAllMatching,
         isSelectingAll,
+        /** While "Select all" runs: how many of the matching rows have loaded. */
+        selectAllProgress,
         /** True once something is selected but not yet everything the filters match. */
         canSelectAll: totalElements > 0 && selectedRows.length < totalElements,
         isAllMode,

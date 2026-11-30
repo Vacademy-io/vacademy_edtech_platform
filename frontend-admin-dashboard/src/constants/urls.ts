@@ -575,6 +575,9 @@ export const BATCHES_SUMMARY = `${BASE_URL}/admin-core-service/institute/v1/batc
 
 export const ADMIN_DETAILS_URL = `${BASE_URL}/auth-service/v1/user-details/get`;
 export const GET_STUDENTS = `${BASE_URL}/admin-core-service/institute/institute_learner/get/v2/all`;
+// "Select all": every matching learner id in one read, then the rows for batches of those ids.
+export const GET_STUDENTS_ALL_USER_IDS = `${BASE_URL}/admin-core-service/institute/institute_learner/get/v2/all/user-ids`;
+export const GET_STUDENTS_BY_USER_IDS = `${BASE_URL}/admin-core-service/institute/institute_learner/get/v2/by-user-ids`;
 export const GET_LEARNER_LOCATION_FILTER_OPTIONS = `${BASE_URL}/admin-core-service/institute/institute_learner/get/v2/location-filter-options`;
 export const GET_CONTACTS_LIST = `${BASE_URL}/admin-core-service/v1/audience/distinct-institute-users-and-audience`;
 export const GET_CONTACT_CUSTOM_FIELD_VALUES = `${BASE_URL}/admin-core-service/v1/audience/contact-custom-field-values`;

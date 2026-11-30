@@ -315,6 +315,34 @@ public class AdminCoreServiceClient {
     }
 
     /**
+     * The learner list's rows (JSON objects, snake_case, as the admin app gets them) for up to 500
+     * learners of the institute, in the order given; learners outside the institute are left out.
+     * Throws when admin-core does not answer, so the caller can retry instead of mailing nobody.
+     */
+    public List<com.fasterxml.jackson.databind.JsonNode> getLearnerRows(String instituteId, List<String> userIds)
+            throws Exception {
+        if (instituteId == null || userIds == null || userIds.isEmpty()) {
+            return List.of();
+        }
+        Map<String, Object> body = new HashMap<>();
+        body.put("filter", Map.of("institute_ids", List.of(instituteId)));
+        body.put("user_ids", userIds);
+        ResponseEntity<String> response = internalClientUtils.makeHmacRequest(clientName, "POST",
+                adminCoreServiceBaseUrl, "/admin-core-service/internal/institute_learner/v1/rows-by-user-ids", body);
+        if (response == null || !response.getStatusCode().is2xxSuccessful() || response.getBody() == null) {
+            throw new IllegalStateException("admin-core returned "
+                    + (response == null ? "no response" : response.getStatusCode()) + " for learner rows");
+        }
+        com.fasterxml.jackson.databind.JsonNode rows = new ObjectMapper().readTree(response.getBody());
+        if (!rows.isArray()) {
+            throw new IllegalStateException("admin-core returned learner rows that are not a list");
+        }
+        List<com.fasterxml.jackson.databind.JsonNode> list = new ArrayList<>(rows.size());
+        rows.forEach(list::add);
+        return list;
+    }
+
+    /**
      * Get user IDs by tags for a given institute
      */
     @Retryable(value = {RestClientException.class}, maxAttempts = 3, backoff = @Backoff(delay = 1000))

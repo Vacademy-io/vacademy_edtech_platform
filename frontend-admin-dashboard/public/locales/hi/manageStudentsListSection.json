@@ -8,6 +8,7 @@
     "loadingData": "{{termLower}} डेटा लोड हो रहा है...",
     "bulkActionsBar": {
         "selecting": "चुना जा रहा है…",
+        "selectingProgress": "{{total}} में से {{loaded}} चुने जा रहे हैं…",
         "selectAllCount_one": "सभी {{count}} चुनें",
         "selectAllCount_other": "सभी {{count}} चुनें",
         "allMatchingFilters": "आपके फ़िल्टर से मेल खाने वाले सभी {{term}}",

@@ -84,6 +84,10 @@
         "variableMappingsLabel": "Variable Mappings",
         "staticValueLabel": "Static: \"{{value}}\"",
         "sending": "Sending...",
+        "queuingProgress": "Queuing {{queued}} of {{total}}… keep this tab open",
+        "inBackgroundTitle": "Sending in the background",
+        "inBackgroundBody": "Emails go out at a steady pace so delivery stays healthy. Follow the progress and time left at the bottom right of the screen — you can close this window.",
+        "queuedLabel": "Queued",
         "sendButton_one": "Send to {{count}} student",
         "sendButton_other": "Send to {{count}} students"
     },

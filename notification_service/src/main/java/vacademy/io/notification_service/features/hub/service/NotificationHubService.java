@@ -73,7 +73,9 @@ public class NotificationHubService {
         }
 
         HubOverviewDTO.BatchStats batchStats = HubOverviewDTO.BatchStats.builder()
-                .active(sendBatchRepository.countByInstituteIdAndStatusIn(instituteId, List.of("QUEUED", "PROCESSING")))
+                // WAITING: a blast paused at the daily bulk limit; it resumes by itself, so it is still active.
+                .active(sendBatchRepository.countByInstituteIdAndStatusIn(instituteId,
+                        List.of("QUEUED", "PROCESSING", "WAITING")))
                 .completedInWindow(sendBatchRepository.countByInstituteIdAndStatusSince(instituteId, "COMPLETED", sinceTs))
                 .build();
 
