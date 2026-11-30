@@ -245,6 +245,11 @@
       "addingLabel": "جارٍ الإضافة...",
       "dialogTitle": "إضافة موظف جديد",
       "phonePlaceholder": "+1 234 567 8900",
+      "feePlan": {
+        "label": "خطة الرسوم",
+        "none": "بدون خطة رسوم (كما في السابق)",
+        "helper": "ستُستحق الرسوم وفق الخطة المحددة."
+      },
       "fallback": {
         "emailLabel": "البريد الإلكتروني *",
         "emailPlaceholder": "staff@example.com",

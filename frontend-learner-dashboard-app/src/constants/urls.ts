@@ -406,6 +406,7 @@ export const SUB_ORG_MEMBERS = `${SUB_ORG_BASE}/members`;
 export const SUB_ORG_ADD_MEMBER = `${SUB_ORG_BASE}/add-member`;
 export const SUB_ORG_TERMINATE_MEMBER = `${SUB_ORG_BASE}/terminate-member`;
 export const SUB_ORG_SEAT_USAGE = `${SUB_ORG_BASE}/seat-usage`;
+export const SUB_ORG_FEE_PLAN_OPTIONS = `${SUB_ORG_BASE}/fee-plan-options`;
 
 export const LIST_PLANNING_LOGS = `${BASE_URL}/admin-core-service/planning-logs/v1/list`;
 export const GENERATE_INTERVAL_TYPE_ID = `${BASE_URL}/admin-core-service/planning-logs/v1/generate-interval-type-id`;

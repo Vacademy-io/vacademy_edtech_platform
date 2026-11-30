@@ -245,6 +245,11 @@
       "addingLabel": "Ajout en cours...",
       "dialogTitle": "Ajouter un nouveau membre du personnel",
       "phonePlaceholder": "+1 234 567 8900",
+      "feePlan": {
+        "label": "Plan de frais",
+        "none": "Aucun plan de frais (comme avant)",
+        "helper": "Les frais seront dus selon le plan sélectionné."
+      },
       "fallback": {
         "emailLabel": "E-mail *",
         "emailPlaceholder": "staff@example.com",

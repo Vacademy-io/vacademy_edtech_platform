@@ -88,6 +88,7 @@
         "freeOption": "GRATUIT (aucun frais)",
         "cpoOption": "{{name}} (CPO)",
         "cpoHelper": "Les échéances et la remise s'appliquent à cet administrateur. Chaque sous-organisation peut avoir un CPO/une remise différent(e).",
+        "singleBatchPlanNote": "Un plan de frais ne peut être choisi que si le membre est ajouté à un seul cours. Cette sous-organisation en compte {{count}} ; aucun plan de frais n'est donc associé.",
         "installmentsLabel": "Échéances",
         "loadingTemplate": "Chargement du modèle d'échéances…",
         "noInstallments": "Cette structure de frais n'a aucune échéance configurée.",

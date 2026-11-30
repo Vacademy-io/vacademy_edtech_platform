@@ -5,6 +5,7 @@ import {
   SUB_ORG_ADD_MEMBER,
   SUB_ORG_TERMINATE_MEMBER,
   SUB_ORG_SEAT_USAGE,
+  SUB_ORG_FEE_PLAN_OPTIONS,
   ENROLLMENT_INVITE_URL
 } from '@/constants/urls';
 import { toast } from 'sonner';
@@ -84,6 +85,8 @@ export interface AddMemberRequest {
     custom_field_id: string;
     value: string;
   }>;
+  /** A fee plan chosen for the learner, from getFeePlanOptions. Left out = as before. */
+  payment_option_id?: string;
 }
 
 export interface AddMemberResponse {
@@ -289,6 +292,42 @@ export const getSeatUsage = async (
   return response.data;
 };
 
+// Fee plans that may be chosen when adding a learner to one batch. `enabled` false (the
+// default for an institute) means the choice is not offered and the list is empty.
+export interface FeePlanOption {
+  payment_option_id: string;
+  name: string | null;
+  type: string | null;
+  is_fee_schedule: boolean;
+  complex_payment_option_id?: string | null;
+  amount: number | null;
+  currency: string | null;
+  enroll_invite_id: string | null;
+  offered_by: 'INSTITUTE' | 'CENTRE';
+}
+
+export interface FeePlanOptionsResponse {
+  enabled: boolean;
+  options: FeePlanOption[];
+}
+
+export const getFeePlanOptions = async (
+  packageSessionId: string,
+  subOrgId: string,
+  instituteId: string
+): Promise<FeePlanOptionsResponse> => {
+  const headers = await getAuthHeaders();
+  const response = await axios.get<FeePlanOptionsResponse>(SUB_ORG_FEE_PLAN_OPTIONS, {
+    headers,
+    params: {
+      packageSessionId,
+      subOrgId,
+      instituteId,
+    },
+  });
+  return response.data;
+};
+
 // Export all functions
 export const subOrganizationLearnerManagementApi = {
   checkAdminAccess,
@@ -297,5 +336,6 @@ export const subOrganizationLearnerManagementApi = {
   terminateMembers,
   getInstituteCustomFields,
   getSeatUsage,
+  getFeePlanOptions,
 };
 

@@ -86,6 +86,7 @@
         "freeOption": "FREE (no charge)",
         "cpoOption": "{{name}} (CPO)",
         "cpoHelper": "Installments + discount apply to this admin. Different sub-orgs can carry different CPOs / discounts.",
+        "singleBatchPlanNote": "A fee plan can be chosen only when the member is added to a single course. This sub-org has {{count}}, so no fee plan is attached.",
         "installmentsLabel": "Installments",
         "loadingTemplate": "Loading installment template…",
         "noInstallments": "This fee structure has no installments configured.",
