@@ -27,13 +27,25 @@ public class StudentGetV2Controller {
     @Autowired
     private InstituteAccessValidator instituteAccessValidator;
 
+    /**
+     * Largest page this list serves. Callers that need every learner page through it (export and
+     * "Select all" use 1,000). One request for a whole institute (pageSize=63108 was seen) loads every
+     * id, then enriches them all in a single IN list and serialises tens of MB, and the browser gives
+     * up before the server finishes.
+     */
+    static final int MAX_PAGE_SIZE = 1000;
+
     @PostMapping("/all")
     public ResponseEntity<AllStudentV2Response> getLinkedStudentsV2(
             @RequestAttribute(name = "user") CustomUserDetails user,
             @RequestBody StudentListFilter studentListFilter,
             @RequestParam(value = "pageNo", defaultValue = DEFAULT_PAGE_NUMBER, required = false) int pageNo,
             @RequestParam(value = "pageSize", defaultValue = PageConstants.DEFAULT_PAGE_SIZE, required = false) int pageSize) {
-        return studentListManager.getLinkedStudentsV2(user, studentListFilter, pageNo, pageSize);
+        return studentListManager.getLinkedStudentsV2(user, studentListFilter, pageNo, clampPageSize(pageSize));
+    }
+
+    static int clampPageSize(int pageSize) {
+        return Math.min(Math.max(pageSize, 1), MAX_PAGE_SIZE);
     }
 
     /** Values for the learner-list City and Region filters. Staff of the institute only. */
