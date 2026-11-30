@@ -2805,6 +2805,9 @@ public class InvoiceService {
         // Institute logo
         String instituteLogoHtml = buildInstituteLogoHtml(institute);
         filled = filled.replace("{{institute_logo}}", instituteLogoHtml);
+        // Only resolved when asked for: it costs a settings read and a media lookup.
+        filled = filled.replace("{{invoice_logo_url}}",
+                template != null && template.contains("{{invoice_logo_url}}") ? invoiceLogoUrl(institute) : "");
 
         // Institute theme color - replace in CSS and HTML
         // Use dark turquoise for BILL TO section and footer
@@ -3382,6 +3385,30 @@ public class InvoiceService {
     /**
      * Build institute logo HTML
      */
+    /**
+     * URL of the logo an invoice is issued under: {@code INVOICE_SETTING.invoiceLogoFileId} when
+     * set (an institute that bills under another brand), else the institute's own logo. A bare
+     * URL rather than an img tag, so the template decides the size. Empty when neither resolves,
+     * so a template can wrap its img in {@code {{#if invoice_logo_url}}}.
+     */
+    private String invoiceLogoUrl(Institute institute) {
+        Object configured = getInvoiceSettings(institute).get("invoiceLogoFileId");
+        String fileId = configured instanceof String && StringUtils.hasText((String) configured)
+                ? ((String) configured).trim()
+                : institute.getLogoFileId();
+        if (!StringUtils.hasText(fileId)) {
+            return "";
+        }
+        try {
+            String url = mediaService.getFilePublicUrlByIdWithoutExpiry(fileId);
+            // Escaped for an attribute: S3 URLs carry bare '&' (see buildInstituteLogoHtml).
+            return StringUtils.hasText(url) ? escapeXmlAttributeValue(url) : "";
+        } catch (Exception e) {
+            log.warn("Failed to resolve invoice logo for institute {}: {}", institute.getId(), e.getMessage());
+            return "";
+        }
+    }
+
     private String buildInstituteLogoHtml(Institute institute) {
         if (institute.getLogoFileId() == null || institute.getLogoFileId().trim().isEmpty()) {
             // Return empty div to maintain layout structure
