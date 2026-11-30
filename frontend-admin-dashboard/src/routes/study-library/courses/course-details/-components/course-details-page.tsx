@@ -1398,6 +1398,33 @@ export const CourseDetailsPage = () => {
         coursePage?.viewInviteLinks !== false;
 
     const { instituteDetails } = useInstituteDetailsStore();
+    // A user limited to their own batches is offered only the levels of the
+    // batches they hold in this course. Anyone else, or an empty match, keeps
+    // the full list.
+    const shownLevelOptions = useMemo(() => {
+        if (!branchRestricted) return levelOptions;
+        const mine = new Set(contentScope.batchIds);
+        const allowed = new Set(
+            (instituteDetails?.batches_for_sessions ?? [])
+                .filter(
+                    (b) =>
+                        mine.has(b.id) &&
+                        b.package_dto?.id === courseId &&
+                        (!selectedSession || b.session?.id === selectedSession)
+                )
+                .map((b) => b.level?.id)
+        );
+        const kept = levelOptions.filter((o) => allowed.has(o.value));
+        return kept.length > 0 ? kept : levelOptions;
+    }, [branchRestricted, contentScope.batchIds, instituteDetails, courseId, selectedSession, levelOptions]);
+    useEffect(() => {
+        if (!branchRestricted || shownLevelOptions.length === 0) return;
+        const first = shownLevelOptions[0]?.value;
+        if (first && !shownLevelOptions.some((o) => o.value === selectedLevel)) {
+            setSelectedLevel(first);
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [branchRestricted, shownLevelOptions, selectedLevel]);
     // Show restriction message for non-editable courses
     const shouldShowRestriction =
         !isAdmin &&
@@ -1785,8 +1812,8 @@ export const CourseDetailsPage = () => {
                                                 </Select>
                                             </div>
                                         )}
-                                        {levelOptions.length === 1 ? (
-                                            levelOptions[0]?.label.toLocaleLowerCase() !==
+                                        {shownLevelOptions.length === 1 ? (
+                                            shownLevelOptions[0]?.label.toLocaleLowerCase() !==
                                                 'default' && (
                                                 <div className="flex flex-col gap-1">
                                                     <span className="text-xs font-medium text-gray-500">
@@ -1796,7 +1823,7 @@ export const CourseDetailsPage = () => {
                                                         )}
                                                     </span>
                                                     <span className="text-sm font-medium text-gray-800">
-                                                        {levelOptions[0]?.label}
+                                                        {shownLevelOptions[0]?.label}
                                                     </span>
                                                 </div>
                                             )
@@ -1822,7 +1849,7 @@ export const CourseDetailsPage = () => {
                                                         />
                                                     </SelectTrigger>
                                                     <SelectContent className="rounded-md">
-                                                        {levelOptions.map((option) => (
+                                                        {shownLevelOptions.map((option) => (
                                                             <SelectItem
                                                                 key={option._id}
                                                                 value={option.value}
@@ -1899,8 +1926,8 @@ export const CourseDetailsPage = () => {
                             </div>
                         ) : (
                             <div className="flex flex-wrap items-center gap-2">
-                                {levelOptions[0]?.label !== 'default' &&
-                                    levelOptions.find((option) => option.value === selectedLevel)
+                                {shownLevelOptions[0]?.label !== 'default' &&
+                                    shownLevelOptions.find((option) => option.value === selectedLevel)
                                         ?.label && (
                                         <MetaChip
                                             icon={
@@ -1911,7 +1938,7 @@ export const CourseDetailsPage = () => {
                                             }
                                         >
                                             {
-                                                levelOptions.find(
+                                                shownLevelOptions.find(
                                                     (option) => option.value === selectedLevel
                                                 )?.label
                                             }
@@ -1931,9 +1958,9 @@ export const CourseDetailsPage = () => {
                                     )}
                                 {showOverviewMetrics &&
                                     form.getValues('courseData').courseStructure > 1 &&
-                                    levelOptions.length > 1 && (
+                                    shownLevelOptions.length > 1 && (
                                         <MetaChip>
-                                            {levelOptions.length}{' '}
+                                            {shownLevelOptions.length}{' '}
                                             {getTerminologyPlural(
                                                 ContentTerms.Level,
                                                 SystemTerms.Level
