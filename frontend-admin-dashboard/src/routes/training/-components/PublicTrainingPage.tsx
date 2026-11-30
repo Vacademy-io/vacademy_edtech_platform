@@ -146,7 +146,7 @@ function EmailCodeGate({ onVerified }: { onVerified: (pass: TrainingPass) => voi
     };
 
     return (
-        <div className="flex min-h-dvh items-center justify-center bg-muted/40 p-4">
+        <div className="flex min-h-dvh w-full items-center justify-center bg-muted/40 p-4">
             <div className="w-full max-w-md rounded-lg border border-border bg-card p-6 shadow-sm sm:p-8">
                 <div className="mb-6 flex flex-col items-center gap-3 text-center">
                     <span className="flex size-12 items-center justify-center rounded-full bg-primary-50">
@@ -171,7 +171,7 @@ function EmailCodeGate({ onVerified }: { onVerified: (pass: TrainingPass) => voi
                             }}
                             autoComplete="email"
                             size="large"
-                            className="w-full"
+                            className="w-full sm:w-full"
                             error={error}
                             autoFocus
                         />
@@ -188,7 +188,7 @@ function EmailCodeGate({ onVerified }: { onVerified: (pass: TrainingPass) => voi
                             autoComplete="one-time-code"
                             inputMode="numeric"
                             size="large"
-                            className="w-full text-center tracking-widest"
+                            className="w-full text-center tracking-widest sm:w-full"
                             error={error}
                             autoFocus
                         />

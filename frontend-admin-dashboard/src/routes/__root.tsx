@@ -3,7 +3,13 @@ import { getInstituteId } from '@/constants/helper';
 import { hasFacultyAssignedPermission } from '@/lib/auth/facultyAccessUtils';
 import { SmartErrorPage } from '@/components/core/SmartErrorPage';
 import { QueryClient } from '@tanstack/react-query';
-import { createRootRouteWithContext, Outlet, redirect, useRouter } from '@tanstack/react-router';
+import {
+    createRootRouteWithContext,
+    Outlet,
+    redirect,
+    useRouter,
+    useRouterState,
+} from '@tanstack/react-router';
 import React, { Suspense, useEffect } from 'react';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { usePageTitle } from '@/hooks/use-page-title';
@@ -229,10 +235,12 @@ export const Route = createRootRouteWithContext<{
         // No-ops silently when notification permission hasn't been granted yet — UI should expose
         // a button that calls the returned `ensurePermission` from this hook to prompt.
         usePushNotifications();
+        const pathname = useRouterState({ select: (st) => st.location.pathname });
 
         // The Evalezy shell is deliberately bare: no assistant, dock or popups.
         // So is the public demo frame: the stage page brings its own guide.
-        if (isEvalezyMode() || isDemoStage()) {
+        // And the shareable /training page, which visitors open without an admin login.
+        if (isEvalezyMode() || isDemoStage() || pathname.startsWith('/training')) {
             return (
                 <>
                     <NativeDeepLinks />
