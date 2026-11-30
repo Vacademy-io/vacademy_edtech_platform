@@ -14,8 +14,9 @@ import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.exceptions.ForbiddenException;
 
 /**
- * Runs the centre backfill. Platform super admins only (the explicit allow-list, never the
- * root flag), whatever the institute access settings are. Defaults to a dry run.
+ * Runs the centre backfill. Platform super admins (the explicit allow-list, never the root
+ * flag) for any or all institutes; an institute admin for their own institute only. Defaults
+ * to a dry run.
  */
 @RestController
 @RequestMapping("/admin-core-service/centre/v1/backfill")
@@ -35,7 +36,12 @@ public class CentreBackfillController {
             @RequestAttribute("user") CustomUserDetails user,
             @RequestBody(required = false) CentreBackfillRequestDTO request) {
         if (!instituteAccessValidator.isPlatformSuperAdmin(user)) {
-            throw new ForbiddenException("Access denied: platform super admin required");
+            // An institute's own admin may run it for that one institute only.
+            String instituteId = request == null ? null : request.getInstituteId();
+            if (instituteId == null || instituteId.isBlank()) {
+                throw new ForbiddenException("Access denied: name your institute, or platform super admin required");
+            }
+            instituteAccessValidator.requireInstituteAdmin(user, instituteId);
         }
         return ResponseEntity.ok(backfillService.run(request));
     }
