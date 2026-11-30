@@ -82,7 +82,11 @@ public class InstituteSettingAccessGuard {
             "USER_IDENTIFIER",
             // Who gets classroom panel alert emails and when; recipients are also limited to
             // ADMINs at send time.
-            "CLASSROOM_NOTIFY_SETTING");
+            "CLASSROOM_NOTIFY_SETTING",
+            // What centre staff may see and do with fees, and whether staff are limited to
+            // the lectures of their own batches: the institute decides, not the staff it limits.
+            "CENTRE_SETTING",
+            "CONTENT_OWNERSHIP_SETTING");
 
     /** Per-custom-role display blobs ({@code CUSTOM_ROLE_DISPLAY_SETTINGS_<roleId>} and the like). */
     static final String CUSTOM_ROLE_DISPLAY_PREFIX = "CUSTOM_ROLE_DISPLAY_SETTINGS";
