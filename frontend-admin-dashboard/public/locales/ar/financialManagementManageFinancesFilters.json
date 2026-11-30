@@ -1,6 +1,7 @@
 {
     "searchPlaceholder": "ابحث بالاسم أو رقم الهاتف...",
     "feeType": "نوع الرسوم",
+    "noCentre": "بدون {{term}}",
     "clearAll": "مسح الكل",
     "status": {
         "label": "الحالة",

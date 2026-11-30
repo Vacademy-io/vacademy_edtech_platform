@@ -216,6 +216,9 @@ function seedExploreCtaVisibility(
     }
 }
 
+const isPlainObject = (value: unknown): value is Record<string, unknown> =>
+    typeof value === 'object' && value !== null && !Array.isArray(value);
+
 function mergeWithDefaults(
     incoming?: Partial<StudentDisplaySettingsData> | null
 ): StudentDisplaySettingsData {
@@ -489,11 +492,27 @@ function mergeWithDefaults(
                     d.concentration.appearance.subtitle,
             },
         },
+        fees: {
+            // Keep anything else stored under fees; only `visible` is edited here.
+            ...(isPlainObject(incoming?.fees) ? incoming.fees : {}),
+            visible: incoming?.fees?.visible === true,
+        },
         postLoginRedirectRoute: incoming?.postLoginRedirectRoute ?? d.postLoginRedirectRoute,
         // Sparse on purpose: an absent layout field means the learner app's
         // current behaviour, so never fill it in with defaults here.
         ...(incoming?.layout ? { layout: incoming.layout } : {}),
     };
+
+    // The editor saves this whole object back, so a top-level key this app does
+    // not know (one the learner app or another screen owns) must ride along
+    // untouched — otherwise a single Save here would delete it.
+    if (isPlainObject(incoming)) {
+        const known = new Set<string>([...Object.keys(out), 'layout']);
+        const passthrough = out as unknown as Record<string, unknown>;
+        for (const [key, value] of Object.entries(incoming)) {
+            if (!known.has(key)) passthrough[key] = value;
+        }
+    }
 
     // Sort
     seedExploreCtaVisibility(out, incoming);

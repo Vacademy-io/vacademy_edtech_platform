@@ -21,6 +21,7 @@ import {
     fetchInstallmentDetails,
     getInstallmentDetailsQueryKey,
 } from '@/services/manage-finances';
+import { useInstituteCentres } from '../-hooks/useInstituteCentres';
 
 // ─── Props ──────────────────────────────────────────────────────────────────
 
@@ -314,6 +315,13 @@ export function ManageFinancesTable({
     const { t } = useTranslation('financialManagementManageFinancesTable');
     const { getDetailsFromPackageSessionId, instituteDetails } = useInstituteDetailsStore();
 
+    // Centre column: shown only when the institute has centres.
+    const { centres, hasCentres, centreTerm } = useInstituteCentres();
+    const centreNameById = useMemo(
+        () => new Map(centres.map((c) => [c.id, c.name])),
+        [centres]
+    );
+
     // Modal state (eye button only)
     const [selectedRow, setSelectedRow] = useState<{
         studentId: string;
@@ -380,8 +388,32 @@ export function ManageFinancesTable({
 
     // ── Column definitions ──────────────────────────────────────────────
 
-    const columns = useMemo<ColumnDef<StudentFeePaymentRowDTO>[]>(
-        () => [
+    const columns = useMemo<ColumnDef<StudentFeePaymentRowDTO>[]>(() => {
+        const centreNameOf = (row: StudentFeePaymentRowDTO) =>
+            row.sub_org_name?.trim() ||
+            (row.sub_org_id ? centreNameById.get(row.sub_org_id) : undefined) ||
+            '';
+        const centreColumn: ColumnDef<StudentFeePaymentRowDTO> = {
+            id: 'centre',
+            header: centreTerm,
+            accessorFn: (row) => centreNameOf(row),
+            cell: ({ row }) => {
+                const name = centreNameOf(row.original);
+                return (
+                    <div
+                        className={cn(
+                            'max-w-48 truncate text-sm',
+                            name ? 'text-neutral-700' : 'text-neutral-400'
+                        )}
+                        title={name || undefined}
+                    >
+                        {name || '—'}
+                    </div>
+                );
+            },
+            size: 160,
+        };
+        const all: ColumnDef<StudentFeePaymentRowDTO>[] = [
             {
                 id: 'expand',
                 header: '',
@@ -562,9 +594,21 @@ export function ManageFinancesTable({
                 ),
                 size: 50,
             },
-        ],
-        [getPackageName, isExpanded, toggleExpand, isFeeTypeFiltered, t]
-    );
+        ];
+        if (!hasCentres) return all;
+        // Right after the learner column.
+        const at = all.findIndex((c) => c.id === 'student') + 1;
+        return [...all.slice(0, at), centreColumn, ...all.slice(at)];
+    }, [
+        getPackageName,
+        isExpanded,
+        toggleExpand,
+        isFeeTypeFiltered,
+        t,
+        hasCentres,
+        centreTerm,
+        centreNameById,
+    ]);
 
     // ── Render expanded row ────────────────────────────────────────────
 

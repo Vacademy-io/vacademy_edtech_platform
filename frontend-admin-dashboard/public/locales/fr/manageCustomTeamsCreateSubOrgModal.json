@@ -37,6 +37,12 @@
         "nameLabel": "Nom",
         "namePlaceholder": "Nom du {{subOrgTerm}}"
     },
+    "location": {
+        "heading": "Adresse (facultatif)",
+        "city": "Ville",
+        "state": "État / Région",
+        "pincode": "Code postal"
+    },
     "step2": {
         "title": "Sélectionner les sessions de forfait",
         "description": "Étape 2 sur 3 : choisir les cours à attribuer",

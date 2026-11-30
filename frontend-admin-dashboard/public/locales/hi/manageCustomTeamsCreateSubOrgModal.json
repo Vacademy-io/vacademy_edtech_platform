@@ -37,6 +37,12 @@
         "nameLabel": "नाम",
         "namePlaceholder": "{{subOrgTerm}} का नाम"
     },
+    "location": {
+        "heading": "पता (वैकल्पिक)",
+        "city": "शहर",
+        "state": "राज्य",
+        "pincode": "पिनकोड"
+    },
     "step2": {
         "title": "पैकेज सेशन चुनें",
         "description": "चरण 2 का 3: असाइन करने के लिए कोर्स चुनें",

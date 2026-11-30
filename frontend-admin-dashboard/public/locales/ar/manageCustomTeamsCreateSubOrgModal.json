@@ -37,6 +37,12 @@
         "nameLabel": "الاسم",
         "namePlaceholder": "اسم {{subOrgTerm}}"
     },
+    "location": {
+        "heading": "العنوان (اختياري)",
+        "city": "المدينة",
+        "state": "الولاية",
+        "pincode": "الرمز البريدي"
+    },
     "step2": {
         "title": "تحديد جلسات الباقة",
         "description": "الخطوة 2 من 3: اختر الدورات المراد تخصيصها",

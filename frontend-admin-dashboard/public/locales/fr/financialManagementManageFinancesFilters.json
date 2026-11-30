@@ -1,6 +1,7 @@
 {
     "searchPlaceholder": "Rechercher par nom ou téléphone...",
     "feeType": "Type de frais",
+    "noCentre": "Sans {{term}}",
     "clearAll": "Tout effacer",
     "status": {
         "label": "Statut",

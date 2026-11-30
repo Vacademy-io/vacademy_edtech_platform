@@ -123,6 +123,11 @@
         "hideGuardianInfo": "Hide Guardian Info card",
         "hideTermsCard": "Hide Terms & Conditions card"
     },
+    "fees": {
+        "cardTitle": "Fees",
+        "cardDescription": "Learners see their fee plan, dues and receipts",
+        "visible": "Show the Fees screen to learners"
+    },
     "courseDetails": {
         "cardTitle": "Course Details",
         "cardDescription": "Tabs, default tab and view preferences",

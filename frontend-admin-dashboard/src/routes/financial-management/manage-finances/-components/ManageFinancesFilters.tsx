@@ -13,6 +13,7 @@ import {
 } from '@/services/manage-finances';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { NO_CENTRE_FILTER_VALUE, useInstituteCentres } from '../-hooks/useInstituteCentres';
 
 interface ManageFinancesFiltersProps {
     filter: FeeSearchFilterDTO;
@@ -51,12 +52,45 @@ export function ManageFinancesFilters({
     const [selectedPackages, setSelectedPackages] = useState<FilterItem[]>([]);
     const [selectedLevels, setSelectedLevels] = useState<FilterItem[]>([]);
     const [selectedFeeTypes, setSelectedFeeTypes] = useState<FilterItem[]>([]);
+    const [selectedCentres, setSelectedCentres] = useState<FilterItem[]>([]);
     const [selectedStatuses, setSelectedStatuses] = useState<FilterItem[]>(
         (filter.filters.statuses || []).map((s) => ({
             id: s,
             label: STATUS_OPTIONS.find((o) => o.id === s)?.label || s,
         }))
     );
+
+    // Centre filter: offered only when the institute has centres.
+    const { centres, hasCentres, centreTerm } = useInstituteCentres();
+    const centreOptions: FilterItem[] = useMemo(
+        () => [
+            ...centres.map((c) => ({ id: c.id, label: c.name })),
+            { id: NO_CENTRE_FILTER_VALUE, label: t('noCentre', { term: centreTerm }) },
+        ],
+        [centres, centreTerm, t]
+    );
+
+    const applyCentres = (updated: FilterItem[]) => {
+        setSelectedCentres(updated);
+        const current = filterRef.current;
+        onFilterChange({
+            ...current,
+            page: 0,
+            filters: {
+                ...current.filters,
+                sub_org_ids: updated.length > 0 ? updated.map((c) => c.id) : undefined,
+            },
+        });
+    };
+
+    const handleCentreSelect = (option: FilterItem) => {
+        const exists = selectedCentres.some((c) => c.id === option.id);
+        applyCentres(
+            exists
+                ? selectedCentres.filter((c) => c.id !== option.id)
+                : [...selectedCentres, option]
+        );
+    };
 
     // Fetch fee types from API
     const { data: feeTypesData } = useQuery({
@@ -110,8 +144,10 @@ export function ManageFinancesFilters({
             !filter.filters.statuses?.length &&
             !filter.filters.packageSessionIds?.length &&
             !filter.filters.feeTypeIds?.length &&
+            !filter.filters.sub_org_ids?.length &&
             !filter.filters.studentSearchQuery
         ) {
+            setSelectedCentres([]);
             setSelectedPackages([]);
             setSelectedLevels([]);
             setSelectedFeeTypes([]);
@@ -234,6 +270,7 @@ export function ManageFinancesFilters({
         selectedStatuses.length > 0 ||
         selectedPackages.length > 0 ||
         selectedLevels.length > 0 ||
+        selectedCentres.length > 0 ||
         selectedFeeTypes.length > 0;
 
     return (
@@ -305,6 +342,17 @@ export function ManageFinancesFilters({
                     handleClearFilters={() => setSelectedLevels([])}
                 />
 
+                {/* Centre filter — only for institutes that have centres */}
+                {hasCentres && (
+                    <FilterChips
+                        label={centreTerm}
+                        filterList={centreOptions}
+                        selectedFilters={selectedCentres}
+                        handleSelect={handleCentreSelect}
+                        handleClearFilters={() => applyCentres([])}
+                    />
+                )}
+
                 {/* Spacer + Clear all */}
                 <div className="flex-1" />
                 {hasActiveFilters && (
@@ -313,6 +361,7 @@ export function ManageFinancesFilters({
                             setSelectedPackages([]);
                             setSelectedLevels([]);
                             setSelectedFeeTypes([]);
+                            setSelectedCentres([]);
                             setSelectedStatuses([]);
                             setSearchInput('');
                             onClearFilters();

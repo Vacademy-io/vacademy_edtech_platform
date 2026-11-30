@@ -123,6 +123,11 @@
         "hideGuardianInfo": "Masquer la carte Informations du tuteur",
         "hideTermsCard": "Masquer la carte Conditions générales"
     },
+    "fees": {
+        "cardTitle": "Frais",
+        "cardDescription": "Les apprenants voient leur plan de frais, leurs échéances et leurs reçus",
+        "visible": "Afficher l'écran Frais aux apprenants"
+    },
     "courseDetails": {
         "cardTitle": "Détails du cours",
         "cardDescription": "Onglets, onglet par défaut et préférences d'affichage",
