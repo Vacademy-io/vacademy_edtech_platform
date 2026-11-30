@@ -184,7 +184,9 @@ MCP_ALLOWED_WRITE_TOOLS: Dict[str, str] = {
     "course_edit": "draft-only: creates DRAFT courses and edits only DRAFT courses; slides are DRAFT unless the admin "
                    "asks to publish them (publish_slides); a course goes live only through dashboard approval. "
                    "Exception by the admin's choice: update_media sets a course's images on any course and only "
-                   "fills invite image slots that are empty",
+                   "fills invite image slots that are empty. create_pdf_course saves its one PDF slide published inside "
+                   "the new DRAFT course (nothing reaches learners before approval) and creates the price link "
+                   "only when course_invites_edit is enabled too",
     "course_drip_edit": "not-live only: drip rules of DRAFT / IN_REVIEW courses; never flips the institute switches",
     "course_invites_edit": (
         "creates invites and payment plans (re-pointing / default only on non-live courses); edits an invite's "
@@ -437,7 +439,8 @@ MCP_TOOL_GROUP_SUMMARIES: Dict[str, str] = {
     ),
     "course_edits": (
         "Let the connected AI app build courses — outline, reading pages, YouTube videos, PDFs, quizzes, "
-        "questions and assignments — and publish slides when you ask it to. Courses are saved as DRAFT and go "
+        "questions and assignments — and publish slides when you ask it to. A course made of one PDF (PDF, "
+        "thumbnail, price link) is one step when invite links are enabled too. Courses are saved as DRAFT and go "
         "live only when an admin approves them in the dashboard. It can also set a course's preview image, "
         "banner and intro video, on live courses too. The AI app writes the content itself, so it uses no AI "
         "credits."
