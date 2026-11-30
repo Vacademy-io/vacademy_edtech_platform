@@ -37,6 +37,12 @@
         "nameLabel": "Name",
         "namePlaceholder": "{{subOrgTerm}} Name"
     },
+    "location": {
+        "heading": "Address (optional)",
+        "city": "City",
+        "state": "State",
+        "pincode": "Pincode"
+    },
     "step2": {
         "title": "Select Package Sessions",
         "description": "Step 2 of 3: Choose courses to assign",

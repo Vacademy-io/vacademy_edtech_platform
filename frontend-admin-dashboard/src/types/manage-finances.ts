@@ -11,6 +11,8 @@ export interface FeeSearchFilterDTO {
         feeTypeIds?: string[];
         statuses?: string[]; // PAID | OVERDUE | PARTIAL | PENDING
         studentSearchQuery?: string;
+        /** Centre (sub-org) ids, and/or "NONE" for learners with no centre. Absent = all. */
+        sub_org_ids?: string[];
     };
 }
 
@@ -29,6 +31,9 @@ export interface StudentFeePaymentRowDTO {
     overdue_amount: number;
     status: 'PAID' | 'OVERDUE' | 'PARTIAL' | 'PENDING';
     installment_statuses: string[]; // per-installment statuses ordered by due date
+    /** Centre (sub-org) the learner belongs to; absent when they have none. */
+    sub_org_id?: string | null;
+    sub_org_name?: string | null;
 }
 
 // ─── Paginated Response (Spring Boot Page) ──────────────────────────────────

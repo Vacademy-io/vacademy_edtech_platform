@@ -4,6 +4,7 @@
         "description": "Mettez à jour les rôles d'authentification, les rôles d'équipe autorisés, les autorisations administrateur, l'option de paiement de l'administrateur, le plafond de places et la validité. Les échanges de CPO et la suppression des cours liés ne sont pas pris en charge ici."
     },
     "toasts": {
+        "addressUpdated": "adresse mise à jour",
         "noChanges": "Aucune modification à enregistrer",
         "saved": "Enregistré : {{bits}}",
         "linkedCourses_one": "{{count}} cours lié",
@@ -11,6 +12,13 @@
         "linkedCourses_other": "{{count}} cours liés",
         "updatedFields": "{{fields}} mis à jour",
         "updateFailed": "Échec de la mise à jour de {{term}}"
+    },
+    "location": {
+        "heading": "Adresse",
+        "city": "Ville",
+        "state": "État / Région",
+        "pincode": "Code postal",
+        "unavailable": "L'adresse enregistrée n'a pas pu être chargée ; elle ne peut pas être modifiée pour le moment."
     },
     "validation": {
         "seatCapPositive": "Le plafond de places doit être un nombre positif",

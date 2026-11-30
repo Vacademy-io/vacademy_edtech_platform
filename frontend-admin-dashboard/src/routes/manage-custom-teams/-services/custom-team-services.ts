@@ -25,8 +25,10 @@ import {
     SUB_ORG_TEAM_PENDING_INSTALLMENTS,
     GET_SUB_ORG_FINANCE_DETAIL,
     GET_INVOICES_BY_USER,
+    UPDATE_DASHBOARD_URL,
     BASE_URL,
 } from '@/constants/urls';
+import type { SubOrgLocationPayload } from '../-utils/sub-org-location';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 
 export interface GrantUserAccessRequest {
@@ -60,6 +62,10 @@ export interface CreateSubOrgRequest {
     phone?: string;
     description?: string;
     institute_logo_file_id?: string;
+    /** Optional location, stored on the sub-org's own institute row. */
+    city?: string;
+    state?: string;
+    pin_code?: string;
 }
 
 export interface CustomRole {
@@ -323,6 +329,10 @@ export interface CreateSubOrgSubscriptionRequest {
         email?: string;
         phone?: string;
         institute_logo_file_id?: string;
+        /** Optional location, stored on the sub-org's own institute row. */
+        city?: string;
+        state?: string;
+        pin_code?: string;
     };
     package_session_ids: string[];
     payment_type: 'SUBSCRIPTION' | 'ONE_TIME' | 'FREE' | 'CPO';
@@ -442,6 +452,24 @@ export const updateSubOrgConfiguration = async (
         data: update,
     });
     return response.data;
+};
+
+/**
+ * Save a sub-org's city / state / pincode. These live on the sub-org's own
+ * institute row, which the sub-org configuration route does not touch, so this
+ * goes through the institute update route with the sub-org's id. That route
+ * only changes the fields present in the body ('' clears a field).
+ */
+export const updateSubOrgLocation = async (
+    subOrgId: string,
+    location: SubOrgLocationPayload
+): Promise<void> => {
+    await authenticatedAxiosInstance({
+        method: 'POST',
+        url: UPDATE_DASHBOARD_URL,
+        params: { instituteId: subOrgId },
+        data: location,
+    });
 };
 
 /**

@@ -1040,6 +1040,27 @@ export default function StudentDisplaySettings(): JSX.Element {
                     ))}
                 </div>
             </Card>
+
+            <Card id="sd-fees" className="scroll-mt-24 transition-shadow">
+                <CardHeader>
+                    <CardTitle>{t('fees.cardTitle')}</CardTitle>
+                    <CardDescription>{t('fees.cardDescription')}</CardDescription>
+                </CardHeader>
+                <div className="space-y-2 p-4 pt-0">
+                    <div className="flex items-center gap-2">
+                        <Switch
+                            id="sd-fees-visible"
+                            checked={settings.fees.visible}
+                            onCheckedChange={(v) =>
+                                update('fees', { ...settings.fees, visible: v })
+                            }
+                        />
+                        <Label htmlFor="sd-fees-visible" className="text-xs">
+                            {t('fees.visible')}
+                        </Label>
+                    </div>
+                </div>
+            </Card>
             </section>
 
             <section id="grp-learning" className="space-y-6">
@@ -2387,6 +2408,12 @@ const SETTINGS_CARD_INDEX: SettingsCardEntry[] = [
         section: 'grp-profile',
         key: 'profilePage',
         keywords: 'profile membership guardian badges academic contact language terms',
+    },
+    {
+        id: 'sd-fees',
+        section: 'grp-profile',
+        key: 'fees',
+        keywords: 'fee fees dues payment installments receipts pay plan',
     },
     {
         id: 'sd-login',

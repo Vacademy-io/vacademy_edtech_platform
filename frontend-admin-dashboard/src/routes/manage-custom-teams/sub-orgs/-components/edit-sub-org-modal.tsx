@@ -29,9 +29,19 @@ import type { PackageSessionDTO } from '@/routes/admin-package-management/-types
 import {
     getAllRoles,
     getScopedInvites,
+    getSubOrgsWithDetails,
     updateSubOrgConfiguration,
+    updateSubOrgLocation,
     type SubOrgConfigurationUpdate,
 } from '../../-services/custom-team-services';
+import { SubOrgLocationFields } from './sub-org-location-fields';
+import {
+    EMPTY_SUB_ORG_LOCATION,
+    locationUpdatePayload,
+    toSubOrgLocation,
+    type SubOrgLocationPayload,
+    type SubOrgLocationValues,
+} from '../../-utils/sub-org-location';
 import { getPaymentOptions } from '@/services/payment-options';
 import type { PaymentOptionApi } from '@/types/payment';
 import { formatPlanPrice } from '@/utils/finance-utils';
@@ -111,6 +121,22 @@ export function EditSubOrgModal({ open, onOpenChange, subOrgId, subOrgName }: Ed
         enabled: open,
     });
 
+    // Current city / state / pincode. Same key and fetcher as the list screen, so
+    // an admin who came from the list reuses its cached rows.
+    const {
+        data: subOrgList,
+        isError: isLocationError,
+        isFetching: isFetchingLocation,
+    } = useQuery({
+        queryKey: ['sub-orgs-with-details', instituteId],
+        queryFn: () => getSubOrgsWithDetails(instituteId),
+        enabled: open && !!instituteId,
+    });
+    const locationRow = useMemo(
+        () => subOrgList?.content?.find((row) => row.suborg_id === subOrgId),
+        [subOrgList, subOrgId]
+    );
+
     // Institute payment options the admin's payment collection can be switched to. Same
     // source as the create modal (Payment Settings). CPO swaps aren't offered here.
     const { data: institutePaymentOptions = [], isLoading: isLoadingPaymentOptions } = useQuery<
@@ -187,6 +213,28 @@ export function EditSubOrgModal({ open, onOpenChange, subOrgId, subOrgName }: Ed
     // Free-text filter for the "Add courses" picker (matches package/level/session name).
     const [addCourseSearch, setAddCourseSearch] = useState('');
 
+    // Location is editable only once the saved values have loaded (baseline set),
+    // so a Save can never blank out an address this dialog could not read.
+    const [location, setLocation] = useState<SubOrgLocationValues>(EMPTY_SUB_ORG_LOCATION);
+    const [locationBaseline, setLocationBaseline] = useState<SubOrgLocationValues | null>(null);
+
+    useEffect(() => {
+        if (!open) {
+            setLocationBaseline(null);
+            setLocation(EMPTY_SUB_ORG_LOCATION);
+            return;
+        }
+        // Fill once per open, and only from a settled fetch: a cached row may be
+        // older than the last save, and a later refetch must not wipe what was typed.
+        if (locationBaseline || isFetchingLocation || !locationRow) return;
+        const loaded = toSubOrgLocation(locationRow);
+        setLocation(loaded);
+        setLocationBaseline(loaded);
+    }, [open, locationRow, locationBaseline, isFetchingLocation]);
+
+    const locationUnavailable =
+        !isFetchingLocation && (isLocationError || (!!subOrgList && !locationRow));
+
     // Snapshot of the pre-fill values so we can compute a diff on Save.
     const [baseline, setBaseline] = useState<{
         authRoles: string[];
@@ -229,8 +277,21 @@ export function EditSubOrgModal({ open, onOpenChange, subOrgId, subOrgName }: Ed
     }, [open, orgInvite]);
 
     const mutation = useMutation({
-        mutationFn: (update: SubOrgConfigurationUpdate) =>
-            updateSubOrgConfiguration(subOrgId, update),
+        mutationFn: async ({
+            update,
+            locationChanges,
+        }: {
+            update: SubOrgConfigurationUpdate;
+            locationChanges: SubOrgLocationPayload;
+        }) => {
+            const hasLocation = Object.keys(locationChanges).length > 0;
+            if (hasLocation) await updateSubOrgLocation(subOrgId, locationChanges);
+            const applied =
+                Object.keys(update).length > 0
+                    ? (await updateSubOrgConfiguration(subOrgId, update)).applied
+                    : {};
+            return { applied, locationSaved: hasLocation };
+        },
         onSuccess: (data) => {
             const applied = (data.applied || {}) as Record<string, unknown>;
             const addedRaw = applied['added_package_session_ids'];
@@ -239,10 +300,11 @@ export function EditSubOrgModal({ open, onOpenChange, subOrgId, subOrgName }: Ed
                 (k) => k !== 'added_package_session_ids'
             );
 
-            if (addedCount === 0 && otherKeys.length === 0) {
+            if (addedCount === 0 && otherKeys.length === 0 && !data.locationSaved) {
                 toast.info(t('toasts.noChanges'));
             } else {
                 const bits: string[] = [];
+                if (data.locationSaved) bits.push(t('toasts.addressUpdated'));
                 if (addedCount > 0) {
                     bits.push(t('toasts.linkedCourses', { count: addedCount }));
                 }
@@ -254,9 +316,15 @@ export function EditSubOrgModal({ open, onOpenChange, subOrgId, subOrgName }: Ed
 
             queryClient.invalidateQueries({ queryKey: ['sub-org-scoped-invites', subOrgId] });
             queryClient.invalidateQueries({ queryKey: ['sub-org-subscription-status', subOrgId] });
+            if (data.locationSaved) {
+                queryClient.invalidateQueries({ queryKey: ['sub-orgs-with-details', instituteId] });
+            }
             onOpenChange(false);
         },
         onError: (err: any) => {
+            // The address is saved first, so it may have gone through even though
+            // the rest failed — refresh it so a retry starts from what is stored.
+            queryClient.invalidateQueries({ queryKey: ['sub-orgs-with-details', instituteId] });
             toast.error(
                 err?.response?.data?.message ||
                     t('toasts.updateFailed', { term: subOrgTerm.toLowerCase() })
@@ -299,11 +367,14 @@ export function EditSubOrgModal({ open, onOpenChange, subOrgId, subOrgName }: Ed
         if (paymentOptionId && paymentOptionId !== baseline.paymentOptionId) {
             update.payment_option_id = paymentOptionId;
         }
-        if (Object.keys(update).length === 0) {
+        const locationChanges = locationBaseline
+            ? locationUpdatePayload(location, locationBaseline)
+            : {};
+        if (Object.keys(update).length === 0 && Object.keys(locationChanges).length === 0) {
             toast.info(t('toasts.noChanges'));
             return;
         }
-        mutation.mutate(update);
+        mutation.mutate({ update, locationChanges });
     };
 
     const linkedPsList = useMemo(() => {
@@ -660,6 +731,30 @@ export function EditSubOrgModal({ open, onOpenChange, subOrgId, subOrgName }: Ed
                                         placeholder={t('validity.placeholder')}
                                     />
                                 </div>
+                            </section>
+
+                            <section className="space-y-2">
+                                <Label className="text-sm font-semibold">
+                                    {t('location.heading')}
+                                </Label>
+                                <SubOrgLocationFields
+                                    idPrefix="edit-sub-org"
+                                    values={location}
+                                    onChange={(field, value) =>
+                                        setLocation((prev) => ({ ...prev, [field]: value }))
+                                    }
+                                    labels={{
+                                        city: t('location.city'),
+                                        state: t('location.state'),
+                                        pincode: t('location.pincode'),
+                                    }}
+                                    disabled={!locationBaseline || mutation.isPending}
+                                />
+                                {locationUnavailable && !locationBaseline && (
+                                    <p className="text-caption text-neutral-500">
+                                        {t('location.unavailable')}
+                                    </p>
+                                )}
                             </section>
                         </div>
                     </div>

@@ -4,12 +4,20 @@
         "description": "Update auth roles, allowed team roles, admin permissions, the admin payment option, seat cap, and validity. CPO swaps and removing linked courses aren't supported here."
     },
     "toasts": {
+        "addressUpdated": "updated address",
         "noChanges": "No changes to save",
         "saved": "Saved: {{bits}}",
         "linkedCourses_one": "linked {{count}} course",
         "linkedCourses_other": "linked {{count}} courses",
         "updatedFields": "updated {{fields}}",
         "updateFailed": "Failed to update {{term}}"
+    },
+    "location": {
+        "heading": "Address",
+        "city": "City",
+        "state": "State",
+        "pincode": "Pincode",
+        "unavailable": "The saved address could not be loaded, so it can't be edited right now."
     },
     "validation": {
         "seatCapPositive": "Seat cap must be a positive number",

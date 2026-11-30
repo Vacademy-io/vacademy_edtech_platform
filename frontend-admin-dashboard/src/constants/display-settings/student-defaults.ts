@@ -257,5 +257,8 @@ export const DEFAULT_STUDENT_DISPLAY_SETTINGS: StudentDisplaySettingsData = {
             subtitle: 'Select the matching number to continue your streak',
         },
     },
+    // Off by default; the learner app shows its Fees screen only once an
+    // institute saves fees.visible as true.
+    fees: { visible: false },
     postLoginRedirectRoute: '/dashboard',
 };

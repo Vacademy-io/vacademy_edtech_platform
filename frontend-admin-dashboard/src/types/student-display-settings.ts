@@ -532,6 +532,12 @@ export interface StudentConcentrationSettings {
     };
 }
 
+// Fees screen in the learner app (fee plan, dues and receipts). The learner
+// app shows it only when `visible` is exactly true, so the default is off.
+export interface StudentFeesSettings {
+    visible: boolean;
+}
+
 // Root schema
 // Layout (header / navigation / footer bar / wallpaper)
 //
@@ -656,6 +662,7 @@ export interface StudentDisplaySettingsData {
     liveClasses: StudentLiveClassesSettings;
     tutorials: StudentTutorialSettings;
     concentration: StudentConcentrationSettings;
+    fees: StudentFeesSettings;
     postLoginRedirectRoute: string;
     /** Header, navigation placement, footer bar and wallpaper. */
     layout?: StudentLayoutSettings;

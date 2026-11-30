@@ -48,6 +48,8 @@ import type { PaymentOptionApi } from '@/types/payment';
 import { formatPlanPrice } from '@/utils/finance-utils';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { OtherTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { SubOrgLocationFields } from './sub-org-location-fields';
+import { locationCreatePayload } from '../../-utils/sub-org-location';
 
 // Local sub-org helpers — kept inline so the rest of the dashboard's package-service
 // calls don't accidentally pick up the same lookup logic.
@@ -90,6 +92,10 @@ const buildStep1Schema = (t: TFunction) =>
             .string()
             .min(1, t('manageCustomTeamsCreateSubOrgModal:validation.nameRequired')),
         instituteLogoFileId: z.string().optional(),
+        // Location is optional; blank fields are not sent.
+        city: z.string().max(100).optional(),
+        state: z.string().max(100).optional(),
+        pincode: z.string().max(12).optional(),
     });
 
 // Step 3 schema: Pricing & Seats
@@ -404,6 +410,7 @@ export function CreateSubOrgModal({ open, onOpenChange, onSuccess }: CreateSubOr
         simpleMutation.mutate({
             institute_name: step1Data.instituteName,
             institute_logo_file_id: step1Data.instituteLogoFileId,
+            ...locationCreatePayload(step1Data),
         });
     };
 
@@ -436,6 +443,7 @@ export function CreateSubOrgModal({ open, onOpenChange, onSuccess }: CreateSubOr
             sub_org_details: {
                 institute_name: step1Data.instituteName,
                 institute_logo_file_id: step1Data.instituteLogoFileId,
+                ...locationCreatePayload(step1Data),
             },
             package_session_ids: selectedPackageSessionIds,
             payment_type: data.paymentType,
@@ -571,6 +579,28 @@ export function CreateSubOrgModal({ open, onOpenChange, onSuccess }: CreateSubOr
                                             {step1Form.formState.errors.instituteName.message}
                                         </p>
                                     )}
+                                </div>
+
+                                <div className="space-y-2 sm:col-span-2">
+                                    <p className="text-body font-medium text-neutral-700">
+                                        {t('location.heading')}
+                                    </p>
+                                    <SubOrgLocationFields
+                                        idPrefix="create-sub-org"
+                                        values={{
+                                            city: step1Form.watch('city') ?? '',
+                                            state: step1Form.watch('state') ?? '',
+                                            pincode: step1Form.watch('pincode') ?? '',
+                                        }}
+                                        onChange={(field, value) =>
+                                            step1Form.setValue(field, value, { shouldDirty: true })
+                                        }
+                                        labels={{
+                                            city: t('location.city'),
+                                            state: t('location.state'),
+                                            pincode: t('location.pincode'),
+                                        }}
+                                    />
                                 </div>
                             </div>
                             <DialogFooter className="gap-2 sm:gap-0">
