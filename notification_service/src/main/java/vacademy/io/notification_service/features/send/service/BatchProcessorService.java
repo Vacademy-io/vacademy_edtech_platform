@@ -26,8 +26,9 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * <p>Admin bulk email (see {@link #PACED_EMAIL_SOURCES}) runs on {@link BulkEmailLanes}, stops when
  * the provider starts rejecting a large send, and resumes from its saved offset after a pod restart,
- * because at a paced rate a big blast outlives any deploy. Everything else keeps the old fast path:
- * "your live session has started" must go out now, and must never be resumed hours later.
+ * because at a paced rate a big blast outlives any deploy. Blasts share one platform budget; workflow
+ * mail is paced on its own budget so a blast never holds it back. Everything else keeps the old fast
+ * path: "your live session has started" must go out now, and must never be resumed hours later.
  */
 @Slf4j
 @Service
@@ -85,7 +86,7 @@ public class BatchProcessorService {
         if (batch == null) return;
 
         if (isPacedEmail(batch.getChannel(), batch.getSource())) {
-            emailLanes.submit(batch.getInstituteId(), batch.getSource(), batchId, () -> runBatch(batchId));
+            emailLanes.submit(batch.getInstituteId(), batch.getSource(), null, batchId, () -> runBatch(batchId));
         } else {
             runBatch(batchId);
         }
@@ -105,7 +106,7 @@ public class BatchProcessorService {
                 if (emailLanes.isPending(batchId)) continue;
                 if (sendBatchRepository.requeueStaleBatch(batchId, staleBefore, now) == 1) {
                     log.warn("Resuming interrupted email batch {}", batchId);
-                    emailLanes.submit((String) row[1], (String) row[2], batchId, () -> runBatch(batchId));
+                    emailLanes.submit((String) row[1], (String) row[2], null, batchId, () -> runBatch(batchId));
                 }
             }
         } catch (Exception e) {
@@ -147,7 +148,7 @@ public class BatchProcessorService {
                     return;
                 }
                 if (paced) {
-                    emailLanes.acquire(instituteId, chunk.size());
+                    emailLanes.acquire(instituteId, batch.getSource(), chunk.size());
                 }
 
                 UnifiedSendRequest chunkRequest = UnifiedSendRequest.builder()
