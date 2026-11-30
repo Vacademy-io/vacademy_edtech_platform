@@ -49,6 +49,11 @@ public class InvoiceController {
     @Autowired(required = false)
     private vacademy.io.admin_core_service.features.centre.service.CentreScopeGuard centreScopeGuard;
 
+    // The payment / discount rule (CENTRE_SETTING.centreCollection), watched only on this
+    // controller: evaluated, one line logged when it would refuse, nobody refused by it.
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private vacademy.io.admin_core_service.features.centre.service.CollectionRights collectionRights;
+
     private void centreInvoice(CustomUserDetails user, String instituteId, String invoiceId) {
         if (centreScopeGuard != null) {
             centreScopeGuard.requireInvoice(user, instituteId, invoiceId);
@@ -393,6 +398,10 @@ public class InvoiceController {
                 instituteAccessValidator::requireInstituteStaffOrSuperAdmin,
                 () -> { });
         centreInvoice(userDetails, null, invoiceId);
+        if (collectionRights != null) {
+            collectionRights.watch("invoices.markInvoicePaidManually", userDetails, vacademy.io.admin_core_service.features.centre.service.CollectionRights.Action.RECORD_PAYMENT,
+                    vacademy.io.admin_core_service.features.centre.service.CollectionRights.Target.invoice(invoiceId), null);
+        }
         return ResponseEntity.ok(invoiceService.markInvoicePaidManually(invoiceId, request, userDetails));
     }
 

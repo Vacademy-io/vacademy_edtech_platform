@@ -49,12 +49,21 @@ public class SubOrgLearnerController {
         
         return ResponseEntity.ok(response);
     }
+    @Autowired(required = false)
+    private vacademy.io.admin_core_service.features.centre.service.CollectionRights collectionRights;
+
     @PostMapping("/add-member")
     public ResponseEntity<SubOrgEnrollResponseDTO> enrollLearner(
             @RequestBody SubOrgEnrollRequestDTO request,
             @RequestAttribute(value = "user", required = false) CustomUserDetails user) {
 
         requireCanAddMember(user, request);
+        // The payment rule (CENTRE_SETTING.centreCollection) is only watched here: a payment
+        // recorded while enrolling is logged when the rule would refuse it, never refused.
+        if (collectionRights != null && request != null && "OFFLINE".equalsIgnoreCase(request.getPaymentMode())) {
+            collectionRights.watch("subOrgs.addMember", user, vacademy.io.admin_core_service.features.centre.service.CollectionRights.Action.RECORD_PAYMENT,
+                    vacademy.io.admin_core_service.features.centre.service.CollectionRights.Target.centre(request.getInstituteId(), request.getSubOrgId()), null);
+        }
         SubOrgEnrollResponseDTO response = subOrgLearnerService.enrollLearnerToSubOrg(request,user);
 
         return ResponseEntity.ok(response);
