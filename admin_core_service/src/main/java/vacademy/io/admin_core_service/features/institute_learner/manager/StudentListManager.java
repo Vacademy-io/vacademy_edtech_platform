@@ -33,6 +33,7 @@ import vacademy.io.admin_core_service.features.user_subscription.dto.PaymentPlan
 import vacademy.io.admin_core_service.features.user_subscription.dto.PaymentOptionDTO;
 import vacademy.io.admin_core_service.features.institute_learner.dto.student_list_dto.AllStudentResponse;
 import vacademy.io.admin_core_service.features.institute_learner.dto.student_list_dto.AllStudentV2Response;
+import vacademy.io.admin_core_service.features.institute_learner.dto.student_list_dto.MatchingUserIdsResponse;
 import vacademy.io.admin_core_service.features.institute_learner.dto.student_list_dto.StudentListFilter;
 import vacademy.io.admin_core_service.features.institute_learner.repository.InstituteStudentRepository;
 import vacademy.io.admin_core_service.features.institute_learner.repository.StudentSessionRepository;
@@ -428,27 +429,22 @@ public class StudentListManager {
      * learners about 16k buffers and 250-380 ms, the same for 10 rows as for 1,000), and each page also
      * runs a COUNT of the same size. Paging through everyone therefore re-ran it twice per page; this
      * runs it once. The rows then come from {@link #getStudentsByUserIds} in small batches.
+     *
+     * <p>Under the filters that need the full JOIN query (custom fields, payment status, invite,
+     * custom-field sort) the list shows one row per matching enrollment, with its payment status and
+     * invite name; rows by id would show one row per learner, possibly another enrollment. For those
+     * the answer says so and the caller pages through the list itself, as before.
      */
-    public List<String> getMatchingUserIds(CustomUserDetails user, StudentListFilter studentListFilter) {
+    public MatchingUserIdsResponse getMatchingUserIds(CustomUserDetails user, StudentListFilter studentListFilter) {
         if (prepareListFilter(user, studentListFilter)) {
-            return List.of();
+            return MatchingUserIdsResponse.of(List.of());
         }
         if (needsFullJoinQuery(studentListFilter)) {
-            if (foldLocationIntoMatchedIds(studentListFilter)) {
-                return List.of();
-            }
-            // The full JOIN query returns whole rows and always counts, but it is still one read of
-            // the institute rather than one per page.
-            Pageable everything = createPageable(studentListFilter, 0, MAX_MATCHING_USER_IDS);
-            Page<StudentListV2Projection> page = onReplica(() -> fetchStudentPage(studentListFilter, everything));
-            return page == null ? List.of() : page.getContent().stream()
-                    .map(StudentListV2Projection::getUserId)
-                    .filter(Objects::nonNull)
-                    .distinct()
-                    .collect(Collectors.toList());
+            return MatchingUserIdsResponse.listPagesNeeded();
         }
         // Offset 0 and fewer rows than the page size: Spring Data skips the count query.
-        return findCombinedUserIds(studentListFilter, PageRequest.of(0, MAX_MATCHING_USER_IDS), true).getContent();
+        return MatchingUserIdsResponse.of(
+                findCombinedUserIds(studentListFilter, PageRequest.of(0, MAX_MATCHING_USER_IDS), true).getContent());
     }
 
     /**

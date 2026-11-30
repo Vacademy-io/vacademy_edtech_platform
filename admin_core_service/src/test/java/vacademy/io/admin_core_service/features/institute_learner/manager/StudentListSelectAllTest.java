@@ -18,6 +18,7 @@ import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.TransactionStatus;
 import vacademy.io.admin_core_service.features.institute_learner.dto.StudentV2DTO;
 import vacademy.io.admin_core_service.features.institute_learner.dto.projection.StudentListV2Projection;
+import vacademy.io.admin_core_service.features.institute_learner.dto.student_list_dto.MatchingUserIdsResponse;
 import vacademy.io.admin_core_service.features.institute_learner.dto.student_list_dto.StudentListFilter;
 import vacademy.io.admin_core_service.features.institute_learner.repository.InstituteStudentRepository;
 
@@ -86,13 +87,29 @@ class StudentListSelectAllTest {
                 anyBoolean(), pageable.capture()))
                 .thenReturn(new PageImpl<>(List.of("u1", "u2", "u3")));
 
-        List<String> ids = manager.getMatchingUserIds(null, filter());
+        MatchingUserIdsResponse ids = manager.getMatchingUserIds(null, filter());
 
-        assertThat(ids).containsExactly("u1", "u2", "u3");
+        assertThat(ids.getUserIds()).containsExactly("u1", "u2", "u3");
+        assertThat(ids.getTotal()).isEqualTo(3);
+        assertThat(ids.isUseListPages()).isFalse();
         // One page from offset 0, larger than any institute: Spring Data skips the count query.
         assertThat(pageable.getValue().getOffset()).isZero();
         assertThat(pageable.getValue().getPageSize()).isEqualTo(StudentListManager.MAX_MATCHING_USER_IDS);
         assertThat(everyTransactionWasReadOnly()).isTrue();
+    }
+
+    @Test
+    void filtersThatListOneRowPerEnrollmentAskTheCallerToPageThroughTheList() {
+        StudentListFilter byPayment = filter();
+        byPayment.setPaymentStatuses(new ArrayList<>(List.of("FAILED")));
+
+        MatchingUserIdsResponse ids = manager.getMatchingUserIds(null, byPayment);
+
+        assertThat(ids.isUseListPages()).isTrue();
+        assertThat(ids.getUserIds()).isEmpty();
+        verify(repository, never()).findPagedCombinedUserIdsForLearnerListNoName(any(), any(), any(), any(), any(),
+                any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(),
+                anyBoolean(), any());
     }
 
     @Test
