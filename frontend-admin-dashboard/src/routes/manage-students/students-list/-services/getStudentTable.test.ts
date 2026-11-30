@@ -116,3 +116,39 @@ describe('fetchAllMatchingStudents (Select all)', () => {
         expect(post).toHaveBeenCalledTimes(1);
     });
 });
+
+describe('fetchAllMatchingStudents falls back to the list pages', () => {
+    const filters = { institute_ids: ['inst'], payment_statuses: ['FAILED'] } as never;
+
+    it('when the list shows one row per enrollment, which rows by id cannot rebuild', async () => {
+        post.mockResolvedValueOnce({
+            data: { user_ids: [], total: 0, use_list_pages: true },
+        }).mockResolvedValueOnce(page(ids(0, 3), 3, true));
+
+        const rows = await fetchAllMatchingStudents(filters);
+
+        expect(rows.map((r) => r.id)).toEqual(['s0', 's1', 's2']);
+        const urls = post.mock.calls.map(([url]) => url as string);
+        expect(urls[1]).toContain('pageSize=1000');
+        expect(urls.some((u) => u.endsWith('/by-user-ids'))).toBe(false);
+    });
+
+    it('when the caller may not use the id step (read-only demo) or the server lacks it', async () => {
+        for (const status of [403, 404, 405]) {
+            post.mockReset();
+            post.mockRejectedValueOnce(
+                Object.assign(new Error('refused'), { isAxiosError: true, response: { status } })
+            ).mockResolvedValueOnce(page(ids(0, 2), 2, true));
+            expect((await fetchAllMatchingStudents(filters)).map((r) => r.id)).toEqual([
+                's0',
+                's1',
+            ]);
+        }
+
+        post.mockReset();
+        post.mockRejectedValueOnce(
+            Object.assign(new Error('boom'), { isAxiosError: true, response: { status: 500 } })
+        );
+        await expect(fetchAllMatchingStudents(filters)).rejects.toThrow('boom');
+    });
+});
