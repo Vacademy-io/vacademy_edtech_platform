@@ -1,6 +1,7 @@
 import { getInstituteId } from '@/constants/helper';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useRef, useState, useMemo } from 'react';
+import { useContentScope } from '@/services/content-scope';
 import { useTranslation } from 'react-i18next';
 import { AddCourseButton } from '@/components/common/study-library/add-course/add-course-button';
 import { MyButton } from '@/components/design-system/button';
@@ -526,6 +527,19 @@ export const CourseMaterial = ({ initialSelectedTab, initialAction }: CourseMate
         return safeRoles.includes('TEACHER') && !isAdmin;
     }, [roles, isAdmin]);
 
+    // Staff limited to their own batches list only those batches, so a course
+    // shared by several batches shows once, with their batch only.
+    const contentScope = useContentScope();
+    const scopedBatchIds = useMemo(() => {
+        if (!contentScope.enabled || !contentScope.restricted) return null;
+        if (contentScope.batchIds.length === 0) return null;
+        const requested = selectedFilters.package_session_ids ?? [];
+        if (requested.length === 0) return [...contentScope.batchIds];
+        const mine = new Set(contentScope.batchIds);
+        const kept = requested.filter((id) => mine.has(id));
+        return kept.length > 0 ? kept : [...contentScope.batchIds];
+    }, [contentScope, selectedFilters.package_session_ids]);
+
     const filtersKey = useMemo(() => {
         return {
             status: selectedFilters.status,
@@ -537,12 +551,12 @@ export const CourseMaterial = ({ initialSelectedTab, initialAction }: CourseMate
             max_percentage_completed: selectedFilters.max_percentage_completed,
             sort_columns: selectedFilters.sort_columns,
             package_ids: selectedFilters.package_ids,
-            package_session_ids: selectedFilters.package_session_ids,
+            package_session_ids: scopedBatchIds ?? selectedFilters.package_session_ids,
             package_session_filter: selectedFilters.package_session_filter,
             session_ids: selectedFilters.session_ids,
             package_view: selectedFilters.package_view,
         };
-    }, [selectedFilters]);
+    }, [selectedFilters, scopedBatchIds]);
 
     // Only fetch data for the active tab to prevent unnecessary API calls
     const { data: fetchedAllCoursesData, isLoading: isLoadingAllCourses } = useQuery({
@@ -693,6 +707,19 @@ export const CourseMaterial = ({ initialSelectedTab, initialAction }: CourseMate
             setSelectedTab(next);
         }
     }, [availableTabs, selectedTab, roleDisplay?.courseList?.defaultTab]);
+
+    // Open on the role's saved default tab when the link did not name a tab.
+    // Applied once, after the role settings have loaded.
+    const defaultTabApplied = useRef(false);
+    useEffect(() => {
+        if (defaultTabApplied.current || !roleDisplay) return;
+        defaultTabApplied.current = true;
+        if (initialSelectedTab) return;
+        const defaultKey = roleDisplay.courseList?.defaultTab;
+        if (defaultKey && availableTabs.some((tab) => tab.key === defaultKey)) {
+            setSelectedTab(defaultKey);
+        }
+    }, [roleDisplay, availableTabs, initialSelectedTab]);
 
     // Use correct data for CourseListPage
     const getCurrentTabData = () => {
