@@ -94,7 +94,8 @@ public class ProductPlanAccessService {
                     .planCredits(bought.getCredits())
                     .planPriceInr(bought.getPriceInr())
                     .planEndsAt(live.endAt() == null ? null : live.endAt().toInstant().toString())
-                    .seatLimit(bought.getUsers() == null ? TRIAL_SEATS : Math.max(TRIAL_SEATS, bought.getUsers()))
+                    // No user count on the plan = any number of teachers (the page pool is the meter).
+                    .seatLimit(bought.getUsers() == null ? null : Math.max(TRIAL_SEATS, bought.getUsers()))
                     .build();
         }
         if (LEAD_TAG_TRIAL.equalsIgnoreCase(institute.leadTag())) {

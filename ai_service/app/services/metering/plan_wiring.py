@@ -428,6 +428,39 @@ def precheck_mode(db, *, institute_id: Any, use_case: Optional[str] = None, tool
         return None
 
 
+def allowance_remaining_for(db, *, institute_id: Any, use_case: Optional[str] = None,
+                            tool_key: Optional[str] = None) -> Optional[Decimal]:
+    """Credits left in a LIVE plan's allowance that this operation may draw on,
+    or None: no live plan, the plan does not pay for it from its allowance, or
+    nothing is left. For pre-call checks that compare a price with the money
+    available (a page-pool plan pays before the credit balance does).
+    Read-only; never raises."""
+    if not live(institute_id):
+        return None
+    mod = plans()
+    if mod is None:
+        return None
+    try:
+        att = _attribution(db, None, use_case=use_case, tool_key=tool_key)
+        res = mod.precheck(
+            db, institute_id=str(institute_id),
+            use_case=att["use_case"], tool_key=att["tool_key"], request_type=att["request_type"],
+            model=att["model"], actor_user_id=att["actor_user_id"], role_class=att["actor_role_class"],
+            user_role=att["user_role"], actor_roles=att["actor_roles"],
+            subject_user_id=att["subject_user_id"], estimate=None,
+            preferred_model_explicit=att["preferred_model_explicit"],
+        )
+        if not bool(_get(res, "covered")) or str(_get(res, "mode") or "").upper() != "ALLOWANCE":
+            return None
+        remaining = _dec(_get(res, "allowance_remaining"))
+        return remaining if remaining > 0 else None
+    except Exception as exc:  # noqa: BLE001
+        _count("allowance_remaining_failed")
+        _log_limited("allowance_remaining", logging.WARNING,
+                     "plans: allowance lookup failed (balance only, as before): %s", _first_line(exc))
+        return None
+
+
 def billing_mode_for(db, *, institute_id: Any, use_case: Optional[str] = None, tool_key: Optional[str] = None,
                      request_type: Optional[str] = None, ctx: Any = None, estimate: Any = None) -> Optional[str]:
     """The Decision JSON's billing_mode (internal authorize): INCLUDED /

@@ -52,6 +52,17 @@ class ProductPlanAccessServiceTest {
     }
 
     @Test
+    void aPlanWithNoUserCountIsNotLimited() {
+        List<ProductPlanDTO> pagePlans = List.of(
+                ProductPlanDTO.builder().key("starter").name("Starter").priceInr(25000).credits(35000).build());
+        ProductPlanAccessDTO a = ProductPlanAccessService.decide("evalezy", trial(NOW),
+                new ProductPlanAccessService.LivePlan("evalezy_starter", null), pagePlans, 12, null, NOW);
+        assertEquals(ProductPlanAccessDTO.STATUS_PLAN, a.getStatus());
+        assertNull(a.getSeatLimit());
+        assertEquals(35000, a.getPlanCredits());
+    }
+
+    @Test
     void theStarterPlanIsOneUser() {
         ProductPlanAccessDTO a = ProductPlanAccessService.decide("evalezy", trial(NOW),
                 new ProductPlanAccessService.LivePlan("evalezy_starter", null), PLANS, 12, null, NOW);

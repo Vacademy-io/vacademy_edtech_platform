@@ -2388,6 +2388,11 @@ class ProductPlansPut(BaseModel):
     period_months: int = Field(12, ge=1, le=36)
     #: features a NEW plan's credits pay for (ALLOWANCE items); a plan with versions keeps its items
     allowance_features: List[str] = Field(default_factory=list, max_length=20)
+    #: features the plan gives at no charge (INCLUDED items), e.g. learner_analytics = AI reports
+    included_features: List[str] = Field(default_factory=list, max_length=20)
+    #: True = every plan's items become exactly allowance_features + included_features (a plan whose
+    #: items differ gets a new version even at the same price); False = a plan with versions keeps its items
+    replace_items: bool = False
     migrate_existing_at_renewal: bool = False
     reason: Optional[str] = Field(None, max_length=2000)
 
@@ -2526,6 +2531,21 @@ def put_product_plans(product: str, body: ProductPlansPut, db: Session = Depends
     new_items = [validate_item(feats.get(f), {"mode": "ALLOWANCE", "model_policy": "ANY",
                                               "display_cap_text": "Uses the plan's credits, then your credits"}, key=f)
                  for f in dict.fromkeys(str(x or "").strip() for x in body.allowance_features) if f]
+    included_items = [validate_item(feats.get(f), {"mode": "INCLUDED", "model_policy": "DEFAULT_CHAIN",
+                                                   "display_cap_text": "Included in your plan"}, key=f)
+                      for f in dict.fromkeys(str(x or "").strip() for x in body.included_features) if f]
+    both = {i["feature_key"] for i in new_items} & {i["feature_key"] for i in included_items}
+    if both:
+        raise HTTPException(status_code=422, detail=f"{sorted(both)}: a feature is either paid from the plan's "
+                                                    "credits or included, not both")
+    replace = bool(body.replace_items)
+    if replace and not (new_items or included_items):
+        raise HTTPException(status_code=422, detail="replace_items needs allowance_features or included_features")
+    wanted_items = new_items + included_items
+
+    def _item_sig(items: List[Dict[str, Any]]) -> List[Tuple[str, str]]:
+        return sorted((str(i.get("feature_key")), str(i.get("mode")).upper()) for i in items)
+
     changes: List[Dict[str, Any]] = []
     try:
         for i, (k, name, price_minor, credits, period_months) in enumerate(wanted):
@@ -2549,18 +2569,21 @@ def put_product_plans(product: str, body: ProductPlansPut, db: Session = Depends
             pub = _latest_published(db, pid)
             terms = {"currency": "INR", "price_minor": price_minor, "is_tax_inclusive": False,
                      "period_months": period_months, "allowance_credits": credits}
-            if pub is not None and all(
-                    (Decimal(str(pub[f])) == Decimal(str(v))) if f == "allowance_credits" else pub[f] == v
-                    for f, v in terms.items()):
+            same_terms = pub is not None and all(
+                (Decimal(str(pub[f])) == Decimal(str(v))) if f == "allowance_credits" else pub[f] == v
+                for f, v in terms.items())
+            if same_terms and not (replace and _item_sig(version_items(db, str(pub["id"]))) != _item_sig(wanted_items)):
                 continue
             src = pub or one(db, "SELECT * FROM ai_plan_version WHERE plan_id = CAST(:p AS UUID) "
                                  "ORDER BY version_no DESC LIMIT 1", {"p": pid})
             items = version_items(db, str(src["id"])) if src is not None else []
-            if not items:
-                if not new_items:
+            if replace:
+                items = wanted_items
+            elif not items:
+                if not wanted_items:
                     raise HTTPException(status_code=422, detail=(
                         f"plan {plan_key!r} is new: choose which features its credits pay for (allowance_features)"))
-                items = new_items
+                items = wanted_items
             problems = item_problems(feats, items)
             if problems:
                 raise HTTPException(status_code=422, detail={"message": f"{plan_key}: fix these items first",

@@ -1035,6 +1035,48 @@ def test_new_versions_carry_sac_998315(env):
     assert j["sac_code"] == "998315"
 
 
+def test_product_plans_replace_items_and_include_features(env):
+    """The Evalezy page-pool plans: the pool pays for checking, AI reports are included, and an
+    old plan moves to the new items even when its price stays the same."""
+    c = env.client
+    url = f"{SA}/products/pagepool"   # its own product: the module shares one database
+    old = [{"key": "starter", "name": "Starter", "price_inr": 5000, "credits": 100}]
+    assert c.put(url, json={"plans": old, "period_months": 12, "allowance_features": ["copy_check"], "reason": "t"},
+                 headers=staff()).status_code == 200
+    new = [{"key": "starter", "name": "Starter", "price_inr": 25000, "credits": 35000},
+           {"key": "basic", "name": "Basic", "price_inr": 60000, "credits": 100000}]
+    body = {"plans": new, "period_months": 12, "allowance_features": ["copy_check", "question_generation"],
+            "included_features": ["learner_analytics"], "replace_items": True, "reason": "page-pool plans"}
+    r = c.put(url, json=body, headers=staff())
+    assert r.status_code == 200, r.text
+    got = {p["key"]: p["published"] for p in r.json()["plans"]}
+    assert got["starter"]["price_inr"] == 25000 and got["starter"]["credits"] == 35000
+    assert got["starter"]["version_no"] == 2 and got["basic"]["version_no"] == 1
+    for key in ("starter", "basic"):
+        assert sorted(got[key]["features"]) == ["copy_check", "learner_analytics", "question_generation"]
+    modes = {r_["feature_key"]: r_["mode"] for r_ in _q(env, (
+        "SELECT i.feature_key, i.mode FROM ai_plan_item i JOIN ai_plan_version v ON v.id = i.plan_version_id "
+        "JOIN ai_plan p ON p.id = v.plan_id WHERE p.plan_key = 'pagepool_basic' AND v.status = 'PUBLISHED'"))}
+    assert modes == {"copy_check": "ALLOWANCE", "question_generation": "ALLOWANCE", "learner_analytics": "INCLUDED"}
+    # the same form again changes nothing
+    assert c.put(url, json=body, headers=staff()).json()["changes"] == []
+    # same prices, one feature fewer: replace_items publishes new versions for the items alone
+    body2 = dict(body, allowance_features=["copy_check"])
+    out = c.put(url, json=body2, headers=staff()).json()
+    assert {ch["plan_key"] for ch in out["changes"] if ch["change"] == "published"} == {"pagepool_starter", "pagepool_basic"}
+    assert sorted(next(p for p in out["plans"] if p["key"] == "basic")["published"]["features"]) == [
+        "copy_check", "learner_analytics"]
+    # without replace_items a plan keeps its items, as before
+    out = c.put(url, json={"plans": new, "period_months": 12, "allowance_features": ["question_generation"],
+                           "reason": "t"}, headers=staff()).json()
+    assert out["changes"] == []
+    # a feature cannot be both paid from the pool and included; replace needs something to replace with
+    r = c.put(url, json=dict(body, included_features=["copy_check"]), headers=staff())
+    assert r.status_code == 422, r.text
+    r = c.put(url, json={"plans": new, "period_months": 12, "replace_items": True, "reason": "t"}, headers=staff())
+    assert r.status_code == 422, r.text
+
+
 def test_product_plans_sync(env):
     """Products -> Pricing on the dashboard: one PUT makes the storefront sell the website's plans."""
     c = env.client
