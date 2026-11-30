@@ -1,5 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
-import { StudentFilterRequest, StudentListResponse } from '@/types/student-table-types';
+import {
+    StudentFilterRequest,
+    StudentListResponse,
+    StudentTable,
+} from '@/types/student-table-types';
 import { GET_STUDENTS } from '@/constants/urls';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { useMemo } from 'react';
@@ -20,6 +24,54 @@ export const fetchStudents = async ({
         filters
     );
     return response.data;
+};
+
+/** Rows per request when a caller needs every matching learner. The server serves at most 1,000. */
+export const ALL_STUDENTS_PAGE_SIZE = 1000;
+/** Never less than this between pages, even when the server answers instantly… */
+const ALL_STUDENTS_BASE_GAP_MS = 500;
+/** …and never more than this, however slow it gets. */
+const ALL_STUDENTS_MAX_GAP_MS = 4_000;
+/** Runaway-loop guard only (5M rows at 1,000 per page), not a row cap. */
+const ALL_STUDENTS_MAX_PAGES = 5000;
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Every learner matching `filters`, fetched a page at a time.
+ *
+ * One request for a whole institute (pageSize = total, 63,108 rows) made the server load and
+ * serialise everything at once, and the browser gave up before it answered. Pages are sequential,
+ * and between them we wait at least as long as the last page took, so a large institute never
+ * takes more than about half of the server's attention and everyone else's pages stay quick.
+ * Rows are keyed by `id`, so a row that slides across a page boundary mid-run is kept once.
+ */
+export const fetchAllStudentPages = async (
+    filters: StudentFilterRequest,
+    onProgress?: (loaded: number, total: number) => void
+): Promise<StudentTable[]> => {
+    const rows = new Map<string, StudentTable>();
+    for (let pageNo = 0; pageNo < ALL_STUDENTS_MAX_PAGES; pageNo++) {
+        const startedAt = Date.now();
+        const response = await fetchStudents({
+            pageNo,
+            pageSize: ALL_STUDENTS_PAGE_SIZE,
+            filters,
+        });
+        const content = response.content ?? [];
+        for (const row of content) {
+            rows.set(row.id, row);
+        }
+        onProgress?.(rows.size, Math.max(response.total_elements ?? 0, rows.size));
+        const lastPage =
+            response.last ||
+            content.length < ALL_STUDENTS_PAGE_SIZE ||
+            (response.total_pages != null && pageNo + 1 >= response.total_pages);
+        if (lastPage) break;
+        const took = Date.now() - startedAt;
+        await wait(Math.min(ALL_STUDENTS_MAX_GAP_MS, Math.max(ALL_STUDENTS_BASE_GAP_MS, took)));
+    }
+    return Array.from(rows.values());
 };
 
 // React Query hook with stabilized query key

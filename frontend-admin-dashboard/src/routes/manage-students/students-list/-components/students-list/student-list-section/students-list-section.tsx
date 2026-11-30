@@ -389,6 +389,7 @@ export const StudentsListSection = () => {
         reset: handleResetSelections,
         selectAllMatching,
         isSelectingAll,
+        selectAllProgress,
         canSelectAll,
     } = useCrossPageSelection<StudentTable>({
         page,
@@ -578,7 +579,12 @@ export const StudentsListSection = () => {
                                                     onClick={selectAllMatching}
                                                 >
                                                     {isSelectingAll
-                                                        ? t('bulkActionsBar.selecting')
+                                                        ? selectAllProgress && selectAllProgress.loaded > 0
+                                                            ? t('bulkActionsBar.selectingProgress', {
+                                                                  loaded: selectAllProgress.loaded.toLocaleString(),
+                                                                  total: selectAllProgress.total.toLocaleString(),
+                                                              })
+                                                            : t('bulkActionsBar.selecting')
                                                         : t('bulkActionsBar.selectAllCount', {
                                                               count: totalElements,
                                                           })}

@@ -236,6 +236,7 @@ const Students = ({
         reset: handleResetSelections,
         selectAllMatching,
         isSelectingAll,
+        selectAllProgress,
         canSelectAll,
     } = useCrossPageSelection<StudentTable>({
         page,
@@ -324,7 +325,9 @@ const Students = ({
                                                 onClick={selectAllMatching}
                                             >
                                                 {isSelectingAll
-                                                    ? 'Selecting…'
+                                                    ? selectAllProgress && selectAllProgress.loaded > 0
+                                                        ? `Selecting ${selectAllProgress.loaded.toLocaleString()} of ${selectAllProgress.total.toLocaleString()}…`
+                                                        : 'Selecting…'
                                                     : `Select all ${totalElements}`}
                                             </MyButton>
                                         ) : (

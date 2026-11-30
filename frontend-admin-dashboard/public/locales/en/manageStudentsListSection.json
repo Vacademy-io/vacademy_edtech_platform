@@ -8,6 +8,7 @@
     "loadingData": "Loading {{termLower}} data...",
     "bulkActionsBar": {
         "selecting": "Selecting…",
+        "selectingProgress": "Selecting {{loaded}} of {{total}}…",
         "selectAllCount_one": "Select all {{count}}",
         "selectAllCount_other": "Select all {{count}}",
         "allMatchingFilters": "all {{term}} matching your filters",
