@@ -330,6 +330,10 @@ public class SubOrgLearnerService {
         return dto;
     }
 
+    /** Field-injected and null in tests that build this service by hand; every use checks. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private vacademy.io.admin_core_service.features.centre.service.CentreFeePlanEnrolment centreFeePlanEnrolment;
+
     @Transactional
     public SubOrgEnrollResponseDTO enrollLearnerToSubOrg(SubOrgEnrollRequestDTO request, CustomUserDetails admin) {
         // Resolve the PS list once — multi-PS variant takes precedence; otherwise fall back
@@ -363,6 +367,14 @@ public class SubOrgLearnerService {
         for (String psId : psIds) {
             validateMemberCountLimit(request.getSubOrgId(), request.getInstituteId(), psId, admin);
         }
+        // A fee plan of the institute chosen for this enrolment, when the institute allows a
+        // centre to enrol on one (CENTRE_SETTING.centreFeePlanEnrolment). Null keeps everything
+        // below exactly as it is. Checked now, before the learner is created.
+        vacademy.io.admin_core_service.features.centre.service.CentreFeePlanEnrolment.Choice feePlanChoice =
+                centreFeePlanEnrolment != null
+                        ? centreFeePlanEnrolment.resolve(request, psIds, admin != null ? admin.getUserId() : null)
+                        : null;
+
         // How the offline payment was made: validated now, before the learner is created,
         // so a bad mode fails the request instead of leaving an enrollment without its payment.
         OfflinePaymentDetailsService.Resolved offlinePaidVia = "OFFLINE".equalsIgnoreCase(request.getPaymentMode())
@@ -393,7 +405,9 @@ public class SubOrgLearnerService {
         // shared across all PSes the user gets access to. Each PS then gets its own SSIGM,
         // StudentSubOrg, and FSPSSM rows referencing this UserPlan.
         String primaryPsId = psIds.get(0);
-        String learnerUserPlanId = createLearnerUserPlan(user.getId(), request.getSubOrgId(), primaryPsId);
+        String learnerUserPlanId = feePlanChoice != null
+                ? centreFeePlanEnrolment.createPlan(user.getId(), request.getSubOrgId(), feePlanChoice)
+                : createLearnerUserPlan(user.getId(), request.getSubOrgId(), primaryPsId);
 
         // 7-9. Per-PS: SSIGM + StudentSubOrg + faculty mapping (admin only).
         // Resolve the FSPSSM access_permission CSV once: explicit request override wins,
@@ -446,6 +460,12 @@ public class SubOrgLearnerService {
         // single shared UserPlan, so SFP rows + offline allocation happen once.
         PaymentOption resolvedLearnerOption = applyLearnerPaymentOptionOverrideIfRequested(
                 request, learnerUserPlanId, user.getId(), admin.getUserId());
+        // Terms sent with the enrolment may take something off the fee; a centre's staff are
+        // held to the institute's limit. With no terms sent there is nothing of theirs to check.
+        if (feePlanChoice != null && request.getCpoConfig() != null) {
+            centreFeePlanEnrolment.requireDiscountWithinLimit(admin.getUserId(), request.getInstituteId(),
+                    learnerUserPlanId);
+        }
 
         // 12. Optional offline payment record + invoice.
         ManualPaymentResult paymentResult = recordOfflinePaymentIfRequested(
