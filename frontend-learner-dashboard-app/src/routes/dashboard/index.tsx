@@ -93,6 +93,7 @@ import { cn } from "@/lib/utils";
 import { getChatbotSettings } from "@/services/chatbot-settings";
 import { MyMembershipWidget } from "./-components/MyMembershipWidget";
 import { OneOffDuesCard } from "./-components/OneOffDuesCard";
+import { FeesDueCard } from "@/components/fees/fees-due-card";
 import { MyBooksWidget } from "./-components/MyBooksWidget";
 import { MyOrdersWidget } from "./-components/MyOrdersWidget";
 import { shouldHidePaidPurchaseUI } from "@/utils/ios-iap-compliance";
@@ -1921,6 +1922,10 @@ export function DashboardComponent() {
                 <div className="empty:hidden">
                   <OneOffDuesCard />
                 </div>
+                {/* Fee-plan installments overdue or due within 7 days, linking to Fees.
+                    Renders null (not even a wrapper) unless the learner has a fee plan
+                    with something due, so the page is unchanged for everyone else. */}
+                <FeesDueCard />
                 {/* Without a rail, announcements lead the main column (Fun draws its own) */}
                 {!hasRail && !isFunTheme && builtinFragments.PINS}
                 {/* Knowledge-base study companions. Renders null when the learner

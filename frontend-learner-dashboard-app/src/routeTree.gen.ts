@@ -31,6 +31,7 @@ import { Route as ParentIndexRouteImport } from './routes/parent/index'
 import { Route as NotebookIndexRouteImport } from './routes/notebook/index'
 import { Route as MyReportsIndexRouteImport } from './routes/my-reports/index'
 import { Route as MyMentorsIndexRouteImport } from './routes/my-mentors/index'
+import { Route as FeesIndexRouteImport } from './routes/fees/index'
 import { Route as SyllabusProgressIndexRouteImport } from './routes/syllabus-progress/index'
 import { Route as MyFilesIndexRouteImport } from './routes/my-files/index'
 import { Route as LogoutIndexRouteImport } from './routes/logout/index'
@@ -246,6 +247,11 @@ const MyReportsIndexRoute = MyReportsIndexRouteImport.update({
 const MyMentorsIndexRoute = MyMentorsIndexRouteImport.update({
   id: '/my-mentors/',
   path: '/my-mentors/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FeesIndexRoute = FeesIndexRouteImport.update({
+  id: '/fees/',
+  path: '/fees/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SyllabusProgressIndexRoute = SyllabusProgressIndexRouteImport.update({
@@ -867,6 +873,7 @@ export interface FileRoutesByFullPath {
   '/logout': typeof LogoutIndexRoute
   '/my-files': typeof MyFilesIndexRoute
   '/my-mentors': typeof MyMentorsIndexRoute
+  '/fees': typeof FeesIndexRoute
   '/syllabus-progress': typeof SyllabusProgressIndexRoute
   '/my-reports': typeof MyReportsIndexRoute
   '/notebook': typeof NotebookIndexRoute
@@ -996,6 +1003,7 @@ export interface FileRoutesByTo {
   '/logout': typeof LogoutIndexRoute
   '/my-files': typeof MyFilesIndexRoute
   '/my-mentors': typeof MyMentorsIndexRoute
+  '/fees': typeof FeesIndexRoute
   '/syllabus-progress': typeof SyllabusProgressIndexRoute
   '/my-reports': typeof MyReportsIndexRoute
   '/notebook': typeof NotebookIndexRoute
@@ -1126,6 +1134,7 @@ export interface FileRoutesById {
   '/logout/': typeof LogoutIndexRoute
   '/my-files/': typeof MyFilesIndexRoute
   '/my-mentors/': typeof MyMentorsIndexRoute
+  '/fees/': typeof FeesIndexRoute
   '/syllabus-progress/': typeof SyllabusProgressIndexRoute
   '/my-reports/': typeof MyReportsIndexRoute
   '/notebook/': typeof NotebookIndexRoute
@@ -1258,6 +1267,7 @@ export interface FileRouteTypes {
     | '/logout'
     | '/my-files'
     | '/my-mentors'
+    | '/fees'
     | '/syllabus-progress'
     | '/my-reports'
     | '/notebook'
@@ -1387,6 +1397,7 @@ export interface FileRouteTypes {
     | '/logout'
     | '/my-files'
     | '/my-mentors'
+    | '/fees'
     | '/syllabus-progress'
     | '/my-reports'
     | '/notebook'
@@ -1516,6 +1527,7 @@ export interface FileRouteTypes {
     | '/logout/'
     | '/my-files/'
     | '/my-mentors/'
+    | '/fees/'
     | '/syllabus-progress/'
     | '/my-reports/'
     | '/notebook/'
@@ -1647,6 +1659,7 @@ export interface RootRouteChildren {
   LogoutIndexRoute: typeof LogoutIndexRoute
   MyFilesIndexRoute: typeof MyFilesIndexRoute
   MyMentorsIndexRoute: typeof MyMentorsIndexRoute
+  FeesIndexRoute: typeof FeesIndexRoute
   SyllabusProgressIndexRoute: typeof SyllabusProgressIndexRoute
   MyReportsIndexRoute: typeof MyReportsIndexRoute
   NotebookIndexRoute: typeof NotebookIndexRoute
@@ -1892,6 +1905,13 @@ declare module '@tanstack/react-router' {
       path: '/my-mentors'
       fullPath: '/my-mentors'
       preLoaderRoute: typeof MyMentorsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/fees/': {
+      id: '/fees/'
+      path: '/fees'
+      fullPath: '/fees'
+      preLoaderRoute: typeof FeesIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/syllabus-progress/': {
@@ -2711,6 +2731,7 @@ const rootRouteChildren: RootRouteChildren = {
   LogoutIndexRoute: LogoutIndexRoute,
   MyFilesIndexRoute: MyFilesIndexRoute,
   MyMentorsIndexRoute: MyMentorsIndexRoute,
+  FeesIndexRoute: FeesIndexRoute,
   SyllabusProgressIndexRoute: SyllabusProgressIndexRoute,
   MyReportsIndexRoute: MyReportsIndexRoute,
   NotebookIndexRoute: NotebookIndexRoute,

@@ -532,6 +532,7 @@ function mergeWithDefaults(
     // Sparse on purpose: every absent layout field means today's behaviour,
     // and lib/student-layout.ts resolves the defaults at read time.
     ...(incoming?.layout ? { layout: incoming.layout } : {}),
+    fees: { visible: incoming?.fees?.visible ?? d.fees?.visible ?? false },
   };
 
   seedExploreCtaVisibility(out, incoming);

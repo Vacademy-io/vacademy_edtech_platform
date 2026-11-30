@@ -64,6 +64,7 @@ import {
   SignOut,
   ListChecks,
   BookOpenText,
+  Wallet,
 } from "@phosphor-icons/react";
 import {
   NavHouseIcon,
@@ -87,6 +88,8 @@ import { Preferences } from "@capacitor/preferences";
 import type { Student } from "@/types/user/user-detail";
 import { X } from "@phosphor-icons/react";
 import { useFunTheme } from "@/hooks/use-fun-theme";
+import { useFeeDues } from "@/components/fees/use-fees";
+import { FEES_TAB_ID } from "@/components/fees/fees-model";
 
 // Local letter-based icon factory for tabs without predefined icons
 const createLetterIcon =
@@ -113,6 +116,11 @@ const NavDailyTasksIcon = ({ className }: { className?: string; weight?: unknown
 
 /** Sidebar tab id of the injected "Daily tasks" entry. */
 const DAILY_TASKS_TAB_ID = "daily-tasks";
+
+/** "Fees" nav icon — light weight to match the thin-line nav set. */
+const NavFeesIcon = ({ className }: { className?: string; weight?: unknown }) => (
+  <Wallet weight="light" className={className} aria-hidden />
+);
 
 /** "My syllabus" nav icon — light weight to match the thin-line nav set. */
 const NavSyllabusIcon = ({ className }: { className?: string; weight?: unknown }) => (
@@ -254,6 +262,8 @@ export const MySidebar = ({
   // "My syllabus" shows only when the institute has syllabus tracking on and
   // the learner has a syllabus. A failed request keeps it hidden (fail closed).
   const hasMySyllabus = hasSyllabus(useMySyllabus({ retry: false }).data);
+  // "Fees" shows only when the institute opted in and the learner has fee-plan installments (fail closed).
+  const hasFees = useFeeDues().show;
   // A learner with no mentor still needs a way in to Find a mentor, so the tab
   // also appears when their institute lists mentors for browsing. The directory
   // is only fetched in that case — learners who already have a mentor see the
@@ -309,6 +319,7 @@ export const MySidebar = ({
       "my-mentors": NavUsersIcon,
       [DAILY_TASKS_TAB_ID]: NavDailyTasksIcon,
       [MY_SYLLABUS_TAB_ID]: NavSyllabusIcon,
+      [FEES_TAB_ID]: NavFeesIcon,
     }),
     []
   );
@@ -322,6 +333,7 @@ export const MySidebar = ({
       "my-mentors": "/my-mentors",
       [DAILY_TASKS_TAB_ID]: "/engagement",
       [MY_SYLLABUS_TAB_ID]: "/syllabus-progress",
+      [FEES_TAB_ID]: "/fees",
     }),
     []
   );
@@ -338,6 +350,7 @@ export const MySidebar = ({
       "my-mentors": t("sidebar.tabs.myMentors"),
       [DAILY_TASKS_TAB_ID]: tEngagement("nav.dailyTasks"),
       [MY_SYLLABUS_TAB_ID]: tSyllabus("nav.mySyllabus"),
+      [FEES_TAB_ID]: t("sidebar.tabs.fees"),
     }),
     // t's identity is stable across a language switch in react-i18next; key
     // off i18n.language too so this fallback map actually re-translates.
@@ -542,9 +555,24 @@ export const MySidebar = ({
     return next;
   };
 
+  // "Fees" is data-driven like Daily tasks: present only while the learner has
+  // fee-plan installments AND the institute has switched Fees on (see
+  // useFeeDues — false until fees.visible is saved as true, while loading, on
+  // failure, offline, and on builds that hide paid surfaces), added after the
+  // last tab. A saved tab with this id keeps its own position.
+  const ensureFeesTab = (
+    tabs: StudentSidebarTabConfig[],
+    show: boolean
+  ): StudentSidebarTabConfig[] => {
+    if (!show) return tabs.filter((tab) => tab.id !== FEES_TAB_ID);
+    if (tabs.some((tab) => tab.id === FEES_TAB_ID)) return tabs;
+    return [...tabs, { id: FEES_TAB_ID, route: "/fees", order: 0, visible: true }];
+  };
+
   const filteredSidebarItems = useMemo(
     () =>
       transformTabsToSidebarItems(
+        ensureFeesTab(
         ensureSyllabusTab(
           ensureDailyTasksTab(
             ensureMentorTab(
@@ -556,6 +584,8 @@ export const MySidebar = ({
             hasEngagementPlan
           ),
           hasMySyllabus
+        ),
+          hasFees
         )
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -566,6 +596,7 @@ export const MySidebar = ({
       chatFeatureEnabled,
       hasEngagementPlan,
       hasMySyllabus,
+      hasFees,
       labelByTabId,
     ]
   );

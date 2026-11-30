@@ -20,6 +20,7 @@
     },
     "sidebar": {
         "tabs": {
+            "fees": "Fees",
             "dashboard": "Dashboard",
             "learningCenter": "Learning Center",
             "homework": "Homework",

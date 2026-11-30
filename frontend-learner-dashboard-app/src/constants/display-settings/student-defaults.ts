@@ -164,6 +164,10 @@ function defaultDashboardWidgets(): StudentDashboardWidgetConfig[] {
 export const DEFAULT_STUDENT_DISPLAY_SETTINGS: StudentDisplaySettingsData = {
   sidebar: { visible: true, tabs: defaultSidebarTabs(), appLinks: true },
   dashboard: { widgets: defaultDashboardWidgets() },
+  // Fees (installments, receipts, online payment) is opt-in: off until an
+  // institute saves fees.visible as true, and then shown only to learners who
+  // have fee-plan installments.
+  fees: { visible: false },
   ui: { type: "default" },
   signup: {
     enabled: true,
