@@ -42,6 +42,11 @@ export interface UnifiedSendOptions {
     // General
     source?: string;
     sourceId?: string;
+    /**
+     * Recipients in the whole send when it goes out in parts (same sourceId on each). The server
+     * checks credits for all of them on the first part.
+     */
+    plannedTotal?: number;
 }
 
 export interface UnifiedSendRequest {
@@ -121,6 +126,33 @@ export function insufficientCreditsMessage(response: UnifiedSendResponse): strin
     return response.results?.find((r) => r.error)?.error ?? INSUFFICIENT_EMAIL_CREDITS_MESSAGE;
 }
 
+/** Where one bulk email send stands, summed over its parts. See BulkSendProgressService. */
+export interface BulkSendProgress {
+    sendId: string;
+    source?: string;
+    status: 'QUEUED' | 'SENDING' | 'PAUSED' | 'COMPLETED' | 'PARTIAL' | 'STOPPED' | 'FAILED';
+    total: number;
+    sent: number;
+    failed: number;
+    parts: number;
+    /** While QUEUED: about how long until the first email goes out. */
+    startsInSeconds?: number | null;
+    /** While PAUSED (platform daily limit reached): about how long until it carries on. */
+    resumesInSeconds?: number | null;
+    /** While not finished: about how long until the last email goes out. */
+    finishInSeconds?: number | null;
+    /** This send's current speed, emails a minute. */
+    ratePerMinute?: number | null;
+    otherInstitutesSending: number;
+    /** The shared platform budget, not the institute's own limit, sets the speed right now. */
+    platformBusy: boolean;
+    message?: string | null;
+    createdAt?: string;
+    completedAt?: string | null;
+}
+
+export const UNFINISHED_SEND_STATUSES: BulkSendProgress['status'][] = ['QUEUED', 'SENDING', 'PAUSED'];
+
 // ==================== API Functions ====================
 
 /**
@@ -153,6 +185,15 @@ export async function getDeliveryStatus(messageIds: string[]): Promise<DeliveryS
     const response = await authenticatedAxiosInstance.get<DeliveryStatus[]>(
         `${UNIFIED_SEND_BASE}/delivery-status`,
         { params: { messageIds: messageIds.join(',') } }
+    );
+    return response.data;
+}
+
+/** The institute's unfinished bulk email sends, and those finished in the last half hour. */
+export async function getRecentBulkSends(instituteId: string): Promise<BulkSendProgress[]> {
+    const response = await authenticatedAxiosInstance.get<BulkSendProgress[]>(
+        `${UNIFIED_SEND_BASE}/progress`,
+        { params: { instituteId } }
     );
     return response.data;
 }
