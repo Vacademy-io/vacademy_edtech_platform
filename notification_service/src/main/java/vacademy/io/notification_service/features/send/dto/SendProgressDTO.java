@@ -19,8 +19,9 @@ public class SendProgressDTO {
     private String source;
 
     /**
-     * QUEUED (waiting for its turn, nothing sent yet), SENDING, COMPLETED, PARTIAL (finished, some
-     * failed), STOPPED (stopped automatically because recent mail bounced), FAILED.
+     * QUEUED (waiting for its turn, nothing sent yet), SENDING, PAUSED (the platform's daily bulk limit
+     * is reached; it carries on by itself), COMPLETED, PARTIAL (finished, some failed), STOPPED (stopped
+     * automatically because recent mail bounced), FAILED.
      */
     private String status;
 
@@ -31,6 +32,8 @@ public class SendProgressDTO {
 
     /** While QUEUED: about how long until its first email goes out. */
     private Long startsInSeconds;
+    /** While PAUSED: about how long until it carries on. */
+    private Long resumesInSeconds;
     /** While not finished: about how long until its last email goes out. */
     private Long finishInSeconds;
     /** This send's current speed, in emails a minute. */

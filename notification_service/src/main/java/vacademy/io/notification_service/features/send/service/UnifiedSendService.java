@@ -945,9 +945,10 @@ public class UnifiedSendService implements SendChannelRouter {
                 .total(batch.getTotalRecipients())
                 .accepted(batch.getSentCount())
                 .failed(batch.getFailedCount())
-                // A paced email batch can wait on its lane for a while. Callers poll while
-                // PROCESSING and treat anything else as final, so a queued batch must read as running.
-                .status("QUEUED".equals(batch.getStatus()) ? "PROCESSING" : batch.getStatus())
+                // A paced email batch can wait on its lane, or pause at the daily bulk limit. Callers
+                // poll while PROCESSING and treat anything else as final, so both must read as running.
+                .status("QUEUED".equals(batch.getStatus()) || "WAITING".equals(batch.getStatus())
+                        ? "PROCESSING" : batch.getStatus())
                 .build();
     }
 
