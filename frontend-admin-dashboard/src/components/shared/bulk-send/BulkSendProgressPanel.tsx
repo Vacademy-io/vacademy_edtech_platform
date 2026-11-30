@@ -5,6 +5,7 @@
  * It polls only while a followed send is unfinished, and never when nothing is followed.
  */
 import { useEffect } from 'react';
+import axios from 'axios';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -21,8 +22,16 @@ import {
 import { forgetBulkSend, useWatchedBulkSends, type WatchedBulkSend } from './bulk-send-watch';
 
 const POLL_MS = 5_000;
+/** After a failed check, try again this much later rather than every few seconds. */
+const ERROR_POLL_MS = 60_000;
 /** A followed send the server does not list yet (its first part is still being stored). */
 const NOT_LISTED_GRACE_MS = 2 * 60 * 1000;
+
+/** The server has no progress for us (not deployed yet, or not allowed): stop asking and hide. */
+const progressUnavailable = (error: unknown) => {
+    const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+    return status === 403 || status === 404 || status === 405;
+};
 
 export function formatDuration(seconds: number, t: TFunction): string {
     if (seconds < 60) return t('time.underAMinute');
@@ -43,11 +52,15 @@ export const BulkSendProgressPanel = () => {
     const instituteId = getCurrentInstituteId();
     const mine = watched.filter((w) => w.instituteId === instituteId);
 
-    const { data: sends } = useQuery({
+    const { data: sends, error } = useQuery({
         queryKey: ['bulk-send-progress', instituteId],
         queryFn: () => getRecentBulkSends(instituteId as string),
         enabled: !!instituteId && mine.length > 0,
+        retry: (failures, failure) => !progressUnavailable(failure) && failures < 3,
         refetchInterval: (query) => {
+            if (query.state.status === 'error') {
+                return progressUnavailable(query.state.error) ? false : ERROR_POLL_MS;
+            }
             const byId = new Map((query.state.data ?? []).map((s) => [s.sendId, s]));
             // Keep polling while any followed send is unfinished or not listed yet.
             return mine.some((w) => !byId.has(w.sendId) || isUnfinished(byId.get(w.sendId)))
@@ -68,7 +81,7 @@ export const BulkSendProgressPanel = () => {
         });
     }, [sends, mine]);
 
-    if (mine.length === 0) return null;
+    if (mine.length === 0 || progressUnavailable(error)) return null;
     const byId = new Map((sends ?? []).map((s) => [s.sendId, s]));
 
     return (
