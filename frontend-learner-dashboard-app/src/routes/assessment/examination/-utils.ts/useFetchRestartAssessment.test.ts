@@ -148,4 +148,14 @@ describe("restartAssessment (Resume)", () => {
     expect(await restartAssessment(ASSESSMENT_ID, ATTEMPT_ID)).toBe(true);
     expect(useAssessmentStore.getState().entireTestTimer).toBe(600);
   });
+
+  it("stamps the attempt's own test on the paper even after another test's page was opened", async () => {
+    // Another tab opened a different test's page, which overwrites this shared key.
+    kv.set("InstructionID_and_AboutID", JSON.stringify({ assessment_id: "other-test" }));
+    post.mockResolvedValue({ data: restartResponse(840, savedAttempt) });
+
+    expect(await restartAssessment(ASSESSMENT_ID, ATTEMPT_ID)).toBe(true);
+    expect(useAssessmentStore.getState().assessment?.assessment_id).toBe(ASSESSMENT_ID);
+    expect(JSON.parse(kv.get("Assessment_questions")!).assessment_id).toBe(ASSESSMENT_ID);
+  });
 });

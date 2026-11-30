@@ -223,6 +223,8 @@ export async function restartAssessment(assessmentId: string, attemptId: string)
     const durationMinutes = getMaxTimeMinutes(start_assessment_response);
     const preview_response = {
       ...data.preview_response,
+      // The test this attempt belongs to (see fetchPreviewData).
+      assessment_id: assessmentId,
       can_switch_section: durationData.can_switch_section,
       ...(durationMinutes !== undefined ? { duration: durationMinutes } : {}),
     };

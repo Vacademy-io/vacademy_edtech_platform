@@ -115,8 +115,14 @@ export function HelpModal({ open, onOpenChange, type }: HelpModalProps) {
     [myRequests, isReport]
   );
 
-  /** The assessment id lives in the same Preferences blob the exam shell reads. */
+  /**
+   * The test the open paper belongs to, so a request names the same test as
+   * the attempt it sends. The Preferences blob is only the fallback (a paper
+   * loaded before the id was stamped on it): opening another test's page in
+   * another tab overwrites it.
+   */
   const getAssessmentId = async (): Promise<string | null> => {
+    if (assessment?.assessment_id) return assessment.assessment_id;
     const stored = await Preferences.get({ key: "InstructionID_and_AboutID" });
     const parsed = stored.value ? JSON.parse(stored.value) : null;
     return parsed?.assessment_id ?? null;
