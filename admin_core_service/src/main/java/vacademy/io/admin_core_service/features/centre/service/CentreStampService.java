@@ -119,16 +119,25 @@ public class CentreStampService {
         return changed;
     }
 
-    /** {@link #restampOpenBillsOfPlans} for the plans behind a learner's live rows in a batch. */
+    /**
+     * {@link #restampOpenBillsOfPlans} for every plan of the learner that bills this batch: the
+     * plans on their live enrolment rows there, and their plans whose invite sells the batch
+     * (a fee plan added after the first enrolment is on no enrolment row).
+     */
     public int restampOpenBillsOfEnrolment(String userId, String packageSessionId) {
         if (!StringUtils.hasText(userId) || !StringUtils.hasText(packageSessionId)) {
             return 0;
         }
         @SuppressWarnings("unchecked")
         List<Object> planIds = entityManager.createNativeQuery(
-                        "SELECT DISTINCT m.user_plan_id FROM student_session_institute_group_mapping m"
+                        "SELECT m.user_plan_id FROM student_session_institute_group_mapping m"
                                 + " WHERE m.user_id = :userId AND m.package_session_id = :packageSessionId"
-                                + " AND m.status = 'ACTIVE' AND m.user_plan_id IS NOT NULL")
+                                + " AND m.status = 'ACTIVE' AND m.user_plan_id IS NOT NULL"
+                                + " UNION"
+                                + " SELECT up.id FROM user_plan up"
+                                + " JOIN package_session_learner_invitation_to_payment_option cp"
+                                + "   ON cp.enroll_invite_id = up.enroll_invite_id AND cp.status <> 'DELETED'"
+                                + " WHERE up.user_id = :userId AND cp.package_session_id = :packageSessionId")
                 .setParameter("userId", userId)
                 .setParameter("packageSessionId", packageSessionId)
                 .getResultList();

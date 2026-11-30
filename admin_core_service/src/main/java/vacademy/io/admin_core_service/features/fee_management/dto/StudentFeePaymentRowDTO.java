@@ -52,4 +52,8 @@ public class StudentFeePaymentRowDTO {
     private String subOrgId;
     @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
     private String subOrgName;
+
+    /** Internal: the plan the row's centre is resolved from. Never serialised. */
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private String userPlanId;
 }

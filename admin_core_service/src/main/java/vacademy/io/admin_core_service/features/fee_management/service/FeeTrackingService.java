@@ -211,6 +211,7 @@ public class FeeTrackingService {
                     }
 
                     aggregatedRows.add(StudentFeePaymentRowDTO.builder()
+                            .userPlanId(first.getUserPlanId())
                             .subOrgId(rowCentreId)
                             .studentId(first.getUserId())
                             .cpoId(first.getCpoId())
@@ -271,6 +272,15 @@ public class FeeTrackingService {
                 }
                 // Centre names for the page only; no lookup at all when no row has a centre.
                 if (centreResolver != null) {
+                    // Bills written before the centre was recorded: show the plan's centre as it
+                    // resolves now (the backfill writes the same value onto the bills).
+                    List<StudentFeePaymentRowDTO> unstamped = pagedRows.stream()
+                            .filter(r -> r.getSubOrgId() == null && r.getUserPlanId() != null).toList();
+                    if (!unstamped.isEmpty()) {
+                        Map<String, String> planCentres = centreResolver.centresOfPlans(
+                                unstamped.stream().map(StudentFeePaymentRowDTO::getUserPlanId).toList());
+                        unstamped.forEach(r -> r.setSubOrgId(planCentres.get(r.getUserPlanId())));
+                    }
                     Map<String, String> centreNames = centreResolver.namesOf(pagedRows.stream()
                             .map(StudentFeePaymentRowDTO::getSubOrgId).filter(Objects::nonNull).toList());
                     pagedRows.forEach(r -> r.setSubOrgName(centreNames.get(r.getSubOrgId())));

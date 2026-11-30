@@ -150,10 +150,7 @@ public class SubOrgMemberMoveService {
         // Bills nobody has paid on follow the learner to the new centre; payments and
         // invoices already issued keep the centre they were collected under.
         if (centreStampService != null) {
-            centreStampService.restampOpenBillsOfPlans(toMove.stream()
-                    .map(move -> move.row().getUserPlanId())
-                    .filter(StringUtils::hasText)
-                    .toList());
+            centreStampService.restampOpenBillsOfEnrolment(userId, packageSessionId);
         }
 
         log.info("Moved learner={} batch={} into sub-org={} (from {})",
