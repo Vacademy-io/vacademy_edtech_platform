@@ -19,6 +19,7 @@ import { DashboardLoader } from '@/components/core/dashboard-loader';
 import { cn } from '@/lib/utils';
 import { clearPlanBuyIntent, isPaidPlanKey, rememberPlanBuyIntent } from '@/lib/plan-buy-intent';
 import { markWelcomeTutorial } from '@/routes/evalezy/-lib/tutorials';
+import { countryNames, guessCountry, INDIA } from '../-lib/countries';
 import {
     completeSignup,
     consumeGoogleReturn,
@@ -130,6 +131,9 @@ const SignupSteps = ({
     const [otp, setOtp] = useState('');
     const [signupToken, setSignupToken] = useState(google?.signupToken ?? '');
     const [phone, setPhone] = useState('');
+    // Asked on the first screen with the email, so a person who stops there can be reached.
+    const [fullName, setFullName] = useState('');
+    const [instituteName, setInstituteName] = useState('');
     const [phoneOtp, setPhoneOtp] = useState('');
     const [verifiedPhone, setVerifiedPhone] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
@@ -163,7 +167,15 @@ const SignupSteps = ({
         setError(signupErrorMessage(err) ?? fallback);
 
     const sendCode = useMutation({
-        mutationFn: () => requestSignupOtp(context.product, email.trim()),
+        mutationFn: () =>
+            requestSignupOtp(context.product, email.trim(), {
+                ...context,
+                full_name: fullName.trim() || undefined,
+                phone: phoneDigits(phone) || undefined,
+                institute_name: instituteName.trim() || undefined,
+                country: guessCountry(phoneDigits(phone)) || undefined,
+                buy: buyPlan ?? undefined,
+            }),
         onSuccess: () => {
             setError(null);
             setGoogleFailed(false);
@@ -208,6 +220,9 @@ const SignupSteps = ({
     const phoneValid = /^\d{10,15}$/.test(phoneDigits(phone));
 
     const emailValid = /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email.trim());
+    const startValid =
+        emailValid && fullName.trim().length > 0 && instituteName.trim().length > 0 && phoneValid;
+    const companyWording = !!product.institute_types?.length;
 
     if (google?.tokens) {
         return <Shell product={product} title={t('signup.signingIn')} />;
@@ -290,9 +305,41 @@ const SignupSteps = ({
                         className="flex flex-col gap-3"
                         onSubmit={(event) => {
                             event.preventDefault();
-                            if (emailValid) sendCode.mutate();
+                            if (startValid) sendCode.mutate();
                         }}
                     >
+                        <MyInput
+                            label={t('signup.fullName')}
+                            required
+                            inputType="text"
+                            autoComplete="name"
+                            input={fullName}
+                            onChangeFunction={(e) => setFullName(e.target.value)}
+                            className="w-full sm:w-full"
+                        />
+                        <MyInput
+                            label={t('signup.phone')}
+                            required
+                            inputType="tel"
+                            autoComplete="tel"
+                            inputPlaceholder="+91 98765 43210"
+                            input={phone}
+                            onChangeFunction={(e) => setPhone(e.target.value.replace(/[^\d+\s-]/g, ''))}
+                            className="w-full sm:w-full"
+                        />
+                        <MyInput
+                            label={
+                                companyWording
+                                    ? t('signup.companyName', 'Company name')
+                                    : t('signup.instituteName')
+                            }
+                            required
+                            inputType="text"
+                            autoComplete="organization"
+                            input={instituteName}
+                            onChangeFunction={(e) => setInstituteName(e.target.value)}
+                            className="w-full sm:w-full"
+                        />
                         <MyInput
                             label={t('signup.email')}
                             required
@@ -307,7 +354,7 @@ const SignupSteps = ({
                             buttonType="primary"
                             scale="large"
                             className="w-full"
-                            disabled={!emailValid || sendCode.isPending}
+                            disabled={!startValid || sendCode.isPending}
                         >
                             <EnvelopeSimple size={18} />
                             {sendCode.isPending ? t('signup.sending') : t('signup.sendCode')}
@@ -486,6 +533,9 @@ const SignupSteps = ({
                     googleName={google?.name}
                     viaGoogle={viaGoogle}
                     verifiedPhone={verifiedPhone}
+                    startName={fullName.trim()}
+                    startInstitute={instituteName.trim()}
+                    startPhone={phoneValid ? phoneDigits(phone) : null}
                     buying={!!buyPlan}
                     buyPlan={buyPlan}
                     onError={setError}
@@ -557,6 +607,9 @@ const DetailsForm = ({
     googleName,
     viaGoogle,
     verifiedPhone,
+    startName,
+    startInstitute,
+    startPhone,
     buying,
     buyPlan,
     onError,
@@ -569,6 +622,10 @@ const DetailsForm = ({
     viaGoogle: boolean;
     /** Proven by a WhatsApp code: shown, not asked for again (the server uses the proven one). */
     verifiedPhone: string | null;
+    /** Typed on the first screen (email path): used as they are, not asked for again. */
+    startName?: string;
+    startInstitute?: string;
+    startPhone?: string | null;
     buying: boolean;
     /** "Buy <plan>": sent so the account gets no free trial and opens on that plan's payment. */
     buyPlan?: string | null;
@@ -577,11 +634,14 @@ const DetailsForm = ({
     const { t } = useTranslation('evalezy');
     const businessTypes = product.institute_types?.length ? product.institute_types : null;
     const askTeachers = !product.hide_teachers;
+    // The phone from the first screen stands unless a WhatsApp code proved another one.
+    const knownPhone = verifiedPhone ?? startPhone ?? null;
+    const countries = useMemo(() => countryNames(), []);
     const schema = useMemo(
         () =>
             z.object({
                 fullName: z.string().trim().min(1, t('signup.required')),
-                phone: verifiedPhone
+                phone: knownPhone
                     ? z.string().optional()
                     : phoneSchema({ required: true, label: t('signup.phone') }),
                 username: viaGoogle
@@ -599,38 +659,52 @@ const DetailsForm = ({
                     ? z.string().min(1, t('signup.required'))
                     : z.string().optional(),
                 city: z.string().trim().min(1, t('signup.required')),
-                state: z.string().min(1, t('signup.required')),
+                country: z.string().min(1, t('signup.required')),
+                // An Indian state is needed for GST; elsewhere the region is free text and optional.
+                state: z.string().trim().optional(),
+            })
+            .superRefine((values, ctx) => {
+                if (values.country === INDIA && !values.state) {
+                    ctx.addIssue({
+                        code: z.ZodIssueCode.custom,
+                        path: ['state'],
+                        message: t('signup.required'),
+                    });
+                }
             }),
-        [t, viaGoogle, verifiedPhone, askTeachers]
+        [t, viaGoogle, knownPhone, askTeachers]
     );
     type Values = z.infer<typeof schema>;
     const form = useForm<Values>({
         resolver: zodResolver(schema),
         defaultValues: {
-            fullName: googleName ?? '',
+            fullName: startName || googleName || '',
             phone: '',
             username: email ? email.split('@')[0]?.replace(/[^A-Za-z0-9._-]/g, '') : '',
             password: '',
-            instituteName: '',
+            instituteName: startInstitute ?? '',
             instituteType: '',
             teachers: '',
             city: '',
+            country: guessCountry(knownPhone),
             state: '',
         },
     });
+    const country = form.watch('country');
 
     const create = useMutation({
         mutationFn: (values: Values) =>
             completeSignup(context, {
                 signup_token: signupToken,
                 full_name: values.fullName,
-                phone: verifiedPhone ?? values.phone ?? '',
+                phone: knownPhone ?? values.phone ?? '',
                 username: viaGoogle ? undefined : values.username,
                 password: viaGoogle ? undefined : values.password,
                 institute_name: values.instituteName,
                 institute_type: values.instituteType,
                 city: values.city,
-                state: values.state,
+                state: values.state ?? '',
+                country: values.country,
                 teachers: askTeachers ? Number(values.teachers) : undefined,
                 ...(buyPlan ? { buy: buyPlan } : {}),
             }),
@@ -639,9 +713,10 @@ const DetailsForm = ({
     });
 
     const textField = (
-        name: 'fullName' | 'username' | 'password' | 'instituteName' | 'city',
+        name: 'fullName' | 'username' | 'password' | 'instituteName' | 'city' | 'state',
         label: string,
-        inputType = 'text'
+        inputType = 'text',
+        required = true
     ) => (
         <FormField
             control={form.control}
@@ -651,7 +726,7 @@ const DetailsForm = ({
                     <FormControl>
                         <MyInput
                             label={label}
-                            required
+                            required={required}
                             inputType={inputType}
                             input={field.value ?? ''}
                             onChangeFunction={field.onChange}
@@ -683,8 +758,8 @@ const DetailsForm = ({
                         className="w-full sm:w-full"
                     />
                 )}
-                {textField('fullName', t('signup.fullName'))}
-                {verifiedPhone ? (
+                {!startName && textField('fullName', t('signup.fullName'))}
+                {startPhone && !verifiedPhone ? null : verifiedPhone ? (
                     <MyInput
                         label={t('signup.phoneVerified', 'Phone number (verified)')}
                         inputType="tel"
@@ -705,13 +780,15 @@ const DetailsForm = ({
                 )}
                 {!viaGoogle && textField('username', t('signup.username'))}
                 {!viaGoogle && textField('password', t('signup.password'), 'password')}
-                {textField(
-                    'instituteName',
-                    businessTypes
-                        ? t('signup.companyName', 'Company name')
-                        : t('signup.instituteName')
-                )}
+                {!startInstitute &&
+                    textField(
+                        'instituteName',
+                        businessTypes
+                            ? t('signup.companyName', 'Company name')
+                            : t('signup.instituteName')
+                    )}
                 <SelectField
+                    className="sm:w-full"
                     label={
                         businessTypes
                             ? t('signup.businessType', 'Type of business')
@@ -730,6 +807,7 @@ const DetailsForm = ({
                 />
                 {askTeachers && (
                     <SelectField
+                        className="sm:w-full"
                         label={t('signup.teachers')}
                         name="teachers"
                         required
@@ -741,18 +819,32 @@ const DetailsForm = ({
                         }))}
                     />
                 )}
-                {textField('city', t('signup.city'))}
                 <SelectField
-                    label={t('signup.state')}
-                    name="state"
+                    className="sm:w-full"
+                    label={t('signup.country', 'Country')}
+                    name="country"
                     required
                     control={form.control}
-                    options={INDIAN_GST_STATES.map((s) => ({
-                        _id: s.code,
-                        value: s.name,
-                        label: s.name,
-                    }))}
+                    onSelect={() => form.setValue('state', '')}
+                    options={countries.map((name) => ({ _id: name, value: name, label: name }))}
                 />
+                {textField('city', t('signup.city'))}
+                {country === INDIA ? (
+                    <SelectField
+                        className="sm:w-full"
+                        label={t('signup.state')}
+                        name="state"
+                        required
+                        control={form.control}
+                        options={INDIAN_GST_STATES.map((s) => ({
+                            _id: s.code,
+                            value: s.name,
+                            label: s.name,
+                        }))}
+                    />
+                ) : (
+                    textField('state', t('signup.region', 'State or region'), 'text', false)
+                )}
                 <p className="flex items-start gap-1 text-caption text-neutral-500">
                     <CheckCircle size={14} className="mt-px shrink-0 text-success-600" />
                     {buying ? t('signup.buyNote') : t('signup.noCard')}
