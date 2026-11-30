@@ -1,5 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from '@tanstack/react-router';
+import { MyButton } from '@/components/design-system/button';
 import { useCollectionDashboard } from '../-hooks/useCollectionDashboard';
 import { CollectionSummaryCards } from './SummaryCards';
 import { CollectionDashboardFilters } from './CollectionDashboardFilters';
@@ -17,6 +19,7 @@ import { CollectionEnhanced } from './CollectionEnhanced';
  */
 export default function CollectionDashboardMain() {
     const { t } = useTranslation('financialManagementCollectionDashboardMain');
+    const { t: tCentre } = useTranslation('centreCollections');
     const {
         sessionId,
         setSessionId,
@@ -54,6 +57,13 @@ export default function CollectionDashboardMain() {
 
     return (
         <div className="flex flex-col gap-8 animate-in fade-in slide-in-from-bottom-4 duration-700 w-full max-w-[1500px] mx-auto p-2">
+            <div className="flex justify-end">
+                <Link to="/financial-management/centre-collections">
+                    <MyButton buttonType="secondary" scale="medium">
+                        {tCentre('title')}
+                    </MyButton>
+                </Link>
+            </div>
             {/* Filters & Title Section */}
             <CollectionDashboardFilters 
                 sessionId={sessionId}
