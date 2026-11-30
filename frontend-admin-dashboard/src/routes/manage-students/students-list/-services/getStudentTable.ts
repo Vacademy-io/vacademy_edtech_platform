@@ -52,6 +52,13 @@ export const useStudentList = (
             audience_ids: filters.audience_ids?.sort() || [],
             cities: filters.cities ? [...filters.cities].sort() : [],
             regions: filters.regions ? [...filters.regions].sort() : [],
+            // Every filter the request sends must be in the key, or changing it reuses the
+            // previous page (the counts refetch, the rows don't).
+            journey_statuses: filters.journey_statuses ? [...filters.journey_statuses].sort() : [],
+            sources: filters.sources ? [...filters.sources].sort() : [],
+            type: filters.type || '',
+            type_ids: filters.type_ids ? [...filters.type_ids].sort() : [],
+            level_ids: filters.level_ids ? [...filters.level_ids].sort() : [],
             // Dropdown custom-field filters — sort both the field-id keys and each
             // field's selected values so the cache key is stable regardless of
             // selection order.
