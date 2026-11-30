@@ -10,6 +10,8 @@
         }
     },
     "actions": {
+        "generateGstInvoice": "GST tax invoice",
+        "generateGstInvoiceTitle": "Create a GST tax invoice layout (CGST / SGST columns, amount in words, notes and signature) filled from your invoice settings",
         "generateSampleTitle": "Generate a sample template with all invoice variables pre-filled",
         "generateSample": "Generate sample",
         "generating": "Generating…",
@@ -17,6 +19,7 @@
     },
     "toasts": {
         "loadFailed": "Failed to load templates. Please try again.",
+        "gstInvoiceCreated": "GST tax invoice layout created — opening editor…",
         "sampleCreated": "Sample template created — opening editor…",
         "generateSampleFailed": "Failed to generate sample template. Please try again.",
         "deleteSuccess": "Template deleted successfully!",
@@ -84,5 +87,8 @@
         "codeHint": "Placeholders such as {{example}} are filled in when the invoice is generated.",
         "previewHint": "Preview. Placeholders are shown as they are written.",
         "previewTitle": "Invoice template preview"
+    },
+    "gstLayout": {
+        "name": "GST Tax Invoice"
     }
 }
