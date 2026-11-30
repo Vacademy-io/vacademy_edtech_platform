@@ -31,12 +31,34 @@ public class CentreResolver {
 
     private static final int CHUNK = 500;
 
+    /** The batches a plan's invite sells; correlated on {@code user_plan up}. */
+    private static final String PLAN_BATCHES = """
+            (SELECT cp.package_session_id
+                              FROM package_session_learner_invitation_to_payment_option cp
+                             WHERE cp.enroll_invite_id = up.enroll_invite_id
+                               AND cp.status <> 'DELETED')""";
+
     /**
-     * A plan's centre as a SQL expression: its own active enrolment row's, else its invite's,
-     * else the plan's. Reads {@code user_plan up} and {@code enroll_invite ei}, which the
-     * query using it must have joined under those aliases. Public so the fixed reporting
-     * queries filter on the same definition instead of a copy of it. Starts with a space: a
-     * text block that ends in "OR" just before it has had its own trailing space removed.
+     * A plan's centre as a SQL expression. Reads {@code user_plan up} and {@code enroll_invite
+     * ei}, which the query using it must have joined under those aliases. Public so the fixed
+     * reporting queries filter on the same definition instead of a copy of it. Starts with a
+     * space: a text block that ends in "OR" just before it has had its own trailing space removed.
+     *
+     * <p>First answer wins:
+     * <ol>
+     *   <li>the centre stamped on the learner's ACTIVE enrolment row that carries this plan;</li>
+     *   <li>the centre stamped on the learner's ACTIVE enrolment rows in the batches this plan's
+     *       invite sells, when they name one centre. A learner already placed in a centre who
+     *       is then put on a fee plan keeps the first enrolment row and its first plan, so the
+     *       fee plan is tied to the centre only through the batch;</li>
+     *   <li>the plan's invite's centre;</li>
+     *   <li>the plan's own centre;</li>
+     *   <li>the centre of the plan or invite behind those enrolment rows, when they name one;</li>
+     *   <li>the learner's ACTIVE centre link in the plan's institute, when there is exactly one.</li>
+     * </ol>
+     * A stamp on the enrolment outranks an invite, as in the sub-organisation roster. Every
+     * step is a probe on an indexed column (enrolment rows and centre links by user, batches
+     * by invite); later steps only run when the earlier ones found nothing.
      */
     public static final String PLAN_CENTRE_EXPR = " " + """
             COALESCE(
@@ -48,8 +70,30 @@ public class CentreResolver {
                          AND cm.sub_org_id IS NOT NULL
                        ORDER BY cm.created_at DESC, cm.id
                        LIMIT 1),
+                     (SELECT CASE WHEN COUNT(DISTINCT cb.sub_org_id) = 1 THEN MIN(cb.sub_org_id) END
+                        FROM student_session_institute_group_mapping cb
+                       WHERE cb.user_id = up.user_id
+                         AND cb.status = 'ACTIVE'
+                         AND cb.sub_org_id IS NOT NULL
+                         AND cb.package_session_id IN """ + PLAN_BATCHES + """
+                     ),
                      ei.sub_org_id,
-                     up.sub_org_id)""";
+                     up.sub_org_id,
+                     (SELECT CASE WHEN COUNT(DISTINCT COALESCE(oi.sub_org_id, op.sub_org_id)) = 1
+                                  THEN MIN(COALESCE(oi.sub_org_id, op.sub_org_id)) END
+                        FROM student_session_institute_group_mapping co
+                        JOIN user_plan op ON op.id = co.user_plan_id
+                        LEFT JOIN enroll_invite oi ON oi.id = op.enroll_invite_id
+                       WHERE co.user_id = up.user_id
+                         AND co.status = 'ACTIVE'
+                         AND co.package_session_id IN """ + PLAN_BATCHES + """
+                     ),
+                     (SELECT CASE WHEN COUNT(DISTINCT sl.sub_org_id) = 1 THEN MIN(sl.sub_org_id) END
+                        FROM student_sub_org sl
+                        JOIN institute_suborg ls ON ls.suborg_id = sl.sub_org_id
+                       WHERE sl.user_id = up.user_id
+                         AND sl.status = 'ACTIVE'
+                         AND ls.institute_id = ei.institute_id))""";
 
     static final String PLAN_CENTRE_SQL = "SELECT up.id, " + PLAN_CENTRE_EXPR + """
 

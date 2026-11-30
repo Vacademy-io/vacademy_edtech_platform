@@ -52,4 +52,10 @@ public class PaymentLogWithUserPlanDTO {
      * one row, this row's payment_log.payment_amount is their sum: the payment's total.
      */
     private List<PaymentLogWithUserPlanDTO> groupLines;
+
+    /** The centre of this row (the same value as payment_log.sub_org_id); left out when there is none. */
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private String subOrgId;
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private String subOrgName;
 }

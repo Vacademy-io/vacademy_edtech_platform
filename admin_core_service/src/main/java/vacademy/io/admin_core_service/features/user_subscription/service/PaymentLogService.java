@@ -2404,22 +2404,22 @@ public class PaymentLogService {
         if (centreResolver == null || StringUtils.hasText(filterDTO.getUserId())) {
             return;
         }
-        Map<String, String> names = centreResolver.namesOf(rows.stream()
+        List<PaymentLogWithUserPlanDTO> all = new ArrayList<>();
+        for (PaymentLogWithUserPlanDTO row : rows) {
+            all.add(row);
+            if (row.getGroupLines() != null) {
+                all.addAll(row.getGroupLines());
+            }
+        }
+        Map<String, String> names = centreResolver.namesOf(all.stream()
                 .map(PaymentLogWithUserPlanDTO::getPaymentLog).filter(Objects::nonNull)
                 .map(PaymentLogDTO::getSubOrgId).filter(Objects::nonNull).toList());
-        if (names.isEmpty()) {
-            return;
-        }
-        for (PaymentLogWithUserPlanDTO row : rows) {
-            if (row.getPaymentLog() != null && row.getPaymentLog().getSubOrgId() != null) {
-                row.getPaymentLog().setSubOrgName(names.get(row.getPaymentLog().getSubOrgId()));
-            }
-            if (row.getGroupLines() != null) {
-                for (PaymentLogWithUserPlanDTO line : row.getGroupLines()) {
-                    if (line.getPaymentLog() != null && line.getPaymentLog().getSubOrgId() != null) {
-                        line.getPaymentLog().setSubOrgName(names.get(line.getPaymentLog().getSubOrgId()));
-                    }
-                }
+        for (PaymentLogWithUserPlanDTO row : all) {
+            String centre = row.getPaymentLog() != null ? row.getPaymentLog().getSubOrgId() : null;
+            if (centre != null) {
+                row.getPaymentLog().setSubOrgName(names.get(centre));
+                row.setSubOrgId(centre);
+                row.setSubOrgName(names.get(centre));
             }
         }
     }

@@ -199,6 +199,11 @@ class CentreOnRecordsDatabaseProofIT {
     @MockBean private DynamicNotificationService dynamicNotificationService;
     @MockBean private AsyncEnrollmentEmailService asyncEnrollmentEmailService;
     @MockBean private MediaService mediaService;
+    /** The real manager, with only its HTTP call to the auth service replaced. */
+    @org.springframework.boot.test.mock.mockito.SpyBean
+    private vacademy.io.admin_core_service.features.institute_learner.manager.StudentRegistrationManager registrationManager;
+    @Autowired private vacademy.io.admin_core_service.features.learner.service.SubOrgLearnerService subOrgLearnerService;
+    @Autowired private vacademy.io.admin_core_service.features.admission.service.SchoolEnrollService schoolEnrollService;
 
     private final String run = UUID.randomUUID().toString().substring(0, 8);
     private final String inst = id();
@@ -1136,5 +1141,164 @@ class CentreOnRecordsDatabaseProofIT {
         assertThrows(vacademy.io.common.exceptions.VacademyException.class,
                 () -> moveService.moveActiveEnrollment(addMember, batchA, inst, centreB, assignedAdmin));
         assertEquals(same(centreA, 3), billCentres(planAdd));
+    }
+
+    // ------------------------------------------------------------------ 6. the real enrolment services
+
+    private final String realLearner = "l-real-" + run;
+    private String realPlan;
+
+    private UserDTO realUser() {
+        UserDTO user = new UserDTO();
+        user.setId(realLearner);
+        user.setUsername(realLearner);
+        user.setFullName("Real Path " + run);
+        user.setEmail(realLearner + "@example.test");
+        user.setRoles(new ArrayList<>(List.of("STUDENT")));
+        return user;
+    }
+
+    /**
+     * The sequence an admin runs: add the learner to a centre's batch (add-member), then put
+     * the same learner on a fee plan of that batch through the batch's ordinary invite, which
+     * belongs to no centre. Both through the real services; only the auth-service calls are
+     * replaced.
+     */
+    @Test
+    @Order(50)
+    void aLearnerAddedToACentreAndThenPutOnAFeePlanGetsBillsOfThatCentre() {
+        when(authService.createUserFromAuthService(any(), any(), org.mockito.ArgumentMatchers.anyBoolean()))
+                .thenAnswer(call -> call.getArgument(0));
+        org.mockito.Mockito.doAnswer(call -> call.getArgument(0)).when(registrationManager)
+                .createUserFromAuthService(any(), any(), org.mockito.ArgumentMatchers.anyBoolean());
+
+        // 1. add-member into centre A's batch
+        vacademy.io.admin_core_service.features.learner.dto.SubOrgEnrollRequestDTO add =
+                new vacademy.io.admin_core_service.features.learner.dto.SubOrgEnrollRequestDTO();
+        add.setUser(realUser());
+        add.setPackageSessionIds(List.of(batchA));
+        add.setSubOrgId(centreA);
+        add.setInstituteId(inst);
+        add.setCommaSeparatedOrgRoles("LEARNER");
+        as(inst);
+        subOrgLearnerService.enrollLearnerToSubOrg(add, assignedAdmin);
+
+        List<Map<String, Object>> rows = db.queryForList("SELECT status, sub_org_id, user_plan_id FROM "
+                + "student_session_institute_group_mapping WHERE user_id = ? AND package_session_id = ?", realLearner, batchA);
+        assertEquals(1, rows.size());
+        assertEquals("ACTIVE", rows.get(0).get("status"));
+        assertEquals(centreA, rows.get(0).get("sub_org_id"));
+        Object firstPlan = rows.get(0).get("user_plan_id");
+
+        // 2. school enrol on the same batch with the fee plan, through the invite with no centre
+        vacademy.io.admin_core_service.features.admission.dto.SchoolEnrollRequestDTO enrol =
+                new vacademy.io.admin_core_service.features.admission.dto.SchoolEnrollRequestDTO();
+        enrol.setUser(realUser());
+        enrol.setInstituteId(inst);
+        enrol.setPackageSessionId(batchA);
+        enrol.setCpoId(cpo);
+        enrol.setPaymentOptionId(paymentOption);
+        enrol.setEnrollInviteId(inviteHo);
+        enrol.setSchoolPayment(null);
+        as(inst);
+        var response = schoolEnrollService.enrollStudent(enrol);
+        realPlan = response.getUserPlanId();
+        assertEquals(3, response.getStudentFeePaymentIds().size());
+
+        // What the two services left behind: still one enrolment row, still on its first plan,
+        // and a second plan that no enrolment row points at. This is why the plan alone names no centre.
+        rows = db.queryForList("SELECT status, sub_org_id, user_plan_id FROM "
+                + "student_session_institute_group_mapping WHERE user_id = ? AND package_session_id = ?", realLearner, batchA);
+        assertEquals(1, rows.size());
+        assertEquals(centreA, rows.get(0).get("sub_org_id"));
+        assertEquals(firstPlan, rows.get(0).get("user_plan_id"), "the row keeps the plan it was created with");
+        assertFalse(realPlan.equals(firstPlan));
+        assertNull(db.queryForObject("SELECT sub_org_id FROM user_plan WHERE id = ?", String.class, realPlan));
+        assertNull(db.queryForObject("SELECT sub_org_id FROM enroll_invite WHERE id = ?", String.class, inviteHo));
+
+        assertEquals(centreA, resolver.centreOfPlan(realPlan));
+        assertEquals(same(centreA, 3), billCentres(realPlan));
+
+        Set<String> inA = feeTracking.searchFeePayments(inst, search(centreA)).getContent().stream()
+                .map(StudentFeePaymentRowDTO::getStudentId).collect(Collectors.toSet());
+        assertTrue(inA.contains(realLearner));
+        assertFalse(feeTracking.searchFeePayments(inst, search("NONE")).getContent().stream()
+                .anyMatch(r -> realLearner.equals(r.getStudentId())));
+        JsonNode row = rowOf(json(feeTracking.searchFeePayments(inst, search())), realLearner);
+        assertEquals(centreA, row.path("sub_org_id").asText());
+        assertEquals("Centre A " + run, row.path("sub_org_name").asText());
+    }
+
+    private JsonNode rowOf(JsonNode page, String studentId) {
+        for (JsonNode row : page.path("content")) {
+            if (studentId.equals(row.path("student_id").asText())) {
+                return row;
+            }
+        }
+        throw new AssertionError("no row for " + studentId);
+    }
+
+    @Test
+    @Order(51)
+    void billsOfSuchALearnerWrittenBeforeTheCentreWasRecordedAreBackfilledAndShownMeanwhile() {
+        // An offline payment on the fee plan, then everything of this learner back to "no centre",
+        // as rows written before the column existed.
+        RecordOfflinePaymentRequestDTO request = new RecordOfflinePaymentRequestDTO();
+        request.setAmount(1000d);
+        request.setCurrency("INR");
+        request.setGenerateInvoice(false);
+        String payment = sideView.recordOfflinePaymentLog(realPlan, request, admin.getUserId());
+        assertEquals(centreA, centreOf("payment_log", payment));
+        db.update("UPDATE student_fee_payment SET sub_org_id = NULL WHERE user_plan_id = ?", realPlan);
+        db.update("UPDATE payment_log SET sub_org_id = NULL WHERE id = ?", payment);
+
+        // Not stamped yet: the centre filter cannot find them, but the row already shows the centre.
+        assertFalse(feeTracking.searchFeePayments(inst, search(centreA)).getContent().stream()
+                .anyMatch(r -> realLearner.equals(r.getStudentId())));
+        JsonNode before = rowOf(json(feeTracking.searchFeePayments(inst, search("NONE"))), realLearner);
+        assertEquals(centreA, before.path("sub_org_id").asText());
+        assertEquals("Centre A " + run, before.path("sub_org_name").asText());
+
+        CentreBackfillRequestDTO dry = new CentreBackfillRequestDTO();
+        dry.setInstituteId(inst);
+        dry.setPauseMs(0);
+        CentreBackfillResultDTO dryResult = backfill.run(dry);
+        assertEquals(3, dryResult.getBills().getSet());
+        assertEquals(1, dryResult.getPayments().getSet());
+        CentreBackfillRequestDTO real = new CentreBackfillRequestDTO();
+        real.setInstituteId(inst);
+        real.setDryRun(false);
+        real.setPauseMs(0);
+        CentreBackfillResultDTO result = backfill.run(real);
+        assertTrue(result.isDone());
+        assertEquals(3, result.getBills().getSet());
+        assertEquals(1, result.getPayments().getSet());
+
+        assertEquals(same(centreA, 3), billCentres(realPlan));
+        assertEquals(centreA, centreOf("payment_log", payment));
+        assertTrue(feeTracking.searchFeePayments(inst, search(centreA)).getContent().stream()
+                .anyMatch(r -> realLearner.equals(r.getStudentId())));
+        assertFalse(feeTracking.searchFeePayments(inst, search("NONE")).getContent().stream()
+                .anyMatch(r -> realLearner.equals(r.getStudentId())));
+
+        // Payment rows carry the centre at the top level and inside payment_log; invoices on their row.
+        JsonNode payments = json(paymentLogService.getPaymentLogsForInstitute(payments(inst, centreA), 0, 100));
+        JsonNode mine = null;
+        for (JsonNode p : payments.path("content")) {
+            if (payment.equals(p.path("payment_log").path("id").asText())) {
+                mine = p;
+            }
+        }
+        assertNotNull(mine);
+        assertEquals(centreA, mine.path("sub_org_id").asText());
+        assertEquals("Centre A " + run, mine.path("sub_org_name").asText());
+        assertEquals(centreA, mine.path("payment_log").path("sub_org_id").asText());
+        assertEquals("Centre A " + run, mine.path("payment_log").path("sub_org_name").asText());
+        JsonNode invoices = json(inRequestSession(() -> invoiceService.getInvoicesByInstituteId(inst, null, null, null, null, 0, 100, List.of(centreA))));
+        assertTrue(invoices.path("content").size() > 0);
+        for (JsonNode invoice : invoices.path("content")) {
+            assertEquals(centreA, invoice.path("sub_org_id").asText());
+            assertEquals("Centre A " + run, invoice.path("sub_org_name").asText());
+        }
     }
 }

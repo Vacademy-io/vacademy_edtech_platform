@@ -128,8 +128,8 @@ public class SubOrgAutoLinkService {
         studentSessionRepository.save(mapping);
         log.info("Stamped SSIGM id={} with sub-org={}, role=LEARNER", mapping.getId(), subOrgId);
         // Bills of this enrolment that nobody has paid on are filed under the centre too.
-        if (centreStampService != null && StringUtils.hasText(mapping.getUserPlanId())) {
-            centreStampService.restampOpenBillsOfPlans(java.util.List.of(mapping.getUserPlanId()));
+        if (centreStampService != null && mapping.getPackageSession() != null) {
+            centreStampService.restampOpenBillsOfEnrolment(mapping.getUserId(), mapping.getPackageSession().getId());
         }
     }
 
