@@ -97,7 +97,8 @@
             "previous": "Previous",
             "previousAriaLabel": "Previous question",
             "next": "Next",
-            "saveAndNext": "Save & Next"
+            "saveAndNext": "Save & Next",
+            "sectionOpensLater": "{{section}} opens when the time for this section is up."
         }
     },
     "coding": {
