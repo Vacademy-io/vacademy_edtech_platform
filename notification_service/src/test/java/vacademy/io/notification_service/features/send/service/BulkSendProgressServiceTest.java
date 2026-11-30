@@ -26,7 +26,7 @@ class BulkSendProgressServiceTest {
     }
 
     private static BulkSendProgressService.Platform platform(List<? extends ProgressRow> unfinished) {
-        return new BulkSendProgressService.Platform(new ArrayList<>(unfinished), 500, 2000, 3);
+        return new BulkSendProgressService.Platform(new ArrayList<>(unfinished), 500, 2000, 3, () -> 3600);
     }
 
     @Test
@@ -94,6 +94,16 @@ class BulkSendProgressServiceTest {
         List<Row> unfinished = List.of(part("n1", "inst", "new", "QUEUED", 60, 0));
         SendProgressDTO dto = BulkSendProgressService.summarise("new", unfinished, platform(unfinished));
         assertThat(dto.getStartsInSeconds()).isZero();
+    }
+
+    @Test
+    void aSendPausedAtTheDailyLimitSaysWhenItCarriesOn() {
+        List<Row> parts = List.of(part("p1", "inst", "s", "WAITING", 1000, 400));
+        SendProgressDTO dto = BulkSendProgressService.summarise("s", parts, platform(List.of()));
+
+        assertThat(dto.getStatus()).isEqualTo("PAUSED");
+        assertThat(dto.getResumesInSeconds()).isEqualTo(3600);
+        assertThat(dto.getFinishInSeconds()).isEqualTo(3600 + 72); // then 600 left at 500 a minute
     }
 
     @Test

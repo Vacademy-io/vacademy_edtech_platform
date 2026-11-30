@@ -37,11 +37,15 @@ class BulkEmailBatchTest {
     private final SendBatchRepository batches = mock(SendBatchRepository.class);
     private final NotificationLogRepository logs = mock(NotificationLogRepository.class);
     private final SendChannelRouter router = mock(SendChannelRouter.class);
+    private final BulkEmailDailyBudget dailyBudget = mock(BulkEmailDailyBudget.class);
     private BatchProcessorService service;
 
     @BeforeEach
     void setUp() {
-        service = new BatchProcessorService(batches, objectMapper, new BulkEmailLanes(600_000, 600_000, 3), logs);
+        service = new BatchProcessorService(batches, objectMapper, new BulkEmailLanes(600_000, 600_000, 3), logs,
+                dailyBudget);
+        when(dailyBudget.tryReserve(anyInt())).thenReturn(true);
+        when(dailyBudget.hasRoom(anyInt())).thenReturn(true);
         service.setChannelRouter(router);
         when(batches.claimBatch(anyString(), any())).thenReturn(1);
         when(logs.countEmailOutcomesSince(anyString(), any())).thenReturn(Collections.emptyList());
@@ -124,6 +128,48 @@ class BulkEmailBatchTest {
         when(logs.countEmailOutcomesSince(anyString(), any())).thenReturn(row);
         service.processAsyncBatch("b1");
         verify(batches, timeout(5000)).finishBatch(eq("b1"), eq("COMPLETED"), eq(60), eq(0), any(), any(), any());
+    }
+
+    @Test
+    void aBlastPausesAtTheDailyLimitAndKeepsItsPlace() throws Exception {
+        batch(60, 0);
+        when(dailyBudget.tryReserve(anyInt())).thenReturn(true, false);
+        service.processAsyncBatch("b1");
+        verify(batches, timeout(5000)).pauseBatch(eq("b1"), eq(25), eq(0), any());
+        verify(batches, never()).finishBatch(anyString(), anyString(), anyInt(), anyInt(), any(), any(), any());
+        assertThat(sentEmails()).hasSize(25);
+    }
+
+    @Test
+    void workflowMailIsNeverHeldByTheDailyBulkLimit() throws Exception {
+        List<UnifiedSendRequest.Recipient> list = IntStream.range(0, 30)
+                .mapToObj(i -> UnifiedSendRequest.Recipient.builder().email("u" + i + "@x.com").build()).toList();
+        store(UnifiedSendRequest.builder().instituteId(INSTITUTE).channel("EMAIL").recipients(list).build(), 30, 0, "WORKFLOW");
+        when(dailyBudget.tryReserve(anyInt())).thenReturn(false);
+        service.processAsyncBatch("b1");
+        verify(batches, timeout(5000)).finishBatch(eq("b1"), eq("COMPLETED"), eq(30), eq(0), any(), any(), any());
+        verify(dailyBudget, never()).tryReserve(anyInt());
+    }
+
+    @Test
+    void pausedBlastsGoBackOnTheirLaneWhenTheLimitHasRoom() throws Exception {
+        batch(30, 25);
+        List<Object[]> waiting = new ArrayList<>();
+        waiting.add(new Object[] {"b1", INSTITUTE, "STUDENT_MANAGEMENT_BULK_EMAIL", "send-1"});
+        when(batches.findWaitingEmailBatches(any())).thenReturn(waiting);
+        when(batches.resumeWaitingBatch(eq("b1"), any())).thenReturn(1);
+
+        service.resumePausedBatches();
+
+        verify(batches, timeout(5000)).finishBatch(eq("b1"), eq("COMPLETED"), eq(30), eq(0), any(), any(), any());
+        assertThat(sentEmails()).hasSize(5).contains("u25@x.com", "u29@x.com");
+    }
+
+    @Test
+    void pausedBlastsStayPausedWhileTheLimitIsFull() {
+        when(dailyBudget.hasRoom(anyInt())).thenReturn(false);
+        service.resumePausedBatches();
+        verify(batches, never()).findWaitingEmailBatches(any());
     }
 
     @Test

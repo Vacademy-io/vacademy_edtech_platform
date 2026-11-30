@@ -36,6 +36,8 @@ import java.util.concurrent.ConcurrentHashMap;
 public class BatchProcessorService {
 
     static final String STATUS_STOPPED = "STOPPED";
+    /** A blast paused at the platform's daily bulk limit; it is put back on its lane when there is room. */
+    static final String STATUS_WAITING = "WAITING";
 
     /** The bulk email paths an admin triggers. Live class, content and system mail is not paced. */
     static final Set<String> PACED_EMAIL_SOURCES =
@@ -47,6 +49,8 @@ public class BatchProcessorService {
     private static final long DEFAULT_CHUNK_GAP_MS = 200;
     private static final long STALE_AFTER_MINUTES = 5;
     private static final long RECOVER_WITHIN_HOURS = 24;
+    /** A paused blast older than this is left alone rather than sent days late. */
+    private static final long RESUME_WITHIN_DAYS = 7;
     private static final long OUTCOME_WINDOW_MINUTES = 15;
     private static final long OUTCOME_CACHE_MS = 60_000;
     private static final int MIN_RESOLVED_FOR_STOP = 100;
@@ -58,6 +62,7 @@ public class BatchProcessorService {
     private final ObjectMapper objectMapper;
     private final BulkEmailLanes emailLanes;
     private final NotificationLogRepository notificationLogRepository;
+    private final BulkEmailDailyBudget dailyBudget;
 
     @Value("${notification.bulk-email.auto-stop-enabled:true}")
     private boolean autoStopEnabled = true;
@@ -116,6 +121,31 @@ public class BatchProcessorService {
         }
     }
 
+    /**
+     * Puts blasts paused at the daily bulk limit back on their lanes once the limit has room again. They
+     * resume from their saved offset; if the limit is reached again they simply pause again.
+     */
+    @Scheduled(initialDelayString = "PT3M", fixedDelayString = "PT2M")
+    public void resumePausedBatches() {
+        if (channelRouter == null) return;
+        try {
+            dailyBudget.deleteOldRows();
+            if (!dailyBudget.hasRoom(EMAIL_CHUNK_SIZE)) return;
+            LocalDateTime now = LocalDateTime.now();
+            for (Object[] row : sendBatchRepository.findWaitingEmailBatches(now.minusDays(RESUME_WITHIN_DAYS))) {
+                String batchId = (String) row[0];
+                if (emailLanes.isPending(batchId)) continue;
+                if (sendBatchRepository.resumeWaitingBatch(batchId, now) == 1) {
+                    log.info("Resuming email batch {} paused at the daily bulk limit", batchId);
+                    emailLanes.submit((String) row[1], (String) row[2], (String) row[3], batchId,
+                            () -> runBatch(batchId));
+                }
+            }
+        } catch (Exception e) {
+            log.error("Could not resume paused email batches: {}", e.getMessage(), e);
+        }
+    }
+
     private void runBatch(String batchId) {
         int sent = 0;
         int failed = 0;
@@ -130,6 +160,7 @@ public class BatchProcessorService {
             String instituteId = batch.getInstituteId();
             boolean paced = isPacedEmail(batch.getChannel(), batch.getSource());
             boolean canAutoStop = paced && batch.getTotalRecipients() >= MIN_RECIPIENTS_FOR_STOP;
+            boolean blast = paced && BulkEmailLanes.isBlast(batch.getSource());
 
             UnifiedSendRequest request = objectMapper.readValue(
                     batch.getRequestPayload(), UnifiedSendRequest.class);
@@ -147,6 +178,12 @@ public class BatchProcessorService {
                     String message = "Auto-stopped at " + i + " of " + allRecipients.size() + ": " + stopReason;
                     log.error("Email batch {} of institute {}: {}", batchId, instituteId, message);
                     finish(batchId, STATUS_STOPPED, sent, failed, message, results);
+                    return;
+                }
+                if (blast && !dailyBudget.tryReserve(chunk.size())) {
+                    sendBatchRepository.pauseBatch(batchId, sent, failed, LocalDateTime.now());
+                    log.warn("Email batch {} of institute {} paused at {} of {}: daily bulk limit reached",
+                            batchId, instituteId, i, allRecipients.size());
                     return;
                 }
                 if (paced) {

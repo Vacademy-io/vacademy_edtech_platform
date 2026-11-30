@@ -15,6 +15,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.LongSupplier;
 
 /**
  * Progress and time left for an institute's bulk email sends, as the admin sees them.
@@ -27,22 +28,28 @@ import java.util.Objects;
 @Service
 public class BulkSendProgressService {
 
-    static final List<String> UNFINISHED = List.of("QUEUED", "PROCESSING");
+    static final List<String> UNFINISHED = List.of("QUEUED", "PROCESSING", BatchProcessorService.STATUS_WAITING);
+    /** Unfinished and not paused: what is using the platform budget now. */
+    static final List<String> SENDING_NOW = List.of("QUEUED", "PROCESSING");
+    private static final int CHUNK = 25;
     private static final Duration LOOKBACK = Duration.ofDays(7);
     /** A finished send stays in the list this long, so the admin sees it complete. */
     private static final Duration SHOW_FINISHED_FOR = Duration.ofMinutes(30);
 
     private final SendBatchRepository repository;
+    private final BulkEmailDailyBudget dailyBudget;
     private final double perInstitutePerMinute;
     private final double platformPerMinute;
     private final int slotsPerLane;
 
     public BulkSendProgressService(
             SendBatchRepository repository,
+            BulkEmailDailyBudget dailyBudget,
             @Value("${notification.bulk-email.per-minute:500}") int perMinute,
             @Value("${notification.bulk-email.global-per-minute:2000}") int globalPerMinute,
             @Value("${notification.bulk-email.batches-per-source:3}") int batchesPerSource) {
         this.repository = repository;
+        this.dailyBudget = dailyBudget;
         this.perInstitutePerMinute = Math.max(1, perMinute);
         this.platformPerMinute = Math.max(1, globalPerMinute);
         this.slotsPerLane = Math.max(1, batchesPerSource);
@@ -71,8 +78,9 @@ public class BulkSendProgressService {
     }
 
     private Platform platform(LocalDateTime now) {
-        return new Platform(repository.findUnfinishedEmailBatches(BulkEmailLanes.BLAST_SOURCES, UNFINISHED,
-                now.minus(LOOKBACK)), perInstitutePerMinute, platformPerMinute, slotsPerLane);
+        return new Platform(repository.findUnfinishedEmailBatches(BulkEmailLanes.BLAST_SOURCES, SENDING_NOW,
+                now.minus(LOOKBACK)), perInstitutePerMinute, platformPerMinute, slotsPerLane,
+                () -> dailyBudget.timeUntilRoomFor(CHUNK).toSeconds());
     }
 
     static SendProgressDTO summarise(String sendId, List<? extends ProgressRow> parts, Platform platform) {
@@ -81,6 +89,7 @@ public class BulkSendProgressService {
         int failed = 0;
         boolean unfinished = false;
         boolean running = false;
+        boolean waiting = false;
         boolean stopped = false;
         boolean errored = false;
         String message = null;
@@ -93,6 +102,7 @@ public class BulkSendProgressService {
             String status = part.getStatus();
             unfinished |= UNFINISHED.contains(status);
             running |= "PROCESSING".equals(status);
+            waiting |= BatchProcessorService.STATUS_WAITING.equals(status);
             stopped |= BatchProcessorService.STATUS_STOPPED.equals(status);
             errored |= "FAILED".equals(status);
             if (message == null && part.getErrorMessage() != null && !part.getErrorMessage().isBlank()) {
@@ -104,7 +114,7 @@ public class BulkSendProgressService {
 
         String status;
         if (unfinished) {
-            status = running || sent + failed > 0 ? "SENDING" : "QUEUED";
+            status = running ? "SENDING" : waiting ? "PAUSED" : sent + failed > 0 ? "SENDING" : "QUEUED";
         } else if (stopped) {
             status = BatchProcessorService.STATUS_STOPPED;
         } else if (errored && sent == 0) {
@@ -123,8 +133,14 @@ public class BulkSendProgressService {
             String instituteId = parts.get(0).getInstituteId();
             Estimate estimate = platform.estimate(instituteId, sendId, parts.get(0).getSource(),
                     remaining(parts), "QUEUED".equals(status));
+            long finishIn = estimate.finishInSeconds();
+            if ("PAUSED".equals(status)) {
+                long resumesIn = platform.resumesInSeconds();
+                dto.resumesInSeconds(resumesIn);
+                finishIn += resumesIn;
+            }
             dto.startsInSeconds(estimate.startsInSeconds())
-                    .finishInSeconds(estimate.finishInSeconds())
+                    .finishInSeconds(finishIn)
                     .ratePerMinute(estimate.ratePerMinute())
                     .otherInstitutesSending(platform.otherInstitutes(instituteId))
                     .platformBusy(platform.busy());
@@ -142,15 +158,26 @@ public class BulkSendProgressService {
         private final double platformPerMinute;
         private final int slotsPerLane;
         private final int sendingInstitutes;
+        private final LongSupplier resumesIn;
+        private Long resumesInSeconds;
 
         Platform(List<ProgressRow> unfinished, double perInstitutePerMinute, double platformPerMinute,
-                 int slotsPerLane) {
+                 int slotsPerLane, LongSupplier resumesIn) {
             this.unfinished = unfinished;
             this.perInstitutePerMinute = perInstitutePerMinute;
             this.platformPerMinute = platformPerMinute;
             this.slotsPerLane = slotsPerLane;
+            this.resumesIn = resumesIn;
             this.sendingInstitutes = (int) unfinished.stream().map(ProgressRow::getInstituteId)
                     .filter(Objects::nonNull).distinct().count();
+        }
+
+        /** How long until paused blasts carry on; looked up once, and only when a send is paused. */
+        long resumesInSeconds() {
+            if (resumesInSeconds == null) {
+                resumesInSeconds = Math.max(0, resumesIn.getAsLong());
+            }
+            return resumesInSeconds;
         }
 
         boolean busy() {

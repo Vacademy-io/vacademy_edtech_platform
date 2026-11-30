@@ -53,6 +53,25 @@ public interface SendBatchRepository extends JpaRepository<SendBatch, String> {
     int requeueStaleBatch(@Param("id") String id, @Param("staleBefore") LocalDateTime staleBefore,
                           @Param("now") LocalDateTime now);
 
+    /** A blast paused at the daily bulk limit, with its progress so it resumes from there. */
+    @Modifying
+    @Transactional
+    @Query("UPDATE SendBatch b SET b.status = 'WAITING', b.sentCount = :sent, b.failedCount = :failed, "
+            + "b.updatedAt = :now WHERE b.id = :id")
+    int pauseBatch(@Param("id") String id, @Param("sent") int sent, @Param("failed") int failed,
+                   @Param("now") LocalDateTime now);
+
+    /** Rows of [id, instituteId, source, sourceId] of paused email batches, oldest first. */
+    @Query("SELECT b.id, b.instituteId, b.source, b.sourceId FROM SendBatch b WHERE b.channel = 'EMAIL' "
+            + "AND b.status = 'WAITING' AND b.createdAt > :createdAfter ORDER BY b.createdAt ASC")
+    List<Object[]> findWaitingEmailBatches(@Param("createdAfter") LocalDateTime createdAfter);
+
+    /** WAITING to QUEUED, for exactly one caller. */
+    @Modifying
+    @Transactional
+    @Query("UPDATE SendBatch b SET b.status = 'QUEUED', b.updatedAt = :now WHERE b.id = :id AND b.status = 'WAITING'")
+    int resumeWaitingBatch(@Param("id") String id, @Param("now") LocalDateTime now);
+
     List<SendBatch> findByInstituteIdOrderByCreatedAtDesc(String instituteId);
 
     boolean existsByInstituteIdAndSourceId(String instituteId, String sourceId);
