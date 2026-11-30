@@ -24,6 +24,18 @@ public class SelfSignupAlertClient {
     @Value("${admin.core.service.base_url}")
     private String adminCoreBaseUrl;
 
+    /** The first sign-up screen was submitted: admin-core remembers who started, for a follow-up. */
+    public void signupStarted(String productKey, Map<String, Object> event) {
+        CompletableFuture.runAsync(() -> {
+            try {
+                internalClientUtils.makeHmacRequest(clientName, HttpMethod.POST.name(), adminCoreBaseUrl,
+                        "/admin-core-service/internal/product-config/v1/" + productKey + "/signup-started", event);
+            } catch (Exception e) {
+                log.warn("[self-signup] the sign-up start could not be reported for {}: {}", productKey, e.getMessage());
+            }
+        });
+    }
+
     public void signupCompleted(String productKey, Map<String, Object> event) {
         CompletableFuture.runAsync(() -> {
             try {
