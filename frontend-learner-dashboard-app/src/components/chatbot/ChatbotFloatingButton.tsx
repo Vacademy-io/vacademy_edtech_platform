@@ -13,8 +13,9 @@ import { cn } from "@/lib/utils";
 import { useChatbotAvatarUrl } from "@/services/chatbot-settings";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { LauncherPeek } from "./LauncherPeek";
-import { usePlayTheme } from "@/hooks/use-play-theme";
-import { useCleanerPlayTheme } from "@/hooks/use-cleaner-play-theme";
+import { useFunTheme } from "@/hooks/use-fun-theme";
+import { useStudentLayout } from "@/hooks/use-student-layout";
+import { funAddsBottomBar, funLessonOwnsFoot } from "@/components/common/layout-container/fun-bottom-bar";
 
 // Fallbacks when the institute hasn't configured launcher_settings
 const DEFAULT_NUDGE_INTERVAL_S = 120; // reveal the pill once every 2 minutes
@@ -63,10 +64,14 @@ export const ChatbotFloatingButton = () => {
   // Move button higher on video/slide pages to avoid overlapping player controls
   const isOnVideoPage = location.pathname.includes("/slides") || location.pathname.includes("/content");
   const isNativePlatform = Capacitor.getPlatform() === "android" || Capacitor.getPlatform() === "ios";
-  // Play themes show a bottom tab bar below md (layout-container PlayBottomNav).
-  const isPlayTheme = usePlayTheme();
-  const isCleanerPlayTheme = useCleanerPlayTheme();
-  const hasBottomTabBar = isPlayTheme || isCleanerPlayTheme;
+  // Sit above the bottom tab bar wherever layout-container shows one (the play
+  // skins, Fun and its looks, or an institute's own layout), not over it.
+  const layout = useStudentLayout();
+  const isFunTheme = useFunTheme();
+  const hasBottomTabBar =
+    layout.showBottomBar ||
+    (funAddsBottomBar(isFunTheme, layout) && !funLessonOwnsFoot(location.pathname));
+  const bottomBarOnLargeScreens = hasBottomTabBar && layout.device !== "mobile";
 
   const [isHovered, setIsHovered] = useState(false);
   const [activeMessageIndex, setActiveMessageIndex] = useState(0);
@@ -289,6 +294,7 @@ export const ChatbotFloatingButton = () => {
           // the quiz Next/Finish controls in the bottom-right corner
           (isQuizActive ? "bottom-40" : isOnVideoPage ? "bottom-20" : "bottom-6"),
         !hasCustomPosition && !isQuizActive && hasBottomTabBar && "max-md:bottom-24",
+        !hasCustomPosition && !isQuizActive && bottomBarOnLargeScreens && "bottom-24",
         !hasCustomPosition && isNativePlatform && "mb-10"
       )}
     >

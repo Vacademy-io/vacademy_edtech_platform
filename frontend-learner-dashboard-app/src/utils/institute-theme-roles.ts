@@ -2,6 +2,7 @@ import { readThemeRoleSettingsRaw } from "@/lib/student-preview";
 import convert from "color-convert";
 import { hslVar } from "@/lib/theme-ramp";
 import { resolveFontStack } from "@/utils/branding";
+import { fetchInstituteDetailsCached } from "@/services/institute-details-cached";
 import {
   THEME_ROLE_SETTINGS_KEY,
   UI_CORNERS_VALUES,
@@ -196,4 +197,29 @@ export function resolveUiSkin(
   if (fromTheme && allowed.includes(fromTheme)) return fromTheme;
   if (legacyUiType && allowed.includes(legacyUiType)) return legacyUiType;
   return "default";
+}
+
+/**
+ * THEME_SETTING is cached at sign-in, so a skin or colour the admin changes
+ * later never reached a learner who stays signed in. On each app load this
+ * re-reads it from the institute's public details and updates the cache.
+ * Returns true when the cached settings changed (the caller re-applies the
+ * skin). A failed or unexpected response leaves the cache as it is.
+ */
+export async function refreshThemeRoleSettings(instituteId: string | null): Promise<boolean> {
+  if (!instituteId) return false;
+  const details = await fetchInstituteDetailsCached<{ setting?: unknown }>(instituteId);
+  if (!details || details.setting === undefined || details.setting === null) return false;
+  let before: string | null = null;
+  try {
+    before = localStorage.getItem(THEME_ROLE_SETTINGS_KEY);
+  } catch {
+    return false;
+  }
+  syncThemeRoleSettingsFromSettingJson(details.setting);
+  try {
+    return localStorage.getItem(THEME_ROLE_SETTINGS_KEY) !== before;
+  } catch {
+    return false;
+  }
 }

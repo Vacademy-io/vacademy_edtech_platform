@@ -26,8 +26,9 @@ export const LineChartComponent = ({ userActivity }: { userActivity: UserActivit
     const isCleanerPlay = useCleanerPlayTheme();
     const batchLabel = getTerminology(ContentTerms.Batch, SystemTerms.Batch);
 
-    // Truly empty (API returned no rows): a friendly note beats bare axes.
-    if (!userActivity.length) {
+    // Nothing learned yet (no rows, or only zero days): a friendly note beats a
+    // flat line on bare axes.
+    if (!userActivity.some((day) => day.time_spent_by_user_millis > 0)) {
         return (
             <div className={cn(
                 "rounded-lg border border-border bg-muted/40 p-6 text-center sm:rounded-xl",
@@ -99,33 +100,8 @@ export const LineChartComponent = ({ userActivity }: { userActivity: UserActivit
 
     return (
         <div className="space-y-3 sm:space-y-5">
-            {/* Enhanced Header with Performance Metrics */}
-            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-stack sm:gap-4">
-                <div className="flex items-center space-x-3">
-                    <div className={cn(
-                        "p-2 bg-primary/10 rounded-lg [.ui-play_&]:bg-play-surface [.ui-play_&]:rounded-xl",
-                        isCleanerPlay && "!bg-cp-sage-tint !rounded-xl"
-                    )}>
-                        <TrendUp size={18} className={cn(
-                            "text-primary [.ui-play_&]:text-play-ink",
-                            isCleanerPlay && "!text-cp-sage"
-                        )} />
-                    </div>
-                    <div className="min-w-0">
-                        <h3 className={cn(
-                            "text-base sm:text-lg font-semibold text-foreground [.ui-play_&]:font-black [.ui-play_&]:text-play-ink",
-                            isCleanerPlay && "cp-heading !text-body"
-                        )}>{t("activityChart.title")}</h3>
-                        <p className={cn(
-                            "text-xs sm:text-sm text-muted-foreground flex items-center space-x-1",
-                            isCleanerPlay && "cp-muted !text-caption"
-                        )}>
-                            <Calendar size={12} className="flex-shrink-0" />
-                            <span>{t("activityChart.subtitle")}</span>
-                        </p>
-                    </div>
-                </div>
-
+            {/* Status and averages (the widget's own header carries the title) */}
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-end gap-stack sm:gap-4">
                 <div className="flex flex-col sm:flex-row sm:items-center space-y-2 sm:space-y-0 sm:space-x-3">
                     <Badge className={`${performanceStatus.color} border text-xs sm:text-sm font-medium px-2 sm:px-3 py-1 [.ui-play_&]:font-black [.ui-play_&]:rounded-full [.ui-play_&]:shadow-play-badge`}>
                         {performanceStatus.text}

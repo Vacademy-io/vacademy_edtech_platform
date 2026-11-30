@@ -212,7 +212,7 @@ export const PastLearningInsights = () => {
         {t("learningInsights.tryAgain")}
       </button>
     </div>
-  ) : activeView === "chart" ? (
+  ) : activeView === "chart" || !hasActivity ? (
     <LineChartComponent userActivity={userActivity} />
   ) : (
     <StudentProgressTable userActivity={userActivity} />
@@ -246,6 +246,8 @@ export const PastLearningInsights = () => {
               </>
             )}
 
+            {/* Nothing to switch between until there is some activity. */}
+            {hasActivity && (
             <div className="flex items-center gap-0.5 rounded-full bg-white/60 p-0.5">
               <button
                 onClick={(e) => { e.stopPropagation(); setActiveView("chart"); }}
@@ -268,6 +270,7 @@ export const PastLearningInsights = () => {
                 <Table size={14} />
               </button>
             </div>
+            )}
           </div>
         </div>
 
@@ -306,6 +309,8 @@ export const PastLearningInsights = () => {
               </>
             )}
 
+            {/* Nothing to switch between until there is some activity. */}
+            {hasActivity && (
             <div className="flex items-center gap-0.5 rounded-full bg-cp-bg-deep p-0.5">
               <button
                 onClick={(e) => { e.stopPropagation(); setActiveView("chart"); }}
@@ -328,6 +333,7 @@ export const PastLearningInsights = () => {
                 <Table size={14} />
               </button>
             </div>
+            )}
           </div>
         </div>
 
@@ -370,6 +376,8 @@ export const PastLearningInsights = () => {
               )}
 
               {/* View toggle */}
+              {/* Nothing to switch between until there is some activity. */}
+              {hasActivity && (
               <div className="flex items-center bg-muted/50 rounded-lg p-0.5">
                 <button
                   onClick={(e) => { e.stopPropagation(); setActiveView("chart"); }}
@@ -396,6 +404,7 @@ export const PastLearningInsights = () => {
                   <Table size={14} />
                 </button>
               </div>
+              )}
             </div>
           </div>
         </CardHeader>

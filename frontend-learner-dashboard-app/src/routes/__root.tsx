@@ -66,7 +66,7 @@ import { getUserId } from "@/constants/getUserId";
 import { useOfflineInit } from "@/hooks/offline/useOfflineInit";
 import { RevokedDeviceDialog } from "@/components/common/offline/revoked-device-dialog";
 import { useLiveTestStore } from "@/stores/live-test-store";
-import { resolveUiSkin } from "@/utils/institute-theme-roles";
+import { refreshThemeRoleSettings, resolveUiSkin } from "@/utils/institute-theme-roles";
 import { applyAppSkinClass, uiSkinClasses } from "@/lib/app-skin";
 import { useFunSkinRuntime } from "@/components/design-system/fun/use-fun-skin-runtime";
 import { matchesCataloguePost } from "@/lib/catalogue-post-route";
@@ -442,14 +442,30 @@ const RootComponent = () => {
       ) {
         applyUiType(override);
       } else {
-        getStudentDisplaySettings(false)
-          // THEME_SETTING.roles.skin wins; ui.type is the pre-migration
-          // fallback (see resolveUiSkin — there is no migration job).
-          .then((s) =>
-            applyUiType(
-              resolveUiSkin((s?.ui?.type as StudentUIType) ?? null) as StudentUIType
+        const applySavedSkin = () =>
+          getStudentDisplaySettings(false)
+            // THEME_SETTING.roles.skin wins; ui.type is the pre-migration
+            // fallback (see resolveUiSkin — there is no migration job).
+            .then((s) =>
+              applyUiType(
+                resolveUiSkin((s?.ui?.type as StudentUIType) ?? null) as StudentUIType
+              )
             )
-          )
+            .catch(() => {
+              /* ignore */
+            });
+        applySavedSkin();
+        // The cached skin is from sign-in: pick up one the admin changed since.
+        let signedInInstitute: string | null = null;
+        try {
+          signedInInstitute = localStorage.getItem("InstituteId");
+        } catch {
+          /* ignore */
+        }
+        void refreshThemeRoleSettings(signedInInstitute)
+          .then((changed) => {
+            if (changed) void applySavedSkin();
+          })
           .catch(() => {
             /* ignore */
           });

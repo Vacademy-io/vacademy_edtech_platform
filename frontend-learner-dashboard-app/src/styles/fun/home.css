@@ -621,8 +621,10 @@ html.ui-fun .fun-tiles--lookBack .fun-tile__review { margin-top: 2px; }
 html.ui-fun .fun-tiles--lookBack .fun-course-art__mark { font-size: 1rem; }
 
 /* ── Other widgets on the Fun home ───────────────────────────────────── */
-/* Cards from the classic widgets sit on white with the board's 2px line, no shadow. */
+/* Cards from the standard widgets sit on white with the board's 2px line, no shadow.
+   Only a widget's outer card: a card inside it keeps its own look. */
 html.ui-fun .fun-home .rounded-xl.border.bg-card,
+html.ui-fun .fun-home [data-card]:not([data-card] [data-card]),
 html.ui-fun .fun-home .cp-card {
   border: 2px solid var(--fun-line-card);
   border-radius: var(--fun-radius-tile);
