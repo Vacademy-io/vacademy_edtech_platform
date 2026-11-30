@@ -129,5 +129,20 @@
             "description": "Remplacez les composantes par défaut pour un type de formule spécifique. Lors de la facturation, chaque ligne utilise les composantes de son type de formule, avec repli sur l'ensemble par défaut ci-dessus.",
             "emptyOverride": "Aucun remplacement pour {{packageType}} — les composantes par défaut ci-dessus s'appliqueront."
         }
+    },
+    "invoiceLogo": {
+        "title": "Logo de facture",
+        "description": "Imprimé sur les factures PDF dont le modèle affiche le logo de facture. Laissez vide pour utiliser le logo de l'institut.",
+        "upload": "Téléverser un logo",
+        "change": "Changer le logo",
+        "remove": "Supprimer",
+        "empty": "Aucun logo de facture. Le logo de l'institut est utilisé.",
+        "previewAlt": "Logo de facture",
+        "loading": "Chargement du logo de facture…",
+        "loadFailed": "Impossible de charger le logo de facture.",
+        "saved": "Logo de facture enregistré",
+        "removed": "Logo de facture supprimé",
+        "saveFailed": "Impossible d'enregistrer le logo de facture",
+        "uploadFailed": "Échec du téléversement du logo"
     }
 }

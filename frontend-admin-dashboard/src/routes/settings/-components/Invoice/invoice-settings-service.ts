@@ -216,7 +216,16 @@ export interface InvoiceSettingsData {
      */
     defaultInvoiceTemplateId?: string;
     defaultInvoiceEmailTemplateId?: string;
+    /**
+     * Logo file printed by invoice templates that ask for the invoice logo, for an institute
+     * that bills under a different brand than its own. Unset = the institute logo. Owned by
+     * {@link setInvoiceLogoFileId} only.
+     */
+    invoiceLogoFileId?: string;
 }
+
+/** INVOICE_SETTING key holding the invoice logo file id. */
+export const INVOICE_LOGO_SETTING_KEY = 'invoiceLogoFileId';
 
 /** INVOICE_SETTING key holding the default template id for each invoice template type. */
 export const DEFAULT_TEMPLATE_SETTING_KEYS = {
@@ -519,6 +528,8 @@ export const saveInvoiceSettings = async (data: InvoiceSettingsData): Promise<vo
             ...data,
             defaultInvoiceTemplateId: current?.defaultInvoiceTemplateId as string | undefined,
             defaultInvoiceEmailTemplateId: current?.defaultInvoiceEmailTemplateId as string | undefined,
+            // Set from the Invoice logo card, possibly after this form loaded.
+            invoiceLogoFileId: current?.[INVOICE_LOGO_SETTING_KEY] as string | undefined,
         };
     } catch {
         // Fall back to the values the form loaded with.
@@ -552,6 +563,30 @@ export const fetchDefaultInvoiceTemplateIds = async (): Promise<
  * of the stored setting is written back as it is (an institute that never saved invoice
  * settings gets the same defaults the settings page would save).
  */
+/** The invoice logo file id, read fresh from the stored setting; null when none is set. */
+export const fetchInvoiceLogoFileId = async (): Promise<string | null> => {
+    const raw = await fetchRawInvoiceSettings();
+    const value = raw?.[INVOICE_LOGO_SETTING_KEY];
+    return typeof value === 'string' && value ? value : null;
+};
+
+/**
+ * Set (or with null, clear) the invoice logo. Only that one key changes: the rest of the
+ * stored setting is written back as it is.
+ */
+export const setInvoiceLogoFileId = async (fileId: string | null): Promise<void> => {
+    const raw = { ...((await fetchRawInvoiceSettings()) ?? DEFAULT_INVOICE_SETTINGS) } as Record<
+        string,
+        unknown
+    >;
+    if (fileId) {
+        raw[INVOICE_LOGO_SETTING_KEY] = fileId;
+    } else {
+        delete raw[INVOICE_LOGO_SETTING_KEY];
+    }
+    await postInvoiceSettings(raw);
+};
+
 export const setDefaultInvoiceTemplate = async (
     type: InvoiceTemplateType,
     templateId: string
