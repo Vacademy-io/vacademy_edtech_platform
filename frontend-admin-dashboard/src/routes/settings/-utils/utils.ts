@@ -40,6 +40,7 @@ import MentorshipSettings from '../-components/MentorshipSettings';
 import YoutubeIntegrationSettings from '../-components/YoutubeIntegrationSettings';
 import { AutomationSettings } from '../-components/Automations';
 import InvoiceSettings from '../-components/Invoice/InvoiceSettings';
+import BillingIdentitySettings from '../-components/BillingIdentity/BillingIdentitySettings';
 import CouponSettings from '../-components/Coupons/CouponSettings';
 import TelephonySettings from '../-components/TelephonySettings';
 import { TelephonyProviderCards } from '@/routes/settings/telephony/-components/telephony-provider-cards';
@@ -427,6 +428,28 @@ export const getAvailableSettingsTabs = (): SettingsTabEntry[] => {
             domain: 'Finances',
             group: 'Billing & Payments',
         },
+        // Every call behind this screen needs the institute ADMIN role, so only admins are offered it.
+        ...(isAdminForInstitute(getInstituteId())
+            ? [
+                  {
+                      tab: SettingsTabs.BillingIdentities,
+                      value: 'Billing Identities',
+                      component: BillingIdentitySettings,
+                      domain: 'Finances' as const,
+                      group: 'Billing & Payments',
+                      keywords: [
+                          'billing profile',
+                          'seller',
+                          'tax number',
+                          'GSTIN',
+                          'receipt',
+                          'invoice number',
+                          'centre',
+                          'branch',
+                      ],
+                  },
+              ]
+            : []),
         {
             tab: SettingsTabs.Coupons,
             value: 'Coupon Settings',
