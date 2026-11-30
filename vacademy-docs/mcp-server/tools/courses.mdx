@@ -142,10 +142,10 @@ All rules of one item must pass. Time rules always apply; progress rules (sequen
 
 **Courses: build drafts** · Makes changes · Drafts only — nothing goes live until someone publishes it in the admin portal.
 
-Let the connected AI app build courses — outline, reading pages, YouTube videos, PDFs, quizzes, questions and assignments — and publish slides when you ask it to. Courses are saved as DRAFT and go live only when an admin approves them in the dashboard. It can also set a course's preview image, banner and intro video, on live courses too. The AI app writes the content itself, so it uses no AI credits.
+Let the connected AI app build courses — outline, reading pages, YouTube videos, PDFs, quizzes, questions and assignments — and publish slides when you ask it to. A course made of one PDF (PDF, thumbnail, price link) is one step when invite links are enabled too. Courses are saved as DRAFT and go live only when an admin approves them in the dashboard. It can also set a course's preview image, banner and intro video, on live courses too. The AI app writes the content itself, so it uses no AI credits.
 
 <Note>
-**What keeps it safe:** draft-only: creates DRAFT courses and edits only DRAFT courses; slides are DRAFT unless the admin asks to publish them (publish_slides); a course goes live only through dashboard approval. Exception by the admin's choice: update_media sets a course's images on any course and only fills invite image slots that are empty
+**What keeps it safe:** draft-only: creates DRAFT courses and edits only DRAFT courses; slides are DRAFT unless the admin asks to publish them (publish_slides); a course goes live only through dashboard approval. Exception by the admin's choice: update_media sets a course's images on any course and only fills invite image slots that are empty. create_pdf_course saves its one PDF slide published inside the new DRAFT course (nothing reaches learners before approval) and creates the price link only when course_invites_edit is enabled too
 </Note>
 
 | Action | What it does |
@@ -161,14 +161,15 @@ Let the connected AI app build courses — outline, reading pages, YouTube video
 | `publish_slides` | publish DRAFT slides (all of the course, one chapter, or the listed ones) — ONLY when the admin asks to publish / approve slides. On a live course learners see them immediately, so confirm with the admin first. |
 | `submit_for_review` | send the finished course for approval; an admin approves it in the dashboard and it goes live. Run courses(action='review') first. |
 | `update_media` | set or replace the course's images — works on live courses too. The course's invite links get the new images wherever they have none of their own. |
+| `create_pdf_course` | a course whose content is ONE PDF, with its price link, in ONE call — use it whenever the admin wants a course made of a single PDF, never the step-by-step build. Institutes may rename 'course' (whoami terminology, e.g. Course → 'eBook'): talk in their word — an 'eBook' there IS a course. payment_option is an existing plan's id or exact name from courses(action='payment_setup'); payment is a new plan (see course_invites_edit); submit_for_review defaults to true. Checks everything first, then imports the PDF and the thumbnail, creates the DRAFT course (depth 2) with its one PDF slide saved PUBLISHED (learners see it only once the course is approved; status='DRAFT' keeps it a draft), puts the thumbnail on the course and its invite as preview + banner, creates the invite with that price as the default (validity comes from the plan; a ONE_TIME plan without validity_days = lifetime) and submits the course for review. The description stays empty unless course.about_html is given. Folder placement comes after approval (catalog_data_edit add_to_folder). |
 
 <Accordion title="Parameters">
 
 <ParamField path="action" type="string" required>
-  The action to run: `create_course`, `add_chapter`, `add_slide`, `update_slide`, `reorder`, `import_image`, `import_pdf`, `discard_slide`, `publish_slides`, `submit_for_review`, `update_media`.
+  The action to run: `create_course`, `add_chapter`, `add_slide`, `update_slide`, `reorder`, `import_image`, `import_pdf`, `discard_slide`, `publish_slides`, `submit_for_review`, `update_media`, `create_pdf_course`.
 </ParamField>
 <ParamField path="course" type="object">
-  create_course: course metadata (name required).
+  create_course / create_pdf_course: course metadata (name required).
 </ParamField>
 <ParamField path="copy_from" type="object">
   create_course: &#123;course_id, batch_id?&#125; — copy an existing course's content into the new course, then extend it.
@@ -210,7 +211,7 @@ Let the connected AI app build courses — outline, reading pages, YouTube video
   add_slide / update_slide: the slide spec (may carry its own status).
 </ParamField>
 <ParamField path="status" type="string">
-  Slide status for create_course / add_slide / update_slide. Default DRAFT; PUBLISHED only when the admin asks for published slides. One of: `DRAFT`, `PUBLISHED`.
+  Slide status for create_course / add_slide / update_slide. Default DRAFT; PUBLISHED only when the admin asks for published slides. create_pdf_course: default PUBLISHED (the course's PDF), DRAFT keeps it hidden. One of: `DRAFT`, `PUBLISHED`.
 </ParamField>
 <ParamField path="position" type="integer">
   add_slide: 1-based position (default: last).
@@ -221,6 +222,30 @@ Let the connected AI app build courses — outline, reading pages, YouTube video
 <ParamField path="media" type="object">
   create_course / update_media: MEDIA &#123;preview?, banner?, intro?&#125;.
 </ParamField>
+<ParamField path="pdf_url" type="string">
+  create_pdf_course: the PDF's public https link (a Google Drive share link works).
+</ParamField>
+<ParamField path="pdf_file_id" type="string">
+  create_pdf_course: a PDF already imported (import_pdf).
+</ParamField>
+<ParamField path="pdf_title" type="string">
+  create_pdf_course: the PDF slide's title (default: the course name).
+</ParamField>
+<ParamField path="thumbnail" type="object">
+  create_pdf_course: &#123;image_url&#125; | &#123;file_id&#125; — the course's and the invite's preview + banner.
+</ParamField>
+<ParamField path="payment_option" type="string">
+  create_pdf_course: an existing payment plan's id or exact name (courses(action='payment_setup')).
+</ParamField>
+<ParamField path="payment" type="object">
+  create_pdf_course: a NEW plan instead — PAYMENT (see course_invites_edit).
+</ParamField>
+<ParamField path="invite_name" type="string">
+  create_pdf_course: the invite's name (default: the course name).
+</ParamField>
+<ParamField path="submit_for_review" type="boolean">
+  create_pdf_course: submit when done (default true).
+</ParamField>
 
 </Accordion>
 
@@ -228,6 +253,7 @@ Let the connected AI app build courses — outline, reading pages, YouTube video
 
 ```text
 Build courses as DRAFTS. You write the outline and every slide yourself (read courses(action='schema') first); this tool validates and saves — no AI credits are used and nothing goes live from here. Pick an `action`:
+- create_pdf_course (course:{name, tags?, about_html?}, pdf_url | pdf_file_id, thumbnail?: {image_url} | {file_id}, payment_option | payment: PAYMENT, pdf_title?, invite_name?, submit_for_review?): a course whose content is ONE PDF, with its price link, in ONE call — use it whenever the admin wants a course made of a single PDF, never the step-by-step build. Institutes may rename 'course' (whoami terminology, e.g. Course → 'eBook'): talk in their word — an 'eBook' there IS a course. payment_option is an existing plan's id or exact name from courses(action='payment_setup'); payment is a new plan (see course_invites_edit); submit_for_review defaults to true. Checks everything first, then imports the PDF and the thumbnail, creates the DRAFT course (depth 2) with its one PDF slide saved PUBLISHED (learners see it only once the course is approved; status='DRAFT' keeps it a draft), puts the thumbnail on the course and its invite as preview + banner, creates the invite with that price as the default (validity comes from the plan; a ONE_TIME plan without validity_days = lifetime) and submits the course for review. The description stays empty unless course.about_html is given. Folder placement comes after approval (catalog_data_edit add_to_folder).
 - create_course (course:{name, depth?, about_html?, why_learn_html?, who_should_learn_html?, tags?}, chapters | modules | subjects, media?: MEDIA): creates a DRAFT course with its structure. Slides inside chapters may be full slide specs (saved now) or {type, title} placeholders (returned in `todo` for add_slide). Returns every chapter id. Optional sessions / levels make one batch per session × level (see courses(action='schema') → batches; reuse existing ones from courses(action='sessions_levels')); leave them out for a simple course. The admin creating it is set as the course's instructor.
   copy_from:{course_id, batch_id?} starts the new course as an independent copy of an existing course's chapters and slides (ask the admin first whether to start from one — courses(action='list')); the copy keeps the source's depth, chapters/modules/subjects you also send are added after the copied ones, and you extend it afterwards with add_chapter / add_slide. A source with several batches needs batch_id (the error lists them).
 - add_chapter (course_id, name, module_id?): another chapter (depth ≥ 3).
@@ -236,6 +262,7 @@ Build courses as DRAFTS. You write the outline and every slide yourself (read co
 - reorder (chapter_id, slide_ids:[…]): the chapter's full slide order.
 - import_image (url): public https image → institute media URL to use in document HTML.
 - import_pdf (url): public https PDF → file_id for a {type:'pdf'} slide.
+Files come as public https links: a Google Drive share link works once the file is shared as 'Anyone with the link'. A file attached in the chat never reaches this tool — ask the admin for its link.
 - discard_slide (slide_id): remove a slide of a DRAFT course.
 - publish_slides (course_id, chapter_id?, slide_ids?): publish DRAFT slides (all of the course, one chapter, or the listed ones) — ONLY when the admin asks to publish / approve slides. On a live course learners see them immediately, so confirm with the admin first.
 Slide STATUS (create_course slides, add_slide, update_slide): status='PUBLISHED' only when the admin asks for the slide to be published / public; status='DRAFT' when they ask for a draft; when they say nothing, it is saved as DRAFT. A status may be set per slide (slide.status) or for the call (status).
