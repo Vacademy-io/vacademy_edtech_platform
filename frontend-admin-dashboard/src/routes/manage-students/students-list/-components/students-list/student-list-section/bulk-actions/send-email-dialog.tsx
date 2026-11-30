@@ -296,6 +296,8 @@ export const SendEmailDialog = () => {
                 source: 'STUDENT_MANAGEMENT_BULK_EMAIL',
                 sourceId: uuidv4(),
                 onQueueProgress: (queued, total) => setQueueProgress({ queued, total }),
+                // Learner-list rows: a large send names them by id and the server builds each email.
+                studentsAreLearners: true,
                 enrichmentOptions: {
                     includeCourse: true,
                     includeBatch: true,

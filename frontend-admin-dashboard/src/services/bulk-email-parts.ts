@@ -9,6 +9,8 @@
  */
 import {
     sendNotification,
+    sendToLearners,
+    type UnifiedSendLearnersRequest,
     type UnifiedSendRecipient,
     type UnifiedSendRequest,
     type UnifiedSendResponse,
@@ -75,8 +77,114 @@ export async function queueInParts(
     request: UnifiedSendRequest,
     onProgress?: (queued: number, total: number) => void
 ): Promise<QueuedInParts> {
-    const parts = splitIntoParts(request.recipients);
     const total = request.recipients.length;
+    return queueEachPart(
+        splitIntoParts(request.recipients),
+        total,
+        (part) =>
+            sendNotification({
+                ...request,
+                recipients: part,
+                forceAsync: true,
+                options: { ...request.options, plannedTotal: total },
+            }),
+        onProgress
+    );
+}
+
+/**
+ * Variables the server fills from each learner's own row when a bulk email names learners by id
+ * (LearnerEmailVariables in notification-service). Every other variable on a recipient is the same
+ * for all learners and is sent once, as sharedVariables.
+ */
+export const PER_LEARNER_VARIABLES = [
+    'user_id',
+    'full_name',
+    'email',
+    'mobile_number',
+    'username',
+    'created_at',
+    'enrollment_number',
+    'student_unique_link',
+    'name',
+    'student_name',
+    'first_name',
+    'last_name',
+    'student_email',
+    'student_phone',
+    'student_id',
+    'registration_date',
+] as const;
+
+/** One learner's variables without those that differ per learner: what every learner shares. */
+export function sharedVariablesFrom(variables: Record<string, string>): Record<string, string> {
+    const shared = { ...variables };
+    PER_LEARNER_VARIABLES.forEach((key) => delete shared[key]);
+    return shared;
+}
+
+/**
+ * The format toLocaleDateString() uses in this browser, as a java.time pattern ("d/M/yyyy",
+ * "MM/dd/yyyy", ...), so the server writes {{registration_date}} the way this browser would.
+ * Undefined when the format cannot be written that way (e.g. non-Latin digits).
+ */
+export function localDatePattern(): string | undefined {
+    try {
+        // 5 January 2001: single-digit day and month show whether they are zero-padded.
+        const parts = new Intl.DateTimeFormat().formatToParts(new Date(2001, 0, 5));
+        let pattern = '';
+        for (const part of parts) {
+            if (part.type === 'day' && (part.value === '5' || part.value === '05')) {
+                pattern += part.value === '5' ? 'd' : 'dd';
+            } else if (part.type === 'month' && (part.value === '1' || part.value === '01')) {
+                pattern += part.value === '1' ? 'M' : 'MM';
+            } else if (part.type === 'year' && (part.value === '2001' || part.value === '01')) {
+                pattern += part.value === '2001' ? 'yyyy' : 'yy';
+            } else if (part.type === 'literal') {
+                pattern += `'${part.value.replace(/'/g, "''")}'`;
+            } else {
+                return undefined;
+            }
+        }
+        return pattern || undefined;
+    } catch {
+        return undefined;
+    }
+}
+
+/** Learner ids per request when a bulk email names learners by id (the server takes up to 10,000). */
+export const LEARNER_PART_SIZE = 5000;
+
+/**
+ * Queues a bulk email that names learners by id, in parts of LEARNER_PART_SIZE under one sourceId.
+ * Each part is small (ids only), so even 80,000 learners are queued in a few seconds; the server
+ * reads each learner's row and fills their variables as it sends. Same failure rules as queueInParts.
+ */
+export async function queueLearnersInParts(
+    request: UnifiedSendLearnersRequest,
+    onProgress?: (queued: number, total: number) => void
+): Promise<QueuedInParts> {
+    const total = request.learners.userIds.length;
+    return queueEachPart(
+        splitIntoParts(request.learners.userIds, LEARNER_PART_SIZE),
+        total,
+        (part) =>
+            sendToLearners({
+                ...request,
+                forceAsync: true,
+                learners: { ...request.learners, userIds: part },
+                options: { ...request.options, plannedTotal: total },
+            }),
+        onProgress
+    );
+}
+
+async function queueEachPart<T>(
+    parts: T[][],
+    total: number,
+    sendPart: (part: T[]) => Promise<UnifiedSendResponse>,
+    onProgress?: (queued: number, total: number) => void
+): Promise<QueuedInParts> {
     let queued = 0;
 
     // Closing the tab mid-way would leave the rest unqueued.
@@ -90,12 +198,7 @@ export async function queueInParts(
             const part = parts[i] ?? [];
             let response: UnifiedSendResponse;
             try {
-                response = await sendNotification({
-                    ...request,
-                    recipients: part,
-                    forceAsync: true,
-                    options: { ...request.options, plannedTotal: total },
-                });
+                response = await sendPart(part);
             } catch (error) {
                 if (i === 0) throw error;
                 return {
