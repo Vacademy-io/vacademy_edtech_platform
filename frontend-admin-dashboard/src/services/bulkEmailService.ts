@@ -27,8 +27,12 @@ import {
     SEND_PART_SIZE,
     dedupeRecipients,
     isBlastSource,
+    LEARNER_PART_SIZE,
+    localDatePattern,
     queueInParts,
+    queueLearnersInParts,
     sendIdFor,
+    sharedVariablesFrom,
 } from './bulk-email-parts';
 import { watchBulkSend } from '@/components/shared/bulk-send/bulk-send-watch';
 import { VariableContext } from './template-variables/types';
@@ -61,6 +65,11 @@ export interface BulkEmailOptions {
     enrichmentOptions?: DataEnrichmentOptions;
     /** Large sends go out in parts; called as each part is queued. */
     onQueueProgress?: (queued: number, total: number) => void;
+    /**
+     * The students are institute learners (rows of the learner list). A send larger than one part
+     * then names them by id and the server builds each recipient while it sends.
+     */
+    studentsAreLearners?: boolean;
 }
 
 export interface BulkEmailResult {
@@ -390,6 +399,7 @@ export class BulkEmailService {
             sourceId,
             enrichmentOptions = {},
             onQueueProgress,
+            studentsAreLearners = false,
         } = options;
 
         // Auto-detect page context if not provided
@@ -523,6 +533,18 @@ export class BulkEmailService {
             const inParts = recipients.length > SEND_PART_SIZE;
             const toSend = inParts ? dedupeRecipients(recipients) : recipients;
 
+            // A large send to institute learners names them by id: the server reads each learner's
+            // row and fills their variables as it sends. A few small requests queue it instead of
+            // every recipient's variables, and the tab can be closed as soon as they are in.
+            const learnerIds = toSend.map((recipient) => recipient.userId);
+            const byLearnerId =
+                inParts &&
+                studentsAreLearners &&
+                isBlastSource(source) &&
+                learnerIds.every((id) => !!id && !id.includes('@'));
+            const uniqueLearnerIds = byLearnerId ? [...new Set(learnerIds as string[])] : [];
+            const plannedTotal = byLearnerId ? uniqueLearnerIds.length : toSend.length;
+
             // Multi-recipient sends go through the durable batch queue (forceAsync):
             // the sync path sends each email inside the HTTP request and times out
             // on larger selections even though delivery continues server-side.
@@ -544,7 +566,7 @@ export class BulkEmailService {
             };
             const follow = () => {
                 if (isBlastSource(source) && instituteId) {
-                    watchBulkSend(instituteId, sendId, toSend.length);
+                    watchBulkSend(instituteId, sendId, plannedTotal);
                 }
             };
 
@@ -552,11 +574,33 @@ export class BulkEmailService {
             let notQueued = 0;
             const queueErrors: typeof errors = [];
             if (inParts) {
-                // Thousands of recipients: queued in parts of SEND_PART_SIZE under one send id.
-                const outcome = await queueInParts(request, (queued, total) => {
-                    if (queued <= SEND_PART_SIZE) follow();
+                // Thousands of recipients: queued in parts under one send id.
+                const firstPart = byLearnerId ? LEARNER_PART_SIZE : SEND_PART_SIZE;
+                const onPartQueued = (queued: number, total: number) => {
+                    if (queued <= firstPart) follow();
                     onQueueProgress?.(queued, total);
-                });
+                };
+                const outcome = byLearnerId
+                    ? await queueLearnersInParts(
+                          {
+                              instituteId: request.instituteId,
+                              channel: 'EMAIL',
+                              options: request.options,
+                              learners: {
+                                  userIds: uniqueLearnerIds,
+                                  sharedVariables:
+                                      usedVariables.length > 0
+                                          ? sharedVariablesFrom(toSend[0]?.variables ?? {})
+                                          : {},
+                                  minimalVariables: usedVariables.length === 0,
+                                  studentLinkBase: window.location.origin,
+                                  datePattern: localDatePattern(),
+                                  timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+                              },
+                          },
+                          onPartQueued
+                      )
+                    : await queueInParts(request, onPartQueued);
                 notQueued = outcome.total - outcome.queued;
                 if (outcome.stoppedBecause) {
                     queueErrors.push({
@@ -635,7 +679,7 @@ export class BulkEmailService {
                 success: unifiedResponse.status !== 'FAILED' && unifiedResponse.status !== 'STOPPED',
                 totalStudents: students.length,
                 processedStudents: inProgress
-                    ? toSend.length - notQueued
+                    ? plannedTotal - notQueued
                     : unifiedResponse.accepted + unifiedResponse.failed,
                 failedStudents: inProgress
                     ? errors.length + notQueued

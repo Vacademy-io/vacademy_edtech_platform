@@ -65,6 +65,29 @@ export interface UnifiedSendRequest {
     forceAsync?: boolean;
 }
 
+/**
+ * A bulk email to learners named by id. The server reads each learner's row while it sends and
+ * fills their variables the way this app does, so the browser sends ids instead of every
+ * recipient's variables and the send runs on even if the tab is closed.
+ */
+export interface UnifiedSendLearners {
+    userIds: string[];
+    /** Variables that are the same for every learner (institute details, today's date). */
+    sharedVariables: Record<string, string>;
+    /** The message has no {{variables}}: each learner gets only name and email. */
+    minimalVariables: boolean;
+    /** This app's origin, for {{student_unique_link}}. */
+    studentLinkBase: string;
+    /** toLocaleDateString()'s format as a java.time pattern, for {{registration_date}}. */
+    datePattern?: string;
+    timeZone?: string;
+}
+
+export interface UnifiedSendLearnersRequest extends Omit<UnifiedSendRequest, 'recipients'> {
+    channel: 'EMAIL';
+    learners: UnifiedSendLearners;
+}
+
 export interface RecipientResult {
     phone?: string;
     email?: string;
@@ -162,6 +185,17 @@ export const UNFINISHED_SEND_STATUSES: BulkSendProgress['status'][] = ['QUEUED',
  */
 export async function sendNotification(
     request: UnifiedSendRequest
+): Promise<UnifiedSendResponse> {
+    const response = await authenticatedAxiosInstance.post<UnifiedSendResponse>(
+        UNIFIED_SEND_BASE,
+        request
+    );
+    return response.data;
+}
+
+/** Queues a bulk email to learners named by id (see {@link UnifiedSendLearners}). */
+export async function sendToLearners(
+    request: UnifiedSendLearnersRequest
 ): Promise<UnifiedSendResponse> {
     const response = await authenticatedAxiosInstance.post<UnifiedSendResponse>(
         UNIFIED_SEND_BASE,
