@@ -54,11 +54,28 @@ public class UnifiedSendService implements SendChannelRouter {
     private final BlockedEmailStore blockedEmailStore;
 
     private static final int SYNC_THRESHOLD = 100;
+    /** Most learner ids one request may carry; a larger send comes in parts under one sourceId. */
+    static final int MAX_LEARNERS_PER_REQUEST = 10_000;
 
     @PostConstruct
     public void init() {
         // Wire ourselves into BatchProcessorService to break circular dependency
         batchProcessorService.setChannelRouter(this);
+        batchProcessorService.setLearnerRows(adminCoreServiceClient::getLearnerRows);
+    }
+
+    /** True when the request names learners by id instead of listing recipients. */
+    static boolean hasLearners(UnifiedSendRequest request) {
+        return request.getLearners() != null;
+    }
+
+    /** How many people the request is for: its learners, or its listed recipients. */
+    static int recipientCount(UnifiedSendRequest request) {
+        if (hasLearners(request)) {
+            List<String> ids = request.getLearners().getUserIds();
+            return ids == null ? 0 : ids.size();
+        }
+        return request.getRecipients() == null ? 0 : request.getRecipients().size();
     }
 
     /**
@@ -67,7 +84,7 @@ public class UnifiedSendService implements SendChannelRouter {
     public UnifiedSendResponse send(UnifiedSendRequest request) {
         validateRequest(request);
 
-        int recipientCount = request.getRecipients().size();
+        int recipientCount = recipientCount(request);
 
         // forceAsync: bulk callers opt into the durable batch queue even under the
         // threshold — a sync multi-recipient loop can exceed the caller's HTTP read
@@ -81,7 +98,8 @@ public class UnifiedSendService implements SendChannelRouter {
             return refused;
         }
 
-        if (recipientCount <= SYNC_THRESHOLD && !forceAsync) {
+        // Learners given by id are always a queued batch: their rows are read while it sends.
+        if (recipientCount <= SYNC_THRESHOLD && !forceAsync && !hasLearners(request)) {
             return routeSync(request);
         }
 
@@ -122,7 +140,8 @@ public class UnifiedSendService implements SendChannelRouter {
      * per-email check in EmailService, which keeps the email for a later resend.
      */
     UnifiedSendResponse refuseEmailWithoutCredits(UnifiedSendRequest request) {
-        if (!"EMAIL".equalsIgnoreCase(request.getChannel()) || request.getRecipients().size() < 2) {
+        int listed = recipientCount(request);
+        if (!"EMAIL".equalsIgnoreCase(request.getChannel()) || listed < 2) {
             return null;
         }
         UnifiedSendRequest.SendOptions opts = request.getOptions() != null
@@ -153,20 +172,29 @@ public class UnifiedSendService implements SendChannelRouter {
             }
         }
         long units = 0;
-        for (UnifiedSendRequest.Recipient r : request.getRecipients()) {
-            if (r.getEmail() == null || r.getEmail().isEmpty()) {
-                continue;
-            }
-            long bytes = 0;
-            if (r.getAttachments() != null) {
-                for (UnifiedSendRequest.Attachment a : r.getAttachments()) {
-                    if (a.getContentBase64() != null) {
-                        bytes += a.getContentBase64().length() * 3L / 4;
+        if (hasLearners(request)) {
+            // Learners given by id carry no attachments; the app sends only those with an address.
+            units = (long) listed * EmailUnits.of(copies, 0);
+        } else {
+            for (UnifiedSendRequest.Recipient r : request.getRecipients()) {
+                if (r.getEmail() == null || r.getEmail().isEmpty()) {
+                    continue;
+                }
+                long bytes = 0;
+                if (r.getAttachments() != null) {
+                    for (UnifiedSendRequest.Attachment a : r.getAttachments()) {
+                        if (a.getContentBase64() != null) {
+                            bytes += a.getContentBase64().length() * 3L / 4;
+                        }
                     }
                 }
+                units += EmailUnits.of(copies, bytes);
             }
-            units += EmailUnits.of(copies, bytes);
         }
+        String sendId = opts.getSourceId();
+        boolean laterPart = opts.getPlannedTotal() != null && sendId != null && !sendId.isBlank()
+                && sendBatchRepository.existsByInstituteIdAndSourceId(request.getInstituteId(), sendId);
+        units = wholeSendUnits(units, listed, opts.getPlannedTotal(), laterPart);
         EmailBillingGate.Estimate estimate = emailBillingGate.estimate(request.getInstituteId(), cls,
                 (int) Math.min(units, Integer.MAX_VALUE));
         if (estimate.allowed()) {
@@ -176,8 +204,8 @@ public class UnifiedSendService implements SendChannelRouter {
         String error = "Not sent: these emails need " + estimate.credits() + " credits and the institute has "
                 + estimate.availableCredits() + " available. Add credits, then send again.";
         log.warn("Refused email send of {} unit(s) for institute {}: {}", units, request.getInstituteId(), error);
-        int total = request.getRecipients().size();
-        List<UnifiedSendResponse.RecipientResult> results = total <= SYNC_THRESHOLD
+        int total = listed;
+        List<UnifiedSendResponse.RecipientResult> results = total <= SYNC_THRESHOLD && !hasLearners(request)
                 ? request.getRecipients().stream().map(r -> UnifiedSendResponse.RecipientResult.builder()
                         .email(r.getEmail()).success(false).status("BLOCKED_NO_CREDITS").error(error).build())
                         .collect(Collectors.toList())
@@ -185,6 +213,18 @@ public class UnifiedSendService implements SendChannelRouter {
         return UnifiedSendResponse.builder()
                 .total(total).accepted(0).failed(total)
                 .status("INSUFFICIENT_CREDITS").results(results).build();
+    }
+
+    /**
+     * Units to check credits for. The first part of a send that arrives in parts stands for the whole
+     * send (its units scaled up to plannedTotal), so an institute short of credits is refused before
+     * anything goes out. Later parts were covered by that check and are counted on their own.
+     */
+    static long wholeSendUnits(long partUnits, int partSize, Integer plannedTotal, boolean laterPart) {
+        if (laterPart || plannedTotal == null || partSize <= 0 || plannedTotal <= partSize) {
+            return partUnits;
+        }
+        return (long) Math.ceil(partUnits * (plannedTotal / (double) partSize));
     }
 
     // ==================== Attribution gating ====================
@@ -835,20 +875,22 @@ public class UnifiedSendService implements SendChannelRouter {
         String batchId = UUID.randomUUID().toString();
 
         try {
-            if (BatchProcessorService.isPacedEmail(request.getChannel(),
+            if (!hasLearners(request) && BatchProcessorService.isPacedEmail(request.getChannel(),
                     request.getOptions() != null ? request.getOptions().getSource() : null)) {
                 request.setRecipients(dedupeEmailRecipients(request.getRecipients()));
             }
+            int total = recipientCount(request);
             SendBatch batch = SendBatch.builder()
                     .id(batchId)
                     .instituteId(request.getInstituteId())
                     .channel(request.getChannel().toUpperCase())
                     .templateName(request.getTemplateName())
-                    .totalRecipients(request.getRecipients().size())
+                    .totalRecipients(total)
                     .sentCount(0).failedCount(0)
                     .status("QUEUED")
                     .requestPayload(objectMapper.writeValueAsString(request))
                     .source(request.getOptions() != null ? request.getOptions().getSource() : null)
+                    .sourceId(request.getOptions() != null ? request.getOptions().getSourceId() : null)
                     .build();
 
             sendBatchRepository.save(batch);
@@ -858,8 +900,8 @@ public class UnifiedSendService implements SendChannelRouter {
 
             return UnifiedSendResponse.builder()
                     .batchId(batchId)
-                    .total(request.getRecipients().size())
-                    .accepted(request.getRecipients().size())
+                    .total(total)
+                    .accepted(total)
                     .failed(0)
                     .status("PROCESSING")
                     .build();
@@ -928,9 +970,10 @@ public class UnifiedSendService implements SendChannelRouter {
                 .total(batch.getTotalRecipients())
                 .accepted(batch.getSentCount())
                 .failed(batch.getFailedCount())
-                // A paced email batch can wait on its lane for a while. Callers poll while
-                // PROCESSING and treat anything else as final, so a queued batch must read as running.
-                .status("QUEUED".equals(batch.getStatus()) ? "PROCESSING" : batch.getStatus())
+                // A paced email batch can wait on its lane, or pause at the daily bulk limit. Callers
+                // poll while PROCESSING and treat anything else as final, so both must read as running.
+                .status("QUEUED".equals(batch.getStatus()) || "WAITING".equals(batch.getStatus())
+                        ? "PROCESSING" : batch.getStatus())
                 .build();
     }
 
@@ -1101,9 +1144,43 @@ public class UnifiedSendService implements SendChannelRouter {
         if (request.getChannel() == null || request.getChannel().isEmpty()) {
             throw new IllegalArgumentException("channel is required");
         }
+        if (hasLearners(request)) {
+            validateLearners(request);
+            return;
+        }
         if (request.getRecipients() == null || request.getRecipients().isEmpty()) {
             throw new IllegalArgumentException("At least one recipient is required");
         }
+    }
+
+    /**
+     * Learners by id are for one admin bulk email: email only, no listed recipients beside them, at
+     * most {@link #MAX_LEARNERS_PER_REQUEST} per request. Repeated and blank ids are dropped.
+     */
+    private void validateLearners(UnifiedSendRequest request) {
+        if (!"EMAIL".equalsIgnoreCase(request.getChannel())) {
+            throw new IllegalArgumentException("learners can only be emailed");
+        }
+        String source = request.getOptions() != null ? request.getOptions().getSource() : null;
+        if (!BulkEmailLanes.isBlast(source)) {
+            throw new IllegalArgumentException("learners are for a bulk email (options.source)");
+        }
+        if (request.getRecipients() != null && !request.getRecipients().isEmpty()) {
+            throw new IllegalArgumentException("Give either recipients or learners, not both");
+        }
+        List<String> ids = request.getLearners().getUserIds() == null ? List.of()
+                : request.getLearners().getUserIds().stream()
+                        .filter(id -> id != null && !id.isBlank())
+                        .distinct()
+                        .toList();
+        if (ids.isEmpty()) {
+            throw new IllegalArgumentException("At least one recipient is required");
+        }
+        if (ids.size() > MAX_LEARNERS_PER_REQUEST) {
+            throw new IllegalArgumentException("At most " + MAX_LEARNERS_PER_REQUEST
+                    + " learners per request; send the rest as more parts with the same sourceId");
+        }
+        request.getLearners().setUserIds(new ArrayList<>(ids));
     }
 
     private String sanitizePhone(String phone) {

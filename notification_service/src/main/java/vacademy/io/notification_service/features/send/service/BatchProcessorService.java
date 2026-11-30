@@ -26,8 +26,9 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * <p>Admin bulk email (see {@link #PACED_EMAIL_SOURCES}) runs on {@link BulkEmailLanes}, stops when
  * the provider starts rejecting a large send, and resumes from its saved offset after a pod restart,
- * because at a paced rate a big blast outlives any deploy. Everything else keeps the old fast path:
- * "your live session has started" must go out now, and must never be resumed hours later.
+ * because at a paced rate a big blast outlives any deploy. Blasts share one platform budget; workflow
+ * mail is paced on its own budget so a blast never holds it back. Everything else keeps the old fast
+ * path: "your live session has started" must go out now, and must never be resumed hours later.
  */
 @Slf4j
 @Service
@@ -35,6 +36,8 @@ import java.util.concurrent.ConcurrentHashMap;
 public class BatchProcessorService {
 
     static final String STATUS_STOPPED = "STOPPED";
+    /** A blast paused at the platform's daily bulk limit; it is put back on its lane when there is room. */
+    static final String STATUS_WAITING = "WAITING";
 
     /** The bulk email paths an admin triggers. Live class, content and system mail is not paced. */
     static final Set<String> PACED_EMAIL_SOURCES =
@@ -46,6 +49,8 @@ public class BatchProcessorService {
     private static final long DEFAULT_CHUNK_GAP_MS = 200;
     private static final long STALE_AFTER_MINUTES = 5;
     private static final long RECOVER_WITHIN_HOURS = 24;
+    /** A paused blast older than this is left alone rather than sent days late. */
+    private static final long RESUME_WITHIN_DAYS = 7;
     private static final long OUTCOME_WINDOW_MINUTES = 15;
     private static final long OUTCOME_CACHE_MS = 60_000;
     private static final int MIN_RESOLVED_FOR_STOP = 100;
@@ -57,6 +62,7 @@ public class BatchProcessorService {
     private final ObjectMapper objectMapper;
     private final BulkEmailLanes emailLanes;
     private final NotificationLogRepository notificationLogRepository;
+    private final BulkEmailDailyBudget dailyBudget;
 
     @Value("${notification.bulk-email.auto-stop-enabled:true}")
     private boolean autoStopEnabled = true;
@@ -73,6 +79,27 @@ public class BatchProcessorService {
         this.channelRouter = channelRouter;
     }
 
+    // Reads learner rows for sends given as learner ids — set by UnifiedSendService, like the router.
+    private LearnerRecipientList.LearnerRows learnerRows;
+    // Waits between failed reads of learner rows; tests shorten them.
+    long[] learnerReadRetryWaitMs = LearnerRecipientList.RETRY_WAIT_MS;
+
+    void setLearnerRows(LearnerRecipientList.LearnerRows learnerRows) {
+        this.learnerRows = learnerRows;
+    }
+
+    /** The send's recipients: as listed, or, for a send given as learner ids, built a block at a time. */
+    List<UnifiedSendRequest.Recipient> recipientsOf(UnifiedSendRequest request) {
+        if (request.getLearners() == null) {
+            return request.getRecipients();
+        }
+        if (learnerRows == null) {
+            throw new IllegalStateException("Learner rows reader not initialized");
+        }
+        return new LearnerRecipientList(request.getInstituteId(), request.getLearners(), learnerRows,
+                learnerReadRetryWaitMs);
+    }
+
     @Async
     public void processAsyncBatch(String batchId) {
         if (channelRouter == null) {
@@ -85,7 +112,8 @@ public class BatchProcessorService {
         if (batch == null) return;
 
         if (isPacedEmail(batch.getChannel(), batch.getSource())) {
-            emailLanes.submit(batch.getInstituteId(), batch.getSource(), batchId, () -> runBatch(batchId));
+            emailLanes.submit(batch.getInstituteId(), batch.getSource(), batch.getSourceId(), batchId,
+                    () -> runBatch(batchId));
         } else {
             runBatch(batchId);
         }
@@ -105,11 +133,37 @@ public class BatchProcessorService {
                 if (emailLanes.isPending(batchId)) continue;
                 if (sendBatchRepository.requeueStaleBatch(batchId, staleBefore, now) == 1) {
                     log.warn("Resuming interrupted email batch {}", batchId);
-                    emailLanes.submit((String) row[1], (String) row[2], batchId, () -> runBatch(batchId));
+                    String sendId = row.length > 3 ? (String) row[3] : null;
+                    emailLanes.submit((String) row[1], (String) row[2], sendId, batchId, () -> runBatch(batchId));
                 }
             }
         } catch (Exception e) {
             log.error("Could not check for interrupted email batches: {}", e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Puts blasts paused at the daily bulk limit back on their lanes once the limit has room again. They
+     * resume from their saved offset; if the limit is reached again they simply pause again.
+     */
+    @Scheduled(initialDelayString = "PT3M", fixedDelayString = "PT2M")
+    public void resumePausedBatches() {
+        if (channelRouter == null) return;
+        try {
+            dailyBudget.deleteOldRows();
+            if (!dailyBudget.hasRoom(EMAIL_CHUNK_SIZE)) return;
+            LocalDateTime now = LocalDateTime.now();
+            for (Object[] row : sendBatchRepository.findWaitingEmailBatches(now.minusDays(RESUME_WITHIN_DAYS))) {
+                String batchId = (String) row[0];
+                if (emailLanes.isPending(batchId)) continue;
+                if (sendBatchRepository.resumeWaitingBatch(batchId, now) == 1) {
+                    log.info("Resuming email batch {} paused at the daily bulk limit", batchId);
+                    emailLanes.submit((String) row[1], (String) row[2], (String) row[3], batchId,
+                            () -> runBatch(batchId));
+                }
+            }
+        } catch (Exception e) {
+            log.error("Could not resume paused email batches: {}", e.getMessage(), e);
         }
     }
 
@@ -127,17 +181,31 @@ public class BatchProcessorService {
             String instituteId = batch.getInstituteId();
             boolean paced = isPacedEmail(batch.getChannel(), batch.getSource());
             boolean canAutoStop = paced && batch.getTotalRecipients() >= MIN_RECIPIENTS_FOR_STOP;
+            boolean blast = paced && BulkEmailLanes.isBlast(batch.getSource());
 
             UnifiedSendRequest request = objectMapper.readValue(
                     batch.getRequestPayload(), UnifiedSendRequest.class);
 
-            List<UnifiedSendRequest.Recipient> allRecipients = request.getRecipients();
+            List<UnifiedSendRequest.Recipient> allRecipients = recipientsOf(request);
             List<UnifiedSendResponse.RecipientResult> results = new ArrayList<>();
             int chunkSize = paced ? EMAIL_CHUNK_SIZE : DEFAULT_CHUNK_SIZE;
 
             for (int i = sent + failed; i < allRecipients.size(); i += chunkSize) {
                 int end = Math.min(i + chunkSize, allRecipients.size());
                 List<UnifiedSendRequest.Recipient> chunk = allRecipients.subList(i, end);
+                if (allRecipients instanceof LearnerRecipientList) {
+                    // Read this chunk's learners before any of it goes out, so a failed read sends nobody twice.
+                    try {
+                        chunk = new ArrayList<>(chunk);
+                    } catch (LearnerRecipientList.RowsUnavailableException e) {
+                        // Left running: once it has been quiet for STALE_AFTER_MINUTES, recovery puts it back
+                        // on its lane and it carries on from here. An admin-core outage delays the send
+                        // instead of ending it.
+                        log.warn("Email batch {} of institute {} waits at {} of {}: {}",
+                                batchId, instituteId, i, allRecipients.size(), e.getMessage());
+                        return;
+                    }
+                }
 
                 String stopReason = canAutoStop ? currentStopReason(instituteId) : null;
                 if (stopReason != null) {
@@ -146,8 +214,14 @@ public class BatchProcessorService {
                     finish(batchId, STATUS_STOPPED, sent, failed, message, results);
                     return;
                 }
+                if (blast && !dailyBudget.tryReserve(chunk.size())) {
+                    sendBatchRepository.pauseBatch(batchId, sent, failed, LocalDateTime.now());
+                    log.warn("Email batch {} of institute {} paused at {} of {}: daily bulk limit reached",
+                            batchId, instituteId, i, allRecipients.size());
+                    return;
+                }
                 if (paced) {
-                    emailLanes.acquire(instituteId, chunk.size());
+                    emailLanes.acquire(instituteId, batch.getSource(), chunk.size());
                 }
 
                 UnifiedSendRequest chunkRequest = UnifiedSendRequest.builder()

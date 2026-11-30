@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { StudentFilterRequest, StudentTable } from '@/types/student-table-types';
 import {
-    fetchStudents,
+    fetchAllMatchingStudents,
     useStudentList,
 } from '@/routes/manage-students/students-list/-services/getStudentTable';
 import { useStudentSidebar } from '../-context/selected-student-sidebar-context';
@@ -93,22 +93,22 @@ export const useStudentTable = (
     const totalElements = studentTableData?.total_elements ?? 0;
 
     /**
-     * Every learner matching the current filters, in one request — what "Select all" needs.
+     * Every learner matching the current filters — what "Select all" needs. One request for the
+     * matching ids, then rows in small batches (asking for the whole institute in one request timed
+     * out on 63k learners), with `onProgress` reporting how many have loaded so far.
      * Lives here rather than at the call site so it uses exactly the filters the table is showing
      * (including the pinned package_session_id), and can never drift from them.
      */
-    const fetchAllMatching = useCallback(async (): Promise<StudentTable[]> => {
-        if (!totalElements) return [];
-        const response = await fetchStudents({
-            pageNo: 0,
-            pageSize: totalElements,
-            filters: localAppliedFilters,
-        });
-        return response.content ?? [];
+    const fetchAllMatching = useCallback(
+        async (onProgress?: (loaded: number, total: number) => void): Promise<StudentTable[]> => {
+            if (!totalElements) return [];
+            return fetchAllMatchingStudents(localAppliedFilters, onProgress);
+        },
         // localAppliedFilters is derived from appliedFilters each render; depending on the
         // serialised form keeps this stable without re-creating on every unrelated render.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [totalElements, filtersKey]);
+        [totalElements, filtersKey]
+    );
 
     return {
         studentTableData,

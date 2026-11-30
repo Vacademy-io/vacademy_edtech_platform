@@ -2722,6 +2722,32 @@ public interface InstituteStudentRepository extends CrudRepository<Student, Stri
       @Param("instituteIds") List<String> instituteIds,
       @Param("customFieldStatus") List<String> customFieldStatus);
 
+  /**
+   * Of these learners, the ones a caller may see in the institute: enrolled in it (in one of the given
+   * batches, when any are given), or audience respondents of it when includeAudience is set. Index
+   * lookups by user id on ssigm and audience_response.
+   */
+  @Query(nativeQuery = true, value = """
+      SELECT DISTINCT ssigm.user_id
+      FROM student_session_institute_group_mapping ssigm
+      WHERE ssigm.user_id IN (:userIds)
+        AND ssigm.institute_id IN (:instituteIds)
+        AND (:#{#packageSessionIds == null || #packageSessionIds.isEmpty()} = true
+             OR ssigm.package_session_id IN (:packageSessionIds))
+      UNION
+      SELECT DISTINCT ar.user_id
+      FROM audience_response ar
+      JOIN audience a ON a.id = ar.audience_id
+      WHERE :includeAudience = TRUE
+        AND ar.user_id IN (:userIds)
+        AND a.institute_id IN (:instituteIds)
+      """)
+  List<String> findUserIdsVisibleInInstitute(
+      @Param("userIds") List<String> userIds,
+      @Param("instituteIds") List<String> instituteIds,
+      @Param("packageSessionIds") List<String> packageSessionIds,
+      @Param("includeAudience") boolean includeAudience);
+
   // ── Learner-list city / region filter ──
   // The institute learners whose student row matches the city and region values (lower-cased,
   // trimmed). An empty or null side is not filtered. The learner list folds these ids into its
