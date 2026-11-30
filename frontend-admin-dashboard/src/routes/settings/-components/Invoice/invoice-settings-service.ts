@@ -222,6 +222,21 @@ export interface InvoiceSettingsData {
      * {@link setInvoiceLogoFileId} only.
      */
     invoiceLogoFileId?: string;
+    /**
+     * Registered (legal) business name a tax invoice is issued under, when it differs from the
+     * institute's brand name. Printed by templates via the institute legal name placeholder.
+     */
+    legalName?: string;
+    /**
+     * Notes & terms printed on invoices. `default` (HTML) is edited on this page; the per
+     * package / session / level overrides are kept as stored.
+     */
+    termsAndConditions?: InvoiceTermsAndConditions;
+}
+
+export interface InvoiceTermsAndConditions {
+    default?: string;
+    [key: string]: unknown;
 }
 
 /** INVOICE_SETTING key holding the invoice logo file id. */
