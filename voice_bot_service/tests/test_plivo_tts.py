@@ -171,6 +171,64 @@ async def test_audio_lands_in_its_turn_and_the_turn_closes_after_flush_and_done(
 
 
 @pytest.mark.asyncio
+async def test_interleaved_sentences_play_in_send_order_not_arrival_order():
+    """Plivo generates a turn's sentences at once and interleaves their frames
+    (live 11-30: Hindi replies came out as stuttering, jumbled audio). Audio must
+    leave in SEND order: sentence 2 waits until sentence 1 is done."""
+    from pipecat.frames.frames import TTSAudioRawFrame, TTSStoppedFrame
+    svc, got = _service()
+    for t in ("One.", "Two.", "Three."):
+        await _run(svc, t, "turn1")
+    r1, r2, r3 = (m["context_id"] for m in svc._websocket.sent)
+
+    def binary(rid, audio):
+        c = rid.encode()
+        return struct.pack("<H", len(c)) + c + audio
+
+    def done(rid):
+        return json.dumps({"type": "done", "context_id": rid, "reason": "complete",
+                           "characters": 4, "audio_seconds": 0.4})
+
+    class _Msgs:
+        def __init__(self, items):
+            self.items = items
+
+        def __aiter__(self):
+            return self._gen()
+
+        async def _gen(self):
+            for i in self.items:
+                yield i
+
+    svc._get_websocket = lambda: _Msgs([
+        binary(r1, b"A1"), binary(r3, b"C1"), binary(r2, b"B1"),
+        binary(r1, b"A2"), binary(r3, b"C2"), done(r3),      # 3 finishes first
+        binary(r2, b"B2"), done(r1), binary(r2, b"B3"), done(r2),
+    ])
+    await svc._receive_messages()
+    await svc.flush_audio("turn1")
+    audio = b"".join(f.audio for _c, f in got if isinstance(f, TTSAudioRawFrame))
+    assert audio == b"A1A2B1B2B3C1C2"
+    tail = got[-2:]
+    assert isinstance(tail[0][1], TTSStoppedFrame) and tail[1] == ("turn1", "REMOVED")
+    assert not svc._order and not svc._buf and not svc._finished
+
+
+@pytest.mark.asyncio
+async def test_barge_in_drops_buffered_audio_of_later_sentences():
+    from pipecat.frames.frames import TTSAudioRawFrame
+    svc, got = _service()
+    await _run(svc, "One.", "turn1")
+    await _run(svc, "Two.", "turn1")
+    r1, r2 = (m["context_id"] for m in svc._websocket.sent)
+    await svc._on_audio(r2, "turn1", b"B1")                 # buffered behind r1
+    await svc.on_audio_context_interrupted("turn1")
+    await svc._handle_event({"type": "done", "context_id": r1})
+    assert not [f for _c, f in got if isinstance(f, TTSAudioRawFrame)]
+    assert not svc._buf and "turn1" not in svc._order
+
+
+@pytest.mark.asyncio
 async def test_an_error_ends_only_that_reply():
     svc, got = _service()
     errors = []

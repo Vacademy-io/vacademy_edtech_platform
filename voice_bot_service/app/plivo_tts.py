@@ -247,6 +247,13 @@ def _service_class():
         reply per SENTENCE inside it, each sent with ``finish: true``. The turn's
         audio context is closed once pipecat has flushed the turn AND every one
         of its sentences has reported ``done``.
+
+        Plivo generates the sentences of a turn CONCURRENTLY and interleaves their
+        audio frames on the socket (measured 11-30: 3 sentences → 157 frames in
+        146 alternating runs). Played in arrival order that is stuttering,
+        jumbled speech. So audio is played strictly in send order: the oldest
+        unfinished sentence streams live, later ones are buffered and released
+        when every sentence before them is done.
         """
 
         def __init__(self, *, auth_id: str, auth_token: str, voice: str,
@@ -279,6 +286,12 @@ def _service_class():
             self._open: Dict[str, set] = {}
             # pipecat turn contexts flushed (the turn's text is all sent).
             self._flushed: set = set()
+            # pipecat turn context → its replies in SEND order, not yet fully played.
+            self._order: Dict[str, list] = {}
+            # reply id → audio received while an earlier sentence was still playing.
+            self._buf: Dict[str, list] = {}
+            # replies Plivo has finished (done/error) but not yet released in order.
+            self._finished: set = set()
             self._credits_cb = None
 
         def can_generate_metrics(self) -> bool:
@@ -362,12 +375,48 @@ def _service_class():
                 self._reply_ctx.clear()
                 self._open.clear()
                 self._flushed.clear()
+                self._order.clear()
+                self._buf.clear()
+                self._finished.clear()
                 await self._call_event_handler("on_disconnected")
 
         def _get_websocket(self):
             if self._websocket:
                 return self._websocket
             raise Exception("Websocket not connected")
+
+        # ── in-order playout ──────────────────────────────────────────────
+        async def _emit(self, ctx: str, audio: bytes):
+            if not audio or not self.audio_context_available(ctx):
+                return
+            await self.append_to_audio_context(ctx, TTSAudioRawFrame(
+                audio=audio, sample_rate=self.sample_rate or self._init_sample_rate,
+                num_channels=1, context_id=ctx))
+
+        async def _on_audio(self, reply_id: str, ctx: str, audio: bytes):
+            q = self._order.get(ctx)
+            if q and q[0] == reply_id:
+                await self._emit(ctx, audio)
+            elif q and reply_id in q:
+                self._buf.setdefault(reply_id, []).append(audio)
+            # else: a reply already cancelled/released — drop it.
+
+        async def _reply_finished(self, reply_id: str, ctx: str):
+            """Mark one reply finished and release, in order, every reply whose
+            predecessors are all finished."""
+            self._finished.add(reply_id)
+            q = self._order.get(ctx) or []
+            while q and q[0] in self._finished:
+                head = q.pop(0)
+                self._finished.discard(head)
+                self._buf.pop(head, None)  # head streamed live; nothing left
+                self._open.get(ctx, set()).discard(head)
+                if q:
+                    for chunk in self._buf.pop(q[0], []):
+                        await self._emit(ctx, chunk)
+            if not q:
+                self._order.pop(ctx, None)
+            await self._maybe_close_turn(ctx)
 
         # ── turn lifecycle ────────────────────────────────────────────────
         async def _maybe_close_turn(self, ctx: str):
@@ -395,12 +444,15 @@ def _service_class():
             replies = [r for r, c in self._reply_ctx.items() if c == context_id]
             for reply_id in replies:
                 self._reply_ctx.pop(reply_id, None)
+                self._buf.pop(reply_id, None)
+                self._finished.discard(reply_id)
                 if self._websocket and self._websocket.state is State.OPEN:
                     try:
                         await self._websocket.send(json.dumps({"type": "cancel", "context_id": reply_id}))
                     except Exception as e:
                         logger.debug("plivo: cancel failed: %s", e)
             self._open.pop(context_id, None)
+            self._order.pop(context_id, None)
             self._flushed.discard(context_id)
             await super().on_audio_context_interrupted(context_id)
 
@@ -418,8 +470,7 @@ def _service_class():
                     except Exception:
                         logger.exception("plivo: spend callback failed")
                 if ctx is not None:
-                    self._open.get(ctx, set()).discard(reply_id)
-                    await self._maybe_close_turn(ctx)
+                    await self._reply_finished(reply_id, ctx)
             elif kind == "error":
                 # Ends this reply only; the socket stays open.
                 logger.warning("plivo: TTS error %s %s — %s", msg.get("code"),
@@ -428,8 +479,7 @@ def _service_class():
                 await self.push_error(error_msg=f"Plivo TTS error: {msg.get('code')}: "
                                                 f"{msg.get('message')}")
                 if ctx is not None:
-                    self._open.get(ctx, set()).discard(reply_id)
-                    await self._maybe_close_turn(ctx)
+                    await self._reply_finished(reply_id, ctx)
             elif kind == "warning":
                 logger.warning("plivo: TTS warning %s — %s", msg.get("code"), msg.get("message"))
 
@@ -441,10 +491,7 @@ def _service_class():
                     if not audio or ctx is None or not self.audio_context_available(ctx):
                         continue
                     await self.stop_ttfb_metrics()
-                    await self.append_to_audio_context(ctx, TTSAudioRawFrame(
-                        audio=audio, sample_rate=self.sample_rate or self._init_sample_rate,
-                        num_channels=1,
-                        context_id=ctx))
+                    await self._on_audio(reply_id, ctx, audio)
                     continue
                 try:
                     msg = json.loads(message)
@@ -461,12 +508,15 @@ def _service_class():
                     await self._connect()
                 self._reply_ctx[reply_id] = context_id
                 self._open.setdefault(context_id, set()).add(reply_id)
+                self._order.setdefault(context_id, []).append(reply_id)
                 try:
                     await self._get_websocket().send(json.dumps(self._reply_message(reply_id, text)))
                     await self.start_tts_usage_metrics(text)
                 except Exception as e:
                     self._reply_ctx.pop(reply_id, None)
                     self._open.get(context_id, set()).discard(reply_id)
+                    if reply_id in self._order.get(context_id, []):
+                        self._order[context_id].remove(reply_id)
                     yield ErrorFrame(error=f"Plivo TTS send error: {e}")
                     yield TTSStoppedFrame(context_id=context_id)
                     await self._disconnect()
