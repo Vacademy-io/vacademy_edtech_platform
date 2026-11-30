@@ -412,6 +412,27 @@ public class InvoiceService {
         PLACEHOLDER_META.put("country_code", new PlaceholderMeta("Country Code", "TAX", true, "text"));
         PLACEHOLDER_META.put("tax_registration_number", new PlaceholderMeta("Tax Registration No.", "TAX", true, "text"));
         PLACEHOLDER_META.put("hsn_code", new PlaceholderMeta("HSN/SAC Code", "TAX", true, "text"));
+        // Each configured tax component on its own (e.g. CGST and SGST in separate columns), in the
+        // order they are configured. {{tax_components}} only offers them as one ready-made table.
+        // Read-only like every other figure; see taxComponentShares.
+        PLACEHOLDER_META.put("tax_component_1_label",
+                new PlaceholderMeta("Tax Component 1 Name", "TAX", false, "text"));
+        PLACEHOLDER_META.put("tax_component_1_rate",
+                new PlaceholderMeta("Tax Component 1 Rate (%)", "TAX", false, "text"));
+        PLACEHOLDER_META.put("tax_component_1_amount",
+                new PlaceholderMeta("Tax Component 1 Amount", "AMOUNTS", false, "text"));
+        PLACEHOLDER_META.put("tax_component_2_label",
+                new PlaceholderMeta("Tax Component 2 Name", "TAX", false, "text"));
+        PLACEHOLDER_META.put("tax_component_2_rate",
+                new PlaceholderMeta("Tax Component 2 Rate (%)", "TAX", false, "text"));
+        PLACEHOLDER_META.put("tax_component_2_amount",
+                new PlaceholderMeta("Tax Component 2 Amount", "AMOUNTS", false, "text"));
+        PLACEHOLDER_META.put("tax_component_3_label",
+                new PlaceholderMeta("Tax Component 3 Name", "TAX", false, "text"));
+        PLACEHOLDER_META.put("tax_component_3_rate",
+                new PlaceholderMeta("Tax Component 3 Rate (%)", "TAX", false, "text"));
+        PLACEHOLDER_META.put("tax_component_3_amount",
+                new PlaceholderMeta("Tax Component 3 Amount", "AMOUNTS", false, "text"));
         PLACEHOLDER_META.put("subtotal", new PlaceholderMeta("Subtotal", "AMOUNTS", false, "text"));
         // The gross (pre-discount) price and the discount taken off it. Templates need both to
         // show "original → less discount → total"; without them a discounted invoice can only
@@ -2927,6 +2948,18 @@ public class InvoiceService {
                 ov.apply("tax_registration_number", taxRegistrationNumber));
         filled = filled.replace("{{hsn_code}}", ov.apply("hsn_code", hsnSacCode));
         filled = filled.replace("{{tax_components}}", taxComponentsHtml);
+        // The same components one value at a time, for a template that gives each its own column.
+        List<TaxComponentShare> taxShares = taxComponentShares(aggComps, invoiceData.getTaxAmount(),
+                invoiceData.getTaxRate(), asComponentList(asStringObjectMap(countryObj).get("taxComponents")));
+        filled = filled.replace("{{tax_component_1_label}}", taxShareLabel(taxShares, 0));
+        filled = filled.replace("{{tax_component_1_rate}}", taxShareRate(taxShares, 0));
+        filled = filled.replace("{{tax_component_1_amount}}", taxShareAmount(taxShares, 0, currencySymbol));
+        filled = filled.replace("{{tax_component_2_label}}", taxShareLabel(taxShares, 1));
+        filled = filled.replace("{{tax_component_2_rate}}", taxShareRate(taxShares, 1));
+        filled = filled.replace("{{tax_component_2_amount}}", taxShareAmount(taxShares, 1, currencySymbol));
+        filled = filled.replace("{{tax_component_3_label}}", taxShareLabel(taxShares, 2));
+        filled = filled.replace("{{tax_component_3_rate}}", taxShareRate(taxShares, 2));
+        filled = filled.replace("{{tax_component_3_amount}}", taxShareAmount(taxShares, 2, currencySymbol));
         // Render the EFFECTIVE tax label/rate carried on invoiceData — set by the caller
         // (createAdminInvoices/previewAdminInvoice) from the actual per-invoice tax used in
         // the amount calculation, not a fresh institute-settings lookup. Using the settings
@@ -3096,6 +3129,100 @@ public class InvoiceService {
      * Each entry holds: label, rate (percent), amount (already summed). Returns an
      * empty string when nothing is configured so templates can hide the section.
      */
+    /** One tax component of an invoice: its name, its rate in percent and its share of the tax. */
+    record TaxComponentShare(String label, BigDecimal rate, BigDecimal amount) {}
+
+    /**
+     * The invoice's tax split into its components (e.g. CGST 9% + SGST 9%), in configured order,
+     * for templates that print each component in its own column.
+     *
+     * <p>A receipt built from payment logs already carries the split, worked out per line
+     * ({@code aggregated}), and that is used as is. Admin-created invoices and PDFs rebuilt from a
+     * stored invoice carry only the total, so the total is divided across the configured
+     * components in proportion to their rates. The last component takes the rounding remainder,
+     * so the parts always add back to the tax charged. When the invoice's own rate differs from
+     * the configured total (an admin changed the rate on this invoice), each component's rate is
+     * scaled to match, so 5% on a 9 + 9 setup prints as 2.5 + 2.5 rather than as 9 + 9.
+     *
+     * <p>Empty when there is no tax, or no components are configured: a template then shows blank
+     * cells rather than a split that was never set up.
+     */
+    static List<TaxComponentShare> taxComponentShares(List<Map<String, Object>> aggregated, BigDecimal taxAmount,
+            BigDecimal invoiceTaxRateFraction, List<Map<String, Object>> configured) {
+        List<TaxComponentShare> out = new ArrayList<>();
+        if (aggregated != null && !aggregated.isEmpty()) {
+            for (Map<String, Object> comp : aggregated) {
+                String label = comp != null && comp.get("label") != null ? comp.get("label").toString().trim() : "";
+                if (label.isEmpty()) {
+                    continue;
+                }
+                out.add(new TaxComponentShare(label, decimalOrZero(comp.get("rate")),
+                        decimalOrZero(comp.get("amount")).setScale(2, RoundingMode.HALF_UP)));
+            }
+            return out;
+        }
+        if (taxAmount == null || taxAmount.signum() <= 0 || configured == null || configured.isEmpty()) {
+            return out;
+        }
+        List<String> labels = new ArrayList<>();
+        List<BigDecimal> rates = new ArrayList<>();
+        BigDecimal configuredTotal = BigDecimal.ZERO;
+        for (Map<String, Object> comp : configured) {
+            String label = comp != null && comp.get("label") != null ? comp.get("label").toString().trim() : "";
+            BigDecimal rate = comp != null ? decimalOrZero(comp.get("rate")) : BigDecimal.ZERO;
+            if (label.isEmpty() || rate.signum() <= 0) {
+                continue;
+            }
+            labels.add(label);
+            rates.add(rate);
+            configuredTotal = configuredTotal.add(rate);
+        }
+        if (configuredTotal.signum() <= 0) {
+            return out;
+        }
+        BigDecimal effectiveTotal = invoiceTaxRateFraction != null && invoiceTaxRateFraction.signum() > 0
+                ? invoiceTaxRateFraction.multiply(BigDecimal.valueOf(100))
+                : configuredTotal;
+        BigDecimal tax = taxAmount.setScale(2, RoundingMode.HALF_UP);
+        BigDecimal allocated = BigDecimal.ZERO;
+        for (int i = 0; i < labels.size(); i++) {
+            BigDecimal share = rates.get(i).divide(configuredTotal, 10, RoundingMode.HALF_UP);
+            BigDecimal amount = i == labels.size() - 1
+                    ? tax.subtract(allocated)
+                    : tax.multiply(share).setScale(2, RoundingMode.HALF_UP);
+            allocated = allocated.add(amount);
+            BigDecimal rate = effectiveTotal.multiply(share).setScale(4, RoundingMode.HALF_UP).stripTrailingZeros();
+            out.add(new TaxComponentShare(labels.get(i), rate, amount));
+        }
+        return out;
+    }
+
+    private static BigDecimal decimalOrZero(Object value) {
+        if (value == null) {
+            return BigDecimal.ZERO;
+        }
+        if (value instanceof BigDecimal) {
+            return (BigDecimal) value;
+        }
+        try {
+            return new BigDecimal(value.toString().trim());
+        } catch (NumberFormatException e) {
+            return BigDecimal.ZERO;
+        }
+    }
+
+    private String taxShareLabel(List<TaxComponentShare> shares, int index) {
+        return index < shares.size() ? escapeHtml(shares.get(index).label()) : "";
+    }
+
+    private String taxShareRate(List<TaxComponentShare> shares, int index) {
+        return index < shares.size() ? formatRate(shares.get(index).rate().toPlainString()) : "";
+    }
+
+    private String taxShareAmount(List<TaxComponentShare> shares, int index, String currencySymbol) {
+        return index < shares.size() ? nz(currencySymbol) + money(shares.get(index).amount()) : "";
+    }
+
     private String renderTaxComponentsHtml(List<Map<String, Object>> components, String currencySymbol) {
         if (components == null || components.isEmpty()) {
             return "";
@@ -7027,6 +7154,15 @@ public class InvoiceService {
             d.put("tax_registration_number", c.get("taxRegistrationNumber") != null
                     ? c.get("taxRegistrationNumber").toString() : "");
             d.put("hsn_code", c.get("hsnSacCode") != null ? c.get("hsnSacCode").toString() : "");
+        }
+        String shareSym = getCurrencySymbol(invoiceData.getCurrency() != null ? invoiceData.getCurrency() : "INR");
+        List<TaxComponentShare> taxShares = taxComponentShares(invoiceData.getAggregatedTaxComponents(),
+                invoiceData.getTaxAmount(), invoiceData.getTaxRate(),
+                asComponentList(asStringObjectMap(countryObj).get("taxComponents")));
+        for (int i = 0; i < 3; i++) {
+            d.put("tax_component_" + (i + 1) + "_label", i < taxShares.size() ? taxShares.get(i).label() : "");
+            d.put("tax_component_" + (i + 1) + "_rate", taxShareRate(taxShares, i));
+            d.put("tax_component_" + (i + 1) + "_amount", taxShareAmount(taxShares, i, shareSym));
         }
 
         String sym = getCurrencySymbol(invoiceData.getCurrency() != null ? invoiceData.getCurrency() : "INR");
