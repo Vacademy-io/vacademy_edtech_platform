@@ -363,7 +363,7 @@ export function TrainingViewer({
         <div
             className={
                 isPage
-                    ? 'flex h-dvh justify-center bg-card'
+                    ? 'flex h-dvh w-full justify-center bg-card'
                     : 'fixed inset-0 z-50 flex justify-center bg-black/60 p-0 sm:p-4 lg:p-8'
             }
             role={isPage ? 'main' : 'dialog'}
