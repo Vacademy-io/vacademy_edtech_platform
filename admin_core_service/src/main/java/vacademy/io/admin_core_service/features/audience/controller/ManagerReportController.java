@@ -25,6 +25,8 @@ import vacademy.io.common.auth.model.CustomUserDetails;
 public class ManagerReportController {
 
     private final ManagerReportService managerReportService;
+    /** These reports are for institute staff. */
+    private final vacademy.io.admin_core_service.core.security.StaffRouteGuard staffRouteGuard;
 
     /** Per-team aggregate performance: counsellors, leads, conversions, target attainment. */
     @GetMapping("/team-rollup")
@@ -35,6 +37,7 @@ public class ManagerReportController {
             @RequestParam(required = false) String teamId,
             @RequestParam(required = false) String audienceId,
             @RequestAttribute("user") CustomUserDetails user) {
+        staffRouteGuard.staffOfInstitute("crmReports.getTeamRollup", user, instituteId);
         return ResponseEntity.ok(managerReportService.getTeamRollup(
                 instituteId, fromDate, toDate, teamId, audienceId, user.getUserId()));
     }

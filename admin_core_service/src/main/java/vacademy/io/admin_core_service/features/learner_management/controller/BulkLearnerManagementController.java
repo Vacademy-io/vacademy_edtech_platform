@@ -35,6 +35,8 @@ public class BulkLearnerManagementController {
 
     private final BulkAssignmentService bulkAssignmentService;
     private final BulkDeassignmentService bulkDeassignmentService;
+    /** Enrolling and removing learners is for institute staff. */
+    private final vacademy.io.admin_core_service.core.security.StaffRouteGuard staffRouteGuard;
     private final AdminDiscountPermissionService adminDiscountPermissionService;
 
     /**
@@ -60,6 +62,11 @@ public class BulkLearnerManagementController {
     public ResponseEntity<BulkAssignResponseDTO> bulkAssign(
             @RequestBody BulkAssignRequestDTO request,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
+
+        staffRouteGuard.staffOfPackageSessions("learnerManagement.bulkAssign", userDetails,
+                request.getAssignments() == null ? null : request.getAssignments().stream()
+                        .map(a -> a == null ? null : a.getPackageSessionId()).toList(),
+                request.getInstituteId());
 
         log.info("Bulk assign request: instituteId={}, users={}, assignments={}, dryRun={}, admin={}",
                 request.getInstituteId(),
@@ -112,6 +119,9 @@ public class BulkLearnerManagementController {
     public ResponseEntity<BulkDeassignResponseDTO> bulkDeassign(
             @RequestBody BulkDeassignRequestDTO request,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
+
+        staffRouteGuard.staffOfPackageSessions("learnerManagement.bulkDeassign", userDetails,
+                request.getPackageSessionIds(), request.getInstituteId());
 
         log.info("Bulk deassign request: instituteId={}, users={}, packageSessions={}, dryRun={}, admin={}",
                 request.getInstituteId(),

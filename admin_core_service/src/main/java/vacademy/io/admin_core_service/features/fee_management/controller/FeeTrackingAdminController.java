@@ -213,6 +213,12 @@ public class FeeTrackingAdminController {
      * @param scope       OVERDUE_ONLY or ALL_DUES (defaults to ALL_DUES)
      */
     @PostMapping("/{userId}/allocate")
+    @vacademy.io.admin_core_service.features.admin_activity_logs.annotation.Auditable(
+            entityType = "PAYMENT",
+            action = "CREATE",
+            entityIdExpr = "#userId",
+            conditionExpr = "#result?.statusCode?.is2xxSuccessful()",
+            descriptionExpr = "'allocated a payment of ' + #amount + ' to the dues of learner ' + #userId")
     public ResponseEntity<Void> allocatePaymentForUser(
             @PathVariable("userId") String userId,
             @RequestParam("amount") java.math.BigDecimal amount,
@@ -282,6 +288,13 @@ public class FeeTrackingAdminController {
      * Penalty is auto-approved. Concession goes to PENDING_FOR_APPROVAL.
      */
     @PatchMapping("/adjustment/submit")
+    @vacademy.io.admin_core_service.features.admin_activity_logs.annotation.Auditable(
+            entityType = "FEE_PLAN",
+            action = "UPDATE",
+            entityIdExpr = "#request?.studentFeePaymentId",
+            conditionExpr = "#result?.statusCode?.is2xxSuccessful()",
+            descriptionExpr = "'submitted a ' + #request?.adjustmentType + ' adjustment of ' + #request?.adjustmentAmount"
+                    + " + ' on installment ' + #request?.studentFeePaymentId")
     public ResponseEntity<?> submitAdjustment(
             @RequestBody AdjustmentSubmitRequest request,
             @RequestParam("instituteId") String instituteId,
@@ -308,6 +321,13 @@ public class FeeTrackingAdminController {
      * Only users with configured approval roles can call this.
      */
     @PatchMapping("/adjustment/review")
+    @vacademy.io.admin_core_service.features.admin_activity_logs.annotation.Auditable(
+            entityType = "FEE_PLAN",
+            action = "UPDATE",
+            entityIdExpr = "#request?.studentFeePaymentId",
+            conditionExpr = "#result?.statusCode?.is2xxSuccessful()",
+            descriptionExpr = "'reviewed the adjustment on installment ' + #request?.studentFeePaymentId"
+                    + " + ': ' + #request?.action")
     public ResponseEntity<?> reviewAdjustment(
             @RequestBody AdjustmentReviewRequest request,
             @RequestParam("instituteId") String instituteId,
@@ -334,6 +354,12 @@ public class FeeTrackingAdminController {
      * points to the RETRACTED row so the audit trail remains intact.
      */
     @PatchMapping("/adjustment/retract")
+    @vacademy.io.admin_core_service.features.admin_activity_logs.annotation.Auditable(
+            entityType = "FEE_PLAN",
+            action = "UPDATE",
+            entityIdExpr = "#request?.studentFeePaymentId",
+            conditionExpr = "#result?.statusCode?.is2xxSuccessful()",
+            descriptionExpr = "'retracted the adjustment on installment ' + #request?.studentFeePaymentId")
     public ResponseEntity<?> retractAdjustment(
             @RequestBody AdjustmentRetractRequest request,
             @RequestParam("instituteId") String instituteId,
@@ -497,6 +523,11 @@ public class FeeTrackingAdminController {
     // ---- Fee-type priority configuration endpoints ----
 
     @PutMapping("/priority")
+    @vacademy.io.admin_core_service.features.admin_activity_logs.annotation.Auditable(
+            entityType = "FEE_PLAN",
+            action = "UPDATE",
+            conditionExpr = "#result?.statusCode?.is2xxSuccessful()",
+            descriptionExpr = "'changed the fee allocation order for ' + #request?.scope")
     @Transactional
     public ResponseEntity<Void> setFeeTypePriority(
             @RequestParam("instituteId") String instituteId,

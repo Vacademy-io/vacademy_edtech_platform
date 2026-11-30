@@ -17,6 +17,8 @@ import vacademy.io.common.auth.model.CustomUserDetails;
 public class LeaderboardController {
 
     private final LeaderboardService leaderboardService;
+    /** The admin views are for institute staff; a learner's own views for members of the institute. */
+    private final vacademy.io.admin_core_service.core.security.StaffRouteGuard staffRouteGuard;
 
     /**
      * Ranking metric, defaulting to the legacy ACTIVITY (focused minutes) so existing
@@ -51,6 +53,7 @@ public class LeaderboardController {
             @RequestParam(required = false) String metric,
             @RequestParam(required = false) String window,
             @RequestAttribute("user") CustomUserDetails user) {
+        staffRouteGuard.stagedMemberOfInstitute("leaderboard.courseMe", user, instituteId);
         boolean anonymize = !leaderboardService.showFullNames(instituteId);
         return ResponseEntity.ok(leaderboardService.buildCourseLeaderboard(
                 packageSessionId, instituteId, user.getUserId(), anonymize, 50, user,
@@ -65,6 +68,8 @@ public class LeaderboardController {
             @RequestParam(required = false) String metric,
             @RequestParam(required = false) String window,
             @RequestAttribute("user") CustomUserDetails user) {
+        staffRouteGuard.staffOfPackageSessions("leaderboard.courseAdmin", user,
+                packageSessionId == null ? null : java.util.List.of(packageSessionId), instituteId);
         return ResponseEntity.ok(leaderboardService.buildCourseLeaderboard(
                 packageSessionId, instituteId, null, false, 200, user,
                 metric(metric), window(window)));
@@ -77,6 +82,7 @@ public class LeaderboardController {
             @RequestParam(required = false) String metric,
             @RequestParam(required = false) String window,
             @RequestAttribute("user") CustomUserDetails user) {
+        staffRouteGuard.stagedMemberOfInstitute("leaderboard.instituteMe", user, instituteId);
         boolean anonymize = !leaderboardService.showFullNames(instituteId);
         return ResponseEntity.ok(leaderboardService.buildInstituteLeaderboard(
                 instituteId, user.getUserId(), anonymize, 50, metric(metric), window(window)));
@@ -89,6 +95,7 @@ public class LeaderboardController {
             @RequestParam(required = false) String metric,
             @RequestParam(required = false) String window,
             @RequestAttribute("user") CustomUserDetails user) {
+        staffRouteGuard.staffOfInstitute("leaderboard.instituteAdmin", user, instituteId);
         return ResponseEntity.ok(leaderboardService.buildInstituteLeaderboard(
                 instituteId, null, false, 200, metric(metric), window(window)));
     }
@@ -98,6 +105,7 @@ public class LeaderboardController {
     public ResponseEntity<LearnerSummaryDTO> getMySummary(
             @RequestParam String instituteId,
             @RequestAttribute("user") CustomUserDetails user) {
+        staffRouteGuard.stagedMemberOfInstitute("leaderboard.mySummary", user, instituteId);
         return ResponseEntity.ok(leaderboardService.buildLearnerSummary(instituteId, user.getUserId(), user));
     }
 
@@ -106,6 +114,7 @@ public class LeaderboardController {
     public ResponseEntity<BadgeStatsResponseDTO> getBadgeStats(
             @RequestParam String instituteId,
             @RequestAttribute("user") CustomUserDetails user) {
+        staffRouteGuard.staffOfInstitute("leaderboard.badgeStats", user, instituteId);
         return ResponseEntity.ok(leaderboardService.buildBadgeStats(instituteId));
     }
 }

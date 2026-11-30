@@ -39,6 +39,10 @@ public class UserPlanController {
     @Autowired
     private AdminManualRenewalService adminManualRenewalService;
 
+    /** Staff-only listings and plan writes; a learner reads only their own plan and payments. */
+    @Autowired
+    private vacademy.io.admin_core_service.core.security.StaffRouteGuard staffRouteGuard;
+
     @GetMapping("/{userPlanId}/with-payment-logs")
     public ResponseEntity<UserPlanDTO> getUserPlanWithPaymentLogs(
             @PathVariable String userPlanId,
@@ -46,6 +50,11 @@ public class UserPlanController {
             @RequestAttribute("user") CustomUserDetails userDetails) {
 
         UserPlanDTO userPlanDTO = userPlanService.getUserPlanWithPaymentLogs(userPlanId, includePolicyDetails);
+        // Decided from the plan just loaded, before anything is returned.
+        staffRouteGuard.stagedPlanOwnerOrStaff("userPlans.getWithPaymentLogs", userDetails, userPlanId,
+                userPlanDTO == null ? null : userPlanDTO.getUserId(),
+                userPlanDTO == null || userPlanDTO.getEnrollInvite() == null ? null
+                        : userPlanDTO.getEnrollInvite().getInstituteId());
         return ResponseEntity.ok(userPlanDTO);
     }
 
@@ -53,8 +62,11 @@ public class UserPlanController {
     public ResponseEntity<Page<UserPlanDTO>> getUserPlans(
             @RequestParam(required = false, defaultValue = PageConstants.DEFAULT_PAGE_NUMBER) int pageNo,
             @RequestParam(required = false, defaultValue = PageConstants.DEFAULT_PAGE_SIZE) int pageSize,
-            @RequestBody UserPlanFilterDTO filterDTO) {
+            @RequestBody UserPlanFilterDTO filterDTO,
+            @RequestAttribute(value = "user", required = false) CustomUserDetails userDetails) {
 
+        staffRouteGuard.staffOfInstitute("userPlans.list", userDetails,
+                filterDTO == null ? null : filterDTO.getInstituteId());
         Page<UserPlanDTO> userPlans = userPlanService.getUserPlansByUserIdAndInstituteId(pageNo, pageSize, filterDTO);
         return ResponseEntity.ok(userPlans);
     }
@@ -66,6 +78,8 @@ public class UserPlanController {
             @RequestParam(required = false, defaultValue = PageConstants.DEFAULT_PAGE_SIZE) int pageSize,
             @RequestBody PaymentLogFilterRequestDTO filterDTO) {
 
+        staffRouteGuard.stagedSelfOrStaffOfInstitute("userPlans.paymentLogs", userDetails,
+                filterDTO == null ? null : filterDTO.getUserId(), filterDTO == null ? null : filterDTO.getInstituteId());
         Page<PaymentLogWithUserPlanDTO> paymentLogs = paymentLogService
                 .getPaymentLogsForInstitute(filterDTO, pageNo, pageSize);
         return ResponseEntity.ok(paymentLogs);
@@ -80,6 +94,8 @@ public class UserPlanController {
     public ResponseEntity<PaymentLogSummaryResponseDTO> getPaymentLogSummary(
             @RequestAttribute("user") CustomUserDetails userDetails,
             @RequestBody PaymentLogFilterRequestDTO filterDTO) {
+        staffRouteGuard.staffOfInstitute("userPlans.paymentLogSummary", userDetails,
+                filterDTO == null ? null : filterDTO.getInstituteId());
         return ResponseEntity.ok(paymentLogService.getPaymentLogSummary(filterDTO));
     }
 
@@ -92,6 +108,8 @@ public class UserPlanController {
     public ResponseEntity<CollectionSummaryResponseDTO> getCollectionSummary(
             @RequestAttribute("user") CustomUserDetails userDetails,
             @RequestBody CollectionSummaryRequestDTO request) {
+        staffRouteGuard.staffOfInstitute("userPlans.collectionSummary", userDetails,
+                request == null ? null : request.getInstituteId());
         return ResponseEntity.ok(paymentLogService.getCollectionSummary(request));
     }
 
@@ -104,6 +122,8 @@ public class UserPlanController {
     public ResponseEntity<BillingSummaryResponseDTO> getBillingSummary(
             @RequestAttribute("user") CustomUserDetails userDetails,
             @RequestBody BillingSummaryRequestDTO request) {
+        staffRouteGuard.staffOfInstitute("userPlans.billingSummary", userDetails,
+                request == null ? null : request.getInstituteId());
         return ResponseEntity.ok(paymentLogService.getBillingSummary(request));
     }
 
@@ -126,6 +146,8 @@ public class UserPlanController {
             @RequestParam(value = "pageSize", defaultValue = "20") int pageSize,
             @RequestParam(value = "includeNotYetDue", defaultValue = "false") boolean includeNotYetDue,
             @RequestParam(value = "dueMonth", required = false) String dueMonth) {
+        staffRouteGuard.staffOfInstitute("userPlans.outstandingLearners", userDetails,
+                request == null ? null : request.getInstituteId());
         return ResponseEntity.ok(paymentLogService.getOutstandingLearners(
                 request, pageNo, pageSize, includeNotYetDue, dueMonth));
     }
@@ -138,6 +160,8 @@ public class UserPlanController {
     public ResponseEntity<InstalmentForecastResponseDTO> getInstalmentForecast(
             @RequestAttribute("user") CustomUserDetails userDetails,
             @RequestBody BillingSummaryRequestDTO request) {
+        staffRouteGuard.staffOfInstitute("userPlans.instalmentForecast", userDetails,
+                request == null ? null : request.getInstituteId());
         return ResponseEntity.ok(paymentLogService.getInstalmentForecast(request));
     }
 
@@ -150,6 +174,8 @@ public class UserPlanController {
             @RequestAttribute("user") CustomUserDetails userDetails,
             @RequestBody BillingSummaryRequestDTO request,
             @RequestParam("userId") String userId) {
+        staffRouteGuard.staffOfInstitute("userPlans.learnerPlanBreakdown", userDetails,
+                request == null ? null : request.getInstituteId());
         return ResponseEntity.ok(paymentLogService.getLearnerPlanBreakdown(request, userId));
     }
 
@@ -226,6 +252,8 @@ public class UserPlanController {
             @RequestAttribute("user") CustomUserDetails userDetails,
             @RequestBody UpdatePaymentLogTrackingDTO trackingDTO) {
 
+        staffRouteGuard.staffOfPaymentLog("userPlans.updateTracking", userDetails,
+                trackingDTO == null ? null : trackingDTO.getPaymentLogId());
         paymentLogService.updatePaymentLogTracking(trackingDTO);
         return ResponseEntity.ok().build();
     }
@@ -235,6 +263,8 @@ public class UserPlanController {
             @RequestAttribute("user") CustomUserDetails userDetails,
             @RequestBody UserPlanStatusUpdateRequestDTO request) {
 
+        staffRouteGuard.staffOfUserPlans("userPlans.updateStatuses", userDetails,
+                request == null ? null : request.getUserPlanIds());
         userPlanService.updateUserPlanStatuses(request.getUserPlanIds(), request.getStatus());
         return ResponseEntity.ok().build();
     }
@@ -245,6 +275,7 @@ public class UserPlanController {
             @RequestParam(required = false, defaultValue = "false") boolean force,
             @RequestAttribute("user") CustomUserDetails userDetails) {
 
+        staffRouteGuard.staffOfUserPlan("userPlans.cancel", userDetails, userPlanId);
         userPlanService.cancelUserPlan(userPlanId, force);
         return ResponseEntity.ok().build();
     }
@@ -256,6 +287,8 @@ public class UserPlanController {
             @RequestBody MembershipFilterDTO filterDTO,
             @RequestAttribute("user") CustomUserDetails userDetails) {
 
+        staffRouteGuard.staffOfInstitute("userPlans.membershipDetails", userDetails,
+                filterDTO == null ? null : filterDTO.getInstituteId());
         // Ensure institute ID is set (security check could be added here to ensure user
         // belongs to institute)
         if (filterDTO.getInstituteId() == null) {
@@ -278,6 +311,7 @@ public class UserPlanController {
             @RequestParam String instituteId,
             @RequestAttribute("user") CustomUserDetails userDetails) {
 
+        staffRouteGuard.staffOfUserPlan("userPlans.changeOptions", userDetails, userPlanId);
         return ResponseEntity.ok(userPlanService.getPlanChangeOptions(userPlanId, instituteId));
     }
 
@@ -296,6 +330,7 @@ public class UserPlanController {
             @RequestBody PlanChangeRequestDTO request,
             @RequestAttribute("user") CustomUserDetails userDetails) {
 
+        staffRouteGuard.staffOfUserPlan("userPlans.changePlan", userDetails, userPlanId);
         return ResponseEntity.ok(
                 userPlanService.adminChangePlan(userPlanId, instituteId, request, userDetails));
     }
@@ -377,7 +412,8 @@ public class UserPlanController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
             @RequestAttribute("user") CustomUserDetails userDetails) {
-        instituteAccessValidator.validateUserAccess(userDetails, instituteId);
+        staffRouteGuard.stagedStaffOfUserPlan("userPlans.listRemarks", userDetails, userPlanId,
+                () -> instituteAccessValidator.validateUserAccess(userDetails, instituteId));
         return ResponseEntity.ok(adminManualRenewalService.listRemarks(userPlanId, instituteId, page, size));
     }
 
@@ -387,7 +423,8 @@ public class UserPlanController {
             @RequestParam String instituteId,
             @RequestBody PlanRemarkRequestDTO request,
             @RequestAttribute("user") CustomUserDetails userDetails) {
-        instituteAccessValidator.validateUserAccess(userDetails, instituteId);
+        staffRouteGuard.stagedStaffOfUserPlan("userPlans.addRemark", userDetails, userPlanId,
+                () -> instituteAccessValidator.validateUserAccess(userDetails, instituteId));
         return ResponseEntity.ok(adminManualRenewalService.addRemark(
                 userPlanId, instituteId, request != null ? request.getRemark() : null, userDetails));
     }

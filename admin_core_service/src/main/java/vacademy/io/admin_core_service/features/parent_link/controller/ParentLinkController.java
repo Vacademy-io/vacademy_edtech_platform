@@ -35,16 +35,26 @@ public class ParentLinkController {
     @Autowired
     private InstituteAccessValidator instituteAccessValidator;
 
+    /** Reading a learner's guardian link from the dashboard is for institute staff. */
+    @Autowired
+    private vacademy.io.admin_core_service.core.security.StaffRouteGuard staffRouteGuard;
+
     @GetMapping("/parent")
     public ResponseEntity<UserDTO> getParent(@RequestAttribute("user") CustomUserDetails userDetails,
             @RequestParam("studentUserId") String studentUserId) {
+        staffRouteGuard.staffOfLearner("parentLink.getParent", userDetails, studentUserId);
         return ResponseEntity.ok(parentLinkService.getParentOfStudent(studentUserId));
     }
 
     @GetMapping("/children")
     public ResponseEntity<List<UserDTO>> getChildren(@RequestAttribute("user") CustomUserDetails userDetails,
             @RequestParam("parentUserId") String parentUserId) {
-        return ResponseEntity.ok(parentLinkService.getChildrenOfParent(parentUserId));
+        staffRouteGuard.staff("parentLink.getChildren", userDetails);
+        List<UserDTO> children = parentLinkService.getChildrenOfParent(parentUserId);
+        // Decided from the learners just loaded, before anything is returned.
+        staffRouteGuard.stagedStaffOfAnyLearner("parentLink.getChildren", userDetails,
+                children == null ? null : children.stream().map(UserDTO::getId).toList());
+        return ResponseEntity.ok(children);
     }
 
     @PostMapping("/link")

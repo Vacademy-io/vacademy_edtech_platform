@@ -216,7 +216,11 @@ public class CodingSubmissionService {
 
     private static boolean isPrivileged(CustomUserDetails user) {
         if (user == null) return false;
-        if (user.isRootUser()) return true;
+        if (user.isRootUser()) {
+            vacademy.io.admin_core_service.core.security.InstituteAccessValidator.logRootFlagOnly("codingSubmissions.privileged", user,
+                    vacademy.io.admin_core_service.core.security.InstituteAccessValidator.hasAnyAuthority(user, "ADMIN", "TEACHER"));
+            return true;
+        }
         if (user.getAuthorities() == null) return false;
         return user.getAuthorities().stream()
                 .map(a -> a.getAuthority())

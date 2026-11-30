@@ -29,6 +29,8 @@ import vacademy.io.common.auth.model.CustomUserDetails;
 public class RevenueReportController {
 
     private final RevenueReportService revenueReportService;
+    /** These reports are for institute staff. */
+    private final vacademy.io.admin_core_service.core.security.StaffRouteGuard staffRouteGuard;
     private final AdmissionReportService admissionReportService;
 
     /** Admissions in the range with fees / paid / due, by month, source, course, counsellor and field. */
@@ -40,6 +42,7 @@ public class RevenueReportController {
             @RequestParam(required = false) String teamId,
             @RequestParam(required = false) String counsellorUserId,
             @RequestAttribute("user") CustomUserDetails user) {
+        staffRouteGuard.staffOfInstitute("crmReports.getAdmissions", user, instituteId);
         return ResponseEntity.ok(admissionReportService.getAdmissions(
                 instituteId, fromDate, toDate, teamId, counsellorUserId, user.getUserId()));
     }
@@ -53,6 +56,7 @@ public class RevenueReportController {
             @RequestParam(required = false) String teamId,
             @RequestParam(required = false) String counsellorUserId,
             @RequestAttribute("user") CustomUserDetails user) {
+        staffRouteGuard.staffOfInstitute("crmReports.getAdmissionStudents", user, instituteId);
         return ResponseEntity.ok(admissionReportService.getAdmissionStudents(
                 instituteId, fromDate, toDate, teamId, counsellorUserId, user.getUserId()));
     }
@@ -62,6 +66,7 @@ public class RevenueReportController {
     public ResponseEntity<AdmissionReportDTO.Options> getAdmissionOptions(
             @RequestParam String instituteId,
             @RequestAttribute("user") CustomUserDetails user) {
+        staffRouteGuard.staffOfInstitute("crmReports.getAdmissionOptions", user, instituteId);
         return ResponseEntity.ok(admissionReportService.getOptions(instituteId));
     }
 
@@ -74,6 +79,7 @@ public class RevenueReportController {
             @RequestParam(required = false) String teamId,
             @RequestParam(required = false) String counsellorUserId,
             @RequestAttribute("user") CustomUserDetails user) {
+        staffRouteGuard.staffOfInstitute("crmReports.getRevenue", user, instituteId);
         return ResponseEntity.ok(revenueReportService.getRevenue(
                 instituteId, fromDate, toDate, teamId, counsellorUserId, user.getUserId()));
     }
@@ -90,6 +96,7 @@ public class RevenueReportController {
             @RequestParam(required = false) String teamId,
             @RequestParam(required = false) String counsellorUserId,
             @RequestAttribute("user") CustomUserDetails user) {
+        staffRouteGuard.staffOfInstitute("crmReports.getRevenuePayments", user, instituteId);
         return ResponseEntity.ok(revenueReportService.getRevenuePayments(
                 instituteId, fromDate, toDate, teamId, counsellorUserId, user.getUserId()));
     }
@@ -103,6 +110,7 @@ public class RevenueReportController {
             @RequestParam(required = false) String teamId,
             @RequestParam(required = false) String counsellorUserId,
             @RequestAttribute("user") CustomUserDetails user) {
+        staffRouteGuard.staffOfInstitute("crmReports.getCohortAnalysis", user, instituteId);
         return ResponseEntity.ok(revenueReportService.getCohortAnalysis(
                 instituteId, fromDate, toDate, teamId, counsellorUserId, user.getUserId()));
     }
@@ -120,6 +128,7 @@ public class RevenueReportController {
             @RequestParam(required = false) String teamId,
             @RequestParam(required = false) String counsellorUserId,
             @RequestAttribute("user") CustomUserDetails user) {
+        staffRouteGuard.staffOfInstitute("crmReports.getRevenueForecast", user, instituteId);
         return ResponseEntity.ok(revenueReportService.getForecast(
                 instituteId, teamId, counsellorUserId, user.getUserId()));
     }

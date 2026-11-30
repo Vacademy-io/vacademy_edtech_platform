@@ -27,6 +27,9 @@ public class PaymentDashboardController {
     @Autowired
     private InstituteAccessValidator instituteAccessValidator;
 
+    @Autowired
+    private vacademy.io.admin_core_service.core.security.StaffRouteGuard staffRouteGuard;
+
     /**
      * Collections for a period (compared with the same period a year earlier), balances as of
      * today, and the month / year / day / course / batch / source / method breakdowns — see
@@ -36,8 +39,10 @@ public class PaymentDashboardController {
     public ResponseEntity<PaymentDashboardResponseDTO> getDashboard(
             @RequestAttribute("user") CustomUserDetails userDetails,
             @RequestBody PaymentDashboardRequestDTO request) {
-        // The whole institute's money in one response, so the caller must belong to the institute.
-        instituteAccessValidator.validateUserAccess(userDetails, request != null ? request.getInstituteId() : null);
+        // The whole institute's money in one response: institute staff only.
+        String instituteId = request != null ? request.getInstituteId() : null;
+        staffRouteGuard.staffOfInstitute("userPlans.paymentDashboard", userDetails, instituteId,
+                () -> instituteAccessValidator.validateUserAccess(userDetails, instituteId));
         return ResponseEntity.ok(paymentDashboardService.getDashboard(request));
     }
 }

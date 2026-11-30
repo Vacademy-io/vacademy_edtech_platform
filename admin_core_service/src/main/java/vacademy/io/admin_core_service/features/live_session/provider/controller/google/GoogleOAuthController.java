@@ -156,8 +156,13 @@ public class GoogleOAuthController {
     }
 
     private void requireAdminRole(CustomUserDetails user) {
-        if (user.isRootUser())
+        if (user.isRootUser()) {
+            vacademy.io.admin_core_service.core.security.InstituteAccessValidator.logRootFlagOnly("googleOAuth.adminRole", user,
+                    user.getAuthorities() != null && user.getAuthorities().stream()
+                            .anyMatch(a -> a.getAuthority() != null
+                                    && ADMIN_ROLES.contains(a.getAuthority().toUpperCase())));
             return;
+        }
         boolean hasAdmin = user.getAuthorities() != null && user.getAuthorities().stream()
                 .map(a -> a.getAuthority().toUpperCase())
                 .anyMatch(ADMIN_ROLES::contains);

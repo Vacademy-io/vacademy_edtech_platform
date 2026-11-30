@@ -153,6 +153,8 @@ public class SubOrgController {
             throw new VacademyException(HttpStatus.BAD_REQUEST, "Institute ID is required");
         }
         if (user.isRootUser()) {
+            vacademy.io.admin_core_service.core.security.InstituteAccessValidator.logRootFlagOnly("subOrgs.instituteAdmin", user,
+                    vacademy.io.admin_core_service.core.security.InstituteAccessValidator.isAdminPrincipalOf(user, instituteId));
             return;
         }
         // Roles live in auth_service's DB (admin_core has no user_role table); a failed

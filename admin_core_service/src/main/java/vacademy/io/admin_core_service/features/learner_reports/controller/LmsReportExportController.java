@@ -14,9 +14,15 @@ public class LmsReportExportController {
     @Autowired
     private LmsReportExportService lmsReportExportService;
 
+    /** Report exports are for institute staff. */
+    @Autowired
+    private vacademy.io.admin_core_service.core.security.StaffRouteGuard staffRouteGuard;
+
     @PostMapping("/batch-report")
     public ResponseEntity<byte[]> getLearnerProgressReport(@RequestBody ReportFilterDTO filterDTO,
                                                            @RequestAttribute("user") CustomUserDetails userDetails) {
+        staffRouteGuard.staffOfPackageSession("reportExports.batch", userDetails,
+                filterDTO == null ? null : filterDTO.getPackageSessionId());
         byte[] pdfBytes = lmsReportExportService.generateLmsReport(filterDTO, userDetails);
 
         HttpHeaders headers = new HttpHeaders();
@@ -33,6 +39,8 @@ public class LmsReportExportController {
     @PostMapping(value = "/learner-report", produces = MediaType.APPLICATION_PDF_VALUE)
     public ResponseEntity<byte[]> downloadLearnerReport(@RequestBody ReportFilterDTO reportFilterDTO,
                                                         @RequestAttribute("user") CustomUserDetails userDetails) {
+        staffRouteGuard.staffOfPackageSession("reportExports.learner", userDetails,
+                reportFilterDTO == null ? null : reportFilterDTO.getPackageSessionId());
         byte[] pdfBytes = lmsReportExportService.generateLearnerReport(reportFilterDTO, userDetails);
 
         HttpHeaders headers = new HttpHeaders();
@@ -53,6 +61,8 @@ public class LmsReportExportController {
     @PostMapping(value = "/learner-subject-wise-report", produces = MediaType.APPLICATION_PDF_VALUE)
     public ResponseEntity<byte[]> downloadSubjectWiseProgress(@RequestBody ReportFilterDTO reportFilterDTO,
                                                               @RequestAttribute("user") CustomUserDetails userDetails) {
+        staffRouteGuard.staffOfPackageSession("reportExports.learnerSubjectWise", userDetails,
+                reportFilterDTO == null ? null : reportFilterDTO.getPackageSessionId());
         byte[] pdfBytes;
         String filename;
         if (reportFilterDTO.getUserId() != null && !reportFilterDTO.getUserId().isBlank()) {
@@ -78,6 +88,7 @@ public class LmsReportExportController {
                                                               @RequestParam String moduleId,
                                                               @RequestParam String packageSessionId,
                                                               @RequestAttribute("user") CustomUserDetails userDetails) {
+        staffRouteGuard.staffOfPackageSession("reportExports.learnerModule", userDetails, packageSessionId);
         byte[] pdfBytes = lmsReportExportService.generateModuleProgressReport(moduleId, userId, packageSessionId, userDetails);
 
         HttpHeaders headers = new HttpHeaders();
@@ -93,6 +104,8 @@ public class LmsReportExportController {
     @PostMapping(value = "/chapter-wise-batch-report", produces = MediaType.APPLICATION_PDF_VALUE)
     public ResponseEntity<byte[]> downloadChapterWiseBatchReport(@RequestBody ReportFilterDTO reportFilterDTO,
                                                                  @RequestAttribute("user") CustomUserDetails userDetails) {
+        staffRouteGuard.staffOfPackageSession("reportExports.chapterWiseBatch", userDetails,
+                reportFilterDTO == null ? null : reportFilterDTO.getPackageSessionId());
         byte[] pdfBytes = lmsReportExportService.generateChapterWiseBatchReport(reportFilterDTO, userDetails);
 
         HttpHeaders headers = new HttpHeaders();
@@ -108,6 +121,8 @@ public class LmsReportExportController {
     @PostMapping(value = "/chapter-wise-learners-report", produces = MediaType.APPLICATION_PDF_VALUE)
     public ResponseEntity<byte[]> downloadChapterWiseLearnersReport(@RequestBody ReportFilterDTO reportFilterDTO,
                                                                     @RequestAttribute("user") CustomUserDetails userDetails) {
+        staffRouteGuard.staffOfPackageSession("reportExports.chapterWiseLearners", userDetails,
+                reportFilterDTO == null ? null : reportFilterDTO.getPackageSessionId());
         // Reuse the existing module-wise learner report generator which already builds
         // the "Module Detail Report" PDF matching the desired layout.
         byte[] pdfBytes = lmsReportExportService.generateModuleProgressReport(

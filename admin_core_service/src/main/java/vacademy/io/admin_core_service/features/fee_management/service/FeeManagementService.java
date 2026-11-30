@@ -74,8 +74,11 @@ public class FeeManagementService {
     private boolean isTrustedAdmin(CustomUserDetails userDetails) {
         if (userDetails == null)
             return false;
-        if (userDetails.isRootUser())
+        if (userDetails.isRootUser()) {
+            vacademy.io.admin_core_service.core.security.InstituteAccessValidator.logRootFlagOnly("feePlans.trustedAdmin", userDetails,
+                    vacademy.io.admin_core_service.core.security.InstituteAccessValidator.hasAnyAuthority(userDetails, "ADMIN"));
             return true;
+        }
         return userDetails.getAuthorities().stream()
                 .anyMatch(a -> TRUSTED_ROLES.contains(a.getAuthority().toUpperCase()));
     }

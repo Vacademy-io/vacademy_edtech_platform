@@ -27,6 +27,8 @@ import vacademy.io.common.auth.model.CustomUserDetails;
 public class PipelineReportController {
 
     private final PipelineReportService pipelineReportService;
+    /** These reports are for institute staff. */
+    private final vacademy.io.admin_core_service.core.security.StaffRouteGuard staffRouteGuard;
 
     /** Per-source lead quality: volume, connected calls, interest, wins (spend/cpl/roi = Wave 2). */
     @GetMapping("/source-performance")
@@ -38,6 +40,7 @@ public class PipelineReportController {
             @RequestParam(required = false) String counsellorUserId,
             @RequestParam(required = false) String audienceId,
             @RequestAttribute("user") CustomUserDetails user) {
+        staffRouteGuard.staffOfInstitute("crmReports.getSourcePerformance", user, instituteId);
         return ResponseEntity.ok(pipelineReportService.getSourcePerformance(
                 instituteId, fromDate, toDate, teamId, counsellorUserId, audienceId, user.getUserId()));
     }
@@ -55,6 +58,7 @@ public class PipelineReportController {
             @RequestParam(required = false) String counsellorUserId,
             @RequestParam(required = false) String audienceId,
             @RequestAttribute("user") CustomUserDetails user) {
+        staffRouteGuard.staffOfInstitute("crmReports.getDispositions", user, instituteId);
         return ResponseEntity.ok(pipelineReportService.getDispositions(
                 instituteId, fromDate, toDate, teamId, counsellorUserId, audienceId, user.getUserId()));
     }
@@ -69,6 +73,7 @@ public class PipelineReportController {
             @RequestParam(required = false) String counsellorUserId,
             @RequestParam(required = false) String audienceId,
             @RequestAttribute("user") CustomUserDetails user) {
+        staffRouteGuard.staffOfInstitute("crmReports.getFunnelVelocity", user, instituteId);
         return ResponseEntity.ok(pipelineReportService.getFunnelVelocity(
                 instituteId, fromDate, toDate, teamId, counsellorUserId, audienceId, user.getUserId()));
     }

@@ -28,6 +28,8 @@ import vacademy.io.common.auth.model.CustomUserDetails;
 public class CallingReportController {
 
     private final CallingReportService callingReportService;
+    /** These reports are for institute staff. */
+    private final vacademy.io.admin_core_service.core.security.StaffRouteGuard staffRouteGuard;
 
     /** Daily dials/connects/talk-time series + per-counsellor breakdown with outcome counts. */
     @GetMapping("/calls-daily")
@@ -38,6 +40,7 @@ public class CallingReportController {
             @RequestParam(required = false) String teamId,
             @RequestParam(required = false) String counsellorUserId,
             @RequestAttribute("user") CustomUserDetails user) {
+        staffRouteGuard.staffOfInstitute("crmReports.getCallsDaily", user, instituteId);
         return ResponseEntity.ok(callingReportService.callsDaily(instituteId, fromDate, toDate,
                 teamId, counsellorUserId, user.getUserId()));
     }
@@ -51,6 +54,7 @@ public class CallingReportController {
             @RequestParam(required = false) String teamId,
             @RequestParam(required = false) String counsellorUserId,
             @RequestAttribute("user") CustomUserDetails user) {
+        staffRouteGuard.staffOfInstitute("crmReports.getCallsHeatmap", user, instituteId);
         return ResponseEntity.ok(callingReportService.callsHeatmap(instituteId, fromDate, toDate,
                 teamId, counsellorUserId, user.getUserId()));
     }
@@ -73,6 +77,7 @@ public class CallingReportController {
             @RequestParam(required = false, defaultValue = "0") int page,
             @RequestParam(required = false, defaultValue = "25") int size,
             @RequestAttribute("user") CustomUserDetails user) {
+        staffRouteGuard.staffOfInstitute("crmReports.getCallsByLead", user, instituteId);
         return ResponseEntity.ok(callingReportService.callsByLead(instituteId, fromDate, toDate,
                 teamId, counsellorUserId, audienceId, search, view, page, size, user.getUserId()));
     }
@@ -91,6 +96,7 @@ public class CallingReportController {
             @RequestParam(required = false) String counsellorUserId,
             @RequestParam(required = false) String audienceId,
             @RequestAttribute("user") CustomUserDetails user) {
+        staffRouteGuard.staffOfInstitute("crmReports.getFollowupAging", user, instituteId);
         return ResponseEntity.ok(callingReportService.followupAging(instituteId,
                 teamId, counsellorUserId, audienceId, user.getUserId()));
     }

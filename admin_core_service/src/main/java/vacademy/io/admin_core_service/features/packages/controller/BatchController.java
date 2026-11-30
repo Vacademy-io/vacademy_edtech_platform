@@ -17,6 +17,10 @@ public class BatchController {
 
     private final BatchService batchService;
 
+    /** Batch listings are for members of the institute; batch changes for its staff. */
+    @org.springframework.beans.factory.annotation.Autowired
+    private vacademy.io.admin_core_service.core.security.StaffRouteGuard staffRouteGuard;
+
     public BatchController(BatchService batchService) {
         this.batchService = batchService;
     }
@@ -27,12 +31,15 @@ public class BatchController {
             @RequestParam String instituteId,
             @RequestAttribute("user") CustomUserDetails user) {
 
+        staffRouteGuard.stagedMemberOfInstitute("batches.bySession", user, instituteId);
         List<PackageDTOWithBatchDetails> batchDetails = batchService.getBatchDetails(sessionId, instituteId, user);
         return ResponseEntity.ok(batchDetails);
     }
 
     @DeleteMapping("/delete-batches")
     public ResponseEntity<String> deleteBatches(@RequestBody String[] packageSessionIds, @RequestAttribute("user") CustomUserDetails userDetails) {
+        staffRouteGuard.staffOfPackageSessions("batches.delete", userDetails,
+                packageSessionIds == null ? null : java.util.Arrays.asList(packageSessionIds));
         return ResponseEntity.ok(batchService.deletePackageSession(packageSessionIds, userDetails));
     }
 
@@ -45,6 +52,7 @@ public class BatchController {
             @RequestBody List<String> packageSessionIds,
             @RequestParam("isOrgAssociated") boolean isOrgAssociated,
             @RequestAttribute("user") CustomUserDetails userDetails) {
+        staffRouteGuard.staffOfPackageSessions("batches.setSubOrgAssociated", userDetails, packageSessionIds);
         return ResponseEntity.ok(batchService.setOrgAssociated(packageSessionIds, isOrgAssociated));
     }
 

@@ -20,6 +20,7 @@ import vacademy.io.admin_core_service.features.fee_management.dto.RecordOfflineP
 import vacademy.io.admin_core_service.features.fee_management.dto.SplitInstallmentRequestDTO;
 import vacademy.io.admin_core_service.features.admin_activity_logs.annotation.Auditable;
 import java.util.List;
+import vacademy.io.admin_core_service.core.security.StaffRouteGuard;
 import vacademy.io.admin_core_service.features.fee_management.service.CpoSideViewService;
 import vacademy.io.common.auth.model.CustomUserDetails;
 
@@ -43,6 +44,8 @@ import vacademy.io.common.auth.model.CustomUserDetails;
 public class CpoSideViewController {
 
     private final CpoSideViewService cpoSideViewService;
+    /** Every route here is for institute staff; the plan or installment decides the institute. */
+    private final StaffRouteGuard staffRouteGuard;
 
     /**
      * Compact list of every CPO UserPlan a user is enrolled in. Used to
@@ -50,12 +53,19 @@ public class CpoSideViewController {
      * knows which UserPlans to render before drilling into any one.
      */
     @GetMapping("/user/{userId}/cpo-user-plans")
-    public ResponseEntity<List<CpoUserPlanSummaryDTO>> listForUser(@PathVariable String userId) {
-        return ResponseEntity.ok(cpoSideViewService.listForUser(userId));
+    public ResponseEntity<List<CpoUserPlanSummaryDTO>> listForUser(
+            @PathVariable String userId,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        staffRouteGuard.staff("feePlans.listForUser", userDetails);
+        return ResponseEntity.ok(staffRouteGuard.stagedPlansOfOwnInstitute("feePlans.listForUser", userDetails,
+                cpoSideViewService.listForUser(userId), CpoUserPlanSummaryDTO::getUserPlanId));
     }
 
     @GetMapping("/user-plan/{userPlanId}/installments")
-    public ResponseEntity<CpoSideViewInstallmentsResponseDTO> list(@PathVariable String userPlanId) {
+    public ResponseEntity<CpoSideViewInstallmentsResponseDTO> list(
+            @PathVariable String userPlanId,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        staffRouteGuard.staffOfUserPlan("feePlans.installments", userDetails, userPlanId);
         return ResponseEntity.ok(cpoSideViewService.list(userPlanId));
     }
 
@@ -69,6 +79,7 @@ public class CpoSideViewController {
             @PathVariable String sfpId,
             @RequestBody ModifyInstallmentRequestDTO request,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
+        staffRouteGuard.staffOfBill("feePlans.modifyInstallment", userDetails, sfpId);
         String adminUserId = userDetails != null ? userDetails.getUserId() : null;
         return ResponseEntity.ok(cpoSideViewService.modifyInstallment(sfpId, request, adminUserId));
     }
@@ -87,6 +98,7 @@ public class CpoSideViewController {
             @PathVariable String sfpId,
             @RequestBody SplitInstallmentRequestDTO request,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
+        staffRouteGuard.staffOfBill("feePlans.splitInstallment", userDetails, sfpId);
         String adminUserId = userDetails != null ? userDetails.getUserId() : null;
         return ResponseEntity.ok(cpoSideViewService.splitInstallment(sfpId, request, adminUserId));
     }
@@ -101,6 +113,7 @@ public class CpoSideViewController {
             @PathVariable String userPlanId,
             @RequestBody ApplyCpoDiscountRequestDTO request,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
+        staffRouteGuard.staffOfUserPlan("feePlans.setDiscount", userDetails, userPlanId);
         String adminUserId = userDetails != null ? userDetails.getUserId() : null;
         return ResponseEntity.ok(cpoSideViewService.setCpoDiscount(userPlanId, request, adminUserId));
     }
@@ -109,7 +122,9 @@ public class CpoSideViewController {
     @PostMapping("/user-plan/{userPlanId}/cpo-discount/preview")
     public ResponseEntity<CpoDiscountPreviewDTO> previewCpoDiscount(
             @PathVariable String userPlanId,
-            @RequestBody ApplyCpoDiscountRequestDTO request) {
+            @RequestBody ApplyCpoDiscountRequestDTO request,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        staffRouteGuard.staffOfUserPlan("feePlans.previewDiscount", userDetails, userPlanId);
         return ResponseEntity.ok(cpoSideViewService.previewCpoDiscount(userPlanId, request));
     }
 
@@ -123,6 +138,7 @@ public class CpoSideViewController {
             @PathVariable String userPlanId,
             @RequestBody RecordOfflinePaymentRequestDTO request,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
+        staffRouteGuard.staffOfUserPlan("feePlans.recordOfflinePayment", userDetails, userPlanId);
         String adminUserId = userDetails != null ? userDetails.getUserId() : null;
         return ResponseEntity.ok(cpoSideViewService.recordOfflinePayment(userPlanId, request, adminUserId));
     }
