@@ -10,6 +10,8 @@
         }
     },
     "actions": {
+        "generateGstInvoice": "Facture fiscale TPS",
+        "generateGstInvoiceTitle": "Créer une mise en page de facture fiscale TPS (colonnes CGST / SGST, montant en lettres, notes et signature) remplie depuis vos paramètres de facturation",
         "generateSampleTitle": "Générer un modèle d'exemple avec toutes les variables de facture pré-remplies",
         "generateSample": "Générer un exemple",
         "generating": "Génération…",
@@ -17,6 +19,7 @@
     },
     "toasts": {
         "loadFailed": "Échec du chargement des modèles. Veuillez réessayer.",
+        "gstInvoiceCreated": "Mise en page de facture fiscale TPS créée — ouverture de l'éditeur…",
         "sampleCreated": "Modèle d'exemple créé — ouverture de l'éditeur…",
         "generateSampleFailed": "Échec de la génération du modèle d'exemple. Veuillez réessayer.",
         "deleteSuccess": "Modèle supprimé avec succès !",
@@ -85,5 +88,8 @@
         "codeHint": "Les variables comme {{example}} sont remplies lors de la génération de la facture.",
         "previewHint": "Aperçu. Les variables sont affichées telles quelles.",
         "previewTitle": "Aperçu du modèle de facture"
+    },
+    "gstLayout": {
+        "name": "Facture fiscale TPS"
     }
 }
