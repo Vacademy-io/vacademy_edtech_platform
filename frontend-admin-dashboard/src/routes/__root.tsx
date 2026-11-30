@@ -86,6 +86,8 @@ const publicRoutes = [
     '/mcp/authorize',
     // Weekly planning email link: a token that can only send this week's topics.
     '/plan-week',
+    // Shareable training library: email code in, then read-only videos. Not a login.
+    '/training',
 ];
 
 const isVimotionHost = () =>

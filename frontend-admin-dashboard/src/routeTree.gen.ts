@@ -19,6 +19,7 @@ import { Route as AgentChatRouteImport } from "./routes/agent-chat"
 import { Route as EvalezyRouteRouteImport } from "./routes/evalezy/route"
 import { Route as VimIndexRouteImport } from "./routes/vim/index"
 import { Route as VideoApiStudioIndexRouteImport } from "./routes/video-api-studio/index"
+import { Route as TrainingIndexRouteImport } from "./routes/training/index"
 import { Route as SyllabusProgressIndexRouteImport } from "./routes/syllabus-progress/index"
 import { Route as StudyLibraryIndexRouteImport } from "./routes/study-library/index"
 import { Route as SignupIndexRouteImport } from "./routes/signup/index"
@@ -387,6 +388,11 @@ const VideoApiStudioIndexRoute = VideoApiStudioIndexRouteImport.update({
 } as any).lazy(() =>
   import("./routes/video-api-studio/index.lazy").then((d) => d.Route),
 )
+const TrainingIndexRoute = TrainingIndexRouteImport.update({
+  id: "/training/",
+  path: "/training/",
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SyllabusProgressIndexRoute = SyllabusProgressIndexRouteImport.update({
   id: "/syllabus-progress/",
   path: "/syllabus-progress/",
@@ -2808,6 +2814,7 @@ export interface FileRoutesByFullPath {
   "/signup/": typeof SignupIndexRoute
   "/study-library/": typeof StudyLibraryIndexRoute
   "/syllabus-progress/": typeof SyllabusProgressIndexRoute
+  "/training/": typeof TrainingIndexRoute
   "/video-api-studio/": typeof VideoApiStudioIndexRoute
   "/vim/": typeof VimIndexRoute
   "/audience-manager/onboarding/$flowId": typeof AudienceManagerOnboardingFlowIdRoute
@@ -3118,6 +3125,7 @@ export interface FileRoutesByTo {
   "/signup": typeof SignupIndexRoute
   "/study-library": typeof StudyLibraryIndexRoute
   "/syllabus-progress": typeof SyllabusProgressIndexRoute
+  "/training": typeof TrainingIndexRoute
   "/video-api-studio": typeof VideoApiStudioIndexRoute
   "/vim": typeof VimIndexRoute
   "/audience-manager/onboarding/$flowId": typeof AudienceManagerOnboardingFlowIdRoute
@@ -3431,6 +3439,7 @@ export interface FileRoutesById {
   "/signup/": typeof SignupIndexRoute
   "/study-library/": typeof StudyLibraryIndexRoute
   "/syllabus-progress/": typeof SyllabusProgressIndexRoute
+  "/training/": typeof TrainingIndexRoute
   "/video-api-studio/": typeof VideoApiStudioIndexRoute
   "/vim/": typeof VimIndexRoute
   "/audience-manager/onboarding/$flowId": typeof AudienceManagerOnboardingFlowIdRoute
@@ -3745,6 +3754,7 @@ export interface FileRouteTypes {
     | "/signup/"
     | "/study-library/"
     | "/syllabus-progress/"
+    | "/training/"
     | "/video-api-studio/"
     | "/vim/"
     | "/audience-manager/onboarding/$flowId"
@@ -4055,6 +4065,7 @@ export interface FileRouteTypes {
     | "/signup"
     | "/study-library"
     | "/syllabus-progress"
+    | "/training"
     | "/video-api-studio"
     | "/vim"
     | "/audience-manager/onboarding/$flowId"
@@ -4367,6 +4378,7 @@ export interface FileRouteTypes {
     | "/signup/"
     | "/study-library/"
     | "/syllabus-progress/"
+    | "/training/"
     | "/video-api-studio/"
     | "/vim/"
     | "/audience-manager/onboarding/$flowId"
@@ -4671,6 +4683,7 @@ export interface RootRouteChildren {
   SignupIndexRoute: typeof SignupIndexRoute
   StudyLibraryIndexRoute: typeof StudyLibraryIndexRoute
   SyllabusProgressIndexRoute: typeof SyllabusProgressIndexRoute
+  TrainingIndexRoute: typeof TrainingIndexRoute
   VideoApiStudioIndexRoute: typeof VideoApiStudioIndexRoute
   VimIndexRoute: typeof VimIndexRoute
   AudienceManagerOnboardingFlowIdRoute: typeof AudienceManagerOnboardingFlowIdRoute
@@ -4993,6 +5006,13 @@ declare module "@tanstack/react-router" {
       path: "/video-api-studio"
       fullPath: "/video-api-studio/"
       preLoaderRoute: typeof VideoApiStudioIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    "/training/": {
+      id: "/training/"
+      path: "/training"
+      fullPath: "/training/"
+      preLoaderRoute: typeof TrainingIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     "/syllabus-progress/": {
@@ -7187,6 +7207,7 @@ const rootRouteChildren: RootRouteChildren = {
   SignupIndexRoute: SignupIndexRoute,
   StudyLibraryIndexRoute: StudyLibraryIndexRoute,
   SyllabusProgressIndexRoute: SyllabusProgressIndexRoute,
+  TrainingIndexRoute: TrainingIndexRoute,
   VideoApiStudioIndexRoute: VideoApiStudioIndexRoute,
   VimIndexRoute: VimIndexRoute,
   AudienceManagerOnboardingFlowIdRoute: AudienceManagerOnboardingFlowIdRoute,
