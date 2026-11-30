@@ -526,11 +526,11 @@ class DefaultBehaviourCaptureIT {
             return null;
         }));
         enrol.put("with_fee_plan_after", ledger("cap-new-plan"));
-        enrol.put("with_another_institutes_plan", outcome(() -> {
-            subOrgLearnerService.enrollLearnerToSubOrg(addMember("cap-new-other", "cap-cpo-plain"), admin);
+        enrol.put("with_fee_plan_by_admin", outcome(() -> {
+            subOrgLearnerService.enrollLearnerToSubOrg(addMember("cap-new-by-admin", "cap-option-inst"), admin);
             return null;
         }));
-        enrol.put("with_another_institutes_plan_after", ledger("cap-new-other"));
+        enrol.put("with_fee_plan_by_admin_after", ledger("cap-new-by-admin"));
         out.put("add_member", enrol);
 
         // ---- the numbering state left behind
