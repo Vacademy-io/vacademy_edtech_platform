@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import katex from "katex";
 import "katex/dist/katex.min.css";
+import { cn } from "@/lib/utils";
 
 interface QuestionHtmlContentProps {
   html: string;
@@ -13,6 +14,17 @@ interface QuestionHtmlContentProps {
    */
   dollarMath?: boolean;
 }
+
+/**
+ * Tables written in the question editor (data-interpretation stems, options).
+ * Tailwind's reset strips table borders and cell padding, so without these a
+ * table read as a run of numbers ("the data is all jumbled"). Only borders,
+ * padding and spacing: width and alignment stay the browser's (and the
+ * page's direction, for right-to-left languages). The cell `p` reset beats a
+ * caller's `[&_p]:mb-3`, which would pad every cell.
+ */
+const TABLE_CLASSES =
+  "[&_table]:my-3 [&_table]:border-collapse [&_td]:border [&_td]:border-neutral-200 [&_td]:px-2 [&_td]:py-1 [&_th]:border [&_th]:border-neutral-200 [&_th]:px-2 [&_th]:py-1 [&_td_p]:mb-0 [&_th_p]:mb-0";
 
 const decodeHtml = (input: string): string => {
   const textarea = document.createElement("textarea");
@@ -177,7 +189,7 @@ export function QuestionHtmlContent({
   if (inline) {
     return (
       <span
-        className={className}
+        className={cn(TABLE_CLASSES, className)}
         dangerouslySetInnerHTML={{ __html: renderedHtml }}
       />
     );
@@ -185,7 +197,7 @@ export function QuestionHtmlContent({
 
   return (
     <div
-      className={className}
+      className={cn(TABLE_CLASSES, className)}
       dangerouslySetInnerHTML={{ __html: renderedHtml }}
     />
   );
