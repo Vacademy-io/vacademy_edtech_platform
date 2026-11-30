@@ -135,6 +135,7 @@ import { Route as FinancialManagementPayInstallmentsIndexRouteImport } from "./r
 import { Route as FinancialManagementManageFinancesIndexRouteImport } from "./routes/financial-management/manage-finances/index"
 import { Route as FinancialManagementFeePlansIndexRouteImport } from "./routes/financial-management/fee-plans/index"
 import { Route as FinancialManagementCollectionDashboardIndexRouteImport } from "./routes/financial-management/collection-dashboard/index"
+import { Route as FinancialManagementCentreCollectionsIndexRouteImport } from "./routes/financial-management/centre-collections/index"
 import { Route as FinancialManagementAdjustmentApprovalsIndexRouteImport } from "./routes/financial-management/adjustment-approvals/index"
 import { Route as EvaluationEvaluationsIndexRouteImport } from "./routes/evaluation/evaluations/index"
 import { Route as EvaluationEvaluationToolIndexRouteImport } from "./routes/evaluation/evaluation-tool/index"
@@ -1216,6 +1217,16 @@ const FinancialManagementCollectionDashboardIndexRoute =
     import(
       "./routes/financial-management/collection-dashboard/index.lazy"
     ).then((d) => d.Route),
+  )
+const FinancialManagementCentreCollectionsIndexRoute =
+  FinancialManagementCentreCollectionsIndexRouteImport.update({
+    id: "/financial-management/centre-collections/",
+    path: "/financial-management/centre-collections/",
+    getParentRoute: () => rootRouteImport,
+  } as any).lazy(() =>
+    import("./routes/financial-management/centre-collections/index.lazy").then(
+      (d) => d.Route,
+    ),
   )
 const FinancialManagementAdjustmentApprovalsIndexRoute =
   FinancialManagementAdjustmentApprovalsIndexRouteImport.update({
@@ -2878,6 +2889,7 @@ export interface FileRoutesByFullPath {
   "/evaluation/evaluation-tool/": typeof EvaluationEvaluationToolIndexRoute
   "/evaluation/evaluations/": typeof EvaluationEvaluationsIndexRoute
   "/financial-management/adjustment-approvals/": typeof FinancialManagementAdjustmentApprovalsIndexRoute
+  "/financial-management/centre-collections/": typeof FinancialManagementCentreCollectionsIndexRoute
   "/financial-management/collection-dashboard/": typeof FinancialManagementCollectionDashboardIndexRoute
   "/financial-management/fee-plans/": typeof FinancialManagementFeePlansIndexRoute
   "/financial-management/manage-finances/": typeof FinancialManagementManageFinancesIndexRoute
@@ -3187,6 +3199,7 @@ export interface FileRoutesByTo {
   "/evaluation/evaluation-tool": typeof EvaluationEvaluationToolIndexRoute
   "/evaluation/evaluations": typeof EvaluationEvaluationsIndexRoute
   "/financial-management/adjustment-approvals": typeof FinancialManagementAdjustmentApprovalsIndexRoute
+  "/financial-management/centre-collections": typeof FinancialManagementCentreCollectionsIndexRoute
   "/financial-management/collection-dashboard": typeof FinancialManagementCollectionDashboardIndexRoute
   "/financial-management/fee-plans": typeof FinancialManagementFeePlansIndexRoute
   "/financial-management/manage-finances": typeof FinancialManagementManageFinancesIndexRoute
@@ -3499,6 +3512,7 @@ export interface FileRoutesById {
   "/evaluation/evaluation-tool/": typeof EvaluationEvaluationToolIndexRoute
   "/evaluation/evaluations/": typeof EvaluationEvaluationsIndexRoute
   "/financial-management/adjustment-approvals/": typeof FinancialManagementAdjustmentApprovalsIndexRoute
+  "/financial-management/centre-collections/": typeof FinancialManagementCentreCollectionsIndexRoute
   "/financial-management/collection-dashboard/": typeof FinancialManagementCollectionDashboardIndexRoute
   "/financial-management/fee-plans/": typeof FinancialManagementFeePlansIndexRoute
   "/financial-management/manage-finances/": typeof FinancialManagementManageFinancesIndexRoute
@@ -3812,6 +3826,7 @@ export interface FileRouteTypes {
     | "/evaluation/evaluation-tool/"
     | "/evaluation/evaluations/"
     | "/financial-management/adjustment-approvals/"
+    | "/financial-management/centre-collections/"
     | "/financial-management/collection-dashboard/"
     | "/financial-management/fee-plans/"
     | "/financial-management/manage-finances/"
@@ -4121,6 +4136,7 @@ export interface FileRouteTypes {
     | "/evaluation/evaluation-tool"
     | "/evaluation/evaluations"
     | "/financial-management/adjustment-approvals"
+    | "/financial-management/centre-collections"
     | "/financial-management/collection-dashboard"
     | "/financial-management/fee-plans"
     | "/financial-management/manage-finances"
@@ -4432,6 +4448,7 @@ export interface FileRouteTypes {
     | "/evaluation/evaluation-tool/"
     | "/evaluation/evaluations/"
     | "/financial-management/adjustment-approvals/"
+    | "/financial-management/centre-collections/"
     | "/financial-management/collection-dashboard/"
     | "/financial-management/fee-plans/"
     | "/financial-management/manage-finances/"
@@ -4735,6 +4752,7 @@ export interface RootRouteChildren {
   EvaluationEvaluationToolIndexRoute: typeof EvaluationEvaluationToolIndexRoute
   EvaluationEvaluationsIndexRoute: typeof EvaluationEvaluationsIndexRoute
   FinancialManagementAdjustmentApprovalsIndexRoute: typeof FinancialManagementAdjustmentApprovalsIndexRoute
+  FinancialManagementCentreCollectionsIndexRoute: typeof FinancialManagementCentreCollectionsIndexRoute
   FinancialManagementCollectionDashboardIndexRoute: typeof FinancialManagementCollectionDashboardIndexRoute
   FinancialManagementFeePlansIndexRoute: typeof FinancialManagementFeePlansIndexRoute
   FinancialManagementManageFinancesIndexRoute: typeof FinancialManagementManageFinancesIndexRoute
@@ -5787,6 +5805,13 @@ declare module "@tanstack/react-router" {
       path: "/financial-management/collection-dashboard"
       fullPath: "/financial-management/collection-dashboard/"
       preLoaderRoute: typeof FinancialManagementCollectionDashboardIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    "/financial-management/centre-collections/": {
+      id: "/financial-management/centre-collections/"
+      path: "/financial-management/centre-collections"
+      fullPath: "/financial-management/centre-collections/"
+      preLoaderRoute: typeof FinancialManagementCentreCollectionsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     "/financial-management/adjustment-approvals/": {
@@ -7253,6 +7278,8 @@ const rootRouteChildren: RootRouteChildren = {
   EvaluationEvaluationsIndexRoute: EvaluationEvaluationsIndexRoute,
   FinancialManagementAdjustmentApprovalsIndexRoute:
     FinancialManagementAdjustmentApprovalsIndexRoute,
+  FinancialManagementCentreCollectionsIndexRoute:
+    FinancialManagementCentreCollectionsIndexRoute,
   FinancialManagementCollectionDashboardIndexRoute:
     FinancialManagementCollectionDashboardIndexRoute,
   FinancialManagementFeePlansIndexRoute: FinancialManagementFeePlansIndexRoute,
