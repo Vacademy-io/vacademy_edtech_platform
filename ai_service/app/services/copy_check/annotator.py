@@ -32,6 +32,7 @@ from typing import Any, Optional
 
 import httpx
 
+from . import language_feedback
 from . import pen_style as _ps
 from . import row_align
 
@@ -5730,6 +5731,19 @@ def build_annotated_pdf(
                                  max(rect.y1, float(ink_bottom) * sy))
             style = (ann.get("style") or "margin_note").strip().lower()
             if style == "language":
+                # Only the words that change, not the student's line again.
+                below = rows_in_order.get(page_id) or []
+                after = next((below[k + 1].get("text") for k, r in enumerate(below[:-1])
+                              if r.get("line_id") == ann.get("target")), None)
+                try:
+                    shown = language_feedback.on_copy(ann, row_meta.get("text"), after)
+                except Exception:
+                    # Never lose a copy over this: drawn as it always was.
+                    logger.warning("language correction on %s left whole", ann.get("target"),
+                                   exc_info=True)
+                    shown = ann
+                if shown is None:
+                    continue
                 # The row box can sit a line off the words on a dense page;
                 # the correction goes on the ink line the row's words are on.
                 if page_id not in language_bands:
@@ -5748,9 +5762,11 @@ def build_annotated_pdf(
                 # spelling never takes the room a score or a deduction's
                 # reason needed, and it can see where those went.
                 language_queue.append({
-                    "page_no": page_no, "page_id": page_id, "rect": rect, "ann": ann,
+                    "page_no": page_no, "page_id": page_id, "rect": rect, "ann": shown,
                     "ink_span": _INK_SPAN[0], "line_h": float(_LINE_H[0] or rect.height or 14.0),
                     "slope": _ROW_SLOPE[0]})
+                # The panel is a list, not writing on the line: it keeps the
+                # whole quote, as the feedback does.
                 if outside and ann.get("text") and ann.get("anchor_text"):
                     key = (page_no, verdict_index[id(verdict)])
                     panel_anchor[key] = min(panel_anchor.get(key, rect.y0), rect.y0)
