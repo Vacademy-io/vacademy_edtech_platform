@@ -119,6 +119,8 @@ export const SETTINGS_TAB_FEATURES: Readonly<Record<SettingsTabs, readonly strin
     // Membership payment reminder schedule + calendar-month billing (FEE_REMINDER_SETTING).
     [SettingsTabs.PaymentReminders]: FINANCE,
     [SettingsTabs.Invoice]: FINANCE,
+    // Seller details printed on invoices and receipts, per centre or institute-wide.
+    [SettingsTabs.BillingIdentities]: FINANCE,
     [SettingsTabs.Coupons]: FINANCE,
     // ── Calling ──
     [SettingsTabs.Telephony]: ['crm.calling', 'crm.ai_calling'], // VOICE_CALLING_SETTING

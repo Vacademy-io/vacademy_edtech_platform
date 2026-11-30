@@ -1,0 +1,185 @@
+{
+    "title": "Identités de facturation",
+    "description": "Le nom, l’adresse et le numéro fiscal imprimés sur vos factures et reçus.",
+    "rule": {
+        "withCentres": "Chaque facture et chaque reçu utilise l’identité propre à l’entité « {{centre}} » si elle en a une, sinon votre identité par défaut, sinon les informations des Paramètres de facturation.",
+        "withoutCentres": "Chaque facture et chaque reçu utilise votre identité par défaut, sinon les informations des Paramètres de facturation."
+    },
+    "gatewayNote": "Les paiements en ligne sont toujours encaissés sur le seul compte de passerelle de paiement de votre établissement, quelle que soit l’identité imprimée.",
+    "historyNote": "Une modification ici ne s’applique qu’aux nouvelles factures et aux nouveaux reçus. Ceux déjà émis conservent les informations d’origine.",
+    "add": "Ajouter une identité",
+    "loadFailed": "Impossible de charger vos identités de facturation.",
+    "staleNote": "Actualisation impossible. Cette liste n’est peut-être pas à jour.",
+    "retry": "Réessayer",
+    "empty": {
+        "title": "Aucune identité de facturation pour le moment",
+        "body": "Vos factures et reçus utilisent les informations des Paramètres de facturation. Ajoutez une identité pour imprimer d’autres informations."
+    },
+    "columns": {
+        "name": "Nom",
+        "legalName": "Raison sociale",
+        "taxId": "Numéro fiscal",
+        "numberPrefix": "Préfixe de numéro",
+        "centres": "Utilisée par ({{centres}})",
+        "documentsIssued": "Émis à ce jour",
+        "actions": "Actions"
+    },
+    "badges": {
+        "default": "Par défaut",
+        "inactive": "Non utilisée"
+    },
+    "cells": {
+        "none": "—",
+        "sharedSeries": "Mêmes numéros que l’établissement",
+        "noCentres": "Aucun",
+        "unknownCentre": "1 autre",
+        "unknownCentres": "{{count}} autres"
+    },
+    "actions": {
+        "edit": "Modifier",
+        "more": "Autres actions",
+        "makeDefault": "Définir par défaut",
+        "delete": "Supprimer"
+    },
+    "toasts": {
+        "created": "Identité de facturation ajoutée.",
+        "updated": "Identité de facturation enregistrée.",
+        "deleted": "Identité de facturation supprimée.",
+        "madeDefault": "« {{name}} » est désormais votre identité par défaut.",
+        "makeDefaultFailed": "Impossible de changer l’identité par défaut.",
+        "centresPartlySaved": "L’identité a été enregistrée, mais certains éléments ({{centres}}) n’ont pas pu être mis à jour. Ouvrez-la et réessayez."
+    },
+    "delete": {
+        "title": "Supprimer « {{name}} » ?",
+        "body": "Les nouvelles factures et les nouveaux reçus n’utiliseront plus ces informations. Ceux déjà émis les conservent.",
+        "centresFallBack": "Ces éléments ({{centres}}) utiliseront votre identité par défaut à la place : {{names}}.",
+        "centresFallBackNoDefault": "Ces éléments ({{centres}}) utiliseront les informations des Paramètres de facturation à la place : {{names}}.",
+        "isDefault": "C’est votre identité par défaut. Après sa suppression, tout ce qui n’a pas sa propre identité utilisera les informations des Paramètres de facturation.",
+        "confirm": "Supprimer l’identité",
+        "working": "Suppression…",
+        "failed": "Impossible de supprimer cette identité. Réessayez."
+    },
+    "form": {
+        "createTitle": "Ajouter une identité de facturation",
+        "editTitle": "Modifier l’identité de facturation",
+        "cancel": "Annuler",
+        "save": "Enregistrer",
+        "saving": "Enregistrement…",
+        "saveFailed": "Impossible d’enregistrer cette identité. Réessayez.",
+        "fixErrors": "Vérifiez les champs signalés.",
+        "sections": {
+            "seller": "Vendeur",
+            "address": "Adresse",
+            "tax": "Fiscalité",
+            "numbering": "Numérotation",
+            "receiptText": "Texte du reçu",
+            "bank": "Coordonnées bancaires",
+            "offlineModes": "Modes de paiement hors ligne acceptés",
+            "usage": "Où elle est utilisée"
+        },
+        "name": {
+            "label": "Nom",
+            "help": "Pour votre propre usage. Il n’est pas imprimé.",
+            "placeholder": "p. ex. Agence Nord"
+        },
+        "displayName": {
+            "label": "Nom sur les factures et reçus",
+            "help": "Laissez vide pour imprimer la raison sociale."
+        },
+        "legalName": {
+            "label": "Raison sociale",
+            "help": "Le nom enregistré de l’entreprise qui émet la facture."
+        },
+        "contactPhone": { "label": "Téléphone" },
+        "contactEmail": { "label": "E-mail" },
+        "website": { "label": "Site web" },
+        "addressLine": { "label": "Adresse" },
+        "city": { "label": "Ville" },
+        "state": { "label": "État / région" },
+        "stateCode": {
+            "label": "Code de l’État",
+            "help": "Le code fiscal de l’État, si vos factures en affichent un."
+        },
+        "pinCode": { "label": "Code postal" },
+        "country": { "label": "Pays" },
+        "taxIdLabel": {
+            "label": "Nom du numéro fiscal",
+            "placeholder": "p. ex. GSTIN, numéro de TVA"
+        },
+        "taxId": { "label": "Numéro fiscal" },
+        "numberPrefix": {
+            "label": "Préfixe de numéro",
+            "placeholder": "p. ex. NB-",
+            "help": "Les numéros de facture et de reçu de cette identité commencent par ce préfixe et sont comptés séparément. Laissez vide pour partager les numéros de l’établissement.",
+            "newSeries": "Modifier le préfixe démarre une nouvelle série de numéros.",
+            "locked": "Des factures ou des reçus ont déjà été émis avec ce préfixe ; il ne peut donc plus être modifié. Ajoutez une nouvelle identité pour démarrer une nouvelle série."
+        },
+        "numberStartFrom": {
+            "label": "Numéro de départ",
+            "help": "Utilisez-le pour poursuivre une série que vous utilisez déjà ailleurs. Laissez vide pour commencer au début."
+        },
+        "footerText": {
+            "label": "Note de pied de page",
+            "help": "Imprimée en bas de la facture ou du reçu."
+        },
+        "termsText": { "label": "Conditions générales" },
+        "bankDetails": {
+            "label": "Coordonnées bancaires",
+            "help": "Titulaire, numéro de compte, banque et code d’agence, tels que vous souhaitez les imprimer."
+        },
+        "offlineModes": {
+            "label": "Modes de paiement",
+            "placeholder": "Tous les modes de paiement",
+            "help": "Laissez vide pour accepter tous les modes de paiement hors ligne de votre établissement.",
+            "loadFailed": "Impossible de charger vos modes de paiement. Le choix enregistré est conservé."
+        },
+        "centres": {
+            "label": "Utilisée par ({{centres}})",
+            "placeholder": "Sélectionner ({{centres}})",
+            "help": "Une entité « {{centre}} » ne peut utiliser qu’une seule identité. En choisir une qui utilise une autre identité la déplace ici.",
+            "usesOther": "{{name}} (utilise actuellement « {{identity}} »)"
+        },
+        "isDefault": {
+            "label": "Identité par défaut",
+            "help": "Utilisée pour tout ce qui n’a pas sa propre identité. Une seule identité peut être celle par défaut."
+        },
+        "active": {
+            "label": "Utilisée",
+            "help": "Désactivez pour ne plus imprimer ces informations sur les nouvelles factures et les nouveaux reçus, sans les supprimer."
+        },
+        "errors": {
+            "nameRequired": "Saisissez un nom.",
+            "tooLong": "Utilisez au maximum {{max}} caractères.",
+            "email": "Saisissez une adresse e-mail valide.",
+            "prefix": "Utilisez jusqu’à 24 lettres, chiffres et - / _ . en commençant par une lettre ou un chiffre.",
+            "startNumber": "Saisissez un nombre entier, 0 ou plus."
+        }
+    },
+    "centreRules": {
+        "title": "Personnel ({{centre}}) et frais",
+        "description": "Choisissez ce que le personnel d’une entité « {{centre}} » peut voir et faire avec les frais.",
+        "loadFailed": "Impossible de charger ces paramètres.",
+        "scope": {
+            "label": "Montrer au personnel ({{centre}}) uniquement ses propres frais",
+            "help": "Le personnel d’une entité « {{centre}} » ne voit que les frais et paiements de ses propres élèves."
+        },
+        "collection": {
+            "label": "Autoriser le personnel ({{centre}}) à encaisser les frais",
+            "help": "Il peut enregistrer un paiement hors ligne et accorder une remise, uniquement pour ses propres élèves."
+        },
+        "maxDiscount": {
+            "label": "Remise maximale qu’il peut accorder (%)",
+            "help": "Un pourcentage des frais. 0 signifie qu’il ne peut accorder aucune remise.",
+            "error": "Saisissez un nombre de 0 à 100."
+        },
+        "feePlan": {
+            "label": "Autoriser le personnel ({{centre}}) à inscrire sur un plan tarifaire",
+            "help": "Lorsqu’il ajoute un élève, il peut choisir l’un des plans tarifaires de votre établissement pour le groupe."
+        },
+        "needsCollection": "Activez l’encaissement des frais pour utiliser ceci.",
+        "save": "Enregistrer",
+        "saving": "Enregistrement…",
+        "saved": "Paramètres enregistrés.",
+        "saveFailed": "Impossible d’enregistrer ces paramètres. Rien n’a été modifié."
+    }
+}

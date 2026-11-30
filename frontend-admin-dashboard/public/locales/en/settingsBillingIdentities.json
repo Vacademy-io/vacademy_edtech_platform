@@ -1,0 +1,185 @@
+{
+    "title": "Billing identities",
+    "description": "The name, address and tax number printed on your invoices and receipts.",
+    "rule": {
+        "withCentres": "Each invoice and receipt uses the {{centre}}'s own identity if it has one, otherwise your default identity, otherwise the details in Invoice Settings.",
+        "withoutCentres": "Each invoice and receipt uses your default identity, otherwise the details in Invoice Settings."
+    },
+    "gatewayNote": "Online payments are still collected into your institute's one payment gateway account, whichever identity is printed.",
+    "historyNote": "A change here applies to new invoices and receipts only. Ones already issued keep the details they were issued with.",
+    "add": "Add identity",
+    "loadFailed": "Could not load your billing identities.",
+    "staleNote": "Could not refresh. This list may be out of date.",
+    "retry": "Try again",
+    "empty": {
+        "title": "No billing identities yet",
+        "body": "Your invoices and receipts use the details in Invoice Settings. Add an identity to print different details."
+    },
+    "columns": {
+        "name": "Name",
+        "legalName": "Legal name",
+        "taxId": "Tax number",
+        "numberPrefix": "Number prefix",
+        "centres": "{{centres}} using it",
+        "documentsIssued": "Issued so far",
+        "actions": "Actions"
+    },
+    "badges": {
+        "default": "Default",
+        "inactive": "Not in use"
+    },
+    "cells": {
+        "none": "—",
+        "sharedSeries": "Same numbers as the institute",
+        "noCentres": "None",
+        "unknownCentre": "1 other",
+        "unknownCentres": "{{count}} others"
+    },
+    "actions": {
+        "edit": "Edit",
+        "more": "More actions",
+        "makeDefault": "Make default",
+        "delete": "Delete"
+    },
+    "toasts": {
+        "created": "Billing identity added.",
+        "updated": "Billing identity saved.",
+        "deleted": "Billing identity deleted.",
+        "madeDefault": "“{{name}}” is now your default identity.",
+        "makeDefaultFailed": "Could not change the default identity.",
+        "centresPartlySaved": "The identity was saved, but some {{centres}} could not be updated. Open it and try again."
+    },
+    "delete": {
+        "title": "Delete “{{name}}”?",
+        "body": "New invoices and receipts will stop using these details. Ones already issued keep them.",
+        "centresFallBack": "These {{centres}} will use your default identity instead: {{names}}.",
+        "centresFallBackNoDefault": "These {{centres}} will use the details in Invoice Settings instead: {{names}}.",
+        "isDefault": "This is your default identity. After you delete it, anything without its own identity uses the details in Invoice Settings.",
+        "confirm": "Delete identity",
+        "working": "Deleting…",
+        "failed": "Could not delete this identity. Try again."
+    },
+    "form": {
+        "createTitle": "Add billing identity",
+        "editTitle": "Edit billing identity",
+        "cancel": "Cancel",
+        "save": "Save",
+        "saving": "Saving…",
+        "saveFailed": "Could not save this identity. Try again.",
+        "fixErrors": "Check the highlighted fields.",
+        "sections": {
+            "seller": "Seller",
+            "address": "Address",
+            "tax": "Tax",
+            "numbering": "Numbering",
+            "receiptText": "Receipt text",
+            "bank": "Bank details",
+            "offlineModes": "Accepted offline payment modes",
+            "usage": "Where it is used"
+        },
+        "name": {
+            "label": "Name",
+            "help": "For your own reference. It is not printed.",
+            "placeholder": "e.g. North branch"
+        },
+        "displayName": {
+            "label": "Name on invoices and receipts",
+            "help": "Leave blank to print the legal name."
+        },
+        "legalName": {
+            "label": "Legal name",
+            "help": "The registered name of the business that issues the invoice."
+        },
+        "contactPhone": { "label": "Phone" },
+        "contactEmail": { "label": "Email" },
+        "website": { "label": "Website" },
+        "addressLine": { "label": "Address" },
+        "city": { "label": "City" },
+        "state": { "label": "State" },
+        "stateCode": {
+            "label": "State code",
+            "help": "The tax state code, if your invoices show one."
+        },
+        "pinCode": { "label": "PIN / postal code" },
+        "country": { "label": "Country" },
+        "taxIdLabel": {
+            "label": "Tax number name",
+            "placeholder": "e.g. GSTIN, VAT number"
+        },
+        "taxId": { "label": "Tax number" },
+        "numberPrefix": {
+            "label": "Number prefix",
+            "placeholder": "e.g. NB-",
+            "help": "Invoice and receipt numbers of this identity start with this prefix and count on their own. Leave blank to share the institute's numbers.",
+            "newSeries": "Changing the prefix starts a new number series.",
+            "locked": "Invoices or receipts have already been issued with this prefix, so it cannot be changed. Add a new identity to start a new series."
+        },
+        "numberStartFrom": {
+            "label": "Start number",
+            "help": "Use this to continue a series you already use elsewhere. Leave blank to start from the beginning."
+        },
+        "footerText": {
+            "label": "Footer note",
+            "help": "Printed at the bottom of the invoice or receipt."
+        },
+        "termsText": { "label": "Terms and conditions" },
+        "bankDetails": {
+            "label": "Bank details",
+            "help": "Account name, number, bank and branch code, as you want them printed."
+        },
+        "offlineModes": {
+            "label": "Payment modes",
+            "placeholder": "All payment modes",
+            "help": "Leave empty to accept every offline payment mode of your institute.",
+            "loadFailed": "Could not load your payment modes. The saved choice is kept."
+        },
+        "centres": {
+            "label": "{{centres}} that use this identity",
+            "placeholder": "Select {{centres}}",
+            "help": "A {{centre}} can use one identity. Picking one that uses another identity moves it here.",
+            "usesOther": "{{name}} (now uses “{{identity}}”)"
+        },
+        "isDefault": {
+            "label": "Default identity",
+            "help": "Used for everything that has no identity of its own. Only one identity can be the default."
+        },
+        "active": {
+            "label": "In use",
+            "help": "Turn off to stop printing these details on new invoices and receipts without deleting them."
+        },
+        "errors": {
+            "nameRequired": "Enter a name.",
+            "tooLong": "Use at most {{max}} characters.",
+            "email": "Enter a valid email address.",
+            "prefix": "Use up to 24 letters, digits and - / _ . starting with a letter or digit.",
+            "startNumber": "Enter a whole number, 0 or more."
+        }
+    },
+    "centreRules": {
+        "title": "{{centre}} staff and fees",
+        "description": "Choose what the staff of a {{centre}} can see and do with fees.",
+        "loadFailed": "Could not load these settings.",
+        "scope": {
+            "label": "Show {{centre}} staff only their own fees",
+            "help": "Staff of a {{centre}} see fees and payments of their own students only."
+        },
+        "collection": {
+            "label": "Let {{centre}} staff collect fees",
+            "help": "They can record an offline payment and give a discount, for their own students only."
+        },
+        "maxDiscount": {
+            "label": "Largest discount they can give (%)",
+            "help": "A percent of the fee. 0 means they cannot give a discount.",
+            "error": "Enter a number from 0 to 100."
+        },
+        "feePlan": {
+            "label": "Let {{centre}} staff enrol on a fee plan",
+            "help": "When they add a student, they can pick one of your institute's fee plans for the batch."
+        },
+        "needsCollection": "Turn on fee collection to use this.",
+        "save": "Save",
+        "saving": "Saving…",
+        "saved": "Settings saved.",
+        "saveFailed": "Could not save these settings. Nothing was changed."
+    }
+}
