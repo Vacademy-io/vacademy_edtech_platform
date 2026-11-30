@@ -63,7 +63,10 @@ export interface SelfSignupDetails {
     institute_name: string;
     institute_type: string;
     city: string;
+    /** An Indian state, or a free-text region elsewhere (may be empty). */
     state: string;
+    /** Decides the billing currency: India is billed in rupees with GST. */
+    country?: string;
     teachers?: number;
     /** "Buy <plan>" sign-up: no free trial, the app opens on that plan's payment. */
     buy?: string;
@@ -106,8 +109,21 @@ export const signupErrorMessage = (error: unknown): string | undefined => {
     return data?.ex || data?.message;
 };
 
-export const requestSignupOtp = async (product: string, email: string): Promise<void> => {
-    await axios.post(`${API}/request-otp`, { product, email });
+/** Who is signing up, typed on the first screen: kept so the team can reach someone who stops there. */
+export interface SignupStartDetails {
+    full_name?: string;
+    phone?: string;
+    institute_name?: string;
+    country?: string;
+    buy?: string;
+}
+
+export const requestSignupOtp = async (
+    product: string,
+    email: string,
+    start?: SignupStartDetails & Partial<SignupContext>
+): Promise<void> => {
+    await axios.post(`${API}/request-otp`, { ...start, product, email });
 };
 
 export const verifySignupOtp = async (

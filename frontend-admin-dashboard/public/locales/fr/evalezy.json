@@ -82,7 +82,7 @@
         "closedBody": "Connectez-vous ou contactez-nous pour obtenir un compte.",
         "title": "Commencez votre essai gratuit",
         "subtitle": "{{days}} jours gratuits. Sans carte bancaire.",
-        "subtitleCredits": "{{days}} jours gratuits avec {{credits}} crédits IA (1 crédit = 1 page corrigée). Sans carte bancaire.",
+        "subtitleCredits": "{{days}} jours gratuits avec {{credits}} pages de correction. Sans carte bancaire.",
         "detailsTitle": "Vous et votre établissement",
         "detailsSubtitle": "Plus qu’une étape pour démarrer votre essai de {{days}} jours.",
         "google": "Continuer avec Google",
@@ -113,7 +113,7 @@
         "state": "État",
         "noCard": "Sans carte bancaire. Vos rapports restent disponibles après l’essai.",
         "buyTitle": "Créez votre compte pour acheter {{plan}}",
-        "buySubtitle": "Le paiement se fait à l’écran suivant. Les crédits de l’offre sont ajoutés dès que le paiement est validé.",
+        "buySubtitle": "Dites-nous qui vous êtes, puis payez aux écrans suivants. Votre forfait démarre dès le paiement.",
         "buyDetailsSubtitle": "Plus qu’une étape, puis le paiement de {{plan}}.",
         "buyStart": "Créer le compte et passer au paiement",
         "buyNote": "Rien n’est débité avant le paiement à l’écran suivant.",
@@ -143,7 +143,9 @@
             "b5": "2 à 5",
             "b15": "6 à 15",
             "b16": "Plus de 15"
-        }
+        },
+        "country": "Pays",
+        "region": "État ou région"
     },
     "trial": {
         "left_one": "Essai gratuit : {{count}} jour restant",
