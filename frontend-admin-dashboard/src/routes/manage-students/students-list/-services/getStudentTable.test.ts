@@ -3,7 +3,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 vi.mock('@/lib/auth/axiosInstance', () => ({ default: { post: vi.fn() } }));
 
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
-import { ALL_STUDENTS_PAGE_SIZE, fetchAllStudentPages } from './getStudentTable';
+import {
+    ALL_STUDENTS_PAGE_SIZE,
+    SELECT_ALL_ROWS_PER_CALL,
+    fetchAllMatchingStudents,
+    fetchAllStudentPages,
+} from './getStudentTable';
 
 const post = vi.mocked(authenticatedAxiosInstance.post);
 
@@ -64,6 +69,50 @@ describe('fetchAllStudentPages', () => {
     it('makes one request for a list that fits on a page', async () => {
         post.mockResolvedValueOnce(page(ids(0, 70), 70, true));
         expect(await fetchAllStudentPages({ institute_ids: ['inst'] } as never)).toHaveLength(70);
+        expect(post).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('fetchAllMatchingStudents (Select all)', () => {
+    const filters = { institute_ids: ['inst'], statuses: ['ACTIVE'] } as never;
+
+    it('reads every matching id once, then rows by id in small batches, in list order', async () => {
+        vi.useFakeTimers();
+        const all = ids(0, 1_200);
+        post.mockImplementation(async (url: string, body: unknown) => {
+            if (url.endsWith('/all/user-ids')) return { data: { user_ids: all, total: all.length } };
+            const { user_ids } = body as { user_ids: string[] };
+            return { data: user_ids.map((id) => ({ id: `row-${id}`, user_id: id })) };
+        });
+        const progress: Array<[number, number]> = [];
+
+        const run = fetchAllMatchingStudents(filters, (loaded, total) => progress.push([loaded, total]));
+        await vi.runAllTimersAsync();
+        const rows = await run;
+
+        expect(rows.map((r) => r.user_id)).toEqual(all);
+        const urls = post.mock.calls.map(([url]) => url as string);
+        expect(urls.filter((u) => u.endsWith('/all/user-ids'))).toHaveLength(1);
+        const batches = post.mock.calls.filter(([url]) => (url as string).endsWith('/by-user-ids'));
+        expect(batches.map(([, body]) => (body as { user_ids: string[] }).user_ids.length)).toEqual([
+            SELECT_ALL_ROWS_PER_CALL,
+            SELECT_ALL_ROWS_PER_CALL,
+            200,
+        ]);
+        for (const [, body] of batches) {
+            expect((body as { filter: unknown }).filter).toBe(filters);
+        }
+        expect(progress).toEqual([
+            [0, 1_200],
+            [500, 1_200],
+            [1_000, 1_200],
+            [1_200, 1_200],
+        ]);
+    });
+
+    it('asks for no rows when nobody matches', async () => {
+        post.mockResolvedValueOnce({ data: { user_ids: [], total: 0 } });
+        expect(await fetchAllMatchingStudents(filters)).toEqual([]);
         expect(post).toHaveBeenCalledTimes(1);
     });
 });
