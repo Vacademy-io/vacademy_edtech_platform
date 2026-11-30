@@ -109,6 +109,11 @@
             "label": "Tax registration number",
             "placeholder": "e.g. 22AAAAA0000A1Z5"
         },
+        "legalName": {
+            "label": "Registered (legal) name",
+            "placeholder": "e.g. Example Edtech Pvt. Ltd.",
+            "hint": "Printed on tax invoices when the company's registered name differs from the institute name."
+        },
         "hsnSac": {
             "label": "HSN / SAC code",
             "placeholder": "e.g. 999293 (education services)",
@@ -128,5 +133,26 @@
             "description": "Override the default components for a specific package type. At invoice time, each line item uses its package type's components, falling back to the default set above.",
             "emptyOverride": "No override for {{packageType}} — the default components above will apply."
         }
+    },
+    "invoiceLogo": {
+        "title": "Invoice logo",
+        "description": "Printed on invoice PDFs whose template shows the invoice logo. Leave it empty to use the institute logo.",
+        "upload": "Upload logo",
+        "change": "Change logo",
+        "remove": "Remove",
+        "empty": "No invoice logo. The institute logo is used.",
+        "previewAlt": "Invoice logo",
+        "loading": "Loading invoice logo…",
+        "loadFailed": "Could not load the invoice logo.",
+        "saved": "Invoice logo saved",
+        "removed": "Invoice logo removed",
+        "saveFailed": "Could not save the invoice logo",
+        "uploadFailed": "Logo upload failed"
+    },
+    "terms": {
+        "title": "Notes & terms",
+        "description": "Printed on every invoice whose template shows the terms. Leave it empty to hide the section.",
+        "htmlModeHint": "This text has formatting the invoice layout depends on (for example bold lines), so it is edited as HTML to keep it exactly as it prints.",
+        "placeholder": "e.g. Fees once paid are subject to the refund policy…"
     }
 }

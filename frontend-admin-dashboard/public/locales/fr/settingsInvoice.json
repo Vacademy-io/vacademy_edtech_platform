@@ -110,6 +110,11 @@
             "label": "Numéro d'immatriculation fiscale",
             "placeholder": "ex. 22AAAAA0000A1Z5"
         },
+        "legalName": {
+            "label": "Raison sociale (nom légal)",
+            "placeholder": "ex. Example Edtech SARL",
+            "hint": "Imprimé sur les factures fiscales lorsque le nom légal de la société diffère du nom de l'institut."
+        },
         "hsnSac": {
             "label": "Code HSN / SAC",
             "placeholder": "ex. 999293 (services d'éducation)",
@@ -129,5 +134,26 @@
             "description": "Remplacez les composantes par défaut pour un type de formule spécifique. Lors de la facturation, chaque ligne utilise les composantes de son type de formule, avec repli sur l'ensemble par défaut ci-dessus.",
             "emptyOverride": "Aucun remplacement pour {{packageType}} — les composantes par défaut ci-dessus s'appliqueront."
         }
+    },
+    "invoiceLogo": {
+        "title": "Logo de facture",
+        "description": "Imprimé sur les factures PDF dont le modèle affiche le logo de facture. Laissez vide pour utiliser le logo de l'institut.",
+        "upload": "Téléverser un logo",
+        "change": "Changer le logo",
+        "remove": "Supprimer",
+        "empty": "Aucun logo de facture. Le logo de l'institut est utilisé.",
+        "previewAlt": "Logo de facture",
+        "loading": "Chargement du logo de facture…",
+        "loadFailed": "Impossible de charger le logo de facture.",
+        "saved": "Logo de facture enregistré",
+        "removed": "Logo de facture supprimé",
+        "saveFailed": "Impossible d'enregistrer le logo de facture",
+        "uploadFailed": "Échec du téléversement du logo"
+    },
+    "terms": {
+        "title": "Notes et conditions",
+        "description": "Imprimées sur chaque facture dont le modèle affiche les conditions. Laissez vide pour masquer la section.",
+        "htmlModeHint": "Ce texte contient une mise en forme dont dépend la mise en page de la facture (par exemple des lignes en gras) ; il se modifie donc en HTML pour rester exactement tel qu'il s'imprime.",
+        "placeholder": "ex. Les frais payés sont soumis à la politique de remboursement…"
     }
 }

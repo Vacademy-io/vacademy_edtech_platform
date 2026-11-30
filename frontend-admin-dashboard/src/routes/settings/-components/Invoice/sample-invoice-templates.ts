@@ -76,6 +76,15 @@ const PDF_VARIABLES = [
     // One row per class (Session N | Date | Subject | Day | Fee) from line items written as
     // "date | subject". Goes inside a 5-column <table><tbody>, like {{line_items}}.
     '{{session_rows}}',
+    // Letterhead lines of their own, and each tax component on its own (e.g. CGST and SGST in
+    // separate columns, in configured order). Blank when not set / not configured.
+    '{{institute_website}}', '{{institute_pin_code}}', '{{institute_legal_name}}',
+    // URL of the invoice logo (Settings → Invoice → Invoice logo, else the institute logo), for
+    // <img src="…"> sized by the template itself.
+    '{{invoice_logo_url}}',
+    '{{tax_component_1_label}}', '{{tax_component_1_rate}}', '{{tax_component_1_amount}}',
+    '{{tax_component_2_label}}', '{{tax_component_2_rate}}', '{{tax_component_2_amount}}',
+    '{{tax_component_3_label}}', '{{tax_component_3_rate}}', '{{tax_component_3_amount}}',
 ];
 
 const EMAIL_VARIABLES = [
