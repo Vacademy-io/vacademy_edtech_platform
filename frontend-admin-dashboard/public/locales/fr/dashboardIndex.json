@@ -256,6 +256,12 @@
                 "loading": "Ouverture de la discussion…"
             },
             "followUps": "Questions suggérées",
+            "videos": {
+                "label": "Vidéos associées",
+                "watch": "Regarder",
+                "webinarRecording": "Enregistrement du webinaire",
+                "opensInNewTab": "S'ouvre dans un nouvel onglet"
+            },
             "activity": {
                 "thinking": "Réflexion…",
                 "working": "Traitement en cours…"

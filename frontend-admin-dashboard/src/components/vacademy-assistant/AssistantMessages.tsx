@@ -19,6 +19,7 @@ import {
 import { MyButton } from '@/components/design-system/button';
 import { cn } from '@/lib/utils';
 import { formatMessageTime } from './assistant-format';
+import { RelatedVideos } from './AssistantVideoCards';
 import type { AssistantAction, AssistantMessage } from './types';
 
 const FOCUS_RING =
@@ -191,6 +192,9 @@ export function MessageBubble({
                         message.streaming && <span className="text-neutral-400">…</span>
                     )}
                 </div>
+                {!message.streaming && message.videos?.length ? (
+                    <RelatedVideos videos={message.videos} />
+                ) : null}
                 {!message.streaming && message.content && (
                     <div className="flex items-center gap-1 px-1">
                         {time && <span className="text-2xs text-neutral-400">{time}</span>}
