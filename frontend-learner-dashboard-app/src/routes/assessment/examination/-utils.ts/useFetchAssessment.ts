@@ -311,8 +311,11 @@ export const fetchPreviewData = async (
 
     const durationData = await getDuration();
     if (response.status === 200) {
-      // Clone response data to avoid direct mutation
-      const responseData = { ...response.data, ...durationData };
+      // Clone response data to avoid direct mutation. The assessment id goes on
+      // the paper: autosave and submit must send the id of the test whose
+      // attempt this is, not "InstructionID_and_AboutID", which opening any
+      // other test's page (another tab) overwrites.
+      const responseData = { ...response.data, ...durationData, assessment_id };
 
       // Iterate over sections to check for randomization
       responseData.section_dtos = responseData.section_dtos.map(

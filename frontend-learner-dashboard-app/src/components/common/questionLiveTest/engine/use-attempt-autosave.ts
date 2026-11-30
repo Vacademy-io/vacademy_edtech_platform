@@ -18,7 +18,7 @@ import { buildAttemptPayload } from "./attempt-payload";
 import {
   getServerStartEndTime,
   getServerStartMs,
-  readStoredAssessmentId,
+  readAttemptAssessmentId,
 } from "./attempt-storage";
 import { shouldAutosave } from "./clock-logic";
 import { applyGrantedTime } from "./granted-time";
@@ -55,7 +55,7 @@ export function useAttemptAutosave({ playMode }: { playMode: string }) {
   const sendFormattedData = useCallback(async () => {
     const state = useAssessmentStore.getState();
     state.setRemoteSaveStatus("saving");
-    const assessmentId = await readStoredAssessmentId();
+    const assessmentId = await readAttemptAssessmentId();
     const formattedData = await formatDataFromStore(assessmentId ?? "", "LIVE");
 
     let lastError: unknown;

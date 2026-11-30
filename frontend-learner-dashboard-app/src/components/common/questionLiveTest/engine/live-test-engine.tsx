@@ -61,7 +61,7 @@ export function LiveTestEngine({
     assessmentName: attempt.assessmentName,
     resultType: attempt.resultType,
   });
-  const navigation = useQuestionNavigation();
+  const navigation = useQuestionNavigation({ playMode: attempt.playMode });
   const hasAssessment = useAssessmentStore((s) => Boolean(s.assessment));
   useManualPaperDefaultScreen(attempt.evaluationType);
   useMarkOpenQuestionVisited();

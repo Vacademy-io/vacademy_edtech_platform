@@ -97,7 +97,8 @@
             "previous": "السابق",
             "previousAriaLabel": "السؤال السابق",
             "next": "التالي",
-            "saveAndNext": "حفظ والتالي"
+            "saveAndNext": "حفظ والتالي",
+            "sectionOpensLater": "سيُفتح قسم {{section}} عند انتهاء وقت هذا القسم."
         }
     },
     "coding": {

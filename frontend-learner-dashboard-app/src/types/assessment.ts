@@ -54,6 +54,12 @@ export interface AssessmentPreviewData {
   attempt_id: string;
   assessment_user_registration_id: string;
   /**
+   * The assessment this paper (and its attempt) belongs to, stamped by the
+   * start and resume flows; the server's preview does not carry it. Absent on
+   * a paper loaded before the stamp existed.
+   */
+  assessment_id?: string;
+  /**
    * Exam screen chosen for this assessment (start and resume previews).
    * null or absent = the default screen; see `types/exam-theme.ts`.
    */

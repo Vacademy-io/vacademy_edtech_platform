@@ -97,7 +97,8 @@
             "previous": "Précédent",
             "previousAriaLabel": "Question précédente",
             "next": "Suivant",
-            "saveAndNext": "Enregistrer et suivant"
+            "saveAndNext": "Enregistrer et suivant",
+            "sectionOpensLater": "{{section}} s’ouvrira à la fin du temps de cette section."
         }
     },
     "coding": {

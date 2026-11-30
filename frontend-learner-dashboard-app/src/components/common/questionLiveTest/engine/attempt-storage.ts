@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { Preferences } from "@capacitor/preferences";
 import { safeParse } from "@/lib/storage";
+import { useAssessmentStore } from "@/stores/assessment-store";
 
 /** Server start and end time of the attempt, written by the start flow. */
 export const getServerStartEndTime = async () => {
@@ -21,6 +22,18 @@ export const readStoredAssessmentId = async () => {
   return safeParse<{ assessment_id?: string } | null>(stored.value, null)
     ?.assessment_id;
 };
+
+/**
+ * The assessment the loaded paper and its attempt belong to: what autosave,
+ * submit and learner requests must send with the attempt id. The start and
+ * resume flows stamp it on the paper. "InstructionID_and_AboutID" is shared
+ * device storage that opening another test's page (another tab) overwrites,
+ * so it is only the fallback for a paper loaded before the stamp existed;
+ * pairing it with this attempt made the server refuse every save and submit.
+ */
+export const readAttemptAssessmentId = async (): Promise<string | undefined> =>
+  useAssessmentStore.getState().assessment?.assessment_id ||
+  (await readStoredAssessmentId());
 
 export interface AttemptContext {
   /** "" until storage has been read. */
