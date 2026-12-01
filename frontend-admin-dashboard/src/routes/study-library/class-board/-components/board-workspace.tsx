@@ -1401,6 +1401,9 @@ export function BoardWorkspace({
                             !target?.closest?.('[data-board-live="true"], [data-board-strip]')
                         ) {
                             runtime.setInteractive(live, false);
+                            // On the canvas that tap only ends "Use it": it
+                            // must not also leave a dot of ink (or start a shape).
+                            if (target?.tagName === 'CANVAS') event.stopPropagation();
                         }
                     }}
                 >
