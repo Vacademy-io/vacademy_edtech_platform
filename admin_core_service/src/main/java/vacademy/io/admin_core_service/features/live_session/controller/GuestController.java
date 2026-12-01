@@ -1,5 +1,7 @@
 package vacademy.io.admin_core_service.features.live_session.controller;
 
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -7,10 +9,12 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import vacademy.io.admin_core_service.features.live_session.dto.GetSessionDetailsBySessionIdResponseDTO;
 import vacademy.io.admin_core_service.features.live_session.dto.MarkAttendanceRequestDTO;
+import vacademy.io.admin_core_service.features.live_session.entity.LiveSession;
 import vacademy.io.admin_core_service.features.live_session.entity.SessionGuestRegistration;
 import vacademy.io.admin_core_service.features.live_session.entity.SessionSchedule;
 import vacademy.io.admin_core_service.features.live_session.provider.manager.BbbMeetingManager;
 import vacademy.io.admin_core_service.features.live_session.repository.LiveSessionLogsRepository;
+import vacademy.io.admin_core_service.features.live_session.repository.LiveSessionRepository;
 import vacademy.io.admin_core_service.features.live_session.repository.SessionGuestRegistrationRepository;
 import vacademy.io.admin_core_service.features.live_session.repository.SessionScheduleRepository;
 import vacademy.io.admin_core_service.features.live_session.service.GetSessionByIdService;
@@ -45,6 +49,12 @@ public class GuestController {
 
     @Autowired
     private SessionGuestRegistrationRepository guestRegistrationRepository;
+
+    @Autowired
+    private LiveSessionRepository liveSessionRepository;
+
+    @Autowired
+    private ObjectMapper objectMapper;
 
     @Autowired
     private vacademy.io.admin_core_service.features.live_session.service.LiveSessionPaymentService liveSessionPaymentService;
@@ -130,7 +140,8 @@ public class GuestController {
                 .orElseGet(() -> "guest-" + UUID.randomUUID().toString().substring(0, 8));
 
         String joinUrl = bbbMeetingManager.buildJoinUrlForUser(
-                providerMeetingId, displayName, guestId, "VIEWER", null);
+                providerMeetingId, displayName, guestId, "VIEWER", null, null, null, null,
+                hidesWhiteboardOnJoin(schedule.getSessionId()));
 
         markGuestBbbAttendance(schedule.getSessionId(), scheduleId, userSourceType, guestId,
                 displayName, providerMeetingId);
@@ -168,6 +179,29 @@ public class GuestController {
         } catch (Exception e) {
             log.warn("[BBB Guest] Registration lookup failed for {}: {}", registrationId, e.getMessage());
             return Optional.empty();
+        }
+    }
+
+    /**
+     * The session's bbb_config.hide_whiteboard_on_join. Missing or unreadable config
+     * keeps the whiteboard open, as before the option existed.
+     */
+    private boolean hidesWhiteboardOnJoin(String sessionId) {
+        if (sessionId == null) {
+            return false;
+        }
+        try {
+            String json = liveSessionRepository.findById(sessionId)
+                    .map(LiveSession::getBbbConfigJson)
+                    .orElse(null);
+            if (json == null || json.isBlank()) {
+                return false;
+            }
+            Map<String, Object> cfg = objectMapper.readValue(json, new TypeReference<Map<String, Object>>() {});
+            return cfg != null && Boolean.TRUE.equals(cfg.get("hide_whiteboard_on_join"));
+        } catch (Exception e) {
+            log.warn("[BBB] Failed to read bbb config for guest join, session {}: {}", sessionId, e.getMessage());
+            return false;
         }
     }
 

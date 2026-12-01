@@ -1,15 +1,18 @@
 package vacademy.io.admin_core_service.features.live_session.controller;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.util.ReflectionTestUtils;
+import vacademy.io.admin_core_service.features.live_session.entity.LiveSession;
 import vacademy.io.admin_core_service.features.live_session.entity.SessionGuestRegistration;
 import vacademy.io.admin_core_service.features.live_session.entity.SessionSchedule;
 import vacademy.io.admin_core_service.features.live_session.provider.manager.BbbMeetingManager;
 import vacademy.io.admin_core_service.features.live_session.repository.LiveSessionLogsRepository;
+import vacademy.io.admin_core_service.features.live_session.repository.LiveSessionRepository;
 import vacademy.io.admin_core_service.features.live_session.repository.SessionGuestRegistrationRepository;
 import vacademy.io.admin_core_service.features.live_session.repository.SessionScheduleRepository;
 import vacademy.io.admin_core_service.features.live_session.service.LiveSessionPaymentService;
@@ -20,6 +23,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
@@ -45,6 +49,7 @@ class GuestControllerBbbJoinTest {
     private SessionGuestRegistrationRepository registrationRepository;
     private LiveSessionLogsRepository logsRepository;
     private BbbMeetingManager bbbMeetingManager;
+    private LiveSessionRepository liveSessionRepository;
 
     @BeforeEach
     void setUp() {
@@ -53,6 +58,7 @@ class GuestControllerBbbJoinTest {
         registrationRepository = mock(SessionGuestRegistrationRepository.class);
         logsRepository = mock(LiveSessionLogsRepository.class);
         bbbMeetingManager = mock(BbbMeetingManager.class);
+        liveSessionRepository = mock(LiveSessionRepository.class);
         LiveSessionPaymentService paymentService = mock(LiveSessionPaymentService.class);
 
         ReflectionTestUtils.setField(controller, "scheduleRepository", scheduleRepository);
@@ -60,13 +66,17 @@ class GuestControllerBbbJoinTest {
         ReflectionTestUtils.setField(controller, "liveSessionLogsRepository", logsRepository);
         ReflectionTestUtils.setField(controller, "bbbMeetingManager", bbbMeetingManager);
         ReflectionTestUtils.setField(controller, "liveSessionPaymentService", paymentService);
+        ReflectionTestUtils.setField(controller, "liveSessionRepository", liveSessionRepository);
+        ReflectionTestUtils.setField(controller, "objectMapper", new ObjectMapper());
 
         when(scheduleRepository.findById(SCHEDULE)).thenReturn(Optional.of(
                 SessionSchedule.builder().id(SCHEDULE).sessionId(SESSION).providerMeetingId(MEETING).build()));
         when(paymentService.isRegistrationCleared(anyString(), any())).thenReturn(true);
         when(bbbMeetingManager.isMeetingRunning(MEETING, null)).thenReturn(true);
-        when(bbbMeetingManager.buildJoinUrlForUser(eq(MEETING), anyString(), anyString(), eq("VIEWER"), isNull()))
-                .thenAnswer(inv -> "https://bbb/join?name=" + inv.getArgument(1) + "&userID=" + inv.getArgument(2));
+        when(bbbMeetingManager.buildJoinUrlForUser(eq(MEETING), anyString(), anyString(), eq("VIEWER"), isNull(),
+                isNull(), isNull(), isNull(), anyBoolean()))
+                .thenAnswer(inv -> "https://bbb/join?name=" + inv.getArgument(1) + "&userID=" + inv.getArgument(2)
+                        + ((boolean) inv.getArgument(8) ? "&hideWhiteboard" : ""));
     }
 
     private void registered(String sessionId, String name) {
@@ -165,5 +175,30 @@ class GuestControllerBbbJoinTest {
         assertTrue(response.getBody().get("joinUrl").startsWith("https://bbb/join?name=Walk-in&userID=guest-"));
         verify(logsRepository).upsertBbbJoinAttendance(anyString(), eq(SESSION), eq(SCHEDULE),
                 eq("GUEST"), anyString(), eq("Walk-in | role=VIEWER | guest=true"), anyString(), eq(MEETING));
+    }
+
+    @Test
+    @DisplayName("session with hide_whiteboard_on_join: guest joins with the whiteboard minimized")
+    void hideWhiteboardOnJoinReachesGuestJoinUrl() {
+        when(liveSessionRepository.findById(SESSION)).thenReturn(Optional.of(
+                LiveSession.builder().id(SESSION).bbbConfigJson("{\"hide_whiteboard_on_join\":true}").build()));
+
+        ResponseEntity<Map<String, String>> response = controller.guestBbbJoin(SCHEDULE, "Walk-in", null);
+
+        assertTrue(response.getBody().get("joinUrl").endsWith("&hideWhiteboard"));
+    }
+
+    @Test
+    @DisplayName("option off or unreadable config: whiteboard stays as before")
+    void whiteboardShownWhenOptionOffOrConfigBroken() {
+        when(liveSessionRepository.findById(SESSION)).thenReturn(Optional.of(
+                LiveSession.builder().id(SESSION).bbbConfigJson("{\"hide_whiteboard_on_join\":false}").build()));
+        assertTrue(!controller.guestBbbJoin(SCHEDULE, "Walk-in", null).getBody().get("joinUrl")
+                .contains("hideWhiteboard"));
+
+        when(liveSessionRepository.findById(SESSION)).thenReturn(Optional.of(
+                LiveSession.builder().id(SESSION).bbbConfigJson("not json").build()));
+        assertTrue(!controller.guestBbbJoin(SCHEDULE, "Walk-in", null).getBody().get("joinUrl")
+                .contains("hideWhiteboard"));
     }
 }

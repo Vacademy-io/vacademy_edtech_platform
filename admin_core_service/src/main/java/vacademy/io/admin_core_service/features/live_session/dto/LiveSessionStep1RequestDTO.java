@@ -108,6 +108,10 @@ public class LiveSessionStep1RequestDTO {
         // Viewers only; persisted as activeness_score. Must stay declared here —
         // this DTO is typed, so an undeclared key never reaches bbb_config_json.
         private Boolean activenessScore;
+        // Start everyone (host and learners) with the whiteboard/presentation area
+        // minimized. It still opens when the host draws, changes slide or shares a
+        // screen. Persisted as hide_whiteboard_on_join; read at join time.
+        private Boolean hideWhiteboardOnJoin;
     }
 
     @Data
