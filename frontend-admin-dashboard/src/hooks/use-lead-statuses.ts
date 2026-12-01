@@ -5,6 +5,7 @@
  * Reads/writes the per-institute status catalog via the lead-status CRUD endpoints so
  * statuses are queryable/reportable, and exposes a reconcile helper for the settings UI.
  */
+import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
@@ -64,6 +65,8 @@ export async function fetchLeadStatuses(): Promise<LeadStatus[]> {
     }
 }
 
+const NO_STATUSES: LeadStatus[] = [];
+
 export function useLeadStatuses(options?: { skip?: boolean }): {
     statuses: LeadStatus[];
     filterStatuses: LeadStatus[];
@@ -76,15 +79,17 @@ export function useLeadStatuses(options?: { skip?: boolean }): {
         gcTime: 10 * 60 * 1000,
         enabled: !options?.skip,
     });
-    const statuses = data ?? [];
-    return {
-        statuses,
-        // Statuses an institute chose to offer in the Lead Status FILTER. A status kept
-        // out of here is still assignable and still renders on the leads carrying it —
-        // only the filter list drops it. Undefined (pre-migration payloads) means shown.
-        filterStatuses: statuses.filter((s) => s.show_in_filter !== false),
-        isLoading,
-    };
+    // Same array on every render until the data changes: callers sync state from these in
+    // effects, and a fresh `[]` each render while loading made Lead Settings loop and freeze.
+    const statuses = data ?? NO_STATUSES;
+    // Statuses an institute chose to offer in the Lead Status FILTER. A status kept
+    // out of here is still assignable and still renders on the leads carrying it —
+    // only the filter list drops it. Undefined (pre-migration payloads) means shown.
+    const filterStatuses = useMemo(
+        () => statuses.filter((s) => s.show_in_filter !== false),
+        [statuses]
+    );
+    return { statuses, filterStatuses, isLoading };
 }
 
 async function createLeadStatus(payload: LeadStatusDraft): Promise<void> {
