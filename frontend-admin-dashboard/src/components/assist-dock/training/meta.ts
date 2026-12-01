@@ -1,6 +1,7 @@
 import {
     AddressBook,
     BookOpen,
+    CalendarCheck,
     Buildings,
     ChartBar,
     ChartLineUp,
@@ -32,6 +33,11 @@ export function sectionIcon(name: string): Icon {
     if (/live|session|webinar|class/.test(n)) return VideoCamera;
     if (/assess|test|exam|quiz/.test(n)) return Exam;
     if (/payment|fee|invoice|price/.test(n)) return CurrencyInr;
+    if (/payroll|salary|payslip|bonus|bank/.test(n)) return CurrencyInr;
+    if (/attendance|shift|holiday|leave/.test(n)) return CalendarCheck;
+    if (/people|employee|staff|department|my hr/.test(n)) return UsersThree;
+    if (/compliance|filing|tax|gratuity|challan/.test(n)) return Certificate;
+    if (/finance|journal|p&l/.test(n)) return ChartBar;
     if (/certificate/.test(n)) return Certificate;
     if (/course|batch|program/.test(n)) return BookOpen;
     if (/doubt/.test(n)) return ChatCircleDots;
@@ -78,6 +84,18 @@ export const POPULAR_QUESTIONS: Record<string, string[]> = {
         'Assign leads to a counsellor',
         'Create an audience list',
         'Track calls with leads',
+    ],
+    erp: [
+        'How do I run payroll?',
+        'Generate and email payslips',
+        'Approve a leave request',
+        'Download the PF file',
+        'Add an employee',
+        'Set up salary for an employee',
+        'Add a bonus to salary',
+        'Mark attendance for the day',
+        'File ESI and professional tax',
+        'Approve expense claims and loans',
     ],
 };
 
