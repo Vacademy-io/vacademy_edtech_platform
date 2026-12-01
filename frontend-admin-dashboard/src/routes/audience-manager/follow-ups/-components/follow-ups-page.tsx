@@ -668,6 +668,8 @@ const FollowUpsContent = () => {
                     responseId: vm.responseId,
                     userId: vm.userId ?? undefined,
                     preferredNumberId,
+                    // Names the post-call panel; without it the panel says "Lead".
+                    leadName: vm.name || undefined,
                 });
             },
             canCall: (vm) => {
