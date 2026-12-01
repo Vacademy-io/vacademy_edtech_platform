@@ -17,6 +17,8 @@ import { Users } from '@phosphor-icons/react';
 import { MembershipAnalytics } from './-components/MembershipAnalytics';
 import { FilterStatsCard } from './-components/FilterStatsCard';
 import { ActiveFiltersDisplay } from '@/components/common/filters/ActiveFiltersDisplay';
+import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
+import { OtherTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 
 export const Route = createLazyFileRoute('/membership-stats/')({
     component: () => (
@@ -40,9 +42,11 @@ function MembershipStatsLayoutPage() {
     const [selectedUserTypes, setSelectedUserTypes] = useState<SelectOption[]>([]);
     const [packageSessionFilter, setPackageSessionFilter] = useState<PackageSessionFilter>({});
 
+    // Same name as the menu entry: "<invite term> Stats".
+    const inviteTerm = getTerminology(OtherTerms.Invite, SystemTerms.Invite);
     useEffect(() => {
-        setNavHeading(<h1 className="text-lg">{t('navHeading')}</h1>);
-    }, [setNavHeading, t]);
+        setNavHeading(<h1 className="text-lg">{t('navHeading', { term: inviteTerm })}</h1>);
+    }, [setNavHeading, t, inviteTerm]);
 
     // Get institute details from Zustand store
     const instituteDetails = useInstituteDetailsStore((state) => state.instituteDetails);
@@ -208,7 +212,7 @@ function MembershipStatsLayoutPage() {
     return (
         <>
             <Helmet>
-                <title>{t('pageTitle')}</title>
+                <title>{t('pageTitle', { term: inviteTerm })}</title>
                 <meta name="description" content={t('pageDescription')} />
             </Helmet>
 

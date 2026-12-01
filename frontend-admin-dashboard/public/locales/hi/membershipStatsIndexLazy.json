@@ -1,5 +1,5 @@
 {
-    "navHeading": "सदस्यता आँकड़े",
-    "pageTitle": "नामांकन आँकड़े",
+    "navHeading": "{{term}} आंकड़े",
+    "pageTitle": "{{term}} आंकड़े",
     "pageDescription": "सदस्यता आँकड़े और वर्गीकरण देखें"
 }
