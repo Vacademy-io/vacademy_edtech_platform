@@ -24,6 +24,7 @@ import {
 } from '@/routes/ai-center/-components/ExtractOptionsPanel';
 import type { SectionMode } from '@/routes/ai-center/-services/ai-center-service';
 import { cn } from '@/lib/utils';
+import { isAxiosError } from 'axios';
 
 const ACCEPTED_FORMATS = '.pdf,.doc,.docx,.ppt,.pptx,.html';
 const ACCEPTED_EXTENSIONS = ['pdf', 'doc', 'docx', 'ppt', 'pptx', 'html'];
@@ -156,9 +157,30 @@ const GenerateAiQuestionPaperComponent = ({
             console.log(error);
             setLoader(false);
             setPhase('idle');
-            setErrorMessage(t('errors.generateFailed'));
+            setErrorMessage(extractErrorMessage(error));
         },
     });
+
+    // The server refuses an extraction before reading the file when the
+    // institute is out of AI credits (402, with the estimate) or over its AI
+    // usage limit (429). Say so, instead of blaming the file.
+    const extractErrorMessage = (error: unknown): string => {
+        if (!isAxiosError(error)) return t('errors.generateFailed');
+        if (error.response?.status === 402) {
+            const estimate = error.response.data?.detail?.estimate;
+            const needed = Number(estimate?.estimated_credits);
+            const available = Number(estimate?.current_balance);
+            if (estimate && Number.isFinite(needed) && Number.isFinite(available)) {
+                return t('errors.notEnoughCreditsDetail', {
+                    needed: Math.ceil(needed),
+                    available: Math.max(0, Math.floor(available)),
+                });
+            }
+            return t('errors.notEnoughCredits');
+        }
+        if (error.response?.status === 429) return t('errors.usageLimit');
+        return t('errors.generateFailed');
+    };
 
     const pollGenerateAssessment = (pdfId?: string, prompt?: string, taskId?: string) => {
         generateAssessmentMutation.mutate({
