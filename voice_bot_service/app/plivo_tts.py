@@ -129,6 +129,67 @@ def plivo_credentials() -> Tuple[str, str]:
     return (s.plivo_tts_auth_id or "").strip(), (s.plivo_tts_auth_token or "").strip()
 
 
+# ── pronunciation dictionary ──────────────────────────────────────────────
+# Brand names the voices get wrong (VoomSales came out "Woom-sales" in 2 of 8
+# takes; with the dictionary 15 of 15 were V). The dictionary lives on the
+# Plivo account (name `voice-bot-brands`, created 2026-12-01; rules are edited
+# with PATCH /TTS/PronunciationDictionaries/{id}/). We look it up BY NAME and
+# cache the id, so a deleted or renamed dictionary is skipped, never an error.
+_DICT_TTL_FOUND = 3600.0
+_DICT_TTL_MISSING = 300.0
+_dict_cache: Dict[str, object] = {"id": None, "at": None}
+
+
+def forget_dictionary() -> None:
+    """Drop the cached id (Plivo refused it); the next lookup refreshes it."""
+    _dict_cache["id"] = None
+    _dict_cache["at"] = None
+
+
+async def plivo_dictionary_id(*, session=None, now: Optional[float] = None) -> Optional[str]:
+    name = (get_settings().plivo_tts_dictionary or "").strip()
+    if not name:
+        return None
+    import time
+    t = time.monotonic() if now is None else now
+    at = _dict_cache["at"]
+    if at is not None:
+        ttl = _DICT_TTL_FOUND if _dict_cache["id"] else _DICT_TTL_MISSING
+        if t - float(at) < ttl:
+            return _dict_cache["id"]  # type: ignore[return-value]
+    auth_id, auth_token = plivo_credentials()
+    if not auth_id or not auth_token:
+        return None
+    found: Optional[str] = None
+    try:
+        import aiohttp
+        url = (f"{get_settings().plivo_tts_http_url.rstrip('/')}/v1/Account/{auth_id}"
+               f"/TTS/PronunciationDictionaries/")
+        own = session is None
+        sess = session or aiohttp.ClientSession()
+        try:
+            async with sess.get(url, headers={"Authorization": _basic(auth_id, auth_token)},
+                                timeout=aiohttp.ClientTimeout(total=5)) as r:
+                if r.status == 200:
+                    data = await r.json(content_type=None)
+                    for d in (data or {}).get("objects") or []:
+                        if (d.get("name") or "").strip() == name:
+                            found = d.get("pronunciation_dictionary_id") or None
+                            break
+                else:
+                    logger.warning("plivo: dictionary lookup HTTP %s", r.status)
+        finally:
+            if own:
+                await sess.close()
+    except Exception as exc:
+        logger.warning("plivo: dictionary lookup failed: %s", exc)
+    if not found:
+        logger.info("plivo: pronunciation dictionary %r not found — speaking without it", name)
+    _dict_cache["id"] = found
+    _dict_cache["at"] = t
+    return found
+
+
 def _basic(auth_id: str, auth_token: str) -> str:
     return "Basic " + base64.b64encode(f"{auth_id}:{auth_token}".encode()).decode()
 
@@ -143,7 +204,7 @@ def split_audio_frame(data: bytes) -> Tuple[str, bytes]:
 
 
 def batch_body(text: str, voice: Optional[str], pace: Optional[float],
-               sample_rate: int = 8000) -> dict:
+               sample_rate: int = 8000, dictionary_id: Optional[str] = None) -> dict:
     """The POST /TTS/ body for a WAV of `text`. PURE. Fields are LEFT OUT rather
     than sent as null: Plivo answers a null with 400 invalid_request."""
     _name, vid, lang = plivo_voice(voice)
@@ -158,6 +219,8 @@ def batch_body(text: str, voice: Optional[str], pace: Optional[float],
     p = plivo_pace(pace)
     if p is not None:
         body["pace"] = p
+    if dictionary_id:
+        body["pronunciation_dictionary_id"] = dictionary_id
     return body
 
 
@@ -208,7 +271,8 @@ async def plivo_tts_bytes(text: str, voice: Optional[str], pace: Optional[float]
     own = session is None
     sess = session or aiohttp.ClientSession()
     try:
-        async with sess.post(url, json=batch_body(text, voice, pace, sample_rate),
+        dict_id = await plivo_dictionary_id(session=sess)
+        async with sess.post(url, json=batch_body(text, voice, pace, sample_rate, dict_id),
                              headers={"Authorization": _basic(auth_id, auth_token)},
                              timeout=aiohttp.ClientTimeout(total=timeout_secs)) as r:
             if r.status != 200:
@@ -293,6 +357,10 @@ def _service_class():
             # replies Plivo has finished (done/error) but not yet released in order.
             self._finished: set = set()
             self._credits_cb = None
+            self._dictionary_id: Optional[str] = None
+            # reply id → its text, kept only to resend once without the
+            # dictionary if Plivo refuses the dictionary id.
+            self._reply_text: Dict[str, str] = {}
 
         def can_generate_metrics(self) -> bool:
             return True
@@ -320,6 +388,8 @@ def _service_class():
             }
             if self._pace is not None:
                 msg["pace"] = self._pace
+            if self._dictionary_id:
+                msg["pronunciation_dictionary_id"] = self._dictionary_id
             return msg
 
         # ── connection ────────────────────────────────────────────────────
@@ -357,6 +427,7 @@ def _service_class():
                     additional_headers={"Authorization": _basic(self._auth_id, self._auth_token)},
                     max_size=None,
                 )
+                self._dictionary_id = await plivo_dictionary_id()
                 await self._call_event_handler("on_connected")
             except Exception as e:
                 await self.push_error(error_msg=f"Plivo TTS connection error: {e}", exception=e)
@@ -376,6 +447,7 @@ def _service_class():
                 self._open.clear()
                 self._flushed.clear()
                 self._order.clear()
+                self._reply_text.clear()
                 self._buf.clear()
                 self._finished.clear()
                 await self._call_event_handler("on_disconnected")
@@ -446,6 +518,7 @@ def _service_class():
                 self._reply_ctx.pop(reply_id, None)
                 self._buf.pop(reply_id, None)
                 self._finished.discard(reply_id)
+                self._reply_text.pop(reply_id, None)
                 if self._websocket and self._websocket.state is State.OPEN:
                     try:
                         await self._websocket.send(json.dumps({"type": "cancel", "context_id": reply_id}))
@@ -463,6 +536,7 @@ def _service_class():
             ctx = self._reply_ctx.get(reply_id)
             if kind == "done":
                 self._reply_ctx.pop(reply_id, None)
+                self._reply_text.pop(reply_id, None)
                 if self._credits_cb is not None and msg.get("reason") != "cancelled":
                     try:
                         self._credits_cb(0.0, float(msg.get("audio_seconds") or 0.0),
@@ -475,6 +549,29 @@ def _service_class():
                 # Ends this reply only; the socket stays open.
                 logger.warning("plivo: TTS error %s %s — %s", msg.get("code"),
                                msg.get("status_code"), msg.get("message"))
+                text = self._reply_text.pop(reply_id, None)
+                if (self._dictionary_id and ctx is not None and text
+                        and "dictionar" in f"{msg.get('code')} {msg.get('message')}".lower()):
+                    # The dictionary was deleted or is invalid: stop using it and
+                    # say this sentence again without it, in the SAME place in
+                    # the turn's order, so the caller hears no gap in content.
+                    forget_dictionary()
+                    self._dictionary_id = None
+                    retry_id = f"{reply_id}r"
+                    q = self._order.get(ctx) or []
+                    if reply_id in q:
+                        q[q.index(reply_id)] = retry_id
+                    self._reply_ctx.pop(reply_id, None)
+                    self._open.get(ctx, set()).discard(reply_id)
+                    self._reply_ctx[retry_id] = ctx
+                    self._open.setdefault(ctx, set()).add(retry_id)
+                    self._reply_text[retry_id] = text
+                    try:
+                        await self._get_websocket().send(json.dumps(self._reply_message(retry_id, text)))
+                        return
+                    except Exception as e:
+                        logger.warning("plivo: resend without dictionary failed: %s", e)
+                        reply_id = retry_id
                 self._reply_ctx.pop(reply_id, None)
                 await self.push_error(error_msg=f"Plivo TTS error: {msg.get('code')}: "
                                                 f"{msg.get('message')}")
@@ -509,6 +606,7 @@ def _service_class():
                 self._reply_ctx[reply_id] = context_id
                 self._open.setdefault(context_id, set()).add(reply_id)
                 self._order.setdefault(context_id, []).append(reply_id)
+                self._reply_text[reply_id] = text
                 try:
                     await self._get_websocket().send(json.dumps(self._reply_message(reply_id, text)))
                     await self.start_tts_usage_metrics(text)
