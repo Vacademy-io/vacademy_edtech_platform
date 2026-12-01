@@ -192,7 +192,8 @@ public class Step2Service {
             for (LiveSessionStep2RequestDTO.NotificationActionDTO dto : request.getAddedNotificationActions()) {
                 // Handle ON_CREATE notification immediately
                 if (dto.getType() == NotificationTypeEnum.ON_CREATE && dto.getNotify()) {
-                    liveSessionNotificationProcessor.sendOnCreateNotification(sessionId, schedules);
+                    liveSessionNotificationProcessor.sendOnCreateNotification(sessionId, schedules,
+                            new java.util.HashSet<>(List.of(resolveChannel(dto.getNotifyBy()).split(","))));
                     continue;
                 }
                 // Handle ON_EDIT notification immediately — only fire on edit, never on first publish
