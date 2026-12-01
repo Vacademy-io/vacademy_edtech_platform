@@ -32,6 +32,7 @@ class EngagementCallOutcomeServiceTest {
     private EngagementTeamAlertService alerts;
     private AiCallResultRepository results;
     private AiCallFollowThrough followThrough;
+    private EngagementMemberRepository members;
     private EngagementCallOutcomeService service;
     private final EngagementEngine engine = new EngagementEngine();
     private final EngagementMember member = new EngagementMember();
@@ -45,7 +46,7 @@ class EngagementCallOutcomeServiceTest {
         results = mock(AiCallResultRepository.class);
         followThrough = mock(AiCallFollowThrough.class);
         EngagementEngineRepository engines = mock(EngagementEngineRepository.class);
-        EngagementMemberRepository members = mock(EngagementMemberRepository.class);
+        members = mock(EngagementMemberRepository.class);
         service = new EngagementCallOutcomeService(queries, engines, members, outcomes, alerts, results);
         ReflectionTestUtils.setField(service, "followThrough", followThrough);
         engine.setId("e1");
@@ -109,6 +110,7 @@ class EngagementCallOutcomeServiceTest {
         assertFalse(detail.getValue().contains("not to be called"), detail.getValue());
         verify(followThrough).createHotLeadFollowup(any(), eq("r1"), eq("u1"), eq("i1"), any(), contains("Confirm it"));
         verify(results).updateFollowUp(eq("res1"), eq("CALL"), startsWith("Confirm the demo"));
+        verify(members).prioritise(eq(List.of("m1")), any());
         verifyNoInteractions(outcomes);
     }
 
@@ -120,6 +122,17 @@ class EngagementCallOutcomeServiceTest {
         verify(alerts).notifyCallOutcome(eq(engine), eq(member), eq("res1"), eq("Interested: Asha"), any());
         verify(followThrough).createHotLeadFollowup(any(), any(), any(), any(), any(), contains("Call them"));
         verify(results, never()).updateFollowUp(any(), any(), any());
+        verify(members).prioritise(eq(List.of("m1")), any());
+    }
+
+    @Test
+    @DisplayName("interested still reaches the team when putting them first fails")
+    void prioritiseFailureIsBestEffort() {
+        when(members.prioritise(any(), any())).thenThrow(new RuntimeException("db"));
+
+        service.onCallEnded(call("Interested", "CALL"), "r1", "u1", "i1");
+
+        verify(alerts).notifyCallOutcome(eq(engine), eq(member), eq("res1"), eq("Interested: Asha"), any());
     }
 
     @Test
@@ -131,6 +144,7 @@ class EngagementCallOutcomeServiceTest {
         verify(outcomes).exitAfterCall(eq("i1"), eq(List.of(live)), eq("Not_Interested"), any());
         verify(outcomes).exitAfterCall(eq("i1"), eq(List.of(live)), eq("Wrong_Number"), any());
         verifyNoInteractions(alerts);
+        verify(members, never()).prioritise(any(), any());
     }
 
     @Test

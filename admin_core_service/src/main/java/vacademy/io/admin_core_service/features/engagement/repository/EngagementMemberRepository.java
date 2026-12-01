@@ -337,6 +337,20 @@ public interface EngagementMemberRepository extends JpaRepository<EngagementMemb
              @Param("reason") String reason, @Param("human") boolean human, @Param("hot") boolean hot);
 
     /**
+     * Someone just said yes on a call: put them first in their engine's due scan (tier 0, as a
+     * reply does), so the link or confirmation they asked for is not queued behind a backlog of
+     * overdue members. next_action_at is left to the call-analysed wake, which never shortens a lease.
+     */
+    @Modifying
+    @Transactional
+    @Query(value = """
+            UPDATE engagement_member
+               SET tier = 0, updated_at = :now
+             WHERE id IN (:ids) AND status = 'ACTIVE' AND is_holdout = false AND tier <> 0
+            """, nativeQuery = true)
+    int prioritise(@Param("ids") List<String> ids, @Param("now") Instant now);
+
+    /**
      * Everyone active in an engine is looked at again, spread over a window so a list of thousands is
      * not decided in one sweep. Moves a next look forward, never back.
      */
