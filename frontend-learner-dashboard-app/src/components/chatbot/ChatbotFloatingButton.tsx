@@ -61,8 +61,12 @@ export const ChatbotFloatingButton = () => {
   const isQuizAttemptScreen = useQuizActiveStore((state) => state.isAttemptScreen);
   const location = useLocation();
 
-  // Move button higher on video/slide pages to avoid overlapping player controls
-  const isOnVideoPage = location.pathname.includes("/slides") || location.pathname.includes("/content");
+  // Move button higher on video/slide pages to avoid overlapping player controls,
+  // and on a class board, whose zoom buttons sit in the same corner
+  const isOnVideoPage =
+    location.pathname.includes("/slides") ||
+    location.pathname.includes("/content") ||
+    location.pathname.includes("/study-library/class-board");
   const isNativePlatform = Capacitor.getPlatform() === "android" || Capacitor.getPlatform() === "ios";
   // Sit above the bottom tab bar wherever layout-container shows one (the play
   // skins, Fun and its looks, or an institute's own layout), not over it.
