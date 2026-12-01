@@ -73,6 +73,7 @@
         "noSharedNotes": "Participants can't edit shared notes",
         "hideUserList": "Participants can't see who else is in the class",
         "endWhenNoModerator": "End class automatically after the host leaves",
+        "hideWhiteboardOnJoin": "Hide whiteboard when the class starts",
         "activenessScore": "Activeness score (beta)",
         "activenessScoreHint": "Learners' cameras turn on automatically for a live activeness score (they can turn it off). The camera is processed on their device; only the score is saved. Applies when the class is started after saving.",
         "lectureHintIntro": "Running a large lecture or webinar? Turn on",

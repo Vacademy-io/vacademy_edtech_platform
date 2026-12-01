@@ -143,6 +143,8 @@ export const sessionFormSchema = z
         bbbEndWhenNoModerator: z.boolean().optional(),
         // Opt-in on-device camera activeness score (per session; no institute default yet)
         bbbActivenessScore: z.boolean().optional(),
+        // Everyone joins with the whiteboard minimized (per session; off by default)
+        bbbHideWhiteboardOnJoin: z.boolean().optional(),
         // Zoom meeting configuration (only used when sessionPlatform = 'zoom' and an
         // account is selected). When no account is chosen, Zoom falls back to the
         // manual defaultLink paste just like YouTube/Meet/Other.
