@@ -1,0 +1,29 @@
+{
+    "action": {
+        "deactivate": "Deactivate",
+        "activate": "Activate"
+    },
+    "deactivate": {
+        "heading": "Deactivate {{name}}?",
+        "intro": "This switches off access for everyone in this {{term}}:",
+        "learners": "Learners lose access to the courses they were enrolled in through this {{term}}.",
+        "team": "Team members lose their access to this {{term}}.",
+        "invites": "Its invite and registration links stop working.",
+        "reversible": "Nothing is deleted. Activating this {{term}} again restores the same access.",
+        "confirm": "Deactivate",
+        "pending": "Deactivating..."
+    },
+    "activate": {
+        "heading": "Activate {{name}}?",
+        "intro": "This restores the access that was switched off when this {{term}} was deactivated: learners' course access, team access and invite links.",
+        "leftAlone": "Anything changed by hand since then (for example a learner removed from a course) is left as it is.",
+        "confirm": "Activate",
+        "pending": "Activating..."
+    },
+    "toast": {
+        "deactivated": "{{name}} deactivated: {{learners}} enrolments and {{team}} team access rows switched off.",
+        "activated": "{{name}} activated: {{learners}} enrolments and {{team}} team access rows restored.",
+        "failed": "Could not change the status. Please try again."
+    },
+    "cancel": "Cancel"
+}

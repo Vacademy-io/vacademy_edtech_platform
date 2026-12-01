@@ -52,6 +52,7 @@ import {
 import { CreateSubOrgModal } from './create-sub-org-modal';
 import { SubOrgPlanCounts } from './SubOrgPlanCounts';
 import { ShareAdminCredentialsDialog } from './share-admin-credentials-dialog';
+import { SubOrgStatusDialog, isSubOrgActive } from './sub-org-status-dialog';
 import { FilterChip } from '../../-components/filter-chip';
 import { Skeleton } from '@/components/ui/skeleton';
 import { MyPagination } from '@/components/design-system/pagination';
@@ -129,6 +130,8 @@ export function SubOrgList() {
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
     /** Row whose admin is about to be re-sent their login details; null = dialog closed. */
     const [credentialsTarget, setCredentialsTarget] = useState<SubOrgListItem | null>(null);
+    const [statusTarget, setStatusTarget] = useState<SubOrgListItem | null>(null);
+    const { t: tStatus } = useTranslation('manageCustomTeamsSubOrgStatusDialog');
     const [searchInput, setSearchInput] = useState('');
     const [statusFilter, setStatusFilter] = useState<string[]>([]);
     const [cityFilter, setCityFilter] = useState<string[]>([]);
@@ -153,6 +156,8 @@ export function SubOrgList() {
     // Mirrors the backend's PERM_MANAGE_TEAM gate on resend-admin-credentials, so a role
     // without it never sees a menu item that would only 403.
     const canShareCredentials = subOrgPermission('canManageTeam');
+    // Mirrors the backend's PERM_EDIT_CONFIG gate on deactivate / activate.
+    const canChangeStatus = subOrgPermission('canEditConfig');
     // Prefer the institute's white-label learner domain so the invite opens on
     // the institute's own portal; a backend `short_url` (already domain-correct)
     // still wins when present.
@@ -301,8 +306,25 @@ export function SubOrgList() {
                 copyInviteLink,
                 openSubOrg,
                 shareCredentials: canShareCredentials ? setCredentialsTarget : undefined,
+                statusAction: canChangeStatus
+                    ? {
+                          label: (o) =>
+                              isSubOrgActive(o.status)
+                                  ? tStatus('action.deactivate')
+                                  : tStatus('action.activate'),
+                          onSelect: setStatusTarget,
+                      }
+                    : undefined,
             }),
-        [tColumns, buildInviteUrl, copyInviteLink, openSubOrg, canShareCredentials]
+        [
+            tColumns,
+            tStatus,
+            buildInviteUrl,
+            copyInviteLink,
+            openSubOrg,
+            canShareCredentials,
+            canChangeStatus,
+        ]
     );
 
     /** Natural ids reconciled against the saved order — the on-screen left-to-right order. */
@@ -829,6 +851,18 @@ export function SubOrgList() {
                     if (!open) setCredentialsTarget(null);
                 }}
             />
+
+            {statusTarget?.suborg_id && (
+                <SubOrgStatusDialog
+                    open
+                    onOpenChange={(open) => {
+                        if (!open) setStatusTarget(null);
+                    }}
+                    subOrgId={statusTarget.suborg_id}
+                    subOrgName={statusTarget.name || ''}
+                    status={statusTarget.status}
+                />
+            )}
         </div>
     );
 }
