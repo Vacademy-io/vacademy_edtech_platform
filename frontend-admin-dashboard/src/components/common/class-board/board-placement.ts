@@ -80,7 +80,10 @@ export function placeEmbed(input: PlacementInput): SceneRect {
     let guard = 0;
     let hit = blocking(x);
     while (hit && guard < 100) {
-        x = Math.round(hit.x + hit.width + gap);
+        // Rounded UP: at a zoom where the gap is not a whole number, rounding
+        // down would leave `x` just inside the same lecture's gap, and the
+        // search would stop there — on top of whatever is further right.
+        x = Math.ceil(hit.x + hit.width + gap);
         hit = blocking(x);
         guard += 1;
     }
