@@ -350,6 +350,10 @@ class Settings:
     plivo_tts_voice: str = field(default_factory=lambda: _env("PLIVO_TTS_VOICE", "meera"))
     plivo_tts_ws_url: str = field(default_factory=lambda: _env("PLIVO_TTS_WS_URL", "wss://api.plivo.com"))
     plivo_tts_http_url: str = field(default_factory=lambda: _env("PLIVO_TTS_HTTP_URL", "https://api.plivo.com"))
+    # NAME of the Plivo pronunciation dictionary to apply (brand names, e.g.
+    # VoomSales said with a V). Looked up by name at runtime so a missing or
+    # renamed dictionary is simply skipped; "" disables it.
+    plivo_tts_dictionary: str = field(default_factory=lambda: _env("PLIVO_TTS_DICTIONARY", "voice-bot-brands"))
     deepgram_tts_voice: str = field(
         default_factory=lambda: _env("DEEPGRAM_TTS_VOICE", "aura-2-asteria-en"))
     # Aura-2 emits 24 kHz linear16; the transport resamples to 8 kHz for Plivo.

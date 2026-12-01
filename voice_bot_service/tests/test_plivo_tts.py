@@ -284,3 +284,56 @@ def test_bot_knows_plivo_voices_and_their_gender():
     assert b._agent_voice({"tts_model": "plivo", "voice": "priya"}) is None
     # And a Plivo name is not sent to Sarvam either.
     assert b._agent_voice({"tts_model": "sarvam", "voice": "meera"}) is None
+
+
+# ── pronunciation dictionary ─────────────────────────────────────────────────
+def test_dictionary_id_goes_in_batch_and_realtime_only_when_known():
+    assert "pronunciation_dictionary_id" not in pt.batch_body("Hi.", "nisha", None)
+    assert pt.batch_body("Hi.", "nisha", None, dictionary_id="pd_x")["pronunciation_dictionary_id"] == "pd_x"
+    svc, _got = _service()
+    assert "pronunciation_dictionary_id" not in svc._reply_message("r1", "Hi.")
+    svc._dictionary_id = "pd_x"
+    assert svc._reply_message("r1", "Hi.")["pronunciation_dictionary_id"] == "pd_x"
+
+
+@pytest.mark.asyncio
+async def test_dictionary_lookup_is_cached_and_can_be_disabled(monkeypatch):
+    import dataclasses
+    from app import config
+    base = config.get_settings()
+    monkeypatch.setattr(pt, "get_settings", lambda: dataclasses.replace(base, plivo_tts_dictionary=""))
+    assert await pt.plivo_dictionary_id() is None
+    monkeypatch.setattr(pt, "get_settings", lambda: dataclasses.replace(
+        base, plivo_tts_dictionary="voice-bot-brands", plivo_tts_auth_id="", plivo_tts_auth_token=""))
+    pt.forget_dictionary()
+    pt._dict_cache.update(id="pd_cached", at=100.0)
+    assert await pt.plivo_dictionary_id(now=100.0 + 60) == "pd_cached"       # within an hour: no lookup
+    assert await pt.plivo_dictionary_id(now=100.0 + 4000) is None           # expired; no keys → none
+    pt.forget_dictionary()
+
+
+@pytest.mark.asyncio
+async def test_a_refused_dictionary_is_dropped_and_the_sentence_resent_in_place():
+    from pipecat.frames.frames import TTSAudioRawFrame
+    svc, got = _service()
+    errors = []
+
+    async def _push_error(error_msg=None, **k):
+        errors.append(error_msg)
+    svc.push_error = _push_error
+    svc._dictionary_id = "pd_gone"
+    await _run(svc, "One.", "turn1")
+    await _run(svc, "Two.", "turn1")
+    r1, r2 = (m["context_id"] for m in svc._websocket.sent)
+    await svc._on_audio(r2, "turn1", b"B1")                                  # waits behind r1
+    await svc._handle_event({"type": "error", "context_id": r1, "code": "invalid_request",
+                             "message": "pronunciation dictionary not found"})
+    resend = svc._websocket.sent[-1]
+    assert resend["text"] == "One." and "pronunciation_dictionary_id" not in resend
+    assert svc._dictionary_id is None and not errors
+    r1b = resend["context_id"]
+    await svc._on_audio(r1b, "turn1", b"A1")
+    await svc._handle_event({"type": "done", "context_id": r1b})
+    await svc._handle_event({"type": "done", "context_id": r2})
+    audio = b"".join(f.audio for _c, f in got if isinstance(f, TTSAudioRawFrame))
+    assert audio == b"A1B1"
