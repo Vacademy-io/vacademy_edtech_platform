@@ -86,6 +86,32 @@ describe('placement sizing', () => {
         expect(zoomed.x).toBe(300 + 200 + 24);
     });
 
+    it('gets past a row of lectures at a zoom where the gap is not a whole number', () => {
+        // A row as it was on a real board, seen at 90%: the gap is 53.33 units.
+        const occupied = [
+            { x: 1496, y: 172, width: 704, height: 396 },
+            { x: 2248, y: 111, width: 690, height: 518 },
+            { x: 2986, y: 111, width: 690, height: 518 },
+        ];
+        const rect = placeEmbed({
+            viewport: { width: 1280, height: 739 },
+            scrollX: -1881.9,
+            scrollY: 40.6,
+            zoom: 0.9,
+            aspect: 16 / 9,
+            occupied,
+        });
+        occupied.forEach((other) => {
+            const apart =
+                rect.x >= other.x + other.width ||
+                rect.x + rect.width <= other.x ||
+                rect.y >= other.y + other.height ||
+                rect.y + rect.height <= other.y;
+            expect(apart).toBe(true);
+        });
+        expect(rect.x).toBeGreaterThanOrEqual(2986 + 690 + 48 / 0.9);
+    });
+
     it('stays in the centre when the other lectures are elsewhere', () => {
         const first = placeEmbed({ viewport, scrollX: 0, scrollY: 0, zoom: 1, aspect: 16 / 9 });
         const far = placeEmbed({
