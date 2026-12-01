@@ -10,7 +10,7 @@ import { MyInput } from '@/components/design-system/input';
 import { MultiSelect } from '@/components/design-system/multi-select';
 import { getInstituteId } from '@/constants/helper';
 import { reportApiError } from '@/lib/report-api-error';
-import { fetchEmployees, hrKeys } from '@/routes/erp/-shared/hr-service';
+import { CURRENT_STAFF, fetchEmployees, hrKeys } from '@/routes/erp/-shared/hr-service';
 import { formatEmployeeLabel } from '@/routes/erp/-shared/EmployeePicker';
 import type { ShiftDTO } from '@/routes/erp/-shared/hr-types';
 import { useAssignShift } from '../-hooks/use-attendance';
@@ -43,7 +43,7 @@ export const AssignShiftDialog = ({ open, onOpenChange, shifts }: AssignShiftDia
 
     const employees = useQuery({
         queryKey: hrKeys.employees({ purpose: 'shift-assign', size: DIRECTORY_SIZE }),
-        queryFn: () => fetchEmployees({ page: 0, size: DIRECTORY_SIZE, status: 'ACTIVE' }),
+        queryFn: () => fetchEmployees({ page: 0, size: DIRECTORY_SIZE, status: CURRENT_STAFF }),
         enabled: open && !!getInstituteId(),
         staleTime: 5 * 60 * 1000,
     });
@@ -147,9 +147,7 @@ export const AssignShiftDialog = ({ open, onOpenChange, shifts }: AssignShiftDia
             <div className="flex flex-col gap-4">
                 <div className="flex items-start gap-2 rounded-md bg-info-50 p-3 text-caption text-neutral-600">
                     <Info size={16} className="mt-0.5 shrink-0 text-info-600" />
-                    <span>
-                        {t('infoNote')}
-                    </span>
+                    <span>{t('infoNote')}</span>
                 </div>
 
                 <div className="flex flex-col gap-1.5">

@@ -10,6 +10,7 @@ import {
     HR_DESIGNATIONS,
     HR_DESIGNATION_BY_ID,
     HR_EMPLOYEES,
+    HR_EMPLOYEES_FILTER,
     HR_EMPLOYEE_BY_ID,
     HR_EMPLOYEE_FROM_STAFF,
     HR_EMPLOYEE_STATUS,
@@ -239,6 +240,14 @@ export const hrKeys = {
 
 // ───────────────────────── People ─────────────────────────
 
+/**
+ * Pseudo-status for pickers: everyone still on the payroll — ACTIVE, PROBATION and
+ * NOTICE_PERIOD — i.e. not relieved, terminated or absconding. Filtered client-side
+ * because the backend filter takes a single status.
+ */
+export const CURRENT_STAFF = 'CURRENT';
+const EXITED_STATUSES = ['RELIEVED', 'TERMINATED', 'ABSCONDING'];
+
 export interface EmployeeListFilters {
     page?: number;
     size?: number;
@@ -254,19 +263,25 @@ export interface EmployeeListFilters {
  * normalized here so every caller can hand the result straight to MyTable.
  */
 export const fetchEmployees = async (filters: EmployeeListFilters = {}) => {
-    const { data } = await authenticatedAxiosInstance.get(
-        HR_EMPLOYEES,
-        instituteParams({
-            page: filters.page ?? 0,
-            size: filters.size ?? 10,
-            status: filters.status,
-            departmentId: filters.departmentId,
-            designationId: filters.designationId,
-            employmentType: filters.employmentType,
-        })
+    // POST /employees/filter: the plain GET takes no filters and reads `pageNo`/`pageSize`,
+    // so `page`/`size`/`status` sent there were silently ignored (always the first 10).
+    const current = filters.status === CURRENT_STAFF;
+    const { data } = await authenticatedAxiosInstance.post(
+        HR_EMPLOYEES_FILTER,
+        {
+            status: current ? undefined : filters.status || undefined,
+            department_id: filters.departmentId || undefined,
+            designation_id: filters.designationId || undefined,
+            employment_type: filters.employmentType || undefined,
+        },
+        instituteParams({ pageNo: filters.page ?? 0, pageSize: filters.size ?? 10 })
     );
+    const all = (data?.content ?? []) as EmployeeProfileDTO[];
+    const content = current
+        ? all.filter((e) => !EXITED_STATUSES.includes((e.employment_status ?? '').toUpperCase()))
+        : all;
     return {
-        content: (data?.content ?? []) as EmployeeProfileDTO[],
+        content,
         total_pages: data?.totalPages ?? data?.total_pages ?? 1,
         page_no: data?.number ?? data?.page_no ?? 0,
         page_size: data?.size ?? data?.page_size ?? 10,
