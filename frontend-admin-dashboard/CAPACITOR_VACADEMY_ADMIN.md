@@ -190,7 +190,49 @@ media service, and registers the version with
 > OTA replaces only the JS/CSS/HTML bundle. Native changes (new plugins,
 > permissions, native version bumps) require a new store build.
 
----
+## Live classes in-app + tablet screen share (Vacademy Meet)
+
+On a native build, "Start class" for a BBB session opens the class inside the app (`src/native/vacademyMeet.ts` →
+`VacademyMeet.open`) instead of the browser. Tablet browsers have no `getDisplayMedia`, so the share is native and is
+published to `bbb-webrtc-sfu` exactly like a laptop share: students see it and the recording includes it.
+
+**What the teacher gets (verified on a Galaxy Tab S9, an Android phone and an iPad Pro):**
+
+- **Share button.** It sits in BBB's own toolbar, after the camera. `res/raw/vacademy_meet_toolbar.js` clones BBB's
+  camera button, and the `VacademyMeetNative` JS bridge connects it to the app.
+- **Share sheet.** A "Share device audio" switch and a Start sharing button, then the system's own sheet. Android
+  offers the entire screen or one app; iPadOS always shares the whole screen.
+- **"You are sharing your screen" bar.** It has Mute audio, Hide (collapses to a "● Sharing" pill) and Stop sharing.
+  It steps aside while a BBB dialog or menu is open. On Android, Stop sharing is also in the notification, the PiP
+  window and the toolbar button.
+- **Picture-in-picture, like Meet.** While the teacher shares, it shows the shared screen itself (a small local copy,
+  nothing extra goes to the server). Otherwise it shows the cameras, someone else's share or the whiteboard; with
+  nothing to show, a card with the class's avatars. New chat and private messages pop up as cards (the app closes
+  BBB's chat panel for the small window, so BBB raises its chat alerts).
+  - Android: the page is restyled for the small window; PiP buttons are mic, camera and stop sharing.
+  - iOS: the window is native (iOS cannot show a web page there) and fed by `window.__vacademyMeet.pipSnapshot()`.
+    It is hidden from the screen capture, so students never see it (or the private-message cards) in the share.
+- **Presenter only.** BBB ejects a non-presenter who publishes, so the app checks BBB's presenter-only markup first.
+- **iOS device audio starts off.** ReplayKit records everything the iPad plays, the class included, so students
+  would hear the class twice. The teacher turns it on while playing a video.
+
+**Server cost** (bbb-webrtc-sfu only forwards video, so cost ≈ bitrate × students):
+
+- VP8 at 1280 px on the long side, 15 fps, capped at **1000 kbps**. A laptop share uses 1500.
+- Device audio is Opus with **DTX**, so it sends almost nothing during silence.
+- No auto-retry loops and no server-side change.
+
+**Layout:**
+
+- **Android:** the `android/vacademy-meet` module, included only by flavors with `"liveScreenShare": true` in
+  `mobile-flavors.json`.
+- **iOS:** `App/VacademyMeet/` plus the `ScreenShare` broadcast extension, linked through the App Group
+  `MEET_APP_GROUP` (session, share state, and the PiP preview frames in a shared memory-mapped file). The app
+  bundles the Android module's `vacademy_meet_toolbar.js` through an Xcode file reference: one script for both apps.
+- **iOS release:** the `ScreenShare` target's `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION` must equal the app's.
+- **Play release:** needs the foreground-service declaration (mediaProjection + microphone) with a demo video.
+- **Who keeps opening classes in the browser:** web builds, older app binaries running new OTA JS, Evalezy and
+  Classroom do not have the plugin.
 
 ## Safe area
 

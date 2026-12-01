@@ -131,6 +131,9 @@ can also be changed per batch under **Checking settings**.
    - `ASSETCATALOG_COMPILER_APPICON_NAME = EvalezyIcon`; the launch screen image is `EvalezySplash`.
    - `CODE_SIGN_ENTITLEMENTS = App/Evalezy.entitlements`, and the Associated Domains capability on the App ID.
    - Its `GoogleService-Info.plist` points at `GoogleServiceConfigs/evalezy/`.
+   - Remove the copied `Embed Foundation Extensions` phase and the ScreenShare target dependency.
+     `ScreenShare.appex` is the Vacademy Admin live-class screen share. Its bundle id is not under
+     `io.evalezy.app`, so the Evalezy build fails validation if the extension stays embedded.
 5. **OTA:** `io.evalezy.app` is a strict OTA app (admin-core `ota.strict-target-app-ids`). Publish with
    `OTA_VERSION=<n> pnpm run ota:publish:evalezy`; the script targets `io.evalezy.app` and refuses to run
    without `OTA_VERSION`. Use a version line no other app uses (e.g. `5.0.x`) that stays above the native
