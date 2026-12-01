@@ -20,6 +20,7 @@ import {
     type FlexibleDefaultsForm,
 } from '../-utils/flexible-defaults';
 import { FlexibleScheduleSettings } from './FlexibleScheduleSettings';
+import { toDateInputValue } from '../-utils/installment-dates';
 
 // ─── Types for the form ─────────────────────────────────────────────────────────
 
@@ -259,9 +260,9 @@ function generateInstallments(count: number, totalAmount: number): InstallmentFo
         const dueDay = new Date(periodEnd);
         dueDay.setDate(dueDay.getDate() + 7);
 
-        const startDate = monthStart.toISOString().split('T')[0];
-        const endDate = periodEnd.toISOString().split('T')[0];
-        const dueDate = dueDay.toISOString().split('T')[0];
+        const startDate = toDateInputValue(monthStart);
+        const endDate = toDateInputValue(periodEnd);
+        const dueDate = toDateInputValue(dueDay);
         return {
             id: i + 1,
             amount: i === 0 ? perInstallment + remainder : perInstallment,
