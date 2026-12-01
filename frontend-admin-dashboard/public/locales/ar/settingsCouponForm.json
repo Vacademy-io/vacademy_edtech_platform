@@ -7,7 +7,9 @@
         "discountValuePositive": "يجب أن تكون قيمة الخصم أكبر من 0",
         "usageLimitInvalid": "أدخل رقمًا أو اتركه فارغًا",
         "percentageMax": "لا يمكن أن تتجاوز النسبة المئوية 100",
-        "endDateAfterStart": "يجب أن يكون تاريخ الانتهاء بعد تاريخ البدء"
+        "endDateAfterStart": "يجب أن يكون تاريخ الانتهاء بعد تاريخ البدء",
+        "scopeSessionsEmpty": "اختر واحدًا على الأقل من {{sessions}}",
+        "scopeInvitesEmpty": "الصق معرّف {{invite}} واحدًا على الأقل"
     },
     "priceLine": {
         "percentOff": "خصم {{value}}%",
