@@ -79,6 +79,7 @@ class RegistrationConfirmationTest {
         session.setId(SESSION_ID);
         session.setInstituteId(INSTITUTE_ID);
         session.setTitle("Physics Masterclass");
+        session.setAccessLevel("public");
         when(liveSessionRepository.findById(SESSION_ID)).thenReturn(Optional.of(session));
 
         SessionSchedule schedule = new SessionSchedule();
@@ -121,6 +122,17 @@ class RegistrationConfirmationTest {
     @DisplayName("Switched off for the class: nothing is sent")
     void silentWhenSwitchedOff() {
         givenRegistration(false, "EMAIL");
+
+        processor.sendRegistrationConfirmation(REGISTRATION_ID);
+
+        verify(notificationService, never()).sendEmailViaUnified(any(), anyString());
+    }
+
+    @Test
+    @DisplayName("Private class: nothing is sent (its registrations are in-app payers, already messaged as learners)")
+    void silentForPrivateClass() {
+        givenRegistration(true, "EMAIL");
+        liveSessionRepository.findById(SESSION_ID).get().setAccessLevel("private");
 
         processor.sendRegistrationConfirmation(REGISTRATION_ID);
 
