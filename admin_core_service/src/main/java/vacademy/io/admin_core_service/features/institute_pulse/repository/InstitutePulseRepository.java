@@ -314,7 +314,7 @@ public interface InstitutePulseRepository extends JpaRepository<ActivityLog, Str
                   -- last_entry_time is the LAST-ENTRY cutoff, not the end of the class, and no
                   -- end/duration column exists anywhere. Classes routinely run past it, so a
                   -- configurable grace period keeps them on air instead of vanishing mid-lesson.
-                  AND (s.meeting_date + s.last_entry_time)
+                  AND (s.meeting_date + s.last_entry_time + CASE WHEN s.last_entry_time < s.start_time THEN INTERVAL '1 day' ELSE INTERVAL '0 day' END)
                           + make_interval(mins => :overrunGraceMinutes)
                           >= CAST((CURRENT_TIMESTAMP AT TIME ZONE s.tz) AS timestamp)
             )
@@ -379,7 +379,7 @@ public interface InstitutePulseRepository extends JpaRepository<ActivityLog, Str
                    s.title       AS title,
                    s.subject     AS subject,
                    CAST(EXTRACT(EPOCH FROM ((s.meeting_date + s.start_time) AT TIME ZONE s.tz)) * 1000 AS bigint)      AS startEpoch,
-                   CAST(EXTRACT(EPOCH FROM ((s.meeting_date + s.last_entry_time) AT TIME ZONE s.tz)) * 1000 AS bigint) AS endEpoch,
+                   CAST(EXTRACT(EPOCH FROM ((s.meeting_date + s.last_entry_time + CASE WHEN s.last_entry_time < s.start_time THEN INTERVAL '1 day' ELSE INTERVAL '0 day' END) AT TIME ZONE s.tz)) * 1000 AS bigint) AS endEpoch,
                    s.provider AS provider,
                    CAST(EXTRACT(EPOCH FROM s.last_sync) * 1000 AS bigint) AS lastSyncEpoch,
                    (
@@ -411,13 +411,13 @@ public interface InstitutePulseRepository extends JpaRepository<ActivityLog, Str
                        WHERE lsl2.schedule_id = s.schedule_id
                          AND lsl2.log_type = 'ATTENDANCE_RECORDED'
                    ) AS started,
-                   ((s.meeting_date + s.last_entry_time)
+                   ((s.meeting_date + s.last_entry_time + CASE WHEN s.last_entry_time < s.start_time THEN INTERVAL '1 day' ELSE INTERVAL '0 day' END)
                         < CAST((CURRENT_TIMESTAMP AT TIME ZONE s.tz) AS timestamp)) AS runningOver
             FROM sched s
             WHERE (s.meeting_date + s.start_time)
                       <= CAST((CURRENT_TIMESTAMP AT TIME ZONE s.tz) AS timestamp)
               -- Grace period past the last-entry cutoff; see the totals query for why.
-              AND (s.meeting_date + s.last_entry_time)
+              AND (s.meeting_date + s.last_entry_time + CASE WHEN s.last_entry_time < s.start_time THEN INTERVAL '1 day' ELSE INTERVAL '0 day' END)
                       + make_interval(mins => :overrunGraceMinutes)
                       >= CAST((CURRENT_TIMESTAMP AT TIME ZONE s.tz) AS timestamp)
             ORDER BY (s.meeting_date + s.start_time) ASC
@@ -464,7 +464,7 @@ public interface InstitutePulseRepository extends JpaRepository<ActivityLog, Str
                    s.title       AS title,
                    s.subject     AS subject,
                    CAST(EXTRACT(EPOCH FROM ((s.meeting_date + s.start_time) AT TIME ZONE s.tz)) * 1000 AS bigint)      AS startEpoch,
-                   CAST(EXTRACT(EPOCH FROM ((s.meeting_date + s.last_entry_time) AT TIME ZONE s.tz)) * 1000 AS bigint) AS endEpoch,
+                   CAST(EXTRACT(EPOCH FROM ((s.meeting_date + s.last_entry_time + CASE WHEN s.last_entry_time < s.start_time THEN INTERVAL '1 day' ELSE INTERVAL '0 day' END) AT TIME ZONE s.tz)) * 1000 AS bigint) AS endEpoch,
                    s.provider AS provider,
                    CAST(NULL AS bigint) AS lastSyncEpoch,
                    (
@@ -667,7 +667,7 @@ public interface InstitutePulseRepository extends JpaRepository<ActivityLog, Str
               AND (ss.meeting_date + ss.start_time)
                       - make_interval(mins => :startGraceMinutes)
                       <= CAST((CURRENT_TIMESTAMP AT TIME ZONE COALESCE(tz.name, 'Asia/Kolkata')) AS timestamp)
-              AND (ss.meeting_date + ss.last_entry_time)
+              AND (ss.meeting_date + ss.last_entry_time + CASE WHEN ss.last_entry_time < ss.start_time THEN INTERVAL '1 day' ELSE INTERVAL '0 day' END)
                       + make_interval(mins => :endGraceMinutes)
                       >= CAST((CURRENT_TIMESTAMP AT TIME ZONE COALESCE(tz.name, 'Asia/Kolkata')) AS timestamp)
             """, nativeQuery = true)

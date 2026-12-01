@@ -241,7 +241,7 @@ public class JourneyRiskService {
                        AND ss.status <> 'DELETED'
                        AND ss.meeting_date >= CURRENT_DATE - ?
                        AND ss.meeting_date <= CURRENT_DATE
-                       AND ((ss.meeting_date + COALESCE(ss.last_entry_time, ss.start_time))
+                       AND ((ss.meeting_date + COALESCE(ss.last_entry_time, ss.start_time) + CASE WHEN ss.last_entry_time < ss.start_time THEN INTERVAL '1 day' ELSE INTERVAL '0 day' END)
                                AT TIME ZONE COALESCE(NULLIF(ls.timezone, ''), 'Asia/Kolkata')) <= now()
                        AND EXISTS (SELECT 1 FROM live_session_logs l
                                     WHERE l.schedule_id = ss.id AND l.log_type = 'ATTENDANCE_RECORDED')

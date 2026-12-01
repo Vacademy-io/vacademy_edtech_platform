@@ -96,7 +96,7 @@ public class LearnerHomeSummaryService {
                        ss.last_entry_time,
                        COALESCE(NULLIF(ls.timezone, ''), 'Asia/Kolkata') AS timezone,
                        ((ss.meeting_date + ss.start_time) AT TIME ZONE COALESCE(NULLIF(ls.timezone, ''), 'Asia/Kolkata')) <= now() AS started,
-                       ((ss.meeting_date + COALESCE(ss.last_entry_time, ss.start_time))
+                       ((ss.meeting_date + COALESCE(ss.last_entry_time, ss.start_time) + CASE WHEN ss.last_entry_time < ss.start_time THEN INTERVAL '1 day' ELSE INTERVAL '0 day' END)
                             AT TIME ZONE COALESCE(NULLIF(ls.timezone, ''), 'Asia/Kolkata')) <= now() AS ended,
                        lsl.status AS attendance_status
                   FROM student_session_institute_group_mapping m

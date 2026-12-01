@@ -13,9 +13,9 @@ import vacademy.io.admin_core_service.features.live_session.provider.entity.Live
 import vacademy.io.admin_core_service.features.live_session.provider.repository.LiveSessionProviderConfigRepository;
 import vacademy.io.admin_core_service.features.live_session.repository.LiveSessionRepository;
 import vacademy.io.admin_core_service.features.live_session.repository.SessionScheduleRepository;
+import vacademy.io.admin_core_service.features.live_session.util.ScheduleWindow;
 import vacademy.io.common.meeting.enums.MeetingProvider;
 
-import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -275,15 +275,14 @@ public class ProviderMeetingBatchService {
         return LocalDateTime.of(localDate, localTime).atZone(zone).toOffsetDateTime().toString();
     }
 
-    /** Duration = start → last-entry window; falls back to the request value, then 60m. */
+    /**
+     * Duration = start → last-entry window (an end before the start runs past midnight);
+     * falls back to the request value, then 60m.
+     */
     static int deriveDurationMinutes(SessionSchedule schedule, int fallback) {
-        if (schedule.getStartTime() != null && schedule.getLastEntryTime() != null) {
-            long minutes = Duration.between(
-                    schedule.getStartTime().toLocalTime(),
-                    schedule.getLastEntryTime().toLocalTime()).toMinutes();
-            if (minutes > 0) {
-                return (int) minutes;
-            }
+        Long minutes = ScheduleWindow.minutes(schedule.getStartTime(), schedule.getLastEntryTime());
+        if (minutes != null && minutes > 0) {
+            return minutes.intValue();
         }
         return fallback > 0 ? fallback : 60;
     }

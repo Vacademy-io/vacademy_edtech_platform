@@ -1389,13 +1389,11 @@ public class LiveSessionProviderController {
         // +30 min buffer on top so a class is never cut short; fall back to 120 only
         // when the window is missing/zero.
         int durationMinutes = 120;
-        if (schedule.getStartTime() != null && schedule.getLastEntryTime() != null) {
-            long windowMinutes = java.time.Duration.between(
-                    schedule.getStartTime().toLocalTime(),
-                    schedule.getLastEntryTime().toLocalTime()).toMinutes();
-            if (windowMinutes > 0) {
-                durationMinutes = (int) windowMinutes;
-            }
+        // ScheduleWindow counts an end before the start as the next day (class past midnight).
+        Long windowMinutes = vacademy.io.admin_core_service.features.live_session.util.ScheduleWindow
+                .minutes(schedule.getStartTime(), schedule.getLastEntryTime());
+        if (windowMinutes != null && windowMinutes > 0) {
+            durationMinutes = windowMinutes.intValue();
         }
 
         return ProviderMeetingCreateRequestDTO.builder()
