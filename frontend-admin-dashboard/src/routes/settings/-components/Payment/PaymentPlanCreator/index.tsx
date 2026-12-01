@@ -38,6 +38,7 @@ import {
     flexibleDefaultsError,
     flexibleHasNoSplitFee,
 } from '@/routes/financial-management/fee-plans/-utils/flexible-defaults';
+import { hasInstallmentDateOrderError } from '@/routes/financial-management/fee-plans/-utils/installment-dates';
 import { DAYS_IN_MONTH } from '@/routes/settings/-constants/terms';
 
 interface CustomInterval {
@@ -207,7 +208,8 @@ export const PaymentPlanCreator: React.FC<PaymentPlanCreatorProps> = ({
                 cpoForm.packageSessionIds.length === 0 ||
                 cpoForm.feeTypes.length === 0 ||
                 flexibleDefaultsError(cpoForm.scheduleMode, cpoForm.flexibleDefaults) != null ||
-                flexibleHasNoSplitFee(cpoForm.scheduleMode, cpoForm.feeTypes)
+                flexibleHasNoSplitFee(cpoForm.scheduleMode, cpoForm.feeTypes) ||
+                hasInstallmentDateOrderError(cpoForm.feeTypes)
             ) {
                 return;
             }
