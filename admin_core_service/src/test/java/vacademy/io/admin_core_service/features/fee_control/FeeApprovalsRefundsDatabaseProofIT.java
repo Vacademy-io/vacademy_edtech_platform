@@ -766,12 +766,22 @@ class FeeApprovalsRefundsDatabaseProofIT {
         as(inst, teacher);
         enrolmentTerms.apply(planOf.get(a(8)), moved, teacher.getUserId());
         same("3000", planNet(a(8)));
+        // Booked once in the account ledger: 600 off the first instalment, 600 onto the second.
+        same("600", ledger(a(8), "DEBIT_REVERSAL"));
+        same("3600", ledger(a(8), "DEBIT_ACCRUAL"));
         CpoEnrollmentConfigDTO cut = CpoEnrollmentConfigDTO.builder()
                 .cpoDiscount(DiscountSpecDTO.builder().type(DiscountSpecDTO.TYPE_FLAT).value(600.0).reason("proof").build())
                 .build();
         as(inst, teacher);
-        assertThrows(VacademyException.class, () -> enrolmentTerms.apply(planOf.get(b(1)), cut, teacher.getUserId()));
+        refused(() -> enrolmentTerms.apply(planOf.get(b(1)), cut, teacher.getUserId()));
         same("3000", planNet(b(1)));
+        same("0", ledger(b(1), "DEBIT_REVERSAL"));
+        same("3000", ledger(b(1), "DEBIT_ACCRUAL"));
+        // Allowed for someone who decides, and booked.
+        as(inst, admin);
+        enrolmentTerms.apply(planOf.get(b(1)), cut, admin.getUserId());
+        same("2400", planNet(b(1)));
+        same("600", ledger(b(1), "DEBIT_REVERSAL"));
 
         // The concession request is the way past the limit. No roles configured: the admin decides.
         String asked = bills(b(2)).get(0);

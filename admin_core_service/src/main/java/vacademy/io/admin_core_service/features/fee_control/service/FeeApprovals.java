@@ -196,6 +196,8 @@ public class FeeApprovals {
      * Runs {@code terms} (an enrolment's instalment amounts and discount, applied one by one)
      * with the per-change check off, so amounts moved between instalments are not judged
      * half-way; the caller then asks {@link #requireEnrolmentTermsAllowed} about the outcome.
+     * While it runs the changes are not booked to the learner's account ledger either: the
+     * caller books the outcome once it has been allowed, so a refusal leaves no entry behind.
      */
     public void applyingEnrolmentTerms(Runnable terms) {
         Integer depth = DEFERRED.get();
@@ -209,6 +211,11 @@ public class FeeApprovals {
                 DEFERRED.set(depth);
             }
         }
+    }
+
+    /** True while {@link #applyingEnrolmentTerms} is running on this thread. */
+    public static boolean applyingEnrolmentTerms() {
+        return DEFERRED.get() != null;
     }
 
     /** The check on what an enrolment's terms came to, against the plan as its bills were generated. */
