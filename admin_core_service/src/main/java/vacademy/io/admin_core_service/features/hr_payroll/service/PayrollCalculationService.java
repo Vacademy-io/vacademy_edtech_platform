@@ -7,7 +7,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vacademy.io.admin_core_service.features.hr_attendance.entity.AttendanceRecord;
 import vacademy.io.admin_core_service.features.hr_attendance.entity.Holiday;
+import vacademy.io.admin_core_service.features.hr_attendance.repository.AttendanceConfigRepository;
 import vacademy.io.admin_core_service.features.hr_attendance.repository.AttendanceRecordRepository;
+import vacademy.io.admin_core_service.features.hr_attendance.util.HrTimeUtil;
 import vacademy.io.admin_core_service.features.hr_attendance.repository.HolidayRepository;
 import vacademy.io.admin_core_service.features.hr_employee.entity.EmployeeBankDetail;
 import vacademy.io.admin_core_service.features.hr_employee.entity.EmployeeProfile;
@@ -96,6 +98,9 @@ public class PayrollCalculationService {
 
     @Autowired
     private HolidayRepository holidayRepository;
+
+    @Autowired
+    private AttendanceConfigRepository attendanceConfigRepository;
 
     @Autowired
     private LeaveApplicationRepository leaveApplicationRepository;
@@ -187,7 +192,11 @@ public class PayrollCalculationService {
 
         // Hoisted per-run context (was fetched per-employee before).
         TaxContext taxContext = resolveTaxContext(run);
-        Set<LocalDate> weekdayHolidayDates = resolveWeekdayHolidays(run.getInstituteId(), monthStart, monthEnd);
+        // Weekend days come from the institute's attendance settings (default Sat+Sun),
+        // so a 6-day-week institute (weekend = SUNDAY only) counts Saturdays as working days.
+        Set<DayOfWeek> weekendDays = HrTimeUtil.resolveWeekendDays(
+                attendanceConfigRepository.findByInstituteId(run.getInstituteId()).orElse(null));
+        Set<LocalDate> weekdayHolidayDates = resolveWeekdayHolidays(run.getInstituteId(), monthStart, monthEnd, weekendDays);
         Map<String, SalaryComponent> componentCache = new HashMap<>();
 
         BigDecimal totalGross = BigDecimal.ZERO;
@@ -200,7 +209,7 @@ public class PayrollCalculationService {
         for (EmployeeProfile employee : employees) {
             try {
                 EntryBundle bundle = calculateEmployeePayroll(run, employee, monthStart, monthEnd,
-                        yearMonth, weekdayHolidayDates, taxContext, componentCache, runType);
+                        yearMonth, weekendDays, weekdayHolidayDates, taxContext, componentCache, runType);
                 if (bundle == null) {
                     continue; // no salary structure / not employed this month — deliberately skipped
                 }
@@ -414,15 +423,13 @@ public class PayrollCalculationService {
         }
     }
 
-    private Set<LocalDate> resolveWeekdayHolidays(String instituteId, LocalDate monthStart, LocalDate monthEnd) {
+    private Set<LocalDate> resolveWeekdayHolidays(String instituteId, LocalDate monthStart, LocalDate monthEnd,
+                                                  Set<DayOfWeek> weekendDays) {
         List<Holiday> mandatoryHolidays = holidayRepository.findByInstituteIdAndDateRange(
                 instituteId, monthStart, monthEnd);
         return mandatoryHolidays.stream()
                 .filter(h -> h.getIsOptional() == null || !h.getIsOptional())
-                .filter(h -> {
-                    DayOfWeek dow = h.getDate().getDayOfWeek();
-                    return dow != DayOfWeek.SATURDAY && dow != DayOfWeek.SUNDAY;
-                })
+                .filter(h -> !weekendDays.contains(h.getDate().getDayOfWeek()))
                 .map(Holiday::getDate)
                 .collect(Collectors.toSet());
     }
@@ -434,6 +441,7 @@ public class PayrollCalculationService {
     private EntryBundle calculateEmployeePayroll(PayrollRun run, EmployeeProfile employee,
                                                  LocalDate monthStart, LocalDate monthEnd,
                                                  YearMonth yearMonth,
+                                                 Set<DayOfWeek> weekendDays,
                                                  Set<LocalDate> weekdayHolidayDates,
                                                  TaxContext taxContext,
                                                  Map<String, SalaryComponent> componentCache,
@@ -465,26 +473,33 @@ public class PayrollCalculationService {
         int totalCalendarDays = yearMonth.lengthOfMonth();
         int weekends = 0;
         for (LocalDate date = monthStart; !date.isAfter(monthEnd); date = date.plusDays(1)) {
-            DayOfWeek dow = date.getDayOfWeek();
-            if (dow == DayOfWeek.SATURDAY || dow == DayOfWeek.SUNDAY) weekends++;
+            if (weekendDays.contains(date.getDayOfWeek())) weekends++;
         }
         int daysHoliday = weekdayHolidayDates.size();
         int totalWorkingDays = totalCalendarDays - weekends - daysHoliday;
         if (totalWorkingDays <= 0) totalWorkingDays = 1;
 
         long workingDaysInWindow = windowStart.datesUntil(windowEnd.plusDays(1))
-                .filter(d -> isWorkingDay(d, weekdayHolidayDates))
+                .filter(d -> isWorkingDay(d, weekendDays, weekdayHolidayDates))
                 .count();
-
-        long presentCount = attendanceRecordRepository.countByEmployeeAndDateRangeAndStatus(
-                employee.getId(), monthStart, monthEnd, "PRESENT");
-        long halfDayCount = attendanceRecordRepository.countByEmployeeAndDateRangeAndStatus(
-                employee.getId(), monthStart, monthEnd, "HALF_DAY");
 
         List<AttendanceRecord> allAttendanceRecords = attendanceRecordRepository
                 .findByEmployeeIdAndAttendanceDateBetweenOrderByAttendanceDateAsc(
                         employee.getId(), monthStart, monthEnd);
         boolean hasAttendanceRecords = !allAttendanceRecords.isEmpty();
+
+        // Only attendance on working days inside the employment window counts as a paid
+        // day — a record on a weekend/holiday (or outside the window) must not push
+        // days present above the month's working days.
+        long presentCount = 0;
+        long halfDayCount = 0;
+        for (AttendanceRecord rec : allAttendanceRecords) {
+            LocalDate d = rec.getAttendanceDate();
+            if (d == null || d.isBefore(windowStart) || d.isAfter(windowEnd)
+                    || !isWorkingDay(d, weekendDays, weekdayHolidayDates)) continue;
+            if ("PRESENT".equals(rec.getStatus())) presentCount++;
+            else if ("HALF_DAY".equals(rec.getStatus())) halfDayCount++;
+        }
 
         // Approved leaves, clipped to both the month and the employment window
         List<LeaveApplication> approvedLeaves = leaveApplicationRepository.findApprovedLeavesInRange(
@@ -505,10 +520,10 @@ public class PayrollCalculationService {
 
             BigDecimal days;
             if (leave.getIsHalfDay() != null && leave.getIsHalfDay()) {
-                days = isWorkingDay(leaveStart, weekdayHolidayDates) ? new BigDecimal("0.5") : BigDecimal.ZERO;
+                days = isWorkingDay(leaveStart, weekendDays, weekdayHolidayDates) ? new BigDecimal("0.5") : BigDecimal.ZERO;
             } else {
                 long full = leaveStart.datesUntil(leaveEnd.plusDays(1))
-                        .filter(d -> isWorkingDay(d, weekdayHolidayDates))
+                        .filter(d -> isWorkingDay(d, weekendDays, weekdayHolidayDates))
                         .count();
                 days = new BigDecimal(full);
             }
@@ -1024,9 +1039,8 @@ public class PayrollCalculationService {
                 .orElse(null);
     }
 
-    private static boolean isWorkingDay(LocalDate d, Set<LocalDate> weekdayHolidayDates) {
-        DayOfWeek dow = d.getDayOfWeek();
-        return dow != DayOfWeek.SATURDAY && dow != DayOfWeek.SUNDAY && !weekdayHolidayDates.contains(d);
+    private static boolean isWorkingDay(LocalDate d, Set<DayOfWeek> weekendDays, Set<LocalDate> weekdayHolidayDates) {
+        return !weekendDays.contains(d.getDayOfWeek()) && !weekdayHolidayDates.contains(d);
     }
 
     /** Fractional completed years of service as of the payroll month's end (for Gulf EOSB bands). */
