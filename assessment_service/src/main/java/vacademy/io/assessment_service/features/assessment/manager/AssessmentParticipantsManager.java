@@ -1715,6 +1715,11 @@ public class AssessmentParticipantsManager {
         } catch (Exception e) {
             log.error("[result-notification] WhatsApp batch failed for assessment {}", assessmentId, e);
         }
+        try {
+            resultNotificationService.sendToParents(items, assessmentId, instituteId, templates);
+        } catch (Exception e) {
+            log.error("[result-notification] parent batch failed for assessment {}", assessmentId, e);
+        }
     }
 
     private void handleParticipantsReportCreationForManualAssessment(List<StudentAttempt> attemptList,

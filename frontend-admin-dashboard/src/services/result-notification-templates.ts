@@ -3,11 +3,17 @@ import { RESULT_NOTIFICATION_TEMPLATE, WHATSAPP_TEMPLATE_BASE } from '@/constant
 
 export type ResultChannel = 'EMAIL' | 'WHATSAPP';
 
+/** Who the message is for: the learner (default) or the learner's parents. */
+export type ResultAudience = 'LEARNER' | 'PARENT';
+
 export interface ResultTemplateConfig {
     template_id?: string | null;
     template_name?: string | null;
     template_subject?: string | null;
 }
+
+/** The learner audience is the server default, so it is not sent. */
+const audienceParam = (audience: ResultAudience) => (audience === 'PARENT' ? { audience } : {});
 
 /**
  * The template sent when an assessment's results are released, per channel. With no
@@ -16,10 +22,16 @@ export interface ResultTemplateConfig {
 export const getResultTemplate = async (
     instituteId: string,
     channel: ResultChannel,
-    assessmentId?: string
+    assessmentId?: string,
+    audience: ResultAudience = 'LEARNER'
 ): Promise<ResultTemplateConfig> => {
     const response = await authenticatedAxiosInstance.get(RESULT_NOTIFICATION_TEMPLATE, {
-        params: { instituteId, channel, ...(assessmentId ? { assessmentId } : {}) },
+        params: {
+            instituteId,
+            channel,
+            ...(assessmentId ? { assessmentId } : {}),
+            ...audienceParam(audience),
+        },
     });
     return response.data ?? {};
 };
@@ -28,10 +40,17 @@ export const setResultTemplate = async (
     instituteId: string,
     channel: ResultChannel,
     templateId: string,
-    assessmentId?: string
+    assessmentId?: string,
+    audience: ResultAudience = 'LEARNER'
 ) => {
     await authenticatedAxiosInstance.post(RESULT_NOTIFICATION_TEMPLATE, null, {
-        params: { instituteId, channel, templateId, ...(assessmentId ? { assessmentId } : {}) },
+        params: {
+            instituteId,
+            channel,
+            templateId,
+            ...(assessmentId ? { assessmentId } : {}),
+            ...audienceParam(audience),
+        },
     });
 };
 
@@ -41,31 +60,39 @@ export interface ResultWhatsAppTemplate {
     language: string;
     category?: string;
     bodyText?: string;
+    /** DOCUMENT (carries the report PDF) or NONE / TEXT (text only). */
+    headerType: string;
 }
 
 /**
- * The institute's approved WhatsApp templates with a Document header: only those can carry the
- * learner's report PDF, which is sent as the header document.
+ * The institute's approved WhatsApp templates that can carry a result: a Document header (the
+ * report PDF is that document) and, when {@code textAllowed}, text-only ones too (parents can be
+ * told the marks without the PDF).
  */
 export const listResultWhatsAppTemplates = async (
-    instituteId: string
+    instituteId: string,
+    { textAllowed = false }: { textAllowed?: boolean } = {}
 ): Promise<ResultWhatsAppTemplate[]> => {
     const response = await authenticatedAxiosInstance.get(`${WHATSAPP_TEMPLATE_BASE}/list`, {
         params: { instituteId },
     });
-    const rows: Array<ResultWhatsAppTemplate & { status?: string; headerType?: string }> =
-        Array.isArray(response.data) ? response.data : [];
+    const rows: Array<
+        Omit<ResultWhatsAppTemplate, 'headerType'> & { status?: string; headerType?: string }
+    > = Array.isArray(response.data) ? response.data : [];
     return rows
+        .map((t) => ({ ...t, headerType: (t.headerType || 'NONE').toUpperCase() }))
         .filter(
             (t) =>
                 (t.status ?? '').toUpperCase() === 'APPROVED' &&
-                (t.headerType ?? '').toUpperCase() === 'DOCUMENT'
+                (t.headerType === 'DOCUMENT' ||
+                    (textAllowed && (t.headerType === 'NONE' || t.headerType === 'TEXT')))
         )
         .map((t) => ({
             name: t.name,
             language: t.language || 'en',
             category: t.category,
             bodyText: t.bodyText,
+            headerType: t.headerType,
         }));
 };
 
@@ -74,19 +101,32 @@ export const setResultWhatsAppTemplate = async (
     instituteId: string,
     templateName: string,
     language: string,
-    assessmentId?: string
+    assessmentId?: string,
+    audience: ResultAudience = 'LEARNER'
 ) => {
     await authenticatedAxiosInstance.post(`${RESULT_NOTIFICATION_TEMPLATE}/whatsapp`, null, {
-        params: { instituteId, templateName, language, ...(assessmentId ? { assessmentId } : {}) },
+        params: {
+            instituteId,
+            templateName,
+            language,
+            ...(assessmentId ? { assessmentId } : {}),
+            ...audienceParam(audience),
+        },
     });
 };
 
 export const clearResultTemplate = async (
     instituteId: string,
     channel: ResultChannel,
-    assessmentId?: string
+    assessmentId?: string,
+    audience: ResultAudience = 'LEARNER'
 ) => {
     await authenticatedAxiosInstance.delete(RESULT_NOTIFICATION_TEMPLATE, {
-        params: { instituteId, channel, ...(assessmentId ? { assessmentId } : {}) },
+        params: {
+            instituteId,
+            channel,
+            ...(assessmentId ? { assessmentId } : {}),
+            ...audienceParam(audience),
+        },
     });
 };

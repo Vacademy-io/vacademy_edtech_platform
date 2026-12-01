@@ -37,6 +37,12 @@ public enum NotificationEventType {
      */
     ASSESSMENT_RESULT_RELEASED("ASSESSMENT_RESULT_RELEASED"),
     /**
+     * The same release, told to the learner's parents (father, mother, guardian from the learner's
+     * profile). Bound per institute or per assessment; nothing goes to parents unless a template is
+     * bound (no DEFAULT).
+     */
+    ASSESSMENT_RESULT_RELEASED_PARENT("ASSESSMENT_RESULT_RELEASED_PARENT"),
+    /**
      * Sent to a channel partner's admin when the partner's subscription becomes active:
      * login details, the admin-portal link and (when the institute issues one) the
      * Certificate of Affiliation as an attachment. Opt-in per institute via

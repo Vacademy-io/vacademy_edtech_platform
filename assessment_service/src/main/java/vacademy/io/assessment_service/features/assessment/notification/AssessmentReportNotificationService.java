@@ -93,8 +93,28 @@ public class AssessmentReportNotificationService {
             emailFailure = e;
         }
         sendCheckedCopyWhatsApps(items, assessmentId, instituteId, resolved);
+        sendCheckedCopyToParents(items, assessmentId, instituteId, resolved);
         if (emailFailure != null) {
             throw emailFailure;
+        }
+    }
+
+    /** The parents' copy (when a parent template is bound), with the checked copy as the WhatsApp document. */
+    private void sendCheckedCopyToParents(List<ResultNotificationService.Item> items, String assessmentId,
+                                          String instituteId, ResultNotificationService.Templates resolved) {
+        if (resolved == null || resolved.parents() == null || !resolved.parents().hasAny()) {
+            return;
+        }
+        List<ResultNotificationService.Item> withCopy = new ArrayList<>();
+        for (ResultNotificationService.Item item : items) {
+            withCopy.add(new ResultNotificationService.Item(item.attempt(), item.pdf(), item.variables(),
+                    item.attempt().getEvaluatedFileId()));
+        }
+        try {
+            resultNotificationService.sendToParents(withCopy, assessmentId, instituteId, resolved);
+        } catch (Exception e) {
+            log.error("[result-notify] checked-copy parent messages failed for assessment {} ({} learners)",
+                    assessmentId, withCopy.size(), e);
         }
     }
 

@@ -39,6 +39,16 @@ public class ResultWhatsAppTemplateService {
      */
     @Transactional
     public Template adopt(String instituteId, String templateName, String language) {
+        return adopt(instituteId, templateName, language, false);
+    }
+
+    /**
+     * As {@link #adopt(String, String, String)}; {@code textAllowed} also accepts a template with no
+     * media header (parents can be told the result in plain text, with the marks as variables). The
+     * header type is kept in setting_json, so the send attaches the PDF only to a Document template.
+     */
+    @Transactional
+    public Template adopt(String instituteId, String templateName, String language, boolean textAllowed) {
         String lang = StringUtils.hasText(language) ? language.trim() : "en";
         if (templateName == null || !NAME.matcher(templateName).matches()) {
             throw new VacademyException("Not a WhatsApp template name: " + templateName);
@@ -56,9 +66,18 @@ public class ResultWhatsAppTemplateService {
             throw new VacademyException("WhatsApp template " + templateName + " is " + status
                     + ". Only a template approved by WhatsApp can be sent.");
         }
-        if (!"DOCUMENT".equalsIgnoreCase(builderTemplate.path("headerType").asText(""))) {
+        String headerType = builderTemplate.path("headerType").asText("NONE").toUpperCase(java.util.Locale.ROOT);
+        boolean document = "DOCUMENT".equals(headerType);
+        boolean text = "NONE".equals(headerType) || "TEXT".equals(headerType) || headerType.isEmpty();
+        if (!document && !(textAllowed && text)) {
+            throw new VacademyException(textAllowed
+                    ? "WhatsApp template " + templateName + " has an image or video header; use a Document or text-only template."
+                    : "WhatsApp template " + templateName + " has no Document header, so it cannot carry the report PDF.");
+        }
+        // The result send fills body variables only; a {{n}} in a text header would go out empty and Meta rejects it.
+        if ("TEXT".equals(headerType) && builderTemplate.path("headerText").asText("").contains("{{")) {
             throw new VacademyException("WhatsApp template " + templateName
-                    + " has no Document header, so it cannot carry the report PDF.");
+                    + " has a variable in its header; use a template whose header has no variables.");
         }
 
         Template row = templates.findByInstituteIdAndName(instituteId, templateName).orElse(null);
@@ -77,7 +96,7 @@ public class ResultWhatsAppTemplateService {
         }
         JsonNode variables = builderTemplate.path("bodyVariableNames");
         row.setContent(builderTemplate.path("bodyText").asText(null));
-        row.setSettingJson("{\"language_code\":\"" + lang + "\"}");
+        row.setSettingJson("{\"language_code\":\"" + lang + "\",\"header_type\":\"" + (document ? "DOCUMENT" : "NONE") + "\"}");
         row.setDynamicParameters(variables.isArray() ? variables.toString() : "[]");
         row.setTemplateCategory(builderTemplate.path("category").asText(null));
         row.setStatus("ACTIVE");
