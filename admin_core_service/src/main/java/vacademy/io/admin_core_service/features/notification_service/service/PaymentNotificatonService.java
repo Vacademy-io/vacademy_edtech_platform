@@ -2,11 +2,13 @@
 package vacademy.io.admin_core_service.features.notification_service.service;
 
 import vacademy.io.admin_core_service.features.common.util.TemplateConditionals;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import vacademy.io.admin_core_service.features.institute.entity.Template;
 import vacademy.io.admin_core_service.features.institute.service.InstituteService;
+import vacademy.io.admin_core_service.features.institute.service.setting.InstituteSettingService;
 import vacademy.io.admin_core_service.features.media_service.service.MediaService;
 import vacademy.io.admin_core_service.features.notification.dto.NotificationDTO;
 import vacademy.io.admin_core_service.features.notification.dto.NotificationToUserDTO;
@@ -41,6 +43,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 public class PaymentNotificatonService {
 
@@ -48,8 +51,17 @@ public class PaymentNotificatonService {
     private static final DateTimeFormatter DATE_FORMAT =
             DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH);
 
+    /**
+     * {@code COURSE_SETTING.data.enrollmentNotifications} key behind the "Payment confirmation
+     * email" switch on Settings → Course. The admin FE writes the same key.
+     */
+    public static final String SEND_PAYMENT_CONFIRMATION_FLAG = "sendPaymentConfirmationEmail";
+
     @Autowired
     private InstituteService instituteService;
+
+    @Autowired
+    private InstituteSettingService instituteSettingService;
 
     @Autowired
     private NotificationService notificationService;
@@ -180,7 +192,17 @@ public class PaymentNotificatonService {
             return false;
         }
 
-        Template template = resolvePaymentConfirmationTemplate(instituteId, paymentLog);
+        // A CUSTOM_ONLY invite's own email is the buyer's only post-payment mail, so it still goes
+        // when the institute has switched the standard confirmation off.
+        Optional<Template> inviteTemplate = customOnlyInviteTemplate(paymentLog);
+        if (inviteTemplate.isEmpty() && !isPaymentConfirmationEmailEnabled(instituteId)) {
+            log.info("Payment confirmation email not sent for user {} in institute {}: "
+                    + "COURSE_SETTING.enrollmentNotifications.{}=false",
+                    userDTO.getId(), instituteId, SEND_PAYMENT_CONFIRMATION_FLAG);
+            return false;
+        }
+
+        Template template = inviteTemplate.orElseGet(() -> resolvePaymentConfirmationTemplate(instituteId));
         if (template == null || !StringUtils.hasText(template.getContent())) {
             SentryLogger.logError(
                     new IllegalStateException("No PAYMENT_CONFIRMATION email template resolved"),
@@ -342,15 +364,49 @@ public class PaymentNotificatonService {
 
     /**
      * The template of the enroll invite the payment came through when that invite is in
-     * ENROLLMENT_EMAIL_SETTING CUSTOM_ONLY mode (its one email replaces this confirmation);
-     * otherwise the institute's PAYMENT_CONFIRMATION template.
+     * ENROLLMENT_EMAIL_SETTING CUSTOM_ONLY mode (its one email replaces this confirmation).
      */
-    private Template resolvePaymentConfirmationTemplate(String instituteId, PaymentLog paymentLog) {
+    private Optional<Template> customOnlyInviteTemplate(PaymentLog paymentLog) {
         String enrollInviteId = paymentLog != null && paymentLog.getUserPlan() != null
                 ? paymentLog.getUserPlan().getEnrollInviteId()
                 : null;
-        Optional<Template> inviteTemplate = enrollInviteEmailOverrideService.customOnlyTemplate(enrollInviteId);
-        return inviteTemplate.orElseGet(() -> resolvePaymentConfirmationTemplate(instituteId));
+        return enrollInviteEmailOverrideService.customOnlyTemplate(enrollInviteId);
+    }
+
+    /**
+     * Whether the institute sends the standard payment-confirmation email: the "Payment
+     * confirmation email" switch on Settings → Course, stored as
+     * {@code COURSE_SETTING.data.enrollmentNotifications.sendPaymentConfirmationEmail}.
+     *
+     * <p>An institute whose own enrollment email (a LEARNER_BATCH_ENROLLMENT workflow) already
+     * tells the buyer what they bought turns it off, so a purchase arrives as one mail, not two.
+     * Only an explicit {@code false} turns it off. A missing block or key, or a failed read,
+     * keeps the email, which is how every institute behaved before the switch existed.
+     *
+     * <p>Callers that would put the invoice PDF on this email check it too, so the PDF goes in
+     * the separate invoice email instead of riding on a mail that is never sent.
+     */
+    @SuppressWarnings("unchecked")
+    public boolean isPaymentConfirmationEmailEnabled(String instituteId) {
+        if (!StringUtils.hasText(instituteId)) {
+            return true;
+        }
+        try {
+            Object data = instituteSettingService.getSettingByInstituteIdAndKey(instituteId, "COURSE_SETTING");
+            if (!(data instanceof Map)) {
+                return true;
+            }
+            Object notifications = ((Map<String, Object>) data).get("enrollmentNotifications");
+            if (!(notifications instanceof Map)) {
+                return true;
+            }
+            return !Boolean.FALSE.equals(((Map<String, Object>) notifications).get(SEND_PAYMENT_CONFIRMATION_FLAG));
+        } catch (Exception e) {
+            log.warn("Could not read COURSE_SETTING.enrollmentNotifications.{} for institute {}; "
+                    + "sending the payment confirmation: {}", SEND_PAYMENT_CONFIRMATION_FLAG, instituteId,
+                    e.getMessage());
+            return true;
+        }
     }
 
     /**

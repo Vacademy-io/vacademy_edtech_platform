@@ -600,8 +600,10 @@ public class PaymentLogService {
         // Same rule as the webhook path: a CUSTOM_ONLY invite's single email carries the PDF.
         boolean inviteSendsCustomEmailOnly = paymentLog.getUserPlan() != null && enrollInviteEmailOverrideService
                 .customOnlyTemplate(paymentLog.getUserPlan().getEnrollInviteId()).isPresent();
+        // A confirmation the institute has switched off never goes, so the PDF keeps its own email.
         boolean attachInvoiceToConfirmation = inviteSendsCustomEmailOnly
-                || pdfPlacement == InvoicePdfPlacement.PAYMENT_CONFIRMATION_EMAIL;
+                || (pdfPlacement == InvoicePdfPlacement.PAYMENT_CONFIRMATION_EMAIL
+                        && paymentNotificatonService.isPaymentConfirmationEmailEnabled(instituteId));
         String paymentLogId = paymentLog.getId();
         Runnable task = () -> {
             try {
@@ -1120,8 +1122,10 @@ public class PaymentLogService {
             // email, so the invoice always rides on that one mail rather than a separate one.
             boolean inviteSendsCustomEmailOnly = enrollInviteEmailOverrideService
                     .customOnlyTemplate(paymentLog.getUserPlan().getEnrollInviteId()).isPresent();
+            // A confirmation the institute has switched off never goes, so the PDF keeps its own email.
             boolean attachInvoiceToConfirmation = inviteSendsCustomEmailOnly
-                    || pdfPlacement == InvoicePdfPlacement.PAYMENT_CONFIRMATION_EMAIL;
+                    || (pdfPlacement == InvoicePdfPlacement.PAYMENT_CONFIRMATION_EMAIL
+                            && paymentNotificatonService.isPaymentConfirmationEmailEnabled(instituteId));
             byte[] invoicePdfBytes = null;
             String invoiceNumber = null;
             // In consolidated mode (the invoice PDF rides on the confirmation email) we reuse the
