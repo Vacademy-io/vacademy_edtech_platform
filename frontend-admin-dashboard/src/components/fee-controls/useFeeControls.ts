@@ -15,6 +15,7 @@ import {
     pendingApprovalCount,
     readFeeControlsFromInstituteSetting,
     type FeeControlValues,
+    type PendingApprovals,
 } from '@/services/fee-controls';
 
 /** The signed-in user's id, to tell "a request I raised" from one I may decide. */
@@ -69,26 +70,45 @@ export function useFeeControls(): FeeControlsState {
     };
 }
 
+/** What the waiting-list read settles to: the list, or the answer "you decide nothing". */
+type PendingRead = PendingApprovals & { notAnApprover?: boolean };
+
+const httpStatus = (error: unknown): number | undefined =>
+    (error as { response?: { status?: number } } | null | undefined)?.response?.status;
+
 /**
  * Requests waiting for the signed-in user's decision. Asked only while approvals or refunds
- * are on; a user who decides nothing gets a refusal, which reads as "none, and no inbox".
+ * are on. A user who decides nothing gets a refusal from the server; that is an answer, not a
+ * failure, so it is kept as one: a failed read would be asked again by every screen that
+ * mounts, and the Approvals tab would come and go with each attempt.
  */
 export function usePendingApprovals(subOrgIds?: string[]) {
     const { instituteId, values } = useFeeControls();
     const enabled = !!instituteId && (values.discountApproval || values.refunds);
     const query = useQuery({
         queryKey: [PENDING_APPROVALS_QUERY_KEY, instituteId, subOrgIds ?? []],
-        queryFn: () => fetchPendingApprovals(instituteId, subOrgIds),
+        queryFn: async (): Promise<PendingRead> => {
+            try {
+                return await fetchPendingApprovals(instituteId, subOrgIds);
+            } catch (error) {
+                if (httpStatus(error) !== 403) throw error;
+                return {
+                    institute_id: instituteId,
+                    concessions: [],
+                    refunds: [],
+                    notAnApprover: true,
+                };
+            }
+        },
         enabled,
         staleTime: 60 * 1000,
         retry: false,
     });
-    const status = (query.error as { response?: { status?: number } } | null)?.response?.status;
     return {
         query,
         enabled,
         /** The server said this user does not decide requests. */
-        notAnApprover: query.isError && status === 403,
+        notAnApprover: query.data?.notAnApprover === true,
         count: pendingApprovalCount(query.data),
     };
 }

@@ -15,11 +15,11 @@ export type FeeControlsTab = 'approvals' | 'refunds' | 'day-close';
 export function FeeControlsEntry({ className }: { className?: string }) {
     const { t } = useTranslation(FEE_CONTROLS_NS);
     const { values, anyScreen } = useFeeControls();
-    const { count, query, enabled } = usePendingApprovals();
+    const { count, query, enabled, notAnApprover } = usePendingApprovals();
 
     if (!anyScreen) return null;
     // Offered only once the server has answered that this user decides requests.
-    const showApprovals = enabled && query.isSuccess;
+    const showApprovals = enabled && query.isSuccess && !notAnApprover;
     if (!showApprovals && !values.refunds && !values.dayClose) return null;
 
     const entry = (tab: FeeControlsTab, label: string, badge?: number) => (

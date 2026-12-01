@@ -69,7 +69,7 @@ export function RefundsTab({ instituteId }: { instituteId: string }) {
     const showRefusal = useFeeRefusalToast();
     const { centres, hasCentres, centreTerm, centreName } = useCentreNames();
     const approvals = usePendingApprovals();
-    const mayDecide = approvals.query.isSuccess;
+    const mayDecide = approvals.query.isSuccess && !approvals.notAnApprover;
     const me = currentUserId();
 
     const today = todayIso();
