@@ -74,13 +74,18 @@ public class GetRegistrationData {
     /**
      * Payment requirement + this guest's registration/payment state for a
      * session, looked up by email and/or mobile number (phone-identity
-     * institutes register without an email).
+     * institutes register without an email), or by the registration id carried
+     * in a registrant's personal join link.
      */
     @GetMapping("/payment-info")
     ResponseEntity<LiveSessionRegistrationPaymentResponseDTO> getPaymentInfo(
             @RequestParam("sessionId") String sessionId,
             @RequestParam(value = "email", required = false) String email,
-            @RequestParam(value = "mobileNumber", required = false) String mobileNumber) {
+            @RequestParam(value = "mobileNumber", required = false) String mobileNumber,
+            @RequestParam(value = "registrationId", required = false) String registrationId) {
+        if (registrationId != null && !registrationId.isBlank()) {
+            return ResponseEntity.ok(liveSessionPaymentService.getPaymentInfoByRegistrationId(sessionId, registrationId));
+        }
         return ResponseEntity.ok(liveSessionPaymentService.getPaymentInfo(sessionId, email, mobileNumber));
     }
 }

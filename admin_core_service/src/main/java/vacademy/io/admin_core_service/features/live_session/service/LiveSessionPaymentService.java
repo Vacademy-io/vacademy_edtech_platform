@@ -256,6 +256,51 @@ public class LiveSessionPaymentService {
         return builder.build();
     }
 
+    /**
+     * Registration/payment state for the registration id carried in a registrant's personal join
+     * link. The id must belong to this session; otherwise the answer is the same as for an
+     * unknown visitor (no registration id). The contact comes back masked only.
+     */
+    public LiveSessionRegistrationPaymentResponseDTO getPaymentInfoByRegistrationId(String sessionId,
+                                                                                  String registrationId) {
+        LiveSessionRegistrationPaymentResponseDTO info = getPaymentInfo(sessionId, null, null);
+        registrationRepository.findById(registrationId.trim())
+                .filter(reg -> sessionId.equals(reg.getSessionId()))
+                .ifPresent(reg -> {
+                    info.setRegistrationId(reg.getId());
+                    info.setPaymentStatus(reg.getPaymentStatus());
+                    info.setInvoiceId(reg.getInvoiceId());
+                    info.setMaskedIdentity(StringUtils.hasText(reg.getEmail())
+                            ? maskEmail(reg.getEmail())
+                            : maskPhone(reg.getMobileNumber()));
+                });
+        return info;
+    }
+
+    /** "rahul@gmail.com" → "ra•••@gmail.com". */
+    static String maskEmail(String email) {
+        if (!StringUtils.hasText(email)) {
+            return null;
+        }
+        String value = email.trim();
+        int at = value.indexOf('@');
+        if (at <= 0) {
+            return "•••";
+        }
+        String local = value.substring(0, at);
+        String visible = local.length() <= 2 ? local.substring(0, 1) : local.substring(0, 2);
+        return visible + "•••" + value.substring(at);
+    }
+
+    /** "919876543210" → "•••••••3210". */
+    static String maskPhone(String phone) {
+        String digits = SessionGuestRegistration.normalizeMobileNumber(phone);
+        if (digits == null || digits.length() < 4) {
+            return null;
+        }
+        return "•••••••" + digits.substring(digits.length() - 4);
+    }
+
     private Optional<SessionGuestRegistration> findRegistrationByIdentity(
             String sessionId, String email, String mobileNumber) {
         if (StringUtils.hasText(email)) {
