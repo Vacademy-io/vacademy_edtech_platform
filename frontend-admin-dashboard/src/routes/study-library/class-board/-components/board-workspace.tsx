@@ -81,6 +81,7 @@ import {
     NOTE_FONT_SIZE,
     NOTE_TEXT_COLOUR,
     blankSpaceScroll,
+    keepEmbedsLow,
     noteRect,
     pictureRect,
     restack,
@@ -354,6 +355,29 @@ export function BoardWorkspace({
 
     // ------------------------------------------------------------ canvas ---
 
+    // Placed content stays at the bottom of the stack, whichever way something
+    // was restacked (the editor's own menu and shortcuts included): a shape
+    // sent "behind" a placed item ends up just above it. Not an undo step.
+    const stackFix = useRef({ pending: false, tried: '' });
+    const fixStack = useCallback(() => {
+        const fix = stackFix.current;
+        if (fix.pending) return;
+        fix.pending = true;
+        window.setTimeout(() => {
+            fix.pending = false;
+            const instance = apiRef.current;
+            if (!instance) return;
+            const all = instance.getSceneElementsIncludingDeleted();
+            const next = keepEmbedsLow(all);
+            if (next === all) return;
+            // If the editor ever put the old order back, do not fight over it.
+            const signature = next.map((element) => element.id).join('|');
+            if (signature === fix.tried) return;
+            fix.tried = signature;
+            instance.updateScene({ elements: next, captureUpdate: CaptureUpdateAction.NEVER });
+        }, 0);
+    }, []);
+
     const handleChange = useCallback(
         (elements: readonly ExcalidrawElement[], appState: AppState) => {
             const nextTool = boardToolFromEditor(appState.activeTool.type, toolRef.current);
@@ -381,6 +405,8 @@ export function BoardWorkspace({
                 const first = lastVersionRef.current === null;
                 lastVersionRef.current = version;
                 if (!first) saver.markDirty();
+                if (keepEmbedsLow(elements) === elements) stackFix.current.tried = '';
+                else fixStack();
 
                 const list: StripEmbed[] = [];
                 let live = 0;
@@ -419,7 +445,7 @@ export function BoardWorkspace({
             }
             stripsRef.current?.layout();
         },
-        [saver]
+        [saver, fixStack]
     );
 
     // The sheet's rules (grid / lines / dots) follow pan and zoom. Written

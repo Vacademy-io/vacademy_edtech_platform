@@ -16,6 +16,7 @@ import {
     pickName,
     pictureRect,
     pictureStoreSize,
+    keepEmbedsLow,
     restack,
     timerSeconds,
 } from '../board-classroom';
@@ -146,6 +147,47 @@ describe('space and order', () => {
         expect(restack(list, ['1'], 'back')).toBe(list);
         expect(restack(list, ['x'], 'back')).toBe(list);
         expect(restack(list, ['1', '2', '3', '4'], 'back')).toBe(list);
+    });
+
+    it('keeps placed content at the bottom of the stack', () => {
+        const deck = { id: 'deck', type: 'embeddable' };
+        const pdf = { id: 'pdf', type: 'embeddable' };
+        const box = { id: 'box', type: 'rectangle' };
+        const ink = { id: 'ink', type: 'freedraw' };
+        const list = [deck, pdf, box, ink];
+        // "Send to back" stops just above the placed content.
+        expect(restack(list, ['ink'], 'back').map((e) => e.id)).toEqual([
+            'deck',
+            'pdf',
+            'ink',
+            'box',
+        ]);
+        expect(restack(list, ['box'], 'back')).toBe(list);
+        // Placed content brought "to front" stays under the ink, above the other placed content.
+        expect(restack(list, ['deck'], 'front').map((e) => e.id)).toEqual([
+            'pdf',
+            'deck',
+            'box',
+            'ink',
+        ]);
+        expect(restack(list, ['pdf'], 'back').map((e) => e.id)).toEqual([
+            'pdf',
+            'deck',
+            'box',
+            'ink',
+        ]);
+        // A stack that was already out of order is put right, and only then.
+        expect(keepEmbedsLow(list)).toBe(list);
+        expect(keepEmbedsLow([box, deck, ink, pdf]).map((e) => e.id)).toEqual([
+            'deck',
+            'pdf',
+            'box',
+            'ink',
+        ]);
+        // Placed content inside a section stays with its section.
+        const inSection = { id: 'in', type: 'embeddable', frameId: 'f' };
+        const mixed = [deck, box, inSection, { id: 'f', type: 'frame' }];
+        expect(keepEmbedsLow(mixed)).toBe(mixed);
     });
 
     it('duplicates a selection with its own ids, groups and bindings', () => {
