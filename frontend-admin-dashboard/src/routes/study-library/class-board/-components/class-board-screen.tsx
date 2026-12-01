@@ -94,6 +94,25 @@ export function ClassBoardScreen({
         };
     }, [batchRow, packageSessionId]);
 
+    /**
+     * The course a placed item lives in: the batch it was taken from when that
+     * is another one this user can open, else the board's own batch.
+     */
+    const batchOf = (data: BoardEmbedData): BoardBatchRef | null => {
+        const sourceId = data.package_session_id;
+        if (!sourceId || sourceId === packageSessionId) return batch;
+        const row = (institute.data?.batches_for_sessions || []).find(
+            (item) => item.id === sourceId
+        ) as unknown as TeachBatch | undefined;
+        if (!row?.package_dto?.id) return null;
+        return {
+            packageSessionId: sourceId,
+            courseId: row.package_dto.id,
+            levelId: row.level?.id ?? '',
+            sessionId: row.session?.id ?? '',
+        };
+    };
+
     const listKey = classBoardsQueryKey(instituteId, packageSessionId);
     const list = useQuery({
         queryKey: classBoardsQueryKey(instituteId, packageSessionId),
@@ -231,6 +250,11 @@ export function ClassBoardScreen({
     /** "Teach this": find the lecture in the course, then open Teach on it for this batch. */
     const onTeachLecture = (data: BoardEmbedData) => {
         if (!batch || !boardId) return;
+        // Teach keeps ink and progress for the board's batch, on its own course.
+        if (data.package_session_id && data.package_session_id !== packageSessionId) {
+            toast(t('strip.teachOtherCourse'));
+            return;
+        }
         lookUpLecturePlace(queryClient, batch, data.chapter_id).then(
             (place) => {
                 if (!place) {
@@ -256,17 +280,21 @@ export function ClassBoardScreen({
 
     /** A card's "Open": the slide in its own viewer, in a new tab. */
     const openSlideInTab = (data: BoardEmbedData) => {
-        if (!batch) return;
-        lookUpLecturePlace(queryClient, batch, data.chapter_id).then(
+        const from = batchOf(data);
+        if (!from) {
+            toast.error(t('strip.openNotFound'));
+            return;
+        }
+        lookUpLecturePlace(queryClient, from, data.chapter_id).then(
             (place) => {
                 if (!place) {
                     toast.error(t('strip.openNotFound'));
                     return;
                 }
                 const opened = onOpenSlideInTab({
-                    courseId: batch.courseId,
-                    levelId: batch.levelId,
-                    sessionId: batch.sessionId,
+                    courseId: from.courseId,
+                    levelId: from.levelId,
+                    sessionId: from.sessionId,
                     subjectId: place.subjectId,
                     moduleId: place.moduleId,
                     chapterId: data.chapter_id || '',

@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
     CaretDown,
     CaretRight,
+    ClockCounterClockwise,
     MagnifyingGlass,
     Spinner,
     WarningCircle,
@@ -22,6 +23,21 @@ import type {
     BoardLibraryItem,
     LibraryFilter,
 } from '@/components/common/class-board/board-library';
+import {
+    boardSources,
+    pushRecent,
+    readRecent,
+    recentKey,
+    recentToStore,
+    withSourceBatch,
+} from '@/components/common/class-board/board-sources';
+import type { RecentItem } from '@/components/common/class-board/board-sources';
+import { SearchableSelect } from '@/components/design-system/searchable-select';
+import { TokenKey } from '@/constants/auth/tokens';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
+import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
+import { useContentScope } from '@/services/content-scope';
+import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { ITEM_ICON } from './item-icons';
 import { useBoardLibrary } from './use-board-library';
 import type { BoardBatchRef, LibraryModule, LibrarySubject } from './use-board-library';
@@ -32,6 +48,10 @@ import type { BoardBatchRef, LibraryModule, LibrarySubject } from './use-board-l
  * on the board — live where the board has a player for it, as drawing for a
  * whiteboard slide, as a card that opens the slide's own viewer otherwise.
  * The chips narrow the list to one type.
+ *
+ * The switcher at the top chooses where the content comes from: the board's
+ * own batch (the default) or any other course + batch this user can open.
+ * "Recent" keeps the last few things this user placed, on this device.
  */
 interface ContentDrawerProps {
     open: boolean;
@@ -58,11 +78,85 @@ export function ContentDrawer({ open, onOpenChange, batch, onPlace }: ContentDra
     const [openModules, setOpenModules] = useState<string[]>([]);
     const [placing, setPlacing] = useState<string | null>(null);
     const [filter, setFilter] = useState<DrawerFilter>('all');
+
+    // Every course + batch this user can open, the board's own first.
+    const scope = useContentScope();
+    const allBatches = useInstituteDetailsStore((s) => s.instituteDetails?.batches_for_sessions);
+    const sources = useMemo(
+        () =>
+            boardSources({
+                batches: allBatches,
+                scope,
+                boardBatchId: batch?.packageSessionId ?? '',
+            }),
+        [allBatches, scope, batch?.packageSessionId]
+    );
+    const [sourceId, setSourceId] = useState('');
+    const source = sources.find((item) => item.packageSessionId === sourceId) ?? null;
+    // What the tree shows: the chosen course, else the board's own batch.
+    const shownBatch = useMemo<BoardBatchRef | null>(
+        () =>
+            source && !source.own
+                ? {
+                      packageSessionId: source.packageSessionId,
+                      courseId: source.courseId,
+                      levelId: source.levelId,
+                      sessionId: source.sessionId,
+                  }
+                : batch,
+        [source, batch]
+    );
+    const shownBatchId = shownBatch?.packageSessionId ?? '';
+    const sourceOptions = useMemo(
+        () =>
+            sources.map((item) => ({
+                value: item.packageSessionId,
+                label: item.own ? t('drawer.thisBoard', { name: item.label }) : item.label,
+            })),
+        [sources, t]
+    );
+
+    // Recent: per user, on this device. Storage may be unavailable — then there is no row.
+    const storageKey = useMemo(() => {
+        const user = getTokenDecodedData(getTokenFromCookie(TokenKey.accessToken))?.user || '';
+        return recentKey(user, getCurrentInstituteId() || '');
+    }, []);
+    const [recent, setRecent] = useState<RecentItem[]>([]);
+    useEffect(() => {
+        if (!open) return;
+        try {
+            setRecent(readRecent(window.localStorage.getItem(storageKey)));
+        } catch (error) {
+            setRecent([]);
+        }
+    }, [open, storageKey]);
+    const remember = useCallback(
+        (entry: RecentItem) => {
+            setRecent((list) => {
+                const next = pushRecent(list, recentToStore(entry));
+                try {
+                    window.localStorage.setItem(storageKey, JSON.stringify(next));
+                } catch (error) {
+                    // Private mode / full storage: the row just does not persist.
+                }
+                return next;
+            });
+        },
+        [storageKey]
+    );
+    // Only what this user can still open.
+    const recentShown = useMemo(
+        () =>
+            recent.filter((entry) =>
+                sources.some((item) => item.packageSessionId === entry.packageSessionId)
+            ),
+        [recent, sources]
+    );
     const shown = (item: BoardLibraryItem) => filter === 'all' || item.filter === filter;
     const searching = query.trim().length >= MIN_SEARCH;
 
     // A level with one entry is opened for the teacher (courses with fewer levels).
-    const library = useBoardLibrary(batch, {
+    const library = useBoardLibrary(shownBatch, {
         enabled: open,
         openModuleIds: openModules,
         loadAll: searching,
@@ -100,11 +194,13 @@ export function ContentDrawer({ open, onOpenChange, batch, onPlace }: ContentDra
     const toggle = (list: string[], id: string) =>
         list.indexOf(id) >= 0 ? list.filter((item) => item !== id) : list.concat(id);
 
-    const place = async (item: BoardLibraryItem) => {
+    const place = async (item: BoardLibraryItem, fromBatchId: string = shownBatchId) => {
         if (placing) return;
         setPlacing(item.slideId);
         try {
-            await onPlace(item);
+            // The element remembers which batch the item was taken from.
+            await onPlace(withSourceBatch(item, fromBatchId));
+            if (fromBatchId) remember({ item, packageSessionId: fromBatchId });
         } finally {
             setPlacing(null);
         }
@@ -261,6 +357,33 @@ export function ContentDrawer({ open, onOpenChange, batch, onPlace }: ContentDra
                     />
                 </div>
 
+                {sources.length > 1 && (
+                    <div className="flex shrink-0 flex-col gap-1">
+                        <span className="text-caption font-semibold text-neutral-600">
+                            {t('drawer.source')}
+                        </span>
+                        <div data-testid="board-drawer-source">
+                            <SearchableSelect
+                                options={sourceOptions}
+                                value={shownBatchId}
+                                onChange={(value) => {
+                                    // Picking the same one again must not clear it.
+                                    if (!value) return;
+                                    setSourceId(value);
+                                    setOpenSubjects([]);
+                                    setOpenModules([]);
+                                }}
+                                placeholder={t('drawer.source')}
+                                searchPlaceholder={t('drawer.sourceSearch')}
+                                emptyText={t('drawer.sourceEmpty')}
+                                triggerClassName="h-11 w-full"
+                                // Inside a sheet a portalled list cannot be scrolled.
+                                portal={false}
+                            />
+                        </div>
+                    </div>
+                )}
+
                 <div
                     className="-mx-1 flex shrink-0 gap-2 overflow-x-auto px-1 pb-1"
                     role="group"
@@ -283,6 +406,42 @@ export function ContentDrawer({ open, onOpenChange, batch, onPlace }: ContentDra
                 </div>
 
                 <div className="min-h-0 flex-1 overflow-y-auto pe-1">
+                    {!searching && recentShown.length > 0 && (
+                        <div className="mb-4 flex flex-col gap-2" data-testid="board-drawer-recent">
+                            <p className="flex items-center gap-1 text-caption font-semibold text-neutral-500">
+                                <ClockCounterClockwise size={16} aria-hidden />
+                                {t('drawer.recent')}
+                            </p>
+                            <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+                                {recentShown.map((entry) => {
+                                    const Icon = ITEM_ICON[entry.item.type];
+                                    return (
+                                        <MyButton
+                                            key={`${entry.packageSessionId}:${entry.item.chapterId ?? ''}:${entry.item.slideId}`}
+                                            type="button"
+                                            buttonType="secondary"
+                                            scale="medium"
+                                            className="h-11 max-w-48 shrink-0 touch-manipulation justify-start gap-2 px-3 sm:min-w-0"
+                                            disable={placing !== null}
+                                            title={entry.item.title}
+                                            onClick={() =>
+                                                void place(entry.item, entry.packageSessionId)
+                                            }
+                                        >
+                                            <Icon
+                                                size={18}
+                                                className="shrink-0 text-primary-500"
+                                                aria-hidden
+                                            />
+                                            <span className="truncate text-caption font-semibold text-neutral-700">
+                                                {entry.item.title || t(`type.${entry.item.type}`)}
+                                            </span>
+                                        </MyButton>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    )}
                     {!batch && <p className="text-body text-neutral-500">{t('drawer.noBatch')}</p>}
                     {library.loading && <Loading label={t('drawer.loading')} />}
                     {library.failed && (
