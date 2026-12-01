@@ -69,7 +69,10 @@ export default function LiveClassRegistrationPage() {
   const [sessionDetails, setSessionDetails] =
     useState<SessionDetailsResponse | null>(null);
   const router = useRouter();
-  const { sessionId } = router.state.location.search;
+  const { sessionId, rid } = router.state.location.search as {
+    sessionId: string;
+    rid?: string;
+  };
   const { data, isLoading } = useSessionCustomFields(sessionId || "");
   const { data: earliestScheduleId } = useEarliestScheduleId(sessionId || "");
   const navigate = useNavigate();
@@ -240,6 +243,29 @@ export default function LiveClassRegistrationPage() {
       }
       try {
         const stored = getStoredRegistration(data.sessionId);
+        // Personal join link (?rid=) from a confirmation or reminder message:
+        // recognise the registrant from the registration id alone, on any
+        // device. A stale or foreign id falls through to the device lookup.
+        const linkRegistrationId = typeof rid === "string" ? rid.trim() : "";
+        if (linkRegistrationId && stored?.registrationId !== linkRegistrationId) {
+          const linkInfo = await fetchLiveSessionPaymentInfo(
+            data.sessionId,
+            undefined,
+            undefined,
+            linkRegistrationId
+          );
+          if (linkInfo.registration_id === linkRegistrationId) {
+            setPaymentInfo(linkInfo);
+            await storeRegistration(data.sessionId, {}, linkRegistrationId);
+            setRegistrationResponse(linkRegistrationId);
+            setIsUserAlreadyRegistered(true);
+            setAlreadyRegisteredEmail(linkInfo.masked_identity || "");
+            if (!linkInfo.payment_required || linkInfo.payment_status === "PAID") {
+              fetchSessionDetail(earliestScheduleId || sessionId || "");
+            }
+            return;
+          }
+        }
         const candidateEmail =
           stored?.email ||
           (await getLegacyStoredEmail()) ||
@@ -313,6 +339,7 @@ export default function LiveClassRegistrationPage() {
     isLoading,
     data?.sessionId,
     sessionId,
+    rid,
     earliestScheduleId,
     fetchSessionDetail,
   ]);
