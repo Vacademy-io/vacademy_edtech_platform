@@ -1,26 +1,31 @@
 /**
  * The way into the fee control screens from the fee pages: one button per screen that is
- * turned on, and a count on Approvals of what waits for this user. Renders nothing for an
- * institute that has turned nothing on.
+ * turned on and that the signed-in user may use, and a count on Approvals of what waits for
+ * them. Renders nothing for an institute that has turned nothing on, or for staff who may use
+ * none of the screens.
  */
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { MyButton } from '@/components/design-system/button';
 import { cn } from '@/lib/utils';
 import { FEE_CONTROLS_NS } from './parts';
-import { useFeeControls, usePendingApprovals } from './useFeeControls';
+import { canCloseSomewhere } from '@/services/fee-controls';
+import { useFeeControlMe, useFeeControls, usePendingApprovals } from './useFeeControls';
 
 export type FeeControlsTab = 'approvals' | 'refunds' | 'day-close';
 
 export function FeeControlsEntry({ className }: { className?: string }) {
     const { t } = useTranslation(FEE_CONTROLS_NS);
     const { values, anyScreen } = useFeeControls();
-    const { count, query, enabled, notAnApprover } = usePendingApprovals();
+    const { me } = useFeeControlMe();
+    const { count, enabled } = usePendingApprovals();
 
     if (!anyScreen) return null;
-    // Offered only once the server has answered that this user decides requests.
-    const showApprovals = enabled && query.isSuccess && !notAnApprover;
-    if (!showApprovals && !values.refunds && !values.dayClose) return null;
+    // Each way in is offered only once the server has said this user may use that screen.
+    const showApprovals = enabled;
+    const showRefunds = values.refunds && me.can_view_refunds;
+    const showDayClose = values.dayClose && canCloseSomewhere(me);
+    if (!showApprovals && !showRefunds && !showDayClose) return null;
 
     const entry = (tab: FeeControlsTab, label: string, badge?: number) => (
         <Link to="/financial-management/fee-controls" search={{ tab }}>
@@ -41,8 +46,8 @@ export function FeeControlsEntry({ className }: { className?: string }) {
     return (
         <div className={cn('flex flex-wrap items-center justify-end gap-2', className)}>
             {showApprovals && entry('approvals', t('tabs.approvals'), count)}
-            {values.refunds && entry('refunds', t('tabs.refunds'))}
-            {values.dayClose && entry('day-close', t('tabs.dayClose'))}
+            {showRefunds && entry('refunds', t('tabs.refunds'))}
+            {showDayClose && entry('day-close', t('tabs.dayClose'))}
         </div>
     );
 }

@@ -72,6 +72,7 @@ import {
     shiftIsoDate,
     todayIso,
     type DayClose,
+    type FeeControlMe,
     type DayNotClosed,
     type DayPayment,
     type DayPreview,
@@ -96,21 +97,24 @@ const EMPTY_CLOSE: CloseFormValues = {
 const optionalAmount = (value: string): number | null =>
     value.trim() === '' ? null : Number(value.trim());
 
-export function DayCloseTab({ instituteId, isAdmin }: { instituteId: string; isAdmin: boolean }) {
+export function DayCloseTab({ instituteId, me }: { instituteId: string; me: FeeControlMe }) {
     const { t } = useTranslation(FEE_CONTROLS_NS);
     const queryClient = useQueryClient();
     const showRefusal = useFeeRefusalToast();
-    const { centres, hasCentres, centreTerm, centreName } = useCentreNames();
+    const { hasCentres, centreTerm, centreName } = useCentreNames();
     const today = todayIso();
 
-    // An admin may close any centre and the institute itself; a centre's staff only their own
-    // centres, so the institute itself is not offered to them.
+    // Exactly what the server says this user may close: the institute itself for an admin,
+    // and for a centre's staff only the centres they collect for.
+    const mayReopen = me.can_reopen_day;
     const centreOptions = useMemo(
         () => [
-            ...(isAdmin ? [{ value: NO_CENTRE, label: t('centre.institute') }] : []),
-            ...centres.map((centre) => ({ value: centre.id, label: centre.name })),
+            ...(me.can_close_institute_level
+                ? [{ value: NO_CENTRE, label: t('centre.institute') }]
+                : []),
+            ...me.close_centres.map((centre) => ({ value: centre.id, label: centre.name })),
         ],
-        [isAdmin, centres, t]
+        [me.can_close_institute_level, me.close_centres, t]
     );
 
     const [centre, setCentre] = useState<string>('');
@@ -423,7 +427,7 @@ export function DayCloseTab({ instituteId, isAdmin }: { instituteId: string; isA
                         >
                             {t('dayClose.view')}
                         </MyButton>
-                        {isAdmin && (row.original.status ?? '').toUpperCase() === 'CLOSED' && (
+                        {mayReopen && (row.original.status ?? '').toUpperCase() === 'CLOSED' && (
                             <MyButton
                                 type="button"
                                 buttonType="secondary"
@@ -441,7 +445,7 @@ export function DayCloseTab({ instituteId, isAdmin }: { instituteId: string; isA
         return list;
         // The cell helpers are rebuilt each render from the values listed here.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [t, hasCentres, centreTerm, centreName, names, isAdmin]);
+    }, [t, hasCentres, centreTerm, centreName, names, mayReopen]);
 
     const paymentsPage = useClientPage(preview?.payments ?? []);
     const closesPage = useClientPage(closes);
@@ -687,7 +691,7 @@ export function DayCloseTab({ instituteId, isAdmin }: { instituteId: string; isA
                                         )}
                                         {storedClose.note && <span>{storedClose.note}</span>}
                                     </div>
-                                    {isAdmin ? (
+                                    {mayReopen ? (
                                         <MyButton
                                             type="button"
                                             buttonType="secondary"

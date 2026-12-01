@@ -1,14 +1,15 @@
 /**
- * Refunds and returned payments: what was collected, what went back and what is left for a
- * date range (three separate figures), and the list of refunds with the steps each still
- * needs: a decision from an approver, then the payout that reopens the bills.
+ * Refunds and returned payments: what was collected, what went back, what is left and what
+ * was returned unpaid for a date range, all from the one summary the server works out on the
+ * same footing as day close, and the list of refunds with the steps each still needs: a
+ * decision from an approver, then the payout that reopens the bills.
  */
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import type { ColumnDef } from '@tanstack/react-table';
-import { Check, CurrencyCircleDollar, X } from '@phosphor-icons/react';
+import { ArrowUUpLeft, Check, CurrencyCircleDollar, X } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { MyInput } from '@/components/design-system/input';
 import { MyPagination } from '@/components/design-system/pagination';
@@ -37,21 +38,27 @@ import {
     whenText,
 } from '@/components/fee-controls/parts';
 import { RefundStatusChip } from '@/components/fee-controls/RefundStatusChip';
-import { currentUserId, usePendingApprovals } from '@/components/fee-controls/useFeeControls';
+import {
+    currentUserId,
+    useFeeControlMe,
+    useFeeControls,
+} from '@/components/fee-controls/useFeeControls';
 import { useUserNames } from '@/routes/announcement/history/-hooks/useRecipientNames';
-import { fetchCollectionSummary } from '@/routes/dashboard/-services/collection-summary-service';
 import { useClientPage } from '@/routes/settings/-components/ClassroomPanels/TableParts';
 import {
+    NO_CENTRE,
+    PAYMENT_STANDING_QUERY_KEY,
     PENDING_APPROVALS_QUERY_KEY,
     REFUNDS_QUERY_KEY,
+    canWithdrawRefund,
     completeRefund,
     decideRefund,
     fetchRefundSummary,
     fetchRefunds,
-    localDay,
-    netCollection,
     shiftIsoDate,
     todayIso,
+    withdrawReason,
+    withdrawRefund,
     type FeeRefund,
 } from '@/services/fee-controls';
 import { useCentreNames } from '../-hooks/useCentreNames';
@@ -60,16 +67,14 @@ import { CompleteRefundDialog, NoteDialog, type RefundPayout } from './DecisionD
 const ALL = 'ALL';
 const STATUSES = ['REQUESTED', 'APPROVED', 'REJECTED', 'COMPLETED'] as const;
 
-/** The collection summary wants UTC instants written without a zone. */
-const utcStamp = (date: Date): string => date.toISOString().slice(0, 19);
-
 export function RefundsTab({ instituteId }: { instituteId: string }) {
     const { t } = useTranslation(FEE_CONTROLS_NS);
     const queryClient = useQueryClient();
     const showRefusal = useFeeRefusalToast();
     const { centres, hasCentres, centreTerm, centreName } = useCentreNames();
-    const approvals = usePendingApprovals();
-    const mayDecide = approvals.query.isSuccess && !approvals.notAnApprover;
+    const { isAdmin } = useFeeControls();
+    const { me: rights } = useFeeControlMe();
+    const mayDecide = rights.can_decide;
     const me = currentUserId();
 
     const today = todayIso();
@@ -81,6 +86,7 @@ export function RefundsTab({ instituteId }: { instituteId: string }) {
 
     const [decision, setDecision] = useState<{ row: FeeRefund; approve: boolean } | null>(null);
     const [payout, setPayout] = useState<FeeRefund | null>(null);
+    const [withdrawal, setWithdrawal] = useState<FeeRefund | null>(null);
 
     const rangeOk = !!from && !!to && from <= to;
 
@@ -108,24 +114,6 @@ export function RefundsTab({ instituteId }: { instituteId: string }) {
         retry: false,
     });
 
-    // What was collected in the same range, from the payments summary. Kept apart from the
-    // refunded figure: a refund never lowers "collected" on this screen.
-    const collectedQuery = useQuery({
-        queryKey: ['collection-summary-dash', 'fee-controls', instituteId, centre, from, to],
-        queryFn: () => {
-            const start = localDay(from) ?? new Date();
-            const end = localDay(shiftIsoDate(to, -1)) ?? new Date();
-            return fetchCollectionSummary({
-                institute_id: instituteId,
-                sub_org_id: centre === ALL ? undefined : centre,
-                start_date_in_utc: utcStamp(start),
-                end_date_in_utc: utcStamp(end),
-            });
-        },
-        enabled: !!instituteId && rangeOk,
-        retry: false,
-    });
-
     const rows = useMemo(() => listQuery.data ?? [], [listQuery.data]);
     const { names } = useUserNames(
         useMemo(() => rows.flatMap((row) => [row.user_id, row.requested_by]), [rows])
@@ -135,6 +123,7 @@ export function RefundsTab({ instituteId }: { instituteId: string }) {
         Promise.all([
             queryClient.invalidateQueries({ queryKey: [REFUNDS_QUERY_KEY] }),
             queryClient.invalidateQueries({ queryKey: [PENDING_APPROVALS_QUERY_KEY] }),
+            queryClient.invalidateQueries({ queryKey: [PAYMENT_STANDING_QUERY_KEY] }),
         ]);
 
     const decide = async (target: { row: FeeRefund; approve: boolean }, note: string) => {
@@ -146,6 +135,17 @@ export function RefundsTab({ instituteId }: { instituteId: string }) {
             await refresh();
         } catch (error) {
             showRefusal(error, t('approvals.toasts.failed'));
+            throw error;
+        }
+    };
+
+    const withdraw = async (refund: FeeRefund, reason: string) => {
+        try {
+            await withdrawRefund(refund.id, reason);
+            toast.success(t('withdraw.done'));
+            await refresh();
+        } catch (error) {
+            showRefusal(error, t('withdraw.failed'));
             throw error;
         }
     };
@@ -229,9 +229,11 @@ export function RefundsTab({ instituteId }: { instituteId: string }) {
                 header: t('columns.reason'),
                 size: 220,
                 cell: ({ row }) => {
-                    const text = [row.original.reason, row.original.decision_note]
-                        .filter(Boolean)
-                        .join(' · ');
+                    // A withdrawn request keeps its marker out of sight: the chip says it.
+                    const note = row.original.withdrawn
+                        ? withdrawReason(row.original)
+                        : row.original.decision_note;
+                    const text = [row.original.reason, note].filter(Boolean).join(' · ');
                     return text ? (
                         <span className="block truncate" title={text}>
                             {text}
@@ -285,18 +287,30 @@ export function RefundsTab({ instituteId }: { instituteId: string }) {
                     const state = (refund.status ?? '').toUpperCase();
                     const label = money(refund.amount, refund.currency);
                     if (isRefund && state === 'REQUESTED') {
-                        if (!mayDecide) {
+                        const own = !!me && refund.requested_by === me;
+                        // Whoever raised it never decides it; they (or an admin who does not
+                        // decide) can take it back instead.
+                        if (own || !mayDecide) {
                             return (
-                                <span className="text-caption text-neutral-500">
-                                    {t('refunds.waitingForApprover')}
-                                </span>
-                            );
-                        }
-                        if (me && refund.requested_by === me) {
-                            return (
-                                <span className="text-caption text-neutral-500">
-                                    {t('approvals.ownRequest')}
-                                </span>
+                                <div className="flex flex-wrap items-center justify-end gap-2">
+                                    <span className="text-caption text-neutral-500">
+                                        {own
+                                            ? t('approvals.ownRequest')
+                                            : t('refunds.waitingForApprover')}
+                                    </span>
+                                    {canWithdrawRefund(refund, me, isAdmin) && (
+                                        <MyButton
+                                            type="button"
+                                            buttonType="secondary"
+                                            scale="small"
+                                            aria-label={`${t('withdraw.action')}: ${label}`}
+                                            onClick={() => setWithdrawal(refund)}
+                                        >
+                                            <ArrowUUpLeft />
+                                            {t('withdraw.action')}
+                                        </MyButton>
+                                    )}
+                                </div>
                             );
                         }
                         return (
@@ -345,14 +359,19 @@ export function RefundsTab({ instituteId }: { instituteId: string }) {
             }
         );
         return list;
-    }, [t, hasCentres, centreTerm, centreName, names, mayDecide, me]);
+    }, [t, hasCentres, centreTerm, centreName, names, mayDecide, me, isAdmin]);
 
     const { page, setPage, totalPages, pageSize, tableData } = useClientPage(rows);
 
+    // Every figure comes from the one summary: the same payments, dates and centres as day
+    // close, so they agree with each other whichever centre is picked.
     const summary = summaryQuery.data;
-    const figures = netCollection(collectedQuery.data?.total_amount, summary?.refunded);
-    const collectedKnown = collectedQuery.isSuccess;
-    const currency = collectedQuery.data?.currency || undefined;
+    // An admin may also pick "the institute itself"; a centre's staff see only their centres.
+    const centreChoices = [
+        { value: ALL, label: t('filters.allCentres', { centre: centreTerm }) },
+        ...(isAdmin ? [{ value: NO_CENTRE, label: t('centre.institute') }] : []),
+        ...centres.map((c) => ({ value: c.id, label: c.name })),
+    ];
 
     const filter = (
         id: string,
@@ -403,13 +422,7 @@ export function RefundsTab({ instituteId }: { instituteId: string }) {
                             onChangeFunction={(e) => setTo(e.target.value)}
                         />
                         {hasCentres &&
-                            filter('refund-centre', centreTerm, centre, setCentre, [
-                                {
-                                    value: ALL,
-                                    label: t('filters.allCentres', { centre: centreTerm }),
-                                },
-                                ...centres.map((c) => ({ value: c.id, label: c.name })),
-                            ])}
+                            filter('refund-centre', centreTerm, centre, setCentre, centreChoices)}
                     </div>
 
                     {!rangeOk && (
@@ -419,7 +432,8 @@ export function RefundsTab({ instituteId }: { instituteId: string }) {
                     )}
 
                     {rangeOk && summaryQuery.isPending && (
-                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                            <Skeleton className="h-24 w-full" />
                             <Skeleton className="h-24 w-full" />
                             <Skeleton className="h-24 w-full" />
                             <Skeleton className="h-24 w-full" />
@@ -439,35 +453,44 @@ export function RefundsTab({ instituteId }: { instituteId: string }) {
 
                     {rangeOk && summary && (
                         <>
-                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                                 <Figure
                                     label={t('refunds.summary.collected')}
-                                    value={
-                                        collectedKnown
-                                            ? money(figures.collected, currency)
-                                            : t('refunds.summary.unknown')
-                                    }
-                                    hint={t('refunds.summary.collectedHint')}
+                                    value={money(summary.collected)}
+                                    hint={t('refunds.summary.collectedHint', {
+                                        count: summary.collected_count,
+                                    })}
                                 />
                                 <Figure
                                     label={t('refunds.summary.refunded')}
-                                    value={money(figures.refunded, currency)}
+                                    value={money(summary.refunded)}
                                     hint={t('refunds.summary.refundedHint', {
-                                        count: summary.count,
+                                        count: summary.refunded_count,
                                     })}
-                                    tone={figures.refunded > 0 ? 'danger' : 'neutral'}
+                                    tone={summary.refunded > 0 ? 'danger' : 'neutral'}
                                 />
                                 <Figure
                                     label={t('refunds.summary.net')}
-                                    value={
-                                        collectedKnown
-                                            ? money(figures.net, currency)
-                                            : t('refunds.summary.unknown')
-                                    }
+                                    value={money(summary.net)}
                                     hint={t('refunds.summary.netHint')}
                                     tone="success"
                                 />
+                                <Figure
+                                    label={t('refunds.summary.returned')}
+                                    value={money(summary.returned)}
+                                    hint={t('refunds.summary.returnedHint', {
+                                        count: summary.returned_count,
+                                    })}
+                                    tone={summary.returned > 0 ? 'warning' : 'neutral'}
+                                />
                             </div>
+                            {summary.refunded_outside_collected > 0 && (
+                                <p className="text-caption text-neutral-600">
+                                    {t('refunds.summary.outsideNote', {
+                                        amount: money(summary.refunded_outside_collected),
+                                    })}
+                                </p>
+                            )}
                             {summary.rows.length > 0 && (
                                 <ul className="flex flex-col divide-y divide-neutral-200 rounded-lg border border-neutral-200">
                                     {summary.rows.map((row, index) => (
@@ -486,7 +509,7 @@ export function RefundsTab({ instituteId }: { instituteId: string }) {
                                                 {` · ${modeText(row.refund_mode, t('mode.notSet'))}`}
                                             </span>
                                             <span className="tabular-nums text-neutral-800">
-                                                {money(row.refunded, currency)}
+                                                {money(row.refunded)}
                                                 <span className="ms-2 text-caption text-neutral-500">
                                                     {t('refunds.summary.rowCount', {
                                                         count: row.count,
@@ -601,6 +624,20 @@ export function RefundsTab({ instituteId }: { instituteId: string }) {
                 confirmLabel={decision?.approve ? t('approvals.approve') : t('approvals.reject')}
                 onClose={() => setDecision(null)}
                 onConfirm={(note) => (decision ? decide(decision, note) : Promise.resolve())}
+            />
+
+            <NoteDialog
+                open={withdrawal !== null}
+                heading={t('withdraw.confirm.refund', {
+                    amount: money(withdrawal?.amount, withdrawal?.currency),
+                })}
+                body={t('withdraw.confirm.refundBody')}
+                noteLabel={t('withdraw.reasonOptional')}
+                confirmLabel={t('withdraw.action')}
+                onClose={() => setWithdrawal(null)}
+                onConfirm={(reason) =>
+                    withdrawal ? withdraw(withdrawal, reason) : Promise.resolve()
+                }
             />
 
             <CompleteRefundDialog

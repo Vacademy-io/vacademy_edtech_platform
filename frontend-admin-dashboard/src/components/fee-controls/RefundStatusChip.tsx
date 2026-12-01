@@ -10,8 +10,15 @@ const STATUS_TONE: Record<string, StatusType> = {
     COMPLETED: 'SUCCESS',
 };
 
-/** Where a refund stands. A returned payment has no steps, so it shows as "Returned". */
-export function RefundStatusChip({ refund }: { refund: Pick<FeeRefund, 'kind' | 'status'> }) {
+/**
+ * Where a refund stands. A returned payment has no steps, so it shows as "Returned"; a request
+ * its requester took back shows as "Withdrawn".
+ */
+export function RefundStatusChip({
+    refund,
+}: {
+    refund: Pick<FeeRefund, 'kind' | 'status' | 'withdrawn'>;
+}) {
     const { t } = useTranslation(FEE_CONTROLS_NS);
     const kind = (refund.kind ?? '').toUpperCase();
     const status = (refund.status ?? '').toUpperCase();
@@ -21,6 +28,17 @@ export function RefundStatusChip({ refund }: { refund: Pick<FeeRefund, 'kind' | 
                 text={t('refunds.status.RETURNED')}
                 textSize="text-caption"
                 status="DANGER"
+                showIcon={false}
+            />
+        );
+    }
+    // Taken back by whoever raised it: stored as rejected, but nobody rejected it.
+    if (refund.withdrawn) {
+        return (
+            <StatusChip
+                text={t('refunds.status.WITHDRAWN')}
+                textSize="text-caption"
+                status="INFO"
                 showIcon={false}
             />
         );

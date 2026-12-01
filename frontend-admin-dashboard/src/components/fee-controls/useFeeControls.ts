@@ -8,14 +8,16 @@ import { useInstituteDetailsStore } from '@/stores/students/students-list/useIns
 import {
     FEE_CONTROLS_QUERY_KEY,
     FEE_CONTROL_DEFAULTS,
+    FEE_CONTROL_ME_NONE,
+    FEE_CONTROL_ME_QUERY_KEY,
     PENDING_APPROVALS_QUERY_KEY,
     anyFeeControlScreen,
+    fetchFeeControlMe,
     fetchFeeControlSettings,
     fetchPendingApprovals,
     pendingApprovalCount,
     readFeeControlsFromInstituteSetting,
     type FeeControlValues,
-    type PendingApprovals,
 } from '@/services/fee-controls';
 
 /** The signed-in user's id, to tell "a request I raised" from one I may decide. */
@@ -70,45 +72,52 @@ export function useFeeControls(): FeeControlsState {
     };
 }
 
-/** What the waiting-list read settles to: the list, or the answer "you decide nothing". */
-type PendingRead = PendingApprovals & { notAnApprover?: boolean };
-
-const httpStatus = (error: unknown): number | undefined =>
-    (error as { response?: { status?: number } } | null | undefined)?.response?.status;
+/**
+ * What the signed-in user may do in fee controls, from the server (`GET /fee-control/me`),
+ * which answers from the same checks its routes make. Until it has answered, and if it cannot
+ * be reached, nothing is allowed: a screen never offers what would be refused. Asked only
+ * while a switch that adds a screen is on.
+ */
+export function useFeeControlMe() {
+    const { instituteId, anyScreen } = useFeeControls();
+    const query = useQuery({
+        queryKey: [FEE_CONTROL_ME_QUERY_KEY, instituteId],
+        queryFn: () => fetchFeeControlMe(instituteId),
+        enabled: !!instituteId && anyScreen,
+        staleTime: 5 * 60 * 1000,
+        retry: 1,
+    });
+    return {
+        me: query.data ?? FEE_CONTROL_ME_NONE,
+        /** The answer is in: until then every "may I" is no. */
+        isKnown: query.isSuccess,
+        isLoading: query.isPending && !!instituteId && anyScreen,
+        isError: query.isError,
+        refetch: query.refetch,
+    };
+}
 
 /**
  * Requests waiting for the signed-in user's decision. Asked only while approvals or refunds
- * are on. A user who decides nothing gets a refusal from the server; that is an answer, not a
- * failure, so it is kept as one: a failed read would be asked again by every screen that
- * mounts, and the Approvals tab would come and go with each attempt.
+ * are on and the server has said this user decides requests, so someone who decides nothing
+ * never calls a route that would refuse them.
  */
 export function usePendingApprovals(subOrgIds?: string[]) {
     const { instituteId, values } = useFeeControls();
-    const enabled = !!instituteId && (values.discountApproval || values.refunds);
+    const { me, isKnown } = useFeeControlMe();
+    const switchedOn = !!instituteId && (values.discountApproval || values.refunds);
+    const enabled = switchedOn && isKnown && me.can_decide;
     const query = useQuery({
         queryKey: [PENDING_APPROVALS_QUERY_KEY, instituteId, subOrgIds ?? []],
-        queryFn: async (): Promise<PendingRead> => {
-            try {
-                return await fetchPendingApprovals(instituteId, subOrgIds);
-            } catch (error) {
-                if (httpStatus(error) !== 403) throw error;
-                return {
-                    institute_id: instituteId,
-                    concessions: [],
-                    refunds: [],
-                    notAnApprover: true,
-                };
-            }
-        },
+        queryFn: () => fetchPendingApprovals(instituteId, subOrgIds),
         enabled,
         staleTime: 60 * 1000,
         retry: false,
     });
     return {
         query,
+        /** This user decides requests and there is something they could be asked to decide. */
         enabled,
-        /** The server said this user does not decide requests. */
-        notAnApprover: query.data?.notAnApprover === true,
         count: pendingApprovalCount(query.data),
     };
 }
