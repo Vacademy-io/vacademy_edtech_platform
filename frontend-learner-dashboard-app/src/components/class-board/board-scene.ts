@@ -46,6 +46,8 @@ interface EmbedBase {
   slide_id: string;
   chapter_id: string | null;
   title: string;
+  /** The batch the teacher took the item from; absent = the board's own batch. */
+  package_session_id?: string;
 }
 export interface DeckEmbedData extends EmbedBase {
   kind: "deck";
@@ -186,10 +188,12 @@ export function readEmbedData(element: unknown): BoardEmbedData | null {
   const raw = record(record(el.customData).vboard);
   const source = record(raw.source);
   const state = record(raw.state);
-  const base = {
+  const sourceBatch = text(raw.package_session_id);
+  const base: EmbedBase = {
     slide_id: text(raw.slide_id),
     chapter_id: text(raw.chapter_id) || null,
     title: text(raw.title),
+    ...(sourceBatch ? { package_session_id: sourceBatch } : {}),
   };
   if (raw.kind === "deck") {
     const baseUrl = text(source.base_url);

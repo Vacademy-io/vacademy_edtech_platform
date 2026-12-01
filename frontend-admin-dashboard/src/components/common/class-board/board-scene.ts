@@ -23,6 +23,8 @@
  *   audio           → source { url, source_type }   state { t }
  *   question / quiz → source {}                     state { index, revealed }
  *   card            → source { slide_type, doc_type } state {}
+ * Any kind may also carry `package_session_id`: the batch it was taken from
+ * (absent = the board's own batch).
  * `html`, `doc`, `question` and `quiz` carry no content: each app reads the
  * slide (slide_id in chapter_id) with its own slides call, so a learner only
  * ever gets what the learner API gives them (never a draft, never an answer key).
@@ -128,6 +130,12 @@ interface EmbedBase {
     slide_id: string;
     chapter_id: string | null;
     title: string;
+    /**
+     * The batch (package session) the item was taken from. Absent on items
+     * placed before content from other courses could be added: those are from
+     * the board's own batch.
+     */
+    package_session_id?: string;
 }
 export interface DeckEmbedData extends EmbedBase {
     kind: 'deck';
@@ -250,10 +258,13 @@ export function readEmbedData(element: SceneElementLike | null | undefined): Boa
     const raw = record(record(element.customData).vboard);
     const source = record(raw.source);
     const state = record(raw.state);
-    const base = {
+    const sourceBatch = text(raw.package_session_id);
+    const base: EmbedBase = {
         slide_id: text(raw.slide_id),
         chapter_id: text(raw.chapter_id) || null,
         title: text(raw.title),
+        // Only when it was saved: older items stay exactly as they were.
+        ...(sourceBatch ? { package_session_id: sourceBatch } : {}),
     };
     if (raw.kind === 'deck') {
         const baseUrl = text(source.base_url);

@@ -143,7 +143,8 @@
         "useDone": "Terminé : retour au dessin",
         "open": "Ouvrir",
         "openNotFound": "Cette diapositive est introuvable dans le cours.",
-        "openBlocked": "Le navigateur a bloqué le nouvel onglet. Autorisez les fenêtres pop-up pour ce site et réessayez."
+        "openBlocked": "Le navigateur a bloqué le nouvel onglet. Autorisez les fenêtres pop-up pour ce site et réessayez.",
+        "teachOtherCourse": "Ce cours vient d'une autre formation. Ouvrez-le là-bas pour l'enseigner."
     },
     "embed": {
         "loading": "Chargement",
@@ -161,7 +162,7 @@
         "unknownHint": "Ajouté avec une version plus récente de l'application. Mettez à jour pour le voir."
     },
     "drawer": {
-        "heading": "Ajouter depuis le cours",
+        "heading": "Ajouter du contenu",
         "help": "Touchez n'importe quel élément d'un cours pour le placer sur le tableau.",
         "search": "Rechercher par titre",
         "loading": "Chargement…",
@@ -188,7 +189,12 @@
             "pages": "Pages",
             "questions": "Questions",
             "other": "Autres"
-        }
+        },
+        "source": "Prendre le contenu de",
+        "sourceSearch": "Rechercher un cours",
+        "sourceEmpty": "Aucun cours ne correspond.",
+        "thisBoard": "{{name}} (ce tableau)",
+        "recent": "Récents"
     },
     "teach": {
         "heading": "Ouvrir sur un tableau de classe",

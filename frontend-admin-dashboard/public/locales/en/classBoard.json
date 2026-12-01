@@ -143,7 +143,8 @@
         "useDone": "Done: back to drawing",
         "open": "Open",
         "openNotFound": "This slide could not be found in the course.",
-        "openBlocked": "The browser blocked the new tab. Allow pop-ups for this site and try again."
+        "openBlocked": "The browser blocked the new tab. Allow pop-ups for this site and try again.",
+        "teachOtherCourse": "This lecture is from another course. Open it there to teach it."
     },
     "embed": {
         "loading": "Loading",
@@ -161,7 +162,7 @@
         "unknownHint": "Added with a newer version of the app. Update to see it."
     },
     "drawer": {
-        "heading": "Add from the course",
+        "heading": "Add content",
         "help": "Tap anything in a lecture to put it on the board.",
         "search": "Search by title",
         "loading": "Loading…",
@@ -188,7 +189,12 @@
             "pages": "Pages",
             "questions": "Questions",
             "other": "Other"
-        }
+        },
+        "source": "Take content from",
+        "sourceSearch": "Search courses",
+        "sourceEmpty": "No course matches.",
+        "thisBoard": "{{name}} (this board)",
+        "recent": "Recent"
     },
     "teach": {
         "heading": "Open on a class board",
