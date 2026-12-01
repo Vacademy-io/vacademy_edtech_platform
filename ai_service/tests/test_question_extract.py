@@ -265,6 +265,23 @@ def test_key_region_reads_tables_runs_and_solution_entries():
     assert explained == 2
 
 
+def test_a_one_line_key_is_not_read_as_the_first_questions_explanation():
+    # A real 10-question paper (2026-12-01): the rest of the line became Q1's explanation.
+    blocks = [_question(n) for n in range(1, 11)] + [
+        _p("Answers:-"),
+        _p("1)d 2) d 3)c 4)a 5)b 6)c 7) d 8)d 9)b 10)c"),
+    ]
+    blocks = qe.split_blocks("".join(blocks))
+    key_at = qe.find_answer_key(blocks)
+    answers, explained = qe.read_key_region(blocks[key_at:], min_hits=5)
+    assert [answers[str(n)]["options"] for n in range(1, 11)] == [[x] for x in "ddcabcddbc"]
+    assert all(answers[str(n)]["exp"] == "" for n in range(1, 11))
+    assert explained == 0
+    # Key pairs inside a real worked solution do not hide it.
+    worked = [_p("Q1. (B)"), _p("Since 2) d holds, the sum is 4 and so option b follows from it.")]
+    assert "sum is 4" in qe.read_key_region(worked)[0]["1"]["exp"]
+
+
 def test_passages_written_once_are_put_back_on_every_question():
     part = {
         "passages": {"P1": "<p>Read this passage.</p>"},
