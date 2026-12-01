@@ -4,6 +4,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.web.reactive.function.client.WebClient;
 import vacademy.io.admin_core_service.features.institute.repository.InstituteRepository;
 import vacademy.io.admin_core_service.features.live_session.provider.entity.BbbServerPool;
@@ -11,12 +13,14 @@ import vacademy.io.admin_core_service.features.live_session.provider.repository.
 import vacademy.io.admin_core_service.features.live_session.provider.service.BbbActivenessTokenService;
 import vacademy.io.admin_core_service.features.live_session.provider.service.BbbServerRouter;
 import vacademy.io.admin_core_service.features.media_service.service.MediaService;
+import vacademy.io.admin_core_service.features.student_analysis.service.aggregation.ThemeColorResolver;
 import vacademy.io.common.institute.entity.Institute;
 
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -68,6 +72,44 @@ class BbbJoinUrlThemeColorTest {
     @DisplayName("custom hex: passed through unchanged")
     void customHexPassesThrough() {
         assertTrue(joinWithTheme("#1B73E8").contains("--color-primary:#1B73E8;"));
+    }
+
+    @Test
+    @DisplayName("tapped/hovered buttons keep the brand colour instead of BBB's blue")
+    void hoverAndActiveUseBrandColour() {
+        String url = joinWithTheme("primary");
+        assertTrue(url.contains("--btn-primary-hover-bg:#ED7424;"), url);
+        assertTrue(url.contains("--btn-primary-active-bg:#ED7424;"), url);
+    }
+
+    @Test
+    @DisplayName("brand colour white text reads on: used exactly as chosen")
+    void readableBrandIsUnchanged() {
+        assertEquals("#ED7424", BbbMeetingManager.bbbBrandColor("#ED7424"));
+        assertTrue(joinWithTheme("primary").contains("--color-link:#ED7424;"));
+    }
+
+    @Test
+    @DisplayName("too-light brand colour (amber): a darker shade of it, never the raw yellow")
+    void lightBrandIsDarkened() {
+        String url = joinWithTheme("amber");
+        assertFalse(url.contains("#FFB300"), url);
+        String shade = BbbMeetingManager.bbbBrandColor("#FFB300");
+        assertTrue(url.contains("--btn-primary-bg:" + shade + ";"), url);
+        assertTrue(BbbMeetingManager.contrastWithWhite(shade) >= 2.5, shade);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"primary", "blue", "green", "purple", "red", "pink", "indigo", "amber", "cyan",
+            "teal", "lime", "violet", "maroon", "navy", "brown", "slate", "charcoal", "holistic", "neutral",
+            "#FFFFFF", "#FFEB3B", "#fff"})
+    @DisplayName("every preset (and even white / bright yellow) ends up readable under BBB's white text")
+    void everyThemeIsReadable(String code) {
+        String brand = BbbMeetingManager.bbbBrandColor(ThemeColorResolver.resolve(code));
+        assertTrue(brand.matches("#[0-9A-Fa-f]{6}"), brand);
+        assertTrue(BbbMeetingManager.contrastWithWhite(brand) >= 2.5, code + " -> " + brand);
+        assertTrue(BbbMeetingManager.bbbThemeStyle(ThemeColorResolver.resolve(code))
+                .startsWith(":root{--color-primary:" + brand + ";"));
     }
 
     @Test
