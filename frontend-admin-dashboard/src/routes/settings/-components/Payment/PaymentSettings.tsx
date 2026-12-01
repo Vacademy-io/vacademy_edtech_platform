@@ -514,6 +514,7 @@ const PaymentSettings = () => {
                 if (!cpoForm) throw new Error('Missing CPO form data');
                 const payload = buildCreateCPOPayload(cpoForm, batches);
                 await createCPOMutation.mutateAsync(payload);
+                await loadPaymentOptions(); // so the new plan shows in Paid Options right away
                 toast.success(t('toasts.feePlanCreated'));
                 setEditingPlan(null);
                 setShowPaymentPlanCreator(false);
