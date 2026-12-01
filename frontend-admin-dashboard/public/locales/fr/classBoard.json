@@ -94,7 +94,18 @@
         "zoomOut": "Zoom arrière",
         "zoomReset": "Revenir à 100 %",
         "zoomValue": "{{percent}} %",
-        "fit": "Tout afficher"
+        "fit": "Tout afficher",
+        "laser": "Pointeur laser",
+        "frame": "Section",
+        "inkStyle": "Épaisseur du trait et autres couleurs",
+        "width": "Épaisseur du trait",
+        "widths": {
+            "thin": "Fin",
+            "medium": "Moyen",
+            "thick": "Épais"
+        },
+        "moreColours": "Autres couleurs",
+        "more": "Plus"
     },
     "colours": {
         "black": "Noir",
@@ -102,7 +113,10 @@
         "blue": "Bleu",
         "green": "Vert",
         "orange": "Orange",
-        "violet": "Violet"
+        "violet": "Violet",
+        "pink": "Rose",
+        "teal": "Sarcelle",
+        "brown": "Marron"
     },
     "kind": {
         "deck": "Diapositives",
@@ -266,5 +280,84 @@
         "discussion": "Discussion",
         "activity": "Activité",
         "other": "Diapositive"
+    },
+    "more": {
+        "groupAdd": "Ajouter",
+        "groupClass": "Pour la classe",
+        "groupBoard": "Tableau",
+        "groupSelected": "Sélection",
+        "groupExport": "Télécharger",
+        "picture": "Insérer une image",
+        "camera": "Prendre une photo",
+        "section": "Tracer une section",
+        "blank": "Nouvel espace vide",
+        "note": "Note adhésive",
+        "noteColour": "Note {{colour}}",
+        "noteColours": {
+            "yellow": "jaune",
+            "pink": "rose",
+            "blue": "bleue",
+            "green": "verte"
+        },
+        "noteText": "Note",
+        "timer": "Minuteur et chronomètre",
+        "picker": "Choisir un élève",
+        "curtain": "Rideau",
+        "background": "Fond du tableau",
+        "patterns": {
+            "plain": "Uni",
+            "grid": "Quadrillé",
+            "lines": "Ligné",
+            "dots": "Points"
+        },
+        "dark": "Tableau sombre",
+        "sections": "Aller à une section",
+        "sectionNumber": "Section {{number}}",
+        "duplicate": "Dupliquer",
+        "lock": "Verrouiller",
+        "unlockAll": "Tout déverrouiller",
+        "front": "Mettre au premier plan",
+        "back": "Mettre à l'arrière-plan",
+        "saveSelection": "Enregistrer la sélection dans un cours",
+        "exportView": "Image de cette vue",
+        "exportBoard": "Image de tout le tableau",
+        "exportEmpty": "Il n'y a encore rien à télécharger sur le tableau.",
+        "exportFailed": "L'image n'a pas pu être créée. Veuillez réessayer.",
+        "pictureFailed": "Cette image n'a pas pu être ajoutée. Essayez un autre fichier."
+    },
+    "timer": {
+        "title": "Minuteur",
+        "close": "Fermer le minuteur",
+        "timer": "Minuteur",
+        "stopwatch": "Chronomètre",
+        "minutes": "Minutes",
+        "seconds": "Secondes",
+        "start": "Démarrer",
+        "pause": "Pause",
+        "reset": "Réinitialiser",
+        "done": "Temps écoulé"
+    },
+    "picker": {
+        "title": "Choisir un élève",
+        "close": "Fermer le tirage",
+        "ready": "Prêt",
+        "pick": "Tirer",
+        "again": "Tirer à nouveau",
+        "noRepeats": "Pas de répétition avant que chacun soit passé",
+        "none": "Aucun nom à tirer.",
+        "left": "{{left}} sur {{count}} restants pour ce tour",
+        "total_one": "{{count}} élève",
+        "total_other": "{{count}} élèves",
+        "newRound_one": "Tout le monde est passé. Nouveau tour ({{count}} élève).",
+        "newRound_other": "Tout le monde est passé. Nouveau tour ({{count}} élèves).",
+        "typeEmpty": "Aucun élève trouvé pour ce groupe. Saisissez les noms (un par ligne). Ils restent sur cet appareil.",
+        "typeFailed": "La liste des élèves n'a pas pu être chargée. Saisissez les noms (un par ligne). Ils restent sur cet appareil.",
+        "typePlaceholder": "Un nom par ligne"
+    },
+    "curtain": {
+        "title": "Rideau",
+        "hint": "Faites glisser pour déplacer",
+        "resize": "Faites glisser pour redimensionner",
+        "close": "Retirer le rideau"
     }
 }

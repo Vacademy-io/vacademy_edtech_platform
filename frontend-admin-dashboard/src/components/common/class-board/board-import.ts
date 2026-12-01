@@ -156,3 +156,69 @@ export function importDrawing(
     });
     return { elements, files, ids: elements.map((element) => element.id), groupId };
 }
+
+/** How far a duplicate lands from its original (scene units at 100%). */
+export const DUPLICATE_OFFSET = 24;
+
+/**
+ * Copies of the given elements for "Duplicate": new ids, their own groups,
+ * text / arrow bindings re-pointed among the copies, moved a little down and
+ * to the right. Unlike an import, placed lectures are copied too (with their
+ * content reference and position), and picture files are shared, not copied.
+ */
+export function duplicateElements(
+    source: readonly Loose[],
+    offset: number,
+    newId: () => string,
+    now: number
+): { elements: Loose[]; ids: string[] } {
+    const idMap: Record<string, string> = {};
+    source.forEach((element) => {
+        idMap[element.id] = newId();
+    });
+    const groupMap: Record<string, string> = {};
+    const binding = (value: unknown): unknown => {
+        if (!value || typeof value !== 'object') return null;
+        const bound = value as Record<string, unknown>;
+        const target = typeof bound.elementId === 'string' ? idMap[bound.elementId] : undefined;
+        return target ? { ...bound, elementId: target } : null;
+    };
+    const elements = source.map((element) => {
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        const { index, ...rest } = element;
+        const next: Loose = {
+            ...rest,
+            id: idMap[element.id] as string,
+            x: finite(element.x) + offset,
+            y: finite(element.y) + offset,
+            locked: false,
+            version: 1,
+            versionNonce: Math.floor(now % 2147483647),
+            updated: now,
+        };
+        if (Array.isArray(element.groupIds)) {
+            next.groupIds = (element.groupIds as unknown[])
+                .filter((group): group is string => typeof group === 'string')
+                .map((group) => {
+                    if (!groupMap[group]) groupMap[group] = newId();
+                    return groupMap[group] as string;
+                });
+        }
+        if (typeof element.containerId === 'string') {
+            next.containerId = idMap[element.containerId] ?? null;
+        }
+        if (typeof element.frameId === 'string') {
+            // A copy stays in its frame unless the frame was copied too.
+            next.frameId = idMap[element.frameId] ?? element.frameId;
+        }
+        if (Array.isArray(element.boundElements)) {
+            next.boundElements = (element.boundElements as Array<Record<string, unknown>>)
+                .filter((bound) => !!bound && typeof bound.id === 'string' && !!idMap[bound.id])
+                .map((bound) => ({ ...bound, id: idMap[bound.id as string] }));
+        }
+        if ('startBinding' in element) next.startBinding = binding(element.startBinding);
+        if ('endBinding' in element) next.endBinding = binding(element.endBinding);
+        return next;
+    });
+    return { elements, ids: elements.map((element) => element.id) };
+}

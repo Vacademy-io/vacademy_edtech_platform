@@ -5,7 +5,8 @@
  * Saved shape (written by the admin app's board-scene.ts, the source of truth):
  *   { "v": 1,
  *     "elements": [ ...canvas elements, deleted ones already dropped... ],
- *     "app_state": { "view_background_color", "scroll_x", "scroll_y", "zoom" },
+ *     "app_state": { "view_background_color", "scroll_x", "scroll_y", "zoom",
+ *                    "board_theme"?, "board_pattern"? },
  *     "files": { ...image files... } }
  *
  * Placed course content is an `embeddable` element carrying
@@ -138,6 +139,10 @@ export interface BoardView {
   zoom: number;
 }
 
+/** A dark board shows the same drawing through the canvas library's dark filter. */
+export type BoardTheme = "light" | "dark";
+export type BoardPattern = "plain" | "grid" | "lines" | "dots";
+
 export interface ParsedBoard {
   /**
    * `empty`: a board with nothing on it (never saved, or everything removed).
@@ -151,6 +156,9 @@ export interface ParsedBoard {
   files: Record<string, unknown>;
   /** The board colour, painted behind everything. */
   background: string;
+  /** Saved by newer teacher builds; a board without them is a plain light one. */
+  theme: BoardTheme;
+  pattern: BoardPattern;
   /** Where the teacher last had the board (their screen, not necessarily ours). */
   savedView: BoardView | null;
 }
@@ -290,6 +298,8 @@ const emptyBoard = (status: ParsedBoard["status"]): ParsedBoard => ({
   frames: [],
   files: {},
   background: BOARD_BACKGROUND,
+  theme: "light",
+  pattern: "plain",
   savedView: null,
 });
 
@@ -344,6 +354,11 @@ export function parseBoardScene(sceneJson: unknown): ParsedBoard {
     frames,
     files: record(scene.files),
     background: safeBackground(appState.view_background_color),
+    theme: appState.board_theme === "dark" ? "dark" : "light",
+    pattern:
+      appState.board_pattern === "grid" || appState.board_pattern === "lines" || appState.board_pattern === "dots"
+        ? appState.board_pattern
+        : "plain",
     savedView:
       scrollX !== null && scrollY !== null && zoom !== null && zoom > 0
         ? { scrollX, scrollY, zoom }

@@ -4,13 +4,17 @@ import { toast } from 'sonner';
 import {
     CaptureUpdateAction,
     Excalidraw,
+    exportToBlob,
     getSceneVersion,
     newElementWith,
 } from '@excalidraw/excalidraw';
+import { convertToExcalidrawElements } from '@excalidraw/excalidraw/data/transform';
+import { newFrameElement, newImageElement } from '@excalidraw/excalidraw/element/newElement';
 import { getStateForZoom } from '@excalidraw/excalidraw/scene/zoom';
 import { getNormalizedZoom } from '@excalidraw/excalidraw/scene/normalize';
 import type {
     ExcalidrawElement,
+    FileId,
     NonDeleted,
     ExcalidrawEmbeddableElement,
 } from '@excalidraw/excalidraw/element/types';
@@ -61,14 +65,40 @@ import {
 } from '@/components/common/class-board/embed-element';
 import {
     DEFAULT_INK,
+    DEFAULT_STROKE_WIDTH,
     boardToolFromEditor,
     editorToolFor,
     strokeStyleFor,
 } from '@/components/common/class-board/board-tools';
-import type { BoardTool, InkColourKey } from '@/components/common/class-board/board-tools';
+import type {
+    BoardTool,
+    InkColourKey,
+    StrokeWidthKey,
+} from '@/components/common/class-board/board-tools';
+import { sheetColour, sheetStyle } from '@/components/common/class-board/board-background';
+import {
+    NOTE_COLOURS,
+    NOTE_FONT_SIZE,
+    NOTE_TEXT_COLOUR,
+    blankSpaceScroll,
+    noteRect,
+    pictureRect,
+    restack,
+} from '@/components/common/class-board/board-classroom';
+import type { NoteColourKey } from '@/components/common/class-board/board-classroom';
+import type {
+    BoardPattern,
+    BoardTheme,
+    BoardView,
+} from '@/components/common/class-board/board-scene';
 import { itemTypeOf } from '@/components/common/class-board/board-library';
 import type { BoardLibraryItem } from '@/components/common/class-board/board-library';
-import { importDrawing, readDrawingFile } from '@/components/common/class-board/board-import';
+import {
+    DUPLICATE_OFFSET,
+    duplicateElements,
+    importDrawing,
+    readDrawingFile,
+} from '@/components/common/class-board/board-import';
 import { embedCanTeach, embedControlGroup } from '@/components/common/class-board/board-kinds';
 import { getPublicUrl } from '@/services/upload_file';
 import type { EmbedBox } from '@/components/common/class-board/strip-layout';
@@ -89,6 +119,12 @@ import type {
 import { EmbedStrips } from './embed-strips';
 import type { EmbedStripsHandle, StripEmbed, StripGeometry } from './embed-strips';
 import { BoardEmbed, UnknownEmbed } from './embeds/board-embed';
+import { BoardMoreMenu } from './tools/board-more-menu';
+import type { BoardSectionLink, MoreAction } from './tools/board-more-menu';
+import { Curtain } from './tools/curtain';
+import { PickerWidget } from './tools/picker-widget';
+import { readPicture } from './tools/read-picture';
+import { TimerWidget } from './tools/timer-widget';
 import { embedAspect } from '@/components/common/class-board/embed-aspect';
 import type { BoardBatchRef } from './use-board-library';
 import './class-board.css';
@@ -111,6 +147,10 @@ const PERSIST_DELAY_MS = 500;
 /** Room kept free above the bottom edge for the toolbar (strips stay clear of it). */
 const TOOLBAR_INSET = 84;
 const ZOOM_STEP = 1.25;
+/** Long side of a downloaded picture of the board, in pixels. */
+const PICTURE_EXPORT_MAX_SIDE = 4096;
+/** Where "new blank space" leaves the content's edge, in screen pixels from the left. */
+const BLANK_SPACE_INSET = 24;
 
 // Module constant so the editor's memo comparison sees the same object every render.
 const UI_OPTIONS: ExcalidrawProps['UIOptions'] = {
@@ -125,6 +165,9 @@ const UI_OPTIONS: ExcalidrawProps['UIOptions'] = {
     },
     tools: { image: false },
 };
+
+/** "Save selection to lecture" is offered from the selection bar, not from More. */
+const HIDDEN_MORE_ACTIONS: readonly MoreAction[] = ['saveSelection'];
 
 /** Only our own lectures are embeds on a board (a pasted link stays a link). */
 const validateEmbeddable = (link: string) => isBoardEmbedLink(link);
@@ -190,6 +233,23 @@ export function BoardWorkspace({
     const [api, setApi] = useState<ExcalidrawImperativeAPI | null>(null);
     const [tool, setTool] = useState<BoardTool>('pen');
     const [ink, setInk] = useState<InkColourKey>(DEFAULT_INK);
+    const [strokeWidth, setStrokeWidth] = useState<StrokeWidthKey>(DEFAULT_STROKE_WIDTH);
+    // How the board itself looks (saved with the scene).
+    const [theme, setTheme] = useState<BoardTheme>(parsed.theme);
+    const [pattern, setPattern] = useState<BoardPattern>(parsed.pattern);
+    const themeRef = useRef(theme);
+    themeRef.current = theme;
+    const patternRef = useRef(pattern);
+    patternRef.current = pattern;
+    // Classroom widgets: on this screen only, never part of the scene.
+    const [moreOpen, setMoreOpen] = useState(false);
+    const [timerOpen, setTimerOpen] = useState(false);
+    const [pickerOpen, setPickerOpen] = useState(false);
+    const [curtainOn, setCurtainOn] = useState(false);
+    const [sections, setSections] = useState<BoardSectionLink[]>([]);
+    const [hasLocked, setHasLocked] = useState(false);
+    const pictureInput = useRef<HTMLInputElement>(null);
+    const cameraInput = useRef<HTMLInputElement>(null);
     const [saveStatus, setSaveStatus] = useState<BoardSaveStatus>('saved');
     const [embeds, setEmbeds] = useState<StripEmbed[]>([]);
     const [focusedId, setFocusedId] = useState<string | null>(null);
@@ -229,6 +289,8 @@ export function BoardWorkspace({
             files: instance.getFiles() as unknown as Record<string, unknown>,
             view: { scrollX: state.scrollX, scrollY: state.scrollY, zoom: state.zoom.value },
             background: parsed.background,
+            theme: themeRef.current,
+            pattern: patternRef.current,
             liveEmbeds: (id) => runtime.getLive(id),
         });
         // board.scene_json is only the fallback before the editor exists.
@@ -317,9 +379,11 @@ export function BoardWorkspace({
 
                 const list: StripEmbed[] = [];
                 let live = 0;
+                let locked = false;
                 for (const element of elements) {
                     if (element.isDeleted) continue;
                     live += 1;
+                    if (element.locked) locked = true;
                     if (element.type !== 'embeddable') continue;
                     const data = readEmbedData(element);
                     if (data) {
@@ -332,6 +396,7 @@ export function BoardWorkspace({
                     }
                 }
                 setIsEmpty(live === 0);
+                setHasLocked(locked);
                 const key = list
                     .map((item) => `${item.id}:${item.kind}:${item.type}:${item.title}`)
                     .join('|');
@@ -348,11 +413,42 @@ export function BoardWorkspace({
         [saver]
     );
 
-    const handleScroll = useCallback((_x: number, _y: number, zoom: AppState['zoom']) => {
-        const percent = Math.round(zoom.value * 100);
-        setZoomPercent((old) => (old === percent ? old : percent));
-        stripsRef.current?.layout();
-    }, []);
+    // The sheet's rules (grid / lines / dots) follow pan and zoom. Written
+    // straight to the node, so moving the board never re-renders it.
+    const applySheet = useCallback(
+        (at?: BoardView) => {
+            const node = surfaceRef.current;
+            if (!node) return;
+            const state = apiRef.current?.getAppState();
+            const view = at ??
+                (state
+                    ? { scrollX: state.scrollX, scrollY: state.scrollY, zoom: state.zoom.value }
+                    : parsed.view) ?? { scrollX: 0, scrollY: 0, zoom: 1 };
+            const style = sheetStyle({
+                background: parsed.background || BOARD_BACKGROUND,
+                theme: themeRef.current,
+                pattern: patternRef.current,
+                view,
+            });
+            node.style.backgroundImage = style.backgroundImage ?? '';
+            node.style.backgroundSize = style.backgroundSize ?? '';
+            node.style.backgroundPosition = style.backgroundPosition ?? '';
+        },
+        [parsed.background, parsed.view]
+    );
+    useEffect(() => {
+        applySheet();
+    }, [applySheet, theme, pattern, api]);
+
+    const handleScroll = useCallback(
+        (x: number, y: number, zoom: AppState['zoom']) => {
+            const percent = Math.round(zoom.value * 100);
+            setZoomPercent((old) => (old === percent ? old : percent));
+            applySheet({ scrollX: x, scrollY: y, zoom: zoom.value });
+            stripsRef.current?.layout();
+        },
+        [applySheet]
+    );
 
     const readGeometry = useCallback((): StripGeometry | null => {
         const instance = apiRef.current;
@@ -511,13 +607,34 @@ export function BoardWorkspace({
         toolRef.current = next;
         setTool(next);
         if (!api) return;
-        api.updateScene({ appState: strokeStyleFor(next, ink) });
+        api.updateScene({ appState: strokeStyleFor(next, ink, strokeWidth) });
         api.setActiveTool({ type: editorToolFor(next) });
     };
 
     const changeInk = (next: InkColourKey) => {
         setInk(next);
-        if (api) api.updateScene({ appState: strokeStyleFor(toolRef.current, next) });
+        if (api) {
+            api.updateScene({ appState: strokeStyleFor(toolRef.current, next, strokeWidth) });
+        }
+    };
+
+    const changeStrokeWidth = (next: StrokeWidthKey) => {
+        setStrokeWidth(next);
+        if (api) api.updateScene({ appState: strokeStyleFor(toolRef.current, ink, next) });
+    };
+
+    // The board's look is part of the scene: changing it is a change to save.
+    const changeTheme = (next: BoardTheme) => {
+        if (next === themeRef.current) return;
+        themeRef.current = next;
+        setTheme(next);
+        saver.markDirty();
+    };
+    const changePattern = (next: BoardPattern) => {
+        if (next === patternRef.current) return;
+        patternRef.current = next;
+        setPattern(next);
+        saver.markDirty();
     };
 
     const zoomTo = (value: number) => {
@@ -606,8 +723,8 @@ export function BoardWorkspace({
     // The board (or the selection) as a stock whiteboard file: every placed
     // lecture is replaced by a picture of what it shows now. Reads the scene;
     // never changes it.
-    const prepareExport = useCallback(
-        async (what: ExportScope): Promise<PreparedExport> => {
+    const stockScene = useCallback(
+        async (what: ExportScope) => {
             const instance = apiRef.current;
             if (!instance) throw new Error('board not ready');
             const selected =
@@ -647,11 +764,370 @@ export function BoardWorkspace({
                 images,
                 now,
             });
+            return { scene, placeholders, now };
+        },
+        [runtime]
+    );
+
+    const prepareExport = useCallback(
+        async (what: ExportScope): Promise<PreparedExport> => {
+            const { scene, placeholders, now } = await stockScene(what);
             const file = presentationFile(scene, parsed.background || BOARD_BACKGROUND, now);
             return { file, bytes: utf8Bytes(JSON.stringify(file)), placeholders };
         },
-        [runtime, parsed.background]
+        [stockScene, parsed.background]
     );
+
+    // ---------------------------------------------------- classroom tools ---
+
+    /** The middle of what is on screen (above the toolbar), in scene units. */
+    const viewCentre = () => {
+        const state = apiRef.current?.getAppState();
+        if (!state) return { x: 0, y: 0, zoom: 1 };
+        const zoom = state.zoom.value;
+        return {
+            x: state.width / 2 / zoom - state.scrollX,
+            y: (state.height - TOOLBAR_INSET) / 2 / zoom - state.scrollY,
+            zoom,
+        };
+    };
+
+    const selectOnly = (ids: readonly string[]) => {
+        const selected: Record<string, true> = {};
+        ids.forEach((id) => (selected[id] = true));
+        return { selectedElementIds: selected, selectedGroupIds: {} };
+    };
+
+    const switchToSelect = () => {
+        toolRef.current = 'select';
+        setTool('select');
+        apiRef.current?.setActiveTool({ type: 'selection' });
+    };
+
+    // A picture from the file picker or the camera, as a native image element.
+    const insertPicture = async (file: File | null | undefined) => {
+        const instance = apiRef.current;
+        if (!instance || !file) return;
+        try {
+            const picture = await readPicture(file);
+            const fileId = crypto.randomUUID() as FileId;
+            instance.addFiles([
+                {
+                    id: fileId,
+                    dataURL: picture.dataURL as BinaryFileData['dataURL'],
+                    mimeType: picture.mimeType,
+                    created: Date.now(),
+                },
+            ]);
+            const state = instance.getAppState();
+            const centre = viewCentre();
+            const rect = pictureRect(
+                picture,
+                { width: state.width, height: state.height - TOOLBAR_INSET },
+                centre,
+                centre.zoom
+            );
+            const element = newImageElement({
+                type: 'image',
+                ...rect,
+                fileId,
+                status: 'saved',
+                strokeColor: 'transparent',
+                backgroundColor: 'transparent',
+                roughness: 0,
+            });
+            const elements = instance.getSceneElementsIncludingDeleted();
+            instance.updateScene({
+                elements: elements.concat(element as unknown as (typeof elements)[number]),
+                appState: selectOnly([element.id]),
+                captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+            });
+            switchToSelect();
+        } catch (error) {
+            toast.error(tRef.current('more.pictureFailed'));
+        }
+    };
+
+    // Paste a copied picture (a screenshot, a photo). The editor's own image
+    // tool is off on a board, so a pasted picture is taken here — before the
+    // editor sees the paste — and goes in like one from the picker.
+    const insertPictureRef = useRef(insertPicture);
+    insertPictureRef.current = insertPicture;
+    useEffect(() => {
+        const onPaste = (event: ClipboardEvent) => {
+            if (isWritable(event.target)) return;
+            if (
+                document.querySelector(
+                    '[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]'
+                )
+            ) {
+                return;
+            }
+            const files = event.clipboardData?.files;
+            let picture: File | null = null;
+            for (let i = 0; files && i < files.length; i += 1) {
+                const file = files[i];
+                if (file && file.type.indexOf('image/') === 0) {
+                    picture = file;
+                    break;
+                }
+            }
+            if (!picture) return;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            void insertPictureRef.current(picture);
+        };
+        window.addEventListener('paste', onPaste, true);
+        return () => window.removeEventListener('paste', onPaste, true);
+    }, []);
+
+    // A coloured note with words on it: a shape with its own text, so it is
+    // moved, resized and edited (double tap) like anything else on the board.
+    const addNote = (colour: NoteColourKey) => {
+        const instance = apiRef.current;
+        const paper = NOTE_COLOURS.find((item) => item.key === colour) ?? NOTE_COLOURS[0];
+        if (!instance || !paper) return;
+        const centre = viewCentre();
+        const made = convertToExcalidrawElements([
+            {
+                type: 'rectangle',
+                ...noteRect(centre, centre.zoom),
+                backgroundColor: paper.fill,
+                strokeColor: paper.edge,
+                fillStyle: 'solid',
+                strokeWidth: 1,
+                roughness: 0,
+                label: {
+                    text: tRef.current('more.noteText'),
+                    fontSize: NOTE_FONT_SIZE,
+                    strokeColor: NOTE_TEXT_COLOUR,
+                },
+            },
+        ]);
+        const elements = instance.getSceneElementsIncludingDeleted();
+        const shape = made.find((element) => element.type === 'rectangle');
+        instance.updateScene({
+            elements: elements.concat(made),
+            appState: selectOnly(shape ? [shape.id] : []),
+            captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+        });
+        switchToSelect();
+        setMoreOpen(false);
+    };
+
+    /** The selection as the editor means it: with group members and text inside shapes. */
+    const selectedElements = () => {
+        const instance = apiRef.current;
+        if (!instance) return [];
+        const ids = Object.keys(instance.getAppState().selectedElementIds);
+        return ids.length ? selectExportElements(instance.getSceneElements(), ids) : [];
+    };
+
+    const duplicateSelection = () => {
+        const instance = apiRef.current;
+        const chosen = selectedElements();
+        if (!instance || chosen.length === 0) return;
+        const zoom = instance.getAppState().zoom.value;
+        type Loose = Parameters<typeof duplicateElements>[0][number];
+        const copy = duplicateElements(
+            chosen as unknown as Loose[],
+            DUPLICATE_OFFSET / zoom,
+            () => crypto.randomUUID(),
+            Date.now()
+        );
+        let elements = instance.getSceneElementsIncludingDeleted().slice();
+        type Scene = (typeof elements)[number];
+        (copy.elements as unknown as Scene[]).forEach((element) => {
+            // Lectures stay under the ink in the stack, like the ones placed from the drawer.
+            if (element.type === 'embeddable') elements = insertEmbedElement(elements, element);
+            else elements.push(element);
+        });
+        instance.updateScene({
+            elements,
+            appState: selectOnly(copy.ids),
+            captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+        });
+    };
+
+    const setLocked = (ids: readonly string[] | null, locked: boolean) => {
+        const instance = apiRef.current;
+        if (!instance) return;
+        const chosen: Record<string, true> = {};
+        (ids || []).forEach((id) => (chosen[id] = true));
+        let changed = false;
+        const elements = instance.getSceneElementsIncludingDeleted().map((element) => {
+            if (element.isDeleted || element.locked === locked) return element;
+            if (ids && !chosen[element.id]) return element;
+            changed = true;
+            return newElementWith(element, { locked });
+        });
+        if (!changed) return;
+        instance.updateScene({
+            elements,
+            // A locked thing cannot stay selected.
+            ...(locked ? { appState: selectOnly([]) } : {}),
+            captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+        });
+    };
+
+    const restackSelection = (where: 'front' | 'back') => {
+        const instance = apiRef.current;
+        const ids = selectedElements().map((element) => element.id);
+        if (!instance || ids.length === 0) return;
+        const elements = instance.getSceneElementsIncludingDeleted();
+        const next = restack(elements, ids, where);
+        if (next === elements) return;
+        instance.updateScene({
+            elements: next,
+            captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+        });
+    };
+
+    // A clean sheet: the first empty area to the right of everything. Only the
+    // view moves — nothing is added, so the board is not marked as changed.
+    const goToBlankSpace = () => {
+        const instance = apiRef.current;
+        if (!instance) return;
+        const zoom = instance.getAppState().zoom.value;
+        const target = blankSpaceScroll(instance.getSceneElements(), zoom);
+        if (!target) return;
+        instance.updateScene({
+            appState: {
+                scrollX: target.scrollX + BLANK_SPACE_INSET / zoom,
+                scrollY: target.scrollY + BLANK_SPACE_INSET / zoom,
+            },
+        });
+    };
+
+    const goToSection = (id: string) => {
+        const instance = apiRef.current;
+        const frame = instance?.getSceneElements().find((element) => element.id === id);
+        if (!instance || !frame) return;
+        instance.scrollToContent(frame, {
+            fitToViewport: true,
+            viewportZoomFactor: 0.9,
+            animate: true,
+        });
+        setMoreOpen(false);
+    };
+
+    // The sections (frames) are read when the menu opens.
+    const openMore = (open: boolean) => {
+        if (open) {
+            const frames = (apiRef.current?.getSceneElements() ?? []).filter(
+                (element) => element.type === 'frame'
+            );
+            setSections(
+                frames.map((frame) => ({
+                    id: frame.id,
+                    name: (('name' in frame ? frame.name : '') || '').trim(),
+                }))
+            );
+        }
+        setMoreOpen(open);
+    };
+
+    // The board (or what is on screen) as a PNG download. Placed lectures are
+    // pictured the same way "Save to lecture" pictures them.
+    const exportPicture = async (what: 'view' | 'board') => {
+        const instance = apiRef.current;
+        if (!instance) return;
+        try {
+            const { scene } = await stockScene('board');
+            if (scene.elements.length === 0) {
+                toast(tRef.current('more.exportEmpty'));
+                return;
+            }
+            const state = instance.getAppState();
+            const zoom = state.zoom.value;
+            const frame =
+                what === 'view'
+                    ? newFrameElement({
+                          x: -state.scrollX,
+                          y: -state.scrollY,
+                          width: state.width / zoom,
+                          height: state.height / zoom,
+                      })
+                    : null;
+            const blob = await exportToBlob({
+                elements: scene.elements as unknown as NonDeleted<ExcalidrawElement>[],
+                files: scene.files as unknown as BinaryFiles,
+                appState: {
+                    exportBackground: true,
+                    viewBackgroundColor: parsed.background || BOARD_BACKGROUND,
+                    exportWithDarkMode: themeRef.current === 'dark',
+                },
+                exportingFrame: frame,
+                exportPadding: what === 'board' ? 32 : 0,
+                mimeType: 'image/png',
+                // Sharp, but never an enormous file.
+                getDimensions: (width: number, height: number) => {
+                    const scale = Math.min(2, PICTURE_EXPORT_MAX_SIDE / Math.max(1, width, height));
+                    return { width: width * scale, height: height * scale, scale };
+                },
+            });
+            const name = (board.name || 'board').replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'board';
+            // Loaded only now: the download helper (and the native share sheet
+            // behind it) is not needed to open a board.
+            const { saveBlob } = await import('@/lib/save-blob');
+            await saveBlob(blob, `${name}.png`);
+        } catch (error) {
+            toast.error(tRef.current('more.exportFailed'));
+        }
+    };
+
+    const onMoreAction = (action: MoreAction) => {
+        setMoreOpen(false);
+        switch (action) {
+            case 'picture':
+                pictureInput.current?.click();
+                break;
+            case 'camera':
+                cameraInput.current?.click();
+                break;
+            case 'section':
+                changeTool('frame');
+                break;
+            case 'blank':
+                goToBlankSpace();
+                break;
+            case 'timer':
+                setTimerOpen((on) => !on);
+                break;
+            case 'picker':
+                setPickerOpen((on) => !on);
+                break;
+            case 'curtain':
+                setCurtainOn((on) => !on);
+                break;
+            case 'duplicate':
+                duplicateSelection();
+                break;
+            case 'lock':
+                setLocked(
+                    selectedElements().map((element) => element.id),
+                    true
+                );
+                break;
+            case 'unlockAll':
+                setLocked(null, false);
+                break;
+            case 'front':
+                restackSelection('front');
+                break;
+            case 'back':
+                restackSelection('back');
+                break;
+            case 'exportView':
+                void exportPicture('view');
+                break;
+            case 'exportBoard':
+                void exportPicture('board');
+                break;
+            default:
+                break;
+        }
+    };
 
     // ----------------------------------------------------------- content ---
 
@@ -840,8 +1316,9 @@ export function BoardWorkspace({
 
     const surfaceStyle = useMemo(
         // The board colour is scene content (saved with the board), not a theme colour.
-        () => ({ backgroundColor: parsed.background || BOARD_BACKGROUND }),
-        [parsed.background]
+        // Its rules (grid / lines / dots) are written by applySheet().
+        () => ({ backgroundColor: sheetColour(parsed.background || BOARD_BACKGROUND, theme) }),
+        [parsed.background, theme]
     );
     const ready = api !== null;
 
@@ -894,7 +1371,7 @@ export function BoardWorkspace({
                             validateEmbeddable={validateEmbeddable}
                             zenModeEnabled
                             langCode="en"
-                            theme="light"
+                            theme={theme}
                             handleKeyboardGlobally
                             autoFocus
                         />
@@ -920,15 +1397,49 @@ export function BoardWorkspace({
                         onOpen={openEmbed}
                     />
 
+                    {/* Classroom widgets: over the board, never in the scene. */}
+                    {curtainOn && <Curtain onClose={() => setCurtainOn(false)} />}
+                    {timerOpen && <TimerWidget onClose={() => setTimerOpen(false)} />}
+                    {pickerOpen && (
+                        <PickerWidget
+                            packageSessionId={batch?.packageSessionId ?? ''}
+                            onClose={() => setPickerOpen(false)}
+                        />
+                    )}
+
                     <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-center p-2 sm:p-3">
                         <BoardToolbar
                             tool={tool}
                             ink={ink}
+                            strokeWidth={strokeWidth}
                             disabled={!ready}
                             zoomPercent={zoomPercent}
                             hasSelection={selectionCount > 0}
                             onTool={changeTool}
                             onInk={changeInk}
+                            onStrokeWidth={changeStrokeWidth}
+                            moreOpen={moreOpen}
+                            onMoreOpenChange={openMore}
+                            more={
+                                <BoardMoreMenu
+                                    hasSelection={selectionCount > 0}
+                                    hasLocked={hasLocked}
+                                    theme={theme}
+                                    pattern={pattern}
+                                    sections={sections}
+                                    active={{
+                                        timer: timerOpen,
+                                        picker: pickerOpen,
+                                        curtain: curtainOn,
+                                    }}
+                                    hidden={HIDDEN_MORE_ACTIONS}
+                                    onAction={onMoreAction}
+                                    onNote={addNote}
+                                    onTheme={changeTheme}
+                                    onPattern={changePattern}
+                                    onSection={goToSection}
+                                />
+                            }
                             onUndo={() => api?.undo()}
                             onRedo={() => api?.redo()}
                             onZoomIn={() => api && zoomTo(api.getAppState().zoom.value * ZOOM_STEP)}
@@ -941,6 +1452,36 @@ export function BoardWorkspace({
                         />
                     </div>
                 </div>
+
+                {/* Pickers for "Insert picture" and "Take a photo" (opened from More). */}
+                <input
+                    ref={pictureInput}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    tabIndex={-1}
+                    aria-hidden
+                    data-testid="board-picture-input"
+                    onChange={(event) => {
+                        const file = event.target.files?.[0];
+                        event.target.value = '';
+                        void insertPicture(file);
+                    }}
+                />
+                <input
+                    ref={cameraInput}
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    className="hidden"
+                    tabIndex={-1}
+                    aria-hidden
+                    onChange={(event) => {
+                        const file = event.target.files?.[0];
+                        event.target.value = '';
+                        void insertPicture(file);
+                    }}
+                />
 
                 <ContentDrawer
                     open={drawerOpen}

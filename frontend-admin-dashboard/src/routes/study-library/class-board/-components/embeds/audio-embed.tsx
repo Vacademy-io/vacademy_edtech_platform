@@ -68,7 +68,6 @@ export function AudioEmbed({ id, data }: { id: string; data: AudioEmbedData }) {
                     {data.title || t('kind.audio')}
                 </span>
             </span>
-            {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
             <audio key={url} ref={audioRef} src={url} preload="metadata" onError={onError} />
         </div>
     );

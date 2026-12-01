@@ -16,7 +16,11 @@ export type BoardTool =
     | 'ellipse'
     | 'line'
     | 'arrow'
-    | 'text';
+    | 'text'
+    /** A pointer that leaves a short trail. Nothing is drawn into the scene. */
+    | 'laser'
+    /** A named section of the board (a frame), listed in the sections navigator. */
+    | 'frame';
 
 export type EditorToolType =
     | 'selection'
@@ -27,9 +31,20 @@ export type EditorToolType =
     | 'ellipse'
     | 'line'
     | 'arrow'
-    | 'text';
+    | 'text'
+    | 'laser'
+    | 'frame';
 
-export type InkColourKey = 'black' | 'red' | 'blue' | 'green' | 'orange' | 'violet';
+export type InkColourKey =
+    | 'black'
+    | 'red'
+    | 'blue'
+    | 'green'
+    | 'orange'
+    | 'violet'
+    | 'pink'
+    | 'teal'
+    | 'brown';
 
 export interface InkColour {
     key: InkColourKey;
@@ -44,7 +59,26 @@ export const INK_COLOURS: readonly InkColour[] = [
     { key: 'green', pen: '#2f9e44', highlighter: '#40c057' }, // design-lint-ignore: canvas ink colour
     { key: 'orange', pen: '#f08c00', highlighter: '#fd7e14' }, // design-lint-ignore: canvas ink colour
     { key: 'violet', pen: '#6741d9', highlighter: '#845ef7' }, // design-lint-ignore: canvas ink colour
+    { key: 'pink', pen: '#c2255c', highlighter: '#f783ac' }, // design-lint-ignore: canvas ink colour
+    { key: 'teal', pen: '#0c8599', highlighter: '#22b8cf' }, // design-lint-ignore: canvas ink colour
+    { key: 'brown', pen: '#846358', highlighter: '#d2bab0' }, // design-lint-ignore: canvas ink colour
 ];
+
+/** The colours on the toolbar's main row; the rest are under "Ink". */
+export const MAIN_INK_KEYS: readonly InkColourKey[] = [
+    'black',
+    'red',
+    'blue',
+    'green',
+    'orange',
+    'violet',
+];
+
+export type StrokeWidthKey = 'thin' | 'medium' | 'thick';
+export const STROKE_WIDTHS: readonly StrokeWidthKey[] = ['thin', 'medium', 'thick'];
+export const DEFAULT_STROKE_WIDTH: StrokeWidthKey = 'medium';
+/** Medium is the width the board always had. */
+const WIDTH_FACTOR: Record<StrokeWidthKey, number> = { thin: 0.5, medium: 1, thick: 2 };
 
 export const DEFAULT_INK: InkColourKey = 'black';
 
@@ -72,6 +106,8 @@ export function boardToolFromEditor(type: string, current: BoardTool): BoardTool
         case 'line':
         case 'arrow':
         case 'text':
+        case 'laser':
+        case 'frame':
             return type;
         default:
             return null;
@@ -85,17 +121,22 @@ export function inkHex(key: InkColourKey, tool: BoardTool): string {
 }
 
 /** The "current item" style the editor gives the next thing drawn. */
-export function strokeStyleFor(tool: BoardTool, ink: InkColourKey) {
+export function strokeStyleFor(
+    tool: BoardTool,
+    ink: InkColourKey,
+    width: StrokeWidthKey = DEFAULT_STROKE_WIDTH
+) {
+    const factor = WIDTH_FACTOR[width] ?? 1;
     if (tool === 'highlighter') {
         return {
             currentItemStrokeColor: inkHex(ink, tool),
-            currentItemStrokeWidth: HIGHLIGHTER_WIDTH,
+            currentItemStrokeWidth: HIGHLIGHTER_WIDTH * factor,
             currentItemOpacity: HIGHLIGHTER_OPACITY,
         };
     }
     return {
         currentItemStrokeColor: inkHex(ink, tool),
-        currentItemStrokeWidth: PEN_WIDTH,
+        currentItemStrokeWidth: PEN_WIDTH * factor,
         currentItemOpacity: 100,
     };
 }
