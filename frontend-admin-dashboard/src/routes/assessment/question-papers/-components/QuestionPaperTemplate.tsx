@@ -464,11 +464,13 @@ export function QuestionPaperTemplate({
                     <div className="flex h-screen flex-col">
                         <div className="flex h-14 w-full shrink-0 items-center justify-between gap-4 border-b border-neutral-200 bg-primary-50 px-4">
                             <div className="flex min-w-0 items-center gap-3">
-                                <img
-                                    src={instituteLogo}
-                                    alt={t('header.logoAlt')}
-                                    className="size-9 shrink-0 rounded-full object-cover"
-                                />
+                                {instituteLogo && (
+                                    <img
+                                        src={instituteLogo}
+                                        alt={t('header.logoAlt')}
+                                        className="size-9 shrink-0 rounded-full object-cover"
+                                    />
+                                )}
                                 <div className="flex min-w-0 items-center gap-1">
                                     <h1 className="truncate text-title font-semibold text-neutral-700">
                                         {title || t('header.untitled')}
