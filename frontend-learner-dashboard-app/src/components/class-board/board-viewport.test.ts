@@ -14,6 +14,7 @@ import {
   rectToScreen,
   sceneToScreen,
   screenToScene,
+  separateStrips,
   unionRects,
   visibleSceneRect,
   wheelIntent,
@@ -232,5 +233,40 @@ describe("placeStrip", () => {
     expect(placeStrip({ ...base, item: { x: 2000, y: 100, width: 400, height: 225 } }).visible).toBe(false);
     expect(placeStrip({ ...base, item: { x: 200, y: -500, width: 400, height: 225 } }).visible).toBe(false);
     expect(placeStrip({ ...base, item: { x: 200, y: 100, width: 100, height: 56 } }).visible).toBe(false);
+  });
+});
+
+describe("separateStrips", () => {
+  const size = { width: 176, height: 48 };
+  const base = { viewport, bottomInset: 72, gap: 8 };
+  const at = (x: number, y: number) => ({ x, y, visible: true });
+
+  it("leaves strips that do not touch where they are", () => {
+    const out = separateStrips({ ...base, strips: [{ id: "a", place: at(200, 300), size }, { id: "b", place: at(600, 300), size }] });
+    expect(out).toEqual({ a: at(200, 300), b: at(600, 300) });
+  });
+
+  it("moves a strip that lies on an earlier one just below it", () => {
+    const wide = { width: 400, height: 48 };
+    const out = separateStrips({ ...base, strips: [{ id: "a", place: at(400, 300), size: wide }, { id: "b", place: at(560, 320), size }] });
+    expect(out.a).toEqual(at(400, 300));
+    expect(out.b).toEqual(at(560, 352));
+  });
+
+  it("places the item being used first, so it never moves", () => {
+    const out = separateStrips({ ...base, first: "b", strips: [{ id: "a", place: at(400, 300), size }, { id: "b", place: at(420, 300), size }] });
+    expect(out.b).toEqual(at(420, 300));
+    expect(out.a).toEqual(at(400, 352));
+  });
+
+  it("hides a strip with no room left above the bar, and keeps hidden ones hidden", () => {
+    const gone = { x: 0, y: 0, visible: false };
+    const out = separateStrips({
+      ...base,
+      strips: [{ id: "a", place: at(400, 472), size }, { id: "b", place: at(420, 472), size }, { id: "c", place: gone, size }],
+    });
+    expect(out.a).toEqual(at(400, 472));
+    expect(out.b).toEqual(gone);
+    expect(out.c).toEqual(gone);
   });
 });
