@@ -32,6 +32,7 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.*;
+import vacademy.io.admin_core_service.features.student_analysis.service.aggregation.ThemeColorResolver;
 
 /**
  * BigBlueButton implementation of LiveSessionProviderStrategy.
@@ -228,8 +229,11 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
                     if (institute.getInstituteName() != null && !institute.getInstituteName().isBlank()) {
                         instituteName = institute.getInstituteName();
                     }
-                    if (institute.getInstituteThemeCode() != null && !institute.getInstituteThemeCode().isBlank()) {
-                        themeColor = institute.getInstituteThemeCode();
+                    // A preset NAME ("primary", "blue", ...) is not a colour BBB can paint;
+                    // unresolvable codes leave BBB's default banner colour.
+                    String resolved = ThemeColorResolver.resolve(institute.getInstituteThemeCode());
+                    if (resolved != null) {
+                        themeColor = resolved;
                     }
                     if (institute.getLogoFileId() != null && !institute.getLogoFileId().isBlank()) {
                         logoUrl = mediaService.getFilePublicUrlByIdWithoutExpiry(institute.getLogoFileId());
@@ -636,16 +640,22 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
                 Institute institute = instituteRepository.findById(instituteId).orElse(null);
                 if (institute != null && institute.getInstituteThemeCode() != null
                         && !institute.getInstituteThemeCode().isBlank()) {
-                    String color = institute.getInstituteThemeCode();
-                    // Inject institute theme color as CSS custom properties.
-                    // BBB 3.0 uses --color-primary as the main accent (palette.js).
-                    // We also override button states for a complete theme.
-                    String css = ":root{"
-                            + "--color-primary:" + color + ";"
-                            + "--color-link:" + color + ";"
-                            + "--btn-primary-bg:" + color + ";"
-                            + "}";
-                    params.put("userdata-bbb_custom_style", css);
+                    // The theme code is a preset NAME ("primary" = the default orange, "blue", ...)
+                    // or a hex. Only a real colour may reach CSS: "--color-primary:primary" is
+                    // invalid, which turned every BBB primary button transparent (white text on
+                    // the white dialogs) for preset-themed institutes.
+                    String color = ThemeColorResolver.resolve(institute.getInstituteThemeCode());
+                    if (color != null) {
+                        // Inject institute theme color as CSS custom properties.
+                        // BBB 3.0 uses --color-primary as the main accent (palette.js).
+                        // We also override button states for a complete theme.
+                        String css = ":root{"
+                                + "--color-primary:" + color + ";"
+                                + "--color-link:" + color + ";"
+                                + "--btn-primary-bg:" + color + ";"
+                                + "}";
+                        params.put("userdata-bbb_custom_style", css);
+                    }
 
                     // Skip the "Microphone / Listen only" chooser and echo test
                     params.put("userdata-bbb_auto_join_audio", "true");
