@@ -106,7 +106,7 @@ class CourseRoleLabelServiceTest {
     @DisplayName("Add Course stores the trimmed role on new rows; edit with no role keeps the stored one")
     @SuppressWarnings("unchecked")
     void facultyServiceWritesRole() {
-        FacultyService facultyService = new FacultyService(facultyRepository, null, null, null);
+        FacultyService facultyService = new FacultyService(facultyRepository, null, null, null, null);
         UserDTO u = new UserDTO();
         u.setId("u1");
         u.setFullName("A");
