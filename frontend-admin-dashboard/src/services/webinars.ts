@@ -57,8 +57,12 @@ export function safeLink(url: string | null | undefined): string | null {
 export function useWebinars(enabled: boolean) {
     return useQuery({
         queryKey: ['webinars'],
-        queryFn: async () =>
-            (await authenticatedAxiosInstance.get<WebinarDto[]>(WEBINARS_BASE_URL)).data,
+        // Always a list: the dock, its clock and the panel all iterate it, and a body that is
+        // not an array (an error page, an empty response) would crash every admin page.
+        queryFn: async () => {
+            const data = (await authenticatedAxiosInstance.get<WebinarDto[]>(WEBINARS_BASE_URL)).data;
+            return Array.isArray(data) ? data : [];
+        },
         staleTime: 5 * 60 * 1000,
         // Mounted on every admin page: one retry, not the default three, if the call fails.
         retry: 1,
