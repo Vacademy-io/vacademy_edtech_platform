@@ -148,6 +148,10 @@ public class RegularizationService {
             throw new VacademyException("Regularization request has already been processed");
         }
 
+        if (actionDTO.getApproved() == null) {
+            // A missing decision used to fall through as a rejection.
+            throw new VacademyException("Approval decision is required");
+        }
         if (Boolean.TRUE.equals(actionDTO.getApproved())) {
             // Payroll month-lock: approving a regularization rewrites the
             // attendance record — refuse when its month is already processed.
