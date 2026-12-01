@@ -190,7 +190,8 @@ export interface BoardWorkspaceProps {
     onOpenBoard: (id: string) => void;
     onCreateBoard: () => void;
     onRenameBoard: (id: string, name: string) => Promise<void>;
-    onDeleteBoard: (id: string) => Promise<void>;
+    /** Resolves true once the board is gone on the server. */
+    onDeleteBoard: (id: string) => Promise<boolean>;
     onShareChange: (shared: boolean) => void;
     /** Load the board again from the server (drops the local scene). */
     onReload: () => void;
@@ -597,6 +598,19 @@ export function BoardWorkspace({
         },
         [flushNow, saver]
     );
+
+    // Deleting the board that is open: nothing may be saved into it any more —
+    // not by the timer, not by the last save on the way out. If the delete does
+    // not happen, saving carries on (with whatever changed meanwhile).
+    const deleteBoard = async (id: string) => {
+        if (id !== boardId) {
+            await onDeleteBoard(id);
+            return;
+        }
+        await saver.pause();
+        const gone = await onDeleteBoard(id).catch(() => false);
+        if (!gone) saver.resume();
+    };
 
     const keepCopy = async () => {
         setCopyBusy(true);
@@ -1581,7 +1595,7 @@ export function BoardWorkspace({
                         leave(onCreateBoard);
                     }}
                     onRename={onRenameBoard}
-                    onDelete={onDeleteBoard}
+                    onDelete={deleteBoard}
                 />
 
                 {/* Someone else saved this board: never overwrite, let the teacher choose. */}

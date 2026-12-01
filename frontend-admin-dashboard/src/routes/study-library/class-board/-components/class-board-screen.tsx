@@ -201,10 +201,13 @@ export function ClassBoardScreen({
         }
     };
 
-    const onDeleteBoard = async (id: string) => {
+    /** Resolves true once the board is gone on the server (whatever happens after that). */
+    const onDeleteBoard = async (id: string): Promise<boolean> => {
         setBusy(true);
+        let gone = false;
         try {
             await deleteClassBoard(id);
+            gone = true;
             await queryClient.invalidateQueries({ queryKey: listKey });
             toast.success(t('boards.deleted'));
             if (id === boardId) {
@@ -222,6 +225,7 @@ export function ClassBoardScreen({
         } finally {
             setBusy(false);
         }
+        return gone;
     };
 
     const onShareChange = (next: boolean) => {
