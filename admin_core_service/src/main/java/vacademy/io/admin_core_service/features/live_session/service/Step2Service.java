@@ -11,6 +11,7 @@ import org.springframework.util.StringUtils;
 import vacademy.io.admin_core_service.features.common.entity.CustomFields;
 import vacademy.io.admin_core_service.features.common.entity.InstituteCustomField;
 import vacademy.io.admin_core_service.features.common.enums.CustomFieldTypeEnum;
+import vacademy.io.admin_core_service.features.common.enums.StatusEnum;
 import vacademy.io.admin_core_service.features.common.repository.InstituteCustomFieldRepository;
 import vacademy.io.admin_core_service.features.common.repository.CustomFieldRepository;
 import vacademy.io.admin_core_service.features.common.service.InstituteCustomFiledService;
@@ -31,8 +32,10 @@ import vacademy.io.common.exceptions.VacademyException;
 
 import java.util.ArrayList;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 @lombok.extern.slf4j.Slf4j
@@ -449,6 +452,46 @@ public class Step2Service {
                 instituteCustomFieldRepository.deleteByCustomFieldId(id);
             }
         }
+
+        removeSessionFields(request.getSessionId(), request.getRemovedFieldIds(), request.getUpdatedFields());
+    }
+
+    /**
+     * Takes the fields the admin removed in the editor off this session's registration form.
+     *
+     * The add/update arrays above never delete anything, so before this a removed field stayed
+     * ACTIVE and the learner form kept showing it after every save. Only this session's mapping
+     * is soft-deleted: the master row is shared with other forms, and the answers registrants
+     * already gave stay readable. An id the same request still lists as a field wins over its
+     * removal, so a stale or contradictory payload can never drop a field the admin kept.
+     */
+    void removeSessionFields(String sessionId, List<String> removedFieldIds,
+            List<LiveSessionStep2RequestDTO.CustomFieldDTO> keptFields) {
+        if (removedFieldIds == null || removedFieldIds.isEmpty()) {
+            return;
+        }
+        Set<String> keptIds = keptFields == null ? Set.of()
+                : keptFields.stream()
+                        .map(LiveSessionStep2RequestDTO.CustomFieldDTO::getId)
+                        .filter(StringUtils::hasText)
+                        .collect(Collectors.toSet());
+        List<String> toRemove = removedFieldIds.stream()
+                .filter(StringUtils::hasText)
+                .filter(id -> !keptIds.contains(id))
+                .distinct()
+                .collect(Collectors.toList());
+        if (toRemove.isEmpty()) {
+            return;
+        }
+
+        List<InstituteCustomField> mappings = instituteCustomFieldRepository
+                .findByTypeAndTypeIdAndCustomFieldIdInAndStatus(
+                        CustomFieldTypeEnum.SESSION.name(), sessionId, toRemove, StatusEnum.ACTIVE.name());
+        if (mappings.isEmpty()) {
+            return;
+        }
+        mappings.forEach(mapping -> mapping.setStatus(StatusEnum.DELETED.name()));
+        instituteCustomFieldRepository.saveAll(mappings);
     }
 
     /**
