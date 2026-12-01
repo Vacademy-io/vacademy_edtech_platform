@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { CheckCircle, Monitor, Users, UsersThree } from '@phosphor-icons/react';
 import { getSubOrgsWithDetails } from '../../-services/custom-team-services';
+import { subOrgDisplayStatus } from '../../-utils/status-display';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { getTerminologyPlural } from '@/components/common/layout-container/sidebar/utils';
 import { OtherTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
@@ -80,7 +81,7 @@ export function SubOrgSummaryCards() {
         let usedSeats = 0;
         let totalSeats = 0;
         rows.forEach((o) => {
-            if (o.plan_status === 'ACTIVE') active += 1;
+            if (subOrgDisplayStatus(o) === 'ACTIVE') active += 1;
             learners += o.learner_count ?? o.used_seats ?? 0;
             usedSeats += o.used_seats ?? 0;
             totalSeats += o.total_seats ?? 0;
