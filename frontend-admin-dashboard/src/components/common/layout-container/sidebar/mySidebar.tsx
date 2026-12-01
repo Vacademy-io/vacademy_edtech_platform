@@ -525,15 +525,22 @@ export const MySidebar = ({ sidebarComponent }: { sidebarComponent?: React.React
                 const c = cat || 'CRM';
                 if (!hits.includes(c)) hits.push(c);
             };
+            // The pathname never has a query, so compare a link by its path only — a
+            // link like '/assessment/create-assessment/defaultId/EXAM?currentStep=0'
+            // must still claim the test wizard for LMS.
+            const onRoute = (link?: string) => {
+                const path = link?.split('?')[0];
+                return !!path && currentRoute.startsWith(path);
+            };
 
             // Custom tabs from the saved role config — these have their own category.
             const customTabs = roleDisplay?.sidebar?.filter((t) => t.isCustom) || [];
             for (const t of customTabs) {
-                if (t.route && currentRoute.startsWith(t.route)) {
+                if (onRoute(t.route)) {
                     push(t.category as SidebarCategory | undefined);
                 }
                 for (const s of t.subTabs || []) {
-                    if (s.route && currentRoute.startsWith(s.route)) {
+                    if (onRoute(s.route)) {
                         push(t.category as SidebarCategory | undefined);
                     }
                 }
@@ -541,11 +548,10 @@ export const MySidebar = ({ sidebarComponent }: { sidebarComponent?: React.React
 
             for (const item of getSidebarItemsData()) {
                 if (item.id === 'settings') continue;
-                if (item.to && currentRoute.startsWith(item.to)) push(item.category);
+                if (onRoute(item.to)) push(item.category);
                 if (item.subItems) {
                     for (const sub of item.subItems) {
-                        const link = sub.subItemLink || '';
-                        if (link && currentRoute.startsWith(link)) push(item.category);
+                        if (onRoute(sub.subItemLink)) push(item.category);
                     }
                 }
             }
