@@ -21,7 +21,7 @@ import java.util.Set;
  * are filed under. One query, used by the day preview, the close and the list of days.
  *
  * <p>What it returns: {@code payment_log} rows recorded by hand (vendor MANUAL or OFFLINE)
- * that are PAID or VOIDED, whose business date ({@link BusinessDates#SQL}) lies in the range.
+ * that are PAID, VOIDED or BOUNCED (returned unpaid), whose business date ({@link BusinessDates#SQL}) lies in the range.
  * A centre's rows are those carrying its {@code sub_org_id}. The institute's own rows are the
  * ones with no centre that belong to the institute; {@code payment_log} has no institute
  * column, so a row's institute is that of its plan's invite, else of an invoice it settled,
@@ -55,7 +55,7 @@ public class FeeDayQuery {
               FROM payment_log pl
              WHERE pl.created_at >= :writtenFrom
                AND UPPER(pl.vendor) IN ('MANUAL', 'OFFLINE')
-               AND pl.payment_status IN ('PAID', 'VOIDED')
+               AND pl.payment_status IN ('PAID', 'VOIDED', 'BOUNCED')
             """ + "   AND " + BusinessDates.SQL + " BETWEEN :fromDay AND :toDay\n";
 
     private static final String OF_CENTRES = """

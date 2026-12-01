@@ -446,7 +446,7 @@ public class PaymentDeletionService {
         // webhook would then find no invoice and book the money as a donation.
         boolean hasLivePayment = invoicePaymentLogMappingRepository.findByInvoiceId(invoiceId).stream()
                 .map(InvoicePaymentLogMapping::getPaymentLog)
-                .anyMatch(pl -> pl != null && !Set.of("FAILED", PaymentVoidService.VOIDED)
+                .anyMatch(pl -> pl != null && !Set.of("FAILED", PaymentVoidService.VOIDED, PaymentVoidService.BOUNCED)
                         .contains(pl.getPaymentStatus() != null ? pl.getPaymentStatus().toUpperCase() : ""));
         if (hasLivePayment || "PAID".equalsIgnoreCase(invoice.getStatus())) {
             throw new VacademyException("This invoice has a payment recorded or in progress against it. "

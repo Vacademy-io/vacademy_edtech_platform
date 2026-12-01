@@ -286,7 +286,7 @@ public class SchoolFeeReceiptService {
             // 10. Save to invoice table
             Invoice invoice = saveReceipt(userId, instituteId, receiptAllocation, pdfFileId,
                     amountPaid, totalExpected, totalPaid, totalConcession, totalPenalty, balanceDue, currency,
-                    "STUDENT_FEE_PAYMENT", feePayments.get(0).getId(), feePayments, sellerProfile);
+                    "STUDENT_FEE_PAYMENT", feePayments.get(0).getId(), feePayments, sellerProfile, paymentLogId);
 
             // 11. Save line items (one per installment)
             saveLineItems(invoice, feePayments, currency);
@@ -401,7 +401,7 @@ public class SchoolFeeReceiptService {
             // 10. Save to invoice table
             Invoice invoice = saveReceipt(userId, instituteId, receiptAllocation, pdfFileId,
                     amountPaid, totalExpected, totalPaid, totalConcession, totalPenalty, balanceDue, currency,
-                    "STUDENT_FEE_PAYMENT", feePayments.get(0).getId(), feePayments, sellerProfile);
+                    "STUDENT_FEE_PAYMENT", feePayments.get(0).getId(), feePayments, sellerProfile, paymentLogId);
 
             // 11. Save line items (only for paid installments)
             saveLineItems(invoice, feePayments, currency);
@@ -1203,6 +1203,19 @@ public class SchoolFeeReceiptService {
             BigDecimal balanceDue, String currency,
             String source, String sourceId, List<StudentFeePayment> coveredBills,
             BillingProfileSnapshot sellerProfile) {
+        return saveReceipt(userId, instituteId, allocation, pdfFileId, amountPaid, totalExpected, totalPaid,
+                totalConcession, totalPenalty, balanceDue, currency, source, sourceId, coveredBills, sellerProfile,
+                null);
+    }
+
+    /** @param paymentLogId the payment the receipt is issued for, kept with it; null for a statement */
+    private Invoice saveReceipt(String userId, String instituteId, InvoiceNumberAllocation allocation,
+            String pdfFileId, BigDecimal amountPaid,
+            BigDecimal totalExpected, BigDecimal totalPaid,
+            BigDecimal totalConcession, BigDecimal totalPenalty,
+            BigDecimal balanceDue, String currency,
+            String source, String sourceId, List<StudentFeePayment> coveredBills,
+            BillingProfileSnapshot sellerProfile, String paymentLogId) {
         Invoice invoice = new Invoice();
         if (sellerProfile != null) {
             invoice.setBillingProfileId(sellerProfile.getProfileId());
@@ -1243,6 +1256,11 @@ public class SchoolFeeReceiptService {
             receiptData.put("totalPenalty", totalPenalty);
             receiptData.put("balanceDue", balanceDue);
             receiptData.put("amountPaidNow", amountPaid);
+            if (paymentLogId != null && !paymentLogId.isBlank()) {
+                // So the receipt can be found again if its payment is later taken back.
+                receiptData.put(vacademy.io.admin_core_service.features.fee_control.service.FeeReceiptLinks.PAYMENT_KEY,
+                        paymentLogId);
+            }
             if (sellerProfile != null) {
                 // The seller details as issued, so a later re-render never follows a profile edit.
                 receiptData.put(BillingProfileSnapshot.JSON_KEY, BillingProfileResolver.toStored(sellerProfile));

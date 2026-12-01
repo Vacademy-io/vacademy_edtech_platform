@@ -58,6 +58,28 @@ public class PaymentVoidService {
 
     public static final String VOIDED = "VOIDED";
 
+    /** A payment whose instrument was returned unpaid, and the label of its former allocations. */
+    public static final String BOUNCED = "BOUNCED";
+    public static final String BOUNCE_REVERSAL = "BOUNCE_REVERSAL";
+
+    /** How a payment is being taken back: recorded by mistake, or returned unpaid. */
+    private enum Unwind {
+        VOID(VOIDED, VOIDED, "Voided", "Payment voided"),
+        BOUNCE(BOUNCED, BOUNCE_REVERSAL, "Returned", "Payment returned unpaid");
+
+        private final String paymentStatus;
+        private final String allocationLabel;
+        private final String stampWord;
+        private final String ledgerRemark;
+
+        Unwind(String paymentStatus, String allocationLabel, String stampWord, String ledgerRemark) {
+            this.paymentStatus = paymentStatus;
+            this.allocationLabel = allocationLabel;
+            this.stampWord = stampWord;
+            this.ledgerRemark = ledgerRemark;
+        }
+    }
+
     /** Vendors whose payments were entered by an admin rather than captured by a gateway. */
     private static final Set<String> VOIDABLE_VENDORS = Set.of("MANUAL", "OFFLINE");
 
@@ -231,6 +253,76 @@ public class PaymentVoidService {
         if (feeControlGuard != null) {
             feeControlGuard.requirePaymentChangeAllowed(instituteId, paymentLog);
         }
+        requireNoRefundOnRecord(paymentLog);
+    }
+
+    /** Field-injected and null in tests that build this service by hand; every use checks. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private vacademy.io.admin_core_service.features.fee_control.repository.FeeRefundRepository feeRefundRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private vacademy.io.admin_core_service.features.fee_control.service.FeeReceiptLinks feeReceiptLinks;
+
+    /**
+     * A payment with a refund or a return on record (requested, approved or completed) is not
+     * voided or deleted: part of it has gone back to the learner, or is about to.
+     */
+    public void requireNoRefundOnRecord(PaymentLog paymentLog) {
+        if (feeRefundRepository != null && paymentLog != null && paymentLog.getId() != null
+                && feeRefundRepository.existsLiveForPayment(paymentLog.getId())) {
+            throw new VacademyException(org.springframework.http.HttpStatus.BAD_REQUEST,
+                    "This payment has a refund or a return on record, so it cannot be voided or deleted.");
+        }
+    }
+
+    /**
+     * Records that a hand-recorded payment was returned unpaid (a cheque that did not clear).
+     * Everything a void undoes is undone, completely: the installments are due again, invoices
+     * tied to the payment are unwound, the receipt issued for it is marked, what it left
+     * unallocated is cleared and its ledger credit, where one was booked, is reversed. The row
+     * stays, as payment_status BOUNCED with its allocations relabelled BOUNCE_REVERSAL, so it
+     * drops out of every collected figure and stays in the payment history.
+     *
+     * <p>A payment stored per course is one payment: every paid row of it goes together. Who
+     * may do this is the caller's decision; the date rules are checked here.
+     */
+    @Transactional
+    public PaymentVoidResultDTO bouncePayment(String paymentLogId, String instituteId, String reason, String markedBy) {
+        if (!StringUtils.hasText(instituteId)) {
+            throw new VacademyException("instituteId is required");
+        }
+        PaymentLog paymentLog = paymentLogRepository.findById(paymentLogId)
+                .orElseThrow(() -> new VacademyException("Payment not found: " + paymentLogId));
+        List<PaymentLog> rows = rowsToVoid(paymentLog);
+        for (PaymentLog row : rows) {
+            assertVoidable(row);
+            assertBelongsToInstitute(row, instituteId);
+            requireDateOpen(row, instituteId);
+        }
+        PaymentVoidResultDTO total = null;
+        for (PaymentLog row : rows) {
+            PaymentVoidResultDTO one = unwind(row, instituteId, reason, markedBy, Unwind.BOUNCE, true);
+            if (total == null) {
+                total = one;
+                total.setPaymentLogId(paymentLogId);
+                continue;
+            }
+            total.setAmount(sum(total.getAmount(), one.getAmount()));
+            total.setInstallmentsReopened(total.getInstallmentsReopened() + one.getInstallmentsReopened());
+            total.setInvoicesUpdated(total.getInvoicesUpdated() + one.getInvoicesUpdated());
+            total.setCreditReversed(nz(total.getCreditReversed()).add(nz(one.getCreditReversed())));
+        }
+        if (total != null) {
+            total.setPaymentsVoided(rows.size());
+        }
+        return total;
+    }
+
+    /** Refuses a shop order's payment, which is reversed in Commerce. For callers outside this class. */
+    public void refuseShopPayment(PaymentLog paymentLog, String action) {
+        if (commerceDocumentGuard != null) {
+            commerceDocumentGuard.refuseCommerceLog(paymentLog, action);
+        }
     }
 
     private void assertVoidable(PaymentLog paymentLog) {
@@ -244,6 +336,10 @@ public class PaymentVoidService {
         }
         if (VOIDED.equalsIgnoreCase(paymentLog.getPaymentStatus())) {
             throw new VacademyException("This payment has already been voided");
+        }
+        if (BOUNCED.equalsIgnoreCase(paymentLog.getPaymentStatus())) {
+            throw new VacademyException(org.springframework.http.HttpStatus.BAD_REQUEST,
+                    "This payment has already been marked as returned");
         }
         if (!"PAID".equalsIgnoreCase(paymentLog.getPaymentStatus())) {
             throw new VacademyException("Only a paid payment can be voided (status: "
@@ -260,6 +356,17 @@ public class PaymentVoidService {
     /** Voids one payment_log row: everything {@link #voidPayment} describes, for that row alone. */
     private PaymentVoidResultDTO voidOne(PaymentLog paymentLog, String instituteId,
                                          String reason, String voidedBy) {
+        boolean complete = feeControlGuard != null && feeControlGuard.settingsOf(instituteId).fullVoidUnwind();
+        return unwind(paymentLog, instituteId, reason, voidedBy, Unwind.VOID, complete);
+    }
+
+    /**
+     * Takes one payment_log row back. {@code complete} adds the two steps the plain void leaves
+     * out: the receipt the instalment routes issued for the payment is marked, and what the
+     * payment left unallocated is cleared.
+     */
+    private PaymentVoidResultDTO unwind(PaymentLog paymentLog, String instituteId, String reason, String voidedBy,
+                                        Unwind how, boolean complete) {
         String paymentLogId = paymentLog.getId();
 
         assertVoidable(paymentLog);
@@ -267,15 +374,20 @@ public class PaymentVoidService {
         List<StudentFeeAllocationLedger> allocations = allocationRepository.findByPaymentLogId(paymentLogId);
         assertBelongsToInstitute(paymentLog, instituteId);
 
-        String stamp = "Voided " + LocalDateTime.now().withNano(0)
+        String stamp = how.stampWord + " " + LocalDateTime.now().withNano(0)
                 + (StringUtils.hasText(voidedBy) ? " by " + voidedBy : "")
                 + (StringUtils.hasText(reason) ? ": " + reason.trim() : "");
 
         // 1. Give the installments back what this payment had paid on them.
         int installmentsReopened = 0;
+        java.util.Set<String> billIds = new java.util.LinkedHashSet<>();
+        BigDecimal allocatedTotal = BigDecimal.ZERO;
         for (StudentFeeAllocationLedger allocation : allocations) {
-            if (VOIDED.equals(allocation.getAllocationType())) continue;
+            if (VOIDED.equals(allocation.getAllocationType())
+                    || BOUNCE_REVERSAL.equals(allocation.getAllocationType())) continue;
             BigDecimal allocated = nz(allocation.getAmountAllocated());
+            billIds.add(allocation.getStudentFeePaymentId());
+            allocatedTotal = allocatedTotal.add(allocated);
             if (allocated.signum() != 0) {
                 StudentFeePayment bill = studentFeePaymentRepository
                         .findById(allocation.getStudentFeePaymentId()).orElse(null);
@@ -288,7 +400,7 @@ public class PaymentVoidService {
                 }
             }
             // Kept, relabelled: the allocation history still shows where the money had gone.
-            allocation.setAllocationType(VOIDED);
+            allocation.setAllocationType(how.allocationLabel);
             allocation.setRemarks(allocation.getRemarks() != null
                     ? allocation.getRemarks() + " | " + stamp
                     : stamp);
@@ -297,15 +409,21 @@ public class PaymentVoidService {
 
         // 2. Invoices tied to the payment.
         int invoicesUpdated = invoiceService.unwindInvoicesForVoidedPayment(paymentLogId, reason, voidedBy);
+        if (complete && feeReceiptLinks != null) {
+            invoicesUpdated += feeReceiptLinks.markReceiptsOf(paymentLog, billIds, allocatedTotal, reason, voidedBy);
+        }
 
         // 3. Ledger: out of "total paid".
         BigDecimal creditReversed = userAccountLedgerService.reverseCreditsForVoidedPayment(
-                paymentLogId, "Payment voided" + (StringUtils.hasText(reason) ? ": " + reason.trim() : ""));
+                paymentLogId, how.ledgerRemark + (StringUtils.hasText(reason) ? ": " + reason.trim() : ""));
 
         // 4. The payment itself.
         String previousStatus = paymentLog.getStatus();
-        paymentLog.setPaymentStatus(VOIDED);
-        paymentLog.setStatus(VOIDED);
+        paymentLog.setPaymentStatus(how.paymentStatus);
+        paymentLog.setStatus(how.paymentStatus);
+        if (complete) {
+            paymentLog.setUnallocatedAmount(null);
+        }
         paymentLog.setPaymentSpecificData(withVoidAudit(
                 paymentLog.getPaymentSpecificData(), previousStatus, reason, voidedBy));
         paymentLogRepository.save(paymentLog);

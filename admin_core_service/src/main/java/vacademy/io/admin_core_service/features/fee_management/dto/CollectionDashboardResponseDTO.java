@@ -18,6 +18,13 @@ public class CollectionDashboardResponseDTO {
     private BigDecimal expectedToDate;
     private BigDecimal collectedToDate;
     private BigDecimal totalOverdue;
+    /**
+     * Money refunded to learners to date, for the centres asked for (not narrowed by session or
+     * fee type). Beside {@code collectedToDate}, never taken off it here. Left out of the JSON
+     * for an institute that has refunded nothing.
+     */
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private BigDecimal refundedToDate;
 
     private List<ClassWiseBreakdownDTO> classWiseBreakdown;
     private List<PaymentModeBreakdownDTO> paymentModeBreakdown;

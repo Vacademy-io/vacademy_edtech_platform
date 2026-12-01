@@ -36,7 +36,7 @@ public final class PaymentGroupSql {
             + " WHERE grp_child.payment_group_id = pl.id"
             + " AND grp_child.id <> pl.id"
             + " AND grp_child.user_plan_id IS NOT NULL"
-            + " AND grp_child.payment_status IN ('PAID', 'VOIDED'))) ";
+            + " AND grp_child.payment_status IN ('PAID', 'VOIDED', 'BOUNCED'))) ";
 
     /** Money figures: leave out a checkout's parent row while its per-course rows hold the money. */
     public static final String NOT_ORDER_PARENT_PL = " NOT" + IS_ORDER_PARENT_PL;

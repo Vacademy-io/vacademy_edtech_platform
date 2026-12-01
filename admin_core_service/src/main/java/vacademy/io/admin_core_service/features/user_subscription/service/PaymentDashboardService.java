@@ -71,6 +71,22 @@ public class PaymentDashboardService {
     @Value("${payments.due.upcoming-days:30}")
     private int upcomingDays;
 
+    /** Field-injected and null in tests that build this service by hand; every use checks. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private vacademy.io.admin_core_service.features.fee_control.service.FeeRefundService feeRefundService;
+
+    /** Refunds dated inside the period (its ends taken as days in the report's zone), or null when there are none. */
+    private Double refundedIn(String instituteId, vacademy.io.admin_core_service.features.centre.service.CentreFilter centres,
+                              LocalDateTime startUtc, LocalDateTime endUtc, ZoneId zone) {
+        if (feeRefundService == null) {
+            return null;
+        }
+        java.math.BigDecimal refunded = feeRefundService.refundedBetween(instituteId, centres,
+                startUtc == null ? null : startUtc.atZone(ZoneOffset.UTC).withZoneSameInstant(zone).toLocalDate(),
+                endUtc == null ? null : endUtc.atZone(ZoneOffset.UTC).withZoneSameInstant(zone).toLocalDate());
+        return refunded == null ? null : refunded.doubleValue();
+    }
+
     public PaymentDashboardResponseDTO getDashboard(PaymentDashboardRequestDTO request) {
         if (request == null || !StringUtils.hasText(request.getInstituteId())) {
             throw new VacademyException("institute_id is required");
@@ -180,6 +196,7 @@ public class PaymentDashboardService {
                 .learnersStillToCome(count(balances.getLearnersUpcomingAll()))
                 .collectedAllTime(orZero(balances.getCollected()))
                 .outstanding(orZero(balances.getOutstanding()))
+                .refunded(refundedIn(instituteId, centres, allTime ? null : start, end, zone))
                 .build();
 
         return PaymentDashboardResponseDTO.builder()

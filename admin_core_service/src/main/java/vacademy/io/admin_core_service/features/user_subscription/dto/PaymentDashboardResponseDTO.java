@@ -100,6 +100,13 @@ public class PaymentDashboardResponseDTO {
         /** Collected over all time, and everything still to collect — the collection rate. */
         private Double collectedAllTime;
         private Double outstanding;
+        /**
+         * Money refunded to learners with a refund date in the period, for the centres asked
+         * for (not narrowed by batch). Beside {@code collected}, never taken off it. Left out
+         * for an institute that refunded nothing in the period.
+         */
+        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+        private Double refunded;
     }
 
     @Data
