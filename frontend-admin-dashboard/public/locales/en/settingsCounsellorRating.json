@@ -25,8 +25,8 @@
             "description": "The system looks at how many leads they close and how fast, and gives them a score from 0 to 100. Recomputed nightly and after every conversion."
         },
         "manual": {
-            "title": "I’ll set each counsellor’s score manually",
-            "description": "No automatic calculation. Use the inputs in Settings → Workbench team to set or update scores by hand."
+            "title": "Keep each counsellor’s score fixed",
+            "description": "No automatic calculation. Each counsellor keeps their current score, and their results don’t change it."
         }
     },
     "presets": {
