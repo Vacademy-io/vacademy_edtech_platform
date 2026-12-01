@@ -32,6 +32,7 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.*;
+import vacademy.io.admin_core_service.features.student_analysis.service.aggregation.ThemeColorResolver;
 
 /**
  * BigBlueButton implementation of LiveSessionProviderStrategy.
@@ -228,8 +229,11 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
                     if (institute.getInstituteName() != null && !institute.getInstituteName().isBlank()) {
                         instituteName = institute.getInstituteName();
                     }
-                    if (institute.getInstituteThemeCode() != null && !institute.getInstituteThemeCode().isBlank()) {
-                        themeColor = institute.getInstituteThemeCode();
+                    // A preset NAME ("primary", "blue", ...) is not a colour BBB can paint;
+                    // unresolvable codes leave BBB's default banner colour.
+                    String resolved = ThemeColorResolver.resolve(institute.getInstituteThemeCode());
+                    if (resolved != null) {
+                        themeColor = bbbBrandColor(resolved);
                     }
                     if (institute.getLogoFileId() != null && !institute.getLogoFileId().isBlank()) {
                         logoUrl = mediaService.getFilePublicUrlByIdWithoutExpiry(institute.getLogoFileId());
@@ -636,16 +640,14 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
                 Institute institute = instituteRepository.findById(instituteId).orElse(null);
                 if (institute != null && institute.getInstituteThemeCode() != null
                         && !institute.getInstituteThemeCode().isBlank()) {
-                    String color = institute.getInstituteThemeCode();
-                    // Inject institute theme color as CSS custom properties.
-                    // BBB 3.0 uses --color-primary as the main accent (palette.js).
-                    // We also override button states for a complete theme.
-                    String css = ":root{"
-                            + "--color-primary:" + color + ";"
-                            + "--color-link:" + color + ";"
-                            + "--btn-primary-bg:" + color + ";"
-                            + "}";
-                    params.put("userdata-bbb_custom_style", css);
+                    // The theme code is a preset NAME ("primary" = the default orange, "blue", ...)
+                    // or a hex. Only a real colour may reach CSS: "--color-primary:primary" is
+                    // invalid, which turned every BBB primary button transparent (white text on
+                    // the white dialogs) for preset-themed institutes.
+                    String color = ThemeColorResolver.resolve(institute.getInstituteThemeCode());
+                    if (color != null) {
+                        params.put("userdata-bbb_custom_style", bbbThemeStyle(color));
+                    }
 
                     // Skip the "Microphone / Listen only" chooser and echo test
                     params.put("userdata-bbb_auto_join_audio", "true");
@@ -1336,6 +1338,70 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
      *        primary box, so branding a URL that resolves elsewhere would send the
      *        learner to a server without their meeting.
      */
+    /** Below this, BBB's white text and icons on the brand colour are hard to read (amber #FFB300 is 1.8:1). */
+    private static final double MIN_WHITE_TEXT_CONTRAST = 2.5;
+
+    /**
+     * The institute colour as BBB 3.0's CSS custom properties. --color-primary is BBB's main
+     * accent (palette.js); the button hover/active backgrounds would otherwise fall back to BBB's
+     * blue, so a tapped button flipped colour.
+     */
+    static String bbbThemeStyle(String color) {
+        String c = bbbBrandColor(color);
+        return ":root{"
+                + "--color-primary:" + c + ";"
+                + "--color-link:" + c + ";"
+                + "--btn-primary-bg:" + c + ";"
+                + "--btn-primary-hover-bg:" + c + ";"
+                + "--btn-primary-active-bg:" + c + ";"
+                + "}";
+    }
+
+    /**
+     * BBB draws white text and icons on its accent (buttons, the banner, the + menu). A brand
+     * colour too light for that (amber, light yellows) is darkened in 10% steps until white
+     * reads on it; every other colour is used exactly as the institute chose it.
+     */
+    static String bbbBrandColor(String color) {
+        if (contrastWithWhite(color) >= MIN_WHITE_TEXT_CONTRAST) return color;
+        int[] rgb = rgb(color);
+        for (int step = 0; step < 10 && contrastWithWhite(hex(rgb)) < MIN_WHITE_TEXT_CONTRAST; step++) {
+            for (int i = 0; i < 3; i++) rgb[i] = (int) Math.round(rgb[i] * 0.9);
+        }
+        return hex(rgb);
+    }
+
+    private static int[] rgb(String color) {
+        String h = color.startsWith("#") ? color.substring(1) : color;
+        if (h.length() == 3) {
+            h = "" + h.charAt(0) + h.charAt(0) + h.charAt(1) + h.charAt(1) + h.charAt(2) + h.charAt(2);
+        }
+        return new int[] {
+            Integer.parseInt(h.substring(0, 2), 16),
+            Integer.parseInt(h.substring(2, 4), 16),
+            Integer.parseInt(h.substring(4, 6), 16),
+        };
+    }
+
+    private static String hex(int[] rgb) {
+        return String.format("#%02X%02X%02X", rgb[0], rgb[1], rgb[2]);
+    }
+
+    /** WCAG contrast ratio of white against a "#RGB" / "#RRGGBB" / "#RRGGBBAA" colour. */
+    static double contrastWithWhite(String hex) {
+        int[] rgb = rgb(hex);
+        double r = channel(rgb[0]);
+        double g = channel(rgb[1]);
+        double b = channel(rgb[2]);
+        double luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        return 1.05 / (luminance + 0.05);
+    }
+
+    private static double channel(int value) {
+        double c = value / 255.0;
+        return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    }
+
     private String applyInstituteLiveSessionDomain(String apiUrl, String instituteId,
             BbbServerPool server) {
         if (apiUrl == null || instituteId == null) {
