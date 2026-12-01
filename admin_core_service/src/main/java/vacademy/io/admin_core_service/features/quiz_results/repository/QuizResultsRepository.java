@@ -27,7 +27,7 @@ import java.util.List;
  * having scored zero. The service re-derives the verdict from the stored answer key for
  * exactly those rows.
  *
- * <p>Two rules hold across all of them:
+ * <p>Three rules hold across all of them:
  * <ul>
  *   <li><b>Latest attempt only.</b> Quizzes can be re-attemptable, so responses are read
  *       off the newest activity_log row per (learner, slide) via {@code DISTINCT ON}.
@@ -36,6 +36,13 @@ import java.util.List;
  *   <li><b>Batch-scoped.</b> A slide is shared across batches through
  *       chapter_package_session_mapping, so filtering on slide alone mixes other classes
  *       into a teacher's numbers. Every query joins the batch roster.
+ *   <li><b>A misfiled attempt is not an attempt.</b> Between May and July 2026 the learner
+ *       app saved some attempts under the wrong quiz slide: every answer in them belongs to
+ *       a different quiz. Taken as the latest attempt, such a row scored another quiz's
+ *       answers against this quiz's total (6 marks out of 5 = 120%) and hid the learner's
+ *       real attempt. An attempt that has answers, none of them to this quiz's questions,
+ *       is skipped, so the latest REAL attempt is the one reported. An attempt with no
+ *       answers at all is still an attempt, as before.
  * </ul>
  *
  * <p>Unquoted camelCase aliases are lower-cased by Postgres and matched case-insensitively
@@ -132,11 +139,12 @@ public interface QuizResultsRepository extends JpaRepository<ActivityLog, String
      * One row per (learner, quiz) the batch has attempted: the latest attempt's id and
      * engaged time, plus how many attempts there have been in total. The window functions
      * are evaluated before {@code DISTINCT ON} picks the newest row, so the counts cover
-     * every attempt while the ids describe only the latest.
+     * every attempt while the ids describe only the latest. Misfiled attempts are left out
+     * of both (see the class notes).
      */
     @Query(value = """
             WITH quiz_slides AS (
-                SELECT DISTINCT s.id AS slide_id
+                SELECT DISTINCT s.id AS slide_id, s.source_id AS quiz_id
                 FROM slide s
                     JOIN chapter_to_slides cts
                         ON cts.slide_id = s.id AND cts.status <> 'DELETED'
@@ -165,6 +173,13 @@ public interface QuizResultsRepository extends JpaRepository<ActivityLog, String
                 JOIN batch_learner bl ON bl.user_id = al.user_id
             WHERE al.source_type = 'QUIZ'
               AND (CAST(:userId AS text) IS NULL OR al.user_id = CAST(:userId AS text))
+              AND NOT (
+                    EXISTS (SELECT 1 FROM quiz_slide_question_tracked t
+                                JOIN quiz_slide_question q ON q.id = t.question_id
+                            WHERE t.activity_id = al.id AND q.quiz_slide_id <> qs.quiz_id)
+                AND NOT EXISTS (SELECT 1 FROM quiz_slide_question_tracked t
+                                JOIN quiz_slide_question q ON q.id = t.question_id
+                            WHERE t.activity_id = al.id AND q.quiz_slide_id = qs.quiz_id))
             ORDER BY al.slide_id, al.user_id, al.created_at DESC
             """, nativeQuery = true)
     List<QuizAttemptProjection> getAttempts(@Param("batchId") String batchId,
@@ -178,7 +193,7 @@ public interface QuizResultsRepository extends JpaRepository<ActivityLog, String
      */
     @Query(value = """
             WITH quiz_slides AS (
-                SELECT DISTINCT s.id AS slide_id
+                SELECT DISTINCT s.id AS slide_id, s.source_id AS quiz_id
                 FROM slide s
                     JOIN chapter_to_slides cts
                         ON cts.slide_id = s.id AND cts.status <> 'DELETED'
@@ -205,6 +220,13 @@ public interface QuizResultsRepository extends JpaRepository<ActivityLog, String
                     JOIN batch_learner bl ON bl.user_id = al.user_id
                 WHERE al.source_type = 'QUIZ'
                   AND (CAST(:userId AS text) IS NULL OR al.user_id = CAST(:userId AS text))
+                  AND NOT (
+                        EXISTS (SELECT 1 FROM quiz_slide_question_tracked t
+                                    JOIN quiz_slide_question q ON q.id = t.question_id
+                                WHERE t.activity_id = al.id AND q.quiz_slide_id <> qs.quiz_id)
+                    AND NOT EXISTS (SELECT 1 FROM quiz_slide_question_tracked t
+                                    JOIN quiz_slide_question q ON q.id = t.question_id
+                                WHERE t.activity_id = al.id AND q.quiz_slide_id = qs.quiz_id))
                 ORDER BY al.slide_id, al.user_id, al.created_at DESC
             )
             SELECT l.slide_id        AS slideId,
@@ -223,12 +245,15 @@ public interface QuizResultsRepository extends JpaRepository<ActivityLog, String
      * EVERY attempt one learner made at one quiz, oldest first, so the service can number
      * them ("attempt 2 of 3"). Unlike {@link #getAttempts} this does not collapse to the
      * latest row: the whole point of the learner side-view is to show the attempt history.
+     * Misfiled attempts are left out, so the numbering and the latest attempt agree with
+     * {@link #getAttempts}.
      */
     @Query(value = """
             SELECT al.id         AS activityId,
                    al.created_at AS attemptedAt,
                    al.engaged_ms AS engagedMs
             FROM activity_log al
+                JOIN slide s ON s.id = al.slide_id
             WHERE al.slide_id = :slideId
               AND al.user_id = :userId
               AND al.source_type = 'QUIZ'
@@ -237,6 +262,13 @@ public interface QuizResultsRepository extends JpaRepository<ActivityLog, String
                     WHERE ssigm.user_id = al.user_id
                       AND ssigm.package_session_id = :batchId
                       AND ssigm.status IN ('ACTIVE', 'INACTIVE'))
+              AND NOT (
+                    EXISTS (SELECT 1 FROM quiz_slide_question_tracked t
+                                JOIN quiz_slide_question q ON q.id = t.question_id
+                            WHERE t.activity_id = al.id AND q.quiz_slide_id <> s.source_id)
+                AND NOT EXISTS (SELECT 1 FROM quiz_slide_question_tracked t
+                                JOIN quiz_slide_question q ON q.id = t.question_id
+                            WHERE t.activity_id = al.id AND q.quiz_slide_id = s.source_id))
             ORDER BY al.created_at ASC
             """, nativeQuery = true)
     List<LearnerAttemptProjection> getLearnerAttempts(@Param("batchId") String batchId,
@@ -263,7 +295,9 @@ public interface QuizResultsRepository extends JpaRepository<ActivityLog, String
      * tracked answers, for certificate criteria. Unlike {@link #getLatestAttemptResponses}
      * nothing is collapsed: a certificate counts the learner's BEST attempt, so each
      * attempt has to be graded on its own. An attempt with no tracked answer still comes
-     * back once, with a null questionId.
+     * back once, with a null questionId. Misfiled answers are NOT filtered here: the service
+     * drops every answer to another quiz's question, which leaves a misfiled attempt with
+     * nothing to score.
      */
     @Query(value = """
             WITH quiz_slides AS (

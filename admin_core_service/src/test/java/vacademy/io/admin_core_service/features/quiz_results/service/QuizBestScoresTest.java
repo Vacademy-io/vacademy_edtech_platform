@@ -70,8 +70,12 @@ class QuizBestScoresTest {
     }
 
     private void question(String id, String type, String key) {
+        question("quiz-1", id, type, key);
+    }
+
+    private void question(String slideId, String id, String type, String key) {
         QuizQuestionProjection q = mock(QuizQuestionProjection.class);
-        when(q.getSlideId()).thenReturn("quiz-1");
+        when(q.getSlideId()).thenReturn(slideId);
         when(q.getQuestionId()).thenReturn(id);
         when(q.getQuestionType()).thenReturn(type);
         when(q.getAutoEvaluationJson()).thenReturn(key);
@@ -157,6 +161,21 @@ class QuizBestScoresTest {
         answer("a1", "u1", "q1", "CORRECT", pick("q1-A"));
 
         assertEquals(50.0, service.getBestScores(BATCH, null).get("quiz-1").get("u1").bestPercent());
+    }
+
+    @Test
+    void anotherQuizsAnswersFiledUnderThisQuizDoNotEarnIt() {
+        question("quiz-2", "other-1", "MCQS", "{\"correctAnswers\":[\"other-1-A\"]}");
+        question("quiz-2", "other-2", "MCQS", "{\"correctAnswers\":[\"other-2-A\"]}");
+        answer("a1", "u1", "q1", "WRONG", pick("q1-B"));
+        answer("a1", "u1", "q2", "CORRECT", pick("q2-A"));          // the real attempt: 50%
+        answer("a2", "u1", "other-1", "CORRECT", pick("other-1-A"));
+        answer("a2", "u1", "other-2", "CORRECT", pick("other-2-A")); // misfiled: all quiz-2
+
+        QuizResultsService.QuizBestScore best = service.getBestScores(BATCH, null).get("quiz-1").get("u1");
+
+        assertEquals(50.0, best.bestPercent());   // was 100%
+        assertEquals(1, best.attempts());
     }
 
     @Test
