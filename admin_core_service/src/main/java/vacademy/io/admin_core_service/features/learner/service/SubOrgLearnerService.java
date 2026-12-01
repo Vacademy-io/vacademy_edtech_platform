@@ -734,6 +734,11 @@ public class SubOrgLearnerService {
                             adminUserId);
                     log.info("Applied cpoConfig for userPlan={}", learnerUserPlanId);
                 } catch (Exception e) {
+                    // A refusal by the institute's approval rule reaches the caller in its own words.
+                    if (e instanceof VacademyException refused
+                            && refused.getStatus() == org.springframework.http.HttpStatus.BAD_REQUEST) {
+                        throw refused;
+                    }
                     log.error("Failed to apply cpoConfig for userPlan={}: {}",
                             learnerUserPlanId, e.getMessage(), e);
                     throw new VacademyException("Failed to apply CPO configuration: " + e.getMessage());

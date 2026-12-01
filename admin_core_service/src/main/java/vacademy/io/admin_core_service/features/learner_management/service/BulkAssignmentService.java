@@ -2515,6 +2515,11 @@ public class BulkAssignmentService {
             try {
                 cpoEnrollmentConfigApplier.apply(userPlan.getId(), cpoConfig, adminUserId);
             } catch (Exception e) {
+                // A refusal by the institute's approval rule reaches the caller in its own words.
+                if (e instanceof VacademyException refused
+                        && refused.getStatus() == org.springframework.http.HttpStatus.BAD_REQUEST) {
+                    throw refused;
+                }
                 log.error("Failed to apply cpoConfig for userPlan={}: {}", userPlan.getId(), e.getMessage(), e);
                 throw new VacademyException("Failed to apply CPO configuration: " + e.getMessage());
             }

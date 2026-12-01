@@ -142,10 +142,9 @@ public class FeeApprovals {
      * Who counts as the institute's admin when no approval roles are configured: a caller
      * holding the ADMIN authority for this institute.
      *
-     * <p>This is the one place that definition lives. A centre's admin can hold ADMIN on the
-     * parent institute as well; to leave such a person out, narrow it here (for example to an
-     * ADMIN with no active centre assignment, {@link CollectionRights#isCentreStaff}) and every
-     * concession and refund decision follows.
+     * <p>This is the one place that definition lives. An institute that wants a narrower one
+     * (for example an ADMIN who holds no centre assignment, {@link CollectionRights#isCentreStaff})
+     * changes it here, and every concession and refund decision follows.
      */
     boolean isDecidingAdmin(CustomUserDetails user, String instituteId) {
         return InstituteAccessValidator.isAdminPrincipalOf(user, instituteId);
