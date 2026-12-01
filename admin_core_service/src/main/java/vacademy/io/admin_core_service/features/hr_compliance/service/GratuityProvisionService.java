@@ -11,7 +11,7 @@ import vacademy.io.admin_core_service.features.hr_salary.entity.EmployeeSalaryCo
 import vacademy.io.admin_core_service.features.hr_salary.entity.EmployeeSalaryStructure;
 import vacademy.io.admin_core_service.features.hr_salary.repository.EmployeeSalaryStructureRepository;
 import vacademy.io.common.auth.entity.User;
-import vacademy.io.common.auth.repository.UserRepository;
+import vacademy.io.admin_core_service.features.hr_employee.service.HrUserDirectory;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -64,7 +64,7 @@ public class GratuityProvisionService {
     private EmployeeSalaryStructureRepository salaryStructureRepository;
 
     @Autowired
-    private UserRepository userRepository;
+    private HrUserDirectory hrUserDirectory;
 
     @Transactional(readOnly = true)
     public GratuityProvisionReportDTO buildReport(String instituteId, LocalDate asOfDate) {
@@ -256,7 +256,7 @@ public class GratuityProvisionService {
         if (userIds.isEmpty()) {
             return Map.of();
         }
-        List<User> users = userRepository.findByIdIn(userIds);
+        List<User> users = hrUserDirectory.findByIdIn(userIds);
         return users.stream().collect(Collectors.toMap(
                 User::getId,
                 u -> u.getFullName() != null ? u.getFullName() : u.getUsername(),

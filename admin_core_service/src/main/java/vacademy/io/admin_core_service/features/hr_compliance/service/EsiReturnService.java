@@ -12,7 +12,7 @@ import vacademy.io.admin_core_service.features.hr_payroll.entity.PayrollEntryCom
 import vacademy.io.admin_core_service.features.hr_tax.entity.TaxConfiguration;
 import vacademy.io.admin_core_service.features.hr_tax.repository.TaxConfigurationRepository;
 import vacademy.io.common.auth.entity.User;
-import vacademy.io.common.auth.repository.UserRepository;
+import vacademy.io.admin_core_service.features.hr_employee.service.HrUserDirectory;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -55,7 +55,7 @@ public class EsiReturnService {
     private TaxConfigurationRepository taxConfigurationRepository;
 
     @Autowired
-    private UserRepository userRepository;
+    private HrUserDirectory hrUserDirectory;
 
     @Transactional(readOnly = true)
     public EsiReturnResponseDTO buildReturn(String instituteId, int month, int year) {
@@ -201,7 +201,7 @@ public class EsiReturnService {
         if (userIds.isEmpty()) {
             return Map.of();
         }
-        List<User> users = userRepository.findByIdIn(userIds);
+        List<User> users = hrUserDirectory.findByIdIn(userIds);
         return users.stream().collect(Collectors.toMap(
                 User::getId,
                 u -> u.getFullName() != null ? u.getFullName() : u.getUsername(),

@@ -13,7 +13,7 @@ import vacademy.io.admin_core_service.features.hr_tax.repository.TaxComputationR
 import vacademy.io.admin_core_service.features.hr_tax.repository.TaxConfigurationRepository;
 import vacademy.io.admin_core_service.features.hr_tax.repository.TaxDeclarationRepository;
 import vacademy.io.common.auth.entity.User;
-import vacademy.io.common.auth.repository.UserRepository;
+import vacademy.io.admin_core_service.features.hr_employee.service.HrUserDirectory;
 import vacademy.io.common.exceptions.VacademyException;
 
 import java.math.BigDecimal;
@@ -53,7 +53,7 @@ public class Form16Service {
     private TaxDeclarationRepository taxDeclarationRepository;
 
     @Autowired
-    private UserRepository userRepository;
+    private HrUserDirectory hrUserDirectory;
 
     @Autowired
     private HrFileStorageService hrFileStorageService;
@@ -277,7 +277,7 @@ public class Form16Service {
 
     private String resolveEmployeeName(String userId) {
         if (!StringUtils.hasText(userId)) return "";
-        List<User> users = userRepository.findByIdIn(List.of(userId));
+        List<User> users = hrUserDirectory.findByIdIn(List.of(userId));
         if (users.isEmpty()) return "";
         User u = users.get(0);
         return u.getFullName() != null ? u.getFullName() : nvlStr(u.getUsername());

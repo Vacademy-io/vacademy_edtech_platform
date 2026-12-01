@@ -25,7 +25,7 @@ import vacademy.io.admin_core_service.features.hr_payslip.dto.FileDownloadDTO;
 import vacademy.io.admin_core_service.features.hr_payslip.entity.BankExportLog;
 import vacademy.io.admin_core_service.features.hr_payslip.repository.BankExportLogRepository;
 import vacademy.io.common.auth.entity.User;
-import vacademy.io.common.auth.repository.UserRepository;
+import vacademy.io.admin_core_service.features.hr_employee.service.HrUserDirectory;
 import vacademy.io.common.exceptions.VacademyException;
 import vacademy.io.common.media.dto.FileDetailsDTO;
 
@@ -67,7 +67,7 @@ public class BankExportService {
     private HrFileStorageService fileStorageService;
 
     @Autowired
-    private UserRepository userRepository;
+    private HrUserDirectory hrUserDirectory;
 
     /** One included line of the export file. */
     private static class ExportRow {
@@ -372,7 +372,7 @@ public class BankExportService {
         if (userIds.isEmpty()) {
             return new HashMap<>();
         }
-        return userRepository.findByIdIn(userIds).stream()
+        return hrUserDirectory.findByIdIn(userIds).stream()
                 .collect(Collectors.toMap(User::getId, u -> u, (a, b) -> a));
     }
 

@@ -21,7 +21,7 @@ import vacademy.io.admin_core_service.features.hr_payslip.repository.PayslipRepo
 import vacademy.io.admin_core_service.features.notification_service.service.NotificationService;
 import vacademy.io.common.auth.entity.User;
 import vacademy.io.common.auth.model.CustomUserDetails;
-import vacademy.io.common.auth.repository.UserRepository;
+import vacademy.io.admin_core_service.features.hr_employee.service.HrUserDirectory;
 import vacademy.io.common.exceptions.VacademyException;
 import vacademy.io.common.media.dto.FileDetailsDTO;
 import vacademy.io.common.notification.dto.AttachmentNotificationDTO;
@@ -66,7 +66,7 @@ public class PayslipService {
     private NotificationService notificationService;
 
     @Autowired
-    private UserRepository userRepository;
+    private HrUserDirectory hrUserDirectory;
 
     @Transactional
     public String generatePayslips(String payrollRunId, String instituteId) {
@@ -201,7 +201,7 @@ public class PayslipService {
                 .distinct()
                 .collect(Collectors.toList());
         Map<String, User> userMap = userIds.isEmpty() ? Map.of()
-                : userRepository.findByIdIn(userIds).stream()
+                : hrUserDirectory.findByIdIn(userIds).stream()
                         .collect(Collectors.toMap(User::getId, u -> u, (a, b) -> a));
 
         String periodLabel = monthName(run.getMonth()) + " " + run.getYear();
@@ -423,7 +423,7 @@ public class PayslipService {
         if (userIds.isEmpty()) {
             return new HashMap<>();
         }
-        return userRepository.findByIdIn(userIds).stream()
+        return hrUserDirectory.findByIdIn(userIds).stream()
                 .collect(Collectors.toMap(User::getId, u -> u, (a, b) -> a));
     }
 

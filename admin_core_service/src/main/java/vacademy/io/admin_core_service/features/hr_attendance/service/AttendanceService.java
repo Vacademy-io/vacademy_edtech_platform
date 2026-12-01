@@ -25,7 +25,7 @@ import vacademy.io.admin_core_service.features.hr_employee.repository.EmployeePr
 import vacademy.io.admin_core_service.features.hr_leave.repository.LeaveApplicationRepository;
 import vacademy.io.admin_core_service.features.hr_payroll.service.HrMonthLockService;
 import vacademy.io.common.auth.entity.User;
-import vacademy.io.common.auth.repository.UserRepository;
+import vacademy.io.admin_core_service.features.hr_employee.service.HrUserDirectory;
 import vacademy.io.common.exceptions.VacademyException;
 
 import java.math.BigDecimal;
@@ -65,7 +65,7 @@ public class AttendanceService {
     private HolidayRepository holidayRepository;
 
     @Autowired
-    private UserRepository userRepository;
+    private HrUserDirectory hrUserDirectory;
 
     @Autowired
     private LeaveApplicationRepository leaveApplicationRepository;
@@ -658,7 +658,7 @@ public class AttendanceService {
         if (userIds.isEmpty()) {
             return Map.of();
         }
-        List<User> users = userRepository.findByIdIn(userIds);
+        List<User> users = hrUserDirectory.findByIdIn(userIds);
         return users.stream()
                 .collect(Collectors.toMap(
                         User::getId,

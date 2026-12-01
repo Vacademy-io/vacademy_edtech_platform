@@ -14,7 +14,7 @@ import vacademy.io.admin_core_service.features.hr_payroll.dto.PayrollAdjustmentD
 import vacademy.io.admin_core_service.features.hr_payroll.service.PayrollAdjustmentService;
 import vacademy.io.common.auth.entity.User;
 import vacademy.io.common.auth.model.CustomUserDetails;
-import vacademy.io.common.auth.repository.UserRepository;
+import vacademy.io.admin_core_service.features.hr_employee.service.HrUserDirectory;
 import vacademy.io.common.exceptions.VacademyException;
 
 import java.math.BigDecimal;
@@ -74,7 +74,7 @@ public class CrmIncentiveService {
     private CrmIncentiveEmployeeRepository employeeRepository;
 
     @Autowired
-    private UserRepository userRepository;
+    private HrUserDirectory hrUserDirectory;
 
     @Autowired
     private PayrollAdjustmentService payrollAdjustmentService;
@@ -315,7 +315,7 @@ public class CrmIncentiveService {
         if (userIds.isEmpty()) {
             return Map.of();
         }
-        List<User> users = userRepository.findByIdIn(userIds);
+        List<User> users = hrUserDirectory.findByIdIn(userIds);
         return users.stream()
                 .collect(Collectors.toMap(
                         User::getId,

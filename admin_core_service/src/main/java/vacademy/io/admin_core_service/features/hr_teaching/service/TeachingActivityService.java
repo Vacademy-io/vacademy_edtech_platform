@@ -14,7 +14,7 @@ import vacademy.io.admin_core_service.features.hr_teaching.repository.HrTeaching
 import vacademy.io.admin_core_service.features.hr_teaching.repository.HrTeachingScheduleRepository;
 import vacademy.io.admin_core_service.features.hr_teaching.repository.TeachingScheduleProjection;
 import vacademy.io.common.auth.entity.User;
-import vacademy.io.common.auth.repository.UserRepository;
+import vacademy.io.admin_core_service.features.hr_employee.service.HrUserDirectory;
 import vacademy.io.common.exceptions.VacademyException;
 
 import java.time.Duration;
@@ -53,7 +53,7 @@ public class TeachingActivityService {
     private HrTeachingEmployeeRepository employeeRepository;
 
     @Autowired
-    private UserRepository userRepository;
+    private HrUserDirectory hrUserDirectory;
 
     /** In-memory occurrence, converted once from the native projection. */
     @Getter
@@ -247,7 +247,7 @@ public class TeachingActivityService {
         if (userIds.isEmpty()) {
             return Map.of();
         }
-        List<User> users = userRepository.findByIdIn(userIds);
+        List<User> users = hrUserDirectory.findByIdIn(userIds);
         return users.stream()
                 .collect(Collectors.toMap(
                         User::getId,
