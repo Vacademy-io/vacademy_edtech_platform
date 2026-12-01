@@ -13,7 +13,11 @@
  * FeeControlGuard, FeeApprovals). Payloads are snake_case.
  */
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
-import { FEE_CONTROL_BASE, GET_INSITITUTE_SETTINGS, SAVE_INSTITUTE_SETTING } from '@/constants/urls';
+import {
+    FEE_CONTROL_BASE,
+    GET_INSITITUTE_SETTINGS,
+    SAVE_INSTITUTE_SETTING,
+} from '@/constants/urls';
 
 export const FEE_CONTROL_SETTING_KEY = 'FEE_CONTROL_SETTING';
 export const FEE_CONTROLS_QUERY_KEY = 'fee-control-settings';
@@ -302,14 +306,12 @@ export const canRequestRefund = (paymentStatus: string | null | undefined): bool
 export const canMarkReturned = (
     vendor: string | null | undefined,
     paymentStatus: string | null | undefined
-): boolean => HAND_RECORDED_VENDORS.has((vendor ?? '').trim().toUpperCase()) && isPaid(paymentStatus);
+): boolean =>
+    HAND_RECORDED_VENDORS.has((vendor ?? '').trim().toUpperCase()) && isPaid(paymentStatus);
 
 /** What can still go back on a payment: never negative, nothing unless it is paid. */
 export function refundableAmount(
-    payment:
-        | Pick<RefundablePayment, 'refundable_balance' | 'payment_status'>
-        | null
-        | undefined
+    payment: Pick<RefundablePayment, 'refundable_balance' | 'payment_status'> | null | undefined
 ): number {
     if (!payment || !isPaid(payment.payment_status)) return 0;
     return Math.max(0, amountOf(payment.refundable_balance));
@@ -318,7 +320,10 @@ export function refundableAmount(
 export type RefundAmountError = 'required' | 'decimals' | 'nothingLeft' | 'tooMuch';
 
 /** Why an amount cannot be asked for, or null. Same four rules as the server, in its order. */
-export function refundAmountError(input: string | number, refundable: number): RefundAmountError | null {
+export function refundAmountError(
+    input: string | number,
+    refundable: number
+): RefundAmountError | null {
     const text = typeof input === 'number' ? String(input) : input.trim();
     const amount = Number(text);
     if (text === '' || !Number.isFinite(amount) || amount <= 0) return 'required';
@@ -328,7 +333,10 @@ export function refundAmountError(input: string | number, refundable: number): R
 }
 
 /** Counted cash less expected cash; null until something has been counted. */
-export function cashVariance(counted: string | number | null | undefined, expected: unknown): number | null {
+export function cashVariance(
+    counted: string | number | null | undefined,
+    expected: unknown
+): number | null {
     if (counted === null || counted === undefined) return null;
     const text = typeof counted === 'number' ? String(counted) : counted.trim();
     const n = Number(text);

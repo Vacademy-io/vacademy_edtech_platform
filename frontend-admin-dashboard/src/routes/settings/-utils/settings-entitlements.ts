@@ -121,6 +121,8 @@ export const SETTINGS_TAB_FEATURES: Readonly<Record<SettingsTabs, readonly strin
     [SettingsTabs.Invoice]: FINANCE,
     // Seller details printed on invoices and receipts, per centre or institute-wide.
     [SettingsTabs.BillingIdentities]: FINANCE,
+    // Day close, payment-date limits, discount approval, refunds and the period lock.
+    [SettingsTabs.FeeControls]: FINANCE,
     [SettingsTabs.Coupons]: FINANCE,
     // ── Calling ──
     [SettingsTabs.Telephony]: ['crm.calling', 'crm.ai_calling'], // VOICE_CALLING_SETTING
