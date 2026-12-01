@@ -74,6 +74,8 @@ public class CpoEnrollmentConfigApplier {
             netAfter = netAfter.add(nz(sfp.getAmountExpected()));
         }
         feeApprovals.requireEnrolmentTermsAllowed(instituteId, userPlanId, gross, netBefore, netAfter);
+        // Allowed: book what the terms came to in the learner's account ledger.
+        cpoDiscountService.recomputeUserPlan(userPlanId);
     }
 
     private void applyTerms(String userPlanId, CpoEnrollmentConfigDTO config, String appliedBy,

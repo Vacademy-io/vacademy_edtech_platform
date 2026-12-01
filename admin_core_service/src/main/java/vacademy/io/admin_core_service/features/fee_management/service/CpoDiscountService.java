@@ -762,7 +762,12 @@ public class CpoDiscountService {
             sfp.setStatus(recomputeStatus(sfp.getStatus(), nz(sfp.getAmountPaid()), net));
             studentFeePaymentRepository.save(sfp);
 
-            syncDiscountToLedger(plan, sfp, baseById.get(sfp.getId()), net, ledgerRemark);
+            // Enrolment terms under the approval rule are booked once, after they are allowed
+            // (CpoEnrollmentConfigApplier recomputes the plan then).
+            if (feeApprovals == null
+                    || !vacademy.io.admin_core_service.features.fee_control.service.FeeApprovals.applyingEnrolmentTerms()) {
+                syncDiscountToLedger(plan, sfp, baseById.get(sfp.getId()), net, ledgerRemark);
+            }
 
             // Write CPO share for audit if material
             if (snapshot.getCpoDiscount() != null) {
