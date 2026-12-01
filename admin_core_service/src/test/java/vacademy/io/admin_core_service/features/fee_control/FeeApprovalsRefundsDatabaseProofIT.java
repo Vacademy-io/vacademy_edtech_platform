@@ -1528,6 +1528,8 @@ class FeeApprovalsRefundsDatabaseProofIT {
         assertEquals(centrePaid, standing.get(centreReceipt).getPaymentLogId());
         assertEquals("PARTLY_REFUNDED", standing.get(centrePaid).getRefundState());
         same("150", standing.get(centrePaid).getRefundedAmount());
+        assertEquals(List.of(ofCentre.getId()), standing.get(centrePaid).getCompletedRefundIds());
+        assertTrue(standing.get(planPaid).getCompletedRefundIds().isEmpty());
         same("850", standing.get(centrePaid).getNetAmount());
         assertTrue(standing.get(centrePaid).isRefundOnRecord());
         assertTrue(standing.get(centrePaid).isCanRequestRefund());

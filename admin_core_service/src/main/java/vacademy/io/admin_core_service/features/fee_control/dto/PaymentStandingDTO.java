@@ -60,6 +60,8 @@ public class PaymentStandingDTO {
     private String refundState;
     /** A refund or a return is on record (waiting, approved or done): the payment cannot be voided or deleted. */
     private boolean refundOnRecord;
+    /** The ids of this payment's refunds that were paid out; an account history line names one as its reference. */
+    private java.util.List<String> completedRefundIds;
     /** The payment has a line of its own in the learner's account history. */
     private boolean inAccountHistory;
     /** The caller may ask for a refund on it now. */

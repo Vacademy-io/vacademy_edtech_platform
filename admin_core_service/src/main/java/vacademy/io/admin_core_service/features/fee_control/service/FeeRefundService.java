@@ -263,9 +263,20 @@ public class FeeRefundService {
                 .refundState(RefundMath.stateOf(returned, amount, completed, reserved))
                 .refundOnRecord(onRecord)
                 .inAccountHistory(hasAccountHistoryLine(payment.getId()))
+                .completedRefundIds(completedRefundIds(payment.getId()))
                 .canRequestRefund(paid && handles && balance.signum() > 0)
                 .canMarkReturned(paid && handles && handRecorded && !onRecord)
                 .build();
+    }
+
+    private List<String> completedRefundIds(String paymentLogId) {
+        List<String> ids = new ArrayList<>();
+        for (FeeRefund refund : refundRepository.findByPaymentLogIdOrderByCreatedAtAsc(paymentLogId)) {
+            if (FeeRefund.KIND_REFUND.equals(refund.getKind()) && FeeRefund.COMPLETED.equals(refund.getStatus())) {
+                ids.add(refund.getId());
+            }
+        }
+        return ids;
     }
 
     /** Whether the payment was booked to the learner's account ledger as a credit of its own. */
