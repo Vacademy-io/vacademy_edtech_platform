@@ -22,6 +22,13 @@ public class DayExpectedDTO {
     private List<ModeTotalDTO> totals;
     private BigDecimal totalAmount;
     private int paymentCount;
+    /** Cash that should be in hand: cash collected, less cash refunded that day when there is any. */
     private BigDecimal expectedCash;
     private List<String> currencies;
+    /** Present only when cash was refunded that day: the cash collected before refunds. */
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private BigDecimal cashCollected;
+    /** Present only when cash was refunded that day: the cash paid back out. */
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private BigDecimal cashRefunded;
 }

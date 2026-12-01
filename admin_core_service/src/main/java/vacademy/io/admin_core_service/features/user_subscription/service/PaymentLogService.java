@@ -2685,7 +2685,8 @@ public class PaymentLogService {
         // An admin voided this payment (PaymentVoidService). The listing already has a status for
         // "shown struck through, counted in no total" — the one a voided invoice row uses — so
         // report it the same way rather than inventing a second one every screen must learn.
-        if (PaymentVoidService.VOIDED.equals(paymentLog.getPaymentStatus())) {
+        if (PaymentVoidService.VOIDED.equals(paymentLog.getPaymentStatus())
+                || PaymentVoidService.BOUNCED.equals(paymentLog.getPaymentStatus())) {
             return "CANCELLED";
         }
 

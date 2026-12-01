@@ -1,0 +1,802 @@
+package vacademy.io.admin_core_service.features.fee_control.service;
+
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
+import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
+import vacademy.io.admin_core_service.features.centre.service.CentreFilter;
+import vacademy.io.admin_core_service.features.centre.service.CentreScopeGuard;
+import vacademy.io.admin_core_service.features.centre.service.CollectionRights;
+import vacademy.io.admin_core_service.features.fee_control.dto.BounceRequestDTO;
+import vacademy.io.admin_core_service.features.fee_control.dto.FeeRefundDTO;
+import vacademy.io.admin_core_service.features.fee_control.dto.PendingApprovalsDTO;
+import vacademy.io.admin_core_service.features.fee_control.dto.PendingConcessionDTO;
+import vacademy.io.admin_core_service.features.fee_control.dto.RefundBillDTO;
+import vacademy.io.admin_core_service.features.fee_control.dto.RefundCompleteDTO;
+import vacademy.io.admin_core_service.features.fee_control.dto.RefundRequestDTO;
+import vacademy.io.admin_core_service.features.fee_control.dto.RefundSummaryDTO;
+import vacademy.io.admin_core_service.features.fee_control.dto.RefundTotalDTO;
+import vacademy.io.admin_core_service.features.fee_control.dto.RefundablePaymentDTO;
+import vacademy.io.admin_core_service.features.fee_control.entity.FeeRefund;
+import vacademy.io.admin_core_service.features.fee_control.repository.FeeRefundRepository;
+import vacademy.io.admin_core_service.features.fee_management.entity.StudentFeeAllocationLedger;
+import vacademy.io.admin_core_service.features.fee_management.entity.StudentFeePayment;
+import vacademy.io.admin_core_service.features.fee_management.repository.StudentFeeAllocationLedgerRepository;
+import vacademy.io.admin_core_service.features.fee_management.repository.StudentFeePaymentRepository;
+import vacademy.io.admin_core_service.features.one_off_due.service.OneOffDueService;
+import vacademy.io.admin_core_service.features.user_account.service.UserAccountLedgerService;
+import vacademy.io.admin_core_service.features.user_subscription.dto.PaymentVoidResultDTO;
+import vacademy.io.admin_core_service.features.user_subscription.entity.PaymentLog;
+import vacademy.io.admin_core_service.features.user_subscription.repository.PaymentLogRepository;
+import vacademy.io.admin_core_service.features.user_subscription.service.PaymentDateDefaults;
+import vacademy.io.admin_core_service.features.user_subscription.service.PaymentVoidService;
+import vacademy.io.common.auth.model.CustomUserDetails;
+import vacademy.io.common.exceptions.ForbiddenException;
+import vacademy.io.common.exceptions.VacademyException;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+
+/**
+ * Refunds of recorded fee payments and returned payments, for an institute that has turned
+ * {@code FEE_CONTROL_SETTING.refunds} on.
+ *
+ * <p>A refund is requested by staff who may record payments for the learner, approved or
+ * rejected by someone who decides ({@link FeeApprovals}; never the requester), and completed
+ * once the money has gone back. Only completion changes anything: the chosen bills become due
+ * again by the refunded amount, the allocation ledger gets a REFUND row per bill, the learner's
+ * account ledger takes the amount back out of "paid" where the payment had been credited, and
+ * the payment itself stays PAID. Refunds can be partial and repeated up to the payment's
+ * amount. A refund of a gateway payment is a record only: the money is returned outside.
+ *
+ * <p>A returned payment (a cheque that did not clear) needs no approval: the payment is taken
+ * back completely ({@link PaymentVoidService#bouncePayment}) and kept as BOUNCED, with an
+ * optional charge raised on the learner.
+ *
+ * <p>Both pass the institute's date rules ({@link FeeControlGuard}): a refund by its refund
+ * date, a return by the day of the payment.
+ */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class FeeRefundService {
+
+    private static final List<String> OPEN = List.of(FeeRefund.REQUESTED, FeeRefund.APPROVED);
+    private static final List<String> DONE = List.of(FeeRefund.COMPLETED);
+    private static final List<String> ALL_STATUSES =
+            List.of(FeeRefund.REQUESTED, FeeRefund.APPROVED, FeeRefund.REJECTED, FeeRefund.COMPLETED);
+    private static final List<String> ALL_KINDS = List.of(FeeRefund.KIND_REFUND, FeeRefund.KIND_BOUNCE);
+    private static final String REFUND_ROW = "REFUND";
+    private static final int LIST_LIMIT = 500;
+    private static final int MAX_RANGE_DAYS = 366;
+
+    private final FeeRefundRepository refundRepository;
+    private final PaymentLogRepository paymentLogRepository;
+    private final StudentFeeAllocationLedgerRepository allocationRepository;
+    private final StudentFeePaymentRepository billRepository;
+    private final PaymentVoidService paymentVoidService;
+    private final UserAccountLedgerService userAccountLedgerService;
+    private final OneOffDueService oneOffDueService;
+    private final FeeControlGuard feeControlGuard;
+    private final FeeApprovals feeApprovals;
+    private final InstituteAccessValidator instituteAccessValidator;
+    private final CentreScopeGuard centreScopeGuard;
+    private final CollectionRights collectionRights;
+    private final ObjectMapper objectMapper;
+
+    @PersistenceContext
+    private EntityManager entityManager;
+
+    // ------------------------------------------------------------------ reads
+
+    /** What a payment holds for a refund. */
+    @Transactional(readOnly = true)
+    public RefundablePaymentDTO describe(CustomUserDetails user, String instituteId, String paymentLogId) {
+        requireStaffOf(user, instituteId);
+        requireEnabled(instituteId);
+        PaymentLog payment = paymentOf(instituteId, paymentLogId);
+        centreScopeGuard.requirePayment(user, instituteId, paymentLogId);
+        Standing standing = standing(payment);
+        List<FeeRefundDTO> refunds = new ArrayList<>();
+        for (FeeRefund refund : refundRepository.findByPaymentLogIdOrderByCreatedAtAsc(paymentLogId)) {
+            refunds.add(toDto(refund));
+        }
+        List<RefundBillDTO> bills = new ArrayList<>();
+        for (RefundMath.OnBill bill : standing.onBills()) {
+            bills.add(RefundBillDTO.builder().studentFeePaymentId(bill.billId()).amount(bill.allocated())
+                    .dueDate(bill.dueDate()).build());
+        }
+        BigDecimal reserved = refundRepository.sumRefunds(paymentLogId, OPEN);
+        boolean paid = "PAID".equalsIgnoreCase(payment.getPaymentStatus());
+        return RefundablePaymentDTO.builder()
+                .paymentLogId(paymentLogId)
+                .userId(payment.getUserId())
+                .subOrgId(payment.getSubOrgId())
+                .paymentAmount(amountOf(payment))
+                .currency(payment.getCurrency())
+                .paymentStatus(payment.getPaymentStatus())
+                .refundedAmount(RefundMath.money(standing.completed()))
+                .pendingAmount(RefundMath.money(reserved))
+                .refundableBalance(paid ? RefundMath.refundable(amountOf(payment), standing.completed(), reserved)
+                        : BigDecimal.ZERO.setScale(2))
+                .notOnBills(standing.offBillsLeft())
+                .bills(bills)
+                .refunds(refunds)
+                .build();
+    }
+
+    /** Refunds and returns of the institute, newest first; a caller limited to centres sees only theirs. */
+    @Transactional(readOnly = true)
+    public List<FeeRefundDTO> list(CustomUserDetails user, String instituteId, String status, String kind,
+            List<String> subOrgIds) {
+        requireStaffOf(user, instituteId);
+        requireEnabled(instituteId);
+        CentreFilter centres = CentreFilter.of(centreScopeGuard.scopedSubOrgIds(user, instituteId, subOrgIds));
+        List<FeeRefundDTO> out = new ArrayList<>();
+        for (FeeRefund refund : refundRepository.findOfInstitute(instituteId, oneOf(status, ALL_STATUSES, "status"),
+                oneOf(kind, ALL_KINDS, "kind"), PageRequest.of(0, LIST_LIMIT))) {
+            if (centres.isOff() || centres.matches(refund.getSubOrgId())) {
+                out.add(toDto(refund));
+            }
+        }
+        return out;
+    }
+
+    /** Completed refunds of a date range by the day the money went back, per centre and mode. */
+    @Transactional(readOnly = true)
+    public RefundSummaryDTO summary(CustomUserDetails user, String instituteId, List<String> subOrgIds,
+            LocalDate from, LocalDate to) {
+        requireStaffOf(user, instituteId);
+        requireEnabled(instituteId);
+        LocalDate today = LocalDate.now(feeControlGuard.zoneOf(instituteId));
+        LocalDate last = to != null ? to : today;
+        LocalDate first = from != null ? from : last.minusDays(29);
+        if (first.isAfter(last)) {
+            throw refused("The range starts after it ends.");
+        }
+        if (first.plusDays(MAX_RANGE_DAYS).isBefore(last)) {
+            throw refused("Choose a range of at most " + MAX_RANGE_DAYS + " days.");
+        }
+        CentreFilter centres = CentreFilter.of(centreScopeGuard.scopedSubOrgIds(user, instituteId, subOrgIds));
+        Map<String, RefundTotalDTO> rows = new TreeMap<>();
+        Map<String, RefundTotalDTO> byCentre = new TreeMap<>();
+        BigDecimal total = BigDecimal.ZERO;
+        int count = 0;
+        for (FeeRefund refund : refundRepository.findCompletedRefunds(instituteId, first, last)) {
+            if (!centres.isOff() && !centres.matches(refund.getSubOrgId())) {
+                continue;
+            }
+            String centre = refund.getSubOrgId() == null ? "" : refund.getSubOrgId();
+            String mode = DayCloseMath.modeOf(refund.getRefundMode());
+            add(rows, refund.getRefundDate() + "|" + centre + "|" + mode, refund, refund.getRefundDate(), mode);
+            add(byCentre, centre, refund, null, null);
+            total = total.add(refund.getAmount());
+            count++;
+        }
+        return RefundSummaryDTO.builder()
+                .instituteId(instituteId)
+                .from(first)
+                .to(last)
+                .refunded(RefundMath.money(total))
+                .count(count)
+                .byCentre(new ArrayList<>(byCentre.values()))
+                .rows(new ArrayList<>(rows.values()))
+                .build();
+    }
+
+    private static void add(Map<String, RefundTotalDTO> into, String key, FeeRefund refund, LocalDate day, String mode) {
+        RefundTotalDTO row = into.computeIfAbsent(key, k -> RefundTotalDTO.builder().refundDate(day)
+                .subOrgId(refund.getSubOrgId()).refundMode(mode).refunded(BigDecimal.ZERO.setScale(2)).build());
+        row.setRefunded(RefundMath.money(row.getRefunded().add(refund.getAmount())));
+        row.setCount(row.getCount() + 1);
+    }
+
+    /**
+     * Cash refunded on one day for one centre ({@code subOrgId} null = the institute itself):
+     * what left the cash drawer that day. Zero when the institute does not use refunds.
+     */
+    @Transactional(readOnly = true)
+    public BigDecimal cashRefundedOn(String instituteId, String subOrgId, LocalDate day) {
+        if (!feeControlGuard.settingsOf(instituteId).refunds()) {
+            return BigDecimal.ZERO;
+        }
+        BigDecimal cash = BigDecimal.ZERO;
+        for (FeeRefund refund : refundRepository.findCompletedRefunds(instituteId, day, day)) {
+            boolean sameCentre = StringUtils.hasText(subOrgId) ? subOrgId.equals(refund.getSubOrgId())
+                    : !StringUtils.hasText(refund.getSubOrgId());
+            if (sameCentre && DayCloseMath.CASH.equals(DayCloseMath.modeOf(refund.getRefundMode()))) {
+                cash = cash.add(refund.getAmount());
+            }
+        }
+        return cash;
+    }
+
+    /**
+     * For the collection reports: money refunded with a refund date in the range, for the
+     * centres the report is filtered to. Null when the institute does not use refunds or
+     * nothing was refunded, so a report can leave the figure out. No access check: the report
+     * has made its own.
+     */
+    @Transactional(readOnly = true)
+    public BigDecimal refundedBetween(String instituteId, CentreFilter centres, LocalDate from, LocalDate to) {
+        if (!StringUtils.hasText(instituteId) || !feeControlGuard.settingsOf(instituteId).refunds()) {
+            return null;
+        }
+        BigDecimal total = BigDecimal.ZERO;
+        for (FeeRefund refund : refundRepository.findCompletedRefunds(instituteId,
+                from != null ? from : LocalDate.of(1900, 1, 1), to != null ? to : LocalDate.of(9999, 12, 31))) {
+            if (centres == null || centres.isOff() || centres.matches(refund.getSubOrgId())) {
+                total = total.add(refund.getAmount());
+            }
+        }
+        return total.signum() > 0 ? RefundMath.money(total) : null;
+    }
+
+    /** What waits for this caller's decision: concession requests and refund requests. Approvers only. */
+    @Transactional(readOnly = true)
+    public PendingApprovalsDTO pending(CustomUserDetails user, String instituteId, List<String> subOrgIds) {
+        requireStaffOf(user, instituteId);
+        if (!feeApprovals.mayDecide(user, instituteId)) {
+            throw new ForbiddenException("Access denied: you do not decide requests for this institute");
+        }
+        CentreFilter centres = CentreFilter.of(centreScopeGuard.scopedSubOrgIds(user, instituteId, subOrgIds));
+        Set<String> own = centreScopeGuard.callerCentres(user, instituteId);
+
+        @SuppressWarnings("unchecked")
+        List<Object[]> rows = entityManager.createNativeQuery("""
+                        SELECT b.id, b.user_id,
+                               (SELECT s.full_name FROM student s WHERE s.user_id = b.user_id LIMIT 1),
+                               b.sub_org_id, b.user_plan_id, h.amount, b.amount_expected, h.reason,
+                               h.actor_user_id, h.created_at
+                          FROM student_fee_adjustment_history h
+                          JOIN student_fee_payment b ON b.current_adjustment_history_id = h.id
+                         WHERE h.institute_id = :instituteId
+                           AND h.resulting_status = 'PENDING_FOR_APPROVAL'
+                         ORDER BY h.created_at, h.id
+                         LIMIT 500
+                        """)
+                .setParameter("instituteId", instituteId)
+                .getResultList();
+        List<PendingConcessionDTO> concessions = new ArrayList<>();
+        for (Object[] r : rows) {
+            String centre = str(r[3]);
+            if (!centres.isOff() && !centres.matches(centre)) {
+                continue;
+            }
+            if (own != null && !centreScopeGuard.recordWithin(own, centre, str(r[1]))) {
+                continue;
+            }
+            concessions.add(PendingConcessionDTO.builder()
+                    .studentFeePaymentId(str(r[0]))
+                    .userId(str(r[1]))
+                    .learnerName(str(r[2]))
+                    .subOrgId(centre)
+                    .userPlanId(str(r[4]))
+                    .amount(decimal(r[5]))
+                    .amountExpected(decimal(r[6]))
+                    .reason(str(r[7]))
+                    .requestedBy(str(r[8]))
+                    .requestedAt(dateTime(r[9]))
+                    .canDecide(!user.getUserId().equals(str(r[8])))
+                    .build());
+        }
+        List<FeeRefundDTO> refunds = new ArrayList<>();
+        if (feeControlGuard.settingsOf(instituteId).refunds()) {
+            for (FeeRefund refund : refundRepository.findOfInstitute(instituteId, List.of(FeeRefund.REQUESTED),
+                    List.of(FeeRefund.KIND_REFUND), PageRequest.of(0, LIST_LIMIT))) {
+                if (!centres.isOff() && !centres.matches(refund.getSubOrgId())) {
+                    continue;
+                }
+                if (own != null && !centreScopeGuard.recordWithin(own, refund.getSubOrgId(), refund.getUserId())) {
+                    continue;
+                }
+                refunds.add(toDto(refund));
+            }
+        }
+        return PendingApprovalsDTO.builder().instituteId(instituteId).concessions(concessions).refunds(refunds).build();
+    }
+
+    // ------------------------------------------------------------------ refund: request, decide, complete
+
+    @Transactional
+    public FeeRefundDTO request(CustomUserDetails user, RefundRequestDTO request) {
+        if (request == null || !StringUtils.hasText(request.getInstituteId())) {
+            throw refused("institute_id is required");
+        }
+        String instituteId = request.getInstituteId();
+        requireStaffOf(user, instituteId);
+        requireEnabled(instituteId);
+        PaymentLog payment = paymentOf(instituteId, request.getPaymentLogId());
+        requireMayHandle(user, instituteId, payment);
+        String reason = requireReason(request.getReason());
+        lock(payment);
+        requireRefundable(payment);
+
+        BigDecimal amount = request.getAmount();
+        Standing standing = standing(payment);
+        String refusal = RefundMath.amountRefusal(amount,
+                RefundMath.refundable(amountOf(payment), standing.completed(),
+                        refundRepository.sumRefunds(payment.getId(), OPEN)));
+        if (refusal != null) {
+            throw refused(refusal);
+        }
+        Map<String, BigDecimal> chosen = chosen(request.getReopenBills());
+        split(amount, chosen, standing); // refused now, not at completion, when the choice does not add up
+
+        FeeRefund refund = new FeeRefund();
+        refund.setInstituteId(instituteId);
+        refund.setSubOrgId(payment.getSubOrgId());
+        refund.setUserId(payment.getUserId());
+        refund.setPaymentLogId(payment.getId());
+        refund.setKind(FeeRefund.KIND_REFUND);
+        refund.setAmount(RefundMath.money(amount));
+        refund.setCurrency(payment.getCurrency());
+        refund.setStatus(FeeRefund.REQUESTED);
+        refund.setReason(reason);
+        refund.setReopenJson(chosen.isEmpty() ? null : json(chosen));
+        refund.setRequestedBy(user.getUserId());
+        return toDto(refundRepository.save(refund));
+    }
+
+    @Transactional
+    public FeeRefundDTO decide(CustomUserDetails user, String refundId, boolean approve, String note) {
+        FeeRefund refund = refundRepository.findForUpdate(refundId).orElseThrow(() -> refused("Refund not found"));
+        String instituteId = refund.getInstituteId();
+        requireStaffOf(user, instituteId);
+        requireEnabled(instituteId);
+        feeApprovals.requireMayDecideFor(user, instituteId, refund.getSubOrgId(), refund.getUserId());
+        if (!FeeRefund.KIND_REFUND.equals(refund.getKind()) || !FeeRefund.REQUESTED.equals(refund.getStatus())) {
+            throw refused("This refund is not waiting for a decision (status: " + refund.getStatus() + ").");
+        }
+        FeeApprovals.requireNotOwnRequest(user, refund.getRequestedBy());
+        refund.setStatus(approve ? FeeRefund.APPROVED : FeeRefund.REJECTED);
+        refund.setDecidedBy(user.getUserId());
+        refund.setDecidedAt(LocalDateTime.now());
+        refund.setDecisionNote(trim(note, 2000));
+        return toDto(refundRepository.save(refund));
+    }
+
+    @Transactional
+    public FeeRefundDTO complete(CustomUserDetails user, String refundId, RefundCompleteDTO how) {
+        FeeRefund refund = refundRepository.findForUpdate(refundId).orElseThrow(() -> refused("Refund not found"));
+        String instituteId = refund.getInstituteId();
+        requireStaffOf(user, instituteId);
+        requireEnabled(instituteId);
+        PaymentLog payment = paymentOf(instituteId, refund.getPaymentLogId());
+        requireMayHandle(user, instituteId, payment);
+        if (!FeeRefund.KIND_REFUND.equals(refund.getKind()) || !FeeRefund.APPROVED.equals(refund.getStatus())) {
+            throw refused(FeeRefund.REQUESTED.equals(refund.getStatus())
+                    ? "This refund has not been approved yet."
+                    : "This refund cannot be completed (status: " + refund.getStatus() + ").");
+        }
+        String mode = how == null ? null : trim(how.getRefundMode(), 50);
+        if (!StringUtils.hasText(mode)) {
+            throw refused("Say how the refund was paid (refund_mode).");
+        }
+        lock(payment);
+        requireRefundable(payment);
+
+        LocalDate refundDate = how.getRefundDate() != null ? how.getRefundDate()
+                : LocalDate.now(feeControlGuard.zoneOf(instituteId));
+        LocalDate paidOn = BusinessDates.dayOf(payment.getDate());
+        if (paidOn != null && refundDate.isBefore(paidOn)) {
+            throw refused("The refund cannot be dated before the payment.");
+        }
+        // The same date rules as money coming in: period lock, date limits, a closed day.
+        feeControlGuard.requirePaymentDateAllowed(instituteId, payment.getSubOrgId(), java.sql.Date.valueOf(refundDate));
+
+        Standing standing = standing(payment);
+        String refusal = RefundMath.amountRefusal(refund.getAmount(),
+                RefundMath.refundable(amountOf(payment), standing.completed(), BigDecimal.ZERO));
+        if (refusal != null) {
+            throw refused(refusal);
+        }
+        RefundMath.Split split = split(refund.getAmount(), chosen(refund.getReopenJson()), standing);
+
+        // 1. The bills become due again, with a REFUND row beside the payment's allocation.
+        String stamp = "Refund " + refund.getId() + (StringUtils.hasText(refund.getReason()) ? ": " + refund.getReason() : "");
+        for (Map.Entry<String, BigDecimal> entry : split.fromBills().entrySet()) {
+            StudentFeePayment bill = billRepository.findById(entry.getKey())
+                    .orElseThrow(() -> refused("A bill of this payment was not found."));
+            BigDecimal paid = nz(bill.getAmountPaid()).subtract(entry.getValue()).max(BigDecimal.ZERO);
+            bill.setAmountPaid(paid);
+            bill.setStatus(RefundMath.statusAfter(bill.getStatus(), paid, nz(bill.getAmountExpected())));
+            billRepository.save(bill);
+
+            StudentFeeAllocationLedger row = new StudentFeeAllocationLedger();
+            row.setUserId(bill.getUserId());
+            row.setPaymentLogId(payment.getId());
+            row.setStudentFeePaymentId(bill.getId());
+            row.setAmountAllocated(entry.getValue().negate());
+            row.setAllocationType(REFUND_ROW);
+            row.setRemarks(trim(stamp, 250));
+            allocationRepository.save(row);
+        }
+        // 2. What the payment had left over on no bill.
+        if (split.offBills().signum() > 0 && payment.getUnallocatedAmount() != null) {
+            BigDecimal left = BigDecimal.valueOf(payment.getUnallocatedAmount()).subtract(split.offBills());
+            payment.setUnallocatedAmount(left.signum() > 0 ? left.doubleValue() : null);
+            paymentLogRepository.save(payment);
+        }
+        // 3. The learner's account: out of "paid", where the payment had been credited.
+        userAccountLedgerService.reverseCreditForRefund(payment.getId(), refund.getId(), refund.getAmount(),
+                creditReversedByRefunds(payment.getId()), "Refund of payment");
+
+        refund.setStatus(FeeRefund.COMPLETED);
+        refund.setRefundMode(mode.toUpperCase(java.util.Locale.ROOT));
+        refund.setRefundReference(trim(how.getRefundReference(), 255));
+        refund.setRefundDate(refundDate);
+        refund.setCompletedBy(user.getUserId());
+        refund.setCompletedAt(LocalDateTime.now());
+        if (refund.getReopenJson() == null && !split.fromBills().isEmpty()) {
+            refund.setReopenJson(json(split.fromBills()));
+        }
+        log.info("[FeeRefund] completed refund={} paymentLog={} amount={} institute={} bills={} by={}",
+                refund.getId(), payment.getId(), refund.getAmount(), instituteId, split.fromBills().size(),
+                user.getUserId());
+        return toDto(refundRepository.save(refund));
+    }
+
+    // ------------------------------------------------------------------ returned payment
+
+    @Transactional
+    public FeeRefundDTO bounce(CustomUserDetails user, BounceRequestDTO request) {
+        if (request == null || !StringUtils.hasText(request.getInstituteId())) {
+            throw refused("institute_id is required");
+        }
+        String instituteId = request.getInstituteId();
+        requireStaffOf(user, instituteId);
+        requireEnabled(instituteId);
+        PaymentLog payment = paymentOf(instituteId, request.getPaymentLogId());
+        requireMayHandle(user, instituteId, payment);
+        String reason = requireReason(request.getReason());
+        if (request.getChargeAmount() != null && request.getChargeAmount().signum() <= 0) {
+            throw refused("The charge must be above zero, or left out.");
+        }
+        if (!PaymentDateDefaults.isHandRecorded(payment.getVendor())) {
+            throw refused("Only a payment recorded by hand can be marked as returned.");
+        }
+        lock(payment);
+        if (!"PAID".equalsIgnoreCase(payment.getPaymentStatus())) {
+            throw refused("Only a paid payment can be marked as returned (status: " + payment.getPaymentStatus() + ").");
+        }
+        if (refundRepository.existsLiveForPayment(payment.getId())) {
+            throw refused("This payment has a refund on record, so it cannot be marked as returned.");
+        }
+        PaymentVoidResultDTO undone;
+        try {
+            undone = paymentVoidService.bouncePayment(payment.getId(), instituteId, reason, user.getUserId());
+        } catch (VacademyException e) {
+            throw e.getStatus() == HttpStatus.BAD_REQUEST ? e : refused(e.getMessage());
+        }
+        BigDecimal amount = undone == null || undone.getAmount() == null
+                ? amountOf(payment) : BigDecimal.valueOf(undone.getAmount());
+        if (amount.signum() <= 0) {
+            throw refused("This payment has no amount to return.");
+        }
+        LocalDate today = LocalDate.now(feeControlGuard.zoneOf(instituteId));
+        FeeRefund row = new FeeRefund();
+        row.setInstituteId(instituteId);
+        row.setSubOrgId(payment.getSubOrgId());
+        row.setUserId(payment.getUserId());
+        row.setPaymentLogId(payment.getId());
+        row.setKind(FeeRefund.KIND_BOUNCE);
+        row.setAmount(RefundMath.money(amount));
+        row.setCurrency(payment.getCurrency());
+        row.setStatus(FeeRefund.COMPLETED);
+        row.setReason(reason);
+        row.setRefundDate(today);
+        row.setRequestedBy(user.getUserId());
+        row.setCompletedBy(user.getUserId());
+        row.setCompletedAt(LocalDateTime.now());
+        row = refundRepository.save(row);
+
+        if (request.getChargeAmount() != null) {
+            String title = StringUtils.hasText(request.getChargeTitle())
+                    ? request.getChargeTitle().trim() : "Returned payment charge";
+            try {
+                row.setBounceChargeDueId(oneOffDueService.create(instituteId, payment.getUserId(), null,
+                        request.getChargeAmount(), today, title, trim(reason, 500), "PAYMENT_RETURN", row.getId(), user));
+            } catch (VacademyException e) {
+                // The whole return is rolled back with it: nothing is half done.
+                throw refused("The charge could not be raised, so the payment was not marked as returned. "
+                        + e.getMessage());
+            }
+            row = refundRepository.save(row);
+        }
+        log.info("[FeeRefund] payment returned paymentLog={} amount={} institute={} charge={} by={}",
+                payment.getId(), amount, instituteId, row.getBounceChargeDueId(), user.getUserId());
+        return toDto(row);
+    }
+
+    // ------------------------------------------------------------------ access
+
+    /** A staff principal who is a member of the institute; the root flag is not read. */
+    private void requireStaffOf(CustomUserDetails user, String instituteId) {
+        instituteAccessValidator.requireInstituteMember(user, instituteId);
+        if (!instituteAccessValidator.isStaffPrincipal(user)) {
+            throw new ForbiddenException("Access denied: staff only");
+        }
+    }
+
+    private void requireEnabled(String instituteId) {
+        if (!feeControlGuard.settingsOf(instituteId).refunds()) {
+            throw refused("Refunds are not enabled for this institute.");
+        }
+    }
+
+    /**
+     * The caller may record payments for this payment's learner: within their own centres
+     * ({@link CentreScopeGuard}), and, for a centre's staff, where the institute lets centres
+     * collect ({@link CollectionRights}).
+     */
+    private void requireMayHandle(CustomUserDetails user, String instituteId, PaymentLog payment) {
+        centreScopeGuard.requirePayment(user, instituteId, payment.getId());
+        CollectionRights.Target target = payment.getUserPlan() != null
+                ? CollectionRights.Target.plan(payment.getUserPlan().getId())
+                : CollectionRights.Target.learner(instituteId, payment.getUserId());
+        CollectionRights.Decision decision = collectionRights.decide(user.getUserId(),
+                CollectionRights.Action.RECORD_PAYMENT, target, null);
+        if (!decision.allowed()) {
+            throw new ForbiddenException(decision.outcome() == CollectionRights.Outcome.OTHER_CENTRE
+                    ? "Access denied: this record belongs to another centre"
+                    : "Access denied: you cannot record payments for this learner");
+        }
+    }
+
+    private PaymentLog paymentOf(String instituteId, String paymentLogId) {
+        if (!StringUtils.hasText(paymentLogId)) {
+            throw refused("payment_log_id is required");
+        }
+        PaymentLog payment = paymentLogRepository.findById(paymentLogId)
+                .orElseThrow(() -> refused("Payment not found"));
+        try {
+            paymentVoidService.assertBelongsToInstitute(payment, instituteId);
+        } catch (VacademyException e) {
+            throw new ForbiddenException("Access denied: this payment does not belong to the institute");
+        }
+        return payment;
+    }
+
+    private void requireRefundable(PaymentLog payment) {
+        try {
+            paymentVoidService.refuseShopPayment(payment, "refund this payment here");
+        } catch (VacademyException e) {
+            throw refused(e.getMessage());
+        }
+        if (!"PAID".equalsIgnoreCase(payment.getPaymentStatus())) {
+            throw refused("Only a paid payment can be refunded (status: " + payment.getPaymentStatus() + ").");
+        }
+    }
+
+    /** Holds the payment's row for the rest of the transaction, so two refunds cannot both fit. */
+    private void lock(PaymentLog payment) {
+        entityManager.createNativeQuery("SELECT pl.id FROM payment_log pl WHERE pl.id = :id FOR UPDATE")
+                .setParameter("id", payment.getId())
+                .getResultList();
+        entityManager.refresh(payment);
+    }
+
+    // ------------------------------------------------------------------ what a payment holds
+
+    private record Standing(List<RefundMath.OnBill> onBills, BigDecimal completed, BigDecimal offBillsLeft) {
+    }
+
+    private Standing standing(PaymentLog payment) {
+        Map<String, BigDecimal> perBill = new LinkedHashMap<>();
+        BigDecimal refundedFromBills = BigDecimal.ZERO;
+        for (StudentFeeAllocationLedger row : allocationRepository.findByPaymentLogId(payment.getId())) {
+            String type = row.getAllocationType();
+            if (PaymentVoidService.VOIDED.equals(type) || PaymentVoidService.BOUNCE_REVERSAL.equals(type)) {
+                continue;
+            }
+            perBill.merge(row.getStudentFeePaymentId(), nz(row.getAmountAllocated()), BigDecimal::add);
+            if (REFUND_ROW.equals(type)) {
+                refundedFromBills = refundedFromBills.add(nz(row.getAmountAllocated()).negate());
+            }
+        }
+        List<RefundMath.OnBill> onBills = new ArrayList<>();
+        BigDecimal onBillsNow = BigDecimal.ZERO;
+        Map<String, StudentFeePayment> bills = new LinkedHashMap<>();
+        for (StudentFeePayment bill : billRepository.findAllById(perBill.keySet())) {
+            bills.put(bill.getId(), bill);
+        }
+        for (Map.Entry<String, BigDecimal> entry : perBill.entrySet()) {
+            if (entry.getValue().signum() <= 0) {
+                continue;
+            }
+            StudentFeePayment bill = bills.get(entry.getKey());
+            // Never more than the bill still shows as paid.
+            BigDecimal standing = bill == null ? BigDecimal.ZERO : entry.getValue().min(nz(bill.getAmountPaid()));
+            if (standing.signum() <= 0) {
+                continue;
+            }
+            onBills.add(new RefundMath.OnBill(entry.getKey(), RefundMath.money(standing),
+                    BusinessDates.dayOf(bill.getDueDate())));
+            onBillsNow = onBillsNow.add(entry.getValue());
+        }
+        BigDecimal completed = refundRepository.sumRefunds(payment.getId(), DONE);
+        return new Standing(onBills, completed,
+                RefundMath.offBillsLeft(amountOf(payment), onBillsNow, refundedFromBills, completed));
+    }
+
+    private RefundMath.Split split(BigDecimal amount, Map<String, BigDecimal> chosen, Standing standing) {
+        try {
+            return chosen.isEmpty()
+                    ? RefundMath.defaultSplit(amount, standing.offBillsLeft(), standing.onBills())
+                    : RefundMath.chosenSplit(amount, chosen, standing.offBillsLeft(), standing.onBills());
+        } catch (IllegalArgumentException e) {
+            throw refused(e.getMessage());
+        }
+    }
+
+    /** What this payment's earlier refunds already took back out of the learner's account ledger. */
+    private BigDecimal creditReversedByRefunds(String paymentLogId) {
+        Object sum = entityManager.createNativeQuery("""
+                        SELECT COALESCE(SUM(l.amount), 0)
+                          FROM user_account_ledger l
+                         WHERE l.event_type = 'CREDIT_REVERSAL'
+                           AND l.reference_id IN (SELECT r.id FROM fee_refund r WHERE r.payment_log_id = :paymentLogId)
+                        """)
+                .setParameter("paymentLogId", paymentLogId)
+                .getSingleResult();
+        return decimal(sum);
+    }
+
+    // ------------------------------------------------------------------ mapping
+
+    private static Map<String, BigDecimal> chosen(List<RefundBillDTO> bills) {
+        Map<String, BigDecimal> out = new LinkedHashMap<>();
+        if (bills != null) {
+            for (RefundBillDTO bill : bills) {
+                if (bill == null || !StringUtils.hasText(bill.getStudentFeePaymentId())) {
+                    throw refused("Each bill to reopen needs its id.");
+                }
+                if (bill.getAmount() == null || bill.getAmount().signum() <= 0) {
+                    throw refused("Each bill to reopen needs an amount above zero.");
+                }
+                out.merge(bill.getStudentFeePaymentId(), bill.getAmount(), BigDecimal::add);
+            }
+        }
+        return out;
+    }
+
+    private Map<String, BigDecimal> chosen(String reopenJson) {
+        if (!StringUtils.hasText(reopenJson)) {
+            return new LinkedHashMap<>();
+        }
+        try {
+            return chosen(objectMapper.readValue(reopenJson, new TypeReference<List<RefundBillDTO>>() { }));
+        } catch (VacademyException e) {
+            throw e;
+        } catch (Exception e) {
+            throw refused("The bills chosen for this refund could not be read.");
+        }
+    }
+
+    private String json(Map<String, BigDecimal> bills) {
+        List<RefundBillDTO> rows = new ArrayList<>();
+        for (Map.Entry<String, BigDecimal> entry : bills.entrySet()) {
+            rows.add(RefundBillDTO.builder().studentFeePaymentId(entry.getKey()).amount(entry.getValue()).build());
+        }
+        try {
+            return objectMapper.writeValueAsString(rows);
+        } catch (Exception e) {
+            throw refused("The bills chosen for this refund could not be saved.");
+        }
+    }
+
+    private FeeRefundDTO toDto(FeeRefund refund) {
+        List<RefundBillDTO> bills = null;
+        if (StringUtils.hasText(refund.getReopenJson())) {
+            try {
+                bills = objectMapper.readValue(refund.getReopenJson(), new TypeReference<List<RefundBillDTO>>() { });
+            } catch (Exception e) {
+                bills = null;
+            }
+        }
+        return FeeRefundDTO.builder()
+                .id(refund.getId())
+                .instituteId(refund.getInstituteId())
+                .subOrgId(refund.getSubOrgId())
+                .userId(refund.getUserId())
+                .paymentLogId(refund.getPaymentLogId())
+                .kind(refund.getKind())
+                .amount(refund.getAmount())
+                .currency(refund.getCurrency())
+                .status(refund.getStatus())
+                .reason(refund.getReason())
+                .reopenBills(bills)
+                .refundMode(refund.getRefundMode())
+                .refundReference(refund.getRefundReference())
+                .refundDate(refund.getRefundDate())
+                .bounceChargeDueId(refund.getBounceChargeDueId())
+                .requestedBy(refund.getRequestedBy())
+                .decidedBy(refund.getDecidedBy())
+                .decidedAt(refund.getDecidedAt())
+                .decisionNote(refund.getDecisionNote())
+                .completedBy(refund.getCompletedBy())
+                .completedAt(refund.getCompletedAt())
+                .createdAt(refund.getCreatedAt())
+                .build();
+    }
+
+    private static Collection<String> oneOf(String value, List<String> all, String what) {
+        if (!StringUtils.hasText(value)) {
+            return all;
+        }
+        String wanted = value.trim().toUpperCase(java.util.Locale.ROOT);
+        if (!all.contains(wanted)) {
+            throw refused("Unknown " + what + ": " + value);
+        }
+        return List.of(wanted);
+    }
+
+    private static String requireReason(String reason) {
+        if (!StringUtils.hasText(reason)) {
+            throw refused("A reason is required.");
+        }
+        return trim(reason, 2000);
+    }
+
+    private static BigDecimal amountOf(PaymentLog payment) {
+        return payment.getPaymentAmount() == null ? BigDecimal.ZERO
+                : RefundMath.money(BigDecimal.valueOf(payment.getPaymentAmount()));
+    }
+
+    private static String trim(String value, int max) {
+        if (value == null) {
+            return null;
+        }
+        String trimmed = value.trim();
+        return trimmed.length() > max ? trimmed.substring(0, max) : trimmed;
+    }
+
+    private static BigDecimal nz(BigDecimal value) {
+        return value == null ? BigDecimal.ZERO : value;
+    }
+
+    private static String str(Object value) {
+        return value == null ? null : value.toString();
+    }
+
+    private static BigDecimal decimal(Object value) {
+        if (value == null) {
+            return BigDecimal.ZERO;
+        }
+        return value instanceof BigDecimal d ? d : new BigDecimal(value.toString());
+    }
+
+    private static LocalDateTime dateTime(Object value) {
+        if (value == null) {
+            return null;
+        }
+        if (value instanceof LocalDateTime d) {
+            return d;
+        }
+        if (value instanceof java.sql.Timestamp t) {
+            return t.toLocalDateTime();
+        }
+        return LocalDateTime.parse(value.toString().replace(' ', 'T'));
+    }
+
+    private static VacademyException refused(String message) {
+        return new VacademyException(HttpStatus.BAD_REQUEST, message);
+    }
+}

@@ -243,7 +243,7 @@ public interface PaymentLogRepository extends JpaRepository<PaymentLog, String> 
                CASE
                  WHEN pl.payment_status IS NULL THEN 'NOT_INITIATED'
                  WHEN pl.payment_status = 'PAID' THEN 'PAID'
-                 WHEN pl.payment_status = 'VOIDED' THEN 'CANCELLED'
+                 WHEN pl.payment_status IN ('VOIDED', 'BOUNCED') THEN 'CANCELLED'
                  WHEN pl.payment_status = 'FAILED'
                       AND up.enroll_invite_id IS NOT NULL AND up.user_id IS NOT NULL
                       AND (SELECT nxt.status FROM user_plan nxt
@@ -344,7 +344,7 @@ public interface PaymentLogRepository extends JpaRepository<PaymentLog, String> 
                CASE
                  WHEN pl.payment_status IS NULL THEN 'NOT_INITIATED'
                  WHEN pl.payment_status = 'PAID' THEN 'PAID'
-                 WHEN pl.payment_status = 'VOIDED' THEN 'CANCELLED'
+                 WHEN pl.payment_status IN ('VOIDED', 'BOUNCED') THEN 'CANCELLED'
                  WHEN pl.payment_status = 'FAILED'
                       AND iup.enroll_invite_id IS NOT NULL AND iup.user_id IS NOT NULL
                       AND (SELECT nxt.status FROM user_plan nxt

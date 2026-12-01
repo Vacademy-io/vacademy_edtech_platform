@@ -416,6 +416,10 @@ public class FeeTrackingService {
         @Autowired
         private vacademy.io.admin_core_service.features.centre.service.CentreResolver centreResolver;
 
+        /** Field-injected and null in tests that build this service by hand; every use checks. */
+        @org.springframework.beans.factory.annotation.Autowired(required = false)
+        private vacademy.io.admin_core_service.features.fee_control.service.FeeRefundService feeRefundService;
+
         @Transactional(readOnly = true)
         public CollectionDashboardResponseDTO getCollectionDashboard(CollectionDashboardRequestDTO request) {
                 String instituteId = request.getInstituteId();
@@ -467,6 +471,8 @@ public class FeeTrackingService {
                                 .expectedToDate(toBD(sr[1]))
                                 .collectedToDate(toBD(sr[2]))
                                 .totalOverdue(toBD(sr[3]))
+                                .refundedToDate(feeRefundService == null ? null
+                                                : feeRefundService.refundedBetween(instituteId, centres, null, null))
                                 .classWiseBreakdown(classWiseBreakdown)
                                 .paymentModeBreakdown(paymentModeBreakdown)
                                 .centreWiseBreakdown(centreWiseBreakdown)
@@ -618,7 +624,8 @@ public class FeeTrackingService {
                 return studentFeeAllocationLedgerRepository.findByStudentFeePaymentIdInOrderByCreatedAtDesc(billIds)
                                 .stream()
                                 // A voided payment's allocations are kept for audit but are not a receipt.
-                                .filter(ledger -> !"VOIDED".equals(ledger.getAllocationType()))
+                                .filter(ledger -> !"VOIDED".equals(ledger.getAllocationType())
+                                                && !"BOUNCE_REVERSAL".equals(ledger.getAllocationType()))
                                 .map(ledger -> mapToLedgerDTO(ledger,
                                                 billIdToMeta.get(ledger.getStudentFeePaymentId())))
                                 .collect(Collectors.toList());
@@ -864,7 +871,9 @@ public class FeeTrackingService {
                 // transaction id to a receipt for a payment that really arrived.
                 List<StudentFeeAllocationLedger> ledgers =
                         studentFeeAllocationLedgerRepository.findByStudentFeePaymentId(sourceIds.get(0)).stream()
-                                .filter(l -> !"VOIDED".equals(l.getAllocationType()))
+                                .filter(l -> !"VOIDED".equals(l.getAllocationType())
+                                        && !"BOUNCE_REVERSAL".equals(l.getAllocationType())
+                                        && !"REFUND".equals(l.getAllocationType()))
                                 .collect(Collectors.toList());
                 if (!ledgers.isEmpty() && ledgers.get(0).getRemarks() != null) {
                     String[] parts = ledgers.get(0).getRemarks().split(" \\| ");

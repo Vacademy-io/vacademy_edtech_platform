@@ -107,7 +107,7 @@ public class FeeDayCloseService {
                 .timeZone(zone.getId())
                 .closed(close != null)
                 .close(close == null ? null : toDto(close))
-                .expected(toDto(expected(rows)))
+                .expected(withCashRefunds(toDto(expected(rows)), instituteId, centre, day))
                 .payments(payments)
                 .voided(voided)
                 .build();
@@ -135,17 +135,19 @@ public class FeeDayCloseService {
             throw alreadyClosed(day);
         }
         // Always from the server's own rows: nothing the caller sends decides what was expected.
-        DayCloseMath.Expected expected = expected(dayQuery.payments(instituteId, List.of(key(centre)), day, day, zone));
+        DayExpectedDTO expected = withCashRefunds(
+                toDto(expected(dayQuery.payments(instituteId, List.of(key(centre)), day, day, zone))),
+                instituteId, centre, day);
 
         FeeDayClose close = new FeeDayClose();
         close.setInstituteId(instituteId);
         close.setSubOrgId(centre);
         close.setBusinessDate(day);
         close.setStatus(FeeDayClose.STATUS_CLOSED);
-        close.setExpectedJson(json(toDto(expected)));
-        close.setExpectedCash(expected.expectedCash());
+        close.setExpectedJson(json(expected));
+        close.setExpectedCash(expected.getExpectedCash());
         close.setCountedCash(request.getCountedCash());
-        close.setVariance(DayCloseMath.variance(request.getCountedCash(), expected.expectedCash()));
+        close.setVariance(DayCloseMath.variance(request.getCountedCash(), expected.getExpectedCash()));
         close.setDepositAmount(request.getDepositAmount());
         close.setDepositReference(trim(request.getDepositReference(), 255));
         close.setNote(trim(request.getNote(), 2000));
@@ -360,6 +362,28 @@ public class FeeDayCloseService {
             }
         }
         return DayCloseMath.expected(paid);
+    }
+
+    /** Field-injected and null in tests that build this service by hand; every use checks. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private FeeRefundService feeRefundService;
+
+    /**
+     * Cash refunded that day for the centre is cash paid out of the same drawer: it comes off
+     * the cash expected. Nothing changes on a day with no cash refund.
+     */
+    private DayExpectedDTO withCashRefunds(DayExpectedDTO expected, String instituteId, String centre, LocalDate day) {
+        if (feeRefundService == null) {
+            return expected;
+        }
+        BigDecimal refunded = feeRefundService.cashRefundedOn(instituteId, centre, day);
+        if (refunded.signum() > 0) {
+            BigDecimal collected = expected.getExpectedCash() == null ? BigDecimal.ZERO : expected.getExpectedCash();
+            expected.setCashCollected(collected);
+            expected.setCashRefunded(DayCloseMath.money(refunded));
+            expected.setExpectedCash(DayCloseMath.money(collected.subtract(refunded)));
+        }
+        return expected;
     }
 
     private static boolean isPaid(FeeDayQuery.Row row) {
