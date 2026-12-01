@@ -162,9 +162,9 @@ const PreviewInviteLink = ({ form, levelName, instituteLogo }: PreviewInviteLink
                                 />
                             </div>
                         )}
-                        {/* Banner Image */}
-                        <div className="rounded-lg p-8 !pb-0">
-                            {form.getValues('courseBannerBlob') ? (
+                        {/* Banner Image: like the learner's invite page, nothing when none is uploaded */}
+                        {form.getValues('courseBannerBlob') && (
+                            <div className="rounded-lg p-8 !pb-0">
                                 <div className="relative h-32 w-full overflow-hidden rounded-xl sm:h-56 lg:h-72">
                                     <img
                                         src={form.getValues('courseBannerBlob')}
@@ -172,10 +172,8 @@ const PreviewInviteLink = ({ form, levelName, instituteLogo }: PreviewInviteLink
                                         className="size-full object-contain"
                                     />
                                 </div>
-                            ) : (
-                                <div className="relative h-32 w-full overflow-hidden rounded-xl bg-primary-500 sm:h-56 lg:h-72"></div>
-                            )}
-                        </div>
+                            </div>
+                        )}
                         <CardContent className="p-6 sm:p-8">
                             {/* Course Name */}
                             <div className="mb-4 flex items-start gap-2 sm:gap-3">
