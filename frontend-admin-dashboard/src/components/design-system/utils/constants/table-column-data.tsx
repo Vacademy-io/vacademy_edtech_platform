@@ -19,6 +19,7 @@ import {
     OtherTerms,
     SystemTerms,
 } from '@/routes/settings/-components/NamingSettings';
+import { getSubOrgAdminLabel, getSubOrgMemberLabel } from '@/lib/sub-org-role-label';
 import { EnrollRequestsStudentMenuOptions } from '@/routes/manage-students/enroll-requests/-components/bulk-actions/enroll-request-individual-options';
 import { generateCustomFieldColumns } from './custom-field-columns';
 import { processColumnsWithSystemFields } from './system-field-columns';
@@ -286,9 +287,9 @@ const MembershipRoleCell = ({ row }: { row: Row<StudentTable> }) => {
     const { handleClick, handleDoubleClick } = useClickHandlers();
     const roles = row.original.comma_separated_org_roles || '';
     const display = roles.includes('ADMIN')
-        ? getTerminology(OtherTerms.SubOrgAdmin, SystemTerms.SubOrgAdmin)
+        ? getSubOrgAdminLabel()
         : roles.includes('LEARNER')
-          ? getTerminology(OtherTerms.SubOrgMember, SystemTerms.SubOrgMember)
+          ? getSubOrgMemberLabel()
           : '-';
 
     return (
