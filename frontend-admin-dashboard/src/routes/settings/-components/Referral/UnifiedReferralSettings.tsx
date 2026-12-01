@@ -501,6 +501,10 @@ export const UnifiedReferralSettings: React.FC<UnifiedReferralSettingsProps> = (
                                                     </div>
                                             </div>
                                         ))}
+                                    <Button variant="outline" onClick={handleAddTier}>
+                                        <Plus className="mr-2 size-4" />
+                                        {t('referrerSection.addTier')}
+                                    </Button>
                                 </div>
                             ) : (
                                 <div className="py-8 text-center text-gray-500">
