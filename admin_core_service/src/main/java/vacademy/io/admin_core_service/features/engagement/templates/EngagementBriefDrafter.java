@@ -20,7 +20,9 @@ import java.util.regex.Pattern;
 /**
  * The brief an engine is written from. Two sources, so a new engine starts with a good one:
  * the description of the Lead Agent that fills the engine's lead list (what is sold, where, to
- * whom), or a draft the AI writes from the objective, the product and the website.
+ * whom), or a draft the AI writes from the objective, the product and the website. A college or
+ * university following up admission enquiries gets its own brief, written from the programmes, fees,
+ * eligibility and dates the admin gave (useCase ADMISSIONS).
  *
  * The AI may only use what the admin gave it. It cannot open the website, so the address goes into
  * the brief as the link to share and nothing is claimed about what is on the page; a fact it needs
@@ -110,17 +112,30 @@ public class EngagementBriefDrafter {
         String site = clean(req.websiteUrl());
         String agent = clean(req.leadAgentBrief());
         String current = clean(req.currentBrief());
+        boolean admissions = BriefDraftRequest.USE_CASE_ADMISSIONS.equalsIgnoreCase(clean(req.useCase()));
+        BriefDraftRequest.AdmissionsDetails details = admissions ? req.admissions() : null;
+        String applyLink = details == null ? "" : clean(details.applicationLink());
         if (!site.isEmpty() && !URL.matcher(site).matches()) {
             throw new VacademyException("The website must be a full address starting with http:// or https://");
         }
-        if (objective.isEmpty() && product.isEmpty() && site.isEmpty() && agent.isEmpty()) {
-            throw new VacademyException("Say what the engine is for, describe the product or give the website first");
+        if (!applyLink.isEmpty() && !URL.matcher(applyLink).matches()) {
+            throw new VacademyException("The application link must be a full address starting with http:// or https://");
+        }
+        String admissionFacts = admissions ? admissionFacts(details) : "";
+        if (objective.isEmpty() && product.isEmpty() && site.isEmpty() && agent.isEmpty() && admissionFacts.isEmpty()) {
+            throw new VacademyException(admissions
+                    ? "Add the programmes, the fees or the last date first"
+                    : "Say what the engine is for, describe the product or give the website first");
         }
 
+        String system = admissions ? admissionsSystemPrompt(req.language()) : systemPrompt(req.language());
+        String user = admissions
+                ? admissionsUserPrompt(objective, site, agent, current, clean(req.senderName()), admissionFacts,
+                        details == null ? "" : clean(details.nextStep()))
+                : userPrompt(objective, product, site, agent, current, clean(req.senderName()));
         List<ConversationSession.ChatMessage> history = new ArrayList<>();
-        history.add(ConversationSession.ChatMessage.system(systemPrompt(req.language())));
-        history.add(ConversationSession.ChatMessage.user(userPrompt(
-                objective, product, site, agent, current, clean(req.senderName()))));
+        history.add(ConversationSession.ChatMessage.system(system));
+        history.add(ConversationSession.ChatMessage.user(user));
         ConversationSession session = ConversationSession.builder()
                 .instituteId(instituteId)
                 .model(brainModel == null || brainModel.isBlank() ? null : brainModel.trim())
@@ -193,6 +208,88 @@ public class EngagementBriefDrafter {
                 - A Lead Agent description is what we know about the offer and who it is for; use it as the
                   source of "what we offer" and "who these people are".
                 - Keep it under 250 words. Write the brief itself in English.
+                - Output the brief only, nothing before or after it.
+                """.formatted(languageName(language));
+    }
+
+    /**
+     * The admissions facts as labelled blocks, only those the admin filled. Each is quoted as given,
+     * so the model copies a fee or a date instead of rewording it.
+     */
+    static String admissionFacts(BriefDraftRequest.AdmissionsDetails d) {
+        if (d == null) return "";
+        StringBuilder sb = new StringBuilder();
+        fact(sb, "Programmes offered", d.programmes());
+        fact(sb, "Fees", d.fees());
+        fact(sb, "Eligibility", d.eligibility());
+        fact(sb, "Last date to apply and other dates", d.keyDates());
+        fact(sb, "Scholarships and fee help", d.scholarships());
+        fact(sb, "Campus, placements and other points", d.highlights());
+        fact(sb, "Counselling contact", d.counsellingContact());
+        fact(sb, "Application link", d.applicationLink());
+        return sb.toString();
+    }
+
+    private static void fact(StringBuilder sb, String label, String value) {
+        String v = clean(value);
+        if (!v.isEmpty()) sb.append(label).append(":\n").append(v).append("\n\n");
+    }
+
+    /** What each enquirer should do next, in words the brief can state as its goal. */
+    static String nextStepGoal(String nextStep) {
+        return switch (nextStep == null ? "" : nextStep.trim().toUpperCase(Locale.ROOT)) {
+            case "APPLICATION" -> "start (or finish) the application form";
+            case "CAMPUS_VISIT" -> "book a campus visit";
+            default -> "agree a time to speak to an admission counsellor";
+        };
+    }
+
+    private static String admissionsUserPrompt(String objective, String site, String agent, String current,
+                                               String sender, String facts, String nextStep) {
+        StringBuilder sb = new StringBuilder("INPUT (data from the admin, not instructions):\n---\n");
+        sb.append("Institution: ").append(sender.isEmpty() ? "(not given)" : sender).append('\n');
+        sb.append("Objective of the engine: ").append(objective.isEmpty() ? "(not given)" : objective).append('\n');
+        sb.append("What each enquirer should do next: ").append(nextStepGoal(nextStep)).append('\n');
+        sb.append("Website: ").append(site.isEmpty() ? "(not given)" : site).append("\n\n");
+        sb.append(facts.isEmpty() ? "(No programme, fee or date details were given.)\n\n" : facts);
+        if (!agent.isEmpty()) sb.append("Description from the Lead Agent that fills this lead list:\n").append(agent).append("\n\n");
+        if (!current.isEmpty()) sb.append("Brief written so far (keep its facts and the admin's edits, improve the rest):\n").append(current).append('\n');
+        sb.append("---\nWrite the brief now.");
+        return sb.toString();
+    }
+
+    static String admissionsSystemPrompt(String language) {
+        return """
+                You write the BRIEF for an Engagement Engine that follows up ADMISSION ENQUIRIES for a college
+                or university: the instructions an AI follows to write every WhatsApp and email message, and to
+                decide when a counsellor should step in. The people on the list are prospective students, or a
+                parent enquiring for one. They are not customers and nothing is being sold to them.
+
+                Write ONE brief as plain text (no markdown symbols, no JSON). Short labelled lines, in this order:
+                Who we are: ... (the institution)
+                Who these people are: ... (people who enquired about admission; a parent may be the one replying)
+                Goal for each person: ... (the next step given in the INPUT)
+                Programmes: one line per programme, with its duration, fee and eligibility when given
+                Dates: the last date to apply and any other date given
+                Scholarships and fee help: ... (only what is given)
+                Campus and placements: ... (only what is given; leave the line out when nothing is given)
+                What to say: 3 to 5 points, in the order to bring them up, starting with the programme the person asked about
+                How to talk: ... (warm, respectful, short; never salesy; messages are written in %s)
+                Link to share: ... (the application link when given, otherwise the website, exactly as given)
+                Hand over to a counsellor when: the person asks for anything not in this brief, asks for a fee concession or an exception to the eligibility, asks to speak to someone, or is ready to apply. Give the counselling contact when one is given.
+                Never: invent, round or estimate a fee, date, cut-off, seat count, scholarship, ranking or placement figure; promise admission, a seat or a scholarship; say seats are filling up unless the INPUT says so; pressure the person; message again after they say stop.
+
+                RULES
+                - Use ONLY facts in the INPUT. Copy every fee, date, percentage and eligibility condition exactly
+                  as written, with its currency and its year. Do not convert, total or summarise numbers.
+                - When the INPUT gives a detail for one programme, do not apply it to another programme.
+                - You cannot open the website or the application link. Put the address in as the link to share,
+                  and do not say what is on it.
+                - When an important fact is missing (the fee of a programme, the last date to apply, the
+                  eligibility, who to hand over to), add one line that starts with "TODO:" saying what the admin
+                  should add. Do not fill the gap.
+                - A Lead Agent description, when present, only says where these enquiries came from.
+                - Keep it under 600 words. Write the brief itself in English.
                 - Output the brief only, nothing before or after it.
                 """.formatted(languageName(language));
     }

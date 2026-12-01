@@ -1,6 +1,6 @@
 import { createLazyFileRoute, useNavigate, useSearch } from '@tanstack/react-router';
 import { Helmet } from 'react-helmet';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { fetchBookingPages } from '@/routes/meetings/-services/meetings-services';
 import type { Icon } from '@phosphor-icons/react';
@@ -77,6 +77,10 @@ import {
 } from '../-hooks';
 import { useUpdateEngine } from '../-hooks/engine-edit';
 import { useGenerateBrief, useLeadAgentBriefs } from '../-hooks/brief';
+import { hasAdmissionsDetails, type AdmissionsDetails } from '../-services/brief';
+import { AdmissionsBriefFields } from '../-components/AdmissionsBriefFields';
+import { StartingPointPicker, type EngineUseCase } from '../-components/StartingPointPicker';
+import { SpokenField, appendSpoken } from '../-components/SpokenField';
 import {
     batchNameParts,
     cadenceText,
@@ -165,6 +169,23 @@ const SEND_TIME_OPTIONS = Array.from({ length: 48 }, (_, i) => {
 
 const ISO_DAYS = [1, 2, 3, 4, 5, 6, 7];
 
+/**
+ * What the admissions starting point switches on. Lead data only: a person who enquired has no
+ * classes, tests or logins to read. Notes, follow-ups and escalations start as tasks to approve.
+ */
+const ADMISSIONS_DATA_POINTS = [
+    'crm_lead',
+    'crm_timeline',
+    'crm_followups',
+    'ai_calls',
+    'calls',
+    'ownership',
+];
+const ADMISSIONS_CRM_ACTIONS: CrmActionEntry[] = ['ADD_NOTE', 'CREATE_FOLLOWUP', 'ESCALATE'];
+/** An enquiry is followed up sooner than a dormant learner: every two days, not three. */
+const ADMISSIONS_CADENCE_HOURS = '48';
+/** Channels the starting point turns on when the institute has them set up. */
+const ADMISSIONS_CHANNELS: ChannelKey[] = ['WHATSAPP', 'EMAIL'];
 
 /** "SSC CGL · Tier 1 · 2026-27", leaving out the placeholder "default" level / session. */
 function batchOption(b: {
@@ -401,6 +422,10 @@ function CreateEnginePage() {
     const [firstN, setFirstN] = useState('');
     // Advanced (auto-send limit, test group) stays folded unless a value differs from the default.
     const [advancedOpen, setAdvancedOpen] = useState(false);
+    // What the engine is for (create only): picks the starting settings and the brief writer.
+    const [useCase, setUseCase] = useState<EngineUseCase>('GENERAL');
+    const [admissions, setAdmissions] = useState<AdmissionsDetails>({});
+    const isAdmissions = !isEdit && useCase === 'ADMISSIONS';
 
     // Prefill once per engine when editing. The brief field then holds an optional AMENDMENT:
     // a brief only grows (the backend keeps every version), it is never overwritten.
@@ -572,18 +597,17 @@ function CreateEnginePage() {
         // Only a new Lead Agent description should re-run this, not every keystroke in the brief.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [agentBriefText]);
-    const canDraftBrief = !!(
-        objective.trim() ||
-        productText.trim() ||
-        websiteUrl.trim() ||
-        agentBriefText
-    );
+    const canDraftBrief = isAdmissions
+        ? hasAdmissionsDetails(admissions)
+        : !!(objective.trim() || productText.trim() || websiteUrl.trim() || agentBriefText);
     const runDraftBrief = () =>
         draftBrief.mutate(
             {
                 objective: objective.trim() || undefined,
-                websiteUrl: websiteUrl.trim() || undefined,
-                productDescription: productText.trim() || undefined,
+                // Admissions: the application link in the details is the link to share.
+                websiteUrl: isAdmissions ? undefined : websiteUrl.trim() || undefined,
+                productDescription: isAdmissions ? undefined : productText.trim() || undefined,
+                ...(isAdmissions ? { useCase: 'ADMISSIONS' as const, admissions } : {}),
                 language,
                 senderName: instituteDetails?.institute_name || undefined,
                 leadAgentBrief: agentBriefText || undefined,
@@ -645,6 +669,66 @@ function CreateEnginePage() {
                 ...(patch?.enabled === false ? { auto: false, autoReply: false } : {}),
             },
         }));
+
+    // What the form held before the admissions settings were filled in, to put back on "Start blank".
+    const beforeAdmissions = useRef<{
+        name: string;
+        objective: string;
+        dataPoints: string[];
+        channels: ChannelsConfig;
+        crmActions: CrmActionEntry[];
+        cadenceHours: string;
+    } | null>(null);
+    const pickUseCase = (next: EngineUseCase) => {
+        if (next === useCase) return;
+        setUseCase(next);
+        if (next !== 'ADMISSIONS') {
+            const before = beforeAdmissions.current;
+            beforeAdmissions.current = null;
+            if (!before) return;
+            setName(before.name);
+            setObjective(before.objective);
+            setDataPoints(before.dataPoints);
+            setChannels(before.channels);
+            setCrmActions(before.crmActions);
+            setCadenceHours(before.cadenceHours);
+            return;
+        }
+        beforeAdmissions.current = {
+            name,
+            objective,
+            dataPoints,
+            channels,
+            crmActions,
+            cadenceHours,
+        };
+        if (!name.trim()) setName(t('admissions.preset.name'));
+        if (!objective.trim()) setObjective(t('admissions.preset.objective'));
+        // Only data points this institute's catalogue offers (all of them until it has loaded).
+        const offered = ADMISSIONS_DATA_POINTS.filter(
+            (k) => !catalog || catalog.some((d) => d.key === k)
+        );
+        setDataPoints((prev) => [...new Set([...prev, ...offered])]);
+        setChannels((prev) => {
+            const out: ChannelsConfig = {
+                ...prev,
+                // Someone who only enquired has no account to read an in-app message in.
+                IN_APP: { ...prev.IN_APP, enabled: false, auto: false },
+            };
+            ADMISSIONS_CHANNELS.forEach((c) => {
+                if (readiness?.[c]?.ready === true) out[c] = { ...prev[c], enabled: true };
+            });
+            return out;
+        });
+        setCrmActions((prev) => {
+            const have = new Set(prev.map((e) => (typeof e === 'string' ? e : e.type)));
+            return [
+                ...prev,
+                ...ADMISSIONS_CRM_ACTIONS.filter((e) => !have.has(e as CrmActionEntry & string)),
+            ];
+        });
+        setCadenceHours(ADMISSIONS_CADENCE_HOURS);
+    };
 
     const buildPayload = (): CreateEngineRequest => {
         const audience: AudienceSelector[] = [
@@ -745,14 +829,22 @@ function CreateEnginePage() {
                     label={t('basics.name')}
                     required
                     inputType="text"
-                    inputPlaceholder={t('basics.namePlaceholder', { learners: learnersLower })}
+                    inputPlaceholder={
+                        isAdmissions
+                            ? t('admissions.namePlaceholder')
+                            : t('basics.namePlaceholder', { learners: learnersLower })
+                    }
                     input={name}
                     onChangeFunction={(e) => setName(e.target.value)}
                 />
                 <MyInput
                     label={t('basics.objective')}
                     inputType="text"
-                    inputPlaceholder={t('basics.objectivePlaceholder', { learners: learnersLower })}
+                    inputPlaceholder={
+                        isAdmissions
+                            ? t('admissions.objectivePlaceholder')
+                            : t('basics.objectivePlaceholder', { learners: learnersLower })
+                    }
                     input={objective}
                     onChangeFunction={(e) => setObjective(e.target.value)}
                 />
@@ -768,20 +860,25 @@ function CreateEnginePage() {
                 </div>
             )}
             <div className="flex flex-col gap-1">
-                <label htmlFor="engine-brief" className="text-subtitle font-regular">
-                    {isEdit ? tEdit('amendLabel') : t('basics.brief')}
-                    {!isEdit && <span className="text-danger-600">*</span>}
-                </label>
-                <Textarea
-                    id="engine-brief"
-                    rows={7}
-                    value={brief}
-                    onChange={(e) => setBrief(e.target.value)}
-                    placeholder={t('basics.briefPlaceholder', { learners: learnersLower })}
-                />
-                <p className="text-caption text-neutral-500">
-                    {isEdit ? tEdit('amendHint') : t('basics.briefHint')}
-                </p>
+                <SpokenField
+                    label={isEdit ? tEdit('amendLabel') : t('basics.brief')}
+                    htmlFor="engine-brief"
+                    required={!isEdit}
+                    hint={isEdit ? tEdit('amendHint') : t('basics.briefHint')}
+                    onSpoken={(spoken) => setBrief((prev) => appendSpoken(prev, spoken))}
+                >
+                    <Textarea
+                        id="engine-brief"
+                        rows={isAdmissions ? 12 : 7}
+                        value={brief}
+                        onChange={(e) => setBrief(e.target.value)}
+                        placeholder={
+                            isAdmissions
+                                ? t('admissions.briefPlaceholder')
+                                : t('basics.briefPlaceholder', { learners: learnersLower })
+                        }
+                    />
+                </SpokenField>
                 {!isEdit && !!leadAgentBriefs?.length && (
                     <div className="flex flex-wrap items-center gap-2 text-neutral-600">
                         <span className="text-caption">
@@ -811,38 +908,54 @@ function CreateEnginePage() {
                         <IconTile icon={Sparkle} size="sm" tint="bg-primary-50 text-primary-500" />
                         <span className="flex flex-col">
                             <span className="font-semibold text-neutral-800">
-                                <span className="text-body">{t('basics.ai.title')}</span>
+                                <span className="text-body">
+                                    {isAdmissions ? t('admissions.title') : t('basics.ai.title')}
+                                </span>
                             </span>
                             <span className="text-neutral-500">
-                                <span className="text-caption">{t('basics.ai.hint')}</span>
+                                <span className="text-caption">
+                                    {isAdmissions ? t('admissions.hint') : t('basics.ai.hint')}
+                                </span>
                             </span>
                         </span>
                     </div>
-                    <div className="grid items-start gap-3 md:grid-cols-2">
-                        <div className="flex flex-col gap-1">
-                            <label htmlFor="engine-website" className="text-subtitle font-regular">
-                                {t('basics.ai.website')}
-                            </label>
-                            <Input
-                                id="engine-website"
-                                value={websiteUrl}
-                                onChange={(e) => setWebsiteUrl(e.target.value)}
-                                placeholder={t('basics.ai.websitePlaceholder')}
-                            />
+                    {isAdmissions ? (
+                        <AdmissionsBriefFields value={admissions} onChange={setAdmissions} />
+                    ) : (
+                        <div className="grid items-start gap-3 md:grid-cols-2">
+                            <div className="flex flex-col gap-1">
+                                <div className="flex min-h-9 items-center">
+                                    <label
+                                        htmlFor="engine-website"
+                                        className="text-subtitle font-regular"
+                                    >
+                                        {t('basics.ai.website')}
+                                    </label>
+                                </div>
+                                <Input
+                                    id="engine-website"
+                                    value={websiteUrl}
+                                    onChange={(e) => setWebsiteUrl(e.target.value)}
+                                    placeholder={t('basics.ai.websitePlaceholder')}
+                                />
+                            </div>
+                            <SpokenField
+                                label={t('basics.ai.product')}
+                                htmlFor="engine-product"
+                                onSpoken={(spoken) =>
+                                    setProductText((prev) => appendSpoken(prev, spoken))
+                                }
+                            >
+                                <Textarea
+                                    id="engine-product"
+                                    rows={2}
+                                    value={productText}
+                                    onChange={(e) => setProductText(e.target.value)}
+                                    placeholder={t('basics.ai.productPlaceholder')}
+                                />
+                            </SpokenField>
                         </div>
-                        <div className="flex flex-col gap-1">
-                            <label htmlFor="engine-product" className="text-subtitle font-regular">
-                                {t('basics.ai.product')}
-                            </label>
-                            <Textarea
-                                id="engine-product"
-                                rows={2}
-                                value={productText}
-                                onChange={(e) => setProductText(e.target.value)}
-                                placeholder={t('basics.ai.productPlaceholder')}
-                            />
-                        </div>
-                    </div>
+                    )}
                     <div className="flex flex-wrap items-center gap-3">
                         <MyButton
                             type="button"
@@ -860,7 +973,11 @@ function CreateEnginePage() {
                         </MyButton>
                         {!canDraftBrief && (
                             <span className="text-neutral-500">
-                                <span className="text-caption">{t('basics.ai.needInput')}</span>
+                                <span className="text-caption">
+                                    {isAdmissions
+                                        ? t('admissions.needInput')
+                                        : t('basics.ai.needInput')}
+                                </span>
                             </span>
                         )}
                     </div>
@@ -1142,6 +1259,7 @@ function CreateEnginePage() {
 
     const audienceStep = (
         <div className="flex flex-col gap-4">
+            {!isEdit && <StartingPointPicker value={useCase} onChange={pickUseCase} />}
             <StepLead>
                 {t('audience.intro', {
                     batches: batchesLabel.toLowerCase(),

@@ -11,6 +11,32 @@ export interface LeadAgentBrief {
     text: string;
 }
 
+/** What each enquirer should do next; the goal the admissions brief states. */
+export const ADMISSIONS_NEXT_STEPS = ['COUNSELLING_CALL', 'APPLICATION', 'CAMPUS_VISIT'] as const;
+export type AdmissionsNextStep = (typeof ADMISSIONS_NEXT_STEPS)[number];
+
+/**
+ * What a college or university gives the brief writer (backend BriefDraftRequest.AdmissionsDetails).
+ * Free text, copied into the brief as given. Not saved on the engine: only the brief is.
+ */
+export interface AdmissionsDetails {
+    programmes?: string;
+    fees?: string;
+    eligibility?: string;
+    keyDates?: string;
+    scholarships?: string;
+    highlights?: string;
+    counsellingContact?: string;
+    applicationLink?: string;
+    nextStep?: AdmissionsNextStep;
+}
+
+/** True when at least one admissions box says something. */
+export const hasAdmissionsDetails = (d: AdmissionsDetails): boolean =>
+    Object.entries(d).some(
+        ([k, v]) => k !== 'nextStep' && typeof v === 'string' && v.trim() !== ''
+    );
+
 export interface BriefDraftRequest {
     objective?: string;
     websiteUrl?: string;
@@ -19,6 +45,9 @@ export interface BriefDraftRequest {
     senderName?: string;
     leadAgentBrief?: string;
     currentBrief?: string;
+    /** 'ADMISSIONS' asks for the admissions brief, written from `admissions`. */
+    useCase?: 'ADMISSIONS';
+    admissions?: AdmissionsDetails;
 }
 
 /** The Lead Agents of the picked lead lists that describe an offer. */

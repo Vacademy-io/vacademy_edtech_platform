@@ -29,10 +29,13 @@ export function VoiceInputControls({
     voice,
     disabled,
     className,
+    startLabel,
 }: {
     voice: VoiceInput;
     disabled?: boolean;
     className?: string;
+    /** What the idle microphone button is called; the assistant's "Speak your question" by default. */
+    startLabel?: string;
 }) {
     const { t } = useTranslation('dashboardIndex');
     const stopRef = useRef<HTMLButtonElement>(null);
@@ -130,7 +133,9 @@ export function VoiceInputControls({
     }
 
     const requesting = voice.status === 'requesting';
-    const label = requesting ? t('assistant.voice.starting') : t('assistant.voice.start');
+    const label = requesting
+        ? t('assistant.voice.starting')
+        : startLabel ?? t('assistant.voice.start');
     return (
         <MyButton
             ref={micRef}
@@ -157,9 +162,12 @@ export function VoiceInputControls({
 export function VoiceInputStatusMessage({
     voice,
     className,
+    doneAnnouncement,
 }: {
     voice: VoiceInput;
     className?: string;
+    /** Read out when the transcript lands; the assistant's message-box wording by default. */
+    doneAnnouncement?: string;
 }) {
     const { t } = useTranslation('dashboardIndex');
     const minutes = Math.round(voice.maxSeconds / 60);
@@ -180,12 +188,12 @@ export function VoiceInputStatusMessage({
             );
         } else if (voice.status === 'idle') {
             if (voice.outcome === 'transcribed')
-                setAnnouncement(t('assistant.voice.announce.done'));
+                setAnnouncement(doneAnnouncement ?? t('assistant.voice.announce.done'));
             else if (voice.outcome === 'cancelled')
                 setAnnouncement(t('assistant.voice.announce.cancelled'));
             else setAnnouncement('');
         }
-    }, [voice.status, voice.outcome, voice.stoppedAtLimit, minutes, t]);
+    }, [voice.status, voice.outcome, voice.stoppedAtLimit, minutes, t, doneAnnouncement]);
 
     return (
         <>

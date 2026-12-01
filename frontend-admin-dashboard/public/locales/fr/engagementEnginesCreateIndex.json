@@ -201,5 +201,74 @@
         "empty": "Aucun membre de l'équipe trouvé",
         "note": "Choisissez une ou plusieurs personnes. Toutes sont alertées. Les réunions utilisent la première personne choisie.",
         "loadFailed": "Impossible de charger votre équipe. Réessayez dans un instant."
+    },
+    "startingPoint": {
+        "title": "À quoi sert ce moteur ?",
+        "hint": "Votre choix remplit les étapes suivantes. Vous pouvez modifier tout ce qu’il remplit.",
+        "admissions": {
+            "title": "Demandes d’admission",
+            "text": "Un établissement d’enseignement supérieur qui relance les personnes ayant demandé des informations. Remplit les réglages et propose un rédacteur de brief pour les programmes, les frais et les dates."
+        },
+        "general": {
+            "title": "Partir de zéro",
+            "text": "N’importe quel public ou objectif. Vous choisissez chaque réglage."
+        },
+        "applied": "Rempli pour les admissions : données des prospects cochées, messages dans l’application désactivés, notes, relances et escalades autorisées, un contact tous les 2 jours au plus. WhatsApp et l’e-mail sont activés s’ils sont configurés."
+    },
+    "admissions": {
+        "preset": {
+            "name": "Demandes d’admission",
+            "objective": "Aider chaque personne à parler à un conseiller et à commencer sa candidature"
+        },
+        "namePlaceholder": "Demandes B.Tech 2027",
+        "objectivePlaceholder": "Amener chaque personne à un entretien de conseil",
+        "briefPlaceholder": "Qui nous sommes, chaque programme avec ses frais et ses conditions d’admission, la date limite, ce qu’il faut dire, et quand passer la main à un conseiller…",
+        "title": "Rédiger le brief d’admission avec l’IA",
+        "hint": "Renseignez ce que vous savez, au clavier ou à la voix. L’IA recopie les frais et les dates exactement comme vous les donnez et n’en ajoute aucun. Ce qui manque apparaît sous forme de ligne TODO.",
+        "fields": {
+            "programmes": {
+                "label": "Programmes proposés",
+                "placeholder": "Un par ligne. B.Tech Informatique, 4 ans"
+            },
+            "fees": {
+                "label": "Frais",
+                "placeholder": "B.Tech : 1 45 000 ₹ par an. Résidence : 90 000 ₹ par an"
+            },
+            "eligibility": {
+                "label": "Conditions d’admission",
+                "placeholder": "B.Tech : 10+2 avec physique et mathématiques, 60 % ou plus"
+            },
+            "scholarships": {
+                "label": "Bourses et aides",
+                "placeholder": "Bourse au mérite de 50 % à partir de 90 % en terminale"
+            },
+            "keyDates": {
+                "label": "Date limite de candidature, autres dates",
+                "placeholder": "Clôture des candidatures le 30 juin 2027. Début des cours le 1er août 2027"
+            },
+            "counsellingContact": {
+                "label": "Contact des conseillers",
+                "placeholder": "Bureau des admissions, 0755 123 4567, de 10 h à 18 h"
+            },
+            "highlights": {
+                "label": "Campus, débouchés, tout le reste",
+                "placeholder": "Ou dites tout ici avec vos mots. L’IA le range dans le brief."
+            },
+            "applicationLink": {
+                "label": "Lien de candidature",
+                "placeholder": "https://youruniversity.edu/apply"
+            }
+        },
+        "nextStep": "Ce que chaque personne doit faire ensuite",
+        "nextStepOptions": {
+            "COUNSELLING_CALL": "Parler à un conseiller",
+            "APPLICATION": "Commencer la candidature",
+            "CAMPUS_VISIT": "Visiter le campus"
+        },
+        "needInput": "Ajoutez d’abord les programmes, les frais ou la date limite."
+    },
+    "speak": {
+        "start": "Parler au lieu de saisir : {{field}}",
+        "done": "Vos mots ont été ajoutés dans le champ. Vérifiez-les."
     }
 }
