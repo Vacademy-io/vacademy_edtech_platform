@@ -13,7 +13,7 @@ import { Badge } from '@/components/ui/badge';
 import type { SubOrgListItem } from '../-services/custom-team-services';
 import { cn } from '@/lib/utils';
 import { formatDate } from './list-export';
-import { humanizeStatus, statusToneClass } from './status-display';
+import { humanizeStatus, statusToneClass, subOrgDisplayStatus } from './status-display';
 
 /**
  * One column of the Manage VLEs list: how it renders on screen AND what it contributes to
@@ -282,16 +282,18 @@ export function buildSubOrgColumns({
             id: 'status',
             label: t('columns.status'),
             csvHeaders: [t('csv.status')],
-            csvValues: (o) => [o.plan_status ? humanizeStatus(o.plan_status) : ''],
-            sortValue: (o) => (o.plan_status ? humanizeStatus(o.plan_status) : ''),
-            cell: (o) =>
-                o.plan_status ? (
-                    <Badge variant="outline" className={statusToneClass(o.plan_status)}>
-                        {humanizeStatus(o.plan_status)}
+            csvValues: (o) => [humanizeStatus(subOrgDisplayStatus(o))],
+            sortValue: (o) => humanizeStatus(subOrgDisplayStatus(o)),
+            cell: (o) => {
+                const status = subOrgDisplayStatus(o);
+                return status ? (
+                    <Badge variant="outline" className={statusToneClass(status)}>
+                        {humanizeStatus(status)}
                     </Badge>
                 ) : (
                     <Blank />
-                ),
+                );
+            },
         },
         {
             id: 'learners',

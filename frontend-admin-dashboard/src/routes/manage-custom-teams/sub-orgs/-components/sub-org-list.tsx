@@ -57,7 +57,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { MyPagination } from '@/components/design-system/pagination';
 import { toast } from 'sonner';
 import { buildSubOrgSlug } from '@/routes/manage-suborg-teams/-utils/sub-org-slug';
-import { humanizeStatus } from '../../-utils/status-display';
+import { humanizeStatus, subOrgDisplayStatus } from '../../-utils/status-display';
 import createInviteLink from '@/routes/manage-students/invite/-utils/createInviteLink';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { subOrgPermission } from '@/lib/display-settings/sub-org-module';
@@ -81,7 +81,7 @@ const CELL_CLASS = 'px-3 py-2.5 align-middle text-sm';
 /** Default rows-per-page; the footer's selector can change it. */
 const SUB_ORG_PAGE_SIZE = 10;
 
-/** Facet key for rows whose admin has no plan yet (plan_status null). */
+/** Facet key for rows with no status at all (no admin plan and no sub-org status). */
 const NO_PLAN = '__NO_PLAN__';
 
 /** Per-browser column layout, same keys convention as Manage Payments / submissions. */
@@ -171,12 +171,14 @@ export function SubOrgList() {
     const allSubOrgs = useMemo(() => data?.content ?? [], [data?.content]);
 
     // Status filter options come from the data itself (nothing hardcoded): the
-    // distinct plan statuses present, plus "No plan" only when such rows exist.
+    // distinct statuses present (admin plan status, else the sub-org's own), plus
+    // "No plan" only when such rows exist.
     const statusOptions = useMemo(() => {
         const present = new Set<string>();
         let hasNoPlan = false;
         allSubOrgs.forEach((o) => {
-            if (o.plan_status) present.add(o.plan_status);
+            const status = subOrgDisplayStatus(o);
+            if (status) present.add(status);
             else hasNoPlan = true;
         });
         const options = [...present]
@@ -198,7 +200,7 @@ export function SubOrgList() {
         () =>
             allSubOrgs.filter((o) => {
                 if (statusFilter.length) {
-                    const key = o.plan_status || NO_PLAN;
+                    const key = subOrgDisplayStatus(o) || NO_PLAN;
                     if (!statusFilter.includes(key)) return false;
                 }
                 if (cityFilter.length && !cityFilter.includes(o.city?.trim() || '')) return false;
