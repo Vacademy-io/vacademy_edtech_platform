@@ -10,6 +10,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { useFeeRefusalToast } from '@/components/fee-controls/parts';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -21,7 +22,7 @@ import {
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { MyInput } from '@/components/design-system/input';
-import { deletePaymentLog, fetchPaymentRows, serverErrorMessage } from '@/services/payment-logs';
+import { deletePaymentLog, fetchPaymentRows } from '@/services/payment-logs';
 import { formatMoney } from '@/utils/payment-currency';
 import { deleteInvoicePermanently } from '@/services/invoice-service';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
@@ -82,6 +83,7 @@ export function PermanentDeleteDialog({
     onDeleted,
 }: PermanentDeleteDialogProps) {
     const { t } = useTranslation('manageStudentsPaymentHistory');
+    const showRefusal = useFeeRefusalToast();
     const queryClient = useQueryClient();
     const [typed, setTyped] = useState('');
 
@@ -108,8 +110,7 @@ export function PermanentDeleteDialog({
             onDeleted?.();
         },
         onError: (err: unknown) => {
-            const message = serverErrorMessage(err);
-            toast.error(message || t('permanentDelete.errorToast'));
+            showRefusal(err, t('permanentDelete.errorToast'));
         },
     });
 

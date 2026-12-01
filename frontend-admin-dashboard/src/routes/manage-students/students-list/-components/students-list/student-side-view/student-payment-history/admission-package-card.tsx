@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useFeeRefusalToast } from '@/components/fee-controls/parts';
 import type { TFunction } from 'i18next';
 import { toast } from 'sonner';
 import { OfflinePaymentFields } from '@/components/common/payments/OfflinePaymentFields';
@@ -105,6 +106,7 @@ const PackagePaymentPanel = ({
     onDone,
 }: PaymentPanelProps) => {
     const { t } = useTranslation('manageStudentsAdmissionPackage');
+    const showRefusal = useFeeRefusalToast();
     const { mutateAsync, isPending } = useRecordAdmissionPackagePayment(pkg.id, userId);
     const nextDue = Number(pkg.next_due_amount) || 0;
     const outstanding = Number(pkg.outstanding_total) || 0;
@@ -141,7 +143,7 @@ const PackagePaymentPanel = ({
             toast.success(t('side.pay.success', { amount: fmt(amt, pkg.currency) }));
             onDone();
         } catch (e: unknown) {
-            toast.error(serverErrorMessage(e) || t('side.pay.error'));
+            showRefusal(e, t('side.pay.error'));
         }
     };
 
@@ -302,6 +304,7 @@ interface ChangeFormProps {
  */
 const InstallmentChangeForm = ({ pkg, userId, row, mode, onDone }: ChangeFormProps) => {
     const { t } = useTranslation('manageStudentsAdmissionPackage');
+    const showRefusal = useFeeRefusalToast();
     const { mutateAsync, isPending } = useChangeAdmissionPackageInstallment(pkg.id, userId);
     const unpaid = Math.max(0, Number(row.outstanding) || 0);
     const paid = Math.max(0, Number(row.paid) || 0);
@@ -357,7 +360,7 @@ const InstallmentChangeForm = ({ pkg, userId, row, mode, onDone }: ChangeFormPro
             );
             onDone();
         } catch (e: unknown) {
-            toast.error(serverErrorMessage(e) || t('side.change.error'));
+            showRefusal(e, t('side.change.error'));
         }
     };
 

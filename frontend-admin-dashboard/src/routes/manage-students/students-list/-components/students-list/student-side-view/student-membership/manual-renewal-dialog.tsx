@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { useFeeRefusalToast } from '@/components/fee-controls/parts';
 import { Info, Warning } from '@phosphor-icons/react';
 import { addDays, format } from 'date-fns';
 import { MyButton } from '@/components/design-system/button';
@@ -68,6 +69,7 @@ export const ManualRenewalDialog = ({
     onRenewed,
 }: ManualRenewalDialogProps) => {
     const { t } = useTranslation('manageStudentsPlanDetails');
+    const showRefusal = useFeeRefusalToast();
     const queryClient = useQueryClient();
     const [amount, setAmount] = useState('');
     const [endDate, setEndDate] = useState('');
@@ -126,8 +128,8 @@ export const ManualRenewalDialog = ({
             onRenewed(result);
             onOpenChange(false);
         },
-        onError: (err: any) => {
-            toast.error(err?.response?.data?.message || err?.message || t('manualRenewal.failed'));
+        onError: (err: unknown) => {
+            showRefusal(err, t('manualRenewal.failed'));
         },
     });
 
