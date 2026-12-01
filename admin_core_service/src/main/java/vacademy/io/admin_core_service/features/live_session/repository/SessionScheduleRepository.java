@@ -249,7 +249,7 @@ public interface SessionScheduleRepository extends JpaRepository<SessionSchedule
                           <= CAST((CURRENT_TIMESTAMP AT TIME ZONE COALESCE(NULLIF(s.timezone, ''), 'Asia/Kolkata')) AS TIMESTAMP)
                           AND (
                               ss.last_entry_time IS NULL
-                              OR CAST((ss.meeting_date + ss.last_entry_time) AS TIMESTAMP)
+                              OR (CAST((ss.meeting_date + ss.last_entry_time) AS TIMESTAMP) + CASE WHEN ss.last_entry_time < ss.start_time THEN INTERVAL '1 day' ELSE INTERVAL '0 day' END)
                               >= CAST((CURRENT_TIMESTAMP AT TIME ZONE COALESCE(NULLIF(s.timezone, ''), 'Asia/Kolkata')) AS TIMESTAMP)
                           )
                       )
@@ -469,10 +469,11 @@ public interface SessionScheduleRepository extends JpaRepository<SessionSchedule
                   AND ss.status != 'DELETED'
                   AND (ss.last_attendance_sync_at IS NULL OR ss.last_attendance_sync_at < :before)
                   AND ss.meeting_date >= :earliestDate
-                  AND (
-                      ss.meeting_date < CURRENT_DATE
-                      OR (ss.meeting_date = CURRENT_DATE AND ss.last_entry_time < CURRENT_TIME)
-                  )
+                  AND ss.meeting_date <= CURRENT_DATE
+                  AND LOCALTIMESTAMP > COALESCE(
+                      CAST((ss.meeting_date + ss.last_entry_time) AS TIMESTAMP)
+                          + CASE WHEN ss.last_entry_time < ss.start_time THEN INTERVAL '1 day' ELSE INTERVAL '0 day' END,
+                      CAST(ss.meeting_date + 1 AS TIMESTAMP))
             """, nativeQuery = true)
     List<SessionSchedule> findEndedSchedulesNeedingAttendanceSync(
             @Param("provider") String provider,
@@ -528,7 +529,7 @@ public interface SessionScheduleRepository extends JpaRepository<SessionSchedule
                   )
                   AND (
                       (ss.last_entry_time IS NOT NULL
-                       AND CAST((ss.meeting_date + ss.last_entry_time) AS TIMESTAMP)
+                       AND (CAST((ss.meeting_date + ss.last_entry_time) AS TIMESTAMP) + CASE WHEN ss.last_entry_time < ss.start_time THEN INTERVAL '1 day' ELSE INTERVAL '0 day' END)
                            < CAST((CURRENT_TIMESTAMP AT TIME ZONE COALESCE(NULLIF(ls.timezone, ''), 'Asia/Kolkata')) AS TIMESTAMP))
                       OR
                       (ss.last_entry_time IS NULL
@@ -597,10 +598,10 @@ public interface SessionScheduleRepository extends JpaRepository<SessionSchedule
                   AND ss.last_entry_time IS NOT NULL
                   AND COALESCE(ss.status, '') <> 'DELETED'
                   AND COALESCE(s.status, '') <> 'DELETED'
-                  AND CAST((ss.meeting_date + ss.last_entry_time) AS TIMESTAMP)
+                  AND (CAST((ss.meeting_date + ss.last_entry_time) AS TIMESTAMP) + CASE WHEN ss.last_entry_time < ss.start_time THEN INTERVAL '1 day' ELSE INTERVAL '0 day' END)
                           > (CAST(CURRENT_TIMESTAMP AT TIME ZONE COALESCE(NULLIF(s.timezone, ''), 'Asia/Kolkata') AS TIMESTAMP)
                                 - (INTERVAL '1 minute' * :lookbackMinutes))
-                  AND CAST((ss.meeting_date + ss.last_entry_time) AS TIMESTAMP)
+                  AND (CAST((ss.meeting_date + ss.last_entry_time) AS TIMESTAMP) + CASE WHEN ss.last_entry_time < ss.start_time THEN INTERVAL '1 day' ELSE INTERVAL '0 day' END)
                           <= CAST(CURRENT_TIMESTAMP AT TIME ZONE COALESCE(NULLIF(s.timezone, ''), 'Asia/Kolkata') AS TIMESTAMP)
             """, nativeQuery = true)
     List<SessionSchedule> findEndedInLastMinutes(@Param("lookbackMinutes") int lookbackMinutes);
