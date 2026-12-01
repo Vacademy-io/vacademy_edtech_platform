@@ -20,7 +20,12 @@ import {
     type FlexibleDefaultsForm,
 } from '../-utils/flexible-defaults';
 import { FlexibleScheduleSettings } from './FlexibleScheduleSettings';
-import { toDateInputValue } from '../-utils/installment-dates';
+import {
+    hasInstallmentDateOrderError,
+    installmentDateOrderError,
+    toDateInputValue,
+} from '../-utils/installment-dates';
+import { cn } from '@/lib/utils';
 
 // ─── Types for the form ─────────────────────────────────────────────────────────
 
@@ -716,6 +721,7 @@ function FeeTypeEditor({
                                                     <Input
                                                         type="date"
                                                         value={inst.endDate ?? ''}
+                                                        min={inst.startDate || undefined}
                                                         onChange={(e) =>
                                                             updateInstallment(
                                                                 inst.id,
@@ -723,13 +729,17 @@ function FeeTypeEditor({
                                                                 e.target.value
                                                             )
                                                         }
-                                                        className="rounded-md border border-gray-200 px-2 py-1 text-sm outline-none focus:border-primary-500"
+                                                        className={cn(
+                                                            'rounded-md border border-gray-200 px-2 py-1 text-sm outline-none focus:border-primary-500',
+                                                            installmentDateOrderError(inst).end && 'border-red-500'
+                                                        )}
                                                     />
                                                 </td>
                                                 <td className="px-3 py-2">
                                                     <Input
                                                         type="date"
                                                         value={inst.dueDate}
+                                                        min={inst.startDate || undefined}
                                                         onChange={(e) =>
                                                             updateInstallment(
                                                                 inst.id,
@@ -737,7 +747,10 @@ function FeeTypeEditor({
                                                                 e.target.value
                                                             )
                                                         }
-                                                        className="rounded-md border border-gray-200 px-2 py-1 text-sm outline-none focus:border-primary-500"
+                                                        className={cn(
+                                                            'rounded-md border border-gray-200 px-2 py-1 text-sm outline-none focus:border-primary-500',
+                                                            installmentDateOrderError(inst).due && 'border-red-500'
+                                                        )}
                                                     />
                                                 </td>
                                             </tr>
@@ -970,7 +983,8 @@ export default function CreateCPODialog({
         form.feeTypes.length > 0 &&
         form.feeTypes.every((ft) => ft.name.trim() !== '' && parseFloat(ft.amount as string) > 0) &&
         !flexibleDefaultsError(form.scheduleMode, form.flexibleDefaults) &&
-        !flexibleHasNoSplitFee(form.scheduleMode, form.feeTypes);
+        !flexibleHasNoSplitFee(form.scheduleMode, form.feeTypes) &&
+        !hasInstallmentDateOrderError(form.feeTypes);
 
     const totalPackageAmount = form.feeTypes.reduce(
         (sum, ft) => sum + (parseFloat(ft.amount as string) || 0),
