@@ -60,6 +60,7 @@ class SyncPaymentInvoiceAfterCommitTest {
         ReflectionTestUtils.setField(service, "authService", auth);
         ReflectionTestUtils.setField(service, "paymentNotificatonService", notifications);
         ReflectionTestUtils.setField(service, "transactionManager", mock(PlatformTransactionManager.class));
+        when(notifications.isPaymentConfirmationEmailEnabled("inst")).thenReturn(true);
         Invoice invoice = new Invoice();
         invoice.setInvoiceNumber("INV-1");
         when(invoiceService.generateInvoiceWithResultForCommittedPayment(eq("pl-1"), eq("inst"), anyBoolean()))
@@ -71,6 +72,12 @@ class SyncPaymentInvoiceAfterCommitTest {
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.clearSynchronization();
         }
+    }
+
+    /** No confirmation went out: the only call allowed is reading the institute's on/off switch. */
+    private void assertNoConfirmationSent() {
+        verify(notifications, atMostOnce()).isPaymentConfirmationEmailEnabled("inst");
+        verifyNoMoreInteractions(notifications);
     }
 
     private static void commit() {
@@ -87,7 +94,7 @@ class SyncPaymentInvoiceAfterCommitTest {
 
         service.scheduleSyncInvoiceAfterCommit(paymentLog, "inst");
         verify(invoiceService, never()).generateInvoiceWithResultForCommittedPayment(any(), any(), anyBoolean());
-        verifyNoInteractions(notifications);
+        assertNoConfirmationSent();
 
         commit();
         // consolidated mode: the separate invoice email is suppressed ...
@@ -105,7 +112,21 @@ class SyncPaymentInvoiceAfterCommitTest {
         service.scheduleSyncInvoiceAfterCommit(paymentLog, "inst");
         commit();
         verify(invoiceService).generateInvoiceWithResultForCommittedPayment("pl-1", "inst", true);
-        verifyNoInteractions(notifications);
+        assertNoConfirmationSent();
+    }
+
+    @Test
+    @DisplayName("confirmation switched off: the PDF keeps its own invoice email and no confirmation goes")
+    void confirmationSwitchedOff() {
+        when(invoiceService.getInvoicePdfPlacement("inst")).thenReturn(InvoicePdfPlacement.PAYMENT_CONFIRMATION_EMAIL);
+        when(notifications.isPaymentConfirmationEmailEnabled("inst")).thenReturn(false);
+        TransactionSynchronizationManager.initSynchronization();
+
+        service.scheduleSyncInvoiceAfterCommit(paymentLog, "inst");
+        commit();
+
+        verify(invoiceService).generateInvoiceWithResultForCommittedPayment("pl-1", "inst", true);
+        assertNoConfirmationSent();
     }
 
     @Test
@@ -135,7 +156,7 @@ class SyncPaymentInvoiceAfterCommitTest {
         TransactionSynchronizationManager.initSynchronization();
         service.scheduleSyncInvoiceAfterCommit(paymentLog, "inst");
         commit(); // must not throw
-        verifyNoInteractions(notifications);
+        assertNoConfirmationSent();
     }
 
     @Test

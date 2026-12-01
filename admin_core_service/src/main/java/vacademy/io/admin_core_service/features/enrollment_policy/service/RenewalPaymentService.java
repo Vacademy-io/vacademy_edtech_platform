@@ -296,8 +296,10 @@ public class RenewalPaymentService {
         }
 
         var pdfPlacement = invoiceService.getInvoicePdfPlacement(instituteId);
+        // A confirmation the institute has switched off never goes, so the PDF keeps its own email.
         boolean attachInvoiceToConfirmation =
-                pdfPlacement == vacademy.io.admin_core_service.features.invoice.enums.InvoicePdfPlacement.PAYMENT_CONFIRMATION_EMAIL;
+                pdfPlacement == vacademy.io.admin_core_service.features.invoice.enums.InvoicePdfPlacement.PAYMENT_CONFIRMATION_EMAIL
+                        && paymentNotificatonService.isPaymentConfirmationEmailEnabled(instituteId);
 
         log.info("Generating renewal invoice for payment log {} (pdfPlacement={})",
                 paymentLog.getId(), pdfPlacement);
