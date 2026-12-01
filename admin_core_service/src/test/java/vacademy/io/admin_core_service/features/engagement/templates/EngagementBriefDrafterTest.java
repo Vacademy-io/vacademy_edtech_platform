@@ -44,7 +44,7 @@ class EngagementBriefDrafterTest {
     }
 
     private static BriefDraftRequest req(String objective, String product, String site) {
-        return new BriefDraftRequest(objective, site, product, "en", "Team Tutezy", null, null);
+        return new BriefDraftRequest(objective, site, product, "en", "Team Tutezy", null, null, null, null);
     }
 
     @Test
@@ -93,7 +93,7 @@ class EngagementBriefDrafterTest {
     @DisplayName("nothing to write from: refused before the AI is called")
     void needsSomething() {
         VacademyException e = assertThrows(VacademyException.class,
-                () -> drafter.generate("i1", new BriefDraftRequest(" ", null, "", "en", "Team", null, "an old brief")));
+                () -> drafter.generate("i1", new BriefDraftRequest(" ", null, "", "en", "Team", null, "an old brief", null, null)));
         assertTrue(e.getMessage().contains("Say what the engine is for"), e.getMessage());
         verify(llm, never()).generateChatCompletion(any());
     }
@@ -112,7 +112,7 @@ class EngagementBriefDrafterTest {
     void promptAndFlags() {
         answer("Who we are and what we offer: Tutezy.\nLink to share: https://tutezy.ai");
         String brief = drafter.generate("i1", new BriefDraftRequest("Book demos with tutors", "https://tutezy.ai",
-                "Tutezy runs online classes for tutors", "hinglish", "Team Tutezy", "Tutezy helps tutors.", "Earlier draft"));
+                "Tutezy runs online classes for tutors", "hinglish", "Team Tutezy", "Tutezy helps tutors.", "Earlier draft", null, null));
         assertTrue(brief.startsWith("Who we are and what we offer"));
         ArgumentCaptor<ConversationSession> s = ArgumentCaptor.forClass(ConversationSession.class);
         verify(llm).generateChatCompletion(s.capture());
@@ -147,5 +147,85 @@ class EngagementBriefDrafterTest {
         when(llm.generateChatCompletion(any())).thenThrow(new IllegalStateException("provider down"));
         assertTrue(assertThrows(VacademyException.class, () -> drafter.generate("i1", req("Book demos", "", "")))
                 .getMessage().contains("Try again"));
+    }
+
+    private static BriefDraftRequest admissions(BriefDraftRequest.AdmissionsDetails d) {
+        return new BriefDraftRequest("Get enquirers to a counsellor", "https://example.edu", null, "hi",
+                "Example University", null, null, "admissions", d);
+    }
+
+    @Test
+    @DisplayName("admissions: the AI gets the admissions rules and every detail as the admin gave it")
+    void admissionsPrompt() {
+        answer("Who we are: Example University");
+        drafter.generate("i1", admissions(new BriefDraftRequest.AdmissionsDetails(
+                "B.Tech CSE, 4 years\nBBA, 3 years", "B.Tech Rs 1,45,000 a year", "10+2 with PCM, 60%",
+                "Apply by 30 June 2027", "Merit scholarship up to 50%", "NAAC A+",
+                "Admissions desk 0755-1234567, 10 to 6", "https://example.edu/apply", "APPLICATION")));
+        ArgumentCaptor<ConversationSession> s = ArgumentCaptor.forClass(ConversationSession.class);
+        verify(llm).generateChatCompletion(s.capture());
+        String system = s.getValue().getHistory().get(0).getContent();
+        String user = s.getValue().getHistory().get(1).getContent();
+        assertTrue(system.contains("ADMISSION ENQUIRIES"), "not the admissions prompt");
+        assertTrue(system.contains("Hindi"), "language missing");
+        assertTrue(system.contains("Copy every fee, date, percentage and eligibility condition exactly"), "copy rule missing");
+        assertTrue(system.contains("promise admission, a seat or a scholarship"), "no-promise rule missing");
+        assertTrue(system.contains("starts with \"TODO:\""), "TODO rule missing");
+        assertTrue(!system.contains("book a short demo"), "the sales goal leaked into the admissions prompt");
+        assertTrue(user.contains("Institution: Example University"), user);
+        assertTrue(user.contains("What each enquirer should do next: start (or finish) the application form"), user);
+        assertTrue(user.contains("Programmes offered:\nB.Tech CSE, 4 years\nBBA, 3 years"), user);
+        assertTrue(user.contains("Fees:\nB.Tech Rs 1,45,000 a year"), user);
+        assertTrue(user.contains("Eligibility:\n10+2 with PCM, 60%"), user);
+        assertTrue(user.contains("Last date to apply and other dates:\nApply by 30 June 2027"), user);
+        assertTrue(user.contains("Scholarships and fee help:\nMerit scholarship up to 50%"), user);
+        assertTrue(user.contains("Counselling contact:\nAdmissions desk 0755-1234567, 10 to 6"), user);
+        assertTrue(user.contains("Application link:\nhttps://example.edu/apply"), user);
+    }
+
+    @Test
+    @DisplayName("admissions: blank details are left out and the default next step is a counselling call")
+    void admissionsBlanks() {
+        answer("Who we are: Example University");
+        drafter.generate("i1", admissions(new BriefDraftRequest.AdmissionsDetails(
+                "MBA, 2 years", " ", null, null, "", null, null, null, null)));
+        ArgumentCaptor<ConversationSession> s = ArgumentCaptor.forClass(ConversationSession.class);
+        verify(llm).generateChatCompletion(s.capture());
+        String user = s.getValue().getHistory().get(1).getContent();
+        assertTrue(user.contains("Programmes offered:\nMBA, 2 years"), user);
+        assertTrue(!user.contains("Fees:") && !user.contains("Eligibility:") && !user.contains("Application link:"), user);
+        assertTrue(user.contains("agree a time to speak to an admission counsellor"), user);
+    }
+
+    @Test
+    @DisplayName("admissions: the details alone are enough; with nothing at all it is refused")
+    void admissionsNeedsSomething() {
+        answer("Who we are: a college");
+        drafter.generate("i1", new BriefDraftRequest(null, null, null, "en", null, null, null, "ADMISSIONS",
+                new BriefDraftRequest.AdmissionsDetails(null, "Rs 90,000 a year", null, null, null, null, null, null, null)));
+        VacademyException e = assertThrows(VacademyException.class,
+                () -> drafter.generate("i1", new BriefDraftRequest(null, null, null, "en", null, null, "old", "ADMISSIONS", null)));
+        assertTrue(e.getMessage().contains("programmes"), e.getMessage());
+    }
+
+    @Test
+    @DisplayName("admissions: an application link that is not a full http(s) address is refused")
+    void admissionsBadLink() {
+        VacademyException e = assertThrows(VacademyException.class, () -> drafter.generate("i1", admissions(
+                new BriefDraftRequest.AdmissionsDetails("MBA", null, null, null, null, null, null, "example.edu/apply", null))));
+        assertTrue(e.getMessage().contains("application link"), e.getMessage());
+        verify(llm, never()).generateChatCompletion(any());
+    }
+
+    @Test
+    @DisplayName("the admissions details are ignored unless the use case asks for them")
+    void detailsNeedTheUseCase() {
+        answer("Who we are and what we offer: Tutezy.");
+        drafter.generate("i1", new BriefDraftRequest("Book demos", null, null, "en", "Team", null, null, null,
+                new BriefDraftRequest.AdmissionsDetails("MBA", null, null, null, null, null, null, null, null)));
+        ArgumentCaptor<ConversationSession> s = ArgumentCaptor.forClass(ConversationSession.class);
+        verify(llm).generateChatCompletion(s.capture());
+        assertTrue(s.getValue().getHistory().get(0).getContent().contains("book a short demo"));
+        assertTrue(!s.getValue().getHistory().get(1).getContent().contains("MBA"));
     }
 }

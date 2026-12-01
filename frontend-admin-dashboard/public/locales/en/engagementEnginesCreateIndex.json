@@ -244,5 +244,74 @@
     "crmActions": {
         "title": "CRM actions",
         "hint": "What else the AI may do on a lead. Each one starts as an inbox task you approve."
+    },
+    "startingPoint": {
+        "title": "What is this engine for?",
+        "hint": "Your choice fills in the later steps. You can change anything it fills.",
+        "admissions": {
+            "title": "Admission enquiries",
+            "text": "A college or university following up people who enquired. Fills in the settings and gives you a brief writer for programmes, fees and dates."
+        },
+        "general": {
+            "title": "Start blank",
+            "text": "Any audience or goal. You choose every setting."
+        },
+        "applied": "Filled in for admissions: lead data ticked, in-app messages off, notes, follow-ups and escalations allowed, one touch every 2 days at most. WhatsApp and email are on if they are set up."
+    },
+    "admissions": {
+        "preset": {
+            "name": "Admission enquiries",
+            "objective": "Help each enquirer speak to a counsellor and start their application"
+        },
+        "namePlaceholder": "B.Tech 2027 enquiries",
+        "objectivePlaceholder": "Get each enquirer to a counselling call",
+        "briefPlaceholder": "Who we are, each programme with its fee and eligibility, the last date to apply, what to say, and when to hand over to a counsellor…",
+        "title": "Write the admissions brief with AI",
+        "hint": "Fill in what you know, by typing or speaking. The AI copies fees and dates exactly as you give them and adds none of its own. Anything missing appears as a TODO line.",
+        "fields": {
+            "programmes": {
+                "label": "Programmes offered",
+                "placeholder": "One per line. B.Tech Computer Science, 4 years"
+            },
+            "fees": {
+                "label": "Fees",
+                "placeholder": "B.Tech: ₹1,45,000 a year. Hostel: ₹90,000 a year"
+            },
+            "eligibility": {
+                "label": "Eligibility",
+                "placeholder": "B.Tech: 10+2 with Physics and Maths, 60% or above"
+            },
+            "scholarships": {
+                "label": "Scholarships and fee help",
+                "placeholder": "Merit scholarship of 50% for 90% and above in class 12"
+            },
+            "keyDates": {
+                "label": "Last date to apply, other dates",
+                "placeholder": "Applications close 30 June 2027. Classes start 1 August 2027"
+            },
+            "counsellingContact": {
+                "label": "Counselling contact",
+                "placeholder": "Admissions desk, 0755 123 4567, 10 am to 6 pm"
+            },
+            "highlights": {
+                "label": "Campus, placements, anything else",
+                "placeholder": "Or say it all here in your own words. The AI sorts it into the brief."
+            },
+            "applicationLink": {
+                "label": "Application link",
+                "placeholder": "https://youruniversity.edu/apply"
+            }
+        },
+        "nextStep": "What each enquirer should do next",
+        "nextStepOptions": {
+            "COUNSELLING_CALL": "Speak to a counsellor",
+            "APPLICATION": "Start the application",
+            "CAMPUS_VISIT": "Visit the campus"
+        },
+        "needInput": "Add the programmes, the fees or the last date first."
+    },
+    "speak": {
+        "start": "Speak instead of typing: {{field}}",
+        "done": "Your words were added to the box. Check them."
     }
 }
