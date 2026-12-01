@@ -20,6 +20,7 @@ import { toast } from 'sonner';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { BASE_URL } from '@/constants/urls';
 import { isNative } from '@/native/platform';
+import { openInAppMeeting } from '@/native/vacademyMeet';
 import { StreamingPlatform } from '../-constants/enums';
 
 /** What the resolver needs to know about a session. Deliberately structural so
@@ -128,7 +129,13 @@ export function useHostJoin() {
                 return;
             }
 
-            if (!openExternal(response.data?.joinUrl)) {
+            const joinUrl = response.data?.joinUrl;
+            // Vacademy Admin app builds with the VacademyMeet plugin open the class in their own
+            // meeting screen, where a tablet can share its screen. Everywhere else (web, older
+            // app builds, other flavors) this is false and the class opens exactly as before.
+            if (await openInAppMeeting(joinUrl)) return;
+
+            if (!openExternal(joinUrl)) {
                 toast.error('Failed to get host join URL');
             }
         } catch (err) {

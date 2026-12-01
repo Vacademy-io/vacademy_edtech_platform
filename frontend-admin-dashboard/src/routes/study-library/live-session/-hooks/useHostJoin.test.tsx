@@ -13,6 +13,9 @@ const navigate = vi.fn();
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate }));
 vi.mock('@/lib/auth/axiosInstance', () => ({ default: { get: vi.fn() } }));
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), info: vi.fn(), success: vi.fn() } }));
+// The app's in-app class (VacademyMeet). False by default = web / builds without the plugin.
+const { openInAppMeeting } = vi.hoisted(() => ({ openInAppMeeting: vi.fn() }));
+vi.mock('@/native/vacademyMeet', () => ({ openInAppMeeting }));
 
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { toast } from 'sonner';
@@ -37,6 +40,7 @@ const fakeTab = () => ({
 beforeEach(() => {
     vi.clearAllMocks();
     vi.stubGlobal('open', openSpy);
+    openInAppMeeting.mockResolvedValue(false);
 });
 
 describe('useHostJoin — provider routing', () => {
@@ -56,6 +60,17 @@ describe('useHostJoin — provider routing', () => {
             '_blank',
             'noopener,noreferrer'
         );
+    });
+
+    it('opens BBB in the app\'s own class screen when the app has one, not in the browser', async () => {
+        get.mockResolvedValue({ data: { joinUrl: 'https://bbb.example.com/join?x=1' } });
+        openInAppMeeting.mockResolvedValue(true);
+
+        await resolver()({ ...base, linkType: 'bbb' })?.run();
+
+        expect(openInAppMeeting).toHaveBeenCalledWith('https://bbb.example.com/join?x=1');
+        expect(openSpy).not.toHaveBeenCalled();
+        expect(toast.error).not.toHaveBeenCalled();
     });
 
     it('sends Zoom to the in-app host route, never an external URL', async () => {
