@@ -26,4 +26,9 @@ public class RefundTotalDTO {
     private String refundMode;
     private BigDecimal refunded;
     private int count;
+    /** Per-centre totals only: what the centre collected, what was returned unpaid, and the net. */
+    private BigDecimal collected;
+    private Integer collectedCount;
+    private BigDecimal returned;
+    private BigDecimal net;
 }

@@ -14,6 +14,8 @@ import org.springframework.web.bind.annotation.RestController;
 import vacademy.io.admin_core_service.features.admin_activity_logs.annotation.Auditable;
 import vacademy.io.admin_core_service.features.fee_control.dto.BounceRequestDTO;
 import vacademy.io.admin_core_service.features.fee_control.dto.FeeRefundDTO;
+import vacademy.io.admin_core_service.features.fee_control.dto.PaymentStandingDTO;
+import vacademy.io.admin_core_service.features.fee_control.dto.PaymentStandingRequestDTO;
 import vacademy.io.admin_core_service.features.fee_control.dto.PendingApprovalsDTO;
 import vacademy.io.admin_core_service.features.fee_control.dto.RefundCompleteDTO;
 import vacademy.io.admin_core_service.features.fee_control.dto.RefundDecisionDTO;
@@ -45,6 +47,27 @@ public class FeeRefundController {
             @RequestParam("instituteId") String instituteId,
             @AuthenticationPrincipal CustomUserDetails user) {
         return ResponseEntity.ok(refundService.describe(user, instituteId, paymentLogId));
+    }
+
+    /**
+     * Where many payments stand at once: refunded, pending, returned, and what the caller may do
+     * with each. {@code ids} are payment ids or ids of the fee receipts issued for them.
+     */
+    @PostMapping("/refunds/payments/standing")
+    public ResponseEntity<List<PaymentStandingDTO>> standing(
+            @RequestBody PaymentStandingRequestDTO request,
+            @AuthenticationPrincipal CustomUserDetails user) {
+        return ResponseEntity.ok(refundService.standing(user, request == null ? null : request.getInstituteId(),
+                request == null ? null : request.getIds()));
+    }
+
+    /** A learner's paid and returned payments in the institute with where each stands, newest first. */
+    @GetMapping("/refunds/payments")
+    public ResponseEntity<List<PaymentStandingDTO>> standingOfLearner(
+            @RequestParam("instituteId") String instituteId,
+            @RequestParam("userId") String userId,
+            @AuthenticationPrincipal CustomUserDetails user) {
+        return ResponseEntity.ok(refundService.standingOfLearner(user, instituteId, userId));
     }
 
     /** Refunds and returned payments, newest first. {@code status} and {@code kind} are optional. */
@@ -105,6 +128,20 @@ public class FeeRefundController {
             @RequestBody(required = false) RefundDecisionDTO decision,
             @AuthenticationPrincipal CustomUserDetails user) {
         return ResponseEntity.ok(refundService.decide(user, refundId, false, decision == null ? null : decision.getNote()));
+    }
+
+    /** The requester (or an institute admin) takes back a request that is still waiting. */
+    @PostMapping("/refunds/{refundId}/withdraw")
+    @Auditable(
+            entityType = "PAYMENT",
+            action = "STATUS_CHANGE",
+            entityIdExpr = "#refundId",
+            descriptionExpr = "'withdrew a refund request'")
+    public ResponseEntity<FeeRefundDTO> withdraw(
+            @PathVariable String refundId,
+            @RequestBody(required = false) RefundDecisionDTO decision,
+            @AuthenticationPrincipal CustomUserDetails user) {
+        return ResponseEntity.ok(refundService.withdraw(user, refundId, decision == null ? null : decision.getNote()));
     }
 
     @PostMapping("/refunds/{refundId}/complete")

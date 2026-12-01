@@ -11,12 +11,13 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
-import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
 import vacademy.io.admin_core_service.features.centre.service.CentreFilter;
 import vacademy.io.admin_core_service.features.centre.service.CentreScopeGuard;
 import vacademy.io.admin_core_service.features.centre.service.CollectionRights;
 import vacademy.io.admin_core_service.features.fee_control.dto.BounceRequestDTO;
 import vacademy.io.admin_core_service.features.fee_control.dto.FeeRefundDTO;
+import vacademy.io.admin_core_service.features.fee_control.dto.ModeTotalDTO;
+import vacademy.io.admin_core_service.features.fee_control.dto.PaymentStandingDTO;
 import vacademy.io.admin_core_service.features.fee_control.dto.PendingApprovalsDTO;
 import vacademy.io.admin_core_service.features.fee_control.dto.PendingConcessionDTO;
 import vacademy.io.admin_core_service.features.fee_control.dto.RefundBillDTO;
@@ -26,6 +27,7 @@ import vacademy.io.admin_core_service.features.fee_control.dto.RefundSummaryDTO;
 import vacademy.io.admin_core_service.features.fee_control.dto.RefundTotalDTO;
 import vacademy.io.admin_core_service.features.fee_control.dto.RefundablePaymentDTO;
 import vacademy.io.admin_core_service.features.fee_control.entity.FeeRefund;
+import vacademy.io.admin_core_service.features.fee_control.repository.FeeDayQuery;
 import vacademy.io.admin_core_service.features.fee_control.repository.FeeRefundRepository;
 import vacademy.io.admin_core_service.features.fee_management.entity.StudentFeeAllocationLedger;
 import vacademy.io.admin_core_service.features.fee_management.entity.StudentFeePayment;
@@ -45,8 +47,12 @@ import vacademy.io.common.exceptions.VacademyException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -85,6 +91,7 @@ public class FeeRefundService {
     private static final String REFUND_ROW = "REFUND";
     private static final int LIST_LIMIT = 500;
     private static final int MAX_RANGE_DAYS = 366;
+    private static final int MAX_STANDING_IDS = 200;
 
     private final FeeRefundRepository refundRepository;
     private final PaymentLogRepository paymentLogRepository;
@@ -95,9 +102,11 @@ public class FeeRefundService {
     private final OneOffDueService oneOffDueService;
     private final FeeControlGuard feeControlGuard;
     private final FeeApprovals feeApprovals;
-    private final InstituteAccessValidator instituteAccessValidator;
     private final CentreScopeGuard centreScopeGuard;
     private final CollectionRights collectionRights;
+    private final FeeControlAccess access;
+    private final FeeDayQuery dayQuery;
+    private final FeeReceiptLinks receiptLinks;
     private final ObjectMapper objectMapper;
 
     @PersistenceContext
@@ -111,10 +120,10 @@ public class FeeRefundService {
         requireStaffOf(user, instituteId);
         requireEnabled(instituteId);
         PaymentLog payment = paymentOf(instituteId, paymentLogId);
-        centreScopeGuard.requirePayment(user, instituteId, paymentLogId);
+        requireMaySee(user, instituteId, payment);
         Standing standing = standing(payment);
         List<FeeRefundDTO> refunds = new ArrayList<>();
-        for (FeeRefund refund : refundRepository.findByPaymentLogIdOrderByCreatedAtAsc(paymentLogId)) {
+        for (FeeRefund refund : refundRepository.findByPaymentLogIdOrderByCreatedAtAsc(payment.getId())) {
             refunds.add(toDto(refund));
         }
         List<RefundBillDTO> bills = new ArrayList<>();
@@ -122,10 +131,10 @@ public class FeeRefundService {
             bills.add(RefundBillDTO.builder().studentFeePaymentId(bill.billId()).amount(bill.allocated())
                     .dueDate(bill.dueDate()).build());
         }
-        BigDecimal reserved = refundRepository.sumRefunds(paymentLogId, OPEN);
+        BigDecimal reserved = refundRepository.sumRefunds(payment.getId(), OPEN);
         boolean paid = "PAID".equalsIgnoreCase(payment.getPaymentStatus());
         return RefundablePaymentDTO.builder()
-                .paymentLogId(paymentLogId)
+                .paymentLogId(payment.getId())
                 .userId(payment.getUserId())
                 .subOrgId(payment.getSubOrgId())
                 .paymentAmount(amountOf(payment))
@@ -141,30 +150,183 @@ public class FeeRefundService {
                 .build();
     }
 
-    /** Refunds and returns of the institute, newest first; a caller limited to centres sees only theirs. */
+    /**
+     * Where each of these payments stands, for a list that shows many at once. {@code ids} are
+     * payment ids or ids of the fee receipts issued for them; an id that names no payment of
+     * this institute, or one the caller may not see, is left out of the answer.
+     */
+    @Transactional(readOnly = true)
+    public List<PaymentStandingDTO> standing(CustomUserDetails user, String instituteId, List<String> ids) {
+        if (!StringUtils.hasText(instituteId)) {
+            throw refused("institute_id is required");
+        }
+        requireStaffOf(user, instituteId);
+        requireEnabled(instituteId);
+        if (ids != null && ids.size() > MAX_STANDING_IDS) {
+            throw refused("Ask about at most " + MAX_STANDING_IDS + " payments at a time.");
+        }
+        FeeControlAccess.RefundView view = access.refundView(user, instituteId);
+        List<PaymentStandingDTO> out = new ArrayList<>();
+        Set<String> asked = new LinkedHashSet<>(ids == null ? List.<String>of() : ids);
+        for (String id : asked) {
+            if (!StringUtils.hasText(id)) {
+                continue;
+            }
+            PaymentLog payment;
+            try {
+                payment = paymentOf(instituteId, id);
+            } catch (ForbiddenException | VacademyException notOurs) {
+                continue;
+            }
+            PaymentStandingDTO standing = standingOf(user, instituteId, id, payment, view);
+            if (standing != null) {
+                out.add(standing);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * A learner's paid and returned payments in this institute, newest first, with where each
+     * stands: the payments recorded on the plan and the ones recorded against instalments
+     * alike. Payments the caller may not see are left out.
+     */
+    @Transactional(readOnly = true)
+    public List<PaymentStandingDTO> standingOfLearner(CustomUserDetails user, String instituteId, String learnerUserId) {
+        if (!StringUtils.hasText(instituteId) || !StringUtils.hasText(learnerUserId)) {
+            throw refused("instituteId and userId are required");
+        }
+        requireStaffOf(user, instituteId);
+        requireEnabled(instituteId);
+        FeeControlAccess.RefundView view = access.refundView(user, instituteId);
+        @SuppressWarnings("unchecked")
+        List<Object> rows = entityManager.createNativeQuery("""
+                        SELECT pl.id FROM payment_log pl
+                         WHERE pl.user_id = :userId
+                           AND pl.payment_status IN ('PAID', 'BOUNCED')
+                         ORDER BY pl.created_at DESC, pl.id DESC
+                         LIMIT :limit
+                        """)
+                .setParameter("userId", learnerUserId)
+                .setParameter("limit", MAX_STANDING_IDS)
+                .getResultList();
+        List<PaymentStandingDTO> out = new ArrayList<>();
+        for (Object row : rows) {
+            PaymentLog payment;
+            try {
+                payment = paymentOf(instituteId, row.toString());
+            } catch (ForbiddenException | VacademyException notOurs) {
+                continue; // a payment of another institute the learner also studies at
+            }
+            PaymentStandingDTO standing = standingOf(user, instituteId, payment.getId(), payment, view);
+            if (standing != null) {
+                out.add(standing);
+            }
+        }
+        return out;
+    }
+
+    private PaymentStandingDTO standingOf(CustomUserDetails user, String instituteId, String askedId,
+            PaymentLog payment, FeeControlAccess.RefundView view) {
+        // An admin handles every payment of the institute; anyone else is asked per payment.
+        boolean handles = access.isAdmin(user, instituteId) || mayHandle(user, instituteId, payment);
+        if (!handles && !access.covers(view, payment.getSubOrgId(), payment.getUserId())) {
+            return null;
+        }
+        BigDecimal amount = amountOf(payment);
+        BigDecimal completed = refundRepository.sumRefunds(payment.getId(), DONE);
+        BigDecimal reserved = refundRepository.sumRefunds(payment.getId(), OPEN);
+        boolean paid = "PAID".equalsIgnoreCase(payment.getPaymentStatus());
+        boolean returned = PaymentVoidService.BOUNCED.equalsIgnoreCase(payment.getPaymentStatus());
+        boolean handRecorded = PaymentDateDefaults.isHandRecorded(payment.getVendor());
+        boolean onRecord = refundRepository.existsLiveForPayment(payment.getId());
+        BigDecimal balance = paid ? RefundMath.refundable(amount, completed, reserved) : BigDecimal.ZERO.setScale(2);
+        return PaymentStandingDTO.builder()
+                .id(askedId)
+                .paymentLogId(payment.getId())
+                .userId(payment.getUserId())
+                .subOrgId(payment.getSubOrgId())
+                .paymentAmount(amount)
+                .currency(payment.getCurrency())
+                .paymentStatus(payment.getPaymentStatus())
+                .vendor(payment.getVendor())
+                .handRecorded(handRecorded)
+                .paymentMode(payment.getPaymentMode())
+                .paymentReference(payment.getPaymentReference())
+                .paymentDate(BusinessDates.dayOf(payment.getDate()))
+                .recordedAt(payment.getCreatedAt())
+                .refundedAmount(RefundMath.money(completed))
+                .pendingAmount(RefundMath.money(reserved))
+                .netAmount(returned ? BigDecimal.ZERO.setScale(2)
+                        : RefundMath.money(amount.subtract(completed).max(BigDecimal.ZERO)))
+                .refundableBalance(balance)
+                .refundState(RefundMath.stateOf(returned, amount, completed, reserved))
+                .refundOnRecord(onRecord)
+                .inAccountHistory(hasAccountHistoryLine(payment.getId()))
+                .canRequestRefund(paid && handles && balance.signum() > 0)
+                .canMarkReturned(paid && handles && handRecorded && !onRecord)
+                .build();
+    }
+
+    /** Whether the payment was booked to the learner's account ledger as a credit of its own. */
+    private boolean hasAccountHistoryLine(String paymentLogId) {
+        Object found = entityManager.createNativeQuery("""
+                        SELECT COUNT(*) FROM user_account_ledger l
+                         WHERE l.reference_id = :id AND l.event_type = 'CREDIT_PAYMENT'
+                        """)
+                .setParameter("id", paymentLogId)
+                .getSingleResult();
+        return decimal(found).signum() > 0;
+    }
+
+    /**
+     * Refunds and returns of the institute, newest first, for those who may read them
+     * ({@link FeeControlAccess#refundView}): the admin, someone who decides, and a centre's
+     * collecting staff, each within the centres they reach.
+     */
     @Transactional(readOnly = true)
     public List<FeeRefundDTO> list(CustomUserDetails user, String instituteId, String status, String kind,
             List<String> subOrgIds) {
         requireStaffOf(user, instituteId);
         requireEnabled(instituteId);
-        CentreFilter centres = CentreFilter.of(centreScopeGuard.scopedSubOrgIds(user, instituteId, subOrgIds));
+        FeeControlAccess.RefundView view = access.requireRefundView(user, instituteId);
+        CentreFilter centres = CentreFilter.of(subOrgIds);
+        Map<String, Boolean> seen = new HashMap<>();
         List<FeeRefundDTO> out = new ArrayList<>();
         for (FeeRefund refund : refundRepository.findOfInstitute(instituteId, oneOf(status, ALL_STATUSES, "status"),
                 oneOf(kind, ALL_KINDS, "kind"), PageRequest.of(0, LIST_LIMIT))) {
-            if (centres.isOff() || centres.matches(refund.getSubOrgId())) {
+            if (!centres.isOff() && !centres.matches(refund.getSubOrgId())) {
+                continue;
+            }
+            // One answer per centre, or per learner for a record filed under no centre.
+            String key = refund.getSubOrgId() != null ? "c:" + refund.getSubOrgId() : "u:" + refund.getUserId();
+            if (seen.computeIfAbsent(key, k -> access.covers(view, refund.getSubOrgId(), refund.getUserId()))) {
                 out.add(toDto(refund));
             }
         }
         return out;
     }
 
-    /** Completed refunds of a date range by the day the money went back, per centre and mode. */
+    /**
+     * Collected, refunded and net for a date range, for the centres the caller may read
+     * ({@link FeeControlAccess#refundView}) narrowed to the ones asked for.
+     *
+     * <p>Collected is exactly what day close counts: the hand-recorded payments of
+     * {@link FeeDayQuery} that are PAID, by the day they count on ({@link BusinessDates}) in the
+     * institute's time zone, added up by {@link DayCloseMath}. Payments returned unpaid are
+     * left out of it and reported on their own; voided ones are in neither. Refunded is the
+     * completed refunds by the day the money went back. Net is collected less the refunds of
+     * those same payments: a refund of a payment that is not hand-recorded (an online one) is in
+     * {@code refunded} and named in {@code refundedOutsideCollected}, and is not taken off.
+     */
     @Transactional(readOnly = true)
     public RefundSummaryDTO summary(CustomUserDetails user, String instituteId, List<String> subOrgIds,
             LocalDate from, LocalDate to) {
         requireStaffOf(user, instituteId);
         requireEnabled(instituteId);
-        LocalDate today = LocalDate.now(feeControlGuard.zoneOf(instituteId));
+        FeeControlAccess.RefundView view = access.requireRefundView(user, instituteId);
+        ZoneId zone = feeControlGuard.zoneOf(instituteId);
+        LocalDate today = LocalDate.now(zone);
         LocalDate last = to != null ? to : today;
         LocalDate first = from != null ? from : last.minusDays(29);
         if (first.isAfter(last)) {
@@ -173,31 +335,153 @@ public class FeeRefundService {
         if (first.plusDays(MAX_RANGE_DAYS).isBefore(last)) {
             throw refused("Choose a range of at most " + MAX_RANGE_DAYS + " days.");
         }
-        CentreFilter centres = CentreFilter.of(centreScopeGuard.scopedSubOrgIds(user, instituteId, subOrgIds));
+        Set<String> scope = summaryScope(view, instituteId, subOrgIds);
+
+        // Refunded, by the day the money went back.
+        List<FeeRefund> refunds = new ArrayList<>();
+        for (FeeRefund refund : refundRepository.findCompletedRefunds(instituteId, first, last)) {
+            if (scope.contains(centreKey(refund.getSubOrgId()))) {
+                refunds.add(refund);
+            }
+        }
+        Set<String> notCollectedHere = paymentsNotHandRecorded(refunds);
         Map<String, RefundTotalDTO> rows = new TreeMap<>();
         Map<String, RefundTotalDTO> byCentre = new TreeMap<>();
-        BigDecimal total = BigDecimal.ZERO;
-        int count = 0;
-        for (FeeRefund refund : refundRepository.findCompletedRefunds(instituteId, first, last)) {
-            if (!centres.isOff() && !centres.matches(refund.getSubOrgId())) {
-                continue;
-            }
-            String centre = refund.getSubOrgId() == null ? "" : refund.getSubOrgId();
+        Map<String, BigDecimal> outsideByCentre = new HashMap<>();
+        BigDecimal refunded = BigDecimal.ZERO;
+        BigDecimal outside = BigDecimal.ZERO;
+        for (FeeRefund refund : refunds) {
+            String centre = centreKey(refund.getSubOrgId());
             String mode = DayCloseMath.modeOf(refund.getRefundMode());
             add(rows, refund.getRefundDate() + "|" + centre + "|" + mode, refund, refund.getRefundDate(), mode);
             add(byCentre, centre, refund, null, null);
-            total = total.add(refund.getAmount());
-            count++;
+            refunded = refunded.add(refund.getAmount());
+            if (notCollectedHere.contains(refund.getPaymentLogId())) {
+                outside = outside.add(refund.getAmount());
+                outsideByCentre.merge(centre, refund.getAmount(), BigDecimal::add);
+            }
+        }
+
+        // Collected and returned, from the rows day close reads.
+        List<DayCloseMath.Payment> paid = new ArrayList<>();
+        Map<String, List<DayCloseMath.Payment>> paidByCentre = new HashMap<>();
+        Map<String, BigDecimal> returnedByCentre = new HashMap<>();
+        Set<String> returnedPayments = new HashSet<>();
+        BigDecimal returned = BigDecimal.ZERO;
+        if (!scope.isEmpty()) {
+            for (FeeDayQuery.Row row : dayQuery.payments(instituteId, scope, first, last, zone)) {
+                String centre = centreKey(row.subOrgId());
+                if ("PAID".equalsIgnoreCase(row.status())) {
+                    DayCloseMath.Payment payment = new DayCloseMath.Payment(row.paymentLogId(), row.paymentGroupId(),
+                            row.amount(), row.mode(), row.currency());
+                    paid.add(payment);
+                    paidByCentre.computeIfAbsent(centre, c -> new ArrayList<>()).add(payment);
+                } else if (PaymentVoidService.BOUNCED.equalsIgnoreCase(row.status())) {
+                    BigDecimal amount = row.amount() == null ? BigDecimal.ZERO : row.amount();
+                    returned = returned.add(amount);
+                    returnedByCentre.merge(centre, amount, BigDecimal::add);
+                    returnedPayments.add(StringUtils.hasText(row.paymentGroupId()) ? row.paymentGroupId() : row.paymentLogId());
+                }
+            }
+        }
+        DayCloseMath.Expected collected = DayCloseMath.expected(paid);
+        List<ModeTotalDTO> modes = new ArrayList<>();
+        for (DayCloseMath.ModeTotal total : collected.totals()) {
+            modes.add(new ModeTotalDTO(total.mode(), total.amount(), total.count()));
+        }
+
+        Set<String> centresWithFigures = new java.util.TreeSet<>(byCentre.keySet());
+        centresWithFigures.addAll(paidByCentre.keySet());
+        centresWithFigures.addAll(returnedByCentre.keySet());
+        List<RefundTotalDTO> centreRows = new ArrayList<>();
+        for (String centre : centresWithFigures) {
+            RefundTotalDTO row = byCentre.get(centre);
+            if (row == null) {
+                row = RefundTotalDTO.builder().subOrgId(centre.isEmpty() ? null : centre)
+                        .refunded(BigDecimal.ZERO.setScale(2)).build();
+            }
+            DayCloseMath.Expected ofCentre = DayCloseMath.expected(paidByCentre.getOrDefault(centre, List.of()));
+            row.setCollected(ofCentre.totalAmount());
+            row.setCollectedCount(ofCentre.paymentCount());
+            row.setReturned(RefundMath.money(returnedByCentre.getOrDefault(centre, BigDecimal.ZERO)));
+            row.setNet(RefundMath.money(ofCentre.totalAmount().subtract(row.getRefunded())
+                    .add(outsideByCentre.getOrDefault(centre, BigDecimal.ZERO))));
+            centreRows.add(row);
         }
         return RefundSummaryDTO.builder()
                 .instituteId(instituteId)
                 .from(first)
                 .to(last)
-                .refunded(RefundMath.money(total))
-                .count(count)
-                .byCentre(new ArrayList<>(byCentre.values()))
+                .timeZone(zone.getId())
+                .collected(collected.totalAmount())
+                .collectedCount(collected.paymentCount())
+                .collectedModes(modes)
+                .refunded(RefundMath.money(refunded))
+                .count(refunds.size())
+                .refundedCount(refunds.size())
+                .refundedOutsideCollected(RefundMath.money(outside))
+                .net(RefundMath.money(collected.totalAmount().subtract(refunded).add(outside)))
+                .returned(RefundMath.money(returned))
+                .returnedCount(returnedPayments.size())
+                .byCentre(centreRows)
                 .rows(new ArrayList<>(rows.values()))
                 .build();
+    }
+
+    /**
+     * The centres a summary covers, as keys ({@link FeeDayQuery#INSTITUTE_ITSELF} for the
+     * institute itself): what the caller may read, narrowed to what was asked for. Nothing
+     * asked for means everything the caller may read.
+     */
+    private Set<String> summaryScope(FeeControlAccess.RefundView view, String instituteId, List<String> requested) {
+        Set<String> reach = new LinkedHashSet<>();
+        if (view.all()) {
+            reach.add(FeeDayQuery.INSTITUTE_ITSELF);
+            reach.addAll(access.centresOf(instituteId).keySet());
+        } else {
+            reach.addAll(view.centres());
+        }
+        CentreFilter asked = CentreFilter.of(requested);
+        if (asked.isOff()) {
+            return reach;
+        }
+        Set<String> scope = new LinkedHashSet<>();
+        for (String centre : reach) {
+            if (asked.matches(centre.isEmpty() ? null : centre)) {
+                scope.add(centre);
+            }
+        }
+        return scope;
+    }
+
+    private static String centreKey(String subOrgId) {
+        return StringUtils.hasText(subOrgId) ? subOrgId : FeeDayQuery.INSTITUTE_ITSELF;
+    }
+
+    /** Of these refunds' payments, the ones day close does not count: not recorded by hand. */
+    private Set<String> paymentsNotHandRecorded(List<FeeRefund> refunds) {
+        Set<String> ids = new HashSet<>();
+        for (FeeRefund refund : refunds) {
+            ids.add(refund.getPaymentLogId());
+        }
+        Set<String> out = new HashSet<>();
+        if (ids.isEmpty()) {
+            return out;
+        }
+        @SuppressWarnings("unchecked")
+        List<Object> rows = entityManager.createNativeQuery("""
+                        SELECT pl.id FROM payment_log pl
+                         WHERE pl.id IN (:ids)
+                           AND (pl.vendor IS NULL OR UPPER(pl.vendor) NOT IN ('MANUAL', 'OFFLINE'))
+                        """)
+                .setParameter("ids", ids)
+                .getResultList();
+        for (Object row : rows) {
+            if (row != null) {
+                out.add(row.toString());
+            }
+        }
+        return out;
     }
 
     private static void add(Map<String, RefundTotalDTO> into, String key, FeeRefund refund, LocalDate day, String mode) {
@@ -373,6 +657,40 @@ public class FeeRefundService {
         return toDto(refundRepository.save(refund));
     }
 
+    /**
+     * Takes back a request that is still waiting for a decision, by the person who raised it
+     * or the institute's admin. The amount it held on the payment is free again. Stored as
+     * REJECTED with a decision note that starts with {@link FeeRefund#WITHDRAWN_NOTE}, which
+     * {@link FeeRefundDTO#isWithdrawn()} reads back; who decides a request is unchanged.
+     */
+    @Transactional
+    public FeeRefundDTO withdraw(CustomUserDetails user, String refundId, String reason) {
+        FeeRefund refund = refundRepository.findForUpdate(refundId)
+                .orElseThrow(() -> refused(FeeControlRefusal.NOT_FOUND, "Refund not found"));
+        String instituteId = refund.getInstituteId();
+        requireStaffOf(user, instituteId);
+        requireEnabled(instituteId);
+        boolean ownRequest = StringUtils.hasText(refund.getRequestedBy())
+                && refund.getRequestedBy().equals(user.getUserId());
+        if (!ownRequest && !access.isAdmin(user, instituteId)) {
+            throw new ForbiddenException(
+                    "Access denied: only the person who raised this request or an institute admin can withdraw it");
+        }
+        if (!FeeRefund.KIND_REFUND.equals(refund.getKind()) || !FeeRefund.REQUESTED.equals(refund.getStatus())) {
+            throw refused(FeeControlRefusal.WRONG_STATUS,
+                    "Only a request that is still waiting for a decision can be withdrawn (status: "
+                            + refund.getStatus() + ").");
+        }
+        String why = trim(reason, 1900);
+        refund.setStatus(FeeRefund.REJECTED);
+        refund.setDecidedBy(user.getUserId());
+        refund.setDecidedAt(LocalDateTime.now());
+        refund.setDecisionNote(StringUtils.hasText(why) ? FeeRefund.WITHDRAWN_NOTE + ": " + why : FeeRefund.WITHDRAWN_NOTE);
+        log.info("[FeeRefund] withdrawn refund={} paymentLog={} institute={} by={}", refund.getId(),
+                refund.getPaymentLogId(), instituteId, user.getUserId());
+        return toDto(refundRepository.save(refund));
+    }
+
     @Transactional
     public FeeRefundDTO complete(CustomUserDetails user, String refundId, RefundCompleteDTO how) {
         FeeRefund refund = refundRepository.findForUpdate(refundId).orElseThrow(() -> refused(FeeControlRefusal.NOT_FOUND, "Refund not found"));
@@ -532,9 +850,32 @@ public class FeeRefundService {
 
     /** A staff principal who is a member of the institute; the root flag is not read. */
     private void requireStaffOf(CustomUserDetails user, String instituteId) {
-        instituteAccessValidator.requireInstituteMember(user, instituteId);
-        if (!instituteAccessValidator.isStaffPrincipal(user)) {
-            throw new ForbiddenException("Access denied: staff only");
+        access.requireStaffOf(user, instituteId);
+    }
+
+    /**
+     * Reading what a payment holds: whoever may record payments for its learner
+     * ({@link #requireMayHandle}), or whoever may read the refunds of its centre.
+     */
+    private void requireMaySee(CustomUserDetails user, String instituteId, PaymentLog payment) {
+        if (!maySee(user, instituteId, payment, access.refundView(user, instituteId))) {
+            throw new ForbiddenException("Access denied: you cannot see refunds of this payment");
+        }
+    }
+
+    private boolean maySee(CustomUserDetails user, String instituteId, PaymentLog payment,
+            FeeControlAccess.RefundView view) {
+        return view.all() || mayHandle(user, instituteId, payment)
+                || access.covers(view, payment.getSubOrgId(), payment.getUserId());
+    }
+
+    /** {@link #requireMayHandle} as a question. */
+    private boolean mayHandle(CustomUserDetails user, String instituteId, PaymentLog payment) {
+        try {
+            requireMayHandle(user, instituteId, payment);
+            return true;
+        } catch (ForbiddenException | VacademyException refused) {
+            return false;
         }
     }
 
@@ -567,8 +908,16 @@ public class FeeRefundService {
         if (!StringUtils.hasText(paymentLogId)) {
             throw refused("payment_log_id is required");
         }
-        PaymentLog payment = paymentLogRepository.findById(paymentLogId)
-                .orElseThrow(() -> refused(FeeControlRefusal.NOT_FOUND, "Payment not found"));
+        PaymentLog payment = paymentLogRepository.findById(paymentLogId).orElse(null);
+        if (payment == null) {
+            // Not a payment's own id: the id of the fee receipt issued for it, which is how a
+            // payment recorded against instalments is listed where the payment itself is not.
+            String ofReceipt = receiptLinks.paymentIdOfReceipt(instituteId, paymentLogId);
+            payment = ofReceipt == null ? null : paymentLogRepository.findById(ofReceipt).orElse(null);
+        }
+        if (payment == null) {
+            throw refused(FeeControlRefusal.NOT_FOUND, "Payment not found");
+        }
         try {
             paymentVoidService.assertBelongsToInstitute(payment, instituteId);
         } catch (VacademyException e) {
@@ -735,6 +1084,7 @@ public class FeeRefundService {
                 .decidedBy(refund.getDecidedBy())
                 .decidedAt(refund.getDecidedAt())
                 .decisionNote(refund.getDecisionNote())
+                .withdrawn(refund.isWithdrawn())
                 .completedBy(refund.getCompletedBy())
                 .completedAt(refund.getCompletedAt())
                 .createdAt(refund.getCreatedAt())

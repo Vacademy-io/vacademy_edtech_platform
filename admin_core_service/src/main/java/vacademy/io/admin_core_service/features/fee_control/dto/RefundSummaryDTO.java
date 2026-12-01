@@ -13,7 +13,15 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/** Completed refunds of a date range: the total, per centre, and per day, centre and mode. Returned payments are not refunds and are not counted here. */
+/**
+ * Collected, refunded and net for a date range, on the same footing as day close: the same
+ * centres, the same business dates and the same payments. {@code collected} is hand-recorded
+ * payments that are paid; {@code returned} is those returned unpaid (in neither collected nor
+ * refunded); {@code refunded} is completed refunds by the day the money went back;
+ * {@code net} is collected less the refunds of those payments ({@code refundedOutsideCollected}
+ * is the part of refunded that belongs to payments not counted in collected). {@code byCentre}
+ * carries the same figures per centre; {@code rows} is refunds per day, centre and mode.
+ */
 @Data
 @Builder
 @NoArgsConstructor
@@ -24,8 +32,18 @@ public class RefundSummaryDTO {
     private String instituteId;
     private LocalDate from;
     private LocalDate to;
+    private String timeZone;
+    private BigDecimal collected;
+    private int collectedCount;
+    private List<ModeTotalDTO> collectedModes;
     private BigDecimal refunded;
+    /** The number of refunds; the same as {@code refundedCount}, kept under its first name. */
     private int count;
+    private int refundedCount;
+    private BigDecimal refundedOutsideCollected;
+    private BigDecimal net;
+    private BigDecimal returned;
+    private int returnedCount;
     private List<RefundTotalDTO> byCentre;
     private List<RefundTotalDTO> rows;
 }

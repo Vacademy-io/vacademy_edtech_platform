@@ -1294,4 +1294,390 @@ class FeeApprovalsRefundsDatabaseProofIT {
         }
         feeControl(Map.of());
     }
+
+    // ------------------------------------------------------------------ 7. rights, withdrawals, the summary, both ways of recording
+
+    @Autowired private vacademy.io.admin_core_service.features.fee_control.controller.FeeControlMeController whatMayIDo;
+
+    private vacademy.io.admin_core_service.features.fee_control.dto.FeeControlMeDTO me(CustomUserDetails who) {
+        as(inst, who);
+        vacademy.io.admin_core_service.features.fee_control.dto.FeeControlMeDTO answer = whatMayIDo.me(inst, who).getBody();
+        assertNotNull(answer);
+        return answer;
+    }
+
+    private static void nothingAllowed(vacademy.io.admin_core_service.features.fee_control.dto.FeeControlMeDTO me) {
+        assertFalse(me.isCanDecide());
+        assertFalse(me.isCanManageLock());
+        assertFalse(me.isCanReopenDay());
+        assertFalse(me.isCanCloseInstituteLevel());
+        assertFalse(me.isCanViewRefunds());
+        assertFalse(me.isCanRequestRefund());
+        assertTrue(me.getCloseCentres().isEmpty());
+    }
+
+    private RefundSummaryDTO summaryOf(LocalDate day, List<String> centres, CustomUserDetails who) {
+        as(inst, who);
+        return refunds.summary(inst, centres, day, day, who).getBody();
+    }
+
+    private static String codeOf(VacademyException refusal) {
+        return refusal instanceof vacademy.io.admin_core_service.features.fee_control.service.FeeControlRefusal coded
+                ? coded.getCode() : null;
+    }
+
+    @Test
+    @Order(7)
+    void rightsAreAnsweredOnceWithdrawalsFreeTheBalanceAndTheSummaryStandsOnTheDayCloseFooting() {
+        learner(a(20), inst, batchA, inviteHo, paymentOption, cpo, centreA);
+        learner(b(20), inst, batchB, inviteHo, paymentOption, cpo, centreB);
+        learner(h(20), inst, batchHo, inviteHo, paymentOption, cpo, null);
+        learner(h(21), inst, batchHo, inviteHo, paymentOption, cpo, null);
+        setting("CENTRE_SETTING", "Centres", Map.of("scopeFinanceToCentre", false, "centreCollection", false));
+        approvalRoles(List.of());
+
+        // ---- What may I do, with every switch off: answered, never refused.
+        feeControl(Map.of());
+        var adminOff = me(admin);
+        assertTrue(adminOff.isCanManageLock());
+        assertTrue(adminOff.isCanDecide());
+        assertFalse(adminOff.isCanReopenDay());
+        assertFalse(adminOff.isCanCloseInstituteLevel());
+        assertFalse(adminOff.isCanViewRefunds());
+        assertFalse(adminOff.isCanRequestRefund());
+        assertTrue(adminOff.getCloseCentres().isEmpty());
+        nothingAllowed(me(teacher));
+        nothingAllowed(me(centreStaff));
+        nothingAllowed(me(rootLearner));
+        nothingAllowed(me(rootTeacher));
+        as(otherInst, otherAdmin);
+        nothingAllowed(whatMayIDo.me(inst, otherAdmin).getBody());
+        as(inst, admin);
+        nothingAllowed(whatMayIDo.me(null, admin).getBody());
+        as(inst, admin);
+        nothingAllowed(whatMayIDo.me(inst, null).getBody());
+
+        // ---- With refunds and day close on.
+        feeControl(Map.of("refunds", true, "dayClose", true));
+        var adminOn = me(admin);
+        assertTrue(adminOn.isCanReopenDay());
+        assertTrue(adminOn.isCanCloseInstituteLevel());
+        assertTrue(adminOn.isCanViewRefunds());
+        assertTrue(adminOn.isCanRequestRefund());
+        assertEquals(Set.of(centreA, centreB),
+                adminOn.getCloseCentres().stream().map(c -> c.getId()).collect(java.util.stream.Collectors.toSet()));
+        assertTrue(adminOn.getCloseCentres().stream().anyMatch(c -> ("Centre A " + run).equals(c.getName())));
+        // Head-office staff with no centre: may record (so may ask for a refund), reads no lists, closes nothing.
+        var teacherOn = me(teacher);
+        assertFalse(teacherOn.isCanDecide());
+        assertFalse(teacherOn.isCanManageLock());
+        assertFalse(teacherOn.isCanViewRefunds());
+        assertTrue(teacherOn.isCanRequestRefund());
+        assertTrue(teacherOn.getCloseCentres().isEmpty());
+        assertFalse(teacherOn.isCanCloseInstituteLevel());
+        // The root flag gives nothing.
+        assertFalse(me(rootTeacher).isCanDecide());
+        assertFalse(me(rootTeacher).isCanViewRefunds());
+        nothingAllowed(me(rootLearner));
+        // A centre's staff while the institute does not let centres collect: nothing.
+        nothingAllowed(me(centreStaff));
+
+        LocalDate day = today.minusDays(7);
+        String centrePaid = pay(a(20), "1000", day, "CASH", admin, List.of(bills(a(20)).get(0)));
+        String centreReceipt = (String) receipts(a(20)).get(0).get("id");
+
+        // ---- Reading refunds: the same people who collect or close for the centre, or who decide.
+        as(inst, centreStaff);
+        assertThrows(ForbiddenException.class, () -> refunds.list(inst, null, null, null, centreStaff));
+        as(inst, centreStaff);
+        assertThrows(ForbiddenException.class, () -> refunds.summary(inst, null, day, day, centreStaff));
+        as(inst, centreStaff);
+        assertThrows(ForbiddenException.class, () -> refunds.describe(centrePaid, inst, centreStaff));
+        as(inst, centreStaff);
+        assertTrue(refunds.standing(new vacademy.io.admin_core_service.features.fee_control.dto.PaymentStandingRequestDTO(inst,
+                List.of(centrePaid)), centreStaff).getBody().isEmpty());
+        as(inst, teacher);
+        assertThrows(ForbiddenException.class, () -> refunds.list(inst, null, null, null, teacher));
+        as(inst, teacher);
+        assertThrows(ForbiddenException.class, () -> refunds.summary(inst, null, day, day, teacher));
+        as(inst, rootTeacher);
+        assertThrows(ForbiddenException.class, () -> refunds.list(inst, null, null, null, rootTeacher));
+        // Someone who decides reads them.
+        approvalRoles(List.of("ACCOUNTS HEAD"));
+        as(inst, approver);
+        assertNotNull(refunds.list(inst, null, null, null, approver).getBody());
+        assertTrue(me(approver).isCanViewRefunds());
+        assertTrue(me(approver).isCanDecide());
+        assertFalse(me(admin).isCanDecide(), "with roles configured the admin decides only when the list names ADMIN");
+        approvalRoles(List.of());
+        // Once the institute lets its centres collect, the centre's staff read and close their own centre.
+        setting("CENTRE_SETTING", "Centres", Map.of("scopeFinanceToCentre", false, "centreCollection", true));
+        var centreOn = me(centreStaff);
+        assertTrue(centreOn.isCanViewRefunds());
+        assertTrue(centreOn.isCanRequestRefund());
+        assertFalse(centreOn.isCanCloseInstituteLevel());
+        assertFalse(centreOn.isCanReopenDay());
+        assertFalse(centreOn.isCanDecide());
+        assertEquals(List.of(centreA), centreOn.getCloseCentres().stream().map(c -> c.getId()).toList());
+        as(inst, centreStaff);
+        assertNotNull(refunds.describe(centrePaid, inst, centreStaff).getBody());
+        as(inst, centreStaff);
+        assertNotNull(dayClose.preview(inst, centreA, day, centreStaff).getBody());
+        as(inst, centreStaff);
+        assertThrows(ForbiddenException.class, () -> dayClose.preview(inst, centreB, day, centreStaff));
+
+        // ---- The summary: collected, refunded and net on the footing of day close.
+        String planPaid = planPayment(a(20), 500, day, "UPI", admin);
+        pay(b(20), "700", day, "CHEQUE", admin, List.of(bills(b(20)).get(0)));
+        String headOfficePaid = pay(h(20), "400", day, "CASH", admin, List.of(bills(h(20)).get(0)));
+        String returnedCheque = pay(h(20), "300", day, "CHEQUE", admin, List.of(bills(h(20)).get(1)));
+        bounce(returnedCheque, null, admin);
+        String mistaken = pay(a(20), "200", day, "CASH", admin, List.of(bills(a(20)).get(1)));
+        as(inst, admin);
+        voidService.voidPayment(mistaken, inst, "entered twice", admin.getUserId());
+        String online = id();
+        db.update("INSERT INTO payment_log (id, status, payment_status, user_id, vendor, payment_amount, currency, date, "
+                + "user_plan_id, created_at) VALUES (?, 'ACTIVE', 'PAID', ?, 'RAZORPAY', 250, 'INR', ?, ?, now())",
+                online, h(20), java.sql.Date.valueOf(day), planOf.get(h(20)));
+        FeeRefundDTO ofCentre = requestRefund(centrePaid, "150", admin);
+        approve(ofCentre.getId(), secondAdmin);
+        complete(ofCentre.getId(), "CASH", day, admin);
+        FeeRefundDTO ofOnline = requestRefund(online, "100", admin);
+        approve(ofOnline.getId(), secondAdmin);
+        complete(ofOnline.getId(), "GATEWAY", day, admin);
+
+        RefundSummaryDTO all = summaryOf(day, null, admin);
+        same("2600", all.getCollected());
+        assertEquals(4, all.getCollectedCount());
+        same("300", all.getReturned());
+        assertEquals(1, all.getReturnedCount());
+        same("250", all.getRefunded());
+        assertEquals(2, all.getRefundedCount());
+        assertEquals(2, all.getCount());
+        same("100", all.getRefundedOutsideCollected());
+        same("2450", all.getNet());
+        assertEquals("Asia/Kolkata", all.getTimeZone());
+        // The same payments, the same day and the same centres as the day previews.
+        BigDecimal previews = BigDecimal.ZERO;
+        for (String centre : java.util.Arrays.asList(centreA, centreB, null)) {
+            as(inst, admin);
+            previews = previews.add(dayClose.preview(inst, centre, day, admin).getBody().getExpected().getTotalAmount());
+        }
+        same(previews.toPlainString(), all.getCollected());
+        // Both ways of recording are in it.
+        as(inst, admin);
+        List<String> previewed = dayClose.preview(inst, centreA, day, admin).getBody().getPayments().stream()
+                .map(p -> p.getPaymentLogId()).toList();
+        assertTrue(previewed.contains(centrePaid) && previewed.contains(planPaid));
+
+        RefundSummaryDTO ofA = summaryOf(day, List.of(centreA), admin);
+        same("1500", ofA.getCollected());
+        same("150", ofA.getRefunded());
+        same("1350", ofA.getNet());
+        same("0", ofA.getReturned());
+        RefundSummaryDTO ofB = summaryOf(day, List.of(centreB), admin);
+        same("700", ofB.getCollected());
+        same("0", ofB.getRefunded());
+        same("700", ofB.getNet());
+        RefundSummaryDTO ofHeadOffice = summaryOf(day,
+                List.of(vacademy.io.admin_core_service.features.centre.service.CentreFilter.NO_CENTRE), admin);
+        same("400", ofHeadOffice.getCollected());
+        same("300", ofHeadOffice.getReturned());
+        same("100", ofHeadOffice.getRefunded());
+        same("100", ofHeadOffice.getRefundedOutsideCollected());
+        same("400", ofHeadOffice.getNet());
+        // A branch at a time adds up to no branch picked.
+        same(all.getCollected().toPlainString(), ofA.getCollected().add(ofB.getCollected()).add(ofHeadOffice.getCollected()));
+        same(all.getRefunded().toPlainString(), ofA.getRefunded().add(ofB.getRefunded()).add(ofHeadOffice.getRefunded()));
+        same(all.getNet().toPlainString(), ofA.getNet().add(ofB.getNet()).add(ofHeadOffice.getNet()));
+        same(all.getReturned().toPlainString(), ofA.getReturned().add(ofB.getReturned()).add(ofHeadOffice.getReturned()));
+        // Per centre inside the one answer.
+        assertEquals(3, all.getByCentre().size());
+        var rowOfA = all.getByCentre().stream().filter(r -> centreA.equals(r.getSubOrgId())).findFirst().orElseThrow();
+        same("1500", rowOfA.getCollected());
+        same("150", rowOfA.getRefunded());
+        same("1350", rowOfA.getNet());
+        assertEquals(2, rowOfA.getCollectedCount());
+        // The centre's own staff get their centre whatever they ask for.
+        same("1500", summaryOf(day, null, centreStaff).getCollected());
+        same("0", summaryOf(day, List.of(centreB), centreStaff).getCollected());
+        same("0", summaryOf(day, List.of(centreB), centreStaff).getRefunded());
+        // A day with nothing.
+        RefundSummaryDTO empty = summaryOf(today.minusDays(30), null, admin);
+        same("0", empty.getCollected());
+        same("0", empty.getNet());
+        assertEquals(0, empty.getCollectedCount());
+
+        // ---- A payment recorded against instalments is reached by its own id and by its receipt's.
+        as(inst, admin);
+        RefundablePaymentDTO byReceipt = refunds.describe(centreReceipt, inst, admin).getBody();
+        assertEquals(centrePaid, byReceipt.getPaymentLogId());
+        same("850", byReceipt.getRefundableBalance());
+        // A payment of another institute is never answered about.
+        String elsewhere = id();
+        db.update("INSERT INTO payment_log (id, status, payment_status, user_id, vendor, payment_amount, currency, date, "
+                + "user_plan_id, created_at) VALUES (?, 'ACTIVE', 'PAID', ?, 'OFFLINE', 900, 'INR', CURRENT_DATE, ?, now())",
+                elsewhere, o(1), planOf.get(o(1)));
+        as(inst, admin);
+        var standings = refunds.standing(new vacademy.io.admin_core_service.features.fee_control.dto.PaymentStandingRequestDTO(inst,
+                List.of(centrePaid, centreReceipt, planPaid, returnedCheque, mistaken, online, "no-such-id", elsewhere)),
+                admin).getBody();
+        Map<String, vacademy.io.admin_core_service.features.fee_control.dto.PaymentStandingDTO> standing = new LinkedHashMap<>();
+        standings.forEach(row -> standing.put(row.getId(), row));
+        assertEquals(Set.of(centrePaid, centreReceipt, planPaid, returnedCheque, mistaken, online), standing.keySet());
+        assertEquals(centrePaid, standing.get(centreReceipt).getPaymentLogId());
+        assertEquals("PARTLY_REFUNDED", standing.get(centrePaid).getRefundState());
+        same("150", standing.get(centrePaid).getRefundedAmount());
+        same("850", standing.get(centrePaid).getNetAmount());
+        assertTrue(standing.get(centrePaid).isRefundOnRecord());
+        assertTrue(standing.get(centrePaid).isCanRequestRefund());
+        assertFalse(standing.get(centrePaid).isCanMarkReturned());
+        assertFalse(standing.get(centrePaid).isInAccountHistory());
+        assertTrue(standing.get(centrePaid).isHandRecorded());
+        assertEquals("NONE", standing.get(planPaid).getRefundState());
+        assertTrue(standing.get(planPaid).isInAccountHistory());
+        assertTrue(standing.get(planPaid).isCanRequestRefund());
+        assertTrue(standing.get(planPaid).isCanMarkReturned());
+        assertEquals("RETURNED", standing.get(returnedCheque).getRefundState());
+        same("0", standing.get(returnedCheque).getNetAmount());
+        assertFalse(standing.get(returnedCheque).isCanRequestRefund());
+        assertFalse(standing.get(returnedCheque).isCanMarkReturned());
+        assertFalse(standing.get(mistaken).isCanRequestRefund());
+        assertFalse(standing.get(online).isHandRecorded());
+        assertFalse(standing.get(online).isCanMarkReturned());
+        // The learner's payments, both ways of recording, the voided one left out.
+        as(inst, admin);
+        List<String> ofLearner = refunds.standingOfLearner(inst, a(20), admin).getBody().stream()
+                .map(row -> row.getPaymentLogId()).toList();
+        assertEquals(Set.of(centrePaid, planPaid), Set.copyOf(ofLearner));
+        as(otherInst, otherAdmin);
+        assertThrows(ForbiddenException.class, () -> refunds.standingOfLearner(inst, a(20), otherAdmin));
+        // A refund asked for by the receipt's id lands on the payment.
+        FeeRefundDTO viaReceipt = requestRefund(centreReceipt, "50", teacher);
+        assertEquals(centrePaid, viaReceipt.getPaymentLogId());
+        // A receipt issued before it carried its payment's id is found by what it covers.
+        String olderPaid = pay(b(20), "300", today, "CASH", admin, List.of(bills(b(20)).get(1)));
+        String olderReceipt = (String) receipts(b(20)).get(1).get("id");
+        db.update("UPDATE invoice SET invoice_data_json = REPLACE(invoice_data_json, '\"payment_log_id\"', '\"was\"') WHERE id = ?",
+                olderReceipt);
+        as(inst, admin);
+        assertEquals(olderPaid, refunds.describe(olderReceipt, inst, admin).getBody().getPaymentLogId());
+        // Marked returned by the receipt's id.
+        as(inst, admin);
+        FeeRefundDTO returnedViaReceipt = refunds.bounce(BounceRequestDTO.builder().instituteId(inst).paymentLogId(olderReceipt)
+                .reason("cheque returned").build(), admin).getBody();
+        assertEquals(olderPaid, returnedViaReceipt.getPaymentLogId());
+        assertEquals("BOUNCED", payment(olderPaid).get("payment_status"));
+        // An id that is neither is still "not found"; another institute's receipt is not resolved.
+        as(inst, admin);
+        assertEquals("NOT_FOUND", codeOf(refused(() -> refunds.describe("no-such-id", inst, admin))));
+
+        // ---- Withdrawing a request.
+        same("800", describe(centrePaid).getRefundableBalance());
+        as(inst, teacherTwo);
+        assertThrows(ForbiddenException.class, () -> refunds.withdraw(viaReceipt.getId(), null, teacherTwo));
+        as(inst, teacher);
+        FeeRefundDTO withdrawn = refunds.withdraw(viaReceipt.getId(), new RefundDecisionDTO("asked for the wrong amount"), teacher).getBody();
+        assertEquals("REJECTED", withdrawn.getStatus());
+        assertTrue(withdrawn.isWithdrawn());
+        assertEquals("WITHDRAWN: asked for the wrong amount", withdrawn.getDecisionNote());
+        assertEquals(teacher.getUserId(), withdrawn.getDecidedBy());
+        same("850", describe(centrePaid).getRefundableBalance());
+        same("0", describe(centrePaid).getPendingAmount());
+        as(inst, teacher);
+        assertEquals("WRONG_STATUS", codeOf(refused(() -> refunds.withdraw(viaReceipt.getId(), null, teacher))));
+        // The only decider raised one: it cannot be decided by them, and can now be taken back.
+        FeeRefundDTO ownAsk = requestRefund(headOfficePaid, "400", admin);
+        assertEquals("OWN_REQUEST", codeOf(refused(() -> approve(ownAsk.getId(), admin))));
+        same("0", describe(headOfficePaid).getRefundableBalance());
+        as(inst, admin);
+        FeeRefundDTO takenBack = refunds.withdraw(ownAsk.getId(), null, admin).getBody();
+        assertTrue(takenBack.isWithdrawn());
+        assertEquals("WITHDRAWN", takenBack.getDecisionNote());
+        same("400", describe(headOfficePaid).getRefundableBalance());
+        // A withdrawn request no longer blocks a void or a return of the payment.
+        as(inst, admin);
+        assertFalse(refunds.standing(new vacademy.io.admin_core_service.features.fee_control.dto.PaymentStandingRequestDTO(inst,
+                List.of(headOfficePaid)), admin).getBody().get(0).isRefundOnRecord());
+        // An admin takes back someone else's waiting request; an ordinary rejection is not "withdrawn".
+        FeeRefundDTO byTeacher = requestRefund(headOfficePaid, "100", teacher);
+        as(inst, admin);
+        assertTrue(refunds.withdraw(byTeacher.getId(), null, admin).getBody().isWithdrawn());
+        FeeRefundDTO rejected = requestRefund(headOfficePaid, "100", teacher);
+        as(inst, admin);
+        assertFalse(refunds.reject(rejected.getId(), new RefundDecisionDTO("not due"), admin).getBody().isWithdrawn());
+        // Once approved it is no longer the requester's to take back.
+        FeeRefundDTO approved = requestRefund(headOfficePaid, "100", teacher);
+        approve(approved.getId(), admin);
+        as(inst, teacher);
+        assertEquals("WRONG_STATUS", codeOf(refused(() -> refunds.withdraw(approved.getId(), null, teacher))));
+
+        // ---- Refusals carry their code.
+        as(inst, admin);
+        assertEquals("REFUND_ON_RECORD", codeOf(refused(() -> voidService.voidPayment(centrePaid, inst, "x", admin.getUserId()))));
+        assertEquals("AMOUNT_NOT_REFUNDABLE", codeOf(refused(() -> requestRefund(centrePaid, "5000", teacher))));
+        as(inst, admin);
+        DayCloseDTO closed = dayClose.close(CloseDayRequestDTO.builder().instituteId(inst).subOrgId(centreA).businessDate(day).build(),
+                admin).getBody();
+        as(inst, admin);
+        assertEquals("DAY_CLOSED", codeOf(refused(() -> dayClose.close(CloseDayRequestDTO.builder().instituteId(inst)
+                .subOrgId(centreA).businessDate(day).build(), admin))));
+        assertEquals("DAY_CLOSED", codeOf(refused(() -> pay(a(20), "100", day, "CASH", admin, List.of(bills(a(20)).get(2))))));
+        as(inst, admin);
+        dayClose.reopen(closed.getId(), new ReopenDayRequestDTO("more to record"), admin);
+        as(inst, admin);
+        periodLock.set(new SetPeriodLockRequestDTO(inst, day, "books"), admin);
+        assertEquals("PERIOD_LOCKED", codeOf(refused(() -> pay(a(20), "100", day, "CASH", admin, List.of(bills(a(20)).get(2))))));
+        as(inst, admin);
+        periodLock.release(new ReleasePeriodLockRequestDTO(inst), admin);
+        feeControl(Map.of("refunds", true, "dayClose", true, "maxBackdateDays", 1, "allowFutureDatedPayments", false));
+        assertEquals("BACKDATE_LIMIT", codeOf(refused(() -> pay(a(20), "100", day, "CASH", admin, List.of(bills(a(20)).get(2))))));
+        assertEquals("FUTURE_DATE", codeOf(refused(() -> pay(a(20), "100", today.plusDays(1), "CASH", admin,
+                List.of(bills(a(20)).get(2))))));
+        feeControl(Map.of("dayClose", true));
+        as(inst, admin);
+        assertEquals("NOT_ENABLED", codeOf(refused(() -> refunds.list(inst, null, null, null, admin))));
+
+        setting("CENTRE_SETTING", "Centres", Map.of("scopeFinanceToCentre", false));
+        feeControl(Map.of());
+    }
+
+    // ------------------------------------------------------------------ 8. the receipt of a later payment on a part-paid bill
+
+    @Test
+    @Order(8)
+    void theReceiptOfALaterPaymentShowsThatPaymentsModeAndReference() {
+        feeControl(Map.of());
+        String bill = bills(h(21)).get(0);
+        vacademy.io.admin_core_service.features.fee_management.dto.ReceiptDetailsDTO first = payWithRemarks(h(21), bill, "400",
+                "CASH", "Mode: Cash | Txn ID: FIRST-1");
+        assertEquals("Cash", first.getPaymentMode());
+        assertEquals("FIRST-1", first.getTransactionId());
+        vacademy.io.admin_core_service.features.fee_management.dto.ReceiptDetailsDTO second = payWithRemarks(h(21), bill, "300",
+                "CHEQUE", "Mode: Cheque | Txn ID: CHQ-2");
+        assertEquals("Cheque", second.getPaymentMode());
+        assertEquals("CHQ-2", second.getTransactionId());
+        same("300", second.getAmountPaidNow());
+        // The earlier receipt still reads its own payment.
+        String firstReceipt = (String) receipts(h(21)).get(0).get("id");
+        assertEquals("FIRST-1", feeTracking.buildReceiptDetails(firstReceipt).getTransactionId());
+        // A receipt issued before it carried its payment's id reads the bill's first payment, as before.
+        String secondReceipt = (String) receipts(h(21)).get(1).get("id");
+        db.update("UPDATE invoice SET invoice_data_json = REPLACE(invoice_data_json, '\"payment_log_id\"', '\"was\"') WHERE id = ?",
+                secondReceipt);
+        assertEquals("FIRST-1", feeTracking.buildReceiptDetails(secondReceipt).getTransactionId());
+    }
+
+    private vacademy.io.admin_core_service.features.fee_management.dto.ReceiptDetailsDTO payWithRemarks(String learner, String bill,
+            String amount, String mode, String remarks) {
+        SelectiveAllocationRequest request = new SelectiveAllocationRequest();
+        request.setInstituteId(inst);
+        request.setStudentFeePaymentIds(List.of(bill));
+        request.setAmount(new BigDecimal(amount));
+        request.setRemarks(remarks);
+        request.setPaymentDetails(OfflinePaymentDetailsDTO.builder().mode(mode).paymentDate(today).build());
+        as(inst, admin);
+        Object body = feeController.allocatePaymentForSelectedInstallments(learner, request, admin).getBody();
+        return (vacademy.io.admin_core_service.features.fee_management.dto.ReceiptDetailsDTO) body;
+    }
 }

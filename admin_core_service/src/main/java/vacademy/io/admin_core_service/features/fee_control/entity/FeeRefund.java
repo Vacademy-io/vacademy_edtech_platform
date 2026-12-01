@@ -35,6 +35,12 @@ public class FeeRefund {
     public static final String REJECTED = "REJECTED";
     public static final String COMPLETED = "COMPLETED";
 
+    /**
+     * How a withdrawn request's decision note starts. A request taken back by its requester is
+     * stored as REJECTED (the status column admits no other value) and told apart by this.
+     */
+    public static final String WITHDRAWN_NOTE = "WITHDRAWN";
+
     @Id
     @UuidGenerator
     @Column(name = "id")
@@ -107,6 +113,11 @@ public class FeeRefund {
 
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
+
+    /** True for a request that was taken back rather than rejected by someone who decides. */
+    public boolean isWithdrawn() {
+        return REJECTED.equals(status) && decisionNote != null && decisionNote.startsWith(WITHDRAWN_NOTE);
+    }
 
     @PrePersist
     void onCreate() {

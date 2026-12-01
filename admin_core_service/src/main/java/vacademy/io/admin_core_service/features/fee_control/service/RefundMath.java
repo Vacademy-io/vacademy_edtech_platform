@@ -158,4 +158,20 @@ public final class RefundMath {
     private static BigDecimal nz(BigDecimal value) {
         return value == null ? BigDecimal.ZERO : value;
     }
+
+    /**
+     * Where a payment stands, as one word: RETURNED when it came back unpaid; REFUNDED when
+     * everything has been refunded; PARTLY_REFUNDED when some has; REFUND_PENDING when a refund
+     * is only asked for or approved; NONE otherwise.
+     */
+    public static String stateOf(boolean returned, BigDecimal paymentAmount, BigDecimal completed, BigDecimal open) {
+        if (returned) {
+            return "RETURNED";
+        }
+        BigDecimal done = completed == null ? BigDecimal.ZERO : completed;
+        if (done.signum() > 0) {
+            return paymentAmount != null && done.compareTo(paymentAmount) >= 0 ? "REFUNDED" : "PARTLY_REFUNDED";
+        }
+        return open != null && open.signum() > 0 ? "REFUND_PENDING" : "NONE";
+    }
 }
