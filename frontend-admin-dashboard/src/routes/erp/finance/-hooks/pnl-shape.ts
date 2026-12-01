@@ -22,6 +22,23 @@ const asRecord = (value: unknown): Record<string, unknown> | undefined =>
         ? (value as Record<string, unknown>)
         : undefined;
 
+/**
+ * Keys to snake_case, deeply. The P&L endpoint is the one ERP response that comes back
+ * camelCase (`payrollCost.totalEmployerCost`) while every other HR response is snake_case,
+ * and the paths below are all snake_case — so without this every figure read "—".
+ */
+const snakeKeys = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(snakeKeys);
+    const record = asRecord(value);
+    if (!record) return value;
+    return Object.fromEntries(
+        Object.entries(record).map(([key, inner]) => [
+            key.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase(),
+            snakeKeys(inner),
+        ])
+    );
+};
+
 /** A finite number, or undefined. Accepts BigDecimal-as-string, rejects '' and NaN. */
 const toNumber = (value: unknown): number | undefined => {
     if (value === null || value === undefined || value === '') return undefined;
@@ -165,13 +182,19 @@ const readWarnings = (root: unknown): string[] =>
         })
         .filter((warning) => warning.length > 0);
 
-export function normalizePnlSnapshot(raw: PnlSnapshotDTO | undefined): NormalizedPnl {
+export function normalizePnlSnapshot(rawResponse: PnlSnapshotDTO | undefined): NormalizedPnl {
+    const raw = snakeKeys(rawResponse) as PnlSnapshotDTO | undefined;
     const revenue = firstNumber(raw, REVENUE_PATHS);
     const employerCost = firstNumber(raw, EMPLOYER_COST_PATHS);
 
     // Margin is unambiguous, so the server's number wins when it sends one; the
     // local fallback is plain arithmetic on two figures already on screen.
-    const sentMargin = firstNumber(raw, ['derived.margin', 'derived.net_margin', 'margin']);
+    const sentMargin = firstNumber(raw, [
+        'derived.margin',
+        'derived.margin_over_employer_cost',
+        'derived.net_margin',
+        'margin',
+    ]);
     const computedMargin =
         revenue !== undefined && employerCost !== undefined ? revenue - employerCost : undefined;
     const margin = sentMargin ?? computedMargin;
@@ -186,6 +209,7 @@ export function normalizePnlSnapshot(raw: PnlSnapshotDTO | undefined): Normalize
             : undefined;
 
     const departmentRows = firstArray(raw, [
+        'payroll_cost.by_department',
         'payroll_cost.departments',
         'payroll_cost.department_costs',
         'payroll.departments',
@@ -206,9 +230,22 @@ export function normalizePnlSnapshot(raw: PnlSnapshotDTO | undefined): Normalize
                 : undefined,
     }));
 
-    const journalCount = firstNumber(raw, ['journal.count', 'journal_count', 'journal.entries']);
-    const journalExists = firstBoolean(raw, ['journal.exists', 'journal_exists']);
-    const journalPosted = firstBoolean(raw, ['journal.posted', 'journal_posted']);
+    const journalCount = firstNumber(raw, [
+        'journal.count',
+        'journal.hr_payroll_entry_count',
+        'journal_count',
+        'journal.entries',
+    ]);
+    const journalExists = firstBoolean(raw, [
+        'journal.exists',
+        'journal.hr_payroll_entry_exists',
+        'journal_exists',
+    ]);
+    const journalPosted = firstBoolean(raw, [
+        'journal.posted',
+        'journal.hr_payroll_entry_posted',
+        'journal_posted',
+    ]);
     const journalReported =
         journalExists !== undefined || journalPosted !== undefined || journalCount !== undefined;
 
