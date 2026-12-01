@@ -159,4 +159,56 @@ describe('board saver', () => {
         expect(sizes).toEqual(['near']);
         expect(sent).toHaveLength(1);
     });
+
+    it('paused (the board is being deleted): nothing is sent by the timer or by flush', async () => {
+        const { saver, sent } = setup([{ kind: 'saved', version: 5 }]);
+        saver.markDirty();
+        await saver.pause();
+        expect(sent).toHaveLength(0);
+        expect(saver.hasUnsaved()).toBe(false);
+        saver.markDirty();
+        await vi.advanceTimersByTimeAsync(60000);
+        await expect(saver.flush()).resolves.toBe(true);
+        expect(sent).toHaveLength(0);
+    });
+
+    it('pause waits for a save that is already on its way', async () => {
+        let release: (result: BoardSendResult) => void = () => undefined;
+        const sent: number[] = [];
+        const saver = createBoardSaver({
+            delayMs: 2000,
+            initialVersion: 1,
+            buildScene: () => '{}',
+            send: (_scene, base) => {
+                sent.push(base);
+                return new Promise<BoardSendResult>((resolve) => {
+                    release = resolve;
+                });
+            },
+        });
+        saver.markDirty();
+        await vi.advanceTimersByTimeAsync(2000);
+        expect(sent).toEqual([1]);
+        let settled = false;
+        const paused = saver.pause().then(() => {
+            settled = true;
+        });
+        await vi.advanceTimersByTimeAsync(0);
+        expect(settled).toBe(false);
+        release({ kind: 'saved', version: 2 });
+        await paused;
+        expect(settled).toBe(true);
+        expect(sent).toEqual([1]);
+    });
+
+    it('resume (the delete did not happen) saves what changed meanwhile', async () => {
+        const { saver, sent } = setup([{ kind: 'saved', version: 5 }]);
+        await saver.pause();
+        saver.markDirty();
+        saver.resume();
+        expect(saver.hasUnsaved()).toBe(true);
+        await vi.advanceTimersByTimeAsync(2000);
+        expect(sent).toEqual([{ scene: '{"v":1}', base: 4 }]);
+        expect(saver.hasUnsaved()).toBe(false);
+    });
 });

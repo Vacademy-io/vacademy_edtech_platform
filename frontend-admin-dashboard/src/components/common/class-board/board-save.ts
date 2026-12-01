@@ -50,6 +50,14 @@ export interface BoardSaver {
     /** The version the server reported with a conflict (null when there is none). */
     getConflictVersion(): number | null;
     hasUnsaved(): boolean;
+    /**
+     * Stop sending (the board is about to be deleted). Nothing more goes out —
+     * not from the timer, not from flush() — until resume(). Resolves once a
+     * save that was already on its way has finished.
+     */
+    pause(): Promise<void>;
+    /** Start sending again (the delete did not happen); changes made meanwhile are saved. */
+    resume(): void;
     dispose(): void;
 }
 
@@ -66,6 +74,8 @@ export function createBoardSaver(options: BoardSaverOptions): BoardSaver {
     let conflictVersion: number | null = null;
     // Changes that have not reached the server because the saver is blocked.
     let held = false;
+    // The board is being deleted: nothing may be sent.
+    let paused = false;
     let token = 0;
     let lastStatus: BoardSaveStatus = 'saved';
 
@@ -87,6 +97,10 @@ export function createBoardSaver(options: BoardSaverOptions): BoardSaver {
         maxRetryMs: options.maxRetryMs,
         onStateChange: emit,
         save: function () {
+            if (paused) {
+                held = true;
+                return Promise.resolve();
+            }
             if (blocked === 'conflict') return Promise.resolve();
             const sceneJson = options.buildScene();
             const bytes = utf8Bytes(sceneJson);
@@ -116,7 +130,7 @@ export function createBoardSaver(options: BoardSaverOptions): BoardSaver {
 
     return {
         markDirty: function () {
-            if (blocked === 'conflict') {
+            if (paused || blocked === 'conflict') {
                 held = true;
                 return;
             }
@@ -127,6 +141,8 @@ export function createBoardSaver(options: BoardSaverOptions): BoardSaver {
             emit();
         },
         flush: function () {
+            // Paused: there is nothing to wait for and nothing to lose.
+            if (paused) return Promise.resolve(true);
             if (blocked === 'conflict') return Promise.resolve(false);
             if (blocked === 'too_big' && held) {
                 blocked = null;
@@ -146,7 +162,31 @@ export function createBoardSaver(options: BoardSaverOptions): BoardSaver {
             return blocked === 'conflict' ? conflictVersion : null;
         },
         hasUnsaved: function () {
+            if (paused) return false;
             return held || inner.hasUnsaved();
+        },
+        pause: function () {
+            if (inner.hasUnsaved()) held = true;
+            paused = true;
+            // A pending change turns into a no-op; a save on its way is awaited.
+            return inner.flush().then(
+                function () {
+                    return undefined;
+                },
+                function () {
+                    return undefined;
+                }
+            );
+        },
+        resume: function () {
+            if (!paused) return;
+            paused = false;
+            if (held && !blocked) {
+                held = false;
+                token += 1;
+                inner.push(token);
+            }
+            emit();
         },
         dispose: function () {
             inner.dispose();
