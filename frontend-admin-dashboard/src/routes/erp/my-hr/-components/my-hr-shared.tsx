@@ -47,6 +47,7 @@ export interface ReimbursementDTO {
     id?: string;
     employee_id?: string;
     employee_code?: string;
+    employee_name?: string;
     institute_id?: string;
     type?: string;
     amount?: Money;
@@ -57,12 +58,16 @@ export interface ReimbursementDTO {
     approved_by?: string;
     rejection_reason?: string;
     currency?: string;
+    /** True once the approved claim was added to a payroll run's pay. */
+    paid_in_payroll?: boolean;
+    created_at?: string;
 }
 
 export interface EmployeeLoanDTO {
     id?: string;
     employee_id?: string;
     employee_code?: string;
+    employee_name?: string;
     institute_id?: string;
     loan_type?: string;
     principal_amount?: Money;
@@ -76,6 +81,10 @@ export interface EmployeeLoanDTO {
     status?: string;
     notes?: string;
     currency?: string;
+    approved_by?: string;
+    approved_at?: string;
+    rejection_reason?: string;
+    created_at?: string;
 }
 
 /** The claim types the backend's `ReimbursementType` enum accepts. */

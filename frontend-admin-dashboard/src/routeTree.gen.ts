@@ -235,6 +235,7 @@ import { Route as ErpPeopleStaffBridgeIndexRouteImport } from "./routes/erp/peop
 import { Route as ErpPeopleOrgIndexRouteImport } from "./routes/erp/people/org/index"
 import { Route as ErpPeopleEmployeeIdIndexRouteImport } from "./routes/erp/people/$employeeId/index"
 import { Route as ErpPayrollSalarySetupIndexRouteImport } from "./routes/erp/payroll/salary-setup/index"
+import { Route as ErpPayrollClaimsLoansIndexRouteImport } from "./routes/erp/payroll/claims-loans/index"
 import { Route as ErpPayrollAdjustmentsIndexRouteImport } from "./routes/erp/payroll/adjustments/index"
 import { Route as ErpPayrollRunIdIndexRouteImport } from "./routes/erp/payroll/$runId/index"
 import { Route as ErpMyHrTaxIndexRouteImport } from "./routes/erp/my-hr/tax/index"
@@ -2022,6 +2023,14 @@ const ErpPayrollSalarySetupIndexRoute =
   } as any).lazy(() =>
     import("./routes/erp/payroll/salary-setup/index.lazy").then((d) => d.Route),
   )
+const ErpPayrollClaimsLoansIndexRoute =
+  ErpPayrollClaimsLoansIndexRouteImport.update({
+    id: "/erp/payroll/claims-loans/",
+    path: "/erp/payroll/claims-loans/",
+    getParentRoute: () => rootRouteImport,
+  } as any).lazy(() =>
+    import("./routes/erp/payroll/claims-loans/index.lazy").then((d) => d.Route),
+  )
 const ErpPayrollAdjustmentsIndexRoute =
   ErpPayrollAdjustmentsIndexRouteImport.update({
     id: "/erp/payroll/adjustments/",
@@ -3072,6 +3081,7 @@ export interface FileRoutesByFullPath {
   "/erp/my-hr/tax/": typeof ErpMyHrTaxIndexRoute
   "/erp/payroll/$runId/": typeof ErpPayrollRunIdIndexRoute
   "/erp/payroll/adjustments/": typeof ErpPayrollAdjustmentsIndexRoute
+  "/erp/payroll/claims-loans/": typeof ErpPayrollClaimsLoansIndexRoute
   "/erp/payroll/salary-setup/": typeof ErpPayrollSalarySetupIndexRoute
   "/erp/people/$employeeId/": typeof ErpPeopleEmployeeIdIndexRoute
   "/erp/people/org/": typeof ErpPeopleOrgIndexRoute
@@ -3389,6 +3399,7 @@ export interface FileRoutesByTo {
   "/erp/my-hr/tax": typeof ErpMyHrTaxIndexRoute
   "/erp/payroll/$runId": typeof ErpPayrollRunIdIndexRoute
   "/erp/payroll/adjustments": typeof ErpPayrollAdjustmentsIndexRoute
+  "/erp/payroll/claims-loans": typeof ErpPayrollClaimsLoansIndexRoute
   "/erp/payroll/salary-setup": typeof ErpPayrollSalarySetupIndexRoute
   "/erp/people/$employeeId": typeof ErpPeopleEmployeeIdIndexRoute
   "/erp/people/org": typeof ErpPeopleOrgIndexRoute
@@ -3709,6 +3720,7 @@ export interface FileRoutesById {
   "/erp/my-hr/tax/": typeof ErpMyHrTaxIndexRoute
   "/erp/payroll/$runId/": typeof ErpPayrollRunIdIndexRoute
   "/erp/payroll/adjustments/": typeof ErpPayrollAdjustmentsIndexRoute
+  "/erp/payroll/claims-loans/": typeof ErpPayrollClaimsLoansIndexRoute
   "/erp/payroll/salary-setup/": typeof ErpPayrollSalarySetupIndexRoute
   "/erp/people/$employeeId/": typeof ErpPeopleEmployeeIdIndexRoute
   "/erp/people/org/": typeof ErpPeopleOrgIndexRoute
@@ -4030,6 +4042,7 @@ export interface FileRouteTypes {
     | "/erp/my-hr/tax/"
     | "/erp/payroll/$runId/"
     | "/erp/payroll/adjustments/"
+    | "/erp/payroll/claims-loans/"
     | "/erp/payroll/salary-setup/"
     | "/erp/people/$employeeId/"
     | "/erp/people/org/"
@@ -4347,6 +4360,7 @@ export interface FileRouteTypes {
     | "/erp/my-hr/tax"
     | "/erp/payroll/$runId"
     | "/erp/payroll/adjustments"
+    | "/erp/payroll/claims-loans"
     | "/erp/payroll/salary-setup"
     | "/erp/people/$employeeId"
     | "/erp/people/org"
@@ -4666,6 +4680,7 @@ export interface FileRouteTypes {
     | "/erp/my-hr/tax/"
     | "/erp/payroll/$runId/"
     | "/erp/payroll/adjustments/"
+    | "/erp/payroll/claims-loans/"
     | "/erp/payroll/salary-setup/"
     | "/erp/people/$employeeId/"
     | "/erp/people/org/"
@@ -4977,6 +4992,7 @@ export interface RootRouteChildren {
   ErpMyHrTaxIndexRoute: typeof ErpMyHrTaxIndexRoute
   ErpPayrollRunIdIndexRoute: typeof ErpPayrollRunIdIndexRoute
   ErpPayrollAdjustmentsIndexRoute: typeof ErpPayrollAdjustmentsIndexRoute
+  ErpPayrollClaimsLoansIndexRoute: typeof ErpPayrollClaimsLoansIndexRoute
   ErpPayrollSalarySetupIndexRoute: typeof ErpPayrollSalarySetupIndexRoute
   ErpPeopleEmployeeIdIndexRoute: typeof ErpPeopleEmployeeIdIndexRoute
   ErpPeopleOrgIndexRoute: typeof ErpPeopleOrgIndexRoute
@@ -6626,6 +6642,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof ErpPayrollSalarySetupIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    "/erp/payroll/claims-loans/": {
+      id: "/erp/payroll/claims-loans/"
+      path: "/erp/payroll/claims-loans"
+      fullPath: "/erp/payroll/claims-loans/"
+      preLoaderRoute: typeof ErpPayrollClaimsLoansIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     "/erp/payroll/adjustments/": {
       id: "/erp/payroll/adjustments/"
       path: "/erp/payroll/adjustments"
@@ -7582,6 +7605,7 @@ const rootRouteChildren: RootRouteChildren = {
   ErpMyHrTaxIndexRoute: ErpMyHrTaxIndexRoute,
   ErpPayrollRunIdIndexRoute: ErpPayrollRunIdIndexRoute,
   ErpPayrollAdjustmentsIndexRoute: ErpPayrollAdjustmentsIndexRoute,
+  ErpPayrollClaimsLoansIndexRoute: ErpPayrollClaimsLoansIndexRoute,
   ErpPayrollSalarySetupIndexRoute: ErpPayrollSalarySetupIndexRoute,
   ErpPeopleEmployeeIdIndexRoute: ErpPeopleEmployeeIdIndexRoute,
   ErpPeopleOrgIndexRoute: ErpPeopleOrgIndexRoute,

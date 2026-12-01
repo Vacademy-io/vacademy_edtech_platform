@@ -31,6 +31,9 @@ public class ReimbursementService {
     private ReimbursementRepository reimbursementRepository;
 
     @Autowired
+    private vacademy.io.admin_core_service.features.hr_employee.service.HrUserDirectory hrUserDirectory;
+
+    @Autowired
     private HrAccessGuard hrAccessGuard;
 
     @Autowired
@@ -90,7 +93,13 @@ public class ReimbursementService {
                                                       String employeeId, int pageNo, int pageSize) {
         Pageable pageable = PageRequest.of(pageNo, pageSize);
         Page<Reimbursement> page = reimbursementRepository.findByFilters(instituteId, status, employeeId, pageable);
-        return page.map(this::toDTO);
+        java.util.Map<String, String> names = hrUserDirectory.namesByUserId(page.getContent().stream()
+                .filter(r -> r.getEmployee() != null).map(r -> r.getEmployee().getUserId()).toList());
+        return page.map(r -> {
+            ReimbursementDTO dto = toDTO(r);
+            if (r.getEmployee() != null) dto.setEmployeeName(names.get(r.getEmployee().getUserId()));
+            return dto;
+        });
     }
 
     @Transactional
@@ -197,6 +206,8 @@ public class ReimbursementService {
                 .approvedBy(r.getApprovedBy())
                 .rejectionReason(r.getRejectionReason())
                 .currency(r.getCurrency() != null ? r.getCurrency() : "INR")
+                .paidInPayroll(r.getPayrollEntry() != null)
+                .createdAt(r.getCreatedAt())
                 .build();
     }
 }

@@ -52,6 +52,9 @@ public class LoanService {
     @Autowired
     private WorkflowTriggerService workflowTriggerService;
 
+    @Autowired
+    private vacademy.io.admin_core_service.features.hr_employee.service.HrUserDirectory hrUserDirectory;
+
     @Transactional
     public String createLoan(CreateLoanDTO dto, String instituteId) {
         EmployeeProfile employee = employeeProfileRepository.findById(dto.getEmployeeId())
@@ -113,7 +116,81 @@ public class LoanService {
     @Transactional(readOnly = true)
     public List<EmployeeLoanDTO> getLoans(String employeeId) {
         List<EmployeeLoan> loans = loanRepository.findByEmployeeIdOrderByCreatedAtDesc(employeeId);
-        return loans.stream().map(this::toDTO).collect(Collectors.toList());
+        return withNames(loans);
+    }
+
+    /** Every loan in the institute, newest first, optionally narrowed to one status (PENDING = the approval queue). */
+    @Transactional(readOnly = true)
+    public List<EmployeeLoanDTO> getInstituteLoans(String instituteId, String status) {
+        List<EmployeeLoan> loans = (status == null || status.isBlank())
+                ? loanRepository.findByInstituteIdOrderByCreatedAtDesc(instituteId)
+                : loanRepository.findByInstituteIdAndStatusOrderByCreatedAtDesc(instituteId, status.trim().toUpperCase());
+        return withNames(loans);
+    }
+
+    private List<EmployeeLoanDTO> withNames(List<EmployeeLoan> loans) {
+        Map<String, String> names = hrUserDirectory.namesByUserId(loans.stream()
+                .filter(l -> l.getEmployee() != null).map(l -> l.getEmployee().getUserId()).toList());
+        return loans.stream().map(l -> {
+            EmployeeLoanDTO dto = toDTO(l);
+            if (l.getEmployee() != null) dto.setEmployeeName(names.get(l.getEmployee().getUserId()));
+            return dto;
+        }).collect(Collectors.toList());
+    }
+
+    /**
+     * Turns down a PENDING loan. Nothing was disbursed and no EMI was scheduled, so
+     * there is nothing to reverse; the reason is kept and emailed to the employee.
+     */
+    @Transactional
+    public String rejectLoan(String id, String reason, String approverUserId, String instituteId) {
+        EmployeeLoan loan = loanRepository.findById(id)
+                .orElseThrow(() -> new VacademyException("Loan not found"));
+        hrAccessGuard.requireInstituteMatch(loan.getInstituteId(), instituteId, "Loan");
+        if (approverUserId != null && approverUserId.equals(loan.getEmployee().getUserId())) {
+            throw new VacademyException("You cannot decide your own loan");
+        }
+        if (!LoanStatus.PENDING.name().equals(loan.getStatus())) {
+            throw new VacademyException("Only PENDING loans can be rejected. Current status: " + loan.getStatus());
+        }
+        if (reason == null || reason.isBlank()) {
+            throw new VacademyException("A reason is required to reject a loan");
+        }
+        loan.setStatus(LoanStatus.REJECTED.name());
+        loan.setRejectionReason(reason.trim());
+        loan.setApprovedBy(approverUserId);
+        loan.setApprovedAt(LocalDateTime.now());
+        loanRepository.save(loan);
+
+        try {
+            String currency = loan.getCurrency() != null ? loan.getCurrency() : "INR";
+            String subject = "Your loan request was not approved";
+            String body = hrNotificationService.buildEmailBody(subject,
+                    "Loan type", loan.getLoanType(),
+                    "Amount", currency + " " + loan.getPrincipalAmount().toPlainString(),
+                    "Reason", loan.getRejectionReason());
+            hrNotificationService.emailEmployee(loan.getEmployee(), subject, body);
+        } catch (Exception e) {
+            // emailEmployee already swallows send failures; this guards lazy-load surprises
+        }
+
+        try {
+            Map<String, Object> contextData = new HashMap<>();
+            contextData.put("loanId", loan.getId());
+            contextData.put("employeeId", loan.getEmployee().getId());
+            contextData.put("employeeUserId", loan.getEmployee().getUserId());
+            contextData.put("loanType", loan.getLoanType());
+            contextData.put("principalAmount", loan.getPrincipalAmount() != null
+                    ? loan.getPrincipalAmount().toPlainString() : null);
+            contextData.put("currency", loan.getCurrency());
+            contextData.put("status", loan.getStatus());
+            contextData.put("rejectionReason", loan.getRejectionReason());
+            workflowTriggerService.handleTriggerEvents(
+                    WorkflowTriggerEvent.HR_LOAN_DECIDED.name(), loan.getId(), instituteId, contextData);
+        } catch (Exception e) {
+            log.warn("Failed to trigger HR_LOAN_DECIDED workflow", e);
+        }
+        return loan.getId();
     }
 
     @Transactional
@@ -273,6 +350,10 @@ public class LoanService {
                 .status(loan.getStatus())
                 .notes(loan.getNotes())
                 .currency(loan.getCurrency() != null ? loan.getCurrency() : "INR")
+                .approvedBy(loan.getApprovedBy())
+                .approvedAt(loan.getApprovedAt())
+                .rejectionReason(loan.getRejectionReason())
+                .createdAt(loan.getCreatedAt())
                 .build();
     }
 }

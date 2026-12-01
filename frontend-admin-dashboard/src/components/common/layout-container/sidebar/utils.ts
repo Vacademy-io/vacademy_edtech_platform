@@ -955,6 +955,12 @@ export const getSidebarItemsData = (): SidebarItemsType[] => [
                 adminOnly: true,
             },
             {
+                subItem: sidebarT('sidebar:claimsAndLoans'),
+                subItemLink: '/erp/payroll/claims-loans',
+                subItemId: 'erp-payroll-claims-loans',
+                adminOnly: true,
+            },
+            {
                 subItem: sidebarT('sidebar:salarySetup'),
                 subItemLink: '/erp/payroll/salary-setup',
                 subItemId: 'erp-payroll-salary-setup',

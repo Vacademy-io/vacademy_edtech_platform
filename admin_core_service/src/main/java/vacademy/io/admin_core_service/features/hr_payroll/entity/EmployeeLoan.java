@@ -70,6 +70,9 @@ public class EmployeeLoan {
     @Column(name = "notes", columnDefinition = "TEXT")
     private String notes;
 
+    @Column(name = "rejection_reason", columnDefinition = "TEXT")
+    private String rejectionReason;
+
     @Version
     @Column(name = "version")
     private Long version;

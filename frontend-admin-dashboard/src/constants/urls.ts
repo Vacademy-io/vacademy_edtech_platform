@@ -2130,6 +2130,7 @@ export const HR_PAYROLL_ADJUSTMENT_BY_ID = (id: string) => `${HR_BASE}/payroll/a
 export const HR_PAYROLL_FNF_PREPARE = `${HR_BASE}/payroll/fnf/prepare`;
 export const HR_PAYROLL_LOANS = `${HR_BASE}/payroll/loans`;
 export const HR_PAYROLL_LOAN_APPROVE = (id: string) => `${HR_BASE}/payroll/loans/${id}/approve`;
+export const HR_PAYROLL_LOAN_REJECT = (id: string) => `${HR_BASE}/payroll/loans/${id}/reject`;
 export const HR_PAYROLL_LOAN_REPAYMENTS = (id: string) =>
     `${HR_BASE}/payroll/loans/${id}/repayments`;
 export const HR_REIMBURSEMENTS = `${HR_BASE}/payroll/reimbursements`;
