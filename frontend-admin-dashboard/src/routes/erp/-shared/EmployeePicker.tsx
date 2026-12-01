@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { SearchableSelect } from '@/components/design-system/searchable-select';
 import { getInstituteId } from '@/constants/helper';
-import { fetchEmployees, hrKeys } from '@/routes/erp/-shared/hr-service';
+import { CURRENT_STAFF, fetchEmployees, hrKeys } from '@/routes/erp/-shared/hr-service';
 import type { EmployeeProfileDTO } from '@/routes/erp/-shared/hr-types';
 import { cn } from '@/lib/utils';
 import i18n from '@/i18n';
@@ -19,8 +19,9 @@ export interface EmployeePickerProps {
     disabled?: boolean;
     placeholder?: string;
     /**
-     * `employment_status` to restrict the list to. Defaults to `ACTIVE` — salary and
-     * payroll screens should not offer exited staff. Pass `null` for every status.
+     * `employment_status` to restrict the list to. Defaults to current staff (active,
+     * probation, notice period) — salary and payroll screens should not offer exited
+     * staff. Pass `null` for every status.
      */
     filterStatus?: string | null;
     /**
@@ -62,7 +63,7 @@ export const EmployeePicker = ({
     onChange,
     disabled = false,
     placeholder,
-    filterStatus = 'ACTIVE',
+    filterStatus = CURRENT_STAFF,
     portal = true,
     className,
 }: EmployeePickerProps) => {
@@ -116,7 +117,7 @@ export const EmployeePicker = ({
             {isError && <p className="text-caption text-danger-600">{t('errorHint')}</p>}
             {!isLoading && !isError && loadedCount === 0 && (
                 <p className="text-caption text-neutral-500">
-                    {filterStatus
+                    {filterStatus && filterStatus !== CURRENT_STAFF
                         ? t('noneForStatus', { status: filterStatus.toLowerCase() })
                         : t('noneAtAll')}
                 </p>

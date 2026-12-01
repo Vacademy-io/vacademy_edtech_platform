@@ -2086,6 +2086,7 @@ const HR_BASE = `${BASE_URL}/admin-core-service/api/v1/hr`;
 
 // People
 export const HR_EMPLOYEES = `${HR_BASE}/employees`;
+export const HR_EMPLOYEES_FILTER = `${HR_BASE}/employees/filter`;
 export const HR_EMPLOYEE_BY_ID = (id: string) => `${HR_BASE}/employees/${id}`;
 export const HR_EMPLOYEE_STATUS = (id: string) => `${HR_BASE}/employees/${id}/status`;
 export const HR_EMPLOYEE_ORG_CHART = (id: string) => `${HR_BASE}/employees/${id}/org-chart`;
