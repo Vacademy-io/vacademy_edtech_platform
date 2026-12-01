@@ -26,6 +26,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import {
+    PAYMENT_STANDING_QUERY_KEY,
     PENDING_APPROVALS_QUERY_KEY,
     REFUNDS_QUERY_KEY,
     describeRefundablePayment,
@@ -166,6 +167,7 @@ function RefundRequestBody({
             await Promise.all([
                 queryClient.invalidateQueries({ queryKey: [REFUNDS_QUERY_KEY] }),
                 queryClient.invalidateQueries({ queryKey: [PENDING_APPROVALS_QUERY_KEY] }),
+                queryClient.invalidateQueries({ queryKey: [PAYMENT_STANDING_QUERY_KEY] }),
             ]);
             toast.success(t('refundRequest.requested'));
             onRequested?.();

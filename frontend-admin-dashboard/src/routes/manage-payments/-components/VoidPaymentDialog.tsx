@@ -47,6 +47,8 @@ const QUERY_KEYS_TOUCHED_BY_VOID: string[][] = [
     ['user-account-ledger'],
     ['user-invoices'],
     ['cpo-side-view'],
+    // Where each payment stands for refunds and returns (fee controls).
+    ['fee-control-payment-standing'],
 ];
 
 interface VoidPaymentDialogProps {

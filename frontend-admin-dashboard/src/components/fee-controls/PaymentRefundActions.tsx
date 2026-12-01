@@ -1,26 +1,32 @@
 /**
- * "Refund" and "Mark returned" for one payment, with their dialogs. Renders nothing unless the
- * institute has turned refunds on and the payment is one the server would accept, so a screen
- * can drop this next to its other payment actions without checking anything itself.
+ * "Refund" and "Mark returned" for one payment, with their dialogs. What is offered is what
+ * the server says this user may do with this payment right now, so a screen can drop this next
+ * to its other payment actions without checking anything itself. Renders nothing while refunds
+ * are off, while the answer is not in, or when neither applies.
  */
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowCounterClockwise, ArrowUUpLeft } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { cn } from '@/lib/utils';
-import { canMarkReturned, canRequestRefund } from '@/services/fee-controls';
+import type { PaymentStanding } from '@/services/fee-controls';
 import { MarkReturnedDialog } from './MarkReturnedDialog';
 import { FEE_CONTROLS_NS } from './parts';
 import { RefundRequestDialog, type RefundTarget } from './RefundRequestDialog';
 import { useFeeControls } from './useFeeControls';
+import { usePaymentStanding } from './usePaymentStanding';
 
 interface PaymentRefundActionsProps {
+    /**
+     * The payment's id, or the id of the fee receipt issued for it: a payment recorded against
+     * instalments is listed in Manage Payments by its receipt. The server resolves either.
+     */
     paymentLogId: string | null | undefined;
-    /** Who took the money: only a hand-recorded payment can be marked returned. */
-    vendor: string | null | undefined;
-    paymentStatus: string | null | undefined;
-    amount?: number | null;
-    currency?: string | null;
+    /**
+     * Where the payment stands, when the screen already has it (a list that asked for all its
+     * rows at once). Left out, this asks for it.
+     */
+    standing?: PaymentStanding | null;
     /** `stack`: full-width buttons one under the other. `inline`: small links in a row. */
     layout?: 'stack' | 'inline';
     className?: string;
@@ -31,10 +37,7 @@ interface PaymentRefundActionsProps {
 
 export function PaymentRefundActions({
     paymentLogId,
-    vendor,
-    paymentStatus,
-    amount,
-    currency,
+    standing: given,
     layout = 'stack',
     className,
     onReturned,
@@ -42,15 +45,24 @@ export function PaymentRefundActions({
 }: PaymentRefundActionsProps) {
     const { t } = useTranslation(FEE_CONTROLS_NS);
     const { instituteId, values } = useFeeControls();
+    // Asked only when the screen did not hand the answer in.
+    const asked = usePaymentStanding(given === undefined ? paymentLogId : null);
+    const standing = given === undefined ? asked.standing : given;
     const [refundTarget, setRefundTarget] = useState<RefundTarget | null>(null);
     const [returnedTarget, setReturnedTarget] = useState<RefundTarget | null>(null);
 
-    if (!values.refunds || !instituteId || !paymentLogId) return null;
-    const offerRefund = canRequestRefund(paymentStatus);
-    const offerReturned = canMarkReturned(vendor, paymentStatus);
-    if (!offerRefund && !offerReturned) return null;
+    if (!values.refunds || !instituteId || !standing) return null;
+    const offerRefund = standing.can_request_refund;
+    const offerReturned = standing.can_mark_returned;
+    const dialogOpen = refundTarget !== null || returnedTarget !== null;
+    if (!offerRefund && !offerReturned && !dialogOpen) return null;
 
-    const target: RefundTarget = { paymentLogId, amount, currency };
+    // Always the payment itself, whichever id the screen knew it by.
+    const target: RefundTarget = {
+        paymentLogId: standing.payment_log_id,
+        amount: standing.payment_amount,
+        currency: standing.currency,
+    };
     const stack = layout === 'stack';
 
     return (

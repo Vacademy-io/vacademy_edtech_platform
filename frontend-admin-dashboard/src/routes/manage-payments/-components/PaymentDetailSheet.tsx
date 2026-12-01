@@ -6,6 +6,11 @@ import { MyButton } from '@/components/design-system/button';
 import { Check, Clock, Copy, Prohibit, Trash, XCircle, UserCircle } from '@phosphor-icons/react';
 import { isDeletablePayment, isVoidablePayment } from '@/services/payment-logs';
 import { PaymentRefundActions } from '@/components/fee-controls/PaymentRefundActions';
+import {
+    PaymentStandingChip,
+    PaymentStandingLine,
+} from '@/components/fee-controls/PaymentStandingParts';
+import { usePaymentStanding } from '@/components/fee-controls/usePaymentStanding';
 import { VoidPaymentDialog, type VoidPaymentTarget } from './VoidPaymentDialog';
 import { PermanentDeleteDialog, type PermanentDeleteTarget } from './PermanentDeleteDialog';
 import { useCanDeletePayments } from '../-hooks/useCanDeletePayments';
@@ -101,6 +106,11 @@ export function PaymentDetailSheet({
     const [deleteTarget, setDeleteTarget] = useState<PermanentDeleteTarget | null>(null);
     // Display Settings permission — off unless the institute turned it on for this role.
     const canDeletePayments = useCanDeletePayments();
+    // Where the payment stands for refunds and returns (nothing while refunds are off). The row
+    // of a payment recorded against instalments carries its receipt's id; the server resolves it.
+    const { standing } = usePaymentStanding(entry?.payment_log?.id);
+    // The server refuses to void or delete a payment with a refund or a return on record.
+    const refundOnRecord = standing?.refund_on_record === true;
 
     if (!entry) return <Sheet open={open} onOpenChange={onOpenChange} />;
 
@@ -134,9 +144,13 @@ export function PaymentDetailSheet({
     const meta = paymentStatusMeta(entryPaymentStatus(entry));
     // Invoice rows carry the invoice id in payment_log.id, so only real payment rows qualify.
     const canVoid =
-        !entry.invoice && !!log?.id && isVoidablePayment(log.vendor, log.payment_status);
+        !entry.invoice &&
+        !!log?.id &&
+        !refundOnRecord &&
+        isVoidablePayment(log.vendor, log.payment_status);
     const canDelete =
         canDeletePayments &&
+        !refundOnRecord &&
         !entry.invoice &&
         !!log?.id &&
         isDeletablePayment(log.vendor, log.payment_status);
@@ -396,6 +410,12 @@ export function PaymentDetailSheet({
                 </div>
 
                 <div className="space-y-2 border-t border-neutral-200 p-4">
+                    {standing && standing.refund_state !== 'NONE' && (
+                        <div className="flex flex-wrap items-center gap-2">
+                            <PaymentStandingChip standing={standing} />
+                            <PaymentStandingLine standing={standing} />
+                        </div>
+                    )}
                     <MyButton
                         buttonType="secondary"
                         scale="medium"
@@ -423,20 +443,17 @@ export function PaymentDetailSheet({
                             Void payment (recorded by mistake)
                         </MyButton>
                     )}
-                    {/* Shown only while the institute has refunds turned on. */}
-                    {!entry.invoice && (
-                        <PaymentRefundActions
-                            paymentLogId={log?.id}
-                            vendor={log?.vendor}
-                            paymentStatus={log?.payment_status}
-                            amount={log?.payment_amount}
-                            currency={currency}
-                            onReturned={() => {
-                                onOpenChange(false);
-                                onVoided?.();
-                            }}
-                        />
-                    )}
+                    {/* Shown only while refunds are on, for what the server says this user may
+                        do: a payment's own row, and the receipt row of a payment recorded
+                        against instalments. */}
+                    <PaymentRefundActions
+                        paymentLogId={log?.id}
+                        standing={standing}
+                        onReturned={() => {
+                            onOpenChange(false);
+                            onVoided?.();
+                        }}
+                    />
                     {canDelete && (
                         <MyButton
                             buttonType="text"
