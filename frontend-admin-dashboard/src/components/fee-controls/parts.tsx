@@ -32,11 +32,19 @@ export function whenText(value: string | null | undefined): string {
     return instant ? formatDateTime(instant) : '';
 }
 
-/** A payment mode code as people read it: BANK_TRANSFER → Bank transfer. */
+const MODE_INITIALISMS = new Set(['upi', 'neft', 'rtgs', 'imps', 'emi', 'pos', 'dd', 'ach']);
+
+/** A payment mode code as people read it: BANK_TRANSFER → Bank transfer, UPI → UPI. */
 export function modeText(mode: string | null | undefined, notSet: string): string {
     const code = (mode ?? '').trim();
     if (!code || code.toUpperCase() === 'NOT_SET') return notSet;
-    const words = code.replace(/_/g, ' ').toLowerCase();
+    // Initialisms are written as they are said: UPI, not Upi.
+    const words = code
+        .replace(/_/g, ' ')
+        .toLowerCase()
+        .split(' ')
+        .map((word) => (MODE_INITIALISMS.has(word) ? word.toUpperCase() : word))
+        .join(' ');
     return words.charAt(0).toUpperCase() + words.slice(1);
 }
 

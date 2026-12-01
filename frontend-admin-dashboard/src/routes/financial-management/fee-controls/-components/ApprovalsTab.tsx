@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import type { ColumnDef } from '@tanstack/react-table';
-import { Check, X } from '@phosphor-icons/react';
+import { ArrowUUpLeft, Check, X } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { MyPagination } from '@/components/design-system/pagination';
 import { MyTable } from '@/components/design-system/table';
@@ -34,11 +34,16 @@ import {
 import { currentUserId, usePendingApprovals } from '@/components/fee-controls/useFeeControls';
 import { useUserNames } from '@/routes/announcement/history/-hooks/useRecipientNames';
 import { useClientPage } from '@/routes/settings/-components/ClassroomPanels/TableParts';
-import { getPendingAdjustmentsQueryKey, reviewAdjustment } from '@/services/manage-finances';
+import {
+    getPendingAdjustmentsQueryKey,
+    retractAdjustment,
+    reviewAdjustment,
+} from '@/services/manage-finances';
 import {
     PENDING_APPROVALS_QUERY_KEY,
     REFUNDS_QUERY_KEY,
     decideRefund,
+    withdrawRefund,
     type FeeRefund,
     type PendingConcession,
 } from '@/services/fee-controls';
@@ -52,12 +57,16 @@ export function ApprovalsTab() {
     const { t } = useTranslation(FEE_CONTROLS_NS);
     const queryClient = useQueryClient();
     const showRefusal = useFeeRefusalToast();
-    const { query, notAnApprover } = usePendingApprovals();
+    const { query, enabled } = usePendingApprovals();
     const { hasCentres, centreTerm, centreName } = useCentreNames();
     const me = currentUserId();
 
     const [concessionDecision, setConcessionDecision] = useState<ConcessionDecision>(null);
     const [refundDecision, setRefundDecision] = useState<RefundDecision>(null);
+    const [concessionWithdrawal, setConcessionWithdrawal] = useState<PendingConcession | null>(
+        null
+    );
+    const [refundWithdrawal, setRefundWithdrawal] = useState<FeeRefund | null>(null);
     const [busy, setBusy] = useState(false);
 
     const concessions = useMemo(() => query.data?.concessions ?? [], [query.data]);
@@ -114,9 +123,53 @@ export function ApprovalsTab() {
         }
     };
 
-    const actions = (own: boolean, onApprove: () => void, onReject: () => void, label: string) =>
+    // A request is never decided by the person who raised it; they can take it back instead.
+    const withdrawConcession = async (row: PendingConcession) => {
+        setBusy(true);
+        try {
+            await retractAdjustment({ student_fee_payment_id: row.student_fee_payment_id });
+            toast.success(t('withdraw.done'));
+        } catch (error) {
+            showRefusal(error, t('withdraw.failed'));
+        } finally {
+            setBusy(false);
+            await refresh();
+        }
+    };
+
+    const withdrawRefundRequest = async (row: FeeRefund, reason: string) => {
+        try {
+            await withdrawRefund(row.id, reason);
+            toast.success(t('withdraw.done'));
+            await refresh();
+        } catch (error) {
+            showRefusal(error, t('withdraw.failed'));
+            throw error;
+        }
+    };
+
+    const actions = (
+        own: boolean,
+        onApprove: () => void,
+        onReject: () => void,
+        onWithdraw: () => void,
+        label: string
+    ) =>
         own ? (
-            <span className="text-caption text-neutral-500">{t('approvals.ownRequest')}</span>
+            <div className="flex flex-wrap items-center justify-end gap-2">
+                <span className="text-caption text-neutral-500">{t('approvals.ownRequest')}</span>
+                <MyButton
+                    type="button"
+                    buttonType="secondary"
+                    scale="small"
+                    disable={busy}
+                    aria-label={`${t('withdraw.action')}: ${label}`}
+                    onClick={onWithdraw}
+                >
+                    <ArrowUUpLeft />
+                    {t('withdraw.action')}
+                </MyButton>
+            </div>
         ) : (
             <div className="flex items-center justify-end gap-2">
                 <MyButton
@@ -225,6 +278,7 @@ export function ApprovalsTab() {
                         !row.original.can_decide,
                         () => setConcessionDecision({ row: row.original, approve: true }),
                         () => setConcessionDecision({ row: row.original, approve: false }),
+                        () => setConcessionWithdrawal(row.original),
                         row.original.learner_name || ''
                     ),
             }
@@ -291,6 +345,7 @@ export function ApprovalsTab() {
                         !!me && row.original.requested_by === me,
                         () => setRefundDecision({ row: row.original, approve: true }),
                         () => setRefundDecision({ row: row.original, approve: false }),
+                        () => setRefundWithdrawal(row.original),
                         money(row.original.amount, row.original.currency)
                     ),
             }
@@ -303,6 +358,16 @@ export function ApprovalsTab() {
     const concessionPage = useClientPage(concessions);
     const refundPage = useClientPage(refunds);
 
+    // Shown only to someone who decides (the page asks the server first); kept as a guard.
+    if (!enabled) {
+        return (
+            <NothingHere
+                title={t('approvals.notApprover.title')}
+                body={t('approvals.notApprover.body')}
+            />
+        );
+    }
+
     if (query.isPending) {
         return (
             <MyTable<PendingConcession>
@@ -312,15 +377,6 @@ export function ApprovalsTab() {
                 error={null}
                 currentPage={0}
                 enableColumnPinning={false}
-            />
-        );
-    }
-
-    if (notAnApprover) {
-        return (
-            <NothingHere
-                title={t('approvals.notApprover.title')}
-                body={t('approvals.notApprover.body')}
             />
         );
     }
@@ -444,6 +500,52 @@ export function ApprovalsTab() {
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
+
+            <AlertDialog
+                open={concessionWithdrawal !== null}
+                onOpenChange={(open) => !open && setConcessionWithdrawal(null)}
+            >
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>
+                            {t('withdraw.confirm.concession', {
+                                amount: money(concessionWithdrawal?.amount),
+                            })}
+                        </AlertDialogTitle>
+                        <AlertDialogDescription>
+                            {t('withdraw.confirm.concessionBody')}
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>{t('cancel')}</AlertDialogCancel>
+                        <AlertDialogAction
+                            onClick={() => {
+                                const row = concessionWithdrawal;
+                                setConcessionWithdrawal(null);
+                                if (row) void withdrawConcession(row);
+                            }}
+                        >
+                            {t('withdraw.action')}
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+
+            <NoteDialog
+                open={refundWithdrawal !== null}
+                heading={t('withdraw.confirm.refund', {
+                    amount: money(refundWithdrawal?.amount, refundWithdrawal?.currency),
+                })}
+                body={t('withdraw.confirm.refundBody')}
+                noteLabel={t('withdraw.reasonOptional')}
+                confirmLabel={t('withdraw.action')}
+                onClose={() => setRefundWithdrawal(null)}
+                onConfirm={(reason) =>
+                    refundWithdrawal
+                        ? withdrawRefundRequest(refundWithdrawal, reason)
+                        : Promise.resolve()
+                }
+            />
 
             <NoteDialog
                 open={refundDecision !== null}
