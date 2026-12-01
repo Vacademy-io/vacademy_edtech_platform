@@ -7,19 +7,63 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0740796E1A7F58681020FC70 /* WebRTC in Frameworks */ = {isa = PBXBuildFile; productRef = 0333A09658304FE8079597A9 /* WebRTC */; };
+		1A539758FD86ACD066023AC0 /* ReplayKitAudioDevice.swift in Sources */ = {isa = PBXBuildFile; fileRef = E42EC2F606A5B335120A5551 /* ReplayKitAudioDevice.swift */; };
 		2FAD9763203C412B000D30F8 /* config.xml in Resources */ = {isa = PBXBuildFile; fileRef = 2FAD9762203C412B000D30F8 /* config.xml */; };
+		31AA4086C82520452476A582 /* ReplayKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = FB5C81DE377CFE7139E12795 /* ReplayKit.framework */; };
+		34F274EB94D53E6874E7550C /* WebRTC in Frameworks */ = {isa = PBXBuildFile; productRef = DDFE7FC0711632D4CED57D3D /* WebRTC */; };
+		37A75F0ADA02E96ED8245C0E /* ShareSheetViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1A2C757062F5E79D5F10702 /* ShareSheetViewController.swift */; };
 		4D22ABE92AF431CB00220026 /* CapApp-SPM in Frameworks */ = {isa = PBXBuildFile; productRef = 4D22ABE82AF431CB00220026 /* CapApp-SPM */; };
+		4E0F4771497685CCE9C00EFA /* VacademyMeetPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C144BCE2B070E6C6B9FDCF0 /* VacademyMeetPlugin.swift */; };
 		50379B232058CBB4000EE86E /* capacitor.config.json in Resources */ = {isa = PBXBuildFile; fileRef = 50379B222058CBB4000EE86E /* capacitor.config.json */; };
 		504EC3081FED79650016851F /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 504EC3071FED79650016851F /* AppDelegate.swift */; };
 		504EC30D1FED79650016851F /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 504EC30B1FED79650016851F /* Main.storyboard */; };
 		504EC30F1FED79650016851F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 504EC30E1FED79650016851F /* Assets.xcassets */; };
 		504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 504EC3101FED79650016851F /* LaunchScreen.storyboard */; };
 		50B271D11FEDC1A000F3C39B /* public in Resources */ = {isa = PBXBuildFile; fileRef = 50B271D01FEDC1A000F3C39B /* public */; };
+		5F426C7AFC1CE781C961F2C7 /* ScreenSharePublisher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82E2BBDDFA95966E46D6F5D9 /* ScreenSharePublisher.swift */; };
+		6DF80588DB03F683F6FB142C /* BbbApi.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9942B61DA6C55F6F51F9DD84 /* BbbApi.swift */; };
+		8897BF1ED643B8275BE6A53B /* MeetViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9E64173C056A6479617CA76 /* MeetViewController.swift */; };
+		8C2A96064377ADDBF111C242 /* MainViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6E36F642A4E27D9785CC37E /* MainViewController.swift */; };
+		97A2F7C3062A5BC1878CBA84 /* ScreenShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B37D4F5C509771D8E2001909 /* ScreenShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		9B2569DCDBC6F1A641FB0FA7 /* MeetPipController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34D11C94E8445FB55A169A54 /* MeetPipController.swift */; };
+		A4209D32222256A983E1CE94 /* MeetShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = 927A311DE05B8E4F3067497A /* MeetShared.swift */; };
+		AFE136557E73F8D717696D45 /* vacademy_meet_toolbar.js in Resources */ = {isa = PBXBuildFile; fileRef = 558C7841136A7B12C4BA424F /* vacademy_meet_toolbar.js */; };
+		C88C68D39776FE56F99062FB /* SampleHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07EB13CDB848BBDE5EBB0A4F /* SampleHandler.swift */; };
+		CA70D36A10BCE904F517B454 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 7ACFD2E13FA0392990C8E47D /* Foundation.framework */; };
 		FE0000000000000000000001 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = FE0000000000000000000002 /* GoogleService-Info.plist */; };
+		FF48EDC9913338641F8B64A7 /* MeetShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = 927A311DE05B8E4F3067497A /* MeetShared.swift */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		42B84344604DA5F0E1FCF777 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 25AF2819CD644D1F6473CAAF;
+			remoteInfo = ScreenShare;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		7D71DD5F2315261664C0E044 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				97A2F7C3062A5BC1878CBA84 /* ScreenShare.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
+		07EB13CDB848BBDE5EBB0A4F /* SampleHandler.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SampleHandler.swift; sourceTree = "<group>"; };
+		1EE97F2F02F5F5F59DE711D0 /* App.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
 		2FAD9762203C412B000D30F8 /* config.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = config.xml; sourceTree = "<group>"; };
+		34D11C94E8445FB55A169A54 /* MeetPipController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MeetPipController.swift; sourceTree = "<group>"; };
 		50379B222058CBB4000EE86E /* capacitor.config.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = capacitor.config.json; sourceTree = "<group>"; };
 		504EC3041FED79650016851F /* Vacademy Admin.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Vacademy Admin.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		504EC3071FED79650016851F /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
@@ -28,7 +72,21 @@
 		504EC3111FED79650016851F /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		504EC3131FED79650016851F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		50B271D01FEDC1A000F3C39B /* public */ = {isa = PBXFileReference; lastKnownFileType = folder; path = public; sourceTree = "<group>"; };
+		558C7841136A7B12C4BA424F /* vacademy_meet_toolbar.js */ = {isa = PBXFileReference; includeInIndex = 1; name = vacademy_meet_toolbar.js; path = "../../../../android/vacademy-meet/src/main/res/raw/vacademy_meet_toolbar.js"; sourceTree = "<group>"; };
+		74B22751569D0B313B31F173 /* ScreenShare.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = ScreenShare.entitlements; sourceTree = "<group>"; };
+		7ACFD2E13FA0392990C8E47D /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
+		82E2BBDDFA95966E46D6F5D9 /* ScreenSharePublisher.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScreenSharePublisher.swift; sourceTree = "<group>"; };
+		8F131C9E4C662196ACCB22B6 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		927A311DE05B8E4F3067497A /* MeetShared.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MeetShared.swift; sourceTree = "<group>"; };
 		958DCC722DB07C7200EA8C5F /* debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = debug.xcconfig; path = ../debug.xcconfig; sourceTree = SOURCE_ROOT; };
+		9942B61DA6C55F6F51F9DD84 /* BbbApi.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BbbApi.swift; sourceTree = "<group>"; };
+		9C144BCE2B070E6C6B9FDCF0 /* VacademyMeetPlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VacademyMeetPlugin.swift; sourceTree = "<group>"; };
+		A9E64173C056A6479617CA76 /* MeetViewController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MeetViewController.swift; sourceTree = "<group>"; };
+		B37D4F5C509771D8E2001909 /* ScreenShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ScreenShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		D1A2C757062F5E79D5F10702 /* ShareSheetViewController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ShareSheetViewController.swift; sourceTree = "<group>"; };
+		E42EC2F606A5B335120A5551 /* ReplayKitAudioDevice.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ReplayKitAudioDevice.swift; sourceTree = "<group>"; };
+		E6E36F642A4E27D9785CC37E /* MainViewController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MainViewController.swift; sourceTree = "<group>"; };
+		FB5C81DE377CFE7139E12795 /* ReplayKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ReplayKit.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/ReplayKit.framework; sourceTree = DEVELOPER_DIR; };
 		FE0000000000000000000002 /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = "GoogleService-Info.plist"; path = "GoogleServiceConfigs/vacademy-admin/GoogleService-Info.plist"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -38,12 +96,32 @@
 			buildActionMask = 2147483647;
 			files = (
 				4D22ABE92AF431CB00220026 /* CapApp-SPM in Frameworks */,
+				34F274EB94D53E6874E7550C /* WebRTC in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		6EA70CFDF2C840CDFEE56064 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CA70D36A10BCE904F517B454 /* Foundation.framework in Frameworks */,
+				31AA4086C82520452476A582 /* ReplayKit.framework in Frameworks */,
+				0740796E1A7F58681020FC70 /* WebRTC in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		0082503F451CA7E1D58E34CB /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				7ACFD2E13FA0392990C8E47D /* Foundation.framework */,
+				FB5C81DE377CFE7139E12795 /* ReplayKit.framework */,
+			);
+			name = iOS;
+			sourceTree = "<group>";
+		};
 		504EC2FB1FED79650016851F = {
 			isa = PBXGroup;
 			children = (
@@ -51,6 +129,8 @@
 				FE0000000000000000000002 /* GoogleService-Info.plist */,
 				504EC3061FED79650016851F /* App */,
 				504EC3051FED79650016851F /* Products */,
+				60D4935039EDDA78418B3FE4 /* Frameworks */,
+				E1B1AFED975AFD779B8E9B9F /* ScreenShare */,
 			);
 			sourceTree = "<group>";
 		};
@@ -58,6 +138,7 @@
 			isa = PBXGroup;
 			children = (
 				504EC3041FED79650016851F /* Vacademy Admin.app */,
+				B37D4F5C509771D8E2001909 /* ScreenShare.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -73,13 +154,72 @@
 				504EC3131FED79650016851F /* Info.plist */,
 				2FAD9762203C412B000D30F8 /* config.xml */,
 				50B271D01FEDC1A000F3C39B /* public */,
+				5B478B95BE1D02EC0751EFE9 /* VacademyMeet */,
+				1EE97F2F02F5F5F59DE711D0 /* App.entitlements */,
 			);
 			path = App;
+			sourceTree = "<group>";
+		};
+		5B478B95BE1D02EC0751EFE9 /* VacademyMeet */ = {
+			isa = PBXGroup;
+			children = (
+				927A311DE05B8E4F3067497A /* MeetShared.swift */,
+				9C144BCE2B070E6C6B9FDCF0 /* VacademyMeetPlugin.swift */,
+				A9E64173C056A6479617CA76 /* MeetViewController.swift */,
+				E6E36F642A4E27D9785CC37E /* MainViewController.swift */,
+				D1A2C757062F5E79D5F10702 /* ShareSheetViewController.swift */,
+				34D11C94E8445FB55A169A54 /* MeetPipController.swift */,
+				558C7841136A7B12C4BA424F /* vacademy_meet_toolbar.js */,
+			);
+			name = VacademyMeet;
+			path = VacademyMeet;
+			sourceTree = "<group>";
+		};
+		60D4935039EDDA78418B3FE4 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				0082503F451CA7E1D58E34CB /* iOS */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		E1B1AFED975AFD779B8E9B9F /* ScreenShare */ = {
+			isa = PBXGroup;
+			children = (
+				07EB13CDB848BBDE5EBB0A4F /* SampleHandler.swift */,
+				82E2BBDDFA95966E46D6F5D9 /* ScreenSharePublisher.swift */,
+				9942B61DA6C55F6F51F9DD84 /* BbbApi.swift */,
+				8F131C9E4C662196ACCB22B6 /* Info.plist */,
+				74B22751569D0B313B31F173 /* ScreenShare.entitlements */,
+				E42EC2F606A5B335120A5551 /* ReplayKitAudioDevice.swift */,
+			);
+			name = ScreenShare;
+			path = ScreenShare;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		25AF2819CD644D1F6473CAAF /* ScreenShare */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 277FC1E2A99857B002521C8B /* Build configuration list for PBXNativeTarget "ScreenShare" */;
+			buildPhases = (
+				67750B85730ABAA5B1A8FD07 /* Sources */,
+				6EA70CFDF2C840CDFEE56064 /* Frameworks */,
+				6985CEAAA9C7BDB6BCD5F585 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = ScreenShare;
+			packageProductDependencies = (
+				0333A09658304FE8079597A9 /* WebRTC */,
+			);
+			productName = ScreenShare;
+			productReference = B37D4F5C509771D8E2001909 /* ScreenShare.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 		504EC3031FED79650016851F /* Vacademy Admin */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 504EC3161FED79650016851F /* Build configuration list for PBXNativeTarget "Vacademy Admin" */;
@@ -87,14 +227,17 @@
 				504EC3001FED79650016851F /* Sources */,
 				504EC3011FED79650016851F /* Frameworks */,
 				504EC3021FED79650016851F /* Resources */,
+				7D71DD5F2315261664C0E044 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				1C89A98F2AE61F6274FA642D /* PBXTargetDependency */,
 			);
 			name = "Vacademy Admin";
 			packageProductDependencies = (
 				4D22ABE82AF431CB00220026 /* CapApp-SPM */,
+				DDFE7FC0711632D4CED57D3D /* WebRTC */,
 			);
 			productName = App;
 			productReference = 504EC3041FED79650016851F /* Vacademy Admin.app */;
@@ -127,12 +270,14 @@
 			mainGroup = 504EC2FB1FED79650016851F;
 			packageReferences = (
 				D4C12C0A2AAA248700AAC8A2 /* XCLocalSwiftPackageReference "CapApp-SPM" */,
+				AB16BA8B72AD04C2F9785411 /* XCRemoteSwiftPackageReference "WebRTC" */,
 			);
 			productRefGroup = 504EC3051FED79650016851F /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
 				504EC3031FED79650016851F /* Vacademy Admin */,
+				25AF2819CD644D1F6473CAAF /* ScreenShare */,
 			);
 		};
 /* End PBXProject section */
@@ -149,6 +294,14 @@
 				504EC30D1FED79650016851F /* Main.storyboard in Resources */,
 				2FAD9763203C412B000D30F8 /* config.xml in Resources */,
 				FE0000000000000000000001 /* GoogleService-Info.plist in Resources */,
+				AFE136557E73F8D717696D45 /* vacademy_meet_toolbar.js in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		6985CEAAA9C7BDB6BCD5F585 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -160,10 +313,37 @@
 			buildActionMask = 2147483647;
 			files = (
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
+				A4209D32222256A983E1CE94 /* MeetShared.swift in Sources */,
+				4E0F4771497685CCE9C00EFA /* VacademyMeetPlugin.swift in Sources */,
+				8897BF1ED643B8275BE6A53B /* MeetViewController.swift in Sources */,
+				8C2A96064377ADDBF111C242 /* MainViewController.swift in Sources */,
+				37A75F0ADA02E96ED8245C0E /* ShareSheetViewController.swift in Sources */,
+				9B2569DCDBC6F1A641FB0FA7 /* MeetPipController.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		67750B85730ABAA5B1A8FD07 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C88C68D39776FE56F99062FB /* SampleHandler.swift in Sources */,
+				5F426C7AFC1CE781C961F2C7 /* ScreenSharePublisher.swift in Sources */,
+				6DF80588DB03F683F6FB142C /* BbbApi.swift in Sources */,
+				FF48EDC9913338641F8B64A7 /* MeetShared.swift in Sources */,
+				1A539758FD86ACD066023AC0 /* ReplayKitAudioDevice.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		1C89A98F2AE61F6274FA642D /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = ScreenShare;
+			target = 25AF2819CD644D1F6473CAAF /* ScreenShare */;
+			targetProxy = 42B84344604DA5F0E1FCF777 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin PBXVariantGroup section */
 		504EC30B1FED79650016851F /* Main.storyboard */ = {
@@ -185,6 +365,36 @@
 /* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
+		26ED27E5278DF768735319DB /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = ScreenShare/ScreenShare.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 6;
+				DEVELOPMENT_TEAM = 35NLZB49QN;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ScreenShare/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.2.0;
+				MEET_APP_GROUP = group.io.vacademy.admin.app;
+				MEET_EXTENSION_DISPLAY_NAME = "Vacademy Admin";
+				PRODUCT_BUNDLE_IDENTIFIER = io.vacademy.admin.app.ScreenShare;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
 		504EC3141FED79650016851F /* Debug */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 958DCC722DB07C7200EA8C5F /* debug.xcconfig */;
@@ -299,8 +509,9 @@
 			baseConfigurationReference = 958DCC722DB07C7200EA8C5F /* debug.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				DEVELOPMENT_TEAM = 35NLZB49QN;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
@@ -308,7 +519,8 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.1.0;
+				MARKETING_VERSION = 1.2.0;
+				MEET_APP_GROUP = group.io.vacademy.admin.app;
 				OTHER_SWIFT_FLAGS = "$(inherited) \"-D\" \"COCOAPODS\" \"-DDEBUG\"";
 				PRODUCT_BUNDLE_IDENTIFIER = io.vacademy.admin.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -322,8 +534,9 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				DEVELOPMENT_TEAM = 35NLZB49QN;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
@@ -331,7 +544,8 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.1.0;
+				MARKETING_VERSION = 1.2.0;
+				MEET_APP_GROUP = group.io.vacademy.admin.app;
 				PRODUCT_BUNDLE_IDENTIFIER = io.vacademy.admin.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
@@ -340,9 +554,49 @@
 			};
 			name = Release;
 		};
+		7E6A2817D4CE339779F3A71F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = ScreenShare/ScreenShare.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 6;
+				DEVELOPMENT_TEAM = 35NLZB49QN;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ScreenShare/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.2.0;
+				MEET_APP_GROUP = group.io.vacademy.admin.app;
+				MEET_EXTENSION_DISPLAY_NAME = "Vacademy Admin";
+				PRODUCT_BUNDLE_IDENTIFIER = io.vacademy.admin.app.ScreenShare;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		277FC1E2A99857B002521C8B /* Build configuration list for PBXNativeTarget "ScreenShare" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7E6A2817D4CE339779F3A71F /* Release */,
+				26ED27E5278DF768735319DB /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		504EC2FF1FED79650016851F /* Build configuration list for PBXProject "App" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -370,11 +624,32 @@
 		};
 /* End XCLocalSwiftPackageReference section */
 
+/* Begin XCRemoteSwiftPackageReference section */
+		AB16BA8B72AD04C2F9785411 /* XCRemoteSwiftPackageReference "WebRTC" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/stasel/WebRTC.git";
+			requirement = {
+				kind = exactVersion;
+				version = 158.0.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
 /* Begin XCSwiftPackageProductDependency section */
+		0333A09658304FE8079597A9 /* WebRTC */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AB16BA8B72AD04C2F9785411 /* XCRemoteSwiftPackageReference "WebRTC" */;
+			productName = WebRTC;
+		};
 		4D22ABE82AF431CB00220026 /* CapApp-SPM */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = D4C12C0A2AAA248700AAC8A2 /* XCLocalSwiftPackageReference "CapApp-SPM" */;
 			productName = "CapApp-SPM";
+		};
+		DDFE7FC0711632D4CED57D3D /* WebRTC */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AB16BA8B72AD04C2F9785411 /* XCRemoteSwiftPackageReference "WebRTC" */;
+			productName = WebRTC;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

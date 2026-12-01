@@ -515,6 +515,7 @@ export default defineConfig(({ mode }) => {
                 'src/components/quill/**/*.test.{ts,tsx}',
                 'src/components/common/class-notes/**/*.test.{ts,tsx}',
                 'src/components/common/class-board/**/*.test.{ts,tsx}',
+                'src/native/**/*.test.{ts,tsx}',
             ],
         },
         server: {

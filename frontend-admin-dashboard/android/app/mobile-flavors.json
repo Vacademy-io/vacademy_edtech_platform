@@ -3,7 +3,9 @@
   "vacademy-admin": {
     "applicationId": "io.vacademy.admin.app",
     "appName": "Vacademy Admin",
-    "deepLinkHost": "dash.vacademy.io"
+    "deepLinkHost": "dash.vacademy.io",
+    "liveScreenShare": true,
+    "meetingHosts": ["meet.vacademy.io", "meet2.vacademy.io"]
   },
   "evalezy": {
     "applicationId": "io.evalezy.app",
