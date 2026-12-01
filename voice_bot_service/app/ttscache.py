@@ -1478,6 +1478,15 @@ def install_tts_cache(tts, *, engine: str, model: str, voice: str, pace,
                         except Exception:
                             logger.exception("tts-cache: level match failed — serving as stored")
 
+                    if engine_l == "plivo":
+                        # The same pause a synthesized Plivo sentence gets
+                        # before it when it is not the reply's first.
+                        try:
+                            from .plivo_tts import sentence_pause
+                            blob = sentence_pause(tts, context_id, SAMPLE_RATE) + blob
+                        except Exception:
+                            logger.exception("tts-cache: plivo sentence pause failed")
+
                     # Emit the turn brackets ONLY if the base class is not already
                     # doing it, or the caller hears two of everything.
                     #

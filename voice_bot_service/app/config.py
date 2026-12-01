@@ -354,6 +354,11 @@ class Settings:
     # VoomSales said with a V). Looked up by name at runtime so a missing or
     # renamed dictionary is simply skipped; "" disables it.
     plivo_tts_dictionary: str = field(default_factory=lambda: _env("PLIVO_TTS_DICTIONARY", "voice-bot-brands"))
+    # Silence before the 2nd, 3rd… sentence of one bot reply. Each sentence is
+    # its own Plivo reply, and they joined with 0.16–0.42 s gaps: rushed next to
+    # one Plivo reply per turn (0.5–0.8 s), which the owner preferred by ear
+    # 12-01. 0 disables.
+    plivo_tts_sentence_pause_ms: int = field(default_factory=lambda: int(_env("PLIVO_TTS_SENTENCE_PAUSE_MS", "450") or 0))
     deepgram_tts_voice: str = field(
         default_factory=lambda: _env("DEEPGRAM_TTS_VOICE", "aura-2-asteria-en"))
     # Aura-2 emits 24 kHz linear16; the transport resamples to 8 kHz for Plivo.
