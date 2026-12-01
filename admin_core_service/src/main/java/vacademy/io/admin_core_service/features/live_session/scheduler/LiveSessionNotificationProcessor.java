@@ -43,6 +43,7 @@ import vacademy.io.admin_core_service.features.live_session.service.LiveSessionA
 import vacademy.io.admin_core_service.features.live_session.service.LiveClassGuestLinkBuilder;
 import vacademy.io.admin_core_service.features.live_session.service.LiveClassGuestRecipientService;
 import vacademy.io.admin_core_service.features.live_session.service.LiveClassGuestRecipientService.GuestRecipient;
+import vacademy.io.admin_core_service.features.live_session.service.LiveClassWhatsAppNotifier;
 
 import java.text.SimpleDateFormat;
 import java.time.LocalDateTime;
@@ -78,6 +79,7 @@ public class LiveSessionNotificationProcessor {
     private final LiveSessionAttendanceOnlyModeService attendanceOnlyModeService;
     private final LiveClassGuestRecipientService guestRecipientService;
     private final LiveClassGuestLinkBuilder guestLinkBuilder;
+    private final LiveClassWhatsAppNotifier whatsAppNotifier;
     @Autowired
     private SessionScheduleRepository scheduleRepository;
 
@@ -204,6 +206,15 @@ public class LiveSessionNotificationProcessor {
                             NotificationDTO notification = buildOnLiveEmailNotification(session, sn, schedule, rows);
                             notificationService.sendEmailViaUnified(notification, session.getInstituteId());
                         }
+                    }
+
+                    // WhatsApp (institute's template for this message, Settings → Live Sessions)
+                    if (channels.contains("WHATSAPP")) {
+                        whatsAppNotifier.send(session, schedule,
+                                sn.getType().equals(NotificationTypeEnum.ON_LIVE.name())
+                                        ? LiveClassWhatsAppNotifier.Message.ON_LIVE
+                                        : LiveClassWhatsAppNotifier.Message.BEFORE_LIVE,
+                                () -> learnerWhatsAppRecipients(session, rows));
                     }
 
                     // Push notifications
@@ -831,6 +842,14 @@ public class LiveSessionNotificationProcessor {
     }
 
     public void sendOnCreateNotification(String sessionId, List<SessionSchedule> schedules) {
+        sendOnCreateNotification(sessionId, schedules, Set.of("EMAIL"));
+    }
+
+    /**
+     * "Class created" to the class's learners. The email goes out as before; WhatsApp goes out
+     * too when the class has that channel ticked.
+     */
+    public void sendOnCreateNotification(String sessionId, List<SessionSchedule> schedules, Set<String> channels) {
         try {
             // Get session details
             LiveSession session = liveSessionRepository.findById(sessionId)
@@ -860,6 +879,11 @@ public class LiveSessionNotificationProcessor {
             // Build and send notification
             NotificationDTO notification = buildOnCreateEmailNotification(session, selectedSchedule, rows);
             notificationService.sendEmailViaUnified(notification, session.getInstituteId());
+
+            if (channels != null && channels.contains("WHATSAPP")) {
+                whatsAppNotifier.send(session, selectedSchedule, LiveClassWhatsAppNotifier.Message.ON_CREATE,
+                        () -> learnerWhatsAppRecipients(session, rows));
+            }
 
             System.out.println("ON_CREATE notification sent for session: " + sessionId + " to " + rows.size() + " participants");
 
@@ -1242,10 +1266,48 @@ public class LiveSessionNotificationProcessor {
                     notificationService.sendEmailViaUnified(notification, session.getInstituteId());
                 }
             }
+            if (channels.contains("WHATSAPP")) {
+                whatsAppNotifier.send(session, schedule, LiveClassWhatsAppNotifier.Message.ON_REGISTRATION,
+                        () -> guestWhatsAppRecipients(session, List.of(guest.get())));
+            }
         } catch (Exception e) {
             System.out.println("Registration confirmation failed for registration " + registrationId
                     + ": " + e.getMessage());
         }
+    }
+
+    /** Learner / instructor rows as WhatsApp recipients, each with their own way into the class. */
+    private List<LiveClassWhatsAppNotifier.Recipient> learnerWhatsAppRecipients(LiveSession session, List<Object[]> rows) {
+        List<LiveClassWhatsAppNotifier.Recipient> recipients = new ArrayList<>();
+        for (Object[] r : rows) {
+            // Batch rows: [mapping_id, user_id, expiry_date, full_name, mobile_number, email, region, package_session_id]
+            // Individual rows: [user_id, full_name, mobile_number, email, region]
+            boolean batchRow = r.length >= 7;
+            String userId = (String) (batchRow ? r[1] : r[0]);
+            String fullName = (String) (batchRow ? r[3] : r[1]);
+            Object phone = batchRow ? r[4] : r[2];
+            if (phone == null || phone.toString().isBlank()) {
+                continue;
+            }
+            recipients.add(new LiveClassWhatsAppNotifier.Recipient(userId, phone.toString(), fullName,
+                    buildLiveClassUrl(session, session.getId(), userId)));
+        }
+        return recipients;
+    }
+
+    /** Public-form registrants as WhatsApp recipients, each with their personal join link. */
+    private List<LiveClassWhatsAppNotifier.Recipient> guestWhatsAppRecipients(LiveSession session,
+                                                                            List<GuestRecipient> guests) {
+        List<LiveClassWhatsAppNotifier.Recipient> recipients = new ArrayList<>();
+        for (GuestRecipient guest : guests) {
+            if (guest.mobileNumber() == null || guest.mobileNumber().isBlank()) {
+                continue;
+            }
+            recipients.add(new LiveClassWhatsAppNotifier.Recipient(null, guest.mobileNumber(), guest.fullName(),
+                    guestLinkBuilder.guestJoinLink(session.getInstituteId(), session.getId(), guest.registrationId())
+                            .orElse(null)));
+        }
+        return recipients;
     }
 
     /**
@@ -1306,7 +1368,8 @@ public class LiveSessionNotificationProcessor {
                                    List<GuestRecipient> guests) {
         try {
             boolean onLive = NotificationTypeEnum.ON_LIVE.name().equals(sn.getType());
-            if (parseChannels(sn.getChannel()).contains("EMAIL")) {
+            Set<String> channels = parseChannels(sn.getChannel());
+            if (channels.contains("EMAIL")) {
                 NotificationDTO notification = buildGuestEmailNotification(session, schedule,
                         onLive ? NotificationEventType.LIVE_CLASS_ON_LIVE : NotificationEventType.LIVE_CLASS_BEFORE_LIVE,
                         onLive ? LiveClassAction.STARTED : LiveClassAction.STARTING,
@@ -1314,6 +1377,11 @@ public class LiveSessionNotificationProcessor {
                 if (!notification.getUsers().isEmpty()) {
                     notificationService.sendEmailViaUnified(notification, session.getInstituteId());
                 }
+            }
+            if (channels.contains("WHATSAPP")) {
+                whatsAppNotifier.send(session, schedule,
+                        onLive ? LiveClassWhatsAppNotifier.Message.ON_LIVE : LiveClassWhatsAppNotifier.Message.BEFORE_LIVE,
+                        () -> guestWhatsAppRecipients(session, guests));
             }
         } catch (Exception e) {
             System.out.println("Registrant " + sn.getType() + " message failed for session "
