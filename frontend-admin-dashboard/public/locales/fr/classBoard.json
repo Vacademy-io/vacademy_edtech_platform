@@ -373,6 +373,7 @@
         "failed": "La diapositive n'a pas pu être ajoutée au cours. Veuillez réessayer.",
         "refused": "Vous n'êtes pas autorisé à ajouter à ce cours.",
         "sourceNotFound": "Cette diapositive est introuvable dans sa formation : elle ne peut pas être copiée.",
+        "sourceNoAccess": "Cet élément vient d'une formation à laquelle vous n'avez pas accès : il ne peut pas être copié dans un cours.",
         "nowhereRestricted": "Il n'y a ici aucun cours à vous auquel ajouter.",
         "restrictedHelp": "Vous pouvez ajouter aux cours de vos propres groupes."
     }

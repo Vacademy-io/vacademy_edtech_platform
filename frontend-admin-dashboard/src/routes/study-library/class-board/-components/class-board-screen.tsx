@@ -20,6 +20,8 @@ import type { ClassBoardItem } from '@/services/class-board';
 import { teachBatchLabel } from '@/routes/study-library/courses/course-details/subjects/modules/chapters/slides/-components/teach/teach-batches';
 import type { TeachBatch } from '@/routes/study-library/courses/course-details/subjects/modules/chapters/slides/-components/teach/teach-batches';
 import type { BoardEmbedData } from '@/components/common/class-board/board-scene';
+import { sourceReachable } from '@/components/common/class-board/board-sources';
+import { useContentScope } from '@/services/content-scope';
 import { BoardBatchContext } from './board-context';
 import { BoardWorkspace } from './board-workspace';
 import { lookUpLecturePlace } from './use-board-lectures';
@@ -68,6 +70,7 @@ export function ClassBoardScreen({
     const queryClient = useQueryClient();
     const instituteId = getCurrentInstituteId() || '';
     const institute = useQuery(useInstituteQuery());
+    const scope = useContentScope();
     const [busy, setBusy] = useState(false);
     const [shareBusy, setShareBusy] = useState(false);
     // Bumped to load the same board afresh (after "Reload it").
@@ -111,6 +114,21 @@ export function ClassBoardScreen({
             sessionId: row.session?.id ?? '',
         };
     };
+
+    /**
+     * Whether this user can read the batch a placed item was taken from (another
+     * teacher or an admin may have placed content from a batch that is not theirs).
+     */
+    const canReachSource = useCallback(
+        (sourceId: string | undefined) =>
+            sourceReachable({
+                sourceId,
+                batches: institute.data?.batches_for_sessions,
+                scope,
+                boardBatchId: packageSessionId,
+            }),
+        [institute.data, scope, packageSessionId]
+    );
 
     const batchOf = (data: BoardEmbedData) => sourceBatchOf(data.package_session_id);
 
@@ -375,6 +393,7 @@ export function ClassBoardScreen({
                 onTeachLecture={onTeachLecture}
                 onOpenSlideInTab={openSlideInTab}
                 sourceBatchOf={sourceBatchOf}
+                canReachSource={canReachSource}
                 onOpenLecture={(place) => {
                     if (!batch) return;
                     onOpenSlide(

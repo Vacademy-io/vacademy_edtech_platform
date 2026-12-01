@@ -206,6 +206,8 @@ export interface BoardWorkspaceProps {
     onOpenSlideInTab: (data: BoardEmbedData) => void;
     /** The course + batch a batch id stands for (the board's own when none is given). Null when this user cannot open it. */
     sourceBatchOf: (packageSessionId: string | undefined) => BoardBatchRef | null;
+    /** Whether this user can read the batch a placed item was taken from. */
+    canReachSource: (packageSessionId: string | undefined) => boolean;
 }
 
 export function BoardWorkspace({
@@ -228,6 +230,7 @@ export function BoardWorkspace({
     onOpenLecture,
     onOpenSlideInTab,
     sourceBatchOf,
+    canReachSource,
 }: BoardWorkspaceProps) {
     const { t } = useTranslation('classBoard');
     const boardId = board.id;
@@ -420,6 +423,7 @@ export function BoardWorkspace({
                     if (data) {
                         list.push({
                             canAddToLecture: !!data.chapter_id && !!data.slide_id,
+                            sourceBatchId: data.package_session_id,
                             id: element.id,
                             kind: data.kind,
                             type: itemTypeOf(data),
@@ -432,7 +436,7 @@ export function BoardWorkspace({
                 const key = list
                     .map(
                         (item) =>
-                            `${item.id}:${item.kind}:${item.type}:${item.title}:${item.canAddToLecture}`
+                            `${item.id}:${item.kind}:${item.type}:${item.title}:${item.canAddToLecture}:${item.sourceBatchId ?? ''}`
                     )
                     .join('|');
                 if (key !== embedKeyRef.current) {
@@ -774,6 +778,10 @@ export function BoardWorkspace({
         title: string;
         packageSessionId: string | undefined;
     }) => {
+        if (!canReachSource(input.packageSessionId)) {
+            toast.error(tRef.current('add.sourceNoAccess'));
+            return;
+        }
         const from = sourceBatchOf(input.packageSessionId);
         if (!input.chapterId || !from) {
             toast.error(tRef.current('add.sourceNotFound'));
@@ -1483,6 +1491,7 @@ export function BoardWorkspace({
                         onTeach={teachEmbed}
                         onOpen={openEmbed}
                         onAddToLecture={addEmbedToLecture}
+                        canReachSource={canReachSource}
                     />
 
                     {/* Classroom widgets: over the board, never in the scene. */}
