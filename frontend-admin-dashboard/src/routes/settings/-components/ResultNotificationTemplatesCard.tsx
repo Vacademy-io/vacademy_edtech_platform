@@ -19,26 +19,39 @@ import {
     listResultWhatsAppTemplates,
     setResultTemplate,
     setResultWhatsAppTemplate,
+    type ResultAudience,
     type ResultChannel,
 } from '@/services/result-notification-templates';
+
+/** i18n key prefix of one picker: the learner's own, or the parents' copy. */
+const keyPrefix = (channel: ResultChannel, audience: ResultAudience) =>
+    `${audience === 'PARENT' ? 'parents.' : ''}${channel === 'EMAIL' ? 'email' : 'whatsapp'}`;
 
 /**
  * Which email and WhatsApp template go out when results are released, institute-wide.
  * An assessment can override these. With no email template chosen the platform's default
  * result email is sent, so learners always get their report; WhatsApp is sent only when a
- * template (approved by WhatsApp, with a document header) is chosen.
+ * template (approved by WhatsApp, with a document header) is chosen. Parents get nothing
+ * until a parent template is chosen.
  */
-function ResultTemplateChannel({ channel }: { channel: ResultChannel }) {
+function ResultTemplateChannel({
+    channel,
+    audience = 'LEARNER',
+}: {
+    channel: ResultChannel;
+    audience?: ResultAudience;
+}) {
     const { t } = useTranslation('settingsResultNotification');
     const queryClient = useQueryClient();
     const instituteId = getInstituteId() ?? '';
     const [selected, setSelected] = useState<MessageTemplate | null>(null);
-    const queryKey = ['result-notification-template', instituteId, channel];
-    const label = t(channel === 'EMAIL' ? 'email.label' : 'whatsapp.label');
+    const queryKey = ['result-notification-template', instituteId, channel, audience];
+    const keys = keyPrefix(channel, audience);
+    const label = t(`${keys}.label`);
 
     const { data: config, isLoading } = useQuery({
         queryKey,
-        queryFn: () => getResultTemplate(instituteId, channel),
+        queryFn: () => getResultTemplate(instituteId, channel, undefined, audience),
         enabled: !!instituteId,
         staleTime: 60 * 1000,
     });
@@ -56,8 +69,8 @@ function ResultTemplateChannel({ channel }: { channel: ResultChannel }) {
     const { mutate: save } = useMutation({
         mutationFn: (templateId: string | null) =>
             templateId
-                ? setResultTemplate(instituteId, channel, templateId)
-                : clearResultTemplate(instituteId, channel),
+                ? setResultTemplate(instituteId, channel, templateId, undefined, audience)
+                : clearResultTemplate(instituteId, channel, undefined, audience),
         onSuccess: () => {
             toast.success(t('toasts.updated', { label }));
             queryClient.invalidateQueries({ queryKey });
@@ -68,9 +81,7 @@ function ResultTemplateChannel({ channel }: { channel: ResultChannel }) {
     return (
         <div className="flex flex-col gap-2">
             <Label>{label}</Label>
-            <p className="text-caption text-neutral-500">
-                {t(channel === 'EMAIL' ? 'email.description' : 'whatsapp.description')}
-            </p>
+            <p className="text-caption text-neutral-500">{t(`${keys}.description`)}</p>
             {isLoading ? (
                 <div className="text-body text-neutral-500">{t('loading')}</div>
             ) : (
@@ -82,9 +93,7 @@ function ResultTemplateChannel({ channel }: { channel: ResultChannel }) {
                         save(template?.id ?? null);
                     }}
                     variant="dropdown"
-                    placeholder={t(
-                        channel === 'EMAIL' ? 'email.placeholder' : 'whatsapp.placeholder'
-                    )}
+                    placeholder={t(`${keys}.placeholder`)}
                 />
             )}
         </div>
@@ -93,19 +102,22 @@ function ResultTemplateChannel({ channel }: { channel: ResultChannel }) {
 
 /**
  * WhatsApp templates live in the WhatsApp template builder (notification-service), so they are
- * listed from there and bound by name; the server registers the chosen one on first use. Only
- * approved templates with a Document header are offered: the report PDF is that document.
+ * listed from there and bound by name; the server registers the chosen one on first use. For
+ * learners only approved templates with a Document header are offered (the report PDF is that
+ * document); parents may also get a text-only template.
  */
-function ResultWhatsAppChannel() {
+function ResultWhatsAppChannel({ audience = 'LEARNER' }: { audience?: ResultAudience }) {
     const { t } = useTranslation('settingsResultNotification');
     const queryClient = useQueryClient();
     const instituteId = getInstituteId() ?? '';
-    const queryKey = ['result-notification-template', instituteId, 'WHATSAPP'];
-    const label = t('whatsapp.label');
+    const textAllowed = audience === 'PARENT';
+    const queryKey = ['result-notification-template', instituteId, 'WHATSAPP', audience];
+    const keys = keyPrefix('WHATSAPP', audience);
+    const label = t(`${keys}.label`);
 
     const { data: config, isLoading: configLoading } = useQuery({
         queryKey,
-        queryFn: () => getResultTemplate(instituteId, 'WHATSAPP'),
+        queryFn: () => getResultTemplate(instituteId, 'WHATSAPP', undefined, audience),
         enabled: !!instituteId,
         staleTime: 60 * 1000,
     });
@@ -115,8 +127,8 @@ function ResultWhatsAppChannel() {
         isLoading: listLoading,
         isError: listError,
     } = useQuery({
-        queryKey: ['result-notification-whatsapp-templates', instituteId],
-        queryFn: () => listResultWhatsAppTemplates(instituteId),
+        queryKey: ['result-notification-whatsapp-templates', instituteId, textAllowed],
+        queryFn: () => listResultWhatsAppTemplates(instituteId, { textAllowed }),
         enabled: !!instituteId,
         staleTime: 5 * 60 * 1000,
     });
@@ -135,9 +147,10 @@ function ResultWhatsAppChannel() {
 
     const { mutate: save, isPending } = useMutation({
         mutationFn: (value: string) => {
-            if (value === 'none') return clearResultTemplate(instituteId, 'WHATSAPP');
+            if (value === 'none')
+                return clearResultTemplate(instituteId, 'WHATSAPP', undefined, audience);
             const [name = '', language = 'en'] = value.split('::');
-            return setResultWhatsAppTemplate(instituteId, name, language);
+            return setResultWhatsAppTemplate(instituteId, name, language, undefined, audience);
         },
         onSuccess: () => {
             toast.success(t('toasts.updated', { label }));
@@ -157,7 +170,7 @@ function ResultWhatsAppChannel() {
     return (
         <div className="flex flex-col gap-2">
             <Label>{label}</Label>
-            <p className="text-caption text-neutral-500">{t('whatsapp.description')}</p>
+            <p className="text-caption text-neutral-500">{t(`${keys}.description`)}</p>
             {listError ? (
                 <p className="text-caption text-danger-600">{t('whatsapp.loadFailed')}</p>
             ) : (
@@ -167,13 +180,13 @@ function ResultWhatsAppChannel() {
                     onChange={(value) => save(value)}
                     loading={configLoading || listLoading}
                     disabled={isPending}
-                    placeholder={config?.template_name ?? t('whatsapp.placeholder')}
-                    emptyText={t('whatsapp.empty')}
-                    noneOption={{ value: 'none', label: t('whatsapp.placeholder') }}
+                    placeholder={config?.template_name ?? t(`${keys}.placeholder`)}
+                    emptyText={t(`${keys}.empty`)}
+                    noneOption={{ value: 'none', label: t(`${keys}.placeholder`) }}
                 />
             )}
             {!listLoading && !listError && options.length === 0 && (
-                <p className="text-caption text-neutral-500">{t('whatsapp.empty')}</p>
+                <p className="text-caption text-neutral-500">{t(`${keys}.empty`)}</p>
             )}
         </div>
     );
@@ -181,6 +194,7 @@ function ResultWhatsAppChannel() {
 
 const RESULT_VARIABLES = [
     'student_name',
+    'parent_name',
     'first_name',
     'assessment_name',
     'institute_name',
@@ -204,6 +218,16 @@ export default function ResultNotificationTemplatesCard() {
             <CardContent className="flex flex-col gap-6">
                 <ResultTemplateChannel channel="EMAIL" />
                 <ResultWhatsAppChannel />
+                <div className="flex flex-col gap-4 border-t border-neutral-200 pt-4">
+                    <div className="flex flex-col gap-1">
+                        <span className="text-subtitle font-semibold text-neutral-700">
+                            {t('parents.title')}
+                        </span>
+                        <p className="text-caption text-neutral-500">{t('parents.description')}</p>
+                    </div>
+                    <ResultTemplateChannel channel="EMAIL" audience="PARENT" />
+                    <ResultWhatsAppChannel audience="PARENT" />
+                </div>
                 <div className="flex flex-col gap-2 text-caption text-neutral-500">
                     <span>{t('variablesHelp')}</span>
                     <div className="flex flex-wrap gap-1">
