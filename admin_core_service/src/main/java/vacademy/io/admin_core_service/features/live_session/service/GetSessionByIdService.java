@@ -245,6 +245,30 @@ public class GetSessionByIdService {
         return dto;
     }
 
+    /**
+     * Channel ticks for the wizard's edit mode. Saved channels are a comma list
+     * ("EMAIL,WHATSAPP,PUSH_NOTIFICATION"); legacy rows hold a single value or "BOTH"
+     * (email + WhatsApp). Comparing the whole string to "EMAIL" read every multi-channel
+     * row as no channel at all, so re-saving a class silently dropped WhatsApp and push.
+     */
+    static GetSessionByIdResponseDTO.NotifyBy notifyByFromChannels(String channel) {
+        java.util.Set<String> channels = new java.util.HashSet<>();
+        if (channel != null) {
+            for (String part : channel.split(",")) {
+                if (!part.isBlank()) {
+                    channels.add(part.trim().toUpperCase());
+                }
+            }
+        }
+        boolean both = channels.contains("BOTH");
+        GetSessionByIdResponseDTO.NotifyBy notifyBy = new GetSessionByIdResponseDTO.NotifyBy();
+        notifyBy.setMail(both || channels.contains("EMAIL"));
+        notifyBy.setWhatsapp(both || channels.contains("WHATSAPP"));
+        notifyBy.setPushNotification(channels.contains("PUSH_NOTIFICATION"));
+        notifyBy.setSystemNotification(channels.contains("SYSTEM_NOTIFICATION"));
+        return notifyBy;
+    }
+
     public GetSessionByIdResponseDTO.NotificationConfigResponse getNotificationDetails(String sessionId) {
 
         List<NotificationQueryDTO> notifications = notificationRepository.findNotificationsBySessionId(sessionId);
@@ -253,10 +277,7 @@ public class GetSessionByIdService {
         List<GetSessionByIdResponseDTO.NotificationAction> addedNotificationActions = new ArrayList<>();
 
         for (NotificationQueryDTO n : notifications) {
-            GetSessionByIdResponseDTO.NotifyBy notifyBy = new GetSessionByIdResponseDTO.NotifyBy();
-            notifyBy.setMail("EMAIL".equalsIgnoreCase(n.getChannel()) || "BOTH".equalsIgnoreCase(n.getChannel()));
-            notifyBy.setWhatsapp(
-                    "WHATSAPP".equalsIgnoreCase(n.getChannel()) || "BOTH".equalsIgnoreCase(n.getChannel()));
+            GetSessionByIdResponseDTO.NotifyBy notifyBy = notifyByFromChannels(n.getChannel());
 
             GetSessionByIdResponseDTO.NotificationAction action = new GetSessionByIdResponseDTO.NotificationAction();
             action.setId(n.getNotificationId());
@@ -273,10 +294,7 @@ public class GetSessionByIdService {
         notificationConfigRepository.findBySessionIdAndNotificationType(sessionId,
                         vacademy.io.admin_core_service.features.live_session.enums.NotificationTypeEnum.ON_REGISTRATION.name())
                 .ifPresent(config -> {
-                    String channels = config.getChannels() == null ? "" : config.getChannels().toUpperCase();
-                    GetSessionByIdResponseDTO.NotifyBy notifyBy = new GetSessionByIdResponseDTO.NotifyBy();
-                    notifyBy.setMail(channels.contains("EMAIL"));
-                    notifyBy.setWhatsapp(channels.contains("WHATSAPP"));
+                    GetSessionByIdResponseDTO.NotifyBy notifyBy = notifyByFromChannels(config.getChannels());
 
                     GetSessionByIdResponseDTO.NotificationAction action = new GetSessionByIdResponseDTO.NotificationAction();
                     action.setId(config.getId());
