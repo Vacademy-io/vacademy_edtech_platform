@@ -7,6 +7,8 @@ import vacademy.io.common.auth.dto.UserDTO;
 import vacademy.io.common.auth.entity.User;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -48,6 +50,24 @@ public class HrUserDirectory {
             }
         }
         return users;
+    }
+
+    /**
+     * userId -> display name (full name, else username) for list screens. Never throws:
+     * a list must still load when auth_service is slow or down, it just shows codes.
+     */
+    public Map<String, String> namesByUserId(Collection<String> userIds) {
+        Map<String, String> names = new HashMap<>();
+        try {
+            for (User u : findByIdIn(userIds)) {
+                String n = u.getFullName() != null && !u.getFullName().isBlank() ? u.getFullName() : u.getUsername();
+                if (n != null) names.put(u.getId(), n);
+            }
+        } catch (Exception e) {
+            org.slf4j.LoggerFactory.getLogger(HrUserDirectory.class)
+                    .warn("HR name lookup failed for {} users: {}", userIds == null ? 0 : userIds.size(), e.getMessage());
+        }
+        return names;
     }
 
     public Optional<User> findById(String userId) {

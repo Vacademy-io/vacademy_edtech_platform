@@ -46,6 +46,9 @@ import java.util.stream.Collectors;
 @Service
 public class CompOffService {
 
+    @Autowired
+    private vacademy.io.admin_core_service.features.hr_employee.service.HrUserDirectory hrUserDirectory;
+
     /**
      * Terminal status for an APPROVED comp-off whose expiry date has passed
      * without being spent. Stored in the same String status column as the
@@ -314,8 +317,15 @@ public class CompOffService {
         List<CompensatoryOff> allCompOffs = new ArrayList<>(compOffs);
         allCompOffs.addAll(pendingCompOffs);
 
+        Map<String, String> names = hrUserDirectory.namesByUserId(
+                allCompOffs.stream().map(c -> c.getEmployee().getUserId()).toList());
         return allCompOffs.stream()
-                .map(this::toDTO)
+                .map(c -> {
+                    CompOffDTO dto = toDTO(c);
+                    dto.setEmployeeCode(c.getEmployee().getEmployeeCode());
+                    dto.setEmployeeName(names.get(c.getEmployee().getUserId()));
+                    return dto;
+                })
                 .collect(Collectors.toList());
     }
 

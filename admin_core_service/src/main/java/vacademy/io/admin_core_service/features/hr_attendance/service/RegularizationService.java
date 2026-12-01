@@ -22,9 +22,13 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class RegularizationService {
+
+    @Autowired
+    private vacademy.io.admin_core_service.features.hr_employee.service.HrUserDirectory hrUserDirectory;
 
     @Autowired
     private AttendanceRegularizationRepository regularizationRepository;
@@ -54,8 +58,14 @@ public class RegularizationService {
                 ? regularizationRepository.findByEmployee_InstituteIdOrderByCreatedAtDesc(instituteId)
                 : regularizationRepository.findByEmployee_InstituteIdAndApprovalStatusOrderByCreatedAtDesc(
                         instituteId, approvalStatus.trim().toUpperCase());
+        Map<String, String> names = hrUserDirectory.namesByUserId(found.stream()
+                .filter(r -> r.getEmployee() != null).map(r -> r.getEmployee().getUserId()).toList());
         return found.stream()
-                .map(this::toDTO)
+                .map(r -> {
+                    RegularizationDTO dto = toDTO(r);
+                    if (r.getEmployee() != null) dto.setEmployeeName(names.get(r.getEmployee().getUserId()));
+                    return dto;
+                })
                 .toList();
     }
 

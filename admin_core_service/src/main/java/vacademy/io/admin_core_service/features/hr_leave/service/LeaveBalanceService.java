@@ -30,11 +30,15 @@ import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
 public class LeaveBalanceService {
+
+    @Autowired
+    private vacademy.io.admin_core_service.features.hr_employee.service.HrUserDirectory hrUserDirectory;
 
     @Autowired
     private LeaveBalanceRepository leaveBalanceRepository;
@@ -70,8 +74,15 @@ public class LeaveBalanceService {
             hrAccessGuard.requireSelfOrHrStaff(user, instituteId, employeeId);
             balances = leaveBalanceRepository.findByEmployee_IdAndYear(employeeId, year);
         }
+        Map<String, String> names = hrUserDirectory.namesByUserId(
+                balances.stream().map(b -> b.getEmployee().getUserId()).toList());
         return balances.stream()
-                .map(this::toDTO)
+                .map(b -> {
+                    LeaveBalanceDTO dto = toDTO(b);
+                    dto.setEmployeeCode(b.getEmployee().getEmployeeCode());
+                    dto.setEmployeeName(names.get(b.getEmployee().getUserId()));
+                    return dto;
+                })
                 .collect(Collectors.toList());
     }
 

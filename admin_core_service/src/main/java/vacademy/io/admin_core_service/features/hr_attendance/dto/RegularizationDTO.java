@@ -16,6 +16,7 @@ public class RegularizationDTO {
     private String employeeId;
     /** Read-only context for the approval queue; ignored on request bodies. */
     private String employeeCode;
+    private String employeeName;
     private LocalDate attendanceDate;
     private String approvedBy;
     private LocalDateTime approvedAt;
