@@ -140,6 +140,23 @@ _DICT_TTL_MISSING = 300.0
 _dict_cache: Dict[str, object] = {"id": None, "at": None}
 
 
+def sentence_pause(tts, context_id: str, sample_rate: int) -> bytes:
+    """Silence to play before this sentence: empty for the first sentence of a
+    bot reply, PLIVO_TTS_SENTENCE_PAUSE_MS of it for every later one.
+
+    A reply is pipecat's LLM turn (``_turn_context_id``). Call it exactly ONCE
+    per sentence, as the sentence starts: a synthesized sentence asks in
+    run_tts, a cached one in the cache's hit path, never both."""
+    out = b""
+    turn = getattr(tts, "_turn_context_id", None)
+    ms = int(get_settings().plivo_tts_sentence_pause_ms or 0)
+    if turn and ms > 0:
+        if tts.__dict__.get("_vac_pause_turn") == turn:
+            out = b"\0\0" * int((sample_rate or 8000) * ms / 1000)
+        tts._vac_pause_turn = turn
+    return out
+
+
 def forget_dictionary() -> None:
     """Drop the cached id (Plivo refused it); the next lookup refreshes it."""
     _dict_cache["id"] = None
@@ -561,6 +578,8 @@ def _service_class():
                     q = self._order.get(ctx) or []
                     if reply_id in q:
                         q[q.index(reply_id)] = retry_id
+                    if reply_id in self._buf:  # e.g. the sentence pause
+                        self._buf[retry_id] = self._buf.pop(reply_id)
                     self._reply_ctx.pop(reply_id, None)
                     self._open.get(ctx, set()).discard(reply_id)
                     self._reply_ctx[retry_id] = ctx
@@ -607,6 +626,9 @@ def _service_class():
                 self._open.setdefault(context_id, set()).add(reply_id)
                 self._order.setdefault(context_id, []).append(reply_id)
                 self._reply_text[reply_id] = text
+                pause = sentence_pause(self, context_id, self.sample_rate or self._init_sample_rate)
+                if pause:
+                    await self._on_audio(reply_id, context_id, pause)
                 try:
                     await self._get_websocket().send(json.dumps(self._reply_message(reply_id, text)))
                     await self.start_tts_usage_metrics(text)

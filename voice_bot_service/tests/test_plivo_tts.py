@@ -337,3 +337,47 @@ async def test_a_refused_dictionary_is_dropped_and_the_sentence_resent_in_place(
     await svc._handle_event({"type": "done", "context_id": r2})
     audio = b"".join(f.audio for _c, f in got if isinstance(f, TTSAudioRawFrame))
     assert audio == b"A1B1"
+
+
+# ── pause between sentences ──────────────────────────────────────────────────
+@pytest.mark.asyncio
+async def test_later_sentences_of_one_reply_start_with_a_pause(monkeypatch):
+    """Sentences of one reply joined with 0.16-0.42 s gaps; one Plivo reply per
+    turn gave 0.5-0.8 s and the owner preferred it by ear (12-01). Every
+    sentence after the reply's first gets PLIVO_TTS_SENTENCE_PAUSE_MS of
+    silence first; a new reply starts without one."""
+    import dataclasses
+    from app import config
+    from pipecat.frames.frames import TTSAudioRawFrame
+    base = config.get_settings()
+    monkeypatch.setattr(pt, "get_settings", lambda: dataclasses.replace(base, plivo_tts_sentence_pause_ms=100))
+    svc, got = _service()
+    svc._turn_context_id = "llm1"
+    await _run(svc, "One.", "turn1")
+    await _run(svc, "Two.", "turn1")
+    r1, r2 = (m["context_id"] for m in svc._websocket.sent)
+    await svc._on_audio(r2, "turn1", b"B1")
+    await svc._on_audio(r1, "turn1", b"A1")
+    await svc._handle_event({"type": "done", "context_id": r1})
+    await svc._handle_event({"type": "done", "context_id": r2})
+    gap = b"\0\0" * 800                                      # 100 ms at 8 kHz
+    audio = b"".join(f.audio for _c, f in got if isinstance(f, TTSAudioRawFrame))
+    assert audio == b"A1" + gap + b"B1"
+    # The next reply's first sentence: no pause; its second: a pause.
+    svc._turn_context_id = "llm2"
+    assert pt.sentence_pause(svc, "turn2", 8000) == b""
+    assert pt.sentence_pause(svc, "turn3", 8000) == gap
+
+
+def test_sentence_pause_off_or_outside_a_reply(monkeypatch):
+    import dataclasses
+    from app import config
+    base = config.get_settings()
+
+    class T:
+        _turn_context_id = None
+    t = T()
+    assert pt.sentence_pause(t, "a", 8000) == b"" and pt.sentence_pause(t, "b", 8000) == b""
+    monkeypatch.setattr(pt, "get_settings", lambda: dataclasses.replace(base, plivo_tts_sentence_pause_ms=0))
+    t._turn_context_id = "x"
+    assert pt.sentence_pause(t, "c", 8000) == b"" and pt.sentence_pause(t, "d", 8000) == b""
