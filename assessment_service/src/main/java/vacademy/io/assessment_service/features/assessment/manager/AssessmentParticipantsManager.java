@@ -1747,12 +1747,17 @@ public class AssessmentParticipantsManager {
             // failed - no email; the others still go out).
             boolean released = releaseOrRecordFailure(attempt, ctx, failedReleases);
 
-            // Email + workflow only for learners who actually have a copy to receive.
+            // The checked copy when it could be fetched; otherwise the standard result report.
             if (released && checkedCopy != null) {
                 reportMap.put(attempt, checkedCopy);
-            } else if (released && !StringUtils.hasText(attempt.getEvaluatedFileId()) && isSubmitted(attempt)) {
-                // Only when no copy was ever uploaded: a copy that exists but could not be
-                // fetched keeps today's behaviour (no email), not a different document.
+            } else if (released && isSubmitted(attempt)) {
+                // No copy uploaded, or a copy that could not be fetched: the learner still gets
+                // their result (email, WhatsApp, workflow) with the standard report, rather than
+                // nothing - a released result that told nobody went unnoticed for weeks.
+                if (StringUtils.hasText(attempt.getEvaluatedFileId())) {
+                    log.warn("Attempt {}: checked copy {} unavailable; sending the standard result report instead",
+                            attempt.getId(), attempt.getEvaluatedFileId());
+                }
                 withoutCopy.add(attempt);
             }
         });
