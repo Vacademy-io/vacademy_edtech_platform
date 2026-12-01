@@ -793,7 +793,14 @@ public class FeeRefundService {
         if (value instanceof java.sql.Timestamp t) {
             return t.toLocalDateTime();
         }
-        return LocalDateTime.parse(value.toString().replace(' ', 'T'));
+        // A column stored with a time zone: the same UTC wall clock the other columns hold.
+        if (value instanceof java.time.Instant i) {
+            return LocalDateTime.ofInstant(i, java.time.ZoneOffset.UTC);
+        }
+        if (value instanceof java.time.OffsetDateTime o) {
+            return o.withOffsetSameInstant(java.time.ZoneOffset.UTC).toLocalDateTime();
+        }
+        return null;
     }
 
     private static VacademyException refused(String message) {
