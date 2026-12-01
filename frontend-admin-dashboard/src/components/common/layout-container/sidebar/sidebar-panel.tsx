@@ -69,6 +69,7 @@ import {
     resolveSettingsTab,
 } from '@/routes/settings/-utils/settings-entitlements';
 import { validateSettingsSearch } from '@/routes/settings/-utils/settings-tab-aliases';
+import { SettingsTabs } from '@/routes/settings/-constants/terms';
 import { Link, useLocation, useNavigate } from '@tanstack/react-router';
 import { useRouter, useRouterState } from '@tanstack/react-router';
 import { getCategoryColors } from './sidebar-colors';
@@ -182,9 +183,13 @@ export const SidebarPanel: React.FC<SidebarPanelProps> = ({
     // Reactively read the selectedTab search param from the URL; a merged tab id
     // (e.g. mcpServer) highlights the screen that replaced it, as /settings opens it.
     const routerState = useRouterState({ select: (s) => s.location.search });
-    const activeSettingsTab = validateSettingsSearch(
-        (routerState as unknown as Record<string, unknown>) ?? {}
-    ).selectedTab;
+    const routerPathname = useRouterState({ select: (s) => s.location.pathname });
+    // The pool pages (/settings/leads/pools/…) carry no selectedTab, which resolves to the
+    // default screen and lit up Display Settings; they belong to Lead Settings.
+    const activeSettingsTab = routerPathname.startsWith('/settings/leads')
+        ? SettingsTabs.LeadSettings
+        : validateSettingsSearch((routerState as unknown as Record<string, unknown>) ?? {})
+              .selectedTab;
 
     return (
         <div
