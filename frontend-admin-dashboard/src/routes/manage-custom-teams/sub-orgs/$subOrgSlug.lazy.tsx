@@ -4,7 +4,7 @@ import { Helmet } from 'react-helmet';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, ArrowsClockwise, Buildings, PencilSimple } from '@phosphor-icons/react';
+import { ArrowLeft, ArrowsClockwise, Buildings, PencilSimple, Power } from '@phosphor-icons/react';
 import {
     ScreenHeader,
     StatusPill,
@@ -18,7 +18,7 @@ import {
     resyncSubOrgInvites,
     type SubOrgListPage,
 } from '../-services/custom-team-services';
-import { humanizeStatus } from '../-utils/status-display';
+import { humanizeStatus, subOrgDisplayStatus } from '../-utils/status-display';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { SubOrgAnalyticsPanel } from '@/routes/manage-suborg-teams/-components/sub-org-analytics-panel';
 import { SubOrgStatCards } from '@/routes/manage-suborg-teams/-components/sub-org-stat-cards';
@@ -28,6 +28,7 @@ import {
 } from '@/routes/manage-suborg-teams/-utils/sub-org-slug';
 import { InviteLinkSection } from './-components/invite-link-section';
 import { EditSubOrgModal } from './-components/edit-sub-org-modal';
+import { SubOrgStatusDialog, isSubOrgActive } from './-components/sub-org-status-dialog';
 import { SubOrgModuleGate } from '../-components/sub-org-module-gate';
 import {
     getTerminology,
@@ -43,6 +44,8 @@ export const Route = createLazyFileRoute('/manage-custom-teams/sub-orgs/$subOrgS
 interface SubOrgItem {
     id: string;
     name: string;
+    /** The sub-org's own status (institute_suborg.status), e.g. ACTIVE / INACTIVE. */
+    status: string | null;
 }
 
 function normaliseSubOrg(org: any, fallbackLabel: string): SubOrgItem | null {
@@ -51,7 +54,7 @@ function normaliseSubOrg(org: any, fallbackLabel: string): SubOrgItem | null {
     const name =
         org?.name || org?.institute_name || org?.instituteName || org?.subOrgName;
     if (!id) return null;
-    return { id, name: name || fallbackLabel };
+    return { id, name: name || fallbackLabel, status: org?.status ?? null };
 }
 
 /**
@@ -73,6 +76,7 @@ function normaliseSubOrg(org: any, fallbackLabel: string): SubOrgItem | null {
  */
 function InstituteAdminSubOrgPage() {
     const { t } = useTranslation('manageCustomTeamsSubOrgSlug');
+    const { t: tStatus } = useTranslation('manageCustomTeamsSubOrgStatusDialog');
     const { subOrgSlug } = useParams({
         from: '/manage-custom-teams/sub-orgs/$subOrgSlug',
     });
@@ -80,6 +84,7 @@ function InstituteAdminSubOrgPage() {
     const queryClient = useQueryClient();
     const instituteId = getCurrentInstituteId();
     const [editOpen, setEditOpen] = useState(false);
+    const [statusOpen, setStatusOpen] = useState(false);
     // A user who reaches this page through the Display Settings grant (rather than
     // the ADMIN role) is here to VIEW an assigned channel partner. The analytics
     // panel already renders read-only for them (canEditLedger is false once the
@@ -128,15 +133,21 @@ function InstituteAdminSubOrgPage() {
         }
     }, [isLoading, subOrgs.length, selectedSubOrg, navigate]);
 
-    // Plan status for the header badge: read from the Sub-Orgs list cache when the
-    // admin came from that list. Never fetched here — no extra request on this page.
+    // Status for the header badge: the admin's plan status from the Sub-Orgs list cache
+    // (never fetched here — no extra request on this page), unless the sub-org itself is
+    // not ACTIVE, which always wins (see subOrgDisplayStatus).
     const cachedList = queryClient.getQueryData<SubOrgListPage>([
         'sub-orgs-with-details',
         instituteId,
     ]);
     const planStatus = selectedSubOrg
-        ? cachedList?.content?.find((o) => o.suborg_id === selectedSubOrg.id)?.plan_status
+        ? subOrgDisplayStatus({
+              plan_status: cachedList?.content?.find((o) => o.suborg_id === selectedSubOrg.id)
+                  ?.plan_status,
+              status: selectedSubOrg.status,
+          })
         : null;
+    const subOrgActive = isSubOrgActive(selectedSubOrg?.status);
 
     const resyncMutation = useMutation({
         mutationFn: (subOrgId: string) => resyncSubOrgInvites(subOrgId),
@@ -235,6 +246,17 @@ function InstituteAdminSubOrgPage() {
                                         </MyButton>
                                         <MyButton
                                             type="button"
+                                            buttonType="secondary"
+                                            scale="small"
+                                            onClick={() => setStatusOpen(true)}
+                                        >
+                                            <Power className="size-4" />
+                                            {subOrgActive
+                                                ? tStatus('action.deactivate')
+                                                : tStatus('action.activate')}
+                                        </MyButton>
+                                        <MyButton
+                                            type="button"
                                             buttonType="primary"
                                             scale="small"
                                             onClick={() => setEditOpen(true)}
@@ -282,6 +304,15 @@ function InstituteAdminSubOrgPage() {
                     onOpenChange={setEditOpen}
                     subOrgId={selectedSubOrg.id}
                     subOrgName={selectedSubOrg.name}
+                />
+            )}
+            {selectedSubOrg && canEditConfig && (
+                <SubOrgStatusDialog
+                    open={statusOpen}
+                    onOpenChange={setStatusOpen}
+                    subOrgId={selectedSubOrg.id}
+                    subOrgName={selectedSubOrg.name}
+                    status={selectedSubOrg.status}
                 />
             )}
         </LayoutContainer>

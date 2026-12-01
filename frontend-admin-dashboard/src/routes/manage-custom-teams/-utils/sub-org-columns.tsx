@@ -137,6 +137,15 @@ interface BuildSubOrgColumnsArgs {
      * which is what the backend checks before sending.
      */
     shareCredentials?: (org: SubOrgListItem) => void;
+    /**
+     * Deactivate / Activate menu item: its label for a row and what selecting it does (open
+     * the confirm dialog). Omit it to leave the item out — the list does so for roles
+     * without canEditConfig, which is what the backend checks.
+     */
+    statusAction?: {
+        label: (org: SubOrgListItem) => string;
+        onSelect: (org: SubOrgListItem) => void;
+    };
 }
 
 /** Every column the VLE list can render, in their natural left-to-right order. */
@@ -147,6 +156,7 @@ export function buildSubOrgColumns({
     copyInviteLink,
     openSubOrg,
     shareCredentials,
+    statusAction,
 }: BuildSubOrgColumnsArgs): SubOrgColumn[] {
     return [
         {
@@ -441,6 +451,11 @@ export function buildSubOrgColumns({
                         {shareCredentials && hasAdmin(o) && (
                             <DropdownMenuItem onSelect={() => shareCredentials(o)}>
                                 {t('actions.shareCredentials')}
+                            </DropdownMenuItem>
+                        )}
+                        {statusAction && o.suborg_id && (
+                            <DropdownMenuItem onSelect={() => statusAction.onSelect(o)}>
+                                {statusAction.label(o)}
                             </DropdownMenuItem>
                         )}
                     </DropdownMenuContent>
