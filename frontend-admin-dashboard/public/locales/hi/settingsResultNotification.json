@@ -9,7 +9,9 @@
     "whatsapp": {
         "label": "परिणाम WhatsApp",
         "description": "केवल तब भेजा जाता है जब कोई टेम्पलेट चुना गया हो। उसे WhatsApp द्वारा Document हेडर के साथ स्वीकृत होना चाहिए, जिसमें रिपोर्ट PDF जाती है।",
-        "placeholder": "कोई WhatsApp संदेश नहीं"
+        "placeholder": "कोई WhatsApp संदेश नहीं",
+        "empty": "अभी Document हेडर वाला कोई स्वीकृत WhatsApp टेम्पलेट नहीं है। WhatsApp Templates में एक बनाएँ; WhatsApp की स्वीकृति के बाद वह यहाँ दिखेगा।",
+        "loadFailed": "आपके WhatsApp टेम्पलेट लोड नहीं हो सके।"
     },
     "variablesHelp": "टेम्पलेट में उपयोग किए जा सकने वाले मान:",
     "loading": "लोड हो रहा है…",

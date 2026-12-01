@@ -1,5 +1,5 @@
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
-import { RESULT_NOTIFICATION_TEMPLATE } from '@/constants/urls';
+import { RESULT_NOTIFICATION_TEMPLATE, WHATSAPP_TEMPLATE_BASE } from '@/constants/urls';
 
 export type ResultChannel = 'EMAIL' | 'WHATSAPP';
 
@@ -32,6 +32,52 @@ export const setResultTemplate = async (
 ) => {
     await authenticatedAxiosInstance.post(RESULT_NOTIFICATION_TEMPLATE, null, {
         params: { instituteId, channel, templateId, ...(assessmentId ? { assessmentId } : {}) },
+    });
+};
+
+/** An approved template from the WhatsApp template builder (notification-service). */
+export interface ResultWhatsAppTemplate {
+    name: string;
+    language: string;
+    category?: string;
+    bodyText?: string;
+}
+
+/**
+ * The institute's approved WhatsApp templates with a Document header: only those can carry the
+ * learner's report PDF, which is sent as the header document.
+ */
+export const listResultWhatsAppTemplates = async (
+    instituteId: string
+): Promise<ResultWhatsAppTemplate[]> => {
+    const response = await authenticatedAxiosInstance.get(`${WHATSAPP_TEMPLATE_BASE}/list`, {
+        params: { instituteId },
+    });
+    const rows: Array<ResultWhatsAppTemplate & { status?: string; headerType?: string }> =
+        Array.isArray(response.data) ? response.data : [];
+    return rows
+        .filter(
+            (t) =>
+                (t.status ?? '').toUpperCase() === 'APPROVED' &&
+                (t.headerType ?? '').toUpperCase() === 'DOCUMENT'
+        )
+        .map((t) => ({
+            name: t.name,
+            language: t.language || 'en',
+            category: t.category,
+            bodyText: t.bodyText,
+        }));
+};
+
+/** Binds a builder template by name; the server registers it for result release on first use. */
+export const setResultWhatsAppTemplate = async (
+    instituteId: string,
+    templateName: string,
+    language: string,
+    assessmentId?: string
+) => {
+    await authenticatedAxiosInstance.post(`${RESULT_NOTIFICATION_TEMPLATE}/whatsapp`, null, {
+        params: { instituteId, templateName, language, ...(assessmentId ? { assessmentId } : {}) },
     });
 };
 

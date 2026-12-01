@@ -6,13 +6,19 @@ import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { TemplateSelector } from '@/components/templates';
+import {
+    TemplateSearchableSelect,
+    type TemplateOption,
+} from '@/components/templates/TemplateSearchableSelect';
 import { MessageTemplate } from '@/types/message-template-types';
 import { getMessageTemplate } from '@/services/message-template-service';
 import { getInstituteId } from '@/constants/helper';
 import {
     clearResultTemplate,
     getResultTemplate,
+    listResultWhatsAppTemplates,
     setResultTemplate,
+    setResultWhatsAppTemplate,
     type ResultChannel,
 } from '@/services/result-notification-templates';
 
@@ -85,6 +91,94 @@ function ResultTemplateChannel({ channel }: { channel: ResultChannel }) {
     );
 }
 
+/**
+ * WhatsApp templates live in the WhatsApp template builder (notification-service), so they are
+ * listed from there and bound by name; the server registers the chosen one on first use. Only
+ * approved templates with a Document header are offered: the report PDF is that document.
+ */
+function ResultWhatsAppChannel() {
+    const { t } = useTranslation('settingsResultNotification');
+    const queryClient = useQueryClient();
+    const instituteId = getInstituteId() ?? '';
+    const queryKey = ['result-notification-template', instituteId, 'WHATSAPP'];
+    const label = t('whatsapp.label');
+
+    const { data: config, isLoading: configLoading } = useQuery({
+        queryKey,
+        queryFn: () => getResultTemplate(instituteId, 'WHATSAPP'),
+        enabled: !!instituteId,
+        staleTime: 60 * 1000,
+    });
+
+    const {
+        data: available = [],
+        isLoading: listLoading,
+        isError: listError,
+    } = useQuery({
+        queryKey: ['result-notification-whatsapp-templates', instituteId],
+        queryFn: () => listResultWhatsAppTemplates(instituteId),
+        enabled: !!instituteId,
+        staleTime: 5 * 60 * 1000,
+    });
+
+    const options: TemplateOption[] = available.map((template) => ({
+        value: `${template.name}::${template.language}`,
+        name: template.name,
+        language: template.language,
+        category: template.category,
+        status: 'APPROVED',
+        preview: template.bodyText,
+    }));
+    const current = config?.template_name
+        ? options.find((option) => option.name === config.template_name)
+        : undefined;
+
+    const { mutate: save, isPending } = useMutation({
+        mutationFn: (value: string) => {
+            if (value === 'none') return clearResultTemplate(instituteId, 'WHATSAPP');
+            const [name = '', language = 'en'] = value.split('::');
+            return setResultWhatsAppTemplate(instituteId, name, language);
+        },
+        onSuccess: () => {
+            toast.success(t('toasts.updated', { label }));
+            queryClient.invalidateQueries({ queryKey });
+        },
+        onError: (error: unknown) => {
+            const reason = (error as { response?: { data?: { ex?: string; message?: string } } })
+                ?.response?.data;
+            toast.error(
+                reason?.ex ||
+                    reason?.message ||
+                    t('toasts.updateFailed', { label: label.toLowerCase() })
+            );
+        },
+    });
+
+    return (
+        <div className="flex flex-col gap-2">
+            <Label>{label}</Label>
+            <p className="text-caption text-neutral-500">{t('whatsapp.description')}</p>
+            {listError ? (
+                <p className="text-caption text-danger-600">{t('whatsapp.loadFailed')}</p>
+            ) : (
+                <TemplateSearchableSelect
+                    options={options}
+                    value={current?.value ?? (config?.template_name ? undefined : 'none')}
+                    onChange={(value) => save(value)}
+                    loading={configLoading || listLoading}
+                    disabled={isPending}
+                    placeholder={config?.template_name ?? t('whatsapp.placeholder')}
+                    emptyText={t('whatsapp.empty')}
+                    noneOption={{ value: 'none', label: t('whatsapp.placeholder') }}
+                />
+            )}
+            {!listLoading && !listError && options.length === 0 && (
+                <p className="text-caption text-neutral-500">{t('whatsapp.empty')}</p>
+            )}
+        </div>
+    );
+}
+
 const RESULT_VARIABLES = [
     'student_name',
     'first_name',
@@ -109,7 +203,7 @@ export default function ResultNotificationTemplatesCard() {
             </CardHeader>
             <CardContent className="flex flex-col gap-6">
                 <ResultTemplateChannel channel="EMAIL" />
-                <ResultTemplateChannel channel="WHATSAPP" />
+                <ResultWhatsAppChannel />
                 <div className="flex flex-col gap-2 text-caption text-neutral-500">
                     <span>{t('variablesHelp')}</span>
                     <div className="flex flex-wrap gap-1">
