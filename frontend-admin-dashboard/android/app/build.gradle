@@ -31,8 +31,12 @@ def flavorSpecs = new JsonSlurper().parse(file("mobile-flavors.json"))
             // src/panel/config.ts and MIN in panel.html).
             panelMode      : cfg.panelMode == true,
             minWebViewMajor: (cfg.minWebViewMajor ?: 0) as int,
-            // Hosts PanelDevice.openMeeting may open (exact names). Absent → none.
+            // Hosts PanelDevice.openMeeting (panel) and VacademyMeet.open (liveScreenShare) may
+            // open in-app (exact names). Absent → none, so every class opens in the browser.
             meetingHosts   : (cfg.meetingHosts ?: []) as List,
+            // In-app class + native screen share (:vacademy-meet module). Absent → false: the
+            // flavor gets none of the module's code, WebRTC libraries or manifest entries.
+            liveScreenShare: cfg.liveScreenShare == true,
             // Hosts the direct-channel app updater may download an APK from (exact
             // names, https only). Absent → none, so the updater refuses every URL.
             updateHosts    : (cfg.updateHosts ?: []) as List,
@@ -68,8 +72,8 @@ android {
         // applicationId is set per product flavor below (one per white-label app).
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 4
-        versionName "1.1.0"
+        versionCode 5
+        versionName "1.2.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         // Distribution channel, read by the panel app (PanelDevicePlugin.getInfo →
         // app_channel on /sync). Store builds report PLAY; the build types below
@@ -149,6 +153,8 @@ android {
                 resValue "integer", "panel_min_webview_major", "${spec.minWebViewMajor}"
                 resValue "string", "panel_meeting_hosts", spec.meetingHosts.join(',')
                 resValue "string", "panel_update_hosts", spec.updateHosts.join(',')
+                // Registered by MainActivity by name; empty for flavors without the module.
+                resValue "string", "meet_plugin_class", spec.liveScreenShare ? "io.vacademy.meet.VacademyMeetPlugin" : ""
             }
         }
     }
@@ -185,6 +191,12 @@ dependencies {
     // The @capacitor-firebase/messaging plugin needs these native libs present.
     implementation platform('com.google.firebase:firebase-bom:33.2.0')
     implementation 'com.google.firebase:firebase-messaging'
+
+    // In-app class + native screen share, for "liveScreenShare" flavors only (e.g.
+    // vacademyAdminImplementation). Evalezy / Classroom builds never see the module.
+    flavorSpecs.findAll { it.liveScreenShare }.each { spec ->
+        add("${spec.flavorName}Implementation", project(':vacademy-meet'))
+    }
 }
 
 apply from: 'capacitor.build.gradle'
