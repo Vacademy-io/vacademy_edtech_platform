@@ -149,9 +149,18 @@ export const CertificateVisualEditor = ({
     const [drag, setDrag] = useState<DragMode>({ kind: 'idle' });
     const [scale, setScale] = useState(1);
 
+    // Where a screen point falls on the template, in its natural pixels, so a chip
+    // dropped from the field list lands where it was released.
+    const toTemplatePoint = (clientX: number, clientY: number) => {
+        const surface = document.getElementById('cert-editor-surface');
+        if (!surface) return null;
+        const rect = surface.getBoundingClientRect();
+        return { x: (clientX - rect.left) / scale, y: (clientY - rect.top) / scale };
+    };
+
     const { setNodeRef, isOver } = useDroppable({
         id: 'image-editor',
-        data: { type: 'image-editor' },
+        data: { type: 'image-editor', toTemplatePoint },
     });
 
     // Compute a fit-to-container scale so a large background image still fits.
