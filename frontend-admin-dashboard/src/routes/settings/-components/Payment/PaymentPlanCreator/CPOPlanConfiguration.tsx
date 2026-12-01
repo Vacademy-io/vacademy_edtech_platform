@@ -14,6 +14,7 @@ import {
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import type { CPOForm, FeeTypeForm, InstallmentForm, BatchOption } from '@/routes/financial-management/fee-plans/-components/CreateCPODialog';
 import { FlexibleScheduleSettings } from '@/routes/financial-management/fee-plans/-components/FlexibleScheduleSettings';
+import { toDateInputValue } from '@/routes/financial-management/fee-plans/-utils/installment-dates';
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
@@ -49,9 +50,9 @@ function generateInstallments(count: number, totalAmount: number): InstallmentFo
         return {
             id: i + 1,
             amount: i === 0 ? perInstallment + remainder : perInstallment,
-            startDate: monthStart.toISOString().split('T')[0],
-            dueDate: dueDay.toISOString().split('T')[0],
-            endDate: periodEnd.toISOString().split('T')[0],
+            startDate: toDateInputValue(monthStart),
+            dueDate: toDateInputValue(dueDay),
+            endDate: toDateInputValue(periodEnd),
         };
     });
 }
