@@ -20,8 +20,36 @@ import java.util.Map;
 @Repository
 public class LiveSessionRepositoryCustomImpl implements LiveSessionRepositoryCustom {
 
+    /** Now, as wall-clock time in the session's own timezone. */
+    private static final String SESSION_NOW =
+            "CAST((CURRENT_TIMESTAMP AT TIME ZONE COALESCE(NULLIF(s.timezone, ''), 'Asia/Kolkata')) AS TIMESTAMP)";
+
+    /** Today, in the session's own timezone. */
+    private static final String SESSION_TODAY =
+            "CAST((CURRENT_TIMESTAMP AT TIME ZONE COALESCE(NULLIF(s.timezone, ''), 'Asia/Kolkata')) AS date)";
+
+    private static final String SCHEDULE_START = "CAST((ss.meeting_date + ss.start_time) AS TIMESTAMP)";
+
+    /**
+     * Schedule end. start_time and last_entry_time are both times of day on one meeting_date, so a
+     * last entry before the start is a class that runs past midnight and ends on the next day
+     * (same rule as {@code ScheduleWindow}).
+     */
+    private static final String SCHEDULE_END = "(CAST((ss.meeting_date + ss.last_entry_time) AS TIMESTAMP)"
+            + " + CASE WHEN ss.last_entry_time < ss.start_time THEN INTERVAL '1 day' ELSE INTERVAL '0 day' END)";
+
     @PersistenceContext
     private EntityManager entityManager;
+
+    /**
+     * start <= now <= end. The date bound includes yesterday because a class that started
+     * yesterday and runs past midnight is still live today.
+     */
+    private static void addLiveNowConditions(List<String> conditions) {
+        conditions.add("ss.meeting_date BETWEEN " + SESSION_TODAY + " - 1 AND " + SESSION_TODAY);
+        conditions.add(SCHEDULE_START + " <= " + SESSION_NOW);
+        conditions.add(SCHEDULE_END + " >= " + SESSION_NOW);
+    }
 
     @Override
     public Page<LiveSessionRepository.LiveSessionListProjection> searchSessions(
@@ -177,20 +205,9 @@ public class LiveSessionRepositoryCustomImpl implements LiveSessionRepositoryCus
         } else if (startDate == null && endDate == null) {
             // Apply smart date defaults if not provided
             if (isLiveOnly) {
-                // For LIVE status only: get sessions that are ACTUALLY LIVE RIGHT NOW
-                // This means:
-                // 1. meeting_date = TODAY in session's timezone
-                // 2. current_time >= start_time (session has started)
-                // 3. current_time <= last_entry_time (still accepting entries)
-                // Uses timezone-aware comparison
-                conditions.add(
-                        "ss.meeting_date = CAST((CURRENT_TIMESTAMP AT TIME ZONE COALESCE(NULLIF(s.timezone, ''), 'Asia/Kolkata')) AS date)");
-
-                // Check if current time is between start_time and last_entry_time
-                conditions.add(
-                        "CAST((CURRENT_TIMESTAMP AT TIME ZONE COALESCE(NULLIF(s.timezone, ''), 'Asia/Kolkata')) AS time) >= ss.start_time");
-                conditions.add(
-                        "CAST((CURRENT_TIMESTAMP AT TIME ZONE COALESCE(NULLIF(s.timezone, ''), 'Asia/Kolkata')) AS time) <= ss.last_entry_time");
+                // For LIVE status only: sessions that are ACTUALLY LIVE RIGHT NOW, i.e.
+                // start <= now <= end in the session's own timezone.
+                addLiveNowConditions(conditions);
             } else {
                 // For upcoming/draft sessions: show next month using timezone-aware logic
                 // meeting_date >= CURRENT_DATE in session's timezone
@@ -224,9 +241,7 @@ public class LiveSessionRepositoryCustomImpl implements LiveSessionRepositoryCus
             String currentTimeExp = "CAST(" + nowExp + " AS time)";
 
             if ("LIVE".equals(status)) {
-                conditions.add("ss.meeting_date = " + todayExp);
-                conditions.add("ss.start_time <= " + currentTimeExp);
-                conditions.add("ss.last_entry_time >= " + currentTimeExp);
+                addLiveNowConditions(conditions);
 
                 // Also enforce session status is LIVE
                 conditions.add("s.status = 'LIVE'");
@@ -235,9 +250,8 @@ public class LiveSessionRepositoryCustomImpl implements LiveSessionRepositoryCus
                 conditions.add("(ss.meeting_date > " + todayExp +
                         " OR (ss.meeting_date = " + todayExp + " AND ss.start_time > " + currentTimeExp + "))");
             } else if ("PAST".equals(status)) {
-                // Past dates OR today but past last entry time
-                conditions.add("(ss.meeting_date < " + todayExp +
-                        " OR (ss.meeting_date = " + todayExp + " AND ss.last_entry_time < " + currentTimeExp + "))");
+                // Over once its end has passed; with no last entry time, once its day has.
+                conditions.add(SESSION_NOW + " > COALESCE(" + SCHEDULE_END + ", CAST(ss.meeting_date + 1 AS TIMESTAMP))");
             }
         }
 
