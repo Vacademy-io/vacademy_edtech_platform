@@ -2651,12 +2651,9 @@ public class QueryServiceImpl implements QueryNodeHandler.QueryService {
                             try {
                                 var schedules = sessionScheduleRepository.findAllById(scheduleIds);
                                 for (var sch : schedules) {
-                                    if (sch.getStartTime() != null && sch.getLastEntryTime() != null) {
-                                        long startMs = sch.getStartTime().getTime();
-                                        long endMs = sch.getLastEntryTime().getTime();
-                                        int mins = (int) ((endMs - startMs) / 60000L);
-                                        if (mins > 0) scheduleDurationMins.put(sch.getId(), mins);
-                                    }
+                                    Long mins = vacademy.io.admin_core_service.features.live_session.util.ScheduleWindow
+                                            .minutes(sch.getStartTime(), sch.getLastEntryTime());
+                                    if (mins != null && mins > 0) scheduleDurationMins.put(sch.getId(), mins.intValue());
                                 }
                             } catch (Exception ignored) {}
                         }
