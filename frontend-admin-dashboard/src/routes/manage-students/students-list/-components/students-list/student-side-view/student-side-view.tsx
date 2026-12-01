@@ -50,6 +50,7 @@ import {
     getTerminologyPlural,
 } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, OtherTerms, RoleTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { getSubOrgAdminLabel, getSubOrgMemberLabel } from '@/lib/sub-org-role-label';
 import { cn } from '@/lib/utils';
 import { useAssistDockVisible } from '@/components/assist-dock/visibility';
 import {
@@ -551,15 +552,9 @@ export const StudentSidebar = ({
                                             // learner list's Membership Role column.
                                             const label =
                                                 r === 'ADMIN' || r === 'ROOT_ADMIN'
-                                                    ? getTerminology(
-                                                          OtherTerms.SubOrgAdmin,
-                                                          SystemTerms.SubOrgAdmin
-                                                      )
+                                                    ? getSubOrgAdminLabel()
                                                     : r === 'LEARNER'
-                                                      ? getTerminology(
-                                                            OtherTerms.SubOrgMember,
-                                                            SystemTerms.SubOrgMember
-                                                        )
+                                                      ? getSubOrgMemberLabel()
                                                       : role.trim().toLowerCase().replace(/_/g, ' ');
                                             // Role badges keep their normal amber look, and only
                                             // turn red once the member has gone inactive.
