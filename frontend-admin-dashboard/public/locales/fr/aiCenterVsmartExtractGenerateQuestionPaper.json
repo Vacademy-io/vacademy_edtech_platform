@@ -41,6 +41,9 @@
         "processFailed": "Nous n'avons pas pu lire ce fichier. Essayer un autre ?",
         "readFailed": "Un problème est survenu lors de la lecture de votre fichier. Réessayer ?",
         "extractionFailed": "Nous n'avons pas pu terminer cette extraction. Voulez-vous réessayer ?",
-        "generateFailed": "Nous n'avons pas pu extraire de questions de ce fichier. Essayer un autre ?"
+        "generateFailed": "Nous n'avons pas pu extraire de questions de ce fichier. Essayer un autre ?",
+        "notEnoughCredits": "Votre établissement n'a plus de crédits IA, ce document n'a donc pas été extrait. Ajoutez des crédits et réessayez.",
+        "notEnoughCreditsDetail": "L'extraction de ce document nécessite environ {{needed}} crédits IA, mais il n'en reste que {{available}} à votre établissement. Ajoutez des crédits et réessayez.",
+        "usageLimit": "Votre établissement a atteint sa limite d'utilisation de l'IA, ce document n'a donc pas été extrait. Contactez votre administrateur."
     }
 }
