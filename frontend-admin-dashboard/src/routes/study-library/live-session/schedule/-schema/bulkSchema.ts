@@ -197,6 +197,8 @@ export const bulkSharedOptionsSchema = z.object({
     hideUserList: z.boolean().default(false),
     /** Auto-end the meeting shortly after the last moderator leaves. */
     endWhenNoModerator: z.boolean().default(false),
+    /** Everyone joins with the whiteboard minimized; it opens when the host uses it. */
+    hideWhiteboardOnJoin: z.boolean().default(false),
     /**
      * Default streaming platform for new rows. The "Add row" button stamps
      * each new row's platform with this value so admins don't have to set it

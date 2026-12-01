@@ -334,6 +334,8 @@ export default function ScheduleStep1() {
             bbbEndWhenNoModerator: liveSessionSettings.defaultBbbEndWhenNoModerator ?? false,
             // Per-session opt-in only — no institute default yet.
             bbbActivenessScore: false,
+            // Per-session opt-in only — classes keep the whiteboard unless ticked.
+            bbbHideWhiteboardOnJoin: false,
             // Zoom meeting defaults (only used when platform = Zoom with an account).
             // Seeding them here means the Zoom settings panel and the step-2 DTO
             // builder both read the institute defaults without extra wiring.
@@ -954,6 +956,7 @@ export default function ScheduleStep1() {
             bbbHideUserList: schedule.bbb_config?.hide_user_list ?? false,
             bbbEndWhenNoModerator: schedule.bbb_config?.end_when_no_moderator ?? false,
             bbbActivenessScore: schedule.bbb_config?.activeness_score ?? false,
+            bbbHideWhiteboardOnJoin: schedule.bbb_config?.hide_whiteboard_on_join ?? false,
             feedbackEnabled: schedule.feedback_config?.enabled ?? false,
             feedbackCompulsory: schedule.feedback_config?.allow_skip === false,
             feedbackQuestions: schedule.feedback_config?.questions ?? buildDefaultFeedbackQuestions(t),
@@ -2599,6 +2602,23 @@ export default function ScheduleStep1() {
                                         />
                                     </FormControl>
                                     <FormLabel className="text-sm font-normal">{t('bbb.onlyHostWebcam')}</FormLabel>
+                                </FormItem>
+                            )}
+                        />
+                        <FormField
+                            control={control}
+                            name="bbbHideWhiteboardOnJoin"
+                            render={({ field }) => (
+                                <FormItem className="flex items-center gap-2 space-y-0">
+                                    <FormControl>
+                                        <input
+                                            type="checkbox"
+                                            checked={field.value ?? false}
+                                            onChange={(e) => field.onChange(e.target.checked)}
+                                            className="size-4 rounded border-gray-300"
+                                        />
+                                    </FormControl>
+                                    <FormLabel className="text-sm font-normal">{t('bbb.hideWhiteboardOnJoin')}</FormLabel>
                                 </FormItem>
                             )}
                         />

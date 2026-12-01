@@ -73,6 +73,7 @@
         "noSharedNotes": "Les participants ne peuvent pas modifier les notes partagées",
         "hideUserList": "Les participants ne peuvent pas voir qui d'autre est présent",
         "endWhenNoModerator": "Terminer automatiquement le cours après le départ de l'hôte",
+        "hideWhiteboardOnJoin": "Masquer le tableau blanc au démarrage du cours",
         "activenessScore": "Score d'activité (bêta)",
         "activenessScoreHint": "La caméra des apprenants s'active automatiquement pour un score d'activité en direct (ils peuvent la désactiver). La caméra est traitée sur leur appareil ; seul le score est enregistré. S'applique lorsque le cours est démarré après l'enregistrement.",
         "lectureHintIntro": "Vous animez un grand cours magistral ou un webinaire ? Activez",

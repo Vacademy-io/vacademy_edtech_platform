@@ -68,6 +68,8 @@ export interface BbbMeetingConfig {
     end_when_no_moderator?: boolean;
     // Opt-in: learners can turn on an on-device camera activeness score
     activeness_score?: boolean;
+    // Everyone joins with the whiteboard minimized; it opens when the host uses it
+    hide_whiteboard_on_join?: boolean;
 }
 
 export interface FeedbackQuestionConfig {
@@ -376,6 +378,7 @@ export function transformFormToDTOStep1(
         bbbHideUserList,
         bbbEndWhenNoModerator,
         bbbActivenessScore,
+        bbbHideWhiteboardOnJoin,
         feedbackEnabled,
         feedbackCompulsory,
         feedbackQuestions,
@@ -468,6 +471,7 @@ export function transformFormToDTOStep1(
             hide_user_list: bbbHideUserList ?? false,
             end_when_no_moderator: bbbEndWhenNoModerator ?? false,
             activeness_score: bbbActivenessScore ?? false,
+            hide_whiteboard_on_join: bbbHideWhiteboardOnJoin ?? false,
         } : null,
         feedback_config: feedbackEnabled ? {
             enabled: true,
