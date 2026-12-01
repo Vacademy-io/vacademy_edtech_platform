@@ -52,6 +52,23 @@
     filter: none;
 }
 
+/*
+ * 1d. Control strips that would meet. The strip layout marks a strip
+ *     data-compact when its buttons would lie on another strip: it then shows
+ *     only its icon and title (a tap focuses the item, which brings the full
+ *     strip back) and stays under every full strip.
+ */
+.vboard [data-board-strip][data-compact='true'] {
+    z-index: 0;
+    min-height: 2.75rem;
+    padding-inline-end: 0.75rem;
+    cursor: pointer;
+}
+
+.vboard [data-board-strip][data-compact='true'] .vboard-strip-controls {
+    display: none;
+}
+
 /* Rich text from a slide (questions): keep pictures and tables inside the item. */
 .vboard-rich img,
 .vboard-rich video,
