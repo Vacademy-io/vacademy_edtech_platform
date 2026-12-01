@@ -52,7 +52,9 @@ public class RegularizationService {
      * The institute's regularization requests, newest first, optionally narrowed
      * to one approval status (PENDING for the approval queue).
      */
-    @Transactional(readOnly = true)
+    // Primary, not the read replica: this list is refetched straight after a decision,
+    // and replica lag left the decided row on screen.
+    @Transactional
     public List<RegularizationDTO> getRegularizations(String instituteId, String approvalStatus) {
         List<AttendanceRegularization> found = (approvalStatus == null || approvalStatus.isBlank())
                 ? regularizationRepository.findByEmployee_InstituteIdOrderByCreatedAtDesc(instituteId)

@@ -113,14 +113,18 @@ public class LoanService {
         return loan.getId();
     }
 
-    @Transactional(readOnly = true)
+    // Primary, not the read replica: this list is refetched straight after a decision,
+    // and replica lag left the decided row on screen.
+    @Transactional
     public List<EmployeeLoanDTO> getLoans(String employeeId) {
         List<EmployeeLoan> loans = loanRepository.findByEmployeeIdOrderByCreatedAtDesc(employeeId);
         return withNames(loans);
     }
 
     /** Every loan in the institute, newest first, optionally narrowed to one status (PENDING = the approval queue). */
-    @Transactional(readOnly = true)
+    // Primary, not the read replica: this list is refetched straight after a decision,
+    // and replica lag left the decided row on screen.
+    @Transactional
     public List<EmployeeLoanDTO> getInstituteLoans(String instituteId, String status) {
         List<EmployeeLoan> loans = (status == null || status.isBlank())
                 ? loanRepository.findByInstituteIdOrderByCreatedAtDesc(instituteId)
