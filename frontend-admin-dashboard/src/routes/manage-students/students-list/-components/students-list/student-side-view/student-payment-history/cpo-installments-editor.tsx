@@ -6,6 +6,7 @@ import {
 } from '@/services/offline-payment-modes';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
+import { useFeeRefusalToast } from '@/components/fee-controls/parts';
 import type { TFunction } from 'i18next';
 import {
     useApplyCpoDiscount,
@@ -283,6 +284,7 @@ const RecordPaymentPanel = ({
     onDone,
 }: RecordPaymentPanelProps) => {
     const { t } = useTranslation('manageStudentsCpoInstallmentsEditor');
+    const showRefusal = useFeeRefusalToast();
     const { mutateAsync, isPending } = useRecordOfflinePayment(userPlanId, userId);
     const [amount, setAmount] = useState<string>(initialAmount > 0 ? String(initialAmount) : '');
     const [details, setDetails] = useState<OfflinePaymentDetails>({});
@@ -314,7 +316,7 @@ const RecordPaymentPanel = ({
             toast.success(t('offlinePayment.recordedSuccessToast', { amount: fmt(amt, currency) }));
             onDone();
         } catch (e: unknown) {
-            toast.error(serverErrorMessage(e) || t('offlinePayment.recordErrorToast'));
+            showRefusal(e, t('offlinePayment.recordErrorToast'));
         }
     };
 
@@ -422,6 +424,7 @@ interface EditFormProps {
 /** Dates, amount and the installment's own discount for one installment. */
 const InstallmentEditForm = ({ row, userPlanId, userId, currency, onDone }: EditFormProps) => {
     const { t } = useTranslation('manageStudentsCpoInstallmentsEditor');
+    const showRefusal = useFeeRefusalToast();
     const { mutateAsync: modify, isPending } = useModifyInstallment(userPlanId, userId);
     const currentAmount =
         row.manual_amount_override?.new_amount != null
@@ -467,7 +470,7 @@ const InstallmentEditForm = ({ row, userPlanId, userId, currency, onDone }: Edit
             toast.success(t('row.updateSuccessToast'));
             onDone();
         } catch (e: unknown) {
-            toast.error(serverErrorMessage(e) || t('row.updateErrorToast'));
+            showRefusal(e, t('row.updateErrorToast'));
         }
     };
 
@@ -797,6 +800,7 @@ const CpoDiscountEditor = ({
     currency,
 }: DiscountEditorProps) => {
     const { t, i18n } = useTranslation('manageStudentsCpoInstallmentsEditor');
+    const showRefusal = useFeeRefusalToast();
     const { mutateAsync, isPending } = useApplyCpoDiscount(userPlanId, userId);
     const initialAllocation: CpoDiscountAllocation = current
         ? current.allocation ?? 'ALL_PROPORTIONAL'
@@ -873,7 +877,7 @@ const CpoDiscountEditor = ({
             });
             toast.success(t('cpoDiscount.applySuccessToast'));
         } catch (e: unknown) {
-            toast.error(serverErrorMessage(e) || t('cpoDiscount.applyErrorToast'));
+            showRefusal(e, t('cpoDiscount.applyErrorToast'));
         }
     };
     const remove = async () => {
@@ -881,7 +885,7 @@ const CpoDiscountEditor = ({
             await mutateAsync({ remove: true });
             toast.success(t('cpoDiscount.removeSuccessToast'));
         } catch (e: unknown) {
-            toast.error(serverErrorMessage(e) || t('cpoDiscount.applyErrorToast'));
+            showRefusal(e, t('cpoDiscount.applyErrorToast'));
         }
     };
 

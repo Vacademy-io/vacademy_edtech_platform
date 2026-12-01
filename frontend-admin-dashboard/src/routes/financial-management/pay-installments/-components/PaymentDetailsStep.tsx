@@ -5,6 +5,7 @@ import { MyButton } from '@/components/design-system/button';
 import dayjs from 'dayjs';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
+import { useFeeRefusalToast } from '@/components/fee-controls/parts';
 import { Input } from '@/components/ui/input';
 import { StudentFeePaymentRowDTO, StudentFeeDueDTO } from '@/types/manage-finances';
 import { allocateSelectedPayment, AllocatePaymentResponse, getStudentDuesQueryKey } from '@/services/manage-finances';
@@ -41,6 +42,7 @@ export function PaymentDetailsStep({
 }: PaymentDetailsStepProps) {
     const queryClient = useQueryClient();
     const { t } = useTranslation('financialManagementPaymentDetailsStep');
+    const showRefusal = useFeeRefusalToast();
     // How it was paid: the institute's offline payment modes (Settings → Payment Settings).
     const { data: offlineModes } = useOfflinePaymentModes();
     const [details, setDetails] = useState<OfflinePaymentDetails>({});
@@ -108,8 +110,8 @@ export function PaymentDetailsStep({
             });
             onSuccess(parsedAmount, data);
         },
-        onError: (err: any) => {
-            toast.error(err?.response?.data?.ex || err?.message || t('toast.paymentFailed'));
+        onError: (err: unknown) => {
+            showRefusal(err, t('toast.paymentFailed'));
         },
     });
 

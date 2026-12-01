@@ -14,9 +14,9 @@ import {
 } from '@/components/ui/alert-dialog';
 import { MyInput } from '@/components/design-system/input';
 import { formatMoney } from '@/utils/payment-currency';
+import { useFeeRefusalToast } from '@/components/fee-controls/parts';
 import {
     fetchPaymentRows,
-    serverErrorMessage,
     voidPaymentLog,
     type PaymentVoidResult,
 } from '@/services/payment-logs';
@@ -64,6 +64,7 @@ export function VoidPaymentDialog({ target, onOpenChange, onVoided }: VoidPaymen
     const { t } = useTranslation('manageStudentsPaymentHistory');
     const queryClient = useQueryClient();
     const [reason, setReason] = useState('');
+    const showRefusal = useFeeRefusalToast();
 
     // A payment stored per course goes as a whole, and the screen that opened this may know only
     // one course's share, so the server says what the void takes. If it cannot say, the dialog
@@ -105,8 +106,8 @@ export function VoidPaymentDialog({ target, onOpenChange, onVoided }: VoidPaymen
             onVoided?.(result);
         },
         onError: (err: unknown) => {
-            const message = serverErrorMessage(err);
-            toast.error(message || t('voidPayment.errorToast'));
+            // A lock, a closed day or a refund on record: say which, in the server's words.
+            showRefusal(err, t('voidPayment.errorToast'));
         },
     });
 
