@@ -75,7 +75,9 @@
         "heading": "Enrollment Notifications",
         "description": "Controls which notification toggles admins see in the bulk enrollment dialog. When a toggle is turned off here, the corresponding option is hidden in the dialog AND forced to off in the API request — so no emails go out by accident.",
         "showNotifyLearners": "Show \"Notify Learners\" in bulk enroll",
-        "showSendCredentials": "Show \"Send Credentials\" in bulk enroll"
+        "showSendCredentials": "Show \"Send Credentials\" in bulk enroll",
+        "sendPaymentConfirmationEmail": "Send payment confirmation email after a purchase",
+        "sendPaymentConfirmationEmailHint": "Turn this off when your own enrollment email (from Automations) already tells the buyer what they bought, so they get one mail instead of two. If the invoice PDF is set to go with this email, it goes in the separate invoice email instead, and only when Settings → Invoice → \"Send invoice email automatically\" is on."
     },
     "footerNote": {
         "label": "Note:",
