@@ -1,3 +1,4 @@
+import { PaymentStandingBadge } from '@/components/fee-controls/PaymentStandingParts';
 import { useMemo, useState, useCallback, createContext, useContext } from 'react';
 import { paymentCourseNames, paymentShares } from '../-utils/paymentGroup';
 import { readRecordedPaymentDetails } from '@/services/offline-payment-modes';
@@ -798,7 +799,11 @@ export function PaymentLogsTable({
                 header: 'Payment',
                 accessorFn: (row) => row?.current_payment_status || '',
                 cell: ({ row }) => (
-                    <PaymentStatusPill status={row.original?.current_payment_status} />
+                    <div className="flex flex-col items-start gap-1">
+                        <PaymentStatusPill status={row.original?.current_payment_status} />
+                        {/* Partly refunded / refunded / returned, while refunds are on. */}
+                        <PaymentStandingBadge id={row.original?.payment_log?.id} />
+                    </div>
                 ),
                 size: 130,
             },

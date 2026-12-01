@@ -26,6 +26,7 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import {
     DAY_CLOSE_QUERY_KEY,
+    PAYMENT_STANDING_QUERY_KEY,
     REFUNDS_QUERY_KEY,
     markPaymentReturned,
 } from '@/services/fee-controls';
@@ -52,6 +53,7 @@ export const QUERY_KEYS_TOUCHED_BY_PAYMENT_CHANGE: string[][] = [
     ['cpo-side-view'],
     [REFUNDS_QUERY_KEY],
     [DAY_CLOSE_QUERY_KEY],
+    [PAYMENT_STANDING_QUERY_KEY],
 ];
 
 interface MarkReturnedDialogProps {

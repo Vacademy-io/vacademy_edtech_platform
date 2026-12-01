@@ -36,7 +36,11 @@ import {
 } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { isDeletablePayment, isVoidablePayment } from '@/services/payment-logs';
+import { LearnerInstalmentPayments } from '@/components/fee-controls/LearnerInstalmentPayments';
 import { PaymentRefundActions } from '@/components/fee-controls/PaymentRefundActions';
+import { PaymentStandingLine } from '@/components/fee-controls/PaymentStandingParts';
+import { FEE_CONTROLS_NS } from '@/components/fee-controls/parts';
+import { useLearnerPaymentStandings } from '@/components/fee-controls/usePaymentStanding';
 import {
     VoidPaymentDialog,
     type VoidPaymentTarget,
@@ -817,7 +821,11 @@ const TransactionHistory = ({
     instituteId: string;
 }) => {
     const { t } = useTranslation('manageStudentsPaymentHistory');
+    const { t: tFee } = useTranslation(FEE_CONTROLS_NS);
     const ledgerEventMeta = buildLedgerEventMeta(t);
+    // Where each of the learner's payments stands for refunds and returns; empty while refunds
+    // are off, so every line then reads exactly as before.
+    const standings = useLearnerPaymentStandings(userId);
     const [page, setPage] = useState(0);
     const PAGE_SIZE = 10;
     const [voidTarget, setVoidTarget] = useState<VoidPaymentTarget | null>(null);
@@ -872,12 +880,38 @@ const TransactionHistory = ({
                     // The payment behind a credit line: voided ones are labelled, and an offline /
                     // manual one can be voided from here (a gateway payment is refunded instead).
                     const isPaymentLine = entry.event_type === 'CREDIT_PAYMENT' && !!entry.reference_id;
+                    const standing = isPaymentLine
+                        ? standings.byPaymentId.get(entry.reference_id as string) ?? null
+                        : null;
+                    // Returned unpaid (bounced): not a void, and said so.
+                    const isReturnedPayment =
+                        isPaymentLine &&
+                        ((entry.payment_status || '').toUpperCase() === 'BOUNCED' ||
+                            standing?.refund_state === 'RETURNED');
                     const isVoidedPayment =
                         isPaymentLine && (entry.payment_status || '').toUpperCase() === 'VOIDED';
+                    // The server refuses to void or delete a payment with a refund on record.
+                    const refundOnRecord = standing?.refund_on_record === true;
+                    // A line that takes a payment back out is a void unless it is a refund's or
+                    // a returned payment's: those are named for what they are.
+                    let label = meta.label;
+                    if (entry.event_type === 'CREDIT_REVERSAL' && entry.reference_id) {
+                        if (standings.refundIds.has(entry.reference_id)) {
+                            label = tFee('history.refund');
+                        } else if (
+                            standings.byPaymentId.get(entry.reference_id)?.refund_state ===
+                            'RETURNED'
+                        ) {
+                            label = tFee('history.returned');
+                        }
+                    }
                     const canVoid =
-                        isPaymentLine && isVoidablePayment(entry.payment_vendor, entry.payment_status);
+                        isPaymentLine &&
+                        !refundOnRecord &&
+                        isVoidablePayment(entry.payment_vendor, entry.payment_status);
                     const canDelete =
                         canDeletePayments &&
+                        !refundOnRecord &&
                         isPaymentLine &&
                         isDeletablePayment(entry.payment_vendor, entry.payment_status);
                     return (
@@ -891,8 +925,13 @@ const TransactionHistory = ({
                             <div className="min-w-0 flex-1">
                                 <div className="flex flex-wrap items-center gap-1.5">
                                     <span className={`inline-flex items-center rounded border px-1.5 py-0.5 text-2xs font-medium ${meta.cls}`}>
-                                        {meta.label}
+                                        {label}
                                     </span>
+                                    {isReturnedPayment && (
+                                        <span className="inline-flex items-center rounded border border-danger-200 bg-danger-50 px-1.5 py-0.5 text-2xs font-medium text-danger-700">
+                                            {tFee('history.returned')}
+                                        </span>
+                                    )}
                                     {isVoidedPayment && (
                                         <span className="inline-flex items-center rounded border border-danger-200 bg-danger-50 px-1.5 py-0.5 text-2xs font-medium text-danger-700">
                                             {t('voidPayment.voidedTag')}
@@ -908,6 +947,10 @@ const TransactionHistory = ({
                                     {formatDate(entry.created_at)}
                                     {entry.source_type && <> · {entry.source_type.replace(/_/g, ' ')}</>}
                                 </p>
+                                {/* "₹3,000 paid · ₹800 refunded · ₹2,200 net", once a refund is on it. */}
+                                {standing && standing.refund_state !== 'RETURNED' && (
+                                    <PaymentStandingLine standing={standing} className="mt-0.5 block" />
+                                )}
                             </div>
                             <span className="shrink-0 text-right">
                                 {grossStr && (
@@ -915,7 +958,7 @@ const TransactionHistory = ({
                                         {grossStr}
                                     </span>
                                 )}
-                                <span className={`text-sm font-semibold tabular-nums ${isVoidedPayment ? 'text-neutral-400 line-through' : meta.neutral ? 'text-neutral-500' : meta.isCredit ? 'text-green-700' : 'text-red-600'}`}>
+                                <span className={`text-sm font-semibold tabular-nums ${isVoidedPayment || isReturnedPayment ? 'text-neutral-400 line-through' : meta.neutral ? 'text-neutral-500' : meta.isCredit ? 'text-green-700' : 'text-red-600'}`}>
                                     {meta.isCredit ? '+' : '-'}{amtStr}
                                 </span>
                                 {canVoid && (
@@ -939,10 +982,7 @@ const TransactionHistory = ({
                                     <PaymentRefundActions
                                         layout="inline"
                                         paymentLogId={entry.reference_id}
-                                        vendor={entry.payment_vendor}
-                                        paymentStatus={entry.payment_status}
-                                        amount={entry.amount}
-                                        currency={entry.currency}
+                                        standing={standing}
                                     />
                                 )}
                                 {canDelete && (
@@ -1186,6 +1226,9 @@ export const StudentPaymentHistory = () => {
                 adjustment) with sign-coded colours. Newest-first, server-paginated. */}
             {selectedStudent?.user_id && instituteDetails?.id && (
                 <ProfileSectionCard icon={ClockCounterClockwise} heading={t('transactionHistory.heading')}>
+                    {/* Payments recorded against instalments have no ledger line; shown only
+                        while refunds are on, so a refund or a return of one can start here. */}
+                    <LearnerInstalmentPayments userId={selectedStudent.user_id} className="mb-3" />
                     <TransactionHistory
                         userId={selectedStudent.user_id}
                         instituteId={instituteDetails.id}
