@@ -228,6 +228,12 @@ export interface OfferPricingSettings {
 export interface EnrollmentNotificationsSettings {
     showNotifyLearners: boolean;
     showSendCredentials: boolean;
+    /**
+     * Whether the standard payment-confirmation email goes out after a purchase. Unlike the two
+     * flags above this is not a bulk-dialog visibility toggle: the backend reads it on every
+     * successful payment (PaymentNotificatonService.isPaymentConfirmationEmailEnabled).
+     */
+    sendPaymentConfirmationEmail: boolean;
 }
 
 /**
@@ -330,6 +336,7 @@ export const DEFAULT_COURSE_SETTINGS: CourseSettingsData = {
     enrollmentNotifications: {
         showNotifyLearners: true,
         showSendCredentials: true,
+        sendPaymentConfirmationEmail: true,
     },
     copiedSlideStatus: 'KEEP_DRAFT',
 };
