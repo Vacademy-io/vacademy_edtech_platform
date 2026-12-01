@@ -8,13 +8,10 @@ import { cn } from '@/lib/utils';
 import { nanoid } from 'nanoid';
 import * as pdfjsLib from 'pdfjs-dist';
 
-// Configure PDF.js worker - Use the worker from the same package to avoid version mismatch
+// PDF.js worker for the installed version, loaded the same way as the slide and scan uploads.
+// (A bare 'pdfjs-dist/...' path inside new URL() is not resolved by Vite, so a PDF never loaded.)
 if (typeof window !== 'undefined') {
-    // Use a relative path to the worker that Vite can resolve
-    pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
-        'pdfjs-dist/build/pdf.worker.min.js',
-        import.meta.url
-    ).toString();
+    pdfjsLib.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.js`;
 }
 
 interface PdfUploadSectionProps {
