@@ -142,7 +142,8 @@ class ManualReleaseStandardReportTest {
     }
 
     @Test
-    void a_checked_copy_that_cannot_be_fetched_does_not_turn_into_a_standard_report() throws Exception {
+    @SuppressWarnings("unchecked")
+    void a_checked_copy_that_cannot_be_fetched_falls_back_to_the_standard_report() throws Exception {
         when(files.getFileFromFileId("copy-x1")).thenThrow(new RuntimeException("storage down"));
         Assessment exam = manualExam();
         StudentAttempt copyMissing = attempt("x1", exam, "ENDED", "copy-x1");
@@ -151,8 +152,15 @@ class ManualReleaseStandardReportTest {
                 List.of(copyMissing), exam, "inst-1");
 
         verify(writer).release(copyMissing);
-        verify(aiReports, never()).renderWithVariables(any(), anyString(), anyString(), anyString(), any(), any());
-        verify(resultMailer, never()).sendEmails(anyList(), anyString(), anyString(), any());
+        // Not the checked-copy mail (there is no copy to attach) ...
+        ArgumentCaptor<Map<StudentAttempt, byte[]>> copies = ArgumentCaptor.forClass(Map.class);
+        verify(checkedCopyMailer).sendAssessmentReportsToLearners(copies.capture(), eq("asmt-1"), eq("inst-1"));
+        assertEquals(0, copies.getValue().size());
+        // ... but the standard result report, so the learner is still told their result is out.
+        ArgumentCaptor<List<ResultNotificationService.Item>> items = ArgumentCaptor.forClass(List.class);
+        verify(resultMailer).sendEmails(items.capture(), eq("asmt-1"), eq("inst-1"), any());
+        assertEquals(1, items.getValue().size());
+        assertEquals("x1", items.getValue().get(0).attempt().getId());
     }
 
     @Test

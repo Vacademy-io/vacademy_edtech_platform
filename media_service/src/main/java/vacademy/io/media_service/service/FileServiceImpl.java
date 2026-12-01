@@ -76,6 +76,16 @@ public class FileServiceImpl implements FileService {
      */
     private final Cache<String, Boolean> publishedKeys = Caffeine.newBuilder().maximumSize(200_000).build();
 
+    /** Key prefix of {@link #uploadFile} / {@link #uploadFileWithDetails}: written to the public bucket only. */
+    static final String SERVICE_UPLOAD_PREFIX = "SERVICE_UPLOAD/";
+
+    /**
+     * SERVICE_UPLOAD keys already checked: true = only in the public bucket, false = in the main
+     * bucket. A key that is in neither yet is not remembered. Keys embed a fresh UUID and are
+     * never moved, so an entry never goes stale; the cap only bounds memory.
+     */
+    private final Cache<String, Boolean> publicOnlyKeys = Caffeine.newBuilder().maximumSize(200_000).build();
+
     /**
      * Runs a batch's publish checks side by side. Each uncached key costs an S3 round
      * trip (~65 ms from prod), and catalogue callers give a whole batch 5 s.
@@ -232,21 +242,7 @@ public class FileServiceImpl implements FileService {
 
     @Override
     public String getPublicUrlWithExpiry(String key, Integer days) {
-        Date expiration = addTime(days);
-
-        String signed = trySignedPrivateCdnUrl(key, expiration);
-        if (signed != null) {
-            return signed;
-        }
-
-        // Create a request to generate the pre-signed URL
-        GeneratePresignedUrlRequest generatePresignedUrlRequest = new GeneratePresignedUrlRequest(bucketName, key)
-                .withMethod(HttpMethod.GET)
-                .withExpiration(presignExpiry(expiration));
-
-        // Generate the pre-signed URL
-        URL url = s3Client.generatePresignedUrl(generatePresignedUrlRequest);
-        return url.toString();
+        return signedGetUrl(key, addTime(days));
     }
 
     @Override
@@ -256,25 +252,61 @@ public class FileServiceImpl implements FileService {
             Optional<FileMetadata> fileMetadata = fileMetadataRepository.findById(id);
             if (fileMetadata.isEmpty())
                 throw new FileDownloadException("File Not Found");
-
-            String signed = trySignedPrivateCdnUrl(fileMetadata.get().getKey(), expiryDate);
-            if (signed != null) {
-                return signed;
-            }
-
-            // Create a request to generate the pre-signed URL
-            GeneratePresignedUrlRequest generatePresignedUrlRequest = new GeneratePresignedUrlRequest(bucketName,
-                    fileMetadata.get().getKey())
-                    .withMethod(HttpMethod.GET)
-                    .withExpiration(presignExpiry(expiryDate));
-
-            // Generate the pre-signed URL
-            URL url = s3Client.generatePresignedUrl(generatePresignedUrlRequest);
-            return url.toString();
+            return signedGetUrl(fileMetadata.get().getKey(), expiryDate);
         } catch (Exception e) {
             log.warn("Could not build URL for file {}: {}", id, e.getMessage());
             return null;
         }
+    }
+
+    /**
+     * A time-limited GET link for a stored object: the private CDN when configured, else an S3
+     * presign. Signed against the bucket that actually holds the object: a SERVICE_UPLOAD object
+     * (upload-file / upload-file-v2, e.g. the AI copy check's annotated copies) is written to the
+     * public bucket only, and a main-bucket link for it 403s (results released with such a copy
+     * sent nothing). The private CDN reads the main bucket, so it is skipped for those.
+     */
+    private String signedGetUrl(String key, Date expiresAt) {
+        if (isPublicOnly(key)) {
+            return s3Client.generatePresignedUrl(new GeneratePresignedUrlRequest(publicBucket, key)
+                    .withMethod(HttpMethod.GET)
+                    .withExpiration(presignExpiry(expiresAt))).toString();
+        }
+        String signed = trySignedPrivateCdnUrl(key, expiresAt);
+        if (signed != null) {
+            return signed;
+        }
+        return s3Client.generatePresignedUrl(new GeneratePresignedUrlRequest(bucketName, key)
+                .withMethod(HttpMethod.GET)
+                .withExpiration(presignExpiry(expiresAt))).toString();
+    }
+
+    /**
+     * True when a SERVICE_UPLOAD key is only in the public bucket. Other keys are never checked
+     * (presigned uploads write to the main bucket); a SERVICE_UPLOAD key that is in the main bucket
+     * (older uploads), or that cannot be checked, keeps the main bucket as before.
+     */
+    boolean isPublicOnly(String key) {
+        if (key == null || !key.startsWith(SERVICE_UPLOAD_PREFIX)) {
+            return false;
+        }
+        Boolean known = publicOnlyKeys.getIfPresent(key);
+        if (known != null) {
+            return known;
+        }
+        try {
+            if (s3Client.doesObjectExist(bucketName, key)) {
+                publicOnlyKeys.put(key, Boolean.FALSE);
+                return false;
+            }
+            if (s3Client.doesObjectExist(publicBucket, key)) {
+                publicOnlyKeys.put(key, Boolean.TRUE);
+                return true;
+            }
+        } catch (Exception e) {
+            log.warn("Could not check where {} is stored: {}", key, e.getMessage());
+        }
+        return false;
     }
 
     /**
@@ -359,21 +391,7 @@ public class FileServiceImpl implements FileService {
         Optional<FileMetadata> fileMetadata = fileMetadataRepository.findTopBySourceAndSourceId(source, sourceId);
         if (fileMetadata.isEmpty())
             throw new FileDownloadException("File Not Found");
-
-        String signed = trySignedPrivateCdnUrl(fileMetadata.get().getKey(), expiration);
-        if (signed != null) {
-            return signed;
-        }
-
-        // Create a request to generate the pre-signed URL
-        GeneratePresignedUrlRequest generatePresignedUrlRequest = new GeneratePresignedUrlRequest(bucketName,
-                fileMetadata.get().getKey())
-                .withMethod(HttpMethod.GET)
-                .withExpiration(presignExpiry(expiration));
-
-        // Generate the pre-signed URL
-        URL url = s3Client.generatePresignedUrl(generatePresignedUrlRequest);
-        return url.toString();
+        return signedGetUrl(fileMetadata.get().getKey(), expiration);
     }
 
     @Override
