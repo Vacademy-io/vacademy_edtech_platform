@@ -20,6 +20,7 @@ import {
 } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import { nanoid } from 'nanoid';
+import { toast } from 'sonner';
 import { PdfUploadSection } from '../pdf-upload/pdf-upload-section';
 import { FieldPalette } from '../field-palette/field-palette';
 import { ImageAnnotationEditor } from '../pdf-editor/pdf-annotation-editor';
@@ -185,11 +186,28 @@ export const PdfAnnotationStep = ({
 
         if (over && over.id === 'image-editor' && active.data.current?.type === 'field') {
             const field = active.data.current.field as AvailableField;
+            const template = session.imageTemplate;
+            const width = 120;
+            const height = 24;
 
-            // For initial placement, use a default position within the image bounds
-            // The user can then drag it to the exact position they want
-            const defaultX = session.imageTemplate ? session.imageTemplate.width * 0.3 : 100;
-            const defaultY = session.imageTemplate ? session.imageTemplate.height * 0.3 : 100;
+            // Centre the new field where the chip was released (the editor converts the
+            // screen point to template pixels), kept inside the template. Without a drop
+            // point, fall back to the old spot at 30% / 30%.
+            const dropped = active.rect.current.translated;
+            const point = dropped
+                ? over.data.current?.toTemplatePoint?.(
+                      dropped.left + dropped.width / 2,
+                      dropped.top + dropped.height / 2
+                  )
+                : null;
+            const clamp = (value: number, max: number) =>
+                Math.min(Math.max(value, 0), Math.max(max, 0));
+            const x = template
+                ? clamp(point ? point.x - width / 2 : template.width * 0.3, template.width - width)
+                : 100;
+            const y = template
+                ? clamp(point ? point.y - height / 2 : template.height * 0.3, template.height - height)
+                : 100;
 
             const newMapping: FieldMapping = {
                 id: nanoid(),
@@ -197,10 +215,10 @@ export const PdfAnnotationStep = ({
                 displayName: field.displayName,
                 type: field.type,
                 position: {
-                    x: defaultX,
-                    y: defaultY,
-                    width: 120,
-                    height: 24,
+                    x,
+                    y,
+                    width,
+                    height,
                 },
                 style: {
                     fontSize: 14,
@@ -227,7 +245,7 @@ export const PdfAnnotationStep = ({
             !session.fieldMappings ||
             session.fieldMappings.length === 0
         ) {
-            alert(t('alerts.missingFields'));
+            toast.error(t('alerts.missingFields'));
             return;
         }
 
@@ -262,15 +280,17 @@ export const PdfAnnotationStep = ({
             await downloadManager.downloadGenerationResult(result, false); // Individual downloads for now
             downloadManager.downloadGenerationSummary(result);
 
-            alert(
+            // The message has one line per count, so keep its line breaks.
+            toast.success(
                 t('alerts.generationSuccess', {
                     successCount: result.successCount,
                     errorCount: result.errorCount,
-                })
+                }),
+                { className: 'whitespace-pre-line' }
             );
         } catch (error) {
             console.error('Certificate generation failed:', error);
-            alert(
+            toast.error(
                 t('alerts.generationFailed', {
                     message: error instanceof Error ? error.message : t('alerts.unknownError'),
                 })

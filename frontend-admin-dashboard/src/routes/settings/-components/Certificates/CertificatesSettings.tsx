@@ -1482,14 +1482,35 @@ const CertificatesSettings = () => {
         const height = isCodeField
             ? codeBox.height
             : Math.round(fontSize * MAX_TEXT_LINES * TEXT_LINE_HEIGHT);
+        // Centre the box where the chip was released (the editor converts the screen
+        // point to template pixels), kept inside the template; mid-canvas without one.
+        const dropped = active.rect.current.translated;
+        const point = dropped
+            ? over.data.current?.toTemplatePoint?.(
+                  dropped.left + dropped.width / 2,
+                  dropped.top + dropped.height / 2
+              )
+            : null;
+        const clamp = (value: number, max: number) =>
+            Math.min(Math.max(value, 0), Math.max(max, 0));
         const newMapping: FieldMapping = {
             id: nanoid(),
             fieldName: field.name,
             displayName: field.displayName,
             type: field.type,
             position: {
-                x: Math.round((imageTemplate.width - width) / 2),
-                y: Math.round((imageTemplate.height - height) / 2),
+                x: Math.round(
+                    clamp(
+                        point ? point.x - width / 2 : (imageTemplate.width - width) / 2,
+                        imageTemplate.width - width
+                    )
+                ),
+                y: Math.round(
+                    clamp(
+                        point ? point.y - height / 2 : (imageTemplate.height - height) / 2,
+                        imageTemplate.height - height
+                    )
+                ),
                 width,
                 height,
             },

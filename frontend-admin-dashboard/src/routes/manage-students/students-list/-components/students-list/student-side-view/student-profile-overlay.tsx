@@ -161,6 +161,9 @@ export const StudentProfileOverlay = () => {
         ? normalizeTierKey(leadHeaderProfile.lead_tier) || undefined
         : undefined;
     const isActive = (selectedStudent?.status || '').toUpperCase() === 'ACTIVE';
+    // Every lead surface sets the `_response_id` key (null when unknown). A lead has no
+    // enrollment, so its `status` is only the mappers' placeholder — no status chip for it.
+    const isLeadRow = !!selectedStudent && '_response_id' in selectedStudent;
     const tierLabel = tier ? tierCatalog.labelFor(tier) : undefined;
 
     // Load display settings (which sections are visible + order) when the overlay opens.
@@ -422,7 +425,7 @@ export const StudentProfileOverlay = () => {
                                     >
                                         {selectedStudent.full_name || t('header.unknownName')}
                                     </h1>
-                                    {selectedStudent.status && (
+                                    {selectedStudent.status && !isLeadRow && (
                                         <StatusChips status={selectedStudent.status} />
                                     )}
                                     {tier && (

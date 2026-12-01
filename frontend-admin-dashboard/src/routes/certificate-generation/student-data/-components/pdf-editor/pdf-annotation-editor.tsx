@@ -47,11 +47,26 @@ export const ImageAnnotationEditor: React.FC<ImageAnnotationEditorProps> = ({
     const [isDraggingPanel, setIsDraggingPanel] = useState(false);
     const [panelDragOffset, setPanelDragOffset] = useState({ x: 0, y: 0 });
 
+    // Where a screen point falls on the template, in template pixels (fit-to-box and zoom
+    // included), so a field dropped from the palette lands where it was released.
+    const toTemplatePoint = useCallback(
+        (clientX: number, clientY: number) => {
+            const rect = imageRef.current?.getBoundingClientRect();
+            if (!rect || !rect.width || !rect.height) return null;
+            return {
+                x: ((clientX - rect.left) / rect.width) * imageTemplate.width,
+                y: ((clientY - rect.top) / rect.height) * imageTemplate.height,
+            };
+        },
+        [imageTemplate.width, imageTemplate.height]
+    );
+
     // Droppable area for field placement
     const { setNodeRef, isOver } = useDroppable({
         id: 'image-editor',
         data: {
             type: 'image-editor',
+            toTemplatePoint,
         },
     });
 

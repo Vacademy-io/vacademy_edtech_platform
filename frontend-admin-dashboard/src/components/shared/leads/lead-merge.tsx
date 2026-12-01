@@ -381,7 +381,9 @@ export function MergeDuplicateDialog({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-2xl">
+            {/* w-full replaces the base dialog's fixed 400px width; without it the
+                Keep / Duplicate columns and the footer spill past the right edge. */}
+            <DialogContent className="w-full sm:max-w-2xl">
                 <DialogHeader>
                     <DialogTitle>
                         Merge a duplicate{keepName ? ` into ${keepName}` : ''}
