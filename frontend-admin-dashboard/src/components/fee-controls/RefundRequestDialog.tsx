@@ -39,6 +39,7 @@ import {
     FEE_CONTROLS_NS,
     LoadFailed,
     dayText,
+    instantDayText,
     money,
     refusalText,
     useFeeRefusalToast,
@@ -237,7 +238,9 @@ function RefundRequestBody({
                                     {money(refund.amount, refund.currency || currency)}
                                 </span>
                                 <span className="text-caption text-neutral-500">
-                                    {dayText(refund.refund_date || refund.created_at)}
+                                    {refund.refund_date
+                                        ? dayText(refund.refund_date)
+                                        : instantDayText(refund.created_at)}
                                 </span>
                                 <RefundStatusChip refund={refund} />
                             </li>

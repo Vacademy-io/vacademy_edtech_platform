@@ -32,7 +32,7 @@ export const Route = createLazyFileRoute('/financial-management/fee-controls/')(
 });
 
 function FeeControlsPage() {
-    const { t } = useTranslation(FEE_CONTROLS_NS);
+    const { t, ready } = useTranslation(FEE_CONTROLS_NS);
     const { setNavHeading } = useNavHeadingStore();
     const navigate = useNavigate();
     const search = Route.useSearch();
@@ -51,7 +51,9 @@ function FeeControlsPage() {
 
     useEffect(() => {
         setNavHeading(<h1 className="text-lg">{t('page.title')}</h1>);
-    }, [setNavHeading, t]);
+        // `ready` is here so the heading is set again once the wording has loaded: `t` itself
+        // does not always change when it does, which left the raw key in the heading.
+    }, [setNavHeading, t, ready]);
 
     const tabs = useMemo<FeeControlsTabId[]>(() => {
         const list: FeeControlsTabId[] = [];
