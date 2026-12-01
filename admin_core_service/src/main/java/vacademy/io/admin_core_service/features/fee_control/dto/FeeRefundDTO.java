@@ -40,6 +40,8 @@ public class FeeRefundDTO {
     private String decidedBy;
     private LocalDateTime decidedAt;
     private String decisionNote;
+    /** A request its requester (or an admin) took back; stored with status REJECTED. */
+    private boolean withdrawn;
     private String completedBy;
     private LocalDateTime completedAt;
     private LocalDateTime createdAt;
