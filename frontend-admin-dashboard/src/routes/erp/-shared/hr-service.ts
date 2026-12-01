@@ -82,6 +82,9 @@ import {
     HR_TAX_DECLARATION_BY_ID,
     HR_REIMBURSEMENTS,
     HR_PAYROLL_LOANS,
+    HR_PAYROLL_LOAN_APPROVE,
+    HR_PAYROLL_LOAN_REJECT,
+    HR_REIMBURSEMENT_ACTION,
 } from '@/constants/urls';
 import type {
     AssignSalaryPayload,
@@ -230,6 +233,8 @@ export const hrKeys = {
     taxDeclaration: (employeeId: string, fy: string) => [...ERP_KEY, 'tax-declaration', employeeId, fy],
     myReimbursements: (employeeId: string) => [...ERP_KEY, 'my-reimbursements', employeeId],
     myLoans: (employeeId: string) => [...ERP_KEY, 'my-loans', employeeId],
+    claims: (status?: string) => [...ERP_KEY, 'claims', status ?? 'all'],
+    loans: (status?: string) => [...ERP_KEY, 'loans', status ?? 'all'],
 };
 
 // ───────────────────────── People ─────────────────────────
@@ -1597,4 +1602,71 @@ export const materializeIncentives = async (args: {
         })
     );
     return data ?? {};
+};
+
+// ───────────────── Claims & loans approval queue (admin) ─────────────────
+
+/** Every claim in the institute, newest first; `status` narrows it (PENDING = the queue). */
+export const fetchInstituteReimbursements = async (status?: string) => {
+    const { data } = await authenticatedAxiosInstance.get(
+        HR_REIMBURSEMENTS,
+        instituteParams({ ...(status ? { status } : {}), pageSize: 500 })
+    );
+    return asList<Record<string, unknown>>(data);
+};
+
+export const actOnReimbursement = async (
+    id: string,
+    payload: { action: 'APPROVED' | 'REJECTED'; rejection_reason?: string }
+): Promise<string> => {
+    const { data } = await authenticatedAxiosInstance.put(
+        HR_REIMBURSEMENT_ACTION(id),
+        payload,
+        instituteParams()
+    );
+    return data;
+};
+
+/** Every loan in the institute (no employeeId), newest first. */
+export const fetchInstituteLoans = async (status?: string) => {
+    const { data } = await authenticatedAxiosInstance.get(
+        HR_PAYROLL_LOANS,
+        instituteParams(status ? { status } : {})
+    );
+    return asList<Record<string, unknown>>(data);
+};
+
+export const createLoan = async (payload: {
+    employee_id: string;
+    loan_type: string;
+    principal_amount: number;
+    interest_rate?: number;
+    tenure_months: number;
+    notes?: string;
+    currency?: string;
+}): Promise<string> => {
+    const { data } = await authenticatedAxiosInstance.post(
+        HR_PAYROLL_LOANS,
+        payload,
+        instituteParams()
+    );
+    return data;
+};
+
+export const approveLoan = async (id: string): Promise<string> => {
+    const { data } = await authenticatedAxiosInstance.put(
+        HR_PAYROLL_LOAN_APPROVE(id),
+        {},
+        instituteParams()
+    );
+    return data;
+};
+
+export const rejectLoan = async (id: string, reason: string): Promise<string> => {
+    const { data } = await authenticatedAxiosInstance.put(
+        HR_PAYROLL_LOAN_REJECT(id),
+        { reason },
+        instituteParams()
+    );
+    return data;
 };

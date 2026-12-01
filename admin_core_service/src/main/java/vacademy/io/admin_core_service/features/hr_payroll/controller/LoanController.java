@@ -7,6 +7,7 @@ import vacademy.io.admin_core_service.core.security.HrAccessGuard;
 import vacademy.io.admin_core_service.features.admin_activity_logs.annotation.Auditable;
 import vacademy.io.admin_core_service.features.hr_payroll.dto.CreateLoanDTO;
 import vacademy.io.admin_core_service.features.hr_payroll.dto.EmployeeLoanDTO;
+import vacademy.io.admin_core_service.features.hr_payroll.dto.LoanRejectDTO;
 import vacademy.io.admin_core_service.features.hr_payroll.dto.LoanRepaymentDTO;
 import vacademy.io.admin_core_service.features.hr_payroll.service.LoanService;
 import vacademy.io.common.auth.model.CustomUserDetails;
@@ -41,13 +42,35 @@ public class LoanController {
 
     @GetMapping
     public ResponseEntity<List<EmployeeLoanDTO>> getLoans(
-            @RequestParam("employeeId") String employeeId,
+            @RequestParam(value = "employeeId", required = false) String employeeId,
+            @RequestParam(value = "status", required = false) String status,
             @RequestParam("instituteId") String instituteId,
             @RequestAttribute("user") CustomUserDetails user) {
+        if (employeeId == null || employeeId.isBlank()) {
+            // Institute-wide view (the admin Claims & Loans queue): HR staff only
+            hrAccessGuard.requireHrStaff(user, instituteId);
+            return ResponseEntity.ok(loanService.getInstituteLoans(instituteId, status));
+        }
         // Employee must belong to the validated institute; non-HR callers may only read their own loans
         hrAccessGuard.requireSelfOrHrStaff(user, instituteId, employeeId);
         List<EmployeeLoanDTO> loans = loanService.getLoans(employeeId);
         return ResponseEntity.ok(loans);
+    }
+
+    @PutMapping("/{id}/reject")
+    @Auditable(
+            entityType = "HR_LOAN",
+            action = "REJECT",
+            entityIdExpr = "#id",
+            descriptionExpr = "'rejected loan ' + #id")
+    public ResponseEntity<String> rejectLoan(
+            @PathVariable("id") String id,
+            @RequestBody LoanRejectDTO dto,
+            @RequestParam("instituteId") String instituteId,
+            @RequestAttribute("user") CustomUserDetails user) {
+        hrAccessGuard.requireHrAdmin(user, instituteId);
+        return ResponseEntity.ok(loanService.rejectLoan(id, dto != null ? dto.getReason() : null,
+                user.getUserId(), instituteId));
     }
 
     @PutMapping("/{id}/approve")
