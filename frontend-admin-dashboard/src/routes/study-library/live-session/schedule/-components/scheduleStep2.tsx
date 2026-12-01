@@ -979,6 +979,14 @@ export default function ScheduleStep2() {
             const targetSessionIds = isBulkFlow ? bulkSessionIds : [sessionId];
             const fanOutResults: { id: string; ok: boolean; error?: unknown }[] = [];
 
+            // Registration fields this class had when it was opened, so the ones the admin
+            // removed can be unlinked. Only a single class being edited has saved fields;
+            // the bulk fan-out shares one form across sessions that each saved their own.
+            const savedFieldIds =
+                isEditState && !isBulkFlow
+                    ? (sessionDetails?.notifications?.addedFields ?? []).map((field) => field.id)
+                    : [];
+
             for (const targetId of targetSessionIds) {
                 try {
                     // sessionDetails is snapshotted when the admin opens the session for
@@ -992,7 +1000,8 @@ export default function ScheduleStep2() {
                         targetId,
                         packageSessionIds,
                         previousSchedule,
-                        deletedPackageSessionIds
+                        deletedPackageSessionIds,
+                        savedFieldIds
                     );
                     await createLiveSessionStep2(body);
                     fanOutResults.push({ id: targetId, ok: true });
