@@ -6936,6 +6936,7 @@ public class InvoiceService {
                         ? sessionGuestRegistrationRepository.findById(invoice.getSourceId())
                         : Optional.empty())
                 .ifPresent(registration -> {
+                    boolean alreadyPaid = "PAID".equals(registration.getPaymentStatus());
                     registration.setPaymentStatus("PAID");
                     registration.setPaymentLogId(paymentLogId);
                     registration.setPaymentAmount(invoice.getTotalAmount());
@@ -6943,6 +6944,19 @@ public class InvoiceService {
                     sessionGuestRegistrationRepository.save(registration);
                     log.info("Live-session registration {} marked PAID via invoice {}",
                             registration.getId(), invoice.getInvoiceNumber());
+                    if (!alreadyPaid) {
+                        // The seat is confirmed now: the registration confirmation (with the
+                        // personal join link) goes out after this transaction commits. Never
+                        // allowed to fail the payment.
+                        try {
+                            applicationEventPublisher.publishEvent(
+                                    new vacademy.io.admin_core_service.features.live_session.event
+                                            .LiveSessionGuestSeatConfirmedEvent(registration.getId()));
+                        } catch (Exception e) {
+                            log.warn("Could not schedule registration confirmation for {}: {}",
+                                    registration.getId(), e.getMessage());
+                        }
+                    }
                 });
     }
 

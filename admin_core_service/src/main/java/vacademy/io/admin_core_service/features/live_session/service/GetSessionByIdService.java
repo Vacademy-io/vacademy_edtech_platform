@@ -48,6 +48,9 @@ public class GetSessionByIdService {
     @Autowired
     private final LiveSessionInstructorService instructorService;
 
+    @Autowired
+    private final vacademy.io.admin_core_service.features.live_session.repository.LiveSessionNotificationConfigRepository notificationConfigRepository;
+
     @Data
     public static class SessionDetailsResponse {
         private GetSessionByIdResponseDTO schedule;
@@ -264,6 +267,24 @@ public class GetSessionByIdService {
 
             addedNotificationActions.add(action);
         }
+
+        // Registration confirmation is a session-level setting (live_session_notification_config),
+        // not a scheduled row, so it is read back separately for the wizard's edit mode.
+        notificationConfigRepository.findBySessionIdAndNotificationType(sessionId,
+                        vacademy.io.admin_core_service.features.live_session.enums.NotificationTypeEnum.ON_REGISTRATION.name())
+                .ifPresent(config -> {
+                    String channels = config.getChannels() == null ? "" : config.getChannels().toUpperCase();
+                    GetSessionByIdResponseDTO.NotifyBy notifyBy = new GetSessionByIdResponseDTO.NotifyBy();
+                    notifyBy.setMail(channels.contains("EMAIL"));
+                    notifyBy.setWhatsapp(channels.contains("WHATSAPP"));
+
+                    GetSessionByIdResponseDTO.NotificationAction action = new GetSessionByIdResponseDTO.NotificationAction();
+                    action.setId(config.getId());
+                    action.setType(vacademy.io.admin_core_service.features.live_session.enums.NotificationTypeEnum.ON_REGISTRATION.name());
+                    action.setNotify(Boolean.TRUE.equals(config.getEnabled()));
+                    action.setNotifyBy(notifyBy);
+                    addedNotificationActions.add(action);
+                });
 
         List<GetSessionByIdResponseDTO.Field> fields = new ArrayList<>();
 
