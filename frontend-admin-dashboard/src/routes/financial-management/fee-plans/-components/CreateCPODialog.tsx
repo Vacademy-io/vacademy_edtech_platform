@@ -1,5 +1,5 @@
 // @ts-nocheck
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import type { CreateCPOPayload } from '../-types/cpo-types';
@@ -912,15 +912,22 @@ export default function CreateCPODialog({
         requireApproval: false,
     });
 
+    // Pre-select the first class once, when the list arrives. Not again after the admin
+    // unticks every class, or unticking the only selected class would tick it straight back.
+    const preselectedRef = useRef(false);
     useEffect(() => {
-        if (form.packageSessionIds.length === 0 && batchOptions.length > 0) {
-            setForm((prev) => ({
-                ...prev,
-                packageSessionId: batchOptions[0].id,
-                packageSessionIds: [batchOptions[0].id],
-            }));
-        }
-    }, [batchOptions, form.packageSessionIds.length]);
+        if (preselectedRef.current || batchOptions.length === 0) return;
+        preselectedRef.current = true;
+        setForm((prev) =>
+            prev.packageSessionIds.length > 0
+                ? prev
+                : {
+                      ...prev,
+                      packageSessionId: batchOptions[0].id,
+                      packageSessionIds: [batchOptions[0].id],
+                  }
+        );
+    }, [batchOptions]);
 
     const togglePackageSession = (id: string) => {
         setForm((prev) => {
