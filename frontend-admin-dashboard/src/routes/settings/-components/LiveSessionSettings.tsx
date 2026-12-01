@@ -59,6 +59,7 @@ import { GoogleMeetIntegrationCard } from './google/GoogleMeetIntegrationCard';
 import { listGoogleAccounts, updateGoogleAccountSettings } from '@/services/google-accounts';
 import { DefaultRecordingDestinationPicker } from './DefaultRecordingDestinationPicker';
 import { LiveSessionVisibilityCard } from './LiveSessionVisibilityCard';
+import { LiveClassWhatsAppTemplatesCard } from './LiveClassWhatsAppTemplatesCard';
 import { getInstituteId } from '@/constants/helper';
 
 // Maps each platform key to its translation-catalog key (the JSON key can't
@@ -1237,6 +1238,15 @@ export default function LiveSessionSettings({ embedded = false }: LiveSessionSet
                     </div>
                 </CardContent>
             </Card>
+
+            {/* WhatsApp template per live-class message (used when a class ticks WhatsApp). */}
+            <LiveClassWhatsAppTemplatesCard
+                instituteId={getInstituteId() ?? ''}
+                value={settings.whatsappTemplates}
+                onChange={(whatsappTemplates) =>
+                    setSettings((prev) => ({ ...prev, whatsappTemplates }))
+                }
+            />
 
             {/* Custom action button */}
             <Card className="border-neutral-200 shadow-none">

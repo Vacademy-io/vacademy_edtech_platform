@@ -262,5 +262,43 @@
         "notePrefix": "Les modifications s'appliquent uniquement aux",
         "noteBold": "nouveaux",
         "noteSuffix": "cours en direct planifiés après l'enregistrement. Les cours existants ne sont pas affectés."
+    },
+    "whatsappTemplates": {
+        "title": "Messages WhatsApp",
+        "description": "Choisissez le modèle WhatsApp approuvé utilisé pour chaque message de cours en direct. WhatsApp n'est envoyé que pour les cours où le canal WhatsApp est coché.",
+        "loading": "Chargement des modèles WhatsApp…",
+        "loadFailed": "Impossible de charger les modèles WhatsApp de l'établissement.",
+        "noApproved": "Aucun modèle WhatsApp approuvé pour l'instant. Créez-en un dans le générateur de modèles WhatsApp, attendez l'approbation de Meta, puis choisissez-le ici.",
+        "notSent": "Ne pas envoyer sur WhatsApp",
+        "notApproved": "« {{name}} » n'est plus approuvé : ce message ne partira donc pas sur WhatsApp. Choisissez un autre modèle.",
+        "footnote": "Chaque personne reçoit son propre lien pour rejoindre le cours. Les messages ne sont envoyés qu'aux personnes ayant un numéro de mobile.",
+        "messages": {
+            "ON_REGISTRATION": {
+                "title": "Confirmation d'inscription",
+                "description": "À la personne qui s'inscrit à un cours public (pour un cours payant, après le paiement)."
+            },
+            "ON_CREATE": {
+                "title": "Cours programmé",
+                "description": "Aux apprenants du cours lors de sa création."
+            },
+            "BEFORE_LIVE": {
+                "title": "Rappel avant le cours",
+                "description": "Aux apprenants et aux inscrits à chaque heure de rappel définie pour le cours."
+            },
+            "ON_LIVE": {
+                "title": "Le cours a commencé",
+                "description": "Aux apprenants et aux inscrits lorsque le cours passe en direct."
+            }
+        },
+        "values": {
+            "NAME": "Nom",
+            "SESSION_TITLE": "Titre du cours",
+            "DATE": "Date",
+            "TIME": "Heure",
+            "DATE_TIME": "Date et heure",
+            "ALL_TIMEZONE_TIMES": "Heure dans chaque fuseau horaire",
+            "LINK": "Lien pour rejoindre",
+            "INSTITUTE_NAME": "Nom de l'établissement"
+        }
     }
 }
