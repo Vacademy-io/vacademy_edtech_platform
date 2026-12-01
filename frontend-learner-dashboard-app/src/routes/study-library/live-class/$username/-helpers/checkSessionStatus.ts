@@ -50,6 +50,23 @@ export const getSessionStatus = (session: SessionDetails): SessionStatus => {
     );
   }
 
+  // last_entry_time is a time of day on meeting_date: an end before the start
+  // is a class that runs past midnight and ends on the next day. Re-read the
+  // same wall-clock time on the next calendar day (not +24h) so a DST change
+  // that night still lands on the right instant.
+  if (sessionEndDate < sessionDate) {
+    const nextDay = new Date(`${session.meeting_date.slice(0, 10)}T00:00:00Z`);
+    nextDay.setUTCDate(nextDay.getUTCDate() + 1);
+    const nextDate = nextDay.toISOString().slice(0, 10);
+    sessionEndDate = session.timezone
+      ? convertSessionTimeToUserTimezone(
+          nextDate,
+          session.last_entry_time,
+          session.timezone
+        )
+      : new Date(`${nextDate}T${session.last_entry_time}`);
+  }
+
   const isEnded = now > sessionEndDate;
   const isInWaitingRoom =
     now >= waitingRoomStart && now < sessionDate && !isEnded;
