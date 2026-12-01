@@ -86,7 +86,6 @@ describe('a whiteboard slide added as drawing', () => {
         const box = byType('rectangle');
         const label = byType('text');
         const arrow = byType('arrow');
-        const pic = byType('image');
 
         // The board's own lecture embeds never come along.
         expect(imported.elements.map((element) => element.type)).toEqual([

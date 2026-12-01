@@ -16,6 +16,7 @@ import { useMediaQuery } from "@/hooks/use-media-query";
 import { cn } from "@/lib/utils";
 import type { BoardView, ParsedBoard } from "./board-scene";
 import { looseElementBounds } from "./board-ink";
+import { sheetStyle } from "./board-background";
 import { embedControlGroup } from "./board-kinds";
 import { createBoardRuntime } from "./board-runtime";
 import { buildSections, neighbourSection } from "./board-sections";
@@ -442,8 +443,8 @@ export default function BoardViewer({ board, name, onBack }: BoardViewerProps) {
             "relative min-w-0 flex-1 touch-none overflow-hidden",
             dragging ? "cursor-grabbing" : "cursor-grab"
           )}
-          // The board colour is saved with the board: scene data, not a theme colour.
-          style={{ backgroundColor: board.background }}
+          // The board's sheet (colour, rules, light or dark) is saved with the board: scene data.
+          style={sheetStyle({ background: board.background, theme: board.theme, pattern: board.pattern, view })}
         >
           <div className="absolute start-0 top-0 will-change-transform" style={worldStyle}>
             {board.embeds.map((item) => {
@@ -486,6 +487,7 @@ export default function BoardViewer({ board, name, onBack }: BoardViewerProps) {
               files={board.files}
               zoom={zoom}
               settledZoom={settledZoom}
+              dark={board.theme === "dark"}
               onFailed={onInkFailed}
             />
           </div>

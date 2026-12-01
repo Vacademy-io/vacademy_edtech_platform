@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import { embedCanInteract, embedControlGroup, linkedPlayerFor, readLinkedPlayerMessage } from "./board-kinds";
 import { boardQuestionsOf, clampQuestionIndex, looksLikeHtml } from "./board-question";
 import { parseBoardScene, readEmbedData, embedSourceKey } from "./board-scene";
+import { sheetStyle } from "./board-background";
 import { clampScroll, pageDocument, PAGE_HEIGHT_MESSAGE, readPageHeight } from "./board-page";
+
+const WHITE = "#ffffff"; // design-lint-ignore: scene data
 
 const placed = (id: string, vboard: unknown) => ({
   id,
@@ -118,5 +121,32 @@ describe("pages and questions", () => {
     expect(quiz.map((item) => item.html)).toEqual(["A", "B"]);
     expect(boardQuestionsOf(null)).toEqual([]);
     expect(clampQuestionIndex(9, 2)).toBe(1);
+  });
+});
+
+describe("the board's sheet", () => {
+  const scene = (appState: Record<string, unknown>) =>
+    JSON.stringify({ v: 1, elements: [placed("c", NEW_KINDS[7])], app_state: appState, files: {} });
+
+  it("is a plain light sheet unless the board says otherwise", () => {
+    expect(parseBoardScene(scene({}))).toMatchObject({ theme: "light", pattern: "plain" });
+    expect(parseBoardScene(scene({ board_theme: "dark", board_pattern: "dots" }))).toMatchObject({
+      theme: "dark",
+      pattern: "dots",
+    });
+    expect(parseBoardScene(scene({ board_theme: "neon", board_pattern: 7 }))).toMatchObject({
+      theme: "light",
+      pattern: "plain",
+    });
+  });
+
+  it("paints rules that follow the view", () => {
+    const view = { scrollX: 0, scrollY: 0, zoom: 1 };
+    expect(sheetStyle({ background: WHITE, theme: "light", pattern: "plain", view })).toEqual({
+      backgroundColor: WHITE,
+    });
+    const dark = sheetStyle({ background: WHITE, theme: "dark", pattern: "grid", view });
+    expect(dark.backgroundColor).not.toBe(WHITE);
+    expect(dark.backgroundImage).toContain("linear-gradient");
   });
 });

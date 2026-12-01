@@ -122,7 +122,7 @@ function parseMessage(data: unknown): Record<string, unknown> | null {
     if (typeof value === 'string') {
         try {
             value = JSON.parse(value);
-        } catch (e) {
+        } catch {
             return null;
         }
     }

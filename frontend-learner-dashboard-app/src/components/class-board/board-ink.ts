@@ -181,6 +181,8 @@ export async function renderInkSvg(
      * slow or fail on a restricted network; without it text uses a device font.
      */
     inlineFonts?: boolean;
+    /** A dark board: the drawing goes through the library's dark filter, as on the teacher's screen. */
+    dark?: boolean;
   } = {}
 ): Promise<InkLayer | null> {
   if (!elements.length) return null;
@@ -195,7 +197,7 @@ export async function renderInkSvg(
     elements: restored.filter((element) => !element.isDeleted),
     appState: {
       exportBackground: false,
-      exportWithDarkMode: false,
+      exportWithDarkMode: options.dark === true,
       exportEmbedScene: false,
       frameRendering: { enabled: true, name: true, outline: true, clip: true },
     },

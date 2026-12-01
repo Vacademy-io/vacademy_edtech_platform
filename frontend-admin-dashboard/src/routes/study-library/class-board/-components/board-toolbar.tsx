@@ -4,36 +4,58 @@ import {
     ArrowUpRight,
     Circle,
     Cursor,
+    DotsThreeOutline,
     Eraser,
     FrameCorners,
     Hand,
     Highlighter,
     LineSegment,
     Minus,
+    PaintBrush,
     PencilSimple,
     Plus,
     Rectangle,
     TextT,
     Trash,
+    WaveSine,
 } from '@phosphor-icons/react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MyButton } from '@/components/design-system/button';
 import { cn } from '@/lib/utils';
-import { INK_COLOURS, inkHex } from '@/components/common/class-board/board-tools';
-import type { BoardTool, InkColourKey } from '@/components/common/class-board/board-tools';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import {
+    INK_COLOURS,
+    MAIN_INK_KEYS,
+    STROKE_WIDTHS,
+    inkHex,
+} from '@/components/common/class-board/board-tools';
+import type {
+    BoardTool,
+    InkColourKey,
+    StrokeWidthKey,
+} from '@/components/common/class-board/board-tools';
 
 /**
  * The board's own toolbar (the editor's small desktop chrome is hidden):
- * finger-sized, one row that scrolls sideways on a narrow screen.
+ * finger-sized, one row that scrolls sideways on a narrow screen. The tools
+ * used all the time are on the row; line widths and extra colours are under
+ * "Ink", everything else under "More".
  */
 interface BoardToolbarProps {
     tool: BoardTool;
     ink: InkColourKey;
+    strokeWidth: StrokeWidthKey;
     disabled: boolean;
     zoomPercent: number;
     hasSelection: boolean;
     onTool: (tool: BoardTool) => void;
     onInk: (ink: InkColourKey) => void;
+    onStrokeWidth: (width: StrokeWidthKey) => void;
+    /** The "More" menu (rendered inside its popover). */
+    more: ReactNode;
+    moreOpen: boolean;
+    onMoreOpenChange: (open: boolean) => void;
     onUndo: () => void;
     onRedo: () => void;
     onZoomIn: () => void;
@@ -54,16 +76,29 @@ const TOOLS: ReadonlyArray<{ tool: BoardTool; icon: typeof Cursor }> = [
     { tool: 'line', icon: LineSegment },
     { tool: 'arrow', icon: ArrowUpRight },
     { tool: 'text', icon: TextT },
+    { tool: 'laser', icon: WaveSine },
 ];
+
+/** How thick each width's sample line is drawn in the "Ink" popover. */
+const WIDTH_SAMPLE: Record<StrokeWidthKey, string> = {
+    thin: 'h-px',
+    medium: 'h-1',
+    thick: 'h-2',
+};
 
 export function BoardToolbar({
     tool,
     ink,
+    strokeWidth,
     disabled,
     zoomPercent,
     hasSelection,
     onTool,
     onInk,
+    onStrokeWidth,
+    more,
+    moreOpen,
+    onMoreOpenChange,
     onUndo,
     onRedo,
     onZoomIn,
@@ -98,25 +133,91 @@ export function BoardToolbar({
 
             <Divider />
 
-            {INK_COLOURS.map((colour) => (
-                <ToolButton
-                    key={colour.key}
-                    label={t(`colours.${colour.key}`)}
-                    disabled={disabled}
-                    onClick={() => onInk(colour.key)}
-                    testId={`ink-${colour.key}`}
-                >
-                    <span
+            {INK_COLOURS.filter((colour) => MAIN_INK_KEYS.indexOf(colour.key) >= 0).map(
+                (colour) => (
+                    <ToolButton
+                        key={colour.key}
+                        label={t(`colours.${colour.key}`)}
+                        disabled={disabled}
+                        onClick={() => onInk(colour.key)}
+                        testId={`ink-${colour.key}`}
+                    >
+                        <Swatch colour={inkHex(colour.key, swatchTool)} on={ink === colour.key} />
+                    </ToolButton>
+                )
+            )}
+
+            <Popover>
+                <PopoverTrigger asChild>
+                    <MyButton
+                        type="button"
+                        layoutVariant="icon"
+                        scale="large"
+                        buttonType="text"
+                        aria-label={t('tools.inkStyle')}
+                        title={t('tools.inkStyle')}
+                        disable={disabled}
+                        data-testid="board-ink-style"
                         className={cn(
-                            'block size-6 rounded-full border border-neutral-300',
-                            ink === colour.key &&
-                                'ring-2 ring-primary-500 ring-offset-2 ring-offset-white'
+                            'h-12 w-12 shrink-0 touch-manipulation rounded-lg text-neutral-600 hover:bg-neutral-100 disabled:text-neutral-300',
+                            (MAIN_INK_KEYS.indexOf(ink) < 0 || strokeWidth !== 'medium') &&
+                                'bg-primary-100 text-primary-500 hover:bg-primary-100'
                         )}
-                        // The swatch shows the ink colour itself — a data value, not a theme colour.
-                        style={{ backgroundColor: inkHex(colour.key, swatchTool) }}
-                    />
-                </ToolButton>
-            ))}
+                    >
+                        <PaintBrush size={24} />
+                    </MyButton>
+                </PopoverTrigger>
+                <PopoverContent side="top" align="center" className="w-64 p-3">
+                    <div className="flex flex-col gap-3">
+                        <span className="text-caption font-semibold text-neutral-500">
+                            {t('tools.width')}
+                        </span>
+                        <div className="flex gap-2" role="group" aria-label={t('tools.width')}>
+                            {STROKE_WIDTHS.map((width) => (
+                                <MyButton
+                                    key={width}
+                                    type="button"
+                                    buttonType={strokeWidth === width ? 'primary' : 'secondary'}
+                                    scale="medium"
+                                    aria-pressed={strokeWidth === width}
+                                    aria-label={t(`tools.widths.${width}`)}
+                                    title={t(`tools.widths.${width}`)}
+                                    className="h-12 min-w-0 flex-1 touch-manipulation px-3 sm:min-w-0"
+                                    onClick={() => onStrokeWidth(width)}
+                                    data-testid={`board-width-${width}`}
+                                >
+                                    <span
+                                        className={cn(
+                                            'block w-full rounded-full bg-current',
+                                            WIDTH_SAMPLE[width]
+                                        )}
+                                    />
+                                </MyButton>
+                            ))}
+                        </div>
+                        <span className="text-caption font-semibold text-neutral-500">
+                            {t('tools.moreColours')}
+                        </span>
+                        <div className="flex gap-1">
+                            {INK_COLOURS.filter(
+                                (colour) => MAIN_INK_KEYS.indexOf(colour.key) < 0
+                            ).map((colour) => (
+                                <ToolButton
+                                    key={colour.key}
+                                    label={t(`colours.${colour.key}`)}
+                                    onClick={() => onInk(colour.key)}
+                                    testId={`ink-${colour.key}`}
+                                >
+                                    <Swatch
+                                        colour={inkHex(colour.key, swatchTool)}
+                                        on={ink === colour.key}
+                                    />
+                                </ToolButton>
+                            ))}
+                        </div>
+                    </div>
+                </PopoverContent>
+            </Popover>
 
             <Divider />
 
@@ -169,7 +270,51 @@ export function BoardToolbar({
             <ToolButton label={t('tools.fit')} disabled={disabled} onClick={onFit} testId="fit">
                 <FrameCorners size={24} />
             </ToolButton>
+
+            <Divider />
+
+            <Popover open={moreOpen} onOpenChange={onMoreOpenChange}>
+                <PopoverTrigger asChild>
+                    <MyButton
+                        type="button"
+                        scale="large"
+                        buttonType="text"
+                        aria-label={t('tools.more')}
+                        title={t('tools.more')}
+                        disable={disabled}
+                        data-testid="board-more-button"
+                        className={cn(
+                            'h-12 shrink-0 touch-manipulation gap-2 rounded-lg px-3 text-caption font-semibold text-neutral-600 hover:bg-neutral-100 disabled:text-neutral-300 sm:min-w-0',
+                            moreOpen && 'bg-primary-100 text-primary-500 hover:bg-primary-100'
+                        )}
+                    >
+                        <DotsThreeOutline size={24} weight="fill" />
+                        <span className="hidden md:inline">{t('tools.more')}</span>
+                    </MyButton>
+                </PopoverTrigger>
+                <PopoverContent
+                    side="top"
+                    align="end"
+                    collisionPadding={8}
+                    className="max-h-[--radix-popover-content-available-height] w-80 max-w-full overflow-y-auto p-3" // design-lint-ignore: Radix runtime CSS var
+                >
+                    {more}
+                </PopoverContent>
+            </Popover>
         </div>
+    );
+}
+
+/** A round sample of an ink colour (the colour is a data value, not a theme colour). */
+function Swatch({ colour, on }: { colour: string; on: boolean }) {
+    return (
+        <span
+            className={cn(
+                'block size-6 rounded-full border border-neutral-300',
+                on && 'ring-2 ring-primary-500 ring-offset-2 ring-offset-white'
+            )}
+            style={{ backgroundColor: colour }}
+        />
     );
 }
 

@@ -17,10 +17,7 @@ export type BoardSlide = LibrarySlideLike & QuestionSlideLike;
 const STALE_MS = 5 * 60 * 1000;
 
 export const boardSlidesQuery = (chapterId: string | null, packageSessionId: string) => ({
-    queryKey: [
-        'CLASS_BOARD_SLIDES',
-        chapterId ? `chapter:${chapterId}` : `batch:${packageSessionId}`,
-    ],
+    queryKey: ['CLASS_BOARD_SLIDES', chapterId, packageSessionId],
     queryFn: async (): Promise<BoardSlide[]> => {
         const data = chapterId
             ? await fetchSlidesOnly(chapterId)

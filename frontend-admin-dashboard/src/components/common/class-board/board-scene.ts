@@ -5,7 +5,8 @@
  * Saved shape:
  *   { "v": 1,
  *     "elements": [ ...Excalidraw elements, deleted ones dropped... ],
- *     "app_state": { "view_background_color", "scroll_x", "scroll_y", "zoom" },
+ *     "app_state": { "view_background_color", "scroll_x", "scroll_y", "zoom",
+ *                    "board_theme"?, "board_pattern"? },
  *     "files": { ...Excalidraw BinaryFiles still used by an image element... } }
  *
  * A placed lecture is an `embeddable` element with
@@ -217,10 +218,29 @@ export interface BoardView {
     zoom: number;
 }
 
+/**
+ * How the board itself looks. A dark board keeps `view_background_color` as it
+ * is and shows the whole canvas through the editor's dark filter, so ink of
+ * any colour stays readable (and an older app simply shows the light board).
+ */
+export type BoardTheme = 'light' | 'dark';
+export type BoardPattern = 'plain' | 'grid' | 'lines' | 'dots';
+export const BOARD_PATTERNS: readonly BoardPattern[] = ['plain', 'grid', 'lines', 'dots'];
+
+export function readBoardTheme(value: unknown): BoardTheme {
+    return value === 'dark' ? 'dark' : 'light';
+}
+
+export function readBoardPattern(value: unknown): BoardPattern {
+    return value === 'grid' || value === 'lines' || value === 'dots' ? value : 'plain';
+}
+
 export interface ParsedBoardScene {
     elements: SceneElementLike[];
     files: Record<string, unknown>;
     background: string;
+    theme: BoardTheme;
+    pattern: BoardPattern;
     view: BoardView | null;
     /** True when scene_json was there but could not be read (shown as an empty board). */
     unreadable: boolean;
@@ -432,6 +452,9 @@ export interface SerializeSceneInput {
     files: Record<string, unknown> | null | undefined;
     view: BoardView;
     background?: string;
+    /** Saved only when it is not the default (so a plain light board is saved exactly as before). */
+    theme?: BoardTheme;
+    pattern?: BoardPattern;
     /**
      * Where each embed is right now (element id → reference with its live
      * state). Wins over what is in customData, which is written with a delay.
@@ -481,6 +504,8 @@ export function serializeScene(input: SerializeSceneInput): string {
             scroll_x: finite(input.view.scrollX, 0),
             scroll_y: finite(input.view.scrollY, 0),
             zoom: finite(input.view.zoom, 1) > 0 ? finite(input.view.zoom, 1) : 1,
+            ...(input.theme === 'dark' ? { board_theme: 'dark' } : {}),
+            ...(input.pattern && input.pattern !== 'plain' ? { board_pattern: input.pattern } : {}),
         },
         files,
     });
@@ -490,6 +515,8 @@ const EMPTY_SCENE: ParsedBoardScene = {
     elements: [],
     files: {},
     background: BOARD_BACKGROUND,
+    theme: 'light',
+    pattern: 'plain',
     view: null,
     unreadable: false,
 };
@@ -531,6 +558,8 @@ export function parseScene(sceneJson: string | null | undefined): ParsedBoardSce
         elements,
         files: record(scene.files),
         background: text(appState.view_background_color) || BOARD_BACKGROUND,
+        theme: readBoardTheme(appState.board_theme),
+        pattern: readBoardPattern(appState.board_pattern),
         view: hasView
             ? {
                   scrollX: appState.scroll_x as number,

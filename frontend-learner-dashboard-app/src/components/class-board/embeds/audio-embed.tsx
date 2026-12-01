@@ -132,7 +132,6 @@ export function AudioEmbed({ id, data, runtime }: { id: string; data: AudioEmbed
           {data.title || t("sections.kind.audio")}
         </span>
       </span>
-      {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
       <audio
         key={url}
         ref={audioRef}

@@ -94,7 +94,18 @@
         "zoomOut": "Zoom out",
         "zoomReset": "Back to 100%",
         "zoomValue": "{{percent}}%",
-        "fit": "Show everything"
+        "fit": "Show everything",
+        "laser": "Laser pointer",
+        "frame": "Section",
+        "inkStyle": "Line width and more colours",
+        "width": "Line width",
+        "widths": {
+            "thin": "Thin",
+            "medium": "Medium",
+            "thick": "Thick"
+        },
+        "moreColours": "More colours",
+        "more": "More"
     },
     "colours": {
         "black": "Black",
@@ -102,7 +113,10 @@
         "blue": "Blue",
         "green": "Green",
         "orange": "Orange",
-        "violet": "Violet"
+        "violet": "Violet",
+        "pink": "Pink",
+        "teal": "Teal",
+        "brown": "Brown"
     },
     "kind": {
         "deck": "Slides",
@@ -263,5 +277,84 @@
         "discussion": "Discussion",
         "activity": "Activity",
         "other": "Slide"
+    },
+    "more": {
+        "groupAdd": "Add",
+        "groupClass": "For the class",
+        "groupBoard": "Board",
+        "groupSelected": "Selected",
+        "groupExport": "Download",
+        "picture": "Insert a picture",
+        "camera": "Take a photo",
+        "section": "Draw a section",
+        "blank": "New blank space",
+        "note": "Sticky note",
+        "noteColour": "{{colour}} note",
+        "noteColours": {
+            "yellow": "Yellow",
+            "pink": "Pink",
+            "blue": "Blue",
+            "green": "Green"
+        },
+        "noteText": "Note",
+        "timer": "Timer and stopwatch",
+        "picker": "Pick a student",
+        "curtain": "Curtain",
+        "background": "Board background",
+        "patterns": {
+            "plain": "Plain",
+            "grid": "Grid",
+            "lines": "Lines",
+            "dots": "Dots"
+        },
+        "dark": "Dark board",
+        "sections": "Go to a section",
+        "sectionNumber": "Section {{number}}",
+        "duplicate": "Duplicate",
+        "lock": "Lock in place",
+        "unlockAll": "Unlock everything",
+        "front": "Bring to front",
+        "back": "Send to back",
+        "saveSelection": "Save selection to lecture",
+        "exportView": "Picture of this view",
+        "exportBoard": "Picture of the whole board",
+        "exportEmpty": "There is nothing on the board to download yet.",
+        "exportFailed": "The picture could not be made. Please try again.",
+        "pictureFailed": "That picture could not be added. Try another file."
+    },
+    "timer": {
+        "title": "Timer",
+        "close": "Close the timer",
+        "timer": "Timer",
+        "stopwatch": "Stopwatch",
+        "minutes": "Minutes",
+        "seconds": "Seconds",
+        "start": "Start",
+        "pause": "Pause",
+        "reset": "Reset",
+        "done": "Time's up"
+    },
+    "picker": {
+        "title": "Pick a student",
+        "close": "Close the picker",
+        "ready": "Ready",
+        "pick": "Pick",
+        "again": "Pick again",
+        "noRepeats": "No repeats until everyone has had a turn",
+        "none": "No names to pick from.",
+        "left": "{{left}} of {{count}} left this round",
+        "total_one": "{{count}} student",
+        "total_other": "{{count}} students",
+        "newRound_one": "Everyone has had a turn. New round ({{count}} student).",
+        "newRound_other": "Everyone has had a turn. New round ({{count}} students).",
+        "typeEmpty": "No students were found for this batch. Type the names (one per line). They stay on this device.",
+        "typeFailed": "The student list could not be loaded. Type the names (one per line). They stay on this device.",
+        "typePlaceholder": "One name per line"
+    },
+    "curtain": {
+        "title": "Curtain",
+        "hint": "Drag to move",
+        "resize": "Drag to resize",
+        "close": "Remove the curtain"
     }
 }

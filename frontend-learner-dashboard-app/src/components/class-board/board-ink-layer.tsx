@@ -10,6 +10,8 @@ interface BoardInkLayerProps {
   zoom: number;
   /** The zoom once it has settled; the SVG is laid out at this size, so it is sharp at rest. */
   settledZoom: number;
+  /** A dark board (the drawing is shown through the dark filter). */
+  dark?: boolean;
   onFailed: () => void;
 }
 
@@ -18,7 +20,7 @@ interface BoardInkLayerProps {
  * the pointer entirely. While the zoom is moving the SVG is stretched (cheap);
  * once it settles the SVG is laid out at its real size, so lines stay crisp.
  */
-export function BoardInkLayer({ elements, files, zoom, settledZoom, onFailed }: BoardInkLayerProps) {
+export function BoardInkLayer({ elements, files, zoom, settledZoom, dark, onFailed }: BoardInkLayerProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const [rect, setRect] = useState<Rect | null>(null);
 
@@ -35,11 +37,11 @@ export function BoardInkLayer({ elements, files, zoom, settledZoom, onFailed }: 
     // First pass needs nothing from the network, so the drawing is never held
     // up. If there is text, a second pass embeds the teacher's fonts and swaps
     // in when (and only if) it succeeds.
-    renderInkSvg(elements, files)
+    renderInkSvg(elements, files, { dark })
       .then((layer) => {
         show(layer);
         if (cancelled || !layer || !hasText(elements)) return;
-        renderInkSvg(elements, files, { inlineFonts: true }).then(show, () => undefined);
+        renderInkSvg(elements, files, { inlineFonts: true, dark }).then(show, () => undefined);
       })
       .catch((error) => {
         if (cancelled) return;
@@ -50,7 +52,7 @@ export function BoardInkLayer({ elements, files, zoom, settledZoom, onFailed }: 
       cancelled = true;
       host?.replaceChildren();
     };
-  }, [elements, files, onFailed]);
+  }, [elements, files, dark, onFailed]);
 
   // Position and size follow the viewport: runtime values.
   const style = rect

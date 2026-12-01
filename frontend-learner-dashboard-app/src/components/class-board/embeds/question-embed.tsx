@@ -14,7 +14,6 @@ function RichText({ html, className }: { html: string; className?: string }) {
     <div
       // Pictures and tables from the slide stay inside the item.
       className={cn("[&_img]:h-auto [&_img]:max-w-full [&_p]:m-0 [&_table]:max-w-full", className)}
-      // eslint-disable-next-line react/no-danger
       dangerouslySetInnerHTML={{ __html: clean }}
     />
   );
