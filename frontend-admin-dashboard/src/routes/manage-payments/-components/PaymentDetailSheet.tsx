@@ -5,6 +5,7 @@ import { StatusChip } from '@/components/design-system/status-chips';
 import { MyButton } from '@/components/design-system/button';
 import { Check, Clock, Copy, Prohibit, Trash, XCircle, UserCircle } from '@phosphor-icons/react';
 import { isDeletablePayment, isVoidablePayment } from '@/services/payment-logs';
+import { PaymentRefundActions } from '@/components/fee-controls/PaymentRefundActions';
 import { VoidPaymentDialog, type VoidPaymentTarget } from './VoidPaymentDialog';
 import { PermanentDeleteDialog, type PermanentDeleteTarget } from './PermanentDeleteDialog';
 import { useCanDeletePayments } from '../-hooks/useCanDeletePayments';
@@ -421,6 +422,20 @@ export function PaymentDetailSheet({
                             <Prohibit size={16} />
                             Void payment (recorded by mistake)
                         </MyButton>
+                    )}
+                    {/* Shown only while the institute has refunds turned on. */}
+                    {!entry.invoice && (
+                        <PaymentRefundActions
+                            paymentLogId={log?.id}
+                            vendor={log?.vendor}
+                            paymentStatus={log?.payment_status}
+                            amount={log?.payment_amount}
+                            currency={currency}
+                            onReturned={() => {
+                                onOpenChange(false);
+                                onVoided?.();
+                            }}
+                        />
                     )}
                     {canDelete && (
                         <MyButton
