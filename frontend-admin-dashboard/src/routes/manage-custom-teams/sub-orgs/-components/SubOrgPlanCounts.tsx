@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { instituteTerms } from '@/components/shared/crm-enhance/institute-terms';
 import { QuickViews, type QuickView } from '@/components/shared/crm-enhance';
 import type { SubOrgListItem } from '../../-services/custom-team-services';
+import { subOrgDisplayStatus } from '../../-utils/status-display';
 
 const TONE: Record<string, QuickView['tone']> = {
     ACTIVE: 'success',
@@ -32,7 +33,7 @@ export function SubOrgPlanCounts({
     if (!rows.length) return null;
     const counts = new Map<string, number>();
     rows.forEach((o) => {
-        const k = o.plan_status || noPlanKey;
+        const k = subOrgDisplayStatus(o) || noPlanKey;
         counts.set(k, (counts.get(k) ?? 0) + 1);
     });
     const only = selected.length === 1 ? selected[0] : null;
