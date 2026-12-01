@@ -52,6 +52,31 @@ public class FeeLedgerAllocationService {
         }
     }
 
+    /** Field-injected and null in tests that build this service by hand; every use checks. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private vacademy.io.admin_core_service.features.fee_control.service.FeeControlGuard feeControlGuard;
+
+    /**
+     * The institute's date rules for a payment about to be recorded against these bills (period
+     * lock, date limits, closed day). The payment is filed under the centre the bills share, and
+     * under none when they differ, so each of those is checked.
+     */
+    private void requirePaymentDateAllowed(String instituteId, List<StudentFeePayment> bills, Date paymentDate) {
+        if (feeControlGuard == null) {
+            return;
+        }
+        feeControlGuard.requirePaymentDateAllowed(instituteId, () -> {
+            java.util.Set<String> centres = new java.util.LinkedHashSet<>();
+            for (StudentFeePayment bill : bills) {
+                centres.add(bill.getSubOrgId() == null || bill.getSubOrgId().isBlank() ? null : bill.getSubOrgId());
+            }
+            if (centres.size() > 1) {
+                centres.add(null);
+            }
+            return centres;
+        }, paymentDate);
+    }
+
     @Autowired
     private FeeAllocationEngine feeAllocationEngine;
 
@@ -340,6 +365,9 @@ public class FeeLedgerAllocationService {
 
         vacademy.io.admin_core_service.features.offline_payment.service.OfflinePaymentDetailsService.Resolved details =
                 offlinePaymentDetailsService.resolve(instituteId, paymentDetails, null);
+        Date paymentDate = details != null && details.paymentDate() != null
+                ? java.sql.Date.valueOf(details.paymentDate()) : paymentDateDefaults.today(instituteId);
+        requirePaymentDateAllowed(instituteId, selectedBills, paymentDate);
         // First payment of an enrolment: pin the numbering-series field picked in the dialog.
         for (String planId : selectedBills.stream().map(StudentFeePayment::getUserPlanId)
                 .filter(id -> id != null && !id.isBlank()).distinct().toList()) {
@@ -352,8 +380,7 @@ public class FeeLedgerAllocationService {
         paymentLog.setPaymentStatus("PAID");
         paymentLog.setUserId(userId);
         paymentLog.setVendor("OFFLINE");
-        paymentLog.setDate(details != null && details.paymentDate() != null
-                ? java.sql.Date.valueOf(details.paymentDate()) : paymentDateDefaults.today(instituteId));
+        paymentLog.setDate(paymentDate);
         paymentLog.setCurrency("INR");
         paymentLog.setPaymentAmount(amount.doubleValue());
         paymentLog = paymentLogRepository.save(paymentLog);
@@ -450,6 +477,20 @@ public class FeeLedgerAllocationService {
     @Transactional
     public void allocatePaymentForUser(String userId, BigDecimal amount,
             String instituteId, AllocationScope scope) {
+        allocatePaymentForUser(userId, amount, instituteId, scope, null, null);
+    }
+
+    /**
+     * As {@link #allocatePaymentForUser(String, BigDecimal, String, AllocationScope)}, also storing
+     * how the payment was made and who recorded it. {@code paymentDetails} is optional (mode,
+     * sub-option, reference, date), validated against the institute's offline payment modes before
+     * anything is written; with none the payment is dated today and described as before.
+     */
+    @Transactional
+    public void allocatePaymentForUser(String userId, BigDecimal amount,
+            String instituteId, AllocationScope scope,
+            vacademy.io.admin_core_service.features.offline_payment.dto.OfflinePaymentDetailsDTO paymentDetails,
+            String recordedByUserId) {
         if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalArgumentException("Payment amount must be positive");
         }
@@ -473,18 +514,37 @@ public class FeeLedgerAllocationService {
                     .orElse(null);
         }
 
+        // Only when details were sent: a request without them is accepted exactly as before,
+        // whatever the institute's payment-mode settings say.
+        vacademy.io.admin_core_service.features.offline_payment.service.OfflinePaymentDetailsService.Resolved details =
+                paymentDetails != null ? offlinePaymentDetailsService.resolve(instituteId, paymentDetails, null) : null;
+        Date paymentDate = details != null && details.paymentDate() != null
+                ? java.sql.Date.valueOf(details.paymentDate()) : paymentDateDefaults.today(instituteId);
+        requirePaymentDateAllowed(instituteId, unpaidBills, paymentDate);
+        if (paymentDetails != null) {
+            // First payment of an enrolment: pin the numbering-series field picked in the dialog.
+            for (String planId : unpaidBills.stream().map(StudentFeePayment::getUserPlanId)
+                    .filter(id -> id != null && !id.isBlank()).distinct().toList()) {
+                offlinePaymentDetailsService.pinNumberingValue(instituteId, planId, userId, paymentDetails);
+            }
+        }
+
         PaymentLog paymentLog = new PaymentLog();
         paymentLog.setStatus("ACTIVE");
         paymentLog.setPaymentStatus("PAID");
         paymentLog.setUserId(userId);
         paymentLog.setVendor("OFFLINE");
         paymentLog.setVendorId(null);
-        paymentLog.setDate(paymentDateDefaults.today(instituteId));
+        paymentLog.setDate(paymentDate);
         paymentLog.setCurrency("INR");
         paymentLog.setUserPlan(null);
         paymentLog.setPaymentAmount(amount.doubleValue());
         paymentLog.setPaymentSpecificData(null);
         paymentLog = paymentLogRepository.save(paymentLog);
+        if (details != null || (recordedByUserId != null && !recordedByUserId.isBlank())) {
+            // How it was paid, and who recorded it.
+            offlinePaymentDetailsService.apply(paymentLog.getId(), details, recordedByUserId);
+        }
         recordOfflinePaymentLiveActivity(paymentLog, instituteId);
 
         BigDecimal remaining = amount;
@@ -542,8 +602,8 @@ public class FeeLedgerAllocationService {
                     paymentLog.getId(),
                     instituteId,
                     allocatedAmount,
-                    paymentLog.getId(),
-                    "Cash",
+                    details != null && details.reference() != null ? details.reference() : paymentLog.getId(),
+                    details != null && details.describe() != null ? details.describe() : "Cash",
                     paidInstallmentIds);
         }
     }

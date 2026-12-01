@@ -95,6 +95,7 @@ public class PaymentVoidService {
         for (PaymentLog row : rows) {
             assertVoidable(row);
             assertBelongsToInstitute(row, instituteId);
+            requireDateOpen(row, instituteId);
         }
         PaymentVoidResultDTO total = null;
         for (PaymentLog row : rows) {
@@ -131,6 +132,7 @@ public class PaymentVoidService {
                 .orElseThrow(() -> new VacademyException("Payment not found: " + paymentLogId));
         assertVoidable(paymentLog);
         assertBelongsToInstitute(paymentLog, instituteId);
+        requireDateOpen(paymentLog, instituteId);
         PaymentVoidResultDTO result = voidOne(paymentLog, instituteId, reason, voidedBy);
         result.setPaymentsVoided(1);
         return result;
@@ -216,6 +218,20 @@ public class PaymentVoidService {
      */
     @org.springframework.beans.factory.annotation.Autowired
     private vacademy.io.admin_core_service.features.commerce.document.service.CommerceDocumentGuard commerceDocumentGuard;
+
+    /** Field-injected and null in tests that build this service by hand; every use checks. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private vacademy.io.admin_core_service.features.fee_control.service.FeeControlGuard feeControlGuard;
+
+    /**
+     * The institute's date rules for changing a recorded payment: nothing in a locked period or
+     * on a day its centre has closed is voided. Shared with the permanent delete.
+     */
+    public void requireDateOpen(PaymentLog paymentLog, String instituteId) {
+        if (feeControlGuard != null) {
+            feeControlGuard.requirePaymentChangeAllowed(instituteId, paymentLog);
+        }
+    }
 
     private void assertVoidable(PaymentLog paymentLog) {
         if (commerceDocumentGuard != null) {

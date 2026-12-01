@@ -291,8 +291,50 @@ public class FeeTrackingAdminController {
         watchCollection("feeTracking.allocate", user, vacademy.io.admin_core_service.features.centre.service.CollectionRights.Action.RECORD_PAYMENT,
                 vacademy.io.admin_core_service.features.centre.service.CollectionRights.Target.learner(instituteId, userId), null);
 
-        feeLedgerAllocationService.allocatePaymentForUser(userId, amount, instituteId, allocationScope);
+        feeLedgerAllocationService.allocatePaymentForUser(userId, amount, instituteId, allocationScope,
+                paymentDetailsOfRequestBody(), user != null ? user.getUserId() : null);
         return ResponseEntity.noContent().build();
+    }
+
+    private static final com.fasterxml.jackson.databind.ObjectMapper BODY_JSON =
+            com.fasterxml.jackson.databind.json.JsonMapper.builder().findAndAddModules().build();
+
+    /**
+     * The optional JSON body of the current request, {@code {"payment_details": {...}}} as on
+     * allocate-selected: how the payment was made. Null when the request has no JSON body or
+     * the body names no details, which is every request made before the body existed. Read
+     * here so the route's Java signature stays as it was.
+     */
+    private vacademy.io.admin_core_service.features.offline_payment.dto.OfflinePaymentDetailsDTO paymentDetailsOfRequestBody() {
+        if (!(org.springframework.web.context.request.RequestContextHolder.getRequestAttributes()
+                instanceof org.springframework.web.context.request.ServletRequestAttributes attributes)) {
+            return null;
+        }
+        jakarta.servlet.http.HttpServletRequest request = attributes.getRequest();
+        String contentType = request.getContentType();
+        if (contentType == null || !contentType.toLowerCase(java.util.Locale.ROOT).contains("json")) {
+            return null;
+        }
+        com.fasterxml.jackson.databind.JsonNode details;
+        try {
+            byte[] body = request.getInputStream().readAllBytes();
+            if (body.length == 0) {
+                return null;
+            }
+            details = BODY_JSON.readTree(body).path("payment_details");
+        } catch (java.io.IOException | RuntimeException e) {
+            return null; // not a body this route understands: handled as a request without one
+        }
+        if (!details.isObject()) {
+            return null;
+        }
+        try {
+            return BODY_JSON.treeToValue(details,
+                    vacademy.io.admin_core_service.features.offline_payment.dto.OfflinePaymentDetailsDTO.class);
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+            throw new vacademy.io.common.exceptions.VacademyException(
+                    org.springframework.http.HttpStatus.BAD_REQUEST, "payment_details could not be read");
+        }
     }
 
     /**

@@ -412,6 +412,17 @@ public class CpoSideViewService {
         OfflinePaymentDetailsService.Resolved paymentDetails =
                 offlinePaymentDetailsService.resolve(instituteId, req.getPaymentDetails(), req.getReference());
         requireModeAcceptedByBillingProfile(instituteId, userPlanId, paymentDetails);
+        Date paymentDate = req.getPaymentDate() != null ? req.getPaymentDate()
+                : paymentDetails != null && paymentDetails.paymentDate() != null
+                        ? java.sql.Date.valueOf(paymentDetails.paymentDate())
+                        : paymentDateDefaults.today(instituteId);
+        // The institute's date rules (period lock, date limits, closed day), before anything is written.
+        if (feeControlGuard != null) {
+            feeControlGuard.requirePaymentDateAllowed(instituteId,
+                    () -> java.util.Collections.singletonList(
+                            centreResolver != null ? centreResolver.centreOfPlan(userPlanId) : null),
+                    paymentDate);
+        }
         // First payment of this enrolment: pin the numbering-series field (e.g. branch) picked
         // in the dialog, so this and every later receipt of the course use its series.
         offlinePaymentDetailsService.pinNumberingValue(instituteId, userPlanId, plan.getUserId(),
@@ -420,10 +431,6 @@ public class CpoSideViewService {
         // The request's, else the plan's; only with neither the institute's default (else INR).
         String currency = paymentSettingService.resolveCurrency(instituteId, req.getCurrency(),
                 plan.getPaymentPlan() != null ? plan.getPaymentPlan().getCurrency() : null);
-        Date paymentDate = req.getPaymentDate() != null ? req.getPaymentDate()
-                : paymentDetails != null && paymentDetails.paymentDate() != null
-                        ? java.sql.Date.valueOf(paymentDetails.paymentDate())
-                        : paymentDateDefaults.today(instituteId);
 
         String paymentLogId = paymentLogService.createPaymentLog(
                 plan.getUserId(),
@@ -493,7 +500,16 @@ public class CpoSideViewService {
                     invoiceRepository.findPendingAdminManualInvoices(plan.getUserId(), instituteId);
             for (Invoice inv : pendingAdminInvoices) {
                 try {
-                    invoiceService.markInvoicePaidManually(inv.getId(), invoicePayReq, null);
+                    // Settling it records a second payment, dated by the payment details or today.
+                    // Checked here, outside that call's transaction, so a day that takes no more
+                    // payments leaves this invoice pending instead of undoing the payment above.
+                    if (feeControlGuard != null) {
+                        feeControlGuard.requirePaymentDateAllowed(instituteId, inv.getSubOrgId(),
+                                paymentDetails != null && paymentDetails.paymentDate() != null
+                                        ? java.sql.Date.valueOf(paymentDetails.paymentDate())
+                                        : paymentDateDefaults.today(instituteId));
+                    }
+                    invoiceService.markInvoicePaidManually(inv.getId(), invoicePayReq, null, appliedBy);
                 } catch (Exception e) {
                     log.warn("Could not auto-settle admin invoice {} during offline payment {}: {}",
                             inv.getId(), paymentLogId, e.getMessage());
@@ -524,6 +540,10 @@ public class CpoSideViewService {
     /** Field-injected and null in tests that build this service by hand. */
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private CollectionRights collectionRights;
+
+    /** Field-injected and null in tests that build this service by hand. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private vacademy.io.admin_core_service.features.fee_control.service.FeeControlGuard feeControlGuard;
 
     /**
      * Who may change a fee plan's ledger: decided by {@link CollectionRights}, which reads the
