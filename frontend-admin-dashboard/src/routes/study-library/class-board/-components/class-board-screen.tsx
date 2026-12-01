@@ -98,8 +98,7 @@ export function ClassBoardScreen({
      * The course a placed item lives in: the batch it was taken from when that
      * is another one this user can open, else the board's own batch.
      */
-    const batchOf = (data: BoardEmbedData): BoardBatchRef | null => {
-        const sourceId = data.package_session_id;
+    const sourceBatchOf = (sourceId: string | undefined): BoardBatchRef | null => {
         if (!sourceId || sourceId === packageSessionId) return batch;
         const row = (institute.data?.batches_for_sessions || []).find(
             (item) => item.id === sourceId
@@ -112,6 +111,8 @@ export function ClassBoardScreen({
             sessionId: row.session?.id ?? '',
         };
     };
+
+    const batchOf = (data: BoardEmbedData) => sourceBatchOf(data.package_session_id);
 
     const listKey = classBoardsQueryKey(instituteId, packageSessionId);
     const list = useQuery({
@@ -369,6 +370,7 @@ export function ClassBoardScreen({
                 onKeepCopy={onKeepCopy}
                 onTeachLecture={onTeachLecture}
                 onOpenSlideInTab={openSlideInTab}
+                sourceBatchOf={sourceBatchOf}
                 onOpenLecture={(place) => {
                     if (!batch) return;
                     onOpenSlide(

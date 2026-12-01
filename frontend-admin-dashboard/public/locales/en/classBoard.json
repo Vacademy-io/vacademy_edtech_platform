@@ -158,7 +158,9 @@
         "open": "Open",
         "openNotFound": "This slide could not be found in the course.",
         "openBlocked": "The browser blocked the new tab. Allow pop-ups for this site and try again.",
-        "teachOtherCourse": "This lecture is from another course. Open it there to teach it."
+        "teachOtherCourse": "This lecture is from another course. Open it there to teach it.",
+        "addToLecture": "Add to a lecture…",
+        "addToLectureNone": "This slide is not in a lecture, so it cannot be added to one."
     },
     "embed": {
         "loading": "Loading",
@@ -252,7 +254,8 @@
         "close": "Done",
         "whatSelection_one": "Only the selected item",
         "whatSelection_other": "Only the {{count}} selected items",
-        "whatBoard": "The whole board"
+        "whatBoard": "The whole board",
+        "quick": "Save to \"{{lecture}}\""
     },
     "type": {
         "deck": "Slides",
@@ -356,5 +359,18 @@
         "hint": "Drag to move",
         "resize": "Drag to resize",
         "close": "Remove the curtain"
+    },
+    "add": {
+        "heading": "Add to a lecture",
+        "help": "A copy of \"{{title}}\" is added to the lecture as a new slide. The board is not changed.",
+        "quick": "Add to \"{{lecture}}\"",
+        "orChoose": "Or choose a lecture",
+        "add": "Add",
+        "done": "\"{{title}}\" was added to \"{{lecture}}\".",
+        "failed": "The slide could not be added to the lecture. Please try again.",
+        "refused": "You are not allowed to add to this lecture.",
+        "sourceNotFound": "This slide could not be found in its course, so it cannot be copied.",
+        "nowhereRestricted": "There is no lecture of your own here to add to.",
+        "restrictedHelp": "You can add to lectures of your own batches."
     }
 }

@@ -110,6 +110,8 @@ import { BoardTopBar } from './board-top-bar';
 import { BoardsDialog } from './boards-dialog';
 import { ContentDrawer } from './content-drawer';
 import { captureEmbed, placeholderImage } from './export/capture-embeds';
+import { AddToLectureDialog } from './export/add-to-lecture-dialog';
+import type { AddToLectureSource } from './export/add-to-lecture-dialog';
 import { SaveToLectureDialog } from './export/save-to-lecture-dialog';
 import type {
     ExportScope,
@@ -166,9 +168,6 @@ const UI_OPTIONS: ExcalidrawProps['UIOptions'] = {
     tools: { image: false },
 };
 
-/** "Save selection to lecture" is offered from the selection bar, not from More. */
-const HIDDEN_MORE_ACTIONS: readonly MoreAction[] = ['saveSelection'];
-
 /** Only our own lectures are embeds on a board (a pasted link stays a link). */
 const validateEmbeddable = (link: string) => isBoardEmbedLink(link);
 
@@ -203,6 +202,8 @@ export interface BoardWorkspaceProps {
     onOpenLecture: (place: SavedLecturePlace) => void;
     /** Open the slide behind a card in its own viewer, in a new tab. */
     onOpenSlideInTab: (data: BoardEmbedData) => void;
+    /** The course + batch a batch id stands for (the board's own when none is given). Null when this user cannot open it. */
+    sourceBatchOf: (packageSessionId: string | undefined) => BoardBatchRef | null;
 }
 
 export function BoardWorkspace({
@@ -224,6 +225,7 @@ export function BoardWorkspace({
     onTeachLecture,
     onOpenLecture,
     onOpenSlideInTab,
+    sourceBatchOf,
 }: BoardWorkspaceProps) {
     const { t } = useTranslation('classBoard');
     const boardId = board.id;
@@ -261,6 +263,8 @@ export function BoardWorkspace({
     const [drawerOpen, setDrawerOpen] = useState(false);
     const [boardsOpen, setBoardsOpen] = useState(false);
     const [saveToOpen, setSaveToOpen] = useState(false);
+    // The slide being copied into a lecture ("Add to a lecture…"), if any.
+    const [addSource, setAddSource] = useState<AddToLectureSource | null>(null);
     const [isFullscreen, setIsFullscreen] = useState(false);
     const [copyBusy, setCopyBusy] = useState(false);
     const [pendingLeave, setPendingLeave] = useState<(() => void) | null>(null);
@@ -388,6 +392,7 @@ export function BoardWorkspace({
                     const data = readEmbedData(element);
                     if (data) {
                         list.push({
+                            canAddToLecture: !!data.chapter_id && !!data.slide_id,
                             id: element.id,
                             kind: data.kind,
                             type: itemTypeOf(data),
@@ -398,7 +403,10 @@ export function BoardWorkspace({
                 setIsEmpty(live === 0);
                 setHasLocked(locked);
                 const key = list
-                    .map((item) => `${item.id}:${item.kind}:${item.type}:${item.title}`)
+                    .map(
+                        (item) =>
+                            `${item.id}:${item.kind}:${item.type}:${item.title}:${item.canAddToLecture}`
+                    )
                     .join('|');
                 if (key !== embedKeyRef.current) {
                     embedKeyRef.current = key;
@@ -716,6 +724,38 @@ export function BoardWorkspace({
         const element = apiRef.current?.getSceneElements().find((item) => item.id === id);
         const data = element ? readEmbedData(element) : null;
         if (data) onOpenSlideInTab(data);
+    };
+
+    // "Add to a lecture…": the slide behind a placed item (or a drawer item) is
+    // copied into a lecture of the board's batch. The board is not changed.
+    const addToLecture = (input: {
+        slideId: string;
+        chapterId: string | null;
+        title: string;
+        packageSessionId: string | undefined;
+    }) => {
+        const from = sourceBatchOf(input.packageSessionId);
+        if (!input.chapterId || !from) {
+            toast.error(tRef.current('add.sourceNotFound'));
+            return;
+        }
+        setAddSource({
+            slideId: input.slideId,
+            chapterId: input.chapterId,
+            title: input.title,
+            from,
+        });
+    };
+    const addEmbedToLecture = (id: string) => {
+        const element = apiRef.current?.getSceneElements().find((item) => item.id === id);
+        const data = element ? readEmbedData(element) : null;
+        if (!data) return;
+        addToLecture({
+            slideId: data.slide_id,
+            chapterId: data.chapter_id,
+            title: data.title,
+            packageSessionId: data.package_session_id,
+        });
     };
 
     // ------------------------------------------------- save to lecture ---
@@ -1118,6 +1158,10 @@ export function BoardWorkspace({
             case 'back':
                 restackSelection('back');
                 break;
+            case 'saveSelection':
+                // The dialog opens on "only what is selected" when there is a selection.
+                setSaveToOpen(true);
+                break;
             case 'exportView':
                 void exportPicture('view');
                 break;
@@ -1395,6 +1439,7 @@ export function BoardWorkspace({
                         onRemove={removeEmbed}
                         onTeach={teachEmbed}
                         onOpen={openEmbed}
+                        onAddToLecture={addEmbedToLecture}
                     />
 
                     {/* Classroom widgets: over the board, never in the scene. */}
@@ -1432,7 +1477,6 @@ export function BoardWorkspace({
                                         picker: pickerOpen,
                                         curtain: curtainOn,
                                     }}
-                                    hidden={HIDDEN_MORE_ACTIONS}
                                     onAction={onMoreAction}
                                     onNote={addNote}
                                     onTheme={changeTheme}
@@ -1488,6 +1532,22 @@ export function BoardWorkspace({
                     onOpenChange={setDrawerOpen}
                     batch={batch}
                     onPlace={placeItem}
+                    onAddToLecture={(item, from) => {
+                        setDrawerOpen(false);
+                        addToLecture({
+                            slideId: item.slideId,
+                            chapterId: item.chapterId,
+                            title: item.title,
+                            packageSessionId: from,
+                        });
+                    }}
+                />
+
+                <AddToLectureDialog
+                    source={addSource}
+                    onClose={() => setAddSource(null)}
+                    batch={batch}
+                    onOpenLecture={(place) => leave(() => onOpenLecture(place))}
                 />
 
                 <SaveToLectureDialog

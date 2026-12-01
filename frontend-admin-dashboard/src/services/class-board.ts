@@ -3,6 +3,7 @@ import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import {
     ADD_CHAPTER,
     ADD_UPDATE_DOCUMENT_SLIDE,
+    COPY_SLIDE,
     CLASS_BOARD_STAFF_BOARDS,
     classBoardSceneUrl,
     classBoardUrl,
@@ -187,4 +188,39 @@ export const addPresentationSlide = async (
     payload: PresentationSlidePayload
 ): Promise<void> => {
     await authenticatedAxiosInstance.post(ADD_UPDATE_DOCUMENT_SLIDE, payload, { params: place });
+};
+
+// ---- Add to a lecture ---------------------------------------------------------
+// A slide that is on the board (or in the drawer) copied into a lecture of the
+// board's batch: the platform's own copy-slide call, the one the slides menu's
+// "Copy to" makes. Rejects with the server's answer (a restricted teacher
+// writing into a shared lecture gets a 403 with the reason).
+
+export interface SlidePlace {
+    chapterId: string;
+    moduleId: string;
+    subjectId: string;
+    packageSessionId: string;
+}
+
+export const copySlideToLecture = async (
+    slideId: string,
+    from: SlidePlace,
+    to: SlidePlace
+): Promise<void> => {
+    await authenticatedAxiosInstance.post(COPY_SLIDE, null, {
+        params: {
+            slideId,
+            oldChapterId: from.chapterId,
+            oldModuleId: from.moduleId,
+            oldSubjectId: from.subjectId,
+            oldPackageSessionId: from.packageSessionId,
+            newChapterId: to.chapterId,
+            newModuleId: to.moduleId,
+            newSubjectId: to.subjectId,
+            newPackageSessionId: to.packageSessionId,
+            // No status / position: the institute's "copied slide" setting
+            // decides draft or published, and the copy goes to the end.
+        },
+    });
 };
