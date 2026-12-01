@@ -77,10 +77,11 @@ public class AssessmentReportNotificationService {
         if (items.isEmpty()) {
             return;
         }
+        RuntimeException emailFailure = null;
         try {
             resultNotificationService.sendEmails(items, assessmentId, instituteId,
                     bound ? resolved : new ResultNotificationService.Templates(null, null));
-        } catch (Exception e) {
+        } catch (RuntimeException e) {
             SentryLogger.SentryEventBuilder.error(e)
                     .withMessage("Failed to send assessment report notification")
                     .withTag("notification.type", "EMAIL")
@@ -89,7 +90,39 @@ public class AssessmentReportNotificationService {
                     .withTag("user.count", String.valueOf(items.size()))
                     .withTag("operation", "sendAssessmentReportEmail")
                     .send();
-            throw e;
+            emailFailure = e;
+        }
+        sendCheckedCopyWhatsApps(items, assessmentId, instituteId, resolved);
+        if (emailFailure != null) {
+            throw emailFailure;
+        }
+    }
+
+    /**
+     * The bound result WhatsApp, with each learner's checked copy as the document (it is already a
+     * stored file). Independent of the email binding: an institute may keep the built-in email and
+     * still bind a WhatsApp. A failure is logged; it never undoes the release or the email.
+     */
+    private void sendCheckedCopyWhatsApps(List<ResultNotificationService.Item> items, String assessmentId,
+                                          String instituteId, ResultNotificationService.Templates resolved) {
+        if (resolved == null || !resolved.hasWhatsApp()) {
+            return;
+        }
+        List<ResultNotificationService.Item> withCopy = new ArrayList<>();
+        for (ResultNotificationService.Item item : items) {
+            String checkedCopy = item.attempt().getEvaluatedFileId();
+            if (StringUtils.hasText(checkedCopy)) {
+                withCopy.add(new ResultNotificationService.Item(item.attempt(), item.pdf(), item.variables(), checkedCopy));
+            }
+        }
+        if (withCopy.isEmpty()) {
+            return;
+        }
+        try {
+            resultNotificationService.sendWhatsApps(withCopy, assessmentId, instituteId, resolved);
+        } catch (Exception e) {
+            log.error("[result-notify] checked-copy WhatsApp failed for assessment {} ({} learners)",
+                    assessmentId, withCopy.size(), e);
         }
     }
 

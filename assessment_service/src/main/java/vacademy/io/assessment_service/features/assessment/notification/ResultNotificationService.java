@@ -55,8 +55,15 @@ public class ResultNotificationService {
         this.authService = authService;
     }
 
-    /** One learner's report and the values their messages use. */
-    public record Item(StudentAttempt attempt, byte[] pdf, Map<String, String> variables) {
+    /**
+     * One learner's report and the values their messages use. {@code documentFileId} is the file the
+     * WhatsApp carries when it is not the attempt's stored report (a manual test's checked copy, or a
+     * report uploaded only for the message); null = the attempt's {@code report_pdf_file_id}.
+     */
+    public record Item(StudentAttempt attempt, byte[] pdf, Map<String, String> variables, String documentFileId) {
+        public Item(StudentAttempt attempt, byte[] pdf, Map<String, String> variables) {
+            this(attempt, pdf, variables, null);
+        }
     }
 
     /** The templates for one release, looked up once. */
@@ -64,6 +71,11 @@ public class ResultNotificationService {
         /** Where the email template was bound: ASSESSMENT, INSTITUTE or DEFAULT; null when none resolved. */
         public String emailLevel() {
             return email == null || email.get("level") == null ? null : email.get("level").toString();
+        }
+
+        /** A WhatsApp template is bound, so the release sends one. */
+        public boolean hasWhatsApp() {
+            return whatsapp != null && whatsapp.get("name") instanceof String name && StringUtils.hasText(name);
         }
     }
 
@@ -147,7 +159,8 @@ public class ResultNotificationService {
             String phone = StringUtils.hasText(reg.getPhoneNumber()) ? reg.getPhoneNumber()
                     : profilePhones.get(reg.getUserId());
             if (!StringUtils.hasText(phone)) continue;
-            String fileId = item.attempt().getReportPdfFileId();
+            String fileId = StringUtils.hasText(item.documentFileId()) ? item.documentFileId()
+                    : item.attempt().getReportPdfFileId();
             if (!StringUtils.hasText(fileId)) continue;
             String url;
             try {
@@ -157,7 +170,7 @@ public class ResultNotificationService {
                 continue;
             }
             if (!StringUtils.hasText(url)) continue;
-            Map<String, String> vars = new HashMap<>(item.variables() == null ? Map.of() : item.variables());
+            Map<String, String> vars = withLearnerBasics(item);
             vars.put("_headerUrl", url);
             recipients.add(UnifiedSendRequest.Recipient.builder()
                     .phone(phone)
@@ -171,6 +184,30 @@ public class ResultNotificationService {
                 recipients, "document", SOURCE, assessmentId);
         if (!ok) log.warn("[result-notify] WhatsApp batch for assessment {} was not accepted", assessmentId);
         return ok ? recipients.size() : 0;
+    }
+
+    /**
+     * The item's values plus the learner's name and the test name when the caller had none (a
+     * manual test's checked-copy release loads no report values). A blank WhatsApp variable is
+     * dropped before Meta and the send fails, so the common ones are always filled.
+     */
+    private static Map<String, String> withLearnerBasics(Item item) {
+        Map<String, String> vars = new HashMap<>(item.variables() == null ? Map.of() : item.variables());
+        var reg = item.attempt().getRegistration();
+        String name = reg.getParticipantName() == null ? "" : reg.getParticipantName().trim();
+        if (StringUtils.hasText(name)) {
+            putIfBlank(vars, "student_name", name);
+            putIfBlank(vars, "learner_name", name);
+            putIfBlank(vars, "first_name", name.split("\\s+")[0]);
+        }
+        if (reg.getAssessment() != null && StringUtils.hasText(reg.getAssessment().getName())) {
+            putIfBlank(vars, "assessment_name", reg.getAssessment().getName());
+        }
+        return vars;
+    }
+
+    private static void putIfBlank(Map<String, String> vars, String key, String value) {
+        if (!StringUtils.hasText(vars.get(key))) vars.put(key, value);
     }
 
     /**

@@ -1688,13 +1688,23 @@ public class AssessmentParticipantsManager {
     private void sendResultNotifications(Map<StudentAttempt, byte[]> reports, Map<String, Map<String, String>> variablesByAttempt,
                                          String assessmentId, String instituteId,
                                          vacademy.io.assessment_service.features.assessment.notification.ResultNotificationService.Templates templates) {
+        sendResultNotifications(reports, variablesByAttempt, Map.of(), assessmentId, instituteId, templates);
+    }
+
+    /**
+     * @param documentFileIds attempt id → the file the WhatsApp carries when the report is not stored
+     *                        on the attempt (manual tests); attempts not in it use report_pdf_file_id
+     */
+    private void sendResultNotifications(Map<StudentAttempt, byte[]> reports, Map<String, Map<String, String>> variablesByAttempt,
+                                         Map<String, String> documentFileIds, String assessmentId, String instituteId,
+                                         vacademy.io.assessment_service.features.assessment.notification.ResultNotificationService.Templates templates) {
         if (!adminCoreServiceClient.isLearnerResultNotificationEnabled(instituteId)) {
             log.info("[result-notification] learner notifications disabled for institute {} — skipping", instituteId);
             return;
         }
         List<vacademy.io.assessment_service.features.assessment.notification.ResultNotificationService.Item> items = new ArrayList<>();
         reports.forEach((attempt, pdf) -> items.add(new vacademy.io.assessment_service.features.assessment.notification.ResultNotificationService.Item(
-                attempt, pdf, variablesByAttempt.getOrDefault(attempt.getId(), Map.of()))));
+                attempt, pdf, variablesByAttempt.getOrDefault(attempt.getId(), Map.of()), documentFileIds.get(attempt.getId()))));
         try {
             resultNotificationService.sendEmails(items, assessmentId, instituteId, templates);
         } catch (Exception e) {
@@ -1767,8 +1777,9 @@ public class AssessmentParticipantsManager {
      * render as an auto-evaluated release) as the email attachment, through the same result
      * templates (assessment, institute, else DEFAULT), WhatsApp when bound, and the
      * ASSESSMENT_RESULT_RELEASED workflow for the learners who got it. Before this they got no
-     * email at all. The report is mailed only - it is not stored as the attempt's report file,
-     * so what the learner app shows for a manual test is unchanged. Skipped entirely when the
+     * email at all. The report is not stored as the attempt's report file, so what the learner
+     * app shows for a manual test is unchanged; when a WhatsApp is bound, a copy is uploaded
+     * on its own to be the WhatsApp document. Skipped entirely when the
      * institute turned learner result notifications off. A failure for one learner is logged
      * and the others still go out; nothing here can undo or block the release itself.
      */
@@ -1793,8 +1804,13 @@ public class AssessmentParticipantsManager {
                             .updated(assessment.getName())
                             : resultNotificationService.resolve(instituteId, assessment.getId());
             final int emailBatch = 5;
+            // The WhatsApp needs the report as a stored file; this path does not store it on the
+            // attempt (the learner app keeps showing what it showed before), so it is uploaded on its
+            // own, only when a WhatsApp template is bound.
+            final boolean whatsApp = templates != null && templates.hasWhatsApp() && reportPdfUploadService != null;
             Map<StudentAttempt, byte[]> batch = new HashMap<>();
             Map<String, Map<String, String>> variablesByAttempt = new HashMap<>();
+            Map<String, String> documentFileIds = new HashMap<>();
             for (StudentAttempt attempt : attempts) {
                 try {
                     StudentReportOverallDetailDto detail =
@@ -1814,19 +1830,29 @@ public class AssessmentParticipantsManager {
                     }
                     batch.put(attempt, rendered.pdf());
                     variablesByAttempt.put(attempt.getId(), rendered.variables());
+                    if (whatsApp) {
+                        try {
+                            documentFileIds.put(attempt.getId(), reportPdfUploadService.upload(rendered.pdf(),
+                                    "report_" + attempt.getId() + ".pdf", "ASSESSMENT_REPORT", assessment.getId()));
+                        } catch (Exception e) {
+                            // The email still goes; only this learner's WhatsApp is skipped.
+                            log.warn("[release] manual assessment {}: report for attempt {} not uploaded for WhatsApp: {}",
+                                    assessment.getId(), attempt.getId(), e.getMessage());
+                        }
+                    }
                 } catch (Exception e) {
                     log.warn("[release] manual assessment {}: no result report for attempt {}: {}",
                             assessment.getId(), attempt.getId(), e.getMessage());
                     continue;
                 }
                 if (batch.size() >= emailBatch) {
-                    sendResultNotifications(batch, variablesByAttempt, assessment.getId(), instituteId, templates);
+                    sendResultNotifications(batch, variablesByAttempt, documentFileIds, assessment.getId(), instituteId, templates);
                     if (publishWorkflow) publishResultReleasedFor(batch);
                     batch.clear();
                 }
             }
             if (!batch.isEmpty()) {
-                sendResultNotifications(batch, variablesByAttempt, assessment.getId(), instituteId, templates);
+                sendResultNotifications(batch, variablesByAttempt, documentFileIds, assessment.getId(), instituteId, templates);
                 if (publishWorkflow) publishResultReleasedFor(batch);
             }
         } catch (Exception e) {
