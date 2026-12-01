@@ -138,6 +138,7 @@ export interface Schedule {
         hide_user_list?: boolean;
         end_when_no_moderator?: boolean;
         activeness_score?: boolean;
+        hide_whiteboard_on_join?: boolean;
     } | null;
     feedback_config?: {
         enabled?: boolean;
