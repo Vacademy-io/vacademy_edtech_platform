@@ -43,6 +43,15 @@
     pointer-events: auto !important;
 }
 
+/*
+ * 1c. Dark board. The editor recolours its canvases for the dark look with a
+ *     filter on every canvas inside it — which would also turn a placed PDF
+ *     page into a negative. A placed item keeps its own colours.
+ */
+.vboard .excalidraw.theme--dark .excalidraw__embeddable-container canvas {
+    filter: none;
+}
+
 /* Rich text from a slide (questions): keep pictures and tables inside the item. */
 .vboard-rich img,
 .vboard-rich video,
