@@ -3,13 +3,16 @@ package vacademy.io.assessment_service.features.assessment.notification;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import vacademy.io.assessment_service.features.assessment.entity.StudentAttempt;
+import vacademy.io.assessment_service.features.auth_service.service.AuthService;
 import vacademy.io.assessment_service.features.client.AdminCoreServiceClient;
 import vacademy.io.assessment_service.features.notification.dto.unified.UnifiedSendRequest;
 import vacademy.io.assessment_service.features.notification.service.NotificationService;
 import vacademy.io.assessment_service.features.open_evaluation.policy.ApiCandidatePolicy;
+import vacademy.io.common.auth.dto.UserDTO;
 import vacademy.io.common.media.service.FileService;
 import vacademy.io.common.notification.dto.AttachmentNotificationDTO;
 import vacademy.io.common.notification.dto.AttachmentUsersDTO;
@@ -34,13 +37,22 @@ public class ResultNotificationService {
     private final AdminCoreServiceClient adminCore;
     private final NotificationService notificationService;
     private final FileService fileService;
+    /** Profile phone for learners whose registration has none; null = registration phone only. */
+    private final AuthService authService;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     public ResultNotificationService(AdminCoreServiceClient adminCore, NotificationService notificationService,
                                      FileService fileService) {
+        this(adminCore, notificationService, fileService, null);
+    }
+
+    @Autowired
+    public ResultNotificationService(AdminCoreServiceClient adminCore, NotificationService notificationService,
+                                     FileService fileService, AuthService authService) {
         this.adminCore = adminCore;
         this.notificationService = notificationService;
         this.fileService = fileService;
+        this.authService = authService;
     }
 
     /** One learner's report and the values their messages use. */
@@ -118,17 +130,23 @@ public class ResultNotificationService {
 
     /**
      * Sends the bound WhatsApp template with each learner's report as the document header.
-     * Learners whose report was not uploaded (no file id) or who have no phone are skipped.
+     * The phone is the registration's, else the learner's profile phone (batch registrations
+     * often carry none). Learners whose report was not uploaded (no file id) or who have no
+     * phone at all are skipped.
      *
      * @return how many learners were handed to the notification service
      */
     public int sendWhatsApps(List<Item> items, String assessmentId, String instituteId, Templates templates) {
         Map<String, Object> t = templates == null ? null : templates.whatsapp();
         if (t == null || !StringUtils.hasText((String) t.get("name"))) return 0;
+        Map<String, String> profilePhones = profilePhones(items);
         List<UnifiedSendRequest.Recipient> recipients = new ArrayList<>();
         for (Item item : items) {
             var reg = item.attempt().getRegistration();
-            if (reg == null || ApiCandidatePolicy.isApi(reg) || !StringUtils.hasText(reg.getPhoneNumber())) continue;
+            if (reg == null || ApiCandidatePolicy.isApi(reg)) continue;
+            String phone = StringUtils.hasText(reg.getPhoneNumber()) ? reg.getPhoneNumber()
+                    : profilePhones.get(reg.getUserId());
+            if (!StringUtils.hasText(phone)) continue;
             String fileId = item.attempt().getReportPdfFileId();
             if (!StringUtils.hasText(fileId)) continue;
             String url;
@@ -142,7 +160,7 @@ public class ResultNotificationService {
             Map<String, String> vars = new HashMap<>(item.variables() == null ? Map.of() : item.variables());
             vars.put("_headerUrl", url);
             recipients.add(UnifiedSendRequest.Recipient.builder()
-                    .phone(reg.getPhoneNumber())
+                    .phone(phone)
                     .name(reg.getParticipantName())
                     .userId(reg.getUserId())
                     .variables(vars)
@@ -153,6 +171,34 @@ public class ResultNotificationService {
                 recipients, "document", SOURCE, assessmentId);
         if (!ok) log.warn("[result-notify] WhatsApp batch for assessment {} was not accepted", assessmentId);
         return ok ? recipients.size() : 0;
+    }
+
+    /**
+     * Profile phone by user id, for the learners whose registration has no phone. One auth lookup
+     * per batch; empty when there is nobody to look up or the lookup fails (they are then skipped).
+     */
+    private Map<String, String> profilePhones(List<Item> items) {
+        if (authService == null) return Map.of();
+        Set<String> userIds = new LinkedHashSet<>();
+        for (Item item : items) {
+            var reg = item.attempt() == null ? null : item.attempt().getRegistration();
+            if (reg != null && !ApiCandidatePolicy.isApi(reg) && !StringUtils.hasText(reg.getPhoneNumber())
+                    && StringUtils.hasText(reg.getUserId())) {
+                userIds.add(reg.getUserId());
+            }
+        }
+        if (userIds.isEmpty()) return Map.of();
+        Map<String, String> phones = new HashMap<>();
+        try {
+            for (UserDTO user : authService.getUsersByIds(new ArrayList<>(userIds))) {
+                if (user != null && StringUtils.hasText(user.getId()) && StringUtils.hasText(user.getMobileNumber())) {
+                    phones.put(user.getId(), user.getMobileNumber().trim());
+                }
+            }
+        } catch (Exception e) {
+            log.warn("[result-notify] profile phone lookup failed for {} learner(s): {}", userIds.size(), e.getMessage());
+        }
+        return phones;
     }
 
     private String language(Map<String, Object> t) {

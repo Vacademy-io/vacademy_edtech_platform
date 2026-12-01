@@ -4,9 +4,11 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import vacademy.io.assessment_service.features.assessment.entity.AssessmentUserRegistration;
 import vacademy.io.assessment_service.features.assessment.entity.StudentAttempt;
+import vacademy.io.assessment_service.features.auth_service.service.AuthService;
 import vacademy.io.assessment_service.features.client.AdminCoreServiceClient;
 import vacademy.io.assessment_service.features.notification.dto.unified.UnifiedSendRequest;
 import vacademy.io.assessment_service.features.notification.service.NotificationService;
+import vacademy.io.common.auth.dto.UserDTO;
 import vacademy.io.common.media.service.FileService;
 import vacademy.io.common.notification.dto.AttachmentNotificationDTO;
 
@@ -83,6 +85,45 @@ class ResultNotificationServiceTest {
                 eq("document"), eq("ASSESSMENT_REPORT"), eq("as1"));
         assertThat(rs.getValue()).hasSize(1);
         assertThat(rs.getValue().get(0).getVariables()).containsEntry("_headerUrl", "https://cdn/report_a1.pdf");
+    }
+
+    @Test
+    void whatsAppFallsBackToTheProfilePhoneWhenTheRegistrationHasNone() {
+        AuthService auth = mock(AuthService.class);
+        ResultNotificationService withProfiles = new ResultNotificationService(adminCore, notifications, files, auth);
+        when(files.getPublicUrlForFileId(any())).thenAnswer(inv -> "https://cdn/" + inv.getArgument(0) + ".pdf");
+        when(notifications.sendWhatsAppTemplate(any(), any(), any(), any(), any(), any(), any())).thenReturn(true);
+        UserDTO profile = new UserDTO();
+        profile.setId("u-a2");
+        profile.setMobileNumber("917777777777");
+        when(auth.getUsersByIds(List.of("u-a2", "u-a3"))).thenReturn(List.of(profile));
+        var templates = new ResultNotificationService.Templates(null, Map.of("name", "result_report"));
+
+        int sent = withProfiles.sendWhatsApps(List.of(
+                new ResultNotificationService.Item(attempt("a1", null, "919999999999", "f1"), null, VARS), // own phone
+                new ResultNotificationService.Item(attempt("a2", null, null, "f2"), null, VARS),           // profile phone
+                new ResultNotificationService.Item(attempt("a3", null, "", "f3"), null, VARS)),            // no phone anywhere
+                "as1", "inst", templates);
+
+        assertThat(sent).isEqualTo(2);
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<UnifiedSendRequest.Recipient>> rs = ArgumentCaptor.forClass(List.class);
+        verify(notifications).sendWhatsAppTemplate(eq("inst"), eq("result_report"), eq("en"), rs.capture(),
+                eq("document"), eq("ASSESSMENT_REPORT"), eq("as1"));
+        assertThat(rs.getValue()).extracting(UnifiedSendRequest.Recipient::getPhone)
+                .containsExactly("919999999999", "917777777777");
+        verify(auth, times(1)).getUsersByIds(any());
+    }
+
+    @Test
+    void noProfileLookupWhenEveryRegistrationHasAPhone() {
+        AuthService auth = mock(AuthService.class);
+        ResultNotificationService withProfiles = new ResultNotificationService(adminCore, notifications, files, auth);
+        when(files.getPublicUrlForFileId("f1")).thenReturn("https://cdn/f1.pdf");
+        when(notifications.sendWhatsAppTemplate(any(), any(), any(), any(), any(), any(), any())).thenReturn(true);
+        withProfiles.sendWhatsApps(List.of(new ResultNotificationService.Item(attempt("a1", null, "919999999999", "f1"), null, VARS)),
+                "as1", "inst", new ResultNotificationService.Templates(null, Map.of("name", "result_report")));
+        verifyNoInteractions(auth);
     }
 
     @Test
