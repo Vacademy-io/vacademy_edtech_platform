@@ -105,6 +105,7 @@ public class LiveClassTemplateService {
             case LIVE_CLASS_ON_LIVE -> "Your Live Session has started – Join now!";
             case LIVE_CLASS_DELETE -> "Live Class Cancelled - {{SESSION_TITLE}}";
             case LIVE_CLASS_ON_EDIT -> "Live Class Rescheduled - {{SESSION_TITLE}}";
+            case LIVE_CLASS_ON_REGISTRATION -> "You're registered - {{SESSION_TITLE}}";
             default -> "Live Class Notification";
         };
     }
@@ -115,6 +116,7 @@ public class LiveClassTemplateService {
             case LIVE_CLASS_ON_EDIT -> LiveClassEmailBody.Live_Class_Edit_Email_Body;
             case LIVE_CLASS_BEFORE_LIVE -> LiveClassEmailBody.Live_Class_Before_Live_Email_Body;
             case LIVE_CLASS_ON_LIVE -> LiveClassEmailBody.Live_Class_On_Live_Email_Body;
+            case LIVE_CLASS_ON_REGISTRATION -> LiveClassEmailBody.Live_Class_Registration_Email_Body;
             default -> LiveClassEmailBody.Live_Class_Email_Body;
         };
     }

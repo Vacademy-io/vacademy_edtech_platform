@@ -278,5 +278,43 @@
         "loadFailed": "Couldn't load the institute's roles.",
         "empty": "No roles found for this institute.",
         "multiRoleNote": "A person holding several roles gets the most permissive of their rules, so a role left on 'All sessions' keeps full visibility."
+    },
+    "whatsappTemplates": {
+        "title": "WhatsApp messages",
+        "description": "Pick the approved WhatsApp template each live-class message is sent with. WhatsApp goes out only for classes that have the WhatsApp channel ticked.",
+        "loading": "Loading WhatsApp templates…",
+        "loadFailed": "Couldn't load the institute's WhatsApp templates.",
+        "noApproved": "No approved WhatsApp templates yet. Create one in the WhatsApp template builder, wait for Meta's approval, then pick it here.",
+        "notSent": "Don't send on WhatsApp",
+        "notApproved": "\"{{name}}\" is no longer approved, so this message won't go out on WhatsApp. Pick another template.",
+        "footnote": "Each person gets their own join link. Messages go only to people with a mobile number.",
+        "messages": {
+            "ON_REGISTRATION": {
+                "title": "Registration confirmation",
+                "description": "To someone who registers for a public class (on a paid class, after they pay)."
+            },
+            "ON_CREATE": {
+                "title": "Class scheduled",
+                "description": "To the class's learners when the class is created."
+            },
+            "BEFORE_LIVE": {
+                "title": "Reminder before class",
+                "description": "To learners and registrants at each reminder time set on the class."
+            },
+            "ON_LIVE": {
+                "title": "Class started",
+                "description": "To learners and registrants when the class goes live."
+            }
+        },
+        "values": {
+            "NAME": "Name",
+            "SESSION_TITLE": "Class title",
+            "DATE": "Date",
+            "TIME": "Time",
+            "DATE_TIME": "Date and time",
+            "ALL_TIMEZONE_TIMES": "Time in each time zone",
+            "LINK": "Join link",
+            "INSTITUTE_NAME": "Institute name"
+        }
     }
 }

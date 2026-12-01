@@ -192,7 +192,8 @@ public class Step2Service {
             for (LiveSessionStep2RequestDTO.NotificationActionDTO dto : request.getAddedNotificationActions()) {
                 // Handle ON_CREATE notification immediately
                 if (dto.getType() == NotificationTypeEnum.ON_CREATE && dto.getNotify()) {
-                    liveSessionNotificationProcessor.sendOnCreateNotification(sessionId, schedules);
+                    liveSessionNotificationProcessor.sendOnCreateNotification(sessionId, schedules,
+                            new java.util.HashSet<>(List.of(resolveChannel(dto.getNotifyBy()).split(","))));
                     continue;
                 }
                 // Handle ON_EDIT notification immediately — only fire on edit, never on first publish
@@ -208,6 +209,11 @@ public class Step2Service {
                     saveAttendanceNotificationConfig(sessionId, dto);
                     continue;
                 }
+                // Registration confirmation travels in its own field (registrationConfirmation);
+                // never turn it into scheduled rows.
+                if (dto.getType() == NotificationTypeEnum.ON_REGISTRATION) {
+                    continue;
+                }
                 for (SessionSchedule schedule : schedules) {
                     ScheduleNotification notification = mapToNotificationEntity(dto, sessionId);
                     notification.setTriggerTime(computeTriggerTime(dto, schedule));
@@ -215,6 +221,13 @@ public class Step2Service {
                     scheduleNotificationRepository.save(notification);
                 }
             }
+        }
+
+        // Registration confirmation (public classes) — session-level, saved whether on or off: the
+        // wizard sends it on every save of a public class, so an untick must disable it.
+        if (request.getRegistrationConfirmation() != null) {
+            saveSessionNotificationConfig(sessionId, NotificationTypeEnum.ON_REGISTRATION,
+                    request.getRegistrationConfirmation());
         }
 
         // Update only metadata; do not change schedule linkage here
@@ -326,17 +339,23 @@ public class Step2Service {
     }
 
     private void saveAttendanceNotificationConfig(String sessionId, LiveSessionStep2RequestDTO.NotificationActionDTO dto) {
+        saveSessionNotificationConfig(sessionId, NotificationTypeEnum.ATTENDANCE, dto);
+    }
+
+    /** Upserts a session-level (event-driven) notification setting: one row per session and type. */
+    private void saveSessionNotificationConfig(String sessionId, NotificationTypeEnum type,
+                                               LiveSessionStep2RequestDTO.NotificationActionDTO dto) {
         String channels = resolveChannel(dto.getNotifyBy());
         // Upsert: update if exists, create if not
         LiveSessionNotificationConfig config = notificationConfigRepository
-                .findBySessionIdAndNotificationType(sessionId, NotificationTypeEnum.ATTENDANCE.name())
+                .findBySessionIdAndNotificationType(sessionId, type.name())
                 .orElse(LiveSessionNotificationConfig.builder()
                         .id(UUID.randomUUID().toString())
                         .sessionId(sessionId)
-                        .notificationType(NotificationTypeEnum.ATTENDANCE.name())
+                        .notificationType(type.name())
                         .build());
         config.setChannels(channels);
-        config.setEnabled(dto.getNotify());
+        config.setEnabled(Boolean.TRUE.equals(dto.getNotify()));
         notificationConfigRepository.save(config);
     }
 

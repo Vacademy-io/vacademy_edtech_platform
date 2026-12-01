@@ -3,11 +3,13 @@ package vacademy.io.admin_core_service.features.live_session.service;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import vacademy.io.admin_core_service.features.live_session.dto.GuestRegistrationRequestDTO;
+import vacademy.io.admin_core_service.features.live_session.event.LiveSessionGuestSeatConfirmedEvent;
 import vacademy.io.admin_core_service.features.live_session.dto.LiveSessionAudiencePushConfigDTO;
 import vacademy.io.admin_core_service.features.common.entity.CustomFields;
 import vacademy.io.admin_core_service.features.common.repository.CustomFieldRepository;
@@ -50,6 +52,8 @@ public class RegistrationService {
     WorkflowTriggerService workflowTriggerService;
     @Autowired
     ObjectMapper objectMapper;
+    @Autowired
+    ApplicationEventPublisher eventPublisher;
 
 
     /**
@@ -85,6 +89,14 @@ public class RegistrationService {
      * from another registration) so future lookups by either identity succeed.
      */
     public String registerGuest(String email, String mobileNumber, String sessionId) {
+        return registerGuestTracked(email, mobileNumber, sessionId).id();
+    }
+
+    /** A registration id, and whether this call created the registration (vs. found an existing one). */
+    private record GuestRegistrationResult(String id, boolean created) {
+    }
+
+    private GuestRegistrationResult registerGuestTracked(String email, String mobileNumber, String sessionId) {
         String normalizedEmail = (email == null || email.trim().isEmpty())
                 ? null : email.trim().toLowerCase();
         String normalizedPhone = identityPhone(mobileNumber);
@@ -115,7 +127,7 @@ public class RegistrationService {
             if (changed) {
                 sessionGuestRegistration.save(registration);
             }
-            return registration.getId();
+            return new GuestRegistrationResult(registration.getId(), false);
         }
 
         SessionGuestRegistration registration = SessionGuestRegistration.builder()
@@ -126,13 +138,15 @@ public class RegistrationService {
                 .registeredAt(LocalDateTime.now())
                 .build();
         sessionGuestRegistration.save(registration);
-        return registration.getId();
+        return new GuestRegistrationResult(registration.getId(), true);
     }
 
 
     @Transactional
     public String saveGuestUserDetails(GuestRegistrationRequestDTO requestDto) {
-        String guestUserId = registerGuest(requestDto.getEmail(), requestDto.getMobileNumber(), requestDto.getSessionId());
+        GuestRegistrationResult result =
+                registerGuestTracked(requestDto.getEmail(), requestDto.getMobileNumber(), requestDto.getSessionId());
+        String guestUserId = result.id();
 
         Map<String, CustomFieldValues> existingByFieldId = customFieldValuesRepository
                 .findBySourceTypeAndSourceId("EXTERNAL_PARTICIPANT", guestUserId).stream()
@@ -161,6 +175,15 @@ public class RegistrationService {
 
         scheduleFormSubmissionWorkflow(requestDto, guestUserId);
         scheduleLiveClassLeadCapture(requestDto);
+        if (result.created()) {
+            // Confirmation (with the personal join link) goes out after commit, and only if the
+            // class has it switched on. A paid class confirms on payment instead (InvoiceService).
+            try {
+                eventPublisher.publishEvent(new LiveSessionGuestSeatConfirmedEvent(guestUserId));
+            } catch (Exception e) {
+                log.warn("Could not schedule registration confirmation for {}: {}", guestUserId, e.getMessage());
+            }
+        }
         return guestUserId;
     }
 

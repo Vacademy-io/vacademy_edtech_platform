@@ -401,6 +401,7 @@ export function BulkScheduleGrid() {
                     : [],
                 onLive: liveSessionSettings.defaultNotifyOnLive ?? true,
                 onAttendance: liveSessionSettings.defaultNotifyOnAttendance ?? false,
+                onRegistration: true,
             },
         },
     });
@@ -1268,6 +1269,7 @@ export function BulkScheduleGrid() {
                         beforeLiveTime: beforeLiveTimes,
                         onLive: data.notifySettings.onLive,
                         onAttendance: data.notifySettings.onAttendance,
+                        onRegistration: data.notifySettings.onRegistration ?? false,
                     },
                     // Public sessions carry the shared registration form; private
                     // sessions have no public form, so send an empty list.
@@ -2736,6 +2738,27 @@ export function BulkScheduleGrid() {
                                     </label>
                                 )}
                             />
+                            {accessType === AccessType.PUBLIC && (
+                                <Controller
+                                    control={form.control}
+                                    name="notifySettings.onRegistration"
+                                    render={({ field }) => (
+                                        <label className="flex items-center gap-2 text-sm">
+                                            <Checkbox
+                                                checked={field.value ?? false}
+                                                onCheckedChange={field.onChange}
+                                                className={cn(
+                                                    'size-4 rounded-sm border-2 shadow-none',
+                                                    field.value
+                                                        ? 'border-none bg-primary-500 text-white'
+                                                        : ''
+                                                )}
+                                            />
+                                            {t('notifications.onRegistration')}
+                                        </label>
+                                    )}
+                                />
+                            )}
                         </div>
                     </div>
                 </div>

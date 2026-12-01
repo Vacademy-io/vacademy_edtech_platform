@@ -75,7 +75,9 @@ export const useLiveSessionRegisterAndPay = () => {
 export const fetchLiveSessionPaymentInfo = async (
   sessionId: string,
   email?: string,
-  mobileNumber?: string
+  mobileNumber?: string,
+  // Registration id from a personal join link (?rid=) — looked up instead of email/phone.
+  registrationId?: string
 ): Promise<LiveSessionPaymentInfo> => {
   const response = await guestAxiosInstance.get<LiveSessionPaymentInfo>(
     LIVE_SESSION_PAYMENT_INFO,
@@ -84,6 +86,7 @@ export const fetchLiveSessionPaymentInfo = async (
         sessionId,
         ...(email ? { email } : {}),
         ...(mobileNumber ? { mobileNumber } : {}),
+        ...(registrationId ? { registrationId } : {}),
       },
     }
   );

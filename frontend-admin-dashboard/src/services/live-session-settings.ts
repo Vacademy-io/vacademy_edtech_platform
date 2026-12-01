@@ -51,6 +51,36 @@ export interface LiveSessionInstructor {
     profile_pic_file_id?: string | null;
 }
 
+/** Live-class messages that can go out on WhatsApp (keys of `whatsappTemplates`). */
+export const LIVE_CLASS_WHATSAPP_MESSAGES = [
+    'ON_REGISTRATION',
+    'ON_CREATE',
+    'BEFORE_LIVE',
+    'ON_LIVE',
+] as const;
+export type LiveClassWhatsAppMessage = (typeof LIVE_CLASS_WHATSAPP_MESSAGES)[number];
+
+/** Class values a WhatsApp template blank ({{1}}, {{2}}…) can be filled with. */
+export const LIVE_CLASS_WHATSAPP_VALUES = [
+    'NAME',
+    'SESSION_TITLE',
+    'DATE',
+    'TIME',
+    'DATE_TIME',
+    'ALL_TIMEZONE_TIMES',
+    'LINK',
+    'INSTITUTE_NAME',
+] as const;
+export type LiveClassWhatsAppValue = (typeof LIVE_CLASS_WHATSAPP_VALUES)[number];
+
+/** The approved template one live-class message is sent with, and what fills each blank. */
+export interface LiveClassWhatsAppTemplate {
+    name: string;
+    language: string;
+    /** params[0] fills {{1}}, params[1] fills {{2}}, … */
+    params: LiveClassWhatsAppValue[];
+}
+
 export interface LiveSessionSettings {
     /** Per-platform allow-list. Missing key is treated as `true` (allowed). */
     allowedPlatforms: Partial<Record<PlatformKey, boolean>>;
@@ -353,6 +383,12 @@ export interface LiveSessionSettings {
      * Off by default.
      */
     attendanceOnlyMode: boolean;
+    /**
+     * WhatsApp template per live-class message (read by the backend's LiveClassWhatsAppNotifier).
+     * A class sends WhatsApp only when its "WhatsApp" channel is ticked AND a template is picked
+     * here for that message; a message with no template simply isn't sent on WhatsApp.
+     */
+    whatsappTemplates: Partial<Record<LiveClassWhatsAppMessage, LiveClassWhatsAppTemplate>>;
 }
 
 export const DEFAULT_LIVE_SESSION_SETTINGS: LiveSessionSettings = {
@@ -439,6 +475,7 @@ export const DEFAULT_LIVE_SESSION_SETTINGS: LiveSessionSettings = {
     disclaimerVideoEnabled: false,
     disclaimerVideoUrl: '',
     attendanceOnlyMode: false,
+    whatsappTemplates: {},
 };
 
 // The institute being worked in (selected institute, falling back to the token's first only
@@ -482,6 +519,8 @@ export const getLiveSessionSettings = async (): Promise<LiveSessionSettings> => 
             // Replaced wholesale, not merged: a removed rule must actually be
             // removed. Merging would make a role impossible to reset to ALL.
             roleVisibility: partial.roleVisibility ?? {},
+            // Replaced wholesale too: un-picking a message's template must remove it.
+            whatsappTemplates: partial.whatsappTemplates ?? {},
         };
     } catch (err) {
         console.error('Failed to load live-session settings, using defaults', err);

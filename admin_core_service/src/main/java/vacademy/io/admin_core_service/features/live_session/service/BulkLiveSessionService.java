@@ -206,6 +206,7 @@ public class BulkLiveSessionService {
         copy.setAddedNotificationActions(template.getAddedNotificationActions());
         copy.setUpdatedNotificationActions(template.getUpdatedNotificationActions());
         copy.setDeletedNotificationActionIds(template.getDeletedNotificationActionIds());
+        copy.setRegistrationConfirmation(template.getRegistrationConfirmation());
         copy.setAddedFields(template.getAddedFields());
         copy.setUpdatedFields(template.getUpdatedFields());
         copy.setDeletedFieldIds(template.getDeletedFieldIds());

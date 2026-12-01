@@ -20,6 +20,9 @@ public interface SessionGuestRegistrationRepository extends JpaRepository<Sessio
 
     Optional<SessionGuestRegistration> findBySessionIdAndMobileNumber(String sessionId, String mobileNumber);
 
+    /** Everyone who registered for the session through its public form (class messages fan out to them). */
+    List<SessionGuestRegistration> findBySessionId(String sessionId);
+
     // ── Paid live-session lookups ────────────────────────────────────────────
     Optional<SessionGuestRegistration> findFirstByInvoiceId(String invoiceId);
 
