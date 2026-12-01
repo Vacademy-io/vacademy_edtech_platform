@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -27,6 +27,13 @@ interface SchoolSettingData {
         data: CounsellorAllocationData;
     };
 }
+
+/** The form's values for a saved allocation setting; defaults when none is saved yet. */
+const toAllocationForm = (saved?: Partial<CounsellorAllocationData>): CounsellorAllocationData => ({
+    autoAssignEnabled: saved?.autoAssignEnabled ?? true,
+    assignmentStrategy: saved?.assignmentStrategy ?? 'round_robin',
+    counsellorIds: saved?.counsellorIds ?? [],
+});
 
 // Fetch school settings
 const fetchSchoolSettings = async () => {
@@ -74,15 +81,19 @@ export default function SchoolSettings({ isTab }: SchoolSettingsProps) {
     });
 
     const [counsellorAllocationData, setCounsellorAllocationData] =
-        useState<CounsellorAllocationData>({
-            autoAssignEnabled:
-                settingsData?.data?.COUNSELLOR_ALLOCATION_SETTING?.data?.autoAssignEnabled ?? true,
-            assignmentStrategy:
-                settingsData?.data?.COUNSELLOR_ALLOCATION_SETTING?.data?.assignmentStrategy ??
-                'round_robin',
-            counsellorIds:
-                settingsData?.data?.COUNSELLOR_ALLOCATION_SETTING?.data?.counsellorIds ?? [],
-        });
+        useState<CounsellorAllocationData>(() =>
+            toAllocationForm(settingsData?.data?.COUNSELLOR_ALLOCATION_SETTING?.data)
+        );
+
+    // The first render usually happens before the saved setting arrives, so the form would
+    // keep the defaults (auto-assign on, nobody picked) and Save would overwrite the real
+    // setting with them. Load the saved values into the form whenever they arrive.
+    useEffect(() => {
+        if (!settingsData) return;
+        setCounsellorAllocationData(
+            toAllocationForm(settingsData?.data?.COUNSELLOR_ALLOCATION_SETTING?.data)
+        );
+    }, [settingsData]);
 
     // Update mutation
     const updateMutation = useMutation({
@@ -128,7 +139,9 @@ export default function SchoolSettings({ isTab }: SchoolSettingsProps) {
                         <MyButton
                             buttonType="primary"
                             onClick={handleSave}
-                            disabled={updateMutation.isPending}
+                            // No saved setting loaded (still loading or the fetch failed):
+                            // saving now would replace it with the defaults.
+                            disabled={updateMutation.isPending || !settingsData}
                         >
                             {updateMutation.isPending ? t('actions.saving') : t('actions.save')}
                         </MyButton>

@@ -33,7 +33,10 @@ export function CounsellorsEnhancedHeader({ counsellors }: { counsellors: Workbe
         insights.push({
             key: 'inactive',
             tone: 'danger',
-            title: t('counsellors.insights.inactive.title', { total: inactiveWithLeads.length }),
+            title: t('counsellors.insights.inactive.title', {
+                count: inactiveWithLeads.length,
+                total: inactiveWithLeads.length,
+            }),
             text: t('counsellors.insights.inactive.text', {
                 names: inactiveWithLeads.slice(0, 2).map(name).join(', '),
                 total: inactiveWithLeads.reduce((s, c) => s + c.open_leads_count, 0),

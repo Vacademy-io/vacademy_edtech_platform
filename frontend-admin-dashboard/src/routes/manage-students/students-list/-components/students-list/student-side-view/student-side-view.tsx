@@ -182,6 +182,9 @@ export const StudentSidebar = ({
     const leadResponseId =
         ((selectedStudent as unknown as Record<string, unknown>)?._response_id as string | null) ??
         null;
+    // Every lead surface sets the `_response_id` key (null when unknown). A lead has no
+    // enrollment, so its `status` is only the mappers' placeholder — no status chip for it.
+    const isLeadRow = !!selectedStudent && '_response_id' in selectedStudent;
     const currentInstituteId = getCurrentInstituteId();
     const canDeleteLead = isAdminForInstitute(currentInstituteId);
 
@@ -451,7 +454,7 @@ export const StudentSidebar = ({
                                 >
                                     {selectedStudent?.full_name || t('profile.unknownName')}
                                 </h2>
-                                {selectedStudent?.status && (
+                                {selectedStudent?.status && !isLeadRow && (
                                     <div className="shrink-0">
                                         <StatusChips status={selectedStudent.status} />
                                     </div>

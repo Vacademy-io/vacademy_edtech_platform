@@ -26,8 +26,8 @@
             "description": "Le système observe le nombre de leads qu’ils concluent et la rapidité avec laquelle ils le font, puis leur attribue un score de 0 à 100. Recalculé chaque nuit et après chaque conversion."
         },
         "manual": {
-            "title": "Je définirai moi-même le score de chaque conseiller",
-            "description": "Aucun calcul automatique. Utilisez les champs de Paramètres → Équipe Workbench pour définir ou mettre à jour les scores manuellement."
+            "title": "Garder le score de chaque conseiller fixe",
+            "description": "Aucun calcul automatique. Chaque conseiller garde son score actuel ; ses résultats ne le modifient pas."
         }
     },
     "presets": {

@@ -183,6 +183,12 @@ export const StudentCourses = ({ isSubmissionTab, packageSessionId }: { isSubmis
 
     const handleRefresh = () => {
         queryClient.invalidateQueries({ queryKey: ['GET_LEARNER_PACKAGES'] });
+        // Enrolling a lead converts it on the server; refresh the lead caches too, or the
+        // Lead Profile, Recent Leads and the Lead Board keep showing the old status.
+        queryClient.invalidateQueries({ queryKey: ['user-lead-profile'] });
+        queryClient.invalidateQueries({ queryKey: ['lead-profiles-batch'] });
+        queryClient.invalidateQueries({ queryKey: ['recent-leads'] });
+        queryClient.invalidateQueries({ queryKey: ['lead-board'] });
     };
 
     const handleCourseClick = (course: PackageDetailDTO) => {
