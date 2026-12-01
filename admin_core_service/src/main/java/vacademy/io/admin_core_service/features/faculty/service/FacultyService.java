@@ -18,6 +18,7 @@ import vacademy.io.admin_core_service.features.faculty.dto.*;
 import vacademy.io.admin_core_service.features.faculty.entity.FacultySubjectPackageSessionMapping;
 import vacademy.io.admin_core_service.features.faculty.enums.FacultyStatusEnum;
 import vacademy.io.admin_core_service.features.faculty.repository.FacultySubjectPackageSessionMappingRepository;
+import vacademy.io.admin_core_service.features.institute.repository.InstituteRepository;
 import vacademy.io.admin_core_service.features.packages.enums.PackageSessionStatusEnum;
 import vacademy.io.admin_core_service.features.subject.enums.SubjectStatusEnum;
 import vacademy.io.admin_core_service.features.subject.service.SubjectService;
@@ -39,6 +40,7 @@ public class FacultyService {
     private final AuthService authService;
     private final SubjectService subjectService;
     private final InstituteAccessValidator instituteAccessValidator;
+    private final InstituteRepository instituteRepository;
 
     public String addFacultyToSubjectsAndBatches(AddFacultyToSubjectAndBatchDTO addFacultyToSubjectAndBatch,
             String instituteId, CustomUserDetails userDetails) {
@@ -403,22 +405,28 @@ public class FacultyService {
 
     public UserAccessDetailsDTO getUserAccessDetails(String userId, String instituteId) {
         List<FacultySubjectPackageSessionMapping> mappings = facultyRepository.findByUserId(userId);
+        Map<String, String[]> subOrgNameAndLogo = loadSubOrgNameAndLogo(mappings);
 
         List<UserAccessDetailsDTO.FacultyAccessMappingDTO> accessMappings = mappings.stream()
-                .map(m -> UserAccessDetailsDTO.FacultyAccessMappingDTO.builder()
-                        .id(m.getId())
-                        .userType(m.getUserType())
-                        .typeId(m.getTypeId())
-                        .accessType(m.getAccessType())
-                        .accessId(m.getAccessId())
-                        .accessPermission(m.getAccessPermission())
-                        .linkageType(m.getLinkageType())
-                        .suborgId(m.getSuborgId())
-                        .packageSessionId(m.getPackageSessionId())
-                        .subjectId(m.getSubjectId())
-                        .status(m.getStatus())
-                        .name(m.getName())
-                        .build())
+                .map(m -> {
+                    String[] subOrg = m.getSuborgId() == null ? null : subOrgNameAndLogo.get(m.getSuborgId());
+                    return UserAccessDetailsDTO.FacultyAccessMappingDTO.builder()
+                            .id(m.getId())
+                            .userType(m.getUserType())
+                            .typeId(m.getTypeId())
+                            .accessType(m.getAccessType())
+                            .accessId(m.getAccessId())
+                            .accessPermission(m.getAccessPermission())
+                            .linkageType(m.getLinkageType())
+                            .suborgId(m.getSuborgId())
+                            .packageSessionId(m.getPackageSessionId())
+                            .subjectId(m.getSubjectId())
+                            .status(m.getStatus())
+                            .name(m.getName())
+                            .suborgName(subOrg == null ? null : subOrg[0])
+                            .instituteLogoFileId(subOrg == null ? null : subOrg[1])
+                            .build();
+                })
                 .collect(Collectors.toList());
 
         return UserAccessDetailsDTO.builder()
@@ -426,6 +434,26 @@ public class FacultyService {
                 .instituteId(instituteId)
                 .accessMappings(accessMappings)
                 .build();
+    }
+
+    /**
+     * Sub-org id -> [name, logo file id], read from the sub-org's own institute row.
+     * The grant rows cannot label a sub-org: a team member's rows store the member's
+     * full name, so every sub-org in the admin login picker showed the same person.
+     */
+    private Map<String, String[]> loadSubOrgNameAndLogo(List<FacultySubjectPackageSessionMapping> mappings) {
+        Set<String> subOrgIds = mappings.stream()
+                .map(FacultySubjectPackageSessionMapping::getSuborgId)
+                .filter(StringUtils::hasText)
+                .collect(Collectors.toSet());
+        if (subOrgIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<String, String[]> byId = new HashMap<>();
+        for (Object[] row : instituteRepository.findIdNameAndLogoByIds(subOrgIds)) {
+            byId.put((String) row[0], new String[] { (String) row[1], (String) row[2] });
+        }
+        return byId;
     }
 
     public FacultySubjectPackageSessionMapping grantUserAccess(AddUserAccessDTO dto) {
