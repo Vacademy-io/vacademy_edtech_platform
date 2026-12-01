@@ -77,6 +77,15 @@ import type {
 } from '@/components/common/class-board/board-tools';
 import { sheetColour, sheetStyle } from '@/components/common/class-board/board-background';
 import {
+    HIGHLIGHTER_OPACITY,
+    highlighterFor,
+    noteEdgeFor,
+    noteFillFor,
+    noteTextFor,
+    recolourForTheme,
+    themeColourPatches,
+} from '@/components/common/class-board/board-dark';
+import {
     NOTE_COLOURS,
     NOTE_FONT_SIZE,
     NOTE_TEXT_COLOUR,
@@ -294,7 +303,9 @@ export function BoardWorkspace({
         if (!instance) return board.scene_json || serializeEmpty();
         const state = instance.getAppState();
         return serializeScene({
-            elements: instance.getSceneElements(),
+            // Notes and highlighter are stored in their light colours whatever
+            // the board looks like (see board-dark.ts).
+            elements: recolourForTheme(instance.getSceneElements(), 'light'),
             files: instance.getFiles() as unknown as Record<string, unknown>,
             view: { scrollX: state.scrollX, scrollY: state.scrollY, zoom: state.zoom.value },
             background: parsed.background,
@@ -323,7 +334,12 @@ export function BoardWorkspace({
     );
 
     const [initialData] = useState<ExcalidrawInitialDataState>(() => ({
-        elements: parsed.elements as unknown as ExcalidrawInitialDataState['elements'],
+        // On a dark board, notes and highlighter are drawn in the colours that
+        // read well through the dark filter (see board-dark.ts).
+        elements: recolourForTheme(
+            parsed.elements,
+            parsed.theme
+        ) as unknown as ExcalidrawInitialDataState['elements'],
         files: parsed.files as unknown as BinaryFiles,
         appState: {
             // See-through canvas: the board colour is on the surface behind it,
@@ -655,24 +671,36 @@ export function BoardWorkspace({
 
     // ------------------------------------------------------------- tools ---
 
+    // The style of the next stroke. On a dark board the highlighter is drawn
+    // in the colours that read well through the dark filter (see board-dark.ts).
+    const strokeStyle = (forTool: BoardTool, colour: InkColourKey, width: StrokeWidthKey) => {
+        const style = strokeStyleFor(forTool, colour, width);
+        if (forTool !== 'highlighter' || themeRef.current !== 'dark') return style;
+        return {
+            ...style,
+            currentItemStrokeColor: highlighterFor(style.currentItemStrokeColor, 'dark'),
+            currentItemOpacity: HIGHLIGHTER_OPACITY.dark,
+        };
+    };
+
     const changeTool = (next: BoardTool) => {
         toolRef.current = next;
         setTool(next);
         if (!api) return;
-        api.updateScene({ appState: strokeStyleFor(next, ink, strokeWidth) });
+        api.updateScene({ appState: strokeStyle(next, ink, strokeWidth) });
         api.setActiveTool({ type: editorToolFor(next) });
     };
 
     const changeInk = (next: InkColourKey) => {
         setInk(next);
         if (api) {
-            api.updateScene({ appState: strokeStyleFor(toolRef.current, next, strokeWidth) });
+            api.updateScene({ appState: strokeStyle(toolRef.current, next, strokeWidth) });
         }
     };
 
     const changeStrokeWidth = (next: StrokeWidthKey) => {
         setStrokeWidth(next);
-        if (api) api.updateScene({ appState: strokeStyleFor(toolRef.current, ink, next) });
+        if (api) api.updateScene({ appState: strokeStyle(toolRef.current, ink, next) });
     };
 
     // The board's look is part of the scene: changing it is a change to save.
@@ -681,6 +709,23 @@ export function BoardWorkspace({
         themeRef.current = next;
         setTheme(next);
         saver.markDirty();
+        if (!api) return;
+        // Notes and highlighter already on the board are redrawn for the new
+        // look, and the next stroke follows it. Not an undo step.
+        const all = api.getSceneElementsIncludingDeleted();
+        const patches = themeColourPatches(all, next);
+        api.updateScene({
+            ...(Object.keys(patches).length > 0
+                ? {
+                      elements: all.map((element) => {
+                          const patch = patches[element.id];
+                          return patch ? newElementWith(element, patch) : element;
+                      }),
+                  }
+                : {}),
+            appState: strokeStyle(toolRef.current, ink, strokeWidth),
+            captureUpdate: CaptureUpdateAction.NEVER,
+        });
     };
     const changePattern = (next: BoardPattern) => {
         if (next === patternRef.current) return;
@@ -812,12 +857,16 @@ export function BoardWorkspace({
     // lecture is replaced by a picture of what it shows now. Reads the scene;
     // never changes it.
     const stockScene = useCallback(
-        async (what: ExportScope) => {
+        async (what: ExportScope, look: BoardTheme) => {
             const instance = apiRef.current;
             if (!instance) throw new Error('board not ready');
             const selected =
                 what === 'selection' ? Object.keys(instance.getAppState().selectedElementIds) : [];
-            const chosen = selectExportElements(instance.getSceneElements(), selected);
+            // Notes and highlighter in the colours of the look the result is for.
+            const chosen = selectExportElements(
+                recolourForTheme(instance.getSceneElements(), look),
+                selected
+            );
             const images: Record<string, ExportImage> = {};
             let placeholders = 0;
             for (const id of exportEmbedIds(chosen)) {
@@ -859,7 +908,8 @@ export function BoardWorkspace({
 
     const prepareExport = useCallback(
         async (what: ExportScope): Promise<PreparedExport> => {
-            const { scene, placeholders, now } = await stockScene(what);
+            // A slide in a lecture is a light whiteboard.
+            const { scene, placeholders, now } = await stockScene(what, 'light');
             const file = presentationFile(scene, parsed.background || BOARD_BACKGROUND, now);
             return { file, bytes: utf8Bytes(JSON.stringify(file)), placeholders };
         },
@@ -980,15 +1030,16 @@ export function BoardWorkspace({
             {
                 type: 'rectangle',
                 ...noteRect(centre, centre.zoom),
-                backgroundColor: paper.fill,
-                strokeColor: paper.edge,
+                // On a dark board: the colours that read well there (see board-dark.ts).
+                backgroundColor: noteFillFor(paper.fill, themeRef.current),
+                strokeColor: noteEdgeFor(paper.edge, themeRef.current),
                 fillStyle: 'solid',
                 strokeWidth: 1,
                 roughness: 0,
                 label: {
                     text: tRef.current('more.noteText'),
                     fontSize: NOTE_FONT_SIZE,
-                    strokeColor: NOTE_TEXT_COLOUR,
+                    strokeColor: noteTextFor(NOTE_TEXT_COLOUR, themeRef.current),
                 },
             },
         ]);
@@ -1121,7 +1172,7 @@ export function BoardWorkspace({
         const instance = apiRef.current;
         if (!instance) return;
         try {
-            const { scene } = await stockScene('board');
+            const { scene } = await stockScene('board', themeRef.current);
             if (scene.elements.length === 0) {
                 toast(tRef.current('more.exportEmpty'));
                 return;
