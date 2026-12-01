@@ -15,6 +15,17 @@
  *   deck  → source { base_url }            state { index }  (flat build-step index)
  *   pdf   → source { file_id }             state { page }   (0-based)
  *   video → source { url, source_type }    state { t }      (seconds)
+ * Kinds added later (all additive; an app that does not know a kind shows a
+ * titled placeholder and keeps the element as it is):
+ *   html / doc      → source {}                     state { y }   (scroll, scene px)
+ *   youtube         → source { url, source_type }   state { t }   (a linked video)
+ *   ai_video        → source { video_id }           state {}
+ *   audio           → source { url, source_type }   state { t }
+ *   question / quiz → source {}                     state { index, revealed }
+ *   card            → source { slide_type, doc_type } state {}
+ * `html`, `doc`, `question` and `quiz` carry no content: each app reads the
+ * slide (slide_id in chapter_id) with its own slides call, so a learner only
+ * ever gets what the learner API gives them (never a draft, never an answer key).
  *
  * Pure: no React, no Excalidraw runtime imports — see the tests.
  */
@@ -28,7 +39,32 @@ export const BOARD_SCENE_WARN_BYTES = Math.floor(BOARD_SCENE_MAX_BYTES * 0.8);
 /** Board colour (scene content, shown behind the transparent canvas). */
 export const BOARD_BACKGROUND = '#ffffff'; // design-lint-ignore: canvas background colour
 
-export type BoardEmbedKind = 'deck' | 'pdf' | 'video';
+export type BoardEmbedKind =
+    | 'deck'
+    | 'pdf'
+    | 'video'
+    | 'html'
+    | 'doc'
+    | 'youtube'
+    | 'ai_video'
+    | 'audio'
+    | 'question'
+    | 'quiz'
+    | 'card';
+
+export const BOARD_EMBED_KINDS: readonly BoardEmbedKind[] = [
+    'deck',
+    'pdf',
+    'video',
+    'html',
+    'doc',
+    'youtube',
+    'ai_video',
+    'audio',
+    'question',
+    'quiz',
+    'card',
+];
 
 export interface DeckEmbedSource {
     base_url: string;
@@ -43,6 +79,30 @@ export interface VideoEmbedSource {
     source_type: string;
 }
 
+/** A linked video (YouTube, Vimeo). */
+export interface LinkVideoEmbedSource {
+    url: string;
+    /** YOUTUBE | VIMEO */
+    source_type: string;
+}
+export interface AiVideoEmbedSource {
+    /** ai_gen_video_id of the HTML_VIDEO slide. */
+    video_id: string;
+}
+export interface AudioEmbedSource {
+    /** Media-service file id (FILE) or a link (URL). */
+    url: string;
+    source_type: string;
+}
+export interface CardEmbedSource {
+    /** The slide's source_type (ASSIGNMENT, SCORM, DOCUMENT…). */
+    slide_type: string;
+    /** The document type when slide_type is DOCUMENT (CODE, JUPYTER…), else ''. */
+    doc_type: string;
+}
+/** Kinds whose content is read from the slide itself when shown. */
+export type SlideRefSource = Record<string, never>;
+
 export interface DeckEmbedState {
     index: number;
 }
@@ -52,6 +112,17 @@ export interface PdfEmbedState {
 export interface VideoEmbedState {
     t: number;
 }
+
+export interface ScrollEmbedState {
+    /** Scroll offset from the top, in the frame's own pixels. */
+    y: number;
+}
+export interface QuestionEmbedState {
+    /** 0-based question (always 0 for a single question slide). */
+    index: number;
+    revealed: boolean;
+}
+export type NoEmbedState = Record<string, never>;
 
 interface EmbedBase {
     slide_id: string;
@@ -73,8 +144,55 @@ export interface VideoEmbedData extends EmbedBase {
     source: VideoEmbedSource;
     state: VideoEmbedState;
 }
-export type BoardEmbedData = DeckEmbedData | PdfEmbedData | VideoEmbedData;
-export type BoardEmbedState = DeckEmbedState | PdfEmbedState | VideoEmbedState;
+export interface PageEmbedData extends EmbedBase {
+    kind: 'html' | 'doc';
+    source: SlideRefSource;
+    state: ScrollEmbedState;
+}
+export interface LinkVideoEmbedData extends EmbedBase {
+    kind: 'youtube';
+    source: LinkVideoEmbedSource;
+    state: VideoEmbedState;
+}
+export interface AiVideoEmbedData extends EmbedBase {
+    kind: 'ai_video';
+    source: AiVideoEmbedSource;
+    state: NoEmbedState;
+}
+export interface AudioEmbedData extends EmbedBase {
+    kind: 'audio';
+    source: AudioEmbedSource;
+    state: VideoEmbedState;
+}
+export interface QuestionEmbedData extends EmbedBase {
+    kind: 'question' | 'quiz';
+    source: SlideRefSource;
+    state: QuestionEmbedState;
+}
+export interface CardEmbedData extends EmbedBase {
+    kind: 'card';
+    source: CardEmbedSource;
+    state: NoEmbedState;
+}
+export type BoardEmbedData =
+    | DeckEmbedData
+    | PdfEmbedData
+    | VideoEmbedData
+    | PageEmbedData
+    | LinkVideoEmbedData
+    | AiVideoEmbedData
+    | AudioEmbedData
+    | QuestionEmbedData
+    | CardEmbedData;
+export type BoardEmbedState = BoardEmbedData['state'];
+/** A position to move an embed to; fields of other kinds are ignored. */
+export interface EmbedStatePatch {
+    index?: number;
+    page?: number;
+    t?: number;
+    y?: number;
+    revealed?: boolean;
+}
 
 /** The little we need to know about a scene element. */
 export interface SceneElementLike {
@@ -167,31 +285,127 @@ export function readEmbedData(element: SceneElementLike | null | undefined): Boa
             state: { t: seconds(state.t) },
         };
     }
+    if (raw.kind === 'html' || raw.kind === 'doc') {
+        if (!base.slide_id) return null;
+        return { ...base, kind: raw.kind, source: {}, state: { y: wholeNumber(state.y) } };
+    }
+    if (raw.kind === 'youtube') {
+        const url = text(source.url);
+        if (!url) return null;
+        return {
+            ...base,
+            kind: 'youtube',
+            source: { url, source_type: text(source.source_type) },
+            state: { t: seconds(state.t) },
+        };
+    }
+    if (raw.kind === 'ai_video') {
+        const videoId = text(source.video_id);
+        if (!videoId) return null;
+        return { ...base, kind: 'ai_video', source: { video_id: videoId }, state: {} };
+    }
+    if (raw.kind === 'audio') {
+        const url = text(source.url);
+        if (!url) return null;
+        return {
+            ...base,
+            kind: 'audio',
+            source: { url, source_type: text(source.source_type) },
+            state: { t: seconds(state.t) },
+        };
+    }
+    if (raw.kind === 'question' || raw.kind === 'quiz') {
+        if (!base.slide_id) return null;
+        return {
+            ...base,
+            kind: raw.kind,
+            source: {},
+            state: { index: wholeNumber(state.index), revealed: state.revealed === true },
+        };
+    }
+    if (raw.kind === 'card') {
+        return {
+            ...base,
+            kind: 'card',
+            source: { slide_type: text(source.slide_type), doc_type: text(source.doc_type) },
+            state: {},
+        };
+    }
     return null;
+}
+
+/**
+ * True for an element the board placed itself, whether or not this build can
+ * read its kind (a newer build may have placed it).
+ */
+export function isHostedEmbed(element: SceneElementLike | null | undefined): boolean {
+    if (!element || element.type !== 'embeddable') return false;
+    const marker = record(element.customData).vboard;
+    return !!marker && typeof marker === 'object' && typeof record(marker).kind === 'string';
+}
+
+/** The title a placed item was saved with, even when its kind is not known here. */
+export function readEmbedTitle(element: SceneElementLike | null | undefined): string {
+    if (!element) return '';
+    return text(record(record(element.customData).vboard).title);
 }
 
 /** What identifies the content of an embed (a change here means a different player). */
 export function embedSourceKey(data: BoardEmbedData): string {
-    if (data.kind === 'deck') return `deck:${data.source.base_url}`;
-    if (data.kind === 'pdf') return `pdf:${data.source.file_id}`;
-    return `video:${data.source.url}`;
+    switch (data.kind) {
+        case 'deck':
+            return `deck:${data.source.base_url}`;
+        case 'pdf':
+            return `pdf:${data.source.file_id}`;
+        case 'video':
+        case 'youtube':
+        case 'audio':
+            return `${data.kind}:${data.source.url}`;
+        case 'ai_video':
+            return `ai_video:${data.source.video_id}`;
+        case 'card':
+            return `card:${data.slide_id}:${data.source.slide_type}:${data.source.doc_type}`;
+        default:
+            return `${data.kind}:${data.chapter_id ?? ''}:${data.slide_id}`;
+    }
 }
 
 /** Same reference, new position. Unknown fields of the other kinds are ignored. */
-export function withEmbedState(
-    data: BoardEmbedData,
-    state: Partial<Record<'index' | 'page' | 't', number>>
-): BoardEmbedData {
-    if (data.kind === 'deck') return { ...data, state: { index: wholeNumber(state.index) } };
-    if (data.kind === 'pdf') return { ...data, state: { page: wholeNumber(state.page) } };
-    return { ...data, state: { t: seconds(state.t) } };
+export function withEmbedState(data: BoardEmbedData, state: EmbedStatePatch): BoardEmbedData {
+    switch (data.kind) {
+        case 'deck':
+            return { ...data, state: { index: wholeNumber(state.index) } };
+        case 'pdf':
+            return { ...data, state: { page: wholeNumber(state.page) } };
+        case 'video':
+        case 'youtube':
+        case 'audio':
+            return { ...data, state: { t: seconds(state.t) } };
+        case 'html':
+        case 'doc':
+            return { ...data, state: { y: wholeNumber(state.y) } };
+        case 'question':
+        case 'quiz':
+            return {
+                ...data,
+                state: { index: wholeNumber(state.index), revealed: state.revealed === true },
+            };
+        default:
+            return data;
+    }
 }
 
 export function sameEmbedState(a: BoardEmbedData, b: BoardEmbedData): boolean {
-    if (a.kind === 'deck' && b.kind === 'deck') return a.state.index === b.state.index;
-    if (a.kind === 'pdf' && b.kind === 'pdf') return a.state.page === b.state.page;
-    if (a.kind === 'video' && b.kind === 'video') return a.state.t === b.state.t;
-    return false;
+    if (a.kind !== b.kind) return false;
+    const x = a.state as EmbedStatePatch;
+    const y = b.state as EmbedStatePatch;
+    return (
+        (x.index ?? 0) === (y.index ?? 0) &&
+        (x.page ?? 0) === (y.page ?? 0) &&
+        (x.t ?? 0) === (y.t ?? 0) &&
+        (x.y ?? 0) === (y.y ?? 0) &&
+        (x.revealed === true) === (y.revealed === true)
+    );
 }
 
 /** customData for an element: everything it had, with our reference replaced. */

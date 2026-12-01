@@ -1,7 +1,13 @@
 import { memo } from "react";
 import { embedSourceKey, type BoardEmbedItem } from "../board-scene";
 import type { BoardRuntime } from "../board-runtime";
+import { AiVideoEmbed } from "./ai-video-embed";
+import { AudioEmbed } from "./audio-embed";
+import { CardEmbed } from "./card-embed";
 import { DeckEmbed } from "./deck-embed";
+import { LinkVideoEmbed } from "./link-video-embed";
+import { PageEmbed } from "./page-embed";
+import { QuestionEmbed } from "./question-embed";
 import { PdfEmbed } from "./pdf-embed";
 import { VideoEmbed } from "./video-embed";
 import { UnavailableCard } from "./unavailable-card";
@@ -18,7 +24,17 @@ function BoardEmbedInner({ item, runtime, zoom }: BoardEmbedProps) {
   if (!data) return <UnavailableCard title={item.title} />;
   if (data.kind === "deck") return <DeckEmbed id={item.id} data={data} runtime={runtime} />;
   if (data.kind === "pdf") return <PdfEmbed id={item.id} data={data} runtime={runtime} zoom={zoom} />;
-  return <VideoEmbed id={item.id} data={data} runtime={runtime} />;
+  if (data.kind === "video") return <VideoEmbed id={item.id} data={data} runtime={runtime} />;
+  if (data.kind === "html" || data.kind === "doc") return <PageEmbed id={item.id} data={data} runtime={runtime} />;
+  if (data.kind === "youtube") return <LinkVideoEmbed id={item.id} data={data} runtime={runtime} />;
+  if (data.kind === "ai_video") return <AiVideoEmbed id={item.id} data={data} runtime={runtime} />;
+  if (data.kind === "audio") return <AudioEmbed id={item.id} data={data} runtime={runtime} />;
+  if (data.kind === "question" || data.kind === "quiz") {
+    return <QuestionEmbed id={item.id} data={data} runtime={runtime} />;
+  }
+  if (data.kind === "card") return <CardEmbed id={item.id} data={data} runtime={runtime} />;
+  // A kind added after this build: the quiet card, never a crash.
+  return <UnavailableCard title={item.title} />;
 }
 
 /**

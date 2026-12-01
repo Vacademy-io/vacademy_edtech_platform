@@ -27,6 +27,40 @@
 }
 
 /*
+ * 1b. "Use it". While the teacher is using a placed item (a player with its
+ *     own buttons, an interactive page), that item alone comes above the ink
+ *     and takes the pointer. The item's wrapper carries data-board-live.
+ */
+.vboard .excalidraw .excalidraw__embeddable-container:has([data-board-live='true']) {
+    z-index: 3;
+    pointer-events: auto;
+}
+
+.vboard
+    .excalidraw
+    .excalidraw__embeddable-container:has([data-board-live='true'])
+    .excalidraw__embeddable-container__inner {
+    pointer-events: auto !important;
+}
+
+/* Rich text from a slide (questions): keep pictures and tables inside the item. */
+.vboard-rich img,
+.vboard-rich video,
+.vboard-rich svg {
+    max-width: 100%;
+    height: auto;
+}
+
+.vboard-rich table {
+    max-width: 100%;
+    border-collapse: collapse;
+}
+
+.vboard-rich p {
+    margin: 0;
+}
+
+/*
  * 2. Chrome. The editor's own (small, desktop-sized) bars are hidden; the
  *    board has finger-sized ones. Kept: canvases, the text editor, the context
  *    menu and dialogs.

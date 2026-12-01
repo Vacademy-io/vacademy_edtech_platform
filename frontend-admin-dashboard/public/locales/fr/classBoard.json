@@ -107,7 +107,15 @@
     "kind": {
         "deck": "Diapositives",
         "pdf": "PDF",
-        "video": "Vidéo"
+        "video": "Vidéo",
+        "html": "Page web",
+        "doc": "Document",
+        "youtube": "Vidéo liée",
+        "ai_video": "Vidéo IA",
+        "audio": "Audio",
+        "question": "Question",
+        "quiz": "Quiz",
+        "card": "Diapositive"
     },
     "strip": {
         "prev": "Étape précédente",
@@ -123,27 +131,64 @@
         "remove": "Retirer du tableau",
         "removed": "Retiré du tableau.",
         "teach": "Enseigner ceci",
-        "teachNotFound": "Cette leçon est introuvable dans le cours : le mode Enseigner n'a pas pu s'ouvrir."
+        "teachNotFound": "Cette leçon est introuvable dans le cours : le mode Enseigner n'a pas pu s'ouvrir.",
+        "scrollUp": "Faire défiler vers le haut",
+        "scrollDown": "Faire défiler vers le bas",
+        "prevQuestion": "Question précédente",
+        "nextQuestion": "Question suivante",
+        "questionCounter": "Question {{current}} / {{total}}",
+        "revealAnswer": "Révéler la réponse",
+        "hideAnswer": "Masquer la réponse",
+        "use": "Utiliser : toucher à l'intérieur de l'élément",
+        "useDone": "Terminé : retour au dessin",
+        "open": "Ouvrir",
+        "openNotFound": "Cette diapositive est introuvable dans le cours.",
+        "openBlocked": "Le navigateur a bloqué le nouvel onglet. Autorisez les fenêtres pop-up pour ce site et réessayez."
     },
     "embed": {
         "loading": "Chargement",
         "pdfFailed": "Impossible d'ouvrir ce PDF.",
-        "videoFailed": "Impossible de lire cette vidéo."
+        "videoFailed": "Impossible de lire cette vidéo.",
+        "pageFailed": "Cette page n'a pas pu être affichée.",
+        "audioFailed": "Cet audio n'a pas pu être lu.",
+        "aiVideoFailed": "Cette vidéo IA n'est pas encore prête ou n'a pas pu être ouverte.",
+        "questionFailed": "Cette question n'a pas pu être affichée.",
+        "correct": "Bonne réponse",
+        "answer": "Réponse",
+        "explanation": "Explication",
+        "cardHint": "Touchez Ouvrir dans la barre ci-dessous pour la voir.",
+        "unknown": "Élément",
+        "unknownHint": "Ajouté avec une version plus récente de l'application. Mettez à jour pour le voir."
     },
     "drawer": {
         "heading": "Ajouter depuis le cours",
-        "help": "Touchez des diapositives, un PDF ou une vidéo pour le placer sur le tableau.",
+        "help": "Touchez n'importe quel élément d'un cours pour le placer sur le tableau.",
         "search": "Rechercher par titre",
         "loading": "Chargement…",
         "searching": "Recherche…",
         "error": "Chargement impossible. Veuillez réessayer.",
         "retry": "Réessayer",
-        "empty": "Ce cours n'a pas encore de diapositives, de PDF ni de vidéo importée.",
-        "emptyModule": "Pas de diapositives, de PDF ni de vidéo importée ici.",
+        "empty": "Ce cours n'a pas encore de diapositives.",
+        "emptyModule": "Rien ici pour le moment.",
         "noMatch": "Aucun titre ne correspond.",
         "noBatch": "Ce groupe est introuvable.",
         "unnamedSubject": "Matière",
-        "unnamedModule": "Module"
+        "unnamedModule": "Module",
+        "emptyFilter": "Rien de ce type ici.",
+        "asDrawing": "Ajouté comme dessin",
+        "asCard": "Ajouté comme carte",
+        "drawingFailed": "Ce tableau blanc n'a pas pu être ajouté. Veuillez réessayer.",
+        "drawingEmpty": "Ce tableau blanc est vide.",
+        "filterLabel": "Afficher",
+        "filter": {
+            "all": "Tout",
+            "decks": "Diaporamas",
+            "pdfs": "PDF",
+            "videos": "Vidéos",
+            "pages": "Pages",
+            "questions": "Questions",
+            "other": "Autres"
+        }
     },
     "teach": {
         "heading": "Ouvrir sur un tableau de classe",
@@ -191,5 +236,29 @@
         "whatSelection_many": "Seulement les {{count}} éléments sélectionnés",
         "whatSelection_other": "Seulement les {{count}} éléments sélectionnés",
         "whatBoard": "Tout le tableau"
+    },
+    "type": {
+        "deck": "Diapositives",
+        "pdf": "PDF",
+        "video": "Vidéo",
+        "youtube": "Vidéo liée",
+        "ai_video": "Vidéo IA",
+        "audio": "Audio",
+        "html": "Page web",
+        "doc": "Document",
+        "question": "Question",
+        "quiz": "Quiz",
+        "presentation": "Tableau blanc",
+        "assignment": "Devoir",
+        "assessment": "Test",
+        "code": "Code",
+        "jupyter": "Notebook",
+        "scratch": "Projet Scratch",
+        "scorm": "Paquet SCORM",
+        "spreadsheet": "Feuille de calcul",
+        "split": "Vidéo avec éditeur",
+        "discussion": "Discussion",
+        "activity": "Activité",
+        "other": "Diapositive"
     }
 }

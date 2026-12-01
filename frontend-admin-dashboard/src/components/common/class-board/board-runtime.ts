@@ -1,3 +1,4 @@
+import { sameEmbedState } from './board-scene';
 import type { BoardEmbedData, BoardEmbedKind } from './board-scene';
 
 /**
@@ -23,6 +24,13 @@ export interface EmbedStatus {
     playing: boolean;
     time: number;
     duration: number;
+    /** Question / quiz: the answer is showing. */
+    revealed?: boolean;
+    /** Question / quiz: there is an answer to show. */
+    canReveal?: boolean;
+    /** Page (html / doc): the frame can still scroll that way. */
+    canScrollUp?: boolean;
+    canScrollDown?: boolean;
 }
 
 export interface EmbedControls {
@@ -31,6 +39,8 @@ export interface EmbedControls {
     /** Video only. */
     togglePlay?: () => void;
     seek?: (seconds: number) => void;
+    /** Question / quiz: show or hide the answer. */
+    reveal?: (on: boolean) => void;
 }
 
 interface Entry {
@@ -38,6 +48,8 @@ interface Entry {
     controls: EmbedControls | null;
     /** The reference with the position the player is at now. */
     live: BoardEmbedData | null;
+    /** Lifted above the ink and taking the pointer ("Use it"). Never saved. */
+    interactive: boolean;
     listeners: Array<() => void>;
 }
 
@@ -54,6 +66,11 @@ export interface BoardRuntime {
     /** True when a position moved without being written yet (a playing video). */
     hasVolatile(): boolean;
     clearVolatile(): void;
+    /** "Use it": the item takes the pointer itself. Transient: nothing is written to the scene. */
+    setInteractive(id: string, on: boolean): void;
+    isInteractive(id: string): boolean;
+    /** The item being used, if any (one at a time). */
+    interactiveId(): string | null;
     forget(id: string): void;
 }
 
@@ -65,7 +82,7 @@ export function createBoardRuntime(): BoardRuntime {
     function entry(id: string): Entry {
         let found = entries[id];
         if (!found) {
-            found = { status: null, controls: null, live: null, listeners: [] };
+            found = { status: null, controls: null, live: null, interactive: false, listeners: [] };
             entries[id] = found;
         }
         return found;
@@ -78,10 +95,12 @@ export function createBoardRuntime(): BoardRuntime {
     return {
         publish(id, status, live, persist) {
             const found = entry(id);
+            const before = found.live;
             found.status = status;
             found.live = live;
             if (persist) persistListeners.slice().forEach((listener) => listener(id));
-            else volatile = true;
+            // A player's first report is where it was saved: nothing to write yet.
+            else if (before && !sameEmbedState(before, live)) volatile = true;
             notify(found);
         },
         setControls(id, controls) {
@@ -117,6 +136,25 @@ export function createBoardRuntime(): BoardRuntime {
         },
         clearVolatile() {
             volatile = false;
+        },
+        setInteractive(id, on) {
+            // One at a time: using another item gives the first one back to the ink.
+            Object.keys(entries).forEach((key) => {
+                const other = entries[key];
+                if (!other || key === id || !other.interactive) return;
+                other.interactive = false;
+                notify(other);
+            });
+            const found = entry(id);
+            if (found.interactive === on) return;
+            found.interactive = on;
+            notify(found);
+        },
+        isInteractive(id) {
+            return entries[id]?.interactive ?? false;
+        },
+        interactiveId() {
+            return Object.keys(entries).find((key) => entries[key]?.interactive) ?? null;
         },
         forget(id) {
             delete entries[id];

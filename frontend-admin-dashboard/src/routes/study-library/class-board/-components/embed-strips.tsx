@@ -8,14 +8,17 @@ import {
     useSyncExternalStore,
 } from 'react';
 import {
+    ArrowSquareOut,
+    CaretDown,
     CaretLeft,
     CaretRight,
+    CaretUp,
     ChalkboardTeacher,
-    FilePdf,
-    FilmStrip,
+    Eye,
+    EyeSlash,
+    HandTap,
     Pause,
     Play,
-    PresentationChart,
     X,
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
@@ -24,8 +27,15 @@ import { Slider } from '@/components/ui/slider';
 import { cn } from '@/lib/utils';
 import type { BoardRuntime } from '@/components/common/class-board/board-runtime';
 import type { BoardEmbedKind } from '@/components/common/class-board/board-scene';
+import {
+    embedCanInteract,
+    embedCanTeach,
+    embedControlGroup,
+} from '@/components/common/class-board/board-kinds';
+import type { LibraryItemType } from '@/components/common/class-board/board-library';
 import { embedViewRect, placeStrip } from '@/components/common/class-board/strip-layout';
 import type { EmbedBox, CanvasView } from '@/components/common/class-board/strip-layout';
+import { ITEM_ICON } from './item-icons';
 
 /**
  * The control strips: one small bar per placed lecture, in a layer ABOVE the
@@ -40,6 +50,8 @@ import type { EmbedBox, CanvasView } from '@/components/common/class-board/strip
 export interface StripEmbed {
     id: string;
     kind: BoardEmbedKind;
+    /** What it is called and which icon it gets (a card shows the slide type it stands for). */
+    type: LibraryItemType;
     title: string;
 }
 
@@ -67,13 +79,15 @@ interface EmbedStripsProps {
     onRemove: (id: string) => void;
     /** Open Teach mode on this lecture (decks and PDFs). */
     onTeach: (id: string) => void;
+    /** Open the slide behind a card in its own viewer. */
+    onOpen: (id: string) => void;
 }
 
 const EDGE = 8;
 const GAP = 8;
 
 export const EmbedStrips = forwardRef<EmbedStripsHandle, EmbedStripsProps>(function EmbedStrips(
-    { embeds, runtime, focusedId, readGeometry, bottomInset, onFocus, onRemove, onTeach },
+    { embeds, runtime, focusedId, readGeometry, bottomInset, onFocus, onRemove, onTeach, onOpen },
     ref
 ) {
     const nodes = useRef<Record<string, HTMLDivElement | null>>({});
@@ -148,6 +162,7 @@ export const EmbedStrips = forwardRef<EmbedStripsHandle, EmbedStripsProps>(funct
                     onFocus={onFocus}
                     onRemove={onRemove}
                     onTeach={onTeach}
+                    onOpen={onOpen}
                     onResize={layout}
                 />
             ))}
@@ -162,12 +177,6 @@ function formatTime(totalSeconds: number): string {
     return `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
 }
 
-const KIND_ICON = {
-    deck: PresentationChart,
-    pdf: FilePdf,
-    video: FilmStrip,
-} as const;
-
 interface EmbedStripProps {
     embed: StripEmbed;
     runtime: BoardRuntime;
@@ -176,6 +185,7 @@ interface EmbedStripProps {
     onFocus: (id: string) => void;
     onRemove: (id: string) => void;
     onTeach: (id: string) => void;
+    onOpen: (id: string) => void;
     onResize: () => void;
 }
 
@@ -187,6 +197,7 @@ const EmbedStrip = memo(function EmbedStrip({
     onFocus,
     onRemove,
     onTeach,
+    onOpen,
     onResize,
 }: EmbedStripProps) {
     const { t } = useTranslation('classBoard');
@@ -196,6 +207,7 @@ const EmbedStrip = memo(function EmbedStrip({
         [runtime, id]
     );
     const status = useSyncExternalStore(subscribe, () => runtime.getStatus(id));
+    const interactive = useSyncExternalStore(subscribe, () => runtime.isInteractive(id));
     const nodeRef = useRef<HTMLDivElement | null>(null);
 
     const attach = useCallback(
@@ -217,8 +229,9 @@ const EmbedStrip = memo(function EmbedStrip({
 
     const controls = () => runtime.getControls(id);
     const ready = !!status && status.ready;
-    const Icon = KIND_ICON[embed.kind];
-    const title = embed.title || t(`kind.${embed.kind}`);
+    const Icon = ITEM_ICON[embed.type];
+    const title = embed.title || t(`type.${embed.type}`);
+    const group = embedControlGroup(embed.kind);
 
     return (
         <div
@@ -243,11 +256,11 @@ const EmbedStrip = memo(function EmbedStrip({
                 </span>
             </span>
 
-            {embed.kind === 'video' ? (
+            {group === 'media' && (
                 <>
                     <StripButton
                         label={status?.playing ? t('strip.pause') : t('strip.play')}
-                        disabled={!ready}
+                        disabled={!ready || !controls()?.togglePlay}
                         onClick={() => controls()?.togglePlay?.()}
                     >
                         {status?.playing ? (
@@ -273,7 +286,8 @@ const EmbedStrip = memo(function EmbedStrip({
                         {formatTime(status?.time ?? 0)} / {formatTime(status?.duration ?? 0)}
                     </span>
                 </>
-            ) : (
+            )}
+            {group === 'pager' && (
                 <>
                     <StripButton
                         label={t(embed.kind === 'pdf' ? 'strip.prevPage' : 'strip.prev')}
@@ -302,9 +316,85 @@ const EmbedStrip = memo(function EmbedStrip({
                     </StripButton>
                 </>
             )}
+            {group === 'scroll' && (
+                <>
+                    <StripButton
+                        label={t('strip.scrollUp')}
+                        disabled={!ready || !status?.canScrollUp}
+                        onClick={() => controls()?.step(-1)}
+                    >
+                        <CaretUp size={22} weight="bold" />
+                    </StripButton>
+                    <StripButton
+                        label={t('strip.scrollDown')}
+                        disabled={!ready || !status?.canScrollDown}
+                        onClick={() => controls()?.step(1)}
+                    >
+                        <CaretDown size={22} weight="bold" />
+                    </StripButton>
+                </>
+            )}
+            {group === 'question' && (
+                <>
+                    {(!status || status.total > 1) && (
+                        <>
+                            <StripButton
+                                label={t('strip.prevQuestion')}
+                                disabled={!ready || !!status?.atStart}
+                                onClick={() => controls()?.step(-1)}
+                            >
+                                <CaretLeft size={22} weight="bold" />
+                            </StripButton>
+                            <span
+                                className="min-w-24 px-1 text-center text-caption font-semibold tabular-nums"
+                                aria-live="polite"
+                            >
+                                {ready && status
+                                    ? t('strip.questionCounter', {
+                                          current: status.current,
+                                          total: status.total,
+                                      })
+                                    : t('strip.loading')}
+                            </span>
+                            <StripButton
+                                label={t('strip.nextQuestion')}
+                                disabled={!ready || !!status?.atEnd}
+                                onClick={() => controls()?.step(1)}
+                            >
+                                <CaretRight size={22} weight="bold" />
+                            </StripButton>
+                        </>
+                    )}
+                    <MyButton
+                        type="button"
+                        buttonType="text"
+                        scale="large"
+                        disable={!ready || !status?.canReveal}
+                        aria-pressed={!!status?.revealed}
+                        onClick={() => controls()?.reveal?.(!status?.revealed)}
+                        data-testid={`strip-reveal-${id}`}
+                        className="h-11 shrink-0 touch-manipulation gap-2 rounded-full px-3 text-caption font-semibold text-neutral-50 hover:bg-neutral-50/15 active:bg-neutral-50/25 disabled:bg-transparent disabled:text-neutral-50/30 sm:min-w-0"
+                    >
+                        {status?.revealed ? <EyeSlash size={20} /> : <Eye size={20} />}
+                        {status?.revealed ? t('strip.hideAnswer') : t('strip.revealAnswer')}
+                    </MyButton>
+                </>
+            )}
 
-            <span className="mx-1 h-6 w-px shrink-0 bg-neutral-50/25" aria-hidden />
-            {embed.kind !== 'video' && (
+            {group !== 'none' && (
+                <span className="mx-1 h-6 w-px shrink-0 bg-neutral-50/25" aria-hidden />
+            )}
+            {embedCanInteract(embed.kind) && (
+                <StripButton
+                    label={interactive ? t('strip.useDone') : t('strip.use')}
+                    pressed={interactive}
+                    onClick={() => runtime.setInteractive(id, !interactive)}
+                    testId={`strip-use-${id}`}
+                >
+                    <HandTap size={22} weight={interactive ? 'fill' : 'regular'} />
+                </StripButton>
+            )}
+            {embedCanTeach(embed.kind) && (
                 <StripButton
                     label={t('strip.teach')}
                     onClick={() => onTeach(id)}
@@ -312,6 +402,19 @@ const EmbedStrip = memo(function EmbedStrip({
                 >
                     <ChalkboardTeacher size={22} />
                 </StripButton>
+            )}
+            {embed.kind === 'card' && (
+                <MyButton
+                    type="button"
+                    buttonType="text"
+                    scale="large"
+                    onClick={() => onOpen(id)}
+                    data-testid={`strip-open-${id}`}
+                    className="h-11 shrink-0 touch-manipulation gap-2 rounded-full px-3 text-caption font-semibold text-neutral-50 hover:bg-neutral-50/15 active:bg-neutral-50/25 sm:min-w-0"
+                >
+                    <ArrowSquareOut size={20} />
+                    {t('strip.open')}
+                </MyButton>
             )}
             <StripButton label={t('strip.remove')} onClick={() => onRemove(id)}>
                 <X size={20} weight="bold" />
@@ -324,12 +427,15 @@ const EmbedStrip = memo(function EmbedStrip({
 function StripButton({
     label,
     disabled,
+    pressed,
     onClick,
     testId,
     children,
 }: {
     label: string;
     disabled?: boolean;
+    /** A toggle that is on. */
+    pressed?: boolean;
     onClick: () => void;
     testId?: string;
     children: React.ReactNode;
@@ -341,11 +447,15 @@ function StripButton({
             scale="large"
             buttonType="text"
             aria-label={label}
+            aria-pressed={pressed}
             title={label}
             disable={disabled}
             onClick={onClick}
             data-testid={testId}
-            className="size-11 shrink-0 touch-manipulation rounded-full text-neutral-50 hover:bg-neutral-50/15 active:bg-neutral-50/25 disabled:bg-transparent disabled:text-neutral-50/30"
+            className={cn(
+                'size-11 shrink-0 touch-manipulation rounded-full text-neutral-50 hover:bg-neutral-50/15 active:bg-neutral-50/25 disabled:bg-transparent disabled:text-neutral-50/30',
+                pressed && 'bg-primary-500 hover:bg-primary-500'
+            )}
         >
             {children}
         </MyButton>

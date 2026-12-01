@@ -17,6 +17,9 @@ export interface EmbedStatus {
   playing: boolean;
   time: number;
   duration: number;
+  /** Page (html / doc): the frame can still scroll that way. */
+  canScrollUp?: boolean;
+  canScrollDown?: boolean;
 }
 
 export interface EmbedControls {

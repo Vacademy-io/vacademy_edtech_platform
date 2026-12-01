@@ -16,6 +16,7 @@ import type {
 } from '@excalidraw/excalidraw/element/types';
 import type {
     AppState,
+    BinaryFileData,
     BinaryFiles,
     ExcalidrawImperativeAPI,
     ExcalidrawInitialDataState,
@@ -39,6 +40,7 @@ import {
     isBoardEmbedLink,
     parseScene,
     readEmbedData,
+    readEmbedTitle,
     sameEmbedState,
     serializeScene,
     utf8Bytes,
@@ -64,7 +66,11 @@ import {
     strokeStyleFor,
 } from '@/components/common/class-board/board-tools';
 import type { BoardTool, InkColourKey } from '@/components/common/class-board/board-tools';
+import { itemTypeOf } from '@/components/common/class-board/board-library';
 import type { BoardLibraryItem } from '@/components/common/class-board/board-library';
+import { importDrawing, readDrawingFile } from '@/components/common/class-board/board-import';
+import { embedCanTeach, embedControlGroup } from '@/components/common/class-board/board-kinds';
+import { getPublicUrl } from '@/services/upload_file';
 import type { EmbedBox } from '@/components/common/class-board/strip-layout';
 import { saveClassBoardScene } from '@/services/class-board';
 import type { ClassBoardDetail, ClassBoardItem } from '@/services/class-board';
@@ -73,7 +79,7 @@ import { BoardToolbar } from './board-toolbar';
 import { BoardTopBar } from './board-top-bar';
 import { BoardsDialog } from './boards-dialog';
 import { ContentDrawer } from './content-drawer';
-import { captureEmbed } from './export/capture-embeds';
+import { captureEmbed, placeholderImage } from './export/capture-embeds';
 import { SaveToLectureDialog } from './export/save-to-lecture-dialog';
 import type {
     ExportScope,
@@ -82,7 +88,7 @@ import type {
 } from './export/save-to-lecture-dialog';
 import { EmbedStrips } from './embed-strips';
 import type { EmbedStripsHandle, StripEmbed, StripGeometry } from './embed-strips';
-import { BoardEmbed } from './embeds/board-embed';
+import { BoardEmbed, UnknownEmbed } from './embeds/board-embed';
 import { embedAspect } from '@/components/common/class-board/embed-aspect';
 import type { BoardBatchRef } from './use-board-library';
 import './class-board.css';
@@ -152,6 +158,8 @@ export interface BoardWorkspaceProps {
     onTeachLecture: (data: BoardEmbedData) => void;
     /** Open the lecture a board was just saved into. */
     onOpenLecture: (place: SavedLecturePlace) => void;
+    /** Open the slide behind a card in its own viewer, in a new tab. */
+    onOpenSlideInTab: (data: BoardEmbedData) => void;
 }
 
 export function BoardWorkspace({
@@ -172,6 +180,7 @@ export function BoardWorkspace({
     onKeepCopy,
     onTeachLecture,
     onOpenLecture,
+    onOpenSlideInTab,
 }: BoardWorkspaceProps) {
     const { t } = useTranslation('classBoard');
     const boardId = board.id;
@@ -313,10 +322,19 @@ export function BoardWorkspace({
                     live += 1;
                     if (element.type !== 'embeddable') continue;
                     const data = readEmbedData(element);
-                    if (data) list.push({ id: element.id, kind: data.kind, title: data.title });
+                    if (data) {
+                        list.push({
+                            id: element.id,
+                            kind: data.kind,
+                            type: itemTypeOf(data),
+                            title: data.title,
+                        });
+                    }
                 }
                 setIsEmpty(live === 0);
-                const key = list.map((item) => `${item.id}:${item.kind}:${item.title}`).join('|');
+                const key = list
+                    .map((item) => `${item.id}:${item.kind}:${item.type}:${item.title}`)
+                    .join('|');
                 if (key !== embedKeyRef.current) {
                     embedKeyRef.current = key;
                     setEmbeds(list);
@@ -362,8 +380,9 @@ export function BoardWorkspace({
         (element: NonDeleted<ExcalidrawEmbeddableElement>) => {
             const stored = readEmbedData(element);
             if (!stored) {
-                // One of ours that cannot be read: never fall back to an iframe of its link.
-                return <div className="size-full bg-neutral-200" />;
+                // One of ours that cannot be read here (a newer kind, or damaged):
+                // a titled card, never an iframe of its link. The element is kept as it is.
+                return <UnknownEmbed title={readEmbedTitle(element)} />;
             }
             // After an undo the player comes back where it was, not where it was saved.
             const live = runtime.getLive(element.id);
@@ -572,7 +591,14 @@ export function BoardWorkspace({
         const instance = apiRef.current;
         const element = instance?.getSceneElements().find((item) => item.id === id);
         const data = runtime.getLive(id) ?? (element ? readEmbedData(element) : null);
-        if (data && data.kind !== 'video') leave(() => onTeachLecture(data));
+        if (data && embedCanTeach(data.kind)) leave(() => onTeachLecture(data));
+    };
+
+    // A card's "Open": the slide's own viewer, in a new tab (the board stays open).
+    const openEmbed = (id: string) => {
+        const element = apiRef.current?.getSceneElements().find((item) => item.id === id);
+        const data = element ? readEmbedData(element) : null;
+        if (data) onOpenSlideInTab(data);
     };
 
     // ------------------------------------------------- save to lecture ---
@@ -592,14 +618,24 @@ export function BoardWorkspace({
             for (const id of exportEmbedIds(chosen)) {
                 const element = chosen.find((item) => item.id === id);
                 const stored = element ? readEmbedData(element) : null;
-                if (!element || !stored) continue;
+                if (!element) continue;
+                if (!stored) {
+                    // A kind this build does not know: a titled card.
+                    images[id] = placeholderImage(
+                        { width: element.width, height: element.height },
+                        tRef.current('embed.unknown'),
+                        readEmbedTitle(element)
+                    );
+                    placeholders += 1;
+                    continue;
+                }
                 const live = runtime.getLive(id);
                 const data = live && live.kind === stored.kind ? live : stored;
                 const shot = await captureEmbed(
                     id,
                     data,
                     { width: element.width, height: element.height },
-                    tRef.current(`kind.${data.kind}`)
+                    tRef.current(`type.${itemTypeOf(data)}`)
                 );
                 images[id] = shot.image;
                 if (shot.placeholder) placeholders += 1;
@@ -619,39 +655,108 @@ export function BoardWorkspace({
 
     // ----------------------------------------------------------- content ---
 
-    const placeItem = useCallback(async (item: BoardLibraryItem) => {
+    // "Add as drawing": a whiteboard slide's elements become the board's own,
+    // grouped and centred in what is on screen. One undo step.
+    const addDrawing = useCallback(async (fileId: string) => {
         const instance = apiRef.current;
         if (!instance) return;
-        const aspect = await embedAspect(item.data);
-        const state = instance.getAppState();
-        const elements = instance.getSceneElementsIncludingDeleted();
-        const rect = placeEmbed({
-            viewport: { width: state.width, height: state.height },
-            scrollX: state.scrollX,
-            scrollY: state.scrollY,
-            zoom: state.zoom.value,
-            aspect,
-            occupied: occupiedRects(elements),
-        });
-        const element = createEmbedElement(rect, item.data);
-        // Same placement code as Teach's "Open on board" (embed-element.ts).
-        const next = insertEmbedElement(elements, element as unknown as (typeof elements)[number]);
-        instance.updateScene({ elements: next, captureUpdate: CaptureUpdateAction.IMMEDIATELY });
-        // Placed beside another lecture, it may be off screen: bring it into view.
-        const left = (rect.x + state.scrollX) * state.zoom.value;
-        const top = (rect.y + state.scrollY) * state.zoom.value;
-        if (
-            left < 0 ||
-            top < 0 ||
-            left + rect.width * state.zoom.value > state.width ||
-            top + rect.height * state.zoom.value > state.height - TOOLBAR_INSET
-        ) {
-            const placed = instance.getSceneElements().find((item) => item.id === element.id);
-            if (placed) instance.scrollToContent(placed, { animate: true, fitToContent: false });
+        let drawing = null;
+        try {
+            const url = await getPublicUrl(fileId);
+            if (!url) throw new Error('no url');
+            const response = await fetch(url);
+            if (!response.ok) throw new Error('not found');
+            drawing = readDrawingFile(await response.json());
+        } catch (error) {
+            drawing = null;
         }
-        setFocusedId(element.id);
+        if (!drawing) {
+            toast.error(tRef.current('drawer.drawingFailed'));
+            return;
+        }
+        if (drawing.elements.length === 0) {
+            toast(tRef.current('drawer.drawingEmpty'));
+            return;
+        }
+        const state = instance.getAppState();
+        const zoom = state.zoom.value;
+        const imported = importDrawing(
+            drawing,
+            {
+                x: state.width / 2 / zoom - state.scrollX,
+                y: (state.height - TOOLBAR_INSET) / 2 / zoom - state.scrollY,
+            },
+            () => crypto.randomUUID(),
+            Date.now()
+        );
+        const files = Object.values(imported.files) as BinaryFileData[];
+        if (files.length) instance.addFiles(files);
+        const selected: Record<string, true> = {};
+        imported.ids.forEach((id) => (selected[id] = true));
+        const elements = instance.getSceneElementsIncludingDeleted();
+        instance.updateScene({
+            elements: elements.concat(imported.elements as unknown as typeof elements),
+            appState: {
+                selectedElementIds: selected,
+                selectedGroupIds: { [imported.groupId]: true },
+            },
+            captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+        });
+        // Selected and ready to be moved.
+        toolRef.current = 'select';
+        setTool('select');
+        instance.setActiveTool({ type: 'selection' });
         setDrawerOpen(false);
     }, []);
+
+    const placeItem = useCallback(
+        async (item: BoardLibraryItem) => {
+            const instance = apiRef.current;
+            if (!instance) return;
+            if (!item.data) {
+                if (item.drawingFileId) await addDrawing(item.drawingFileId);
+                return;
+            }
+            const aspect = await embedAspect(item.data);
+            const state = instance.getAppState();
+            const elements = instance.getSceneElementsIncludingDeleted();
+            const rect = placeEmbed({
+                viewport: { width: state.width, height: state.height },
+                scrollX: state.scrollX,
+                scrollY: state.scrollY,
+                zoom: state.zoom.value,
+                aspect,
+                occupied: occupiedRects(elements),
+            });
+            const element = createEmbedElement(rect, item.data);
+            // Same placement code as Teach's "Open on board" (embed-element.ts).
+            const next = insertEmbedElement(
+                elements,
+                element as unknown as (typeof elements)[number]
+            );
+            instance.updateScene({
+                elements: next,
+                captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+            });
+            // Placed beside another lecture, it may be off screen: bring it into view.
+            const left = (rect.x + state.scrollX) * state.zoom.value;
+            const top = (rect.y + state.scrollY) * state.zoom.value;
+            if (
+                left < 0 ||
+                top < 0 ||
+                left + rect.width * state.zoom.value > state.width ||
+                top + rect.height * state.zoom.value > state.height - TOOLBAR_INSET
+            ) {
+                const placed = instance.getSceneElements().find((item) => item.id === element.id);
+                if (placed)
+                    instance.scrollToContent(placed, { animate: true, fitToContent: false });
+            }
+            setFocusedId(element.id);
+            setDrawerOpen(false);
+            // eslint-disable-next-line react-hooks/exhaustive-deps
+        },
+        [addDrawing]
+    );
 
     // ---------------------------------------------------------- keyboard ---
 
@@ -673,6 +778,7 @@ export function BoardWorkspace({
                 return;
             }
             if (event.key === 'Escape') {
+                runtime.setInteractive(id, false);
                 setFocusedId(null);
                 return;
             }
@@ -683,7 +789,7 @@ export function BoardWorkspace({
             if (event.key === 'ArrowRight' || event.key === 'PageDown') controls.step(1);
             else if (event.key === 'ArrowLeft' || event.key === 'PageUp') controls.step(-1);
             else if (event.key === ' ' || event.code === 'Space') {
-                if (status.kind === 'video') controls.togglePlay?.();
+                if (embedControlGroup(status.kind) === 'media') controls.togglePlay?.();
                 else controls.step(event.shiftKey ? -1 : 1);
             } else handled = false;
             if (handled) {
@@ -764,8 +870,17 @@ export function BoardWorkspace({
                     ref={surfaceRef}
                     className="relative isolate min-h-0 flex-1 touch-none overflow-hidden"
                     style={surfaceStyle}
-                    onPointerDownCapture={() => {
+                    onPointerDownCapture={(event) => {
                         pointerDownRef.current = true;
+                        // A tap anywhere else gives an item being used back to the ink.
+                        const live = runtime.interactiveId();
+                        const target = event.target as Element | null;
+                        if (
+                            live &&
+                            !target?.closest?.('[data-board-live="true"], [data-board-strip]')
+                        ) {
+                            runtime.setInteractive(live, false);
+                        }
                     }}
                 >
                     <div className="vboard-canvas">
@@ -802,6 +917,7 @@ export function BoardWorkspace({
                         onFocus={setFocusedId}
                         onRemove={removeEmbed}
                         onTeach={teachEmbed}
+                        onOpen={openEmbed}
                     />
 
                     <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-center p-2 sm:p-3">

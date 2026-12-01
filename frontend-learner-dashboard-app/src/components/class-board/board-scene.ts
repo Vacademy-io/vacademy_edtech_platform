@@ -14,11 +14,33 @@
  *   deck  → source { base_url }            state { index }  (flat build-step index)
  *   pdf   → source { file_id }             state { page }   (0-based)
  *   video → source { url, source_type }    state { t }      (seconds)
+ * Kinds added later:
+ *   html / doc      → source {}                       state { y }  (scroll, px)
+ *   youtube         → source { url, source_type }     state { t }  (a linked video)
+ *   ai_video        → source { video_id }             state {}
+ *   audio           → source { url, source_type }     state { t }
+ *   question / quiz → source {}                       state { index, revealed }
+ *   card            → source { slide_type, doc_type } state {}
+ * `html`, `doc`, `question` and `quiz` carry no content: it is read with the
+ * learner's own slides call for chapter_id, so a learner sees only what that
+ * call gives them. A kind this build does not know is kept as an item with
+ * `data: null` (shown as the quiet "not available" card).
  *
  * Nothing here throws: anything unreadable becomes "less on the board".
  */
 
-export type BoardEmbedKind = "deck" | "pdf" | "video";
+export type BoardEmbedKind =
+  | "deck"
+  | "pdf"
+  | "video"
+  | "html"
+  | "doc"
+  | "youtube"
+  | "ai_video"
+  | "audio"
+  | "question"
+  | "quiz"
+  | "card";
 
 interface EmbedBase {
   slide_id: string;
@@ -41,7 +63,46 @@ export interface VideoEmbedData extends EmbedBase {
   source: { url: string; source_type: string };
   state: { t: number };
 }
-export type BoardEmbedData = DeckEmbedData | PdfEmbedData | VideoEmbedData;
+export interface PageEmbedData extends EmbedBase {
+  kind: "html" | "doc";
+  source: Record<string, never>;
+  state: { y: number };
+}
+export interface LinkVideoEmbedData extends EmbedBase {
+  kind: "youtube";
+  source: { url: string; source_type: string };
+  state: { t: number };
+}
+export interface AiVideoEmbedData extends EmbedBase {
+  kind: "ai_video";
+  source: { video_id: string };
+  state: Record<string, never>;
+}
+export interface AudioEmbedData extends EmbedBase {
+  kind: "audio";
+  source: { url: string; source_type: string };
+  state: { t: number };
+}
+export interface QuestionEmbedData extends EmbedBase {
+  kind: "question" | "quiz";
+  source: Record<string, never>;
+  state: { index: number; revealed: boolean };
+}
+export interface CardEmbedData extends EmbedBase {
+  kind: "card";
+  source: { slide_type: string; doc_type: string };
+  state: Record<string, never>;
+}
+export type BoardEmbedData =
+  | DeckEmbedData
+  | PdfEmbedData
+  | VideoEmbedData
+  | PageEmbedData
+  | LinkVideoEmbedData
+  | AiVideoEmbedData
+  | AudioEmbedData
+  | QuestionEmbedData
+  | CardEmbedData;
 
 /** A box on the board, in scene units. `angle` is in radians, about the box centre. */
 export interface SceneBox {
@@ -150,6 +211,42 @@ export function readEmbedData(element: unknown): BoardEmbedData | null {
       state: { t: seconds(state.t) },
     };
   }
+  if (raw.kind === "html" || raw.kind === "doc") {
+    if (!base.slide_id) return null;
+    return { ...base, kind: raw.kind, source: {}, state: { y: wholeNumber(state.y) } };
+  }
+  if (raw.kind === "youtube" || raw.kind === "audio") {
+    const url = text(source.url);
+    if (!url) return null;
+    return {
+      ...base,
+      kind: raw.kind,
+      source: { url, source_type: text(source.source_type) },
+      state: { t: seconds(state.t) },
+    };
+  }
+  if (raw.kind === "ai_video") {
+    const videoId = text(source.video_id);
+    if (!videoId) return null;
+    return { ...base, kind: "ai_video", source: { video_id: videoId }, state: {} };
+  }
+  if (raw.kind === "question" || raw.kind === "quiz") {
+    if (!base.slide_id) return null;
+    return {
+      ...base,
+      kind: raw.kind,
+      source: {},
+      state: { index: wholeNumber(state.index), revealed: state.revealed === true },
+    };
+  }
+  if (raw.kind === "card") {
+    return {
+      ...base,
+      kind: "card",
+      source: { slide_type: text(source.slide_type), doc_type: text(source.doc_type) },
+      state: {},
+    };
+  }
   return null;
 }
 
@@ -253,9 +350,22 @@ export function parseBoardScene(sceneJson: unknown): ParsedBoard {
 
 /** What identifies the content of a placed item (a change means a different player). */
 export function embedSourceKey(data: BoardEmbedData): string {
-  if (data.kind === "deck") return `deck:${data.source.base_url}`;
-  if (data.kind === "pdf") return `pdf:${data.source.file_id}`;
-  return `video:${data.source.url}`;
+  switch (data.kind) {
+    case "deck":
+      return `deck:${data.source.base_url}`;
+    case "pdf":
+      return `pdf:${data.source.file_id}`;
+    case "video":
+    case "youtube":
+    case "audio":
+      return `${data.kind}:${data.source.url}`;
+    case "ai_video":
+      return `ai_video:${data.source.video_id}`;
+    case "card":
+      return `card:${data.slide_id}:${data.source.slide_type}:${data.source.doc_type}`;
+    default:
+      return `${data.kind}:${data.chapter_id ?? ""}:${data.slide_id}`;
+  }
 }
 
 /* ── Saved position → where a player opens ─────────────────────────────── */

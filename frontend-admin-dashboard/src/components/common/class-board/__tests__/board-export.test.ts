@@ -275,3 +275,54 @@ describe('picture sizing', () => {
         });
     });
 });
+
+describe('export of the kinds added later', () => {
+    const placed = (id: string, vboard: Record<string, unknown>) =>
+        el(id, 'embeddable', {
+            x: 0,
+            y: 0,
+            width: 320,
+            height: 240,
+            link: `https://board.vacademy.io/c/${id}`,
+            customData: { vboard },
+        });
+    const question = placed('q', {
+        kind: 'question',
+        slide_id: 's5',
+        chapter_id: 'c1',
+        title: 'Q1',
+        source: {},
+        state: { index: 0, revealed: false },
+    });
+    const card = placed('card', {
+        kind: 'card',
+        slide_id: 's6',
+        chapter_id: 'c1',
+        title: 'Homework',
+        source: { slide_type: 'ASSIGNMENT', doc_type: '' },
+        state: {},
+    });
+    const future = placed('future', { kind: 'hologram', title: 'From a newer app' });
+
+    it('asks for a picture of every placed item, known kind or not', () => {
+        expect(exportEmbedIds([question, ink, card, future])).toEqual(['q', 'card', 'future']);
+    });
+
+    it('never leaves a board item in the exported slide', () => {
+        const scene = toStockScene({
+            elements: [question, card, future, ink],
+            files: {},
+            images: { q: image, card: image },
+            now: 5,
+        });
+        expect(isStockScene(scene.elements)).toBe(true);
+        expect(scene.elements.map((element) => element.type)).toEqual([
+            'image',
+            'image',
+            // No picture was made for it: a plain box, never a failure.
+            'rectangle',
+            'freedraw',
+        ]);
+        expect(Object.keys(scene.files)).toEqual([exportFileId('q'), exportFileId('card')]);
+    });
+});

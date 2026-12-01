@@ -2,10 +2,7 @@ import { useMemo, useState } from 'react';
 import {
     CaretDown,
     CaretRight,
-    FilePdf,
-    FilmStrip,
     MagnifyingGlass,
-    PresentationChart,
     Spinner,
     WarningCircle,
 } from '@phosphor-icons/react';
@@ -20,15 +17,21 @@ import {
     SheetTitle,
 } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
-import { matchesSearch } from '@/components/common/class-board/board-library';
-import type { BoardLibraryItem } from '@/components/common/class-board/board-library';
+import { LIBRARY_FILTERS, matchesSearch } from '@/components/common/class-board/board-library';
+import type {
+    BoardLibraryItem,
+    LibraryFilter,
+} from '@/components/common/class-board/board-library';
+import { ITEM_ICON } from './item-icons';
 import { useBoardLibrary } from './use-board-library';
 import type { BoardBatchRef, LibraryModule, LibrarySubject } from './use-board-library';
 
 /**
  * The content drawer: the batch's course, subject → module → lecture →
- * slides, showing only what a board can host (animated decks, PDFs, uploaded
- * videos). Tapping an item places it on the board.
+ * slides. Every slide of a lecture is here, with its type: tapping one puts it
+ * on the board — live where the board has a player for it, as drawing for a
+ * whiteboard slide, as a card that opens the slide's own viewer otherwise.
+ * The chips narrow the list to one type.
  */
 interface ContentDrawerProps {
     open: boolean;
@@ -38,11 +41,8 @@ interface ContentDrawerProps {
     onPlace: (item: BoardLibraryItem) => Promise<void>;
 }
 
-const KIND_ICON = {
-    deck: PresentationChart,
-    pdf: FilePdf,
-    video: FilmStrip,
-} as const;
+type DrawerFilter = 'all' | LibraryFilter;
+const FILTER_CHIPS: readonly DrawerFilter[] = ['all', ...LIBRARY_FILTERS];
 
 const MIN_SEARCH = 2;
 
@@ -57,6 +57,8 @@ export function ContentDrawer({ open, onOpenChange, batch, onPlace }: ContentDra
     const [openSubjects, setOpenSubjects] = useState<string[]>([]);
     const [openModules, setOpenModules] = useState<string[]>([]);
     const [placing, setPlacing] = useState<string | null>(null);
+    const [filter, setFilter] = useState<DrawerFilter>('all');
+    const shown = (item: BoardLibraryItem) => filter === 'all' || item.filter === filter;
     const searching = query.trim().length >= MIN_SEARCH;
 
     // A level with one entry is opened for the teacher (courses with fewer levels).
@@ -75,7 +77,7 @@ export function ContentDrawer({ open, onOpenChange, batch, onPlace }: ContentDra
             (subject.modules || []).forEach((module) =>
                 (module.chapters || []).forEach((chapter) =>
                     chapter.items.forEach((item) => {
-                        if (matchesSearch(item.title, query)) {
+                        if (shown(item) && matchesSearch(item.title, query)) {
                             results.push({
                                 item,
                                 path: [subject.name, module.name, chapter.name]
@@ -88,10 +90,12 @@ export function ContentDrawer({ open, onOpenChange, batch, onPlace }: ContentDra
             )
         );
         library.directItems.forEach((item) => {
-            if (matchesSearch(item.title, query)) results.push({ item, path: '' });
+            if (shown(item) && matchesSearch(item.title, query)) results.push({ item, path: '' });
         });
         return results;
-    }, [searching, subjects, library.directItems, query]);
+        // `shown` only depends on `filter`.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [searching, subjects, library.directItems, query, filter]);
 
     const toggle = (list: string[], id: string) =>
         list.indexOf(id) >= 0 ? list.filter((item) => item !== id) : list.concat(id);
@@ -107,8 +111,17 @@ export function ContentDrawer({ open, onOpenChange, batch, onPlace }: ContentDra
     };
 
     const renderItem = (item: BoardLibraryItem, path?: string) => {
-        const Icon = KIND_ICON[item.kind];
+        const Icon = ITEM_ICON[item.type];
         const busy = placing === item.slideId;
+        const typeLabel = t(`type.${item.type}`);
+        // What a tap does when it is not a live item.
+        const how =
+            item.kind === 'presentation'
+                ? t('drawer.asDrawing')
+                : item.kind === 'card'
+                  ? t('drawer.asCard')
+                  : '';
+        const caption = [typeLabel, how, path].filter(Boolean).join(' · ');
         return (
             <li key={`${item.chapterId ?? ''}:${item.slideId}`}>
                 <MyButton
@@ -119,6 +132,7 @@ export function ContentDrawer({ open, onOpenChange, batch, onPlace }: ContentDra
                     disable={placing !== null}
                     onClick={() => void place(item)}
                     data-testid={`board-item-${item.slideId}`}
+                    data-item-type={item.type}
                 >
                     {busy ? (
                         <Spinner size={22} className="shrink-0 animate-spin text-primary-500" />
@@ -127,11 +141,9 @@ export function ContentDrawer({ open, onOpenChange, batch, onPlace }: ContentDra
                     )}
                     <span className="flex min-w-0 flex-1 flex-col">
                         <span className="break-words text-body font-semibold text-neutral-700">
-                            {item.title || t(`kind.${item.kind}`)}
+                            {item.title || typeLabel}
                         </span>
-                        <span className="text-caption text-neutral-500">
-                            {path ? `${t(`kind.${item.kind}`)} · ${path}` : t(`kind.${item.kind}`)}
-                        </span>
+                        <span className="text-caption text-neutral-500">{caption}</span>
                     </span>
                 </MyButton>
             </li>
@@ -146,11 +158,13 @@ export function ContentDrawer({ open, onOpenChange, batch, onPlace }: ContentDra
                 {module.failed && (
                     <p className="text-caption text-danger-600">{t('drawer.error')}</p>
                 )}
-                {module.chapters && module.chapters.every((c) => c.items.length === 0) && (
-                    <p className="text-caption text-neutral-500">{t('drawer.emptyModule')}</p>
+                {module.chapters && module.chapters.every((c) => !c.items.some(shown)) && (
+                    <p className="text-caption text-neutral-500">
+                        {t(filter === 'all' ? 'drawer.emptyModule' : 'drawer.emptyFilter')}
+                    </p>
                 )}
                 {(module.chapters || [])
-                    .filter((chapter) => chapter.items.length > 0)
+                    .filter((chapter) => chapter.items.some(shown))
                     .map((chapter) => (
                         <div key={chapter.id} className="flex flex-col gap-2">
                             {chapter.name && (
@@ -159,7 +173,7 @@ export function ContentDrawer({ open, onOpenChange, batch, onPlace }: ContentDra
                                 </p>
                             )}
                             <ul className="flex flex-col gap-2">
-                                {chapter.items.map((item) => renderItem(item))}
+                                {chapter.items.filter(shown).map((item) => renderItem(item))}
                             </ul>
                         </div>
                     ))}
@@ -247,6 +261,27 @@ export function ContentDrawer({ open, onOpenChange, batch, onPlace }: ContentDra
                     />
                 </div>
 
+                <div
+                    className="-mx-1 flex shrink-0 gap-2 overflow-x-auto px-1 pb-1"
+                    role="group"
+                    aria-label={t('drawer.filterLabel')}
+                >
+                    {FILTER_CHIPS.map((chip) => (
+                        <MyButton
+                            key={chip}
+                            type="button"
+                            buttonType={filter === chip ? 'primary' : 'secondary'}
+                            scale="medium"
+                            aria-pressed={filter === chip}
+                            className="h-10 shrink-0 touch-manipulation rounded-full px-4 sm:min-w-0"
+                            onClick={() => setFilter(chip)}
+                            data-testid={`board-filter-${chip}`}
+                        >
+                            {t(`drawer.filter.${chip}`)}
+                        </MyButton>
+                    ))}
+                </div>
+
                 <div className="min-h-0 flex-1 overflow-y-auto pe-1">
                     {!batch && <p className="text-body text-neutral-500">{t('drawer.noBatch')}</p>}
                     {library.loading && <Loading label={t('drawer.loading')} />}
@@ -284,9 +319,11 @@ export function ContentDrawer({ open, onOpenChange, batch, onPlace }: ContentDra
                         </div>
                     ) : (
                         <div className="flex flex-col gap-2">
-                            {library.directItems.length > 0 && (
+                            {library.directItems.some(shown) && (
                                 <ul className="flex flex-col gap-2">
-                                    {library.directItems.map((item) => renderItem(item))}
+                                    {library.directItems
+                                        .filter(shown)
+                                        .map((item) => renderItem(item))}
                                 </ul>
                             )}
                             {subjects.map((subject) =>
