@@ -165,6 +165,109 @@ class ResultNotificationServiceTest {
                 .containsEntry("assessment_name", "UnlockX - Class 10");
     }
 
+    // ── Parents ──
+
+    private static Map<String, Object> parentRow(String userId, Map<String, Object>... contacts) {
+        return Map.of("user_id", userId, "contacts", List.of(contacts));
+    }
+
+    private static Map<String, Object> contact(String relation, String name, String mobile, String email) {
+        Map<String, Object> c = new java.util.HashMap<>();
+        c.put("relation", relation);
+        c.put("name", name);
+        c.put("mobile", mobile);
+        c.put("email", email);
+        return c;
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void parentsGetATextOnlyWhatsAppWithTheMarksUnderTheirOwnNames() {
+        when(adminCore.getParentContacts(List.of("u-a1"))).thenReturn(List.of(parentRow("u-a1",
+                contact("FATHER", "Rakesh", "919414000001", null),
+                contact("MOTHER", "Sunita", "919999999999", null)))); // = learner's own number: skipped
+        when(notifications.sendWhatsAppTemplate(any(), any(), any(), any(), any(), any(), any())).thenReturn(true);
+        var parents = new ResultNotificationService.Parents(null, Map.of("name", "result_parent",
+                "setting_json", "{\"language_code\":\"en\",\"header_type\":\"NONE\"}"));
+
+        int sent = service.sendToParents(List.of(new ResultNotificationService.Item(attempt("a1", null, "919999999999", null), null, VARS)),
+                "as1", "inst", new ResultNotificationService.Templates(null, null, parents));
+
+        assertThat(sent).isEqualTo(1);
+        ArgumentCaptor<List<UnifiedSendRequest.Recipient>> rs = ArgumentCaptor.forClass(List.class);
+        verify(notifications).sendWhatsAppTemplate(eq("inst"), eq("result_parent"), eq("en"), rs.capture(),
+                isNull(), eq("ASSESSMENT_REPORT_PARENT"), eq("as1"));
+        var vars = rs.getValue().get(0).getVariables();
+        assertThat(rs.getValue().get(0).getPhone()).isEqualTo("919414000001");
+        assertThat(vars).containsEntry("parent_name", "Rakesh").containsEntry("relation", "father")
+                .containsEntry("student_name", "Riya Verma").containsEntry("test_name", "UnlockX - Class 10")
+                .containsEntry("marks", "70").containsEntry("total_marks", "100").doesNotContainKey("_headerUrl");
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void aDocumentParentTemplateCarriesTheSamePdfAndSkipsLearnersWithout() {
+        when(adminCore.getParentContacts(any())).thenReturn(List.of(
+                parentRow("u-a1", contact("FATHER", null, "919414000001", null)),
+                parentRow("u-a2", contact("FATHER", null, "919414000002", null))));
+        when(files.getPublicUrlForFileId("checked-1")).thenReturn("https://cdn/checked-1.pdf");
+        when(notifications.sendWhatsAppTemplate(any(), any(), any(), any(), any(), any(), any())).thenReturn(true);
+        var parents = new ResultNotificationService.Parents(null, Map.of("name", "result_parent_doc",
+                "setting_json", "{\"language_code\":\"en\",\"header_type\":\"DOCUMENT\"}"));
+
+        int sent = service.sendToParents(List.of(
+                        new ResultNotificationService.Item(attempt("a1", null, null, null), null, VARS, "checked-1"),
+                        new ResultNotificationService.Item(attempt("a2", null, null, null), null, VARS)), // no PDF
+                "as1", "inst", new ResultNotificationService.Templates(null, null, parents));
+
+        assertThat(sent).isEqualTo(1);
+        ArgumentCaptor<List<UnifiedSendRequest.Recipient>> rs = ArgumentCaptor.forClass(List.class);
+        verify(notifications).sendWhatsAppTemplate(any(), any(), any(), rs.capture(), eq("document"), any(), any());
+        assertThat(rs.getValue()).hasSize(1);
+        assertThat(rs.getValue().get(0).getVariables()).containsEntry("_headerUrl", "https://cdn/checked-1.pdf")
+                .containsEntry("parent_name", "Parent");
+    }
+
+    @Test
+    void parentsGetTheEmailWithThePdfButNotAtTheLearnersOwnAddress() {
+        when(adminCore.getParentContacts(any())).thenReturn(List.of(parentRow("u-a1",
+                contact("FATHER", "Rakesh", null, "rakesh@x.com"),
+                contact("MOTHER", "Sunita", null, "R@X.COM"))));            // the learner's own address
+        var parents = new ResultNotificationService.Parents(
+                Map.of("content", "<p>Dear {{parent_name}}, {{student_name}} scored {{score}}</p>"), null);
+
+        int sent = service.sendToParents(List.of(new ResultNotificationService.Item(attempt("a1", "r@x.com", null, null), new byte[]{1}, VARS)),
+                "as1", "inst", new ResultNotificationService.Templates(null, null, parents));
+
+        assertThat(sent).isEqualTo(1);
+        ArgumentCaptor<AttachmentNotificationDTO> dto = ArgumentCaptor.forClass(AttachmentNotificationDTO.class);
+        verify(notifications).sendAttachmentEmailToUsers(dto.capture(), eq("inst"));
+        assertThat(dto.getValue().getSource()).isEqualTo("ASSESSMENT_REPORT_PARENT");
+        assertThat(dto.getValue().getUsers()).hasSize(1);
+        var user = dto.getValue().getUsers().get(0);
+        assertThat(user.getChannelId()).isEqualTo("rakesh@x.com");
+        assertThat(user.getPlaceholders()).containsEntry("parent_name", "Rakesh").containsEntry("score", "70");
+        assertThat(user.getAttachments()).hasSize(1);
+    }
+
+    @Test
+    void noParentTemplateMeansNoLookupAndNothingSent() {
+        int sent = service.sendToParents(List.of(new ResultNotificationService.Item(attempt("a1", "r@x.com", "919999999999", "f1"), new byte[]{1}, VARS)),
+                "as1", "inst", new ResultNotificationService.Templates(Map.of("content", "x"), Map.of("name", "learner")));
+        assertThat(sent).isZero();
+        verify(adminCore, never()).getParentContacts(any());
+        verifyNoInteractions(notifications);
+    }
+
+    @Test
+    void resolveLooksUpTheParentTemplatesToo() {
+        when(adminCore.resolveResultTemplate("inst", "as1", "WHATSAPP", "PARENT")).thenReturn(Map.of("name", "result_parent"));
+        var t = service.resolve("inst", "as1");
+        assertThat(t.parents()).isNotNull();
+        assertThat(t.parents().hasAny()).isTrue();
+        assertThat(ResultNotificationService.updated("Unit Test").parents()).isNull();
+    }
+
     @Test
     void noWhatsAppTemplateMeansNoWhatsApp() {
         int sent = service.sendWhatsApps(List.of(new ResultNotificationService.Item(attempt("a1", null, "919999999999", "f1"), null, VARS)),

@@ -431,18 +431,52 @@ public class AdminCoreServiceClient {
      * cannot be reached; keys: template_id, name, type, subject, content, setting_json, level.
      */
     public Map<String, Object> resolveResultTemplate(String instituteId, String assessmentId, String channel) {
+        return resolveResultTemplate(instituteId, assessmentId, channel, null);
+    }
+
+    /** As above for an audience: null/LEARNER, or PARENT (no DEFAULT: null unless a parent template is bound). */
+    public Map<String, Object> resolveResultTemplate(String instituteId, String assessmentId, String channel, String audience) {
         try {
             String route = "/admin-core-service/internal/v1/assessment-result-notification/resolve?institute_id=" + instituteId
-                    + (StringUtils.hasText(assessmentId) ? "&assessment_id=" + assessmentId : "") + "&template_type=" + channel;
+                    + (StringUtils.hasText(assessmentId) ? "&assessment_id=" + assessmentId : "") + "&template_type=" + channel
+                    + (StringUtils.hasText(audience) ? "&audience=" + audience : "");
             ResponseEntity<String> response = internalClientUtils.makeHmacRequest(
                     clientName, "GET", adminCoreServiceBaseUrl, route, null);
             if (response.getStatusCode() == HttpStatus.OK && StringUtils.hasText(response.getBody())) {
-                return objectMapper.readValue(utf8(response.getBody()), Map.class);
+                Map<String, Object> template = objectMapper.readValue(utf8(response.getBody()), Map.class);
+                // A parent template must say so: an admin_core without parent templates ignores
+                // ?audience and answers with the learner's (or DEFAULT) one, which must not reach parents.
+                if ("PARENT".equalsIgnoreCase(audience) && !"PARENT".equals(template.get("audience"))) {
+                    return null;
+                }
+                return template;
             }
         } catch (Exception e) {
             log.warn("Result template lookup failed for assessment {} ({}): {}", assessmentId, channel, e.getMessage());
         }
         return null;
+    }
+
+    /**
+     * The parents (father, mother, guardian) on these learners' profiles, each with a mobile and/or
+     * email: [{"user_id": ..., "contacts": [{"relation", "name", "mobile", "email"}]}]. Empty on any
+     * failure: parents are then simply not messaged.
+     */
+    @SuppressWarnings("unchecked")
+    public List<Map<String, Object>> getParentContacts(List<String> userIds) {
+        if (userIds == null || userIds.isEmpty()) {
+            return List.of();
+        }
+        try {
+            ResponseEntity<String> response = internalClientUtils.makeHmacRequest(clientName, "POST", adminCoreServiceBaseUrl,
+                    "/admin-core-service/internal/v1/assessment-result-notification/parent-contacts", userIds);
+            if (response.getStatusCode() == HttpStatus.OK && StringUtils.hasText(response.getBody())) {
+                return objectMapper.readValue(utf8(response.getBody()), List.class);
+            }
+        } catch (Exception e) {
+            log.warn("Parent contact lookup failed for {} learner(s): {}", userIds.size(), e.getMessage());
+        }
+        return List.of();
     }
 
     /**
