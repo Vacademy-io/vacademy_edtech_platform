@@ -11,6 +11,7 @@ import vacademy.io.admin_core_service.features.notification.enums.NotificationEv
 import vacademy.io.admin_core_service.features.notification.enums.NotificationSourceType;
 import vacademy.io.admin_core_service.features.notification.enums.NotificationTemplateType;
 import vacademy.io.admin_core_service.features.notification.service.NotificationTemplateBindingService;
+import vacademy.io.admin_core_service.features.notification.service.ResultWhatsAppTemplateService;
 import vacademy.io.admin_core_service.features.parent_link.dto.CredentialTemplateConfigDTO;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.exceptions.VacademyException;
@@ -30,6 +31,7 @@ public class ResultNotificationTemplateController {
     private static final NotificationEventType EVENT = NotificationEventType.ASSESSMENT_RESULT_RELEASED;
 
     private final NotificationTemplateBindingService bindings;
+    private final ResultWhatsAppTemplateService whatsAppTemplates;
     private final TemplateRepository templates;
     private final InstituteAccessValidator access;
 
@@ -67,6 +69,28 @@ public class ResultNotificationTemplateController {
             bindings.set(EVENT, instituteId, channel, templateId);
         }
         return ResponseEntity.ok().build();
+    }
+
+    /**
+     * Picks a template from the WhatsApp template builder by name. It has no admin_core row until
+     * it is first picked; {@link ResultWhatsAppTemplateService#adopt} checks it (approved, Document
+     * header) and makes one, which is then bound like any other template.
+     */
+    @PostMapping("/admin-core-service/assessment-result-notification/v1/template/whatsapp")
+    public ResponseEntity<CredentialTemplateConfigDTO> setWhatsApp(@RequestAttribute("user") CustomUserDetails user,
+                                                                   @RequestParam String instituteId,
+                                                                   @RequestParam String templateName,
+                                                                   @RequestParam(required = false) String language,
+                                                                   @RequestParam(required = false) String assessmentId) {
+        access.requireInstituteAdmin(user, instituteId);
+        Template template = whatsAppTemplates.adopt(instituteId, templateName, language);
+        NotificationTemplateType channel = NotificationTemplateType.WHATSAPP;
+        if (StringUtils.hasText(assessmentId)) {
+            bindings.set(EVENT, NotificationSourceType.ASSESSMENT, assessmentId, channel, template.getId());
+            return ResponseEntity.ok(bindings.get(EVENT, NotificationSourceType.ASSESSMENT, assessmentId, channel));
+        }
+        bindings.set(EVENT, instituteId, channel, template.getId());
+        return ResponseEntity.ok(bindings.get(EVENT, instituteId, channel));
     }
 
     @DeleteMapping("/admin-core-service/assessment-result-notification/v1/template")

@@ -9,7 +9,9 @@
     "whatsapp": {
         "label": "WhatsApp de résultat",
         "description": "Envoyé seulement si un modèle est choisi. Il doit être approuvé par WhatsApp avec un en-tête Document, qui contient le rapport PDF.",
-        "placeholder": "Pas de message WhatsApp"
+        "placeholder": "Pas de message WhatsApp",
+        "empty": "Aucun modèle WhatsApp approuvé avec un en-tête Document pour l'instant. Créez-en un dans Modèles WhatsApp ; il apparaîtra ici une fois approuvé par WhatsApp.",
+        "loadFailed": "Impossible de charger vos modèles WhatsApp."
     },
     "variablesHelp": "Valeurs utilisables dans les modèles :",
     "loading": "Chargement…",

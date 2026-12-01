@@ -9,7 +9,9 @@
     "whatsapp": {
         "label": "Result WhatsApp",
         "description": "Sent only when a template is chosen. It must be approved by WhatsApp with a Document header, which carries the report PDF.",
-        "placeholder": "No WhatsApp message"
+        "placeholder": "No WhatsApp message",
+        "empty": "No approved WhatsApp template with a Document header yet. Create one in WhatsApp Templates; it appears here once WhatsApp approves it.",
+        "loadFailed": "Could not load your WhatsApp templates."
     },
     "variablesHelp": "Values you can use in templates:",
     "loading": "Loading…",
