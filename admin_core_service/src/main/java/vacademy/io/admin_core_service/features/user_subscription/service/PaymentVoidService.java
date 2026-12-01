@@ -270,7 +270,8 @@ public class PaymentVoidService {
     public void requireNoRefundOnRecord(PaymentLog paymentLog) {
         if (feeRefundRepository != null && paymentLog != null && paymentLog.getId() != null
                 && feeRefundRepository.existsLiveForPayment(paymentLog.getId())) {
-            throw new VacademyException(org.springframework.http.HttpStatus.BAD_REQUEST,
+            throw new vacademy.io.admin_core_service.features.fee_control.service.FeeControlRefusal(
+                    vacademy.io.admin_core_service.features.fee_control.service.FeeControlRefusal.REFUND_ON_RECORD,
                     "This payment has a refund or a return on record, so it cannot be voided or deleted.");
         }
     }

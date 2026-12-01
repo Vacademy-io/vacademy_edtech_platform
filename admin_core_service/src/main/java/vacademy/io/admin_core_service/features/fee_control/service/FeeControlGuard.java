@@ -5,7 +5,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import org.springframework.web.context.request.RequestAttributes;
@@ -106,12 +105,12 @@ public class FeeControlGuard {
         LocalDate today = LocalDate.now(state.zone());
         LocalDate typed = paymentDate != null ? BusinessDates.dayOf(paymentDate) : today;
         LocalDate business = BusinessDates.of(typed, LocalDateTime.now(), state.zone());
-        refuse(newPaymentRefusal(state.settings(), state.lockedThrough(), today, typed, business));
+        refuse(newPaymentRefusalOf(state.settings(), state.lockedThrough(), today, typed, business));
         if (state.settings().dayClose()) {
             Collection<String> filedUnder = centres == null ? null : centres.get();
-            refuse(closedRefusal(closedCentres(instituteId, business), filedUnder, business));
+            refuse(closedRefusalOf(closedCentres(instituteId, business), filedUnder, business));
             if (!typed.equals(business)) {
-                refuse(closedRefusal(closedCentres(instituteId, typed), filedUnder, typed));
+                refuse(closedRefusalOf(closedCentres(instituteId, typed), filedUnder, typed));
             }
         }
     }
@@ -160,9 +159,9 @@ public class FeeControlGuard {
         if (state.inert() || businessDate == null) {
             return;
         }
-        refuse(lockRefusal(state.lockedThrough(), businessDate));
+        refuse(lockRefusalOf(state.lockedThrough(), businessDate));
         if (countedInDayClose && state.settings().dayClose()) {
-            refuse(closedRefusal(closedCentres(instituteId, businessDate),
+            refuse(closedRefusalOf(closedCentres(instituteId, businessDate),
                     Collections.singletonList(subOrgId), businessDate));
         }
     }
@@ -204,29 +203,48 @@ public class FeeControlGuard {
 
     // ------------------------------------------------------------------ the decisions
 
+    /** A refusal: the sentence shown and the code that names the rule ({@link FeeControlRefusal}). */
+    record Refusal(String code, String message) {
+    }
+
+    private static String sentence(Refusal refusal) {
+        return refusal == null ? null : refusal.message();
+    }
+
     /** Why a new payment is refused, or null. {@code typed} is the date stored, {@code business} the day it counts on. */
     static String newPaymentRefusal(FeeControlSettings.Values settings, LocalDate lockedThrough, LocalDate today,
             LocalDate typed, LocalDate business) {
+        return sentence(newPaymentRefusalOf(settings, lockedThrough, today, typed, business));
+    }
+
+    static Refusal newPaymentRefusalOf(FeeControlSettings.Values settings, LocalDate lockedThrough, LocalDate today,
+            LocalDate typed, LocalDate business) {
         if (!settings.allowFutureDatedPayments() && typed.isAfter(today)) {
-            return "A payment cannot be dated after today (" + DAY.format(today) + ").";
+            return new Refusal(FeeControlRefusal.FUTURE_DATE,
+                    "A payment cannot be dated after today (" + DAY.format(today) + ").");
         }
         if (settings.maxBackdateDays() != null) {
             LocalDate earliest = today.minusDays(settings.maxBackdateDays());
             if (typed.isBefore(earliest)) {
-                return settings.maxBackdateDays() == 0
+                return new Refusal(FeeControlRefusal.BACKDATE_LIMIT, settings.maxBackdateDays() == 0
                         ? "A payment can only be dated today (" + DAY.format(today) + ")."
                         : "A payment can be dated at most " + settings.maxBackdateDays()
                                 + (settings.maxBackdateDays() == 1 ? " day" : " days") + " back (earliest "
-                                + DAY.format(earliest) + ").";
+                                + DAY.format(earliest) + ").");
             }
         }
-        String locked = lockRefusal(lockedThrough, typed);
-        return locked != null ? locked : lockRefusal(lockedThrough, business);
+        Refusal locked = lockRefusalOf(lockedThrough, typed);
+        return locked != null ? locked : lockRefusalOf(lockedThrough, business);
     }
 
     static String lockRefusal(LocalDate lockedThrough, LocalDate day) {
+        return sentence(lockRefusalOf(lockedThrough, day));
+    }
+
+    static Refusal lockRefusalOf(LocalDate lockedThrough, LocalDate day) {
         if (lockedThrough != null && day != null && !day.isAfter(lockedThrough)) {
-            return "Payments dated on or before " + DAY.format(lockedThrough) + " are locked.";
+            return new Refusal(FeeControlRefusal.PERIOD_LOCKED,
+                    "Payments dated on or before " + DAY.format(lockedThrough) + " are locked.");
         }
         return null;
     }
@@ -236,6 +254,10 @@ public class FeeControlGuard {
      * @param filedUnder    the centre(s) the payment is filed under; null or blank = the institute
      */
     static String closedRefusal(Set<String> closedCentres, Collection<String> filedUnder, LocalDate day) {
+        return sentence(closedRefusalOf(closedCentres, filedUnder, day));
+    }
+
+    static Refusal closedRefusalOf(Set<String> closedCentres, Collection<String> filedUnder, LocalDate day) {
         if (closedCentres == null || closedCentres.isEmpty()) {
             return null;
         }
@@ -244,15 +266,16 @@ public class FeeControlGuard {
         for (String centre : centres) {
             boolean institute = !StringUtils.hasText(centre);
             if (closedCentres.contains(institute ? "" : centre)) {
-                return DAY.format(day) + (institute ? " is closed." : " is closed for this centre.");
+                return new Refusal(FeeControlRefusal.DAY_CLOSED,
+                        DAY.format(day) + (institute ? " is closed." : " is closed for this centre."));
             }
         }
         return null;
     }
 
-    private static void refuse(String reason) {
-        if (reason != null) {
-            throw new VacademyException(HttpStatus.BAD_REQUEST, reason);
+    private static void refuse(Refusal refusal) {
+        if (refusal != null) {
+            throw new FeeControlRefusal(refusal.code(), refusal.message());
         }
     }
 

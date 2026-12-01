@@ -4,7 +4,6 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
@@ -17,7 +16,6 @@ import vacademy.io.admin_core_service.features.centre.service.CollectionRights;
 import vacademy.io.admin_core_service.features.institute.service.setting.InstituteSettingService;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.exceptions.ForbiddenException;
-import vacademy.io.common.exceptions.VacademyException;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -115,7 +113,7 @@ public class FeeApprovals {
     public static void requireNotOwnRequest(CustomUserDetails decider, String requestedByUserId) {
         if (decider != null && StringUtils.hasText(requestedByUserId)
                 && requestedByUserId.equals(decider.getUserId())) {
-            throw new VacademyException(HttpStatus.BAD_REQUEST,
+            throw new FeeControlRefusal(FeeControlRefusal.OWN_REQUEST,
                     "A request cannot be approved or rejected by the person who raised it.");
         }
     }
@@ -323,7 +321,7 @@ public class FeeApprovals {
 
     private static void refuse(String reason) {
         if (reason != null) {
-            throw new VacademyException(HttpStatus.BAD_REQUEST, reason);
+            throw new FeeControlRefusal(FeeControlRefusal.APPROVAL_REQUIRED, reason);
         }
     }
 

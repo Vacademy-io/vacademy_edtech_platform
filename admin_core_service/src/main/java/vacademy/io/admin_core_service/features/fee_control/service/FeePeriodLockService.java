@@ -123,6 +123,6 @@ public class FeePeriodLockService {
     }
 
     private static VacademyException refused(String message) {
-        return new VacademyException(HttpStatus.BAD_REQUEST, message);
+        return new FeeControlRefusal(FeeControlRefusal.INVALID_REQUEST, message);
     }
 }

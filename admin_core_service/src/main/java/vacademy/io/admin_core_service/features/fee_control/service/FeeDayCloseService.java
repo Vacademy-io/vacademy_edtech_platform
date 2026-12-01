@@ -173,7 +173,7 @@ public class FeeDayCloseService {
         instituteAccessValidator.requireInstituteAdmin(user, close.getInstituteId());
         requireEnabled(close.getInstituteId());
         if (!FeeDayClose.STATUS_CLOSED.equals(close.getStatus())) {
-            throw refused("This day is not closed.");
+            throw new FeeControlRefusal(FeeControlRefusal.WRONG_STATUS, "This day is not closed.");
         }
         if (!StringUtils.hasText(reason)) {
             throw refused("Give the reason for reopening this day.");
@@ -332,7 +332,7 @@ public class FeeDayCloseService {
 
     private void requireEnabled(String instituteId) {
         if (!feeControlGuard.dayCloseEnabled(instituteId)) {
-            throw refused("Day close is not enabled for this institute.");
+            throw new FeeControlRefusal(FeeControlRefusal.NOT_ENABLED, "Day close is not enabled for this institute.");
         }
     }
 
@@ -486,7 +486,7 @@ public class FeeDayCloseService {
     }
 
     private static VacademyException alreadyClosed(LocalDate day) {
-        return refused(DAY.format(day) + " is already closed.");
+        return new FeeControlRefusal(FeeControlRefusal.DAY_CLOSED, DAY.format(day) + " is already closed.");
     }
 
     private static String trim(String value, int max) {
@@ -498,6 +498,6 @@ public class FeeDayCloseService {
     }
 
     private static VacademyException refused(String message) {
-        return new VacademyException(HttpStatus.BAD_REQUEST, message);
+        return new FeeControlRefusal(FeeControlRefusal.INVALID_REQUEST, message);
     }
 }

@@ -334,7 +334,7 @@ public class FeeRefundService {
                 RefundMath.refundable(amountOf(payment), standing.completed(),
                         refundRepository.sumRefunds(payment.getId(), OPEN)));
         if (refusal != null) {
-            throw refused(refusal);
+            throw refused(FeeControlRefusal.AMOUNT_NOT_REFUNDABLE, refusal);
         }
         Map<String, BigDecimal> chosen = chosen(request.getReopenBills());
         split(amount, chosen, standing); // refused now, not at completion, when the choice does not add up
@@ -356,13 +356,14 @@ public class FeeRefundService {
 
     @Transactional
     public FeeRefundDTO decide(CustomUserDetails user, String refundId, boolean approve, String note) {
-        FeeRefund refund = refundRepository.findForUpdate(refundId).orElseThrow(() -> refused("Refund not found"));
+        FeeRefund refund = refundRepository.findForUpdate(refundId).orElseThrow(() -> refused(FeeControlRefusal.NOT_FOUND, "Refund not found"));
         String instituteId = refund.getInstituteId();
         requireStaffOf(user, instituteId);
         requireEnabled(instituteId);
         feeApprovals.requireMayDecideFor(user, instituteId, refund.getSubOrgId(), refund.getUserId());
         if (!FeeRefund.KIND_REFUND.equals(refund.getKind()) || !FeeRefund.REQUESTED.equals(refund.getStatus())) {
-            throw refused("This refund is not waiting for a decision (status: " + refund.getStatus() + ").");
+            throw refused(FeeControlRefusal.WRONG_STATUS,
+                    "This refund is not waiting for a decision (status: " + refund.getStatus() + ").");
         }
         FeeApprovals.requireNotOwnRequest(user, refund.getRequestedBy());
         refund.setStatus(approve ? FeeRefund.APPROVED : FeeRefund.REJECTED);
@@ -374,14 +375,14 @@ public class FeeRefundService {
 
     @Transactional
     public FeeRefundDTO complete(CustomUserDetails user, String refundId, RefundCompleteDTO how) {
-        FeeRefund refund = refundRepository.findForUpdate(refundId).orElseThrow(() -> refused("Refund not found"));
+        FeeRefund refund = refundRepository.findForUpdate(refundId).orElseThrow(() -> refused(FeeControlRefusal.NOT_FOUND, "Refund not found"));
         String instituteId = refund.getInstituteId();
         requireStaffOf(user, instituteId);
         requireEnabled(instituteId);
         PaymentLog payment = paymentOf(instituteId, refund.getPaymentLogId());
         requireMayHandle(user, instituteId, payment);
         if (!FeeRefund.KIND_REFUND.equals(refund.getKind()) || !FeeRefund.APPROVED.equals(refund.getStatus())) {
-            throw refused(FeeRefund.REQUESTED.equals(refund.getStatus())
+            throw refused(FeeControlRefusal.WRONG_STATUS, FeeRefund.REQUESTED.equals(refund.getStatus())
                     ? "This refund has not been approved yet."
                     : "This refund cannot be completed (status: " + refund.getStatus() + ").");
         }
@@ -405,7 +406,7 @@ public class FeeRefundService {
         String refusal = RefundMath.amountRefusal(refund.getAmount(),
                 RefundMath.refundable(amountOf(payment), standing.completed(), BigDecimal.ZERO));
         if (refusal != null) {
-            throw refused(refusal);
+            throw refused(FeeControlRefusal.AMOUNT_NOT_REFUNDABLE, refusal);
         }
         RefundMath.Split split = split(refund.getAmount(), chosen(refund.getReopenJson()), standing);
 
@@ -470,14 +471,16 @@ public class FeeRefundService {
             throw refused("The charge must be above zero, or left out.");
         }
         if (!PaymentDateDefaults.isHandRecorded(payment.getVendor())) {
-            throw refused("Only a payment recorded by hand can be marked as returned.");
+            throw refused(FeeControlRefusal.PAYMENT_NOT_ELIGIBLE, "Only a payment recorded by hand can be marked as returned.");
         }
         lock(payment);
         if (!"PAID".equalsIgnoreCase(payment.getPaymentStatus())) {
-            throw refused("Only a paid payment can be marked as returned (status: " + payment.getPaymentStatus() + ").");
+            throw refused(FeeControlRefusal.PAYMENT_NOT_ELIGIBLE,
+                    "Only a paid payment can be marked as returned (status: " + payment.getPaymentStatus() + ").");
         }
         if (refundRepository.existsLiveForPayment(payment.getId())) {
-            throw refused("This payment has a refund on record, so it cannot be marked as returned.");
+            throw refused(FeeControlRefusal.REFUND_ON_RECORD,
+                    "This payment has a refund on record, so it cannot be marked as returned.");
         }
         PaymentVoidResultDTO undone;
         try {
@@ -537,7 +540,7 @@ public class FeeRefundService {
 
     private void requireEnabled(String instituteId) {
         if (!feeControlGuard.settingsOf(instituteId).refunds()) {
-            throw refused("Refunds are not enabled for this institute.");
+            throw refused(FeeControlRefusal.NOT_ENABLED, "Refunds are not enabled for this institute.");
         }
     }
 
@@ -565,7 +568,7 @@ public class FeeRefundService {
             throw refused("payment_log_id is required");
         }
         PaymentLog payment = paymentLogRepository.findById(paymentLogId)
-                .orElseThrow(() -> refused("Payment not found"));
+                .orElseThrow(() -> refused(FeeControlRefusal.NOT_FOUND, "Payment not found"));
         try {
             paymentVoidService.assertBelongsToInstitute(payment, instituteId);
         } catch (VacademyException e) {
@@ -578,10 +581,11 @@ public class FeeRefundService {
         try {
             paymentVoidService.refuseShopPayment(payment, "refund this payment here");
         } catch (VacademyException e) {
-            throw refused(e.getMessage());
+            throw refused(FeeControlRefusal.PAYMENT_NOT_ELIGIBLE, e.getMessage());
         }
         if (!"PAID".equalsIgnoreCase(payment.getPaymentStatus())) {
-            throw refused("Only a paid payment can be refunded (status: " + payment.getPaymentStatus() + ").");
+            throw refused(FeeControlRefusal.PAYMENT_NOT_ELIGIBLE,
+                    "Only a paid payment can be refunded (status: " + payment.getPaymentStatus() + ").");
         }
     }
 
@@ -804,6 +808,10 @@ public class FeeRefundService {
     }
 
     private static VacademyException refused(String message) {
-        return new VacademyException(HttpStatus.BAD_REQUEST, message);
+        return refused(FeeControlRefusal.INVALID_REQUEST, message);
+    }
+
+    private static VacademyException refused(String code, String message) {
+        return new FeeControlRefusal(code, message);
     }
 }
