@@ -21,6 +21,7 @@ public class LeaveApplicationDTO {
     private String id;
     private String employeeId;
     private String employeeCode;
+    private String employeeName;
     private String instituteId;
     private String leaveTypeId;
     private String leaveTypeName;

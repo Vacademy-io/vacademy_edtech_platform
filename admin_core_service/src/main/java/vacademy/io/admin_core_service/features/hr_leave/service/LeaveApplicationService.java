@@ -55,6 +55,9 @@ import java.util.stream.Collectors;
 public class LeaveApplicationService {
 
     @Autowired
+    private vacademy.io.admin_core_service.features.hr_employee.service.HrUserDirectory hrUserDirectory;
+
+    @Autowired
     private LeaveApplicationRepository leaveApplicationRepository;
 
     @Autowired
@@ -442,7 +445,9 @@ public class LeaveApplicationService {
         Pageable pageable = PageRequest.of(pageNo, pageSize);
         Page<LeaveApplication> page = leaveApplicationRepository.findByFilters(
                 instituteId, status, employeeId, pageable);
-        return page.map(this::toDTO);
+        Map<String, String> names = hrUserDirectory.namesByUserId(
+                page.getContent().stream().map(a -> a.getEmployee().getUserId()).toList());
+        return page.map(a -> withName(toDTO(a), a, names));
     }
 
     @Transactional(readOnly = true)
@@ -456,9 +461,16 @@ public class LeaveApplicationService {
         }
         List<LeaveApplication> applications = leaveApplicationRepository
                 .findPendingForManagerInInstitute(managerUserId, instituteId);
+        Map<String, String> names = hrUserDirectory.namesByUserId(
+                applications.stream().map(a -> a.getEmployee().getUserId()).toList());
         return applications.stream()
-                .map(this::toDTO)
+                .map(a -> withName(toDTO(a), a, names))
                 .collect(Collectors.toList());
+    }
+
+    private static LeaveApplicationDTO withName(LeaveApplicationDTO dto, LeaveApplication a, Map<String, String> names) {
+        dto.setEmployeeName(names.get(a.getEmployee().getUserId()));
+        return dto;
     }
 
     /**
