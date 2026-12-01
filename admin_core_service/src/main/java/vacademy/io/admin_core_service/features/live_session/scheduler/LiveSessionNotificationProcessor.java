@@ -1199,6 +1199,56 @@ public class LiveSessionNotificationProcessor {
     }
 
     /**
+     * The registration confirmation for one public-form registrant, with their personal join link,
+     * on the channels the class chose — sent only when the class has it switched on (wizard,
+     * "When someone registers"). On a paid class it is sent once the registration is paid.
+     * Times are those of the class's next upcoming schedule; a class with nothing upcoming
+     * sends nothing. Never throws.
+     */
+    public void sendRegistrationConfirmation(String registrationId) {
+        try {
+            Optional<String> sessionIdOpt = guestRecipientService.findSessionId(registrationId);
+            if (sessionIdOpt.isEmpty()) {
+                return;
+            }
+            String sessionId = sessionIdOpt.get();
+            Optional<LiveSessionNotificationConfig> config = notificationConfigRepository
+                    .findBySessionIdAndNotificationType(sessionId, NotificationTypeEnum.ON_REGISTRATION.name());
+            if (config.isEmpty() || !Boolean.TRUE.equals(config.get().getEnabled())) {
+                return;
+            }
+            Optional<GuestRecipient> guest = guestRecipientService.findRecipient(registrationId);
+            Optional<LiveSession> sessionOpt = liveSessionRepository.findById(sessionId);
+            if (guest.isEmpty() || sessionOpt.isEmpty()) {
+                return;
+            }
+            LiveSession session = sessionOpt.get();
+            if (!isPublic(session)
+                    || attendanceOnlyModeService.suppressesLearnerNotifications(session.getInstituteId(), sessionId)) {
+                return;
+            }
+            SessionSchedule schedule = findEarliestUpcomingSchedule(sessionScheduleRepository.findBySessionId(sessionId));
+            if (schedule == null) {
+                System.out.println("Registration confirmation skipped: no upcoming schedule for session " + sessionId);
+                return;
+            }
+
+            Set<String> channels = parseChannels(config.get().getChannels());
+            if (channels.contains("EMAIL")) {
+                NotificationDTO notification = buildGuestEmailNotification(session, schedule,
+                        NotificationEventType.LIVE_CLASS_ON_REGISTRATION, LiveClassAction.REGISTERED,
+                        List.of(guest.get()));
+                if (!notification.getUsers().isEmpty()) {
+                    notificationService.sendEmailViaUnified(notification, session.getInstituteId());
+                }
+            }
+        } catch (Exception e) {
+            System.out.println("Registration confirmation failed for registration " + registrationId
+                    + ": " + e.getMessage());
+        }
+    }
+
+    /**
      * Registrant messages are for public classes only. A private class's registration rows come
      * from logged-in learners paying in the app, who already get the learner messages.
      */
