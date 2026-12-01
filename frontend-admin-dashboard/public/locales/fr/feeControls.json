@@ -9,6 +9,10 @@
             "title": "Rien à afficher ici pour le moment",
             "body": "La clôture de journée, les remboursements et les approbations ne sont pas activés pour votre établissement, ou vous n'y participez pas.",
             "bodyAdmin": "La clôture de journée, les remboursements et l'approbation des remises sont désactivés. Activez ce dont vous avez besoin dans Paramètres → Contrôles des frais."
+        },
+        "noAccess": {
+            "title": "Rien ici pour vous",
+            "body": "Les contrôles des frais sont activés pour votre établissement, mais les approbations, les remboursements et la clôture de journée sont gérés par d'autres membres du personnel."
         }
     },
     "tabs": {
@@ -298,7 +302,8 @@
             "APPROVED": "Approuvé, non versé",
             "REJECTED": "Refusé",
             "COMPLETED": "Remboursé",
-            "RETURNED": "Retourné"
+            "RETURNED": "Retourné",
+            "WITHDRAWN": "Retirée"
         },
         "kind": {
             "REFUND": "Remboursements",
@@ -312,16 +317,23 @@
         },
         "summary": {
             "title": "Encaissé, remboursé et net",
-            "description": "Les remboursements sont affichés à part et ne sont jamais déduits du montant encaissé.",
+            "description": "Paiements saisis à la main, remboursements et paiements retournés sur la période, comptés comme pour la clôture de journée. Les remboursements sont affichés à part et ne sont jamais déduits du montant encaissé.",
             "loadFailed": "Impossible de charger les totaux des remboursements.",
             "collected": "Encaissé",
-            "collectedHint": "Paiements reçus sur cette période",
+            "collectedHint": "{{count}} paiements enregistrés sur cette période",
             "refunded": "Remboursé",
             "refundedHint": "{{count}} remboursements versés sur cette période",
             "net": "Net",
             "netHint": "Encaissé moins remboursé",
             "unknown": "Indisponible",
-            "rowCount": "{{count}} remboursements"
+            "rowCount": "{{count}} remboursements",
+            "collectedHint_one": "{{count}} paiement enregistré sur cette période",
+            "refundedHint_one": "{{count}} remboursement versé sur cette période",
+            "returned": "Retournés impayés",
+            "returnedHint": "{{count}} paiements retournés ; hors encaissé",
+            "returnedHint_one": "{{count}} paiement retourné ; hors encaissé",
+            "outsideNote": "{{amount}} du montant remboursé concernent des paiements en ligne, qui ne font pas partie de l'encaissé ; ils ne sont donc pas déduits du net.",
+            "rowCount_one": "{{count}} remboursement"
         },
         "list": {
             "title": "Remboursements et paiements retournés",
@@ -362,6 +374,7 @@
         "figures": {
             "total": "Enregistré à la main",
             "payments": "{{count}} paiements",
+            "payments_one": "{{count}} paiement",
             "expectedCash": "Espèces attendues",
             "expectedCashHint": "Paiements enregistrés en espèces",
             "cashSplit": "{{collected}} encaissés moins {{refunded}} remboursés en espèces",
@@ -431,11 +444,45 @@
             "title": "Journées avec paiements non clôturées ({{count}})",
             "row": "{{count}} paiements · {{amount}}",
             "showAll": "Afficher les {{count}}",
-            "showLess": "Afficher moins"
+            "showLess": "Afficher moins",
+            "row_one": "{{count}} paiement · {{amount}}"
         },
         "noCentre": {
             "title": "Aucune journée à clôturer",
             "body": "La clôture est faite par un administrateur de l'établissement, ou par le personnel qui encaisse les frais, pour son propre lieu de travail."
         }
+    },
+    "withdraw": {
+        "action": "Retirer",
+        "done": "Demande retirée.",
+        "failed": "Impossible de retirer la demande.",
+        "reasonOptional": "Motif (facultatif)",
+        "confirm": {
+            "refund": "Retirer la demande de remboursement de {{amount}} ?",
+            "refundBody": "La demande est retirée et le montant qu'elle réservait sur le paiement redevient disponible. Rien n'a été versé.",
+            "concession": "Retirer la demande de remise de {{amount}} ?",
+            "concessionBody": "La demande est retirée et l'échéance reste telle qu'elle était."
+        }
+    },
+    "standing": {
+        "state": {
+            "REFUND_PENDING": "Remboursement en attente",
+            "PARTLY_REFUNDED": "Partiellement remboursé",
+            "REFUNDED": "Remboursé",
+            "RETURNED": "Retourné (rejeté)"
+        },
+        "paid": "{{amount}} payés",
+        "refunded": "{{amount}} remboursés",
+        "net": "{{amount}} net",
+        "pending": "{{amount}} de remboursement en attente",
+        "returned": "{{amount}} retournés impayés"
+    },
+    "history": {
+        "refund": "Remboursement",
+        "returned": "Retourné (rejeté)"
+    },
+    "learnerPayments": {
+        "title": "Paiements enregistrés sur des échéances",
+        "description": "Ces paiements n'ont pas de ligne propre dans l'historique ci-dessous."
     }
 }

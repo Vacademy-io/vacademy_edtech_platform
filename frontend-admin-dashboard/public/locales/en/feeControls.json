@@ -9,6 +9,10 @@
             "title": "Nothing to show here yet",
             "body": "Day close, refunds and approvals are not turned on for your institute, or you do not have a part in them.",
             "bodyAdmin": "Day close, refunds and discount approval are turned off. Turn on what you need in Settings → Fee controls."
+        },
+        "noAccess": {
+            "title": "Nothing here for you",
+            "body": "Fee controls are on for your institute, but approvals, refunds and day close are handled by other staff."
         }
     },
     "tabs": {
@@ -298,7 +302,8 @@
             "APPROVED": "Approved, not paid out",
             "REJECTED": "Rejected",
             "COMPLETED": "Refunded",
-            "RETURNED": "Returned"
+            "RETURNED": "Returned",
+            "WITHDRAWN": "Withdrawn"
         },
         "kind": {
             "REFUND": "Refunds",
@@ -312,16 +317,23 @@
         },
         "summary": {
             "title": "Collected, refunded and net",
-            "description": "Refunds are shown on their own and are never taken out of the collected figure.",
+            "description": "Hand-recorded payments, refunds and returned payments for the period, counted the same way as day close. Refunds are shown on their own and are never taken out of the collected figure.",
             "loadFailed": "Could not load the refund totals.",
             "collected": "Collected",
-            "collectedHint": "Payments received in this period",
+            "collectedHint": "{{count}} payments recorded in this period",
             "refunded": "Refunded",
             "refundedHint": "{{count}} refunds paid out in this period",
             "net": "Net",
             "netHint": "Collected less refunded",
             "unknown": "Not available",
-            "rowCount": "{{count}} refunds"
+            "rowCount": "{{count}} refunds",
+            "collectedHint_one": "{{count}} payment recorded in this period",
+            "refundedHint_one": "{{count}} refund paid out in this period",
+            "returned": "Returned unpaid",
+            "returnedHint": "{{count}} payments came back; not in collected",
+            "returnedHint_one": "{{count}} payment came back; not in collected",
+            "outsideNote": "{{amount}} of the refunded amount went back on online payments, which are not part of Collected, so it is not taken off Net.",
+            "rowCount_one": "{{count}} refund"
         },
         "list": {
             "title": "Refunds and returned payments",
@@ -362,6 +374,7 @@
         "figures": {
             "total": "Recorded by hand",
             "payments": "{{count}} payments",
+            "payments_one": "{{count}} payment",
             "expectedCash": "Cash expected",
             "expectedCashHint": "Payments recorded as cash",
             "cashSplit": "{{collected}} collected less {{refunded}} refunded in cash",
@@ -431,11 +444,45 @@
             "title": "Days with payments that are not closed ({{count}})",
             "row": "{{count}} payments · {{amount}}",
             "showAll": "Show all {{count}}",
-            "showLess": "Show fewer"
+            "showLess": "Show fewer",
+            "row_one": "{{count}} payment · {{amount}}"
         },
         "noCentre": {
             "title": "No day to close",
             "body": "Day close is done by an institute admin, or by staff who collect fees, for the place they work at."
         }
+    },
+    "withdraw": {
+        "action": "Withdraw",
+        "done": "Request withdrawn.",
+        "failed": "Could not withdraw the request.",
+        "reasonOptional": "Reason (optional)",
+        "confirm": {
+            "refund": "Withdraw the refund request of {{amount}}?",
+            "refundBody": "The request is taken back and the amount it held on the payment is free again. Nothing has been paid out.",
+            "concession": "Withdraw the concession request of {{amount}}?",
+            "concessionBody": "The request is taken back and the instalment stays as it was."
+        }
+    },
+    "standing": {
+        "state": {
+            "REFUND_PENDING": "Refund waiting",
+            "PARTLY_REFUNDED": "Partly refunded",
+            "REFUNDED": "Refunded",
+            "RETURNED": "Returned (bounced)"
+        },
+        "paid": "{{amount}} paid",
+        "refunded": "{{amount}} refunded",
+        "net": "{{amount}} net",
+        "pending": "{{amount}} refund waiting",
+        "returned": "{{amount}} returned unpaid"
+    },
+    "history": {
+        "refund": "Refund",
+        "returned": "Returned (bounced)"
+    },
+    "learnerPayments": {
+        "title": "Payments recorded against instalments",
+        "description": "These payments have no line of their own in the history below."
     }
 }

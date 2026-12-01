@@ -25,6 +25,8 @@ export const PERIOD_LOCK_QUERY_KEY = 'fee-control-period-lock';
 export const DAY_CLOSE_QUERY_KEY = 'fee-control-day-close';
 export const REFUNDS_QUERY_KEY = 'fee-control-refunds';
 export const PENDING_APPROVALS_QUERY_KEY = 'fee-control-approvals-pending';
+export const FEE_CONTROL_ME_QUERY_KEY = 'fee-control-me';
+export const PAYMENT_STANDING_QUERY_KEY = 'fee-control-payment-standing';
 
 /** What the day close routes understand as "the institute itself, no centre". */
 export const NO_CENTRE = 'NONE';
@@ -202,8 +204,24 @@ export interface FeeRefusal {
 }
 
 /**
- * The server names the rule in plain words only (there is no code), so the rule is told from
- * the wording FeeControlGuard and FeeApprovals use. An unknown wording still shows as it came.
+ * The server names the rule with a `code` beside its sentence (FeeControlRefusal). These are
+ * the codes this app has something to say about; any other code shows the sentence alone.
+ */
+const REFUSAL_CODES: Readonly<Record<string, FeeRefusalKind>> = {
+    PERIOD_LOCKED: 'PERIOD_LOCK',
+    DAY_CLOSED: 'DAY_CLOSED',
+    BACKDATE_LIMIT: 'BACKDATE_LIMIT',
+    FUTURE_DATE: 'FUTURE_DATE',
+    APPROVAL_REQUIRED: 'NEEDS_APPROVAL',
+    OWN_REQUEST: 'OWN_REQUEST',
+    REFUND_ON_RECORD: 'HAS_REFUND',
+    NOT_ENABLED: 'NOT_ENABLED',
+};
+
+/**
+ * Fallback for an answer without a code (a server that predates the codes, or a refusal that
+ * was re-worded on its way out): the rule is told from the wording FeeControlGuard and
+ * FeeApprovals use. An unknown wording still shows as it came.
  */
 const REFUSAL_PATTERNS: ReadonlyArray<readonly [FeeRefusalKind, RegExp]> = [
     ['PERIOD_LOCK', /\bare locked\.?$/i],
@@ -228,6 +246,18 @@ export function serverMessage(error: unknown): string | null {
     return null;
 }
 
+/** The `code` the server sent with a refusal, if any. */
+export function serverCode(error: unknown): string | null {
+    const data = (error as { response?: { data?: unknown } } | null | undefined)?.response?.data;
+    const code = (data as { code?: unknown } | null | undefined)?.code;
+    return typeof code === 'string' && code.trim() ? code.trim().toUpperCase() : null;
+}
+
+/** The rule a server code names, when this app knows it. */
+export function kindOfRefusalCode(code: string | null | undefined): FeeRefusalKind | null {
+    return (code && REFUSAL_CODES[code.trim().toUpperCase()]) || null;
+}
+
 export function classifyFeeRefusal(message: string | null | undefined): FeeRefusalKind | null {
     const text = (message ?? '').trim();
     if (!text) return null;
@@ -243,8 +273,72 @@ export function classifyFeeRefusal(message: string | null | undefined): FeeRefus
  */
 export function feeRefusal(error: unknown): FeeRefusal | null {
     const message = serverMessage(error);
-    return message ? { kind: classifyFeeRefusal(message), message } : null;
+    if (!message) return null;
+    const code = serverCode(error);
+    // The code decides; the wording is read only when no code came.
+    return { kind: code ? kindOfRefusalCode(code) : classifyFeeRefusal(message), message };
 }
+
+// ── What the signed-in user may do ──────────────────────────────────────────
+
+export interface FeeControlCentre {
+    id: string;
+    name: string;
+}
+
+/** `GET /fee-control/me`: each flag is the same check its routes make. */
+export interface FeeControlMe {
+    can_decide: boolean;
+    can_manage_lock: boolean;
+    can_reopen_day: boolean;
+    /** Centres whose days this user may preview, close and list. */
+    close_centres: FeeControlCentre[];
+    can_close_institute_level: boolean;
+    can_view_refunds: boolean;
+    can_request_refund: boolean;
+}
+
+/** Nothing is allowed: what applies until the server has said otherwise. */
+export const FEE_CONTROL_ME_NONE: FeeControlMe = {
+    can_decide: false,
+    can_manage_lock: false,
+    can_reopen_day: false,
+    close_centres: [],
+    can_close_institute_level: false,
+    can_view_refunds: false,
+    can_request_refund: false,
+};
+
+/** The answer as the screens use it: anything missing or unreadable counts as "no". */
+export function readFeeControlMe(data: unknown): FeeControlMe {
+    const d = (isPlainObject(data) ? data : {}) as Record<string, unknown>;
+    const centres = Array.isArray(d.close_centres) ? d.close_centres : [];
+    return {
+        can_decide: d.can_decide === true,
+        can_manage_lock: d.can_manage_lock === true,
+        can_reopen_day: d.can_reopen_day === true,
+        close_centres: centres
+            .filter((c): c is RawSetting => isPlainObject(c) && typeof c.id === 'string' && !!c.id)
+            .map((c) => ({
+                id: c.id as string,
+                name: typeof c.name === 'string' && c.name.trim() ? c.name : (c.id as string),
+            })),
+        can_close_institute_level: d.can_close_institute_level === true,
+        can_view_refunds: d.can_view_refunds === true,
+        can_request_refund: d.can_request_refund === true,
+    };
+}
+
+/** True when the user may close a day somewhere: a centre, or the institute itself. */
+export const canCloseSomewhere = (me: FeeControlMe): boolean =>
+    me.can_close_institute_level || me.close_centres.length > 0;
+
+export const fetchFeeControlMe = async (instituteId: string): Promise<FeeControlMe> => {
+    const res = await authenticatedAxiosInstance.get(`${FEE_CONTROL_BASE}/me`, {
+        params: { instituteId },
+    });
+    return readFeeControlMe(res.data);
+};
 
 // ── Money and dates ──────────────────────────────────────────────────────────
 
@@ -609,6 +703,8 @@ export interface FeeRefund {
     decided_by?: string | null;
     decided_at?: string | null;
     decision_note?: string | null;
+    /** Taken back by its requester (or an admin); stored with status REJECTED. */
+    withdrawn?: boolean;
     completed_by?: string | null;
     completed_at?: string | null;
     created_at?: string | null;
@@ -638,17 +734,166 @@ export interface RefundTotal {
     refund_mode?: string | null;
     refunded: number;
     count: number;
+    /** Per-centre totals only. */
+    collected?: number | null;
+    collected_count?: number | null;
+    returned?: number | null;
+    net?: number | null;
 }
 
+/**
+ * Collected, refunded and net for a date range, on the footing of day close: the same
+ * payments (hand-recorded and paid), business dates and centres. One answer, so the three
+ * figures always belong together.
+ */
 export interface RefundSummary {
     institute_id?: string | null;
     from?: string | null;
     to?: string | null;
+    time_zone?: string | null;
+    collected: number;
+    collected_count: number;
     refunded: number;
+    /** The number of refunds (same as refunded_count). */
     count: number;
+    refunded_count: number;
+    /** The part of `refunded` that went back on payments not counted in `collected`. */
+    refunded_outside_collected: number;
+    net: number;
+    /** Payments returned unpaid: in neither collected nor refunded. */
+    returned: number;
+    returned_count: number;
     by_centre: RefundTotal[];
     rows: RefundTotal[];
 }
+
+/** The summary as the screens use it: every figure a number, every list a list. */
+export function readRefundSummary(data: unknown): RefundSummary {
+    const d = (isPlainObject(data) ? data : {}) as Partial<RefundSummary>;
+    const refundedCount = amountOf(d.refunded_count ?? d.count);
+    return {
+        ...d,
+        collected: amountOf(d.collected),
+        collected_count: amountOf(d.collected_count),
+        refunded: amountOf(d.refunded),
+        count: refundedCount,
+        refunded_count: refundedCount,
+        refunded_outside_collected: amountOf(d.refunded_outside_collected),
+        net: amountOf(d.net),
+        returned: amountOf(d.returned),
+        returned_count: amountOf(d.returned_count),
+        by_centre: Array.isArray(d.by_centre) ? d.by_centre : [],
+        rows: Array.isArray(d.rows) ? d.rows : [],
+    };
+}
+
+// ── Where a payment stands ───────────────────────────────────────────────────
+
+export type RefundState = 'NONE' | 'REFUND_PENDING' | 'PARTLY_REFUNDED' | 'REFUNDED' | 'RETURNED';
+
+/**
+ * Where a recorded payment stands for refunds and returns. `id` is what was asked about (a
+ * payment's id, or the id of the fee receipt issued for it); `payment_log_id` is the payment
+ * itself, which is what the refund and return routes are given.
+ */
+export interface PaymentStanding {
+    id: string;
+    payment_log_id: string;
+    user_id?: string | null;
+    sub_org_id?: string | null;
+    payment_amount: number;
+    currency?: string | null;
+    payment_status?: string | null;
+    vendor?: string | null;
+    hand_recorded: boolean;
+    payment_mode?: string | null;
+    payment_reference?: string | null;
+    payment_date?: string | null;
+    recorded_at?: string | null;
+    refunded_amount: number;
+    pending_amount: number;
+    net_amount: number;
+    refundable_balance: number;
+    refund_state: RefundState;
+    /** A refund or return is on record: the payment cannot be voided or deleted. */
+    refund_on_record: boolean;
+    /** The payment has its own line in the learner's account history. */
+    in_account_history: boolean;
+    completed_refund_ids: string[];
+    can_request_refund: boolean;
+    can_mark_returned: boolean;
+}
+
+const REFUND_STATES: ReadonlySet<string> = new Set([
+    'NONE',
+    'REFUND_PENDING',
+    'PARTLY_REFUNDED',
+    'REFUNDED',
+    'RETURNED',
+]);
+
+export function readPaymentStanding(data: unknown): PaymentStanding | null {
+    if (!isPlainObject(data)) return null;
+    const d = data as Partial<PaymentStanding>;
+    const paymentLogId = typeof d.payment_log_id === 'string' ? d.payment_log_id : '';
+    if (!paymentLogId) return null;
+    const state = String(d.refund_state ?? '').toUpperCase();
+    return {
+        ...d,
+        id: typeof d.id === 'string' && d.id ? d.id : paymentLogId,
+        payment_log_id: paymentLogId,
+        payment_amount: amountOf(d.payment_amount),
+        hand_recorded: d.hand_recorded === true,
+        refunded_amount: amountOf(d.refunded_amount),
+        pending_amount: amountOf(d.pending_amount),
+        net_amount: amountOf(d.net_amount),
+        refundable_balance: amountOf(d.refundable_balance),
+        refund_state: (REFUND_STATES.has(state) ? state : 'NONE') as RefundState,
+        refund_on_record: d.refund_on_record === true,
+        in_account_history: d.in_account_history === true,
+        completed_refund_ids: Array.isArray(d.completed_refund_ids)
+            ? d.completed_refund_ids.filter((id): id is string => typeof id === 'string')
+            : [],
+        can_request_refund: d.can_request_refund === true,
+        can_mark_returned: d.can_mark_returned === true,
+    };
+}
+
+const readStandings = (data: unknown): PaymentStanding[] =>
+    (Array.isArray(data) ? data : [])
+        .map(readPaymentStanding)
+        .filter((row): row is PaymentStanding => row !== null);
+
+/** The server answers about at most this many payments at a time. */
+export const MAX_STANDING_IDS = 200;
+
+/**
+ * Where these payments stand. `ids` are payment ids or fee-receipt ids; one that names no
+ * payment of the institute, or one this user may not see, is simply absent from the answer.
+ */
+export const fetchPaymentStandings = async (
+    instituteId: string,
+    ids: string[]
+): Promise<PaymentStanding[]> => {
+    const asked = Array.from(new Set(ids.filter(Boolean))).slice(0, MAX_STANDING_IDS);
+    if (asked.length === 0) return [];
+    const res = await authenticatedAxiosInstance.post(
+        `${FEE_CONTROL_BASE}/refunds/payments/standing`,
+        { institute_id: instituteId, ids: asked }
+    );
+    return readStandings(res.data);
+};
+
+/** A learner's paid and returned payments in the institute, newest first, however recorded. */
+export const fetchLearnerPaymentStandings = async (
+    instituteId: string,
+    userId: string
+): Promise<PaymentStanding[]> => {
+    const res = await authenticatedAxiosInstance.get(`${FEE_CONTROL_BASE}/refunds/payments`, {
+        params: { instituteId, userId },
+    });
+    return readStandings(res.data);
+};
 
 export interface PendingConcession {
     student_fee_payment_id: string;
@@ -726,14 +971,7 @@ export const fetchRefundSummary = async (
             to: options.to || undefined,
         },
     });
-    const d = (res.data ?? {}) as Partial<RefundSummary>;
-    return {
-        ...d,
-        refunded: amountOf(d.refunded),
-        count: amountOf(d.count),
-        by_centre: Array.isArray(d.by_centre) ? d.by_centre : [],
-        rows: Array.isArray(d.rows) ? d.rows : [],
-    };
+    return readRefundSummary(res.data);
 };
 
 export const requestRefund = async (input: {
@@ -763,6 +1001,32 @@ export const decideRefund = async (
     );
     return res.data as FeeRefund;
 };
+
+/** The requester (or an institute admin) takes back a request that is still waiting. */
+export const withdrawRefund = async (refundId: string, reason?: string): Promise<FeeRefund> => {
+    const res = await authenticatedAxiosInstance.post(
+        `${FEE_CONTROL_BASE}/refunds/${encodeURIComponent(refundId)}/withdraw`,
+        { note: reason?.trim() || null }
+    );
+    return res.data as FeeRefund;
+};
+
+/** How a withdrawn request's stored note begins (FeeRefund.WITHDRAWN_NOTE on the server). */
+const WITHDRAWN_NOTE = /^WITHDRAWN(?::\s*)?/;
+
+/** The reason given when a request was withdrawn, without the stored marker; '' when none. */
+export const withdrawReason = (refund: Pick<FeeRefund, 'decision_note'>): string =>
+    (refund.decision_note ?? '').replace(WITHDRAWN_NOTE, '').trim();
+
+/** A request still waiting can be taken back by whoever raised it, or by an institute admin. */
+export const canWithdrawRefund = (
+    refund: Pick<FeeRefund, 'kind' | 'status' | 'requested_by'>,
+    userId: string,
+    isAdmin: boolean
+): boolean =>
+    String(refund.kind ?? '').toUpperCase() === 'REFUND' &&
+    String(refund.status ?? '').toUpperCase() === 'REQUESTED' &&
+    (isAdmin || (!!userId && refund.requested_by === userId));
 
 export const completeRefund = async (
     refundId: string,
