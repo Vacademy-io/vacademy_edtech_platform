@@ -118,8 +118,13 @@ export const PayrollEntriesTab = ({
                                 muted(row.original)
                             )}
                         >
-                            {row.original.employee_code ?? '—'}
+                            {row.original.employee_name ?? row.original.employee_code ?? '—'}
                         </span>
+                        {row.original.employee_name && row.original.employee_code && (
+                            <span className="text-caption text-neutral-500">
+                                {row.original.employee_code}
+                            </span>
+                        )}
                         {row.original.hold_reason && (
                             <span className="flex items-center gap-1 text-caption text-warning-600">
                                 <PauseCircle size={12} weight="fill" />

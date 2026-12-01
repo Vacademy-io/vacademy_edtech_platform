@@ -16,11 +16,15 @@ import vacademy.io.admin_core_service.features.hr_payroll.repository.PayrollEntr
 import vacademy.io.common.exceptions.VacademyException;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Service
 public class PayrollEntryService {
+
+    @Autowired
+    private vacademy.io.admin_core_service.features.hr_employee.service.HrUserDirectory hrUserDirectory;
 
     @Autowired
     private PayrollEntryRepository payrollEntryRepository;
@@ -36,7 +40,13 @@ public class PayrollEntryService {
         // Scoped load throws if the run isn't in the validated institute
         payrollRunService.loadScoped(payrollRunId, instituteId);
         List<PayrollEntry> entries = payrollEntryRepository.findByPayrollRunIdOrderByEmployeeEmployeeCodeAsc(payrollRunId);
-        return entries.stream().map(this::toDTO).collect(Collectors.toList());
+        Map<String, String> names = hrUserDirectory.namesByUserId(entries.stream()
+                .filter(e -> e.getEmployee() != null).map(e -> e.getEmployee().getUserId()).toList());
+        return entries.stream().map(e -> {
+            PayrollEntryDTO dto = toDTO(e);
+            if (e.getEmployee() != null) dto.setEmployeeName(names.get(e.getEmployee().getUserId()));
+            return dto;
+        }).collect(Collectors.toList());
     }
 
     @Transactional(readOnly = true)
