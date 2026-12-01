@@ -325,11 +325,13 @@ export default function SessionStatusCard({
             session: getTerminology(ContentTerms.Session, SystemTerms.Session),
           })}
         </p>
-        <div className="bg-primary-50 border border-primary-100 rounded-lg px-4 py-2 mt-1">
-          <span className="text-sm font-medium text-primary-500 break-all">
-            {alreadyRegisteredEmail}
-          </span>
-        </div>
+        {alreadyRegisteredEmail && (
+          <div className="bg-primary-50 border border-primary-100 rounded-lg px-4 py-2 mt-1">
+            <span className="text-sm font-medium text-primary-500 break-all">
+              {alreadyRegisteredEmail}
+            </span>
+          </div>
+        )}
       </CardHeader>
 
       <CardContent className="pt-4 px-6 pb-6">
