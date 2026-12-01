@@ -41,6 +41,9 @@
         "processFailed": "We couldn't read this file. Try a different one?",
         "readFailed": "Something went wrong while reading your file. Try again?",
         "extractionFailed": "We couldn't finish this extraction. Want to try again?",
-        "generateFailed": "We couldn't pull questions out of this file. Try a different one?"
+        "generateFailed": "We couldn't pull questions out of this file. Try a different one?",
+        "notEnoughCredits": "Your institute is out of AI credits, so this paper wasn't extracted. Add credits and try again.",
+        "notEnoughCreditsDetail": "Extracting this paper needs about {{needed}} AI credits, but your institute has {{available}} left. Add credits and try again.",
+        "usageLimit": "Your institute has reached its AI usage limit, so this paper wasn't extracted. Please contact your admin."
     }
 }
