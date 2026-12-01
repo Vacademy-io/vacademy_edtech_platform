@@ -36,6 +36,7 @@ import {
 } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { isDeletablePayment, isVoidablePayment } from '@/services/payment-logs';
+import { PaymentRefundActions } from '@/components/fee-controls/PaymentRefundActions';
 import {
     VoidPaymentDialog,
     type VoidPaymentTarget,
@@ -932,6 +933,17 @@ const TransactionHistory = ({
                                     >
                                         {t('voidPayment.action')}
                                     </button>
+                                )}
+                                {/* Shown only while the institute has refunds turned on. */}
+                                {isPaymentLine && (
+                                    <PaymentRefundActions
+                                        layout="inline"
+                                        paymentLogId={entry.reference_id}
+                                        vendor={entry.payment_vendor}
+                                        paymentStatus={entry.payment_status}
+                                        amount={entry.amount}
+                                        currency={entry.currency}
+                                    />
                                 )}
                                 {canDelete && (
                                     <button
