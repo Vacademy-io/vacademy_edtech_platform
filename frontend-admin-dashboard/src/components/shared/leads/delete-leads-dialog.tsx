@@ -80,7 +80,9 @@ export const DeleteLeadsDialog = ({
         enabled: open && !isBulk && !!userId && !!instituteId,
     });
 
-    const liveMemberships = (memberships ?? []).filter(
+    // The cache key is shared with the lead profile; guard the shape so a non-array
+    // answer can't crash the side panel.
+    const liveMemberships = (Array.isArray(memberships) ? memberships : []).filter(
         (m) => (m.audience_status ?? 'ACTIVE').toUpperCase() !== 'INACTIVE'
     );
     const otherCampaignCount = Math.max(0, liveMemberships.length - 1);
