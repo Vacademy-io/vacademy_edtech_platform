@@ -20,6 +20,7 @@ import {
 } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import { nanoid } from 'nanoid';
+import { toast } from 'sonner';
 import { PdfUploadSection } from '../pdf-upload/pdf-upload-section';
 import { FieldPalette } from '../field-palette/field-palette';
 import { ImageAnnotationEditor } from '../pdf-editor/pdf-annotation-editor';
@@ -244,7 +245,7 @@ export const PdfAnnotationStep = ({
             !session.fieldMappings ||
             session.fieldMappings.length === 0
         ) {
-            alert(t('alerts.missingFields'));
+            toast.error(t('alerts.missingFields'));
             return;
         }
 
@@ -279,15 +280,17 @@ export const PdfAnnotationStep = ({
             await downloadManager.downloadGenerationResult(result, false); // Individual downloads for now
             downloadManager.downloadGenerationSummary(result);
 
-            alert(
+            // The message has one line per count, so keep its line breaks.
+            toast.success(
                 t('alerts.generationSuccess', {
                     successCount: result.successCount,
                     errorCount: result.errorCount,
-                })
+                }),
+                { className: 'whitespace-pre-line' }
             );
         } catch (error) {
             console.error('Certificate generation failed:', error);
-            alert(
+            toast.error(
                 t('alerts.generationFailed', {
                     message: error instanceof Error ? error.message : t('alerts.unknownError'),
                 })
