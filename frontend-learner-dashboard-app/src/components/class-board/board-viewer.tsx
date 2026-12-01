@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 import type { BoardView, ParsedBoard } from "./board-scene";
 import { looseElementBounds } from "./board-ink";
 import { sheetStyle } from "./board-background";
-import { embedControlGroup } from "./board-kinds";
+import { embedCanInteract, embedControlGroup } from "./board-kinds";
 import { createBoardRuntime } from "./board-runtime";
 import { buildSections, neighbourSection } from "./board-sections";
 import {
@@ -33,6 +33,7 @@ import {
   placeStrip,
   rectToScreen,
   rectsIntersect,
+  separateStrips,
   unionRects,
   wheelIntent,
   zoomAt,
@@ -382,6 +383,39 @@ export default function BoardViewer({ board, name, onBack }: BoardViewerProps) {
     e.preventDefault();
   };
 
+  /* ── Item controls ─────────────────────────────────────────────────── */
+
+  // Where each item's strip sits; neighbours' strips never lie on each other.
+  const stripPlaces = useMemo(() => {
+    if (!viewport) return null;
+    const widths: Record<string, number> = {};
+    const strips = [];
+    for (const item of board.embeds) {
+      if (!item.data || !mounted.has(item.id)) continue;
+      const kind = item.data.kind;
+      const group = embedControlGroup(kind);
+      // A kind with no controls of its own (a card) has no strip.
+      if (group === "none" && !embedCanInteract(kind)) continue;
+      const width = group === "media" ? Math.min(400, viewport.width - 16) : 176;
+      widths[item.id] = width;
+      const size = { width, height: STRIP_HEIGHT };
+      strips.push({
+        id: item.id,
+        size,
+        place: placeStrip({
+          item: rectToScreen(boundsOfBox(item), view),
+          strip: size,
+          viewport,
+          bottomInset: BOTTOM_BAR,
+          topInset: 0,
+          gap: 8,
+          minItemWidth: STRIP_MIN_ITEM_WIDTH,
+        }),
+      });
+    }
+    return { widths, places: separateStrips({ strips, viewport, bottomInset: BOTTOM_BAR, gap: 8, first: liveId }) };
+  }, [board.embeds, mounted, view, viewport, liveId]);
+
   /* ── Render ────────────────────────────────────────────────────────── */
 
   const zoom = view.zoom;
@@ -494,21 +528,11 @@ export default function BoardViewer({ board, name, onBack }: BoardViewerProps) {
 
           {/* Each item's controls, above the drawing. */}
           {viewport &&
+            stripPlaces &&
             board.embeds.map((item) => {
-              if (!item.data || !mounted.has(item.id)) return null;
-              const kind = item.data.kind;
-              const group = embedControlGroup(kind);
-              const stripWidth = group === "media" ? Math.min(400, viewport.width - 16) : 176;
-              const place = placeStrip({
-                item: rectToScreen(boundsOfBox(item), view),
-                strip: { width: stripWidth, height: STRIP_HEIGHT },
-                viewport,
-                bottomInset: BOTTOM_BAR,
-                topInset: 0,
-                gap: 8,
-                minItemWidth: STRIP_MIN_ITEM_WIDTH,
-              });
-              if (!place.visible) return null;
+              const place = stripPlaces.places[item.id];
+              const stripWidth = stripPlaces.widths[item.id];
+              if (!item.data || !place?.visible || stripWidth === undefined) return null;
               return (
                 <div
                   key={item.id}
@@ -520,7 +544,7 @@ export default function BoardViewer({ board, name, onBack }: BoardViewerProps) {
                 >
                   <EmbedStrip
                     id={item.id}
-                    kind={kind}
+                    kind={item.data.kind}
                     title={item.title}
                     runtime={runtime}
                     interactive={liveId === item.id}

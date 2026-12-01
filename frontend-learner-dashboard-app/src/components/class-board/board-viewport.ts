@@ -274,3 +274,60 @@ export function placeStrip(input: {
   const y = Math.max(topInset + gap, Math.min(below, lowest));
   return { x, y, visible: true };
 }
+
+/**
+ * Keeps the strips of neighbouring items off each other. Each strip keeps the
+ * spot `placeStrip` gave it unless that lies on a strip placed before it; then
+ * it moves just below that strip, and hides when there is no room left above
+ * the viewer's bar. The `first` strip (the item being used) is placed first,
+ * so it never moves; the others keep the order they were given.
+ */
+export function separateStrips(input: {
+  strips: ReadonlyArray<{ id: string; place: StripPlacement; size: Size }>;
+  viewport: Size;
+  bottomInset: number;
+  gap: number;
+  first?: string | null;
+  /** Room kept between two strips. */
+  spacing?: number;
+}): Record<string, StripPlacement> {
+  const { viewport, bottomInset, gap } = input;
+  const spacing = input.spacing ?? 4;
+  const result: Record<string, StripPlacement> = {};
+  const taken: Rect[] = [];
+  const ordered = input.strips
+    .filter((strip) => strip.id === input.first)
+    .concat(input.strips.filter((strip) => strip.id !== input.first));
+  for (const strip of ordered) {
+    if (!strip.place.visible) {
+      result[strip.id] = strip.place;
+      continue;
+    }
+    const lowest = viewport.height - bottomInset - strip.size.height - gap;
+    const x = strip.place.x - strip.size.width / 2;
+    let y = strip.place.y;
+    let fits = true;
+    for (let tries = 0; tries <= taken.length; tries += 1) {
+      const blocker = taken.find(
+        (other) =>
+          x < other.x + other.width + spacing &&
+          x + strip.size.width + spacing > other.x &&
+          y < other.y + other.height + spacing &&
+          y + strip.size.height + spacing > other.y
+      );
+      if (!blocker) break;
+      y = blocker.y + blocker.height + spacing;
+      if (y > lowest) {
+        fits = false;
+        break;
+      }
+    }
+    if (!fits) {
+      result[strip.id] = { x: 0, y: 0, visible: false };
+      continue;
+    }
+    result[strip.id] = { x: strip.place.x, y, visible: true };
+    taken.push({ x, y, width: strip.size.width, height: strip.size.height });
+  }
+  return result;
+}
