@@ -2,6 +2,7 @@ import { createLazyFileRoute, Link } from '@tanstack/react-router';
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import { useEffect, useState } from 'react';
+import { FeeControlsEntry } from '@/components/fee-controls/FeeControlsEntry';
 import { useTranslation } from 'react-i18next';
 import { Helmet } from 'react-helmet';
 import { useQuery } from '@tanstack/react-query';
@@ -116,6 +117,8 @@ function ManageFinancesLayoutPage() {
                         </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
+                        {/* Day close, refunds, approvals: only the ones the institute turned on. */}
+                        <FeeControlsEntry />
                         <div className="flex items-center gap-2">
                             <span className="text-body font-medium text-neutral-500">
                                 {t('sessionLabel')}

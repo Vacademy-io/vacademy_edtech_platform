@@ -2,6 +2,7 @@ import { createLazyFileRoute, Link } from '@tanstack/react-router';
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import { useEffect } from 'react';
+import { FeeControlsEntry } from '@/components/fee-controls/FeeControlsEntry';
 import { useTranslation } from 'react-i18next';
 import { Helmet } from 'react-helmet';
 import { HandCoins, Percent } from '@phosphor-icons/react';
@@ -46,12 +47,16 @@ function PayInstallmentsPage() {
                             </p>
                         </div>
                     </div>
-                    <Link to="/financial-management/adjustment-approvals">
-                        <MyButton buttonType="secondary" scale="medium">
-                            <Percent className="mr-1 size-4" />
-                            {t('redesign.adjustments')}
-                        </MyButton>
-                    </Link>
+                    <div className="flex flex-wrap items-center justify-end gap-2">
+                        {/* Day close, refunds, approvals: only the ones the institute turned on. */}
+                        <FeeControlsEntry />
+                        <Link to="/financial-management/adjustment-approvals">
+                            <MyButton buttonType="secondary" scale="medium">
+                                <Percent className="me-1 size-4" />
+                                {t('redesign.adjustments')}
+                            </MyButton>
+                        </Link>
+                    </div>
                 </div>
                 <PayInstallmentsMain />
             </div>
