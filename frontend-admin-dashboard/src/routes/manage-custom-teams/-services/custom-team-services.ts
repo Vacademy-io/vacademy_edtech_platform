@@ -499,6 +499,33 @@ export const resyncSubOrgInvites = async (
     return response.data;
 };
 
+/** Rows switched off (deactivate) or restored (activate), by kind. */
+export interface SubOrgStatusChangeResult {
+    sub_org_id: string;
+    status: string;
+    switched_off?: Record<string, number>;
+    restored?: Record<string, number>;
+}
+
+/**
+ * Deactivate (active=false) or re-activate a sub-org. Deactivating switches off its
+ * learners' enrolments, its team's access and its invite links; activating restores
+ * exactly what the deactivation switched off.
+ */
+export const setSubOrgActive = async (
+    subOrgId: string,
+    active: boolean
+): Promise<SubOrgStatusChangeResult> => {
+    const parentInstituteId = getCurrentInstituteId();
+    const action = active ? 'activate' : 'deactivate';
+    const response = await authenticatedAxiosInstance({
+        method: 'POST',
+        url: `${BASE_URL}/admin-core-service/institute/v1/sub-org/${subOrgId}/${action}`,
+        params: { parentInstituteId },
+    });
+    return response.data;
+};
+
 /** What the backend reports after re-sending a sub-org admin's login details. */
 export interface ResendSubOrgAdminCredentialsResult {
     sub_org_id: string;
