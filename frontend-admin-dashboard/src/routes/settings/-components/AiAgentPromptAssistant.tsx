@@ -6,6 +6,12 @@ import { toast } from 'sonner';
 import { CaretDown, CaretUp, CheckCircle, Sparkle, Warning } from '@phosphor-icons/react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
+import { SpokenField, appendSpoken } from '@/components/shared/SpokenField';
+import { useVoiceInput } from '@/hooks/use-voice-input';
+import {
+    VoiceInputControls,
+    VoiceInputStatusMessage,
+} from '@/components/vacademy-assistant/VoiceInput';
 import { Textarea } from '@/components/ui/textarea';
 import { MyButton } from '@/components/design-system/button';
 import { cn } from '@/lib/utils';
@@ -89,6 +95,41 @@ const toUpdate = (res: AssistAnalysis): AgentAssistUpdate => {
         ...(res.derived?.dispositions?.length ? { dispositions: res.derived.dispositions } : {}),
     };
 };
+
+/** Same look as the `Label` component, for labels that sit beside a microphone. */
+const LABEL_CLASS = 'text-sm font-medium leading-none';
+
+/** The call-feedback box has no label of its own, so the microphone sits beside it. */
+function SpokenFeedback({
+    label,
+    busy,
+    onSpoken,
+    children,
+}: {
+    label: string;
+    busy: boolean;
+    onSpoken: (text: string) => void;
+    children: ReactNode;
+}) {
+    const { t } = useTranslation('dashboardIndex');
+    const voice = useVoiceInput({ onTranscript: onSpoken });
+    return (
+        <div className="space-y-1.5">
+            <div className="flex items-start gap-2">
+                <div className="min-w-0 flex-1">{children}</div>
+                <VoiceInputControls
+                    voice={voice}
+                    disabled={busy}
+                    startLabel={t('assistant.voice.field.start', { field: label })}
+                />
+            </div>
+            <VoiceInputStatusMessage
+                voice={voice}
+                doneAnnouncement={t('assistant.voice.field.done')}
+            />
+        </div>
+    );
+}
 
 function LintList({ items }: { items?: string[] }) {
     const { t } = useTranslation('settingsAiAgentPromptAssistant');
@@ -317,13 +358,21 @@ export function AiAgentPromptAssistant({
             {!proposal &&
                 (!hasPrompt ? (
                     <div className="space-y-1.5">
-                        <Label>{t('brief.label')}</Label>
-                        <Textarea
-                            rows={3}
-                            value={brief}
-                            onChange={(e) => setBrief(e.target.value)}
-                            placeholder={t('brief.placeholder')}
-                        />
+                        <SpokenField
+                            label={t('brief.label')}
+                            htmlFor="ai-agent-brief"
+                            labelClassName={LABEL_CLASS}
+                            disabled={busy}
+                            onSpoken={(spoken) => setBrief((prev) => appendSpoken(prev, spoken))}
+                        >
+                            <Textarea
+                                id="ai-agent-brief"
+                                rows={3}
+                                value={brief}
+                                onChange={(e) => setBrief(e.target.value)}
+                                placeholder={t('brief.placeholder')}
+                            />
+                        </SpokenField>
                         <MyButton
                             buttonType="primary"
                             scale="small"
@@ -502,14 +551,22 @@ export function AiAgentPromptAssistant({
             {/* Regenerate from the admin's own notes */}
             {hasPrompt && !proposal && (
                 <div className="space-y-1.5 border-t border-neutral-200 pt-2">
-                    <Label>{t('regenerate.label')}</Label>
-                    <Textarea
-                        rows={3}
-                        value={notes}
-                        onChange={(e) => setNotes(e.target.value)}
-                        placeholder={t('regenerate.placeholder')}
-                    />
-                    <p className="text-caption text-neutral-500">{t('regenerate.hint')}</p>
+                    <SpokenField
+                        label={t('regenerate.label')}
+                        htmlFor="ai-agent-regenerate-notes"
+                        labelClassName={LABEL_CLASS}
+                        hint={t('regenerate.hint')}
+                        disabled={busy}
+                        onSpoken={(spoken) => setNotes((prev) => appendSpoken(prev, spoken))}
+                    >
+                        <Textarea
+                            id="ai-agent-regenerate-notes"
+                            rows={3}
+                            value={notes}
+                            onChange={(e) => setNotes(e.target.value)}
+                            placeholder={t('regenerate.placeholder')}
+                        />
+                    </SpokenField>
                     <MyButton
                         buttonType="secondary"
                         scale="small"
@@ -540,12 +597,21 @@ export function AiAgentPromptAssistant({
                     </button>
                     {feedbackOpen && (
                         <div className="space-y-1.5">
-                            <Textarea
-                                rows={3}
-                                value={feedback}
-                                onChange={(e) => setFeedback(e.target.value)}
-                                placeholder={t('feedback.placeholder')}
-                            />
+                            <SpokenFeedback
+                                label={t('feedback.toggle')}
+                                busy={busy}
+                                onSpoken={(spoken) =>
+                                    setFeedback((prev) => appendSpoken(prev, spoken))
+                                }
+                            >
+                                <Textarea
+                                    rows={3}
+                                    value={feedback}
+                                    onChange={(e) => setFeedback(e.target.value)}
+                                    placeholder={t('feedback.placeholder')}
+                                    aria-label={t('feedback.toggle')}
+                                />
+                            </SpokenFeedback>
                             <p className="text-caption text-neutral-500">{t('feedback.hint')}</p>
                             <MyButton
                                 buttonType="secondary"

@@ -266,9 +266,5 @@
             "CAMPUS_VISIT": "Visiter le campus"
         },
         "needInput": "Ajoutez d’abord les programmes, les frais ou la date limite."
-    },
-    "speak": {
-        "start": "Parler au lieu de saisir : {{field}}",
-        "done": "Vos mots ont été ajoutés dans le champ. Vérifiez-les."
     }
 }

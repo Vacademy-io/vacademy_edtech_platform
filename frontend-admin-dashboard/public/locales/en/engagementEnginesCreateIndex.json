@@ -309,9 +309,5 @@
             "CAMPUS_VISIT": "Visit the campus"
         },
         "needInput": "Add the programmes, the fees or the last date first."
-    },
-    "speak": {
-        "start": "Speak instead of typing: {{field}}",
-        "done": "Your words were added to the box. Check them."
     }
 }
