@@ -100,6 +100,11 @@ public interface InstituteCustomFieldRepository extends JpaRepository<InstituteC
         List<InstituteCustomField> findByInstituteIdAndCustomFieldIdInAndStatusIn(String instituteId, List<String> list,
                         List<String> status);
 
+        // Keyed the same way the learner registration form reads a session's fields
+        // (type + type_id, no institute): type_id is the session id, which already pins it.
+        List<InstituteCustomField> findByTypeAndTypeIdAndCustomFieldIdInAndStatus(String type, String typeId,
+                        List<String> customFieldIds, String status);
+
         @Query("SELECT icf, cf FROM InstituteCustomField icf " +
                         "JOIN CustomFields cf ON cf.id = icf.customFieldId " +
                         "WHERE icf.instituteId = :instituteId " +
