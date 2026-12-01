@@ -2157,7 +2157,7 @@ export const HR_ATTENDANCE_SUMMARY = `${HR_BASE}/attendance/summary`;
 export const HR_ATTENDANCE_CONFIG = `${HR_BASE}/attendance/config`;
 export const HR_ATTENDANCE_REGULARIZATION = `${HR_BASE}/attendance/regularization`;
 export const HR_ATTENDANCE_REGULARIZATION_ACTION = (id: string) =>
-    `${HR_BASE}/attendance/regularization/${id}/approve`;
+    `${HR_BASE}/attendance/regularization/${id}/action`;
 export const HR_SHIFTS = `${HR_BASE}/shifts`;
 export const HR_SHIFT_BY_ID = (id: string) => `${HR_BASE}/shifts/${id}`;
 export const HR_SHIFTS_ASSIGN = `${HR_BASE}/shifts/assign`;
