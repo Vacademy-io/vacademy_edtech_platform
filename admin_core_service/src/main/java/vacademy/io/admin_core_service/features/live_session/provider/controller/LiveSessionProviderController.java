@@ -573,7 +573,7 @@ public class LiveSessionProviderController {
         if (fullName == null || fullName.isBlank()) {
             fullName = user.getUsername();
         }
-        // The session's admin-set BBB options, parsed once for both join-time decisions.
+        // The session's admin-set BBB options, parsed once for all join-time decisions.
         Map<String, Object> sessionBbbConfig = resolveSessionBbbConfig(schedule);
         // Activeness plugin token: learners (VIEWER) only, and only when the session
         // opted in. A moderator never gets one, so teachers are never scored. Null when
@@ -584,7 +584,8 @@ public class LiveSessionProviderController {
                 : null;
         String joinUrl = bbbMeetingManager.buildJoinUrlForUser(
                 providerMeetingId, fullName, user.getUserId(), role, instituteId, schedule.getBbbServerId(),
-                Boolean.TRUE.equals(sessionBbbConfig.get("disable_mic")), activenessToken);
+                Boolean.TRUE.equals(sessionBbbConfig.get("disable_mic")), activenessToken,
+                Boolean.TRUE.equals(sessionBbbConfig.get("hide_whiteboard_on_join")));
 
         // Mark attendance with join timestamp.
         // Note: LIVE_SESSION_START is NOT emitted from here. It's dispatched
@@ -1421,6 +1422,7 @@ public class LiveSessionProviderController {
      *   would then have no audio at all. Missing/unparseable = false, which preserves
      *   the historical join behaviour.
      * - activeness_score: whether viewers get a vacademy-activeness plugin token.
+     * - hide_whiteboard_on_join: everyone starts with the whiteboard minimized.
      */
     private Map<String, Object> resolveSessionBbbConfig(SessionSchedule schedule) {
         if (schedule == null || schedule.getSessionId() == null) {

@@ -579,6 +579,20 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
     public String buildJoinUrlForUser(String meetingId, String fullName,
             String userId, String role, String instituteId, String bbbServerId,
             Boolean viewerMicLocked, String activenessToken) {
+        return buildJoinUrlForUser(meetingId, fullName, userId, role, instituteId, bbbServerId,
+                viewerMicLocked, activenessToken, false);
+    }
+
+    /**
+     * Build a personalized join URL.
+     *
+     * @param hideWhiteboardOnJoin the session's bbb_config.hide_whiteboard_on_join:
+     *        the joiner starts with the whiteboard/presentation area minimized. BBB
+     *        still opens it when the presenter draws, changes slide or shares a screen.
+     */
+    public String buildJoinUrlForUser(String meetingId, String fullName,
+            String userId, String role, String instituteId, String bbbServerId,
+            Boolean viewerMicLocked, String activenessToken, boolean hideWhiteboardOnJoin) {
         String apiUrl;
         String secret;
         // Kept in scope so the custom-domain rewrite below can tell whether this
@@ -661,6 +675,12 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
             } catch (Exception e) {
                 log.warn("[BBB] Failed to fetch institute theme for join URL: {}", e.getMessage());
             }
+        }
+
+        // Outside the theme branch above, which only runs for institutes with a theme
+        // colour. Applies to every joiner, host included (BBB 3.0 has no presenter check).
+        if (hideWhiteboardOnJoin) {
+            params.put("userdata-bbb_hide_presentation_on_join", "true");
         }
 
         // Activeness plugin metadata — deliberately outside the theme branch above, which
