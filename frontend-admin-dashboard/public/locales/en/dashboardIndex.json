@@ -165,6 +165,10 @@
             "elapsed": "{{elapsed}} of {{limit}}",
             "transcribing": "Turning your speech into text…",
             "dismiss": "Dismiss",
+            "field": {
+                "start": "Speak instead of typing: {{field}}",
+                "done": "Your words were added to the box. Check them."
+            },
             "announce": {
                 "started": "Recording. Press Stop when you’re done.",
                 "done": "Your words are in the message box. Check them, then send.",

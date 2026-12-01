@@ -38,6 +38,7 @@ import {
     AiAgentPromptAssistant,
     type AgentAssistUpdate,
 } from '@/routes/settings/-components/AiAgentPromptAssistant';
+import { SpokenField, appendSpoken } from '@/components/shared/SpokenField';
 import { SendRulesEditor } from './send-rules-editor';
 import { AgentKnowledgeDocuments } from './agent-knowledge-documents';
 import { AgentTestCall } from './agent-test-call';
@@ -546,33 +547,54 @@ export function AiAgentEditorDialog({
                                 onChange={(e) => patch({ openingLine: e.target.value })}
                             />
                         </div>
-                        <div className="space-y-1.5">
-                            <div className="flex items-center justify-between gap-2">
-                                <Label>System prompt</Label>
-                                {!draft.systemPrompt?.trim() && (
+                        <SpokenField
+                            label="System prompt"
+                            htmlFor="ai-agent-system-prompt"
+                            labelClassName="text-sm font-medium leading-none"
+                            onSpoken={(spoken) =>
+                                setDraft((prev) =>
+                                    prev
+                                        ? {
+                                              ...prev,
+                                              systemPrompt: appendSpoken(
+                                                  prev.systemPrompt ?? '',
+                                                  spoken
+                                              ),
+                                          }
+                                        : prev
+                                )
+                            }
+                            actions={
+                                !draft.systemPrompt?.trim() && (
                                     <MyButton
                                         type="button"
                                         buttonType="text"
                                         scale="small"
                                         onClick={() =>
-                                            patch({ systemPrompt: systemPromptTemplate(draft.name) })
+                                            patch({
+                                                systemPrompt: systemPromptTemplate(draft.name),
+                                            })
                                         }
                                     >
                                         Start from a template
                                     </MyButton>
-                                )}
-                            </div>
+                                )
+                            }
+                            hint={
+                                <>
+                                    Fill in the parts in &lt;angle brackets&gt;. Or upload your
+                                    brochures and fee sheets below and let AI write it.
+                                </>
+                            }
+                        >
                             <Textarea
+                                id="ai-agent-system-prompt"
                                 rows={draft.systemPrompt?.trim() ? 12 : 9}
                                 value={draft.systemPrompt ?? ''}
                                 placeholder={SYSTEM_PROMPT_PLACEHOLDER}
                                 onChange={(e) => patch({ systemPrompt: e.target.value })}
                             />
-                            <p className="text-caption text-neutral-500">
-                                Fill in the parts in &lt;angle brackets&gt;. Or upload your
-                                brochures and fee sheets below and let AI write it.
-                            </p>
-                        </div>
+                        </SpokenField>
                         <AiAgentPromptAssistant
                             instituteId={instituteId}
                             agentId={draft.id}

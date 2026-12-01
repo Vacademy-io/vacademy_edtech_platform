@@ -165,6 +165,10 @@
             "elapsed": "{{elapsed}} sur {{limit}}",
             "transcribing": "Transcription de votre message…",
             "dismiss": "Fermer",
+            "field": {
+                "start": "Parler au lieu de saisir : {{field}}",
+                "done": "Vos mots ont été ajoutés dans le champ. Vérifiez-les."
+            },
             "announce": {
                 "started": "Enregistrement en cours. Appuyez sur Arrêter quand vous avez terminé.",
                 "done": "Votre texte est dans la zone de message. Vérifiez-le, puis envoyez-le.",
