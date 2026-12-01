@@ -15,7 +15,7 @@ import vacademy.io.admin_core_service.features.hr_tax.entity.TaxComputation;
 import vacademy.io.admin_core_service.features.hr_tax.entity.TaxConfiguration;
 import vacademy.io.admin_core_service.features.hr_tax.repository.TaxConfigurationRepository;
 import vacademy.io.common.auth.entity.User;
-import vacademy.io.common.auth.repository.UserRepository;
+import vacademy.io.admin_core_service.features.hr_employee.service.HrUserDirectory;
 import vacademy.io.common.exceptions.VacademyException;
 
 import java.math.BigDecimal;
@@ -58,7 +58,7 @@ public class Form24QService {
     private TaxConfigurationRepository taxConfigurationRepository;
 
     @Autowired
-    private UserRepository userRepository;
+    private HrUserDirectory hrUserDirectory;
 
     public Form24QResponseDTO buildForm24Q(String instituteId, String financialYear, String quarter) {
         String q = quarter != null ? quarter.toUpperCase() : "";
@@ -255,7 +255,7 @@ public class Form24QService {
     private Map<String, String> buildUserNameMap(List<String> userIds) {
         List<String> ids = userIds.stream().filter(StringUtils::hasText).collect(Collectors.toList());
         if (ids.isEmpty()) return Map.of();
-        List<User> users = userRepository.findByIdIn(ids);
+        List<User> users = hrUserDirectory.findByIdIn(ids);
         return users.stream().collect(Collectors.toMap(
                 User::getId,
                 u -> u.getFullName() != null ? u.getFullName() : nvlStr(u.getUsername()),

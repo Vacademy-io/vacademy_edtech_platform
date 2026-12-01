@@ -7,7 +7,6 @@ import vacademy.io.admin_core_service.features.hr_employee.entity.EmployeeProfil
 import vacademy.io.admin_core_service.features.hr_employee.repository.EmployeeProfileRepository;
 import vacademy.io.admin_core_service.features.notification_service.service.NotificationService;
 import vacademy.io.common.auth.entity.User;
-import vacademy.io.common.auth.repository.UserRepository;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -39,7 +38,7 @@ public class HrNotificationService {
     private NotificationService notificationService;
 
     @Autowired
-    private UserRepository userRepository;
+    private HrUserDirectory hrUserDirectory;
 
     @Autowired
     private EmployeeProfileRepository employeeProfileRepository;
@@ -100,7 +99,7 @@ public class HrNotificationService {
             return "Unknown";
         }
         try {
-            return userRepository.findById(userId)
+            return hrUserDirectory.findById(userId)
                     .map(u -> u.getFullName() != null ? u.getFullName() : u.getUsername())
                     .orElse("Unknown");
         } catch (Exception e) {
@@ -138,7 +137,7 @@ public class HrNotificationService {
         if (userId == null) {
             return null;
         }
-        return userRepository.findById(userId).map(User::getEmail).orElse(null);
+        return hrUserDirectory.findById(userId).map(User::getEmail).orElse(null);
     }
 
     private List<String> resolveHrEmails(String instituteId, String fallbackEmployeeId) {
@@ -158,8 +157,8 @@ public class HrNotificationService {
 
     private List<String> emailsForRole(String instituteId, String roleName) {
         List<String> emails = new ArrayList<>();
-        for (User user : userRepository.findByInstituteAndRoleNames(
-                instituteId, List.of(roleName), List.of("ACTIVE"))) {
+        for (User user : hrUserDirectory.findActiveByInstituteAndRoles(
+                instituteId, List.of(roleName))) {
             if (user.getEmail() != null && !user.getEmail().isBlank()
                     && !emails.contains(user.getEmail())) {
                 emails.add(user.getEmail());

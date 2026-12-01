@@ -15,7 +15,7 @@ import vacademy.io.admin_core_service.features.hr_payroll.entity.PayrollEntry;
 import vacademy.io.admin_core_service.features.hr_tax.entity.TaxConfiguration;
 import vacademy.io.admin_core_service.features.hr_tax.repository.TaxConfigurationRepository;
 import vacademy.io.common.auth.entity.User;
-import vacademy.io.common.auth.repository.UserRepository;
+import vacademy.io.admin_core_service.features.hr_employee.service.HrUserDirectory;
 import vacademy.io.common.exceptions.VacademyException;
 
 import java.math.BigDecimal;
@@ -88,7 +88,7 @@ public class WpsExportService {
     private TaxConfigurationRepository taxConfigurationRepository;
 
     @Autowired
-    private UserRepository userRepository;
+    private HrUserDirectory hrUserDirectory;
 
     // ------------------------------------------------------------------ build
 
@@ -497,7 +497,7 @@ public class WpsExportService {
         if (userIds.isEmpty()) {
             return Map.of();
         }
-        List<User> users = userRepository.findByIdIn(userIds);
+        List<User> users = hrUserDirectory.findByIdIn(userIds);
         return users.stream().collect(Collectors.toMap(
                 User::getId,
                 u -> u.getFullName() != null ? u.getFullName() : u.getUsername(),

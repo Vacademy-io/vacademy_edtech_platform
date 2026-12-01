@@ -15,7 +15,7 @@ import vacademy.io.admin_core_service.features.hr_salary.entity.EmployeeSalarySt
 import vacademy.io.admin_core_service.features.hr_salary.repository.EmployeeSalaryStructureRepository;
 import vacademy.io.common.auth.entity.User;
 import vacademy.io.common.auth.model.CustomUserDetails;
-import vacademy.io.common.auth.repository.UserRepository;
+import vacademy.io.admin_core_service.features.hr_employee.service.HrUserDirectory;
 import vacademy.io.common.exceptions.VacademyException;
 
 import java.math.BigDecimal;
@@ -93,7 +93,7 @@ public class StatutoryBonusService {
     private PayrollAdjustmentService payrollAdjustmentService;
 
     @Autowired
-    private UserRepository userRepository;
+    private HrUserDirectory hrUserDirectory;
 
     @Transactional(readOnly = true)
     public BonusComputationReportDTO computeBonus(String instituteId, String financialYear, BigDecimal bonusPct) {
@@ -318,7 +318,7 @@ public class StatutoryBonusService {
         if (userIds.isEmpty()) {
             return Map.of();
         }
-        List<User> users = userRepository.findByIdIn(userIds);
+        List<User> users = hrUserDirectory.findByIdIn(userIds);
         return users.stream().collect(Collectors.toMap(
                 User::getId,
                 u -> u.getFullName() != null ? u.getFullName() : u.getUsername(),
