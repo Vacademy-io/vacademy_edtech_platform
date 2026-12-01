@@ -49,6 +49,7 @@ import java.util.function.Supplier;
 public class CollectionRights {
 
     private static final List<String> ACTIVE = List.of("ACTIVE");
+    private static final String CENTRE_COLLECTION = "centre_collection";
 
     /** What a caller is doing. The label completes "Only the parent institute admin can ...". */
     public enum Action {
@@ -179,7 +180,18 @@ public class CollectionRights {
                         settings.centreMaxDiscountPercent());
             }
         }
-        return Decision.allow("centre_collection");
+        return Decision.allow(CENTRE_COLLECTION);
+    }
+
+    /**
+     * True only for centre staff acting within what the institute allows its centres: the
+     * caller holds a centre assignment, the institute has opened the action to centres, and the
+     * target is of one of the caller's own centres. False for everyone else, an institute admin
+     * and staff with no centre assignment included: their access is decided elsewhere.
+     */
+    public boolean centreStaffMay(String callerUserId, Action action, Target target) {
+        Decision decision = decide(callerUserId, action, target, null);
+        return decision.allowed() && CENTRE_COLLECTION.equals(decision.reason());
     }
 
     /** {@link #decide}, refusing when the answer is not {@link Outcome#ALLOWED}. */
