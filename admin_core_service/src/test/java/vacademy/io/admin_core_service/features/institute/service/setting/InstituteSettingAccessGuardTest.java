@@ -86,7 +86,7 @@ class InstituteSettingAccessGuardTest {
         for (String key : List.of("ROLE_DISPLAY_SETTINGS", "ROLE_DISPLAY_SETTING", "ADMIN_DISPLAY_SETTINGS",
                 "TEACHER_DISPLAY_SETTINGS", "CUSTOM_ROLE_DISPLAY_SETTINGS_abc123", "NAMING_SETTING",
                 "ASSISTANT_TOOLS_SETTING", "MCP_SERVER_SETTING", "USER_IDENTIFIER", "AUDIENCE_ROLE_ACCESS",
-                "LIVE_SESSION_SETTING")) {
+                "LIVE_SESSION_SETTING", "FEE_CONTROL_SETTING")) {
             assertEquals(InstituteSettingAccessGuard.Level.ADMIN, InstituteSettingAccessGuard.requiredLevel(key), key);
         }
         // Case / whitespace variants must not slip a protected key through.

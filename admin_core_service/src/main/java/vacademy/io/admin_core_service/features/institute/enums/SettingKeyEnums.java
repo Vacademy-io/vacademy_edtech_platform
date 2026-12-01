@@ -86,5 +86,11 @@ public enum SettingKeyEnums {
     // invoice and attendance lists and totals for their own centres only, and is refused on
     // another centre's learner. Absence of the key means off: nobody is narrowed. Read by
     // CentreScopeGuard; written via GenericSettingStrategy like any other key.
-    CENTRE_SETTING
+    CENTRE_SETTING,
+    // Fee controls: data { "dayClose": boolean, "maxBackdateDays": number|null,
+    // "allowFutureDatedPayments": boolean, ... }. Opt-in limits on hand-recorded fee
+    // payments: closing a day's collection, and how far from today a payment may be dated.
+    // Absence of the key means none apply. Read by FeeControlSettings / FeeControlGuard;
+    // written via GenericSettingStrategy like any other key (institute admin only).
+    FEE_CONTROL_SETTING
 }
