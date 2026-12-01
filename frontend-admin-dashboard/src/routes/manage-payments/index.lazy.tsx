@@ -2,6 +2,7 @@ import { createLazyFileRoute } from '@tanstack/react-router';
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import { useEffect } from 'react';
+import { FeeControlsEntry } from '@/components/fee-controls/FeeControlsEntry';
 import { Helmet } from 'react-helmet';
 import { SettingsQuickAccessButton } from '@/components/settings/quick-access/SettingsQuickAccessButton';
 import { SettingsTabs } from '@/routes/settings/-constants/terms';
@@ -38,6 +39,8 @@ function ManagePaymentsLayoutPage() {
             </Helmet>
 
             <div className="space-y-4 px-6 pb-6 pt-2">
+                {/* Day close, refunds, approvals: only the ones the institute turned on. */}
+                <FeeControlsEntry />
                 <TransactionsView />
             </div>
         </>

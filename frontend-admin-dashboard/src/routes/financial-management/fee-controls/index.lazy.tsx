@@ -1,0 +1,122 @@
+/**
+ * Fee controls: approvals waiting, refunds and returned payments, and day close. Each tab
+ * exists only while its switch is on (Settings → Fee controls); with every switch off the
+ * page says so and offers nothing else.
+ */
+import { useEffect, useMemo } from 'react';
+import { createLazyFileRoute, useNavigate } from '@tanstack/react-router';
+import { Helmet } from 'react-helmet';
+import { useTranslation } from 'react-i18next';
+import { LayoutContainer } from '@/components/common/layout-container/layout-container';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { FEE_CONTROLS_NS, NothingHere } from '@/components/fee-controls/parts';
+import { useFeeControls, usePendingApprovals } from '@/components/fee-controls/useFeeControls';
+import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
+import { ApprovalsTab } from './-components/ApprovalsTab';
+import { DayCloseTab } from './-components/DayCloseTab';
+import { RefundsTab } from './-components/RefundsTab';
+import type { FeeControlsTabId } from './index';
+
+export const Route = createLazyFileRoute('/financial-management/fee-controls/')({
+    component: () => (
+        <LayoutContainer>
+            <FeeControlsPage />
+        </LayoutContainer>
+    ),
+});
+
+function FeeControlsPage() {
+    const { t } = useTranslation(FEE_CONTROLS_NS);
+    const { setNavHeading } = useNavHeadingStore();
+    const navigate = useNavigate();
+    const search = Route.useSearch();
+    const { instituteId, values, anyScreen, isAdmin, isLoading } = useFeeControls();
+    const approvals = usePendingApprovals();
+
+    useEffect(() => {
+        setNavHeading(<h1 className="text-lg">{t('page.title')}</h1>);
+    }, [setNavHeading, t]);
+
+    const tabs = useMemo<FeeControlsTabId[]>(() => {
+        const list: FeeControlsTabId[] = [];
+        if (approvals.enabled && !approvals.notAnApprover) list.push('approvals');
+        if (values.refunds) list.push('refunds');
+        if (values.dayClose) list.push('day-close');
+        return list;
+    }, [approvals.enabled, approvals.notAnApprover, values.refunds, values.dayClose]);
+
+    const active = search.tab && tabs.includes(search.tab) ? search.tab : tabs[0];
+
+    const labels: Record<FeeControlsTabId, string> = {
+        approvals: t('tabs.approvals'),
+        refunds: t('tabs.refunds'),
+        'day-close': t('tabs.dayClose'),
+    };
+
+    return (
+        <>
+            <Helmet>
+                <title>{t('page.title')}</title>
+            </Helmet>
+            <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 p-4 sm:p-6">
+                {isLoading && !anyScreen && (
+                    <div className="flex flex-col gap-4">
+                        <Skeleton className="h-10 w-full sm:w-96" />
+                        <Skeleton className="h-64 w-full" />
+                    </div>
+                )}
+
+                {!isLoading && (!anyScreen || tabs.length === 0) && (
+                    <NothingHere
+                        title={t('page.off.title')}
+                        body={isAdmin ? t('page.off.bodyAdmin') : t('page.off.body')}
+                    />
+                )}
+
+                {active && (
+                    <Tabs
+                        value={active}
+                        onValueChange={(next) =>
+                            void navigate({
+                                to: '/financial-management/fee-controls',
+                                search: { tab: next as FeeControlsTabId },
+                                replace: true,
+                            })
+                        }
+                    >
+                        {tabs.length > 1 && (
+                            <TabsList className="h-auto flex-wrap justify-start">
+                                {tabs.map((tab) => (
+                                    <TabsTrigger key={tab} value={tab} className="gap-2">
+                                        {labels[tab]}
+                                        {tab === 'approvals' && approvals.count > 0 && (
+                                            <span className="rounded-full bg-danger-600 px-2 text-caption font-semibold text-white">
+                                                {approvals.count > 99 ? '99+' : approvals.count}
+                                            </span>
+                                        )}
+                                    </TabsTrigger>
+                                ))}
+                            </TabsList>
+                        )}
+                        {tabs.includes('approvals') && (
+                            <TabsContent value="approvals" className="mt-4">
+                                <ApprovalsTab />
+                            </TabsContent>
+                        )}
+                        {tabs.includes('refunds') && (
+                            <TabsContent value="refunds" className="mt-4">
+                                <RefundsTab instituteId={instituteId} />
+                            </TabsContent>
+                        )}
+                        {tabs.includes('day-close') && (
+                            <TabsContent value="day-close" className="mt-4">
+                                <DayCloseTab instituteId={instituteId} isAdmin={isAdmin} />
+                            </TabsContent>
+                        )}
+                    </Tabs>
+                )}
+            </div>
+        </>
+    );
+}
