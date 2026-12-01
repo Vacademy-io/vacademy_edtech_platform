@@ -76,7 +76,20 @@ export async function lookUpLecturePlace(
     batch: BoardBatchRef,
     chapterId: string | null
 ): Promise<{ subjectId: string; moduleId: string } | null> {
-    if (!chapterId) return null;
+    return (await lookUpLecture(queryClient, batch, chapterId)).place;
+}
+
+/**
+ * The same look-up, also saying whether the course gave this user anything at
+ * all for the batch (`nothingToRead`: no module in any subject) — the sign of
+ * a batch they cannot open, as opposed to a lecture that is gone.
+ */
+export async function lookUpLecture(
+    queryClient: QueryClient,
+    batch: BoardBatchRef,
+    chapterId: string | null
+): Promise<{ place: { subjectId: string; moduleId: string } | null; nothingToRead: boolean }> {
+    if (!chapterId) return { place: null, nothingToRead: false };
     const course = await queryClient.fetchQuery(boardCourseQuery(batch.courseId));
     const subjects = subjectsOf(course, batch);
     const tree: LectureTreeSubject[] = await Promise.all(
@@ -88,5 +101,8 @@ export async function lookUpLecturePlace(
             ),
         }))
     );
-    return findLecturePlace(tree, chapterId);
+    return {
+        place: findLecturePlace(tree, chapterId),
+        nothingToRead: tree.every((subject) => (subject.modules || []).length === 0),
+    };
 }

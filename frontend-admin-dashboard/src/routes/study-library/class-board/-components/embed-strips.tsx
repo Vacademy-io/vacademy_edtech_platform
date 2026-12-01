@@ -51,6 +51,8 @@ import { ITEM_ICON } from './item-icons';
 export interface StripEmbed {
     /** False for a slide that is in no lecture (nothing to copy from). */
     canAddToLecture: boolean;
+    /** The batch it was taken from, when that is not the board's own. */
+    sourceBatchId?: string;
     id: string;
     kind: BoardEmbedKind;
     /** What it is called and which icon it gets (a card shows the slide type it stands for). */
@@ -86,6 +88,8 @@ interface EmbedStripsProps {
     onOpen: (id: string) => void;
     /** Copy the slide behind this item into a lecture of the board's batch. */
     onAddToLecture: (id: string) => void;
+    /** Whether this user can read the batch an item was taken from (it cannot be copied otherwise). */
+    canReachSource: (sourceBatchId: string | undefined) => boolean;
 }
 
 const EDGE = 8;
@@ -103,6 +107,7 @@ export const EmbedStrips = forwardRef<EmbedStripsHandle, EmbedStripsProps>(funct
         onTeach,
         onOpen,
         onAddToLecture,
+        canReachSource,
     },
     ref
 ) {
@@ -174,6 +179,7 @@ export const EmbedStrips = forwardRef<EmbedStripsHandle, EmbedStripsProps>(funct
                     embed={embed}
                     runtime={runtime}
                     focused={focusedId === embed.id}
+                    sourceReachable={canReachSource(embed.sourceBatchId)}
                     setNode={setNode}
                     onFocus={onFocus}
                     onRemove={onRemove}
@@ -198,6 +204,8 @@ interface EmbedStripProps {
     embed: StripEmbed;
     runtime: BoardRuntime;
     focused: boolean;
+    /** False when the item comes from a batch this user cannot read. */
+    sourceReachable: boolean;
     setNode: (id: string, node: HTMLDivElement | null) => void;
     onFocus: (id: string) => void;
     onRemove: (id: string) => void;
@@ -211,6 +219,7 @@ const EmbedStrip = memo(function EmbedStrip({
     embed,
     runtime,
     focused,
+    sourceReachable,
     setNode,
     onFocus,
     onRemove,
@@ -437,8 +446,14 @@ const EmbedStrip = memo(function EmbedStrip({
             )}
             <StripButton
                 // The reason is in the label when it cannot be done.
-                label={t(embed.canAddToLecture ? 'strip.addToLecture' : 'strip.addToLectureNone')}
-                disabled={!embed.canAddToLecture}
+                label={t(
+                    !embed.canAddToLecture
+                        ? 'strip.addToLectureNone'
+                        : sourceReachable
+                          ? 'strip.addToLecture'
+                          : 'add.sourceNoAccess'
+                )}
+                disabled={!embed.canAddToLecture || !sourceReachable}
                 onClick={() => onAddToLecture(id)}
                 testId={`strip-add-${id}`}
             >

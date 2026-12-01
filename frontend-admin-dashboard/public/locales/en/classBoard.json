@@ -370,6 +370,7 @@
         "failed": "The slide could not be added to the lecture. Please try again.",
         "refused": "You are not allowed to add to this lecture.",
         "sourceNotFound": "This slide could not be found in its course, so it cannot be copied.",
+        "sourceNoAccess": "This item comes from a course you do not have access to, so it cannot be copied into a lecture.",
         "nowhereRestricted": "There is no lecture of your own here to add to.",
         "restrictedHelp": "You can add to lectures of your own batches."
     }

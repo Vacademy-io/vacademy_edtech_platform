@@ -18,7 +18,7 @@ import { wasContentScopeRefusal } from '@/services/content-scope';
 import { copySlideToLecture } from '@/services/class-board';
 import { moduleLabel, offeredLastLecture } from '@/components/common/class-board/board-lectures';
 import type { LastLecture } from '@/components/common/class-board/board-lectures';
-import { lookUpLecturePlace, useBoardLectures } from '../use-board-lectures';
+import { lookUpLecture, useBoardLectures } from '../use-board-lectures';
 import type { BoardBatchRef } from '../use-board-library';
 import type { SavedLecturePlace } from './save-to-lecture-dialog';
 import { useLastLecture } from './use-last-lecture';
@@ -95,9 +95,25 @@ export function AddToLectureDialog({
         if (!source || !batch || busy) return;
         setBusy(true);
         try {
-            const from = await lookUpLecturePlace(queryClient, source.from, source.chapterId);
+            // Content placed from another course by someone else may sit in a
+            // batch this user cannot read: say that, not "not found".
+            const foreign = source.from.packageSessionId !== batch.packageSessionId;
+            let found;
+            try {
+                found = await lookUpLecture(queryClient, source.from, source.chapterId);
+            } catch (error) {
+                const status = isAxiosError(error) ? error.response?.status : undefined;
+                if (foreign && (status === 401 || status === 403)) {
+                    toast.error(t('add.sourceNoAccess'));
+                    return;
+                }
+                throw error;
+            }
+            const from = found.place;
             if (!from) {
-                toast.error(t('add.sourceNotFound'));
+                toast.error(
+                    t(foreign && found.nothingToRead ? 'add.sourceNoAccess' : 'add.sourceNotFound')
+                );
                 return;
             }
             await copySlideToLecture(

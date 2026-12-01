@@ -97,6 +97,22 @@ export function boardSources(input: {
     });
 }
 
+/**
+ * Whether this user can read the batch a placed item was taken from. An item
+ * with no batch of its own is from the board's batch, which is always open.
+ * Same rule as boardSources() above.
+ */
+export function sourceReachable(input: {
+    sourceId: string | null | undefined;
+    batches: readonly SourceBatchLike[] | null | undefined;
+    scope: ContentScope;
+    boardBatchId: string;
+}): boolean {
+    const { sourceId } = input;
+    if (!sourceId || sourceId === input.boardBatchId) return true;
+    return boardSources(input).some((source) => source.packageSessionId === sourceId);
+}
+
 /* ── Recent ────────────────────────────────────────────────────────────── */
 
 export const RECENT_LIMIT = 6;

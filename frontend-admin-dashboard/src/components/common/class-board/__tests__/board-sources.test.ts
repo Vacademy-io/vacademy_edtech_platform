@@ -12,6 +12,7 @@ import {
     recentKey,
     recentToStore,
     scopedSourceIds,
+    sourceReachable,
     withSourceBatch,
 } from '../board-sources';
 
@@ -179,5 +180,23 @@ describe('recent items', () => {
     it('is kept per user and institute', () => {
         expect(recentKey('u1', 'i1')).not.toBe(recentKey('u2', 'i1'));
         expect(recentKey('u1', 'i1')).not.toBe(recentKey('u1', 'i2'));
+    });
+});
+
+describe('whether a placed item can be read where it came from', () => {
+    const ask = (sourceId: string | undefined, scope: ContentScope) =>
+        sourceReachable({ sourceId, batches: BATCHES, scope, boardBatchId: 'b1' });
+
+    it('always can for the board own batch, and for any batch an unrestricted user sees', () => {
+        expect(ask(undefined, restricted(['b1']))).toBe(true);
+        expect(ask('b1', restricted(['b9']))).toBe(true);
+        expect(ask('b2', CONTENT_SCOPE_OFF)).toBe(true);
+    });
+
+    it('cannot for a batch outside a restricted user own batches, or one they do not see', () => {
+        expect(ask('b2', restricted(['b1']))).toBe(false);
+        expect(ask('b2', restricted(['b1', 'b2']))).toBe(true);
+        expect(ask('unknown', CONTENT_SCOPE_OFF)).toBe(false);
+        expect(ask('gone', CONTENT_SCOPE_OFF)).toBe(false);
     });
 });
