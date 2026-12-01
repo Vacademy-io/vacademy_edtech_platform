@@ -13,3 +13,10 @@ export function useBoardRuntime(): BoardRuntime {
     if (!runtime) throw new Error('BoardRuntimeContext is missing');
     return runtime;
 }
+
+/** The batch the open board belongs to ('' until it is known). */
+export const BoardBatchContext = createContext<string>('');
+
+export function useBoardBatchId(): string {
+    return useContext(BoardBatchContext);
+}

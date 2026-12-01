@@ -20,6 +20,7 @@ import type { ClassBoardItem } from '@/services/class-board';
 import { teachBatchLabel } from '@/routes/study-library/courses/course-details/subjects/modules/chapters/slides/-components/teach/teach-batches';
 import type { TeachBatch } from '@/routes/study-library/courses/course-details/subjects/modules/chapters/slides/-components/teach/teach-batches';
 import type { BoardEmbedData } from '@/components/common/class-board/board-scene';
+import { BoardBatchContext } from './board-context';
 import { BoardWorkspace } from './board-workspace';
 import { lookUpLecturePlace } from './use-board-lectures';
 import type { BoardBatchRef } from './use-board-library';
@@ -40,6 +41,8 @@ interface ClassBoardScreenProps {
     onBack: () => void;
     /** Open the slides page on a lecture; `teach` also starts Teach mode there and returns to this board. */
     onOpenSlide: (place: LecturePlace, teach: { boardId: string } | null) => void;
+    /** Open the slides page on a slide in a new tab (the board stays open). False when the browser refused. */
+    onOpenSlideInTab: (place: LecturePlace) => boolean;
 }
 
 export interface LecturePlace {
@@ -58,6 +61,7 @@ export function ClassBoardScreen({
     onOpenBoard,
     onBack,
     onOpenSlide,
+    onOpenSlideInTab,
 }: ClassBoardScreenProps) {
     // `ready`: the first board's name must not be created before its wording has loaded.
     const { t, ready } = useTranslation('classBoard', { useSuspense: false });
@@ -250,6 +254,30 @@ export function ClassBoardScreen({
         );
     };
 
+    /** A card's "Open": the slide in its own viewer, in a new tab. */
+    const openSlideInTab = (data: BoardEmbedData) => {
+        if (!batch) return;
+        lookUpLecturePlace(queryClient, batch, data.chapter_id).then(
+            (place) => {
+                if (!place) {
+                    toast.error(t('strip.openNotFound'));
+                    return;
+                }
+                const opened = onOpenSlideInTab({
+                    courseId: batch.courseId,
+                    levelId: batch.levelId,
+                    sessionId: batch.sessionId,
+                    subjectId: place.subjectId,
+                    moduleId: place.moduleId,
+                    chapterId: data.chapter_id || '',
+                    slideId: data.slide_id,
+                });
+                if (!opened) toast.error(t('strip.openBlocked'));
+            },
+            () => toast.error(t('strip.openNotFound'))
+        );
+    };
+
     if (!instituteId || !packageSessionId) {
         return <Notice message={t('load.noBatch')} onBack={onBack} />;
     }
@@ -293,37 +321,40 @@ export function ClassBoardScreen({
     }
 
     return (
-        <BoardWorkspace
-            key={`${detail.data.id}:${loadNonce}`}
-            board={detail.data}
-            batch={batch}
-            batchName={batchName}
-            boards={boards}
-            boardsBusy={busy}
-            shared={shared}
-            shareBusy={shareBusy}
-            onBack={onBack}
-            onOpenBoard={(id) => onOpenBoard(id, false)}
-            onCreateBoard={onCreateBoard}
-            onRenameBoard={onRenameBoard}
-            onDeleteBoard={onDeleteBoard}
-            onShareChange={onShareChange}
-            onReload={() => setLoadNonce((n) => n + 1)}
-            onKeepCopy={onKeepCopy}
-            onTeachLecture={onTeachLecture}
-            onOpenLecture={(place) => {
-                if (!batch) return;
-                onOpenSlide(
-                    {
-                        courseId: batch.courseId,
-                        levelId: batch.levelId,
-                        sessionId: batch.sessionId,
-                        ...place,
-                    },
-                    null
-                );
-            }}
-        />
+        <BoardBatchContext.Provider value={packageSessionId}>
+            <BoardWorkspace
+                key={`${detail.data.id}:${loadNonce}`}
+                board={detail.data}
+                batch={batch}
+                batchName={batchName}
+                boards={boards}
+                boardsBusy={busy}
+                shared={shared}
+                shareBusy={shareBusy}
+                onBack={onBack}
+                onOpenBoard={(id) => onOpenBoard(id, false)}
+                onCreateBoard={onCreateBoard}
+                onRenameBoard={onRenameBoard}
+                onDeleteBoard={onDeleteBoard}
+                onShareChange={onShareChange}
+                onReload={() => setLoadNonce((n) => n + 1)}
+                onKeepCopy={onKeepCopy}
+                onTeachLecture={onTeachLecture}
+                onOpenSlideInTab={openSlideInTab}
+                onOpenLecture={(place) => {
+                    if (!batch) return;
+                    onOpenSlide(
+                        {
+                            courseId: batch.courseId,
+                            levelId: batch.levelId,
+                            sessionId: batch.sessionId,
+                            ...place,
+                        },
+                        null
+                    );
+                }}
+            />
+        </BoardBatchContext.Provider>
     );
 }
 

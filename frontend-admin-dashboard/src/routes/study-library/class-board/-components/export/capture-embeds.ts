@@ -9,9 +9,10 @@ import type { BoardEmbedData } from '@/components/common/class-board/board-scene
  * frame of the video. Each is drawn whole inside a picture shaped like the
  * element (as the player shows it), long side about 1600 px.
  *
- * A picture that cannot be made (the file is unreachable, or the browser may
- * not read a cross-origin video frame) becomes a neutral card with the title —
- * never a failure of the whole export.
+ * A picture that cannot be made (the file is unreachable, the browser may not
+ * read a cross-origin video frame, or the item is of a kind with no still
+ * picture: a page, a question, a linked or AI video, audio, a card) becomes a
+ * neutral card with its type and title — never a failure of the whole export.
  */
 
 /** The dark backdrop the players use around their content (picture content, not UI). */
@@ -231,10 +232,15 @@ export async function captureEmbed(
                 placeholder: false,
             };
         }
-        return {
-            image: await captureVideo(elementId, data.source.url, data.state.t, box),
-            placeholder: false,
-        };
+        if (data.kind === 'video') {
+            return {
+                image: await captureVideo(elementId, data.source.url, data.state.t, box),
+                placeholder: false,
+            };
+        }
+        // Pages, questions, linked / AI videos, audio and cards have no still
+        // picture the browser may read: they become the titled card.
+        return { image: placeholderImage(box, kindLabel, data.title), placeholder: true };
     } catch (error) {
         return { image: placeholderImage(box, kindLabel, data.title), placeholder: true };
     }

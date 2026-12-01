@@ -1,5 +1,21 @@
 import { useTranslation } from "react-i18next";
-import { FilePdf, FrameCorners, PresentationChart, Square, VideoCamera, X, type Icon } from "@phosphor-icons/react";
+import {
+  Cards,
+  FileDoc,
+  FileHtml,
+  FilePdf,
+  FrameCorners,
+  ListChecks,
+  PresentationChart,
+  Question,
+  Sparkle,
+  SpeakerHigh,
+  Square,
+  VideoCamera,
+  X,
+  YoutubeLogo,
+  type Icon,
+} from "@phosphor-icons/react";
 import { MyButton } from "@/components/design-system/button";
 import { cn } from "@/lib/utils";
 import type { BoardSection } from "./board-sections";
@@ -9,6 +25,14 @@ const KIND_ICON: Record<BoardSection["kind"], Icon> = {
   deck: PresentationChart,
   pdf: FilePdf,
   video: VideoCamera,
+  html: FileHtml,
+  doc: FileDoc,
+  youtube: YoutubeLogo,
+  ai_video: Sparkle,
+  audio: SpeakerHigh,
+  question: Question,
+  quiz: ListChecks,
+  card: Cards,
   item: Square,
 };
 

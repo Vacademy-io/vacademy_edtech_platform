@@ -48,7 +48,15 @@
             "deck": "Diapositives",
             "pdf": "PDF",
             "video": "Vidéo",
-            "item": "Élément"
+            "item": "Élément",
+            "html": "Page web",
+            "doc": "Document",
+            "youtube": "Vidéo",
+            "ai_video": "Vidéo IA",
+            "audio": "Audio",
+            "question": "Question",
+            "quiz": "Quiz",
+            "card": "Diapositive"
         }
     },
     "embed": {
@@ -61,6 +69,13 @@
         "position": "{{current}} / {{total}}",
         "play": "Lire",
         "pause": "Pause",
-        "seek": "Avancer ou reculer"
+        "seek": "Avancer ou reculer",
+        "scrollUp": "Faire défiler vers le haut",
+        "scrollDown": "Faire défiler vers le bas",
+        "previousQuestion": "Question précédente",
+        "nextQuestion": "Question suivante",
+        "use": "Utiliser : toucher à l'intérieur de l'élément",
+        "useDone": "Terminé : retour au tableau",
+        "cardHint": "Votre enseignant l'a montré en classe."
     }
 }

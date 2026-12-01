@@ -107,7 +107,15 @@
     "kind": {
         "deck": "Slides",
         "pdf": "PDF",
-        "video": "Video"
+        "video": "Video",
+        "html": "Web page",
+        "doc": "Document",
+        "youtube": "Linked video",
+        "ai_video": "AI video",
+        "audio": "Audio",
+        "question": "Question",
+        "quiz": "Quiz",
+        "card": "Slide"
     },
     "strip": {
         "prev": "Previous step",
@@ -123,27 +131,64 @@
         "remove": "Remove from board",
         "removed": "Removed from the board.",
         "teach": "Teach this",
-        "teachNotFound": "This lecture could not be found in the course, so Teach could not be opened."
+        "teachNotFound": "This lecture could not be found in the course, so Teach could not be opened.",
+        "scrollUp": "Scroll up",
+        "scrollDown": "Scroll down",
+        "prevQuestion": "Previous question",
+        "nextQuestion": "Next question",
+        "questionCounter": "Question {{current}} / {{total}}",
+        "revealAnswer": "Reveal answer",
+        "hideAnswer": "Hide answer",
+        "use": "Use it: tap inside the item",
+        "useDone": "Done: back to drawing",
+        "open": "Open",
+        "openNotFound": "This slide could not be found in the course.",
+        "openBlocked": "The browser blocked the new tab. Allow pop-ups for this site and try again."
     },
     "embed": {
         "loading": "Loading",
         "pdfFailed": "This PDF could not be opened.",
-        "videoFailed": "This video could not be played."
+        "videoFailed": "This video could not be played.",
+        "pageFailed": "This page could not be shown.",
+        "audioFailed": "This audio could not be played.",
+        "aiVideoFailed": "This AI video is not ready yet or could not be opened.",
+        "questionFailed": "This question could not be shown.",
+        "correct": "Correct answer",
+        "answer": "Answer",
+        "explanation": "Explanation",
+        "cardHint": "Tap Open on the bar below to see it.",
+        "unknown": "Item",
+        "unknownHint": "Added with a newer version of the app. Update to see it."
     },
     "drawer": {
         "heading": "Add from the course",
-        "help": "Tap slides, a PDF or a video to put it on the board.",
+        "help": "Tap anything in a lecture to put it on the board.",
         "search": "Search by title",
         "loading": "Loading…",
         "searching": "Searching…",
         "error": "Could not load this. Please try again.",
         "retry": "Try again",
-        "empty": "This course has no slides, PDFs or uploaded videos yet.",
-        "emptyModule": "No slides, PDFs or uploaded videos here.",
+        "empty": "This course has no slides yet.",
+        "emptyModule": "Nothing here yet.",
         "noMatch": "Nothing matches that title.",
         "noBatch": "This batch could not be found.",
         "unnamedSubject": "Subject",
-        "unnamedModule": "Module"
+        "unnamedModule": "Module",
+        "emptyFilter": "Nothing of this type here.",
+        "asDrawing": "Added as drawing",
+        "asCard": "Added as a card",
+        "drawingFailed": "This whiteboard could not be added. Please try again.",
+        "drawingEmpty": "That whiteboard is empty.",
+        "filterLabel": "Show",
+        "filter": {
+            "all": "All",
+            "decks": "Decks",
+            "pdfs": "PDFs",
+            "videos": "Videos",
+            "pages": "Pages",
+            "questions": "Questions",
+            "other": "Other"
+        }
     },
     "teach": {
         "heading": "Open on a class board",
@@ -188,5 +233,29 @@
         "whatSelection_one": "Only the selected item",
         "whatSelection_other": "Only the {{count}} selected items",
         "whatBoard": "The whole board"
+    },
+    "type": {
+        "deck": "Slides",
+        "pdf": "PDF",
+        "video": "Video",
+        "youtube": "Linked video",
+        "ai_video": "AI video",
+        "audio": "Audio",
+        "html": "Web page",
+        "doc": "Document",
+        "question": "Question",
+        "quiz": "Quiz",
+        "presentation": "Whiteboard",
+        "assignment": "Assignment",
+        "assessment": "Test",
+        "code": "Code",
+        "jupyter": "Notebook",
+        "scratch": "Scratch project",
+        "scorm": "SCORM package",
+        "spreadsheet": "Spreadsheet",
+        "split": "Video with editor",
+        "discussion": "Discussion",
+        "activity": "Activity",
+        "other": "Slide"
     }
 }

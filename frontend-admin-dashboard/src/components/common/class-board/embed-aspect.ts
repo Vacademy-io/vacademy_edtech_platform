@@ -1,5 +1,6 @@
 import { getPublicUrl } from '@/services/upload_file';
 import { DEFAULT_ASPECT, safeAspect } from '@/components/common/class-board/board-placement';
+import { defaultEmbedAspect } from '@/components/common/class-board/board-kinds';
 import type { BoardEmbedData } from '@/components/common/class-board/board-scene';
 
 /** A4 portrait, for a PDF whose first page cannot be measured. */
@@ -7,7 +8,8 @@ const PDF_FALLBACK_ASPECT = 210 / 297;
 
 /**
  * The proportions a lecture is placed at: the deck's real slide size (from its
- * manifest), the PDF's first page, 16:9 for a video. Never rejects — a lecture
+ * manifest), the PDF's first page, 16:9 for a video, and a fixed shape per
+ * kind for the rest (board-kinds.ts). Never rejects — a lecture
  * that cannot be measured is placed at the default and shows its own error.
  */
 export async function embedAspect(data: BoardEmbedData): Promise<number> {
@@ -37,5 +39,5 @@ export async function embedAspect(data: BoardEmbedData): Promise<number> {
     } catch (error) {
         return data.kind === 'pdf' ? PDF_FALLBACK_ASPECT : DEFAULT_ASPECT;
     }
-    return DEFAULT_ASPECT;
+    return defaultEmbedAspect(data.kind);
 }

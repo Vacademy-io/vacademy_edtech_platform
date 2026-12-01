@@ -1,4 +1,4 @@
-import { readEmbedData } from './board-scene';
+import { isHostedEmbed, readEmbedData } from './board-scene';
 import type { SceneElementLike } from './board-scene';
 
 /**
@@ -68,9 +68,14 @@ export function selectExportElements<T extends SceneElementLike>(
     return live.filter((element) => wanted[element.id]);
 }
 
-/** The placed lectures among `elements` (what needs a picture). */
+/** True for anything the board placed: a readable item, or one of a kind this build does not know. */
+function isPlacedItem(element: SceneElementLike): boolean {
+    return readEmbedData(element) !== null || isHostedEmbed(element);
+}
+
+/** The placed items among `elements` (what needs a picture). */
 export function exportEmbedIds(elements: readonly SceneElementLike[]): string[] {
-    return elements.filter((element) => readEmbedData(element) !== null).map((e) => e.id);
+    return elements.filter(isPlacedItem).map((e) => e.id);
 }
 
 /** The file id an embed's picture is stored under in the exported scene. */
@@ -107,7 +112,7 @@ export function toStockScene(input: {
     input.elements.forEach((element) => {
         if (!element || element.isDeleted) return;
         const item = like(element);
-        if (readEmbedData(item)) {
+        if (isPlacedItem(item)) {
             const image = input.images[item.id];
             // eslint-disable-next-line @typescript-eslint/no-unused-vars
             const { customData, link, ...rest } = item;

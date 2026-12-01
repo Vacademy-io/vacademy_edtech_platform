@@ -48,7 +48,15 @@
             "deck": "Slides",
             "pdf": "PDF",
             "video": "Video",
-            "item": "Item"
+            "item": "Item",
+            "html": "Web page",
+            "doc": "Document",
+            "youtube": "Video",
+            "ai_video": "AI video",
+            "audio": "Audio",
+            "question": "Question",
+            "quiz": "Quiz",
+            "card": "Slide"
         }
     },
     "embed": {
@@ -61,6 +69,13 @@
         "position": "{{current}} / {{total}}",
         "play": "Play",
         "pause": "Pause",
-        "seek": "Seek"
+        "seek": "Seek",
+        "scrollUp": "Scroll up",
+        "scrollDown": "Scroll down",
+        "previousQuestion": "Previous question",
+        "nextQuestion": "Next question",
+        "use": "Use it: tap inside the item",
+        "useDone": "Done: back to the board",
+        "cardHint": "Your teacher showed this in class."
     }
 }

@@ -16,6 +16,7 @@ import { useMediaQuery } from "@/hooks/use-media-query";
 import { cn } from "@/lib/utils";
 import type { BoardView, ParsedBoard } from "./board-scene";
 import { looseElementBounds } from "./board-ink";
+import { embedControlGroup } from "./board-kinds";
 import { createBoardRuntime } from "./board-runtime";
 import { buildSections, neighbourSection } from "./board-sections";
 import {
@@ -88,6 +89,8 @@ export default function BoardViewer({ board, name, onBack }: BoardViewerProps) {
   const [panelOpen, setPanelOpen] = useState(false);
   const [panelPinned, setPanelPinned] = useState(true);
   const runtime = useMemo(createBoardRuntime, []);
+  /** The item being "used": above the drawing and taking taps. Never saved. */
+  const [liveId, setLiveId] = useState<string | null>(null);
   const glide = useRef<number | null>(null);
 
   const sections = useMemo(() => buildSections(board.frames, board.embeds), [board]);
@@ -208,6 +211,8 @@ export default function BoardViewer({ board, name, onBack }: BoardViewerProps) {
 
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if ((e.target as Element).closest?.("[data-board-ui]")) return;
+    // A touch anywhere else on the board gives a "used" item back to the drawing.
+    setLiveId(null);
     if (e.pointerType === "mouse" && e.button !== 0 && e.button !== 1) return;
     stopGlide();
     e.currentTarget.setPointerCapture?.(e.pointerId);
@@ -366,7 +371,8 @@ export default function BoardViewer({ board, name, onBack }: BoardViewerProps) {
         if (next !== null) jumpTo(next);
         break;
       case "Escape":
-        if (!wide && panelOpen) setPanelOpen(false);
+        if (liveId) setLiveId(null);
+        else if (!wide && panelOpen) setPanelOpen(false);
         else return;
         break;
       default:
@@ -459,7 +465,12 @@ export default function BoardViewer({ board, name, onBack }: BoardViewerProps) {
                 <div
                   key={item.id}
                   data-board-item={item.id}
-                  className="pointer-events-none absolute overflow-hidden"
+                  // While it is being used it takes the pointer and the wheel itself.
+                  {...(liveId === item.id ? { "data-board-ui": true, "data-board-scroll": true } : {})}
+                  className={cn(
+                    "absolute overflow-hidden",
+                    liveId === item.id ? "z-10 cursor-default" : "pointer-events-none"
+                  )}
                   style={boxStyle}
                 >
                   <div className="overflow-hidden" style={innerStyle}>
@@ -484,7 +495,8 @@ export default function BoardViewer({ board, name, onBack }: BoardViewerProps) {
             board.embeds.map((item) => {
               if (!item.data || !mounted.has(item.id)) return null;
               const kind = item.data.kind;
-              const stripWidth = kind === "video" ? Math.min(360, viewport.width - 16) : 176;
+              const group = embedControlGroup(kind);
+              const stripWidth = group === "media" ? Math.min(400, viewport.width - 16) : 176;
               const place = placeStrip({
                 item: rectToScreen(boundsOfBox(item), view),
                 strip: { width: stripWidth, height: STRIP_HEIGHT },
@@ -504,7 +516,14 @@ export default function BoardViewer({ board, name, onBack }: BoardViewerProps) {
                   // Follows the item on screen: runtime values.
                   style={{ left: place.x - stripWidth / 2, top: place.y, width: stripWidth }}
                 >
-                  <EmbedStrip id={item.id} kind={kind} title={item.title} runtime={runtime} />
+                  <EmbedStrip
+                    id={item.id}
+                    kind={kind}
+                    title={item.title}
+                    runtime={runtime}
+                    interactive={liveId === item.id}
+                    onInteractive={(on) => setLiveId(on ? item.id : null)}
+                  />
                 </div>
               );
             })}
