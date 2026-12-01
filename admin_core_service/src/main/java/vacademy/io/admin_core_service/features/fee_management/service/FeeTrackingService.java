@@ -863,20 +863,21 @@ public class FeeTrackingService {
             List<StudentFeePayment> bills = new ArrayList<>(paymentMap.values());
             Map<String, FeeMeta> metaMap = bills.isEmpty() ? Collections.emptyMap() : buildFeeMetaMap(bills);
 
-            // Parse payment mode and transaction ID from ledger remarks
+            // Payment mode and transaction ID, parsed from the allocation remarks of the payment
+            // this receipt was issued for. A bill can carry several payments (an earlier part
+            // payment, then this one): the receipt names its own payment in its data, and that
+            // payment's allocation is the one read. A receipt issued before the id was stored
+            // falls back to the bill's first standing allocation, as it always did.
             String paymentMode = null;
             String transactionId = null;
             if (!sourceIds.isEmpty()) {
-                // A voided payment's allocation is kept for audit; it must not lend its mode or
-                // transaction id to a receipt for a payment that really arrived.
-                List<StudentFeeAllocationLedger> ledgers =
-                        studentFeeAllocationLedgerRepository.findByStudentFeePaymentId(sourceIds.get(0)).stream()
-                                .filter(l -> !"VOIDED".equals(l.getAllocationType())
-                                        && !"BOUNCE_REVERSAL".equals(l.getAllocationType())
-                                        && !"REFUND".equals(l.getAllocationType()))
-                                .collect(Collectors.toList());
-                if (!ledgers.isEmpty() && ledgers.get(0).getRemarks() != null) {
-                    String[] parts = ledgers.get(0).getRemarks().split(" \\| ");
+                String receiptPaymentId = extractStringField(
+                        invoice.getInvoiceDataJson() == null ? "" : invoice.getInvoiceDataJson(), "payment_log_id");
+                List<StudentFeeAllocationLedger> ofBill =
+                        studentFeeAllocationLedgerRepository.findByStudentFeePaymentId(sourceIds.get(0));
+                StudentFeeAllocationLedger source = receiptAllocation(ofBill, receiptPaymentId);
+                if (source != null && source.getRemarks() != null) {
+                    String[] parts = source.getRemarks().split(" \\| ");
                     for (String part : parts) {
                         if (part.startsWith("Mode: ")) paymentMode = part.replace("Mode: ", "").trim();
                         if (part.startsWith("Txn ID: ")) transactionId = part.replace("Txn ID: ", "").trim();
@@ -952,6 +953,36 @@ public class FeeTrackingService {
                     .balanceDue(dataFields.balanceDue())
                     .amountPaidNow(dataFields.amountPaidNow())
                     .build();
+        }
+
+        /**
+         * The allocation a receipt's mode and transaction id are read from: the one made by the
+         * payment the receipt names, whatever became of that payment since; with no payment
+         * named, the bill's first allocation that still stands (a voided, returned or refund
+         * row must not lend its details to another payment's receipt).
+         */
+        static StudentFeeAllocationLedger receiptAllocation(List<StudentFeeAllocationLedger> ofBill,
+                        String receiptPaymentId) {
+                if (ofBill == null) {
+                        return null;
+                }
+                if (receiptPaymentId != null && !receiptPaymentId.isBlank()) {
+                        for (StudentFeeAllocationLedger row : ofBill) {
+                                if (receiptPaymentId.equals(row.getPaymentLogId())
+                                                && !"REFUND".equals(row.getAllocationType())) {
+                                        return row;
+                                }
+                        }
+                        return null;
+                }
+                for (StudentFeeAllocationLedger row : ofBill) {
+                        if (!"VOIDED".equals(row.getAllocationType())
+                                        && !"BOUNCE_REVERSAL".equals(row.getAllocationType())
+                                        && !"REFUND".equals(row.getAllocationType())) {
+                                return row;
+                        }
+                }
+                return null;
         }
 
         private Map<String, FeeMeta> buildFeeMetaMap(List<StudentFeePayment> bills) {
