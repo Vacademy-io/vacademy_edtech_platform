@@ -1,6 +1,12 @@
 import { Fragment, useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import { usePlaceCall } from '@/components/shared/leads';
+import {
+    ALL_DATE_VALUE,
+    ALL_STATUSES_VALUE,
+} from '@/routes/audience-manager/recent-leads/-components/recent-leads-search';
 import { Phone, ArrowsClockwise, ArrowSquareOut, CaretDown, CaretRight } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { MyPagination } from '@/components/design-system/pagination';
@@ -14,6 +20,11 @@ interface Props {
 }
 
 const PAGE_SIZE = 20;
+
+/** What to search Recent Leads for to find this lead: email, else phone, else name. */
+function leadSearchText(l: WorkbenchLead): string {
+    return (l.lead_email || l.lead_phone || l.lead_name || '').trim();
+}
 
 /**
  * Tab body — list of leads currently assigned to the selected counsellor.
@@ -56,6 +67,21 @@ export function CounsellorLeadsTab({ instituteId, counsellorUserId, onReassign }
             fetchCounsellorLeads(instituteId, counsellorUserId, undefined, page, PAGE_SIZE),
         placeholderData: (prev) => prev,
     });
+
+    // Call: same flow as the Follow-ups / Recent Leads call button. The backend finds the
+    // person and their phone from the user id, and the lead row the call is filed under.
+    const placeCall = usePlaceCall({ invalidateKeys: [['workbench-leads']] });
+    const navigate = useNavigate();
+    // Open: there is no lead page by id, so open Recent Leads searched to this lead
+    // (any date, any status) — one click from its side view.
+    function openLead(l: WorkbenchLead) {
+        const search = leadSearchText(l);
+        if (!search) return;
+        void navigate({
+            to: '/audience-manager/recent-leads',
+            search: { search, range: ALL_DATE_VALUE, status: ALL_STATUSES_VALUE },
+        });
+    }
 
     const leads = data?.content ?? [];
     const totalElements = data?.totalElements ?? 0;
@@ -129,15 +155,26 @@ export function CounsellorLeadsTab({ instituteId, counsellorUserId, onReassign }
                                             <div className="flex justify-end gap-1">
                                                 <button
                                                     type="button"
-                                                    className="rounded p-1 text-neutral-500 hover:bg-neutral-100"
+                                                    className="rounded p-1 text-neutral-500 hover:bg-neutral-100 disabled:opacity-50"
                                                     aria-label={t('table.openLead')}
+                                                    title={t('table.openLead')}
+                                                    disabled={!leadSearchText(l)}
+                                                    onClick={() => openLead(l)}
                                                 >
                                                     <ArrowSquareOut size={16} />
                                                 </button>
                                                 <button
                                                     type="button"
-                                                    className="rounded p-1 text-success-600 hover:bg-success-50"
+                                                    className="rounded p-1 text-success-600 hover:bg-success-50 disabled:opacity-50"
                                                     aria-label={t('table.call')}
+                                                    title={t('table.call')}
+                                                    disabled={!l.lead_phone || placeCall.isPending}
+                                                    onClick={() =>
+                                                        placeCall.mutate({
+                                                            userId: l.user_id,
+                                                            leadName: l.lead_name ?? undefined,
+                                                        })
+                                                    }
                                                 >
                                                     <Phone size={16} />
                                                 </button>
