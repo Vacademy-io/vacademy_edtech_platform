@@ -107,7 +107,14 @@ public interface LiveSessionRepository extends JpaRepository<LiveSession, String
     FROM live_session s
     JOIN session_schedules ss ON s.id = ss.session_id
     WHERE s.status = 'LIVE'
-      AND ss.meeting_date = CAST((CURRENT_TIMESTAMP AT TIME ZONE COALESCE(NULLIF(s.timezone, ''), 'Asia/Kolkata')) AS date)
+      AND (
+            ss.meeting_date = CAST((CURRENT_TIMESTAMP AT TIME ZONE COALESCE(NULLIF(s.timezone, ''), 'Asia/Kolkata')) AS date)
+            OR (
+                ss.meeting_date = CAST((CURRENT_TIMESTAMP AT TIME ZONE COALESCE(NULLIF(s.timezone, ''), 'Asia/Kolkata')) AS date) - 1
+                AND ss.last_entry_time < ss.start_time
+                AND CAST((CURRENT_TIMESTAMP AT TIME ZONE COALESCE(NULLIF(s.timezone, ''), 'Asia/Kolkata')) AS time) <= ss.last_entry_time
+            )
+          )
       AND s.institute_id = :instituteId
       AND ss.status != 'DELETED'
       AND (
@@ -212,9 +219,11 @@ public interface LiveSessionRepository extends JpaRepository<LiveSession, String
     JOIN session_schedules ss ON s.id = ss.session_id
     WHERE s.status = 'LIVE'
       AND (
-            ss.meeting_date < CAST((CURRENT_TIMESTAMP AT TIME ZONE COALESCE(NULLIF(s.timezone, ''), 'Asia/Kolkata')) AS date)
-            OR (ss.meeting_date = CAST((CURRENT_TIMESTAMP AT TIME ZONE COALESCE(NULLIF(s.timezone, ''), 'Asia/Kolkata')) AS date) 
-                AND CAST((CURRENT_TIMESTAMP AT TIME ZONE COALESCE(NULLIF(s.timezone, ''), 'Asia/Kolkata')) AS time) > ss.last_entry_time)
+            CAST((CURRENT_TIMESTAMP AT TIME ZONE COALESCE(NULLIF(s.timezone, ''), 'Asia/Kolkata')) AS TIMESTAMP)
+                > COALESCE(
+                      CAST((ss.meeting_date + ss.last_entry_time) AS TIMESTAMP)
+                          + CASE WHEN ss.last_entry_time < ss.start_time THEN INTERVAL '1 day' ELSE INTERVAL '0 day' END,
+                      CAST(ss.meeting_date + 1 AS TIMESTAMP))
           )
       AND s.institute_id = :instituteId
       AND ss.status != 'DELETED'
@@ -507,9 +516,11 @@ public interface LiveSessionRepository extends JpaRepository<LiveSession, String
         AND ss.status != 'DELETED'
         AND (:learnerVisibleOnly = FALSE OR s.show_to_learners IS TRUE)
         AND (
-            ss.meeting_date < CAST((CURRENT_TIMESTAMP AT TIME ZONE COALESCE(NULLIF(s.timezone, ''), 'Asia/Kolkata')) AS date)
-            OR (ss.meeting_date = CAST((CURRENT_TIMESTAMP AT TIME ZONE COALESCE(NULLIF(s.timezone, ''), 'Asia/Kolkata')) AS date)
-                AND CAST((CURRENT_TIMESTAMP AT TIME ZONE COALESCE(NULLIF(s.timezone, ''), 'Asia/Kolkata')) AS time) > ss.last_entry_time)
+            CAST((CURRENT_TIMESTAMP AT TIME ZONE COALESCE(NULLIF(s.timezone, ''), 'Asia/Kolkata')) AS TIMESTAMP)
+                > COALESCE(
+                      CAST((ss.meeting_date + ss.last_entry_time) AS TIMESTAMP)
+                          + CASE WHEN ss.last_entry_time < ss.start_time THEN INTERVAL '1 day' ELSE INTERVAL '0 day' END,
+                      CAST(ss.meeting_date + 1 AS TIMESTAMP))
         )
         AND (:startDate IS NULL OR ss.meeting_date >= CAST(:startDate AS DATE))
         AND (:endDate IS NULL OR ss.meeting_date <= CAST(:endDate AS DATE))
@@ -529,9 +540,11 @@ public interface LiveSessionRepository extends JpaRepository<LiveSession, String
         AND ss.status != 'DELETED'
         AND (:learnerVisibleOnly = FALSE OR s.show_to_learners IS TRUE)
         AND (
-            ss.meeting_date < CAST((CURRENT_TIMESTAMP AT TIME ZONE COALESCE(NULLIF(s.timezone, ''), 'Asia/Kolkata')) AS date)
-            OR (ss.meeting_date = CAST((CURRENT_TIMESTAMP AT TIME ZONE COALESCE(NULLIF(s.timezone, ''), 'Asia/Kolkata')) AS date)
-                AND CAST((CURRENT_TIMESTAMP AT TIME ZONE COALESCE(NULLIF(s.timezone, ''), 'Asia/Kolkata')) AS time) > ss.last_entry_time)
+            CAST((CURRENT_TIMESTAMP AT TIME ZONE COALESCE(NULLIF(s.timezone, ''), 'Asia/Kolkata')) AS TIMESTAMP)
+                > COALESCE(
+                      CAST((ss.meeting_date + ss.last_entry_time) AS TIMESTAMP)
+                          + CASE WHEN ss.last_entry_time < ss.start_time THEN INTERVAL '1 day' ELSE INTERVAL '0 day' END,
+                      CAST(ss.meeting_date + 1 AS TIMESTAMP))
         )
         AND (:startDate IS NULL OR ss.meeting_date >= CAST(:startDate AS DATE))
         AND (:endDate IS NULL OR ss.meeting_date <= CAST(:endDate AS DATE))
@@ -691,9 +704,11 @@ public interface LiveSessionRepository extends JpaRepository<LiveSession, String
             AND ss.status != 'DELETED'
             AND (:learnerVisibleOnly = FALSE OR s.show_to_learners IS TRUE)
             AND (
-                ss.meeting_date < CAST((CURRENT_TIMESTAMP AT TIME ZONE COALESCE(NULLIF(s.timezone, ''), 'Asia/Kolkata')) AS date)
-                OR (ss.meeting_date = CAST((CURRENT_TIMESTAMP AT TIME ZONE COALESCE(NULLIF(s.timezone, ''), 'Asia/Kolkata')) AS date)
-                    AND CAST((CURRENT_TIMESTAMP AT TIME ZONE COALESCE(NULLIF(s.timezone, ''), 'Asia/Kolkata')) AS time) > ss.last_entry_time)
+                CAST((CURRENT_TIMESTAMP AT TIME ZONE COALESCE(NULLIF(s.timezone, ''), 'Asia/Kolkata')) AS TIMESTAMP)
+                    > COALESCE(
+                          CAST((ss.meeting_date + ss.last_entry_time) AS TIMESTAMP)
+                              + CASE WHEN ss.last_entry_time < ss.start_time THEN INTERVAL '1 day' ELSE INTERVAL '0 day' END,
+                          CAST(ss.meeting_date + 1 AS TIMESTAMP))
             )
             AND (:startDate IS NULL OR ss.meeting_date >= CAST(:startDate AS DATE))
             AND (:endDate IS NULL OR ss.meeting_date <= CAST(:endDate AS DATE))
@@ -722,9 +737,11 @@ public interface LiveSessionRepository extends JpaRepository<LiveSession, String
             AND ss.status != 'DELETED'
             AND (:learnerVisibleOnly = FALSE OR s.show_to_learners IS TRUE)
             AND (
-                ss.meeting_date < CAST((CURRENT_TIMESTAMP AT TIME ZONE COALESCE(NULLIF(s.timezone, ''), 'Asia/Kolkata')) AS date)
-                OR (ss.meeting_date = CAST((CURRENT_TIMESTAMP AT TIME ZONE COALESCE(NULLIF(s.timezone, ''), 'Asia/Kolkata')) AS date)
-                    AND CAST((CURRENT_TIMESTAMP AT TIME ZONE COALESCE(NULLIF(s.timezone, ''), 'Asia/Kolkata')) AS time) > ss.last_entry_time)
+                CAST((CURRENT_TIMESTAMP AT TIME ZONE COALESCE(NULLIF(s.timezone, ''), 'Asia/Kolkata')) AS TIMESTAMP)
+                    > COALESCE(
+                          CAST((ss.meeting_date + ss.last_entry_time) AS TIMESTAMP)
+                              + CASE WHEN ss.last_entry_time < ss.start_time THEN INTERVAL '1 day' ELSE INTERVAL '0 day' END,
+                          CAST(ss.meeting_date + 1 AS TIMESTAMP))
             )
             AND (:startDate IS NULL OR ss.meeting_date >= CAST(:startDate AS DATE))
             AND (:endDate IS NULL OR ss.meeting_date <= CAST(:endDate AS DATE))
@@ -746,9 +763,11 @@ public interface LiveSessionRepository extends JpaRepository<LiveSession, String
             AND ss.status != 'DELETED'
             AND (:learnerVisibleOnly = FALSE OR s.show_to_learners IS TRUE)
             AND (
-                ss.meeting_date < CAST((CURRENT_TIMESTAMP AT TIME ZONE COALESCE(NULLIF(s.timezone, ''), 'Asia/Kolkata')) AS date)
-                OR (ss.meeting_date = CAST((CURRENT_TIMESTAMP AT TIME ZONE COALESCE(NULLIF(s.timezone, ''), 'Asia/Kolkata')) AS date)
-                    AND CAST((CURRENT_TIMESTAMP AT TIME ZONE COALESCE(NULLIF(s.timezone, ''), 'Asia/Kolkata')) AS time) > ss.last_entry_time)
+                CAST((CURRENT_TIMESTAMP AT TIME ZONE COALESCE(NULLIF(s.timezone, ''), 'Asia/Kolkata')) AS TIMESTAMP)
+                    > COALESCE(
+                          CAST((ss.meeting_date + ss.last_entry_time) AS TIMESTAMP)
+                              + CASE WHEN ss.last_entry_time < ss.start_time THEN INTERVAL '1 day' ELSE INTERVAL '0 day' END,
+                          CAST(ss.meeting_date + 1 AS TIMESTAMP))
             )
             AND (:startDate IS NULL OR ss.meeting_date >= CAST(:startDate AS DATE))
             AND (:endDate IS NULL OR ss.meeting_date <= CAST(:endDate AS DATE))
@@ -765,9 +784,11 @@ public interface LiveSessionRepository extends JpaRepository<LiveSession, String
             AND ss.status != 'DELETED'
             AND (:learnerVisibleOnly = FALSE OR s.show_to_learners IS TRUE)
             AND (
-                ss.meeting_date < CAST((CURRENT_TIMESTAMP AT TIME ZONE COALESCE(NULLIF(s.timezone, ''), 'Asia/Kolkata')) AS date)
-                OR (ss.meeting_date = CAST((CURRENT_TIMESTAMP AT TIME ZONE COALESCE(NULLIF(s.timezone, ''), 'Asia/Kolkata')) AS date)
-                    AND CAST((CURRENT_TIMESTAMP AT TIME ZONE COALESCE(NULLIF(s.timezone, ''), 'Asia/Kolkata')) AS time) > ss.last_entry_time)
+                CAST((CURRENT_TIMESTAMP AT TIME ZONE COALESCE(NULLIF(s.timezone, ''), 'Asia/Kolkata')) AS TIMESTAMP)
+                    > COALESCE(
+                          CAST((ss.meeting_date + ss.last_entry_time) AS TIMESTAMP)
+                              + CASE WHEN ss.last_entry_time < ss.start_time THEN INTERVAL '1 day' ELSE INTERVAL '0 day' END,
+                          CAST(ss.meeting_date + 1 AS TIMESTAMP))
             )
             AND (:startDate IS NULL OR ss.meeting_date >= CAST(:startDate AS DATE))
             AND (:endDate IS NULL OR ss.meeting_date <= CAST(:endDate AS DATE))

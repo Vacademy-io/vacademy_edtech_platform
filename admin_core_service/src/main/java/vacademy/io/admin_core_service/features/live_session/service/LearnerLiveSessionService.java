@@ -11,6 +11,7 @@ import vacademy.io.admin_core_service.features.live_session.dto.LearnerUpcomingC
 import vacademy.io.admin_core_service.features.live_session.dto.LearnerUpcomingClassProjection;
 import vacademy.io.admin_core_service.features.live_session.repository.LiveSessionParticipantRepository;
 import vacademy.io.admin_core_service.features.live_session.util.LiveClassEngagementScore;
+import vacademy.io.admin_core_service.features.live_session.util.ScheduleWindow;
 import vacademy.io.admin_core_service.features.live_session.util.TimezoneNormalizer;
 import vacademy.io.common.exceptions.VacademyException;
 
@@ -167,9 +168,8 @@ public class LearnerLiveSessionService {
 
     /** Scheduled length (start → last entry), matching the workflow report's denominator. */
     private static Integer meetingMinutes(LocalTime start, LocalTime lastEntry) {
-        if (start == null || lastEntry == null) return null;
-        long mins = ChronoUnit.MINUTES.between(start, lastEntry);
-        return mins > 0 ? (int) mins : null;
+        Long mins = ScheduleWindow.minutes(start, lastEntry);
+        return mins != null && mins > 0 ? mins.intValue() : null;
     }
 
     private static String blankToNull(String s) {

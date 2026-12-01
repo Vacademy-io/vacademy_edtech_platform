@@ -13,8 +13,8 @@ import vacademy.io.admin_core_service.features.live_session.entity.LiveSessionLo
 import vacademy.io.admin_core_service.features.live_session.entity.SessionSchedule;
 import vacademy.io.admin_core_service.features.live_session.repository.LiveSessionLogsRepository;
 import vacademy.io.admin_core_service.features.live_session.scheduler.LiveSessionNotificationProcessor;
+import vacademy.io.admin_core_service.features.live_session.util.ScheduleWindow;
 
-import java.sql.Time;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.LinkedHashMap;
@@ -269,13 +269,9 @@ public class AttendanceCriteriaEvaluator {
      * everyone against the full slot.
      */
     private Integer scheduledMinutes(SessionSchedule schedule) {
-        Time start = schedule.getStartTime();
-        Time end = schedule.getLastEntryTime();
-        if (start == null || end == null) {
-            return null;
-        }
-        long minutes = (end.getTime() - start.getTime()) / 60000L;
-        return minutes > 0 ? (int) minutes : null;
+        // An end before the start is a class that runs past midnight.
+        Long minutes = ScheduleWindow.minutes(schedule.getStartTime(), schedule.getLastEntryTime());
+        return minutes != null && minutes > 0 ? minutes.intValue() : null;
     }
 
     private void writeAudit(LiveSessionLogs row, AttendanceCriteriaConfigDTO config, String verdict,
