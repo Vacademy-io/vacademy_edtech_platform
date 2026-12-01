@@ -34,6 +34,7 @@ import vacademy.io.admin_core_service.features.suborg.service.SubOrgAdminCredent
 import vacademy.io.admin_core_service.features.suborg.service.SubOrgFinanceService;
 import vacademy.io.admin_core_service.features.suborg.service.SubOrgListService;
 import vacademy.io.admin_core_service.features.suborg.service.SubOrgManagementService;
+import vacademy.io.admin_core_service.features.suborg.service.SubOrgStatusService;
 import vacademy.io.admin_core_service.features.suborg.service.SubOrgSubscriptionService;
 import vacademy.io.common.institute.dto.InstituteInfoDTO;
 
@@ -60,6 +61,7 @@ public class SubOrgController {
     private final InstituteSubOrgRepository instituteSubOrgRepository;
     private final SubOrgAccessScopeService subOrgAccessScopeService;
     private final SubOrgAdminCredentialService subOrgAdminCredentialService;
+    private final SubOrgStatusService subOrgStatusService;
 
     private static final String ROLE_NAME_ADMIN = "ADMIN";
 
@@ -306,6 +308,27 @@ public class SubOrgController {
         out.put("sub_org_id", subOrgId);
         out.put("applied", applied);
         return ResponseEntity.ok(out);
+    }
+
+    /**
+     * Marks the sub-org INACTIVE and switches off its learners' enrolments, its team's
+     * sub-org access and its invites. Reversible through /activate. Parent-side only.
+     */
+    @PostMapping("/{subOrgId}/deactivate")
+    public ResponseEntity<java.util.Map<String, Object>> deactivateSubOrg(
+            @org.springframework.web.bind.annotation.PathVariable String subOrgId,
+            @RequestParam String parentInstituteId,
+            @RequestAttribute(value = "user", required = false) CustomUserDetails user) {
+        return ResponseEntity.ok(subOrgStatusService.deactivate(subOrgId, parentInstituteId, user));
+    }
+
+    /** Marks the sub-org ACTIVE again and restores exactly what /deactivate switched off. */
+    @PostMapping("/{subOrgId}/activate")
+    public ResponseEntity<java.util.Map<String, Object>> activateSubOrg(
+            @org.springframework.web.bind.annotation.PathVariable String subOrgId,
+            @RequestParam String parentInstituteId,
+            @RequestAttribute(value = "user", required = false) CustomUserDetails user) {
+        return ResponseEntity.ok(subOrgStatusService.activate(subOrgId, parentInstituteId, user));
     }
 
     /**
