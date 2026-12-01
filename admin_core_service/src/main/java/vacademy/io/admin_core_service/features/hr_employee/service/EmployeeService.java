@@ -22,8 +22,11 @@ import vacademy.io.admin_core_service.features.hr_employee.repository.Designatio
 import vacademy.io.admin_core_service.features.hr_employee.repository.EmployeeProfileRepository;
 import vacademy.io.admin_core_service.features.workflow.enums.WorkflowTriggerEvent;
 import vacademy.io.admin_core_service.features.workflow.service.WorkflowTriggerService;
+import vacademy.io.admin_core_service.features.auth_service.service.AuthService;
+import vacademy.io.common.auth.dto.UserDTO;
 import vacademy.io.common.exceptions.VacademyException;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -50,6 +53,9 @@ public class EmployeeService {
 
     @Autowired
     private WorkflowTriggerService workflowTriggerService;
+
+    @Autowired
+    private AuthService authService;
 
     @Transactional
     public String createEmployee(EmployeeProfileDTO dto, String instituteId) {
@@ -259,7 +265,9 @@ public class EmployeeService {
                 .orElseThrow(() -> new VacademyException("Employee not found"));
         hrAccessGuard.requireInstituteMatch(employee.getInstituteId(), instituteId, "Employee");
 
-        return toDTO(employee, includeSensitive);
+        EmployeeProfileDTO dto = toDTO(employee, includeSensitive);
+        applyUserDetails(List.of(dto), List.of(employee));
+        return dto;
     }
 
     @Transactional(readOnly = true)
@@ -274,7 +282,9 @@ public class EmployeeService {
         Page<EmployeeProfile> employeePage = employeeProfileRepository.findByFilters(
                 instituteId, status, departmentId, designationId, employmentType, pageable);
 
-        return employeePage.map(employee -> toDTO(employee, includeSensitive));
+        Page<EmployeeProfileDTO> page = employeePage.map(employee -> toDTO(employee, includeSensitive));
+        applyUserDetails(page.getContent(), employeePage.getContent());
+        return page;
     }
 
     @Transactional
@@ -342,10 +352,14 @@ public class EmployeeService {
         // Get direct reports for the given employee
         List<EmployeeProfile> directReports = employeeProfileRepository.findByReportingManagerId(employeeId);
 
-        return directReports.stream()
+        List<EmployeeProfile> inInstitute = directReports.stream()
                 .filter(report -> instituteId.equals(report.getInstituteId()))
+                .collect(Collectors.toList());
+        List<EmployeeProfileDTO> dtos = inInstitute.stream()
                 .map(report -> toDTO(report, includeSensitive))
                 .collect(Collectors.toList());
+        applyUserDetails(dtos, inInstitute);
+        return dtos;
     }
 
     private void validateNoReportingCycle(String employeeId, String newManagerId) {
@@ -370,6 +384,48 @@ public class EmployeeService {
     /** True when the value is a round-tripped mask produced by {@link #maskSensitive}. */
     private boolean isMaskedValue(String value) {
         return value != null && value.contains("*");
+    }
+
+    /**
+     * Fills full name, email and mobile (and the reporting manager's name) from
+     * auth_service, which owns user records. One batched call per page; when
+     * auth_service is unreachable the profiles are still returned and the UI
+     * falls back to the employee code.
+     */
+    private void applyUserDetails(List<EmployeeProfileDTO> dtos, List<EmployeeProfile> employees) {
+        if (dtos.isEmpty()) return;
+        Map<String, String> managerUserIdByEmployeeId = new HashMap<>();
+        Set<String> userIds = new HashSet<>();
+        for (EmployeeProfile e : employees) {
+            if (StringUtils.hasText(e.getUserId())) userIds.add(e.getUserId());
+            EmployeeProfile manager = e.getReportingManager();
+            if (manager != null && StringUtils.hasText(manager.getUserId())) {
+                managerUserIdByEmployeeId.put(manager.getId(), manager.getUserId());
+                userIds.add(manager.getUserId());
+            }
+        }
+        Map<String, UserDTO> users = new HashMap<>();
+        try {
+            for (UserDTO u : authService.getUsersFromAuthServiceByUserIds(new ArrayList<>(userIds))) {
+                if (u != null && u.getId() != null) users.put(u.getId(), u);
+            }
+        } catch (Exception ex) {
+            log.warn("Could not resolve employee names from auth_service: {}", ex.getMessage());
+            return;
+        }
+        for (EmployeeProfileDTO dto : dtos) {
+            UserDTO u = users.get(dto.getUserId());
+            if (u != null) {
+                dto.setFullName(u.getFullName());
+                dto.setEmail(u.getEmail());
+                dto.setMobileNumber(u.getMobileNumber());
+            }
+            String managerUserId = managerUserIdByEmployeeId.get(dto.getReportingManagerId());
+            UserDTO m = managerUserId != null ? users.get(managerUserId) : null;
+            if (m != null && StringUtils.hasText(m.getFullName())) {
+                dto.setReportingManagerName(m.getFullName());
+            }
+        }
     }
 
     private EmployeeProfileDTO toDTO(EmployeeProfile employee, boolean includeSensitive) {
