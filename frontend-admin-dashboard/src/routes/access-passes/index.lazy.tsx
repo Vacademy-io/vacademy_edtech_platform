@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createLazyFileRoute } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -40,14 +40,25 @@ function AccessPassesPage() {
         queryFn: listAccessPasses,
     });
 
+    // A pass just created is selected before the list refetch brings it in. Don't fall back
+    // to the first pass while the list is still the old one.
+    const justCreatedId = useRef<string | null>(null);
     useEffect(() => {
-        if (!selectedId && passes.length > 0) setSelectedId(passes[0]!.id);
-        if (selectedId && passes.length > 0 && !passes.some((p) => p.id === selectedId)) {
+        if (passes.length === 0) return;
+        if (!selectedId) {
             setSelectedId(passes[0]!.id);
+            return;
         }
+        if (passes.some((p) => p.id === selectedId)) {
+            if (justCreatedId.current === selectedId) justCreatedId.current = null;
+            return;
+        }
+        if (justCreatedId.current === selectedId) return;
+        setSelectedId(passes[0]!.id);
     }, [passes, selectedId]);
 
     const onCreated = (pass: AccessPass) => {
+        justCreatedId.current = pass.id;
         queryClient.invalidateQueries({ queryKey: ACCESS_PASS_QUERY_KEYS.list });
         setSelectedId(pass.id);
     };

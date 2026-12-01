@@ -7,7 +7,9 @@
         "discountValuePositive": "La valeur de la remise doit être supérieure à 0",
         "usageLimitInvalid": "Saisissez un nombre ou laissez vide",
         "percentageMax": "Le pourcentage ne peut pas dépasser 100",
-        "endDateAfterStart": "La date de fin doit être postérieure à la date de début"
+        "endDateAfterStart": "La date de fin doit être postérieure à la date de début",
+        "scopeSessionsEmpty": "Choisissez au moins un élément parmi les {{sessions}}",
+        "scopeInvitesEmpty": "Collez au moins un identifiant {{invite}}"
     },
     "priceLine": {
         "percentOff": "{{value}} % de réduction",

@@ -18,7 +18,7 @@ import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
     Percent,
-    DollarSign,
+    Banknote,
     Gift,
     Calendar,
     FileText,
@@ -297,7 +297,7 @@ export const UnifiedReferralSettings: React.FC<UnifiedReferralSettingsProps> = (
             case 'discount_percentage':
                 return <Percent className="size-4" />;
             case 'discount_fixed':
-                return <DollarSign className="size-4" />;
+                return <Banknote className="size-4" />;
             case 'bonus_content':
                 return <Gift className="size-4" />;
             case 'free_days':
@@ -501,6 +501,10 @@ export const UnifiedReferralSettings: React.FC<UnifiedReferralSettingsProps> = (
                                                     </div>
                                             </div>
                                         ))}
+                                    <Button variant="outline" onClick={handleAddTier}>
+                                        <Plus className="mr-2 size-4" />
+                                        {t('referrerSection.addTier')}
+                                    </Button>
                                 </div>
                             ) : (
                                 <div className="py-8 text-center text-gray-500">
@@ -653,7 +657,7 @@ const RefereeRewardEditor: React.FC<RefereeRewardEditorProps> = ({ reward, onCha
                         </SelectItem>
                         <SelectItem value="discount_fixed">
                             <div className="flex items-center gap-2">
-                                <DollarSign className="size-4" />
+                                <Banknote className="size-4" />
                                 {t('rewardTypeOptions.fixedAmountDiscount')}
                             </div>
                         </SelectItem>

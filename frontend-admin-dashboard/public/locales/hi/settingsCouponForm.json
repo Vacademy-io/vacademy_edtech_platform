@@ -7,7 +7,9 @@
         "discountValuePositive": "छूट मूल्य 0 से अधिक होना चाहिए",
         "usageLimitInvalid": "एक संख्या दर्ज करें या खाली छोड़ें",
         "percentageMax": "प्रतिशत 100 से अधिक नहीं हो सकता",
-        "endDateAfterStart": "समाप्ति तिथि आरंभ तिथि के बाद होनी चाहिए"
+        "endDateAfterStart": "समाप्ति तिथि आरंभ तिथि के बाद होनी चाहिए",
+        "scopeSessionsEmpty": "कम से कम एक {{sessions}} चुनें",
+        "scopeInvitesEmpty": "कम से कम एक {{invite}} आईडी पेस्ट करें"
     },
     "priceLine": {
         "percentOff": "{{value}}% की छूट",

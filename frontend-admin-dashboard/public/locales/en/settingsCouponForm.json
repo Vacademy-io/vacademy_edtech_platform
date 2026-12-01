@@ -7,7 +7,9 @@
         "discountValuePositive": "Discount value must be greater than 0",
         "usageLimitInvalid": "Enter a number or leave blank",
         "percentageMax": "Percentage cannot exceed 100",
-        "endDateAfterStart": "End date must be after start date"
+        "endDateAfterStart": "End date must be after start date",
+        "scopeSessionsEmpty": "Pick at least one of the {{sessions}}",
+        "scopeInvitesEmpty": "Paste at least one {{invite}} ID"
     },
     "priceLine": {
         "percentOff": "{{value}}% off",
