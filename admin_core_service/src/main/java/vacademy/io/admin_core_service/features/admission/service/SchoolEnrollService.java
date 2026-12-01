@@ -103,12 +103,46 @@ public class SchoolEnrollService {
         @PersistenceContext
         private EntityManager entityManager;
 
+        /** Field-injected and null in tests that build this service by hand; every use checks. */
+        @Autowired(required = false)
+        private vacademy.io.admin_core_service.features.fee_control.service.FeeControlGuard feeControlGuard;
+
+        private void requireOfflinePaymentDateAllowed(SchoolEnrollRequestDTO request) {
+                SchoolPaymentDTO payment = request.getSchoolPayment();
+                if (feeControlGuard == null || payment == null
+                                || !"OFFLINE".equalsIgnoreCase(payment.getPaymentMode())
+                                || payment.getAmount() == null || payment.getAmount().compareTo(BigDecimal.ZERO) <= 0) {
+                        return;
+                }
+                feeControlGuard.requirePaymentDateAllowed(request.getInstituteId(),
+                                () -> centresOfInvite(request.getEnrollInviteId()), null);
+        }
+
+        /** The centre a payment through this invite may be filed under, and the institute itself. */
+        private java.util.List<String> centresOfInvite(String enrollInviteId) {
+                java.util.List<String> centres = new java.util.ArrayList<>();
+                centres.add(null);
+                try {
+                        EnrollInvite invite = enrollInviteService.findById(enrollInviteId);
+                        if (invite != null && StringUtils.hasText(invite.getSubOrgId())) {
+                                centres.add(invite.getSubOrgId());
+                        }
+                } catch (RuntimeException e) {
+                        // An unknown invite is refused by the enrolment itself, in its own words.
+                }
+                return centres;
+        }
+
         @Transactional
         public SchoolEnrollResponseDTO enrollStudent(SchoolEnrollRequestDTO request) {
                 log.info("Starting school enrollment for institute: {}", request.getInstituteId());
 
                 // Step 1: Validate request
                 validateRequest(request);
+
+                // A payment recorded by hand is dated today: the institute's date rules are
+                // asked before the learner, plan or enrolment exists.
+                requireOfflinePaymentDateAllowed(request);
 
                 // Step 2: Create or get existing user
                 // sendCred = false: skip welcome email from auth_service during school

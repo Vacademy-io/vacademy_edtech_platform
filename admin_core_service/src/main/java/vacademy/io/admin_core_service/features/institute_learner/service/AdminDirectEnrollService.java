@@ -141,7 +141,38 @@ public class AdminDirectEnrollService {
         return response;
     }
 
+    /** Field-injected and null in tests that build this service by hand; every use checks. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private vacademy.io.admin_core_service.features.fee_control.service.FeeControlGuard feeControlGuard;
+
+    /**
+     * A payment recorded by hand with the enrolment is dated today: the institute's date rules
+     * are asked before the learner, plan or enrolment exists.
+     */
+    private void requireManualPaymentDateAllowed(LearnerEnrollRequestDTO request) {
+        LearnerPackageSessionsEnrollDTO enrol = request.getLearnerPackageSessionEnroll();
+        if (feeControlGuard == null || enrol == null || enrol.getPaymentInitiationRequest() == null
+                || enrol.getPaymentInitiationRequest().getManualRequest() == null) {
+            return;
+        }
+        feeControlGuard.requirePaymentDateAllowed(request.getInstituteId(), () -> {
+            java.util.List<String> centres = new java.util.ArrayList<>();
+            centres.add(null);
+            try {
+                EnrollInvite invite = StringUtils.hasText(enrol.getEnrollInviteId())
+                        ? enrollInviteService.findById(enrol.getEnrollInviteId()) : null;
+                if (invite != null && StringUtils.hasText(invite.getSubOrgId())) {
+                    centres.add(invite.getSubOrgId());
+                }
+            } catch (RuntimeException e) {
+                // An unknown invite is refused by the enrolment itself, in its own words.
+            }
+            return centres;
+        }, null);
+    }
+
     private LearnerEnrollResponseDTO adminEnrollLearnerDirect(LearnerEnrollRequestDTO request, CustomUserDetails admin) {
+        requireManualPaymentDateAllowed(request);
         UserDTO user = createUserOrGetExistingUser(request.getUser(),request.getInstituteId());
         LearnerPackageSessionsEnrollDTO enrollDTO = request.getLearnerPackageSessionEnroll();
         String instituteId = request.getInstituteId();

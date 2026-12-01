@@ -83,6 +83,10 @@ public class ApplicantService {
     @org.springframework.beans.factory.annotation.Autowired
     private vacademy.io.admin_core_service.features.centre.service.CentreStampService centreStampService;
 
+    /** Field-injected and null in tests that build this service by hand; every use checks. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private vacademy.io.admin_core_service.features.fee_control.service.FeeControlGuard feeControlGuard;
+
 
         @Autowired
         private ApplicantRepository applicantRepository;
@@ -1491,6 +1495,19 @@ public class ApplicantService {
                                                 childUserId, // ← CHANGED: Use child user ID
                                                 paymentOptionId,
                                                 List.of(UserPlanStatusEnum.PENDING_FOR_PAYMENT.name()));
+
+                // A payment recorded by hand is dated today: the institute's date rules are
+                // asked before a plan is created or activated for it.
+                if (feeControlGuard != null && "MANUAL".equalsIgnoreCase(requestDTO.getVendor())) {
+                        feeControlGuard.requirePaymentDateAllowed(instituteId, () -> {
+                                List<String> centres = new java.util.ArrayList<>();
+                                centres.add(null);
+                                existingPlan.map(UserPlan::getSubOrgId)
+                                                .filter(org.springframework.util.StringUtils::hasText)
+                                                .ifPresent(centres::add);
+                                return centres;
+                        }, null);
+                }
 
                 // Security Fix: Validate Amount against Database Plans
                 PaymentPlan selectedPlan = null;
