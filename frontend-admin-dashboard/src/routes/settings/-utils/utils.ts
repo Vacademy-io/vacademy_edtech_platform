@@ -41,6 +41,7 @@ import YoutubeIntegrationSettings from '../-components/YoutubeIntegrationSetting
 import { AutomationSettings } from '../-components/Automations';
 import InvoiceSettings from '../-components/Invoice/InvoiceSettings';
 import BillingIdentitySettings from '../-components/BillingIdentity/BillingIdentitySettings';
+import FeeControlsSettings from '../-components/FeeControls/FeeControlsSettings';
 import CouponSettings from '../-components/Coupons/CouponSettings';
 import TelephonySettings from '../-components/TelephonySettings';
 import { TelephonyProviderCards } from '@/routes/settings/telephony/-components/telephony-provider-cards';
@@ -446,6 +447,24 @@ export const getAvailableSettingsTabs = (): SettingsTabEntry[] => {
                           'invoice number',
                           'centre',
                           'branch',
+                      ],
+                  },
+                  {
+                      tab: SettingsTabs.FeeControls,
+                      value: 'Fee Controls',
+                      component: FeeControlsSettings,
+                      domain: 'Finances' as const,
+                      group: 'Billing & Payments',
+                      keywords: [
+                          'day close',
+                          'period lock',
+                          'books closed',
+                          'backdate',
+                          'refund',
+                          'returned payment',
+                          'bounce',
+                          'discount approval',
+                          'concession',
                       ],
                   },
               ]

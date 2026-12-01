@@ -81,8 +81,12 @@ describe('readFeeControlSettings', () => {
 
     it('leaves future dates allowed unless they are clearly turned off', () => {
         expect(readFeeControlSettings({}).allowFutureDatedPayments).toBe(true);
-        expect(readFeeControlSettings({ allowFutureDatedPayments: 'maybe' }).allowFutureDatedPayments).toBe(true);
-        expect(readFeeControlSettings({ allowFutureDatedPayments: false }).allowFutureDatedPayments).toBe(false);
+        expect(
+            readFeeControlSettings({ allowFutureDatedPayments: 'maybe' }).allowFutureDatedPayments
+        ).toBe(true);
+        expect(
+            readFeeControlSettings({ allowFutureDatedPayments: false }).allowFutureDatedPayments
+        ).toBe(false);
     });
 
     it('reads the back-date limit as whole days, or no limit', () => {
@@ -233,9 +237,9 @@ describe('refusals', () => {
             kind: null,
             message: 'Amount must be positive',
         });
-        expect(feeRefusal({ response: { data: { message: 'Access denied: staff only' } } })?.kind).toBe(
-            'ACCESS_DENIED'
-        );
+        expect(
+            feeRefusal({ response: { data: { message: 'Access denied: staff only' } } })?.kind
+        ).toBe('ACCESS_DENIED');
     });
 
     it('gives nothing when the server said nothing readable', () => {
@@ -292,7 +296,11 @@ describe('refund rules', () => {
 
     it('keeps collected, refunded and net as separate figures', () => {
         expect(netCollection(10000, 2000)).toEqual({ collected: 10000, refunded: 2000, net: 8000 });
-        expect(netCollection('100.10', '0.20')).toEqual({ collected: 100.1, refunded: 0.2, net: 99.9 });
+        expect(netCollection('100.10', '0.20')).toEqual({
+            collected: 100.1,
+            refunded: 0.2,
+            net: 99.9,
+        });
         expect(netCollection(null, undefined)).toEqual({ collected: 0, refunded: 0, net: 0 });
     });
 
@@ -304,7 +312,15 @@ describe('refund rules', () => {
                     { student_fee_payment_id: 'b1', amount: 10, can_decide: true },
                     { student_fee_payment_id: 'b2', amount: 10, can_decide: false },
                 ],
-                refunds: [{ id: 'r1', payment_log_id: 'p1', kind: 'REFUND', amount: 5, status: 'REQUESTED' }],
+                refunds: [
+                    {
+                        id: 'r1',
+                        payment_log_id: 'p1',
+                        kind: 'REFUND',
+                        amount: 5,
+                        status: 'REQUESTED',
+                    },
+                ],
             })
         ).toBe(3);
     });
@@ -321,8 +337,12 @@ describe('dates', () => {
     });
 
     it('reads a server time without a zone as UTC', () => {
-        expect(serverInstant('2026-12-01T09:30:00')?.toISOString()).toBe('2026-12-01T09:30:00.000Z');
-        expect(serverInstant('2026-12-01T09:30:00Z')?.toISOString()).toBe('2026-12-01T09:30:00.000Z');
+        expect(serverInstant('2026-12-01T09:30:00')?.toISOString()).toBe(
+            '2026-12-01T09:30:00.000Z'
+        );
+        expect(serverInstant('2026-12-01T09:30:00Z')?.toISOString()).toBe(
+            '2026-12-01T09:30:00.000Z'
+        );
         expect(serverInstant('2026-12-01T15:00:00+05:30')?.toISOString()).toBe(
             '2026-12-01T09:30:00.000Z'
         );
@@ -343,7 +363,11 @@ describe('day close calls', () => {
         http.get.mockResolvedValue({ data: { closed: false } });
         const preview = await fetchDayPreview('inst-1', null, '2026-12-01');
         const [, config] = http.get.mock.calls[0] as [string, { params: Record<string, string> }];
-        expect(config.params).toEqual({ instituteId: 'inst-1', subOrgId: 'NONE', date: '2026-12-01' });
+        expect(config.params).toEqual({
+            instituteId: 'inst-1',
+            subOrgId: 'NONE',
+            date: '2026-12-01',
+        });
         expect(preview.payments).toEqual([]);
         expect(preview.voided).toEqual([]);
         expect(preview.expected.expected_cash).toBe(0);

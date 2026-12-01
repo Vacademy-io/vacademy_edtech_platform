@@ -1,0 +1,441 @@
+{
+    "retry": "Try again",
+    "cancel": "Cancel",
+    "none": "—",
+    "someone": "A staff member",
+    "page": {
+        "title": "Fee controls",
+        "off": {
+            "title": "Nothing to show here yet",
+            "body": "Day close, refunds and approvals are not turned on for your institute, or you do not have a part in them.",
+            "bodyAdmin": "Day close, refunds and discount approval are turned off. Turn on what you need in Settings → Fee controls."
+        }
+    },
+    "tabs": {
+        "approvals": "Approvals",
+        "refunds": "Refunds",
+        "dayClose": "Day close"
+    },
+    "entry": {
+        "waiting": "{{count}} waiting for your decision"
+    },
+    "centre": {
+        "institute": "Institute itself",
+        "other": "Another {{centre}}"
+    },
+    "mode": {
+        "notSet": "Mode not recorded"
+    },
+    "columns": {
+        "learner": "Learner",
+        "unknownLearner": "Name not available",
+        "reason": "Reason",
+        "requestedBy": "Requested by",
+        "actions": "Actions"
+    },
+    "filters": {
+        "from": "From",
+        "to": "To",
+        "kind": "Type",
+        "allCentres": "All",
+        "allStatuses": "All",
+        "allKinds": "All",
+        "rangeError": "The start date must be on or before the end date."
+    },
+    "dialogs": {
+        "noteOptional": "Note (optional)",
+        "noteRequired": "Please give a reason.",
+        "noteTooLong": "Keep this under 1,000 characters."
+    },
+    "refusal": {
+        "title": {
+            "PERIOD_LOCK": "The books are locked for this date",
+            "DAY_CLOSED": "That day is closed",
+            "BACKDATE_LIMIT": "The payment date is too far back",
+            "FUTURE_DATE": "The payment date is in the future",
+            "NEEDS_APPROVAL": "This discount needs approval",
+            "OWN_REQUEST": "You raised this request",
+            "HAS_REFUND": "This payment has a refund or a return on record",
+            "NOT_ENABLED": "This is not turned on",
+            "ACCESS_DENIED": "You cannot do this"
+        },
+        "hint": {
+            "PERIOD_LOCK": "An institute admin can release the lock in Settings → Fee controls.",
+            "DAY_CLOSED": "An institute admin can reopen the day from Fee controls → Day close.",
+            "BACKDATE_LIMIT": "Use a later date, or ask an institute admin to change the limit in Settings → Fee controls.",
+            "FUTURE_DATE": "Use today's date or an earlier one.",
+            "OWN_REQUEST": "Someone else has to decide it."
+        }
+    },
+    "settings": {
+        "title": "Fee controls",
+        "description": "Optional checks on fee collection. Everything is off until you turn it on, and nothing changes for your staff until then.",
+        "loadFailed": "Could not load the fee control settings.",
+        "save": "Save",
+        "saving": "Saving…",
+        "saved": "Fee controls saved.",
+        "saveFailed": "Could not save the fee controls.",
+        "sections": {
+            "dayClose": "Day close",
+            "dates": "Payment dates",
+            "discounts": "Discounts",
+            "refunds": "Refunds"
+        },
+        "dayClose": {
+            "label": "Close each day's collection",
+            "help": "Staff count the cash at the end of the day and close it; a closed day takes no more payments, voids or deletes until an admin reopens it.",
+            "helpCentres": "Each {{centre}} counts its cash at the end of the day and closes it; a closed day takes no more payments, voids or deletes until an admin reopens it."
+        },
+        "limitBackdate": {
+            "label": "Limit how far back a payment can be dated",
+            "help": "Staff can no longer record a payment with a date older than the number of days you set."
+        },
+        "backdateDays": {
+            "label": "Days allowed",
+            "help": "0 means a payment can only be dated today.",
+            "error": "Enter a whole number of days, 0 or more."
+        },
+        "blockFutureDates": {
+            "label": "Do not allow future-dated payments",
+            "help": "Staff can no longer record a payment with a date after today."
+        },
+        "discountApproval": {
+            "label": "Discounts need approval",
+            "help": "A discount above the free limit must be raised as a concession request and approved by someone other than the person who raised it."
+        },
+        "freeLimit": {
+            "label": "Discount allowed without approval (%)",
+            "help": "Staff can give up to this share of a plan's fee directly; anything more needs a concession request.",
+            "helpOff": "Used only while discounts need approval.",
+            "error": "Enter a number from 0 to 100."
+        },
+        "reverseLedgerOnRetract": {
+            "label": "Take a withdrawn concession back out of the learner's account",
+            "help": "When an approved concession is withdrawn, its credit is also removed from the learner's account statement."
+        },
+        "refunds": {
+            "label": "Record refunds and returned payments",
+            "help": "Staff can ask for a refund of a recorded payment and mark a payment as returned unpaid; refunds are shown separately from collections."
+        },
+        "fullVoidUnwind": {
+            "label": "Cancel the receipt when a payment is voided",
+            "help": "Voiding a payment also marks the receipt issued for it as cancelled and clears any amount it left unallocated."
+        }
+    },
+    "lock": {
+        "title": "Period lock",
+        "description": "Close your books up to a date. Payments dated on or before it can no longer be recorded, voided or deleted until you release the lock.",
+        "loadFailed": "Could not load the period lock.",
+        "someone": "A staff member",
+        "closedUpTo": "Books closed up to {{date}}",
+        "notLocked": "No period is locked",
+        "notLockedHelp": "Payments of any date can be recorded and changed.",
+        "lockedByOn": "Locked by {{name}} on {{when}}",
+        "inForce": "In force",
+        "release": "Release lock",
+        "history": "Lock history",
+        "form": {
+            "lockThrough": "Lock up to and including",
+            "moveTo": "Move the lock forward to",
+            "dateHelp": "The date must be before today.",
+            "moveHelp": "A lock only moves forward. To lock an earlier date, release the lock first.",
+            "note": "Note (optional)",
+            "notePlaceholder": "For example: October books closed",
+            "submit": "Lock period",
+            "submitMove": "Move lock"
+        },
+        "errors": {
+            "dateRequired": "Choose the date to lock up to.",
+            "beforeToday": "The date must be before today.",
+            "forwardOnly": "Choose a date after the current lock.",
+            "noteTooLong": "Keep the note under 500 characters."
+        },
+        "columns": {
+            "lockedThrough": "Locked up to",
+            "lockedBy": "Locked by",
+            "released": "Released by",
+            "note": "Note"
+        },
+        "confirmLock": {
+            "title": "Lock payments up to {{date}}?",
+            "body": "Nobody, including admins, will be able to record, void or delete a payment dated on or before this date until the lock is released.",
+            "confirm": "Lock period"
+        },
+        "confirmRelease": {
+            "title": "Release the period lock?",
+            "body": "Payments dated on or before {{date}} can be recorded, voided and deleted again.",
+            "confirm": "Release lock"
+        },
+        "toasts": {
+            "locked": "Books closed up to {{date}}.",
+            "lockFailed": "Could not set the lock.",
+            "released": "The period lock is released.",
+            "releaseFailed": "Could not release the lock."
+        }
+    },
+    "actions": {
+        "refund": "Refund",
+        "refundTitle": "Ask for a refund of this payment",
+        "returned": "Mark returned",
+        "returnedTitle": "The cheque or transfer came back unpaid"
+    },
+    "refundRequest": {
+        "title": "Request a refund",
+        "loadFailed": "Could not load this payment.",
+        "paid": "Payment",
+        "alreadyRefunded": "Already refunded",
+        "waiting": "In refund requests not yet paid out",
+        "canRefund": "Can still be refunded",
+        "earlier": "Refunds on this payment",
+        "nothingLeft": "Nothing is left to refund on this payment.",
+        "amount": "Refund amount",
+        "amountHelp": "Up to {{amount}}.",
+        "reason": "Reason",
+        "stepsNote": "This sends the request to an approver. Once it is approved, record how the refund was paid in Fee controls → Refunds.",
+        "billsNote": "When the refund is paid out, the bills this payment covered become due again, latest due date first.",
+        "submit": "Request refund",
+        "submitting": "Sending…",
+        "requested": "Refund requested. It is waiting for approval.",
+        "failed": "Could not request the refund.",
+        "errors": {
+            "required": "Enter a refund amount above zero.",
+            "decimals": "Use at most two decimal places.",
+            "nothingLeft": "Nothing is left to refund on this payment.",
+            "tooMuch": "At most {{amount}} can still be refunded.",
+            "reasonRequired": "Give the reason for this refund.",
+            "reasonTooLong": "Keep the reason under 2,000 characters."
+        }
+    },
+    "returned": {
+        "title": "Mark payment as returned",
+        "warning": "The bills this payment covered become due again and the payment is shown as returned.",
+        "warningAmount": "The bills this {{amount}} payment covered become due again and the payment is shown as returned.",
+        "noUndo": "This cannot be undone. If the money arrives later, record a new payment.",
+        "reason": "Reason",
+        "reasonPlaceholder": "For example: cheque returned, insufficient funds",
+        "charge": "Charge for the return (optional)",
+        "chargeHelp": "Adds a one-off charge to the learner's dues.",
+        "chargeTitle": "Charge name",
+        "chargeTitlePlaceholder": "For example: Cheque return charge",
+        "submit": "Mark returned",
+        "submitting": "Saving…",
+        "done": "Payment marked as returned.",
+        "failed": "Could not mark the payment as returned.",
+        "errors": {
+            "reasonRequired": "Give the reason the payment was returned.",
+            "reasonTooLong": "Keep the reason under 2,000 characters.",
+            "charge": "Enter an amount above zero, or leave it empty.",
+            "titleTooLong": "Keep the name under 200 characters."
+        }
+    },
+    "complete": {
+        "title": "Record refund of {{amount}}",
+        "body": "Record how the money went back. This is the step that reopens the bills and counts the refund in your reports.",
+        "mode": "Paid back by",
+        "reference": "Reference (optional)",
+        "referenceHelp": "Transaction or cheque number.",
+        "date": "Refund date",
+        "dateHelp": "The date follows the same lock, day close and date limits as a payment.",
+        "submit": "Mark as paid out",
+        "submitting": "Saving…",
+        "done": "Refund recorded.",
+        "failed": "Could not record the refund.",
+        "errors": {
+            "mode": "Choose how the refund was paid.",
+            "date": "Choose the refund date.",
+            "referenceTooLong": "Keep the reference under 200 characters."
+        }
+    },
+    "approvals": {
+        "approve": "Approve",
+        "reject": "Reject",
+        "ownRequest": "You raised this; someone else decides",
+        "ofBill": "of a {{amount}} bill",
+        "loadFailed": "Could not load the requests.",
+        "empty": {
+            "title": "Nothing is waiting for you",
+            "body": "Concession and refund requests that need your decision will appear here."
+        },
+        "notApprover": {
+            "title": "You do not decide requests",
+            "body": "Approvals are handled by the people your institute has chosen."
+        },
+        "columns": {
+            "concession": "Concession",
+            "refund": "Refund"
+        },
+        "concessions": {
+            "title": "Concession requests ({{count}})",
+            "description": "Discounts above the free limit that staff have asked for."
+        },
+        "refunds": {
+            "title": "Refund requests ({{count}})",
+            "description": "Approving a refund does not move money yet; it lets staff pay it out and record it."
+        },
+        "confirm": {
+            "approveConcession": "Approve a concession of {{amount}}?",
+            "approveConcessionBody": "The learner's bill is reduced by this amount.",
+            "rejectConcession": "Reject the concession of {{amount}}?",
+            "rejectConcessionBody": "The bill stays as it is.",
+            "approveRefund": "Approve a refund of {{amount}}?",
+            "approveRefundBody": "Staff can then pay the refund and record how it was paid.",
+            "rejectRefund": "Reject the refund of {{amount}}?",
+            "rejectRefundBody": "The amount becomes available on the payment again."
+        },
+        "toasts": {
+            "approved": "Approved.",
+            "rejected": "Rejected.",
+            "failed": "Could not save your decision."
+        }
+    },
+    "refunds": {
+        "asked": "Requested",
+        "paidOut": "Paid out",
+        "markPaidOut": "Mark as paid out",
+        "waitingForApprover": "Waiting for an approver",
+        "status": {
+            "REQUESTED": "Waiting for approval",
+            "APPROVED": "Approved, not paid out",
+            "REJECTED": "Rejected",
+            "COMPLETED": "Refunded",
+            "RETURNED": "Returned"
+        },
+        "kind": {
+            "REFUND": "Refunds",
+            "BOUNCE": "Returned payments"
+        },
+        "columns": {
+            "date": "Date",
+            "status": "Status",
+            "amount": "Amount",
+            "paidBy": "Paid back by"
+        },
+        "summary": {
+            "title": "Collected, refunded and net",
+            "description": "Refunds are shown on their own and are never taken out of the collected figure.",
+            "loadFailed": "Could not load the refund totals.",
+            "collected": "Collected",
+            "collectedHint": "Payments received in this period",
+            "refunded": "Refunded",
+            "refundedHint": "{{count}} refunds paid out in this period",
+            "net": "Net",
+            "netHint": "Collected less refunded",
+            "unknown": "Not available",
+            "rowCount": "{{count}} refunds"
+        },
+        "list": {
+            "title": "Refunds and returned payments",
+            "description": "A refund is requested, approved, then paid out. A returned payment is recorded in one step.",
+            "loadFailed": "Could not load the refunds.",
+            "capped": "Showing the latest 500. Use the filters to narrow the list.",
+            "empty": {
+                "title": "No refunds or returned payments",
+                "body": "To start one, open a payment and choose Refund or Mark returned."
+            }
+        }
+    },
+    "dayClose": {
+        "title": "Close a day",
+        "description": "Check what was recorded against the cash in hand, then close the day.",
+        "day": "Day",
+        "loadFailed": "Could not load this day.",
+        "notCounted": "Not counted",
+        "view": "View",
+        "reopen": "Reopen",
+        "reopenAdminOnly": "Only an institute admin can reopen a closed day.",
+        "closedBy": "Closed by {{name}} on {{when}}",
+        "reopenedBy": "Reopened by {{name}} on {{when}}",
+        "closedNote": "This day is closed. No payment can be recorded, voided or deleted for it.",
+        "deposited": "Deposited: {{amount}}",
+        "timeZone": "Days are counted in {{zone}} time",
+        "mixedCurrencies": "This day has payments in more than one currency; the totals add them together as numbers.",
+        "status": {
+            "OPEN": "Open",
+            "CLOSED": "Closed",
+            "REOPENED": "Reopened"
+        },
+        "variance": {
+            "none": "No difference",
+            "over": "{{amount}} over",
+            "short": "{{amount}} short"
+        },
+        "figures": {
+            "total": "Recorded by hand",
+            "payments": "{{count}} payments",
+            "expectedCash": "Cash expected",
+            "expectedCashHint": "Payments recorded as cash",
+            "cashSplit": "{{collected}} collected less {{refunded}} refunded in cash",
+            "counted": "Cash counted",
+            "difference": "Difference",
+            "differenceHint": "Cash counted less cash expected"
+        },
+        "columns": {
+            "recorded": "Recorded",
+            "mode": "Mode",
+            "amount": "Amount",
+            "day": "Day",
+            "status": "Status",
+            "expectedCash": "Cash expected",
+            "countedCash": "Cash counted",
+            "variance": "Difference",
+            "closedBy": "Closed by"
+        },
+        "empty": {
+            "title": "No payments recorded by hand on this day",
+            "body": "Online payments are not part of day close. You can still close the day."
+        },
+        "voided": {
+            "title": "Voided payments of this day ({{count}})",
+            "note": "These are not counted in the totals above."
+        },
+        "form": {
+            "counted": "Cash counted",
+            "countedHelp": "The cash actually in hand for this day.",
+            "deposit": "Amount deposited (optional)",
+            "depositHelp": "What was taken to the bank or handed over.",
+            "depositReference": "Deposit reference (optional)",
+            "note": "Note (optional)",
+            "notePlaceholder": "For example: why the cash is short",
+            "submit": "Close day"
+        },
+        "errors": {
+            "amount": "Enter an amount of 0 or more, or leave it empty.",
+            "tooLong": "This is too long."
+        },
+        "confirm": {
+            "title": "Close {{date}}?",
+            "body": "Cash difference: {{difference}}. After closing, no payment can be recorded, voided or deleted for this day until an admin reopens it.",
+            "bodyNoCount": "You have not entered the cash counted. After closing, no payment can be recorded, voided or deleted for this day until an admin reopens it."
+        },
+        "reopenDialog": {
+            "title": "Reopen {{date}}?",
+            "body": "Payments can be recorded, voided and deleted for this day again. The day can be closed again afterwards.",
+            "reason": "Reason for reopening"
+        },
+        "toasts": {
+            "closed": "{{date}} is closed.",
+            "closeFailed": "Could not close the day.",
+            "reopened": "{{date}} is open again.",
+            "reopenFailed": "Could not reopen the day."
+        },
+        "past": {
+            "title": "Last 30 days",
+            "description": "Closed days and their cash difference, and days that took payments but were not closed.",
+            "loadFailed": "Could not load the past closes.",
+            "empty": {
+                "title": "No day has been closed yet",
+                "body": "Closed days will be listed here."
+            }
+        },
+        "notClosed": {
+            "title": "Days with payments that are not closed ({{count}})",
+            "row": "{{count}} payments · {{amount}}",
+            "showAll": "Show all {{count}}",
+            "showLess": "Show fewer"
+        },
+        "noCentre": {
+            "title": "No day to close",
+            "body": "Day close is done by an institute admin, or by staff who collect fees, for the place they work at."
+        }
+    }
+}

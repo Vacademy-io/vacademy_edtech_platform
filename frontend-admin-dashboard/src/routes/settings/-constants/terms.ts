@@ -144,6 +144,7 @@ export const enum SettingsTabs {
     Payment = 'payment',
     Invoice = 'invoice',
     BillingIdentities = 'billingIdentities',
+    FeeControls = 'feeControls',
     Referral = 'referral',
     Course = 'course',
     Assessment = 'assessment',
