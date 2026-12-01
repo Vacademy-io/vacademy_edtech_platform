@@ -76,7 +76,9 @@
         "heading": "Notifications d'inscription",
         "description": "Détermine quels bascules de notification les administrateurs voient dans la boîte de dialogue d'inscription groupée. Lorsqu'une bascule est désactivée ici, l'option correspondante est masquée dans la boîte de dialogue ET forcée à désactivée dans la requête API — afin qu'aucun e-mail ne soit envoyé par accident.",
         "showNotifyLearners": "Afficher « Notifier les apprenants » dans l'inscription groupée",
-        "showSendCredentials": "Afficher « Envoyer les identifiants » dans l'inscription groupée"
+        "showSendCredentials": "Afficher « Envoyer les identifiants » dans l'inscription groupée",
+        "sendPaymentConfirmationEmail": "Envoyer l'e-mail de confirmation de paiement après un achat",
+        "sendPaymentConfirmationEmailHint": "Désactivez-le lorsque votre propre e-mail d'inscription (depuis les Automatisations) indique déjà à l'acheteur ce qu'il a acheté, afin qu'il reçoive un seul e-mail au lieu de deux. Si le PDF de la facture doit accompagner cet e-mail, il part dans l'e-mail de facture séparé, et seulement si Paramètres → Facture → « Envoyer automatiquement l'e-mail de facture » est activé."
     },
     "footerNote": {
         "label": "Remarque :",

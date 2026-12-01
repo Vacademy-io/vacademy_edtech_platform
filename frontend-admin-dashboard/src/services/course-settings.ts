@@ -389,6 +389,8 @@ export const mergeWithDefaults = (settings: Partial<CourseSettingsData>): Course
                 settings.enrollmentNotifications?.showNotifyLearners ?? true,
             showSendCredentials:
                 settings.enrollmentNotifications?.showSendCredentials ?? true,
+            sendPaymentConfirmationEmail:
+                settings.enrollmentNotifications?.sendPaymentConfirmationEmail ?? true,
         },
     };
 };

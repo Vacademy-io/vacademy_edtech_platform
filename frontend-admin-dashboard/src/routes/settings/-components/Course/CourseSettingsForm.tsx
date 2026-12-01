@@ -224,6 +224,8 @@ export const CourseSettingsForm: React.FC<CourseSettingsFormProps> = ({
                     prev.enrollmentNotifications?.showNotifyLearners ?? true,
                 showSendCredentials:
                     prev.enrollmentNotifications?.showSendCredentials ?? true,
+                sendPaymentConfirmationEmail:
+                    prev.enrollmentNotifications?.sendPaymentConfirmationEmail ?? true,
                 [key]: value,
             },
         }));
@@ -932,6 +934,35 @@ export const CourseSettingsForm: React.FC<CourseSettingsFormProps> = ({
                                     onCheckedChange={(value) =>
                                         updateEnrollmentNotifications(
                                             'showSendCredentials',
+                                            value
+                                        )
+                                    }
+                                />
+                            </div>
+
+                            <div className="flex items-start justify-between gap-4 md:col-span-2">
+                                <Label
+                                    htmlFor="send-payment-confirmation-email"
+                                    className="flex flex-col gap-1"
+                                >
+                                    <span>
+                                        {t('enrollmentNotifications.sendPaymentConfirmationEmail')}
+                                    </span>
+                                    <span className="text-xs font-normal text-muted-foreground">
+                                        {t(
+                                            'enrollmentNotifications.sendPaymentConfirmationEmailHint'
+                                        )}
+                                    </span>
+                                </Label>
+                                <Switch
+                                    id="send-payment-confirmation-email"
+                                    checked={
+                                        formData.enrollmentNotifications
+                                            ?.sendPaymentConfirmationEmail ?? true
+                                    }
+                                    onCheckedChange={(value) =>
+                                        updateEnrollmentNotifications(
+                                            'sendPaymentConfirmationEmail',
                                             value
                                         )
                                     }
