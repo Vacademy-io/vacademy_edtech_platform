@@ -59,6 +59,7 @@ export default function AudiencesTab({ pool }: AudiencesTabProps) {
     const { mutate: updateAssignOnIntake, isPending: updatingAssignment } =
         useUpdateAudienceAssignOnIntake(pool.id);
     const invalidatePool = useInvalidatePool();
+    const isManualPool = pool.assignment_mode === 'MANUAL';
 
     // audience_id -> name of the OTHER pool holding it. This pool is skipped so
     // its own attachments stay governed by `attachedIds` (never stale).
@@ -228,24 +229,37 @@ export default function AudiencesTab({ pool }: AudiencesTabProps) {
                                                 {new Date(a.lastAssignedAt).toLocaleString()}
                                             </p>
                                         )}
-                                        <label className="mt-1.5 flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
-                                            {/* ON = the default (assign the moment a lead arrives); OFF = AI-first.
-                                                Polarity matters: every existing list is ON, so the page reads
-                                                "all normal" rather than "everything switched off". */}
-                                            <Switch
-                                                checked={a.assignOnIntake}
-                                                disabled={updatingAssignment}
-                                                onCheckedChange={(checked) =>
-                                                    handleAssignOnIntakeChange(a.audienceId, checked)
-                                                }
-                                                aria-label="Auto-assign when a lead arrives"
-                                            />
-                                            <span>
-                                                {a.assignOnIntake
-                                                    ? 'Auto-assigns when a lead arrives'
-                                                    : 'Off — AI-first: assigns only after the AI call qualifies the lead'}
-                                            </span>
-                                        </label>
+                                        {/* A Manual pool never assigns on its own (the backend skips
+                                            MANUAL pools), so the intake switch would promise
+                                            something that cannot happen. */}
+                                        {isManualPool ? (
+                                            <p className="mt-1.5 text-xs text-muted-foreground">
+                                                Manual pool — new leads wait for a manager to assign
+                                                them
+                                            </p>
+                                        ) : (
+                                            <label className="mt-1.5 flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+                                                {/* ON = the default (assign the moment a lead arrives); OFF = AI-first.
+                                                    Polarity matters: every existing list is ON, so the page reads
+                                                    "all normal" rather than "everything switched off". */}
+                                                <Switch
+                                                    checked={a.assignOnIntake}
+                                                    disabled={updatingAssignment}
+                                                    onCheckedChange={(checked) =>
+                                                        handleAssignOnIntakeChange(
+                                                            a.audienceId,
+                                                            checked
+                                                        )
+                                                    }
+                                                    aria-label="Auto-assign when a lead arrives"
+                                                />
+                                                <span>
+                                                    {a.assignOnIntake
+                                                        ? 'Auto-assigns when a lead arrives'
+                                                        : 'Off — AI-first: assigns only after the AI call qualifies the lead'}
+                                                </span>
+                                            </label>
+                                        )}
                                     </div>
                                     <button
                                         type="button"
