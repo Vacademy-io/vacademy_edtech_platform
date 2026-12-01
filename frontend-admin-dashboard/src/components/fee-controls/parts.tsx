@@ -26,6 +26,12 @@ export function dayText(iso: string | null | undefined): string {
     return day ? formatDate(day) : '';
 }
 
+/** The calendar day of a server date-time (UTC, no zone), in the reader's own zone. */
+export function instantDayText(value: string | null | undefined): string {
+    const instant = serverInstant(value);
+    return instant ? formatDate(instant) : '';
+}
+
 /** A server date-time (UTC, no zone) in the reader's own time. */
 export function whenText(value: string | null | undefined): string {
     const instant = serverInstant(value);

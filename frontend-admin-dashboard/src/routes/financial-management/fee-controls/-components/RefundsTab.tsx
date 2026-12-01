@@ -31,6 +31,7 @@ import {
     LoadFailed,
     NothingHere,
     dayText,
+    instantDayText,
     modeText,
     money,
     refusalText,
@@ -172,7 +173,11 @@ export function RefundsTab({ instituteId }: { instituteId: string }) {
                 size: 130,
                 cell: ({ row }) => (
                     <div className="flex flex-col">
-                        <span>{dayText(row.original.refund_date || row.original.created_at)}</span>
+                        <span>
+                            {row.original.refund_date
+                                ? dayText(row.original.refund_date)
+                                : instantDayText(row.original.created_at)}
+                        </span>
                         <span className="text-caption text-neutral-500">
                             {row.original.refund_date ? t('refunds.paidOut') : t('refunds.asked')}
                         </span>
