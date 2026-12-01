@@ -148,6 +148,10 @@ public interface InstituteRepository extends CrudRepository<Institute, String> {
     @Query(value = "SELECT i.id, i.name FROM institutes i WHERE i.id IN (:ids)", nativeQuery = true)
     List<Object[]> findIdAndNameByIds(@Param("ids") java.util.Collection<String> ids);
 
+    /** {@link #findIdAndNameByIds} plus the logo file id, as rows of [id, name, logo_file_id]. */
+    @Query(value = "SELECT i.id, i.name, i.logo_file_id FROM institutes i WHERE i.id IN (:ids)", nativeQuery = true)
+    List<Object[]> findIdNameAndLogoByIds(@Param("ids") java.util.Collection<String> ids);
+
     @Query(value = "SELECT COUNT(*) FROM institutes", nativeQuery = true)
     Long countTotalInstitutes();
 
