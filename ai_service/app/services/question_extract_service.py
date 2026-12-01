@@ -109,6 +109,17 @@ def _key_pairs(text: str) -> List[Tuple[str, str]]:
         return []
     return [(m.group(1), m.group(2) or m.group(3)) for m in _KEY_RUN.finditer(text)]
 
+
+_KEY_WORDS = re.compile(r"\b(?:answer\s*keys?|answers?|ans|keys?)\b", re.I)
+
+
+def _only_key_pairs(text: str) -> bool:
+    """True when the text is nothing but "n) x" answer pairs (and key words
+    like "Answers:"), i.e. more of a key, never a worked solution."""
+    if not _key_pairs(text):
+        return False
+    return not re.search(r"\w", _KEY_WORDS.sub(" ", _KEY_RUN.sub(" ", text)))
+
 _ROMAN = {"i": 1, "ii": 2, "iii": 3, "iv": 4, "v": 5}
 
 
@@ -617,7 +628,9 @@ def read_key_region(blocks: Sequence[str], min_hits: int = 4) -> Tuple[Dict[str,
         # explanation. A bare "n. b" line has nothing left and stays empty.
         rest = "".join(blocks[i + 1:j])
         exp = rest if rest.strip() else _strip_entry_head(body, no)
-        if len(_text_of(exp)) >= 25:
+        # A one-line key ("1)d 2) d 3)c …") starts at "1", so the rest of
+        # the line would read as Q1's explanation. More key is not one.
+        if len(_text_of(exp)) >= 25 and not _only_key_pairs(_text_of(exp)):
             e["exp"] = exp.strip()
             explained += 1
     return answers, explained
