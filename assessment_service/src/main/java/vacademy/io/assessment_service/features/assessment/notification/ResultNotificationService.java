@@ -33,6 +33,8 @@ import java.util.*;
 public class ResultNotificationService {
 
     public static final String SOURCE = "ASSESSMENT_REPORT";
+    /** Log source of the parents' copy, so a parent's message is told apart from the learner's. */
+    public static final String PARENT_SOURCE = "ASSESSMENT_REPORT_PARENT";
 
     private final AdminCoreServiceClient adminCore;
     private final NotificationService notificationService;
@@ -66,8 +68,26 @@ public class ResultNotificationService {
         }
     }
 
-    /** The templates for one release, looked up once. */
-    public record Templates(Map<String, Object> email, Map<String, Object> whatsapp) {
+    /**
+     * The parents' templates (event ASSESSMENT_RESULT_RELEASED_PARENT). Either may be null: nothing
+     * goes to parents on a channel without one.
+     */
+    public record Parents(Map<String, Object> email, Map<String, Object> whatsapp) {
+        public boolean hasAny() {
+            return hasText(email, "content") || hasText(whatsapp, "name");
+        }
+
+        private static boolean hasText(Map<String, Object> t, String key) {
+            return t != null && t.get(key) instanceof String v && StringUtils.hasText(v);
+        }
+    }
+
+    /** The templates for one release, looked up once. {@code parents} is null when parents are not told. */
+    public record Templates(Map<String, Object> email, Map<String, Object> whatsapp, Parents parents) {
+        public Templates(Map<String, Object> email, Map<String, Object> whatsapp) {
+            this(email, whatsapp, null);
+        }
+
         /** Where the email template was bound: ASSESSMENT, INSTITUTE or DEFAULT; null when none resolved. */
         public String emailLevel() {
             return email == null || email.get("level") == null ? null : email.get("level").toString();
@@ -94,7 +114,9 @@ public class ResultNotificationService {
 
     public Templates resolve(String instituteId, String assessmentId) {
         return new Templates(adminCore.resolveResultTemplate(instituteId, assessmentId, "EMAIL"),
-                adminCore.resolveResultTemplate(instituteId, assessmentId, "WHATSAPP"));
+                adminCore.resolveResultTemplate(instituteId, assessmentId, "WHATSAPP"),
+                new Parents(adminCore.resolveResultTemplate(instituteId, assessmentId, "EMAIL", "PARENT"),
+                        adminCore.resolveResultTemplate(instituteId, assessmentId, "WHATSAPP", "PARENT")));
     }
 
     // ── Email ──
@@ -203,11 +225,15 @@ public class ResultNotificationService {
         if (reg.getAssessment() != null && StringUtils.hasText(reg.getAssessment().getName())) {
             putIfBlank(vars, "assessment_name", reg.getAssessment().getName());
         }
+        // The names institutes' own result templates use for the same values.
+        putIfBlank(vars, "test_name", vars.get("assessment_name"));
+        putIfBlank(vars, "marks", vars.get("score"));
+        putIfBlank(vars, "total_marks", vars.get("max_score"));
         return vars;
     }
 
     private static void putIfBlank(Map<String, String> vars, String key, String value) {
-        if (!StringUtils.hasText(vars.get(key))) vars.put(key, value);
+        if (StringUtils.hasText(value) && !StringUtils.hasText(vars.get(key))) vars.put(key, value);
     }
 
     /**
@@ -236,6 +262,174 @@ public class ResultNotificationService {
             log.warn("[result-notify] profile phone lookup failed for {} learner(s): {}", userIds.size(), e.getMessage());
         }
         return phones;
+    }
+
+    // ── Parents ──
+
+    /**
+     * Tells the learners' parents (father, mother, guardian on the learner's profile) through the
+     * parent templates, when any is bound. WhatsApp: a Document template carries the same PDF as
+     * the learner's message (and is skipped for a learner without one); a text-only template is
+     * sent as text. Email: the PDF attached. A parent number or address that is the learner's own
+     * is skipped, so nobody gets the result twice.
+     *
+     * @return how many parent messages were handed to the notification service
+     */
+    public int sendToParents(List<Item> items, String assessmentId, String instituteId, Templates templates) {
+        Parents parents = templates == null ? null : templates.parents();
+        if (parents == null || !parents.hasAny() || items == null || items.isEmpty()) return 0;
+        List<Item> reachable = new ArrayList<>();
+        for (Item item : items) {
+            var reg = item.attempt() == null ? null : item.attempt().getRegistration();
+            if (reg != null && !ApiCandidatePolicy.isApi(reg) && StringUtils.hasText(reg.getUserId())) reachable.add(item);
+        }
+        if (reachable.isEmpty()) return 0;
+        Map<String, List<Map<String, Object>>> contactsByUser = new HashMap<>();
+        for (Map<String, Object> row : adminCore.getParentContacts(
+                reachable.stream().map(i -> i.attempt().getRegistration().getUserId()).distinct().toList())) {
+            Object userId = row.get("user_id");
+            Object contacts = row.get("contacts");
+            if (userId != null && contacts instanceof List<?> list) {
+                List<Map<String, Object>> cs = new ArrayList<>();
+                for (Object c : list) {
+                    if (c instanceof Map<?, ?> m) {
+                        @SuppressWarnings("unchecked") Map<String, Object> cm = (Map<String, Object>) m;
+                        cs.add(cm);
+                    }
+                }
+                contactsByUser.put(userId.toString(), cs);
+            }
+        }
+        if (contactsByUser.isEmpty()) return 0;
+        int sent = 0;
+        try {
+            sent += sendParentWhatsApps(reachable, contactsByUser, assessmentId, instituteId, parents.whatsapp());
+        } catch (Exception e) {
+            log.error("[result-notify] parent WhatsApp failed for assessment {}", assessmentId, e);
+        }
+        try {
+            sent += sendParentEmails(reachable, contactsByUser, assessmentId, instituteId, parents.email());
+        } catch (Exception e) {
+            log.error("[result-notify] parent email failed for assessment {}", assessmentId, e);
+        }
+        return sent;
+    }
+
+    private int sendParentWhatsApps(List<Item> items, Map<String, List<Map<String, Object>>> contactsByUser,
+                                    String assessmentId, String instituteId, Map<String, Object> t) {
+        if (t == null || !StringUtils.hasText((String) t.get("name"))) return 0;
+        boolean document = !"NONE".equalsIgnoreCase(setting(t, "header_type"));
+        Map<String, String> profilePhones = profilePhones(items);
+        List<UnifiedSendRequest.Recipient> recipients = new ArrayList<>();
+        for (Item item : items) {
+            var reg = item.attempt().getRegistration();
+            List<Map<String, Object>> contacts = contactsByUser.get(reg.getUserId());
+            if (contacts == null) continue;
+            String url = null;
+            if (document) {
+                url = documentUrl(item);
+                if (!StringUtils.hasText(url)) continue;
+            }
+            String learnerPhone = StringUtils.hasText(reg.getPhoneNumber()) ? reg.getPhoneNumber() : profilePhones.get(reg.getUserId());
+            for (Map<String, Object> c : contacts) {
+                String mobile = str(c.get("mobile"));
+                if (!StringUtils.hasText(mobile) || samePhone(mobile, learnerPhone)) continue;
+                Map<String, String> vars = parentVariables(item, c);
+                if (url != null) vars.put("_headerUrl", url);
+                recipients.add(UnifiedSendRequest.Recipient.builder()
+                        .phone(mobile)
+                        .name(vars.get("parent_name"))
+                        .variables(vars)
+                        .build());
+            }
+        }
+        if (recipients.isEmpty()) return 0;
+        boolean ok = notificationService.sendWhatsAppTemplate(instituteId, (String) t.get("name"), language(t),
+                recipients, document ? "document" : null, PARENT_SOURCE, assessmentId);
+        if (!ok) log.warn("[result-notify] parent WhatsApp batch for assessment {} was not accepted", assessmentId);
+        return ok ? recipients.size() : 0;
+    }
+
+    private int sendParentEmails(List<Item> items, Map<String, List<Map<String, Object>>> contactsByUser,
+                                 String assessmentId, String instituteId, Map<String, Object> t) {
+        if (t == null || !StringUtils.hasText((String) t.get("content"))) return 0;
+        List<AttachmentUsersDTO> users = new ArrayList<>();
+        for (Item item : items) {
+            var reg = item.attempt().getRegistration();
+            List<Map<String, Object>> contacts = contactsByUser.get(reg.getUserId());
+            if (contacts == null || item.pdf() == null) continue;
+            for (Map<String, Object> c : contacts) {
+                String email = str(c.get("email"));
+                if (!StringUtils.hasText(email) || email.equalsIgnoreCase(Objects.toString(reg.getUserEmail(), ""))) continue;
+                AttachmentUsersDTO user = new AttachmentUsersDTO();
+                user.setChannelId(email);
+                user.setPlaceholders(parentVariables(item, c));
+                AttachmentUsersDTO.AttachmentDTO att = new AttachmentUsersDTO.AttachmentDTO();
+                att.setAttachmentName(fileName(item));
+                att.setAttachment(Base64.getEncoder().encodeToString(item.pdf()));
+                user.setAttachments(List.of(att));
+                users.add(user);
+            }
+        }
+        if (users.isEmpty()) return 0;
+        AttachmentNotificationDTO dto = AttachmentNotificationDTO.builder().build();
+        dto.setSubject(StringUtils.hasText((String) t.get("subject")) ? (String) t.get("subject")
+                : "{{student_name}}'s result for {{assessment_name}}");
+        dto.setBody((String) t.get("content"));
+        dto.setSource(PARENT_SOURCE);
+        dto.setSourceId(assessmentId);
+        dto.setNotificationType("EMAIL");
+        dto.setUsers(users);
+        notificationService.sendAttachmentEmailToUsers(dto, instituteId);
+        return users.size();
+    }
+
+    /** The learner's values plus who the parent is ({{parent_name}}, {{relation}}). */
+    private static Map<String, String> parentVariables(Item item, Map<String, Object> contact) {
+        Map<String, String> vars = withLearnerBasics(item);
+        String name = str(contact.get("name"));
+        vars.put("parent_name", StringUtils.hasText(name) ? name : "Parent");
+        String relation = str(contact.get("relation"));
+        if (StringUtils.hasText(relation)) vars.put("relation", relation.toLowerCase(Locale.ROOT));
+        return vars;
+    }
+
+    /** A link to the PDF the learner's WhatsApp carries; null when there is none. */
+    private String documentUrl(Item item) {
+        String fileId = StringUtils.hasText(item.documentFileId()) ? item.documentFileId()
+                : item.attempt().getReportPdfFileId();
+        if (!StringUtils.hasText(fileId)) return null;
+        try {
+            return fileService.getPublicUrlForFileId(fileId);
+        } catch (Exception e) {
+            log.warn("[result-notify] no link for report of attempt {}: {}", item.attempt().getId(), e.getMessage());
+            return null;
+        }
+    }
+
+    private static boolean samePhone(String a, String b) {
+        if (!StringUtils.hasText(a) || !StringUtils.hasText(b)) return false;
+        String x = a.replaceAll("\\D", "");
+        String y = b.replaceAll("\\D", "");
+        if (x.length() > 10) x = x.substring(x.length() - 10);
+        if (y.length() > 10) y = y.substring(y.length() - 10);
+        return !x.isEmpty() && x.equals(y);
+    }
+
+    private static String str(Object o) {
+        return o == null ? null : o.toString();
+    }
+
+    private String setting(Map<String, Object> t, String key) {
+        try {
+            String setting = (String) t.get("setting_json");
+            if (StringUtils.hasText(setting)) {
+                return objectMapper.readTree(setting).path(key).asText("");
+            }
+        } catch (Exception ignored) {
+            // fall through
+        }
+        return "";
     }
 
     private String language(Map<String, Object> t) {

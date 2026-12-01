@@ -52,7 +52,7 @@ class ResultWhatsAppTemplateServiceTest {
         assertEquals("META", row.getVendorId());
         assertEquals(INSTITUTE, row.getInstituteId());
         assertEquals("result_report", row.getName());
-        assertEquals("{\"language_code\":\"en\"}", row.getSettingJson());
+        assertEquals("{\"language_code\":\"en\",\"header_type\":\"DOCUMENT\"}", row.getSettingJson());
         assertEquals("[\"first_name\",\"assessment_name\"]", row.getDynamicParameters());
         assertEquals("ACTIVE", row.getStatus());
         assertEquals("UTILITY", row.getTemplateCategory());
@@ -72,7 +72,7 @@ class ResultWhatsAppTemplateServiceTest {
         assertSame(existing, row);
         assertEquals("t-1", row.getId());
         assertEquals("ACTIVE", row.getStatus());
-        assertEquals("{\"language_code\":\"hi\"}", row.getSettingJson());
+        assertEquals("{\"language_code\":\"hi\",\"header_type\":\"DOCUMENT\"}", row.getSettingJson());
     }
 
     @Test
@@ -92,6 +92,37 @@ class ResultWhatsAppTemplateServiceTest {
                 .thenReturn(builderTemplate("APPROVED", "NONE"));
 
         assertThrows(VacademyException.class, () -> service.adopt(INSTITUTE, "result_report", "en"));
+        verify(templates, never()).save(any());
+    }
+
+    @Test
+    void parentTemplatesMayBeTextOnly() throws Exception {
+        when(notificationClient.getWhatsAppTemplateByName(INSTITUTE, "result_report", "en"))
+                .thenReturn(builderTemplate("APPROVED", "NONE"));
+        when(templates.findByInstituteIdAndName(INSTITUTE, "result_report")).thenReturn(Optional.empty());
+        when(templates.save(any(Template.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Template row = service.adopt(INSTITUTE, "result_report", "en", true);
+
+        assertEquals("{\"language_code\":\"en\",\"header_type\":\"NONE\"}", row.getSettingJson());
+    }
+
+    @Test
+    void parentTemplatesStillRefuseAnImageHeader() throws Exception {
+        when(notificationClient.getWhatsAppTemplateByName(INSTITUTE, "result_report", "en"))
+                .thenReturn(builderTemplate("APPROVED", "IMAGE"));
+
+        assertThrows(VacademyException.class, () -> service.adopt(INSTITUTE, "result_report", "en", true));
+        verify(templates, never()).save(any());
+    }
+
+    @Test
+    void parentTemplatesRefuseAVariableInATextHeader() throws Exception {
+        when(notificationClient.getWhatsAppTemplateByName(INSTITUTE, "result_report", "en"))
+                .thenReturn(JSON.readTree("{\"id\":\"wa-1\",\"status\":\"APPROVED\",\"headerType\":\"TEXT\","
+                        + "\"headerText\":\"Result for {{1}}\",\"bodyText\":\"Hi\"}"));
+
+        assertThrows(VacademyException.class, () -> service.adopt(INSTITUTE, "result_report", "en", true));
         verify(templates, never()).save(any());
     }
 

@@ -19,5 +19,21 @@
         "updated": "{{label}} mis à jour",
         "updateFailed": "Impossible de mettre à jour : {{label}}"
     },
-    "variablesProfile": "Ainsi que toute valeur du profil de rapport de l’évaluation, par exemple :"
+    "variablesProfile": "Ainsi que toute valeur du profil de rapport de l’évaluation, par exemple :",
+    "parents": {
+        "title": "Parents",
+        "description": "Le même résultat envoyé au père, à la mère et au tuteur, avec le mobile et l'e-mail du profil de l'apprenant. Rien n'est envoyé aux parents tant que vous ne choisissez pas de modèle ici.",
+        "email": {
+            "label": "E-mail aux parents",
+            "description": "Envoyé avec le rapport PDF en pièce jointe. Les valeurs ci-dessous fonctionnent ici, plus parent_name.",
+            "placeholder": "Pas d'e-mail aux parents"
+        },
+        "whatsapp": {
+            "label": "WhatsApp aux parents",
+            "description": "Un modèle avec un en-tête Document envoie le rapport PDF ; un modèle texte seul envoie uniquement le texte (marks, total_marks et percentage portent la note).",
+            "placeholder": "Pas de WhatsApp aux parents",
+            "empty": "Aucun modèle WhatsApp approuvé pour l'instant. Créez-en un dans Modèles WhatsApp ; il apparaîtra ici une fois approuvé par WhatsApp.",
+            "loadFailed": "Impossible de charger vos modèles WhatsApp."
+        }
+    }
 }
