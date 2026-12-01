@@ -261,6 +261,11 @@ public class PaymentDeletionService {
         for (PaymentLog row : rows) {
             assertDeletable(row);
         }
+        // The institute's date rules, for every row before any is touched: a payment of a locked
+        // period or of a closed day is not deleted, whether it is still paid or already voided.
+        for (PaymentLog row : rows) {
+            paymentVoidService.requireDateOpen(row, instituteId);
+        }
 
         // 1. Rows that still count are voided first — this also checks the institute and puts the
         //    installments, invoices and ledger right (the void takes every paid row of the payment

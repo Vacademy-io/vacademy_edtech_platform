@@ -108,6 +108,14 @@ public class AdminManualRenewalService {
     private final vacademy.io.admin_core_service.features.commerce.common.CommercePlans commercePlans;
     private final CustomPricePlanService customPricePlanService;
 
+    /** Field-injected and null in tests that build this service by hand; every use checks. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private vacademy.io.admin_core_service.features.fee_control.service.FeeControlGuard feeControlGuard;
+
+    /** Field-injected and null in tests that build this service by hand; every use checks. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private vacademy.io.admin_core_service.features.centre.service.CentreResolver centreResolver;
+
     @Transactional(readOnly = true)
     public ManualRenewalPreviewDTO preview(String userPlanId, String instituteId) {
         UserPlan plan = loadForInstitute(userPlanId, instituteId);
@@ -169,6 +177,15 @@ public class AdminManualRenewalService {
                 : paymentDetails != null && paymentDetails.paymentDate() != null
                         ? java.sql.Date.valueOf(paymentDetails.paymentDate())
                         : paymentDateDefaults.today(instituteId);
+
+        // The institute's date rules (period lock, date limits, closed day) for the payment this
+        // renewal records, before anything is written. It is filed under the plan's centre.
+        if (req.getAmount() > 0 && feeControlGuard != null) {
+            feeControlGuard.requirePaymentDateAllowed(instituteId,
+                    () -> java.util.Collections.singletonList(
+                            centreResolver != null ? centreResolver.centreOfPlan(userPlanId) : null),
+                    paymentDate);
+        }
 
         String paymentLogId = null;
         if (req.getAmount() > 0) {

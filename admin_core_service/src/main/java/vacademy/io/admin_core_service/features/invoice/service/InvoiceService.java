@@ -94,6 +94,10 @@ public class InvoiceService {
     private vacademy.io.admin_core_service.features.centre.service.CentreStampService centreStampService;
 
     /** Field-injected and null in tests that build this service by hand; every use checks. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private vacademy.io.admin_core_service.features.fee_control.service.FeeControlGuard feeControlGuard;
+
+    /** Field-injected and null in tests that build this service by hand; every use checks. */
     @org.springframework.beans.factory.annotation.Autowired
     private BillingProfileResolver billingProfileResolver;
 
@@ -6139,6 +6143,21 @@ public class InvoiceService {
             String invoiceId,
             vacademy.io.admin_core_service.features.invoice.dto.ManualInvoicePaymentRequestDTO request,
             CustomUserDetails userDetails) {
+        return markInvoicePaidManually(invoiceId, request, userDetails, null);
+    }
+
+    /**
+     * As {@link #markInvoicePaidManually(String, vacademy.io.admin_core_service.features.invoice.dto.ManualInvoicePaymentRequestDTO, CustomUserDetails)},
+     * for a caller that has no principal to pass: {@code recordedByUserId} is stored as the
+     * person who recorded the payment when {@code userDetails} names nobody.
+     */
+    @Transactional
+    public InvoiceDTO markInvoicePaidManually(
+            String invoiceId,
+            vacademy.io.admin_core_service.features.invoice.dto.ManualInvoicePaymentRequestDTO request,
+            CustomUserDetails userDetails, String recordedByUserId) {
+        String recordedBy = userDetails != null && StringUtils.hasText(userDetails.getUserId())
+                ? userDetails.getUserId() : recordedByUserId;
         Invoice invoice = invoiceRepository.findById(invoiceId)
                 .orElseThrow(() -> new VacademyException("Invoice not found: " + invoiceId));
         if (!INVOICE_STATUS_PENDING_PAYMENT.equalsIgnoreCase(invoice.getStatus())) {
@@ -6157,6 +6176,15 @@ public class InvoiceService {
                         request != null ? request.getPaymentDetails() : null,
                         request != null ? request.getTransactionId() : null);
 
+        java.util.Date paymentDate = paidVia != null && paidVia.paymentDate() != null
+                ? java.sql.Date.valueOf(paidVia.paymentDate())
+                : paymentDateDefaults.today(invoice.getInstituteId());
+        // The institute's date rules (period lock, date limits, closed day), before anything is
+        // written. The payment is filed under the invoice's centre.
+        if (feeControlGuard != null) {
+            feeControlGuard.requirePaymentDateAllowed(invoice.getInstituteId(), invoice.getSubOrgId(), paymentDate);
+        }
+
         // 1. PaymentLog — userPlan=null because admin invoices aren't bound to enrollments.
         String paymentLogId = paymentLogService.createPaymentLog(
                 invoice.getUserId(),
@@ -6166,9 +6194,7 @@ public class InvoiceService {
                 currency,
                 null,
                 null,
-                paidVia != null && paidVia.paymentDate() != null
-                        ? java.sql.Date.valueOf(paidVia.paymentDate())
-                        : paymentDateDefaults.today(invoice.getInstituteId()));
+                paymentDate);
 
         // 2. Promote to SUCCESS/PAID + audit metadata
         Map<String, Object> paymentSpecificData = new HashMap<>();
@@ -6180,8 +6206,8 @@ public class InvoiceService {
         }
         paymentSpecificData.put("source", "ADMIN_INVOICE_MANUAL");
         paymentSpecificData.put("invoice_id", invoiceId);
-        if (userDetails != null && StringUtils.hasText(userDetails.getUserId())) {
-            paymentSpecificData.put("recorded_by", userDetails.getUserId());
+        if (StringUtils.hasText(recordedBy)) {
+            paymentSpecificData.put("recorded_by", recordedBy);
         }
         try {
             paymentLogService.updatePaymentLogOnly(
@@ -6192,8 +6218,7 @@ public class InvoiceService {
         } catch (Exception e) {
             throw new VacademyException("Failed to promote payment log to SUCCESS: " + e.getMessage());
         }
-        offlinePaymentDetailsService.apply(paymentLogId, paidVia,
-                userDetails != null ? userDetails.getUserId() : null);
+        offlinePaymentDetailsService.apply(paymentLogId, paidVia, recordedBy);
         paymentLogService.recordOfflinePaymentLiveActivity(paymentLogId, invoice.getInstituteId());
         // A payment taken against an invoice is filed under the invoice's centre.
         if (centreStampService != null) {

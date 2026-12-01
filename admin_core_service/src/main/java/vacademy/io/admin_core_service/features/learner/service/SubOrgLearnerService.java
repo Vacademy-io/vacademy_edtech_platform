@@ -382,6 +382,13 @@ public class SubOrgLearnerService {
                 ? offlinePaymentDetailsService.resolve(request.getInstituteId(),
                         request.getOfflinePaymentDetails(), request.getOfflinePaymentReference())
                 : null;
+        // The institute's date rules for that payment (period lock, date limits, closed day),
+        // also before the learner is created. The payment is filed under this centre.
+        if (feeControlGuard != null && "OFFLINE".equalsIgnoreCase(request.getPaymentMode())
+                && request.getOfflinePaymentAmount() != null && request.getOfflinePaymentAmount() > 0.0) {
+            feeControlGuard.requirePaymentDateAllowed(request.getInstituteId(), request.getSubOrgId(),
+                    offlinePaymentDate(request, offlinePaidVia));
+        }
 
         // 3. Create or fetch user
         UserDTO user = createOrFetchUser(request);
@@ -503,6 +510,18 @@ public class SubOrgLearnerService {
                 .build();
     }
 
+    /** Field-injected and null in tests that build this service by hand; every use checks. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private vacademy.io.admin_core_service.features.fee_control.service.FeeControlGuard feeControlGuard;
+
+    /** The date the enrolment's offline payment is stored with: the request's, else the details', else today. */
+    private Date offlinePaymentDate(SubOrgEnrollRequestDTO request, OfflinePaymentDetailsService.Resolved paidVia) {
+        return request.getOfflinePaymentDate() != null ? request.getOfflinePaymentDate()
+                : paidVia != null && paidVia.paymentDate() != null
+                        ? java.sql.Date.valueOf(paidVia.paymentDate())
+                        : paymentDateDefaults.today(request.getInstituteId());
+    }
+
     private record ManualPaymentResult(String paymentLogId, String invoiceId) {
         static ManualPaymentResult empty() {
             return new ManualPaymentResult(null, null);
@@ -540,10 +559,7 @@ public class SubOrgLearnerService {
         double amount = request.getOfflinePaymentAmount();
         String currency = StringUtils.hasText(request.getOfflinePaymentCurrency())
                 ? request.getOfflinePaymentCurrency() : "INR";
-        Date paymentDate = request.getOfflinePaymentDate() != null ? request.getOfflinePaymentDate()
-                : paidVia != null && paidVia.paymentDate() != null
-                        ? java.sql.Date.valueOf(paidVia.paymentDate())
-                        : paymentDateDefaults.today(request.getInstituteId());
+        Date paymentDate = offlinePaymentDate(request, paidVia);
 
         String paymentLogId;
         try {

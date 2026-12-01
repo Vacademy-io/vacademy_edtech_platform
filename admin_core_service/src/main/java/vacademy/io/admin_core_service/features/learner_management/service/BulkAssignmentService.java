@@ -833,6 +833,8 @@ public class BulkAssignmentService {
                 // The row is REUSED rather than left for Case C to insert alongside: a second
                 // row for the same (user, package session) would trip
                 // uq_dest_pkg_inst_user_status where that index exists.
+                requirePaymentDateAllowed(assignment, config, options, newUserDataMap.get(userId), instituteId,
+                        adminUserId);
                 return handleReEnroll(mapping, userId, userEmail, config,
                         instituteId, dryRun, userDTO, extraDetails, adminUserId, assignment, options,
                         newUserDataMap.get(userId), generateInvoiceOnManualEnroll);
@@ -840,6 +842,7 @@ public class BulkAssignmentService {
 
             // Case C: No existing mapping → create new
             NewUserDTO newUserData = newUserDataMap.get(userId);
+            requirePaymentDateAllowed(assignment, config, options, newUserData, instituteId, adminUserId);
             return handleNewEnrollment(userId, userEmail, config, instituteId, dryRun, userDTO, extraDetails,
                     adminUserId, options, newUserData, generateInvoiceOnManualEnroll, assignment);
 
@@ -847,6 +850,89 @@ public class BulkAssignmentService {
             log.error("Error processing assignment userId={}, packageSessionId={}: {}",
                     userId, packageSessionId, e.getMessage(), e);
             return buildFailedResult(userId, userMap, packageSessionId, e.getMessage());
+        }
+    }
+
+    /** Field-injected and null in tests that build this service by hand; every use checks. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private vacademy.io.admin_core_service.features.fee_control.service.FeeControlGuard feeControlGuard;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private vacademy.io.admin_core_service.features.centre.service.CentreResolver centreResolver;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private vacademy.io.admin_core_service.features.faculty.repository.FacultySubjectPackageSessionMappingRepository facultyLinkRepository;
+
+    /**
+     * The institute's date rules (period lock, date limits, closed day) for the payment this
+     * row would record, checked before the row writes anything: a refusal fails this row like
+     * any other row-level validation and the rest of the request carries on. Does nothing for a
+     * row that records no payment, and nothing at all in an institute with no such rules.
+     *
+     * <p>The payment date is worked out exactly as the recording code below does. The centre
+     * the payment will be filed under is only settled once the learner is enrolled, so every
+     * centre it can be is checked here: the one chosen for the row, the invite's, the centres
+     * of the staff member enrolling, and the institute itself when no centre is named. The
+     * recording code checks again with the plan's actual centre.
+     */
+    private void requirePaymentDateAllowed(AssignmentItemDTO assignment, DefaultInviteResolver.ResolvedConfig config,
+            BulkAssignOptionsDTO options, NewUserDTO newUserData, String instituteId, String adminUserId) {
+        if (feeControlGuard == null || !feeControlGuard.applies(instituteId)) {
+            return;
+        }
+        Date perUserPaymentDate = parsePerUserPaymentDate(newUserData);
+        Date globalPaymentDate = options != null ? options.getPaymentDate() : null;
+        vacademy.io.admin_core_service.features.offline_payment.dto.OfflinePaymentDetailsDTO details;
+        if (isCpoOption(config.getPaymentOption())) {
+            Double amount = "OFFLINE".equals(resolveCpoMode(assignment)) ? resolveCpoAmount(assignment) : null;
+            if (amount == null || amount <= 0.0) {
+                return;
+            }
+            details = offlinePaymentDetailsFor(assignment, options);
+        } else {
+            details = options != null ? options.getPaymentDetails() : null;
+            String transactionId = options != null ? options.getTransactionId() : null;
+            if (perUserPaymentDate == null && globalPaymentDate == null && !StringUtils.hasText(transactionId)
+                    && !(details != null && StringUtils.hasText(details.getReference()))) {
+                return;
+            }
+        }
+        Date paymentDate = perUserPaymentDate != null ? perUserPaymentDate
+                : globalPaymentDate != null ? globalPaymentDate
+                : details != null && details.getPaymentDate() != null ? java.sql.Date.valueOf(details.getPaymentDate())
+                : paymentDateDefaults.today(instituteId);
+        feeControlGuard.requirePaymentDateAllowed(instituteId, () -> {
+            Set<String> centres = new LinkedHashSet<>();
+            PackageSession packageSession = config.getPackageSession();
+            if (assignment != null && StringUtils.hasText(assignment.getSubOrgId()) && !assignment.isSkipSubOrg()
+                    && packageSession != null && Boolean.TRUE.equals(packageSession.getIsOrgAssociated())) {
+                centres.add(assignment.getSubOrgId());
+            }
+            if (config.getEnrollInvite() != null && StringUtils.hasText(config.getEnrollInvite().getSubOrgId())) {
+                centres.add(config.getEnrollInvite().getSubOrgId());
+            }
+            if (centres.isEmpty()) {
+                centres.add(null);
+            }
+            if (facultyLinkRepository != null && StringUtils.hasText(adminUserId)) {
+                try {
+                    centres.addAll(facultyLinkRepository.findDistinctSubOrgIdsByUserAndLinkage(adminUserId,
+                            List.of("ACTIVE")));
+                } catch (RuntimeException e) {
+                    log.debug("Could not read the centres of userId={}: {}", adminUserId, e.getMessage());
+                }
+            }
+            return centres;
+        }, paymentDate);
+    }
+
+    /** {@link #requirePaymentDateAllowed} again at the point of recording, with the plan's actual centre. */
+    private void requirePaymentDateAllowed(String instituteId, UserPlan userPlan, Date paymentDate) {
+        if (feeControlGuard != null) {
+            feeControlGuard.requirePaymentDateAllowed(instituteId,
+                    () -> java.util.Collections.singletonList(centreResolver != null && userPlan != null
+                            ? centreResolver.centreOfPlan(userPlan.getId()) : null),
+                    paymentDate);
         }
     }
 
@@ -1126,6 +1212,7 @@ public class BulkAssignmentService {
                         : globalPaymentDate != null ? globalPaymentDate
                         : paidVia != null && paidVia.paymentDate() != null ? java.sql.Date.valueOf(paidVia.paymentDate())
                         : paymentDateDefaults.today(instituteId);
+                requirePaymentDateAllowed(instituteId, userPlan, paymentDate);
 
                 String paymentLogId = paymentLogService.createPaymentLog(
                         userId,
@@ -2444,6 +2531,7 @@ public class BulkAssignmentService {
                     : globalPaymentDate != null ? globalPaymentDate
                     : paidVia != null && paidVia.paymentDate() != null ? java.sql.Date.valueOf(paidVia.paymentDate())
                     : paymentDateDefaults.today(instituteId);
+            requirePaymentDateAllowed(instituteId, userPlan, paymentDate);
             String currency = config.getPaymentPlan() != null && config.getPaymentPlan().getCurrency() != null
                     ? config.getPaymentPlan().getCurrency()
                     : (config.getEnrollInvite() != null && config.getEnrollInvite().getCurrency() != null
