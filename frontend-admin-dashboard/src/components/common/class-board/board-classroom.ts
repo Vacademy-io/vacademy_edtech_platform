@@ -176,12 +176,46 @@ export function blankSpaceScroll(
     return { scrollX: -left, scrollY: -top };
 }
 
+interface Stacked {
+    id: string;
+    type?: string;
+    frameId?: string | null;
+}
+
+/** Placed content that belongs to the bottom layer (one inside a section stays with its section). */
+function isLowLayer(element: Stacked): boolean {
+    return !!element && element.type === 'embeddable' && !element.frameId;
+}
+
 /**
- * The elements with the chosen ones moved to the top or the bottom of the
- * stack, keeping their order among themselves. Returns the same array when
+ * Placed content is shown under the ink whatever the stack says, so in the
+ * stack it always sits at the bottom too: a shape "behind" a placed item could
+ * no longer be picked, and would be hidden wherever the board is turned into a
+ * picture. Keeps the order inside each layer. Returns the same array when
  * nothing moves.
  */
-export function restack<T extends { id: string }>(
+export function keepEmbedsLow<T extends Stacked>(elements: readonly T[]): readonly T[] {
+    let seenOther = false;
+    let ordered = true;
+    for (const element of elements) {
+        if (isLowLayer(element)) {
+            if (seenOther) {
+                ordered = false;
+                break;
+            }
+        } else seenOther = true;
+    }
+    if (ordered) return elements;
+    return elements.filter(isLowLayer).concat(elements.filter((element) => !isLowLayer(element)));
+}
+
+/**
+ * The elements with the chosen ones moved to the top or the bottom of their
+ * layer, keeping their order among themselves: "send to back" stops just above
+ * the placed content, and placed content brought "to front" stays under the
+ * ink (see keepEmbedsLow). Returns the same array when nothing moves.
+ */
+export function restack<T extends Stacked>(
     elements: readonly T[],
     ids: readonly string[],
     where: 'front' | 'back'
@@ -190,9 +224,9 @@ export function restack<T extends { id: string }>(
     const chosen: Record<string, true> = {};
     ids.forEach((id) => (chosen[id] = true));
     const moved = elements.filter((element) => chosen[element.id]);
-    if (moved.length === 0 || moved.length === elements.length) return elements;
+    if (moved.length === 0) return elements;
     const rest = elements.filter((element) => !chosen[element.id]);
-    const next = where === 'front' ? rest.concat(moved) : moved.concat(rest);
+    const next = keepEmbedsLow(where === 'front' ? rest.concat(moved) : moved.concat(rest));
     return next.every((element, i) => element === elements[i]) ? elements : next;
 }
 
