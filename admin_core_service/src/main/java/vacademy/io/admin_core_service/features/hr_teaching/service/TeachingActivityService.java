@@ -16,8 +16,8 @@ import vacademy.io.admin_core_service.features.hr_teaching.repository.TeachingSc
 import vacademy.io.common.auth.entity.User;
 import vacademy.io.admin_core_service.features.hr_employee.service.HrUserDirectory;
 import vacademy.io.common.exceptions.VacademyException;
+import vacademy.io.admin_core_service.features.live_session.util.ScheduleWindow;
 
-import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.YearMonth;
@@ -210,10 +210,9 @@ public class TeachingActivityService {
         LocalTime startTime = row.getStartTime() != null ? row.getStartTime().toLocalTime() : null;
         LocalTime lastEntryTime = row.getLastEntryTime() != null ? row.getLastEntryTime().toLocalTime() : null;
 
-        long scheduledMinutes = 0;
-        if (startTime != null && lastEntryTime != null && lastEntryTime.isAfter(startTime)) {
-            scheduledMinutes = Duration.between(startTime, lastEntryTime).toMinutes();
-        }
+        // An end before the start is a class that runs past midnight.
+        Long window = ScheduleWindow.minutes(startTime, lastEntryTime);
+        long scheduledMinutes = window != null ? window : 0;
 
         boolean attendanceRecorded = row.getAttendanceStatus() != null;
         long taughtSeconds = 0;
