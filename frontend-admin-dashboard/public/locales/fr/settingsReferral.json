@@ -43,6 +43,7 @@
         "emptyTitle": "Aucun palier de récompense configuré",
         "emptyDescription": "Créez des paliers pour récompenser les parrains selon leur nombre de parrainages",
         "addFirstTier": "Ajouter votre premier palier",
+        "addTier": "Ajouter un autre palier",
         "timingNote": "La remise s'applique au prochain renouvellement du parrain après le premier paiement de l'ami, une par parrainage."
     },
     "programSettings": {

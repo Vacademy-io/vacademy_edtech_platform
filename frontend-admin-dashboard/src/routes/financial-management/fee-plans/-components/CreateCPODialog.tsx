@@ -1,5 +1,5 @@
 // @ts-nocheck
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import type { CreateCPOPayload } from '../-types/cpo-types';
@@ -20,6 +20,12 @@ import {
     type FlexibleDefaultsForm,
 } from '../-utils/flexible-defaults';
 import { FlexibleScheduleSettings } from './FlexibleScheduleSettings';
+import {
+    hasInstallmentDateOrderError,
+    installmentDateOrderError,
+    toDateInputValue,
+} from '../-utils/installment-dates';
+import { cn } from '@/lib/utils';
 
 // ─── Types for the form ─────────────────────────────────────────────────────────
 
@@ -259,9 +265,9 @@ function generateInstallments(count: number, totalAmount: number): InstallmentFo
         const dueDay = new Date(periodEnd);
         dueDay.setDate(dueDay.getDate() + 7);
 
-        const startDate = monthStart.toISOString().split('T')[0];
-        const endDate = periodEnd.toISOString().split('T')[0];
-        const dueDate = dueDay.toISOString().split('T')[0];
+        const startDate = toDateInputValue(monthStart);
+        const endDate = toDateInputValue(periodEnd);
+        const dueDate = toDateInputValue(dueDay);
         return {
             id: i + 1,
             amount: i === 0 ? perInstallment + remainder : perInstallment,
@@ -715,6 +721,7 @@ function FeeTypeEditor({
                                                     <Input
                                                         type="date"
                                                         value={inst.endDate ?? ''}
+                                                        min={inst.startDate || undefined}
                                                         onChange={(e) =>
                                                             updateInstallment(
                                                                 inst.id,
@@ -722,13 +729,17 @@ function FeeTypeEditor({
                                                                 e.target.value
                                                             )
                                                         }
-                                                        className="rounded-md border border-gray-200 px-2 py-1 text-sm outline-none focus:border-primary-500"
+                                                        className={cn(
+                                                            'rounded-md border border-gray-200 px-2 py-1 text-sm outline-none focus:border-primary-500',
+                                                            installmentDateOrderError(inst).end && 'border-red-500'
+                                                        )}
                                                     />
                                                 </td>
                                                 <td className="px-3 py-2">
                                                     <Input
                                                         type="date"
                                                         value={inst.dueDate}
+                                                        min={inst.startDate || undefined}
                                                         onChange={(e) =>
                                                             updateInstallment(
                                                                 inst.id,
@@ -736,7 +747,10 @@ function FeeTypeEditor({
                                                                 e.target.value
                                                             )
                                                         }
-                                                        className="rounded-md border border-gray-200 px-2 py-1 text-sm outline-none focus:border-primary-500"
+                                                        className={cn(
+                                                            'rounded-md border border-gray-200 px-2 py-1 text-sm outline-none focus:border-primary-500',
+                                                            installmentDateOrderError(inst).due && 'border-red-500'
+                                                        )}
                                                     />
                                                 </td>
                                             </tr>
@@ -911,15 +925,22 @@ export default function CreateCPODialog({
         requireApproval: false,
     });
 
+    // Pre-select the first class once, when the list arrives. Not again after the admin
+    // unticks every class, or unticking the only selected class would tick it straight back.
+    const preselectedRef = useRef(false);
     useEffect(() => {
-        if (form.packageSessionIds.length === 0 && batchOptions.length > 0) {
-            setForm((prev) => ({
-                ...prev,
-                packageSessionId: batchOptions[0].id,
-                packageSessionIds: [batchOptions[0].id],
-            }));
-        }
-    }, [batchOptions, form.packageSessionIds.length]);
+        if (preselectedRef.current || batchOptions.length === 0) return;
+        preselectedRef.current = true;
+        setForm((prev) =>
+            prev.packageSessionIds.length > 0
+                ? prev
+                : {
+                      ...prev,
+                      packageSessionId: batchOptions[0].id,
+                      packageSessionIds: [batchOptions[0].id],
+                  }
+        );
+    }, [batchOptions]);
 
     const togglePackageSession = (id: string) => {
         setForm((prev) => {
@@ -962,7 +983,8 @@ export default function CreateCPODialog({
         form.feeTypes.length > 0 &&
         form.feeTypes.every((ft) => ft.name.trim() !== '' && parseFloat(ft.amount as string) > 0) &&
         !flexibleDefaultsError(form.scheduleMode, form.flexibleDefaults) &&
-        !flexibleHasNoSplitFee(form.scheduleMode, form.feeTypes);
+        !flexibleHasNoSplitFee(form.scheduleMode, form.feeTypes) &&
+        !hasInstallmentDateOrderError(form.feeTypes);
 
     const totalPackageAmount = form.feeTypes.reduce(
         (sum, ft) => sum + (parseFloat(ft.amount as string) || 0),

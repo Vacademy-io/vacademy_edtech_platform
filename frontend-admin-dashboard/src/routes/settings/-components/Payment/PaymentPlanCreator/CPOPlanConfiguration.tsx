@@ -14,6 +14,10 @@ import {
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import type { CPOForm, FeeTypeForm, InstallmentForm, BatchOption } from '@/routes/financial-management/fee-plans/-components/CreateCPODialog';
 import { FlexibleScheduleSettings } from '@/routes/financial-management/fee-plans/-components/FlexibleScheduleSettings';
+import {
+    installmentDateOrderError,
+    toDateInputValue,
+} from '@/routes/financial-management/fee-plans/-utils/installment-dates';
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
@@ -49,9 +53,9 @@ function generateInstallments(count: number, totalAmount: number): InstallmentFo
         return {
             id: i + 1,
             amount: i === 0 ? perInstallment + remainder : perInstallment,
-            startDate: monthStart.toISOString().split('T')[0],
-            dueDate: dueDay.toISOString().split('T')[0],
-            endDate: periodEnd.toISOString().split('T')[0],
+            startDate: toDateInputValue(monthStart),
+            dueDate: toDateInputValue(dueDay),
+            endDate: toDateInputValue(periodEnd),
         };
     });
 }
@@ -221,8 +225,8 @@ function FeeTypeEditor({ feeType, index, onChange, onRemove, canRemove, flexible
                                                 <td className="w-10 px-3 py-2 font-medium text-gray-400">{idx + 1}</td>
                                                 <td className="px-3 py-2"><Input type="number" value={inst.amount} onChange={(e) => updateInstallment(inst.id, 'amount', e.target.value)} className="w-28 rounded-md border border-gray-200 px-2 py-1 text-sm outline-none focus:border-primary-500" /></td>
                                                 <td className="px-3 py-2"><Input type="date" value={inst.startDate ?? ''} onChange={(e) => updateInstallment(inst.id, 'startDate', e.target.value)} className="rounded-md border border-gray-200 px-2 py-1 text-sm outline-none focus:border-primary-500" /></td>
-                                                <td className="px-3 py-2"><Input type="date" value={inst.endDate ?? ''} onChange={(e) => updateInstallment(inst.id, 'endDate', e.target.value)} className="rounded-md border border-gray-200 px-2 py-1 text-sm outline-none focus:border-primary-500" /></td>
-                                                <td className="px-3 py-2"><Input type="date" value={inst.dueDate} onChange={(e) => updateInstallment(inst.id, 'dueDate', e.target.value)} className="rounded-md border border-gray-200 px-2 py-1 text-sm outline-none focus:border-primary-500" /></td>
+                                                <td className="px-3 py-2"><Input type="date" value={inst.endDate ?? ''} min={inst.startDate || undefined} onChange={(e) => updateInstallment(inst.id, 'endDate', e.target.value)} className={`rounded-md border px-2 py-1 text-sm outline-none focus:border-primary-500 ${installmentDateOrderError(inst).end ? 'border-red-500' : 'border-gray-200'}`} /></td>
+                                                <td className="px-3 py-2"><Input type="date" value={inst.dueDate} min={inst.startDate || undefined} onChange={(e) => updateInstallment(inst.id, 'dueDate', e.target.value)} className={`rounded-md border px-2 py-1 text-sm outline-none focus:border-primary-500 ${installmentDateOrderError(inst).due ? 'border-red-500' : 'border-gray-200'}`} /></td>
                                             </tr>
                                         ))}
                                     </tbody>

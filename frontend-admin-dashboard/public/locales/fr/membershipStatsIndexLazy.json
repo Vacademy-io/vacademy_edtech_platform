@@ -1,5 +1,5 @@
 {
-    "navHeading": "Statistiques d'adhésion",
-    "pageTitle": "Statistiques d'inscription",
+    "navHeading": "Statistiques d'{{term}}",
+    "pageTitle": "Statistiques d'{{term}}",
     "pageDescription": "Consulter les statistiques et la classification des adhésions"
 }

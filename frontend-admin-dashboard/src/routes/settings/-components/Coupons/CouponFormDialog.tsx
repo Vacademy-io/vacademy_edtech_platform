@@ -105,7 +105,30 @@ const buildCouponSchema = (t: TFunction) =>
                 message: t('schema.endDateAfterStart'),
                 path: ['redeemEndDate'],
             }
-        );
+        )
+        // "Specific" with nothing picked would save the same lists as an institute-wide coupon.
+        .superRefine((v, ctx) => {
+            if (v.scope.mode === 'sessions' && v.scope.packageSessionIds.length === 0) {
+                ctx.addIssue({
+                    code: 'custom',
+                    path: ['scope'],
+                    message: t('schema.scopeSessionsEmpty', {
+                        sessions: getTerminologyPlural(
+                            ContentTerms.Session,
+                            SystemTerms.Session
+                        ).toLowerCase(),
+                    }),
+                });
+            } else if (v.scope.mode === 'invites' && v.scope.enrollInviteIds.length === 0) {
+                ctx.addIssue({
+                    code: 'custom',
+                    path: ['scope'],
+                    message: t('schema.scopeInvitesEmpty', {
+                        invite: getTerminology(OtherTerms.Invite, SystemTerms.Invite).toLowerCase(),
+                    }),
+                });
+            }
+        });
 
 type CouponFormValues = z.infer<ReturnType<typeof buildCouponSchema>>;
 

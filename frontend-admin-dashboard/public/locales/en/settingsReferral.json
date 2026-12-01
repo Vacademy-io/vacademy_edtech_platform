@@ -42,6 +42,7 @@
         "emptyTitle": "No reward tiers configured",
         "emptyDescription": "Create tiers to reward referrers based on their referral count",
         "addFirstTier": "Add Your First Tier",
+        "addTier": "Add Another Tier",
         "timingNote": "The discount is applied to the referrer's own next renewal after the friend's first payment, one per referral."
     },
     "programSettings": {

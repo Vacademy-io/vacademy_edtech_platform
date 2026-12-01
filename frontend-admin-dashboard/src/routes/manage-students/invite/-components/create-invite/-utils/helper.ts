@@ -740,7 +740,7 @@ export function splitPlansByType(data: PaymentOption[]): {
                     currency: parsedData?.currency || '',
                     type: item.type,
                     paymentOption:
-                        parsedData?.subscriptionData?.customIntervals.map(
+                        parsedData?.subscriptionData?.customIntervals?.map(
                             (interval: PaymentPlansInterface) => {
                                 return {
                                     value: interval.value || 0,
@@ -828,7 +828,7 @@ export function getDefaultPlanFromPaymentsData(data: PaymentOption[]) {
             currency: parsedData?.currency || '',
             type: item.type,
             paymentOption:
-                parsedData?.subscriptionData?.customIntervals.map(
+                parsedData?.subscriptionData?.customIntervals?.map(
                     (interval: PaymentPlansInterface) => {
                         return {
                             value: interval.value || 0,
@@ -912,7 +912,7 @@ export function getMatchingPaymentPlan(data: PaymentOption[], id: string) {
             currency: parsedData?.currency || '',
             type: item.type,
             paymentOption:
-                parsedData?.subscriptionData?.customIntervals.map(
+                parsedData?.subscriptionData?.customIntervals?.map(
                     (interval: PaymentPlansInterface) => {
                         return {
                             value: interval.value || 0,

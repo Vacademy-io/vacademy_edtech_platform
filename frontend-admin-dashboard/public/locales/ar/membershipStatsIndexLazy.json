@@ -1,5 +1,5 @@
 {
-    "navHeading": "إحصائيات العضوية",
-    "pageTitle": "إحصائيات التسجيل",
+    "navHeading": "إحصاءات {{term}}",
+    "pageTitle": "إحصاءات {{term}}",
     "pageDescription": "عرض إحصائيات وتصنيف العضويات"
 }

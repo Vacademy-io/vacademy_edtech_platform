@@ -17,10 +17,10 @@ vi.mock('@/components/common/layout-container/sidebar/utils', () => ({
     getTerminologyPlural: (_k: string, fallback: string) => `${fallback}s`,
 }));
 vi.mock('@/routes/settings/-components/NamingSettings', () => ({
-    ContentTerms: { Batch: 'Batch' },
+    ContentTerms: { Batch: 'Batch', Session: 'Session' },
     OtherTerms: { Invite: 'Invite' },
     RoleTerms: { Learner: 'Learner' },
-    SystemTerms: { Batch: 'Batch', Invite: 'Invite', Learner: 'Learner' },
+    SystemTerms: { Batch: 'Batch', Invite: 'Invite', Learner: 'Learner', Session: 'Session' },
 }));
 
 const renderDialog = () =>
@@ -75,5 +75,45 @@ describe('CouponFormDialog discount value', () => {
             max_discount_point: null,
         });
         expect(payload.redeem_end_date).toBeNull();
+    });
+});
+
+describe('CouponFormDialog scope', () => {
+    beforeEach(() => {
+        createSpy.mockReset();
+        createSpy.mockResolvedValue({ code: 'SAVE10' });
+    });
+
+    const renderWithScope = (packageSessionIds: string[]) =>
+        render(
+            <CouponFormDialog
+                instituteId="inst"
+                open
+                onOpenChange={() => {}}
+                prefillScope={{ mode: 'sessions', packageSessionIds, enrollInviteIds: [] }}
+            />
+        );
+    const fillAndSubmit = () => {
+        fireEvent.change(screen.getByPlaceholderText('basics.code.placeholder'), {
+            target: { value: 'SAVE10' },
+        });
+        fireEvent.change(valueInput(), { target: { value: '10' } });
+        fireEvent.click(screen.getByText('footer.createCoupon'));
+    };
+
+    it('blocks "specific batches" with none picked, which would apply everywhere', async () => {
+        renderWithScope([]);
+        fillAndSubmit();
+        expect(await screen.findByText('schema.scopeSessionsEmpty')).toBeTruthy();
+        expect(createSpy).not.toHaveBeenCalled();
+    });
+
+    it('creates a coupon limited to the picked batches', async () => {
+        renderWithScope(['ps-1']);
+        fillAndSubmit();
+        await waitFor(() => expect(createSpy).toHaveBeenCalledTimes(1));
+        expect(createSpy.mock.calls[0]![0]).toMatchObject({
+            applicable_package_session_ids: ['ps-1'],
+        });
     });
 });

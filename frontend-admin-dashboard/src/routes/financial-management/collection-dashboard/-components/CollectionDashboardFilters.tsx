@@ -42,7 +42,7 @@ export const CollectionDashboardFilters: React.FC<FiltersProps> = ({
             <div className="flex flex-wrap gap-3">
                 <button
                     onClick={clearFeeTypes}
-                    className={`px-4 py-1.5 rounded-full text-sm font-semibold transition shadow-sm border ${selectedFeeTypeIds.length === 0 ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-gray-100 text-gray-700 border-transparent hover:bg-gray-200'}`}
+                    className={`px-4 py-1.5 rounded-full text-sm font-semibold transition shadow-sm border ${selectedFeeTypeIds.length === 0 ? 'bg-primary-500 text-white border-primary-500' : 'bg-gray-100 text-gray-700 border-transparent hover:bg-gray-200'}`}
                 >
                     {t('total')}
                 </button>
@@ -50,7 +50,7 @@ export const CollectionDashboardFilters: React.FC<FiltersProps> = ({
                     <button
                         key={ft.id}
                         onClick={() => toggleFeeType(ft.id)}
-                        className={`px-4 py-1.5 rounded-full text-sm font-semibold transition shadow-sm border ${selectedFeeTypeIds.includes(ft.id) ? 'bg-blue-100 text-blue-700 border-blue-300' : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300'}`}
+                        className={`px-4 py-1.5 rounded-full text-sm font-semibold transition shadow-sm border ${selectedFeeTypeIds.includes(ft.id) ? 'bg-primary-50 text-primary-600 border-primary-300' : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300'}`}
                     >
                         {ft.name}
                     </button>

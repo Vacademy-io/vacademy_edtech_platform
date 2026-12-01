@@ -1,5 +1,5 @@
 {
-    "navHeading": "Membership Stats",
-    "pageTitle": "Enrollment Stats",
+    "navHeading": "{{term}} Stats",
+    "pageTitle": "{{term}} Stats",
     "pageDescription": "View membership statistics and classification"
 }
