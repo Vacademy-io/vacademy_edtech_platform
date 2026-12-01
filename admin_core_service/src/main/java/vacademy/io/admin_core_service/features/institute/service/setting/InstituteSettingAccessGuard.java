@@ -86,7 +86,10 @@ public class InstituteSettingAccessGuard {
             // What centre staff may see and do with fees, and whether staff are limited to
             // the lectures of their own batches: the institute decides, not the staff it limits.
             "CENTRE_SETTING",
-            "CONTENT_OWNERSHIP_SETTING");
+            "CONTENT_OWNERSHIP_SETTING",
+            // Day close and payment-date limits bind the staff who record payments: the
+            // institute decides them.
+            "FEE_CONTROL_SETTING");
 
     /** Per-custom-role display blobs ({@code CUSTOM_ROLE_DISPLAY_SETTINGS_<roleId>} and the like). */
     static final String CUSTOM_ROLE_DISPLAY_PREFIX = "CUSTOM_ROLE_DISPLAY_SETTINGS";
