@@ -273,6 +273,8 @@ export const bulkSessionFormSchema = z.object({
                 .optional(),
             onLive: z.boolean(),
             onAttendance: z.boolean(),
+            // Public classes: confirmation (with the personal join link) when someone registers.
+            onRegistration: z.boolean().optional(),
         })
         .default({
             onCreate: false,
@@ -280,6 +282,7 @@ export const bulkSessionFormSchema = z.object({
             beforeLiveTime: [],
             onLive: true,
             onAttendance: false,
+            onRegistration: true,
         }),
 })
     .superRefine((data, ctx) => {
