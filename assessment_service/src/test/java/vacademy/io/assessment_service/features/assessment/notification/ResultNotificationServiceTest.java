@@ -2,6 +2,7 @@ package vacademy.io.assessment_service.features.assessment.notification;
 
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import vacademy.io.assessment_service.features.assessment.entity.Assessment;
 import vacademy.io.assessment_service.features.assessment.entity.AssessmentUserRegistration;
 import vacademy.io.assessment_service.features.assessment.entity.StudentAttempt;
 import vacademy.io.assessment_service.features.auth_service.service.AuthService;
@@ -124,6 +125,44 @@ class ResultNotificationServiceTest {
         withProfiles.sendWhatsApps(List.of(new ResultNotificationService.Item(attempt("a1", null, "919999999999", "f1"), null, VARS)),
                 "as1", "inst", new ResultNotificationService.Templates(null, Map.of("name", "result_report")));
         verifyNoInteractions(auth);
+    }
+
+    @Test
+    void whatsAppSendsTheGivenDocumentAndFillsTheLearnerBasics() {
+        when(files.getPublicUrlForFileId("checked-1")).thenReturn("https://cdn/checked-1.pdf");
+        when(notifications.sendWhatsAppTemplate(any(), any(), any(), any(), any(), any(), any())).thenReturn(true);
+        StudentAttempt a = attempt("a1", null, "919999999999", null); // manual test: no stored report
+        Assessment test = new Assessment();
+        test.setName("ACC 12 | Chapter Test 08A");
+        a.getRegistration().setAssessment(test);
+
+        int sent = service.sendWhatsApps(List.of(new ResultNotificationService.Item(a, null, Map.of(), "checked-1")),
+                "as1", "inst", new ResultNotificationService.Templates(null, Map.of("name", "result_report")));
+
+        assertThat(sent).isEqualTo(1);
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<UnifiedSendRequest.Recipient>> rs = ArgumentCaptor.forClass(List.class);
+        verify(notifications).sendWhatsAppTemplate(any(), any(), any(), rs.capture(), any(), any(), any());
+        assertThat(rs.getValue().get(0).getVariables())
+                .containsEntry("_headerUrl", "https://cdn/checked-1.pdf")
+                .containsEntry("first_name", "Riya")
+                .containsEntry("student_name", "Riya Verma")
+                .containsEntry("assessment_name", "ACC 12 | Chapter Test 08A");
+    }
+
+    @Test
+    void reportValuesAreNotOverwrittenByTheBasics() {
+        when(files.getPublicUrlForFileId("f1")).thenReturn("https://cdn/f1.pdf");
+        when(notifications.sendWhatsAppTemplate(any(), any(), any(), any(), any(), any(), any())).thenReturn(true);
+        service.sendWhatsApps(List.of(new ResultNotificationService.Item(attempt("a1", null, "919999999999", "f1"), null,
+                        Map.of("first_name", "Riya V.", "assessment_name", "UnlockX - Class 10"))),
+                "as1", "inst", new ResultNotificationService.Templates(null, Map.of("name", "result_report")));
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<UnifiedSendRequest.Recipient>> rs = ArgumentCaptor.forClass(List.class);
+        verify(notifications).sendWhatsAppTemplate(any(), any(), any(), rs.capture(), any(), any(), any());
+        assertThat(rs.getValue().get(0).getVariables())
+                .containsEntry("first_name", "Riya V.")
+                .containsEntry("assessment_name", "UnlockX - Class 10");
     }
 
     @Test
