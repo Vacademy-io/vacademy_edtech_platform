@@ -154,7 +154,8 @@
         "remove": "Remove",
         "addReminder": "Add reminder",
         "onLive": "When class goes live",
-        "onAttendance": "When attendance is marked (present/absent)"
+        "onAttendance": "When attendance is marked (present/absent)",
+        "onRegistration": "When someone registers (confirmation with their personal join link)"
     },
     "footer": {
         "scheduling": "Scheduling…",

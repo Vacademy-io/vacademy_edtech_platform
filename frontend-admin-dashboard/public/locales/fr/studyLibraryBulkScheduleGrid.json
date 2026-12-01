@@ -160,7 +160,8 @@
         "remove": "Supprimer",
         "addReminder": "Ajouter un rappel",
         "onLive": "Lorsque la classe passe en direct",
-        "onAttendance": "Lorsque la présence est enregistrée (présent/absent)"
+        "onAttendance": "Lorsque la présence est enregistrée (présent/absent)",
+        "onRegistration": "Lorsqu'une personne s'inscrit (confirmation avec son lien personnel pour rejoindre)"
     },
     "footer": {
         "scheduling": "Planification…",
