@@ -588,17 +588,26 @@ export function LoginForm() {
         }
     };
 
+    // The picker opens only after handleLoginFlow / handleInstituteSelection has already
+    // chosen the institute, so only the post-pick half is left. Re-running
+    // handleInstituteSelection here found the same 2+ sub-orgs, cleared the pick and asked
+    // for the picker that was already open, so "Continue to Portal" went nowhere.
+    const handleSubOrgSelect = async (subOrgId: string) => {
+        const instituteId = getInstituteId() || getCachedInstituteBranding()?.instituteId || '';
+        try {
+            const { completeInstituteSwitchWithSubOrg } = await import(
+                '@/lib/auth/instituteSwitchFlow'
+            );
+            navigate({ to: await completeInstituteSwitchWithSubOrg(instituteId, subOrgId) });
+        } catch (error) {
+            console.warn('Sub-org selection redirect failed:', error);
+            navigate({ to: '/dashboard' });
+        }
+    };
+
     // Show sub-org selection if needed
     if (showSubOrgSelection) {
-        return (
-            <SubOrgSelection
-                onSubOrgSelect={(subOrgId) => {
-                    // After sub-org selection, we can finally redirect to dashboard
-                    // The sub-org ID is already saved in localStorage by the component
-                    handleInstituteSelect(getCachedInstituteBranding()?.instituteId || '');
-                }}
-            />
-        );
+        return <SubOrgSelection onSubOrgSelect={handleSubOrgSelect} />;
     }
 
     // Show institute selection if needed
