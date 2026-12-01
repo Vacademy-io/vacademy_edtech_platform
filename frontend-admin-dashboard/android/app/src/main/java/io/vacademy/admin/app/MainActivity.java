@@ -63,6 +63,13 @@ public class MainActivity extends BridgeActivity {
                 registerOptionalPlugin(updaterClass);
             }
         }
+        // In-app class + native screen share (:vacademy-meet). Only flavors with "liveScreenShare"
+        // in mobile-flavors.json name the plugin; every other flavor has an empty name and the
+        // JS keeps opening classes in the browser.
+        String meetPluginClass = getString(R.string.meet_plugin_class);
+        if (!meetPluginClass.isEmpty()) {
+            registerOptionalPlugin(meetPluginClass);
+        }
 
         super.onCreate(savedInstanceState);
 
