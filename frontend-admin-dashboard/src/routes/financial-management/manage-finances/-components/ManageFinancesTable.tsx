@@ -91,7 +91,7 @@ function PercentageProgressBar({
     const duePct = Math.max(0, 100 - paidPct - overduePct);
 
     return (
-        <div className="flex min-w-32 max-w-44 flex-col gap-1">
+        <div className="flex min-w-24 max-w-44 flex-col gap-1">
             <div className="flex h-3 w-full overflow-hidden rounded-full bg-neutral-100">
                 {paidPct > 0 && (
                     <div
@@ -436,7 +436,7 @@ export function ManageFinancesTable({
                         </button>
                     );
                 },
-                size: 40,
+                size: 32,
             },
             {
                 id: 'student',
@@ -455,7 +455,7 @@ export function ManageFinancesTable({
                         </div>
                     );
                 },
-                size: 180,
+                size: 140,
             },
             {
                 id: 'package',
@@ -474,7 +474,7 @@ export function ManageFinancesTable({
                         </div>
                     );
                 },
-                size: 200,
+                size: 115,
             },
             {
                 id: 'cpoName',
@@ -485,7 +485,7 @@ export function ManageFinancesTable({
                         {row.original.cpo_name || '—'}
                     </div>
                 ),
-                size: 160,
+                size: 120,
             },
             {
                 id: 'totalExpected',
@@ -496,7 +496,7 @@ export function ManageFinancesTable({
                         {formatCurrency(row.original.total_expected_amount ?? 0)}
                     </div>
                 ),
-                size: 120,
+                size: 100,
             },
             {
                 id: 'totalPaid',
@@ -507,7 +507,7 @@ export function ManageFinancesTable({
                         {formatCurrency(row.original.total_paid_amount ?? 0)}
                     </div>
                 ),
-                size: 120,
+                size: 100,
             },
             {
                 id: 'dueAmount',
@@ -523,7 +523,7 @@ export function ManageFinancesTable({
                         </div>
                     );
                 },
-                size: 120,
+                size: 100,
             },
             {
                 id: 'overdueAmount',
@@ -539,14 +539,14 @@ export function ManageFinancesTable({
                         </div>
                     );
                 },
-                size: 120,
+                size: 100,
             },
             {
                 id: 'status',
                 header: t('columns.status'),
                 accessorFn: (row) => row.status || '',
                 cell: ({ row }) => <StatusPill status={row.original.status} />,
-                size: 120,
+                size: 100,
             },
             {
                 id: 'progress',
@@ -569,7 +569,7 @@ export function ManageFinancesTable({
                         />
                     );
                 },
-                size: 180,
+                size: 125,
             },
             {
                 id: 'actions',
