@@ -224,6 +224,7 @@ export interface PayrollEntryDTO {
     payroll_run_id?: string;
     employee_id?: string;
     employee_code?: string;
+    employee_name?: string;
     gross_salary?: Money;
     total_earnings?: Money;
     total_deductions?: Money;
