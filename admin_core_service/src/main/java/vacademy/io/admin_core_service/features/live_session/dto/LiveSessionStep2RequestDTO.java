@@ -80,6 +80,14 @@ public class LiveSessionStep2RequestDTO {
     private List<NotificationActionDTO> addedNotificationActions;
     private List<NotificationActionDTO> updatedNotificationActions;
     private List<String> deletedNotificationActionIds;
+    /**
+     * Public classes: the "When someone registers" setting ({@code notify} on/off + channels).
+     * Its own field rather than an ON_REGISTRATION entry in addedNotificationActions so an admin
+     * app deployed ahead of this service is ignored (unknown property) instead of failing the
+     * whole save on an unknown enum value. Null = not sent (private class / older client) =
+     * leave the stored setting as it is.
+     */
+    private NotificationActionDTO registrationConfirmation;
 
     // === Custom Field Operations ===
     // Legacy add/update/delete tri-arrays. Kept for backward compatibility with

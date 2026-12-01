@@ -231,6 +231,7 @@ export default function ScheduleStep2() {
                 beforeLiveTime: [] as { time: string }[],
                 onLive: false,
                 onAttendance: false,
+                onRegistration: false,
             };
 
             let mail = false;
@@ -248,6 +249,8 @@ export default function ScheduleStep2() {
                     if (time) {
                         defaultNotifySettings.beforeLiveTime = [{ time }];
                     }
+                } else if (type === 'ON_REGISTRATION') {
+                    defaultNotifySettings.onRegistration = notify;
                 }
 
                 // Merge mail & whatsapp flags
@@ -383,6 +386,7 @@ export default function ScheduleStep2() {
                     : [],
                 onLive: liveSessionSettings.defaultNotifyOnLive ?? true,
                 onAttendance: liveSessionSettings.defaultNotifyOnAttendance ?? false,
+                onRegistration: true,
             },
             fields: [],
             paymentEnabled: false,
@@ -452,6 +456,7 @@ export default function ScheduleStep2() {
             beforeLiveTime: [] as { time: string }[],
             onLive: false,
             onAttendance: false,
+            onRegistration: false,
         };
 
         let mail = false;
@@ -473,6 +478,8 @@ export default function ScheduleStep2() {
                 }
             } else if (type === 'ATTENDANCE') {
                 defaultNotifySettings.onAttendance = notify;
+            } else if (type === 'ON_REGISTRATION') {
+                defaultNotifySettings.onRegistration = notify;
             }
 
             // Merge channel flags
@@ -2382,6 +2389,32 @@ export default function ScheduleStep2() {
                                             </FormItem>
                                         )}
                                     />
+
+                                    {accessType === AccessType.PUBLIC && (
+                                        <FormField
+                                            control={control}
+                                            name={`notifySettings.onRegistration`}
+                                            render={({ field }) => (
+                                                <FormItem className="flex items-end gap-2">
+                                                    <FormControl>
+                                                        <Checkbox
+                                                            checked={field.value ?? false}
+                                                            onCheckedChange={field.onChange}
+                                                            className={`size-5 rounded-sm border-2 shadow-none ${
+                                                                field.value
+                                                                    ? 'border-none bg-primary-500 text-white'
+                                                                    : ''
+                                                            }`}
+                                                        />
+                                                    </FormControl>
+                                                    <FormLabel className="!mb-1 font-thin">
+                                                        When someone registers (confirmation with
+                                                        their personal join link)
+                                                    </FormLabel>
+                                                </FormItem>
+                                            )}
+                                        />
+                                    )}
                                 </div>
                             </div>
                         </div>

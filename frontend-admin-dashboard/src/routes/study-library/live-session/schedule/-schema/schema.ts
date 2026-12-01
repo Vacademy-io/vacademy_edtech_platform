@@ -295,6 +295,8 @@ export const addParticipantsSchema = z.object({
             .optional(),
         onLive: z.boolean(),
         onAttendance: z.boolean(),
+        // Public classes: confirmation (with the personal join link) when someone registers.
+        onRegistration: z.boolean().optional(),
     }),
     fields: z.array(
         z.object({

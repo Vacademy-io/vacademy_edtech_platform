@@ -147,6 +147,13 @@ export interface LiveSessionStep2RequestDTO {
     added_notification_actions: NotificationActionDTO[];
     updated_notification_actions: NotificationActionDTO[];
     deleted_notification_action_ids: string[];
+    /**
+     * Public classes: "When someone registers" (confirmation with the personal join link).
+     * Its own field, not an added_notification_actions entry, so this app deployed ahead of
+     * admin-core is ignored by the older backend instead of failing the save on an unknown
+     * notification type. Omitted for private classes.
+     */
+    registration_confirmation?: Pick<NotificationActionDTO, 'notify' | 'notify_by'>;
 
     added_fields: CustomFieldDTO[];
     updated_fields: CustomFieldDTO[];
@@ -626,6 +633,13 @@ export function transformFormToDTOStep2(
             time: null,
         });
     }
+
+    // Public classes only. Sent on or off on every save, so unticking it later switches the
+    // confirmation off (the backend keeps one setting per class).
+    const registrationConfirmation =
+        accessType === AccessType.PUBLIC
+            ? { notify: !!notifySettings.onRegistration, notify_by: notifyByPayload }
+            : undefined;
     const { added_fields, update_fields } = fields.reduce(
         (acc, field, index) => {
             const fieldData: CustomFieldDTO = {
@@ -673,6 +687,7 @@ export function transformFormToDTOStep2(
         added_notification_actions: addedNotificationActions,
         updated_notification_actions: [],
         deleted_notification_action_ids: [],
+        ...(registrationConfirmation ? { registration_confirmation: registrationConfirmation } : {}),
         added_fields: added_fields,
         updated_fields: update_fields,
         deleted_field_ids: [],
