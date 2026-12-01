@@ -85,6 +85,11 @@ monolithic aggregate query the first draft used.
   server, so stored HTML + KaTeX never reaches the admin UI raw.
 - A response whose question has since been deleted is skipped: it is not in the quiz total
   either, so it must not add to the score.
+- So is a response to **another quiz's** question. Between May and July 2026 the learner app
+  saved some attempts under the wrong quiz slide (35 on prod, 27 at one institute). Graded
+  against the batch-wide answer key, they scored a Post Quiz's answers against a Pre Quiz's
+  total (6/5 = 120%). An attempt whose answers ALL belong to another quiz is not counted as
+  an attempt at all (SQL), so the latest *real* attempt is the one reported.
 
 ---
 

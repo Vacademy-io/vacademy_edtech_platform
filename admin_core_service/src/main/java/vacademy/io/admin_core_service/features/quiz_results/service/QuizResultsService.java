@@ -886,7 +886,9 @@ public class QuizResultsService {
                 continue;
             }
             QuestionInfo question = index.questions.get(row.getQuestionId());
-            if (question == null) {
+            if (question == null || !question.belongsTo(row.getSlideId())) {
+                // Deleted question, or another quiz's question in a misfiled attempt: a
+                // certificate must not be earned on answers to a different quiz.
                 continue;
             }
             AttemptScore score = scoreByAttempt.computeIfAbsent(row.getActivityId(), k -> new AttemptScore());
@@ -1023,9 +1025,10 @@ public class QuizResultsService {
         Map<String, Map<String, AttemptScore>> bySlide = new HashMap<>();
         for (QuizResponseProjection response : responses) {
             QuestionInfo question = index.questions.get(response.getQuestionId());
-            if (question == null) {
-                // Answered a question that has since been deleted from the quiz: it is not
-                // part of the total either, so it must not add to the score.
+            if (question == null || !question.belongsTo(response.getSlideId())) {
+                // Answered a question that has since been deleted from the quiz, or one from
+                // a different quiz (an attempt the learner app filed under the wrong slide):
+                // it is not part of this quiz's total either, so it must not add to the score.
                 continue;
             }
             AttemptScore score = bySlide
@@ -1051,9 +1054,16 @@ public class QuizResultsService {
         QuestionIndex index = new QuestionIndex();
         for (QuizQuestionProjection projection :
                 quizResultsRepository.getQuestions(batchId, slideId, includeText)) {
+            QuestionInfo existing = index.questions.get(projection.getQuestionId());
+            if (existing != null) {
+                // The same quiz placed on several slides of the batch: one question, every
+                // slide it is asked on.
+                existing.slideIds.add(projection.getSlideId());
+                continue;
+            }
             QuestionInfo info = new QuestionInfo();
             info.questionId = projection.getQuestionId();
-            info.slideId = projection.getSlideId();
+            info.slideIds.add(projection.getSlideId());
             info.order = projection.getQuestionOrder();
             info.questionType = projection.getQuestionType();
             info.marks = nz(projection.getMarks());
@@ -1091,7 +1101,8 @@ public class QuizResultsService {
 
     private static final class QuestionInfo {
         private String questionId;
-        private String slideId;
+        /** Every quiz slide in scope that asks this question - usually exactly one. */
+        private final Set<String> slideIds = new HashSet<>();
         private Integer order;
         private String questionType;
         private double marks;
@@ -1102,6 +1113,11 @@ public class QuizResultsService {
         private final List<OptionInfo> options = new ArrayList<>();
         private final List<String> optionIds = new ArrayList<>();
         private Set<String> correctOptionIds = Set.of();
+
+        /** Whether an answer filed under {@code slideId} is really an answer to this question. */
+        private boolean belongsTo(String slideId) {
+            return slideIds.contains(slideId);
+        }
     }
 
     private static final class OptionInfo {
