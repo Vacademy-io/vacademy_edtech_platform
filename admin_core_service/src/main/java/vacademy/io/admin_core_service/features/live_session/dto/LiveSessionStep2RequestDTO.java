@@ -92,6 +92,19 @@ public class LiveSessionStep2RequestDTO {
     private List<String> deletedFieldIds;
 
     /**
+     * Custom field ids the admin removed from THIS session's registration form.
+     *
+     * Only this session's SESSION mapping is soft-deleted (status DELETED): the
+     * master custom_fields row, its other forms and the registrants' stored
+     * answers are untouched. Unlike {@link #deletedFieldIds}, which hard-deletes
+     * the master row and every mapping of it across the institute.
+     *
+     * Applies to the legacy add/update path only; {@link #instituteCustomFields}
+     * already removes whatever it does not list.
+     */
+    private List<String> removedFieldIds;
+
+    /**
      * Unified custom-field picker payload (custom fields revamp).
      *
      * The frontend sends the FULL list of fields the admin selected for this

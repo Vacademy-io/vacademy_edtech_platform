@@ -4,7 +4,7 @@ import {
     weeklyClassSchema,
     addParticipantsSchema,
 } from '../schedule/-schema/schema';
-import { RecurringType } from '../-constants/enums';
+import { AccessType, RecurringType } from '../-constants/enums';
 import type { RecordingAutoLinkConfig } from '../-services/content-link-service';
 
 export const timeOptions = Array.from({ length: 96 }, (_, i) => {
@@ -150,7 +150,11 @@ export interface LiveSessionStep2RequestDTO {
 
     added_fields: CustomFieldDTO[];
     updated_fields: CustomFieldDTO[];
+    // Hard-deletes the shared field and every form's link to it — never send ids here.
     deleted_field_ids: string[];
+    // Fields the admin removed from this class's registration form. The backend only
+    // unlinks them from this session; the field and the answers already given stay.
+    removed_field_ids?: string[];
 
     // Paid live class fee. Always sent so switching a paid session back to free
     // (enabled=false) deactivates the fee server-side.
@@ -529,7 +533,13 @@ export function transformFormToDTOStep2(
      * named here — so leaving it empty (as this used to) meant a deselected
      * batch stayed linked and kept showing up under the class.
      */
-    deletedPackageSessionIds: string[] = []
+    deletedPackageSessionIds: string[] = [],
+    /**
+     * Ids of the registration fields this class had when it was opened for editing.
+     * The add/update arrays never delete anything server-side, so a field the admin
+     * removed stayed on the learner form unless its id is named in `removed_field_ids`.
+     */
+    savedFieldIds: string[] = []
 ): LiveSessionStep2RequestDTO {
     const {
         accessType,
@@ -642,6 +652,14 @@ export function transformFormToDTOStep2(
         }
     );
 
+    // Public classes only: that is the only mode where the admin sees (and can edit) the
+    // field list. A private class submits an empty list, which must not read as "remove all".
+    const keptFieldIds = new Set(fields.map((field) => field.id).filter(Boolean));
+    const removedFieldIds =
+        accessType === AccessType.PUBLIC
+            ? [...new Set(savedFieldIds)].filter((id) => !!id && !keptFieldIds.has(id))
+            : [];
+
     const { old_meeting_date, old_start_time } = toOldScheduleFields(previousSchedule);
 
     const result: LiveSessionStep2RequestDTO = {
@@ -658,6 +676,7 @@ export function transformFormToDTOStep2(
         added_fields: added_fields,
         updated_fields: update_fields,
         deleted_field_ids: [],
+        removed_field_ids: removedFieldIds,
         payment_config: {
             enabled: !!paymentEnabled,
             price: paymentEnabled ? parseFloat(paymentPrice ?? '') || null : null,
