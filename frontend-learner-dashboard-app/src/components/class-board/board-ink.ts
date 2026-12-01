@@ -12,6 +12,7 @@
  * The geometry helpers are pure (see the tests); only `renderInkSvg` touches
  * the canvas library, which is loaded on demand.
  */
+import { recolourForTheme } from "./board-dark";
 import type { InkElement } from "./board-scene";
 import type { Rect } from "./board-viewport";
 
@@ -192,7 +193,10 @@ export async function renderInkSvg(
   type RestoreInput = Parameters<typeof restoreElements>[0];
   type ExportInput = Parameters<typeof exportToSvg>[0];
   // Anchors first, so the first drawn group in the SVG is the top-left anchor.
-  const restored = restoreElements([...anchorElements(box), ...elements] as unknown as RestoreInput, null);
+  // On a dark board, notes and highlighter are drawn in the colours that read
+  // well through the dark filter, as on the teacher's screen (see board-dark.ts).
+  const drawn = options.dark === true ? recolourForTheme(elements, "dark") : elements;
+  const restored = restoreElements([...anchorElements(box), ...drawn] as unknown as RestoreInput, null);
   const svg = await exportToSvg({
     elements: restored.filter((element) => !element.isDeleted),
     appState: {
