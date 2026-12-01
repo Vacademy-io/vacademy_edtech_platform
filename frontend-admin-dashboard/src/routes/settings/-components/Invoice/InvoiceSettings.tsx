@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -95,6 +95,7 @@ function CountryCombobox({
     const { t } = useTranslation('settingsInvoice');
     const [open, setOpen] = useState(false);
     const selected = code ? findCountry(code) : undefined;
+    const listRef = useRef<HTMLDivElement>(null);
 
     return (
         <Popover open={open} onOpenChange={setOpen}>
@@ -120,12 +121,17 @@ function CountryCombobox({
                 </button>
             </PopoverTrigger>
             <PopoverContent className="w-[320px] p-0" align="start">
+                {/* Back to the top on every keystroke: the best match is listed first, but the
+                    list otherwise keeps its old scroll position and hides it. */}
                 <Command>
                     <CommandInput
                         placeholder={t('countryCombobox.searchPlaceholder')}
                         className="h-9"
+                        onValueChange={() =>
+                            requestAnimationFrame(() => listRef.current?.scrollTo({ top: 0 }))
+                        }
                     />
-                    <CommandList className="max-h-64">
+                    <CommandList ref={listRef} className="max-h-64">
                         <CommandEmpty>{t('countryCombobox.noResults')}</CommandEmpty>
                         <CommandGroup>
                             {COUNTRIES.map((country) => {
