@@ -17,11 +17,15 @@ import {
     Star,
     Medal,
     Percent,
-    CurrencyDollar,
+    Money,
     Calendar,
 } from '@phosphor-icons/react';
 import { UnifiedReferralSettings as UnifiedReferralSettingsType } from './UnifiedReferralSettings';
 import { MyButton } from '@/components/design-system/button';
+
+/** Symbol written before a fixed reward amount. Rewards saved without a currency are rupees. */
+const currencySymbol = (currency?: string) =>
+    !currency || currency === 'INR' ? '₹' : currency === 'USD' ? '$' : `${currency} `;
 
 interface ReferralManagerProps {
     programs: UnifiedReferralSettingsType[];
@@ -49,7 +53,7 @@ export const ReferralManager: React.FC<ReferralManagerProps> = ({
             case 'discount_percentage':
                 return <Percent className="size-4 text-green-600" />;
             case 'discount_fixed':
-                return <CurrencyDollar className="size-4 text-green-600" />;
+                return <Money className="size-4 text-green-600" />;
             case 'bonus_content':
                 return <Gift className="size-4 text-purple-600" />;
             case 'free_days':
@@ -247,20 +251,18 @@ export const ReferralManager: React.FC<ReferralManagerProps> = ({
                                                             tier.reward.type === 'free_days') &&
                                                             tier.reward.value && (
                                                                 <span className="font-medium text-xs">
-                                                                    {tier.reward.value}
-                                                                    {tier.reward.type ===
-                                                                    'discount_percentage'
-                                                                        ? t(
-                                                                              'programCard.referrerTiers.percentUnit'
-                                                                          )
-                                                                        : tier.reward.type ===
-                                                                          'free_days'
-                                                                          ? t(
-                                                                                'programCard.referrerTiers.daysUnit'
-                                                                            )
-                                                                          : t(
-                                                                                'programCard.referrerTiers.currencyUnit'
-                                                                            )}
+                                                                    {tier.reward.type === 'discount_fixed'
+                                                                        ? `${currencySymbol(tier.reward.currency)}${tier.reward.value}`
+                                                                        : `${tier.reward.value}${
+                                                                              tier.reward.type ===
+                                                                              'discount_percentage'
+                                                                                  ? t(
+                                                                                        'programCard.referrerTiers.percentUnit'
+                                                                                    )
+                                                                                  : t(
+                                                                                        'programCard.referrerTiers.daysUnit'
+                                                                                    )
+                                                                          }`}
                                                                 </span>
                                                             )}
                                                     </div>
