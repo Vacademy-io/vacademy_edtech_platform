@@ -10,10 +10,22 @@ import {
     canRequestRefund,
     cashVariance,
     clampPercent,
+    FEE_CONTROL_ME_NONE,
+    canCloseSomewhere,
+    canWithdrawRefund,
     classifyFeeRefusal,
     closeDay,
     feeRefusal,
     fetchDayPreview,
+    fetchFeeControlMe,
+    fetchPaymentStandings,
+    fetchRefundSummary,
+    kindOfRefusalCode,
+    readFeeControlMe,
+    readPaymentStanding,
+    readRefundSummary,
+    withdrawReason,
+    withdrawRefund,
     localDay,
     mergeFeeControlSettings,
     netCollection,
@@ -394,5 +406,194 @@ describe('day close calls', () => {
             deposit_reference: null,
             note: 'short by fifty',
         });
+    });
+});
+
+describe('refusal codes', () => {
+    const refusedWith = (data: unknown) => ({ response: { status: 400, data } });
+
+    it('reads the rule from the code the server sends', () => {
+        expect(kindOfRefusalCode('PERIOD_LOCKED')).toBe('PERIOD_LOCK');
+        expect(kindOfRefusalCode('DAY_CLOSED')).toBe('DAY_CLOSED');
+        expect(kindOfRefusalCode('BACKDATE_LIMIT')).toBe('BACKDATE_LIMIT');
+        expect(kindOfRefusalCode('FUTURE_DATE')).toBe('FUTURE_DATE');
+        expect(kindOfRefusalCode('APPROVAL_REQUIRED')).toBe('NEEDS_APPROVAL');
+        expect(kindOfRefusalCode('OWN_REQUEST')).toBe('OWN_REQUEST');
+        expect(kindOfRefusalCode('REFUND_ON_RECORD')).toBe('HAS_REFUND');
+        expect(kindOfRefusalCode('not_enabled')).toBe('NOT_ENABLED');
+        expect(kindOfRefusalCode('WRONG_STATUS')).toBeNull();
+        expect(kindOfRefusalCode(null)).toBeNull();
+    });
+
+    it('lets the code decide, whatever the sentence says', () => {
+        // Wording this app has never seen, with a code it knows.
+        expect(
+            feeRefusal(refusedWith({ ex: 'Books are shut for October.', code: 'PERIOD_LOCKED' }))
+        ).toEqual({
+            kind: 'PERIOD_LOCK',
+            message: 'Books are shut for October.',
+        });
+        // A code with nothing to add shows the sentence alone, even if the wording looks familiar.
+        expect(
+            feeRefusal(refusedWith({ ex: 'This day is not closed.', code: 'WRONG_STATUS' }))?.kind
+        ).toBeNull();
+    });
+
+    it('falls back to the wording when no code came', () => {
+        expect(
+            feeRefusal(refusedWith({ ex: 'Payments dated on or before 31 Oct 2026 are locked.' }))
+                ?.kind
+        ).toBe('PERIOD_LOCK');
+    });
+});
+
+describe('what the signed-in user may do', () => {
+    it('counts anything missing or unreadable as "no"', () => {
+        expect(readFeeControlMe(null)).toEqual(FEE_CONTROL_ME_NONE);
+        expect(readFeeControlMe('x')).toEqual(FEE_CONTROL_ME_NONE);
+        expect(readFeeControlMe({ can_decide: 'true', close_centres: 'all' })).toEqual(
+            FEE_CONTROL_ME_NONE
+        );
+    });
+
+    it('reads the flags and the centres that can be closed', () => {
+        const me = readFeeControlMe({
+            can_decide: true,
+            can_view_refunds: true,
+            close_centres: [{ id: 'c-1', name: 'North' }, { id: 'c-2' }, { name: 'no id' }, null],
+        });
+        expect(me.can_decide).toBe(true);
+        expect(me.can_view_refunds).toBe(true);
+        expect(me.can_request_refund).toBe(false);
+        expect(me.close_centres).toEqual([
+            { id: 'c-1', name: 'North' },
+            { id: 'c-2', name: 'c-2' },
+        ]);
+        expect(canCloseSomewhere(me)).toBe(true);
+        expect(canCloseSomewhere(FEE_CONTROL_ME_NONE)).toBe(false);
+        expect(canCloseSomewhere({ ...FEE_CONTROL_ME_NONE, can_close_institute_level: true })).toBe(
+            true
+        );
+    });
+
+    it('asks the server once for the institute', async () => {
+        http.get.mockResolvedValueOnce({ data: { can_manage_lock: true } });
+        const me = await fetchFeeControlMe('inst-1');
+        expect(me.can_manage_lock).toBe(true);
+        expect(http.get.mock.calls[0]?.[0]).toMatch(/\/fee-control\/me$/);
+        expect(http.get.mock.calls[0]?.[1]).toEqual({ params: { instituteId: 'inst-1' } });
+    });
+});
+
+describe('the refund summary', () => {
+    it('takes collected, refunded, net and returned from the one answer', async () => {
+        http.get.mockResolvedValueOnce({
+            data: {
+                collected: 2600,
+                collected_count: 4,
+                refunded: '250.00',
+                count: 2,
+                refunded_outside_collected: 100,
+                net: 2450,
+                returned: 300,
+                returned_count: 1,
+                by_centre: [
+                    { sub_org_id: 'c-1', collected: 1500, refunded: 150, net: 1350, count: 1 },
+                ],
+            },
+        });
+        const summary = await fetchRefundSummary('inst-1', {
+            subOrgIds: ['c-1'],
+            from: '2026-11-01',
+            to: '2026-11-30',
+        });
+        expect(summary.collected).toBe(2600);
+        expect(summary.refunded).toBe(250);
+        expect(summary.net).toBe(2450);
+        expect(summary.returned).toBe(300);
+        expect(summary.refunded_count).toBe(2);
+        expect(summary.refunded_outside_collected).toBe(100);
+        expect(summary.rows).toEqual([]);
+        expect(http.get.mock.calls[0]?.[1]).toEqual({
+            params: {
+                instituteId: 'inst-1',
+                subOrgIds: 'c-1',
+                from: '2026-11-01',
+                to: '2026-11-30',
+            },
+        });
+    });
+
+    it('reads an answer with nothing in it as zeros', () => {
+        const summary = readRefundSummary(undefined);
+        expect(summary.collected).toBe(0);
+        expect(summary.net).toBe(0);
+        expect(summary.returned_count).toBe(0);
+        expect(summary.by_centre).toEqual([]);
+    });
+});
+
+describe('where a payment stands', () => {
+    it('reads a row, and drops one that names no payment', () => {
+        expect(readPaymentStanding({ id: 'receipt-1' })).toBeNull();
+        const row = readPaymentStanding({
+            id: 'receipt-1',
+            payment_log_id: 'pay-1',
+            payment_amount: '3000.00',
+            refunded_amount: 800,
+            net_amount: 2200,
+            refund_state: 'partly_refunded',
+            refund_on_record: true,
+            can_request_refund: true,
+        });
+        expect(row?.payment_log_id).toBe('pay-1');
+        expect(row?.id).toBe('receipt-1');
+        expect(row?.payment_amount).toBe(3000);
+        expect(row?.refund_state).toBe('PARTLY_REFUNDED');
+        expect(row?.can_mark_returned).toBe(false);
+        expect(row?.completed_refund_ids).toEqual([]);
+        expect(
+            readPaymentStanding({ payment_log_id: 'pay-2', refund_state: 'odd' })?.refund_state
+        ).toBe('NONE');
+    });
+
+    it('asks about each id once and not at all for an empty list', async () => {
+        expect(await fetchPaymentStandings('inst-1', [])).toEqual([]);
+        expect(http.post).not.toHaveBeenCalled();
+        http.post.mockResolvedValueOnce({
+            data: [{ id: 'a', payment_log_id: 'a' }, { nonsense: true }],
+        });
+        const rows = await fetchPaymentStandings('inst-1', ['a', 'a', '', 'b']);
+        expect(rows.map((r) => r.payment_log_id)).toEqual(['a']);
+        expect(http.post.mock.calls[0]?.[1]).toEqual({ institute_id: 'inst-1', ids: ['a', 'b'] });
+    });
+});
+
+describe('withdrawing a request', () => {
+    const waiting = { kind: 'REFUND', status: 'REQUESTED', requested_by: 'u-1' };
+
+    it('is offered to whoever raised it, or an admin, while it waits', () => {
+        expect(canWithdrawRefund(waiting, 'u-1', false)).toBe(true);
+        expect(canWithdrawRefund(waiting, 'u-2', false)).toBe(false);
+        expect(canWithdrawRefund(waiting, 'u-2', true)).toBe(true);
+        expect(canWithdrawRefund(waiting, '', false)).toBe(false);
+        expect(canWithdrawRefund({ ...waiting, status: 'APPROVED' }, 'u-1', true)).toBe(false);
+        expect(canWithdrawRefund({ ...waiting, kind: 'BOUNCE' }, 'u-1', true)).toBe(false);
+    });
+
+    it('shows the reason without the stored marker', () => {
+        expect(withdrawReason({ decision_note: 'WITHDRAWN: wrong amount' })).toBe('wrong amount');
+        expect(withdrawReason({ decision_note: 'WITHDRAWN' })).toBe('');
+        expect(withdrawReason({ decision_note: null })).toBe('');
+    });
+
+    it('posts to the withdraw route with the optional reason', async () => {
+        http.post.mockResolvedValueOnce({
+            data: { id: 'r-1', status: 'REJECTED', withdrawn: true },
+        });
+        const refund = await withdrawRefund('r-1', '  wrong amount ');
+        expect(refund.withdrawn).toBe(true);
+        expect(http.post.mock.calls[0]?.[0]).toMatch(/\/refunds\/r-1\/withdraw$/);
+        expect(http.post.mock.calls[0]?.[1]).toEqual({ note: 'wrong amount' });
     });
 });
