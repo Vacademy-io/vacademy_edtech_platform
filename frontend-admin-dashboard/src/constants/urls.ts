@@ -1232,6 +1232,8 @@ export const GET_INSITITUTE_SETTINGS = `${BASE_URL}/admin-core-service/institute
 export const SAVE_INSTITUTE_SETTING = `${BASE_URL}/admin-core-service/institute/setting/v1/save-setting`;
 // Billing identities: the seller details printed on invoices and receipts (institute ADMIN only).
 export const BILLING_PROFILES_BASE = `${BASE_URL}/admin-core-service/v1/billing-profiles`;
+// Fee controls: period lock, day close, refunds, returned payments, approvals waiting.
+export const FEE_CONTROL_BASE = `${BASE_URL}/admin-core-service/v1/fee-control`;
 export const GET_INSTITUTE_SETTING_DATA = `${BASE_URL}/admin-core-service/institute/setting/v1/data`;
 
 // LLM-analytics — per-attempt AI insight reports (activity_log.processed_json).
