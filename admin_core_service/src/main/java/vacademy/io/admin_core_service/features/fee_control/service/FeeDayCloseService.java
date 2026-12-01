@@ -2,8 +2,6 @@ package vacademy.io.admin_core_service.features.fee_control.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -13,8 +11,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
 import vacademy.io.admin_core_service.features.centre.service.CentreFilter;
-import vacademy.io.admin_core_service.features.centre.service.CollectionRights;
-import vacademy.io.admin_core_service.features.faculty.repository.FacultySubjectPackageSessionMappingRepository;
 import vacademy.io.admin_core_service.features.fee_control.dto.CloseDayRequestDTO;
 import vacademy.io.admin_core_service.features.fee_control.dto.DayCloseDTO;
 import vacademy.io.admin_core_service.features.fee_control.dto.DayCloseListDTO;
@@ -54,7 +50,7 @@ import java.util.Set;
  *   <li>an institute admin (the ADMIN authority for the institute): any centre and the
  *       institute itself, and the only one who can reopen a day;</li>
  *   <li>staff of a centre whom the institute lets record payments
- *       ({@link CollectionRights}, RECORD_PAYMENT): their own centre only, never the institute
+ *       ({@link FeeControlAccess#collectingCentres}): their own centre only, never the institute
  *       itself;</li>
  *   <li>nobody else. The root-user flag is not consulted.</li>
  * </ul>
@@ -70,18 +66,13 @@ public class FeeDayCloseService {
 
     static final int MAX_RANGE_DAYS = 92;
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH);
-    private static final List<String> ACTIVE = List.of("ACTIVE");
 
     private final FeeDayCloseRepository dayCloseRepository;
     private final FeeDayQuery dayQuery;
     private final FeeControlGuard feeControlGuard;
     private final InstituteAccessValidator instituteAccessValidator;
-    private final CollectionRights collectionRights;
-    private final FacultySubjectPackageSessionMappingRepository facultyMappingRepository;
+    private final FeeControlAccess access;
     private final ObjectMapper objectMapper;
-
-    @PersistenceContext
-    private EntityManager entityManager;
 
     // ------------------------------------------------------------------ routes
 
@@ -171,6 +162,9 @@ public class FeeDayCloseService {
         FeeDayClose close = dayCloseRepository.findById(closeId)
                 .orElseThrow(() -> new VacademyException(HttpStatus.NOT_FOUND, "Day close not found"));
         instituteAccessValidator.requireInstituteAdmin(user, close.getInstituteId());
+        if (!access.mayReopenDay(user, close.getInstituteId())) {
+            throw new ForbiddenException("Access denied: institute admin role required");
+        }
         requireEnabled(close.getInstituteId());
         if (!FeeDayClose.STATUS_CLOSED.equals(close.getStatus())) {
             throw new FeeControlRefusal(FeeControlRefusal.WRONG_STATUS, "This day is not closed.");
@@ -265,14 +259,10 @@ public class FeeDayCloseService {
     private void requireMayUse(CustomUserDetails user, String instituteId, String centre) {
         requireMember(user, instituteId);
         requireEnabled(instituteId);
-        if (centre != null && !centresOf(instituteId).contains(centre)) {
+        if (centre != null && !access.centresOf(instituteId).containsKey(centre)) {
             throw refused("Centre not found in this institute");
         }
-        if (isInstituteAdmin(user, instituteId)) {
-            return;
-        }
-        if (centre != null && collectionRights.centreStaffMay(user.getUserId(),
-                CollectionRights.Action.RECORD_PAYMENT, CollectionRights.Target.centre(instituteId, centre))) {
+        if (access.mayCloseDay(user, instituteId, centre)) {
             return;
         }
         throw new ForbiddenException(centre == null
@@ -282,27 +272,9 @@ public class FeeDayCloseService {
 
     /** The centres whose days the caller may list, as keys ('' = the institute itself). */
     private Set<String> visibleCentres(CustomUserDetails user, String instituteId, List<String> requested) {
-        Set<String> all = centresOf(instituteId);
-        Set<String> allowed = new LinkedHashSet<>();
-        if (isInstituteAdmin(user, instituteId)) {
-            allowed.add(FeeDayQuery.INSTITUTE_ITSELF);
-            allowed.addAll(all);
-        } else {
-            List<String> own;
-            try {
-                own = facultyMappingRepository.findDistinctSubOrgIdsByUserAndLinkage(user.getUserId(), ACTIVE);
-            } catch (RuntimeException e) {
-                own = List.of();
-            }
-            for (String centre : own == null ? List.<String>of() : own) {
-                if (all.contains(centre) && collectionRights.centreStaffMay(user.getUserId(),
-                        CollectionRights.Action.RECORD_PAYMENT, CollectionRights.Target.centre(instituteId, centre))) {
-                    allowed.add(centre);
-                }
-            }
-            if (allowed.isEmpty()) {
-                throw new ForbiddenException("Access denied: you cannot see day closes of this institute");
-            }
+        Set<String> allowed = access.closableCentres(user, instituteId);
+        if (allowed.isEmpty()) {
+            throw new ForbiddenException("Access denied: you cannot see day closes of this institute");
         }
         CentreFilter filter = CentreFilter.of(requested);
         if (filter.isOff()) {
@@ -319,36 +291,13 @@ public class FeeDayCloseService {
 
     /** Membership of the institute with no root-flag bypass, and a staff principal. */
     private void requireMember(CustomUserDetails user, String instituteId) {
-        instituteAccessValidator.requireInstituteMember(user, instituteId);
-        if (!instituteAccessValidator.isStaffPrincipal(user)) {
-            throw new ForbiddenException("Access denied: staff only");
-        }
-    }
-
-    /** ADMIN among the caller's authorities; they are minted for the institute {@link #requireMember} checked. */
-    private static boolean isInstituteAdmin(CustomUserDetails user, String instituteId) {
-        return InstituteAccessValidator.isAdminPrincipalOf(user, instituteId);
+        access.requireStaffOf(user, instituteId);
     }
 
     private void requireEnabled(String instituteId) {
         if (!feeControlGuard.dayCloseEnabled(instituteId)) {
             throw new FeeControlRefusal(FeeControlRefusal.NOT_ENABLED, "Day close is not enabled for this institute.");
         }
-    }
-
-    private Set<String> centresOf(String instituteId) {
-        @SuppressWarnings("unchecked")
-        List<Object> rows = entityManager.createNativeQuery(
-                        "SELECT s.suborg_id FROM institute_suborg s WHERE s.institute_id = :instituteId")
-                .setParameter("instituteId", instituteId)
-                .getResultList();
-        Set<String> centres = new LinkedHashSet<>();
-        for (Object row : rows) {
-            if (row != null && StringUtils.hasText(row.toString())) {
-                centres.add(row.toString());
-            }
-        }
-        return centres;
     }
 
     // ------------------------------------------------------------------ figures and mapping
