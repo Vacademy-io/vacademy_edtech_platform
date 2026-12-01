@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { CONTENT_SCOPE_OFF } from '@/lib/content-scope';
 import type { ContentScope } from '@/lib/content-scope';
-import { findLecturePlace, lectureDestinations, moduleLabel } from '../board-lectures';
+import {
+    findLecturePlace,
+    lastLectureKey,
+    lectureDestinations,
+    moduleLabel,
+    offeredLastLecture,
+    readLastLecture,
+} from '../board-lectures';
 import type { LectureTreeSubject } from '../board-lectures';
 
 const chapter = (id: string, name: string, batches: string[], order = 0, status = 'ACTIVE') => ({
@@ -118,5 +125,59 @@ describe('finding a lecture in the course', () => {
     it('returns null when it is not there', () => {
         expect(findLecturePlace(subjects, 'nope')).toBeNull();
         expect(findLecturePlace(subjects, null)).toBeNull();
+    });
+});
+
+describe('the lecture last added to', () => {
+    const modules = [
+        {
+            subjectId: 'sub1',
+            subjectName: 'Physics',
+            moduleId: 'm1',
+            moduleName: 'Motion',
+            lectures: [
+                { chapterId: 'c1', name: 'Speed' },
+                { chapterId: 'c2', name: 'Velocity (renamed)' },
+            ],
+        },
+        {
+            subjectId: 'sub1',
+            subjectName: 'Physics',
+            moduleId: 'm2',
+            moduleName: 'Forces',
+            lectures: [],
+        },
+    ];
+
+    it('is kept per batch', () => {
+        expect(lastLectureKey('b1')).not.toBe(lastLectureKey('b2'));
+    });
+
+    it('reads what was stored and drops anything malformed', () => {
+        const stored = { chapterId: 'c2', moduleId: 'm1', subjectId: 'sub1', name: 'Velocity' };
+        expect(readLastLecture(JSON.stringify(stored))).toEqual(stored);
+        expect(readLastLecture(JSON.stringify({ chapterId: 'c2' }))).toBeNull();
+        expect(readLastLecture('{oops')).toBeNull();
+        expect(readLastLecture('"text"')).toBeNull();
+        expect(readLastLecture(null)).toBeNull();
+    });
+
+    it('is offered only while the user may still write into it, under its current name', () => {
+        const last = {
+            chapterId: 'c2',
+            moduleId: 'old-module',
+            subjectId: 'old-subject',
+            name: 'Velocity',
+        };
+        expect(offeredLastLecture(last, modules)).toEqual({
+            chapterId: 'c2',
+            moduleId: 'm1',
+            subjectId: 'sub1',
+            name: 'Velocity (renamed)',
+        });
+        // Deleted, or no longer one of a restricted teacher's own lectures: no shortcut.
+        expect(offeredLastLecture({ ...last, chapterId: 'gone' }, modules)).toBeNull();
+        expect(offeredLastLecture(last, [])).toBeNull();
+        expect(offeredLastLecture(null, modules)).toBeNull();
     });
 });

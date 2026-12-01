@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+    BookmarkSimple,
     CaretDown,
     CaretRight,
     ClockCounterClockwise,
@@ -59,6 +60,8 @@ interface ContentDrawerProps {
     batch: BoardBatchRef | null;
     /** Resolves when the item is on the board. */
     onPlace: (item: BoardLibraryItem) => Promise<void>;
+    /** "Add to a lecture…": copy the slide into a lecture of the board's batch. `from` is the batch it is listed under. */
+    onAddToLecture: (item: BoardLibraryItem, from: string) => void;
 }
 
 type DrawerFilter = 'all' | LibraryFilter;
@@ -71,7 +74,13 @@ interface FoundItem {
     path: string;
 }
 
-export function ContentDrawer({ open, onOpenChange, batch, onPlace }: ContentDrawerProps) {
+export function ContentDrawer({
+    open,
+    onOpenChange,
+    batch,
+    onPlace,
+    onAddToLecture,
+}: ContentDrawerProps) {
     const { t } = useTranslation('classBoard');
     const [query, setQuery] = useState('');
     const [openSubjects, setOpenSubjects] = useState<string[]>([]);
@@ -219,12 +228,15 @@ export function ContentDrawer({ open, onOpenChange, batch, onPlace }: ContentDra
                   : '';
         const caption = [typeLabel, how, path].filter(Boolean).join(' · ');
         return (
-            <li key={`${item.chapterId ?? ''}:${item.slideId}`}>
+            <li
+                key={`${item.chapterId ?? ''}:${item.slideId}`}
+                className="flex items-stretch gap-1"
+            >
                 <MyButton
                     type="button"
                     buttonType="secondary"
                     scale="large"
-                    className="h-auto min-h-12 w-full touch-manipulation justify-start gap-3 whitespace-normal px-3 py-2 text-start sm:min-w-0"
+                    className="h-auto min-h-12 min-w-0 flex-1 touch-manipulation justify-start gap-3 whitespace-normal px-3 py-2 text-start sm:min-w-0"
                     disable={placing !== null}
                     onClick={() => void place(item)}
                     data-testid={`board-item-${item.slideId}`}
@@ -241,6 +253,21 @@ export function ContentDrawer({ open, onOpenChange, batch, onPlace }: ContentDra
                         </span>
                         <span className="text-caption text-neutral-500">{caption}</span>
                     </span>
+                </MyButton>
+                <MyButton
+                    type="button"
+                    buttonType="secondary"
+                    layoutVariant="icon"
+                    scale="large"
+                    className="h-auto min-h-12 w-12 shrink-0 touch-manipulation"
+                    // A slide that is in no lecture has nothing to copy from: the label says so.
+                    disable={placing !== null || !item.chapterId}
+                    aria-label={t(item.chapterId ? 'strip.addToLecture' : 'strip.addToLectureNone')}
+                    title={t(item.chapterId ? 'strip.addToLecture' : 'strip.addToLectureNone')}
+                    onClick={() => onAddToLecture(item, shownBatchId)}
+                    data-testid={`board-item-add-${item.slideId}`}
+                >
+                    <BookmarkSimple size={20} />
                 </MyButton>
             </li>
         );

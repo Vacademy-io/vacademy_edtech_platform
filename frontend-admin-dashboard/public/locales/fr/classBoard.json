@@ -158,7 +158,9 @@
         "open": "Ouvrir",
         "openNotFound": "Cette diapositive est introuvable dans le cours.",
         "openBlocked": "Le navigateur a bloqué le nouvel onglet. Autorisez les fenêtres pop-up pour ce site et réessayez.",
-        "teachOtherCourse": "Ce cours vient d'une autre formation. Ouvrez-le là-bas pour l'enseigner."
+        "teachOtherCourse": "Ce cours vient d'une autre formation. Ouvrez-le là-bas pour l'enseigner.",
+        "addToLecture": "Ajouter à un cours…",
+        "addToLectureNone": "Cette diapositive n'est dans aucun cours : elle ne peut pas être ajoutée à un cours."
     },
     "embed": {
         "loading": "Chargement",
@@ -255,7 +257,8 @@
         "whatSelection_one": "Seulement l'élément sélectionné",
         "whatSelection_many": "Seulement les {{count}} éléments sélectionnés",
         "whatSelection_other": "Seulement les {{count}} éléments sélectionnés",
-        "whatBoard": "Tout le tableau"
+        "whatBoard": "Tout le tableau",
+        "quick": "Enregistrer dans « {{lecture}} »"
     },
     "type": {
         "deck": "Diapositives",
@@ -359,5 +362,18 @@
         "hint": "Faites glisser pour déplacer",
         "resize": "Faites glisser pour redimensionner",
         "close": "Retirer le rideau"
+    },
+    "add": {
+        "heading": "Ajouter à un cours",
+        "help": "Une copie de « {{title}} » est ajoutée au cours comme nouvelle diapositive. Le tableau n'est pas modifié.",
+        "quick": "Ajouter à « {{lecture}} »",
+        "orChoose": "Ou choisir un cours",
+        "add": "Ajouter",
+        "done": "« {{title}} » a été ajouté à « {{lecture}} ».",
+        "failed": "La diapositive n'a pas pu être ajoutée au cours. Veuillez réessayer.",
+        "refused": "Vous n'êtes pas autorisé à ajouter à ce cours.",
+        "sourceNotFound": "Cette diapositive est introuvable dans sa formation : elle ne peut pas être copiée.",
+        "nowhereRestricted": "Il n'y a ici aucun cours à vous auquel ajouter.",
+        "restrictedHelp": "Vous pouvez ajouter aux cours de vos propres groupes."
     }
 }

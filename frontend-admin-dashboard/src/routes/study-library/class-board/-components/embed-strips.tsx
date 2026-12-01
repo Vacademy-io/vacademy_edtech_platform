@@ -9,6 +9,7 @@ import {
 } from 'react';
 import {
     ArrowSquareOut,
+    BookmarkSimple,
     CaretDown,
     CaretLeft,
     CaretRight,
@@ -48,6 +49,8 @@ import { ITEM_ICON } from './item-icons';
  */
 
 export interface StripEmbed {
+    /** False for a slide that is in no lecture (nothing to copy from). */
+    canAddToLecture: boolean;
     id: string;
     kind: BoardEmbedKind;
     /** What it is called and which icon it gets (a card shows the slide type it stands for). */
@@ -81,13 +84,26 @@ interface EmbedStripsProps {
     onTeach: (id: string) => void;
     /** Open the slide behind a card in its own viewer. */
     onOpen: (id: string) => void;
+    /** Copy the slide behind this item into a lecture of the board's batch. */
+    onAddToLecture: (id: string) => void;
 }
 
 const EDGE = 8;
 const GAP = 8;
 
 export const EmbedStrips = forwardRef<EmbedStripsHandle, EmbedStripsProps>(function EmbedStrips(
-    { embeds, runtime, focusedId, readGeometry, bottomInset, onFocus, onRemove, onTeach, onOpen },
+    {
+        embeds,
+        runtime,
+        focusedId,
+        readGeometry,
+        bottomInset,
+        onFocus,
+        onRemove,
+        onTeach,
+        onOpen,
+        onAddToLecture,
+    },
     ref
 ) {
     const nodes = useRef<Record<string, HTMLDivElement | null>>({});
@@ -163,6 +179,7 @@ export const EmbedStrips = forwardRef<EmbedStripsHandle, EmbedStripsProps>(funct
                     onRemove={onRemove}
                     onTeach={onTeach}
                     onOpen={onOpen}
+                    onAddToLecture={onAddToLecture}
                     onResize={layout}
                 />
             ))}
@@ -186,6 +203,7 @@ interface EmbedStripProps {
     onRemove: (id: string) => void;
     onTeach: (id: string) => void;
     onOpen: (id: string) => void;
+    onAddToLecture: (id: string) => void;
     onResize: () => void;
 }
 
@@ -198,6 +216,7 @@ const EmbedStrip = memo(function EmbedStrip({
     onRemove,
     onTeach,
     onOpen,
+    onAddToLecture,
     onResize,
 }: EmbedStripProps) {
     const { t } = useTranslation('classBoard');
@@ -416,6 +435,15 @@ const EmbedStrip = memo(function EmbedStrip({
                     {t('strip.open')}
                 </MyButton>
             )}
+            <StripButton
+                // The reason is in the label when it cannot be done.
+                label={t(embed.canAddToLecture ? 'strip.addToLecture' : 'strip.addToLectureNone')}
+                disabled={!embed.canAddToLecture}
+                onClick={() => onAddToLecture(id)}
+                testId={`strip-add-${id}`}
+            >
+                <BookmarkSimple size={22} />
+            </StripButton>
             <StripButton label={t('strip.remove')} onClick={() => onRemove(id)}>
                 <X size={20} weight="bold" />
             </StripButton>

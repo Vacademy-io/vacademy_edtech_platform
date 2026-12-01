@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { CheckCircle, Spinner, WarningCircle } from '@phosphor-icons/react';
+import { CheckCircle, Lightning, Spinner, WarningCircle } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { MyButton } from '@/components/design-system/button';
@@ -27,14 +27,17 @@ import {
     EXPORT_WARN_BYTES,
     presentationSlidePayload,
 } from '@/components/common/class-board/board-export';
-import { moduleLabel } from '@/components/common/class-board/board-lectures';
+import { moduleLabel, offeredLastLecture } from '@/components/common/class-board/board-lectures';
+import type { LastLecture } from '@/components/common/class-board/board-lectures';
 import { useBoardLectures } from '../use-board-lectures';
 import type { BoardBatchRef } from '../use-board-library';
+import { useLastLecture } from './use-last-lecture';
 
 /**
  * "Save to lecture": the board (or what is selected on it) becomes a normal
  * whiteboard slide in a lecture of this batch — an existing one, or a new one
- * in a chosen module. The board itself is not changed.
+ * in a chosen module. The board itself is not changed. The lecture last saved
+ * or added to is offered as a one-tap shortcut.
  */
 export interface PreparedExport {
     /** The whiteboard file to upload. */
@@ -97,6 +100,9 @@ export function SaveToLectureDialog({
     const prepared = useRef<PreparedExport | null>(null);
     // A lecture created by a save that then failed is reused on the next try.
     const created = useRef<{ key: string; chapterId: string } | null>(null);
+    // The lecture last used for this batch, and the one-tap save into it.
+    const { last, remember } = useLastLecture(batch?.packageSessionId ?? '', open);
+    const quickTarget = useRef<LastLecture | null>(null);
 
     useEffect(() => {
         if (!open) return;
@@ -126,6 +132,9 @@ export function SaveToLectureDialog({
             ? module?.lectures.find((item) => item.chapterId === chapterId) ?? module?.lectures[0]
             : undefined;
 
+    // Only while it is still a lecture this user may write into.
+    const quick = useMemo(() => offeredLastLecture(last, withLectures), [last, withLectures]);
+
     const ready =
         !!batch &&
         !!module &&
@@ -143,13 +152,19 @@ export function SaveToLectureDialog({
 
     const send = async () => {
         const data = prepared.current;
-        if (!batch || !module || !data) return;
+        const shortcut = quickTarget.current;
+        const place = shortcut
+            ? { moduleId: shortcut.moduleId, subjectId: shortcut.subjectId }
+            : module
+              ? { moduleId: module.moduleId, subjectId: module.subjectId }
+              : null;
+        if (!batch || !place || !data) return;
         setStage('working');
         setStep('uploading');
         try {
-            let targetChapter = lecture?.chapterId ?? '';
-            let targetName = lecture?.name ?? '';
-            if (effectiveMode === 'new') {
+            let targetChapter = shortcut ? shortcut.chapterId : lecture?.chapterId ?? '';
+            let targetName = shortcut ? shortcut.name : lecture?.name ?? '';
+            if (!shortcut && module && effectiveMode === 'new') {
                 const name = lectureName.trim().slice(0, NAME_MAX);
                 const key = `${module.moduleId}:${name}`;
                 if (created.current?.key === key) {
@@ -174,8 +189,8 @@ export function SaveToLectureDialog({
             await addPresentationSlide(
                 {
                     chapterId: targetChapter,
-                    moduleId: module.moduleId,
-                    subjectId: module.subjectId,
+                    moduleId: place.moduleId,
+                    subjectId: place.subjectId,
                     packageSessionId: batch.packageSessionId,
                     instituteId,
                 },
@@ -190,9 +205,15 @@ export function SaveToLectureDialog({
             void queryClient.invalidateQueries({ queryKey: ['slides'] });
             void queryClient.invalidateQueries({ queryKey: ['CLASS_BOARD_LIBRARY', 'slides'] });
             created.current = null;
+            remember({
+                chapterId: targetChapter,
+                moduleId: place.moduleId,
+                subjectId: place.subjectId,
+                name: targetName,
+            });
             setSaved({
-                subjectId: module.subjectId,
-                moduleId: module.moduleId,
+                subjectId: place.subjectId,
+                moduleId: place.moduleId,
                 chapterId: targetChapter,
                 slideId,
                 lecture: targetName,
@@ -203,8 +224,10 @@ export function SaveToLectureDialog({
         }
     };
 
-    const start = async () => {
-        if (!ready) return;
+    /** `shortcut`: save straight into the lecture last used, with the name and publish choice shown. */
+    const start = async (shortcut: LastLecture | null = null) => {
+        if (shortcut ? !batch || !title.trim() : !ready) return;
+        quickTarget.current = shortcut;
         setStage('working');
         setStep('preparing');
         try {
@@ -369,6 +392,30 @@ export function SaveToLectureDialog({
                     </p>
                 )}
 
+                {quick && modeOptions.length > 0 && (
+                    <div className="flex flex-col gap-2">
+                        <MyButton
+                            type="button"
+                            buttonType="primary"
+                            scale="large"
+                            className="h-12 w-full gap-2 whitespace-normal sm:min-w-0"
+                            disable={!title.trim()}
+                            onClick={() => void start(quick)}
+                            data-testid="save2-quick"
+                        >
+                            <Lightning size={20} weight="fill" className="shrink-0" />
+                            <span className="min-w-0 truncate">
+                                {t('save2.quick', {
+                                    lecture: quick.name || t('save2.unnamedLecture'),
+                                })}
+                            </span>
+                        </MyButton>
+                        <p className="text-caption font-semibold text-neutral-500">
+                            {t('add.orChoose')}
+                        </p>
+                    </div>
+                )}
+
                 {modeOptions.length > 0 && (
                     <>
                         {lectures.restricted && (
@@ -492,9 +539,9 @@ export function SaveToLectureDialog({
                 </MyButton>
                 <MyButton
                     type="button"
-                    buttonType="primary"
                     scale="large"
                     className="h-11 sm:min-w-0"
+                    buttonType={quick ? 'secondary' : 'primary'}
                     disable={!ready}
                     onClick={() => void start()}
                     data-testid="save2-save"

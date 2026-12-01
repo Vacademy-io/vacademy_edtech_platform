@@ -125,3 +125,62 @@ export function findLecturePlace(
 export function moduleLabel(option: ModuleOption, fallback: string): string {
     return [option.subjectName, option.moduleName].filter(Boolean).join(' · ') || fallback;
 }
+
+/* ── The lecture last added to ─────────────────────────────────────────── */
+
+/** The lecture (chapter) a teacher last put something into, for the one-tap "Add to …". */
+export interface LastLecture {
+    chapterId: string;
+    moduleId: string;
+    subjectId: string;
+    name: string;
+}
+
+/** Kept per batch, on this device. */
+export function lastLectureKey(packageSessionId: string): string {
+    return `vboard.lastLecture.${packageSessionId || 'none'}`;
+}
+
+/** Reads what was stored; anything malformed is "nothing remembered". */
+export function readLastLecture(raw: string | null | undefined): LastLecture | null {
+    if (!raw) return null;
+    let value: unknown;
+    try {
+        value = JSON.parse(raw);
+    } catch (e) {
+        return null;
+    }
+    if (!value || typeof value !== 'object') return null;
+    const data = value as Record<string, unknown>;
+    const text = (field: unknown) => (typeof field === 'string' ? field : '');
+    const chapterId = text(data.chapterId);
+    const moduleId = text(data.moduleId);
+    const subjectId = text(data.subjectId);
+    if (!chapterId || !moduleId || !subjectId) return null;
+    return { chapterId, moduleId, subjectId, name: text(data.name) };
+}
+
+/**
+ * The remembered lecture as it is offered NOW: only when it is still among the
+ * lectures this user may write into (it may have been deleted, or the user's
+ * access may have changed), with its current name. Null otherwise — the
+ * shortcut is then simply not shown.
+ */
+export function offeredLastLecture(
+    last: LastLecture | null,
+    modules: readonly ModuleOption[]
+): LastLecture | null {
+    if (!last) return null;
+    for (const module of modules) {
+        const lecture = module.lectures.find((item) => item.chapterId === last.chapterId);
+        if (lecture) {
+            return {
+                chapterId: lecture.chapterId,
+                moduleId: module.moduleId,
+                subjectId: module.subjectId,
+                name: lecture.name,
+            };
+        }
+    }
+    return null;
+}
