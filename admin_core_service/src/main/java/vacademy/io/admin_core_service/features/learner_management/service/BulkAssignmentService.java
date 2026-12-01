@@ -857,6 +857,10 @@ public class BulkAssignmentService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private vacademy.io.admin_core_service.features.fee_control.service.FeeControlGuard feeControlGuard;
 
+    /** Field-injected and null in tests that build this service by hand; every use checks. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private vacademy.io.admin_core_service.features.fee_control.service.FeeApprovals feeApprovals;
+
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private vacademy.io.admin_core_service.features.centre.service.CentreResolver centreResolver;
 
@@ -877,6 +881,15 @@ public class BulkAssignmentService {
      */
     private void requirePaymentDateAllowed(AssignmentItemDTO assignment, DefaultInviteResolver.ResolvedConfig config,
             BulkAssignOptionsDTO options, NewUserDTO newUserData, String instituteId, String adminUserId) {
+        // A percent discount named with the row is judged by the institute's approval rule here,
+        // before the row writes anything; other terms once the bills exist.
+        if (feeApprovals != null && assignment != null && assignment.getCpoConfig() != null
+                && isCpoOption(config.getPaymentOption())) {
+            feeApprovals.requireEnrolmentPercentAllowed(instituteId,
+                    StringUtils.hasText(assignment.getSubOrgId()) && !assignment.isSkipSubOrg()
+                            ? assignment.getSubOrgId() : null,
+                    assignment.getCpoConfig().getCpoDiscount());
+        }
         if (feeControlGuard == null || !feeControlGuard.applies(instituteId)) {
             return;
         }

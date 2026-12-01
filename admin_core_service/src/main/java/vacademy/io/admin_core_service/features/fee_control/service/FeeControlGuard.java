@@ -179,6 +179,11 @@ public class FeeControlGuard {
         return state(instituteId).settings().dayClose();
     }
 
+    /** The institute's fee control settings. Shares this request's read; defaults when none are saved. */
+    public FeeControlSettings.Values settingsOf(String instituteId) {
+        return state(instituteId).settings();
+    }
+
     /** The institute's time zone as the guard resolves it. */
     public ZoneId zoneOf(String instituteId) {
         return state(instituteId).zone();

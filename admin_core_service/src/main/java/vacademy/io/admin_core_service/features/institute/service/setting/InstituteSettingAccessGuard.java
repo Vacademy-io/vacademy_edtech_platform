@@ -89,7 +89,10 @@ public class InstituteSettingAccessGuard {
             "CONTENT_OWNERSHIP_SETTING",
             // Day close and payment-date limits bind the staff who record payments: the
             // institute decides them.
-            "FEE_CONTROL_SETTING");
+            "FEE_CONTROL_SETTING",
+            // Names the roles that approve fee concessions and refunds: not for the staff
+            // whose requests those roles decide.
+            "FEE_ADJUSTMENT_SETTINGS");
 
     /** Per-custom-role display blobs ({@code CUSTOM_ROLE_DISPLAY_SETTINGS_<roleId>} and the like). */
     static final String CUSTOM_ROLE_DISPLAY_PREFIX = "CUSTOM_ROLE_DISPLAY_SETTINGS";

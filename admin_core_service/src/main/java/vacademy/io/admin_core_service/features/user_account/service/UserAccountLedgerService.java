@@ -263,6 +263,80 @@ public class UserAccountLedgerService {
         return total;
     }
 
+    /**
+     * Takes back the credits of one kind booked against a reference (an approved concession's
+     * event, for instance): one CREDIT_REVERSAL per credit, same amount and source, under the
+     * same reference. Nothing is posted where no credit was booked, or where the reference has
+     * already been reversed. Joins the caller's transaction.
+     *
+     * @return the amount reversed
+     */
+    @Transactional
+    public BigDecimal reverseCreditsBookedFor(String referenceId, String creditEventType, String remarks) {
+        if (referenceId == null || repository.existsByReferenceIdAndEventType(referenceId, "CREDIT_REVERSAL")) {
+            return BigDecimal.ZERO;
+        }
+        BigDecimal total = BigDecimal.ZERO;
+        for (UserAccountLedger credit : repository.findByReferenceIdAndEventType(referenceId, creditEventType)) {
+            repository.save(UserAccountLedger.builder()
+                    .userId(credit.getUserId())
+                    .instituteId(credit.getInstituteId())
+                    .eventType("CREDIT_REVERSAL")
+                    .amount(credit.getAmount())
+                    .currency(credit.getCurrency())
+                    .sourceType(credit.getSourceType())
+                    .sourceId(credit.getSourceId())
+                    .invoiceId(credit.getInvoiceId())
+                    .referenceId(referenceId)
+                    .remarks(remarks)
+                    .build());
+            total = total.add(credit.getAmount());
+        }
+        return total;
+    }
+
+    /**
+     * Takes part of a payment back out of "total paid" when money is returned to the learner:
+     * one CREDIT_REVERSAL of {@code amount}, never more than the payment's booked credits still
+     * standing, and nothing when the payment booked none. {@code refundId} is the reference, so
+     * a retried completion posts nothing twice. Joins the caller's transaction.
+     *
+     * @return the amount reversed
+     */
+    @Transactional
+    public BigDecimal reverseCreditForRefund(String paymentLogId, String refundId, BigDecimal amount,
+                                             BigDecimal alreadyReversedForPayment, String remarks) {
+        if (paymentLogId == null || refundId == null || amount == null || amount.signum() <= 0
+                || repository.existsByReferenceIdAndEventType(refundId, "CREDIT_REVERSAL")
+                || repository.existsByReferenceIdAndEventType(paymentLogId, "CREDIT_REVERSAL")) {
+            return BigDecimal.ZERO;
+        }
+        List<UserAccountLedger> credits = repository.findByReferenceIdAndEventType(paymentLogId, "CREDIT_PAYMENT");
+        if (credits.isEmpty()) {
+            return BigDecimal.ZERO;
+        }
+        BigDecimal booked = credits.stream().map(UserAccountLedger::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal standing = booked.subtract(alreadyReversedForPayment == null ? BigDecimal.ZERO : alreadyReversedForPayment);
+        BigDecimal reverse = amount.min(standing);
+        if (reverse.signum() <= 0) {
+            return BigDecimal.ZERO;
+        }
+        UserAccountLedger credit = credits.get(0);
+        repository.save(UserAccountLedger.builder()
+                .userId(credit.getUserId())
+                .instituteId(credit.getInstituteId())
+                .eventType("CREDIT_REVERSAL")
+                .amount(reverse)
+                .currency(credit.getCurrency())
+                .sourceType(credit.getSourceType())
+                .sourceId(credit.getSourceId())
+                .invoiceId(credit.getInvoiceId())
+                .referenceId(refundId)
+                .remarks(remarks)
+                .build());
+        return reverse;
+    }
+
     // ── read API ──────────────────────────────────────────────────────────────
 
     public UserAccountSummaryDTO getSummary(String userId, String instituteId) {

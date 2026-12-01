@@ -24,8 +24,19 @@ import java.math.BigDecimal;
  *       today a recorded payment may be dated.</li>
  *   <li>{@code allowFutureDatedPayments} (boolean, default true): whether a recorded payment
  *       may be dated after today.</li>
- *   <li>{@code discountApproval}, {@code discountAutoApprovePercent}, {@code refunds}: read
- *       here, not used yet.</li>
+ *   <li>{@code discountApproval} (boolean, default false): a discount above the free limit
+ *       goes through a concession request that an approver decides; the person who raised a
+ *       request cannot decide it.</li>
+ *   <li>{@code discountAutoApprovePercent} (0 to 100, default 0): the share of a plan's fee
+ *       that may be taken off directly, without a request, while approval is on.</li>
+ *   <li>{@code refunds} (boolean, default false): refunds of recorded payments and returned
+ *       payments can be recorded.</li>
+ *   <li>{@code reverseLedgerOnRetract} (boolean, default false): retracting an approved
+ *       concession takes its credit back out of the learner's account ledger.</li>
+ *   <li>{@code fullVoidUnwind} (boolean, default false): voiding a payment also marks the
+ *       receipt issued for it by the instalment routes, clears what it left unallocated and
+ *       reverses a ledger credit only where one was booked. Refunds and returned payments
+ *       always work this way.</li>
  * </ul>
  * The period lock is a record of its own ({@code fee_period_lock}), not a setting.
  */
@@ -41,12 +52,22 @@ public class FeeControlSettings {
     static final String DISCOUNT_APPROVAL = "discountApproval";
     static final String DISCOUNT_AUTO_APPROVE_PERCENT = "discountAutoApprovePercent";
     static final String REFUNDS = "refunds";
+    static final String REVERSE_LEDGER_ON_RETRACT = "reverseLedgerOnRetract";
+    static final String FULL_VOID_UNWIND = "fullVoidUnwind";
 
     /** What applies when nothing is configured or the setting cannot be read. */
-    public static final Values DEFAULTS = new Values(false, null, true, false, BigDecimal.ZERO, false);
+    public static final Values DEFAULTS = new Values(false, null, true, false, BigDecimal.ZERO, false,
+            false, false);
 
     public record Values(boolean dayClose, Integer maxBackdateDays, boolean allowFutureDatedPayments,
-                         boolean discountApproval, BigDecimal discountAutoApprovePercent, boolean refunds) {
+                         boolean discountApproval, BigDecimal discountAutoApprovePercent, boolean refunds,
+                         boolean reverseLedgerOnRetract, boolean fullVoidUnwind) {
+
+        public Values(boolean dayClose, Integer maxBackdateDays, boolean allowFutureDatedPayments,
+                boolean discountApproval, BigDecimal discountAutoApprovePercent, boolean refunds) {
+            this(dayClose, maxBackdateDays, allowFutureDatedPayments, discountApproval, discountAutoApprovePercent,
+                    refunds, false, false);
+        }
 
         /** True when a recorded payment's date is limited in either direction. */
         public boolean limitsPaymentDates() {
@@ -112,6 +133,8 @@ public class FeeControlSettings {
                 node.path(ALLOW_FUTURE).asBoolean(true),
                 node.path(DISCOUNT_APPROVAL).asBoolean(false),
                 autoApprove,
-                node.path(REFUNDS).asBoolean(false));
+                node.path(REFUNDS).asBoolean(false),
+                node.path(REVERSE_LEDGER_ON_RETRACT).asBoolean(false),
+                node.path(FULL_VOID_UNWIND).asBoolean(false));
     }
 }

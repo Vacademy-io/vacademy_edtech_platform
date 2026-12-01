@@ -390,6 +390,13 @@ public class SubOrgLearnerService {
                     offlinePaymentDate(request, offlinePaidVia));
         }
 
+        // A percent discount named with the enrolment is judged by the institute's approval
+        // rule here, before the learner is created; other terms once the bills exist.
+        if (feeApprovals != null && request.getCpoConfig() != null) {
+            feeApprovals.requireEnrolmentPercentAllowed(request.getInstituteId(), request.getSubOrgId(),
+                    request.getCpoConfig().getCpoDiscount());
+        }
+
         // 3. Create or fetch user
         UserDTO user = createOrFetchUser(request);
 
@@ -513,6 +520,10 @@ public class SubOrgLearnerService {
     /** Field-injected and null in tests that build this service by hand; every use checks. */
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private vacademy.io.admin_core_service.features.fee_control.service.FeeControlGuard feeControlGuard;
+
+    /** Field-injected and null in tests that build this service by hand; every use checks. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private vacademy.io.admin_core_service.features.fee_control.service.FeeApprovals feeApprovals;
 
     /** The date the enrolment's offline payment is stored with: the request's, else the details', else today. */
     private Date offlinePaymentDate(SubOrgEnrollRequestDTO request, OfflinePaymentDetailsService.Resolved paidVia) {

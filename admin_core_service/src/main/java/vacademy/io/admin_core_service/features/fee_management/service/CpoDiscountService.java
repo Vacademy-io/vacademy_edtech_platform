@@ -121,7 +121,7 @@ public class CpoDiscountService {
             recordHistory(snapshot, before == null ? "APPLY" : "MODIFY", "CPO", null, before, entry, appliedBy);
         }
 
-        recomputeAndPersist(plan, snapshot);
+        recomputeAndPersist(plan, snapshot, null, true);
         return snapshot;
     }
 
@@ -248,7 +248,7 @@ public class CpoDiscountService {
             recordHistory(snapshot, before == null ? "APPLY" : "MODIFY", "INSTALLMENT", sfpId, before, entry, appliedBy);
         }
 
-        recomputeAndPersist(plan, snapshot);
+        recomputeAndPersist(plan, snapshot, null, true);
         return snapshot;
     }
 
@@ -278,7 +278,7 @@ public class CpoDiscountService {
         map.put(sfpId, entry);
         recordHistory(snapshot, "AMOUNT_OVERRIDE", "INSTALLMENT", sfpId, before, entry, appliedBy);
 
-        recomputeAndPersist(plan, snapshot);
+        recomputeAndPersist(plan, snapshot, null, true);
         return snapshot;
     }
 
@@ -323,7 +323,7 @@ public class CpoDiscountService {
             recordHistory(snapshot, "REMOVE", "INSTALLMENT", sfpId, before, null, appliedBy);
         }
 
-        recomputeAndPersist(plan, snapshot);
+        recomputeAndPersist(plan, snapshot, null, true);
         return snapshot;
     }
 
@@ -665,6 +665,19 @@ public class CpoDiscountService {
     }
 
     private void recomputeAndPersist(UserPlan plan, UserPlanDiscountJson snapshot, String ledgerRemark) {
+        recomputeAndPersist(plan, snapshot, ledgerRemark, false);
+    }
+
+    /** Field-injected and null in tests that build this service by hand; every use checks. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private vacademy.io.admin_core_service.features.fee_control.service.FeeApprovals feeApprovals;
+
+    /**
+     * @param discountEdit true when a discount or an instalment amount is being set by hand: the
+     *                     institute's approval rule is asked before anything is written
+     */
+    private void recomputeAndPersist(UserPlan plan, UserPlanDiscountJson snapshot, String ledgerRemark,
+                                     boolean discountEdit) {
         List<StudentFeePayment> sfps = new ArrayList<>(studentFeePaymentRepository.findByUserPlanId(plan.getId()));
         // A bill cancelled with its course stays as it was cancelled (see FeeBillCancellationService).
         sfps.removeIf(s -> FeeBillCancellationService.CANCELLED.equalsIgnoreCase(s.getStatus()));
@@ -718,6 +731,23 @@ public class CpoDiscountService {
         } else {
             cpoResolved = resolveCpoDiscount(snapshot, totalPostStep3);
             shareById = proportionalShares(sfps, postStep3, totalPostStep3, cpoResolved);
+        }
+
+        if (discountEdit && feeApprovals != null) {
+            BigDecimal gross = BigDecimal.ZERO;
+            BigDecimal netBefore = BigDecimal.ZERO;
+            BigDecimal netAfter = BigDecimal.ZERO;
+            String instituteId = null;
+            for (StudentFeePayment sfp : sfps) {
+                gross = gross.add(baseById.get(sfp.getId()));
+                netBefore = netBefore.add(nz(sfp.getAmountExpected()));
+                netAfter = netAfter.add(scale(postStep3.get(sfp.getId())
+                        .subtract(nz(shareById.get(sfp.getId()))).max(BigDecimal.ZERO)));
+                if (instituteId == null && sfp.getInstituteId() != null && !sfp.getInstituteId().isBlank()) {
+                    instituteId = sfp.getInstituteId();
+                }
+            }
+            feeApprovals.requireDirectDiscountAllowed(instituteId, plan.getId(), gross, netBefore, netAfter);
         }
 
         for (StudentFeePayment sfp : sfps) {
