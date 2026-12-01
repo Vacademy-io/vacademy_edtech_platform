@@ -105,7 +105,12 @@
         },
         "insights": {
             "inactive": {
-                "title": "{{total}} inactive counsellors hold leads",
+                "title_zero": "{{total}} inactive counsellors hold leads",
+                "title_one": "1 inactive counsellor holds leads",
+                "title_two": "{{total}} inactive counsellors hold leads",
+                "title_few": "{{total}} inactive counsellors hold leads",
+                "title_many": "{{total}} inactive counsellors hold leads",
+                "title_other": "{{total}} inactive counsellors hold leads",
                 "text": "{{names}} — {{total}} open leads nobody is working. Reassign them from the card menu."
             },
             "heavy": {
