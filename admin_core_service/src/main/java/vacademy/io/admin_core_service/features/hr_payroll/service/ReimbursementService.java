@@ -88,7 +88,9 @@ public class ReimbursementService {
         return reimbursement.getId();
     }
 
-    @Transactional(readOnly = true)
+    // Primary, not the read replica: this list is refetched straight after a decision,
+    // and replica lag left the decided row on screen.
+    @Transactional
     public Page<ReimbursementDTO> getReimbursements(String instituteId, String status,
                                                       String employeeId, int pageNo, int pageSize) {
         Pageable pageable = PageRequest.of(pageNo, pageSize);
