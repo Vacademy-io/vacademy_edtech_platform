@@ -76,6 +76,12 @@ public class EngagementCallOutcomeService {
             outcomeService.exitAfterCall(instituteId, live, r.getDisposition(), now);
             return;
         }
+        // They are waiting for what the agent promised (a link, a confirmation): decide them first.
+        try {
+            memberRepository.prioritise(live.stream().map(LiveMember::getMemberId).toList(), now);
+        } catch (Exception e) {
+            log.warn("Could not put call outcome members first: {}", e.getMessage());
+        }
         boolean booked = verdict == Verdict.BOOKED;
         // The analyser reads "already booked" as nothing left to do, but nobody has confirmed it yet.
         if (booked && "SKIP".equals(r.getFollowUp())) {
