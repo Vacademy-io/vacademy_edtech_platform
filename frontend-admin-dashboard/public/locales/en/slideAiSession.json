@@ -48,8 +48,14 @@
     },
     "experience": {
         "heading": "How learners take it",
-        "text": { "label": "Text only", "description": "The learner types; the AI replies in writing." },
-        "voice": { "label": "Voice", "description": "The learner speaks with the AI." },
+        "text": {
+            "label": "Text only",
+            "description": "The learner types; the AI replies in writing."
+        },
+        "voice": {
+            "label": "Voice",
+            "description": "The learner speaks with the AI."
+        },
         "avatar": {
             "label": "Voice with animated teacher",
             "description": "A lip-synced teacher speaks the session."
@@ -148,5 +154,13 @@
             "passed": "Passed",
             "failed": "Not passed"
         }
+    },
+    "teacher": {
+        "name": "Teacher's name",
+        "namePlaceholder": "Leave blank to use the course's teacher",
+        "avatar": "Animated teacher",
+        "avatarAuto": "Choose for me",
+        "avatarHint": "The face learners see and talk to.",
+        "avatarNone": "No animated teacher is set up for your institute yet. Create one in Settings, under the AI tutor defaults."
     }
 }
