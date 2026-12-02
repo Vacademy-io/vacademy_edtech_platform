@@ -58,6 +58,28 @@ export function previewLang(language?: string): string {
     return 'hi-IN';
 }
 
+/** The languages an agent can speak (the voice bot treats anything starting "en" as English). */
+export const AGENT_LANGUAGES: { value: string; label: string }[] = [
+    { value: 'hinglish', label: 'Hinglish' },
+    { value: 'hi', label: 'Hindi' },
+    { value: 'en', label: 'English' },
+];
+
+/** A saved language as a word ("hinglish" → "Hinglish"); an unknown value keeps its own text. */
+export function agentLanguageLabel(language?: string | null): string {
+    const v = (language || 'hinglish').trim();
+    const known = AGENT_LANGUAGES.find((o) => o.value === v.toLowerCase());
+    if (known) return known.label;
+    if (/^en(glish)?(-in)?$/i.test(v)) return 'English';
+    return v.charAt(0).toUpperCase() + v.slice(1);
+}
+
+/** A voice id as a name ("meera" → "Meera"); exact resource names (Google voices) stay as they are. */
+export function agentVoiceLabel(voice?: string | null): string {
+    const v = (voice || 'priya').trim();
+    return /^[a-z]+$/.test(v) ? v.charAt(0).toUpperCase() + v.slice(1) : v;
+}
+
 /** URL of the cached TTS sample for a given voice/pace/expressiveness. */
 export function voicePreviewUrl(agent: AiAgent, text: string): string {
     const params = new URLSearchParams({

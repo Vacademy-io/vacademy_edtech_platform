@@ -64,6 +64,8 @@ import {
     fetchAgents,
     voicePreviewUrl,
     DEFAULT_SAMPLE_TEXT,
+    agentLanguageLabel,
+    agentVoiceLabel,
     type AiAgent,
 } from './-services/ai-agents';
 
@@ -144,8 +146,8 @@ function AgentCard({
             {/* Meta wraps instead of truncating — "voice shubh · max 6 min" was
                 the half that always got cut off, and it is the useful half. */}
             <p className="text-caption text-neutral-500">
-                {DIRECTION_LABEL[direction] ?? direction} · {agent.language ?? 'hinglish'} · voice{' '}
-                {agent.voice ?? 'priya'}
+                {DIRECTION_LABEL[direction] ?? direction} ·{' '}
+                {agentLanguageLabel(agent.language)} · {agentVoiceLabel(agent.voice)} voice
                 {agent.maxCallMinutes ? ` · max ${agent.maxCallMinutes} min` : ''}
             </p>
 
