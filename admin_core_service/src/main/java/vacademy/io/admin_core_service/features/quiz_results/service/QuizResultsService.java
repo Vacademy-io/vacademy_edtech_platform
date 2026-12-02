@@ -851,9 +851,15 @@ public class QuizResultsService {
      *                        opened and left without answering is not counted
      * @param awaitingGrading the best attempt still holds answers nothing here can grade
      *                        (free text, manual evaluation), so its score may yet rise
+     * @param bestMarks       marks of the attempt {@code bestPercent} comes from; null with it
+     * @param totalMarks      the quiz's total marks; null when it has none
      */
     public record QuizBestScore(Double bestPercent, Double passPercentage, int attempts,
-            boolean awaitingGrading) {
+            boolean awaitingGrading, Double bestMarks, Double totalMarks) {
+
+        public QuizBestScore(Double bestPercent, Double passPercentage, int attempts, boolean awaitingGrading) {
+            this(bestPercent, passPercentage, attempts, awaitingGrading, null, null);
+        }
     }
 
     /**
@@ -920,12 +926,15 @@ public class QuizResultsService {
             }
             double total = nz(meta.getTotalMarks());
             Double percent = total > 0 ? round1(score.obtained * 100.0 / total) : null;
+            Double marks = percent != null ? score.obtained : null;
+            Double totalMarks = total > 0 ? total : null;
             boolean awaiting = score.ungraded > 0;
 
             Map<String, QuizBestScore> bySlide = out.computeIfAbsent(slideId, k -> new HashMap<>());
             QuizBestScore previous = bySlide.get(learnerId);
             if (previous == null) {
-                bySlide.put(learnerId, new QuizBestScore(percent, meta.getPassPercentage(), 1, awaiting));
+                bySlide.put(learnerId, new QuizBestScore(percent, meta.getPassPercentage(), 1, awaiting,
+                        marks, totalMarks));
                 continue;
             }
             boolean better = percent != null
@@ -934,7 +943,9 @@ public class QuizResultsService {
                     better ? percent : previous.bestPercent(),
                     meta.getPassPercentage(),
                     previous.attempts() + 1,
-                    better ? awaiting : previous.awaitingGrading()));
+                    better ? awaiting : previous.awaitingGrading(),
+                    better ? marks : previous.bestMarks(),
+                    totalMarks));
         }
         return out;
     }

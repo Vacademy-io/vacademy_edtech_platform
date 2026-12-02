@@ -298,4 +298,77 @@ class CertificateCriteriaEvaluatorTest {
         assertTrue(result.isEligible());
         assertEquals(3, result.getTests().get(0).getAttempts());
     }
+
+    // ------------------------------------------------------------- printed score
+
+    @Test
+    void printedScoreSumsMarksOverTheRuleTests() {
+        when(dao.findTests(anyList())).thenReturn(List.of(quiz("q1", null), assessment("a-slide", "asmt-1")));
+        when(quizResults.getBestScores(BATCH, USER)).thenReturn(Map.of(
+                "q1", Map.of(USER, new QuizBestScore(80.0, null, 2, false, 8.0, 10.0))));
+        when(assessments.fetchBestScores(anyList(), anyList())).thenReturn(Map.of(USER, Map.of(
+                "asmt-1", new AssessmentScoreClient.AssessmentScore(85.0, 1, 0, 17.0, 20.0))));
+        CertificateCriteriaDto criteria = CertificateCriteriaDto.builder().mode("SCORE").build();
+
+        CertificateCriteriaEvaluator.ScoreTotals totals = evaluator.scoreTotals(BATCH, USER, criteria);
+        assertEquals(25.0, totals.obtained());
+        assertEquals(30.0, totals.total());
+        assertEquals(83.3, totals.percent());
+    }
+
+    @Test
+    void printedScoreSkipsTestsNotTakenAndHeldResults() {
+        when(dao.findTests(anyList())).thenReturn(List.of(
+                quiz("q1", null), quiz("q2", null), assessment("a-slide", "asmt-1")));
+        when(quizResults.getBestScores(BATCH, USER)).thenReturn(Map.of(
+                "q1", Map.of(USER, new QuizBestScore(60.0, null, 1, false, 3.0, 5.0))));
+        when(assessments.fetchBestScores(anyList(), anyList())).thenReturn(Map.of(USER, Map.of(
+                "asmt-1", new AssessmentScoreClient.AssessmentScore(null, 0, 1, null, 20.0))));
+
+        CertificateCriteriaEvaluator.ScoreTotals totals = evaluator.scoreTotals(BATCH, USER, null);
+        assertEquals(3.0, totals.obtained());
+        assertEquals(5.0, totals.total());
+        assertEquals(60.0, totals.percent());
+    }
+
+    @Test
+    void printedScoreCountsAnAssessmentLinkedTwiceOnce() {
+        when(dao.findTests(anyList())).thenReturn(List.of(
+                assessment("a-slide-1", "asmt-1"), assessment("a-slide-2", "asmt-1")));
+        when(assessments.fetchBestScores(anyList(), anyList())).thenReturn(Map.of(USER, Map.of(
+                "asmt-1", new AssessmentScoreClient.AssessmentScore(90.0, 1, 0, 9.0, 10.0))));
+
+        CertificateCriteriaEvaluator.ScoreTotals totals = evaluator.scoreTotals(BATCH, USER, null);
+        assertEquals(9.0, totals.obtained());
+        assertEquals(10.0, totals.total());
+    }
+
+    @Test
+    void printedScoreUsesOnlyThePickedTestsOfAScoreRule() {
+        when(dao.findTests(anyList())).thenReturn(List.of(quiz("q1", null), quiz("q2", null)));
+        when(quizResults.getBestScores(BATCH, USER)).thenReturn(Map.of(
+                "q1", Map.of(USER, new QuizBestScore(100.0, null, 1, false, 4.0, 4.0)),
+                "q2", Map.of(USER, new QuizBestScore(0.0, null, 1, false, 0.0, 6.0))));
+        CertificateCriteriaDto picked = CertificateCriteriaDto.builder()
+                .mode("SCORE").testScope("CUSTOM").slideIds(List.of("q1")).build();
+        CertificateCriteriaDto progressOnly = CertificateCriteriaDto.builder()
+                .mode("PROGRESS").testScope("CUSTOM").slideIds(List.of("q1")).build();
+
+        assertEquals(100.0, evaluator.scoreTotals(BATCH, USER, picked).percent());
+        // A progress-only course has no rule tests: every test in the batch is summed.
+        assertEquals(40.0, evaluator.scoreTotals(BATCH, USER, progressOnly).percent());
+    }
+
+    @Test
+    void printedScoreIsNullWhenThereIsNothingToPrint() {
+        when(dao.findTests(anyList())).thenReturn(List.of(quiz("q1", null), assessment("a-slide", "asmt-1")));
+        when(quizResults.getBestScores(BATCH, USER)).thenReturn(Map.of(
+                "q1", Map.of(USER, new QuizBestScore(80.0, null, 1, false, 8.0, 10.0))));
+        // Assessment marks unreachable: a quiz-only total would print a wrong score.
+        when(assessments.fetchBestScores(anyList(), anyList())).thenReturn(null);
+        assertNull(evaluator.scoreTotals(BATCH, USER, null));
+
+        when(dao.findTests(anyList())).thenReturn(List.of(quiz("q9", null)));
+        assertNull(evaluator.scoreTotals(BATCH, USER, null));
+    }
 }
