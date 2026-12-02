@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle, PhoneCall, Prohibit, Robot } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
@@ -6,6 +6,16 @@ import type { TFunction } from 'i18next';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { MyDialog } from '@/components/design-system/dialog';
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { cn } from '@/lib/utils';
 import {
     cancelBulkRun,
@@ -125,6 +135,7 @@ export function CampaignProgressDialog({
         if (finished) void refetchItems();
     }, [finished, refetchItems]);
 
+    const [confirmCancel, setConfirmCancel] = useState(false);
     const queryClient = useQueryClient();
     // A 100-lead run spans hours. Without a stop here the only control was the queue
     // tab's unscoped "cancel all waiting", which would also have killed other
@@ -277,20 +288,31 @@ export function CampaignProgressDialog({
                                 variant="outline"
                                 className="shrink-0 gap-1.5 text-danger-600"
                                 disabled={cancelRun.isPending}
-                                onClick={() => {
-                                    if (
-                                        window.confirm(
-                                            `Cancel the ${waitingCount} call(s) still waiting in this campaign? Calls already in progress are not affected.`
-                                        )
-                                    ) {
-                                        cancelRun.mutate();
-                                    }
-                                }}
+                                onClick={() => setConfirmCancel(true)}
                             >
                                 <Prohibit size={14} />
                                 {t('footer.cancelRemaining')}
                             </Button>
                         )}
+                        <AlertDialog open={confirmCancel} onOpenChange={setConfirmCancel}>
+                            <AlertDialogContent>
+                                <AlertDialogHeader>
+                                    <AlertDialogTitle>{t('footer.confirmTitle')}</AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                        {t('footer.confirmBody', { count: waitingCount })}
+                                    </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                    <AlertDialogCancel>{t('footer.confirmKeep')}</AlertDialogCancel>
+                                    <AlertDialogAction
+                                        className="bg-danger-600 hover:bg-danger-500"
+                                        onClick={() => cancelRun.mutate()}
+                                    >
+                                        {t('footer.confirmCancel')}
+                                    </AlertDialogAction>
+                                </AlertDialogFooter>
+                            </AlertDialogContent>
+                        </AlertDialog>
                     </div>
                 )}
             </div>
