@@ -34,7 +34,11 @@ import {
     voiceLabel,
 } from '@/routes/calling/ai-agents/-services/tts-catalog';
 import type { TtsModelId, VoiceOption } from '@/routes/calling/ai-agents/-services/tts-catalog';
-import { VOICE_MODULATION_OPTIONS } from '@/routes/calling/ai-agents/-services/ai-agents';
+import {
+    VOICE_MODULATION_OPTIONS,
+    agentLanguageLabel,
+    agentVoiceLabel,
+} from '@/routes/calling/ai-agents/-services/ai-agents';
 
 /** Wire shape of an AI agent (Vacademy AI persona) — mirrors backend AiAgentDTO. */
 export interface AiAgent {
@@ -380,9 +384,11 @@ export function AiAgentsCard({
                             </p>
                             <p className="truncate text-xs text-muted-foreground">
                                 {t('list.summary', {
-                                    direction: a.direction ?? 'OUTBOUND',
-                                    language: a.language ?? 'hinglish',
-                                    voice: a.voice ?? 'priya',
+                                    direction: t(
+                                        `direction.${(a.direction ?? 'OUTBOUND').toLowerCase()}`
+                                    ),
+                                    language: agentLanguageLabel(a.language),
+                                    voice: agentVoiceLabel(a.voice),
                                 })}
                                 {a.maxCallMinutes
                                     ? t('list.maxMinutesSuffix', { count: a.maxCallMinutes })
