@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Microphone, PaperPlaneRight, SkipForward, ArrowCounterClockwise, Question, SpeakerHigh, SpeakerSlash, Stop, CheckCircle, Circle, XCircle, Fire, Eye, EyeSlash, ArrowsClockwise, SlidersHorizontal, ArrowsOut, ArrowsIn, Lock } from "@phosphor-icons/react";
+import { cn } from "@/lib/utils";
 import { TeacherAvatar, useTeacherPhotoUrl } from "./TeacherAvatar";
 import type { TutorPace } from "@/hooks/useTutorSocket";
 import { TUTOR_LANGUAGE_LABEL, type TutorLanguage } from "@/services/tutor-api";
@@ -129,6 +130,12 @@ interface TeacherPanelProps {
   compact?: boolean;
   /** Opt-in camera activeness card (consent, preview, live score); laptops only. */
   activeness?: React.ReactNode;
+  /** AI session: End lives in the page's header bar, so the link in the controls row is dropped. */
+  hideEnd?: boolean;
+  /** AI session: the plain check card's label ("Your turn", "Explain"); default "Question". */
+  checkLabel?: string;
+  /** AI session, conversation-first layout: the photo row becomes a clear header (larger photo, name, status). */
+  prominent?: boolean;
 }
 
 const PHASE_LABEL: Record<TutorPhase, string> = {
@@ -148,6 +155,7 @@ export const TeacherPanel: React.FC<TeacherPanelProps> = ({
   onSendText, onAsk, onContinue, onControl, onToggleMic, onToggleSpeak, onInterrupt, onEnd,
   notice, disabled, pace, onPace, stats, language, languages, onLanguage,
   avatarContainerRef, avatarState, onToggleAvatar, avatarError, avatarErrorSoft, onRetryAvatar, avatarPainted, avatarProgress, avatarSupersample = 1, gate, onGateTap, locked, countdown, activeness,
+  hideEnd, checkLabel, prominent,
 }) => {
   const photoUrl = useTeacherPhotoUrl(teacherAvatarFileId);
   const [text, setText] = useState("");
@@ -363,10 +371,13 @@ export const TeacherPanel: React.FC<TeacherPanelProps> = ({
       )}
       {!avatarShown && (
         <div className="flex items-center gap-3 border-b border-neutral-200 pb-3">
-          <TeacherAvatar fileId={teacherAvatarFileId} name={teacherName} speaking={phase === "speaking"} className="size-12" />
+          <TeacherAvatar fileId={teacherAvatarFileId} name={teacherName} speaking={phase === "speaking"} className={prominent ? "size-14 lg:size-16" : "size-12"} />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold text-neutral-900">{teacherName}</p>
-            <p className="text-xs text-neutral-500">{gate ? "Ready when you are" : PHASE_LABEL[phase]}</p>
+            <p className={cn("truncate font-semibold text-neutral-900", prominent ? "text-base" : "text-sm")}>{teacherName}</p>
+            <p className={cn("text-neutral-500", prominent ? "flex items-center gap-1.5 text-sm" : "text-xs")}>
+              {prominent && phase === "speaking" && <span className="inline-block size-1.5 animate-pulse rounded-full bg-success-500" />}
+              {gate ? "Ready when you are" : PHASE_LABEL[phase]}
+            </p>
           </div>
           {gate && onGateTap && (
             <button type="button" onClick={onGateTap} className="shrink-0 rounded-full bg-primary-500 px-3 py-1.5 text-xs font-semibold text-white">
@@ -465,7 +476,7 @@ export const TeacherPanel: React.FC<TeacherPanelProps> = ({
         ))}
         {check && awaiting === "answer" && (
           <div className="rounded-xl border border-primary-200 bg-primary-50 p-3">
-            <p className="text-xs font-semibold uppercase text-primary-500">{check.warmup ? "Warm-up · no wrong answers" : check.predict ? "Your guess" : check.revisit ? "Quick revisit · one try" : "Question"}</p>
+            <p className="text-xs font-semibold uppercase text-primary-500">{check.warmup ? "Warm-up · no wrong answers" : check.predict ? "Your guess" : check.revisit ? "Quick revisit · one try" : checkLabel || "Question"}</p>
             <p className="mt-1 text-sm text-neutral-900">{check.prompt}</p>
             {check.options.length > 0 && (
               <div className="mt-2 flex flex-col gap-1">
@@ -497,7 +508,7 @@ export const TeacherPanel: React.FC<TeacherPanelProps> = ({
           <button type="button" onClick={() => onControl("repeat")} className="inline-flex items-center gap-1 rounded-full border border-neutral-200 px-3 py-1 text-xs text-neutral-700 hover:bg-neutral-50"><ArrowCounterClockwise className="size-3" /> Repeat</button>
           <button type="button" onClick={() => setAskMode((v) => !v)} className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs ${askMode ? "border-primary-500 bg-primary-50 text-primary-500" : "border-neutral-200 text-neutral-700 hover:bg-neutral-50"}`}><Question className="size-3" /> Doubt</button>
           <button type="button" onClick={() => onControl("skip")} className="inline-flex items-center gap-1 rounded-full border border-neutral-200 px-3 py-1 text-xs text-neutral-700 hover:bg-neutral-50"><SkipForward className="size-3" /> Skip</button>
-          <button type="button" onClick={onEnd} className="ms-auto shrink-0 rounded-full px-2 py-1 text-xs text-neutral-500 hover:bg-neutral-100 hover:text-danger-600">End</button>
+          {!hideEnd && <button type="button" onClick={onEnd} className="ms-auto shrink-0 rounded-full px-2 py-1 text-xs text-neutral-500 hover:bg-neutral-100 hover:text-danger-600">End</button>}
         </div>
         {/* Voice answers are tap-to-talk. Most voice sessions used to end without a
             single answer: students spoke to a microphone that was never on. */}

@@ -481,7 +481,49 @@
         "typeInstead": "Type instead",
         "noAttempts": "No attempts left",
         "preparing": "Your teacher is preparing this session. Check back in a minute.",
-        "micBlocked": "We couldn't use your microphone. Allow it in your browser's address bar, or type instead."
+        "micBlocked": "We couldn't use your microphone. Allow it in your browser's address bar, or type instead.",
+        "stat": {
+            "time": "Time",
+            "minutes_one": "{{count}} minute",
+            "minutes_other": "{{count}} minutes",
+            "attempts": "Attempts",
+            "unlimited": "Unlimited",
+            "left": "{{left}} of {{max}} left",
+            "passMark": "Pass mark",
+            "steps": "Steps"
+        },
+        "how": {
+            "heading": "How it works",
+            "listen": {
+                "teach": "Your teacher explains one idea at a time on the whiteboard.",
+                "quiz": "Your teacher asks one question at a time.",
+                "interview": "The interviewer asks one question at a time, like a real interview.",
+                "roleplay": "Your teacher plays the other person in the scene and speaks first.",
+                "explain": "Your teacher names a part of the topic for you to explain."
+            },
+            "speak": "You answer aloud. Tap Answer, speak, and it sends when you pause.",
+            "type": "You type your answer and send it.",
+            "resultScored": "At the end you get your score and what to improve.",
+            "resultPractice": "At the end you see how you did. It is practice, so nothing to pass."
+        },
+        "teacher": {
+            "label": "Your teacher",
+            "fallback": "Your AI teacher",
+            "animated": "On screen, talks with you",
+            "voice": "Talks with you by voice",
+            "text": "Chats with you in writing"
+        },
+        "result": {
+            "best": "Your best score",
+            "toPass": "Pass mark {{mark}}%",
+            "attemptsUsed_one": "{{count}} attempt so far",
+            "attemptsUsed_other": "{{count}} attempts so far",
+            "noneTitle": "No attempts yet",
+            "noneScored": "Your score will appear here after your first attempt.",
+            "nonePractice": "Your result will appear here after your first try."
+        },
+        "startAgain": "Try again",
+        "micNote": "Find a quiet spot. Your browser will ask to use the microphone."
     },
     "activity": {
         "unavailable": "This activity isn't ready yet.",
