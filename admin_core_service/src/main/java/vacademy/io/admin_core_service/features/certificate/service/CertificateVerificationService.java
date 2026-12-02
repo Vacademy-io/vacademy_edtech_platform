@@ -280,6 +280,11 @@ public class CertificateVerificationService {
         // Masked unless the institute opted in to full details. The opt-in is
         // the only way the username and email ever reach this public response.
         boolean fullDetails = Boolean.TRUE.equals(readFlag(certificateConfig, "verificationShowFullDetails"));
+        // The name alone can be unmasked without the rest of the full details:
+        // "Issued to" then matches the certificate, and the learner's email and
+        // username stay off this public response.
+        boolean showFullName = fullDetails
+                || Boolean.TRUE.equals(readFlag(certificateConfig, "verificationShowFullName"));
         UserDTO learner = resolveLearner(certificate.getUserId());
         String fullName = learner != null && learner.getFullName() != null ? learner.getFullName().trim() : "";
 
@@ -301,7 +306,7 @@ public class CertificateVerificationService {
                 .courseName(certificate.getCourseName())
                 .issuedAt(certificate.getIssuedAt())
                 .completionPercentage(certificate.getCompletionPercentage())
-                .learnerName(fullDetails ? fullName : maskName(fullName))
+                .learnerName(showFullName ? fullName : maskName(fullName))
                 .verificationMode(resolveVerificationMode(certificateConfig))
                 .documentType(resolveDocumentType(certificateConfig))
                 .documentUrl(resolveDocumentUrl(certificateConfig, certificate));
