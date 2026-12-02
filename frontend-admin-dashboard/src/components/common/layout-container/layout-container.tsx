@@ -11,6 +11,14 @@ import { getDisplaySettingsFromCache } from '@/services/display-settings';
 import { getActiveRoleDisplaySettingsKey } from '@/lib/auth/instituteUtils';
 import { useAssistDockVisible } from '@/components/assist-dock/visibility';
 import { useAssistDock } from '@/components/assist-dock/store';
+import {
+    PUSH_MIN_VIEWPORT,
+    clampPanelWidth,
+    useViewportWidth,
+} from '@/components/vacademy-assistant/panel-width';
+
+/** The Assist Dock rail is w-14. */
+const DOCK_RAIL_WIDTH = 56;
 import { useIsMobile, useIsTablet } from '@/hooks/use-mobile';
 import { hasFacultyAssignedPermission } from '@/lib/auth/facultyAccessUtils';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
@@ -75,6 +83,17 @@ export const LayoutContainer = ({
     // gutter collapses exactly when the rail is hidden.
     const showAssistDock = useAssistDockVisible();
     const assistantFabEnabled = useAssistDock((s) => s.assistantFabEnabled);
+    // The assistant side panel: on wide screens the page narrows to sit beside it
+    // instead of being covered (the panel itself is mounted in __root).
+    const assistantOpen = useAssistDock((s) => s.panel === 'assistant');
+    const assistantWidth = useAssistDock((s) => s.assistantWidth);
+    const dockMinimized = useAssistDock((s) => s.minimized);
+    const viewport = useViewportWidth();
+    const assistantRoom =
+        assistantOpen && viewport >= PUSH_MIN_VIEWPORT
+            ? clampPanelWidth(assistantWidth, viewport) +
+              (showAssistDock && !dockMinimized ? DOCK_RAIL_WIDTH : 0)
+            : 0;
     const allowListOnly = useNavSnapshotStore((s) => s.snapshot?.allowListOnly === true);
 
     // Track previous sidebar config to detect actual changes vs re-renders
@@ -160,6 +179,7 @@ export const LayoutContainer = ({
                     'flex w-full min-w-0 flex-1 flex-col text-neutral-600',
                     showAssistDock && 'md:pr-14'
                 )}
+                style={assistantRoom ? { paddingInlineEnd: assistantRoom } : undefined} // design-lint-ignore: user-chosen panel width
             >
                 <Navbar showMobileBackButton={showMobileBackButton} />
                 {/* Product sign-ups shown the four-page dashboard (Telleo): the platform trial

@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { readPanelWidth, writePanelWidth } from '@/components/vacademy-assistant/panel-width';
 
 /** Which slide-out panel (if any) the right Assist Dock currently shows. */
 export type AssistPanel =
@@ -59,6 +60,9 @@ interface AssistDockState {
     clearWelcome: () => void;
     /** "How may I help?" beside the floating button: a daily dashboard greeting, or after
      *  the user looks stuck (null = none); see vacademy-assistant/help-offer. */
+    /** Width the user chose for the assistant side panel, in px (clamped when drawn). */
+    assistantWidth: number;
+    setAssistantWidth: (width: number) => void;
     helpOffer: HelpOfferReason | null;
     offerHelp: (reason: HelpOfferReason) => void;
     clearHelpOffer: () => void;
@@ -87,6 +91,11 @@ export const useAssistDock = create<AssistDockState>((set) => ({
     welcome: false,
     openWelcome: () => set({ panel: 'assistant', welcome: true, tipTopic: null, helpOffer: null }),
     clearWelcome: () => set({ welcome: false }),
+    assistantWidth: readPanelWidth(),
+    setAssistantWidth: (assistantWidth) => {
+        writePanelWidth(assistantWidth);
+        set({ assistantWidth });
+    },
     helpOffer: null,
     offerHelp: (helpOffer) => set({ helpOffer }),
     clearHelpOffer: () => set({ helpOffer: null }),
