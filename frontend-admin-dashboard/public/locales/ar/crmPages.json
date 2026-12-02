@@ -892,5 +892,11 @@
         "coachingThemes": "موضوعات التدريب المتكررة",
         "topObjections": "أكثر الاعتراضات التي يواجهها الفريق",
         "handled": "تمت المعالجة {{handled}}/{{total}}"
+    },
+    "teamPicker": {
+        "allTeams": "كل فرقي",
+        "myTeamFallback": "فريقي",
+        "myTeamSuffix": "{{name}} (فريقي)",
+        "ariaLabel": "التصفية حسب الفريق"
     }
 }

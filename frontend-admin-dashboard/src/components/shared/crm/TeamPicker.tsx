@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { UsersThree } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
 import {
     Select,
     SelectContent,
@@ -35,6 +36,7 @@ interface TeamPickerProps {
  * the home team as the minimum option set.
  */
 export function TeamPicker({ instituteId, value, onChange }: TeamPickerProps) {
+    const { t } = useTranslation('crmPages');
     // Same query key the Counsellor Workbench uses so the cache is shared.
     const myTeamQuery = useQuery({
         queryKey: ['workbench-my-team', instituteId],
@@ -57,7 +59,7 @@ export function TeamPicker({ instituteId, value, onChange }: TeamPickerProps) {
     // Loading, failed, or caller has no team → no picker.
     if (!myTeamId) return null;
 
-    const nameById = new Map((teamsQuery.data ?? []).map((t) => [t.id, t.name]));
+    const nameById = new Map((teamsQuery.data ?? []).map((team) => [team.id, team.name]));
     const descendantOptions = (myTeam?.descendant_team_ids ?? [])
         .filter((id) => id !== myTeamId)
         .map((id) => ({ id, name: nameById.get(id) }))
@@ -69,14 +71,16 @@ export function TeamPicker({ instituteId, value, onChange }: TeamPickerProps) {
             value={value ?? ALL_TEAMS_VALUE}
             onValueChange={(v) => onChange(v === ALL_TEAMS_VALUE ? undefined : v)}
         >
-            <SelectTrigger className="h-9 w-48 bg-white" aria-label="Filter by team">
+            <SelectTrigger className="h-9 w-48 bg-white" aria-label={t('teamPicker.ariaLabel')}>
                 <UsersThree className="mr-1.5 size-4 shrink-0 text-neutral-400" />
-                <SelectValue placeholder="All my teams" />
+                <SelectValue placeholder={t('teamPicker.allTeams')} />
             </SelectTrigger>
             <SelectContent>
-                <SelectItem value={ALL_TEAMS_VALUE}>All my teams</SelectItem>
+                <SelectItem value={ALL_TEAMS_VALUE}>{t('teamPicker.allTeams')}</SelectItem>
                 <SelectItem value={myTeamId}>
-                    {myTeam?.team_name ?? 'My team'} (my team)
+                    {t('teamPicker.myTeamSuffix', {
+                        name: myTeam?.team_name ?? t('teamPicker.myTeamFallback'),
+                    })}
                 </SelectItem>
                 {descendantOptions.map((o) => (
                     <SelectItem key={o.id} value={o.id}>

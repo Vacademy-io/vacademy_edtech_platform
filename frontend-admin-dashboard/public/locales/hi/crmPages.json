@@ -872,5 +872,11 @@
         "coachingThemes": "बार-बार आने वाले कोचिंग विषय",
         "topObjections": "टीम को सबसे ज़्यादा मिलने वाली आपत्तियाँ",
         "handled": "संभाली {{handled}}/{{total}}"
+    },
+    "teamPicker": {
+        "allTeams": "मेरी सभी टीमें",
+        "myTeamFallback": "मेरी टीम",
+        "myTeamSuffix": "{{name}} (मेरी टीम)",
+        "ariaLabel": "टीम के अनुसार फ़िल्टर करें"
     }
 }

@@ -872,5 +872,11 @@
         "coachingThemes": "Thèmes de coaching récurrents",
         "topObjections": "Objections les plus fréquentes de l'équipe",
         "handled": "traitées {{handled}}/{{total}}"
+    },
+    "teamPicker": {
+        "allTeams": "Toutes mes équipes",
+        "myTeamFallback": "Mon équipe",
+        "myTeamSuffix": "{{name}} (mon équipe)",
+        "ariaLabel": "Filtrer par équipe"
     }
 }
