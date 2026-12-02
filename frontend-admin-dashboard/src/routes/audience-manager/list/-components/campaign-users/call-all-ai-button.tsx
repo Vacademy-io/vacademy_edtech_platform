@@ -30,6 +30,9 @@ interface CallAllWithAiButtonProps {
     totalElements: number;
     /** The rows the admin has check-selected (responseId → name); enables "only selected". */
     selectedLeads?: Map<string, { userId: string; responseId: string; name: string }>;
+    /** Names of the leads on the loaded page (responseId → name), so the progress list can
+     *  name them when the whole list is called, not only the ticked rows. */
+    pageLeadNames?: Map<string, string>;
 }
 
 /**
@@ -45,6 +48,7 @@ export function CallAllWithAiButton({
     instituteId,
     totalElements,
     selectedLeads,
+    pageLeadNames,
 }: CallAllWithAiButtonProps) {
     const { t } = useTranslation('audienceManagerCallAllAiButton');
     const enabled = useAiCallButtonEnabled();
@@ -65,7 +69,7 @@ export function CallAllWithAiButton({
 
     /** Names for the rows we know; unknown leads fall back to their number. */
     const buildLeadNames = () => {
-        const names = new Map<string, string>();
+        const names = new Map<string, string>(pageLeadNames ?? []);
         selectedLeads?.forEach((v, k) => names.set(k, v.name));
         return names;
     };
