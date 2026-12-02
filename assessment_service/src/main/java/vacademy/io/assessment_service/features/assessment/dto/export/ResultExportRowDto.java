@@ -22,6 +22,8 @@ public interface ResultExportRowDto {
     String getPhoneNumber();
 
     String getUsername();
+    /** The learner's user id — joins the row to their admin_core profile columns. */
+    String getUserId();
 
     /** Batch id; the export resolves it to a display name via admin_core. */
     String getBatchId();

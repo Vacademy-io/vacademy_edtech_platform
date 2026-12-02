@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.annotation.JsonNaming;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import vacademy.io.assessment_service.features.assessment.dto.export.ExportProfileColumn;
 
 import java.util.List;
 import java.util.Map;
@@ -30,5 +31,11 @@ public class AssessmentUserFilter {
     // result CSV export. null = every active field of the assessment (default), an
     // empty list = none. Ignored by the non-export endpoints that share this filter.
     private List<String> customFieldIds;
+    // Optional, export only: learner profile columns from admin_core appended after the
+    // registration-form ones — system fields (City, Father's Name, …) and institute
+    // custom fields. null or empty = none, so admin_core is never called unless the
+    // admin ticked at least one. Ignored by the non-export endpoints.
+    private List<ExportProfileColumn> systemFieldColumns;
+    private List<ExportProfileColumn> learnerCustomFieldColumns;
     private Map<String, String> sortColumns;
 }
