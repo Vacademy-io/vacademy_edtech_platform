@@ -19,6 +19,7 @@ import { useNavigate } from "@tanstack/react-router";
 import {
   getAssessmentFoldersEnabled,
   OTHERS_FOLDER_ID,
+  resolveFolderPage,
   type LearnerFolderList,
 } from "@/services/assessment-folders";
 import {
@@ -378,7 +379,11 @@ export const ScheduleTestMainComponent = ({
       }
       let data: LearnerFolderList | null = null;
       try {
-        data = await fetchAssessmentFolderList(assessment_types);
+        // Inside a folder, ask for its subfolders too; "Others" and the top level use the top level.
+        data = await fetchAssessmentFolderList(
+          assessment_types,
+          folderId && folderId !== OTHERS_FOLDER_ID ? folderId : undefined
+        );
       } catch (error) {
         console.error("Failed to load assessment folders", error);
       }
@@ -393,7 +398,10 @@ export const ScheduleTestMainComponent = ({
   }, [foldersApply, assessment_types, folderId]);
 
   useEffect(() => {
-    if (view.mode === "grid") setNavHeading(t("scheduleTest.navHeading.assessment"));
+    // Folder view too: a folder holding only subfolders shows no list to set it.
+    if (view.mode === "grid" || view.mode === "folder") {
+      setNavHeading(t("scheduleTest.navHeading.assessment"));
+    }
   }, [view.mode, setNavHeading, t]);
 
   const openFolder = (id: string | undefined) =>
@@ -439,24 +447,62 @@ export const ScheduleTestMainComponent = ({
   }
 
   if (view.mode === "folder" && folderId) {
-    const isOthers = folderId === OTHERS_FOLDER_ID;
-    const folder = view.data?.folders.find((f) => f.id === folderId);
+    // A server with subfolders answers with the open folder, its subfolders and the
+    // folders above it; an older one sends the flat list, which never nests.
+    const { isOthers, folder, subfolders, path, count, backTo, showList } =
+      resolveFolderPage(view.data, folderId);
+    const header = (
+      <AssessmentFolderHeader
+        name={
+          isOthers
+            ? t("scheduleTest.folders.others")
+            : (folder?.name ?? t("scheduleTest.folders.fallbackName"))
+        }
+        imageUrl={folder?.image_url}
+        count={count}
+        isOthers={isOthers}
+        onBack={() => openFolder(backTo)}
+        path={path}
+        onOpenPath={openFolder}
+      />
+    );
+    if (subfolders.length === 0) {
+      return (
+        <AssessmentListView
+          assessment_types={assessment_types}
+          folderId={folderId}
+          header={header}
+        />
+      );
+    }
+    const subfolderGrid = (
+      <AssessmentFolderGrid
+        data={{ folders: subfolders }}
+        onOpen={openFolder}
+        subfolders
+      />
+    );
+    // Only subfolders in here: their cards, no empty tabs below them.
+    if (!showList) {
+      return (
+        <div className="flex flex-col gap-8">
+          {header}
+          {subfolderGrid}
+        </div>
+      );
+    }
     return (
       <AssessmentListView
         assessment_types={assessment_types}
         folderId={folderId}
         header={
-          <AssessmentFolderHeader
-            name={
-              isOthers
-                ? t("scheduleTest.folders.others")
-                : (folder?.name ?? t("scheduleTest.folders.fallbackName"))
-            }
-            imageUrl={folder?.image_url}
-            count={isOthers ? view.data?.unfiled_count : folder?.assessment_count}
-            isOthers={isOthers}
-            onBack={() => openFolder(undefined)}
-          />
+          <div className="flex flex-col gap-8">
+            {header}
+            {subfolderGrid}
+            <h2 className="text-h3 font-semibold text-foreground">
+              {t("scheduleTest.folders.testsHere")}
+            </h2>
+          </div>
         }
       />
     );

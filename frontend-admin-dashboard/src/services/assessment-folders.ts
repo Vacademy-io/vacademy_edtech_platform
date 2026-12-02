@@ -8,6 +8,7 @@ import { getAssessmentSettings } from '@/services/assessment-settings';
  * Assessment folders (assessment_service, /assessment/folder/v1): named groups of
  * assessments, e.g. "English", shown as a rail on the admin assessment list and as
  * folder cards in the learner app. One assessment sits in at most one folder.
+ * A folder can also hold subfolders (`parent_id`); folders made before that have none.
  */
 
 const FOLDER_BASE = `${BASE_URL}/assessment-service/assessment/folder/v1`;
@@ -31,6 +32,8 @@ export interface AssessmentFolderInput {
     description?: string | null;
     image_url?: string | null;
     status?: 'ACTIVE' | 'HIDDEN';
+    /** Create only: the folder this one goes inside (null = top level). Edits never move a folder. */
+    parent_id?: string | null;
     /** Put these assessments in the folder as soon as it is created. */
     assessment_ids?: string[];
 }
@@ -87,6 +90,19 @@ export const reorderAssessmentFolders = async (folderIds: string[]): Promise<voi
         { folder_ids: folderIds },
         { params: instituteParams() }
     );
+};
+
+/** Puts a folder (with its tests and subfolders) inside another folder; null = top level. */
+export const moveAssessmentFolder = async (
+    folderId: string,
+    parentId: string | null
+): Promise<AssessmentFolder> => {
+    const res = await authenticatedAxiosInstance.post<AssessmentFolder>(
+        `${FOLDER_BASE}/move-folder`,
+        { folder_id: folderId, parent_id: parentId },
+        { params: instituteParams() }
+    );
+    return res.data;
 };
 
 /** folderId null takes the assessments out of their folder. */
@@ -228,3 +244,92 @@ export const useAssessmentFoldersEnabled = (): boolean | undefined => {
     if (!data) return undefined;
     return data.assessmentFolders?.enabled === true;
 };
+
+/**
+ * The folder tree, built from the flat list the server returns. A parent that is not in
+ * the list (or a loop) counts as the top level, so every folder is always reachable.
+ */
+export interface AssessmentFolderTree {
+    byId: Record<string, AssessmentFolder>;
+    /** The folder's parent id as the tree sees it (null = top level). */
+    parentOf: (folderId: string) => string | null;
+    /** Folders directly inside parentId (null = top level), in list order. */
+    childrenOf: (parentId: string | null) => AssessmentFolder[];
+    /** Top level first, ending with the folder itself; [] for an unknown id. */
+    pathOf: (folderId: string) => AssessmentFolder[];
+    /** Ids of every folder under folderId (not folderId itself). */
+    descendantsOf: (folderId: string) => Set<string>;
+    /** Every folder once, parents before their subfolders, with its depth (0 = top level). */
+    flat: { folder: AssessmentFolder; depth: number }[];
+}
+
+export const buildFolderTree = (folders: AssessmentFolder[]): AssessmentFolderTree => {
+    const byId: Record<string, AssessmentFolder> = {};
+    folders.forEach((folder) => {
+        if (!byId[folder.id]) byId[folder.id] = folder;
+    });
+    const parentIds = new Map<string, string | null>();
+    folders.forEach((folder) => {
+        const parentId = folder.parent_id ?? null;
+        if (!parentId || !byId[parentId]) {
+            parentIds.set(folder.id, null);
+            return;
+        }
+        // Walk up from the parent; meeting the folder again means a loop.
+        const seen = new Set<string>([folder.id]);
+        let current: string | null = parentId;
+        while (current && !seen.has(current)) {
+            seen.add(current);
+            const above: string | null = byId[current]?.parent_id ?? null;
+            current = above && byId[above] ? above : null;
+        }
+        parentIds.set(folder.id, current ? null : parentId);
+    });
+    const parentOf = (folderId: string) => parentIds.get(folderId) ?? null;
+    const children = new Map<string | null, AssessmentFolder[]>();
+    folders.forEach((folder) => {
+        if (byId[folder.id] !== folder) return;
+        const key = parentOf(folder.id);
+        children.set(key, [...(children.get(key) ?? []), folder]);
+    });
+    const childrenOf = (parentId: string | null) => children.get(parentId) ?? [];
+    const pathOf = (folderId: string) => {
+        const path: AssessmentFolder[] = [];
+        let current: string | null = byId[folderId] ? folderId : null;
+        while (current && !path.some((f) => f.id === current)) {
+            path.unshift(byId[current] as AssessmentFolder);
+            current = parentOf(current);
+        }
+        return path;
+    };
+    const descendantsOf = (folderId: string) => {
+        const found = new Set<string>();
+        const queue = [folderId];
+        while (queue.length > 0) {
+            const id = queue.shift() as string;
+            childrenOf(id).forEach((child) => {
+                if (child.id === folderId || found.has(child.id)) return;
+                found.add(child.id);
+                queue.push(child.id);
+            });
+        }
+        return found;
+    };
+    const flat: { folder: AssessmentFolder; depth: number }[] = [];
+    const visit = (parentId: string | null, depth: number) => {
+        childrenOf(parentId).forEach((folder) => {
+            if (flat.some((item) => item.folder.id === folder.id)) return;
+            flat.push({ folder, depth });
+            visit(folder.id, depth + 1);
+        });
+    };
+    visit(null, 0);
+    return { byId, parentOf, childrenOf, pathOf, descendantsOf, flat };
+};
+
+/** "English › Grammar": the folder's name with the folders above it. */
+export const folderPathLabel = (tree: AssessmentFolderTree, folderId: string) =>
+    tree
+        .pathOf(folderId)
+        .map((folder) => folder.name)
+        .join(' › ');

@@ -20,6 +20,8 @@ export interface AssessmentFolderUi {
     selectedKey: string;
     folders: AssessmentFolder[];
     foldersById: Record<string, AssessmentFolder>;
+    /** "English › Grammar" for a folder id (its name with the folders above it). */
+    folderLabel: (folderId: string) => string | undefined;
     /** Opens the "Move to folder" dialog for one assessment. */
     openMove: (target: MoveTarget) => void;
     /** True for ~300 ms after a drag ends, so the drop does not also click the card. */
@@ -34,6 +36,7 @@ const DISABLED: AssessmentFolderUi = {
     selectedKey: 'all',
     folders: [],
     foldersById: {},
+    folderLabel: () => undefined,
     openMove: () => undefined,
     isClickSuppressed: () => false,
 };
