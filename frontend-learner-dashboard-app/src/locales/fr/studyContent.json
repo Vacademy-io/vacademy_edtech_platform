@@ -33,7 +33,8 @@
         "discussion": "Discussion",
         "flashcards": "Cartes mémoire",
         "poll": "Sondage",
-        "game": "Jeu"
+        "game": "Jeu",
+        "aiSession": "Séance IA"
     },
     "slideDetails": {
         "pageCount_one": "{{count}} page",
@@ -446,6 +447,29 @@
             "sentForReview": "Envoyé à votre enseignant pour vérification",
             "reported": "Merci d'avoir prévenu votre enseignant"
         }
+    },
+    "aiSession": {
+        "unavailable": "Cette séance n'est pas disponible pour le moment.",
+        "loadFailed": "Impossible de charger cette séance",
+        "description": {
+            "teach": "Votre enseignant explique étape par étape et vérifie votre compréhension au fur et à mesure.",
+            "quiz": "Répondez aux questions à voix haute, avec vos propres mots.",
+            "interview": "Un entretien d'entraînement. Répondez comme vous le feriez lors du vrai.",
+            "roleplay": "Un exercice de conversation. Parlez pour faire avancer la scène.",
+            "explain": "Vous expliquez le sujet ; votre enseignant vous interroge sur ce que vous oubliez."
+        },
+        "minutes_one": "Environ {{count}} minute",
+        "minutes_other": "Environ {{count}} minutes",
+        "attemptsLeft": "{{left}} tentatives restantes sur {{max}}",
+        "attemptsUnlimited": "Tentatives illimitées",
+        "passMark": "Note de réussite {{mark}} %",
+        "bestScore": "Meilleur score",
+        "passed": "Réussi",
+        "start": "Commencer",
+        "typeInstead": "Écrire à la place",
+        "noAttempts": "Aucune tentative restante",
+        "preparing": "Votre enseignant prépare cette séance. Revenez dans une minute.",
+        "micBlocked": "Nous n'avons pas pu utiliser votre microphone. Autorisez-le dans la barre d'adresse du navigateur, ou écrivez à la place."
     },
     "activity": {
         "unavailable": "Cette activité n'est pas encore prête.",

@@ -68,7 +68,80 @@ export interface TutorStartResponse {
   socket_path: string;
   /** Premium teacher avatar for this course (voice lessons only). */
   avatar?: { provider: "spatius"; avatar_id: string; app_id: string } | null;
+  /** The mode the server actually runs (TEXT is forced for text-only AI session slides). */
+  mode?: "VOICE" | "TEXT";
+  /** Set when the slide is an AI session authored by the teacher; null for a normal lesson. */
+  ai_session?: TutorAiSession | null;
 }
+
+// ── AI session slides (a DOCUMENT slide of type AI_SESSION) ──────────────────
+
+export type AiSessionMode = "teach" | "quiz" | "interview" | "roleplay" | "explain";
+export type AiSessionExperience = "text" | "voice" | "avatar";
+
+interface AiSessionSettings {
+  mode: AiSessionMode;
+  mode_label: string;
+  experience: AiSessionExperience;
+  max_minutes: number;
+  /** 0 = unlimited. */
+  max_attempts: number;
+  scored: boolean;
+  pass_mark: number | null;
+  camera: boolean;
+  language: string;
+  attempts_used: number;
+}
+
+/** What the slide card shows before the learner starts (never the teacher's brief). */
+export interface AiSessionSlideInfo extends AiSessionSettings {
+  ready: boolean;
+  /** null = unlimited. */
+  attempts_left: number | null;
+  best_score: number | null;
+  latest_score: number | null;
+  passed: boolean;
+}
+
+/** The AI session a started tutor session belongs to. */
+export interface TutorAiSession extends AiSessionSettings {
+  attempt_no: number;
+}
+
+/** The outcome of one attempt (score is 0-100). */
+export interface TutorAiResult {
+  score: number;
+  answered: number;
+  steps: number;
+  scored: boolean;
+  pass_mark?: number | null;
+  passed?: boolean;
+}
+
+export const getAiSessionSlide = async (slideId: string, packageSessionId: string): Promise<AiSessionSlideInfo> => {
+  const res = await authenticatedAxiosInstance.get<AiSessionSlideInfo>(
+    `${BASE}/learner/slides/${slideId}/ai-session`,
+    { params: { package_session_id: packageSessionId } },
+  );
+  return res.data;
+};
+
+/** The result of an attempt that ended without `slide_done` (time limit, End). The session must be ended first. */
+export const getTutorAiResult = async (
+  tutorSessionId: string,
+): Promise<{ status: string; ai_session: TutorAiSession | null; result: TutorAiResult | null }> => {
+  const res = await authenticatedAxiosInstance.get(`${BASE}/sessions/${tutorSessionId}/ai-result`);
+  return res.data;
+};
+
+/** The start call's 409 when every attempt is used: `detail` is an object here, a string elsewhere. */
+export const aiAttemptsExhaustedMessage = (error: unknown): string | null => {
+  const detail = (error as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail;
+  if (!detail || typeof detail !== "object") return null;
+  const d = detail as { code?: unknown; message?: unknown };
+  if (d.code !== "attempts_exhausted") return null;
+  return typeof d.message === "string" && d.message ? d.message : "You have used all your attempts for this session.";
+};
 
 export interface TutorAvatarToken {
   provider: "spatius";

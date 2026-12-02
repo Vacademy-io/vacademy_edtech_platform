@@ -40,6 +40,7 @@ const DEFAULT_MINUTES_PER_SLIDE: Record<string, number> = {
   DISCUSSION: 10,
   FLASHCARDS: 10,
   POLL: 2,
+  AI_SESSION: 15,
   GAME: 10,
   VIDEO: 15,
   DOCUMENT: 30,

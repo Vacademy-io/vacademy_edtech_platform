@@ -26,8 +26,9 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { BookOpen, Cards, ChartBar, ChatsCircle, Code, FileXls, GameController } from "@phosphor-icons/react";
+import { BookOpen, Cards, ChalkboardTeacher, ChartBar, ChatsCircle, Code, FileXls, GameController } from "@phosphor-icons/react";
 import { useDoubtSidebarStore } from "@/stores/study-library/doubt-sidebar-store";
+import { cn } from "@/lib/utils";
 import { useEffect, useMemo, useState } from "react";
 import { getStudentDisplaySettings } from "@/services/student-display-settings";
 import { getPublicUrl } from "@/services/upload_file";
@@ -180,6 +181,8 @@ export const getIcon = (slide: Slide, size?: string): React.ReactNode => {
           return <ChartBar className={`${iconClass} text-primary-500`} weight="duotone" />;
         case "GAME":
           return <GameController className={`${iconClass} text-primary-500`} weight="duotone" />;
+        case "AI_SESSION":
+          return <ChalkboardTeacher className={cn(iconClass, "text-primary-500")} weight="duotone" />;
         case "SPREADSHEET":
           return (
             <FileXls
@@ -275,6 +278,9 @@ export const getSlideTypeDisplay = (slide: Slide): string => {
             break;
           case "GAME":
             baseType = i18n.t("studyContent:slideType.game");
+            break;
+          case "AI_SESSION":
+            baseType = i18n.t("studyContent:slideType.aiSession");
             break;
           default:
             baseType = i18n.t("studyContent:slideType.document");

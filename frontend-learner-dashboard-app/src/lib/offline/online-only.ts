@@ -47,7 +47,9 @@ export function isOnlineOnlySlide(slide: Pick<Slide, "source_type" | "video_slid
       docType === "DISCUSSION" ||
       // Votes and scores are kept on the server.
       docType === "POLL" ||
-      docType === "GAME"
+      docType === "GAME" ||
+      // A live session with the AI teacher over a socket.
+      docType === "AI_SESSION"
     );
   }
 
