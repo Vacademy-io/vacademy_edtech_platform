@@ -40,21 +40,32 @@ export function isChunkLoadError(err: unknown): boolean {
  * replaced (the request itself succeeds, so it does not surface as a
  * ChunkLoadError).
  *
- * Engine-specific message wording:
+ * The same thing happens to TanStack Router's code-split routes, whose lazy
+ * loader reads `moduleObject.component` instead of `.default` (vite.config
+ * enables autoCodeSplitting). It also happens without a deploy: chunk-reload's
+ * own `vite:preloadError` handler cancels the error to reload the page, and
+ * Vite then resolves the import with undefined.
+ *
+ * Engine-specific message wording (shown for `default`; `component` is the same):
  *   - V8 (Chrome/Edge):   "Cannot read properties of undefined (reading 'default')"
- *   - SpiderMonkey (FF):  "can't access property \"default\" of undefined"
+ *   - SpiderMonkey (FF):  "can't access property \"default\" of undefined" (older)
+ *                         "can't access property \"default\", X is undefined" (newer)
  *   - JSC (Safari):       "undefined is not an object (evaluating 'X.default')"
  */
+const LAZY_EXPORT = "(?:default|component)";
+const LAZY_RESOLVER_PATTERNS = [
+  new RegExp(`reading ['"]${LAZY_EXPORT}['"]`),
+  new RegExp(`property ['"]${LAZY_EXPORT}['"] of undefined`),
+  new RegExp(`property ['"]${LAZY_EXPORT}['"], \\S+ is undefined`),
+  new RegExp(`evaluating ['"][^'"]*\\.${LAZY_EXPORT}['"]`),
+];
+
 export function isLazyResolverError(err: unknown): boolean {
   if (!err) return false;
   const errObj = err as { name?: string; message?: string };
   if (errObj.name !== "TypeError") return false;
   const message = errObj.message ?? "";
-  return (
-    /reading ['"]default['"]/.test(message) ||
-    /property ['"]default['"] of undefined/.test(message) ||
-    /evaluating ['"][^'"]*\.default['"]/.test(message)
-  );
+  return LAZY_RESOLVER_PATTERNS.some((re) => re.test(message));
 }
 
 function readRecord(): ReloadRecord {
