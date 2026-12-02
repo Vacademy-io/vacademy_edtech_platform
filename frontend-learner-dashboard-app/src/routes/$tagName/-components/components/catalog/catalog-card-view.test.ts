@@ -104,8 +104,9 @@ describe("resolvers (opt-in)", () => {
     expect(d.freeCtaByFormat).toEqual({ animation: "watch" });
     expect(d.colors).toEqual({ divider: "#efe6cc", loadMoreBorder: "#A08A5C" }); // design-lint-ignore: test fixture colours
     expect(d.formatLabels).toEqual({ ebook: "E-book" });
-    expect(d.showFreePill && d.showFormatPill && d.showLanguageChips && d.showStreamIcon).toBe(true);
+    expect(d.showFreePill && d.showFormatPill && d.showLanguageChips && d.showStreamIcon && d.showPrice).toBe(true);
     expect(d.showOtherLanguageTitle).toBe(false);
+    expect(resolveCardDesign({ cardStyle: "editorial", card: { showPrice: false } })!.showPrice).toBe(false);
   });
 
   it("clamps the load-more page size", () => {
@@ -252,6 +253,25 @@ describe("buildEditorialCardView", () => {
     const strip = buildEditorialCardView(card, deps(), { ctaLabel: "Start free", imageBadge: "Free trial" });
     expect(strip.ctaLabel).toBe("Start free");
     expect(strip.freePill).toBe("Free trial");
+  });
+
+  it("showPrice: false drops the price and 'Free' text but keeps status lines, the Free pill and the CTA", () => {
+    const d = deps();
+    const noPrice = { ...d, design: { ...d.design, showPrice: false } };
+    const [paid] = buildCatalogCards([row({ price: 4999 })], { grouping: false, languages: LANGS });
+    const paidView = buildEditorialCardView(paid, noPrice);
+    expect(paidView.price).toBeNull();
+    expect(paidView.ctaLabel).toBe("View course");
+    const [free] = buildCatalogCards([row({ price: 0, level_name: "Short Film", level: "Short Film" })], { grouping: false, languages: LANGS });
+    const freeView = buildEditorialCardView(free, noPrice);
+    expect(freeView.price).toBeNull();
+    expect(freeView.freePill).toBe("Free");
+    expect(freeView.ctaLabel).toBe("Watch free");
+    const [closed] = buildCatalogCards(
+      [row({ price: 4999, enroll_invite_availability: "EXPIRED" })],
+      { grouping: false, languages: LANGS },
+    );
+    expect(buildEditorialCardView(closed, noPrice).price?.tone).toBe("status");
   });
 
   it("two formats read 'E-Learning · Live'; translated through the site dictionary", () => {

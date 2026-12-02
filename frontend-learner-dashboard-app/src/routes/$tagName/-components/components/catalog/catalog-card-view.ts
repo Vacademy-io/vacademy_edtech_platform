@@ -52,6 +52,8 @@ export interface ResolvedCardDesign {
   showStreamIcon: boolean;
   showFormatPill: boolean;
   showFreePill: boolean;
+  /** false = no price / "Free" text in the footer (status lines still show). */
+  showPrice: boolean;
   showLanguageChips: boolean;
   showOtherLanguageTitle: boolean;
   /** format key (lower-case) → short pill text (base language). */
@@ -95,6 +97,7 @@ export const resolveCardDesign = (render: unknown): ResolvedCardDesign | null =>
     showStreamIcon: card.showStreamIcon !== false,
     showFormatPill: card.showFormatPill !== false,
     showFreePill: card.showFreePill !== false,
+    showPrice: card.showPrice !== false,
     showLanguageChips: card.showLanguageChips !== false,
     showOtherLanguageTitle: card.showOtherLanguageTitle === true,
     formatLabels: stringMap(card.formatLabels, true),
@@ -398,10 +401,12 @@ export const buildEditorialCardView = <R extends CatalogRowLike & { thumbnail?: 
   let price: EditorialCardView["price"] = null;
   switch (priceState.kind) {
     case "free":
-      price = { text: freeText, tone: "free" };
+      price = design.showPrice ? { text: freeText, tone: "free" } : null;
       break;
     case "amount":
-      price = { text: deps.formatAmount(priceState.amount, priceState.currency), tone: "price" };
+      price = design.showPrice
+        ? { text: deps.formatAmount(priceState.amount, priceState.currency), tone: "price" }
+        : null;
       break;
     case "comingSoon": {
       const launch = deps.formatLaunch(priceState.launchDate);
