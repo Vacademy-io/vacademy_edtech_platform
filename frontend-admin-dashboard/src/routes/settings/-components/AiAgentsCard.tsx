@@ -38,6 +38,7 @@ import {
     VOICE_MODULATION_OPTIONS,
     agentLanguageLabel,
     agentVoiceLabel,
+    sampleTextFor,
 } from '@/routes/calling/ai-agents/-services/ai-agents';
 
 /** Wire shape of an AI agent (Vacademy AI persona) — mirrors backend AiAgentDTO. */
@@ -166,9 +167,6 @@ function getExpressivenessOptions(
     ];
 }
 
-const DEFAULT_SAMPLE_TEXT =
-    'Namaste! Main Aarushi bol rahi hoon. Kya main aapse do minute baat kar sakti hoon?';
-
 /** The agent's Language field → Sarvam TTS language code for the voice tester. */
 function previewLang(language?: string): string {
     const l = (language || '').trim().toLowerCase();
@@ -244,7 +242,8 @@ export function AiAgentsCard({
     // chosen pace/expressiveness, via the voice-bot's cached /preview.mp3 (same TTS
     // stack as live calls, so what you hear is what callers get — minus telephony's
     // 8 kHz narrowband, which always sounds slightly crisper here than on a phone).
-    const [sampleText, setSampleText] = useState(DEFAULT_SAMPLE_TEXT);
+    // Blank = the agent's own opening line, or a greeting in its name (sampleTextFor).
+    const [sampleText, setSampleText] = useState('');
     const [previewState, setPreviewState] = useState<'idle' | 'loading' | 'playing'>('idle');
     const audioRef = useRef<HTMLAudioElement | null>(null);
 
@@ -282,7 +281,7 @@ export function AiAgentsCard({
         // Case preserved on purpose: Google voice ids are exact resource names.
         const voice = (agent.voice || 'priya').trim();
         const params = new URLSearchParams({
-            text: sampleText.trim() || DEFAULT_SAMPLE_TEXT,
+            text: sampleText.trim() || sampleTextFor(agent),
             voice,
             lang: previewLang(agent.language),
             pace: String(agent.pace ?? 1.0),
@@ -634,7 +633,7 @@ export function AiAgentsCard({
                                 <Input
                                     value={sampleText}
                                     maxLength={300}
-                                    placeholder={DEFAULT_SAMPLE_TEXT}
+                                    placeholder={sampleTextFor(editing)}
                                     onChange={(e) => setSampleText(e.target.value)}
                                 />
                                 <MyButton
