@@ -20,9 +20,16 @@ public class StudyLibraryController {
     @Autowired
     private StudyLibraryService studyLibraryService;
 
+    @Autowired
+    private vacademy.io.admin_core_service.features.teacher_scope.service.TeacherScopeService teacherScopeService;
+
     @GetMapping("/init")
-    public ResponseEntity<List<CourseDTOWithDetails>> initStudyLibrary(String instituteId) {
-        return ResponseEntity.ok(studyLibraryService.getStudyLibraryInitDetails(instituteId));
+    public ResponseEntity<List<CourseDTOWithDetails>> initStudyLibrary(String instituteId,
+            @RequestAttribute(name = "user", required = false) CustomUserDetails user) {
+        // "Teachers see only their assigned batches": only assigned courses and batches.
+        return ResponseEntity.ok(vacademy.io.admin_core_service.features.teacher_scope.service.TeacherScopeCourses.narrow(
+                studyLibraryService.getStudyLibraryInitDetails(instituteId),
+                teacherScopeService.scopeFor(user, instituteId)));
     }
 
     @GetMapping("/course-init")
@@ -30,7 +37,20 @@ public class StudyLibraryController {
             @RequestParam("courseId") String courseId,
             @RequestParam("instituteId") String instituteId,
             @RequestAttribute("user") CustomUserDetails user) {
-        return ResponseEntity.ok(studyLibraryService.getCourseInitDetails(courseId, instituteId, user));
+        vacademy.io.admin_core_service.features.teacher_scope.service.TeacherScope teacherScope =
+                teacherScopeService.scopeFor(user, instituteId);
+        List<CourseDTOWithDetails> courses = studyLibraryService.getCourseInitDetails(courseId, instituteId, user);
+        if (teacherScope.restricted()) {
+            if (teacherScope.allowsCourse(courseId)) {
+                courses.forEach(course -> vacademy.io.admin_core_service.features.teacher_scope.service
+                        .TeacherScopeCourses.narrowCourse(course, teacherScope));
+            } else {
+                // Not assigned: refused, unless the teacher created this course themselves.
+                teacherScopeService.requireCourse(teacherScope, user, courseId,
+                        studyLibraryService.findCourseCreatedByUserId(courseId));
+            }
+        }
+        return ResponseEntity.ok(courses);
     }
 
     @GetMapping("/modules-with-chapters")

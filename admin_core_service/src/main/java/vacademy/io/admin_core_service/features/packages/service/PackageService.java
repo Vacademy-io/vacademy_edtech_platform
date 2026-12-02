@@ -227,6 +227,12 @@ public class PackageService {
     }
 
     @Transactional(readOnly = true)
+    /** Who created the course, or null (unknown course). */
+    public String findCreatedByUserId(String packageId) {
+        return packageId == null ? null
+                : packageRepository.findById(packageId).map(p -> p.getCreatedByUserId()).orElse(null);
+    }
+
     public PackageDetailDTO getPackageDetailById(
             String packageId) {
         Optional<PackageDetailProjection> optionalProjection = packageRepository

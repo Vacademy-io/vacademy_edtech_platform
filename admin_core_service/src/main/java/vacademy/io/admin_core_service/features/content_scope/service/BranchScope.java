@@ -56,6 +56,28 @@ public class BranchScope {
     }
 
     /**
+     * Holds {@code role} in the institute: the principal's authority when it was loaded for this
+     * institute, else the token's roles for it. The root flag is not consulted.
+     */
+    public boolean hasRoleIn(CustomUserDetails user, String instituteId, String role) {
+        if (user == null || role == null) {
+            return false;
+        }
+        boolean fromAuthorities = principalIsFor(instituteId) && user.getAuthorities() != null
+                && user.getAuthorities().stream()
+                        .anyMatch(a -> a != null && role.equalsIgnoreCase(a.getAuthority()));
+        if (fromAuthorities) {
+            return true;
+        }
+        try {
+            List<String> roles = tokenRoles(instituteId);
+            return roles != null && roles.stream().anyMatch(role::equalsIgnoreCase);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /**
      * Holds ADMIN in the institute: the principal's authority when it was loaded for this
      * institute, else the token's roles for it. The root flag is not consulted.
      */

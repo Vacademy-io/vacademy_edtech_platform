@@ -3,6 +3,7 @@ import { useEffect, useState, useRef, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import { useInstituteQuery } from '@/services/student-list-section/getInstituteDetails';
+import { NoAssignedBatchesNotice } from '@/components/common/teacher-scope/no-assigned-batches-notice';
 import { GetFilterData } from '@/routes/manage-students/students-list/-constants/all-filters';
 import { MyTable } from '@/components/design-system/table';
 import { counsellorDisplayName } from '@/components/shared/leads/counsellor-display';
@@ -509,6 +510,7 @@ export const StudentsListSection = () => {
         <ErrorBoundary>
             <section className="animate-fadeIn flex max-w-full flex-col gap-3 overflow-visible">
                 <div className="flex flex-col gap-3">
+                    <NoAssignedBatchesNotice />
                     <InviteFormProvider>
                         <StudentListHeader
                             currentSession={currentSession}

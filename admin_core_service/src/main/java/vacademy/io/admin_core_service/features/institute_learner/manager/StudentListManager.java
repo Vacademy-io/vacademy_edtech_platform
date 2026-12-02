@@ -109,6 +109,9 @@ public class StudentListManager {
     @Autowired
     JwtService jwtService;
 
+    @Autowired
+    vacademy.io.admin_core_service.features.teacher_scope.service.TeacherScopeService teacherScopeService;
+
 
     @Value("${auth.server.baseurl}")
     private String authServerBaseUrl;
@@ -130,6 +133,29 @@ public class StudentListManager {
 
         String instituteId = (filter.getInstituteIds() != null && !filter.getInstituteIds().isEmpty())
                 ? filter.getInstituteIds().get(0) : null;
+
+        // "Teachers see only their assigned batches" (TEACHER_SCOPE_SETTING): a TEACHER who is not
+        // an ADMIN sees only learners of their assigned batches; none when they have no batch.
+        // Audience-only rows drop out too (a batch filter is always set). Setting off: no change.
+        // Every institute in the filter is checked, so listing another institute first cannot
+        // switch it off; when several are restricted their assigned batches are combined.
+        if (filter.getInstituteIds() != null) {
+            Map<String, String> assigned = new LinkedHashMap<>();
+            boolean restricted = false;
+            for (String id : new LinkedHashSet<>(filter.getInstituteIds())) {
+                vacademy.io.admin_core_service.features.teacher_scope.service.TeacherScope teacherScope =
+                        teacherScopeService.scopeFor(user, id);
+                if (teacherScope.restricted()) {
+                    restricted = true;
+                    assigned.putAll(teacherScope.courseByBatch());
+                }
+            }
+            if (restricted) {
+                filter.setPackageSessionIds(new vacademy.io.admin_core_service.features.teacher_scope.service
+                        .TeacherScope(true, true, assigned).narrowBatchFilter(filter.getPackageSessionIds()));
+                return;
+            }
+        }
 
         // Skip faculty filtering for ADMIN/TEACHER — they should see all students.
         // Sub-org admins (no ADMIN/TEACHER role, but have FSPSSM) → filtering applies.

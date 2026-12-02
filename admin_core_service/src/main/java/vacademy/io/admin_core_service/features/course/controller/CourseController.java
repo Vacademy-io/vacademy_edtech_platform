@@ -38,6 +38,7 @@ public class CourseController {
     private final CourseDuplicateService courseDuplicateService;
     private final InstituteAccessValidator instituteAccessValidator;
     private final ContentScopeGuard contentScopeGuard;
+    private final vacademy.io.admin_core_service.features.teacher_scope.service.TeacherScopeService teacherScopeService;
 
     @PostMapping("/add-course/{instituteId}")
     @Auditable(
@@ -112,8 +113,12 @@ public class CourseController {
     }
 
     @GetMapping("/{courseId}/batches")
-    public List<CourseBatchDTO> getBatchesForCourse(@PathVariable("courseId") String courseId) {
-        return courseService.getBatchesForCourse(courseId);
+    public List<CourseBatchDTO> getBatchesForCourse(@PathVariable("courseId") String courseId,
+            @RequestAttribute(name = "user", required = false) CustomUserDetails user) {
+        // "Teachers see only their assigned batches": only the assigned batches of this course.
+        // The institute is the clientId-header one the caller's roles are for.
+        return teacherScopeService.scopeForClientInstitute(user)
+                .keepBatches(courseService.getBatchesForCourse(courseId), CourseBatchDTO::getId);
     }
 
     /**
