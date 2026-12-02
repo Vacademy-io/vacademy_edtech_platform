@@ -425,6 +425,48 @@ public class AdminCoreServiceClient {
         return null;
     }
 
+    /** Institutes whose remarks lookup just failed, until when: a hung admin_core is not asked again per report. */
+    private final Map<String, Long> performanceRemarksFailedUntil = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final long PERFORMANCE_REMARKS_RETRY_MS = 60_000L;
+
+    /**
+     * The institute's performance remarks ({@code ASSESSMENT_SETTING.performanceRemarks}):
+     * {@link vacademy.io.assessment_service.features.assessment.service.aireport.PerformanceRemarks#NONE}
+     * when it set none, null when admin_core could not be asked. Cached for 5 minutes per
+     * institute in its own cache; a failure is not cached, but the institute is not asked
+     * again for a minute, so an admin_core outage costs one timeout per institute, not one
+     * per report.
+     */
+    @Cacheable(value = "performanceRemarks", key = "#instituteId", unless = "#result == null")
+    public vacademy.io.assessment_service.features.assessment.service.aireport.PerformanceRemarks getPerformanceRemarks(
+            String instituteId) {
+        if (!StringUtils.hasText(instituteId)) return null;
+        Long failedUntil = performanceRemarksFailedUntil.get(instituteId);
+        if (failedUntil != null && failedUntil > System.currentTimeMillis()) return null;
+        try {
+            String route = "/admin-core-service/internal/institute/v1/" + instituteId
+                    + "/setting?settingKey=ASSESSMENT_SETTING";
+            ResponseEntity<String> response = internalClientUtils.makeHmacRequest(
+                    clientName, "GET", adminCoreServiceBaseUrl, route, null);
+            if (response == null || response.getStatusCode() != HttpStatus.OK) {
+                performanceRemarksFailedUntil.put(instituteId, System.currentTimeMillis() + PERFORMANCE_REMARKS_RETRY_MS);
+                return null;
+            }
+            String body = response.getBody();
+            performanceRemarksFailedUntil.remove(instituteId);
+            if (body == null || body.isBlank() || "null".equals(body.trim())) {
+                return vacademy.io.assessment_service.features.assessment.service.aireport.PerformanceRemarks.NONE;
+            }
+            Map<?, ?> settingData = objectMapper.readValue(utf8(body), Map.class);
+            return vacademy.io.assessment_service.features.assessment.service.aireport.PerformanceRemarks.parse(
+                    settingData == null ? null : settingData.get("performanceRemarks"));
+        } catch (Exception e) {
+            performanceRemarksFailedUntil.put(instituteId, System.currentTimeMillis() + PERFORMANCE_REMARKS_RETRY_MS);
+            log.warn("Failed to fetch performance remarks for institute {}: {}", instituteId, e.getMessage());
+            return null;
+        }
+    }
+
     /**
      * The result-release template for this assessment on one channel (EMAIL / WHATSAPP):
      * assessment binding, else institute, else DEFAULT. Null when none applies or admin_core

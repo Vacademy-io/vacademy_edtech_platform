@@ -30,6 +30,21 @@ class AiReportHtmlBuilderV2Test {
     private static final ObjectMapper OM = new ObjectMapper();
 
     @Test
+    void theInstitutesRemarkSitsUnderTheScore() throws Exception {
+        AiReportModel m = model("Riya Verma", null, ai()).toBuilder().performanceRemark("Needs Improvement").build();
+        String html = new AiReportHtmlBuilderV2().build(m);
+
+        assertThat(html).contains("<div class=\"remark-pill\">Needs Improvement</div>");
+        assertThat(pdfText(html)).contains("Needs Improvement");
+    }
+
+    @Test
+    void withoutARemarkTheHeroIsUnchanged() {
+        String html = new AiReportHtmlBuilderV2().build(model("Riya Verma", null, ai()));
+        assertThat(html).doesNotContain("<div class=\"remark-pill\">");
+    }
+
+    @Test
     void rendersAllPagesWithHeadlinesComputedFromTheMarks() throws Exception {
         AiReportModel m = model("Riya Verma", "ENR-001", ai());
         String html = new AiReportHtmlBuilderV2().build(m);
