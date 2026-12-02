@@ -25,6 +25,7 @@ import {
     type LeadSlaSettings as SlaConfig,
 } from '@/hooks/use-lead-sla-config';
 import { getInstituteId } from '@/constants/helper';
+import { roleDisplayName } from '@/utils/roleUtils';
 import { TriggerWorkflowDialog } from './pools/TriggerWorkflowDialog';
 
 // Multi-select of the institute's roles → saved with the SLA config and passed into the workflow
@@ -51,10 +52,10 @@ function NotifyRolesPicker({
                             key={name}
                             className="inline-flex items-center gap-1 rounded-full bg-primary-100 px-2.5 py-1 text-xs font-medium text-primary-600"
                         >
-                            {name}
+                            {roleDisplayName(name)}
                             <button
                                 type="button"
-                                aria-label={t('notifyRoles.removeAria', { name })}
+                                aria-label={t('notifyRoles.removeAria', { name: roleDisplayName(name) })}
                                 onClick={() => onChange(selected.filter((r) => r !== name))}
                                 className="rounded-full p-0.5 hover:bg-primary-200"
                             >
@@ -92,7 +93,7 @@ function NotifyRolesPicker({
                         ) : (
                             available.map((name) => (
                                 <SelectItem key={name} value={name}>
-                                    {name}
+                                    {roleDisplayName(name)}
                                 </SelectItem>
                             ))
                         )}
