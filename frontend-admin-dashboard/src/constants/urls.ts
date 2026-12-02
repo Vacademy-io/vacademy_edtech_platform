@@ -757,6 +757,7 @@ export const BULK_ADD_COURSES = `${BASE_URL}/admin-core-service/course/v1/bulk-a
 export const DELETE_COURSE = `${BASE_URL}/admin-core-service/course/v1/delete-courses`;
 export const UPDATE_COURSE = `${BASE_URL}/admin-core-service/course/v1/update-course-details`;
 export const COPY_COURSE_CONTENT = `${BASE_URL}/admin-core-service/course/v1/copy-content`;
+export const SEED_BATCH_STRUCTURE = `${BASE_URL}/admin-core-service/course/v1/seed-batch-structure`;
 export const COPY_CONTENT_LINEAGE = `${BASE_URL}/admin-core-service/course/v1/copy-lineage`;
 // POST /{instituteId}/{courseId}: one-click course duplicate (new course + same batches + separate content copy).
 export const DUPLICATE_COURSE = `${BASE_URL}/admin-core-service/course/v1/duplicate`;

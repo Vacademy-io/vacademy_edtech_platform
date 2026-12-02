@@ -39,6 +39,8 @@ public class CourseController {
     private final InstituteAccessValidator instituteAccessValidator;
     private final ContentScopeGuard contentScopeGuard;
     private final vacademy.io.admin_core_service.features.teacher_scope.service.TeacherScopeService teacherScopeService;
+    private final vacademy.io.admin_core_service.features.course.service.BatchStructureSeedService batchStructureSeedService;
+    private final vacademy.io.admin_core_service.features.packages.repository.PackageSessionRepository packageSessionRepository;
 
     @PostMapping("/add-course/{instituteId}")
     @Auditable(
@@ -148,6 +150,41 @@ public class CourseController {
                 request.getMode(),
                 userDetails == null ? null : userDetails.getUserId());
         return ResponseEntity.ok(result);
+    }
+
+    /**
+     * Give each listed batch its own empty DEFAULT structure for the course depth (subject; +module
+     * for depth 3; +module+chapter for depth 2). Batches that already have a subject are skipped.
+     * Called after a course or batch is created so batches never share one placeholder chain.
+     * Institute staff; a teacher limited to assigned batches only for courses in their scope or
+     * that they created.
+     * Body: {"package_session_ids": ["..."]}.
+     */
+    @PostMapping("/seed-batch-structure/{instituteId}")
+    public ResponseEntity<vacademy.io.admin_core_service.features.course.service.BatchStructureSeedService.SeedResult>
+            seedBatchStructure(@PathVariable("instituteId") String instituteId,
+                               @RequestBody java.util.Map<String, java.util.List<String>> body,
+                               @RequestAttribute("user") CustomUserDetails userDetails) {
+        instituteAccessValidator.requireInstituteStaffOrSuperAdmin(userDetails, instituteId);
+        java.util.List<String> ids = body == null ? null : body.get("package_session_ids");
+        if (ids == null || ids.isEmpty()) {
+            throw new vacademy.io.common.exceptions.VacademyException("package_session_ids is required");
+        }
+        // Branch lectures: same rule as adding a subject (shared structure).
+        contentScopeGuard.requireStructureWrite(userDetails, ids, null, null);
+        var scope = teacherScopeService.scopeFor(userDetails, instituteId);
+        if (scope.restricted()) {
+            for (String id : ids) {
+                packageSessionRepository.findById(id).ifPresent(ps -> {
+                    var pkg = ps.getPackageEntity();
+                    if (!scope.allowsBatch(id) && pkg != null) {
+                        teacherScopeService.requireCourse(scope, userDetails, pkg.getId(), pkg.getCreatedByUserId());
+                    }
+                });
+            }
+        }
+        return ResponseEntity.ok(batchStructureSeedService.seed(instituteId, ids,
+                userDetails == null ? null : userDetails.getUserId()));
     }
 
     /**

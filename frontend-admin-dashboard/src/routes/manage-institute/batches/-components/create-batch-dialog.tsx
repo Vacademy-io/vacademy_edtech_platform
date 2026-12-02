@@ -15,7 +15,9 @@ import { FormProvider, useForm, useFormContext } from 'react-hook-form';
 import { toast } from 'sonner';
 import { useAddCourse } from '@/services/study-library/course-operations/add-course';
 import { CourseFormData } from '@/components/common/study-library/add-course/add-course-form';
-import { useCopyStudyMaterialFromSession } from '../../../manage-students/students-list/-services/copyStudyMaterialFromSession';
+import { useCopyCourseContent } from '@/services/study-library/course-operations/copy-course-content';
+import { seedBatchStructure } from '@/services/study-library/course-operations/seed-batch-structure';
+import { fetchCourseBatches } from '@/routes/admin-package-management/-services/package-service';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import {
     ArrowRight,
@@ -268,7 +270,7 @@ export const CreateBatchDialog = ({
     const { t } = useTranslation('manageInstituteCreateBatchDialog');
     const [currentStep, setCurrentStep] = useState(0);
     const addCourseMutation = useAddCourse();
-    const copyStudyMaterialFromSession = useCopyStudyMaterialFromSession();
+    const copyCourseContent = useCopyCourseContent();
     const { getPackageSessionId } = useInstituteDetailsStore();
     const methods = useForm<FormData>({ defaultValues: DEFAULT_VALUES });
 
@@ -314,7 +316,6 @@ export const CreateBatchDialog = ({
         duplicationSessionId,
         courseId,
         levelId,
-        sessionId,
     }: {
         requestData: CourseFormData;
         duplicateFromSession: boolean;
@@ -323,49 +324,65 @@ export const CreateBatchDialog = ({
         levelId: string;
         sessionId: string;
     }) => {
-        addCourseMutation.mutate(
-            { requestData: requestData },
-            {
-                onSuccess: (responseData) => {
-                    if (duplicateFromSession) {
-                        setTimeout(() => {
-                            const toPackageSessionId = getPackageSessionId({
-                                courseId: responseData.data,
-                                levelId: levelId,
-                                sessionId: sessionId,
-                            });
-                            const fromPackageSessionId = getPackageSessionId({
-                                courseId: courseId,
-                                levelId: levelId,
-                                sessionId: duplicationSessionId,
-                            });
-                            copyStudyMaterialFromSession.mutate(
-                                {
-                                    fromPackageSessionId: fromPackageSessionId || '',
-                                    toPackageSessionId: toPackageSessionId || '',
-                                },
-                                {
-                                    onSuccess: () => {
-                                        toast.success(t('toast.studyMaterialCopiedSuccess'));
-                                    },
-                                    onError: (error) => {
-                                        toast.error(
-                                            error.message || t('toast.studyMaterialCopyFailed')
-                                        );
-                                    },
-                                }
-                            );
-                        }, 3000);
-                    }
-
-                    toast.success(t('toast.batchCreatedSuccess'));
-                    onOpenChange(false);
-                },
-                onError: (error) => {
-                    toast.error(error.message || t('toast.batchCreateFailed'));
-                },
+        void (async () => {
+            // The batch ids before creation: the new batch is the one that appears after it.
+            // (A course can have several batches for one session + level, so a lookup by
+            // session + level could pick an older batch.)
+            let before: Set<string> = new Set();
+            try {
+                before = new Set((await fetchCourseBatches(courseId)).map((b) => b.id));
+            } catch {
+                before = new Set();
             }
-        );
+            addCourseMutation.mutate(
+                { requestData: requestData },
+                {
+                    onSuccess: async () => {
+                        toast.success(t('toast.batchCreatedSuccess'));
+                        onOpenChange(false);
+                        try {
+                            const after = await fetchCourseBatches(courseId);
+                            const created = after
+                                // A new session has no id until it is saved, so match on
+                                // "did not exist before" rather than on session + level.
+                                .filter((b) => !before.has(b.id) && b.status !== 'INVITED')
+                                .map((b) => b.id);
+                            if (created.length === 0) return;
+                            const sourceBatchId = duplicateFromSession
+                                ? getPackageSessionId({
+                                      courseId,
+                                      levelId,
+                                      sessionId: duplicationSessionId,
+                                  })
+                                : null;
+                            if (duplicateFromSession && sourceBatchId) {
+                                // A real copy (new rows), never shared links: edits in one
+                                // batch must not show in the other.
+                                await copyCourseContent.mutateAsync({
+                                    sourcePackageSessionId: sourceBatchId,
+                                    targetPackageSessionIds: created,
+                                    mode: 'VALUE',
+                                });
+                                toast.success(t('toast.studyMaterialCopiedSuccess'));
+                            } else {
+                                // Its own empty structure for the course depth.
+                                await seedBatchStructure(created);
+                            }
+                        } catch (error) {
+                            toast.error(
+                                (error as Error)?.message ||
+                                    (duplicateFromSession
+                                        ? t('toast.studyMaterialCopyFailed')
+                                        : t('toast.batchCreateFailed'))
+                            );
+                        }
+                    },
+                    onError: (error) => {
+                        toast.error(error.message || t('toast.batchCreateFailed'));
+                    },
+                }
+            );
+        })();
     };
 
     const submit = () => {

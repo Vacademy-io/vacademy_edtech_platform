@@ -10,6 +10,7 @@ import { AddCourseStep1, step1Schema } from './add-course-steps/add-course-step1
 import { AddCourseStep2, step2Schema } from './add-course-steps/add-course-step2';
 import { AddCourseStep3 } from './add-course-steps/add-course-step3';
 import { toast } from 'sonner';
+import { seedBatchStructure } from '@/services/study-library/course-operations/seed-batch-structure';
 import {
     convertToApiCourseFormat,
     convertToApiCourseFormatUpdate,
@@ -18,10 +19,6 @@ import {
 } from '../-utils/helper';
 import { useAddCourse } from '@/services/study-library/course-operations/add-course';
 import { useNavigate } from '@tanstack/react-router';
-import { useAddSubject } from '@/routes/study-library/courses/course-details/subjects/-services/addSubject';
-import { useAddModule } from '@/routes/study-library/courses/course-details/subjects/modules/-services/add-module';
-import { useAddChapter } from '@/routes/study-library/courses/course-details/subjects/modules/chapters/-services/add-chapter';
-import { SubjectType } from '@/routes/study-library/courses/course-details/-components/course-details-page';
 import { fetchInstituteDetails } from '@/services/student-list-section/getInstituteDetails';
 import { BatchForSessionType } from '@/schemas/student/student-list/institute-schema';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
@@ -133,9 +130,6 @@ export const AddCourseForm = ({
     // fetched `instituteDetails` inside their success handlers.
     const { instituteDetails: storeInstituteDetails, getPackageSessionId } =
         useInstituteDetailsStore();
-    const addSubjectMutation = useAddSubject();
-    const addModuleMutation = useAddModule();
-    const addChapterMutation = useAddChapter();
     const queryClient = useQueryClient();
     const { settings: courseSettings, loading: settingsLoading } = useCourseSettings();
     const [roleDisplaySettings, setRoleDisplaySettings] = useState<DisplaySettingsData | null>(
@@ -408,34 +402,6 @@ export const AddCourseForm = ({
         customFieldsDirty = false
     ) => {
         setIsCreating(true);
-        const newSubject: SubjectType = {
-            id: '', // Let backend assign ID
-            subject_name: 'DEFAULT',
-            subject_code: '',
-            credit: 0,
-            thumbnail_id: '',
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-            modules: [], // Add empty modules array
-        };
-
-        const newModule = {
-            id: '',
-            module_name: 'DEFAULT',
-            description: '',
-            status: '',
-            thumbnail_id: '',
-        };
-
-        const newChapter = {
-            id: '', // Let backend assign ID
-            chapter_name: 'DEFAULT',
-            status: 'ACTIVE',
-            file_id: '',
-            description: '',
-            chapter_order: 0,
-        };
-
         // Format the data using the helper function
         // eslint-disable-next-line @typescript-eslint/ban-ts-comment
         // @ts-expect-error
@@ -490,41 +456,9 @@ export const AddCourseForm = ({
                             if (unmatchedPackageSessionIds.length > 0) {
                                 const packageSessionIdsStr = unmatchedPackageSessionIds.join(',');
 
-                                if (formattedData.course_depth === 2) {
-                                    const subjectResponse = await addSubjectMutation.mutateAsync({
-                                        subject: newSubject,
-                                        packageSessionIds: packageSessionIdsStr,
-                                    });
-
-                                    const moduleResponse = await addModuleMutation.mutateAsync({
-                                        subjectId: subjectResponse.data.id,
-                                        packageSessionIds: packageSessionIdsStr,
-                                        module: newModule,
-                                    });
-
-                                    await addChapterMutation.mutateAsync({
-                                        subjectId: subjectResponse.data.id,
-                                        moduleId: moduleResponse.data.id,
-                                        commaSeparatedPackageSessionIds: packageSessionIdsStr,
-                                        chapter: newChapter,
-                                    });
-                                } else if (formattedData.course_depth === 3) {
-                                    const subjectResponse = await addSubjectMutation.mutateAsync({
-                                        subject: newSubject,
-                                        packageSessionIds: packageSessionIdsStr,
-                                    });
-
-                                    await addModuleMutation.mutateAsync({
-                                        subjectId: subjectResponse.data.id,
-                                        packageSessionIds: packageSessionIdsStr,
-                                        module: newModule,
-                                    });
-                                } else if (formattedData.course_depth === 4) {
-                                    await addSubjectMutation.mutateAsync({
-                                        subject: newSubject,
-                                        packageSessionIds: packageSessionIdsStr,
-                                    });
-                                }
+                                // One DEFAULT chain PER batch (never one shared chain:
+                                // modules / slides added in one batch would show in all).
+                                await seedBatchStructure(packageSessionIdsStr);
                             } else {
                                 console.log(
                                     'No unmatched batches found - skipping structure creation'
@@ -594,41 +528,10 @@ export const AddCourseForm = ({
                             // Copy-from-batch is now a separate user action on the
                             // course-details page (Outline / Content Structure tab),
                             // scoped to the currently-viewed package_session.
-                            if (formattedData.course_depth === 2) {
-                                const subjectResponse = await addSubjectMutation.mutateAsync({
-                                    subject: newSubject,
-                                    packageSessionIds: packageSessionId,
-                                });
-
-                                const moduleResponse = await addModuleMutation.mutateAsync({
-                                    subjectId: subjectResponse.data.id,
-                                    packageSessionIds: packageSessionId,
-                                    module: newModule,
-                                });
-
-                                await addChapterMutation.mutateAsync({
-                                    subjectId: subjectResponse.data.id,
-                                    moduleId: moduleResponse.data.id,
-                                    commaSeparatedPackageSessionIds: packageSessionId,
-                                    chapter: newChapter,
-                                });
-                            } else if (formattedData.course_depth === 3) {
-                                const subjectResponse = await addSubjectMutation.mutateAsync({
-                                    subject: newSubject,
-                                    packageSessionIds: packageSessionId,
-                                });
-
-                                await addModuleMutation.mutateAsync({
-                                    subjectId: subjectResponse.data.id,
-                                    packageSessionIds: packageSessionId,
-                                    module: newModule,
-                                });
-                            } else if (formattedData.course_depth === 4) {
-                                await addSubjectMutation.mutateAsync({
-                                    subject: newSubject,
-                                    packageSessionIds: packageSessionId,
-                                });
-                            }
+                            // One chain PER batch: a single chain linked to every batch
+                            // made a module (depth 4) or slide (depth 2) added in one
+                            // batch show in all of them.
+                            await seedBatchStructure(packageSessionId);
 
                             // Payment / invite setup is the last, non-fatal phase. Its own
                             // try/catch keeps a failure here (a dead payment-options call,
