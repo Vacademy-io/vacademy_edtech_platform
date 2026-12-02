@@ -678,6 +678,7 @@ export const GET_EXPORT_CSV_URL_SUBMISSIONS_LIST = `${BASE_URL}/assessment-servi
 export const GET_EXPORT_CSV_COLUMNS_SUBMISSIONS_LIST = `${BASE_URL}/assessment-service/assessment/export/csv/registered-participants/columns`;
 // Bulk Assessment Report Export (ZIP)
 export const REPORT_ZIP_EXPORT_INITIATE_URL = `${BASE_URL}/assessment-service/assessment/export/reports/zip/initiate`;
+export const ANSWER_COPIES_EXPORT_URL = `${BASE_URL}/assessment-service/assessment/export/answer-copies`;
 export const REPORT_ZIP_EXPORT_STATUS_URL = `${BASE_URL}/assessment-service/assessment/export/reports/zip/status`;
 export const REPORT_ZIP_EXPORT_CONTINUE_URL = `${BASE_URL}/assessment-service/assessment/export/reports/zip/continue`;
 export const REPORT_ZIP_EXPORT_ASSEMBLE_URL = `${BASE_URL}/assessment-service/assessment/export/reports/zip/assemble`;
