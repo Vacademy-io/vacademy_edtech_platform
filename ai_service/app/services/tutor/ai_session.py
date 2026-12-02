@@ -208,6 +208,22 @@ def config_for_slide(db: Session, slide_id: Optional[str], *, published: bool = 
     return parse_config((r[2] or r[1]) if published else (r[1] or r[2]))
 
 
+def slide_ids(db: Session, ids: List[str]) -> set:
+    """Which of these slides are AI sessions (they are entered from their own
+    slide card, never as the "next slide" of a tutor lesson)."""
+    if not ids:
+        return set()
+    try:
+        rows = db.execute(text("""
+            SELECT sl.id FROM slide sl JOIN document_slide ds ON ds.id = sl.source_id
+            WHERE sl.id = ANY(:ids) AND upper(coalesce(ds.type, '')) = 'AI_SESSION'
+        """), {"ids": list(ids)}).fetchall()
+        return {r[0] for r in rows}
+    except Exception:  # noqa: BLE001
+        logger.warning("ai session slide lookup failed", exc_info=True)
+        return set()
+
+
 # ── attempts ─────────────────────────────────────────────────────────────────
 
 def attempts_used(db: Session, *, user_id: str, slide_id: str) -> int:

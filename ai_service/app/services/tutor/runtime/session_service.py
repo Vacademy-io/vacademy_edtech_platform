@@ -95,6 +95,9 @@ def chapter_slides(db: Session, *, package_session_id: str, chapter_id: str) -> 
     """), {"ps": package_session_id, "c": chapter_id}).fetchall()
     ids = [r[0] for r in rows]
     ready = plan_store.latest_plans_for_slides(db, ids, ready_only=True)
+    from .. import ai_session
+    for sid in ai_session.slide_ids(db, ids):
+        ready.pop(sid, None)                 # not a "next lesson": see switch_slide
     lineage = chapter_lineage(db, chapter_id)
     return [
         {"slide_id": r[0], "title": r[1], "source_type": (r[2] or "").upper(), "order": r[3],
@@ -141,6 +144,9 @@ def course_outline(db: Session, *, package_session_id: str) -> List[Dict[str, An
         ORDER BY cts.slide_order NULLS LAST, sl.title
     """).bindparams(bindparam("cids", expanding=True)), {"cids": chapter_ids}).fetchall()
     ready = plan_store.latest_plans_for_slides(db, [r[1] for r in slide_rows], ready_only=True)
+    from .. import ai_session
+    for sid in ai_session.slide_ids(db, [r[1] for r in slide_rows]):
+        ready.pop(sid, None)                 # not a "next lesson": see switch_slide
 
     by_chapter: Dict[str, List[Dict[str, Any]]] = {cid: [] for cid in chapter_ids}
     for cid, sid, title, src, order in slide_rows:
@@ -454,6 +460,10 @@ def availability(db: Session, *, package_id: str, package_session_id: Optional[s
     s = resolve_settings(db, package_id=package_id, institute_id=institute_id)
     slides = list_package_slides(db, package_id)
     supported = [x for x in slides if (x["source_type"] or "").upper() in SUPPORTED]
+    # AI session slides are opened from their own slide, not from "Start lesson".
+    from .. import ai_session
+    ai_ids = ai_session.slide_ids(db, [x["slide_id"] for x in supported])
+    supported = [x for x in supported if x["slide_id"] not in ai_ids]
     ready = plan_store.latest_plans_for_slides(db, [x["slide_id"] for x in supported], ready_only=True)
     ordered_ready = [x for x in supported if x["slide_id"] in ready]
     first = ordered_ready[0] if ordered_ready else None
@@ -904,6 +914,11 @@ def switch_slide(*, tutor_session_id: str, user_id: str, package_session_id: str
     with db_session() as db:
         if not slide_in_package_session(db, slide_id, package_session_id):
             raise LookupError("This slide is not part of this batch")
+        # An AI session has its own attempts, time limit and score: it is
+        # started from its slide, never reached by moving on inside a lesson.
+        from .. import ai_session
+        if ai_session.config_for_slide(db, slide_id) is not None:
+            raise LookupError("Open this AI session from its own slide")
         lesson = load_lesson(db, slide_id)
         if lesson is None:
             raise LookupError("This slide has no teaching plan yet")
