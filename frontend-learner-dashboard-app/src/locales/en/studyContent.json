@@ -511,7 +511,17 @@
             "fallback": "Your AI teacher",
             "animated": "On screen, talks with you",
             "voice": "Talks with you by voice",
-            "text": "Chats with you in writing"
+            "text": "Chats with you in writing",
+            "language": "In {{language}}",
+            "steps": {
+                "questions_one": "{{count}} question",
+                "questions_other": "{{count}} questions",
+                "turns_one": "{{count}} turn in the conversation",
+                "turns_other": "{{count}} turns in the conversation",
+                "parts_one": "{{count}} part",
+                "parts_other": "{{count}} parts"
+            },
+            "camera": "Can show your attention score (camera, optional)"
         },
         "result": {
             "best": "Your best score",

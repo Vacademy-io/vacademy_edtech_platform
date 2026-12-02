@@ -493,7 +493,17 @@
             "fallback": "आपके AI शिक्षक",
             "animated": "स्क्रीन पर, आपसे बात करते हैं",
             "voice": "आपसे आवाज़ में बात करते हैं",
-            "text": "आपसे लिखकर बात करते हैं"
+            "text": "आपसे लिखकर बात करते हैं",
+            "language": "{{language}} में",
+            "steps": {
+                "questions_one": "{{count}} प्रश्न",
+                "questions_other": "{{count}} प्रश्न",
+                "turns_one": "बातचीत में {{count}} बारी",
+                "turns_other": "बातचीत में {{count}} बारियाँ",
+                "parts_one": "{{count}} हिस्सा",
+                "parts_other": "{{count}} हिस्से"
+            },
+            "camera": "आपका ध्यान स्कोर दिखा सकते हैं (कैमरा, वैकल्पिक)"
         },
         "result": {
             "best": "आपका सबसे अच्छा स्कोर",

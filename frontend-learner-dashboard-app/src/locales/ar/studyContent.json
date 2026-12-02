@@ -541,7 +541,17 @@
             "fallback": "معلمك الذكي",
             "animated": "يظهر على الشاشة ويتحدث معك",
             "voice": "يتحدث معك بالصوت",
-            "text": "يتحاور معك كتابةً"
+            "text": "يتحاور معك كتابةً",
+            "language": "بـ{{language}}",
+            "steps": {
+                "questions_one": "سؤال واحد",
+                "questions_other": "{{count}} أسئلة",
+                "turns_one": "دور واحد في المحادثة",
+                "turns_other": "{{count}} أدوار في المحادثة",
+                "parts_one": "جزء واحد",
+                "parts_other": "{{count}} أجزاء"
+            },
+            "camera": "يمكنه عرض درجة انتباهك (الكاميرا اختيارية)"
         },
         "result": {
             "best": "أفضل درجة لك",
