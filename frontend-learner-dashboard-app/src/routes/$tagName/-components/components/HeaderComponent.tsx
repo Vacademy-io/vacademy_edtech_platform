@@ -787,7 +787,7 @@ export const HeaderComponent: React.FC<HeaderProps & {
                         tagName={effectiveTagName}
                         activeStyle={activeStyle}
                         navStyle={chrome.editorialNav ? "editorial" : undefined}
-                        panelStyle={chrome.editorialMega ? "editorial" : undefined}
+                        panelStyle={chrome.editorialMega ? "editorial" : chrome.sidebarMega ? "sidebar" : undefined}
                         routeActive={!!(base.route || '').trim() && isActiveRoute(base.route)}
                         plainLink={{
                           onClick: () => handleNavigation(base.route, base.label, megaSameTab),
