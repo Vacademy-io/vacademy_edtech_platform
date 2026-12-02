@@ -10,6 +10,7 @@ import {
     mergeEvalezySettings,
     mergeExamExperience,
     normalizeCommentPlacement,
+    normalizePerformanceRemarks,
     normalizeRemarksLanguage,
     normalizeStudentMapping,
 } from '@/types/assessment-settings';
@@ -76,6 +77,8 @@ export const mergeWithDefaults = (
             enabled: settings?.questionPaperFolders?.enabled === true,
         },
         evalezy: mergeEvalezySettings(settings?.evalezy),
+        // Rebuilt like every other key: a key left out here would be dropped on the next save.
+        performanceRemarks: normalizePerformanceRemarks(settings?.performanceRemarks),
     };
 };
 

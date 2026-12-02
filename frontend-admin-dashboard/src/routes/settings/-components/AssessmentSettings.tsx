@@ -20,6 +20,7 @@ import ReportBrandingSettingsSection from './ReportBrandingSettings';
 import ResultNotificationRecipientsCard from './ResultNotificationRecipientsCard';
 import ResultNotificationTemplatesCard from './ResultNotificationTemplatesCard';
 import LearnerRequestNotificationCard from './LearnerRequestNotificationCard';
+import PerformanceRemarksCard from './PerformanceRemarksCard';
 import ExamExperienceSettingsCard from './ExamExperienceSettingsCard';
 import { CommentPlacementPicker } from '@/components/common/ai-copy-check/CommentPlacementPicker';
 import { RemarksLanguagePicker } from '@/components/common/ai-copy-check/RemarksLanguagePicker';
@@ -323,6 +324,15 @@ const AssessmentSettings = () => {
                 }
                 onChange={(learnerRequestNotifications) => {
                     setSettings((prev) => ({ ...prev, learnerRequestNotifications }));
+                    setHasChanges(true);
+                }}
+            />
+
+            {/* Remarks by percentage on the student report and in the results CSV */}
+            <PerformanceRemarksCard
+                value={settings.performanceRemarks ?? { bands: [] }}
+                onChange={(performanceRemarks) => {
+                    setSettings((prev) => ({ ...prev, performanceRemarks }));
                     setHasChanges(true);
                 }}
             />
