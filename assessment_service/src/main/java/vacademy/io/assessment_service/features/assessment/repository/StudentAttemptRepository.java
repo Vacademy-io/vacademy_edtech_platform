@@ -1202,4 +1202,23 @@ public interface StudentAttemptRepository extends CrudRepository<StudentAttempt,
     @Transactional
     @Query(value = "UPDATE student_attempt SET evaluated_file_id = :fileId WHERE id = :id", nativeQuery = true)
     int setEvaluatedFileId(@Param("id") String id, @Param("fileId") String fileId);
+
+    /** Answer-copies export: the copies of the given attempts, limited to the assessment and institute. */
+    @Query(value = """
+            SELECT sa.id AS attemptId,
+                   aur.participant_name AS studentName,
+                   aur.username AS username,
+                   aur.user_email AS email,
+                   CASE WHEN sa.attempt_data LIKE '%fileId%' THEN sa.attempt_data END AS attemptData,
+                   sa.evaluated_file_id AS evaluatedFileId
+            FROM student_attempt sa
+            JOIN assessment_user_registration aur ON aur.id = sa.registration_id
+            WHERE sa.id IN (:ids)
+              AND aur.assessment_id = :assessmentId
+              AND aur.institute_id = :instituteId
+            """, nativeQuery = true)
+    List<vacademy.io.assessment_service.features.assessment.dto.export.copies.AnswerCopyRow> findAnswerCopyRows(
+            @Param("assessmentId") String assessmentId,
+            @Param("instituteId") String instituteId,
+            @Param("ids") Collection<String> ids);
 }
