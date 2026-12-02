@@ -19,6 +19,15 @@
         "title": "Registration form fields",
         "empty": "This assessment collects no extra details at registration."
     },
+    "systemFields": {
+        "title": "Learner system fields",
+        "hint": "From each learner's profile, named as in Settings. Blank for participants who are not enrolled learners.",
+        "empty": "No system fields are switched on in Settings."
+    },
+    "learnerCustomFields": {
+        "title": "Learner custom fields",
+        "empty": "No custom fields are set up in Settings."
+    },
     "exporting": "Exporting…",
     "exportCsvButton": "Export CSV",
     "toasts": {

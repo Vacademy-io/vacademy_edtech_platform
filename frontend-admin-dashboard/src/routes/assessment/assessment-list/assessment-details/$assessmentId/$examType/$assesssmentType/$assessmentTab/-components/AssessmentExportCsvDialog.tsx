@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import Papa from 'papaparse';
@@ -21,6 +21,13 @@ import { convertToLocalDateTime, extractDateTime } from '@/constants/helper';
 import { getBatchNameById } from '../-utils/helper';
 import { SubmissionStudentData } from '@/types/assessments/assessment-overview';
 import { nudgeAssistant } from '@/components/vacademy-assistant/page-ask';
+import { getCustomFieldSettings } from '@/services/custom-field-settings';
+import {
+    buildLearnerCustomFieldColumns,
+    buildSystemFieldColumns,
+    ExportProfileColumn,
+    withUniqueLabels,
+} from '../-utils/export-profile-columns';
 
 interface AssessmentExportCsvDialogProps {
     assessmentId: string;
@@ -60,6 +67,49 @@ const localDateStamp = (date: Date = new Date()) => {
 const labelForCustomField = (field: ResultExportCustomFieldColumn) =>
     field.field_name?.trim() || field.field_key?.trim() || field.column_label;
 
+/** The backend's own error text (e.g. "could not load the learners' profile fields"), if any. */
+const serverErrorMessage = (error: unknown): string | undefined => {
+    const ex = (error as { response?: { data?: { ex?: unknown } } })?.response?.data?.ex;
+    return typeof ex === 'string' && ex.trim() ? ex : undefined;
+};
+
+/** A titled tick-list of learner-profile columns. */
+const ProfileColumnGroup = ({
+    title,
+    hint,
+    emptyText,
+    columns,
+    selectedKeys,
+    onToggle,
+}: {
+    title: string;
+    hint?: string;
+    emptyText: string;
+    columns: ExportProfileColumn[];
+    selectedKeys: string[];
+    onToggle: (key: string, checked: boolean) => void;
+}) => (
+    <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-0.5">
+            <p className="text-caption font-semibold uppercase text-neutral-500">{title}</p>
+            {hint && <p className="text-caption text-neutral-400">{hint}</p>}
+        </div>
+        {columns.length === 0 ? (
+            <p className="text-caption text-neutral-400">{emptyText}</p>
+        ) : (
+            columns.map((column) => (
+                <label key={column.key} className="flex cursor-pointer items-center gap-2">
+                    <Checkbox
+                        checked={selectedKeys.includes(column.key)}
+                        onCheckedChange={(checked) => onToggle(column.key, checked === true)}
+                    />
+                    <span className="text-body text-neutral-600">{column.label}</span>
+                </label>
+            ))
+        )}
+    </div>
+);
+
 /**
  * Export CSV for the submissions tab. The dialog lists every column the file can
  * carry, all ticked by default, so the exported sheet includes that data unless the
@@ -89,6 +139,8 @@ export const AssessmentExportCsvDialog = ({
     const setOpen = isControlled ? onOpenChange ?? (() => {}) : setUncontrolledOpen;
     const [selectedBaseColumns, setSelectedBaseColumns] = useState<string[]>([]);
     const [selectedCustomFieldIds, setSelectedCustomFieldIds] = useState<string[]>([]);
+    const [selectedSystemKeys, setSelectedSystemKeys] = useState<string[]>([]);
+    const [selectedLearnerFieldIds, setSelectedLearnerFieldIds] = useState<string[]>([]);
     const [isExporting, setIsExporting] = useState(false);
     const [isBuildingPdf, setIsBuildingPdf] = useState(false);
 
@@ -171,6 +223,29 @@ export const AssessmentExportCsvDialog = ({
         [columnsQuery.data?.custom_fields]
     );
 
+    // The institute's system and custom fields, as Settings → Custom Fields names and
+    // orders them. Usually served from the settings cache, so opening the dialog costs
+    // no extra request; the values themselves are read server-side, only at export time.
+    const settingsQuery = useQuery({
+        queryKey: ['RESULT_EXPORT_PROFILE_FIELDS'],
+        queryFn: () => getCustomFieldSettings(),
+        enabled: open,
+        staleTime: 5 * 60 * 1000,
+    });
+
+    // Labels are made distinct from every other header the file can carry (all result
+    // columns and all registration fields, ticked or not), so a profile column never
+    // collides with one and the header printed is exactly the label shown here.
+    const profileColumns = useMemo(() => {
+        const system = buildSystemFieldColumns(settingsQuery.data);
+        const custom = buildLearnerCustomFieldColumns(settingsQuery.data);
+        const unique = withUniqueLabels(
+            [...system, ...custom],
+            [...baseColumns, ...customFields.map((field) => field.column_label)]
+        );
+        return { system: unique.slice(0, system.length), custom: unique.slice(system.length) };
+    }, [settingsQuery.data, baseColumns, customFields]);
+
     // Every column starts ticked, on each open — the common case is "give me the
     // whole sheet", and a cached column list would otherwise reopen the dialog
     // with the previous export's unticked boxes.
@@ -179,6 +254,14 @@ export const AssessmentExportCsvDialog = ({
         setSelectedBaseColumns(baseColumns);
         setSelectedCustomFieldIds(customFields.map((field) => field.id));
     }, [open, columnsQuery.data, baseColumns, customFields]);
+
+    useEffect(() => {
+        if (!open || settingsQuery.isLoading) return;
+        setSelectedSystemKeys(profileColumns.system.map((column) => column.key));
+        setSelectedLearnerFieldIds(profileColumns.custom.map((column) => column.key));
+    }, [open, settingsQuery.isLoading, profileColumns]);
+
+    const isLoadingColumns = columnsQuery.isLoading || settingsQuery.isLoading;
 
     const toggleBaseColumn = (column: string, checked: boolean) => {
         setSelectedBaseColumns((prev) =>
@@ -192,21 +275,35 @@ export const AssessmentExportCsvDialog = ({
         );
     };
 
+    const toggleIn =
+        (setter: Dispatch<SetStateAction<string[]>>) => (key: string, checked: boolean) =>
+            setter((prev) => (checked ? [...prev, key] : prev.filter((item) => item !== key)));
+
     const allSelected =
         selectedBaseColumns.length === baseColumns.length &&
-        selectedCustomFieldIds.length === customFields.length;
+        selectedCustomFieldIds.length === customFields.length &&
+        selectedSystemKeys.length === profileColumns.system.length &&
+        selectedLearnerFieldIds.length === profileColumns.custom.length;
 
     const handleSelectAll = () => {
         if (allSelected) {
             setSelectedBaseColumns([]);
             setSelectedCustomFieldIds([]);
+            setSelectedSystemKeys([]);
+            setSelectedLearnerFieldIds([]);
             return;
         }
         setSelectedBaseColumns(baseColumns);
         setSelectedCustomFieldIds(customFields.map((field) => field.id));
+        setSelectedSystemKeys(profileColumns.system.map((column) => column.key));
+        setSelectedLearnerFieldIds(profileColumns.custom.map((column) => column.key));
     };
 
-    const selectedColumnCount = selectedBaseColumns.length + selectedCustomFieldIds.length;
+    const selectedColumnCount =
+        selectedBaseColumns.length +
+        selectedCustomFieldIds.length +
+        selectedSystemKeys.length +
+        selectedLearnerFieldIds.length;
 
     const handleExport = async () => {
         setIsExporting(true);
@@ -219,7 +316,19 @@ export const AssessmentExportCsvDialog = ({
                 // Column list unavailable → fall back to the full sheet rather
                 // than exporting an empty selection.
                 columnsQuery.isError ? undefined : selectedCustomFieldIds,
-                notAttempted ? notAttemptedScope ?? { batches: [], name: '' } : undefined
+                notAttempted ? notAttemptedScope ?? { batches: [], name: '' } : undefined,
+                // Hidden along with the rest of the tick-list when the column list failed,
+                // so nothing the admin could not see is added to their file.
+                columnsQuery.isError
+                    ? undefined
+                    : {
+                          system: profileColumns.system.filter((column) =>
+                              selectedSystemKeys.includes(column.key)
+                          ),
+                          custom: profileColumns.custom.filter((column) =>
+                              selectedLearnerFieldIds.includes(column.key)
+                          ),
+                      }
             );
             if (!data) {
                 toast.error(t('toasts.noData'));
@@ -227,8 +336,8 @@ export const AssessmentExportCsvDialog = ({
             }
             const parsed = Papa.parse(data, { header: true, skipEmptyLines: true });
             // Keep the backend's column order, minus whatever the admin unticked.
-            // Custom-field columns are already filtered server-side, so only the
-            // fixed result columns need dropping here.
+            // Registration and profile columns are already filtered server-side, so
+            // only the fixed result columns need dropping here.
             const headers = (parsed.meta.fields ?? []).filter(
                 (header) => !baseColumns.includes(header) || selectedBaseColumns.includes(header)
             );
@@ -254,8 +363,8 @@ export const AssessmentExportCsvDialog = ({
             URL.revokeObjectURL(url);
             toast.success(t('toasts.exportSuccess'));
             setOpen(false);
-        } catch {
-            toast.error(t('toasts.exportFailed'));
+        } catch (error) {
+            toast.error(serverErrorMessage(error) ?? t('toasts.exportFailed'));
         } finally {
             setIsExporting(false);
         }
@@ -285,7 +394,7 @@ export const AssessmentExportCsvDialog = ({
             }
         >
             <div className="flex flex-col gap-4">
-                {columnsQuery.isLoading && <DashboardLoader />}
+                {isLoadingColumns && <DashboardLoader />}
 
                 {columnsQuery.isError && (
                     <div className="flex items-start gap-2 rounded-md border border-danger-200 bg-danger-50 p-3 text-caption text-danger-600">
@@ -294,13 +403,16 @@ export const AssessmentExportCsvDialog = ({
                     </div>
                 )}
 
-                {!columnsQuery.isLoading && !columnsQuery.isError && (
+                {!isLoadingColumns && !columnsQuery.isError && (
                     <>
                         <div className="flex items-center justify-between">
                             <p className="text-body text-neutral-600">
                                 {t('chooseColumns')}
                             </p>
-                            {(baseColumns.length > 0 || customFields.length > 0) && (
+                            {(baseColumns.length > 0 ||
+                                customFields.length > 0 ||
+                                profileColumns.system.length > 0 ||
+                                profileColumns.custom.length > 0) && (
                                 <button
                                     type="button"
                                     className="text-caption font-medium text-primary-500 hover:text-primary-600"
@@ -363,11 +475,28 @@ export const AssessmentExportCsvDialog = ({
                                     ))
                                 )}
                             </div>
+
+                            <ProfileColumnGroup
+                                title={t('systemFields.title')}
+                                hint={t('systemFields.hint')}
+                                emptyText={t('systemFields.empty')}
+                                columns={profileColumns.system}
+                                selectedKeys={selectedSystemKeys}
+                                onToggle={toggleIn(setSelectedSystemKeys)}
+                            />
+
+                            <ProfileColumnGroup
+                                title={t('learnerCustomFields.title')}
+                                emptyText={t('learnerCustomFields.empty')}
+                                columns={profileColumns.custom}
+                                selectedKeys={selectedLearnerFieldIds}
+                                onToggle={toggleIn(setSelectedLearnerFieldIds)}
+                            />
                         </div>
                     </>
                 )}
 
-                {!columnsQuery.isLoading && (
+                {!isLoadingColumns && (
                     <div className="flex flex-wrap items-center justify-end gap-2">
                         {/* The ranked cohort sheet — one printable document, as opposed to
                             the CSV (spreadsheet data) or Export Reports (a ZIP of one PDF
