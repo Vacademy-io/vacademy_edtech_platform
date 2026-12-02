@@ -5,12 +5,19 @@ import { useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   ArrowsClockwise,
   ChalkboardTeacher,
+  ChatText,
   CheckCircle,
   Clock,
+  Ear,
   HourglassMedium,
   Keyboard,
+  ListNumbers,
   Microphone,
+  Play,
+  SpeakerHigh,
   Target,
+  Trophy,
+  VideoCamera,
   WarningCircle,
 } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
@@ -49,11 +56,14 @@ const MODE_DESCRIPTION_KEY: Record<AiSessionMode, string> = {
 /** How long a session that is still being prepared waits before asking again. */
 const PREPARING_REFETCH_MS = 20_000;
 
-function Fact({ icon: Icon, children }: { icon: typeof Clock; children: React.ReactNode }) {
+function Stat({ icon: Icon, label, value }: { icon: typeof Clock; label: string; value: string }) {
   return (
-    <li className="inline-flex items-center gap-1.5 text-body text-muted-foreground">
-      <Icon className="size-4 shrink-0" aria-hidden />
-      <span>{children}</span>
+    <li className="rounded-xl border border-border bg-background p-3">
+      <span className="flex items-center gap-1.5 text-caption text-muted-foreground">
+        <Icon className="size-4 shrink-0" aria-hidden />
+        {label}
+      </span>
+      <span className="mt-1 block text-subtitle font-semibold text-foreground">{value}</span>
     </li>
   );
 }
@@ -135,7 +145,7 @@ export function AiSessionSlide({ slide }: { slide: Slide }) {
   const data = info.data;
   if (!data) {
     return (
-      <div className="mx-auto w-full max-w-xl p-4 sm:p-6" aria-busy="true">
+      <div className="mx-auto w-full max-w-5xl p-4 sm:p-6" aria-busy="true">
         <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-card-lg">
           <div className="flex items-start gap-3">
             <Skeleton className="size-10 shrink-0 rounded-full" />
@@ -158,102 +168,162 @@ export function AiSessionSlide({ slide }: { slide: Slide }) {
   const spoken = data.experience === "voice" || data.experience === "avatar";
   const noAttempts = data.attempts_left !== null && data.attempts_left <= 0;
   const hasResult = data.best_score !== null;
+  const teacher = (data.teacher_name || "").trim();
+  const presence = data.animated_teacher ? "animated" : spoken ? "voice" : "text";
+  const PresenceIcon = data.animated_teacher ? VideoCamera : spoken ? SpeakerHigh : ChatText;
+  const steps = [
+    { icon: Ear, text: t(`aiSession.how.listen.${data.mode}`, { defaultValue: t("aiSession.how.listen.teach") }) },
+    { icon: spoken ? Microphone : Keyboard, text: t(spoken ? "aiSession.how.speak" : "aiSession.how.type") },
+    { icon: Trophy, text: t(data.scored ? "aiSession.how.resultScored" : "aiSession.how.resultPractice") },
+  ];
 
   return (
-    <div className="mx-auto w-full max-w-xl p-4 sm:p-6">
-      <div className="flex flex-col gap-5 rounded-xl border border-border bg-card p-card-lg">
-        <div className="flex items-start gap-3">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-50 text-primary-500">
-            <ChalkboardTeacher size={20} weight="duotone" aria-hidden />
-          </span>
-          <div className="min-w-0 space-y-1">
-            <p className="text-caption font-medium uppercase tracking-wide text-muted-foreground">
+    <div className="mx-auto w-full max-w-5xl p-4 sm:p-6">
+      <div className="grid overflow-hidden rounded-2xl border border-border bg-card lg:grid-cols-5">
+        {/* What the session is and how to begin */}
+        <div className="flex flex-col gap-6 p-card-lg lg:col-span-3 lg:p-8">
+          <div className="space-y-3">
+            <Badge variant="outline" className="border-primary-200 bg-primary-50 text-primary-500">
+              <ChalkboardTeacher className="size-3.5" weight="fill" aria-hidden />
               {data.mode_label}
-            </p>
-            <h2 dir="auto" className="break-words text-h3 font-semibold text-foreground">
+            </Badge>
+            <h2 dir="auto" className="break-words text-h2 font-semibold text-foreground sm:text-h1">
               {slide.title}
             </h2>
-            <p className="text-body text-muted-foreground">
+            <p className="text-subtitle text-muted-foreground">
               {t(MODE_DESCRIPTION_KEY[data.mode] ?? MODE_DESCRIPTION_KEY.teach)}
             </p>
           </div>
-        </div>
 
-        <ul className="flex flex-wrap gap-x-5 gap-y-2">
-          <Fact icon={Clock}>{t("aiSession.minutes", { count: data.max_minutes })}</Fact>
-          <Fact icon={ArrowsClockwise}>
-            {data.attempts_left === null || data.max_attempts <= 0
-              ? t("aiSession.attemptsUnlimited")
-              : t("aiSession.attemptsLeft", { left: Math.max(0, data.attempts_left), max: data.max_attempts })}
-          </Fact>
-          {data.scored && data.pass_mark !== null && (
-            <Fact icon={Target}>{t("aiSession.passMark", { mark: data.pass_mark })}</Fact>
-          )}
-        </ul>
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <Stat icon={Clock} label={t("aiSession.stat.time")} value={t("aiSession.stat.minutes", { count: data.max_minutes })} />
+            <Stat
+              icon={ArrowsClockwise}
+              label={t("aiSession.stat.attempts")}
+              value={
+                data.attempts_left === null || data.max_attempts <= 0
+                  ? t("aiSession.stat.unlimited")
+                  : t("aiSession.stat.left", { left: Math.max(0, data.attempts_left), max: data.max_attempts })
+              }
+            />
+            {data.scored && data.pass_mark !== null ? (
+              <Stat icon={Target} label={t("aiSession.stat.passMark")} value={`${data.pass_mark}%`} />
+            ) : data.steps ? (
+              <Stat icon={ListNumbers} label={t("aiSession.stat.steps")} value={String(data.steps)} />
+            ) : null}
+          </ul>
 
-        {hasResult && (
-          <div className="flex flex-wrap items-center gap-3 rounded-lg bg-muted p-3">
-            <span className="text-body text-foreground">
-              {t("aiSession.bestScore")}{" "}
-              <span className="font-semibold tabular-nums">{Math.round(data.best_score as number)}%</span>
-            </span>
-            {data.passed && (
-              <Badge variant="outline" className="border-success-200 bg-success-50 text-success-700">
-                <CheckCircle className="size-3.5" weight="fill" aria-hidden />
-                {t("aiSession.passed")}
-              </Badge>
-            )}
+          <div>
+            <p className="text-caption font-semibold uppercase tracking-wide text-muted-foreground">{t("aiSession.how.heading")}</p>
+            <ol className="mt-3 space-y-3">
+              {steps.map((step, i) => {
+                const Icon = step.icon;
+                return (
+                  <li key={i} className="flex items-start gap-3 text-body text-foreground">
+                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                      <Icon className="size-4" aria-hidden />
+                    </span>
+                    <span className="pt-1">{step.text}</span>
+                  </li>
+                );
+              })}
+            </ol>
           </div>
-        )}
 
-        {!data.ready ? (
-          <p className="flex items-start gap-2 rounded-lg bg-muted p-3 text-body text-muted-foreground" role="status">
-            <HourglassMedium className="mt-0.5 size-4 shrink-0" aria-hidden />
-            {t("aiSession.preparing")}
-          </p>
-        ) : (
-          <div className="flex flex-col gap-3">
-            {micBlocked && (
-              <p className="flex items-start gap-2 rounded-lg border border-danger-200 bg-danger-50 p-3 text-body text-danger-700" role="alert">
-                <WarningCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
-                {t("aiSession.micBlocked")}
-              </p>
-            )}
-            <div className="flex flex-wrap gap-2">
-              <MyButton
-                type="button"
-                buttonType="primary"
-                scale="medium"
-                disable={noAttempts || busy}
-                onClick={() => void start(spoken ? "voice" : "text")}
-              >
-                {noAttempts ? (
-                  t("aiSession.noAttempts")
-                ) : (
-                  <span className="inline-flex items-center gap-1.5">
-                    {spoken && <Microphone className="size-4" aria-hidden />}
-                    {t("aiSession.start")}
-                  </span>
-                )}
-              </MyButton>
-              {spoken && !noAttempts && (
+          {!data.ready ? (
+            <p className="flex items-start gap-2 rounded-lg bg-muted p-3 text-body text-muted-foreground" role="status">
+              <HourglassMedium className="mt-0.5 size-4 shrink-0" aria-hidden />
+              {t("aiSession.preparing")}
+            </p>
+          ) : (
+            <div className="mt-auto flex flex-col gap-3">
+              {micBlocked && (
+                <p className="flex items-start gap-2 rounded-lg border border-danger-200 bg-danger-50 p-3 text-body text-danger-700" role="alert">
+                  <WarningCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
+                  {t("aiSession.micBlocked")}
+                </p>
+              )}
+              <div className="flex flex-wrap items-center gap-3">
                 <MyButton
                   type="button"
-                  buttonType="secondary"
-                  scale="medium"
-                  disable={busy}
-                  className={cn(micBlocked && "border-primary-300")}
-                  onClick={() => void start("text")}
+                  buttonType="primary"
+                  scale="large"
+                  disable={noAttempts || busy}
+                  onClick={() => void start(spoken ? "voice" : "text")}
                 >
-                  <span className="inline-flex items-center gap-1.5">
-                    <Keyboard className="size-4" aria-hidden />
-                    {t("aiSession.typeInstead")}
-                  </span>
+                  {noAttempts ? (
+                    t("aiSession.noAttempts")
+                  ) : (
+                    <span className="inline-flex items-center gap-2">
+                      {spoken ? <Microphone className="size-5" weight="fill" aria-hidden /> : <Play className="size-5" weight="fill" aria-hidden />}
+                      {hasResult ? t("aiSession.startAgain") : t("aiSession.start")}
+                    </span>
+                  )}
                 </MyButton>
-              )}
+                {spoken && !noAttempts && (
+                  <MyButton
+                    type="button"
+                    buttonType="secondary"
+                    scale="large"
+                    disable={busy}
+                    className={cn(micBlocked && "border-primary-300")}
+                    onClick={() => void start("text")}
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <Keyboard className="size-5" aria-hidden />
+                      {t("aiSession.typeInstead")}
+                    </span>
+                  </MyButton>
+                )}
+              </div>
+              {spoken && !noAttempts && <p className="text-caption text-muted-foreground">{t("aiSession.micNote")}</p>}
+            </div>
+          )}
+        </div>
+
+        {/* Who you will be talking to, and how you did before */}
+        <div className="flex flex-col gap-5 border-t border-border bg-primary-50 p-card-lg lg:col-span-2 lg:border-s lg:border-t-0 lg:p-8">
+          <div className="flex items-center gap-4 lg:flex-col lg:items-start">
+            <span className="flex size-16 shrink-0 items-center justify-center rounded-full bg-card text-h2 font-semibold text-primary-500 shadow-sm lg:size-20" aria-hidden>
+              {teacher ? teacher.charAt(0).toUpperCase() : <ChalkboardTeacher className="size-8" weight="duotone" />}
+            </span>
+            <div className="min-w-0">
+              <p className="text-caption font-semibold uppercase tracking-wide text-muted-foreground">{t("aiSession.teacher.label")}</p>
+              <p dir="auto" className="break-words text-h3 font-semibold text-foreground">{teacher || t("aiSession.teacher.fallback")}</p>
+              <p className="mt-1 inline-flex items-center gap-1.5 text-body text-muted-foreground">
+                <PresenceIcon className="size-4 shrink-0" aria-hidden />
+                {t(`aiSession.teacher.${presence}`)}
+              </p>
             </div>
           </div>
-        )}
+
+          <div className="mt-auto rounded-xl bg-card p-4">
+            {hasResult ? (
+              <>
+                <p className="text-caption font-semibold uppercase tracking-wide text-muted-foreground">{t("aiSession.result.best")}</p>
+                <div className="mt-1 flex flex-wrap items-center gap-3">
+                  <span className="text-h1 font-semibold tabular-nums text-foreground">{Math.round(data.best_score as number)}%</span>
+                  {data.passed ? (
+                    <Badge variant="outline" className="border-success-200 bg-success-50 text-success-700">
+                      <CheckCircle className="size-3.5" weight="fill" aria-hidden />
+                      {t("aiSession.passed")}
+                    </Badge>
+                  ) : data.scored && data.pass_mark !== null ? (
+                    <span className="text-body text-muted-foreground">{t("aiSession.result.toPass", { mark: data.pass_mark })}</span>
+                  ) : null}
+                </div>
+                <p className="mt-1 text-caption text-muted-foreground">{t("aiSession.result.attemptsUsed", { count: data.attempts_used })}</p>
+              </>
+            ) : (
+              <>
+                <p className="text-body font-semibold text-foreground">{t("aiSession.result.noneTitle")}</p>
+                <p className="mt-1 text-body text-muted-foreground">
+                  {t(data.scored ? "aiSession.result.noneScored" : "aiSession.result.nonePractice")}
+                </p>
+              </>
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );

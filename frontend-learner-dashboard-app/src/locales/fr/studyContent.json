@@ -469,7 +469,49 @@
         "typeInstead": "Écrire à la place",
         "noAttempts": "Aucune tentative restante",
         "preparing": "Votre enseignant prépare cette séance. Revenez dans une minute.",
-        "micBlocked": "Nous n'avons pas pu utiliser votre microphone. Autorisez-le dans la barre d'adresse du navigateur, ou écrivez à la place."
+        "micBlocked": "Nous n'avons pas pu utiliser votre microphone. Autorisez-le dans la barre d'adresse du navigateur, ou écrivez à la place.",
+        "stat": {
+            "time": "Durée",
+            "minutes_one": "{{count}} minute",
+            "minutes_other": "{{count}} minutes",
+            "attempts": "Tentatives",
+            "unlimited": "Illimitées",
+            "left": "{{left}} sur {{max}} restantes",
+            "passMark": "Note de passage",
+            "steps": "Étapes"
+        },
+        "how": {
+            "heading": "Comment ça marche",
+            "listen": {
+                "teach": "Votre professeur explique une idée à la fois au tableau.",
+                "quiz": "Votre professeur pose une question à la fois.",
+                "interview": "Le recruteur pose une question à la fois, comme dans un vrai entretien.",
+                "roleplay": "Votre professeur joue l'autre personne de la scène et parle en premier.",
+                "explain": "Votre professeur nomme une partie du sujet que vous expliquez."
+            },
+            "speak": "Vous répondez à voix haute. Touchez Answer, parlez, et la réponse part quand vous faites une pause.",
+            "type": "Vous tapez votre réponse et l'envoyez.",
+            "resultScored": "À la fin, vous recevez votre note et ce qu'il faut améliorer.",
+            "resultPractice": "À la fin, vous voyez votre résultat. C'est un entraînement, rien à valider."
+        },
+        "teacher": {
+            "label": "Votre professeur",
+            "fallback": "Votre professeur IA",
+            "animated": "À l'écran, vous parle",
+            "voice": "Vous parle à voix haute",
+            "text": "Échange avec vous par écrit"
+        },
+        "result": {
+            "best": "Votre meilleure note",
+            "toPass": "Note de passage {{mark}} %",
+            "attemptsUsed_one": "{{count}} tentative jusqu'ici",
+            "attemptsUsed_other": "{{count}} tentatives jusqu'ici",
+            "noneTitle": "Aucune tentative",
+            "noneScored": "Votre note apparaîtra ici après votre première tentative.",
+            "nonePractice": "Votre résultat apparaîtra ici après votre premier essai."
+        },
+        "startAgain": "Réessayer",
+        "micNote": "Installez-vous au calme. Votre navigateur demandera l'accès au micro."
     },
     "activity": {
         "unavailable": "Cette activité n'est pas encore prête.",

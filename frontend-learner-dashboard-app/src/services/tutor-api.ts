@@ -101,6 +101,11 @@ export interface AiSessionSlideInfo extends AiSessionSettings {
   best_score: number | null;
   latest_score: number | null;
   passed: boolean;
+  /** Who teaches this session, and whether she appears as the animated teacher. */
+  teacher_name?: string;
+  animated_teacher?: boolean;
+  /** How many steps (questions or turns) the session has; null until it is prepared. */
+  steps?: number | null;
 }
 
 /** The AI session a started tutor session belongs to. */

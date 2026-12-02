@@ -12,6 +12,8 @@ interface ActivenessCardProps {
   attachVideo: (el: HTMLVideoElement | null) => void;
   onEnable: () => void;
   onDisable: () => void;
+  /** AI session: the consent ask as one line with its two buttons beside it. */
+  compact?: boolean;
 }
 
 const band = (score: number | null) =>
@@ -29,7 +31,7 @@ const PART_LABEL: Array<{ key: keyof ActivenessParts; label: string }> = [
  * (hidden below lg); nothing renders when there is no camera or the learner
  * said no, apart from a quiet way to turn it on.
  */
-export const ActivenessCard: React.FC<ActivenessCardProps> = ({ status, score, parts, away, attachVideo, onEnable, onDisable }) => {
+export const ActivenessCard: React.FC<ActivenessCardProps> = ({ status, score, parts, away, attachVideo, onEnable, onDisable, compact }) => {
   const [showWhy, setShowWhy] = useState(false);
   if (status === "unavailable") return null;
 
@@ -39,6 +41,25 @@ export const ActivenessCard: React.FC<ActivenessCardProps> = ({ status, score, p
         <button type="button" onClick={onEnable} className="inline-flex items-center gap-1 text-xs text-neutral-500 hover:text-primary-500">
           <Camera className="size-3.5" /> Turn on activeness score
         </button>
+      </div>
+    );
+  }
+
+  if (status === "ask" && compact) {
+    return (
+      <div className="mt-2 hidden flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-primary-100 bg-primary-50 px-3 py-2 lg:flex" role="region" aria-label="Attention score">
+        <Camera className="size-4 shrink-0 text-primary-500" />
+        <p className="min-w-0 flex-1 basis-56 text-xs text-neutral-700">
+          Turn on your camera to see your attention score. Video stays on this device.
+        </p>
+        <div className="flex shrink-0 gap-2">
+          <button type="button" onClick={onEnable} className="rounded-full bg-primary-500 px-3 py-1 text-xs font-semibold text-white hover:bg-primary-400">
+            Turn on camera
+          </button>
+          <button type="button" onClick={onDisable} className="rounded-full px-3 py-1 text-xs font-medium text-neutral-600 hover:bg-white">
+            Not now
+          </button>
+        </div>
       </div>
     );
   }

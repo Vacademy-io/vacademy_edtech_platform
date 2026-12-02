@@ -13,7 +13,8 @@ import { Whiteboard } from "@/components/tutor/Whiteboard";
 import { TutorSidebar, type TutorTopicItem } from "@/components/tutor/TutorSidebar";
 import { TeacherAvatar } from "@/components/tutor/TeacherAvatar";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { ListBullets } from "@phosphor-icons/react";
+import { ArrowLeft, ListBullets, Timer } from "@phosphor-icons/react";
+import { MyButton } from "@/components/design-system/button";
 import { TeacherPanel, type LessonStats, type TranscriptLine, type TutorPhase } from "@/components/tutor/TeacherPanel";
 import { ActivenessCard } from "@/components/tutor/ActivenessCard";
 import { AiSessionResultPanel, aiAttemptsLeft } from "@/components/tutor/AiSessionResultPanel";
@@ -942,6 +943,9 @@ function TutorPage() {
         socket.sendBegin();
         // The demo clock counts from the first words, not from the download.
         if (guestRef.current) setDemoLeft((v) => (v === null ? (guestRef.current?.minutes ?? 10) * 60 : v));
+        // AI session: the attempt's clock, counted the same way (a reconnect keeps it running).
+        const aiMinutes = aiRef.current?.max_minutes ?? 0;
+        if (aiMinutes > 0) setAiLeft((v) => (v === null ? aiMinutes * 60 : v));
       }
     };
     decide();
@@ -991,6 +995,15 @@ function TutorPage() {
     return () => clearInterval(t);
   }, [demoLeft !== null && demoLeft > 0]);
   const demoClock = demoLeft === null ? undefined : `${Math.floor(demoLeft / 60)}:${String(demoLeft % 60).padStart(2, "0")}`;
+  // AI session: time left in this attempt. Display only — the server ends the attempt at the limit.
+  const [aiLeft, setAiLeft] = useState<number | null>(null);
+  const aiTicking = aiLeft !== null && aiLeft > 0 && !aiOver;
+  useEffect(() => {
+    if (!aiTicking) return;
+    const t = setInterval(() => setAiLeft((v) => (v === null ? v : Math.max(0, v - 1))), 1000);
+    return () => clearInterval(t);
+  }, [aiTicking]);
+  const aiClock = aiLeft === null ? undefined : `${Math.floor(aiLeft / 60)}:${String(aiLeft % 60).padStart(2, "0")}`;
 
   const bootSession = useCallback(async () => {
     const seq = ++bootSeq.current;
@@ -1201,6 +1214,7 @@ function TutorPage() {
     askedRef.current = new Set();
     aiEndedRef.current = false;
     setAiOver(false);
+    setAiLeft(null);
     setAiResult(null);
     setAiResultState("loading");
     setState(null);
@@ -1254,7 +1268,14 @@ function TutorPage() {
     if (aiPanel) setPhoneView("board");
   }, [aiPanel]);
   // Interview and oral quiz are conversations: the teacher gets the wide column.
-  const talkFirst = ai?.mode === "interview" || ai?.mode === "quiz";
+  // Role-play too, but its board carries the phrases to use, so it keeps more room there.
+  const talkFirst = ai?.mode === "interview" || ai?.mode === "quiz" || ai?.mode === "roleplay";
+  const boardWidth = ai?.mode === "roleplay" ? "lg:w-5/12 lg:flex-none" : "lg:w-80 lg:flex-none xl:w-96";
+  // "Step N of M" for the AI-session header, from the progress the rail used to show.
+  const aiStepTotal = Math.max(1, progress.total);
+  const aiStep = Math.min(progress.done + 1, aiStepTotal);
+  /** AI session: leaving mid-attempt closes the attempt and shows its result first; after that it leaves. */
+  const aiBack = ai && !aiOver ? endAiAttempt : endAndLeave;
 
   // Kept below every hook: an early return above one would change the hook order.
   if (exhausted) {
@@ -1335,14 +1356,16 @@ function TutorPage() {
             </button>
           ))}
         </div>
-        <button
-          type="button"
-          onClick={() => setOutlineOpen(true)}
-          className="rounded-full border border-neutral-200 p-1.5 text-neutral-700"
-          aria-label="Outline"
-        >
-          <ListBullets className="size-4" />
-        </button>
+        {!ai && (
+          <button
+            type="button"
+            onClick={() => setOutlineOpen(true)}
+            className="rounded-full border border-neutral-200 p-1.5 text-neutral-700"
+            aria-label="Outline"
+          >
+            <ListBullets className="size-4" />
+          </button>
+        )}
       </div>
       <Sheet open={outlineOpen} onOpenChange={setOutlineOpen}>
         <SheetContent side="bottom" className="max-h-svh overflow-y-auto rounded-t-2xl">
@@ -1369,17 +1392,57 @@ function TutorPage() {
         </div>
       )}
       {ai && (
-        <div className="mb-2 flex items-center gap-x-3 rounded-xl border border-neutral-200 bg-white px-3 py-1.5 text-sm sm:px-4 sm:py-2">
-          <span className="shrink-0 font-semibold text-neutral-900">{ai.mode_label}</span>
-          <span className="min-w-0 flex-1 truncate text-neutral-600">{title}</span>
-          {ai.max_attempts > 0 && (
-            <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-semibold tabular-nums text-neutral-700">
-              Attempt {ai.attempt_no} of {ai.max_attempts}
-            </span>
-          )}
+        // Phones: the two halves wrap onto separate rows (the left half has a minimum width).
+        <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-neutral-200 bg-white px-3 py-1.5 text-sm sm:px-4 sm:py-2">
+          <div className="flex min-w-0 flex-1 basis-40 items-center gap-2">
+            <MyButton
+              type="button"
+              buttonType="text"
+              scale="small"
+              onClick={aiBack}
+              aria-label={`Back to ${courseWord}`}
+              className="min-w-0 shrink-0 gap-1 px-1.5 text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
+            >
+              <ArrowLeft className="size-3.5" />
+              <span className="hidden sm:inline">Back to {courseWord}</span>
+            </MyButton>
+            <span className="shrink-0 rounded-full bg-primary-50 px-2 py-0.5 text-xs font-semibold text-primary-500">{ai.mode_label}</span>
+            <span className="min-w-0 truncate text-neutral-600" title={title}>{title}</span>
+          </div>
+          <div className="ms-auto flex flex-wrap items-center justify-end gap-x-2 gap-y-1">
+            {!aiOver && (
+              <span className="shrink-0 text-xs font-medium tabular-nums text-neutral-600">
+                Step {aiStep} of {aiStepTotal}
+              </span>
+            )}
+            {aiClock && !aiOver && (
+              <span
+                className={cn(
+                  "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums",
+                  aiLeft !== null && aiLeft <= 60 ? "bg-warning-50 text-warning-700" : "bg-neutral-100 text-neutral-700",
+                )}
+                role="timer"
+                aria-label={`${aiClock} left`}
+              >
+                <Timer className="size-3.5" /> {aiClock}
+              </span>
+            )}
+            {ai.max_attempts > 0 && (
+              <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-semibold tabular-nums text-neutral-700">
+                Attempt {ai.attempt_no} of {ai.max_attempts}
+              </span>
+            )}
+            {!aiOver && (
+              <MyButton type="button" buttonType="secondary" scale="small" onClick={endAiAttempt} className="min-w-0 shrink-0 px-3">
+                End
+              </MyButton>
+            )}
+          </div>
         </div>
       )}
       <div className="flex h-full min-h-0 flex-col gap-2 lg:flex-row lg:gap-3">
+        {/* AI session: one slide, one attempt — no outline rail; its width goes to the lesson. */}
+        {!ai && (
         <div className={`hidden min-h-0 shrink-0 overflow-y-auto rounded-2xl border border-neutral-200 bg-white transition-[width] lg:block ${outlineCollapsed ? "w-12 p-1" : "w-60 p-3"}`}>
           {outlineCollapsed ? (
             <TutorSidebar
@@ -1414,7 +1477,8 @@ function TutorPage() {
             />
           )}
         </div>
-        <div className={cn("min-h-0 min-w-0 flex-1 flex-col lg:flex lg:min-h-0", talkFirst && "lg:w-80 lg:flex-none xl:w-96", phoneView === "board" ? "flex" : "hidden")}>
+        )}
+        <div className={cn("min-h-0 min-w-0 flex-1 flex-col lg:flex lg:min-h-0", talkFirst && boardWidth, phoneView === "board" ? "flex" : "hidden")}>
           {disconnected && isDemo && (
             <div className="mb-3 flex flex-wrap items-center gap-3 rounded-xl border border-primary-200 bg-primary-50 px-4 py-3 text-sm text-neutral-800">
               <span className="font-semibold">{disconnected.reason === "limit" ? "That was your free lesson." : "The lesson ended."}</span>
@@ -1526,7 +1590,11 @@ function TutorPage() {
               socket.sendConfig({ language: l });
               showNotice(`The teacher will continue in ${TUTOR_LANGUAGE_NAME[l]} from the next line.`);
             }}
-            stats={stats}
+            // AI session: the score comes at the end, End lives in the header bar.
+            stats={ai ? undefined : stats}
+            hideEnd={!!ai}
+            checkLabel={ai ? (ai.mode === "roleplay" ? "Your turn" : ai.mode === "explain" ? "Explain" : "Question") : undefined}
+            prominent={!!ai && talkFirst}
             // Stall screen: no camera ask in front of a queue of visitors.
             // AI session: the camera card only when the teacher asked for it.
             activeness={studioReturn || (ai && !ai.camera) ? undefined :
@@ -1538,6 +1606,7 @@ function TutorPage() {
                 attachVideo={activeness.attachVideo}
                 onEnable={activeness.enable}
                 onDisable={activeness.disable}
+                compact={!!ai}
               />
             }
             awaiting={awaiting}
