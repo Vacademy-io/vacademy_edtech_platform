@@ -24,12 +24,15 @@ import { reportApiError } from '@/lib/report-api-error';
 import { AssessmentFolderFormDialog } from '@/components/common/assessment-folders/AssessmentFolderFormDialog';
 import { MoveToFolderDialog } from '@/components/common/assessment-folders/MoveToFolderDialog';
 import { FolderTestOrderDialog } from '@/components/common/assessment-folders/FolderTestOrderDialog';
+import { MoveFolderDialog } from '@/components/common/assessment-folders/MoveFolderDialog';
 import { usePendingFolderPrompt } from '@/components/common/assessment-folders/pending-folder-prompt';
 import {
     AssessmentFolder,
     UNFILED_FOLDER_ID,
     assessmentFolderRoute,
+    buildFolderTree,
     deleteAssessmentFolder,
+    folderPathLabel,
     fetchFolderLinks,
     reorderAssessmentFolders,
     useAssessmentFolders,
@@ -112,7 +115,8 @@ const collision: CollisionDetection = (args) => {
  * - Top level, "Folders" view (default): folder cards, then the tests that are in
  *   no folder in the usual tabs and cards. Drag a card onto a folder to move it.
  * - Top level, "All tests" view: every assessment in one list, folder named on each card.
- * - Inside a folder: a breadcrumb back to all folders, then that folder's tests.
+ * - Inside a folder: a breadcrumb back one level, its subfolders (if any) as cards,
+ *   then the tests that are directly in that folder.
  *
  * The list remounts per scope (and after a move that changes the open scope) so its
  * tabs, counts and pages all reload.
@@ -152,6 +156,9 @@ export const AssessmentFolderWorkspace = ({
     const [listVersion, setListVersion] = useState(0);
     const [moveTarget, setMoveTarget] = useState<MoveTarget | null>(null);
     const [formFolder, setFormFolder] = useState<AssessmentFolder | null | undefined>(undefined);
+    /** Where "New folder" creates it: null = top level, else inside that folder. */
+    const [formParent, setFormParent] = useState<AssessmentFolder | null>(null);
+    const [moveFolderTarget, setMoveFolderTarget] = useState<AssessmentFolder | null>(null);
     const [deleteFolder, setDeleteFolder] = useState<AssessmentFolder | null>(null);
     const [testOrderFolder, setTestOrderFolder] = useState<AssessmentFolder | null>(null);
     const [deleting, setDeleting] = useState(false);
@@ -189,6 +196,16 @@ export const AssessmentFolderWorkspace = ({
     const foldersById = useMemo(
         () => Object.fromEntries(folders.map((f) => [f.id, f])) as Record<string, AssessmentFolder>,
         [folders]
+    );
+    // Folders made before subfolders existed have no parent, so they all sit at the top level.
+    const tree = useMemo(() => buildFolderTree(orderedFolders), [orderedFolders]);
+    const subfolderCounts = useMemo(
+        () =>
+            Object.fromEntries(folders.map((f) => [f.id, tree.childrenOf(f.id).length])) as Record<
+                string,
+                number
+            >,
+        [folders, tree]
     );
 
     // A deleted or foreign folder id in the URL falls back to "All".
@@ -278,10 +295,25 @@ export const AssessmentFolderWorkspace = ({
                 : folder,
         [batchId, batchFolderCounts]
     );
+    // The cards on screen: top-level folders, or the open folder's subfolders.
     const gridFolders = useMemo(
-        () => orderedFolders.map(withBatchCount),
-        [orderedFolders, withBatchCount]
+        () =>
+            (atTop
+                ? tree.childrenOf(null)
+                : selectedFolder
+                  ? tree.childrenOf(selectedFolder.id)
+                  : []
+            ).map(withBatchCount),
+        [tree, atTop, selectedFolder, withBatchCount]
     );
+    const subfolders = atTop ? [] : gridFolders;
+    // Open folder that only holds subfolders: their cards, no empty tabs below them.
+    const hideFolderList =
+        !atTop &&
+        Boolean(selectedFolder) &&
+        subfolders.length > 0 &&
+        (selectedFolder ? withBatchCount(selectedFolder).assessment_count : 0) === 0;
+    const parentKey = selectedFolder ? tree.parentOf(selectedFolder.id) ?? 'all' : 'all';
     // Folders view with every test in a folder: show the folders only — no empty
     // "Not in a folder" tabs. Still loading counts as none, so the tabs never flash;
     // a failed count shows them (fail open), so no test can be hidden by an error.
@@ -314,7 +346,8 @@ export const AssessmentFolderWorkspace = ({
 
         if (data.type === DRAG_TYPE_FOLDER) {
             if (active.id === over.id) return;
-            const ids = orderedFolders.map((f) => f.id);
+            // Reorders the folders on screen: the top level, or one folder's subfolders.
+            const ids = gridFolders.map((f) => f.id);
             const from = ids.indexOf(String(active.id));
             const to = ids.indexOf(String(over.id));
             if (from < 0 || to < 0) return;
@@ -374,7 +407,9 @@ export const AssessmentFolderWorkspace = ({
             await deleteAssessmentFolder(deleteFolder.id);
             await invalidate();
             toast.success(t('toast.deleted'));
-            if (folderKey === deleteFolder.id) selectFolder('all');
+            // Its subfolders moved up a level, so go to where they are now.
+            if (folderKey === deleteFolder.id)
+                selectFolder(tree.parentOf(deleteFolder.id) ?? 'all');
             setDeleteFolder(null);
         } catch (error) {
             reportApiError(error, {
@@ -390,33 +425,65 @@ export const AssessmentFolderWorkspace = ({
         () => ({
             enabled: true,
             canManage: canManageFolders,
-            // Cards are dragged onto folder tiles, which only the top-level Folders view shows.
-            dragEnabled: canManageFolders && atTop && view === 'folders',
+            // Cards are dragged onto folder tiles: the top-level Folders view, or an open
+            // folder that shows its subfolders.
+            dragEnabled:
+                canManageFolders &&
+                ((atTop && view === 'folders') || (!atTop && subfolders.length > 0)),
             // In the flat list, name each card's folder; elsewhere the scope already says it.
             showFolderChip: atTop && view === 'list',
             selectedKey: effectiveKey,
             folders,
             foldersById,
+            folderLabel: (folderId: string) =>
+                foldersById[folderId] ? folderPathLabel(tree, folderId) : undefined,
             openMove: setMoveTarget,
             isClickSuppressed: () => Date.now() < suppressClickUntil.current,
         }),
-        [folders, foldersById, effectiveKey, canManageFolders, atTop, view]
+        [folders, foldersById, tree, effectiveKey, canManageFolders, atTop, view, subfolders.length]
     );
 
+    const openCreate = (parent: AssessmentFolder | null) => {
+        setFormParent(parent);
+        setFormFolder(null);
+    };
     const folderActions = {
         onEdit: (folder: AssessmentFolder) => setFormFolder(folder),
         onDelete: setDeleteFolder,
         onCopyLink: copyLink,
         onTestOrder: setTestOrderFolder,
+        onCreateSubfolder: (folder: AssessmentFolder) => openCreate(folder),
+        onMoveFolder: setMoveFolderTarget,
         canManage: canManageFolders,
     };
     const toolbar = !atTop ? (
-        <FolderBreadcrumb
-            folder={selectedFolder ? withBatchCount(selectedFolder) : undefined}
-            unfiled={effectiveKey === UNFILED_FOLDER_ID}
-            onBack={() => selectFolder('all')}
-            {...folderActions}
-        />
+        <>
+            <FolderBreadcrumb
+                folder={selectedFolder ? withBatchCount(selectedFolder) : undefined}
+                unfiled={effectiveKey === UNFILED_FOLDER_ID}
+                onBack={() => selectFolder(parentKey)}
+                path={selectedFolder ? tree.pathOf(selectedFolder.id).slice(0, -1) : []}
+                onOpenFolder={selectFolder}
+                subfolderCount={subfolders.length}
+                {...folderActions}
+            />
+            {selectedFolder && subfolders.length > 0 ? (
+                <FolderGrid
+                    folders={subfolders}
+                    loading={false}
+                    showUnfiledHeading={!hideFolderList}
+                    view={view}
+                    onViewChange={setView}
+                    title={t('grid.subfolders')}
+                    createLabel={t('menu.newSubfolder')}
+                    listHeading={{ title: t('grid.testsIn', { name: selectedFolder.name }) }}
+                    subfolderCounts={subfolderCounts}
+                    onOpen={selectFolder}
+                    onCreate={() => openCreate(selectedFolder)}
+                    {...folderActions}
+                />
+            ) : null}
+        </>
     ) : view === 'folders' ? (
         <FolderGrid
             folders={gridFolders}
@@ -424,8 +491,9 @@ export const AssessmentFolderWorkspace = ({
             showUnfiledHeading={!hideUnfiled}
             view={view}
             onViewChange={setView}
+            subfolderCounts={subfolderCounts}
             onOpen={selectFolder}
-            onCreate={() => setFormFolder(null)}
+            onCreate={() => openCreate(null)}
             {...folderActions}
         />
     ) : (
@@ -445,7 +513,7 @@ export const AssessmentFolderWorkspace = ({
                     key: `${effectiveKey}:${view}:${listVersion}`,
                     folderFilter,
                     toolbar,
-                    hideList: hideUnfiled,
+                    hideList: hideUnfiled || hideFolderList,
                 })}
                 <DragOverlay dropAnimation={null}>
                     {dragLabel ? (
@@ -486,9 +554,15 @@ export const AssessmentFolderWorkspace = ({
                 open={formFolder !== undefined}
                 onOpenChange={(open) => !open && setFormFolder(undefined)}
                 folder={formFolder ?? null}
+                parent={formFolder === null ? formParent : null}
                 onSaved={(saved) => {
                     if (formFolder === null) selectFolder(saved.id);
                 }}
+            />
+            <MoveFolderDialog
+                folder={moveFolderTarget}
+                tree={tree}
+                onOpenChange={(open) => !open && setMoveFolderTarget(null)}
             />
             <MyDialog
                 open={!!deleteFolder}
@@ -527,6 +601,19 @@ export const AssessmentFolderWorkspace = ({
                             : 0,
                     })}
                 </p>
+                {deleteFolder && (subfolderCounts[deleteFolder.id] ?? 0) > 0 ? (
+                    <p className="mt-2 text-sm text-neutral-600">
+                        {tree.parentOf(deleteFolder.id)
+                            ? t('delete.subfoldersUp', {
+                                  count: subfolderCounts[deleteFolder.id] ?? 0,
+                                  name:
+                                      foldersById[tree.parentOf(deleteFolder.id) ?? '']?.name ?? '',
+                              })
+                            : t('delete.subfoldersTop', {
+                                  count: subfolderCounts[deleteFolder.id] ?? 0,
+                              })}
+                    </p>
+                ) : null}
             </MyDialog>
         </AssessmentFolderUiContext.Provider>
     );

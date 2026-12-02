@@ -49,7 +49,14 @@
       "count_other": "{{count}} tests",
       "back": "Retour aux dossiers",
       "fallbackName": "Dossier",
-      "otherTests": "Autres tests"
+      "otherTests": "Autres tests",
+      "subfolders": "Dossiers à l’intérieur",
+      "testsHere": "Tests de ce dossier",
+      "home": "Tous les dossiers",
+      "pathLabel": "Chemin du dossier",
+      "subfolderCount_one": "{{count}} dossier",
+      "subfolderCount_many": "{{count}} dossiers",
+      "subfolderCount_other": "{{count}} dossiers"
     }
   },
   "card": {

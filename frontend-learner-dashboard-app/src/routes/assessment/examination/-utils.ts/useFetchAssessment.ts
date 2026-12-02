@@ -148,9 +148,13 @@ export const fetchAssessmentData = async (
   }
 };
 
-/** The folders this learner has tests in, scoped exactly like the assessment list. */
+/**
+ * The folders this learner has tests in, scoped exactly like the assessment list:
+ * the top level, or the subfolders of `parentId`.
+ */
 export const fetchAssessmentFolderList = async (
-  assessment_types: string
+  assessment_types: string,
+  parentId?: string
 ): Promise<LearnerFolderList | null> => {
   const { student, institute } = await getStoredDetails();
   if (!student || !institute) return null;
@@ -161,6 +165,7 @@ export const fetchAssessmentFolderList = async (
       batchIds?.length > 0 ? batchIds : [student.package_session_id].filter(Boolean),
     userIds: [student.user_id],
     assessmentTypes: [assessment_types],
+    parentId,
   });
 };
 

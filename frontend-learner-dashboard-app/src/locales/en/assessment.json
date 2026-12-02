@@ -48,7 +48,13 @@
       "count_other": "{{count}} tests",
       "back": "Back to folders",
       "fallbackName": "Folder",
-      "otherTests": "Other tests"
+      "otherTests": "Other tests",
+      "subfolders": "Folders inside",
+      "testsHere": "Tests in this folder",
+      "home": "All folders",
+      "pathLabel": "Folder path",
+      "subfolderCount_one": "{{count}} folder",
+      "subfolderCount_other": "{{count}} folders"
     }
   },
   "card": {

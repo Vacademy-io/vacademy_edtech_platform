@@ -1,7 +1,11 @@
 import { ArrowLeft, CaretRight, Folder, Stack } from "@phosphor-icons/react";
+import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
-import { type LearnerFolderList } from "@/services/assessment-folders";
+import {
+  type LearnerAssessmentFolder,
+  type LearnerFolderList,
+} from "@/services/assessment-folders";
 
 const FolderImage = ({
   imageUrl,
@@ -29,14 +33,17 @@ const FolderImage = ({
 /**
  * The institute's assessment folders as cards. Tapping one opens its tests (with the
  * usual Live / Upcoming / Past tabs). Tests in no folder are listed below the cards
- * by the caller, not behind a card of their own.
+ * by the caller, not behind a card of their own. Inside a folder, the same cards show
+ * its subfolders (`subfolders` = true: shorter heading, no subtitle).
  */
 export const AssessmentFolderGrid = ({
   data,
   onOpen,
+  subfolders = false,
 }: {
-  data: LearnerFolderList;
+  data: Pick<LearnerFolderList, "folders">;
   onOpen: (folderId: string) => void;
+  subfolders?: boolean;
 }) => {
   const { t } = useTranslation("assessment");
   const cards = [
@@ -45,7 +52,9 @@ export const AssessmentFolderGrid = ({
       name: folder.name,
       description: folder.description,
       imageUrl: folder.image_url,
-      count: folder.assessment_count,
+      // With subfolders, a folder counts every test under it.
+      count: folder.total_count ?? folder.assessment_count,
+      subfolderCount: folder.subfolder_count ?? 0,
       icon: <Folder size={40} weight="duotone" />,
     })),
   ];
@@ -54,11 +63,15 @@ export const AssessmentFolderGrid = ({
     <div className="flex flex-col gap-4">
       <div>
         <h2 className="text-h3 font-semibold text-foreground">
-          {t("scheduleTest.folders.title")}
+          {subfolders
+            ? t("scheduleTest.folders.subfolders")
+            : t("scheduleTest.folders.title")}
         </h2>
-        <p className="text-caption text-muted-foreground">
-          {t("scheduleTest.folders.subtitle")}
-        </p>
+        {subfolders ? null : (
+          <p className="text-caption text-muted-foreground">
+            {t("scheduleTest.folders.subtitle")}
+          </p>
+        )}
       </div>
       <div className="grid grid-cols-1 gap-4 xs:grid-cols-2 lg:grid-cols-3">
         {cards.map((card) => (
@@ -80,6 +93,11 @@ export const AssessmentFolderGrid = ({
                 </p>
                 <p className="text-caption text-muted-foreground">
                   {t("scheduleTest.folders.count", { count: card.count })}
+                  {card.subfolderCount > 0
+                    ? ` · ${t("scheduleTest.folders.subfolderCount", {
+                        count: card.subfolderCount,
+                      })}`
+                    : null}
                 </p>
                 {card.description ? (
                   <p className="mt-1 line-clamp-2 text-caption text-muted-foreground">
@@ -99,19 +117,28 @@ export const AssessmentFolderGrid = ({
   );
 };
 
-/** Back to the folders + the open folder's name, above its tabs. */
+/**
+ * Back one level + the open folder's name, above its tabs. In a subfolder, the folders
+ * above it are listed over the name and open on tap.
+ */
 export const AssessmentFolderHeader = ({
   name,
   imageUrl,
   count,
   isOthers,
   onBack,
+  path = [],
+  onOpenPath,
 }: {
   name: string;
   imageUrl?: string | null;
   count?: number;
   isOthers?: boolean;
   onBack: () => void;
+  /** Folders above the open one, top level first. */
+  path?: Pick<LearnerAssessmentFolder, "id" | "name">[];
+  /** Opens a folder of the path; undefined = the top level. */
+  onOpenPath?: (folderId?: string) => void;
 }) => {
   const { t } = useTranslation("assessment");
   return (
@@ -130,6 +157,32 @@ export const AssessmentFolderHeader = ({
         className="size-11 shrink-0 rounded-lg"
       />
       <div className="min-w-0">
+        {path.length > 0 && onOpenPath ? (
+          <nav
+            aria-label={t("scheduleTest.folders.pathLabel")}
+            className="flex min-w-0 flex-wrap items-center gap-1 text-caption text-muted-foreground"
+          >
+            <button
+              type="button"
+              className="hover:text-primary-500 hover:underline"
+              onClick={() => onOpenPath(undefined)}
+            >
+              {t("scheduleTest.folders.home")}
+            </button>
+            {path.map((above) => (
+              <Fragment key={above.id}>
+                <CaretRight size={10} className="shrink-0" />
+                <button
+                  type="button"
+                  className="line-clamp-1 hover:text-primary-500 hover:underline"
+                  onClick={() => onOpenPath(above.id)}
+                >
+                  {above.name}
+                </button>
+              </Fragment>
+            ))}
+          </nav>
+        ) : null}
         <h2 className="line-clamp-1 text-h3 font-semibold text-foreground">{name}</h2>
         {typeof count === "number" ? (
           <p className="text-caption text-muted-foreground">

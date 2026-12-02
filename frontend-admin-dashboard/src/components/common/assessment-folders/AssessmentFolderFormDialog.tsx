@@ -22,16 +22,19 @@ const draftFrom = (folder: AssessmentFolder | null): FolderDraft =>
           }
         : EMPTY_FOLDER_DRAFT;
 
-/** Create (folder = null) or edit an assessment folder. */
+/** Create (folder = null) or edit an assessment folder; `parent` creates it as a subfolder. */
 export const AssessmentFolderFormDialog = ({
     open,
     onOpenChange,
     folder,
+    parent = null,
     onSaved,
 }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     folder: AssessmentFolder | null;
+    /** Create only: the folder the new one goes inside (null = top level). */
+    parent?: AssessmentFolder | null;
     onSaved?: (folder: AssessmentFolder) => void;
 }) => {
     const { t } = useTranslation('assessmentFolders');
@@ -59,7 +62,7 @@ export const AssessmentFolderFormDialog = ({
             };
             const saved = folder
                 ? await updateAssessmentFolder(folder.id, input)
-                : await createAssessmentFolder(input);
+                : await createAssessmentFolder(parent ? { ...input, parent_id: parent.id } : input);
             await invalidate();
             toast.success(folder ? t('toast.updated') : t('toast.created', { name: saved.name }));
             onSaved?.(saved);
@@ -78,7 +81,13 @@ export const AssessmentFolderFormDialog = ({
         <MyDialog
             open={open}
             onOpenChange={onOpenChange}
-            heading={folder ? t('form.editTitle') : t('form.createTitle')}
+            heading={
+                folder
+                    ? t('form.editTitle')
+                    : parent
+                      ? t('form.createSubfolderTitle', { name: parent.name })
+                      : t('form.createTitle')
+            }
             dialogWidth="max-w-lg"
             footer={
                 <div className="flex w-full justify-end gap-2">
