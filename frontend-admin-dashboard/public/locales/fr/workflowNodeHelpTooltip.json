@@ -81,6 +81,11 @@
             "description": "Déplace le prospect vers un statut CRM (via LeadStatusService — sûr pour le double stockage). À connecter après CALL_AI/CONDITION pour réagir à une issue d'appel.",
             "example": "Issue de rappel → Définir le statut du prospect = À rappeler.",
             "required": ["Statut du prospect"]
+        },
+        "SET_LEAD_TIER": {
+            "description": "Définit le niveau du prospect (Chaud / Tiède / Froid ou un niveau personnalisé). À connecter après CALL_AI/CONDITION pour réagir à une issue d'appel.",
+            "example": "Issue Intéressé → Définir le niveau du prospect = Chaud.",
+            "required": ["Niveau du prospect"]
         }
     }
 }

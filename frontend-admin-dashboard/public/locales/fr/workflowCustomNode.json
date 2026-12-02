@@ -18,6 +18,7 @@
         "enterNotificationTitle": "Saisissez le titre de la notification",
         "enterNotificationBody": "Saisissez le corps de la notification",
         "setDelayDuration": "Définissez la durée du délai",
-        "selectLeadStatus": "Sélectionnez un statut de prospect"
+        "selectLeadStatus": "Sélectionnez un statut de prospect",
+        "selectLeadTier": "Sélectionnez un niveau de prospect"
     }
 }

@@ -17,6 +17,7 @@ import { leadMessagingContext } from './lead-messaging-context';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { useInstituteQuery } from '@/services/student-list-section/getInstituteDetails';
 import { useLeadStatuses } from '@/hooks/use-lead-statuses';
+import { useLeadTiers } from '@/hooks/use-lead-tiers';
 import { useAiCampaignOptions } from '@/hooks/use-ai-campaign-options';
 import {
     TemplateSearchableSelect,
@@ -233,6 +234,7 @@ export function NodeConfigPanel() {
     const { data: whatsappTemplatesLower } = useQuery(getTemplatesByTypeQuery(instituteId, 'whatsapp'));
     const whatsappTemplates = [...(whatsappTemplatesUpper ?? []), ...(whatsappTemplatesLower ?? [])];
     const { statuses: leadStatuses } = useLeadStatuses();
+    const { tiers: leadTiers } = useLeadTiers();
     const { campaigns: aiCampaigns, defaultProvider: aiDefaultProvider } = useAiCampaignOptions();
 
     const selectedNode = nodes.find((n) => n.id === selectedNodeId);
@@ -1501,6 +1503,25 @@ export function NodeConfigPanel() {
                     </div>
                 )}
 
+                {/* Set Lead Tier node config */}
+                {data.nodeType === 'SET_LEAD_TIER' && (
+                    <div>
+                        <Label className="text-xs">{t('leadTier.label')}</Label>
+                        <select
+                            className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                            value={(data.config.tierKey as string) ?? ''}
+                            onChange={(e) => handleConfigChange('tierKey', e.target.value)}
+                        >
+                            <option value="">{t('leadTier.selectTier')}</option>
+                            {leadTiers.map((tier) => (
+                                <option key={tier.tier_key} value={tier.tier_key}>
+                                    {tier.label}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+                )}
+
                 {/* AI Call node config — pick the agent by NAME; the backend resolves
                     it to the active provider's campaign id at dial time. Vacademy AI
                     agents are authored in Settings → AI Calling → AI Agents. */}
@@ -1620,6 +1641,7 @@ export function NodeConfigPanel() {
                     'UPDATE_RECORD',
                     'SEND_PUSH_NOTIFICATION',
                     'SET_LEAD_STATUS',
+                    'SET_LEAD_TIER',
                     'CALL_AI',
                 ].includes(data.nodeType) && (
                     <div>
