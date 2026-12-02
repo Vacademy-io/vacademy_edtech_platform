@@ -731,6 +731,7 @@
     "heading": "Apparence",
     "standard": "Standard",
     "editorial": "Éditorial",
+    "megaSidebar": "Barre latérale (liste + cartes)",
     "navStyle": "Style du menu",
     "navStyleHint": "Éditorial : liens en texte simple, la page actuelle en gras.",
     "barSize": "Hauteur de la barre",
