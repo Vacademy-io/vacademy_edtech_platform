@@ -568,7 +568,8 @@ async def tutor_socket(websocket: WebSocket, tutor_session_id: str) -> None:
         # A transition already committed (pointer + DB) whose narration was
         # interrupted before the next board was shown: (step, concept it closed).
         pending: Optional[Tuple[sm.Step, Optional[sm.Concept]]] = None
-        previous_slide: Optional[Dict[str, Any]] = ctx.get("previous_slide")
+        # An AI session is a self-contained attempt: no "last time we worked on…".
+        previous_slide: Optional[Dict[str, Any]] = None if ai_cfg else ctx.get("previous_slide")
         # First open of this socket: later slides get a short lead-in instead.
         opened_once = False
         # Weak-concept revisit in progress (design §6.6): stage, the concepts
@@ -1095,15 +1096,17 @@ async def tutor_socket(websocket: WebSocket, tutor_session_id: str) -> None:
                 recap = (step.topic.recap(lang, lesson.language) or "") if step.topic else ""
                 await _say(recap or prompts.tpl("topic_summary", lang, vary=natural, topic=step.topic.title if step.topic else ""),
                            meta={"kind": "topic_summary"})
-                cands = _revisit_candidates("topic")
+                # An AI session is one pass (a quiz, an interview, a scene):
+                # no weak-point revisit round eating its time limit.
+                cands = [] if ai_cfg else _revisit_candidates("topic")
                 if cands:
                     await _begin_revisit("topic", cands)
                 else:
                     await _await("continue")
             elif step.kind == "slide_done":
                 await _emit_state(step.pointer.phase)
-                cands = _revisit_candidates("slide")
-                weak = prompts.tpl("weak_note", lang, n=len(pointer.weak)) if pointer.weak and not cands else ""
+                cands = [] if ai_cfg else _revisit_candidates("slide")
+                weak = prompts.tpl("weak_note", lang, n=len(pointer.weak)) if pointer.weak and not cands and not ai_cfg else ""
                 await _say(prompts.tpl("slide_done", lang, slide=_slide_name(), name=display_name, weak=weak), meta={"kind": "slide_done"})
                 if cands:
                     await _begin_revisit("slide", cands)
@@ -1118,8 +1121,9 @@ async def tutor_socket(websocket: WebSocket, tutor_session_id: str) -> None:
             # What the teacher says about last time: the model-written line
             # from the previous session's summary, else just the weak count.
             weak_n = len(state.get("weak_concepts_json") or [])
-            summary = (prompts.strip_leading_greeting(ctx.get("resume_line") or "", extended=natural).strip()
-                       or (prompts.tpl("weak_note", lang, n=weak_n) if weak_n else ""))
+            summary = "" if ai_cfg else (
+                prompts.strip_leading_greeting(ctx.get("resume_line") or "", extended=natural).strip()
+                or (prompts.tpl("weak_note", lang, n=weak_n) if weak_n else ""))
             if resumed:
                 # Put back what the topic's earlier concepts drew, so "look at
                 # the arrow" still points at something after a refresh.
