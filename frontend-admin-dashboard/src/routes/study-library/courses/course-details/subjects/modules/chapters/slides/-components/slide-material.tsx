@@ -2501,9 +2501,24 @@ export const SlideMaterial = ({
                 if (!stableKeyRef.current || !stableKeyRef.current.includes(activeItem.id)) {
                     stableKeyRef.current = `slide-editor-${activeItem.id}-${Date.now()}`;
                 }
+                // The canvas below is view-only here; say how to edit it.
+                const showPublishedLockHint =
+                    !viewOnly &&
+                    !courseReadOnly &&
+                    !hidePublishButtons &&
+                    activeItem.status === 'PUBLISHED';
 
                 setContent(
                     <div className="relative z-30 size-full">
+                        {showPublishedLockHint && (
+                            <p className="mb-2 rounded-md border border-info-200 bg-info-50 px-3 py-2 text-caption text-info-700">
+                                {/* Teacher Save Draft keeps the slide PUBLISHED, so it
+                                    can't unlock the deck; only Unpublish does. */}
+                                {customSaveFunction
+                                    ? t('presentation.publishedLockedUnpublish')
+                                    : t('presentation.publishedLocked')}
+                            </p>
+                        )}
                         <Suspense
                             fallback={
                                 <div className="flex aspect-[4/3] w-full items-center justify-center border bg-slate-50">

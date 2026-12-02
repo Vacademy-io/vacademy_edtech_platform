@@ -8,7 +8,9 @@
         "editorNotReady": "L'éditeur n'est pas prêt. Veuillez réessayer.",
         "saveError": "Erreur lors de l'enregistrement de la présentation",
         "savedSuccess": "Présentation enregistrée avec succès !",
-        "savedUnsync": "Présentation enregistrée comme brouillon (désynchronisée de la version publiée) !"
+        "savedUnsync": "Présentation enregistrée comme brouillon (désynchronisée de la version publiée) !",
+        "publishedLocked": "Cette présentation est publiée, elle est donc en lecture seule. Cliquez sur Enregistrer le brouillon pour la modifier — la version publiée reste en ligne jusqu'à la prochaine publication.",
+        "publishedLockedUnpublish": "Cette présentation est publiée, elle est donc en lecture seule. Cliquez sur Dépublier pour la modifier, puis publiez-la à nouveau."
     },
     "doc": {
         "degradedSkip": "Certains contenus de la diapositive précédente n'ont pas pu être enregistrés automatiquement. Ouvrez-la et cliquez sur Enregistrer pour réessayer.",
