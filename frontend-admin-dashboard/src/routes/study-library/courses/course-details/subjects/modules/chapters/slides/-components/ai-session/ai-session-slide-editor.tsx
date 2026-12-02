@@ -74,6 +74,8 @@ const EXPERIENCE_ICONS: Record<AiSessionExperience, Icon> = {
  */
 /** The spoken fields' label, matching the `Label` used by the fields around them. */
 const SPOKEN_LABEL = 'text-sm font-medium leading-none';
+/** Radix Select cannot carry an empty value: this means "pick one for me". */
+const AUTO_AVATAR = '__auto__';
 
 export function AiSessionSlideEditor({ slide, isEditable }: { slide: Slide; isEditable: boolean }) {
     const { t } = useTranslation('slideAiSession');
@@ -112,6 +114,9 @@ export function AiSessionSlideEditor({ slide, isEditable }: { slide: Slide; isEd
     });
     const fees = options.data?.fees ?? null;
     const avatarAvailable = options.data?.avatar_available === true;
+    const readyAvatars = (options.data?.avatars ?? []).filter(
+        (a) => a.status === 'ready' && !!a.external_id
+    );
 
     const edit = (patch: Partial<AiSessionConfig>) => {
         setUserEdited(true);
@@ -286,6 +291,52 @@ export function AiSessionSlideEditor({ slide, isEditable }: { slide: Slide; isEd
                                 />
                             );
                         })}
+                    </div>
+                    {/* The session's own teacher: without this the animated teacher
+                        depended on a course setting most courses never fill in. */}
+                    <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                        <div className="space-y-1.5">
+                            <Label htmlFor="ai-session-teacher">{t('teacher.name')}</Label>
+                            <Input
+                                id="ai-session-teacher"
+                                value={config.teacher_name}
+                                maxLength={60}
+                                placeholder={t('teacher.namePlaceholder')}
+                                onChange={(e) => edit({ teacher_name: e.target.value })}
+                            />
+                        </div>
+                        {config.experience === 'avatar' && (
+                            <div className="space-y-1.5">
+                                <span className="text-sm font-medium text-neutral-900">
+                                    {t('teacher.avatar')}
+                                </span>
+                                <Select
+                                    value={config.avatar_id || AUTO_AVATAR}
+                                    onValueChange={(v) =>
+                                        edit({ avatar_id: v === AUTO_AVATAR ? '' : v })
+                                    }
+                                >
+                                    <SelectTrigger aria-label={t('teacher.avatar')}>
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value={AUTO_AVATAR}>
+                                            {t('teacher.avatarAuto')}
+                                        </SelectItem>
+                                        {readyAvatars.map((a) => (
+                                            <SelectItem key={a.id} value={a.external_id as string}>
+                                                {a.display_name}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                                <p className="text-caption text-neutral-500">
+                                    {readyAvatars.length
+                                        ? t('teacher.avatarHint')
+                                        : t('teacher.avatarNone')}
+                                </p>
+                            </div>
+                        )}
                     </div>
                 </Section>
 

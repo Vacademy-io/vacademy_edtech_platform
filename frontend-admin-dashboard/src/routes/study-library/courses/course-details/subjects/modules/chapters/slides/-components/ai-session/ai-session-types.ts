@@ -40,6 +40,10 @@ export interface AiSessionConfig {
     camera: boolean;
     /** 0 = automatic. */
     steps: number;
+    /** The session's own teacher; blank = the course's tutor teacher. */
+    teacher_name: string;
+    /** A registered avatar id for the animated teacher; blank = chosen automatically. */
+    avatar_id: string;
 }
 
 export const AI_SESSION_LIMITS = {
@@ -74,6 +78,8 @@ export function createDefaultAiSessionConfig(): AiSessionConfig {
         pass_mark: 60,
         camera: false,
         steps: 0,
+        teacher_name: '',
+        avatar_id: '',
     };
 }
 
@@ -108,6 +114,8 @@ export function parseAiSessionConfig(json: string | null | undefined): AiSession
             pass_mark: clampInt(raw.pass_mark, 1, 100, d.pass_mark),
             camera: raw.camera === true,
             steps: clampInt(raw.steps, 0, L.maxSteps, d.steps),
+            teacher_name: typeof raw.teacher_name === 'string' ? raw.teacher_name : '',
+            avatar_id: typeof raw.avatar_id === 'string' ? raw.avatar_id : '',
         };
     } catch {
         return d;
@@ -130,6 +138,8 @@ export function serializeAiSessionConfig(config: AiSessionConfig): string {
         pass_mark: clampInt(config.pass_mark, 1, 100, 60),
         camera: config.camera,
         steps: clampInt(config.steps, 0, L.maxSteps, 0),
+        teacher_name: config.teacher_name.trim().slice(0, 60),
+        avatar_id: config.avatar_id.trim(),
     });
 }
 
