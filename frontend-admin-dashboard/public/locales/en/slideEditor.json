@@ -8,7 +8,9 @@
         "editorNotReady": "Editor not ready. Please try again.",
         "saveError": "Error saving presentation",
         "savedSuccess": "Presentation saved successfully!",
-        "savedUnsync": "Presentation saved as draft (unsync from published version)!"
+        "savedUnsync": "Presentation saved as draft (unsync from published version)!",
+        "publishedLocked": "This presentation is published, so it is view-only. Click Save Draft to edit it — the published version stays live until you publish again.",
+        "publishedLockedUnpublish": "This presentation is published, so it is view-only. Click Unpublish to make changes, then publish it again."
     },
     "doc": {
         "degradedSkip": "Some content on the previous slide could not be saved automatically. Open it and click Save to retry.",

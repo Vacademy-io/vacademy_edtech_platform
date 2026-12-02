@@ -443,6 +443,7 @@ export function NonAdminSlidesView({
                                             setSaveDraft={() => {}} // Not used when customSaveFunction is provided
                                             isLearnerView={isLearnerView}
                                             hidePublishButtons={!allowDirectEditPublished}
+                                            courseReadOnly={!canChangeSlides}
                                             customSaveFunction={customSaveDraft}
                                         />
                                     </Suspense>

@@ -232,7 +232,7 @@ const SlideEditor: React.FC<SlideEditorProps> = ({
                 saveToS3(elements, appState, files);
             }
         },
-        [saveToS3, slideId, onBusyStateChange]
+        [saveToS3, slideId, onBusyStateChange, editable]
     );
 
     useEffect(() => {
@@ -407,7 +407,7 @@ const SlideEditor: React.FC<SlideEditorProps> = ({
                             loadScene: false,
                         },
                     }}
-                    viewModeEnabled={isSaving}
+                    viewModeEnabled={isSaving || !editable}
                 />
             </div>
         );
@@ -443,7 +443,7 @@ const SlideEditor: React.FC<SlideEditorProps> = ({
                         loadScene: false,
                     },
                 }}
-                viewModeEnabled={isSaving}
+                viewModeEnabled={isSaving || !editable}
             />
         </div>
     );
