@@ -557,7 +557,7 @@ export function UseCaseWizardStep({
     // it. Without this the cards render their raw keys, and this re-render on
     // load is how they get replaced with real strings.
     useTranslation('workflowUseCaseTemplates');
-    const { workflowType, triggerConfig, setNodes, setEdges, setWorkflowName, setWorkflowDescription, setEditingWorkflowId, setEditingWorkflowStatus } = useWorkflowBuilderStore();
+    const { workflowType, triggerConfig, setNodes, setEdges, setWorkflowName, setWorkflowDescription, setEditingWorkflowId, setEditingWorkflowStatus, workflowName, workflowDescription, editingWorkflowId } = useWorkflowBuilderStore();
 
     // Deliberately not memoised — a memo would capture the pre-load strings.
     const templates = getTemplatesForTrigger(triggerConfig.eventName || undefined, workflowType);
@@ -640,8 +640,13 @@ export function UseCaseWizardStep({
 
         setNodes(result.nodes);
         setEdges(result.edges);
-        if (result.workflowName) setWorkflowName(result.workflowName);
-        if (result.workflowDescription) setWorkflowDescription(result.workflowDescription);
+        // A name or description already typed for this new workflow stays; the template's
+        // own only fills a blank (or replaces those of a workflow that was being edited).
+        const keepTyped = !editingWorkflowId;
+        if (result.workflowName && !(keepTyped && workflowName.trim()))
+            setWorkflowName(result.workflowName);
+        if (result.workflowDescription && !(keepTyped && workflowDescription.trim()))
+            setWorkflowDescription(result.workflowDescription);
 
         onComplete();
     };
