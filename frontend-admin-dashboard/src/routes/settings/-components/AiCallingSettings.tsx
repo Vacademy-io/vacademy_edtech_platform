@@ -36,6 +36,7 @@ import { AiAgentsCard, type AiAgent } from './AiAgentsCard';
 import { fetchAgents } from '@/routes/calling/ai-agents/-services/ai-agents';
 import { AiCallingApiCard } from './AiCallingApiCard';
 import { noAutofillProps } from '@/lib/no-autofill';
+import { useLeadTiers } from '@/hooks/use-lead-tiers';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 // Stored under the institute's AI_CALLING_SETTING JSON. The backend EVALUATE
@@ -110,6 +111,12 @@ export interface AiCallingSettingsData {
      * Outcome → Action table and behave exactly like the built-ins.
      */
     customDispositions: string[];
+    /**
+     * Disposition -> lead tier key (e.g. { Interested: 'HOT', Not_Interested: 'COLD' }).
+     * When an AI call ends with a mapped outcome the lead's tier is set to it. An
+     * outcome left out (No change) never touches the tier.
+     */
+    tierOnDispositions: Record<string, string>;
 
     // Counsellor assignment
     assignmentMode: AssignmentMode;
@@ -133,6 +140,23 @@ const DISPOSITIONS = [
     'Not_Interested',
 ] as const;
 
+/** Upper-case alphanumerics only — mirrors AiCallOutcomeProcessor.normalizeKey. */
+const normalizeDispositionKey = (s: string) => s.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+
+/** A copy of the tier map without any key that names this disposition. */
+const withoutTierFor = (
+    map: Record<string, string> | undefined,
+    disposition: string
+): Record<string, string> => {
+    const norm = normalizeDispositionKey(disposition);
+    return Object.fromEntries(
+        Object.entries(map ?? {}).filter(([k]) => normalizeDispositionKey(k) !== norm)
+    );
+};
+
+/** Select value for "No change" — Radix Select items cannot use an empty string. */
+const NO_TIER_CHANGE = '__none__';
+
 const ASSIGNMENT_MODES: { value: AssignmentMode; labelKey: string }[] = [
     { value: 'ROUND_ROBIN', labelKey: 'assignmentModes.roundRobin' },
     { value: 'TIME_BASED', labelKey: 'assignmentModes.timeBased' },
@@ -155,6 +179,7 @@ const DEFAULT_AI_CALLING_SETTINGS: AiCallingSettingsData = {
     assignOnDispositions: ['Interested', 'Likely_Interested'],
     stopOnDispositions: ['Not_Interested'],
     customDispositions: [],
+    tierOnDispositions: {},
     assignmentMode: 'ROUND_ROBIN',
     assignExhaustedToHuman: true,
     reassignQualifiedToPool: false,
@@ -246,6 +271,13 @@ const fetchAiCallingSettings = async (): Promise<AiCallingSettingsData> => {
     if (!saved) return DEFAULT_AI_CALLING_SETTINGS;
     const merged = { ...DEFAULT_AI_CALLING_SETTINGS, ...saved };
     if (!Array.isArray(merged.customDispositions)) merged.customDispositions = [];
+    if (
+        !merged.tierOnDispositions ||
+        typeof merged.tierOnDispositions !== 'object' ||
+        Array.isArray(merged.tierOnDispositions)
+    ) {
+        merged.tierOnDispositions = {};
+    }
     // Migrate the legacy single window → one shift when shifts weren't saved yet.
     if (
         (!saved.callingShifts || saved.callingShifts.length === 0) &&
@@ -303,6 +335,7 @@ export default function AiCallingSettings() {
     const [newDisposition, setNewDisposition] = useState('');
     const [activeTab, setActiveTab] = useState<AiCallingTabKey>('general');
     const navigate = useNavigate();
+    const { tiers: leadTiers } = useLeadTiers();
 
     const { data, isLoading } = useQuery({
         queryKey: ['ai-calling-settings'],
@@ -439,7 +472,25 @@ export default function AiCallingSettings() {
             customDispositions: prev.customDispositions.filter((d) => d !== key),
             assignOnDispositions: prev.assignOnDispositions.filter((d) => d !== key),
             stopOnDispositions: prev.stopOnDispositions.filter((d) => d !== key),
+            tierOnDispositions: withoutTierFor(prev.tierOnDispositions, key),
         }));
+        setHasChanges(true);
+    };
+
+    /** The tier mapped for a disposition (keys compared like the backend: case/separator-insensitive). */
+    const tierFor = (disposition: string): string => {
+        const map = settings.tierOnDispositions ?? {};
+        const norm = normalizeDispositionKey(disposition);
+        const hit = Object.keys(map).find((k) => normalizeDispositionKey(k) === norm);
+        return hit ? (map[hit] ?? '') : '';
+    };
+
+    const setTierForDisposition = (disposition: string, tierKey: string) => {
+        setSettings((prev) => {
+            const next = withoutTierFor(prev.tierOnDispositions, disposition);
+            if (tierKey) next[disposition] = tierKey;
+            return { ...prev, tierOnDispositions: next };
+        });
         setHasChanges(true);
     };
 
@@ -1231,6 +1282,91 @@ export default function AiCallingSettings() {
                                             <Plus size={14} /> {t('outcomeAction.addOutcome')}
                                         </MyButton>
                                     </div>
+                                </CardContent>
+                            </Card>
+
+                            {/* ── Lead tier by outcome ── */}
+                            <Card>
+                                <CardHeader>
+                                    <CardTitle>{t('outcomeTier.title')}</CardTitle>
+                                    <CardDescription>
+                                        {t('outcomeTier.description')}
+                                    </CardDescription>
+                                </CardHeader>
+                                <CardContent>
+                                    <Table>
+                                        <TableHeader>
+                                            <TableRow>
+                                                <TableHead>
+                                                    {t('outcomeAction.dispositionHeader')}
+                                                </TableHead>
+                                                <TableHead>{t('outcomeTier.tierHeader')}</TableHead>
+                                            </TableRow>
+                                        </TableHeader>
+                                        <TableBody>
+                                            {[...DISPOSITIONS, ...settings.customDispositions].map(
+                                                (d) => {
+                                                    const current = tierFor(d);
+                                                    const known = leadTiers.some(
+                                                        (tier) => tier.tier_key === current
+                                                    );
+                                                    return (
+                                                        <TableRow key={d}>
+                                                            <TableCell className="font-medium text-neutral-800">
+                                                                {d.replace(/_/g, ' ')}
+                                                            </TableCell>
+                                                            <TableCell>
+                                                                <Select
+                                                                    value={current || NO_TIER_CHANGE}
+                                                                    onValueChange={(v) =>
+                                                                        setTierForDisposition(
+                                                                            d,
+                                                                            v === NO_TIER_CHANGE
+                                                                                ? ''
+                                                                                : v
+                                                                        )
+                                                                    }
+                                                                >
+                                                                    <SelectTrigger
+                                                                        className="h-9 w-48"
+                                                                        aria-label={t(
+                                                                            'outcomeTier.tierHeader'
+                                                                        )}
+                                                                    >
+                                                                        <SelectValue />
+                                                                    </SelectTrigger>
+                                                                    <SelectContent>
+                                                                        <SelectItem
+                                                                            value={NO_TIER_CHANGE}
+                                                                        >
+                                                                            {t(
+                                                                                'outcomeTier.noChange'
+                                                                            )}
+                                                                        </SelectItem>
+                                                                        {leadTiers.map((tier) => (
+                                                                            <SelectItem
+                                                                                key={tier.tier_key}
+                                                                                value={tier.tier_key}
+                                                                            >
+                                                                                {tier.label}
+                                                                            </SelectItem>
+                                                                        ))}
+                                                                        {current && !known && (
+                                                                            <SelectItem
+                                                                                value={current}
+                                                                            >
+                                                                                {current}
+                                                                            </SelectItem>
+                                                                        )}
+                                                                    </SelectContent>
+                                                                </Select>
+                                                            </TableCell>
+                                                        </TableRow>
+                                                    );
+                                                }
+                                            )}
+                                        </TableBody>
+                                    </Table>
                                 </CardContent>
                             </Card>
                         </TabsContent>

@@ -110,6 +110,12 @@
         "otherwiseRetryOnly": "Retry until max retries",
         "customBadge": "custom"
     },
+    "outcomeTier": {
+        "title": "Niveau du prospect selon l'issue",
+        "description": "Définit le niveau du prospect lorsqu'un appel IA se termine avec cette issue, pour les appels manuels, groupés et de workflow. Aucun changement laisse le niveau tel quel.",
+        "tierHeader": "Définir le niveau sur",
+        "noChange": "Aucun changement"
+    },
     "assignmentCard": {
         "title": "Attribution des conseillers",
         "description": "Comment un conseiller est choisi lorsqu'un lead est qualifié (ou lorsque les relances sont épuisées).",

@@ -83,6 +83,7 @@ public class WorkflowAiCatalogController {
                         + "messages carry a blank link."));
         out.put("unsafeInDryRun", List.of(
                 "SET_LEAD_STATUS (mutates lead status even in Test Run)",
+                "SET_LEAD_TIER (mutates lead tier even in Test Run)",
                 "COMBOT (sends real WhatsApp even in Test Run)"));
         out.put("avoidNodeTypes", m(
                 "ROUTER", "In the enum + FE palette but has NO handler — a workflow containing it cannot execute that node.",
@@ -217,6 +218,11 @@ public class WorkflowAiCatalogController {
         nodes.add(node("SET_LEAD_STATUS", "Sets a CRM lead's status.", false, true,
                 "{\"statusKey\":\"INTERESTED\",\"routing\":[{\"type\":\"end\"}]}",
                 "Resolves lead by responseId/leadId. NO dryRun gate — mutates in Test Run."));
+        nodes.add(node("SET_LEAD_TIER", "Sets a CRM lead's tier (HOT/WARM/COLD or a custom tier key).", false, true,
+                "{\"tierKey\":\"HOT\",\"routing\":[{\"type\":\"end\"}]}",
+                "Resolves the lead user by responseId/leadId (else leadUserId/userId). Typical: CALL_AI -> "
+                        + "CONDITION(#ctx['callDisposition']=='Interested') -> SET_LEAD_TIER. Unknown tierKey is a "
+                        + "no-op. NO dryRun gate — mutates in Test Run."));
         nodes.add(node("COMBOT", "Meta Cloud-API WhatsApp send.", false, true,
                 "{\"templateName\":\"...\",\"on\":\"#ctx['leads']\",\"routing\":[{\"type\":\"end\"}]}",
                 "No dryRun/rate-limit/log/dedup — sends real messages in Test Run. Prefer SEND_WHATSAPP."));

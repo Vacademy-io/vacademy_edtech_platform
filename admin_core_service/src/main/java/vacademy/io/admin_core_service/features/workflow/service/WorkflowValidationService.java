@@ -28,7 +28,7 @@ public class WorkflowValidationService {
      */
     private static final Set<String> NON_PRODUCING_NODE_TYPES = Set.of(
             "TRIGGER", "SEND_EMAIL", "SEND_WHATSAPP", "COMBOT", "SEND_PUSH_NOTIFICATION",
-            "DELAY", "CONDITION", "SET_LEAD_STATUS");
+            "DELAY", "CONDITION", "SET_LEAD_STATUS", "SET_LEAD_TIER");
 
     @lombok.Data
     @lombok.AllArgsConstructor

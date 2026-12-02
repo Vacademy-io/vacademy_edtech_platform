@@ -110,6 +110,12 @@
         "otherwiseRetryOnly": "Retry until max retries",
         "customBadge": "custom"
     },
+    "outcomeTier": {
+        "title": "Lead tier by outcome",
+        "description": "Set the lead's tier when an AI call ends with this outcome, for manual, bulk and workflow calls alike. No change leaves the tier as it is.",
+        "tierHeader": "Set lead tier to",
+        "noChange": "No change"
+    },
     "assignmentCard": {
         "title": "Counsellor Assignment",
         "description": "How a counsellor is picked when a lead qualifies (or when retries are exhausted).",
