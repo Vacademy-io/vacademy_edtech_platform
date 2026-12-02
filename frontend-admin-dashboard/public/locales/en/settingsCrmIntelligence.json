@@ -23,7 +23,7 @@
             },
             "ai": {
                 "label": "AI agent calls",
-                "help": "Calls placed by the AI voice agent (Aavtaar)."
+                "help": "Calls placed by an AI voice agent, whichever provider runs it."
             }
         },
         "minDuration": {
