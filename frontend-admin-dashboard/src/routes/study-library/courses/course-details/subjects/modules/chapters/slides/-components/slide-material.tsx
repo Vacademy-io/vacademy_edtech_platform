@@ -2526,10 +2526,14 @@ export const SlideMaterial = ({
                                 }}
                                 fileId={fileId || undefined}
                                 onChange={handleExcalidrawChange}
+                                // A published deck is locked (Save Draft unlocks it as
+                                // UNSYNC), except in the teacher auto-publish flow:
+                                // there every autosave publishes, so locking on
+                                // PUBLISHED would stop saving after the first one.
                                 editable={
                                     !viewOnly &&
                                     !courseReadOnly &&
-                                    activeItem.status !== 'PUBLISHED'
+                                    (hidePublishButtons || activeItem.status !== 'PUBLISHED')
                                 }
                                 isSaving={isSaving}
                                 onEditorReady={(state) => {
@@ -4379,6 +4383,8 @@ export const SlideMaterial = ({
         lectureReadOnly,
         // Same for a course that turns out to be locked for this teacher.
         courseReadOnly,
+        // The presentation editor's lock depends on the auto-publish flow.
+        hidePublishButtons,
     ]);
 
     // ⋯ menu entries for the relocated header actions, per slide type.
