@@ -860,5 +860,17 @@
         "byCounsellor": "काउंसलर के अनुसार",
         "calls_one": "{{count}} कॉल",
         "calls_other": "{{count}} कॉल"
+    },
+    "teamCoaching": {
+        "title": "टीम कोचिंग",
+        "analyzedAcrossTeam_one": "· पूरी टीम में {{count}} कॉल का विश्लेषण",
+        "analyzedAcrossTeam_other": "· पूरी टीम में {{count}} कॉल का विश्लेषण",
+        "avgCaller": "औसत कॉलर",
+        "avgOutcome": "औसत परिणाम",
+        "whereToImprove": "टीम कहाँ सुधार कर सकती है",
+        "canImprove": "सुधार कर सकते हैं:",
+        "coachingThemes": "बार-बार आने वाले कोचिंग विषय",
+        "topObjections": "टीम को सबसे ज़्यादा मिलने वाली आपत्तियाँ",
+        "handled": "संभाली {{handled}}/{{total}}"
     }
 }
