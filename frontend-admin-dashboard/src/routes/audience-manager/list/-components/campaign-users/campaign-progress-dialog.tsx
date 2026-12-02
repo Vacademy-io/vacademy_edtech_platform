@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle, PhoneCall, Prohibit, Robot } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
@@ -116,6 +116,14 @@ export function CampaignProgressDialog({
     const droppedCount = summary.data?.dropped ?? 0;
     const finished = summary.data?.runFinished ?? false;
     const etaText = formatEta(summary.data?.etaMinutes);
+
+    // The calls list stops polling together with the summary, so its last read could predate
+    // the final call event: the last call stayed "On call" under "All calls finished". Read it
+    // once more when the run finishes.
+    const refetchItems = itemsQuery.refetch;
+    useEffect(() => {
+        if (finished) void refetchItems();
+    }, [finished, refetchItems]);
 
     const queryClient = useQueryClient();
     // A 100-lead run spans hours. Without a stop here the only control was the queue
