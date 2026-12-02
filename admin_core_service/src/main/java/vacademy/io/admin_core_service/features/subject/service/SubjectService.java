@@ -399,26 +399,8 @@ public class SubjectService {
         return subjectRepository.findSubjectForFaculty(userId, packageSessionId);
     }
 
-    public void addDefaultSubject(String commaSeparatedPackageSessionIds) {
-        String[] packageSessionIds = commaSeparatedPackageSessionIds.split(",");
-        List<SubjectPackageSession> subjectPackageSessions = new ArrayList<>();
-        Subject subject = subjectRepository.findById("DEFAULT").get();
-        for (String packageSessionId : packageSessionIds) {
-            Optional<SubjectPackageSession> optionalSubjectPackageSession = subjectPackageSessionRepository
-                    .findBySubjectIdAndPackageSessionId(subject.getId(), packageSessionId);
-            if (optionalSubjectPackageSession.isEmpty()) {
-                PackageSession packageSession = packageSessionRepository.findById(packageSessionId).get();
-
-                Integer maxOrder = subjectPackageSessionRepository
-                        .findMaxSubjectOrderByPackageSessionId(packageSessionId);
-                Integer newOrder = (maxOrder == null) ? 1 : maxOrder + 1;
-
-                SubjectPackageSession newMapping = new SubjectPackageSession(subject, packageSession, newOrder);
-                subjectPackageSessions.add(newMapping);
-            }
-        }
-        subjectPackageSessionRepository.saveAll(subjectPackageSessions);
-    }
+    // addDefaultSubject (linked batches to the platform-wide subject row with id "DEFAULT", shared
+    // by every institute) was removed: callers use BatchStructureSeedService.resolveOrCreateBatchSubject.
 
     @Transactional
     public String addRequestSubject(SubjectDTO subjectDTO, String commaSeparatedPackageSessionIds,

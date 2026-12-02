@@ -225,3 +225,28 @@ export const SharedBatchNotice = ({
         </div>
     );
 };
+
+/**
+ * One line inside the rename / delete dialogs of a subject or module: when this batch shares its
+ * subjects with other batches, the change applies to all of them (modules belong to the subject,
+ * which has no batch of its own). Renders nothing otherwise.
+ */
+export const SharedStructureWarning = ({ packageSessionId }: { packageSessionId: string }) => {
+    const { t } = useTranslation('batchContent');
+    const sharing = useBatchSharing(packageSessionId);
+    const others = sharing.data?.other_batches ?? 0;
+    if (!packageSessionId || !sharing.data || sharing.data.shared_subjects === 0 || others === 0) {
+        return null;
+    }
+    return (
+        <p
+            className="rounded-md border border-warning-200 bg-warning-50 p-2 text-caption text-warning-700"
+            data-shared-structure-warning
+        >
+            {t('structureWarning', {
+                count: others,
+                module: term(ContentTerms.Modules, SystemTerms.Modules),
+            })}
+        </p>
+    );
+};

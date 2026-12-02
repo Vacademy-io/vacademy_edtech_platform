@@ -344,7 +344,11 @@ export async function createCourseWithContent(
             );
 
             if (batchesResponse.data && batchesResponse.data.length > 0) {
-                packageSessionIds = batchesResponse.data.map((batch: any) => batch.id).join(',');
+                // Skip the INVITED landing batch (expired learners): it carries no content.
+                packageSessionIds = batchesResponse.data
+                    .filter((batch: any) => batch.status !== 'INVITED')
+                    .map((batch: any) => batch.id)
+                    .join(',');
                 console.log('[Course Creation] Got packageSessionIds directly from course batches API:', packageSessionIds);
             }
         } catch (error) {

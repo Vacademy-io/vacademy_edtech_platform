@@ -24,5 +24,7 @@
         "cancel": "Cancel",
         "done": "This batch now has its own content",
         "failed": "Could not make a copy. Try again."
-    }
+    },
+    "structureWarning": "This batch shares this {{module}} with {{count}} other batches: renaming or deleting it changes it there too. To change only this batch, close this and use \"Make a separate copy for this batch\" above the content first.",
+    "otherCourseShared": "Another course: this chapter and its files will be shared with it (one copy, edits show in both)."
 }

@@ -238,7 +238,10 @@ final class SharedContentPlanner {
             String subjectId = moduleId == null ? null : idx.subjectInBatch(moduleId, batchId);
             boolean subjectCloned = subjectId != null && clonedSubjects.contains(subjectId);
             boolean shared = idx.chapterSharers(chapterId) > 1;
-            if (shared && !batchId.equals(idx.chapterKeeper(chapterId))) {
+            // An explicit "make a separate copy for this batch" always copies for the asking
+            // batch, even when it would be the keeper in a full split.
+            boolean keeper = onlyChapterId == null && batchId.equals(idx.chapterKeeper(chapterId));
+            if (shared && !keeper) {
                 actions.add(new ChapterAction(chapterId, moduleId, ChapterActionKind.CLONE));
             } else if (subjectCloned) {
                 actions.add(new ChapterAction(chapterId, moduleId, ChapterActionKind.MOVE));

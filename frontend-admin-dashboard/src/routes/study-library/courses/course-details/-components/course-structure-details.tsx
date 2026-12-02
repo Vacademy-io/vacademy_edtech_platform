@@ -132,7 +132,10 @@ import {
     LectureScopeChip,
     SharedLectureHint,
 } from '@/components/study-library/lecture-scope/lecture-scope';
-import { SharedBatchNotice } from '@/components/common/study-library/batch-content/shared-content-notice';
+import {
+    SharedBatchNotice,
+    SharedStructureWarning,
+} from '@/components/common/study-library/batch-content/shared-content-notice';
 import { AddChapterForm } from '../subjects/modules/chapters/-components/chapter-material/add-chapters/add-chapter-form';
 import { getAuthoredChapterDescription } from '@/constants/study-library/content-description';
 import { MyDialog } from '@/components/design-system/dialog';
@@ -5573,6 +5576,9 @@ export const CourseStructureDetails = ({
                 onOpenChange={(open) => !open && closeEditDialog()}
             >
                 {editDialog.item && editDialog.type === 'module' && (
+                    <SharedStructureWarning packageSessionId={batchPackageSessionId} />
+                )}
+                {editDialog.item && editDialog.type === 'module' && (
                     <AddModulesForm
                         initialValues={editDialog.item as Module}
                         onSubmitSuccess={handleEditModule}
@@ -5663,6 +5669,10 @@ export const CourseStructureDetails = ({
                                 name: deleteConfirmation.item?.name ?? '',
                             })}
                         </AlertDialogDescription>
+                        {(deleteConfirmation.type === 'module' ||
+                            deleteConfirmation.type === 'subject') && (
+                            <SharedStructureWarning packageSessionId={batchPackageSessionId} />
+                        )}
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                         <AlertDialogCancel>{t('confirmDeletion.cancel')}</AlertDialogCancel>

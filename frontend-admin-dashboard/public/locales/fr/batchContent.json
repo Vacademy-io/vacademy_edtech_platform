@@ -24,5 +24,7 @@
         "cancel": "Annuler",
         "done": "Ce groupe a maintenant son propre contenu",
         "failed": "Impossible de créer la copie. Réessayez."
-    }
+    },
+    "structureWarning": "Ce groupe partage ce {{module}} avec {{count}} autres groupes : le renommer ou le supprimer le modifie aussi là-bas. Pour ne changer que ce groupe, fermez ceci et utilisez d'abord « Créer une copie séparée pour ce groupe » au-dessus du contenu.",
+    "otherCourseShared": "Autre cours : ce chapitre et ses fichiers seront partagés avec lui (une seule copie, les modifications apparaissent dans les deux)."
 }
