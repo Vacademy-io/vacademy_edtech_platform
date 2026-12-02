@@ -32,7 +32,8 @@ import { BASE_URL } from '@/constants/urls';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { fetchAiVoiceCarrier } from '@/routes/settings/telephony/-services/ai-voice-carrier';
-import { AiAgentsCard } from './AiAgentsCard';
+import { AiAgentsCard, type AiAgent } from './AiAgentsCard';
+import { fetchAgents } from '@/routes/calling/ai-agents/-services/ai-agents';
 import { AiCallingApiCard } from './AiCallingApiCard';
 import { noAutofillProps } from '@/lib/no-autofill';
 
@@ -341,6 +342,17 @@ export default function AiCallingSettings() {
         queryFn: fetchProviders,
         staleTime: 30 * 60 * 1000,
     });
+    // Vacademy AI: the default campaign is one of the institute's own agents (an agent's id is
+    // its campaign id), so the agents are offered as a list instead of a bare id box.
+    const agentsInstituteId = getCurrentInstituteId() ?? '';
+    const { data: aiAgents } = useQuery({
+        queryKey: ['ai-agents', agentsInstituteId],
+        queryFn: () => fetchAgents(agentsInstituteId),
+        enabled: !!agentsInstituteId && settings.provider === 'VACADEMY_AI',
+    });
+    const agentOptions = (Array.isArray(aiAgents) ? aiAgents : []).filter(
+        (a): a is AiAgent & { id: string } => !!a.id
+    );
     const [companyCode, setCompanyCode] = useState('');
     const [apiToken, setApiToken] = useState('');
     const [webhookSecret, setWebhookSecret] = useState('');
@@ -680,14 +692,44 @@ export default function AiCallingSettings() {
                                     <Label htmlFor="ai-campaign-id">
                                         {t('enableCard.defaultCampaignIdLabel')}
                                     </Label>
-                                    <Input
-                                        id="ai-campaign-id"
-                                        value={settings.defaultCampaignId}
-                                        placeholder={meta.campaignPlaceholder}
-                                        onChange={(e) =>
-                                            update({ defaultCampaignId: e.target.value })
-                                        }
-                                    />
+                                    {settings.provider === 'VACADEMY_AI' &&
+                                    agentOptions.length > 0 ? (
+                                        <Select
+                                            value={settings.defaultCampaignId ?? ''}
+                                            onValueChange={(v) => update({ defaultCampaignId: v })}
+                                        >
+                                            <SelectTrigger id="ai-campaign-id">
+                                                <SelectValue
+                                                    placeholder={meta.campaignPlaceholder}
+                                                />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {agentOptions.map((a) => (
+                                                    <SelectItem key={a.id} value={a.id}>
+                                                        {a.name || a.id}
+                                                    </SelectItem>
+                                                ))}
+                                                {/* An id saved before (or typed by hand) stays selectable. */}
+                                                {settings.defaultCampaignId &&
+                                                    !agentOptions.some(
+                                                        (a) => a.id === settings.defaultCampaignId
+                                                    ) && (
+                                                        <SelectItem value={settings.defaultCampaignId}>
+                                                            {settings.defaultCampaignId}
+                                                        </SelectItem>
+                                                    )}
+                                            </SelectContent>
+                                        </Select>
+                                    ) : (
+                                        <Input
+                                            id="ai-campaign-id"
+                                            value={settings.defaultCampaignId}
+                                            placeholder={meta.campaignPlaceholder}
+                                            onChange={(e) =>
+                                                update({ defaultCampaignId: e.target.value })
+                                            }
+                                        />
+                                    )}
                                     <p className="text-xs text-muted-foreground">
                                         {meta.campaignHelp}
                                     </p>
