@@ -14,18 +14,26 @@ import vacademy.io.assessment_service.features.assessment.repository.AssessmentC
 import vacademy.io.assessment_service.features.assessment.repository.AssessmentInstituteMappingRepository;
 import vacademy.io.assessment_service.features.assessment.repository.AssessmentUserRegistrationRepository;
 import vacademy.io.assessment_service.features.assessment.repository.SectionRepository;
+import vacademy.io.assessment_service.features.assessment.dto.export.ExportProfileColumn;
+import vacademy.io.assessment_service.features.client.AdminCoreServiceClient;
 import vacademy.io.common.exceptions.VacademyException;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -48,6 +56,7 @@ class AdminExportManagerResultCsvTest {
     private AssessmentUserRegistrationRepository registrationRepository;
     private AssessmentCustomFieldRepository customFieldRepository;
     private AssessmentInstituteMappingRepository instituteMappingRepository;
+    private AdminCoreServiceClient adminCoreServiceClient;
 
     @BeforeEach
     void setUp() {
@@ -60,8 +69,7 @@ class AdminExportManagerResultCsvTest {
         // Batch names come from admin_core. Stubbed empty so these tests stay about the
         // sheet's shape; the Batch cell then falls back to the (unstubbed, null) batch id
         // and must render as empty rather than "null".
-        var adminCoreServiceClient =
-                mock(vacademy.io.assessment_service.features.client.AdminCoreServiceClient.class);
+        adminCoreServiceClient = mock(AdminCoreServiceClient.class);
         when(adminCoreServiceClient.getBatchNames(anyList())).thenReturn(java.util.Map.of());
 
         manager.adminCoreServiceClient = adminCoreServiceClient;
@@ -207,6 +215,61 @@ class AdminExportManagerResultCsvTest {
                 .containsExactly("Phone Number (Form)", "Email (Form)", "College Name");
     }
 
+    @Test
+    void plainExportNeverCallsAdminCoreForProfileColumns() {
+        exportLines(filterWithCustomFieldIds(null));
+
+        // No profile column ticked = the export costs exactly what it did before.
+        verify(adminCoreServiceClient, never()).getLearnerExportFields(any(), any(), any(), any());
+    }
+
+    @Test
+    void appendsTickedSystemAndCustomFieldsAfterTheRegistrationFields() {
+        when(adminCoreServiceClient.getLearnerExportFields(eq(INSTITUTE_ID),
+                eq(List.of("user-reg-1", "user-reg-2")), eq(List.of("CITY", "FATHER_NAME")), eq(List.of("cf-school"))))
+                .thenReturn(new AdminCoreServiceClient.LearnerExportFields(
+                        new HashMap<>(Map.of("user-reg-1", Map.of("CITY", "Kozhikode", "FATHER_NAME", "Mohan"))),
+                        new HashMap<>(Map.of("user-reg-2", Map.of("cf-school", "St. Mary's, Kochi")))));
+
+        AssessmentUserFilter filter = filterWithCustomFieldIds(List.of("field-college"));
+        filter.setSystemFieldColumns(List.of(
+                new ExportProfileColumn("CITY", "City"),
+                new ExportProfileColumn("FATHER_NAME", "Father Name")));
+        filter.setLearnerCustomFieldColumns(List.of(new ExportProfileColumn("cf-school", "School")));
+
+        String[] lines = exportLines(filter);
+
+        assertThat(lines[0]).endsWith(",Attempt Date,College Name,City,Father Name,School");
+        assertThat(lines[1]).endsWith(",\"GEC, Kozhikode\",Kozhikode,Mohan,");
+        // A learner admin_core has only some fields for keeps every cell, so rows stay aligned.
+        assertThat(lines[2]).endsWith(",,,,\"St. Mary's, Kochi\"");
+        assertThat(lines[2].split(",", -1).length).isEqualTo(lines[0].split(",", -1).length + 1);
+    }
+
+    @Test
+    void aProfileHeaderThatClashesWithAnotherColumnIsSuffixed() {
+        when(adminCoreServiceClient.getLearnerExportFields(any(), any(), any(), any()))
+                .thenReturn(AdminCoreServiceClient.LearnerExportFields.empty());
+
+        AssessmentUserFilter filter = filterWithCustomFieldIds(List.of());
+        filter.setSystemFieldColumns(List.of(new ExportProfileColumn("CITY", "Batch")));
+
+        String[] lines = exportLines(filter);
+
+        assertThat(lines[0]).endsWith(",Attempt Date,Batch (Profile)");
+    }
+
+    @Test
+    void failsInsteadOfExportingBlankProfileColumnsWhenAdminCoreIsDown() {
+        when(adminCoreServiceClient.getLearnerExportFields(any(), any(), any(), any()))
+                .thenThrow(new VacademyException("admin core down"));
+
+        AssessmentUserFilter filter = filterWithCustomFieldIds(null);
+        filter.setSystemFieldColumns(List.of(new ExportProfileColumn("CITY", "City")));
+
+        assertThatThrownBy(() -> exportLines(filter)).isInstanceOf(VacademyException.class);
+    }
+
     private String[] exportLines(AssessmentUserFilter filter) {
         ResponseEntity<byte[]> response =
                 manager.getRegisteredCsvExport(null, INSTITUTE_ID, ASSESSMENT_ID, filter);
@@ -243,6 +306,7 @@ class AdminExportManagerResultCsvTest {
         // render an empty cell for a learner missing them, not drop the row or print "null".
         ResultExportRowDto dto = mock(ResultExportRowDto.class);
         when(dto.getRegistrationId()).thenReturn(registrationId);
+        when(dto.getUserId()).thenReturn("user-" + registrationId);
         when(dto.getStudentName()).thenReturn(name);
         when(dto.getUserEmail()).thenReturn(email);
         when(dto.getScore()).thenReturn(score);

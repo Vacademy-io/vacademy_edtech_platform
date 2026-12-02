@@ -23,6 +23,7 @@ import vacademy.io.assessment_service.features.assessment.dto.export.Leaderboard
 import vacademy.io.assessment_service.features.assessment.dto.export.MarkRankExportDto;
 import vacademy.io.assessment_service.features.assessment.dto.export.ParticipantsDetailExportDto;
 import vacademy.io.assessment_service.features.assessment.dto.export.RespondentExportDto;
+import vacademy.io.assessment_service.features.assessment.dto.export.ExportProfileColumn;
 import vacademy.io.assessment_service.features.assessment.dto.export.ResultExportColumnsDto;
 import vacademy.io.assessment_service.features.assessment.dto.export.ResultExportRowDto;
 import vacademy.io.assessment_service.features.assessment.dto.export.AiStudentReportStatusDto;
@@ -328,7 +329,7 @@ public class AdminExportManager {
         // Empty registration_source means "all sources" — used by the result
         // export feature to get every participant regardless of how they enrolled.
         if (filter.getRegistrationSource() == null || filter.getRegistrationSource().isEmpty()) {
-            return handleCaseForAllSourcesResultExport(instituteId, assessmentId, filter.getCustomFieldIds());
+            return handleCaseForAllSourcesResultExport(instituteId, assessmentId, filter);
         }
 
         // Determine whether to fetch participants for an open or closed assessment
@@ -422,18 +423,27 @@ public class AdminExportManager {
     // enriched result CSV: Name, Email, Marks Obtained, Total Marks, Percentage,
     // Rank, Duration, Attempt Date (converted to IST), followed by one column per
     // requested registration-form custom field — the details external participants
-    // filled in when they registered for a public assessment.
+    // filled in when they registered for a public assessment — and then the learner
+    // profile columns the admin ticked (system fields and institute custom fields).
     private ResponseEntity<byte[]> handleCaseForAllSourcesResultExport(String instituteId, String assessmentId,
-                                                                       List<String> requestedCustomFieldIds) {
+                                                                       AssessmentUserFilter filter) {
         List<ResultExportRowDto> participants = assessmentUserRegistrationRepository
                 .findAllEndedParticipantsForResultExport(assessmentId, instituteId);
 
         List<ExportCustomFieldColumn> customColumns =
-                resolveExportCustomFieldColumns(assessmentId, requestedCustomFieldIds);
+                resolveExportCustomFieldColumns(assessmentId, filter.getCustomFieldIds());
+
+        // Read before anything is written: if admin_core cannot answer, the admin gets an
+        // error instead of a file whose profile columns are silently blank.
+        ProfileColumns profile = loadProfileColumns(instituteId, filter,
+                participants.stream().map(ResultExportRowDto::getUserId).toList());
 
         StringBuilder csv = new StringBuilder();
         csv.append(String.join(",", RESULT_EXPORT_BASE_HEADERS));
         customColumns.forEach(column -> csv.append(",").append(escapeCsvField(column.header())));
+        List<String> writtenHeaders = new ArrayList<>(RESULT_EXPORT_BASE_HEADERS);
+        customColumns.forEach(column -> writtenHeaders.add(column.header()));
+        appendProfileHeaders(csv, profile, writtenHeaders);
         csv.append("\n");
 
         if (participants.isEmpty()) {
@@ -501,6 +511,7 @@ public class AdminExportManager {
             for (ExportCustomFieldColumn column : customColumns) {
                 csv.append(",").append(escapeCsvField(answers.get(column.fieldId())));
             }
+            appendProfileCells(csv, profile, p.getUserId());
             csv.append("\n");
         }
 
@@ -529,7 +540,14 @@ public class AdminExportManager {
                 learners.stream().map(EnrolledLearnerDto::getPackageSessionId)
                         .filter(Objects::nonNull).distinct().sorted().toList());
 
+        // Batch learners are institute learners, so unlike the registration-form fields
+        // their profile and custom-field columns are real data here — often exactly the
+        // parent contact the admin needs to chase a missed test.
+        ProfileColumns profile = loadProfileColumns(instituteId, filter,
+                learners.stream().map(EnrolledLearnerDto::getUserId).toList());
+
         StringBuilder csv = new StringBuilder(String.join(",", NOT_ATTEMPTED_EXPORT_HEADERS));
+        appendProfileHeaders(csv, profile, new ArrayList<>(NOT_ATTEMPTED_EXPORT_HEADERS));
         csv.append("\n");
 
         for (EnrolledLearnerDto learner : learners) {
@@ -538,8 +556,9 @@ public class AdminExportManager {
                     .append(escapeCsvField(learner.getEmail())).append(",")
                     .append(escapeCsvField(learner.getMobileNumber())).append(",")
                     .append(escapeCsvField(learner.getUsername())).append(",")
-                    .append(escapeCsvField(batch))
-                    .append("\n");
+                    .append(escapeCsvField(batch));
+            appendProfileCells(csv, profile, learner.getUserId());
+            csv.append("\n");
         }
 
         return ResponseEntity.ok()
@@ -565,6 +584,95 @@ public class AdminExportManager {
             return "";
         }
         return batchNames.getOrDefault(batchId, batchId);
+    }
+
+    /**
+     * The learner-profile columns of one export: system fields then institute custom
+     * fields, in the order the dialog listed them, plus each learner's values.
+     */
+    private record ProfileColumns(List<ExportProfileColumn> system, List<ExportProfileColumn> custom,
+                                  AdminCoreServiceClient.LearnerExportFields values) {
+        boolean isEmpty() {
+            return system.isEmpty() && custom.isEmpty();
+        }
+    }
+
+    /**
+     * Reads the ticked profile columns for every learner in the sheet. Nothing ticked means
+     * no admin_core call at all, so the plain result export costs exactly what it did.
+     */
+    private ProfileColumns loadProfileColumns(String instituteId, AssessmentUserFilter filter, List<String> userIds) {
+        List<ExportProfileColumn> system = cleanProfileColumns(filter.getSystemFieldColumns());
+        List<ExportProfileColumn> custom = cleanProfileColumns(filter.getLearnerCustomFieldColumns());
+        if (system.isEmpty() && custom.isEmpty()) {
+            return new ProfileColumns(system, custom, AdminCoreServiceClient.LearnerExportFields.empty());
+        }
+        AdminCoreServiceClient.LearnerExportFields values = adminCoreServiceClient.getLearnerExportFields(
+                instituteId,
+                userIds.stream().filter(Objects::nonNull).distinct().toList(),
+                system.stream().map(ExportProfileColumn::getKey).toList(),
+                custom.stream().map(ExportProfileColumn::getKey).toList());
+        return new ProfileColumns(system, custom, values);
+    }
+
+    /** Drops blank keys and repeats, and falls back to the key when a header is missing. */
+    private static List<ExportProfileColumn> cleanProfileColumns(List<ExportProfileColumn> requested) {
+        if (requested == null || requested.isEmpty()) {
+            return List.of();
+        }
+        Set<String> seen = new HashSet<>();
+        List<ExportProfileColumn> columns = new ArrayList<>();
+        for (ExportProfileColumn column : requested) {
+            if (column == null || column.getKey() == null || column.getKey().isBlank()
+                    || !seen.add(column.getKey())) {
+                continue;
+            }
+            String header = column.getHeader() != null && !column.getHeader().isBlank()
+                    ? column.getHeader().trim()
+                    : column.getKey();
+            columns.add(new ExportProfileColumn(column.getKey(), header));
+        }
+        return columns;
+    }
+
+    /**
+     * Appends the profile headers. The dialog already makes every label distinct from the
+     * other columns; the suffix here is only a safety net for an older or hand-made request,
+     * because a CSV with two identical headers loses one of them when read back.
+     */
+    private void appendProfileHeaders(StringBuilder csv, ProfileColumns profile, List<String> writtenHeaders) {
+        if (profile.isEmpty()) {
+            return;
+        }
+        Set<String> used = new HashSet<>();
+        writtenHeaders.forEach(header -> used.add(header.toLowerCase()));
+        List<ExportProfileColumn> all = new ArrayList<>(profile.system());
+        all.addAll(profile.custom());
+        for (ExportProfileColumn column : all) {
+            String candidate = column.getHeader();
+            int suffix = 1;
+            while (used.contains(candidate.toLowerCase())) {
+                candidate = column.getHeader() + (suffix == 1 ? " (Profile)" : " (Profile " + suffix + ")");
+                suffix++;
+            }
+            used.add(candidate.toLowerCase());
+            csv.append(",").append(escapeCsvField(candidate));
+        }
+    }
+
+    /** Appends one learner's profile cells; blank for anyone admin_core has nothing on. */
+    private void appendProfileCells(StringBuilder csv, ProfileColumns profile, String userId) {
+        if (profile.isEmpty()) {
+            return;
+        }
+        Map<String, String> system = userId == null ? null : profile.values().systemFields().get(userId);
+        Map<String, String> custom = userId == null ? null : profile.values().customFields().get(userId);
+        for (ExportProfileColumn column : profile.system()) {
+            csv.append(",").append(escapeCsvField(system == null ? null : system.get(column.getKey())));
+        }
+        for (ExportProfileColumn column : profile.custom()) {
+            csv.append(",").append(escapeCsvField(custom == null ? null : custom.get(column.getKey())));
+        }
     }
 
     /**

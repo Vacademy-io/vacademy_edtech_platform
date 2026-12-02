@@ -18,6 +18,15 @@
         "title": "Champs du formulaire d'inscription",
         "empty": "Cet examen ne recueille aucun détail supplémentaire lors de l'inscription."
     },
+    "systemFields": {
+        "title": "Champs système de l'apprenant",
+        "hint": "Issus du profil de chaque apprenant, nommés comme dans les Paramètres. Vides pour les participants qui ne sont pas des apprenants inscrits.",
+        "empty": "Aucun champ système n'est activé dans les Paramètres."
+    },
+    "learnerCustomFields": {
+        "title": "Champs personnalisés de l'apprenant",
+        "empty": "Aucun champ personnalisé n'est configuré dans les Paramètres."
+    },
     "exporting": "Exportation…",
     "exportCsvButton": "Exporter en CSV",
     "toasts": {
