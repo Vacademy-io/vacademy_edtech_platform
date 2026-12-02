@@ -45,6 +45,9 @@ from ..services.tutor.runtime.intents import detect_intent
 from ..services.tutor.runtime import prompts
 from ..services.tutor.runtime.revisit import fresh_check
 from ..services.tutor.runtime.summary import rewrite_rolling_summary
+from ..services.tutor import ai_session
+from ..services.tutor.slide_source import slide_in_package_session
+from ..services.tutor.ai_session import AttemptsExhausted
 from ..services.tutor import languages as tutor_langs
 from ..services.tutor import voice_cache
 from ..services.tutor.runtime.settings import TutorSettings, resolve_settings
@@ -268,6 +271,44 @@ def learner_availability(
                             institute_id=caller.institute_id, user_id=caller.user_id)
 
 
+@router.get("/v1/learner/slides/{slide_id}/ai-session", summary="An AI session slide for the learner: mode, limits, attempts used, best result")
+def learner_ai_session(
+    slide_id: str,
+    package_session_id: str = Query(...),
+    caller: Caller = Depends(_caller),
+    db: Session = Depends(db_dependency),
+) -> Dict[str, Any]:
+    _batch_access(db, caller, package_session_id)
+    if not slide_in_package_session(db, slide_id, package_session_id):
+        raise HTTPException(status_code=404, detail="Slide not found in this batch")
+    cfg = ai_session.config_for_slide(db, slide_id)
+    if cfg is None:
+        raise HTTPException(status_code=404, detail="Not an AI session slide")
+    used = ai_session.attempts_used(db, user_id=caller.user_id, slide_id=slide_id)
+    mine = next((p for p in ai_session.report(db, slide_id=slide_id, cfg=cfg)["learners"] if p["user_id"] == str(caller.user_id)), None)
+    return {
+        **cfg.public(),
+        "ready": svc.load_lesson(db, slide_id) is not None,
+        "attempts_used": used,
+        "attempts_left": (max(0, cfg.max_attempts - used) if cfg.max_attempts else None),
+        "best_score": mine["best_score"] if mine else None,
+        "latest_score": mine["latest_score"] if mine else None,
+        "passed": bool(mine and mine["passed"]),
+    }
+
+
+@router.get("/v1/sessions/{tutor_session_id}/ai-result", summary="The result of one AI session attempt (the caller's own)")
+def session_ai_result(tutor_session_id: str, caller: Caller = Depends(_caller), db: Session = Depends(db_dependency)) -> Dict[str, Any]:
+    ts = db.get(TutorSession, tutor_session_id)
+    if ts is None or str(ts.user_id) != str(caller.user_id):
+        raise HTTPException(status_code=404, detail="Session not found")
+    summ = ts.summary_json or {}
+    ai = summ.get("ai_session")
+    if not isinstance(ai, dict):
+        raise HTTPException(status_code=404, detail="Not an AI session")
+    return {"status": ts.status, "ai_session": ai, "result": summ.get("ai_result") or svc.ai_result(db, tutor_session_id, ai)}
+
+
 @router.get("/v1/learner/chapters/{chapter_id}/slides", summary="Ordered slides of a chapter with tutor readiness")
 def learner_chapter_slides(
     chapter_id: str,
@@ -306,6 +347,8 @@ def start_session(
         boot = svc.start_session(user_id=caller.user_id, institute_id=caller.institute_id,
                                  package_session_id=payload.package_session_id, slide_id=payload.slide_id,
                                  mode=payload.mode, language=payload.language)
+    except AttemptsExhausted as e:
+        raise HTTPException(status_code=409, detail={"code": "attempts_exhausted", "message": str(e)})
     except PermissionError as e:
         raise HTTPException(status_code=403, detail=str(e))
     except LookupError as e:
@@ -314,18 +357,24 @@ def start_session(
         raise HTTPException(status_code=400, detail=str(e))
     lesson: sm.LessonPlan = boot["lesson"]
     settings: TutorSettings = boot["settings"]
+    ai = boot.get("ai_session")
+    voice = boot.get("mode", payload.mode) == "VOICE"
+    # An AI session shows the animated teacher only when its author chose it.
+    with_face = voice and (ai is None or ai.get("experience") == "avatar")
     # A lesson with a face: mint the Motion Server token now, in the
     # background, so the browser's own request is a cache hit (1-9 s saved).
-    if (settings.avatar_provider == "spatius" and settings.avatar_id and spatius_service.available()
-            and payload.mode == "VOICE"):
+    if settings.avatar_provider == "spatius" and settings.avatar_id and spatius_service.available() and with_face:
         background.add_task(spatius_service.warm_session_token)
     return {
         "tutor_session_id": boot["tutor_session_id"],
+        # TEXT when the slide is text-only, whatever the client asked for.
+        "mode": boot.get("mode", payload.mode),
+        "ai_session": ai,
         "slide_id": lesson.slide_id,
         "slide_title": lesson.slide_title,
         "language": boot["language"],
         # Languages the learner may switch to during the lesson (course setting).
-        "languages": settings.language_pair,
+        "languages": tutor_langs.pair(lesson.language) if ai else settings.language_pair,
         "resumed": boot["resumed"],
         "teacher_name": settings.teacher_name,
         "teacher_avatar_file_id": settings.teacher_avatar_file_id,
@@ -336,7 +385,7 @@ def start_session(
         # Premium teacher avatar: the client asks for a session token when this is set.
         "avatar": ({"provider": "spatius", "avatar_id": settings.avatar_id, "app_id": spatius_service.app_id()}
                    if settings.avatar_provider == "spatius" and settings.avatar_id and spatius_service.available()
-                   and payload.mode == "VOICE" else None),
+                   and with_face else None),
     }
 
 
@@ -456,6 +505,7 @@ async def tutor_socket(websocket: WebSocket, tutor_session_id: str) -> None:
         live_model: Optional[str] = ctx.get("live_model")
         max_seconds = int(ctx.get("max_seconds") or SESSION_MAX_SECONDS)
         is_demo = bool(ctx.get("demo"))
+        ai_cfg: Optional[Dict[str, Any]] = ctx.get("ai_session") or None
         # Natural teaching: the arm frozen on the session when it was created
         # (summary_json.natural), never re-resolved here; never for a demo.
         natural = bool(ctx.get("natural", False)) and not is_demo
@@ -803,6 +853,12 @@ async def tutor_socket(websocket: WebSocket, tutor_session_id: str) -> None:
             qr = svc.quiz_results(lesson, attempt_log)
             if qr:
                 frame["quiz_results"] = qr
+            if ai_cfg:
+                # An AI session: the attempt's score, and whether it passes
+                # (the client completes the slide only on a pass when scored).
+                res = await asyncio.to_thread(svc.ai_result_now, tutor_session_id, ai_cfg)
+                if res:
+                    frame["ai_result"] = res
             await _send(frame)
 
         # ── weak-concept revisits (design §6.6) ──
@@ -1782,7 +1838,7 @@ async def tutor_socket(websocket: WebSocket, tutor_session_id: str) -> None:
                         _save()
                     await _send({"type": "pace", "pace": pace})
                 new_lang = msg.get("language")
-                if new_lang in (tutor_langs.pair(lesson.language) if is_demo else settings.language_pair) and new_lang != lang:
+                if new_lang in (tutor_langs.pair(lesson.language) if (is_demo or ai_cfg) else settings.language_pair) and new_lang != lang:
                     lang = new_lang
                     if warmup is None:
                         _save()

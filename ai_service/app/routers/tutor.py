@@ -272,9 +272,55 @@ async def recompile_slide(
     if not slide_belongs_to_institute(db, slide_id, caller.institute_id):
         raise HTTPException(status_code=404, detail="Slide not found in this institute")
     p = payload or RecompileOptions()
+    # An AI session slide is built in the language its author chose, without
+    # generated images (its board is the question or the scene), unless the
+    # request says otherwise.
+    from ..services.tutor import ai_session
+    cfg = ai_session.config_for_slide(db, slide_id)
+    if cfg is not None:
+        missing = ai_session.ready_to_compile(cfg)
+        if missing:
+            raise HTTPException(status_code=422, detail=missing)
+        updates = {}
+        if "language" not in p.model_fields_set:
+            updates["language"] = cfg.language
+        if "generate_images" not in p.model_fields_set:
+            updates["generate_images"] = cfg.mode == "teach"
+        if updates:
+            p = p.model_copy(update=updates)
+            # model_copy does not mark updated fields as set; _compiler reads the set.
+            p.model_fields_set.update(updates.keys())
     _preflight(db, caller.institute_id, [slide_id], p, force=True)
     compiler = _compiler(db, caller, package_of_slide(db, slide_id) or "", p, force=True)
     return _sse(compiler, [slide_id])
+
+
+@router.get("/slides/{slide_id}/ai-session/report", summary="AI session slide: who attempted it, scores, minutes")
+def ai_session_report(slide_id: str, caller: Caller = Depends(_caller), db: Session = Depends(db_dependency)) -> Dict[str, Any]:
+    from ..services.tutor import ai_session
+    if not slide_belongs_to_institute(db, slide_id, caller.institute_id):
+        raise HTTPException(status_code=404, detail="Slide not found in this institute")
+    # The draft config when nothing is published yet, so the editor can show the report tab.
+    cfg = ai_session.config_for_slide(db, slide_id) or ai_session.config_for_slide(db, slide_id, published=False)
+    if cfg is None:
+        raise HTTPException(status_code=404, detail="Not an AI session slide")
+    from ..services.tutor import plan_store
+    plan = plan_store.latest_plan(db, slide_id)
+    return {**ai_session.report(db, slide_id=slide_id, cfg=cfg),
+            "plan_status": plan.status if plan else None, "plan_error": getattr(plan, "error", None) if plan else None}
+
+
+@router.get("/slides/{slide_id}/ai-session/sessions/{tutor_session_id}/transcript",
+            summary="AI session slide: one attempt's conversation")
+def ai_session_transcript(slide_id: str, tutor_session_id: str, caller: Caller = Depends(_caller),
+                          db: Session = Depends(db_dependency)) -> Dict[str, Any]:
+    from ..services.tutor import ai_session
+    if not slide_belongs_to_institute(db, slide_id, caller.institute_id):
+        raise HTTPException(status_code=404, detail="Slide not found in this institute")
+    lines = ai_session.transcript(db, tutor_session_id=tutor_session_id, slide_id=slide_id)
+    if lines is None:
+        raise HTTPException(status_code=404, detail="Attempt not found on this slide")
+    return {"tutor_session_id": tutor_session_id, "lines": lines}
 
 
 @router.get("/packages/{package_id}/plans", response_model=PackagePlansResponse,
