@@ -287,9 +287,11 @@ export const MegaMenuNavItem: React.FC<MegaMenuNavItemProps> = ({
     sb ? (
       <>
         <span className="min-w-0 flex-1">
-          <span className={SB.SIDEBAR_STREAM_TITLE}>{siteT(stream.title)}</span>
+          <span className={SB.SIDEBAR_STREAM_HEAD}>
+            <span className={SB.SIDEBAR_STREAM_TITLE}>{siteT(stream.title)}</span>
+            {stream.comingSoon && <ComingSoonTag />}
+          </span>
           {stream.subtitle && <span className={SB.SIDEBAR_STREAM_SUB}>{siteT(stream.subtitle)}</span>}
-          {stream.comingSoon && <ComingSoonTag className="mt-1.5" />}
         </span>
         <ArrowRight aria-hidden="true" weight="bold" className={SB.sidebarStreamArrow(isSelected)} />
       </>
@@ -364,7 +366,7 @@ export const MegaMenuNavItem: React.FC<MegaMenuNavItemProps> = ({
           <MegaItemIcon item={cat} className={SB.SIDEBAR_CARD_ICON} initialClassName="text-lg" />
         ) : (
           <span aria-hidden="true" className={SB.SIDEBAR_CARD_ICON_PLAIN}>
-            <BookOpen className="size-6" />
+            <BookOpen className={SB.SIDEBAR_CARD_GLYPH} />
           </span>
         )}
         <span className="min-w-0 flex-1">
