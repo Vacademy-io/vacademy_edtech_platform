@@ -57,6 +57,7 @@ import {
     saveAgent,
     voicePreviewUrl,
     MAX_KNOWLEDGE_CHARS,
+    agentLanguageOptions,
     systemPromptTemplate,
     type AiAgent,
 } from '../-services/ai-agents';
@@ -339,11 +340,21 @@ export function AiAgentEditorDialog({
                         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                             <div className="space-y-1.5">
                                 <Label>Language</Label>
-                                <Input
-                                    value={draft.language ?? ''}
-                                    placeholder="hinglish | hi | en"
-                                    onChange={(e) => patch({ language: e.target.value })}
-                                />
+                                <Select
+                                    value={draft.language || 'hinglish'}
+                                    onValueChange={(v) => patch({ language: v })}
+                                >
+                                    <SelectTrigger>
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {agentLanguageOptions(draft.language).map((o) => (
+                                            <SelectItem key={o.value} value={o.value}>
+                                                {o.label}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
                             </div>
                             <div className="space-y-1.5">
                                 <Label>Voice engine</Label>

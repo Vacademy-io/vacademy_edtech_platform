@@ -74,6 +74,13 @@ export function agentLanguageLabel(language?: string | null): string {
     return v.charAt(0).toUpperCase() + v.slice(1);
 }
 
+/** The language picker's options; an older free-text value stays selectable. */
+export function agentLanguageOptions(current?: string | null): { value: string; label: string }[] {
+    const v = (current || '').trim();
+    if (!v || AGENT_LANGUAGES.some((o) => o.value === v)) return AGENT_LANGUAGES;
+    return [...AGENT_LANGUAGES, { value: v, label: agentLanguageLabel(v) }];
+}
+
 /** A voice id as a name ("meera" → "Meera"); exact resource names (Google voices) stay as they are. */
 export function agentVoiceLabel(voice?: string | null): string {
     const v = (voice || 'priya').trim();
