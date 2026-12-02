@@ -394,8 +394,20 @@ export const handleExportResultCSV = async (
     // tables at all and so needs the tab's own scope (batch source + PENDING, plus
     // whatever batch chips and name search are on screen) rather than the
     // all-sources result scope below.
-    notAttemptedScope?: { batches: string[]; name: string }
+    notAttemptedScope?: { batches: string[]; name: string },
+    // Learner profile columns from admin_core, appended after everything else. Empty
+    // lists mean none — the backend then never calls admin_core for this export.
+    profileColumns?: {
+        system: Array<{ key: string; label: string }>;
+        custom: Array<{ key: string; label: string }>;
+    }
 ) => {
+    const toWire = (columns: Array<{ key: string; label: string }> | undefined) =>
+        (columns ?? []).map((column) => ({ key: column.key, header: column.label }));
+    const profile = {
+        system_field_columns: toWire(profileColumns?.system),
+        learner_custom_field_columns: toWire(profileColumns?.custom),
+    };
     const response = await authenticatedAxiosInstance({
         method: 'POST',
         url: GET_EXPORT_CSV_URL_SUBMISSIONS_LIST,
@@ -412,6 +424,7 @@ export const handleExportResultCSV = async (
                   batches: notAttemptedScope.batches,
                   status: ['ACTIVE'],
                   custom_field_ids: null,
+                  ...profile,
                   sort_columns: {},
               }
             : {
@@ -422,6 +435,7 @@ export const handleExportResultCSV = async (
                   batches: [],
                   status: ['ACTIVE'],
                   custom_field_ids: customFieldIds ?? null,
+                  ...profile,
                   sort_columns: {},
               },
     });
