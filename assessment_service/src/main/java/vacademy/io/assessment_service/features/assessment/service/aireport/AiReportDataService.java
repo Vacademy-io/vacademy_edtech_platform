@@ -180,6 +180,10 @@ public class AiReportDataService {
                 .potential(potential(questions, klass, score, maxScore))
                 .markingNote(markingNote(structure.questions()))
                 .ai(ai != null ? ai : objectMapper.createObjectNode())
+                .performanceRemark(safe(() -> {
+                    PerformanceRemarks remarks = adminCoreServiceClient.getPerformanceRemarks(instituteId);
+                    return remarks == null ? null : remarks.remarkFor(score, maxScore);
+                }))
                 .build();
     }
 

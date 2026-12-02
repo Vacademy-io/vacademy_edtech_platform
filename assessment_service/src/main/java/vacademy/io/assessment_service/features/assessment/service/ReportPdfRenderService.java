@@ -63,6 +63,10 @@ public class ReportPdfRenderService {
     @Autowired
     private StudentAttemptRepository studentAttemptRepository;
 
+    /** The institute's performance remarks (Settings → Assessment), for the PERFORMANCE card. */
+    @Autowired
+    private vacademy.io.assessment_service.features.client.AdminCoreServiceClient adminCoreServiceClient;
+
     @Value("${assessment.report.v2.enabled:true}")
     private boolean reportV2Enabled;
 
@@ -162,7 +166,20 @@ public class ReportPdfRenderService {
                 .hideYourAnswer(!options.showYourAnswer())
                 .hideCorrectAnswer(!options.showCorrectAnswer())
                 .hideExplanation(!options.showExplanation())
+                .performanceRemarks(performanceRemarks(ctx.getInstituteId()))
                 .build());
+    }
+
+    /** The institute's remarks; none (the percentile label stays) when unset or unreadable. */
+    private vacademy.io.assessment_service.features.assessment.service.aireport.PerformanceRemarks performanceRemarks(
+            String instituteId) {
+        if (instituteId == null || adminCoreServiceClient == null) return null;
+        try {
+            return adminCoreServiceClient.getPerformanceRemarks(instituteId);
+        } catch (Exception e) {
+            log.warn("[report-v2] performance remarks unavailable for institute {}: {}", instituteId, e.getMessage());
+            return null;
+        }
     }
 
     /** The student's display name only exists on the cohort leaderboard rows — match by attempt id. */
