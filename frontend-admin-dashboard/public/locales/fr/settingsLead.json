@@ -13,7 +13,7 @@
     },
     "enableCard": {
         "title": "Système de gestion des leads",
-        "description": "Détermine si le scoring des leads, les badges de niveau et l'onglet des leads dans la barre latérale sont visibles pour tout l'établissement. La désactivation masque toute l'interface des leads sans supprimer les données.",
+        "description": "Affiche le score des leads dans les listes de leads, le tableau des leads, les relances, les demandes et les contacts. La désactivation masque les scores et les options ci-dessous sans supprimer de données. Le menu Leads s'affiche ou se masque dans les paramètres d'affichage.",
         "enabled": "Activé",
         "disabled": "Désactivé"
     },
@@ -70,7 +70,7 @@
     },
     "saveButton": {
         "saving": "Enregistrement…",
-        "save": "Enregistrer les paramètres de notation"
+        "save": "Enregistrer les paramètres"
     },
     "terminologyCard": {
         "title": "Terminologie",

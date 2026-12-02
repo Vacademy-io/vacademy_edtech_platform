@@ -18,7 +18,9 @@
         "showInFilterAriaLabel": "Afficher dans le filtre de statut",
         "hideFromFilterAriaLabel": "Masquer du filtre de statut",
         "showInFilterTitle": "Masqué du filtre de statut — cliquez pour l’afficher",
-        "hideFromFilterTitle": "Affiché dans le filtre de statut — cliquez pour le masquer"
+        "hideFromFilterTitle": "Affiché dans le filtre de statut — cliquez pour le masquer",
+        "moveUp": "Monter",
+        "moveDown": "Descendre"
     },
     "addStatus": "Ajouter un statut",
     "footer": {

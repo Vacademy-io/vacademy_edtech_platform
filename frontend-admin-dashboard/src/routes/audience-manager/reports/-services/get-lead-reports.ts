@@ -6,6 +6,7 @@
  */
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { GET_COUNSELOR_PERFORMANCE, GET_LEAD_REPORT_SUMMARY } from '@/constants/urls';
+import { normalizeCounselorPerformance, normalizeLeadReportSummary } from './normalize-lead-reports';
 
 // ── Lead summary ────────────────────────────────────────────────────────
 
@@ -75,7 +76,7 @@ export async function fetchLeadReportSummary(
     const { data } = await authenticatedAxiosInstance.get(GET_LEAD_REPORT_SUMMARY, {
         params: { instituteId, fromDate, toDate, teamId, counsellorUserId, audienceId },
     });
-    return data;
+    return normalizeLeadReportSummary(data);
 }
 
 // ── Counsellor performance ─────────────────────────────────────────────
@@ -120,5 +121,5 @@ export async function fetchCounselorPerformance(
     const { data } = await authenticatedAxiosInstance.get(GET_COUNSELOR_PERFORMANCE, {
         params: { instituteId, fromDate, toDate, teamId, counsellorUserId, audienceId },
     });
-    return data;
+    return normalizeCounselorPerformance(data);
 }

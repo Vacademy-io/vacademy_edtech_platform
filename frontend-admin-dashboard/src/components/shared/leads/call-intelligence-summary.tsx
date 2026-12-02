@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { Sparkle, Star, ChartBar } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import { useGetUserBasicDetails } from '@/services/get_user_basic_details';
@@ -38,6 +39,8 @@ interface TeamProps {
 type Props = CounsellorProps | TeamProps;
 
 const fmt = (n?: number | null): string => (n == null ? '—' : n.toFixed(1));
+/** CONNECTED_POSITIVE → connectedPositive, the Call Intelligence report's status keys. */
+const statusKey = (k: string) => k.toLowerCase().replace(/_([a-z])/g, (_, c: string) => c.toUpperCase());
 
 function ratingTone(score?: number | null): string {
     if (score == null) return 'text-neutral-500';
@@ -57,6 +60,8 @@ function Metric({ label, value, tone }: { label: string; value: string; tone?: s
 
 export function CallIntelligenceSummary(props: Props) {
     const featureEnabled = useCallIntelligenceEnabled();
+    const { t } = useTranslation('crmPages');
+    const { t: tStatus } = useTranslation('audienceManagerCallIntelligenceTab');
     const { mode, fromMillis, toMillis, className, nameByUserId } = props;
     const counsellorUserId = mode === 'counsellor' ? props.counsellorUserId : undefined;
     const instituteId = mode === 'team' ? props.instituteId : undefined;
@@ -104,21 +109,24 @@ export function CallIntelligenceSummary(props: Props) {
         <div className={cn('rounded-lg border border-primary-100 bg-primary-50/40 p-4', className)}>
             <div className="mb-3 flex items-center gap-1.5 text-body font-medium text-primary-700">
                 <Sparkle className="size-4" weight="fill" />
-                Call intelligence
+                {t('callIntelligenceSummary.title')}
                 <span className="text-caption font-normal text-neutral-500">
-                    · {data.totalAnalyzed} analyzed
+                    {t('callIntelligenceSummary.analyzed', { count: data.totalAnalyzed })}
                 </span>
             </div>
 
             <div className="flex flex-wrap gap-6">
-                <Metric label="Analyzed calls" value={String(data.totalAnalyzed)} />
                 <Metric
-                    label="Avg caller rating"
+                    label={t('callIntelligenceSummary.analyzedCalls')}
+                    value={String(data.totalAnalyzed)}
+                />
+                <Metric
+                    label={t('callIntelligenceSummary.avgCallerRating')}
                     value={fmt(data.avgCallerSelfGoalRating)}
                     tone={ratingTone(data.avgCallerSelfGoalRating)}
                 />
                 <Metric
-                    label="Avg outcome rating"
+                    label={t('callIntelligenceSummary.avgOutcomeRating')}
                     value={fmt(data.avgCallOutputRating)}
                     tone={ratingTone(data.avgCallOutputRating)}
                 />
@@ -131,7 +139,10 @@ export function CallIntelligenceSummary(props: Props) {
                             key={k}
                             className="rounded-full bg-white px-2 py-0.5 text-caption text-neutral-600"
                         >
-                            {k.replace(/_/g, ' ').toLowerCase()}: {v}
+                            {tStatus(`status.${statusKey(k)}`, {
+                                defaultValue: k.replace(/_/g, ' ').toLowerCase(),
+                            })}
+                            : {v}
                         </span>
                     ))}
                 </div>
@@ -141,7 +152,7 @@ export function CallIntelligenceSummary(props: Props) {
                 <div className="mt-4">
                     <div className="mb-1 flex items-center gap-1.5 text-caption font-semibold uppercase tracking-wide text-neutral-500">
                         <ChartBar className="size-3.5" />
-                        By counsellor
+                        {t('callIntelligenceSummary.byCounsellor')}
                     </div>
                     <ul className="divide-y divide-neutral-100">
                         {perCounsellor.map((c) => (
@@ -153,7 +164,7 @@ export function CallIntelligenceSummary(props: Props) {
                                     {resolvedNames.get(c.counsellorUserId) ?? c.counsellorUserId}
                                 </span>
                                 <span className="flex items-center gap-3 text-caption text-neutral-500">
-                                    <span>{c.totalAnalyzed} calls</span>
+                                    <span>{t('callIntelligenceSummary.calls', { count: c.totalAnalyzed })}</span>
                                     <span
                                         className={cn(
                                             'flex items-center gap-1',

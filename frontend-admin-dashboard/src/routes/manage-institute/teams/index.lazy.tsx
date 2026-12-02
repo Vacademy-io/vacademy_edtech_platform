@@ -231,7 +231,12 @@ function RouteComponent() {
     // ---- Sub-orgs ---------------------------------------------------------------------
     const { data: userSubOrgLinks } = useQuery({
         queryKey: ['SUB_ORG_USER_LINKS', instituteId],
-        queryFn: () => listUserSubOrgLinks(instituteId!),
+        // A body that is not a list (an error page, an older backend) must not take the
+        // whole Teams page down: the sub-org column and filter just come up empty.
+        queryFn: async () => {
+            const links = await listUserSubOrgLinks(instituteId!);
+            return Array.isArray(links) ? links : [];
+        },
         enabled: !!instituteId,
         staleTime: 5 * 60 * 1000,
     });

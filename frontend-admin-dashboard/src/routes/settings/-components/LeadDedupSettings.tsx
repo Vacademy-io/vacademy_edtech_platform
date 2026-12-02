@@ -723,7 +723,9 @@ export default function LeadDedupSettings() {
                                                     })}
                                                 </Label>
                                                 <p className="text-xs text-muted-foreground">
-                                                    {t('repeatLead.reattempt.tier.hint')}
+                                                    {t('repeatLead.reattempt.tier.hint', {
+                                                        tier: terminology.tier,
+                                                    })}
                                                 </p>
                                                 <Select
                                                     value={repeatLead.reattempt.tier ?? KEEP_TIER}

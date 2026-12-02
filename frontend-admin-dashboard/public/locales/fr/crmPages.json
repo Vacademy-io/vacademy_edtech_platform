@@ -850,5 +850,33 @@
         "note": "Note",
         "noteTitle": "Add note",
         "nextFollowUp": "Next follow-up"
+    },
+    "callIntelligenceSummary": {
+        "title": "Intelligence d'appel",
+        "analyzed": "· {{count}} analysés",
+        "analyzedCalls": "Appels analysés",
+        "avgCallerRating": "Note moyenne de l'appelant",
+        "avgOutcomeRating": "Note moyenne du résultat",
+        "byCounsellor": "Par conseiller",
+        "calls_one": "{{count}} appel",
+        "calls_other": "{{count}} appels"
+    },
+    "teamCoaching": {
+        "title": "Coaching d'équipe",
+        "analyzedAcrossTeam_one": "· {{count}} appel analysé pour toute l'équipe",
+        "analyzedAcrossTeam_other": "· {{count}} appels analysés pour toute l'équipe",
+        "avgCaller": "Moy. appelant",
+        "avgOutcome": "Moy. résultat",
+        "whereToImprove": "Où l'équipe peut progresser",
+        "canImprove": "Peut progresser :",
+        "coachingThemes": "Thèmes de coaching récurrents",
+        "topObjections": "Objections les plus fréquentes de l'équipe",
+        "handled": "traitées {{handled}}/{{total}}"
+    },
+    "teamPicker": {
+        "allTeams": "Toutes mes équipes",
+        "myTeamFallback": "Mon équipe",
+        "myTeamSuffix": "{{name}} (mon équipe)",
+        "ariaLabel": "Filtrer par équipe"
     }
 }

@@ -23,7 +23,7 @@
             },
             "ai": {
                 "label": "Appels de l'agent IA",
-                "help": "Appels passés par l'agent vocal IA (Aavtaar)."
+                "help": "Appels passés par un agent vocal IA, quel que soit le fournisseur."
             }
         },
         "minDuration": {

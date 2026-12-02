@@ -215,7 +215,7 @@ export default function LeadTiersManager() {
                                                     min_score: Number.isFinite(n) ? n : null,
                                                 });
                                             }}
-                                            className="h-8 w-20 text-xs"
+                                            className="h-8 w-24 text-xs"
                                             aria-label={t('row.fromScoreAriaLabel', {
                                                 name: r.label || t('row.tierFallback'),
                                             })}

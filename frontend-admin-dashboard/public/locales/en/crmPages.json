@@ -850,5 +850,33 @@
         "note": "Note",
         "noteTitle": "Add note",
         "nextFollowUp": "Next follow-up"
+    },
+    "callIntelligenceSummary": {
+        "title": "Call intelligence",
+        "analyzed": "· {{count}} analyzed",
+        "analyzedCalls": "Analyzed calls",
+        "avgCallerRating": "Avg caller rating",
+        "avgOutcomeRating": "Avg outcome rating",
+        "byCounsellor": "By counsellor",
+        "calls_one": "{{count}} call",
+        "calls_other": "{{count}} calls"
+    },
+    "teamCoaching": {
+        "title": "Team coaching",
+        "analyzedAcrossTeam_one": "· {{count}} call analyzed across the team",
+        "analyzedAcrossTeam_other": "· {{count}} calls analyzed across the team",
+        "avgCaller": "Avg caller",
+        "avgOutcome": "Avg outcome",
+        "whereToImprove": "Where the team can improve",
+        "canImprove": "Can improve:",
+        "coachingThemes": "Recurring coaching themes",
+        "topObjections": "Objections the team hits most",
+        "handled": "handled {{handled}}/{{total}}"
+    },
+    "teamPicker": {
+        "allTeams": "All my teams",
+        "myTeamFallback": "My team",
+        "myTeamSuffix": "{{name}} (my team)",
+        "ariaLabel": "Filter by team"
     }
 }
