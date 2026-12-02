@@ -874,7 +874,15 @@ def start_session(
         pair = (tutor_langs.pair(lesson.language) if (ai_cfg is not None or (guest and target_slide.startswith("demo:")))
                 else settings.language_pair)
         lang = language if language in pair else (st.preferred_language if settings.session_language == "learner" and st.preferred_language in pair else settings.course_language)
-        # Every attempt at an AI session starts from its first step.
+        # Every attempt at an AI session starts from its first step. The saved
+        # place in this slide is cleared too: the socket re-reads it when it
+        # opens (boot_context), and a finished earlier attempt would otherwise
+        # put the new one straight at "slide done" with a score of 0. A
+        # reconnect during THIS attempt still resumes from what it saves.
+        if ai_cfg is not None and st.progress_json and target_slide in st.progress_json:
+            prog = dict(st.progress_json)
+            prog.pop(target_slide, None)
+            st.progress_json = prog
         pointer = None if ai_cfg is not None else resume_position(db, lesson, st)
         resumed = pointer is not None
         if pointer is None:
