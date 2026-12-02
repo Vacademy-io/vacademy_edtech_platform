@@ -767,6 +767,8 @@ def boot_context(tutor_session_id: str) -> Optional[Dict[str, Any]]:
             # Natural teaching, frozen at session creation (pre-feature
             # sessions have no key = off; a demo is always off).
             "natural": session_natural(ts.summary_json),
+            # An AI session slide's public config (mode, scored, pass mark, steps).
+            "ai_session": (ts.summary_json or {}).get("ai_session") or None,
             "warmup_seen": warmup_seen,
         }
 
@@ -822,7 +824,11 @@ def start_session(
             raise ValueError("Batch not found")
         package_id, package_name = pkg if pkg else ("", "Tutezy demo")
         settings = resolve_settings(db, package_id=package_id, institute_id=institute_id)
-        if not settings.enabled and not guest:
+        # An AI session slide is its own opt-in: it runs whether or not the
+        # course has Tutor Mode (the conversion of ordinary slides) on.
+        from .. import ai_session
+        ai_cfg = None if guest else ai_session.config_for_slide(db, slide_id)
+        if not settings.enabled and not guest and ai_cfg is None:
             raise PermissionError("Tutor mode is not enabled for this course")
         st = get_or_create_state(db, user_id=user_id, package_session_id=package_session_id, institute_id=institute_id)
         target_slide = slide_id or st.current_slide_id
@@ -840,13 +846,23 @@ def start_session(
         # A demo / studio lesson is taught in the languages ITS plan was
         # compiled in (a Kannada studio lesson on an English demo institute),
         # not in the demo institute's course pair.
-        pair = (tutor_langs.pair(lesson.language) if guest and target_slide.startswith("demo:")
+        ai_used = 0
+        if ai_cfg is not None:
+            # Attempts are counted before anything is created; text-only
+            # sessions never open the voice path.
+            ai_used = ai_session.check_attempts(db, ai_cfg, user_id=user_id, slide_id=target_slide)
+            if ai_cfg.experience == "text":
+                mode = "TEXT"
+        pair = (tutor_langs.pair(lesson.language) if (ai_cfg is not None or (guest and target_slide.startswith("demo:")))
                 else settings.language_pair)
         lang = language if language in pair else (st.preferred_language if settings.session_language == "learner" and st.preferred_language in pair else settings.course_language)
-        pointer = resume_position(db, lesson, st)
+        # Every attempt at an AI session starts from its first step.
+        pointer = None if ai_cfg is not None else resume_position(db, lesson, st)
         resumed = pointer is not None
         if pointer is None:
             pointer = Pointer()
+        if ai_cfg is not None and ai_cfg.language in pair and language not in pair:
+            lang = ai_cfg.language
         chat = ChatSessionRepository(db).create_session(
             user_id=user_id, institute_id=institute_id, context_type="tutor",
             context_meta={"package_session_id": package_session_id, "package_id": package_id, "slide_id": target_slide,
@@ -861,8 +877,13 @@ def start_session(
             # `natural` is frozen here (never bumped: demo reconnects reuse the
             # session) so a mid-session admin flip cannot split the session's
             # behaviour from its telemetry. Public demos never get it.
-            summary_json={"turns": 0, "natural": 1 if (settings.natural_teaching and not guest) else 0,
-                          **({"demo": True, "learner_name": guest.get("name"), "max_minutes": guest.get("minutes")} if guest else {})},
+            summary_json={"turns": 0, "natural": 1 if (settings.natural_teaching and not guest and ai_cfg is None) else 0,
+                          **({"demo": True, "learner_name": guest.get("name"), "max_minutes": guest.get("minutes")} if guest else {}),
+                          # AI session slide: its own time limit, and what is
+                          # needed to score the attempt when it ends.
+                          **({"max_minutes": ai_cfg.max_minutes,
+                              "ai_session": {**ai_cfg.public(), "steps": lesson.total_concepts, "attempt_no": ai_used + 1}}
+                             if ai_cfg is not None else {})},
         )
         db.add(ts)
         st.current_slide_id = target_slide
@@ -874,6 +895,8 @@ def start_session(
             "package_name": package_name, "settings": settings, "lesson": lesson, "pointer": pointer,
             "resumed": resumed, "language": lang, "learner_name": name, "state": state_dict(st),
             "natural": bool(ts.summary_json.get("natural")),
+            "mode": mode,
+            "ai_session": ({**ai_cfg.public(), "attempts_used": ai_used, "attempt_no": ai_used + 1} if ai_cfg is not None else None),
         }
 
 
@@ -1174,6 +1197,22 @@ def add_avatar_diag(tutor_session_id: str, msg: Dict[str, Any]) -> None:
         pass
 
 
+def ai_result(db: Session, tutor_session_id: str, ai: Dict[str, Any]) -> Dict[str, Any]:
+    """An AI session attempt's result so far, from the session's frozen config."""
+    from .. import ai_session
+    cfg = ai_session.AiSessionConfig(scored=bool(ai.get("scored")), pass_mark=int(ai.get("pass_mark") or ai_session.DEFAULT_PASS_MARK))
+    return ai_session.result_for(db, tutor_session_id=tutor_session_id, total_steps=int(ai.get("steps") or 0), cfg=cfg)
+
+
+def ai_result_now(tutor_session_id: str, ai: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    try:
+        with db_session() as db:
+            return ai_result(db, tutor_session_id, ai)
+    except Exception:  # noqa: BLE001
+        logger.warning("ai session result failed for %s", tutor_session_id, exc_info=True)
+        return None
+
+
 def end_session(*, tutor_session_id: str, user_id: str, package_session_id: str, lesson: Optional[LessonPlan],
                 pointer: Optional[Pointer], status: str = "ENDED") -> Dict[str, Any]:
     """Close the session, stamp minutes, write a short rolling summary from the
@@ -1201,6 +1240,8 @@ def end_session(*, tutor_session_id: str, user_id: str, package_session_id: str,
             attempts = db.query(TutorConceptAttempt).filter(TutorConceptAttempt.tutor_session_id == tutor_session_id).all()
             scored = [float(a.score) for a in attempts if a.score is not None]
             summ["avg_score"] = round(sum(scored) / len(scored), 3) if scored else None
+            if isinstance(summ.get("ai_session"), dict):
+                summ["ai_result"] = ai_result(db, tutor_session_id, summ["ai_session"])
             ts.summary_json = summ
             st = db.query(TutorLearnerState).filter(TutorLearnerState.user_id == user_id,
                                                     TutorLearnerState.package_session_id == package_session_id).first()

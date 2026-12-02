@@ -232,6 +232,20 @@ def _document(db: Session, src: SlideSource, source_id: str) -> None:
         return
     dtype, data, published = row[0] or "", row[1] or "", row[2] or ""
     body = published or data
+    if dtype.upper() == "AI_SESSION":
+        # An authored AI session: the teacher's brief is the source, and the
+        # mode picks the compile style (lesson / interview / practice).
+        from . import ai_session
+        cfg = ai_session.parse_config(body)
+        if cfg is None or ai_session.ready_to_compile(cfg):
+            src.kind = "other"
+            src.text_note = (ai_session.ready_to_compile(cfg) if cfg else None) or "This AI session has no brief yet."
+            return
+        src.kind = "document"
+        src.style = cfg.style
+        src.text = ai_session.source_text(cfg, src.title)
+        src.content_hash = _hash("ai_session", src.title, src.text, cfg.language, cfg.style)
+        return
     if dtype.upper() in ("HTML", "DOC") and body and not _UUID_RE.match(body.strip()):
         src.kind = "document"
         src.text = html_to_text(body)
