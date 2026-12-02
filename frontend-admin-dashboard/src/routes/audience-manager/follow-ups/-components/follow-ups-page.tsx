@@ -267,7 +267,7 @@ const FollowUpsContent = () => {
     // Lead settings → "Overdue by date, not time": Overdue/Today split at the start of
     // today instead of now — tiles, list and export all take the same windows.
     const overdueByDate = leadSettings.followUpFields.overdueByDate;
-    const showScore = showOps && leadSettings.enabled && leadSettings.showScoreInEnquiryTable;
+    const showScore = showOps && leadSettings.showScoreInEnquiryTable;
     const { statuses: leadStatusCatalog } = useLeadStatuses();
 
     const [noteTarget, setNoteTarget] = useState<{

@@ -289,7 +289,7 @@ const LeadBoardContent = () => {
 
     const leadSettings = useLeadSettings();
     const showOps = !leadSettings.isLoading && leadSettings.enabled;
-    const showScore = showOps && leadSettings.enabled && leadSettings.showScoreInEnquiryTable;
+    const showScore = showOps && leadSettings.showScoreInEnquiryTable;
 
     // Status catalog → board columns. The picker persists hidden status keys per
     // user, same mechanism as the table's "Manage Column".
