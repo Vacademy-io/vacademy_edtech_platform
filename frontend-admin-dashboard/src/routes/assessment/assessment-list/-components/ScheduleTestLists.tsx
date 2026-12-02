@@ -68,8 +68,7 @@ const ScheduleTestLists: React.FC<ScheduleTestListsProps> = ({
                                 // Only in the flat "All tests" view; in folder views the scope already names it.
                                 folderName={
                                     folderUi.showFolderChip
-                                        ? folderUi.foldersById[folderIdOf(item.assessment_id) ?? '']
-                                              ?.name
+                                        ? folderUi.folderLabel(folderIdOf(item.assessment_id) ?? '')
                                         : undefined
                                 }
                             />

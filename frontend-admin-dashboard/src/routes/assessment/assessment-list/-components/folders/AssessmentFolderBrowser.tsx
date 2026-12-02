@@ -3,11 +3,14 @@ import { useDndContext } from '@dnd-kit/core';
 import { SortableContext, rectSortingStrategy, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import {
+    ArrowBendUpRight,
     ArrowLeft,
+    CaretRight,
     DotsSixVertical,
     DotsThreeVertical,
     EyeSlash,
     FolderMinus,
+    FolderPlus,
     HandGrabbing,
     Link as LinkIcon,
     ListBullets,
@@ -40,6 +43,10 @@ export interface FolderActions {
     onCopyLink: (folder: AssessmentFolder) => void;
     /** Opens the order students see the folder's tests in. */
     onTestOrder: (folder: AssessmentFolder) => void;
+    /** Opens "New subfolder" inside this folder. */
+    onCreateSubfolder: (folder: AssessmentFolder) => void;
+    /** Opens "Move folder" (into another folder, or to the top level). */
+    onMoveFolder: (folder: AssessmentFolder) => void;
     /** Display Settings → Assessment Actions → Manage assessment folders, for the current role. */
     canManage: boolean;
 }
@@ -101,6 +108,10 @@ export const FolderGrid = ({
     showUnfiledHeading,
     view,
     onViewChange,
+    title,
+    createLabel,
+    listHeading,
+    subfolderCounts,
     ...actions
 }: FolderActions & {
     folders: AssessmentFolder[];
@@ -109,14 +120,25 @@ export const FolderGrid = ({
     showUnfiledHeading: boolean;
     view: FolderViewMode;
     onViewChange: (mode: FolderViewMode) => void;
+    /** Subfolder grid inside a folder: its own title, no "Folders | All tests" switch. */
+    title?: string;
+    /** Label of the dashed "new" tile (default "New folder"). */
+    createLabel?: string;
+    /** Heading of the test list below, in place of "Not in a folder" (e.g. "Tests in English"). */
+    listHeading?: { title: string; hint?: string };
+    /** How many subfolders each folder holds, for the tile's count line. */
+    subfolderCounts?: Record<string, number>;
 }) => {
     const { t } = useTranslation('assessmentFolders');
     const draggingAssessment = useIsDraggingAssessment();
+    const heading = title ?? t('rail.title');
     return (
-        <section aria-label={t('rail.title')} className="mb-4">
+        <section aria-label={heading} className="mb-4">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-base font-semibold text-neutral-800">{t('rail.title')}</h2>
-                <FolderViewSwitch value={view} onChange={onViewChange} />
+                <h2 className="text-base font-semibold text-neutral-800">{heading}</h2>
+                {title === undefined ? (
+                    <FolderViewSwitch value={view} onChange={onViewChange} />
+                ) : null}
             </div>
             <div className="relative">
                 {/* Floats over the grid's top edge: a row added here as a drag starts would
@@ -139,7 +161,12 @@ export const FolderGrid = ({
                         strategy={rectSortingStrategy}
                     >
                         {folders.map((folder) => (
-                            <FolderTile key={folder.id} folder={folder} {...actions} />
+                            <FolderTile
+                                key={folder.id}
+                                folder={folder}
+                                subfolderCount={subfolderCounts?.[folder.id] ?? 0}
+                                {...actions}
+                            />
                         ))}
                     </SortableContext>
                     {actions.canManage ? (
@@ -149,7 +176,7 @@ export const FolderGrid = ({
                             className="flex min-h-16 items-center justify-center gap-2 rounded-xl border border-dashed border-neutral-300 p-3 text-sm text-neutral-600 transition-colors hover:border-primary-400 hover:text-primary-500"
                         >
                             <Plus size={16} />
-                            {t('rail.newFolder')}
+                            {createLabel ?? t('rail.newFolder')}
                         </button>
                     ) : null}
                 </div>
@@ -159,7 +186,16 @@ export const FolderGrid = ({
                     </p>
                 ) : null}
             </div>
-            {showUnfiledHeading ? (
+            {showUnfiledHeading && listHeading ? (
+                <div className="mt-6 flex flex-wrap items-baseline gap-x-2">
+                    <h2 className="text-base font-semibold text-neutral-800">
+                        {listHeading.title}
+                    </h2>
+                    {listHeading.hint ? (
+                        <p className="text-caption text-neutral-500">{listHeading.hint}</p>
+                    ) : null}
+                </div>
+            ) : showUnfiledHeading ? (
                 <div className="mt-6 flex flex-wrap items-baseline gap-x-2">
                     <h2 className="text-base font-semibold text-neutral-800">
                         {t('grid.unfiledTitle')}
@@ -175,13 +211,16 @@ export const FolderGrid = ({
 
 const FolderTile = ({
     folder,
+    subfolderCount,
     onOpen,
     onEdit,
     onDelete,
     onCopyLink,
     onTestOrder,
+    onCreateSubfolder,
+    onMoveFolder,
     canManage,
-}: FolderActions & { folder: AssessmentFolder }) => {
+}: FolderActions & { folder: AssessmentFolder; subfolderCount: number }) => {
     const { t } = useTranslation('assessmentFolders');
     const draggingAssessment = useIsDraggingAssessment();
     const {
@@ -250,6 +289,9 @@ const FolderTile = ({
                     </span>
                     <span className="block text-caption text-neutral-500">
                         {t('rail.count', { count: folder.assessment_count })}
+                        {subfolderCount > 0
+                            ? ` · ${t('rail.subfolderCount', { count: subfolderCount })}`
+                            : null}
                     </span>
                 </span>
             </button>
@@ -260,6 +302,8 @@ const FolderTile = ({
                 onDelete={onDelete}
                 onCopyLink={onCopyLink}
                 onTestOrder={onTestOrder}
+                onCreateSubfolder={onCreateSubfolder}
+                onMoveFolder={onMoveFolder}
                 className="opacity-0 group-hover:opacity-100"
             />
         </div>
@@ -273,8 +317,19 @@ const FolderMenu = ({
     onDelete,
     onCopyLink,
     onTestOrder,
+    onCreateSubfolder,
+    onMoveFolder,
     className,
-}: Pick<FolderActions, 'canManage' | 'onEdit' | 'onDelete' | 'onCopyLink' | 'onTestOrder'> & {
+}: Pick<
+    FolderActions,
+    | 'canManage'
+    | 'onEdit'
+    | 'onDelete'
+    | 'onCopyLink'
+    | 'onTestOrder'
+    | 'onCreateSubfolder'
+    | 'onMoveFolder'
+> & {
     folder: AssessmentFolder;
     className?: string;
 }) => {
@@ -313,6 +368,24 @@ const FolderMenu = ({
                         {t('menu.testOrder')}
                     </DropdownMenuItem>
                 ) : null}
+                {canManage ? (
+                    <DropdownMenuItem
+                        className="cursor-pointer gap-2"
+                        onSelect={() => onCreateSubfolder(folder)}
+                    >
+                        <FolderPlus size={16} />
+                        {t('menu.newSubfolder')}
+                    </DropdownMenuItem>
+                ) : null}
+                {canManage ? (
+                    <DropdownMenuItem
+                        className="cursor-pointer gap-2"
+                        onSelect={() => onMoveFolder(folder)}
+                    >
+                        <ArrowBendUpRight size={16} />
+                        {t('menu.moveFolder')}
+                    </DropdownMenuItem>
+                ) : null}
                 <DropdownMenuItem
                     className="cursor-pointer gap-2"
                     onSelect={() => onCopyLink(folder)}
@@ -337,18 +410,30 @@ const FolderMenu = ({
     );
 };
 
-/** Inside one folder (or "Not in a folder"): back to all folders, the folder's name and actions. */
+/**
+ * Inside one folder (or "Not in a folder"): back one level, the folder's name and actions.
+ * In a subfolder, the folders above it are listed over its name and open on click.
+ */
 export const FolderBreadcrumb = ({
     folder,
     unfiled,
     onBack,
+    path = [],
+    onOpenFolder,
+    subfolderCount = 0,
     ...actions
 }: Omit<FolderActions, 'onOpen' | 'onCreate'> & {
     folder?: AssessmentFolder;
     unfiled?: boolean;
     onBack: () => void;
+    /** Folders above this one, top level first ([] for a top-level folder). */
+    path?: AssessmentFolder[];
+    /** Opens a folder of the path ('all' = top level). */
+    onOpenFolder?: (key: string) => void;
+    subfolderCount?: number;
 }) => {
     const { t } = useTranslation('assessmentFolders');
+    const parent = path[path.length - 1];
     return (
         <section className="mb-4 flex flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-3 sm:flex-row sm:items-center">
             <MyButton
@@ -359,7 +444,7 @@ export const FolderBreadcrumb = ({
                 onClick={onBack}
             >
                 <ArrowLeft size={14} />
-                {t('grid.allFolders')}
+                {parent ? t('grid.backTo', { name: parent.name }) : t('grid.allFolders')}
             </MyButton>
             <div className="flex min-w-0 flex-1 items-center gap-3">
                 {unfiled ? (
@@ -374,6 +459,32 @@ export const FolderBreadcrumb = ({
                     />
                 )}
                 <div className="min-w-0">
+                    {parent && onOpenFolder ? (
+                        <nav
+                            aria-label={t('grid.pathLabel')}
+                            className="flex min-w-0 flex-wrap items-center gap-1 text-caption text-neutral-500"
+                        >
+                            <button
+                                type="button"
+                                className="hover:text-primary-500 hover:underline"
+                                onClick={() => onOpenFolder('all')}
+                            >
+                                {t('grid.allFolders')}
+                            </button>
+                            {path.map((above) => (
+                                <span key={above.id} className="flex min-w-0 items-center gap-1">
+                                    <CaretRight size={10} className="shrink-0" />
+                                    <button
+                                        type="button"
+                                        className="truncate hover:text-primary-500 hover:underline"
+                                        onClick={() => onOpenFolder(above.id)}
+                                    >
+                                        {above.name}
+                                    </button>
+                                </span>
+                            ))}
+                        </nav>
+                    ) : null}
                     <h2 className="truncate text-base font-semibold text-neutral-900">
                         {unfiled ? t('rail.unfiled') : folder?.name}
                     </h2>
@@ -381,6 +492,9 @@ export const FolderBreadcrumb = ({
                         <p className="truncate text-caption text-neutral-500">
                             {[
                                 t('rail.count', { count: folder.assessment_count }),
+                                subfolderCount > 0
+                                    ? t('rail.subfolderCount', { count: subfolderCount })
+                                    : null,
                                 folder.status === 'HIDDEN' ? t('banner.hiddenFromStudents') : null,
                                 folder.description,
                             ]
@@ -388,7 +502,7 @@ export const FolderBreadcrumb = ({
                                 .join(' · ')}
                         </p>
                     ) : null}
-                    {folder && folder.assessment_count === 0 ? (
+                    {folder && folder.assessment_count === 0 && subfolderCount === 0 ? (
                         <p className="text-caption text-neutral-500">
                             {actions.canManage ? t('banner.emptyHint') : t('banner.emptyReadOnly')}
                         </p>
@@ -397,6 +511,18 @@ export const FolderBreadcrumb = ({
             </div>
             {folder ? (
                 <div className="flex shrink-0 flex-wrap items-center gap-2">
+                    {actions.canManage ? (
+                        <MyButton
+                            type="button"
+                            buttonType="secondary"
+                            scale="small"
+                            className="gap-1"
+                            onClick={() => actions.onCreateSubfolder(folder)}
+                        >
+                            <FolderPlus size={14} />
+                            {t('menu.newSubfolder')}
+                        </MyButton>
+                    ) : null}
                     {actions.canManage ? (
                         <MyButton
                             type="button"

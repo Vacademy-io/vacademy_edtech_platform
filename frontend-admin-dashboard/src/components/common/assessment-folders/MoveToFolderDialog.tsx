@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { CheckCircle, FolderMinus, Plus, ArrowLeft } from '@phosphor-icons/react';
@@ -7,8 +7,9 @@ import { MyButton } from '@/components/design-system/button';
 import { cn } from '@/lib/utils';
 import { reportApiError } from '@/lib/report-api-error';
 import {
-    AssessmentFolder,
+    buildFolderTree,
     createAssessmentFolder,
+    folderPathLabel,
     useAssessmentFolderLinks,
     useAssessmentFolders,
     useInvalidateAssessmentFolders,
@@ -53,6 +54,8 @@ export const MoveToFolderDialog = ({
             ? currentFolderIdProp
             : links?.find((l) => l.assessment_id === assessmentIds[0])?.folder_id ?? null;
     const isLoading = foldersLoading || (lookUp && linksLoading);
+    // Parents before their subfolders; a subfolder names the folders above it.
+    const tree = useMemo(() => buildFolderTree(folders), [folders]);
     const moveMutation = useMoveAssessmentsMutation();
     const invalidate = useInvalidateAssessmentFolders();
     const [selected, setSelected] = useState<string | null>(currentFolderId);
@@ -243,15 +246,23 @@ export const MoveToFolderDialog = ({
                                     {t('rail.loading')}
                                 </p>
                             ) : (
-                                folders.map((folder: AssessmentFolder) => (
+                                tree.flat.map(({ folder, depth }) => (
                                     <FolderOption
                                         key={folder.id}
+                                        depth={depth}
                                         selected={selected === folder.id}
                                         onSelect={() => setSelected(folder.id)}
                                         title={folder.name}
-                                        subtitle={t('rail.count', {
-                                            count: folder.assessment_count,
-                                        })}
+                                        subtitle={
+                                            depth > 0
+                                                ? `${folderPathLabel(tree, folder.id)} · ${t(
+                                                      'rail.count',
+                                                      { count: folder.assessment_count }
+                                                  )}`
+                                                : t('rail.count', {
+                                                      count: folder.assessment_count,
+                                                  })
+                                        }
                                         badge={
                                             folder.id === currentFolderId
                                                 ? t('move.current')
@@ -294,13 +305,18 @@ export const MoveToFolderDialog = ({
     );
 };
 
-const FolderOption = ({
+/** Indent per subfolder level (capped, so a deep folder still fits). */
+const DEPTH_INDENT = ['', 'ml-5', 'ml-10', 'ml-14', 'ml-16'];
+
+export const FolderOption = ({
     selected,
     onSelect,
     title,
     subtitle,
     badge,
     icon,
+    depth = 0,
+    disabled = false,
 }: {
     selected: boolean;
     onSelect: () => void;
@@ -308,14 +324,20 @@ const FolderOption = ({
     subtitle?: string;
     badge?: string;
     icon: React.ReactNode;
+    /** Subfolder level (0 = top level), shown as indent. */
+    depth?: number;
+    disabled?: boolean;
 }) => (
     <button
         type="button"
         role="radio"
         aria-checked={selected}
+        disabled={disabled}
         onClick={onSelect}
         className={cn(
-            'flex w-full items-center gap-3 rounded-lg border px-3 py-2 text-left transition-colors',
+            'flex items-center gap-3 rounded-lg border px-3 py-2 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50',
+            DEPTH_INDENT[Math.min(depth, DEPTH_INDENT.length - 1)],
+            depth > 0 ? 'w-auto' : 'w-full',
             selected
                 ? 'border-primary-500 bg-primary-50'
                 : 'border-neutral-200 hover:border-primary-300 hover:bg-neutral-50'
