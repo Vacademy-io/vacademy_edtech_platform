@@ -850,5 +850,15 @@
         "note": "Note",
         "noteTitle": "Add note",
         "nextFollowUp": "Next follow-up"
+    },
+    "callIntelligenceSummary": {
+        "title": "Intelligence d'appel",
+        "analyzed": "· {{count}} analysés",
+        "analyzedCalls": "Appels analysés",
+        "avgCallerRating": "Note moyenne de l'appelant",
+        "avgOutcomeRating": "Note moyenne du résultat",
+        "byCounsellor": "Par conseiller",
+        "calls_one": "{{count}} appel",
+        "calls_other": "{{count}} appels"
     }
 }

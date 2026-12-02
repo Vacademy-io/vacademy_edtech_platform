@@ -862,5 +862,19 @@
         "note": "Note",
         "noteTitle": "Add note",
         "nextFollowUp": "Next follow-up"
+    },
+    "callIntelligenceSummary": {
+        "title": "ذكاء المكالمات",
+        "analyzed": "· تم تحليل {{count}}",
+        "analyzedCalls": "المكالمات المحلَّلة",
+        "avgCallerRating": "متوسط تقييم المتصل",
+        "avgOutcomeRating": "متوسط تقييم النتيجة",
+        "byCounsellor": "حسب المرشد",
+        "calls_zero": "{{count}} مكالمة",
+        "calls_one": "مكالمة واحدة",
+        "calls_two": "مكالمتان",
+        "calls_few": "{{count}} مكالمات",
+        "calls_many": "{{count}} مكالمة",
+        "calls_other": "{{count}} مكالمة"
     }
 }

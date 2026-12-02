@@ -850,5 +850,15 @@
         "note": "Note",
         "noteTitle": "Add note",
         "nextFollowUp": "Next follow-up"
+    },
+    "callIntelligenceSummary": {
+        "title": "Call intelligence",
+        "analyzed": "· {{count}} analyzed",
+        "analyzedCalls": "Analyzed calls",
+        "avgCallerRating": "Avg caller rating",
+        "avgOutcomeRating": "Avg outcome rating",
+        "byCounsellor": "By counsellor",
+        "calls_one": "{{count}} call",
+        "calls_other": "{{count}} calls"
     }
 }
