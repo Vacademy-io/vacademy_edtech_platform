@@ -63,7 +63,7 @@ import {
     deleteAgent,
     fetchAgents,
     voicePreviewUrl,
-    DEFAULT_SAMPLE_TEXT,
+    sampleTextFor,
     agentLanguageLabel,
     agentVoiceLabel,
     type AiAgent,
@@ -274,7 +274,7 @@ function AiAgentsPage() {
             return;
         }
         stopPreview();
-        const audio = new Audio(voicePreviewUrl(agent, agent.openingLine || DEFAULT_SAMPLE_TEXT));
+        const audio = new Audio(voicePreviewUrl(agent, sampleTextFor(agent)));
         audioRef.current = audio;
         setPreviewId(agent.id ?? null);
         setPreviewState('loading');

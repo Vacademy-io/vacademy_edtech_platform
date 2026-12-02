@@ -43,7 +43,6 @@ import { SendRulesEditor } from './send-rules-editor';
 import { AgentKnowledgeDocuments } from './agent-knowledge-documents';
 import { AgentTestCall } from './agent-test-call';
 import {
-    DEFAULT_SAMPLE_TEXT,
     EXPRESSIVENESS_OPTIONS,
     VOICE_MODULATION_OPTIONS,
     FALLBACK_VOICES,
@@ -58,6 +57,7 @@ import {
     voicePreviewUrl,
     MAX_KNOWLEDGE_CHARS,
     agentLanguageOptions,
+    sampleTextFor,
     systemPromptTemplate,
     type AiAgent,
 } from '../-services/ai-agents';
@@ -134,7 +134,8 @@ export function AiAgentEditorDialog({
     // Re-seed the draft whenever a different agent is opened.
     useEffect(() => setDraft(agent), [agent]);
 
-    const [sampleText, setSampleText] = useState(DEFAULT_SAMPLE_TEXT);
+    // Blank = the agent's own opening line, or a greeting in its name (sampleTextFor).
+    const [sampleText, setSampleText] = useState('');
     const [previewState, setPreviewState] = useState<'idle' | 'loading' | 'playing'>('idle');
     const audioRef = useRef<HTMLAudioElement | null>(null);
 
@@ -170,7 +171,7 @@ export function AiAgentEditorDialog({
 
     const playPreview = (a: AiAgent) => {
         stopPreview();
-        const audio = new Audio(voicePreviewUrl(a, sampleText));
+        const audio = new Audio(voicePreviewUrl(a, sampleText.trim() || sampleTextFor(a)));
         audioRef.current = audio;
         setPreviewState('loading');
         audio.onplaying = () => setPreviewState('playing');
@@ -513,7 +514,7 @@ export function AiAgentEditorDialog({
                                 <Input
                                     value={sampleText}
                                     maxLength={300}
-                                    placeholder={DEFAULT_SAMPLE_TEXT}
+                                    placeholder={sampleTextFor(draft)}
                                     onChange={(e) => setSampleText(e.target.value)}
                                 />
                                 <MyButton

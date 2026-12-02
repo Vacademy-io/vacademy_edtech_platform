@@ -48,8 +48,7 @@ export const VOICE_MODULATION_OPTIONS: { label: string; value: string; factor?: 
     { label: 'Lively', value: 'lively', factor: 2.0 },
 ];
 
-export const DEFAULT_SAMPLE_TEXT =
-    'Namaste! Main Aarushi bol rahi hoon. Kya main aapse do minute baat kar sakti hoon?';
+export const DEFAULT_SAMPLE_TEXT = 'Namaste! Kya aapke paas do minute hain?';
 
 /** The agent's Language field → Sarvam TTS language code for the voice tester. */
 export function previewLang(language?: string): string {
@@ -85,6 +84,19 @@ export function agentLanguageOptions(current?: string | null): { value: string; 
 export function agentVoiceLabel(voice?: string | null): string {
     const v = (voice || 'priya').trim();
     return /^[a-z]+$/.test(v) ? v.charAt(0).toUpperCase() + v.slice(1) : v;
+}
+
+/** What the voice test says when nothing is typed: the agent's opening line, else a greeting in its name. */
+export function sampleTextFor(agent: Pick<AiAgent, 'name' | 'openingLine' | 'language'>): string {
+    const opening = (agent.openingLine || '').trim();
+    if (opening) return opening;
+    const name = (agent.name || '').trim();
+    if (previewLang(agent.language) === 'en-IN') {
+        return name
+            ? `Hello! This is ${name}. Do you have two minutes to talk?`
+            : 'Hello! Do you have two minutes to talk?';
+    }
+    return name ? `Namaste! Main ${name} hoon. Kya aapke paas do minute hain?` : DEFAULT_SAMPLE_TEXT;
 }
 
 /** URL of the cached TTS sample for a given voice/pace/expressiveness. */
