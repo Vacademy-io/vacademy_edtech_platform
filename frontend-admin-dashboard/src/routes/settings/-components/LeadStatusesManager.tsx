@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { MyButton } from '@/components/design-system/button';
 import { toast } from 'sonner';
-import { Plus, DotsSixVertical, Star, Eye, EyeSlash } from '@phosphor-icons/react';
+import { Plus, Star, Eye, EyeSlash, ArrowUp, ArrowDown } from '@phosphor-icons/react';
 import {
     useLeadStatuses,
     saveLeadStatuses,
@@ -47,6 +47,17 @@ export default function LeadStatusesManager() {
 
     const update = (i: number, patch: Partial<LeadStatusDraft>) => {
         setRows((prev) => prev.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
+        setHasChanges(true);
+    };
+    // Save writes display_order from the row position, so moving a row is all a reorder needs.
+    const move = (i: number, dir: -1 | 1) => {
+        setRows((prev) => {
+            const j = i + dir;
+            if (j < 0 || j >= prev.length) return prev;
+            const next = prev.slice();
+            [next[i], next[j]] = [next[j]!, next[i]!];
+            return next;
+        });
         setHasChanges(true);
     };
     // Statuses are never deleted from the UI — only renamed/recoloured/reordered —
@@ -135,8 +146,6 @@ export default function LeadStatusesManager() {
                                     key={i}
                                     className="flex items-center gap-3 bg-white px-3 py-2.5 transition-colors hover:bg-neutral-50"
                                 >
-                                    <DotsSixVertical className="size-4 shrink-0 text-neutral-300" />
-
                                     {/* Colour swatch */}
                                     <label
                                         className="relative size-7 shrink-0 cursor-pointer rounded-md border border-neutral-200 shadow-sm transition-transform hover:scale-105"
@@ -161,6 +170,31 @@ export default function LeadStatusesManager() {
                                         onChange={(e) => update(i, { label: e.target.value })}
                                         className="h-9 flex-1 border-transparent bg-transparent shadow-none focus-visible:border-input focus-visible:bg-white"
                                     />
+
+                                    <div className="flex shrink-0 items-center">
+                                        <MyButton
+                                            buttonType="text"
+                                            layoutVariant="icon"
+                                            scale="small"
+                                            aria-label={t('row.moveUp')}
+                                            onClick={() => move(i, -1)}
+                                            disable={i === 0}
+                                            className="!text-neutral-400"
+                                        >
+                                            <ArrowUp className="size-4" />
+                                        </MyButton>
+                                        <MyButton
+                                            buttonType="text"
+                                            layoutVariant="icon"
+                                            scale="small"
+                                            aria-label={t('row.moveDown')}
+                                            onClick={() => move(i, 1)}
+                                            disable={i === rows.length - 1}
+                                            className="!text-neutral-400"
+                                        >
+                                            <ArrowDown className="size-4" />
+                                        </MyButton>
+                                    </div>
 
                                     <MyButton
                                         buttonType="text"
