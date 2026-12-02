@@ -599,7 +599,7 @@ public class CourseContentCopyService {
         }
     }
 
-    private void cloneSlidesOfChapter(Chapter sourceChapter,
+    void cloneSlidesOfChapter(Chapter sourceChapter,
                                       Chapter newChapter,
                                       String userId,
                                       Map<String, String> slideIdMap,
@@ -650,7 +650,7 @@ public class CourseContentCopyService {
 
     // ---- entity cloning helpers (private; keep all field copies in one place) ----
 
-    private Subject cloneSubjectEntity(Subject src, String userId) {
+    Subject cloneSubjectEntity(Subject src, String userId) {
         Subject c = new Subject();
         c.setSubjectName(src.getSubjectName());
         c.setSubjectCode(src.getSubjectCode());
@@ -662,7 +662,7 @@ public class CourseContentCopyService {
         return c;
     }
 
-    private Module cloneModuleEntity(Module src, String userId) {
+    Module cloneModuleEntity(Module src, String userId) {
         Module c = new Module();
         c.setModuleName(src.getModuleName());
         c.setStatus(src.getStatus());
@@ -673,7 +673,7 @@ public class CourseContentCopyService {
         return c;
     }
 
-    private Chapter cloneChapterEntity(Chapter src, String userId) {
+    Chapter cloneChapterEntity(Chapter src, String userId) {
         Chapter c = new Chapter();
         c.setChapterName(src.getChapterName());
         c.setStatus(src.getStatus());

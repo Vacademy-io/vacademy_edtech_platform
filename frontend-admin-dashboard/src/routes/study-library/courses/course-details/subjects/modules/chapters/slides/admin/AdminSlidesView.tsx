@@ -3,6 +3,8 @@ import { ChapterSidebarAddButton } from '../-components/slides-sidebar/slides-si
 import { ChapterSidebarSlides } from '../-components/slides-sidebar/slides-sidebar-slides';
 import { ChapterNavigator } from '../-components/chapter-navigator';
 import { CourseUnsavedBanner } from '../-components/course-unsaved-banner';
+import { SharedChapterNotice } from '@/components/common/study-library/batch-content/shared-content-notice';
+import type { BatchCopyResult } from '@/components/common/study-library/batch-content/batch-content-service';
 import '../slides-sidebar-scrollbar.css';
 // import { studyLibrarySteps } from '@/constants/intro/steps';
 // import { StudyLibraryIntroKey } from '@/constants/storage/introKey';
@@ -57,10 +59,35 @@ export function AdminSlidesView({
     subjectId,
     moduleId,
     sessionId,
+    slideId,
 }: AdminSlidesViewProps) {
     const navigate = useNavigate();
     const { t } = useTranslation('studyLibraryAdminSlidesView');
-    const { studyLibraryData } = useStudyLibraryStore();
+    const { studyLibraryData, getPackageSessionId } = useStudyLibraryStore();
+    // The batch whose content is open (the one picked on the course page).
+    const packageSessionId = getPackageSessionId({ courseId, sessionId, levelId }) ?? '';
+
+    // After "Make a separate copy for this batch", open this batch's copy of the chapter.
+    const openOwnCopy = useCallback(
+        (result: BatchCopyResult) => {
+            const newChapterId = result.chapter_ids[chapterId];
+            if (!newChapterId) return;
+            navigate({
+                to: '/study-library/courses/course-details/subjects/modules/chapters/slides',
+                search: {
+                    courseId,
+                    levelId,
+                    subjectId,
+                    moduleId,
+                    chapterId: newChapterId,
+                    slideId: result.slide_ids[slideId] ?? '',
+                    sessionId,
+                },
+                replace: true,
+            });
+        },
+        [chapterId, courseId, levelId, subjectId, moduleId, slideId, sessionId, navigate]
+    );
     const { modulesWithChaptersData } = useModulesWithChaptersStore();
     const [subjectName, setSubjectName] = useState('');
     const [moduleName, setModuleName] = useState('');
@@ -292,7 +319,13 @@ export function AdminSlidesView({
                     307px panel and sat outside the flow, so it floated over the
                     last row on short lists. */}
                 {!isLearnerView && (
-                    <div className="sticky bottom-0 z-10 mt-auto w-full border-t border-primary-100 bg-primary-50/95 px-2 py-3 backdrop-blur-sm">
+                    <div className="sticky bottom-0 z-10 mt-auto flex w-full flex-col gap-2 border-t border-primary-100 bg-primary-50/95 px-2 py-3 backdrop-blur-sm">
+                        <SharedChapterNotice
+                            packageSessionId={packageSessionId}
+                            chapterId={chapterId}
+                            canEdit={true}
+                            onCopied={openOwnCopy}
+                        />
                         <ChapterSidebarAddButton />
                     </div>
                 )}
@@ -312,6 +345,8 @@ export function AdminSlidesView({
             levelId,
             subjectId,
             sessionId,
+            packageSessionId,
+            openOwnCopy,
         ]
     );
 

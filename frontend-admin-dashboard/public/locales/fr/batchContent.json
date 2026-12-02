@@ -1,0 +1,28 @@
+{
+    "picker": {
+        "label": "Groupe",
+        "placeholder": "Choisir un groupe"
+    },
+    "chapterNotice": {
+        "title": "Partagé avec {{count}} autres groupes",
+        "body": "Les fichiers ajoutés ou modifiés dans ce {{chapter}} apparaissent dans tous ces groupes.",
+        "makeOwn": "Créer une copie séparée pour ce groupe",
+        "confirmTitle": "Créer une copie séparée pour ce groupe ?",
+        "confirmBody": "Ce groupe aura sa propre copie du {{chapter}} et de ses fichiers. Les modifications faites ici n'apparaîtront plus dans les {{count}} autres groupes, et inversement. La progression des apprenants de ce groupe est conservée.",
+        "confirm": "Créer la copie",
+        "cancel": "Annuler",
+        "done": "Ce groupe a maintenant sa propre copie",
+        "failed": "Impossible de créer la copie. Réessayez."
+    },
+    "batchNotice": {
+        "title": "Ce groupe partage son contenu avec {{count}} autres groupes",
+        "body": "Les {{modules}} ou fichiers ajoutés, renommés ou supprimés ici changent aussi dans ces groupes.",
+        "makeOwn": "Créer une copie séparée pour ce groupe",
+        "confirmTitle": "Créer une copie séparée du contenu de ce groupe ?",
+        "confirmBody": "Ce groupe aura sa propre copie de chaque {{subject}}, {{module}} et {{chapter}} partagé (les fichiers sont réutilisés, pas réimportés). Ensuite, les modifications de ce groupe restent dans ce groupe. La progression des apprenants de ce groupe est conservée.",
+        "confirm": "Créer la copie",
+        "cancel": "Annuler",
+        "done": "Ce groupe a maintenant son propre contenu",
+        "failed": "Impossible de créer la copie. Réessayez."
+    }
+}

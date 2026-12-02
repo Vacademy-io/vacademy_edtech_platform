@@ -40,6 +40,8 @@ public class StudyLibraryController {
         vacademy.io.admin_core_service.features.teacher_scope.service.TeacherScope teacherScope =
                 teacherScopeService.scopeFor(user, instituteId);
         List<CourseDTOWithDetails> courses = studyLibraryService.getCourseInitDetails(courseId, instituteId, user);
+        // Per-batch subjects for the course page (narrowed with the batches below for teachers).
+        studyLibraryService.attachSubjectsByPackageSession(courses);
         if (teacherScope.restricted()) {
             if (teacherScope.allowsCourse(courseId)) {
                 courses.forEach(course -> vacademy.io.admin_core_service.features.teacher_scope.service

@@ -4,6 +4,8 @@ interface CourseDetailsSearchParams {
     courseId: string;
     sessionId?: string;
     levelId?: string;
+    /** Batch (package_session) to open when the session + level has several. */
+    packageSessionId?: string;
     // Content-structure drill position. Persisted in the URL so the browser/app
     // back button steps Subject → Module → Chapter, and returning from the slides
     // view restores the exact level the user was on.
@@ -18,6 +20,7 @@ export const Route = createFileRoute('/study-library/courses/course-details/')({
         courseId: (search.courseId as string) || '',
         sessionId: (search.sessionId as string) || undefined,
         levelId: (search.levelId as string) || undefined,
+        packageSessionId: (search.packageSessionId as string) || undefined,
         navLevel:
             search.navLevel === 'modules' || search.navLevel === 'chapters'
                 ? (search.navLevel as 'modules' | 'chapters')

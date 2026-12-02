@@ -132,6 +132,7 @@ import {
     LectureScopeChip,
     SharedLectureHint,
 } from '@/components/study-library/lecture-scope/lecture-scope';
+import { SharedBatchNotice } from '@/components/common/study-library/batch-content/shared-content-notice';
 import { AddChapterForm } from '../subjects/modules/chapters/-components/chapter-material/add-chapters/add-chapter-form';
 import { getAuthoredChapterDescription } from '@/constants/study-library/content-description';
 import { MyDialog } from '@/components/design-system/dialog';
@@ -739,14 +740,6 @@ export const CourseStructureDetails = ({
     //     steps: studyLibrarySteps.addSubjectStep,
     // });
 
-    const initialSubjects = getCourseSubjects(courseId, selectedSession || '', levelId);
-    const [subjects, setSubjects] = useState(initialSubjects);
-
-    useEffect(() => {
-        const newSubjects = getCourseSubjects(courseId, selectedSession || '', levelId);
-        setSubjects(newSubjects);
-    }, [selectedSession, studyLibraryData, courseId, levelId, selectedBatchId]);
-
     // Try to get packageSessionId from course-init API first (new approach)
     const packageSessionIdFromCourseInit = useGetPackageSessionIdFromCourseInit(
         courseId,
@@ -766,6 +759,27 @@ export const CourseStructureDetails = ({
     const packageSessionIds = contentPackageSessionId;
     // Batch-oriented tabs (Teacher/Learner/Assessment/Planning/Activity) also use the same id.
     const batchPackageSessionId = contentPackageSessionId;
+
+    // The shown batch's OWN subjects (course-init lists them per batch); a session + level with
+    // several batches used to show the merged list and open subjects[0] of another batch.
+    const initialSubjects = getCourseSubjects(
+        courseId,
+        selectedSession || '',
+        levelId,
+        packageSessionIds
+    );
+    const [subjects, setSubjects] = useState(initialSubjects);
+
+    useEffect(() => {
+        const newSubjects = getCourseSubjects(
+            courseId,
+            selectedSession || '',
+            levelId,
+            packageSessionIds
+        );
+        setSubjects(newSubjects);
+    }, [selectedSession, studyLibraryData, courseId, levelId, selectedBatchId, packageSessionIds]);
+
 
     // The role flags (readOnly, canEdit…, showAddSlide), resolved for ONE lecture.
     // Every lecture row / card reads its flags from here (under the same names),
@@ -964,7 +978,8 @@ export const CourseStructureDetails = ({
                     const updatedSubjects = getCourseSubjects(
                         courseId,
                         selectedSession || '',
-                        levelId
+                        levelId,
+                        packageSessionIds
                     );
                     if (updatedSubjects.length > 0 && packageSessionIds) {
                         const updatedModulesMap = await fetchModules({
@@ -1209,7 +1224,8 @@ export const CourseStructureDetails = ({
                     const updatedSubjects = getCourseSubjects(
                         courseId,
                         selectedSession || '',
-                        levelId
+                        levelId,
+                        packageSessionIds
                     );
                     setSubjects(updatedSubjects);
                 },
@@ -1240,7 +1256,8 @@ export const CourseStructureDetails = ({
                     const updatedSubjects = getCourseSubjects(
                         courseId,
                         selectedSession || '',
-                        levelId
+                        levelId,
+                        packageSessionIds
                     );
                     if (updatedSubjects.length > 0 && packageSessionIds) {
                         const updatedModulesMap = await fetchModules({
@@ -1407,7 +1424,8 @@ export const CourseStructureDetails = ({
                                 const updatedSubjects = getCourseSubjects(
                                     courseId,
                                     selectedSession || '',
-                                    levelId
+                                    levelId,
+                                    packageSessionIds
                                 );
                                 if (updatedSubjects.length > 0 && packageSessionIds) {
                                     const updatedModulesMap = await fetchModules({
@@ -1437,7 +1455,8 @@ export const CourseStructureDetails = ({
                                 const updatedSubjects = getCourseSubjects(
                                     courseId,
                                     selectedSession || '',
-                                    levelId
+                                    levelId,
+                                    packageSessionIds
                                 );
                                 if (updatedSubjects.length > 0 && packageSessionIds) {
                                     const updatedModulesMap = await fetchModules({
@@ -1773,9 +1792,16 @@ export const CourseStructureDetails = ({
         subjectModulesMap,
         courseStructure,
     ]);
+    // This batch shares subjects / chapters with other batches: anything added here shows there
+    // too. Offered to editors only; renders nothing for a batch that owns its content.
+    const sharedBatchNotice =
+        !readOnly && canEditStructure && !!batchPackageSessionId ? (
+            <SharedBatchNotice packageSessionId={batchPackageSessionId} canEdit={true} />
+        ) : null;
     const tabContent: Record<TabType, React.ReactNode> = {
         [TabType.OUTLINE]: (
             <div className="relative">
+                {sharedBatchNotice && <div className="px-6 pb-3">{sharedBatchNotice}</div>}
                 {/* Sticky header with expand/collapse buttons */}
                 <div className="sticky top-0 z-10 mb-3 border-b border-gray-200 bg-white px-6 py-3">
                     <div className="flex items-center justify-between">
@@ -1806,7 +1832,8 @@ export const CourseStructureDetails = ({
                                         const updatedSubjects = getCourseSubjects(
                                             courseId,
                                             selectedSession || '',
-                                            levelId
+                                            levelId,
+                                            packageSessionIds
                                         );
                                         setSubjects(updatedSubjects);
                                         if (updatedSubjects.length > 0 && packageSessionIds) {
@@ -4018,6 +4045,7 @@ export const CourseStructureDetails = ({
         ),
         [TabType.CONTENT_STRUCTURE]: (
             <div className="p-6 py-2">
+                {sharedBatchNotice && <div className="mb-4">{sharedBatchNotice}</div>}
                 <div className="mb-4">
                     <div className="flex items-start justify-between">
                         <div>
@@ -5597,7 +5625,8 @@ export const CourseStructureDetails = ({
                                     const updatedSubjects = getCourseSubjects(
                                         courseId,
                                         selectedSession || '',
-                                        levelId
+                                        levelId,
+                                        packageSessionIds
                                     );
                                     if (updatedSubjects.length > 0 && packageSessionIds) {
                                         const updatedModulesMap = await fetchModules({
