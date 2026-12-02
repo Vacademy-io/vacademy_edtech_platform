@@ -8,6 +8,8 @@
         "empty": "No folders yet. Create one, then drag tests into it or use ⋮ → Move to folder.",
         "count_one": "{{count}} test",
         "count_other": "{{count}} tests",
+        "subfolderCount_one": "{{count}} folder",
+        "subfolderCount_other": "{{count}} folders",
         "hidden": "Hidden from students",
         "reorder": "Drag to reorder {{name}}",
         "loading": "Loading folders…",
@@ -20,7 +22,9 @@
         "edit": "Edit",
         "copyLink": "Copy link",
         "delete": "Delete folder",
-        "testOrder": "Test order"
+        "testOrder": "Test order",
+        "newSubfolder": "New subfolder",
+        "moveFolder": "Move folder"
     },
     "form": {
         "name": "Folder name",
@@ -30,9 +34,10 @@
         "image": "Folder image (optional)",
         "imagePlaceholder": "Upload or paste an image address",
         "visible": "Visible to students",
-        "visibleHint": "A hidden folder stays here for you. Students see its tests under Others.",
+        "visibleHint": "A hidden folder stays here for you. Students see its tests under Others, and its subfolders in its place.",
         "nameRequired": "Enter a folder name",
         "createTitle": "New folder",
+        "createSubfolderTitle": "New folder in {{name}}",
         "editTitle": "Edit folder",
         "cancel": "Cancel",
         "saving": "Saving…",
@@ -62,13 +67,19 @@
         "removed": "Removed from folder",
         "error": "Something went wrong. Please try again.",
         "linkCopied": "Folder link copied. To show it in the sidebar, add a sub-tab with this link in Settings → Display Settings.",
-        "deleted": "Folder deleted. Its tests are now not in any folder."
+        "deleted": "Folder deleted. Its tests are now not in any folder.",
+        "folderMoved": "Folder moved into {{name}}",
+        "folderMovedTop": "Folder moved to the top level"
     },
     "delete": {
         "title": "Delete folder?",
         "body_one": "“{{name}}” will be deleted. Its {{count}} test is kept and moves to Not in a folder.",
         "body_other": "“{{name}}” will be deleted. Its {{count}} tests are kept and move to Not in a folder.",
-        "confirm": "Delete folder"
+        "confirm": "Delete folder",
+        "subfoldersUp_one": "Its {{count}} subfolder is kept and moves up into {{name}}.",
+        "subfoldersUp_other": "Its {{count}} subfolders are kept and move up into {{name}}.",
+        "subfoldersTop_one": "Its {{count}} subfolder is kept and moves to the top level.",
+        "subfoldersTop_other": "Its {{count}} subfolders are kept and move to the top level."
     },
     "banner": {
         "hiddenFromStudents": "Hidden from students",
@@ -85,7 +96,17 @@
         "unfiledTitle": "Not in a folder",
         "unfiledHint": "Drag a test onto a folder above to move it, or use ⋮ → Move to folder.",
         "unfiledHintReadOnly": "Tests that are not in any folder.",
-        "allFolders": "All folders"
+        "allFolders": "All folders",
+        "backTo": "Back to {{name}}",
+        "pathLabel": "Folder path",
+        "subfolders": "Folders inside",
+        "testsIn": "Tests in {{name}}"
+    },
+    "moveFolder": {
+        "title": "Move folder",
+        "hint": "Choose where “{{name}}” goes. Its tests and subfolders move with it.",
+        "topLevel": "Top level",
+        "topLevelHint": "Not inside any folder"
     },
     "order": {
         "title": "Test order",
