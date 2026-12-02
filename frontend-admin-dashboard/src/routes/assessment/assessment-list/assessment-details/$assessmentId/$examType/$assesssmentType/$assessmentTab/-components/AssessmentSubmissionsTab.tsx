@@ -1762,9 +1762,11 @@ const AssessmentSubmissionsTab = ({ type }: { type: string }) => {
                             onExportCsv={() => setCsvExportOpen(true)}
                             onExportZip={() => setReportZipOpen(true)}
                             onAiReport={() => setAiReportOpen(true)}
-                            // Pending learners have no attempt, so no copy to download.
+                            // Only upload (MANUAL evaluation) assessments have answer
+                            // copies; online/MCQ tests keep the menu as it was. Pending
+                            // learners have no attempt, so no copy to download.
                             onExportCopies={
-                                selectedTab !== 'Pending'
+                                isManualEvaluation && selectedTab !== 'Pending'
                                     ? () => setAnswerCopiesOpen(true)
                                     : undefined
                             }
