@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
+import { cn } from "@/lib/utils";
 import { LayoutContainer } from "@/components/common/layout-container/layout-container";
 import { useSidebar } from "@/components/ui/sidebar";
 import { useAudioPlayer } from "@/hooks/useAudioPlayer";
@@ -14,9 +16,12 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { ListBullets } from "@phosphor-icons/react";
 import { TeacherPanel, type LessonStats, type TranscriptLine, type TutorPhase } from "@/components/tutor/TeacherPanel";
 import { ActivenessCard } from "@/components/tutor/ActivenessCard";
+import { AiSessionResultPanel, aiAttemptsLeft } from "@/components/tutor/AiSessionResultPanel";
 import { useActiveness } from "@/hooks/useActiveness";
 import {
+  aiAttemptsExhaustedMessage,
   endTutorSession,
+  getTutorAiResult,
   getTutorAvatarToken,
   getTutorChapterSlides,
   getTutorCourseOutline,
@@ -24,6 +29,8 @@ import {
   isTutorLanguage,
   startTutorSession,
   TUTOR_LANGUAGE_NAME,
+  type TutorAiResult,
+  type TutorAiSession,
   type TutorChapterSlide,
   type TutorLanguage,
   type TutorOutlineChapter,
@@ -43,6 +50,8 @@ interface TutorSearch {
   slideId?: string;
   subjectId?: string;
   moduleId?: string;
+  /** AI session slides: handed back to the slide page when the learner returns. */
+  levelId?: string;
   mode?: "text" | "voice";
   /** "1": the public guest lesson — session and token come from sessionStorage, nothing is written back. */
   demo?: string;
@@ -65,6 +74,7 @@ export const Route = createFileRoute("/study-library/courses/course-details/tuto
     slideId: search.slideId ? String(search.slideId) : undefined,
     subjectId: search.subjectId ? String(search.subjectId) : undefined,
     moduleId: search.moduleId ? String(search.moduleId) : undefined,
+    levelId: search.levelId ? String(search.levelId) : undefined,
     mode: search.mode === "voice" ? "voice" : "text",
     // The router's default search stringifier JSON-encodes any value that is itself
     // valid JSON, so a client-side navigate emits demo="1" (quoted) while a
@@ -86,6 +96,10 @@ const REVEAL_MS = 900;
 // Voice mode: a concept with no question does not stall on a button — the
 // teacher pauses for a beat and carries on, unless the learner taps first.
 const AUTO_CONTINUE_MS = 1500;
+// AI sessions: the result is read after end_session has reached the server, and
+// once more a moment later if the session still reads as active.
+const AI_RESULT_DELAY_MS = 400;
+const AI_RESULT_RETRY_MS = 1500;
 
 const DISCONNECT_TEXT: Record<Disconnect["reason"], string> = {
   lost: "The connection to your teacher dropped.",
@@ -106,10 +120,28 @@ const DISCONNECT_TEXT: Record<Disconnect["reason"], string> = {
 function TutorPage() {
   const search = Route.useSearch();
   const navigate = useNavigate();
-  const voiceMode = search.mode === "voice";
+  const requestedVoice = search.mode === "voice";
+  // AI session slides: a text-only one runs in text even when the link asked for voice.
+  const [forceText, setForceText] = useState(false);
+  const voiceMode = requestedVoice && !forceText;
+  const queryClient = useQueryClient();
 
   const [boot, setBoot] = useState<TutorStartResponse | null>(null);
   const [fatal, setFatal] = useState<string | null>(null);
+  // ── AI session slides (the start response carries `ai_session`) ──
+  // Never set for a normal lesson or the public demo, so none of this shows there.
+  const ai: TutorAiSession | null = isDemoFlag(search.demo) ? null : (boot?.ai_session ?? null);
+  const aiRef = useRef<TutorAiSession | null>(null);
+  aiRef.current = ai;
+  /** Every attempt is used: the start call's message, shown instead of the lesson. */
+  const [exhausted, setExhausted] = useState<string | null>(null);
+  /** The attempt is over (last question, time limit, idle, or the learner's End). */
+  const [aiOver, setAiOver] = useState(false);
+  const [aiResult, setAiResult] = useState<TutorAiResult | null>(null);
+  const [aiResultState, setAiResultState] = useState<"loading" | "ready" | "error">("loading");
+  const aiEndedRef = useRef(false);
+  const aiFetchSeq = useRef(0);
+  const aiCompletedRef = useRef(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [disconnected, setDisconnected] = useState<Disconnect | null>(null);
   const [phase, setPhase] = useState<TutorPhase>("connecting");
@@ -649,6 +681,25 @@ function TutorPage() {
       setPhase("done");
       setAwaiting(null);
       setCheck(null);
+      // AI session: the attempt ends here with its result. The slide is complete
+      // only when the session is unscored or this attempt passed.
+      const aiNow = aiRef.current;
+      if (aiNow) {
+        aiEndedRef.current = true;
+        setAiOver(true);
+        if (ev.ai_result) {
+          aiFetchSeq.current += 1;
+          setAiResult(ev.ai_result);
+          setAiResultState("ready");
+        } else {
+          // No result on the frame: close the attempt and ask for it.
+          setAiResultState("loading");
+          socket.sendEndSession();
+          window.setTimeout(() => void loadAiResult(), AI_RESULT_DELAY_MS);
+        }
+        if (!aiNow.scored || ev.ai_result?.passed === true) await markAiComplete(ev.slide_id);
+        return;
+      }
       const slideType = currentSlideType();
       const current = courseSlidesRef.current.find((s) => s.slide_id === ev.slide_id);
       // The slide's own chapter first: after moving to another chapter from the
@@ -689,6 +740,8 @@ function TutorPage() {
       // A usage-limit frame already said why; a trailing `ended` must not overwrite it.
       setDisconnected((d) => (d?.reason === "usage" ? d : next));
       setPhase("idle");
+      // AI session: the attempt is over, so the result takes the place of "Continue".
+      if (aiRef.current) finishAiAttempt(0);
     },
     onUsageLimit: (body) => {
       stopAudio();
@@ -733,6 +786,66 @@ function TutorPage() {
 
   const currentSlideType = () =>
     courseSlidesRef.current.find((s) => s.slide_id === currentSlideRef.current)?.source_type || "DOCUMENT";
+
+  // ── AI session: result and completion ──
+  /** Written once per page visit, through the same call the slide viewer uses. */
+  const markAiComplete = async (slideId: string) => {
+    if (aiCompletedRef.current || !slideId) return;
+    aiCompletedRef.current = true;
+    const current = courseSlidesRef.current.find((s) => s.slide_id === slideId);
+    const chapterId = current?.chapter_id || search.chapterId || undefined;
+    try {
+      await markSlideCompletion({
+        slideId,
+        slideType: currentSlideType(),
+        chapterId,
+        moduleId: current?.module_id || search.moduleId || undefined,
+        subjectId: current?.subject_id || search.subjectId || undefined,
+        packageSessionId: search.packageSessionId,
+        completed: true,
+      });
+      // The slide page the learner returns to reads its ticks from this list.
+      if (chapterId) void queryClient.invalidateQueries({ queryKey: ["slides", chapterId] });
+    } catch {
+      aiCompletedRef.current = false;
+      showNotice("Your progress for this slide could not be saved right now.");
+    }
+  };
+  /** The result of an attempt that ended without `slide_done`; the session must already be ended. */
+  const loadAiResult = async () => {
+    const id = sessionRef.current;
+    if (!id) return;
+    const seq = ++aiFetchSeq.current;
+    setAiResultState("loading");
+    try {
+      let r = await getTutorAiResult(id);
+      if (String(r.status).toUpperCase() === "ACTIVE") {
+        // The socket's end_session has not landed yet: ask once more.
+        await new Promise((resolve) => window.setTimeout(resolve, AI_RESULT_RETRY_MS));
+        if (seq !== aiFetchSeq.current) return;
+        r = await getTutorAiResult(id);
+      }
+      if (seq !== aiFetchSeq.current) return;
+      setAiResult(r.result ?? null);
+      setAiResultState("ready");
+      // An early ending completes the slide only on a pass; an unscored one
+      // completes when it is finished (slide_done), not when it is cut short.
+      if (r.result?.scored && r.result.passed === true) void markAiComplete(currentSlideRef.current || search.slideId || "");
+    } catch {
+      if (seq === aiFetchSeq.current) setAiResultState("error");
+    }
+  };
+  /** The attempt ended without `slide_done`: show the result panel and fetch what it shows. */
+  const finishAiAttempt = (delayMs: number) => {
+    if (aiEndedRef.current) return;
+    aiEndedRef.current = true;
+    setAiOver(true);
+    setPhase("done");
+    setAwaiting(null);
+    setCheck(null);
+    setAiResultState("loading");
+    window.setTimeout(() => void loadAiResult(), delayMs);
+  };
 
   // ── mic ──
   const recorder = useVoiceRecorder({
@@ -882,6 +995,7 @@ function TutorPage() {
   const bootSession = useCallback(async () => {
     const seq = ++bootSeq.current;
     setFatal(null);
+    setExhausted(null);
     setDisconnected(null);
     setPhase("connecting");
     begunRef.current = false;
@@ -891,7 +1005,7 @@ function TutorPage() {
       const [b, slides, outlineRes] = await Promise.all([
         isDemo
           ? (guestRef.current ? Promise.resolve(guestRef.current.boot) : Promise.reject(new Error("Your free lesson has expired. Start again from tutezy.ai.")))
-          : startTutorSession({ packageSessionId: search.packageSessionId, slideId: search.slideId, mode: voiceMode ? "VOICE" : "TEXT" }),
+          : startTutorSession({ packageSessionId: search.packageSessionId, slideId: search.slideId, mode: requestedVoice ? "VOICE" : "TEXT" }),
         search.chapterId && !isDemo ? getTutorChapterSlides(search.chapterId, search.packageSessionId) : Promise.resolve([]),
         // Optional: without it the rail falls back to this chapter's slides.
         !isDemo && search.packageSessionId
@@ -902,6 +1016,13 @@ function TutorPage() {
         // The page moved on while the request was in flight: close what we opened.
         void endTutorSession(b.tutor_session_id);
         return;
+      }
+      // AI session on a text-only slide: the server answers TEXT whatever the link asked.
+      const textForced = !isDemo && requestedVoice && !!b.ai_session && b.mode === "TEXT";
+      if (textForced) {
+        setForceText(true);
+        arrivalViewRef.current = false;
+        setPhoneView("board");
       }
       setBoot(b);
       setTopics(b.topics ?? []);
@@ -914,7 +1035,7 @@ function TutorPage() {
       // Premium avatar: the session token is requested now, in parallel with
       // the socket; the face mounts once its card is in the DOM. The lesson
       // carries on with plain audio if any step fails.
-      if (b.avatar && voiceMode && !avatarBootedRef.current && !pendingAvatarRef.current) {
+      if (b.avatar && requestedVoice && !textForced && !avatarBootedRef.current && !pendingAvatarRef.current) {
         const tok = guestRef.current
           ? getTutorDemoAvatarToken(b.tutor_session_id, guestRef.current.token)
           : getTutorAvatarToken(b.tutor_session_id);
@@ -933,11 +1054,20 @@ function TutorPage() {
         setFatal(aiUsageLimitMessage(usageLimit));
         return;
       }
-      const msg = (e as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
+      // AI session with every attempt used (409): its own screen, not the generic error.
+      const used = isDemo ? null : aiAttemptsExhaustedMessage(e);
+      if (used) {
+        setExhausted(used);
+        return;
+      }
+      // `detail` is a string for every other error (an object only for the case above).
+      const detail = (e as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail;
+      const msg = typeof detail === "string" ? detail : "";
       setFatal(msg || (e instanceof Error ? e.message : "Could not start the tutor"));
     }
+    // `requestedVoice`, not `voiceMode`: a forced-text session must not boot twice.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search.packageSessionId, search.slideId, search.chapterId, voiceMode]);
+  }, [search.packageSessionId, search.slideId, search.chapterId, requestedVoice]);
 
   useEffect(() => {
     void bootSession();
@@ -986,6 +1116,8 @@ function TutorPage() {
   }, [courseSlides, state?.slide_id, boot?.slide_id]);
 
   const goToSlide = (slideId: string) => {
+    // An AI session is one slide, one attempt: it never moves on to another slide.
+    if (aiRef.current) return;
     stopAudio();
     stopReveal();
     revealQueueRef.current = [];
@@ -1004,6 +1136,25 @@ function TutorPage() {
     socket.sendNextSlide(slideId);
   };
 
+  /** Where "Back to course" lands: the course page, or — for an AI session — the slide it was opened from. */
+  const backToCourse = () => {
+    const fromAiSlide = !isDemo && (!!aiRef.current || !!exhausted);
+    if (fromAiSlide && search.slideId && search.chapterId && search.moduleId && search.subjectId) {
+      navigate({
+        to: "/study-library/courses/course-details/subjects/modules/chapters/slides",
+        search: {
+          courseId: search.courseId, levelId: search.levelId, subjectId: search.subjectId, moduleId: search.moduleId,
+          chapterId: search.chapterId, slideId: search.slideId, sessionId: search.packageSessionId,
+        } as never,
+      });
+      return;
+    }
+    navigate({
+      to: "/study-library/courses/course-details",
+      search: { courseId: search.courseId, packageSessionId: search.packageSessionId, selectedTab: search.selectedTab } as never,
+    });
+  };
+
   const endAndLeave = () => {
     stopAudio();
     activeness.flush();
@@ -1020,30 +1171,55 @@ function TutorPage() {
         navigate({ to: "/try", search: { done: "1" } as never });
         return;
       }
-      navigate({
-        to: "/study-library/courses/course-details",
-        search: { courseId: search.courseId, packageSessionId: search.packageSessionId, selectedTab: search.selectedTab } as never,
-      });
+      backToCourse();
     }, 400);
   };
 
-  if (fatal) {
-    return (
-      <LayoutContainer>
-        <div className="mx-auto max-w-lg rounded-2xl border border-danger-200 bg-danger-50 p-6 text-center">
-          <p className="text-sm text-danger-700">{fatal}</p>
-          <div className="mt-4 flex justify-center gap-2">
-            <button type="button" className="rounded-full border border-neutral-300 bg-white px-4 py-2 text-sm text-neutral-700" onClick={() => window.history.back()}>
-              Go back
-            </button>
-            <button type="button" className="rounded-full bg-primary-500 px-4 py-2 text-sm text-white" onClick={reconnect}>
-              Try again
-            </button>
-          </div>
-        </div>
-      </LayoutContainer>
-    );
-  }
+  // ── AI session: End, Try again ──
+  /** The learner's End: the attempt closes and its result is shown; leaving is a second step. */
+  const endAiAttempt = () => {
+    stopAudio();
+    activeness.flush();
+    socket.sendEndSession();
+    finishAiAttempt(AI_RESULT_DELAY_MS);
+  };
+  /** A fresh attempt on the same slide: the old session is closed first so the server does not resume it. */
+  const retryAiSession = async () => {
+    const old = sessionRef.current;
+    sessionRef.current = null;
+    bootSeq.current += 1;
+    aiFetchSeq.current += 1;
+    stopAudio();
+    stopReveal();
+    socket.disconnect();
+    revealQueueRef.current = [];
+    syncQueueRef.current = [];
+    syncedRef.current = false;
+    pendingAskRef.current = null;
+    warmupRef.current = false;
+    afterWarmupRef.current = false;
+    askedRef.current = new Set();
+    aiEndedRef.current = false;
+    setAiOver(false);
+    setAiResult(null);
+    setAiResultState("loading");
+    setState(null);
+    setStats({ asked: 0, correct: 0, streak: 0, best: 0 });
+    setSentence(null);
+    setFocusIds([]);
+    setTranscript([]);
+    setCheck(null);
+    setAwaiting(null);
+    setLiveOps([]);
+    boardCounter.current += 1;
+    setBoardKey(`b${boardCounter.current}`);
+    setBoardOps([]);
+    arrivalViewRef.current = voiceMode;
+    setPhoneView(voiceMode ? "teacher" : "board");
+    setPhase("connecting");
+    if (old) await endTutorSession(old);
+    void bootSession();
+  };
 
   const title = slideTitle || courseSlides.find((s) => s.slide_id === (state?.slide_id ?? boot?.slide_id))?.title || "Lesson";
   // Studio (stall kiosk): nobody is there to press Done. When the lesson is
@@ -1070,6 +1246,49 @@ function TutorPage() {
   }, [studioOver]);
   const progress = state?.progress ?? boot?.progress ?? { done: 0, total: 1, percent: 0 };
   const lessonOver = phase === "done" && !audioBusy();
+  const courseWord = getTerminology(ContentTerms.Course, SystemTerms.Course).toLocaleLowerCase();
+  // AI session: the result waits for the teacher's closing words, then takes the board's place.
+  const aiPanel = !!ai && aiOver && !audioBusy();
+  // Phones show one pane at a time: the result must be the one on screen.
+  useEffect(() => {
+    if (aiPanel) setPhoneView("board");
+  }, [aiPanel]);
+  // Interview and oral quiz are conversations: the teacher gets the wide column.
+  const talkFirst = ai?.mode === "interview" || ai?.mode === "quiz";
+
+  // Kept below every hook: an early return above one would change the hook order.
+  if (exhausted) {
+    return (
+      <LayoutContainer>
+        <div className="mx-auto max-w-lg rounded-2xl border border-warning-200 bg-warning-50 p-6 text-center">
+          <p className="text-sm text-warning-700">{exhausted}</p>
+          <div className="mt-4 flex justify-center">
+            <button type="button" className="rounded-full bg-primary-500 px-4 py-2 text-sm text-white" onClick={backToCourse}>
+              Back to {courseWord}
+            </button>
+          </div>
+        </div>
+      </LayoutContainer>
+    );
+  }
+  if (fatal) {
+    return (
+      <LayoutContainer>
+        <div className="mx-auto max-w-lg rounded-2xl border border-danger-200 bg-danger-50 p-6 text-center">
+          <p className="text-sm text-danger-700">{fatal}</p>
+          <div className="mt-4 flex justify-center gap-2">
+            <button type="button" className="rounded-full border border-neutral-300 bg-white px-4 py-2 text-sm text-neutral-700" onClick={() => window.history.back()}>
+              Go back
+            </button>
+            <button type="button" className="rounded-full bg-primary-500 px-4 py-2 text-sm text-white" onClick={reconnect}>
+              Try again
+            </button>
+          </div>
+        </div>
+      </LayoutContainer>
+    );
+  }
+
 
   const outline = (
     <TutorSidebar
@@ -1079,8 +1298,8 @@ function TutorPage() {
       progressPercent={progress.percent}
       done={progress.done}
       total={progress.total}
-      nextSlides={nextSlides}
-              outline={courseOutline}
+      nextSlides={ai ? [] : nextSlides}
+              outline={ai ? [] : courseOutline}
               currentSlideId={state?.slide_id ?? boot?.slide_id ?? null}
       onPickSlide={(id) => {
         setOutlineOpen(false);
@@ -1149,6 +1368,17 @@ function TutorPage() {
           )}
         </div>
       )}
+      {ai && (
+        <div className="mb-2 flex items-center gap-x-3 rounded-xl border border-neutral-200 bg-white px-3 py-1.5 text-sm sm:px-4 sm:py-2">
+          <span className="shrink-0 font-semibold text-neutral-900">{ai.mode_label}</span>
+          <span className="min-w-0 flex-1 truncate text-neutral-600">{title}</span>
+          {ai.max_attempts > 0 && (
+            <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-semibold tabular-nums text-neutral-700">
+              Attempt {ai.attempt_no} of {ai.max_attempts}
+            </span>
+          )}
+        </div>
+      )}
       <div className="flex h-full min-h-0 flex-col gap-2 lg:flex-row lg:gap-3">
         <div className={`hidden min-h-0 shrink-0 overflow-y-auto rounded-2xl border border-neutral-200 bg-white transition-[width] lg:block ${outlineCollapsed ? "w-12 p-1" : "w-60 p-3"}`}>
           {outlineCollapsed ? (
@@ -1159,8 +1389,8 @@ function TutorPage() {
               progressPercent={progress.percent}
               done={progress.done}
               total={progress.total}
-              nextSlides={nextSlides}
-              outline={courseOutline}
+              nextSlides={ai ? [] : nextSlides}
+              outline={ai ? [] : courseOutline}
               currentSlideId={state?.slide_id ?? boot?.slide_id ?? null}
               onPickSlide={goToSlide}
               onBack={endAndLeave}
@@ -1175,8 +1405,8 @@ function TutorPage() {
               progressPercent={progress.percent}
               done={progress.done}
               total={progress.total}
-              nextSlides={nextSlides}
-              outline={courseOutline}
+              nextSlides={ai ? [] : nextSlides}
+              outline={ai ? [] : courseOutline}
               currentSlideId={state?.slide_id ?? boot?.slide_id ?? null}
               onPickSlide={goToSlide}
               onBack={endAndLeave}
@@ -1184,7 +1414,7 @@ function TutorPage() {
             />
           )}
         </div>
-        <div className={`min-h-0 min-w-0 flex-1 flex-col lg:flex lg:min-h-0 ${phoneView === "board" ? "flex" : "hidden"}`}>
+        <div className={cn("min-h-0 min-w-0 flex-1 flex-col lg:flex lg:min-h-0", talkFirst && "lg:w-80 lg:flex-none xl:w-96", phoneView === "board" ? "flex" : "hidden")}>
           {disconnected && isDemo && (
             <div className="mb-3 flex flex-wrap items-center gap-3 rounded-xl border border-primary-200 bg-primary-50 px-4 py-3 text-sm text-neutral-800">
               <span className="font-semibold">{disconnected.reason === "limit" ? "That was your free lesson." : "The lesson ended."}</span>
@@ -1193,7 +1423,7 @@ function TutorPage() {
               <button type="button" onClick={endAndLeave} className="rounded-full border border-neutral-300 bg-white px-3 py-1 text-xs text-neutral-700">Done</button>
             </div>
           )}
-          {disconnected && !isDemo && (
+          {disconnected && !isDemo && !(ai && aiOver) && (
             <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-warning-200 bg-warning-50 px-4 py-3 text-sm text-warning-700">
               <span>{disconnected.message || DISCONNECT_TEXT[disconnected.reason]} Your place is saved.</span>
               {disconnected.reason !== "credits" && disconnected.reason !== "usage" && (
@@ -1207,17 +1437,30 @@ function TutorPage() {
             </div>
           )}
           <div className="min-h-0 flex-1">
-            <Whiteboard
-              ops={boardOps}
-              liveOps={liveOps}
-              boardKey={boardKey}
-              teacherName={boot?.teacher_name}
-              revealKey={revealKey}
-              sentence={syncedRef.current ? sentence : null}
-              focusIds={focusIds}
-            />
+            {ai && aiPanel ? (
+              <AiSessionResultPanel
+                ai={ai}
+                state={aiResultState}
+                result={aiResult}
+                reason={disconnected && disconnected.reason !== "ended" && disconnected.reason !== "lost" ? disconnected.message || DISCONNECT_TEXT[disconnected.reason] : undefined}
+                onReload={() => void loadAiResult()}
+                onTryAgain={aiAttemptsLeft(ai) === 0 || disconnected?.reason === "credits" || disconnected?.reason === "usage" ? undefined : () => void retryAiSession()}
+                onBack={endAndLeave}
+                backLabel={`Back to ${courseWord}`}
+              />
+            ) : (
+              <Whiteboard
+                ops={boardOps}
+                liveOps={liveOps}
+                boardKey={boardKey}
+                teacherName={boot?.teacher_name}
+                revealKey={revealKey}
+                sentence={syncedRef.current ? sentence : null}
+                focusIds={focusIds}
+              />
+            )}
           </div>
-          {lessonOver && !disconnected && (
+          {lessonOver && !disconnected && !ai && (
             <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-success-200 bg-success-50 px-4 py-3 text-sm text-success-700">
               <span>
                 Slide complete.
@@ -1237,7 +1480,7 @@ function TutorPage() {
             </div>
           )}
         </div>
-        <div className={`min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white p-3 lg:flex lg:w-80 lg:flex-none xl:w-96 ${phoneView === "teacher" ? "flex" : "hidden"}`}>
+        <div className={cn("min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white p-3 lg:flex", !talkFirst && "lg:w-80 lg:flex-none xl:w-96", phoneView === "teacher" ? "flex" : "hidden")}>
           <TeacherPanel
             compact
             teacherName={boot?.teacher_name || "Teacher"}
@@ -1285,7 +1528,8 @@ function TutorPage() {
             }}
             stats={stats}
             // Stall screen: no camera ask in front of a queue of visitors.
-            activeness={studioReturn ? undefined :
+            // AI session: the camera card only when the teacher asked for it.
+            activeness={studioReturn || (ai && !ai.camera) ? undefined :
               <ActivenessCard
                 status={activeness.status}
                 score={activeness.score}
@@ -1301,7 +1545,7 @@ function TutorPage() {
             micOn={micOn}
             speakOn={speakOn}
             notice={notice}
-            disabled={!!disconnected || phase === "connecting"}
+            disabled={!!disconnected || phase === "connecting" || (!!ai && aiOver)}
             onSendText={(t) => {
               flushAsk(t);
               setPhase("thinking");
@@ -1338,7 +1582,7 @@ function TutorPage() {
               socket.sendInterrupt();
               setPhase("idle");
             }}
-            onEnd={endAndLeave}
+            onEnd={ai && !aiOver ? endAiAttempt : endAndLeave}
           />
         </div>
       </div>

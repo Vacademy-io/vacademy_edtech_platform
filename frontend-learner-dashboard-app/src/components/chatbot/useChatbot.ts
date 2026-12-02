@@ -347,6 +347,10 @@ export const useChatbot = () => {
               activeSlide.document_slide.type,
               activeSlide.document_slide.published_data
             );
+          } else if (activeSlide.document_slide?.type === "AI_SESSION") {
+            // The slide data is the teacher's brief for the AI teacher: never
+            // shown to the learner, so never handed to the chatbot either.
+            slideContent = "";
           } else if (activeSlide.document_slide?.type === "SPREADSHEET") {
             // The slide data holds only metadata; the grid is its own file. The
             // tutor gets the cell values as capped text (cached, 5 s limit), or

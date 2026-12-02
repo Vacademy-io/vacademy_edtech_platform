@@ -41,6 +41,7 @@ import { DiscussionSlide } from "./discussion/discussion-slide";
 import { SpreadsheetSlide } from "./spreadsheet/spreadsheet-slide";
 import { FlashcardsSlide } from "./activity/flashcards-slide";
 import { PollSlide } from "./activity/poll-slide";
+import { AiSessionSlide } from "./ai-session/ai-session-slide";
 import { GameSlide } from "./activity/game-slide";
 import { EngagementBanner } from "./activity/engagement-banner";
 import { announceSlideCompleted } from "@/services/slide-engagement";
@@ -1424,6 +1425,14 @@ export const SlideMaterial = ({
                 <PollSlide key={activeItem.id} slide={activeItem} />
               </div>
             );
+          } else if (activeItem.document_slide?.type === "AI_SESSION") {
+            // A session with the AI teacher: the card opens it in the tutor page.
+            // Passing (or finishing an unscored one) completes it there.
+            setContent(
+              <div className="h-full w-full animate-in fade-in duration-100 motion-reduce:animate-none">
+                <AiSessionSlide key={activeItem.id} slide={activeItem} />
+              </div>
+            );
           } else if (activeItem.document_slide?.type === "GAME") {
             // The teacher's HTML game; the first reported result completes it.
             setContent(
@@ -1692,8 +1701,10 @@ export const SlideMaterial = ({
                 MANUALLY_COMPLETABLE_SLIDE_TYPES.has(
                   activeItem.source_type || ""
                 ) &&
-                // A discussion completes by posting a reply, a poll by voting: not by hand.
+                // A discussion completes by posting a reply, a poll by voting,
+                // an AI session by finishing (or passing) it: not by hand.
                 activeItem.document_slide?.type !== "DISCUSSION" &&
+                activeItem.document_slide?.type !== "AI_SESSION" &&
                 activeItem.document_slide?.type !== "POLL" && (
                   <MarkCompleteButton
                     slideId={activeItem.id}
@@ -1753,8 +1764,10 @@ export const SlideMaterial = ({
             MANUALLY_COMPLETABLE_SLIDE_TYPES.has(
               activeItem.source_type || ""
             ) &&
-            // A discussion completes by posting a reply, a poll by voting: not by hand.
+            // A discussion completes by posting a reply, a poll by voting,
+            // an AI session by finishing (or passing) it: not by hand.
             activeItem.document_slide?.type !== "DISCUSSION" &&
+            activeItem.document_slide?.type !== "AI_SESSION" &&
             activeItem.document_slide?.type !== "POLL" && (
               <MarkCompleteButton
                 slideId={activeItem.id}

@@ -34,7 +34,8 @@
         "spreadsheet": "Spreadsheet",
         "flashcards": "Flashcards",
         "poll": "Poll",
-        "game": "Game"
+        "game": "Game",
+        "aiSession": "AI session"
     },
     "spreadsheet": {
         "readOnly": "Read-only",
@@ -458,6 +459,29 @@
             "sentForReview": "Sent to your teacher for review",
             "reported": "Thanks for letting your teacher know"
         }
+    },
+    "aiSession": {
+        "unavailable": "This session isn't available right now.",
+        "loadFailed": "Couldn't load this session",
+        "description": {
+            "teach": "Your teacher explains this step by step and checks you as you go.",
+            "quiz": "Answer the questions aloud in your own words.",
+            "interview": "A practice interview. Answer as you would in the real one.",
+            "roleplay": "A conversation practice. Speak to keep the scene going.",
+            "explain": "You explain the topic; your teacher asks about what you miss."
+        },
+        "minutes_one": "About {{count}} minute",
+        "minutes_other": "About {{count}} minutes",
+        "attemptsLeft": "{{left}} of {{max}} attempts left",
+        "attemptsUnlimited": "Unlimited attempts",
+        "passMark": "Pass mark {{mark}}%",
+        "bestScore": "Best score",
+        "passed": "Passed",
+        "start": "Start",
+        "typeInstead": "Type instead",
+        "noAttempts": "No attempts left",
+        "preparing": "Your teacher is preparing this session. Check back in a minute.",
+        "micBlocked": "We couldn't use your microphone. Allow it in your browser's address bar, or type instead."
     },
     "activity": {
         "unavailable": "This activity isn't ready yet.",

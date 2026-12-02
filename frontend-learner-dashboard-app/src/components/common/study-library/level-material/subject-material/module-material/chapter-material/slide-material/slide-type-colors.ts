@@ -15,6 +15,7 @@ import {
   ChatsCircle,
   Cards,
   ChartBar,
+  ChalkboardTeacher,
   GameController as GameIcon,
   ChatText,
   Exam,
@@ -145,7 +146,7 @@ export const getSlideTypeColors = (
       if (slide.document_slide?.type?.toUpperCase() === "DISCUSSION")
         return PALETTE.pink!;
       // Flashcards, polls and games are activities, not readings.
-      if (["FLASHCARDS", "POLL", "GAME"].includes(slide.document_slide?.type?.toUpperCase() ?? ""))
+      if (["FLASHCARDS", "POLL", "GAME", "AI_SESSION"].includes(slide.document_slide?.type?.toUpperCase() ?? ""))
         return PALETTE.purple!;
       return PALETTE.amber!;
     case "QUESTION":
@@ -182,6 +183,7 @@ export function getSlideTypeIcon(slide: Slide): PhosphorIcon {
       if (slide.document_slide?.type?.toUpperCase() === "FLASHCARDS") return Cards;
       if (slide.document_slide?.type?.toUpperCase() === "POLL") return ChartBar;
       if (slide.document_slide?.type?.toUpperCase() === "GAME") return GameIcon;
+      if (slide.document_slide?.type?.toUpperCase() === "AI_SESSION") return ChalkboardTeacher;
       // Guess PDF vs DOC by available fields; fall back to FileDoc.
       if (slide.document_slide?.type?.toLowerCase().includes("pdf"))
         return FilePdf;

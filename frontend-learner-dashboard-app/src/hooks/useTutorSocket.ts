@@ -3,7 +3,7 @@ import { AI_SERVICE_URL } from "@/constants/urls";
 import { getTokenFromCookie } from "@/lib/auth/sessionUtility";
 import { TokenKey } from "@/constants/auth/tokens";
 import { parseAiUsageLimitBody, type AiUsageLimitBody } from "@/lib/ai-usage-limit";
-import type { TutorLanguage } from "@/services/tutor-api";
+import type { TutorAiResult, TutorLanguage } from "@/services/tutor-api";
 
 export type TutorBoardOp = Record<string, unknown> & { op: string; id?: string; target?: string };
 
@@ -72,6 +72,8 @@ export interface TutorSlideDoneEvent {
   total: number;
   /** Quiz slides only: what to write to the quiz activity log. */
   quiz_results?: TutorQuizResult[];
+  /** AI session slides only: the outcome of this attempt. */
+  ai_result?: TutorAiResult;
 }
 
 interface Callbacks {
