@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useLocation } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { ArrowRight, CaretDown } from "@phosphor-icons/react";
+import { ArrowRight, ArrowUpRight, BookOpen, CaretDown } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 import { useSiteT } from "../../-utils/catalogue-locale";
 import { readSearchParam, URL_PARAMS } from "../../-utils/catalogue-url-state";
@@ -19,6 +19,7 @@ import { desktopNavItemClasses } from "./header-variants";
 import { AvailabilityDot, AvailabilityLegend, ComingSoonTag, MegaItemIcon } from "./MegaMenuParts";
 import { EDITORIAL_OPEN_UNDERLINE, editorialChevronClasses, editorialNavItemClasses } from "./header-chrome";
 import * as ED from "./mega-menu-editorial";
+import * as SB from "./mega-menu-sidebar";
 
 /**
  * Desktop header nav item that opens the "Knowledge Streams" mega menu: a
@@ -53,8 +54,9 @@ export interface MegaMenuNavItemProps {
   plainLink?: { onClick: () => void; active: boolean };
   /** Header navStyle "editorial": text trigger, bold gold + accent underline while open. Absent = original. */
   navStyle?: "editorial";
-  /** Header megaMenuStyle "editorial": the design's panel (mega-menu-editorial.ts). Absent = original. */
-  panelStyle?: "editorial";
+  /** Header megaMenuStyle "editorial": the design's panel (mega-menu-editorial.ts); "sidebar": streams down the
+   *  left, categories as cards (mega-menu-sidebar.ts). Absent = original. */
+  panelStyle?: "editorial" | "sidebar";
 }
 
 const LG_TILE_COLUMNS = [
@@ -96,6 +98,9 @@ export const MegaMenuNavItem: React.FC<MegaMenuNavItemProps> = ({
 
   const edNav = navStyle === "editorial";
   const ed = panelStyle === "editorial";
+  /** Sidebar panel: opens on hover (mouse) as well as on click, like a site's own mega menu. */
+  const sb = panelStyle === "sidebar";
+  const hoverCloseTimer = useRef<number | undefined>(undefined);
 
   const reactId = useId();
   const triggerId = `mega-trigger-${reactId}`;
@@ -125,8 +130,26 @@ export const MegaMenuNavItem: React.FC<MegaMenuNavItemProps> = ({
   const toggle = () => {
     setArmed(true);
     if (!open) setSelectedId(null); // reopen on the current page's stream
-    setOpen(!open);
+    // Sidebar: the pointer already opened it on hover, so a click must not close it again.
+    setOpen(sb ? true : !open);
   };
+
+  /** Sidebar only, mouse only: open on hover, close shortly after the pointer leaves trigger and panel. */
+  const hoverOpen = (e: React.PointerEvent) => {
+    if (!sb || e.pointerType !== "mouse") return;
+    window.clearTimeout(hoverCloseTimer.current);
+    setArmed(true);
+    if (!open) {
+      setSelectedId(null);
+      setOpen(true);
+    }
+  };
+  const hoverLeave = (e: React.PointerEvent) => {
+    if (!sb || e.pointerType !== "mouse") return;
+    window.clearTimeout(hoverCloseTimer.current);
+    hoverCloseTimer.current = window.setTimeout(() => setOpen(false), 200);
+  };
+  useEffect(() => () => window.clearTimeout(hoverCloseTimer.current), []);
 
   // Any navigation closes the menu (including Back/Forward).
   useEffect(() => {
@@ -225,6 +248,14 @@ export const MegaMenuNavItem: React.FC<MegaMenuNavItemProps> = ({
       case "ArrowLeft":
         next = selectedIndex + (rtl ? 1 : -1);
         break;
+      case "ArrowDown":
+        if (!sb) return;
+        next = selectedIndex + 1;
+        break;
+      case "ArrowUp":
+        if (!sb) return;
+        next = selectedIndex - 1;
+        break;
       case "Home":
         next = 0;
         break;
@@ -247,13 +278,22 @@ export const MegaMenuNavItem: React.FC<MegaMenuNavItemProps> = ({
   const footnote = (config.footnote || "").trim();
 
   const tileClass = (isSelected: boolean) =>
-    ed ? ED.editorialTileClass(isSelected) : cn(
+    sb ? SB.sidebarStreamClass(isSelected) : ed ? ED.editorialTileClass(isSelected) : cn(
       "flex h-full w-full flex-col items-center gap-2 rounded-catalogue-xl border-2 px-3 py-4 text-center transition-colors duration-200",
       isSelected ? "border-primary-500 bg-primary-50" : "border-transparent hover:bg-catalogue-interactive-hover",
     );
 
   const tileContent = (stream: MegaMenuStream, isSelected = false) =>
-    ed ? (
+    sb ? (
+      <>
+        <span className="min-w-0 flex-1">
+          <span className={SB.SIDEBAR_STREAM_TITLE}>{siteT(stream.title)}</span>
+          {stream.subtitle && <span className={SB.SIDEBAR_STREAM_SUB}>{siteT(stream.subtitle)}</span>}
+          {stream.comingSoon && <ComingSoonTag className="mt-1.5" />}
+        </span>
+        <ArrowRight aria-hidden="true" weight="bold" className={SB.sidebarStreamArrow(isSelected)} />
+      </>
+    ) : ed ? (
       <>
         <MegaItemIcon item={stream} className={ED.EDITORIAL_TILE_ICON} initialClassName="text-4xl" />
         <span className={ED.editorialTileName(isSelected)}>{siteT(stream.title)}</span>
@@ -312,13 +352,30 @@ export const MegaMenuNavItem: React.FC<MegaMenuNavItemProps> = ({
   };
 
   const rowClass = (interactive: boolean) =>
-    ed ? ED.editorialRowClass(interactive) : cn(
+    sb ? SB.sidebarCardClass(interactive) : ed ? ED.editorialRowClass(interactive) : cn(
       "group flex w-full items-center gap-3 rounded-catalogue-lg px-3 py-2.5 text-start transition-colors duration-200",
       interactive && "hover:bg-catalogue-bg-elevated focus-visible:bg-catalogue-bg-elevated",
     );
 
   const rowContent = (cat: MegaMenuCategory) =>
-    ed ? (
+    sb ? (
+      <>
+        {cat.imageUrl || cat.accentColor ? (
+          <MegaItemIcon item={cat} className={SB.SIDEBAR_CARD_ICON} initialClassName="text-lg" />
+        ) : (
+          <span aria-hidden="true" className={SB.SIDEBAR_CARD_ICON_PLAIN}>
+            <BookOpen className="size-6" />
+          </span>
+        )}
+        <span className="min-w-0 flex-1">
+          <span className={SB.SIDEBAR_CARD_TITLE}>{siteT(cat.title)}</span>
+          {(cat.subtitle || cat.description) && (
+            <span className={SB.SIDEBAR_CARD_SUB}>{siteT(cat.subtitle || cat.description)}</span>
+          )}
+          {cat.comingSoon && <ComingSoonTag className="mt-1" />}
+        </span>
+      </>
+    ) : ed ? (
       <>
         <MegaItemIcon item={cat} className={ED.EDITORIAL_ROW_ICON} initialClassName="text-sm" />
         <span className="min-w-0 flex-1">
@@ -454,6 +511,35 @@ export const MegaMenuNavItem: React.FC<MegaMenuNavItemProps> = ({
     if (!model.streams.length || !selected) {
       return <p className="mt-5 text-sm text-catalogue-text-muted">{t("header.megaMenu.empty", "Nothing to show here yet.")}</p>;
     }
+    if (sb) {
+      return (
+        <div className={SB.SIDEBAR_LAYOUT}>
+          <ul onKeyDown={onTilesKeyDown} className={SB.SIDEBAR_LIST}>
+            {model.streams.map((stream, index) => (
+              <li key={stream.id}>{renderTile(stream, index)}</li>
+            ))}
+          </ul>
+          <div className={SB.SIDEBAR_RIGHT}>
+            {selected.categories.length ? (
+              <ul aria-label={siteT(selected.title)} className={SB.SIDEBAR_CARDS}>
+                {selected.categories.map((cat) => (
+                  <li key={cat.id}>{renderCategory(cat)}</li>
+                ))}
+              </ul>
+            ) : (
+              <div className="flex flex-col items-start gap-3">
+                {selected.tagline && <p className="catalogue-h3 text-catalogue-text-primary">{siteT(selected.tagline)}</p>}
+                {selected.description && (
+                  <p className="text-sm leading-relaxed text-catalogue-text-secondary">{siteT(selected.description)}</p>
+                )}
+                {renderCta(selected)}
+              </div>
+            )}
+            {renderSidebarHelp()}
+          </div>
+        </div>
+      );
+    }
     if (ed) {
       return (
         <>
@@ -557,7 +643,35 @@ export const MegaMenuNavItem: React.FC<MegaMenuNavItemProps> = ({
   };
 
   // The panel's rows: eyebrow + help link, the body, the footnote.
-  const panelContent = () => (
+  /** Sidebar: eyebrow = title, footnote = text, helpLabel/helpRoute = link ("Not sure which program fits?"). */
+  const renderSidebarHelp = () => {
+    if (!eyebrow && !footnote && !helpLink) return null;
+    const link = helpLink ? resolve(helpLink) : null;
+    return (
+      <div className={SB.SIDEBAR_HELP}>
+        <div className="min-w-0">
+          {eyebrow && <p className={SB.SIDEBAR_HELP_TITLE}>{eyebrow}</p>}
+          {footnote && <p className={SB.SIDEBAR_HELP_TEXT}>{footnote}</p>}
+        </div>
+        {link && (
+          <a
+            href={link.href}
+            target={link.external ? "_blank" : undefined}
+            rel={link.external ? "noopener noreferrer" : undefined}
+            onClick={(e) => follow(link, e)}
+            className={SB.SIDEBAR_HELP_LINK}
+          >
+            {helpLabel}
+            <span aria-hidden="true" className={SB.SIDEBAR_HELP_LINK_ICON}>
+              <ArrowUpRight className="size-4 rtl:-scale-x-100" weight="bold" />
+            </span>
+          </a>
+        )}
+      </div>
+    );
+  };
+
+  const panelContent = () => (sb ? renderBody() : (
     <>
       {(eyebrow || helpLink) && (
         <div className={ed ? ED.EDITORIAL_TOP_ROW : "flex flex-wrap items-center justify-between gap-3"}>
@@ -598,7 +712,7 @@ export const MegaMenuNavItem: React.FC<MegaMenuNavItemProps> = ({
         <p className={ed ? ED.EDITORIAL_FOOTNOTE : "mt-3 text-caption text-catalogue-text-muted"}>{footnote}</p>
       )}
     </>
-  );
+  ));
 
   return (
     <>
@@ -609,7 +723,11 @@ export const MegaMenuNavItem: React.FC<MegaMenuNavItemProps> = ({
         aria-expanded={libraryGone ? undefined : open}
         aria-controls={libraryGone ? undefined : panelId}
         onClick={libraryGone ? plainLink?.onClick : toggle}
-        onPointerEnter={arm}
+        onPointerEnter={(e) => {
+          arm();
+          if (!libraryGone) hoverOpen(e);
+        }}
+        onPointerLeave={hoverLeave}
         onFocus={arm}
         onBlur={onBlurWithin}
         className={
@@ -653,9 +771,13 @@ export const MegaMenuNavItem: React.FC<MegaMenuNavItemProps> = ({
           role="region"
           aria-labelledby={triggerId}
           onBlur={onBlurWithin}
-          className={ed ? ED.EDITORIAL_PANEL : "absolute start-0 end-0 top-full z-catalogue-dropdown max-h-screen-80 overflow-y-auto overscroll-contain rounded-b-catalogue-2xl border-b border-catalogue-border bg-catalogue-bg-elevated shadow-xl animate-in fade-in-0 slide-in-from-top-1 duration-200 motion-reduce:animate-none"}
+          onPointerEnter={hoverOpen}
+          onPointerLeave={hoverLeave}
+          className={sb ? SB.SIDEBAR_PANEL : ed ? ED.EDITORIAL_PANEL : "absolute start-0 end-0 top-full z-catalogue-dropdown max-h-screen-80 overflow-y-auto overscroll-contain rounded-b-catalogue-2xl border-b border-catalogue-border bg-catalogue-bg-elevated shadow-xl animate-in fade-in-0 slide-in-from-top-1 duration-200 motion-reduce:animate-none"}
         >
-          {ed ? (
+          {sb ? (
+            <div className={SB.SIDEBAR_PANEL_INNER}>{panelContent()}</div>
+          ) : ed ? (
             <div className={ED.EDITORIAL_PANEL_OUTER}>
               <div className={ED.EDITORIAL_PANEL_INNER}>{panelContent()}</div>
             </div>

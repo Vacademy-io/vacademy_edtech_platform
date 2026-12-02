@@ -1085,7 +1085,7 @@ export const CHROME_CONTRACT: Record<"header" | "footer", ChromeContract> = {
       navStyle: { type: "'default' | 'editorial'", description: "'editorial' = 13px text nav, current page bold in the palette gold." },
       languageSwitcherStyle: { type: "'pill' | 'segmented'", description: "'segmented' = a bordered two-part हिन्दी | EN control." },
       cartDisplay: { type: "'always' | 'whenNotEmpty'", description: "'whenNotEmpty' = the site-cart icon shows once the cart has an item." },
-      megaMenuStyle: { type: "'default' | 'editorial'", description: "'editorial' = the streams panel with 120px tiles and a cream detail box." },
+      megaMenuStyle: { type: "'default' | 'editorial' | 'sidebar'", description: "'editorial' = the streams panel with 120px tiles and a cream detail box. 'sidebar' = streams down the left, the selected stream's categories as cards, and a help box (eyebrow = title, footnote = text, helpLabel/helpRoute = link)." },
       showSearch: { type: "boolean", description: "Search icon that opens a site search." },
       showLanguageSwitcher: { type: "boolean", description: "Language switch (only on a site with more than one locale)." },
     },

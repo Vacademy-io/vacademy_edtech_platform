@@ -734,6 +734,7 @@
     "heading": "Look",
     "standard": "Standard",
     "editorial": "Editorial",
+    "megaSidebar": "Sidebar (list + cards)",
     "navStyle": "Menu style",
     "navStyleHint": "Editorial: plain text links, the current page in bold.",
     "barSize": "Bar height",

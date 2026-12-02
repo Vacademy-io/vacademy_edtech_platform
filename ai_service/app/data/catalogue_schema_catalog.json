@@ -1598,8 +1598,8 @@
           "description": "'whenNotEmpty' = the site-cart icon shows once the cart has an item."
         },
         "megaMenuStyle": {
-          "type": "'default' | 'editorial'",
-          "description": "'editorial' = the streams panel with 120px tiles and a cream detail box."
+          "type": "'default' | 'editorial' | 'sidebar'",
+          "description": "'editorial' = the streams panel with 120px tiles and a cream detail box. 'sidebar' = streams down the left, the selected stream's categories as cards, and a help box (eyebrow = title, footnote = text, helpLabel/helpRoute = link)."
         },
         "showSearch": {
           "type": "boolean",
