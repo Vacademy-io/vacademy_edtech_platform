@@ -19,7 +19,7 @@
         "label": "Trigger on which event?",
         "placeholder": "Select a lead event",
         "options": {
-            "leadAssignedToCounselor": "Lead assigned to counselor",
+            "leadAssignedToCounselor": "Lead assigned to counsellor",
             "leadTatReminderBefore": "Lead TAT reminder (before breach)",
             "leadTatOverdue": "Lead TAT overdue",
             "followUpDue": "Follow-up due",
@@ -56,7 +56,7 @@
     "payload": {
         "label": "Destination URL",
         "placeholder": "https://example.com/webhook",
-        "hint": "The event's context (lead, counselor, pool, etc.) is POSTed as JSON."
+        "hint": "The event's context (lead, counsellor, pool, etc.) is POSTed as JSON."
     },
     "name": {
         "label": "Workflow name",
