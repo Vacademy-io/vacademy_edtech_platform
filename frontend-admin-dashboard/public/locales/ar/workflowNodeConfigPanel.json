@@ -227,6 +227,10 @@
         "label": "حالة العميل المحتمل",
         "selectStatus": "اختر حالة..."
     },
+    "leadTier": {
+        "label": "فئة العميل المحتمل",
+        "selectTier": "اختر فئة..."
+    },
     "callAi": {
         "agent": "الوكيل",
         "selectAgent": "اختر وكيلًا...",

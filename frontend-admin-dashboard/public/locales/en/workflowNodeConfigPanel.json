@@ -223,6 +223,10 @@
         "label": "Lead Status",
         "selectStatus": "Select status..."
     },
+    "leadTier": {
+        "label": "Lead Tier",
+        "selectTier": "Select tier..."
+    },
     "callAi": {
         "agent": "Agent",
         "selectAgent": "Select agent...",

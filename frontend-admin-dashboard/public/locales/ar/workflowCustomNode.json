@@ -21,6 +21,7 @@
         "enterNotificationTitle": "أدخل عنوان الإشعار",
         "enterNotificationBody": "أدخل نص الإشعار",
         "setDelayDuration": "حدد مدة التأخير",
-        "selectLeadStatus": "اختر حالة العميل المحتمل"
+        "selectLeadStatus": "اختر حالة العميل المحتمل",
+        "selectLeadTier": "اختر فئة العميل المحتمل"
     }
 }

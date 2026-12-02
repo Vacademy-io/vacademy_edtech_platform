@@ -17,6 +17,7 @@
         "enterNotificationTitle": "Enter notification title",
         "enterNotificationBody": "Enter notification body",
         "setDelayDuration": "Set delay duration",
-        "selectLeadStatus": "Select a lead status"
+        "selectLeadStatus": "Select a lead status",
+        "selectLeadTier": "Select a lead tier"
     }
 }

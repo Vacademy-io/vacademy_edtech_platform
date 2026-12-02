@@ -77,6 +77,9 @@ export function getNodeIssues(
         case 'SET_LEAD_STATUS':
             if (!has('statusKey')) issues.push(tr('issues.selectLeadStatus', 'Select a lead status'));
             break;
+        case 'SET_LEAD_TIER':
+            if (!has('tierKey')) issues.push(tr('issues.selectLeadTier', 'Select a lead tier'));
+            break;
         // MERGE, ACTION, TRANSFORM, ROUTER — no strict required fields
         default:
             break;
@@ -171,6 +174,11 @@ const nodeColorMap: Record<string, { border: string; bg: string; badge: string }
         badge: 'bg-fuchsia-100 text-fuchsia-800',
     },
     SET_LEAD_STATUS: {
+        border: 'border-purple-400',
+        bg: 'bg-purple-50',
+        badge: 'bg-purple-100 text-purple-800',
+    },
+    SET_LEAD_TIER: {
         border: 'border-purple-400',
         bg: 'bg-purple-50',
         badge: 'bg-purple-100 text-purple-800',

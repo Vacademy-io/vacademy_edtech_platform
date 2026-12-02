@@ -119,6 +119,17 @@ public class AiCallingSettingsPojo {
      */
     private java.util.Map<String, String> dispositionStatusMap = new java.util.LinkedHashMap<>();
 
+    /**
+     * Disposition -> lead-tier-key map, e.g. {@code {"Interested": "HOT", "Not_Interested": "COLD"}}.
+     *
+     * <p>When an AI call (manual, bulk or workflow) ends with a mapped disposition, the lead's
+     * tier is set to that key once the outcome commits. Keys are matched case- and
+     * separator-insensitively, like {@link #dispositionStatusMap}. Empty / absent = the call
+     * never touches the tier (the behaviour before this setting existed). A value that is not
+     * one of the institute's tiers is skipped with a warning.
+     */
+    private java.util.Map<String, String> tierOnDispositions = new java.util.LinkedHashMap<>();
+
     private String assignmentMode = "ROUND_ROBIN";
     private boolean assignExhaustedToHuman = true;
 
