@@ -721,6 +721,58 @@ public class InstituteSettingService {
                 .orElse(null);
     }
 
+    /** Tokens that print the learner's test marks on a certificate. */
+    private static final java.util.regex.Pattern SCORE_TOKEN = java.util.regex.Pattern.compile(
+            "\\{\\{\\s*(SCORE_PERCENTAGE|SCORE_MARKS|MARKS_OBTAINED|TOTAL_MARKS)\\s*\\}\\}",
+            java.util.regex.Pattern.CASE_INSENSITIVE);
+
+    /**
+     * Values for the score tokens: {@code {{SCORE_PERCENTAGE}}} ("83.3%"),
+     * {@code {{SCORE_MARKS}}} ("25/30"), {@code {{MARKS_OBTAINED}}} ("25") and
+     * {@code {{TOTAL_MARKS}}} ("30"), summed over the tests the course's certificate rule
+     * counts (see {@link CertificateCriteriaEvaluator#scoreTotals}).
+     *
+     * <p>Empty when the template prints none of them. When it does but there is no mark to
+     * print - an "Issue anyway" with no test taken, or marks that could not be fetched - every
+     * token resolves to blank rather than to raw {@code {{TOKEN}}} text or a wrong number.
+     */
+    private Map<String, String> resolveScoreTokens(String template, StudentSessionInstituteGroupMapping mapping,
+                                                   ResolvedCertificateConfig config) {
+        if (template == null || !SCORE_TOKEN.matcher(template).find()) {
+            return Map.of();
+        }
+        Map<String, String> tokens = new HashMap<>();
+        tokens.put("{{SCORE_PERCENTAGE}}", "");
+        tokens.put("{{SCORE_MARKS}}", "");
+        tokens.put("{{MARKS_OBTAINED}}", "");
+        tokens.put("{{TOTAL_MARKS}}", "");
+        if (certificateCriteriaEvaluator == null || mapping.getPackageSession() == null) {
+            return tokens;
+        }
+        try {
+            CertificateCriteriaEvaluator.ScoreTotals totals = certificateCriteriaEvaluator.scoreTotals(
+                    mapping.getPackageSession().getId(), mapping.getUserId(),
+                    config != null ? config.getCriteria() : null);
+            if (totals != null) {
+                String obtained = formatScoreNumber(totals.obtained());
+                String total = formatScoreNumber(totals.total());
+                tokens.put("{{SCORE_PERCENTAGE}}", formatScoreNumber(totals.percent()) + "%");
+                tokens.put("{{SCORE_MARKS}}", obtained + "/" + total);
+                tokens.put("{{MARKS_OBTAINED}}", obtained);
+                tokens.put("{{TOTAL_MARKS}}", total);
+            }
+        } catch (Exception e) {
+            log.warn("Certificate score tokens could not be resolved for user {}; printing them blank",
+                    mapping.getUserId(), e);
+        }
+        return tokens;
+    }
+
+    /** 80 not 80.0, 7.5 stays 7.5; at most two decimals. */
+    static String formatScoreNumber(double value) {
+        return java.math.BigDecimal.valueOf(Math.round(value * 100) / 100.0).stripTrailingZeros().toPlainString();
+    }
+
     /**
      * The course's earning rule. A course with no score rule keeps the exact check it
      * always had - progress at or above the threshold - and never touches the
@@ -1227,6 +1279,9 @@ public class InstituteSettingService {
         // with {{CERTIFICATE_ID}} / {{ISSUE_DATE}} printed elsewhere on the same page.
         namedPlaceholders.put("{{REGISTRATION_NUMBER}}", certificateId);
         namedPlaceholders.put("{{DATE_OF_ISSUE}}", completionDateStr);
+        // The learner's test marks, e.g. "Scored {{SCORE_PERCENTAGE}}". Only looked up when the
+        // template prints one, so certificates without a score cost no extra queries.
+        namedPlaceholders.putAll(resolveScoreTokens(template, studentSessionInstituteGroupMapping, config));
         // Caller-resolved tokens (organisation name/address, validity…). Added last, and never
         // over the number: whatever the caller passes, {{CERTIFICATE_ID}} stays the allocated one.
         if (extraNamedPlaceholders != null) {
