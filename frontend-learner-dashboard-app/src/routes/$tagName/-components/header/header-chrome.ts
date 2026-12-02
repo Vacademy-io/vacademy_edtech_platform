@@ -19,6 +19,8 @@ export interface ResolvedHeaderChrome {
   segmentedSwitcher: boolean;
   cartWhenNotEmpty: boolean;
   editorialMega: boolean;
+  /** megaMenuStyle "sidebar": streams listed down the left, categories as cards (mega-menu-sidebar.ts). */
+  sidebarMega: boolean;
 }
 
 export const resolveHeaderChrome = (props: HeaderChromeProps | null | undefined): ResolvedHeaderChrome => ({
@@ -29,6 +31,7 @@ export const resolveHeaderChrome = (props: HeaderChromeProps | null | undefined)
   segmentedSwitcher: props?.languageSwitcherStyle === "segmented",
   cartWhenNotEmpty: props?.cartDisplay === "whenNotEmpty",
   editorialMega: props?.megaMenuStyle === "editorial",
+  sidebarMega: props?.megaMenuStyle === "sidebar",
 });
 
 /** True when the header turned on any of the looks above. */
