@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import {
@@ -28,6 +28,7 @@ import {
 } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { getTutorOptions, type TutorLanguage } from '@/services/tutor';
+import { SpokenField, appendSpoken } from '@/components/shared/SpokenField';
 import type { Slide } from '../../-hooks/use-slides';
 import { useContentStore } from '../../-stores/chapter-sidebar-store';
 import { ActivityShell } from '../activity/activity-shell';
@@ -71,6 +72,9 @@ const EXPERIENCE_ICONS: Record<AiSessionExperience, Icon> = {
  * role-play or explain-it-back) and the AI tutor runs it with each learner. The config is
  * JSON in `document_slide.data`; the slide header's Save Draft / Publish persist it.
  */
+/** The spoken fields' label, matching the `Label` used by the fields around them. */
+const SPOKEN_LABEL = 'text-sm font-medium leading-none';
+
 export function AiSessionSlideEditor({ slide, isEditable }: { slide: Slide; isEditable: boolean }) {
     const { t } = useTranslation('slideAiSession');
     const [initialJson] = useState(() =>
@@ -79,6 +83,10 @@ export function AiSessionSlideEditor({ slide, isEditable }: { slide: Slide; isEd
             : slide.document_slide?.published_data || storedActivityJson(slide)
     );
     const [config, setConfig] = useState<AiSessionConfig>(() => parseAiSessionConfig(initialJson));
+    // What is in the boxes NOW: a recording finishes seconds after it starts,
+    // and the admin may have typed in between.
+    const latest = useRef(config);
+    latest.current = config;
     const [userEdited, setUserEdited] = useState(false);
     const [materialOpen, setMaterialOpen] = useState(() => config.material.trim().length > 0);
     const json = useMemo(() => serializeAiSessionConfig(config), [config]);
@@ -150,8 +158,21 @@ export function AiSessionSlideEditor({ slide, isEditable }: { slide: Slide; isEd
                 </Section>
 
                 <div className="space-y-4">
-                    <div className="space-y-1.5">
-                        <Label htmlFor="ai-session-brief">{t('brief.label')}</Label>
+                    {/* Speak the brief: the words are added after what is already typed. */}
+                    <SpokenField
+                        label={t('brief.label')}
+                        htmlFor="ai-session-brief"
+                        labelClassName={SPOKEN_LABEL}
+                        hint={<span id="ai-session-brief-hint">{t('brief.hint')}</span>}
+                        onSpoken={(text) =>
+                            edit({
+                                brief: appendSpoken(latest.current.brief, text).slice(
+                                    0,
+                                    AI_SESSION_LIMITS.briefMax
+                                ),
+                            })
+                        }
+                    >
                         <Textarea
                             id="ai-session-brief"
                             value={config.brief}
@@ -161,10 +182,7 @@ export function AiSessionSlideEditor({ slide, isEditable }: { slide: Slide; isEd
                             aria-describedby="ai-session-brief-hint"
                             onChange={(e) => edit({ brief: e.target.value })}
                         />
-                        <p id="ai-session-brief-hint" className="text-caption text-neutral-500">
-                            {t('brief.hint')}
-                        </p>
-                    </div>
+                    </SpokenField>
                     <div className="space-y-1.5">
                         <Label htmlFor="ai-session-level">{t('brief.level')}</Label>
                         <Input
@@ -184,22 +202,37 @@ export function AiSessionSlideEditor({ slide, isEditable }: { slide: Slide; isEd
                             )}
                             {materialOpen ? t('brief.materialHide') : t('brief.materialShow')}
                         </CollapsibleTrigger>
-                        <CollapsibleContent className="mt-2 space-y-1.5">
-                            <Label htmlFor="ai-session-material">{t('brief.material')}</Label>
-                            <Textarea
-                                id="ai-session-material"
-                                value={config.material}
-                                maxLength={AI_SESSION_LIMITS.materialMax}
-                                rows={8}
-                                placeholder={t('brief.materialPlaceholder')}
-                                onChange={(e) => edit({ material: e.target.value })}
-                            />
-                            <p className="text-caption tabular-nums text-neutral-500">
-                                {t('brief.materialHint', {
-                                    count: config.material.length,
-                                    max: AI_SESSION_LIMITS.materialMax,
-                                })}
-                            </p>
+                        <CollapsibleContent className="mt-2">
+                            <SpokenField
+                                label={t('brief.material')}
+                                htmlFor="ai-session-material"
+                                labelClassName={SPOKEN_LABEL}
+                                hint={
+                                    <span className="tabular-nums">
+                                        {t('brief.materialHint', {
+                                            count: config.material.length,
+                                            max: AI_SESSION_LIMITS.materialMax,
+                                        })}
+                                    </span>
+                                }
+                                onSpoken={(text) =>
+                                    edit({
+                                        material: appendSpoken(
+                                            latest.current.material,
+                                            text
+                                        ).slice(0, AI_SESSION_LIMITS.materialMax),
+                                    })
+                                }
+                            >
+                                <Textarea
+                                    id="ai-session-material"
+                                    value={config.material}
+                                    maxLength={AI_SESSION_LIMITS.materialMax}
+                                    rows={8}
+                                    placeholder={t('brief.materialPlaceholder')}
+                                    onChange={(e) => edit({ material: e.target.value })}
+                                />
+                            </SpokenField>
                         </CollapsibleContent>
                     </Collapsible>
                 </div>
