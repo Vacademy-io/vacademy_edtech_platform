@@ -539,6 +539,10 @@ function QuestionField({
 
 // ─── Main component ───
 
+// The name and description the last generated template wrote, so a second template can still
+// replace them while text the admin typed stays (see handleGenerate).
+const lastTemplateText = { name: '', description: '' };
+
 export function UseCaseWizardStep({
     onComplete,
     onAdvanced,
@@ -640,13 +644,20 @@ export function UseCaseWizardStep({
 
         setNodes(result.nodes);
         setEdges(result.edges);
-        // A name or description already typed for this new workflow stays; the template's
-        // own only fills a blank (or replaces those of a workflow that was being edited).
+        // A name or description the admin typed for this new workflow stays. The template's
+        // own fills a blank, replaces one an earlier template wrote, and replaces those of a
+        // workflow that was being edited.
         const keepTyped = !editingWorkflowId;
-        if (result.workflowName && !(keepTyped && workflowName.trim()))
+        const typed = (current: string, lastFromTemplate: string) =>
+            keepTyped && !!current.trim() && current !== lastFromTemplate;
+        if (result.workflowName && !typed(workflowName, lastTemplateText.name)) {
             setWorkflowName(result.workflowName);
-        if (result.workflowDescription && !(keepTyped && workflowDescription.trim()))
+            lastTemplateText.name = result.workflowName;
+        }
+        if (result.workflowDescription && !typed(workflowDescription, lastTemplateText.description)) {
             setWorkflowDescription(result.workflowDescription);
+            lastTemplateText.description = result.workflowDescription;
+        }
 
         onComplete();
     };
