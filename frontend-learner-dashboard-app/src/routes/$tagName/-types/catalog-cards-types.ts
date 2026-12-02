@@ -32,6 +32,11 @@ export interface CatalogEditorialCardConfig {
   showFormatPill?: boolean;
   /** "Free" pill on the image of a free card. Default true. */
   showFreePill?: boolean;
+  /**
+   * Price / "Free" text in the card footer. Default true. Status lines (coming soon,
+   * enrolment opens / closed) still show; the course page keeps its price.
+   */
+  showPrice?: boolean;
   /** Language chips (needs groupLanguageVersions). Default true. */
   showLanguageChips?: boolean;
   /** The other language version's title after the chips. Default false. */
