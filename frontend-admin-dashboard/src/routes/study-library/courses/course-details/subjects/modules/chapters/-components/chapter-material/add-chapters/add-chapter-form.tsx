@@ -86,7 +86,7 @@ export const AddChapterForm = ({
     hideSubmitButton = false,
     onFormReady,
 }: AddChapterFormProps) => {
-    const { t } = useTranslation(['studyLibraryAddChapterForm', 'contentScope']);
+    const { t } = useTranslation(['studyLibraryAddChapterForm', 'contentScope', 'batchContent']);
     const router = useRouter();
     const courseId: string = router.state.location.search.courseId || '';
     const subjectId: string = router.state.location.search.subjectId || subject_id || '';
@@ -948,6 +948,15 @@ export const AddChapterForm = ({
                                                                     )}
                                                             </span>
                                                         </div>
+                                                        {course.package_dto.id !== courseId && (
+                                                            // Ticking another course's batches links
+                                                            // THIS chapter there: same rows, edits show in both.
+                                                            <span className="text-caption text-warning-700">
+                                                                {t(
+                                                                    'batchContent:otherCourseShared'
+                                                                )}
+                                                            </span>
+                                                        )}
 
                                                         {/* Only show level checkboxes for non-DEFAULT session courses */}
                                                         {!isDefaultSessionCourse && (

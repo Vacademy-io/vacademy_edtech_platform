@@ -507,6 +507,43 @@ public class BatchContentSplitService {
                 SELECT mcm.chapter_id, mcm.module_id FROM module_chapter_mapping mcm
                 WHERE mcm.chapter_id IN (:chapters) ORDER BY mcm.created_at, mcm.id
                 """, chp, (rs, i) -> new SharedContentPlanner.ChapterModule(rs.getString(1), rs.getString(2)));
+
+        // Closure: a chapter's keeper depends on the subjects of ALL its modules (adding a chapter
+        // to several batches maps it under each batch's own module). Load those subjects and all
+        // their batch links too, so every batch's snapshot decides the same keeper.
+        Set<String> extraModules = new HashSet<>();
+        chapterModules.forEach(cm -> {
+            if (!moduleIds.contains(cm.moduleId())) {
+                extraModules.add(cm.moduleId());
+            }
+        });
+        if (!extraModules.isEmpty()) {
+            Set<String> extraSubjects = new HashSet<>(jdbc.queryForList(
+                    "SELECT DISTINCT smm.subject_id FROM subject_module_mapping smm WHERE smm.module_id IN (:modules)",
+                    new MapSqlParameterSource("modules", extraModules), String.class));
+            extraSubjects.removeAll(subjectIds);
+            if (!extraSubjects.isEmpty()) {
+                MapSqlParameterSource ep = new MapSqlParameterSource("subjects", extraSubjects)
+                        .addValue("dead", DEAD_BATCH_STATUSES);
+                subjectLinks = new ArrayList<>(subjectLinks);
+                subjectLinks.addAll(jdbc.query("""
+                        SELECT ss.subject_id, ss.session_id, ss.created_at
+                        FROM subject_session ss
+                        JOIN subject s ON s.id = ss.subject_id
+                        JOIN package_session ps ON ps.id = ss.session_id
+                        WHERE s.status <> 'DELETED' AND ps.status NOT IN (:dead) AND ss.subject_id IN (:subjects)
+                        """, ep, (rs, i) -> new SharedContentPlanner.SubjectLink(rs.getString(1), rs.getString(2),
+                        rs.getTimestamp(3))));
+                moduleLinks = new ArrayList<>(moduleLinks);
+                moduleLinks.addAll(jdbc.query("""
+                        SELECT smm.subject_id, smm.module_id, smm.module_order, m.parent_id
+                        FROM subject_module_mapping smm
+                        JOIN modules m ON m.id = smm.module_id
+                        WHERE m.status <> 'DELETED' AND smm.subject_id IN (:subjects)
+                        """, ep, (rs, i) -> new SharedContentPlanner.ModuleLink(rs.getString(1), rs.getString(2),
+                        (Integer) rs.getObject(3), rs.getString(4))));
+            }
+        }
         List<SharedContentPlanner.ChapterLink> chapterLinks = jdbc.query("""
                 SELECT c.chapter_id, c.package_session_id, c.created_at
                 FROM chapter_package_session_mapping c

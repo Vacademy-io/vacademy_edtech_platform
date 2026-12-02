@@ -75,7 +75,8 @@ class SharedContentPlannerTest {
         assertEquals("C2", c.chapters().get(0).chapterId());
         assertEquals(ChapterActionKind.CLONE, c.chapters().get(0).kind());
 
-        assertTrue(SharedContentPlanner.planBatch(idx, "a", true, "C2").isEmpty());
+        assertEquals(1, SharedContentPlanner.planBatch(idx, "a", true, "C2").chaptersToClone(),
+                "asked explicitly: even the keeper batch gets its own copy");
     }
 
     @Test
@@ -114,6 +115,31 @@ class SharedContentPlannerTest {
         assertEquals("y", idx.subjectKeeper("S"));
         assertTrue(SharedContentPlanner.planBatch(idx, "y", true, null).isEmpty());
         assertEquals(List.of("S"), SharedContentPlanner.planBatch(idx, "z", true, null).subjectsToClone());
+    }
+
+    /**
+     * Prod case: each batch has its own subject + module, and add-chapter for batches A and B maps
+     * the chapter under BOTH modules. Exactly one batch keeps it in a split (the same whichever
+     * batch is planned), and an explicit chapter copy always copies for the asking batch.
+     */
+    @Test
+    void chapterUnderEachBatchsOwnModule_oneKeeper_andExplicitCopyAlwaysCopies() {
+        Snapshot s = new Snapshot(
+                List.of(new SubjectLink("SA", "a", t(1)), new SubjectLink("SB", "b", t(1))),
+                List.of(new ModuleLink("SA", "MA", 1, null), new ModuleLink("SB", "MB", 1, null)),
+                List.of(new ChapterModule("C", "MA"), new ChapterModule("C", "MB")),
+                List.of(new ChapterLink("C", "a", t(5)), new ChapterLink("C", "b", t(5))));
+        Index idx = new Index(s);
+        BatchPlan a = SharedContentPlanner.planBatch(idx, "a", true, null);
+        BatchPlan b = SharedContentPlanner.planBatch(idx, "b", true, null);
+        assertEquals(1, a.chaptersToClone() + b.chaptersToClone(), "exactly one of the two batches copies");
+
+        for (String batch : List.of("a", "b")) {
+            BatchPlan p = SharedContentPlanner.planBatch(idx, batch, false, "C");
+            assertEquals(1, p.chaptersToClone(), "explicit copy for " + batch);
+            assertEquals(batch.equals("a") ? "MA" : "MB", p.chapters().get(0).moduleId(),
+                    "the copy goes under the asking batch's own module");
+        }
     }
 
     @Test
