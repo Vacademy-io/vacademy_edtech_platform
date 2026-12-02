@@ -52,7 +52,17 @@
       "count_other": "{{count}} اختبار",
       "back": "العودة إلى المجلدات",
       "fallbackName": "مجلد",
-      "otherTests": "اختبارات أخرى"
+      "otherTests": "اختبارات أخرى",
+      "subfolders": "المجلدات الداخلية",
+      "testsHere": "اختبارات هذا المجلد",
+      "home": "كل المجلدات",
+      "pathLabel": "مسار المجلد",
+      "subfolderCount_zero": "لا مجلدات",
+      "subfolderCount_one": "مجلد واحد",
+      "subfolderCount_two": "مجلدان",
+      "subfolderCount_few": "{{count}} مجلدات",
+      "subfolderCount_many": "{{count}} مجلدًا",
+      "subfolderCount_other": "{{count}} مجلد"
     }
   },
   "card": {

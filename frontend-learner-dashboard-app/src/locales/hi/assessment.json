@@ -48,7 +48,13 @@
       "count_other": "{{count}} टेस्ट",
       "back": "फ़ोल्डरों पर वापस जाएँ",
       "fallbackName": "फ़ोल्डर",
-      "otherTests": "अन्य टेस्ट"
+      "otherTests": "अन्य टेस्ट",
+      "subfolders": "अंदर के फ़ोल्डर",
+      "testsHere": "इस फ़ोल्डर के टेस्ट",
+      "home": "सभी फ़ोल्डर",
+      "pathLabel": "फ़ोल्डर पथ",
+      "subfolderCount_one": "{{count}} फ़ोल्डर",
+      "subfolderCount_other": "{{count}} फ़ोल्डर"
     }
   },
   "card": {
