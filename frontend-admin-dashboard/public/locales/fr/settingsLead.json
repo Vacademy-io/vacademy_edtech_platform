@@ -61,7 +61,9 @@
             }
         },
         "total": "Total",
-        "mustEqual100": "doit être égal à 100"
+        "mustEqual100": "doit être égal à 100",
+        "autoScoring": "Calculer automatiquement le score des prospects",
+        "autoScoringOffHint": "Le calcul automatique est désactivé. Le score d'un prospect est uniquement le score initial de sa campagne (0 s'il n'est pas défini), et le niveau vient d'un choix manuel ou du résultat de l'appel IA."
     },
     "recencyCard": {
         "title": "Décroissance de récence",

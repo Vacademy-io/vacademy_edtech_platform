@@ -85,6 +85,12 @@ export interface LeadSettingsConfig {
     /** Institute-wide master toggle. When false, all lead UI is hidden. */
     enabled: boolean;
 
+    /**
+     * Automatic lead scoring (Lead Settings → Scoring). false = a lead's score is only its
+     * campaign's initial score. Absent = on; read with `autoScoring !== false`.
+     */
+    autoScoring?: boolean;
+
     scoringWeights: LeadScoringWeights;
 
     /** Days before recency score starts decaying. */

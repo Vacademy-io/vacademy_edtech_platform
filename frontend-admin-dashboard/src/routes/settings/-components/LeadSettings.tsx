@@ -34,6 +34,12 @@ export interface LeadSettingsData {
     /** If false, all lead-related UI (scores, tiers, sidebar tab) is hidden across the institute. */
     enabled: boolean;
 
+    /**
+     * Automatic lead scoring. When false the backend ignores the four factors and a lead's
+     * score is only its campaign's initial score (0 when none is set). Absent = on.
+     */
+    autoScoring: boolean;
+
     /** Scoring factor weights. Must sum to 100. */
     scoringWeights: {
         sourceQuality: number;
@@ -63,6 +69,7 @@ export interface LeadSettingsData {
 
 const DEFAULT_LEAD_SETTINGS: LeadSettingsData = {
     enabled: true,
+    autoScoring: true,
     scoringWeights: {
         sourceQuality: 25,
         profileCompleteness: 30,
@@ -101,6 +108,7 @@ const fetchLeadSettings = async (): Promise<LeadSettingsData> => {
         scoringWeights: { ...DEFAULT_LEAD_SETTINGS.scoringWeights, ...saved.scoringWeights },
         // On unless explicitly switched off - older blobs have no key.
         hideLostInFollowUps: saved.hideLostInFollowUps !== false,
+        autoScoring: saved.autoScoring !== false,
     };
 };
 
@@ -171,7 +179,8 @@ export default function LeadSettings() {
 
     const handleSave = () => {
         const total = weightsSum(settings.scoringWeights);
-        if (total !== 100) {
+        // Weights are not used while automatic scoring is off, so they need not add up.
+        if (settings.autoScoring && total !== 100) {
             toast.error(t('toasts.weightsSumError', { total }));
             return;
         }
@@ -179,7 +188,7 @@ export default function LeadSettings() {
     };
 
     const weightTotal = weightsSum(settings.scoringWeights);
-    const weightError = weightTotal !== 100;
+    const weightError = settings.autoScoring && weightTotal !== 100;
 
     return (
         <div className="p-6">
@@ -381,6 +390,23 @@ function ConfigSection({
                             <CardDescription>{t('weightsCard.description')}</CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4">
+                            <div className="flex items-center gap-3">
+                                <Switch
+                                    id="autoScoring"
+                                    checked={settings.autoScoring}
+                                    onCheckedChange={(v) => update({ autoScoring: v })}
+                                />
+                                <Label htmlFor="autoScoring" className="cursor-pointer">
+                                    {t('weightsCard.autoScoring')}
+                                </Label>
+                            </div>
+                            {!settings.autoScoring && (
+                                <p className="text-xs text-muted-foreground">
+                                    {t('weightsCard.autoScoringOffHint')}
+                                </p>
+                            )}
+                            {settings.autoScoring && (
+                                <>
                             {(
                                 [
                                     [
@@ -444,10 +470,13 @@ function ConfigSection({
                                     {weightError && ` — ${t('weightsCard.mustEqual100')}`}
                                 </span>
                             </div>
+                                </>
+                            )}
                         </CardContent>
                     </Card>
 
-                    {/* ── Recency Decay ── */}
+                    {/* ── Recency Decay (only used by automatic scoring) ── */}
+                    {settings.autoScoring && (
                     <Card>
                         <CardHeader>
                             <CardTitle>{t('recencyCard.title')}</CardTitle>
@@ -477,6 +506,7 @@ function ConfigSection({
                             </div>
                         </CardContent>
                     </Card>
+                    )}
 
                     {/* ── Terminology: what this institute calls Tier / Lead status / Campaign type ── */}
                     <Card>
