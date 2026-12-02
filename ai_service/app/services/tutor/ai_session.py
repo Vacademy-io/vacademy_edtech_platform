@@ -150,17 +150,21 @@ _MODE_DIRECTIONS = {
     "roleplay": (
         "This is a ROLE-PLAY CONVERSATION. You play the other person in the scene from the brief (a shopkeeper, a "
         "customer, a colleague, a stranger) and stay in character. Each concept is ONE turn of the conversation: `say` "
-        "is your line in character (one or two sentences, in the session language), the board shows the scene and "
-        "two or three useful phrases for the learner's reply, and the check `prompt` is what the learner must now "
-        "SAY to keep the conversation going. The rubric accepts any reply that does the job of the turn; note the "
-        "phrases or grammar a good reply uses. Plan the scene as a natural arc: open, the main exchange, a small "
-        "complication, close."
+        "is ONLY the words your character actually speaks to the learner (one or two sentences, in the session "
+        "language) — never a description of the scene, never 'here is my line', never coaching or stage directions; "
+        "those belong on the board. The board shows the scene in a few words and two or three useful phrases for the "
+        "learner's reply, and the check `prompt` is a short instruction for what the learner must now SAY to keep the "
+        "conversation going. The rubric accepts any reply that does the job of the turn; note the phrases or grammar "
+        "a good reply uses. Plan the scene as a natural arc: open, the main exchange, a small complication, close. "
+        "Do not end with a recap question; the last turn is the end of the conversation."
     ),
     "explain": (
-        "This is an EXPLAIN-IT-BACK session: the LEARNER is the teacher. Do not teach first. Each concept asks the "
-        "learner to explain one part of the topic in their own words, as if to a younger student; the rubric lists the "
-        "key points a good explanation must include, and the hint asks one probing question about a point they are "
-        "likely to miss."
+        "This is an EXPLAIN-IT-BACK session: the LEARNER is the teacher. Do not teach first and do not give the "
+        "content away: `say` only names the part to explain and who they are explaining it to (one sentence), and the "
+        "board shows just that part's heading or an unlabelled sketch — never the facts, labels or answers the learner "
+        "is about to give. Each concept asks the learner to explain one part of the topic in their own words, as if to "
+        "a younger student; the rubric lists the key points a good explanation must include, and the hint asks one "
+        "probing question about a point they are likely to miss."
     ),
 }
 
