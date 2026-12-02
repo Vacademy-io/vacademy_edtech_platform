@@ -3,7 +3,10 @@ package vacademy.io.admin_core_service.features.learner.controller;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import vacademy.io.admin_core_service.features.learner.dto.LearnerExportFieldsDTO;
+import vacademy.io.admin_core_service.features.learner.dto.LearnerExportFieldsRequest;
 import vacademy.io.admin_core_service.features.learner.dto.LmsLoginUrlsRequest;
+import vacademy.io.admin_core_service.features.learner.service.LearnerExportFieldsService;
 import vacademy.io.admin_core_service.features.learner.dto.UsernameChangedRequest;
 import vacademy.io.admin_core_service.features.learner.service.LearnerCredentialSyncService;
 import vacademy.io.admin_core_service.features.learner.service.LearnerLmsConnectionResolver;
@@ -40,6 +43,9 @@ public class InternalLearnerDetailController {
 
     @Autowired
     private StudentSessionInstituteGroupMappingRepository studentSessionRepository;
+
+    @Autowired
+    private LearnerExportFieldsService learnerExportFieldsService;
 
     /** Mapping statuses that count as enrolled when the caller does not say. */
     private static final List<String> DEFAULT_ENROLLED_STATUSES = List.of("ACTIVE");
@@ -146,6 +152,31 @@ public class InternalLearnerDetailController {
                 : request.getStatuses();
         return ResponseEntity.ok(studentSessionRepository.findEnrollmentNumbersForUsers(
                 request.getUserIds(), request.getInstituteId(), statuses));
+    }
+
+    /**
+     * One export chunk. assessment_service sends 500 at a time; this ceiling is headroom,
+     * not an invitation — a bigger list is split by the caller, never answered in one go.
+     */
+    private static final int MAX_EXPORT_FIELD_USERS = 1000;
+
+    /**
+     * Learner profile columns for the assessment Submissions CSV: the system fields and
+     * institute custom-field answers the admin ticked in the Export dialog, keyed by user id.
+     * Read-only, institute-scoped; see {@link LearnerExportFieldsService}.
+     */
+    @PostMapping("/export-fields")
+    public ResponseEntity<LearnerExportFieldsDTO> getExportFields(@RequestBody LearnerExportFieldsRequest request) {
+        if (request == null || request.getInstituteId() == null || request.getInstituteId().isBlank()
+                || request.getUserIds() == null || request.getUserIds().isEmpty()) {
+            return ResponseEntity.ok(new LearnerExportFieldsDTO(Map.of(), Map.of()));
+        }
+        if (request.getUserIds().size() > MAX_EXPORT_FIELD_USERS) {
+            return ResponseEntity.badRequest().build();
+        }
+        return ResponseEntity.ok(learnerExportFieldsService.getExportFields(
+                request.getInstituteId(), request.getUserIds(),
+                request.getSystemFieldKeys(), request.getCustomFieldIds()));
     }
 
     /**
