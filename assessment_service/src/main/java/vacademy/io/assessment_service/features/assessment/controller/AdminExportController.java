@@ -9,7 +9,10 @@ import vacademy.io.assessment_service.features.assessment.dto.admin_get_dto.requ
 import vacademy.io.assessment_service.features.assessment.dto.export.AiStudentReportStatusDto;
 import vacademy.io.assessment_service.features.assessment.dto.export.ResultExportColumnsDto;
 import vacademy.io.assessment_service.features.assessment.dto.export.zip.*;
+import vacademy.io.assessment_service.features.assessment.dto.export.copies.AnswerCopiesRequest;
+import vacademy.io.assessment_service.features.assessment.dto.export.copies.AnswerCopiesResponse;
 import vacademy.io.assessment_service.features.assessment.manager.AdminExportManager;
+import vacademy.io.assessment_service.features.assessment.service.export.AnswerCopyExportService;
 import vacademy.io.common.auth.model.CustomUserDetails;
 
 import java.util.Map;
@@ -20,6 +23,9 @@ public class AdminExportController {
 
     @Autowired
     AdminExportManager adminExportManager;
+
+    @Autowired
+    AnswerCopyExportService answerCopyExportService;
 
     @GetMapping("/csv/leaderboard")
     public ResponseEntity<byte[]> getLeaderboardCsv(@RequestAttribute(name = "user") CustomUserDetails user,
@@ -200,6 +206,18 @@ public class AdminExportController {
             @RequestParam("assessmentId") String assessmentId,
             @RequestParam("instituteId") String instituteId) {
         return ResponseEntity.ok(adminExportManager.analyseCheckedCopies(user, assessmentId, instituteId));
+    }
+
+    // ==================================================================
+    // Answer copies: the uploaded sheet + checked copy per submission, as file
+    // ids. The admin's browser fetches and zips them (no server-side zip).
+    // ==================================================================
+
+    @PostMapping("/answer-copies")
+    public ResponseEntity<AnswerCopiesResponse> listAnswerCopies(
+            @RequestAttribute("user") CustomUserDetails user,
+            @RequestBody AnswerCopiesRequest request) {
+        return ResponseEntity.ok(answerCopyExportService.listAnswerCopies(user, request));
     }
 
     // ==================================================================
