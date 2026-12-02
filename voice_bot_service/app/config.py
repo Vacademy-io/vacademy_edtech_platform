@@ -911,6 +911,11 @@ class Settings:
         default_factory=lambda: float(_env("STOP_REISSUE_EVERY_SECS", "3.0")))
     orphan_min_utterance_secs: float = field(
         default_factory=lambda: float(_env("ORPHAN_MIN_UTTERANCE_SECS", "0.4")))
+    # The floor right after the bot asked a question: a bare "हाँ" is 0.25-0.3 s
+    # and often comes back from the STT with no words (call a90cb250). Kept
+    # above the 0.02 s VAD blips that motivated the 0.4 s floor.
+    orphan_min_answer_secs: float = field(
+        default_factory=lambda: float(_env("ORPHAN_MIN_ANSWER_SECS", "0.2")))
     # 3.5 s: past the p90 of a Smallest final that needed the finalize retry
     # (2.26 s on 2026-09-15), so a late transcript is not mistaken for a lost one.
     orphan_window_lo_secs: float = field(

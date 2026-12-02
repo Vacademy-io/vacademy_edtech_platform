@@ -492,3 +492,58 @@ def test_llm_bridge_is_not_said_for_a_reply_that_has_ended():
     s.reply_started_t = T0 + 10.0
     out = run_ticks(s, c, T0 + 10.0, T0 + 14.0, step=0.5)
     assert [t for t, k in out if k == LLM_BRIDGE] == [T0 + 12.0]
+
+
+# ── INCIDENT: a90cb250 (2026-12-02) — a bare "हाँ" dropped as a blip ─────────
+
+def _short_wordless_reply(state):
+    """Caller voice 7.00→7.26 s (VAD ticks), no transcript ever arrives."""
+    state.bot_stopped_t = T0 + 5.0
+    state.user_started_t = T0 + 7.0
+    state.voice_tick_t = T0 + 7.26
+    state.user_stopped_t = T0 + 7.26
+
+
+def test_short_answer_after_question_is_reasked():
+    """The bot asked a question; a 0.26 s sound with no words is the answer
+    the STT missed, so it is re-asked instead of nudged with 'are you there?'."""
+    s = CallState(t=T0)
+    _short_wordless_reply(s)
+    s.bot_asked_question = True
+    c = cfg(orphan_min_answer_secs=0.2, orphan_connect_grace_secs=0.0)
+    ds = run_ticks(s, c, T0 + 8.0, T0 + 14.0)
+    assert kinds(ds).count(ORPHAN_ASK) == 1, kinds(ds)
+
+
+def test_short_sound_without_a_question_stays_a_blip():
+    """Same 0.26 s sound when nothing was asked: still under the general 0.4 s
+    floor, so no re-ask (the 3b5fb592 behaviour is kept)."""
+    s = CallState(t=T0)
+    _short_wordless_reply(s)
+    s.bot_asked_question = False
+    c = cfg(orphan_min_answer_secs=0.2, orphan_connect_grace_secs=0.0)
+    ds = run_ticks(s, c, T0 + 8.0, T0 + 14.0)
+    assert ORPHAN_ASK not in kinds(ds), kinds(ds)
+
+
+def test_tiny_blip_after_question_still_ignored():
+    """A 0.1 s click after a question is below even the answer floor."""
+    s = CallState(t=T0)
+    _short_wordless_reply(s)
+    s.voice_tick_t = T0 + 7.1
+    s.user_stopped_t = T0 + 7.1
+    s.bot_asked_question = True
+    c = cfg(orphan_min_answer_secs=0.2, orphan_connect_grace_secs=0.0)
+    ds = run_ticks(s, c, T0 + 8.0, T0 + 14.0)
+    assert ORPHAN_ASK not in kinds(ds), kinds(ds)
+
+
+def test_ends_with_question():
+    from app.callstate import ends_with_question
+    assert ends_with_question("क्या आप admission लेना चाहते हैं?")
+    assert ends_with_question("Kya aap ... lena chahte hai?")
+    assert ends_with_question('He asked "ready?" ')
+    assert ends_with_question("course — BBA, BCA?…")
+    assert not ends_with_question("BCA में आपका interest note कर लिया है।")
+    assert not ends_with_question("")
+    assert not ends_with_question(None)
