@@ -99,6 +99,8 @@ export default function CallQueuePanel({ instituteId }: { instituteId: string })
         queryKey: ['ai-call-queue-runs', instituteId],
         queryFn: () => fetchQueueRuns(instituteId),
         enabled: !!instituteId,
+        // A body that is not a list must not crash the whole page ("System Crashed").
+        select: (data) => (Array.isArray(data) ? data : []),
     });
     const runName = runs.data?.find((r) => r.audienceId === runId)?.name;
 
