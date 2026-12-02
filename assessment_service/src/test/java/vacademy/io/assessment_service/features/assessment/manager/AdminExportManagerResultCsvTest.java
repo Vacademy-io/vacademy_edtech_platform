@@ -132,6 +132,49 @@ class AdminExportManagerResultCsvTest {
     }
 
     @Test
+    void theInstitutesRemarksAddARemarkColumnAfterPercentage() {
+        when(adminCoreServiceClient.getPerformanceRemarks(INSTITUTE_ID)).thenReturn(
+                vacademy.io.assessment_service.features.assessment.service.aireport.PerformanceRemarks.parse(Map.of(
+                        "bands", List.of(
+                                Map.of("fromPercent", 80, "toPercent", 100, "remark", "Excellent"),
+                                Map.of("fromPercent", 0, "toPercent", 50, "remark", "Needs Improvement, see teacher")))));
+
+        String[] lines = exportLines(filterWithCustomFieldIds(List.of()));
+
+        assertThat(lines[0]).isEqualTo(
+                "Name,Email,Phone Number,Username,Batch,Marks Obtained,Total Marks,Percentage,Remark,Rank,Duration,Attempt Date");
+        // 80% is in the 80–100 range; 60% is in no range, so its cell stays empty.
+        assertThat(lines[1]).contains(",80.00%,Excellent,1,");
+        assertThat(lines[2]).contains(",60.00%,,2,");
+        assertThat(lines[2].split(",", -1)).hasSameSizeAs(lines[0].split(",", -1));
+    }
+
+    @Test
+    void aLearnerWithNoScoreYetGetsNoRemark() {
+        when(adminCoreServiceClient.getPerformanceRemarks(INSTITUTE_ID)).thenReturn(
+                vacademy.io.assessment_service.features.assessment.service.aireport.PerformanceRemarks.parse(Map.of(
+                        "bands", List.of(Map.of("fromPercent", 0, "toPercent", 50, "remark", "Needs Improvement")))));
+        ResultExportRowDto unmarked = participant("reg-3", "Asha M", "asha@example.com", null, 500L);
+        when(registrationRepository.findAllEndedParticipantsForResultExport(ASSESSMENT_ID, INSTITUTE_ID))
+                .thenReturn(List.of(unmarked));
+
+        String[] lines = exportLines(filterWithCustomFieldIds(List.of()));
+
+        assertThat(lines[1]).contains(",0.00%,,").doesNotContain("Needs Improvement");
+    }
+
+    @Test
+    void anInstituteWithoutRemarksGetsTheSameSheetAsBefore() {
+        when(adminCoreServiceClient.getPerformanceRemarks(INSTITUTE_ID)).thenReturn(
+                vacademy.io.assessment_service.features.assessment.service.aireport.PerformanceRemarks.NONE);
+
+        String[] lines = exportLines(filterWithCustomFieldIds(List.of()));
+
+        assertThat(lines[0]).isEqualTo(
+                "Name,Email,Phone Number,Username,Batch,Marks Obtained,Total Marks,Percentage,Rank,Duration,Attempt Date");
+    }
+
+    @Test
     void exportsOnlyTheTickedFields() {
         String[] lines = exportLines(filterWithCustomFieldIds(List.of("field-college")));
 
