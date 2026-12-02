@@ -14,6 +14,13 @@ public interface AssessmentFolderRepository extends JpaRepository<AssessmentFold
 
     List<AssessmentFolder> findByInstituteIdAndIdIn(String instituteId, List<String> ids);
 
+    /** Every folder of the institute (any status), siblings in display order: to walk the folder tree. */
+    List<AssessmentFolder> findByInstituteIdOrderByDisplayOrderAscCreatedAtAsc(String instituteId);
+
+    /** The folders directly inside a folder. */
+    List<AssessmentFolder> findByInstituteIdAndParentIdOrderByDisplayOrderAscCreatedAtAsc(String instituteId,
+                                                                                          String parentId);
+
     @Query(value = "SELECT COALESCE(MAX(f.display_order), -1) FROM assessment_folder f WHERE f.institute_id = :instituteId",
             nativeQuery = true)
     Integer findMaxDisplayOrder(@Param("instituteId") String instituteId);
