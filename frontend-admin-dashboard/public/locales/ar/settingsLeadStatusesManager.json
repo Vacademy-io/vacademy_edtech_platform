@@ -18,7 +18,9 @@
         "showInFilterAriaLabel": "إظهار في مُرشِّح الحالة",
         "hideFromFilterAriaLabel": "إخفاء من مُرشِّح الحالة",
         "showInFilterTitle": "مخفي من مُرشِّح الحالة — انقر للإظهار",
-        "hideFromFilterTitle": "ظاهر في مُرشِّح الحالة — انقر للإخفاء"
+        "hideFromFilterTitle": "ظاهر في مُرشِّح الحالة — انقر للإخفاء",
+        "moveUp": "نقل لأعلى",
+        "moveDown": "نقل لأسفل"
     },
     "addStatus": "إضافة حالة",
     "footer": {
