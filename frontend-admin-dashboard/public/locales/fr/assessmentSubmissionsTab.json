@@ -40,10 +40,54 @@
                 "title": "Bulletins (ZIP)",
                 "description": "Un rapport PDF par apprenant, regroupés dans un ZIP."
             },
+            "copies": {
+                "title": "Copies de réponses (ZIP)",
+                "description": "La feuille de réponses déposée par chaque apprenant et sa copie corrigée, dans un seul ZIP."
+            },
             "aiReport": {
                 "title": "Rapport de classe IA",
                 "description": "Une analyse IA de toute l'évaluation : points faibles, erreurs fréquentes et plan d'action."
             }
+        }
+    },
+    "answerCopies": {
+        "dialog": {
+            "heading": "Télécharger les copies de réponses",
+            "description": "Télécharge les copies de réponses de toutes les personnes listées dans cet onglet, avec les filtres appliqués.",
+            "choiceLabel": "Quelles copies ?",
+            "choices": {
+                "both": {
+                    "title": "Originale + corrigée",
+                    "description": "La feuille déposée par l'apprenant et la copie corrigée, côte à côte."
+                },
+                "original": {
+                    "title": "Copies originales",
+                    "description": "La feuille de réponses telle que l'apprenant (ou un admin pour lui) l'a déposée."
+                },
+                "checked": {
+                    "title": "Copies corrigées",
+                    "description": "La copie après correction manuelle ou par IA, avec notes et commentaires."
+                }
+            },
+            "note": "Les apprenants qui ont répondu en ligne sans déposer de feuille sont ignorés. Le ZIP contient copies-list.csv, qui indique les copies incluses. Jusqu'à 1 000 soumissions à la fois.",
+            "cancel": "Annuler",
+            "download": "Télécharger",
+            "preparing": "Préparation…"
+        },
+        "toasts": {
+            "progress": "Téléchargement des copies… {{done}}/{{total}}",
+            "done_one": "{{count}} copie téléchargée.",
+            "done_other": "{{count}} copies téléchargées.",
+            "withoutCopy_one": "{{count}} soumission n'avait pas de copie.",
+            "withoutCopy_other": "{{count}} soumissions n'avaient pas de copie.",
+            "someFailed_one": "{{count}} copie n'a pas pu être téléchargée.",
+            "someFailed_other": "{{count}} copies n'ont pas pu être téléchargées.",
+            "noneFound_one": "La soumission listée n'a pas de copie de ce type.",
+            "noneFound_other": "Aucune des {{count}} soumissions listées n'a de copie de ce type.",
+            "allFailed": "Aucune copie n'a pu être téléchargée. Veuillez réessayer.",
+            "zipFailed": "Impossible de créer le ZIP. Veuillez réessayer.",
+            "listFailed": "Impossible de récupérer les copies de réponses. Veuillez réessayer.",
+            "alreadyRunning": "Les copies de réponses sont déjà en cours de téléchargement. Attendez la fin de ce téléchargement."
         }
     },
     "tabs": {
