@@ -42,6 +42,11 @@
     },
     "footer": {
         "backgroundNotice": "S'exécute en arrière-plan — fermer cette fenêtre n'arrête pas les appels. Le résultat et l'attribution du conseiller de chaque appel se font automatiquement.",
-        "cancelRemaining": "Cancel remaining"
+        "cancelRemaining": "Cancel remaining",
+        "confirmTitle": "Annuler les appels en attente ?",
+        "confirmBody_one": "{{count}} appel est encore en attente dans cette campagne. Les appels déjà en cours ne sont pas concernés.",
+        "confirmBody_other": "{{count}} appels sont encore en attente dans cette campagne. Les appels déjà en cours ne sont pas concernés.",
+        "confirmKeep": "Continuer les appels",
+        "confirmCancel": "Annuler les appels"
     }
 }
