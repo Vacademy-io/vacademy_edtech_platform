@@ -288,12 +288,15 @@ export const SlideMaterial = ({
     setSaveDraft,
     isLearnerView = false,
     hidePublishButtons = false,
+    courseReadOnly = false,
     customSaveFunction,
 }: {
     setGetCurrentEditorHTMLContent: (fn: () => string) => void;
     setSaveDraft: (fn: (activeItem: Slide) => Promise<void>) => void;
     isLearnerView?: boolean;
     hidePublishButtons?: boolean;
+    /** Non-admin view: the course is locked for this user (published course, no direct edit). */
+    courseReadOnly?: boolean;
     customSaveFunction?: (slide: Slide) => Promise<void>;
 }) => {
     const { t } = useTranslation('slideEditor');
@@ -2498,9 +2501,24 @@ export const SlideMaterial = ({
                 if (!stableKeyRef.current || !stableKeyRef.current.includes(activeItem.id)) {
                     stableKeyRef.current = `slide-editor-${activeItem.id}-${Date.now()}`;
                 }
+                // The canvas below is view-only here; say how to edit it.
+                const showPublishedLockHint =
+                    !viewOnly &&
+                    !courseReadOnly &&
+                    !hidePublishButtons &&
+                    activeItem.status === 'PUBLISHED';
 
                 setContent(
                     <div className="relative z-30 size-full">
+                        {showPublishedLockHint && (
+                            <p className="mb-2 rounded-md border border-info-200 bg-info-50 px-3 py-2 text-caption text-info-700">
+                                {/* Teacher Save Draft keeps the slide PUBLISHED, so it
+                                    can't unlock the deck; only Unpublish does. */}
+                                {customSaveFunction
+                                    ? t('presentation.publishedLockedUnpublish')
+                                    : t('presentation.publishedLocked')}
+                            </p>
+                        )}
                         <Suspense
                             fallback={
                                 <div className="flex aspect-[4/3] w-full items-center justify-center border bg-slate-50">
@@ -2523,7 +2541,15 @@ export const SlideMaterial = ({
                                 }}
                                 fileId={fileId || undefined}
                                 onChange={handleExcalidrawChange}
-                                editable={!viewOnly && activeItem.status !== 'PUBLISHED'}
+                                // A published deck is locked (Save Draft unlocks it as
+                                // UNSYNC), except in the teacher auto-publish flow:
+                                // there every autosave publishes, so locking on
+                                // PUBLISHED would stop saving after the first one.
+                                editable={
+                                    !viewOnly &&
+                                    !courseReadOnly &&
+                                    (hidePublishButtons || activeItem.status !== 'PUBLISHED')
+                                }
                                 isSaving={isSaving}
                                 onEditorReady={(state) => {
                                     getCurrentExcalidrawStateRef.current = state;
@@ -4370,6 +4396,10 @@ export const SlideMaterial = ({
         documentQuizFileId,
         // Rebuild the editors as view-only once a lecture is known to be shared.
         lectureReadOnly,
+        // Same for a course that turns out to be locked for this teacher.
+        courseReadOnly,
+        // The presentation editor's lock depends on the auto-publish flow.
+        hidePublishButtons,
     ]);
 
     // ⋯ menu entries for the relocated header actions, per slide type.
