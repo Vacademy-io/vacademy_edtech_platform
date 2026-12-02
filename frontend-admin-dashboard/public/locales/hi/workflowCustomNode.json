@@ -17,6 +17,7 @@
         "enterNotificationTitle": "सूचना शीर्षक दर्ज करें",
         "enterNotificationBody": "सूचना का मुख्य भाग दर्ज करें",
         "setDelayDuration": "देरी अवधि सेट करें",
-        "selectLeadStatus": "एक लीड स्थिति चुनें"
+        "selectLeadStatus": "एक लीड स्थिति चुनें",
+        "selectLeadTier": "एक लीड टियर चुनें"
     }
 }

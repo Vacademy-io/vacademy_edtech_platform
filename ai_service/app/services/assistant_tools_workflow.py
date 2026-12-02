@@ -88,7 +88,7 @@ DEAD_NODE_TYPES: Dict[str, str] = {
     "SEND_PUSH_NOTIFICATION": "is a stub that logs and sends nothing",
 }
 #: Nodes that act for real even in the dashboard's Test Run.
-UNSAFE_IN_DRY_RUN = ("SET_LEAD_STATUS", "COMBOT")
+UNSAFE_IN_DRY_RUN = ("SET_LEAD_STATUS", "SET_LEAD_TIER", "COMBOT")
 #: Prebuilt query keys that WRITE (mirror of admin_core MutatingQueryKeys).
 MUTATING_QUERY_KEYS = (
     "createLiveSession", "createSessionSchedule", "createSessionParticipent",
@@ -97,7 +97,7 @@ MUTATING_QUERY_KEYS = (
 NODE_TYPES = (
     "ACTION", "QUERY", "TRANSFORM", "TRIGGER", "ROUTER", "SEND_EMAIL", "SEND_WHATSAPP", "HTTP_REQUEST",
     "COMBOT", "DELAY", "FILTER", "AGGREGATE", "CONDITION", "LOOP", "MERGE", "SCHEDULE_TASK",
-    "UPDATE_RECORD", "SEND_PUSH_NOTIFICATION", "CALL_AI", "SET_LEAD_STATUS",
+    "UPDATE_RECORD", "SEND_PUSH_NOTIFICATION", "CALL_AI", "SET_LEAD_STATUS", "SET_LEAD_TIER",
 )
 #: trigger.event_applied_type → which `context` kind its event_ids come from.
 APPLIED_TYPE_KIND = {

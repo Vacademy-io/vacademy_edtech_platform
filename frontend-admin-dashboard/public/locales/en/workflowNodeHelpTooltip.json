@@ -81,6 +81,11 @@
             "description": "Moves the lead to a CRM status (via LeadStatusService — dual-store safe). Wire it after CALL_AI/CONDITION to react to a call disposition.",
             "example": "Callback disposition → Set Lead Status = Call Back.",
             "required": ["Lead Status"]
+        },
+        "SET_LEAD_TIER": {
+            "description": "Sets the lead's tier (Hot / Warm / Cold or a custom tier). Wire it after CALL_AI/CONDITION to react to a call disposition.",
+            "example": "Interested disposition → Set Lead Tier = Hot.",
+            "required": ["Lead Tier"]
         }
     }
 }

@@ -224,6 +224,10 @@
         "label": "Statut du prospect",
         "selectStatus": "Sélectionnez un statut..."
     },
+    "leadTier": {
+        "label": "Niveau du prospect",
+        "selectTier": "Sélectionnez un niveau..."
+    },
     "callAi": {
         "agent": "Agent",
         "selectAgent": "Sélectionnez un agent...",

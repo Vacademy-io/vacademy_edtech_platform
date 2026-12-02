@@ -238,6 +238,7 @@ export const WORKFLOW_NODE_TYPES = [
     { type: 'UPDATE_RECORD', label: 'Update Record', icon: '📝', color: 'lime', category: 'Data' },
     { type: 'SEND_PUSH_NOTIFICATION', label: 'Push Notification', icon: '🔔', color: 'fuchsia', category: 'Notifications' },
     { type: 'SET_LEAD_STATUS', label: 'Set Lead Status', icon: '🏷️', color: 'purple', category: 'Actions' },
+    { type: 'SET_LEAD_TIER', label: 'Set Lead Tier', icon: '🌡️', color: 'purple', category: 'Actions' },
     { type: 'ROUTER', label: 'Router', icon: '🔀', color: 'yellow', category: 'Logic' },
     { type: 'CALL_AI', label: 'AI Call', icon: '📞', color: 'emerald', category: 'Actions' },
 ] as const;

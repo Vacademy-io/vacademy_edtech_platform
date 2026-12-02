@@ -113,6 +113,10 @@ public class NodeSummaryBuilder {
                 description = "Moves the lead to a different status.";
                 putIfPresent(details, "New status", config.get("statusKey"));
             }
+            case "SET_LEAD_TIER" -> {
+                description = "Moves the lead to a different tier.";
+                putIfPresent(details, "New tier", config.get("tierKey"));
+            }
             case "SCHEDULE_TASK" -> {
                 description = "Schedules follow-up work to run later.";
                 putMapIfPresent(details, "Task", config);

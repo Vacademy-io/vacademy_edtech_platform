@@ -17,6 +17,9 @@ import vacademy.io.admin_core_service.features.audience.repository.AudienceRespo
 import vacademy.io.admin_core_service.features.audience.repository.LeadStatusRepository;
 import vacademy.io.admin_core_service.features.audience.repository.UserLeadProfileRepository;
 import vacademy.io.admin_core_service.features.audience.service.LeadStatusService;
+import vacademy.io.admin_core_service.features.audience.service.LeadTierService;
+import vacademy.io.admin_core_service.features.timeline.enums.LeadJourneyActionType;
+import vacademy.io.admin_core_service.features.timeline.service.TimelineEventService;
 import vacademy.io.admin_core_service.features.audience.service.UserLeadProfileService;
 import vacademy.io.admin_core_service.features.counselor_pool.service.CounselorAssignmentService;
 import vacademy.io.admin_core_service.features.engagement.service.EngagementWakeService;
@@ -145,6 +148,17 @@ public class AiCallOutcomeProcessor {
     @Autowired
     @Lazy
     private EngagementCallOutcomeService engagementCallOutcome;
+
+    // @Lazy, matching every other field here: validates the tierOnDispositions target before
+    // the post-commit tier write. Runtime-only, so a lazily-resolved proxy is correct.
+    @Autowired
+    @Lazy
+    private LeadTierService leadTierService;
+
+    // @Lazy: the Lead Journey row for a tier set from an AI call. Runtime-only.
+    @Autowired
+    @Lazy
+    private TimelineEventService timelineEventService;
 
     private record Lead(String responseId, String userId, String audienceId, String instituteId) {}
 
@@ -476,7 +490,21 @@ public class AiCallOutcomeProcessor {
         final AiCallResult rRef = r;
         final Lead leadRef = lead;
         final String instRef = instituteId;
+        // Lead tier from the institute's tierOnDispositions mapping (Settings -> AI Calling).
+        // Resolved here, applied post-commit below. A call OUR side broke says nothing about
+        // the lead, so it never moves the tier (same rule as the status stamp above).
+        final String mappedTier = untrusted ? null
+                : tierForDisposition(settings.getTierOnDispositions(), r.getDisposition());
         Runnable bookTask = () -> {
+            // First, and on its own: the tier write is independent of every step below.
+            // Off-thread and post-commit, so updateLeadTier runs in its own transaction and
+            // a failure here can never roll back the outcome or mark it rollback-only.
+            try {
+                applyTierFromDisposition(leadRef, instRef, rRef, mappedTier);
+            } catch (Exception ex) {
+                log.warn("ai-call: tier mapping failed for result {} (non-fatal): {}",
+                        rRef.getId(), ex.getMessage());
+            }
             try {
                 maybeAutoBookMeeting(rRef, leadRef, instRef);
             } catch (Exception ex) {
@@ -950,6 +978,61 @@ public class AiCallOutcomeProcessor {
             log.debug("ai-call status: disposition map lookup failed for {}: {}", instituteId, e.getMessage());
         }
         return null;
+    }
+
+    /**
+     * The tier key the institute mapped this disposition to in {@code tierOnDispositions}, or
+     * null when there is no mapping (or no disposition). Keys are compared normalised, so
+     * "Not_Interested", "not interested" and "NOT-INTERESTED" are the same key. The value is
+     * returned trimmed and upper-cased (tier keys are stored upper-case).
+     */
+    static String tierForDisposition(Map<String, String> tierMap, String disposition) {
+        if (tierMap == null || tierMap.isEmpty() || disposition == null) return null;
+        String norm = normalizeKey(disposition);
+        if (norm.isEmpty()) return null;
+        for (Map.Entry<String, String> e : tierMap.entrySet()) {
+            if (e.getKey() == null || e.getValue() == null || e.getValue().isBlank()) continue;
+            if (norm.equals(normalizeKey(e.getKey()))) return e.getValue().trim().toUpperCase();
+        }
+        return null;
+    }
+
+    /**
+     * Sets the lead's tier to the one mapped for this call's disposition. Runs post-commit on
+     * the post-call thread (see {@link #runOffThread}), so {@code updateLeadTier} opens its own
+     * transaction. Only for a call bound to a real lead user; an unknown tier key is skipped
+     * with a warning, and a lead already on the tier is left alone (no duplicate journey row).
+     */
+    private void applyTierFromDisposition(Lead lead, String instituteId, AiCallResult r, String tierKey) {
+        if (tierKey == null || lead == null || instituteId == null || !hasRealUser(lead.userId())) return;
+        if (!leadTierService.isKnownTier(instituteId, tierKey)) {
+            log.warn("ai-call tier: disposition '{}' maps to tier '{}' which institute {} does not have - skipped",
+                    r.getDisposition(), tierKey, instituteId);
+            return;
+        }
+        String current = userLeadProfileRepository.findByUserIdAndInstituteId(lead.userId(), instituteId)
+                .map(UserLeadProfile::getLeadTier)
+                .orElse(null);
+        if (tierKey.equalsIgnoreCase(current)) return;
+
+        UserLeadProfile profile = userLeadProfileService.updateLeadTier(lead.userId(), instituteId, tierKey);
+        log.info("ai-call tier: lead {} -> {} (disposition '{}', result {})",
+                lead.userId(), tierKey, r.getDisposition(), r.getId());
+        if (profile == null) return;
+        try {
+            Map<String, Object> meta = new java.util.HashMap<>();
+            meta.put("tier", tierKey);
+            meta.put("previous_tier", current);
+            meta.put("disposition", r.getDisposition());
+            meta.put("call_log_id", r.getCallLogId());
+            meta.put("source", "AI_CALLING");
+            timelineEventService.logJourneyEvent("USER_LEAD_PROFILE", profile.getId(),
+                    LeadJourneyActionType.STATUS_CHANGED, "SYSTEM", null, "AI call",
+                    "Lead tier set to " + tierKey + " from the AI call",
+                    "The AI call ended as " + r.getDisposition() + ".", meta, lead.userId());
+        } catch (Exception e) {
+            log.warn("ai-call tier: journey event failed for lead {}: {}", lead.userId(), e.getMessage());
+        }
     }
 
     /** Upper-case alphanumerics only, so "Call Back" / "CALL_BACK" / "Callback" all match. */
