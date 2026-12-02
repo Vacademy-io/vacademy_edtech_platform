@@ -61,7 +61,9 @@
             }
         },
         "total": "Total",
-        "mustEqual100": "must equal 100"
+        "mustEqual100": "must equal 100",
+        "autoScoring": "Calculate lead scores automatically",
+        "autoScoringOffHint": "Automatic scoring is off. A lead's score is only its campaign's starting score (0 if none is set), and tiers come from manual picks or the AI call outcome mapping."
     },
     "recencyCard": {
         "title": "Recency Decay",

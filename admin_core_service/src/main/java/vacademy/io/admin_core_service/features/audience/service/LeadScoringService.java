@@ -131,17 +131,23 @@ public class LeadScoringService {
         // Per-institute weights + recency decay (LEAD_SETTING.data, cached 5 min)
         LeadScoringSettingService.ScoringConfig cfg = leadScoringSettingService.get(instituteId);
 
+        // Automatic scoring switched OFF (Lead Settings): the score is only the campaign's
+        // initial score, so every factor is 0 and none of their queries run. Tiers then come
+        // from manual picks or the AI-call outcome mapping instead of score bands.
+        boolean auto = cfg.autoScoring();
+
         // Factor 1: Source Quality (0-100)
-        int sourceScore = calculateSourceScore(sourceType);
+        int sourceScore = auto ? calculateSourceScore(sourceType) : 0;
 
         // Factor 2: Profile Completeness (0-100)
-        int completenessScore = calculateCompletenessScore(audienceResponseId, enquiryId);
+        int completenessScore = auto ? calculateCompletenessScore(audienceResponseId, enquiryId) : 0;
 
         // Factor 3: Recency (0-100)
-        int recencyScore = calculateRecencyScore(audienceResponseId, cfg.decayDays());
+        int recencyScore = auto ? calculateRecencyScore(audienceResponseId, cfg.decayDays()) : 0;
 
         // Factor 4: Engagement (0-100)
-        int engagementScore = calculateEngagementScore(enquiryId, audienceResponseId, userIdForEngagement);
+        int engagementScore = auto
+                ? calculateEngagementScore(enquiryId, audienceResponseId, userIdForEngagement) : 0;
 
         // Weighted sum (single division avoids rounding errors in the final score)
         int baseScore = (sourceScore * cfg.sourceWeight()
@@ -189,6 +195,9 @@ public class LeadScoringService {
                 "contribution", contributions[3]));
         if (initialScore != null) {
             factors.put("initial_score", Map.of("value", initialScore));
+        }
+        if (!auto) {
+            factors.put("auto_scoring", Map.of("enabled", false));
         }
 
         String factorsJson;
