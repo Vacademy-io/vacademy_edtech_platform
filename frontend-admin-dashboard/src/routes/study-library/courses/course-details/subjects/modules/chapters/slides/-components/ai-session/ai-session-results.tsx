@@ -273,7 +273,8 @@ function LearnerAttemptsDialog({
                                 <li key={s.tutor_session_id}>
                                     <AttemptButton
                                         attempt={s}
-                                        number={index + 1}
+                                        // Newest first in the list, but Attempt 1 is the first one taken.
+                                        number={sessions.length - index}
                                         scored={scored}
                                         active={s.tutor_session_id === sessionId}
                                         onSelect={() => setSessionId(s.tutor_session_id)}

@@ -241,7 +241,9 @@ const matchCase = (source: string, target: string): string => {
     }
     const first = source.charAt(0);
     if (first === first.toLowerCase()) return lowerCaseWords(target);
-    return target;
+    // A capitalised word keeps its capital even when the institute typed its
+    // term in lower case ("Teacher's name" with "mentor" → "Mentor's name").
+    return target.charAt(0).toUpperCase() + target.slice(1);
 };
 
 const startsWithVowelSound = (word: string): boolean => {

@@ -58,6 +58,20 @@ beforeEach(() => {
     resetNamingTermsForTests();
 });
 
+describe('a term saved in lower case', () => {
+    // The demo institute saved its Teacher term as "mentor" (2026-12-02): the
+    // AI session editor showed "mentor's name" at the start of a label.
+    beforeEach(() => setNaming([{ key: 'Teacher', customValue: 'mentor', systemValue: 'Teacher' }]));
+
+    it('keeps the capital of a capitalised word', () => {
+        expect(rewrite("Teacher's name")).toBe("Mentor's name");
+    });
+
+    it('stays lower case mid-sentence', () => {
+        expect(rewrite('Voice with animated teacher')).toBe('Voice with animated mentor');
+    });
+});
+
 describe('rewriteTemplate with a renamed institute', () => {
     beforeEach(() => setNaming(AGILORE));
 
