@@ -28,7 +28,14 @@ describe("resolveHeaderChrome", () => {
       cartDisplay: "whenNotEmpty",
       megaMenuStyle: "editorial",
     });
-    expect(Object.values(c).every(Boolean)).toBe(true);
+    // editorial and sidebar are two values of one prop: everything but sidebarMega is on.
+    const { sidebarMega, ...rest } = c;
+    expect(Object.values(rest).every(Boolean)).toBe(true);
+    expect(sidebarMega).toBe(false);
+    const sidebar = resolveHeaderChrome({ megaMenuStyle: "sidebar" });
+    expect(sidebar.sidebarMega).toBe(true);
+    expect(sidebar.editorialMega).toBe(false);
+    expect(hasHeaderChrome(sidebar)).toBe(true);
     const off = resolveHeaderChrome({
       barSize: "default",
       contentWidth: "full",

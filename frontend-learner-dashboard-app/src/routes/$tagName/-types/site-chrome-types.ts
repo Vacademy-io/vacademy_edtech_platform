@@ -26,8 +26,10 @@ export type HeaderNavStyle = "default" | "editorial";
 export type HeaderLanguageSwitcherStyle = "pill" | "segmented";
 /** "whenNotEmpty" = the site-cart icon shows only once the cart has an item (the drawer still opens). */
 export type HeaderCartDisplay = "always" | "whenNotEmpty";
-/** "editorial" = the streams mega menu panel of the design (120px stream tiles, cream detail box). */
-export type HeaderMegaMenuStyle = "default" | "editorial";
+/** "editorial" = the streams mega menu panel of the design (120px stream tiles, cream detail box).
+ *  "sidebar" = streams listed down the left, the selected stream's categories as cards on the right,
+ *  and a help box (eyebrow = its title, footnote = its text, helpLabel/helpRoute = its link). */
+export type HeaderMegaMenuStyle = "default" | "editorial" | "sidebar";
 
 export interface HeaderChromeProps {
   barSize?: HeaderBarSize;
