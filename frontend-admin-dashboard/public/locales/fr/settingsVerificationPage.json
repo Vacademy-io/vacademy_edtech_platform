@@ -44,10 +44,11 @@
     },
     "detailsList": {
         "label": "Ce que la page indique",
+        "fullName": "Nom complet du destinataire",
         "courseName": "Nom du cours",
         "issueDate": "Date de délivrance",
         "completionPercentage": "Pourcentage de complétion",
-        "hint": "Le nom du destinataire (partiellement masqué) et le numéro de certificat sont toujours affichés — ce sont eux qui relient la page au certificat détenu par quelqu'un."
+        "hint": "Le nom du destinataire et le numéro de certificat sont toujours affichés — ce sont eux qui relient la page au certificat détenu par quelqu'un. Sans le nom complet, le nom est partiellement masqué."
     },
     "preview": {
         "sectionTitle": "Ce qu'un scan affiche",
@@ -56,6 +57,7 @@
         "verifiedBy": "Vérifié par",
         "issuedTo": "Délivré à",
         "issuedToValue": "A··· S·····",
+        "issuedToFullValue": "Alex Sample",
         "course": "Cours",
         "courseValue": "Introduction au cours d'exemple",
         "certificateNumber": "Numéro de certificat",

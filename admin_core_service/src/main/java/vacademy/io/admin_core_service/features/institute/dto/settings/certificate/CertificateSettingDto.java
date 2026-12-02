@@ -134,6 +134,12 @@ public class CertificateSettingDto {
     // for an institute that never sets it.
     private Boolean verificationShowFullDetails;
 
+    // Opt-in: print the learner's full name instead of the masked one, and
+    // nothing else. For institutes that want "Issued to" to read as the
+    // certificate does, without publishing the learner's email or username the
+    // way verificationShowFullDetails does. Null/false keeps the masked name.
+    private Boolean verificationShowFullName;
+
     // What a scanned QR actually opens.
     //
     // PAGE (default, and what every existing institute keeps) renders the built-in

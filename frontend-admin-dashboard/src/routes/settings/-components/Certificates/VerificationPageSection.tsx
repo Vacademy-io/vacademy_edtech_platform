@@ -24,6 +24,8 @@ export interface VerificationPageConfig {
     showCourse: boolean;
     showIssueDate: boolean;
     showCompletion: boolean;
+    /** Print the recipient's full name instead of the masked one. Name only: email and username stay private. */
+    showFullName: boolean;
     /**
      * What a scan opens: the built-in page, or a document the institute supplied.
      * 'PAGE' is the default and what every institute has today.
@@ -272,6 +274,12 @@ export const VerificationPageSection = ({
                     <div className="flex flex-col gap-2">
                         <Label>{t('detailsList.label')}</Label>
                         <DetailToggle
+                            label={t('detailsList.fullName')}
+                            checked={config.showFullName}
+                            disabled={disabled}
+                            onChange={(showFullName) => onConfigChange({ showFullName })}
+                        />
+                        <DetailToggle
                             label={t('detailsList.courseName')}
                             checked={config.showCourse}
                             disabled={disabled}
@@ -335,7 +343,11 @@ export const VerificationPageSection = ({
                         <dl className="flex flex-col gap-1.5 px-5 py-4 text-xs">
                             <PreviewRow
                                 label={t('preview.issuedTo')}
-                                value={t('preview.issuedToValue')}
+                                value={
+                                    config.showFullName
+                                        ? t('preview.issuedToFullValue')
+                                        : t('preview.issuedToValue')
+                                }
                             />
                             {config.showCourse && (
                                 <PreviewRow
