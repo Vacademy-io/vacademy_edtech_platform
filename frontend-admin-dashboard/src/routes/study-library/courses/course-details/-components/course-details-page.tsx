@@ -299,6 +299,11 @@ const getSlideTypeInfo = (sourceType: string | null | undefined) => {
                 icon: <GameController size={14} className="shrink-0 text-gray-500" />,
                 name: tSlideType('game'),
             };
+        case 'AI_SESSION':
+            return {
+                icon: <ChalkboardTeacher size={14} className="shrink-0 text-gray-500" />,
+                name: tSlideType('aiSession'),
+            };
         case 'QUESTION':
             return {
                 icon: <Question size={14} className="shrink-0 text-gray-500" />,
