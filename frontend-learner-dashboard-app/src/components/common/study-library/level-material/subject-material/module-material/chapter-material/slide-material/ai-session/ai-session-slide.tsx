@@ -9,6 +9,7 @@ import {
   CheckCircle,
   Clock,
   Ear,
+  Eye,
   HourglassMedium,
   Keyboard,
   ListNumbers,
@@ -16,6 +17,7 @@ import {
   Play,
   SpeakerHigh,
   Target,
+  Translate,
   Trophy,
   VideoCamera,
   WarningCircle,
@@ -52,6 +54,9 @@ const MODE_DESCRIPTION_KEY: Record<AiSessionMode, string> = {
   roleplay: "aiSession.description.roleplay",
   explain: "aiSession.description.explain",
 };
+
+const LANGUAGE_NAMES: Record<string, string> = { en: "English", hi: "हिंदी", bn: "বাংলা", kn: "ಕನ್ನಡ", de: "Deutsch" };
+const languageName = (code: string): string => LANGUAGE_NAMES[code] ?? code.toUpperCase();
 
 /** How long a session that is still being prepared waits before asking again. */
 const PREPARING_REFETCH_MS = 20_000;
@@ -284,18 +289,44 @@ export function AiSessionSlide({ slide }: { slide: Slide }) {
         {/* Who you will be talking to, and how you did before */}
         <div className="flex flex-col gap-5 border-t border-border bg-primary-50 p-card-lg lg:col-span-2 lg:border-s lg:border-t-0 lg:p-8">
           <div className="flex items-center gap-4 lg:flex-col lg:items-start">
-            <span className="flex size-16 shrink-0 items-center justify-center rounded-full bg-card text-h2 font-semibold text-primary-500 shadow-sm lg:size-20" aria-hidden>
+            <span className="relative flex size-16 shrink-0 items-center justify-center rounded-full bg-card text-h2 font-semibold text-primary-500 shadow-sm ring-4 ring-primary-100 lg:size-24 lg:text-h1" aria-hidden>
               {teacher ? teacher.charAt(0).toUpperCase() : <ChalkboardTeacher className="size-8" weight="duotone" />}
+              {data.animated_teacher && (
+                <span className="absolute -bottom-1 -end-1 flex size-7 items-center justify-center rounded-full bg-primary-500 text-white ring-2 ring-card">
+                  <VideoCamera className="size-4" weight="fill" />
+                </span>
+              )}
             </span>
             <div className="min-w-0">
               <p className="text-caption font-semibold uppercase tracking-wide text-muted-foreground">{t("aiSession.teacher.label")}</p>
               <p dir="auto" className="break-words text-h3 font-semibold text-foreground">{teacher || t("aiSession.teacher.fallback")}</p>
-              <p className="mt-1 inline-flex items-center gap-1.5 text-body text-muted-foreground">
-                <PresenceIcon className="size-4 shrink-0" aria-hidden />
-                {t(`aiSession.teacher.${presence}`)}
-              </p>
             </div>
           </div>
+
+          <ul className="space-y-2.5">
+            <li className="flex items-center gap-2.5 text-body text-foreground">
+              <PresenceIcon className="size-4 shrink-0 text-primary-500" aria-hidden />
+              {t(`aiSession.teacher.${presence}`)}
+            </li>
+            {data.language && (
+              <li className="flex items-center gap-2.5 text-body text-foreground">
+                <Translate className="size-4 shrink-0 text-primary-500" aria-hidden />
+                {t("aiSession.teacher.language", { language: languageName(data.language) })}
+              </li>
+            )}
+            {data.steps ? (
+              <li className="flex items-center gap-2.5 text-body text-foreground">
+                <ListNumbers className="size-4 shrink-0 text-primary-500" aria-hidden />
+                {t(`aiSession.teacher.steps.${data.mode === "quiz" || data.mode === "interview" ? "questions" : data.mode === "roleplay" ? "turns" : "parts"}`, { count: data.steps })}
+              </li>
+            ) : null}
+            {data.camera && (
+              <li className="flex items-center gap-2.5 text-body text-foreground">
+                <Eye className="size-4 shrink-0 text-primary-500" aria-hidden />
+                {t("aiSession.teacher.camera")}
+              </li>
+            )}
+          </ul>
 
           <div className="mt-auto rounded-xl bg-card p-4">
             {hasResult ? (

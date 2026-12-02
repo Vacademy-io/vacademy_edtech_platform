@@ -294,6 +294,7 @@ def learner_ai_session(
         "teacher_name": teacher.teacher_name,
         "teacher_avatar_file_id": teacher.teacher_avatar_file_id,
         "animated_teacher": bool(teacher.avatar_provider == "spatius" and teacher.avatar_id and spatius_service.available()),
+        "teacher_photo_url": getattr(teacher, "teacher_photo_url", None),
         "steps": getattr(svc.load_lesson(db, slide_id), "total_concepts", None),
         "ready": svc.load_lesson(db, slide_id) is not None,
         "attempts_used": used,

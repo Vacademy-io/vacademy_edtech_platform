@@ -156,13 +156,14 @@ def apply_to_settings(db: Session, cfg: AiSessionConfig, settings: Any, institut
         picked = next((a for a in wanted if a and asset_registry.avatar_allowed(
             db, institute_id=institute_id, provider="spatius", avatar_id=a)), None)
         fallback_name = None
-        if picked is None:
-            for a in asset_registry.visible(db, institute_id=institute_id, kind="avatar"):
-                if a.get("status") == "ready" and a.get("provider") == "spatius" and a.get("external_id"):
-                    picked, fallback_name = a["external_id"], (a.get("display_name") or "").replace("(stock)", "").strip()
-                    break
+        rows = [a for a in asset_registry.visible(db, institute_id=institute_id, kind="avatar")
+                if a.get("status") == "ready" and a.get("provider") == "spatius" and a.get("external_id")]
+        if picked is None and rows:
+            picked, fallback_name = rows[0]["external_id"], (rows[0].get("display_name") or "").replace("(stock)", "").strip()
         if picked:
             settings.avatar_provider, settings.avatar_id = "spatius", picked
+            # The face's still picture, for the slide's start screen.
+            settings.teacher_photo_url = next((a.get("preview_url") for a in rows if a["external_id"] == picked), None)
             # A face picked for the learner brings its own name unless the
             # slide or the course named the teacher.
             if fallback_name and not cfg.teacher_name and (settings.teacher_name or "Asha") == "Asha":

@@ -499,7 +499,17 @@
             "fallback": "Votre professeur IA",
             "animated": "À l'écran, vous parle",
             "voice": "Vous parle à voix haute",
-            "text": "Échange avec vous par écrit"
+            "text": "Échange avec vous par écrit",
+            "language": "En {{language}}",
+            "steps": {
+                "questions_one": "{{count}} question",
+                "questions_other": "{{count}} questions",
+                "turns_one": "{{count}} tour de parole",
+                "turns_other": "{{count}} tours de parole",
+                "parts_one": "{{count}} partie",
+                "parts_other": "{{count}} parties"
+            },
+            "camera": "Peut afficher votre score d'attention (caméra, facultatif)"
         },
         "result": {
             "best": "Votre meilleure note",
