@@ -1,0 +1,19 @@
+{
+    "title": "Performance Remarks",
+    "description": "Give each student a remark based on their percentage of the marks, for example 80–100% Excellent. The remark shows in the Performance box of the student's report and in a Remark column when you export results as CSV. With no ranges, reports keep the usual percentile-based label and the CSV has no Remark column.",
+    "fromLabel": "From %",
+    "toLabel": "To %",
+    "remarkLabel": "Remark",
+    "remarkPlaceholder": "e.g. Excellent",
+    "addRange": "Add range",
+    "removeRange": "Remove range",
+    "empty": "No ranges yet. Reports use the usual percentile-based label.",
+    "gapsNote": "Percentages in these gaps get no remark: {{ranges}}. Add a range to cover them, or leave them on purpose.",
+    "matchingHint": "Both ends of a range count. Where two ranges share a number (50–80 and 80–100), the higher range wins. Ranges written in whole numbers (60–79 and 80–100) cover the decimals between them: 79.5% takes 60–79. Changes reach new reports and exports within 5 minutes; reports already sent keep the remark they had until they are regenerated.",
+    "problems": {
+        "missingNumber": "Enter both percentages. This range is skipped until then.",
+        "outOfRange": "Percentages must be between 0 and 100. This range is skipped until then.",
+        "fromAboveTo": "\"From\" cannot be more than \"To\". This range is skipped until then.",
+        "missingRemark": "Enter a remark. This range is skipped until then."
+    }
+}

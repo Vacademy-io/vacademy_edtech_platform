@@ -189,6 +189,10 @@ public class AiReportHtmlBuilderV2 {
         } else if (m.getMaxScore() > 0) {
             s.append("<div class=\"big-sub\">").append(Math.round(pct(m.getScore(), m.getMaxScore()))).append("%</div>");
         }
+        // The institute's remark for this score (Settings → Assessment → Performance remarks).
+        if (notBlank(m.getPerformanceRemark())) {
+            s.append("<div class=\"remark-pill\">").append(esc(m.getPerformanceRemark())).append("</div>");
+        }
         s.append("</td></tr></table>");
 
         if (m.hasClass() && m.getPercentile() != null && m.getParticipants() >= 5) {
@@ -1003,6 +1007,7 @@ public class AiReportHtmlBuilderV2 {
                 + ".big{font-family:'Baloo 2';font-weight:800;font-size:96px;line-height:0.95;}"
                 + ".big-of{font-size:30px;font-weight:700;}"
                 + ".big-sub{font-family:'Baloo 2';font-weight:700;font-size:16px;line-height:1.2;}"
+                + ".remark-pill{display:inline-block;margin-top:6px;padding:2px 12px;border-radius:12px;background:#ffffff;color:" + p.brandInk + ";font-family:'Baloo 2';font-weight:700;font-size:14px;line-height:1.3;}"
                 + ".pct-top{width:100%;margin-top:16px;font-size:12.5px;}"
                 + ".pct-top b{font-family:'Baloo 2';font-weight:800;font-size:16px;}"
                 + ".pct-track{height:14px;background:" + p.brandDeep + ";border-radius:7px;margin-top:4px;}"

@@ -77,6 +77,9 @@ public class AiReportModel {
     /** The processed AI JSON from admin_core (may be an empty object, never null). */
     private final JsonNode ai;
 
+    /** The institute's remark for this score (Settings → Assessment → Performance remarks); null when none applies. */
+    private final String performanceRemark;
+
     public enum Outcome { CORRECT, PARTIAL, WRONG, SKIPPED, PENDING }
 
     public record SectionRow(String id, String name, int index, double max, double score,
