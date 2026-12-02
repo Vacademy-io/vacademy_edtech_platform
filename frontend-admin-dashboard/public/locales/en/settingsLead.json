@@ -13,7 +13,7 @@
     },
     "enableCard": {
         "title": "Lead Management System",
-        "description": "Controls whether lead scoring, tier badges, and the lead sidebar tab are visible institute-wide. Disabling hides all lead UI without deleting data.",
+        "description": "Shows lead scores on the lead lists, Lead Board, follow-ups, enquiries and contacts. Turning it off hides the scores and the options below without deleting any data. The Leads menu itself is shown or hidden in Display Settings.",
         "enabled": "Enabled",
         "disabled": "Disabled"
     },

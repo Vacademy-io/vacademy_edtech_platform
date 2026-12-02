@@ -723,7 +723,7 @@ const RecentLeadsContent = ({
 
     const leadSettings = useLeadSettings();
     const showOps = !leadSettings.isLoading && leadSettings.enabled;
-    const showScore = showOps && leadSettings.showScoreInEnquiryTable;
+    const showScore = showOps && leadSettings.enabled && leadSettings.showScoreInEnquiryTable;
 
     // Custom lead-status catalog — drives both the filter dropdown and the
     // editable status chip in the table.
