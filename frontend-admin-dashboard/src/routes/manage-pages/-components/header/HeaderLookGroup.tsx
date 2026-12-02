@@ -118,6 +118,7 @@ export const HeaderLookGroup: FC<HeaderLookGroupProps> = ({ props, onChange }) =
                     options={[
                         { value: 'default', label: standard },
                         { value: 'editorial', label: editorial },
+                        { value: 'sidebar', label: t('headerLook.megaSidebar') },
                     ]}
                     onChange={(v) => onChange('megaMenuStyle', v)}
                 />
