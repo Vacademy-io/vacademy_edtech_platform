@@ -72,5 +72,9 @@
         "canLeaveHint": "Cela prend généralement 2 à 4 minutes. Vous pouvez changer de diapositive ou fermer cet onglet — la page continue de se construire et vous attendra à votre retour.",
         "stayHint": "Cela prend généralement 2 à 4 minutes. Gardez cet onglet ouvert jusqu'à la fin.",
         "writingParallel": "Rédaction de {{total}} sections en parallèle ({{done}} terminées)"
+    },
+    "voice": {
+        "keyPoints": "Points clés",
+        "description": "Description de la page"
     }
 }

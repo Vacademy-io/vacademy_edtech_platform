@@ -70,5 +70,9 @@
         "canLeaveHint": "Usually takes 2–4 minutes. You can switch slides or close this tab — the page keeps building and will be here when you come back.",
         "stayHint": "Usually takes 2–4 minutes. Keep this tab open until it finishes.",
         "writingParallel": "Writing {{total}} sections in parallel ({{done}} done)"
+    },
+    "voice": {
+        "keyPoints": "Key points",
+        "description": "Page description"
     }
 }
