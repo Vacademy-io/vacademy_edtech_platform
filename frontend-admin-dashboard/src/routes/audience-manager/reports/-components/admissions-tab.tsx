@@ -165,7 +165,10 @@ export function AdmissionsTab({
                 />
                 <KpiCard
                     label={t('kpi.avgFee')}
-                    value={fmtCurrency(totals.fees / totals.admissions, currency)}
+                    value={fmtCurrency(
+                        totals.admissions > 0 ? Math.round(totals.fees / totals.admissions) : null,
+                        currency
+                    )}
                     icon={<Tag size={18} />}
                 />
             </div>
