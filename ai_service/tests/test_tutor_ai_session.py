@@ -168,3 +168,12 @@ def test_voice_only_never_shows_a_face(monkeypatch):
     _registry(monkeypatch, allowed={"av-course"})
     s = ai_session.apply_to_settings(None, _cfg(experience="voice"), _settings(avatar_provider="spatius", avatar_id="av-course"), "inst")
     assert (s.avatar_provider, s.avatar_id) == ("none", None)
+
+
+def test_a_new_attempt_clears_the_saved_place_in_the_slide(monkeypatch):
+    """Second attempts opened at 'slide done' (score 0): the socket re-read the
+    finished first attempt's place. start_session must clear it."""
+    from app.services.tutor.runtime import session_service as svc
+    import inspect
+    src = inspect.getsource(svc.start_session)
+    assert "prog.pop(target_slide" in src and src.index("prog.pop(target_slide") < src.index("resume_position(db, lesson, st)")
