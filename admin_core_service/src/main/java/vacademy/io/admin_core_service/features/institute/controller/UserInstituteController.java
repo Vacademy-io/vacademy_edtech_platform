@@ -174,7 +174,7 @@ public class UserInstituteController {
         staffRouteGuard.stagedMemberOfInstitute("institute.paginatedBatches", user, instituteId);
         PaginatedPackageSessionResponse response = instituteInitManager.getPaginatedPackageSessions(
                 instituteId, page, size, sessionId, levelId, packageId, search,
-                packageSessionIds, sortBy, sortDirection, statuses);
+                packageSessionIds, sortBy, sortDirection, statuses, user);
         return ResponseEntity.ok(response);
     }
 
@@ -195,7 +195,7 @@ public class UserInstituteController {
 
         staffRouteGuard.stagedMemberOfInstitute("institute.batchesByIds", user, instituteId);
         BatchLookupResponse response = instituteInitManager.getBatchesByIds(
-                instituteId, request.getIds());
+                instituteId, request.getIds(), user);
         return ResponseEntity.ok(response);
     }
 
@@ -214,7 +214,7 @@ public class UserInstituteController {
             @RequestAttribute(name = "user", required = false) CustomUserDetails user) {
 
         staffRouteGuard.stagedMemberOfInstitute("institute.batchesSummary", user, instituteId);
-        BatchesSummaryResponse response = instituteInitManager.getBatchesSummary(instituteId, statuses);
+        BatchesSummaryResponse response = instituteInitManager.getBatchesSummary(instituteId, statuses, user);
         return ResponseEntity.ok(response);
     }
 

@@ -90,6 +90,9 @@ public class InstituteSettingAccessGuard {
             // Day close and payment-date limits bind the staff who record payments: the
             // institute decides them.
             "FEE_CONTROL_SETTING",
+            // Which courses, batches and learners teachers see: the institute decides, not the
+            // teachers it limits.
+            "TEACHER_SCOPE_SETTING",
             // Names the roles that approve fee concessions and refunds: not for the staff
             // whose requests those roles decide.
             "FEE_ADJUSTMENT_SETTINGS");

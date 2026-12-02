@@ -34,6 +34,31 @@ public class EngagementTeacherScope {
               AND pi.institute_id = ?
             """;
 
+    private static final String ACTIVE_ASSIGNMENTS_SQL = """
+            SELECT DISTINCT f.package_session_id, ps.package_id
+            FROM faculty_subject_package_session_mapping f
+            JOIN package_session ps ON ps.id = f.package_session_id
+            JOIN package_institute pi ON pi.package_id = ps.package_id
+            WHERE f.user_id = ?
+              AND f.status = 'ACTIVE'
+              AND f.suborg_id IS NULL
+              AND pi.institute_id = ?
+            """;
+
+    /**
+     * The batches this user is actively assigned to teach at this institute (ACTIVE faculty
+     * assignments only), each with its course (package) id. Used by the "Teachers see only their
+     * assigned batches" setting. Throws on failure: a scope that cannot be read must not widen.
+     */
+    public java.util.Map<String, String> activeAssignmentsOf(String userId, String instituteId) {
+        if (userId == null || instituteId == null) return java.util.Map.of();
+        java.util.Map<String, String> courseByBatch = new java.util.LinkedHashMap<>();
+        jdbcTemplate.query(ACTIVE_ASSIGNMENTS_SQL, (org.springframework.jdbc.core.RowCallbackHandler) rs -> {
+            courseByBatch.put(rs.getString(1), rs.getString(2));
+        }, userId, instituteId);
+        return courseByBatch;
+    }
+
     /** Batches (package_session ids) this user teaches at this institute. Empty on failure. */
     public Set<String> cohortsOf(String userId, String instituteId) {
         if (userId == null || instituteId == null) return Set.of();

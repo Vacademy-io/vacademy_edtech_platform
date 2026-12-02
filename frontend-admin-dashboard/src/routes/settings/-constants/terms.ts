@@ -170,6 +170,7 @@ export const enum SettingsTabs {
     OneOffDues = 'oneOffDues',
     JourneyStatus = 'journeyStatus',
     SyllabusProgress = 'syllabusProgress',
+    TeacherScope = 'teacherScope',
     PaymentReminders = 'paymentReminders',
     LearnerCredentials = 'learnerCredentials',
     GtmSettings = 'gtmSettings',

@@ -92,5 +92,10 @@ public enum SettingKeyEnums {
     // payments: closing a day's collection, and how far from today a payment may be dated.
     // Absence of the key means none apply. Read by FeeControlSettings / FeeControlGuard;
     // written via GenericSettingStrategy like any other key (institute admin only).
-    FEE_CONTROL_SETTING
+    FEE_CONTROL_SETTING,
+    // Teacher scope: data { "enabled": boolean }. When true, a staff member holding TEACHER but not
+    // ADMIN sees only the courses, batches and learners of their ACTIVE faculty assignments
+    // (none when they have none). Absence of the key means off. Read by TeacherScopeService;
+    // written via GenericSettingStrategy like any other key (institute admin only).
+    TEACHER_SCOPE_SETTING
 }

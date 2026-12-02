@@ -589,6 +589,12 @@ public class StudyLibraryService {
         }
     }
 
+    /** Who created the course, or null (unknown course). */
+    public String findCourseCreatedByUserId(String courseId) {
+        return courseId == null ? null
+                : packageRepository.findById(courseId).map(PackageEntity::getCreatedByUserId).orElse(null);
+    }
+
     @Transactional
     public List<CourseDTOWithDetails> getCourseInitDetails(String courseId, String instituteId) {
         return getCourseInitDetails(courseId, instituteId, null);

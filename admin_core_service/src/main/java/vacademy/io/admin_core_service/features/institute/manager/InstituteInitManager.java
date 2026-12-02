@@ -86,6 +86,9 @@ public class InstituteInitManager {
         @Autowired
         private JwtService jwtService;
 
+        @Autowired
+        private vacademy.io.admin_core_service.features.teacher_scope.service.TeacherScopeService teacherScopeService;
+
 
         @Transactional
         public InstituteInfoDTO getInstituteDetails(String instituteId, boolean includeBatches) {
@@ -236,6 +239,11 @@ public class InstituteInitManager {
                                                         packageSessions.size());
                                 }
                         }
+
+                        // "Teachers see only their assigned batches": a TEACHER (not ADMIN) gets only
+                        // their assigned batches, none when they have none. Setting off: no change.
+                        packageSessions = teacherScopeService.scopeFor(user, instId)
+                                        .keepBatches(packageSessions, PackageSession::getId);
 
                         // Batch query to get all read times at once (eliminates N+1 query problem)
                         List<String> sessionIds = packageSessions.stream().map(PackageSession::getId).toList();
@@ -388,11 +396,33 @@ public class InstituteInitManager {
                         String sortBy,
                         String sortDirection,
                         List<String> statuses) {
+                return getPaginatedPackageSessions(instituteId, page, size, sessionId, levelId, packageId, search,
+                                packageSessionIds, sortBy, sortDirection, statuses, null);
+        }
+
+        /** As above; a teacher limited by TEACHER_SCOPE_SETTING gets only their assigned batches. */
+        @Transactional(readOnly = true)
+        public PaginatedPackageSessionResponse getPaginatedPackageSessions(
+                        String instituteId,
+                        int page,
+                        int size,
+                        String sessionId,
+                        String levelId,
+                        String packageId,
+                        String search,
+                        List<String> requestedPackageSessionIds,
+                        String sortBy,
+                        String sortDirection,
+                        List<String> statuses,
+                        CustomUserDetails user) {
 
                 // Validate institute exists
                 if (!instituteRepository.existsById(instituteId)) {
                         throw new VacademyException("Invalid Institute Id");
                 }
+
+                final List<String> packageSessionIds = teacherScopeService.scopeFor(user, instituteId)
+                                .narrowBatchFilter(requestedPackageSessionIds);
 
                 // Default to ACTIVE status if not provided
                 final List<String> finalStatuses;
@@ -467,10 +497,20 @@ public class InstituteInitManager {
          */
         @Transactional(readOnly = true)
         public BatchLookupResponse getBatchesByIds(String instituteId, List<String> ids) {
+                return getBatchesByIds(instituteId, ids, null);
+        }
+
+        /** As above; a teacher limited by TEACHER_SCOPE_SETTING gets only their assigned batches. */
+        @Transactional(readOnly = true)
+        public BatchLookupResponse getBatchesByIds(String instituteId, List<String> requestedIds,
+                        CustomUserDetails user) {
                 // Validate institute exists
                 if (!instituteRepository.existsById(instituteId)) {
                         throw new VacademyException("Invalid Institute Id");
                 }
+
+                final List<String> ids = requestedIds == null ? null
+                                : teacherScopeService.scopeFor(user, instituteId).keepBatches(requestedIds, id -> id);
 
                 if (ids == null || ids.isEmpty()) {
                         return BatchLookupResponse.builder().content(List.of()).build();
@@ -512,6 +552,13 @@ public class InstituteInitManager {
          */
         @Transactional(readOnly = true)
         public BatchesSummaryResponse getBatchesSummary(String instituteId, List<String> statuses) {
+                return getBatchesSummary(instituteId, statuses, null);
+        }
+
+        /** As above; a teacher limited by TEACHER_SCOPE_SETTING gets only their assigned batches. */
+        @Transactional(readOnly = true)
+        public BatchesSummaryResponse getBatchesSummary(String instituteId, List<String> statuses,
+                        CustomUserDetails user) {
                 // Validate institute exists
                 if (!instituteRepository.existsById(instituteId)) {
                         throw new VacademyException("Invalid Institute Id");
@@ -526,10 +573,12 @@ public class InstituteInitManager {
                 }
 
                 // Fetch all package sessions for the institute
-                List<PackageSession> packageSessions = PerformanceTracer.traceDbQuery(
-                                "packageSessionRepository.findPackageSessionsByInstituteId",
-                                () -> packageSessionRepository.findPackageSessionsByInstituteId(instituteId,
-                                                finalStatuses));
+                List<PackageSession> packageSessions = teacherScopeService.scopeFor(user, instituteId).keepBatches(
+                                PerformanceTracer.traceDbQuery(
+                                                "packageSessionRepository.findPackageSessionsByInstituteId",
+                                                () -> packageSessionRepository.findPackageSessionsByInstituteId(
+                                                                instituteId, finalStatuses)),
+                                PackageSession::getId);
 
                 // Extract unique packages
                 Set<String> seenPackageIds = new HashSet<>();

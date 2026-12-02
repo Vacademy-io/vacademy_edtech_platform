@@ -2265,3 +2265,6 @@ export const classBoardSceneUrl = (boardId: string) =>
 
 // Branch lectures: what the signed-in user may edit in shared course content.
 export const CONTENT_SCOPE_ME = `${BASE_URL}/admin-core-service/content-scope/v1/me`;
+
+// "Teachers see only their assigned batches": what the signed-in user may see.
+export const TEACHER_SCOPE_ME = `${BASE_URL}/admin-core-service/teacher-scope/v1/me`;

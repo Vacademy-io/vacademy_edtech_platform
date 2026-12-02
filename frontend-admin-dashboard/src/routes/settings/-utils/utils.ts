@@ -27,6 +27,7 @@ import EnrolmentBreakSettings from '../-components/EnrolmentBreakSettings';
 import OneOffDueSettings from '../-components/OneOffDueSettings';
 import JourneyStatusSettings from '../-components/JourneyStatusSettings';
 import SyllabusProgressSettings from '../-components/SyllabusProgressSettings';
+import TeacherScopeSettings from '../-components/TeacherScopeSettings';
 import PaymentReminderSettings from '../-components/PaymentReminderSettings';
 import OnboardingSettings from '../-components/OnboardingSettings';
 import GtmSettings from '../-components/GtmSettings';
@@ -167,6 +168,24 @@ export const getAvailableSettingsTabs = (): SettingsTabEntry[] => {
             domain: 'General',
             group: 'Roles & Access',
         },
+        // Saving it needs the institute ADMIN role, so only admins are offered it.
+        ...(isAdminForInstitute(getInstituteId())
+            ? [
+                  {
+                      tab: SettingsTabs.TeacherScope,
+                      value: 'Teacher Access',
+                      component: TeacherScopeSettings,
+                      domain: 'General' as const,
+                      group: 'Roles & Access',
+                      keywords: [
+                          'assigned batches',
+                          'teacher batches',
+                          'faculty assignment',
+                          'restrict teachers',
+                      ],
+                  },
+              ]
+            : []),
         // ── General — Security ───────────────────────────────────────────────
         {
             tab: SettingsTabs.Security,

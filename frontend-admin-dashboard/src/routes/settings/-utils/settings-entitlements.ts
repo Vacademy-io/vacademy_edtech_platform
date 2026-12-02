@@ -76,6 +76,7 @@ export const SETTINGS_TAB_FEATURES: Readonly<Record<SettingsTabs, readonly strin
     [SettingsTabs.Naming]: null,
     [SettingsTabs.RoleDisplay]: null,
     [SettingsTabs.Tnc]: null,
+    [SettingsTabs.TeacherScope]: null,
     [SettingsTabs.Security]: null,
     [SettingsTabs.CustomFields]: null,
     [SettingsTabs.Language]: null,

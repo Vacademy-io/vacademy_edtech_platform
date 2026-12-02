@@ -3,6 +3,7 @@ import { LayoutContainer } from '@/components/common/layout-container/layout-con
 import { CourseMaterial } from '@/routes/study-library/courses/-components/course-material';
 import { Helmet } from 'react-helmet';
 import { useTranslation } from 'react-i18next';
+import { NoAssignedBatchesNotice } from '@/components/common/teacher-scope/no-assigned-batches-notice';
 
 interface CourseSearchParams {
     selectedTab?: 'AuthoredCourses' | 'AllCourses' | 'CourseInReview' | 'CourseApproval';
@@ -23,6 +24,7 @@ function RouteComponent() {
                 <title>{t('pageTitle')}</title>
                 <meta name="description" content={t('pageDescription')} />
             </Helmet>
+            <NoAssignedBatchesNotice className="mb-4" />
             <CourseMaterial
                 initialSelectedTab={searchParams.selectedTab}
                 initialAction={searchParams.action}
