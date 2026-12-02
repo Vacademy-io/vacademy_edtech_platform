@@ -235,7 +235,8 @@
                 "copy": "Copy answer",
                 "copied": "Copied",
                 "continue": "Continue this chat",
-                "clearStudent": "Stop asking about this student"
+                "clearStudent": "Stop asking about this student",
+                "resize": "Drag to change the panel width"
             },
             "history": {
                 "search": "Search chats",

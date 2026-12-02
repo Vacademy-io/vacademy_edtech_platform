@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent, ReactNode } from 'react';
 import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -35,6 +35,18 @@ import {
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { MyButton } from '@/components/design-system/button';
 import { cn } from '@/lib/utils';
+import {
+    PANEL_COMPACT_WIDTH,
+    PANEL_DEFAULT_WIDTH,
+    PANEL_KEY_STEP,
+    PANEL_MIN_WIDTH,
+    SIDE_PANEL_MIN_VIEWPORT,
+    clampPanelWidth,
+    isWide,
+    maxPanelWidth,
+    useViewportWidth,
+    wideWidth,
+} from './panel-width';
 import { getTokenDecodedData, getTokenFromCookie, isTokenExpired } from '@/lib/auth/sessionUtility';
 import { TokenKey } from '@/constants/auth/tokens';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
@@ -282,23 +294,87 @@ function prefersReducedMotion(): boolean {
     }
 }
 
-const EXPANDED_KEY = 'assistantPanelExpanded';
+/**
+ * The panel's inner edge: drag it (or use the arrow keys on it) to change the width;
+ * double-click puts the default width back. While dragging, a see-through layer over
+ * the page keeps embedded frames from swallowing the pointer.
+ */
+function PanelResizeHandle({
+    width,
+    viewport,
+    onResize,
+    label,
+}: {
+    width: number;
+    viewport: number;
+    onResize: (width: number) => void;
+    label: string;
+}) {
+    const [dragging, setDragging] = useState(false);
 
-/** The panel opens wide unless this user shrank it last time (kept per browser). */
-export function readExpanded(): boolean {
-    try {
-        return localStorage.getItem(EXPANDED_KEY) !== '0';
-    } catch {
-        return true;
-    }
-}
+    const startDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
+        if (event.button !== 0) return;
+        const panel = event.currentTarget.parentElement;
+        if (!panel) return;
+        event.preventDefault();
+        const rect = panel.getBoundingClientRect();
+        const rtl = getComputedStyle(panel).direction === 'rtl';
+        const onMove = (move: PointerEvent) =>
+            onResize(rtl ? move.clientX - rect.left : rect.right - move.clientX);
+        const onUp = () => {
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+            window.removeEventListener('pointercancel', onUp);
+            setDragging(false);
+        };
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+        window.addEventListener('pointercancel', onUp);
+        setDragging(true);
+    };
 
-function writeExpanded(expanded: boolean) {
-    try {
-        localStorage.setItem(EXPANDED_KEY, expanded ? '1' : '0');
-    } catch {
-        // storage disabled: the panel simply opens wide next time
-    }
+    const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+        const rtl = getComputedStyle(event.currentTarget).direction === 'rtl';
+        // The handle is on the panel's start side, so moving towards the start widens it.
+        const widen = rtl ? 'ArrowRight' : 'ArrowLeft';
+        const narrow = rtl ? 'ArrowLeft' : 'ArrowRight';
+        let next: number | null = null;
+        if (event.key === widen) next = width + PANEL_KEY_STEP;
+        else if (event.key === narrow) next = width - PANEL_KEY_STEP;
+        else if (event.key === 'Home') next = PANEL_MIN_WIDTH;
+        else if (event.key === 'End') next = maxPanelWidth(viewport);
+        if (next === null) return;
+        event.preventDefault();
+        onResize(next);
+    };
+
+    return (
+        <>
+            <div
+                role="separator"
+                aria-orientation="vertical"
+                aria-label={label}
+                aria-valuenow={width}
+                aria-valuemin={PANEL_MIN_WIDTH}
+                aria-valuemax={maxPanelWidth(viewport)}
+                tabIndex={0}
+                title={label}
+                onPointerDown={startDrag}
+                onKeyDown={onKeyDown}
+                onDoubleClick={() => onResize(PANEL_DEFAULT_WIDTH)}
+                className="group absolute inset-y-0 start-0 z-10 hidden w-2 -translate-x-1 cursor-col-resize touch-none focus-visible:outline-none rtl:translate-x-1 md:block"
+            >
+                <span
+                    aria-hidden="true"
+                    className={cn(
+                        'absolute inset-y-0 start-1 w-0.5 transition-colors group-hover:bg-primary-300 group-focus-visible:bg-primary-400 motion-reduce:transition-none',
+                        dragging ? 'bg-primary-400' : 'bg-transparent'
+                    )}
+                />
+            </div>
+            {dragging && <div aria-hidden="true" className="fixed inset-0 z-50 cursor-col-resize" />}
+        </>
+    );
 }
 
 export function VacademyAssistant() {
@@ -306,7 +382,16 @@ export function VacademyAssistant() {
     const chatbotName = useInstituteChatbotName();
     const pathname = useRouterState({ select: (s) => s.location.pathname });
     const [input, setInput] = useState('');
-    const [expanded, setExpanded] = useState(readExpanded);
+    const viewport = useViewportWidth();
+    const savedWidth = useAssistDock((s) => s.assistantWidth);
+    const setAssistantWidth = useAssistDock((s) => s.setAssistantWidth);
+    // Set by the dock rail itself once it has read the role's settings.
+    const dockVisible = useAssistDock((s) => s.dockVisible === true);
+    const dockMinimized = useAssistDock((s) => s.minimized);
+    const dockRailShown = dockVisible && !dockMinimized;
+    const width = clampPanelWidth(savedWidth, viewport);
+    const sidePanel = viewport >= SIDE_PANEL_MIN_VIEWPORT;
+    const expanded = isWide(width);
     const [view, setView] = useState<'chat' | 'history'>('chat');
     const panel = useAssistDock((s) => s.panel);
     const setPanel = useAssistDock((s) => s.setPanel);
@@ -503,11 +588,21 @@ export function VacademyAssistant() {
         // dialogs and popovers (portalled to the end of <body>) still stack above it.
         <section
             aria-label={t('assistant.panel.label', { chatbotName })}
+            // A side panel the full height of the screen, next to the dock rail when that
+            // shows; full screen on phones. Wide screens move the page aside to make room
+            // (LayoutContainer reads the same width).
             className={cn(
-                'fixed inset-x-4 bottom-6 top-20 z-50 flex flex-col overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-xl sm:inset-x-auto sm:right-20 sm:top-24',
-                expanded ? 'sm:left-1/3' : 'sm:w-96'
+                'fixed inset-0 z-50 flex flex-col bg-white md:start-auto md:border-s md:border-neutral-200 md:shadow-lg',
+                dockRailShown ? 'md:end-14' : 'md:end-0'
             )}
+            style={sidePanel ? { width } : undefined} // design-lint-ignore: user-chosen width
         >
+            <PanelResizeHandle
+                width={width}
+                viewport={viewport}
+                onResize={(next) => setAssistantWidth(clampPanelWidth(next, viewport))}
+                label={t('assistant.panel.actions.resize')}
+            />
             {/* Header */}
             <div className="flex shrink-0 items-center justify-between gap-2 bg-primary-500 py-2.5 pe-2 ps-3 text-white">
                 <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -550,10 +645,7 @@ export function VacademyAssistant() {
                                 : t('assistant.panel.actions.expand')
                         }
                         onClick={() =>
-                            setExpanded((e) => {
-                                writeExpanded(!e);
-                                return !e;
-                            })
+                            setAssistantWidth(expanded ? PANEL_COMPACT_WIDTH : wideWidth(viewport))
                         }
                         className="hidden sm:flex"
                     >

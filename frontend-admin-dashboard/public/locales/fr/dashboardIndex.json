@@ -235,7 +235,8 @@
                 "copy": "Copier la réponse",
                 "copied": "Copié",
                 "continue": "Reprendre cette discussion",
-                "clearStudent": "Ne plus poser de questions sur cet élève"
+                "clearStudent": "Ne plus poser de questions sur cet élève",
+                "resize": "Faites glisser pour changer la largeur du panneau"
             },
             "history": {
                 "search": "Rechercher dans les discussions",

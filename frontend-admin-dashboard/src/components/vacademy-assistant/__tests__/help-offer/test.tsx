@@ -15,7 +15,15 @@ import {
     offerHelpIfIdle,
     useHelpOffers,
 } from '../../help-offer';
-import { readExpanded } from '../../VacademyAssistant';
+import {
+    PANEL_COMPACT_WIDTH,
+    PANEL_DEFAULT_WIDTH,
+    PANEL_MIN_WIDTH,
+    clampPanelWidth,
+    isWide,
+    readPanelWidth,
+    wideWidth,
+} from '../../panel-width';
 
 let pathname = '/dashboard';
 
@@ -27,7 +35,6 @@ vi.mock('@/lib/auth/sessionUtility', () => ({
     getTokenFromCookie: () => 'token',
     getTokenDecodedData: () => ({ fullname: 'Asha Verma' }),
 }));
-// VacademyAssistant's own imports are not needed for readExpanded.
 vi.mock('@/lib/auth/axiosInstance', () => ({ default: { get: vi.fn(), post: vi.fn() } }));
 
 const offer = copy.assistant.helpOffer;
@@ -71,11 +78,26 @@ afterEach(() => {
     vi.useRealTimers();
 });
 
-describe('panel size', () => {
-    it('opens wide by default and remembers a shrink', () => {
-        expect(readExpanded()).toBe(true);
+describe('panel width', () => {
+    it('opens wide by default and remembers what the user chose', () => {
+        expect(readPanelWidth()).toBe(PANEL_DEFAULT_WIDTH);
+        expect(isWide(PANEL_DEFAULT_WIDTH)).toBe(true);
+        localStorage.setItem('assistantPanelWidth', '700');
+        expect(readPanelWidth()).toBe(700);
+    });
+
+    it('keeps an earlier shrink as the compact width', () => {
         localStorage.setItem('assistantPanelExpanded', '0');
-        expect(readExpanded()).toBe(false);
+        expect(readPanelWidth()).toBe(PANEL_COMPACT_WIDTH);
+        expect(isWide(PANEL_COMPACT_WIDTH)).toBe(false);
+    });
+
+    it('never lets the panel squeeze the page or get too narrow', () => {
+        expect(clampPanelWidth(100, 1440)).toBe(PANEL_MIN_WIDTH);
+        expect(clampPanelWidth(5000, 1440)).toBe(1440 - 480);
+        expect(clampPanelWidth(5000, 800)).toBe(PANEL_MIN_WIDTH);
+        expect(wideWidth(1440)).toBe(720);
+        expect(wideWidth(1000)).toBe(520);
     });
 });
 
