@@ -45,6 +45,7 @@ public class ModuleService {
     private final LearnerTrackingAsyncService learnerTrackingAsyncService;
     private final SubjectService subjectService;
     private final ContentScopeGuard contentScopeGuard;
+    private final vacademy.io.admin_core_service.features.course.service.BatchStructureSeedService batchStructureSeedService;
 
     // Add module to subject
     @Transactional
@@ -60,8 +61,15 @@ public class ModuleService {
         // Validate module details
         validateModule(moduleDTO);
 
-        // Find subject by ID
-        Subject subject = findSubjectById(subjectId);
+        // Find subject by ID. "DEFAULT" is the course page's placeholder for a depth-4 batch with
+        // no subject yet; never hang the module off the platform-wide subject row with that id
+        // (every institute would share it) -- use this batch's own subject instead.
+        Subject subject = vacademy.io.admin_core_service.features.course.service.BatchStructureSeedService
+                .isGlobalDefaultSubjectId(subjectId) && packageSessionId != null && !packageSessionId.isBlank()
+                ? batchStructureSeedService.resolveOrCreateBatchSubject(packageSessionId.trim(),
+                        user == null ? null : user.getUserId())
+                : findSubjectById(subjectId);
+        subjectId = subject.getId();
 
         // Create and save module
         Module module = createAndSaveModule(moduleDTO);
@@ -242,22 +250,33 @@ public class ModuleService {
                 commaSeparatedPackageSessionIds == null ? null
                         : List.of(commaSeparatedPackageSessionIds.split(",")),
                 List.of(subjectId), null);
-        if (subjectId.equalsIgnoreCase("DEFAULT")) {
-            subjectService.addDefaultSubject(commaSeparatedPackageSessionIds);
-        }
-
         // Validate module details
         validateModule(moduleDTO);
 
-        // Find subject by ID
-        Subject subject = findSubjectById(subjectId);
+        // "DEFAULT" used to link these batches to the platform-wide subject row with that id
+        // (shared by every institute). Each batch now gets its own subject instead.
+        List<Subject> subjects = new java.util.ArrayList<>();
+        if (vacademy.io.admin_core_service.features.course.service.BatchStructureSeedService
+                .isGlobalDefaultSubjectId(subjectId) && commaSeparatedPackageSessionIds != null) {
+            for (String psId : commaSeparatedPackageSessionIds.split(",")) {
+                if (!psId.isBlank()) {
+                    subjects.add(batchStructureSeedService.resolveOrCreateBatchSubject(psId.trim(),
+                            user == null ? null : user.getUserId()));
+                }
+            }
+        }
+        if (subjects.isEmpty()) {
+            subjects.add(findSubjectById(subjectId));
+        }
 
         Module module = new Module();
         createModule(moduleDTO, module);
         module.setStatus(ModuleStatusEnum.PENDING_APPROVAL.name());
         module = moduleRepository.save(module);
         // Save mapping between subject and module
-        saveMapping(subject, module);
+        for (Subject subject : subjects) {
+            saveMapping(subject, module);
+        }
 
         // Set ID in DTO and return
         moduleDTO.setId(module.getId());
