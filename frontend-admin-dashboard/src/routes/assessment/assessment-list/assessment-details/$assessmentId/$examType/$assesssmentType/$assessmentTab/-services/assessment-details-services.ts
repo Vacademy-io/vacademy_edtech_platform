@@ -31,6 +31,7 @@ import {
     REPORT_ZIP_EXPORT_CANCEL_URL,
     REPORT_ZIP_EXPORT_CONTINUE_URL,
     REPORT_ZIP_EXPORT_INITIATE_URL,
+    ANSWER_COPIES_EXPORT_URL,
     REPORT_ZIP_EXPORT_RECENT_URL,
     REPORT_ZIP_EXPORT_STATUS_URL,
     STUDENT_REPORT_DETAIL_URL,
@@ -549,6 +550,43 @@ export const initiateReportZipExport = async ({
         },
     });
     return response?.data as { job_id: string; total_count: number; already_running: boolean; status: string };
+};
+
+/** One submission's answer copies (file ids only — the browser fetches and zips them). */
+export interface AnswerCopyItem {
+    attempt_id: string;
+    student_name: string | null;
+    username: string | null;
+    email: string | null;
+    /** The sheet the learner (or an admin for them) uploaded. */
+    original_file_id: string | null;
+    /** The checked copy from manual or AI checking. */
+    checked_file_id: string | null;
+}
+
+/** The answer copies of the submissions listed on the tab (the same filter the list uses), or of the checked rows. */
+export const listAnswerCopies = async ({
+    assessmentId,
+    instituteId,
+    attemptIds,
+    filter,
+}: {
+    assessmentId: string;
+    instituteId: string | undefined;
+    attemptIds?: string[];
+    filter?: SelectedSubmissionsFilterInterface;
+}) => {
+    const response = await authenticatedAxiosInstance({
+        method: 'POST',
+        url: ANSWER_COPIES_EXPORT_URL,
+        data: {
+            assessment_id: assessmentId,
+            institute_id: instituteId,
+            attempt_ids: attemptIds,
+            filter: filter ? toParticipantsFilterPayload(filter) : undefined,
+        },
+    });
+    return (response?.data?.items ?? []) as AnswerCopyItem[];
 };
 
 export const getReportZipExportStatus = async (jobId: string, instituteId: string | undefined) => {

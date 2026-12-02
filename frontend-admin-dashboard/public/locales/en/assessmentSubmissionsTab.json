@@ -40,10 +40,54 @@
                 "title": "Report cards (ZIP)",
                 "description": "One PDF report per learner, bundled in a ZIP."
             },
+            "copies": {
+                "title": "Answer copies (ZIP)",
+                "description": "Each student's uploaded answer sheet and checked copy, in one ZIP."
+            },
             "aiReport": {
                 "title": "AI class report",
                 "description": "One AI-written analysis of the whole test: weak topics, common mistakes and a plan."
             }
+        }
+    },
+    "answerCopies": {
+        "dialog": {
+            "heading": "Download answer copies",
+            "description": "Downloads the answer copies of everyone listed on this tab, with the filters you have applied.",
+            "choiceLabel": "Which copies?",
+            "choices": {
+                "both": {
+                    "title": "Original + checked",
+                    "description": "The sheet the student uploaded and the checked copy, next to each other."
+                },
+                "original": {
+                    "title": "Original copies",
+                    "description": "The answer sheet as the student (or an admin for them) uploaded it."
+                },
+                "checked": {
+                    "title": "Checked copies",
+                    "description": "The copy after manual or AI checking, with marks and comments."
+                }
+            },
+            "note": "Students who answered online without uploading a sheet are skipped. The ZIP has a copies-list.csv showing whose copy is in it. Up to 1,000 submissions at a time.",
+            "cancel": "Cancel",
+            "download": "Download",
+            "preparing": "Preparing…"
+        },
+        "toasts": {
+            "progress": "Downloading answer copies… {{done}}/{{total}}",
+            "done_one": "Downloaded {{count}} answer copy.",
+            "done_other": "Downloaded {{count}} answer copies.",
+            "withoutCopy_one": "{{count}} submission had no copy.",
+            "withoutCopy_other": "{{count}} submissions had no copy.",
+            "someFailed_one": "{{count}} copy could not be downloaded.",
+            "someFailed_other": "{{count}} copies could not be downloaded.",
+            "noneFound_one": "The listed submission has no copy of this kind.",
+            "noneFound_other": "None of the {{count}} listed submissions has a copy of this kind.",
+            "allFailed": "Couldn't download any of the copies. Please try again.",
+            "zipFailed": "Couldn't build the ZIP. Please try again.",
+            "listFailed": "Couldn't get the answer copies. Please try again.",
+            "alreadyRunning": "Answer copies are already downloading. Wait for that download to finish."
         }
     },
     "tabs": {
