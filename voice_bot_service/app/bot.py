@@ -84,7 +84,7 @@ from . import admin_core
 from .callstate import (CallState, WatchdogConfig, Decision, watchdog_decide,
                         apply_decision, stall_recovery_still_needed, unplayed_confirmed,
                         note_reply_cancelled, reply_unheard, hold_escalation_due,
-                        opening_coming, intro_heard,
+                        opening_coming, intro_heard, ends_with_question,
                         NONE, CANCEL_STARVED, REISSUE_STOP,
                         CAP_FAREWELL, STALL_RECOVER, ORPHAN_ASK, NUDGE, IDLE_HANGUP,
                         LLM_BRIDGE,
@@ -7025,7 +7025,9 @@ async def run_bot(transport, corr: str, context: Dict[str, Any],
             # and the second one also demoted Sarvam to the fallback STT. The
             # VAD ticks say how long they REALLY spoke.
             _voice = flags["voice_tick_t"] - flags["user_started_t"]
-            if (_dur >= 4.0 and _voice >= settings.orphan_min_utterance_secs
+            _min_voice = (min(settings.orphan_min_answer_secs, settings.orphan_min_utterance_secs)
+                          if flags["bot_asked_question"] else settings.orphan_min_utterance_secs)
+            if (_dur >= 4.0 and _voice >= _min_voice
                     and flags["transcript_t"] < flags["user_started_t"]
                     # Hold music is not an unheard caller.
                     and not transcript.on_hold_for()):
@@ -8264,6 +8266,7 @@ async def run_bot(transport, corr: str, context: Dict[str, Any],
             stall_max_recoveries=settings.stall_max_recoveries,
             stop_reissue_every_secs=settings.stop_reissue_every_secs,
             orphan_min_utterance_secs=settings.orphan_min_utterance_secs,
+            orphan_min_answer_secs=settings.orphan_min_answer_secs,
             orphan_window_secs=(settings.orphan_window_lo_secs,
                                 settings.orphan_window_hi_secs),
             orphan_bot_quiet_secs=settings.orphan_bot_quiet_secs,
@@ -8299,6 +8302,11 @@ async def run_bot(transport, corr: str, context: Dict[str, Any],
             # Before deciding: on hold, ORPHAN_ASK / LLM_BRIDGE are never decided,
             # so apply_decision cannot book them against the call's budget.
             flags["on_hold"] = _held > 0
+            # Did the bot just ask something? Then a short wordless sound is
+            # probably the answer ("हाँ") and earns the orphan re-ask.
+            flags["bot_asked_question"] = ends_with_question(next(
+                (t.get("text") or "" for t in reversed(outcome.transcript)
+                 if t.get("role") == "assistant"), ""))
             if not outcome.end_requested and transcript.looks_like_ivr_loop():
                 # Nothing to say to a menu, and nobody to say goodbye to — the
                 # voicemail hang-up, for a phone menu that keeps replaying.

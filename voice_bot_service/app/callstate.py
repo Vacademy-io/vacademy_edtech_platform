@@ -144,6 +144,10 @@ class CallState:
     on_hold: bool = False
     # When run_bot last escalated a hold past HOLD_MAX_SECS (nudge / hang-up).
     hold_nudge_t: float = 0.0
+    # The bot's last line was a question, so the caller owes an answer and a
+    # SHORT wordless sound is most likely that answer, not line noise (see
+    # WatchdogConfig.orphan_min_answer_secs). Refreshed by run_bot every tick.
+    bot_asked_question: bool = False
 
     # ── dict-compat so existing callbacks keep working ──
     def __getitem__(self, key: str):
@@ -164,6 +168,13 @@ class WatchdogConfig:
     stall_max_recoveries: int = 3
     stop_reissue_every_secs: float = 3.0
     orphan_min_utterance_secs: float = 0.4
+    # The same floor when the bot has just asked a question. A bare "हाँ" is
+    # 0.25-0.3 s of voice and the STT often returns no words for it: call
+    # a90cb250 (2026-12-02) dropped two "हाँ" answers (0.26 s, 0.28 s) as
+    # blips, nudged "are you still there?", and only moved on at "Yes." (0.49
+    # s). Defaults to the general floor so the timeline harness is unchanged;
+    # run_bot passes the configured value.
+    orphan_min_answer_secs: float = 0.4
     orphan_window_secs: tuple = (2.5, 10.0)
     orphan_bot_quiet_secs: float = 2.0
     orphan_connect_grace_secs: float = 6.0
@@ -226,6 +237,24 @@ class Decision:
     detail: float = 0.0
 
 
+_QUESTION_TAIL = " \t\n\"'”’»)…।."
+
+
+def ends_with_question(text: str) -> bool:
+    """Does this bot line end by asking something? PURE. A trailing quote,
+    bracket, ellipsis or danda after the question mark still counts."""
+    t = (text or "").rstrip(_QUESTION_TAIL)
+    return t.endswith(("?", "？"))
+
+
+def orphan_min_voice(s: CallState, cfg: WatchdogConfig) -> float:
+    """Seconds of caller voice that make a wordless turn an unheard reply
+    rather than a blip: lower right after the bot asked a question."""
+    if s.bot_asked_question:
+        return min(cfg.orphan_min_answer_secs, cfg.orphan_min_utterance_secs)
+    return cfg.orphan_min_utterance_secs
+
+
 def watchdog_decide(s: CallState, now: float, cfg: WatchdogConfig) -> Decision:
     """Pure decision — mirrors the original watchdog branch order EXACTLY."""
     # 1) Graceful-stop enforcement.
@@ -283,7 +312,7 @@ def watchdog_decide(s: CallState, now: float, cfg: WatchdogConfig) -> Decision:
             and s.user_started_t > 0 and acoustic_stop > s.user_started_t
             and not s.orphan_used and s.orphan_asks < cfg.max_orphan_asks
             and s.transcript_t < s.user_started_t - cfg.orphan_transcript_lookback_secs
-            and (acoustic_stop - s.user_started_t >= cfg.orphan_min_utterance_secs
+            and (acoustic_stop - s.user_started_t >= orphan_min_voice(s, cfg)
                  or s.unheard_turn_t > s.transcript_t)
             and lo <= now - acoustic_stop <= hi
             and now - s.bot_stopped_t >= cfg.orphan_bot_quiet_secs
