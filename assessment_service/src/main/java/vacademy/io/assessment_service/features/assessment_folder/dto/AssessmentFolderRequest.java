@@ -19,6 +19,11 @@ public class AssessmentFolderRequest {
     private String imageUrl;
     /** ACTIVE or HIDDEN; null keeps the current value (ACTIVE on create). */
     private String status;
+    /**
+     * Create only: the folder this one goes inside (null = top level). Update ignores it,
+     * so an edit form that does not send it never moves a folder; use move-folder instead.
+     */
+    private String parentId;
     /** Optional: assessments to put in the folder right after it is created. */
     private List<String> assessmentIds = new ArrayList<>();
 }

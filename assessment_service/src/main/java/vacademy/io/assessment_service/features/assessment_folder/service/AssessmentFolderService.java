@@ -43,9 +43,17 @@ public class AssessmentFolderService {
     public AssessmentFolderDto create(CustomUserDetails user, String instituteId, AssessmentFolderRequest request) {
         requireInstitute(instituteId);
         String name = cleanName(request.getName());
+        // A subfolder: the parent must be a folder of the same institute.
+        String parentId = null;
+        if (StringUtils.hasText(request.getParentId())) {
+            parentId = folderRepository.findByIdAndInstituteId(request.getParentId().trim(), instituteId)
+                    .orElseThrow(() -> new VacademyException("Parent folder not found"))
+                    .getId();
+        }
         Integer maxOrder = folderRepository.findMaxDisplayOrder(instituteId);
         AssessmentFolder folder = AssessmentFolder.builder()
                 .instituteId(instituteId)
+                .parentId(parentId)
                 .name(name)
                 .description(trimToNull(request.getDescription()))
                 .imageUrl(trimToNull(request.getImageUrl()))
@@ -75,10 +83,25 @@ public class AssessmentFolderService {
         return toDto(folderRepository.save(folder));
     }
 
-    /** Deletes the folder only; its assessments stay and become unfiled. */
+    /**
+     * Deletes the folder only; its assessments stay and become unfiled. Its subfolders
+     * (with their tests) are kept too: they move up to where the deleted folder was.
+     */
     @Transactional
     public String delete(String instituteId, String folderId) {
         AssessmentFolder folder = getFolder(instituteId, folderId);
+        List<AssessmentFolder> children = folderRepository
+                .findByInstituteIdAndParentIdOrderByDisplayOrderAscCreatedAtAsc(instituteId, folder.getId());
+        if (children != null && !children.isEmpty()) {
+            Integer maxOrder = folderRepository.findMaxDisplayOrder(instituteId);
+            int order = (maxOrder == null ? -1 : maxOrder) + 1;
+            for (AssessmentFolder child : children) {
+                child.setParentId(folder.getParentId());
+                child.setDisplayOrder(order++);
+                child.setUpdatedAt(new Date());
+            }
+            folderRepository.saveAll(children);
+        }
         mappingRepository.deleteByFolderId(folder.getId());
         folderRepository.delete(folder);
         return "Folder deleted";
@@ -101,6 +124,32 @@ public class AssessmentFolderService {
         }
         folderRepository.saveAll(changed);
         return "Folders reordered";
+    }
+
+    /**
+     * Puts a folder (with its tests and subfolders) inside another folder, or back at the
+     * top level when parentId is blank. A folder cannot go inside itself or its own subfolder.
+     */
+    @Transactional
+    public AssessmentFolderDto moveFolder(String instituteId, MoveFolderRequest request) {
+        if (request == null) throw new VacademyException("Folder id is required");
+        AssessmentFolder folder = getFolder(instituteId, request.getFolderId());
+        String targetId = trimToNull(request.getParentId());
+        if (targetId != null) {
+            if (targetId.equals(folder.getId())) throw new VacademyException("A folder cannot go inside itself");
+            AssessmentFolder target = folderRepository.findByIdAndInstituteId(targetId, instituteId)
+                    .orElseThrow(() -> new VacademyException("Destination folder not found"));
+            Map<String, AssessmentFolder> byId = folderTree(instituteId);
+            if (isSameOrInside(target.getId(), folder.getId(), byId)) {
+                throw new VacademyException("A folder cannot go inside its own subfolder");
+            }
+        }
+        if (Objects.equals(targetId, folder.getParentId())) return toDto(folder);
+        Integer maxOrder = folderRepository.findMaxDisplayOrder(instituteId);
+        folder.setParentId(targetId);
+        folder.setDisplayOrder((maxOrder == null ? -1 : maxOrder) + 1);
+        folder.setUpdatedAt(new Date());
+        return toDto(folderRepository.save(folder));
     }
 
     /** Moves assessments into a folder, or out of every folder when folderId is blank. */
@@ -183,8 +232,126 @@ public class AssessmentFolderService {
         List<String> types = requestedTypes.isEmpty() ? List.of(NO_MATCH) : requestedTypes;
         List<AssessmentFolderDto> folders = folderRepository
                 .findLearnerFolders(instituteId, batchIds, userIds, checkTypes, types).stream().map(this::toDto).toList();
-        Long unfiled = folderRepository.countLearnerUnfiled(instituteId, batchIds, userIds, checkTypes, types);
-        return LearnerFolderListResponse.builder().folders(folders).unfiledCount(unfiled == null ? 0L : unfiled).build();
+        boolean nested = request != null && Boolean.TRUE.equals(request.getNested());
+        String parentId = nested ? trimToNull(request.getParentId()) : null;
+        // "Others" only lives at the top level, so a subfolder page skips that count.
+        Long unfiled = parentId == null
+                ? folderRepository.countLearnerUnfiled(instituteId, batchIds, userIds, checkTypes, types)
+                : Long.valueOf(0L);
+        if (!nested) {
+            // Older app versions: every folder holding a test, one level, exactly as before.
+            return LearnerFolderListResponse.builder().folders(folders).unfiledCount(unfiled == null ? 0L : unfiled).build();
+        }
+        return nestedForLearner(instituteId, parentId, folders, unfiled == null ? 0L : unfiled);
+    }
+
+    /**
+     * The folders a learner sees directly inside parentId (null = top level). A folder is
+     * shown when it is ACTIVE and it, or any folder under it, holds a test the learner can
+     * open; its counts include its subfolders. A HIDDEN folder is left out the same way it
+     * always was (its own tests are under Others), and its subfolders show in its place, so
+     * hiding a folder never makes a test unreachable.
+     *
+     * @param withTests ACTIVE folders holding a test this learner can open, with that count
+     */
+    private LearnerFolderListResponse nestedForLearner(String instituteId, String parentId,
+                                                       List<AssessmentFolderDto> withTests, long unfiled) {
+        Map<String, AssessmentFolder> byId = folderTree(instituteId);
+        Map<String, Long> direct = new HashMap<>();
+        for (AssessmentFolderDto dto : withTests) {
+            direct.put(dto.getId(), dto.getAssessmentCount() == null ? 0L : dto.getAssessmentCount());
+        }
+        // For each ACTIVE folder: the folder students see it inside (null = top level).
+        Map<String, String> shownIn = new HashMap<>();
+        for (AssessmentFolder f : byId.values()) {
+            if (STATUS_ACTIVE.equals(f.getStatus())) shownIn.put(f.getId(), nearestActiveAncestor(f, byId));
+        }
+        // A folder's total = its own tests + every test in the folders shown under it.
+        Map<String, Long> total = new HashMap<>();
+        for (Map.Entry<String, Long> entry : direct.entrySet()) {
+            if (entry.getValue() <= 0 || !shownIn.containsKey(entry.getKey())) continue;
+            Set<String> seen = new HashSet<>();
+            String current = entry.getKey();
+            while (current != null && seen.add(current)) {
+                total.merge(current, entry.getValue(), Long::sum);
+                current = shownIn.get(current);
+            }
+        }
+        Map<String, Long> subfolders = new HashMap<>();
+        for (Map.Entry<String, String> entry : shownIn.entrySet()) {
+            if (entry.getValue() != null && total.getOrDefault(entry.getKey(), 0L) > 0) {
+                subfolders.merge(entry.getValue(), 1L, Long::sum);
+            }
+        }
+
+        List<AssessmentFolderDto> children = new ArrayList<>();
+        for (AssessmentFolder f : byId.values()) {
+            if (!shownIn.containsKey(f.getId()) || total.getOrDefault(f.getId(), 0L) <= 0) continue;
+            if (!Objects.equals(shownIn.get(f.getId()), parentId)) continue;
+            children.add(learnerDto(f, direct, total, subfolders));
+        }
+
+        AssessmentFolderDto parent = null;
+        List<AssessmentFolderDto> path = new ArrayList<>();
+        if (parentId != null && shownIn.containsKey(parentId) && total.getOrDefault(parentId, 0L) > 0) {
+            parent = learnerDto(byId.get(parentId), direct, total, subfolders);
+            Set<String> seen = new HashSet<>(Set.of(parentId));
+            String current = shownIn.get(parentId);
+            while (current != null && seen.add(current)) {
+                path.add(0, learnerDto(byId.get(current), direct, total, subfolders));
+                current = shownIn.get(current);
+            }
+        }
+        return LearnerFolderListResponse.builder()
+                .folders(children)
+                .unfiledCount(unfiled)
+                .nested(true)
+                .parent(parent)
+                .path(path)
+                .build();
+    }
+
+    private AssessmentFolderDto learnerDto(AssessmentFolder f, Map<String, Long> direct, Map<String, Long> total,
+                                           Map<String, Long> subfolders) {
+        AssessmentFolderDto dto = toDto(f);
+        dto.setAssessmentCount(direct.getOrDefault(f.getId(), 0L));
+        dto.setTotalCount(total.getOrDefault(f.getId(), 0L));
+        dto.setSubfolderCount(subfolders.getOrDefault(f.getId(), 0L));
+        return dto;
+    }
+
+    /** Every folder of the institute by id, siblings in display order. */
+    private Map<String, AssessmentFolder> folderTree(String instituteId) {
+        Map<String, AssessmentFolder> byId = new LinkedHashMap<>();
+        List<AssessmentFolder> all = folderRepository.findByInstituteIdOrderByDisplayOrderAscCreatedAtAsc(instituteId);
+        if (all != null) all.forEach(f -> byId.putIfAbsent(f.getId(), f));
+        return byId;
+    }
+
+    /** The closest ACTIVE folder above this one; null = top level (also for a missing parent or a loop). */
+    static String nearestActiveAncestor(AssessmentFolder folder, Map<String, AssessmentFolder> byId) {
+        Set<String> seen = new HashSet<>();
+        seen.add(folder.getId());
+        String current = folder.getParentId();
+        while (current != null && seen.add(current)) {
+            AssessmentFolder above = byId.get(current);
+            if (above == null) return null;
+            if (STATUS_ACTIVE.equals(above.getStatus())) return above.getId();
+            current = above.getParentId();
+        }
+        return null;
+    }
+
+    /** True when folder `id` is `ancestorId` or sits anywhere under it. */
+    static boolean isSameOrInside(String id, String ancestorId, Map<String, AssessmentFolder> byId) {
+        Set<String> seen = new HashSet<>();
+        String current = id;
+        while (current != null && seen.add(current)) {
+            if (current.equals(ancestorId)) return true;
+            AssessmentFolder folder = byId.get(current);
+            current = folder == null ? null : folder.getParentId();
+        }
+        return false;
     }
 
     private long moveInto(String instituteId, String folderId, List<String> assessmentIds) {

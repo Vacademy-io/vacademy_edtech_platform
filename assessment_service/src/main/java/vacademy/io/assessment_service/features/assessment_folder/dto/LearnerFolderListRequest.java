@@ -18,4 +18,12 @@ public class LearnerFolderListRequest {
     private List<String> batchIds = new ArrayList<>();
     private List<String> userIds = new ArrayList<>();
     private List<String> assessmentTypes = new ArrayList<>();
+    /**
+     * True = subfolder-aware answer: only the folders directly inside parentId (null = top
+     * level), with counts that include their subfolders. Absent or false = the flat list
+     * older app versions read (every folder holding a test, one level).
+     */
+    private Boolean nested;
+    /** With nested: the open folder whose subfolders are wanted; null = top level. */
+    private String parentId;
 }

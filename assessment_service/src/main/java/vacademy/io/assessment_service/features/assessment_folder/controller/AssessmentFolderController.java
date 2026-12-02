@@ -65,6 +65,16 @@ public class AssessmentFolderController {
         return ResponseEntity.ok(folderService.reorder(instituteId, request));
     }
 
+    /** Puts a folder inside another folder, or back at the top level (parent_id blank). */
+    @PostMapping("/move-folder")
+    public ResponseEntity<AssessmentFolderDto> moveFolder(@RequestAttribute("user") CustomUserDetails user,
+                                                          @RequestHeader(value = "clientId", required = false) String clientId,
+                                                          @RequestParam("instituteId") String instituteId,
+                                                          @RequestBody MoveFolderRequest request) {
+        accessGuard.requireStaff(user, clientId, instituteId);
+        return ResponseEntity.ok(folderService.moveFolder(instituteId, request));
+    }
+
     @PostMapping("/move-assessments")
     public ResponseEntity<String> move(@RequestAttribute("user") CustomUserDetails user,
                                        @RequestHeader(value = "clientId", required = false) String clientId,
