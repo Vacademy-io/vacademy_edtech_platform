@@ -862,5 +862,41 @@
         "note": "Note",
         "noteTitle": "Add note",
         "nextFollowUp": "Next follow-up"
+    },
+    "callIntelligenceSummary": {
+        "title": "ذكاء المكالمات",
+        "analyzed": "· تم تحليل {{count}}",
+        "analyzedCalls": "المكالمات المحلَّلة",
+        "avgCallerRating": "متوسط تقييم المتصل",
+        "avgOutcomeRating": "متوسط تقييم النتيجة",
+        "byCounsellor": "حسب المرشد",
+        "calls_zero": "{{count}} مكالمة",
+        "calls_one": "مكالمة واحدة",
+        "calls_two": "مكالمتان",
+        "calls_few": "{{count}} مكالمات",
+        "calls_many": "{{count}} مكالمة",
+        "calls_other": "{{count}} مكالمة"
+    },
+    "teamCoaching": {
+        "title": "تدريب الفريق",
+        "analyzedAcrossTeam_zero": "· تم تحليل {{count}} مكالمة عبر الفريق",
+        "analyzedAcrossTeam_one": "· تم تحليل {{count}} مكالمة عبر الفريق",
+        "analyzedAcrossTeam_two": "· تم تحليل {{count}} مكالمة عبر الفريق",
+        "analyzedAcrossTeam_few": "· تم تحليل {{count}} مكالمة عبر الفريق",
+        "analyzedAcrossTeam_many": "· تم تحليل {{count}} مكالمة عبر الفريق",
+        "analyzedAcrossTeam_other": "· تم تحليل {{count}} مكالمة عبر الفريق",
+        "avgCaller": "متوسط المتصل",
+        "avgOutcome": "متوسط النتيجة",
+        "whereToImprove": "أين يمكن للفريق أن يتحسن",
+        "canImprove": "يمكن التحسن:",
+        "coachingThemes": "موضوعات التدريب المتكررة",
+        "topObjections": "أكثر الاعتراضات التي يواجهها الفريق",
+        "handled": "تمت المعالجة {{handled}}/{{total}}"
+    },
+    "teamPicker": {
+        "allTeams": "كل فرقي",
+        "myTeamFallback": "فريقي",
+        "myTeamSuffix": "{{name}} (فريقي)",
+        "ariaLabel": "التصفية حسب الفريق"
     }
 }

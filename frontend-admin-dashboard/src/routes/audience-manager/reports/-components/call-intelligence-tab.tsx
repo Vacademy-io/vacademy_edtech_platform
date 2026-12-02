@@ -14,6 +14,7 @@ import type { TFunction } from 'i18next';
 import { cn } from '@/lib/utils';
 import { useGetUserBasicDetails } from '@/services/get_user_basic_details';
 import {
+    fetchCounsellorCallIntelligence,
     fetchTeamCallIntelligence,
     type CallIntelligenceAnalyticsDto,
 } from '@/components/shared/leads/services/call-intelligence';
@@ -85,14 +86,24 @@ const initials = (name: string) =>
         .map((p) => p[0]?.toUpperCase())
         .join('') || '?';
 
-export default function CallIntelligenceTab({ instituteId, fromDate, toDate }: ReportTabProps) {
+export default function CallIntelligenceTab({
+    instituteId,
+    fromDate,
+    toDate,
+    counsellorUserId,
+}: ReportTabProps) {
     const { t } = useTranslation('audienceManagerCallIntelligenceTab');
     const from = toMillis(fromDate);
     const to = toMillis(toDate, true);
 
+    // A counsellor picked in the shared filter narrows the report to their calls. The team
+    // endpoint takes no team or counsellor, so that case reads the counsellor roll-up.
     const query = useQuery<CallIntelligenceAnalyticsDto>({
-        queryKey: ['ci-report-team', instituteId, from, to],
-        queryFn: () => fetchTeamCallIntelligence(instituteId, from, to),
+        queryKey: ['ci-report-team', instituteId, from, to, counsellorUserId ?? null],
+        queryFn: () =>
+            counsellorUserId
+                ? fetchCounsellorCallIntelligence(counsellorUserId, from, to)
+                : fetchTeamCallIntelligence(instituteId, from, to),
         enabled: !!instituteId,
         staleTime: 60 * 1000,
     });

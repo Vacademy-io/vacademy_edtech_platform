@@ -539,6 +539,10 @@ function QuestionField({
 
 // ─── Main component ───
 
+// The name and description the last generated template wrote, so a second template can still
+// replace them while text the admin typed stays (see handleGenerate).
+const lastTemplateText = { name: '', description: '' };
+
 export function UseCaseWizardStep({
     onComplete,
     onAdvanced,
@@ -557,7 +561,7 @@ export function UseCaseWizardStep({
     // it. Without this the cards render their raw keys, and this re-render on
     // load is how they get replaced with real strings.
     useTranslation('workflowUseCaseTemplates');
-    const { workflowType, triggerConfig, setNodes, setEdges, setWorkflowName, setWorkflowDescription, setEditingWorkflowId, setEditingWorkflowStatus } = useWorkflowBuilderStore();
+    const { workflowType, triggerConfig, setNodes, setEdges, setWorkflowName, setWorkflowDescription, setEditingWorkflowId, setEditingWorkflowStatus, workflowName, workflowDescription, editingWorkflowId } = useWorkflowBuilderStore();
 
     // Deliberately not memoised — a memo would capture the pre-load strings.
     const templates = getTemplatesForTrigger(triggerConfig.eventName || undefined, workflowType);
@@ -640,8 +644,20 @@ export function UseCaseWizardStep({
 
         setNodes(result.nodes);
         setEdges(result.edges);
-        if (result.workflowName) setWorkflowName(result.workflowName);
-        if (result.workflowDescription) setWorkflowDescription(result.workflowDescription);
+        // A name or description the admin typed for this new workflow stays. The template's
+        // own fills a blank, replaces one an earlier template wrote, and replaces those of a
+        // workflow that was being edited.
+        const keepTyped = !editingWorkflowId;
+        const typed = (current: string, lastFromTemplate: string) =>
+            keepTyped && !!current.trim() && current !== lastFromTemplate;
+        if (result.workflowName && !typed(workflowName, lastTemplateText.name)) {
+            setWorkflowName(result.workflowName);
+            lastTemplateText.name = result.workflowName;
+        }
+        if (result.workflowDescription && !typed(workflowDescription, lastTemplateText.description)) {
+            setWorkflowDescription(result.workflowDescription);
+            lastTemplateText.description = result.workflowDescription;
+        }
 
         onComplete();
     };

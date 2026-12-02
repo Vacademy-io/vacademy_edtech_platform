@@ -18,7 +18,9 @@
         "showInFilterAriaLabel": "स्टेटस फ़िल्टर में दिखाएँ",
         "hideFromFilterAriaLabel": "स्टेटस फ़िल्टर से छिपाएँ",
         "showInFilterTitle": "स्टेटस फ़िल्टर में छिपा है — दिखाने के लिए क्लिक करें",
-        "hideFromFilterTitle": "स्टेटस फ़िल्टर में दिख रहा है — छिपाने के लिए क्लिक करें"
+        "hideFromFilterTitle": "स्टेटस फ़िल्टर में दिख रहा है — छिपाने के लिए क्लिक करें",
+        "moveUp": "ऊपर ले जाएँ",
+        "moveDown": "नीचे ले जाएँ"
     },
     "addStatus": "स्थिति जोड़ें",
     "footer": {

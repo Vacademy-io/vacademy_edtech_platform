@@ -538,6 +538,17 @@ const CampaignUsersContent = ({
         [usersResponse]
     );
     const { profiles: leadProfiles } = useLeadProfiles(leadUserIds, showOps, instituteId);
+    // responseId → name for the loaded page, so a bulk AI run can name these leads in its
+    // progress list even when it calls the whole list.
+    const pageLeadNames = useMemo(() => {
+        const names = new Map<string, string>();
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (usersResponse?.content ?? []).forEach((lead: any) => {
+            const name = lead.user?.full_name || lead.parent_name;
+            if (lead.response_id && name) names.set(lead.response_id, name);
+        });
+        return names;
+    }, [usersResponse]);
     const { notesByUserId } = useLatestNotesBatch(leadUserIds, showOps);
 
     // ── Transform server rows → CampaignUserTable[] ─────────────
@@ -1406,6 +1417,7 @@ const CampaignUsersContent = ({
                             instituteId={instituteId}
                             totalElements={totalElements}
                             selectedLeads={selectedLeads}
+                            pageLeadNames={pageLeadNames}
                         />
                     </div>
                 </div>

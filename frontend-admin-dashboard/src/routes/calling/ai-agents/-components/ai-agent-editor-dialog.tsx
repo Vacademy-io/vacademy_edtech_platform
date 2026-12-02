@@ -43,7 +43,6 @@ import { SendRulesEditor } from './send-rules-editor';
 import { AgentKnowledgeDocuments } from './agent-knowledge-documents';
 import { AgentTestCall } from './agent-test-call';
 import {
-    DEFAULT_SAMPLE_TEXT,
     EXPRESSIVENESS_OPTIONS,
     VOICE_MODULATION_OPTIONS,
     FALLBACK_VOICES,
@@ -57,6 +56,8 @@ import {
     saveAgent,
     voicePreviewUrl,
     MAX_KNOWLEDGE_CHARS,
+    agentLanguageOptions,
+    sampleTextFor,
     systemPromptTemplate,
     type AiAgent,
 } from '../-services/ai-agents';
@@ -133,7 +134,8 @@ export function AiAgentEditorDialog({
     // Re-seed the draft whenever a different agent is opened.
     useEffect(() => setDraft(agent), [agent]);
 
-    const [sampleText, setSampleText] = useState(DEFAULT_SAMPLE_TEXT);
+    // Blank = the agent's own opening line, or a greeting in its name (sampleTextFor).
+    const [sampleText, setSampleText] = useState('');
     const [previewState, setPreviewState] = useState<'idle' | 'loading' | 'playing'>('idle');
     const audioRef = useRef<HTMLAudioElement | null>(null);
 
@@ -169,7 +171,7 @@ export function AiAgentEditorDialog({
 
     const playPreview = (a: AiAgent) => {
         stopPreview();
-        const audio = new Audio(voicePreviewUrl(a, sampleText));
+        const audio = new Audio(voicePreviewUrl(a, sampleText.trim() || sampleTextFor(a)));
         audioRef.current = audio;
         setPreviewState('loading');
         audio.onplaying = () => setPreviewState('playing');
@@ -339,11 +341,21 @@ export function AiAgentEditorDialog({
                         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                             <div className="space-y-1.5">
                                 <Label>Language</Label>
-                                <Input
-                                    value={draft.language ?? ''}
-                                    placeholder="hinglish | hi | en"
-                                    onChange={(e) => patch({ language: e.target.value })}
-                                />
+                                <Select
+                                    value={draft.language || 'hinglish'}
+                                    onValueChange={(v) => patch({ language: v })}
+                                >
+                                    <SelectTrigger>
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {agentLanguageOptions(draft.language).map((o) => (
+                                            <SelectItem key={o.value} value={o.value}>
+                                                {o.label}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
                             </div>
                             <div className="space-y-1.5">
                                 <Label>Voice engine</Label>
@@ -502,7 +514,7 @@ export function AiAgentEditorDialog({
                                 <Input
                                     value={sampleText}
                                     maxLength={300}
-                                    placeholder={DEFAULT_SAMPLE_TEXT}
+                                    placeholder={sampleTextFor(draft)}
                                     onChange={(e) => setSampleText(e.target.value)}
                                 />
                                 <MyButton

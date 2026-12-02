@@ -48,14 +48,55 @@ export const VOICE_MODULATION_OPTIONS: { label: string; value: string; factor?: 
     { label: 'Lively', value: 'lively', factor: 2.0 },
 ];
 
-export const DEFAULT_SAMPLE_TEXT =
-    'Namaste! Main Aarushi bol rahi hoon. Kya main aapse do minute baat kar sakti hoon?';
+export const DEFAULT_SAMPLE_TEXT = 'Namaste! Kya aapke paas do minute hain?';
 
 /** The agent's Language field → Sarvam TTS language code for the voice tester. */
 export function previewLang(language?: string): string {
     const l = (language || '').trim().toLowerCase();
     if (l === 'english' || l === 'en' || l === 'en-in') return 'en-IN';
     return 'hi-IN';
+}
+
+/** The languages an agent can speak (the voice bot treats anything starting "en" as English). */
+export const AGENT_LANGUAGES: { value: string; label: string }[] = [
+    { value: 'hinglish', label: 'Hinglish' },
+    { value: 'hi', label: 'Hindi' },
+    { value: 'en', label: 'English' },
+];
+
+/** A saved language as a word ("hinglish" → "Hinglish"); an unknown value keeps its own text. */
+export function agentLanguageLabel(language?: string | null): string {
+    const v = (language || 'hinglish').trim();
+    const known = AGENT_LANGUAGES.find((o) => o.value === v.toLowerCase());
+    if (known) return known.label;
+    if (/^en(glish)?(-in)?$/i.test(v)) return 'English';
+    return v.charAt(0).toUpperCase() + v.slice(1);
+}
+
+/** The language picker's options; an older free-text value stays selectable. */
+export function agentLanguageOptions(current?: string | null): { value: string; label: string }[] {
+    const v = (current || '').trim();
+    if (!v || AGENT_LANGUAGES.some((o) => o.value === v)) return AGENT_LANGUAGES;
+    return [...AGENT_LANGUAGES, { value: v, label: agentLanguageLabel(v) }];
+}
+
+/** A voice id as a name ("meera" → "Meera"); exact resource names (Google voices) stay as they are. */
+export function agentVoiceLabel(voice?: string | null): string {
+    const v = (voice || 'priya').trim();
+    return /^[a-z]+$/.test(v) ? v.charAt(0).toUpperCase() + v.slice(1) : v;
+}
+
+/** What the voice test says when nothing is typed: the agent's opening line, else a greeting in its name. */
+export function sampleTextFor(agent: Pick<AiAgent, 'name' | 'openingLine' | 'language'>): string {
+    const opening = (agent.openingLine || '').trim();
+    if (opening) return opening;
+    const name = (agent.name || '').trim();
+    if (previewLang(agent.language) === 'en-IN') {
+        return name
+            ? `Hello! This is ${name}. Do you have two minutes to talk?`
+            : 'Hello! Do you have two minutes to talk?';
+    }
+    return name ? `Namaste! Main ${name} hoon. Kya aapke paas do minute hain?` : DEFAULT_SAMPLE_TEXT;
 }
 
 /** URL of the cached TTS sample for a given voice/pace/expressiveness. */

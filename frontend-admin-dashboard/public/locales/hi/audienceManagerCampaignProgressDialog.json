@@ -39,6 +39,11 @@
     },
     "footer": {
         "backgroundNotice": "यह बैकग्राउंड में चलता है — इस विंडो को बंद करने से कॉल नहीं रुकतीं। हर कॉल के बाद परिणाम और काउंसलर असाइनमेंट अपने आप हो जाता है।",
-        "cancelRemaining": "Cancel remaining"
+        "cancelRemaining": "Cancel remaining",
+        "confirmTitle": "प्रतीक्षा में बची कॉल रद्द करें?",
+        "confirmBody_one": "इस अभियान में {{count}} कॉल अभी प्रतीक्षा में है। जो कॉल चल रही हैं, उन पर असर नहीं पड़ेगा।",
+        "confirmBody_other": "इस अभियान में {{count}} कॉल अभी प्रतीक्षा में हैं। जो कॉल चल रही हैं, उन पर असर नहीं पड़ेगा।",
+        "confirmKeep": "कॉल जारी रखें",
+        "confirmCancel": "कॉल रद्द करें"
     }
 }

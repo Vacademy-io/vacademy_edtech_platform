@@ -174,6 +174,8 @@ export function LeadCallHistory({ userId, className }: LeadCallHistoryProps) {
     );
 }
 
+const AI_CALL_PROVIDERS = new Set(['VACADEMY_AI', 'AAVTAAR', 'MOCK']);
+
 function CallHistoryRow({ item, instituteId }: { item: CallLogItem; instituteId: string }) {
     const [recordingUrl, setRecordingUrl] = useState<string | null>(null);
     const [loadingUrl, setLoadingUrl] = useState(false);
@@ -182,9 +184,10 @@ function CallHistoryRow({ item, instituteId }: { item: CallLogItem; instituteId:
     const tone = STATUS_TONE[item.status] ?? 'bg-neutral-100 text-neutral-600';
 
     const isInbound = item.direction === 'INBOUND';
-    // AI voice-agent calls (Aavtaar) get an "AI" tag + attempt number so a
-    // counsellor can tell a bot dial from a human one at a glance.
-    const isAi = (item.providerType ?? '').toUpperCase() === 'AAVTAAR';
+    // AI voice-agent calls get an "AI" tag + attempt number so a counsellor can
+    // tell a bot dial from a human one at a glance. Same providers the Call Log
+    // groups as AI.
+    const isAi = AI_CALL_PROVIDERS.has((item.providerType ?? '').toUpperCase());
     // The lead's phone is the From on inbound, the To on outbound. Masked
     // versions are what the backend exposes — fine for display + audit.
     const leadPhone = isInbound ? item.fromNumberMasked : item.toNumberMasked;

@@ -850,5 +850,33 @@
         "note": "नोट",
         "noteTitle": "नोट जोड़ें",
         "nextFollowUp": "अगला फ़ॉलो-अप"
+    },
+    "callIntelligenceSummary": {
+        "title": "कॉल इंटेलिजेंस",
+        "analyzed": "· {{count}} का विश्लेषण",
+        "analyzedCalls": "विश्लेषित कॉल",
+        "avgCallerRating": "औसत कॉलर रेटिंग",
+        "avgOutcomeRating": "औसत परिणाम रेटिंग",
+        "byCounsellor": "काउंसलर के अनुसार",
+        "calls_one": "{{count}} कॉल",
+        "calls_other": "{{count}} कॉल"
+    },
+    "teamCoaching": {
+        "title": "टीम कोचिंग",
+        "analyzedAcrossTeam_one": "· पूरी टीम में {{count}} कॉल का विश्लेषण",
+        "analyzedAcrossTeam_other": "· पूरी टीम में {{count}} कॉल का विश्लेषण",
+        "avgCaller": "औसत कॉलर",
+        "avgOutcome": "औसत परिणाम",
+        "whereToImprove": "टीम कहाँ सुधार कर सकती है",
+        "canImprove": "सुधार कर सकते हैं:",
+        "coachingThemes": "बार-बार आने वाले कोचिंग विषय",
+        "topObjections": "टीम को सबसे ज़्यादा मिलने वाली आपत्तियाँ",
+        "handled": "संभाली {{handled}}/{{total}}"
+    },
+    "teamPicker": {
+        "allTeams": "मेरी सभी टीमें",
+        "myTeamFallback": "मेरी टीम",
+        "myTeamSuffix": "{{name}} (मेरी टीम)",
+        "ariaLabel": "टीम के अनुसार फ़िल्टर करें"
     }
 }
