@@ -286,8 +286,15 @@ def learner_ai_session(
         raise HTTPException(status_code=404, detail="Not an AI session slide")
     used = ai_session.attempts_used(db, user_id=caller.user_id, slide_id=slide_id)
     mine = next((p for p in ai_session.report(db, slide_id=slide_id, cfg=cfg)["learners"] if p["user_id"] == str(caller.user_id)), None)
+    pkg = svc.package_of_session(db, package_session_id)
+    teacher = ai_session.apply_to_settings(
+        db, cfg, resolve_settings(db, package_id=pkg[0] if pkg else "", institute_id=caller.institute_id), caller.institute_id)
     return {
         **cfg.public(),
+        "teacher_name": teacher.teacher_name,
+        "teacher_avatar_file_id": teacher.teacher_avatar_file_id,
+        "animated_teacher": bool(teacher.avatar_provider == "spatius" and teacher.avatar_id and spatius_service.available()),
+        "steps": getattr(svc.load_lesson(db, slide_id), "total_concepts", None),
         "ready": svc.load_lesson(db, slide_id) is not None,
         "attempts_used": used,
         "attempts_left": (max(0, cfg.max_attempts - used) if cfg.max_attempts else None),
@@ -396,6 +403,10 @@ async def avatar_token(tutor_session_id: str, caller: Caller = Depends(_caller),
         raise HTTPException(status_code=404, detail="Session not found")
     pkg = svc.package_of_session(db, ts.package_session_id)
     s = resolve_settings(db, package_id=pkg[0] if pkg else "", institute_id=ts.institute_id)
+    if isinstance((ts.summary_json or {}).get("ai_session"), dict):
+        cfg = ai_session.config_for_slide(db, ts.started_slide_id)
+        if cfg is not None:
+            ai_session.apply_to_settings(db, cfg, s, ts.institute_id)
     if not (s.avatar_provider == "spatius" and s.avatar_id and spatius_service.available()):
         raise HTTPException(status_code=404, detail="This course has no teacher avatar")
     try:

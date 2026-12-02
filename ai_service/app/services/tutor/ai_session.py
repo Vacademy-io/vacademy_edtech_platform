@@ -68,6 +68,11 @@ class AiSessionConfig:
     # Offer the on-device attention (activeness) score.
     camera: bool = False
     steps: int = 0                      # 0 = let the compiler decide
+    # The session's own teacher: a name and, for the animated experience, a
+    # registered avatar. Blank = the course's Tutor Mode teacher, else any
+    # avatar the institute may use.
+    teacher_name: str = ""
+    avatar_id: str = ""
     extras: Dict[str, Any] = field(default_factory=dict)
 
     @property
@@ -118,6 +123,8 @@ def parse_config(raw: Any) -> Optional[AiSessionConfig]:
         pass_mark=_int(d.get("pass_mark"), DEFAULT_PASS_MARK, 1, 100),
         camera=_flag(d.get("camera")),
         steps=_int(d.get("steps"), 0, 0, 12),
+        teacher_name=str(d.get("teacher_name") or "").strip()[:60],
+        avatar_id=str(d.get("avatar_id") or "").strip()[:120],
     )
 
 
@@ -126,6 +133,45 @@ def ready_to_compile(cfg: AiSessionConfig) -> Optional[str]:
     if len(cfg.brief) < 20 and len(cfg.material) < 200:
         return "Describe the session in a sentence or two, or add your material."
     return None
+
+
+# ── the session's teacher ────────────────────────────────────────────────────
+
+def apply_to_settings(db: Session, cfg: AiSessionConfig, settings: Any, institute_id: str) -> Any:
+    """The course's tutor settings with this slide's teacher on top.
+
+    "Voice with animated teacher" must show a face even on a course that never
+    set one up in Tutor Mode (the slide offered the option, the course had no
+    avatar, and the learner got a faceless default teacher): the slide's own
+    avatar, else the course's, else the first avatar this institute may use
+    (its own before stock). Any other experience shows no avatar at all."""
+    if cfg.teacher_name:
+        settings.teacher_name = cfg.teacher_name
+    if cfg.experience != "avatar":
+        settings.avatar_provider, settings.avatar_id = "none", None
+        return settings
+    from . import asset_registry
+    try:
+        wanted = [cfg.avatar_id, settings.avatar_id if settings.avatar_provider == "spatius" else None]
+        picked = next((a for a in wanted if a and asset_registry.avatar_allowed(
+            db, institute_id=institute_id, provider="spatius", avatar_id=a)), None)
+        fallback_name = None
+        if picked is None:
+            for a in asset_registry.visible(db, institute_id=institute_id, kind="avatar"):
+                if a.get("status") == "ready" and a.get("provider") == "spatius" and a.get("external_id"):
+                    picked, fallback_name = a["external_id"], (a.get("display_name") or "").replace("(stock)", "").strip()
+                    break
+        if picked:
+            settings.avatar_provider, settings.avatar_id = "spatius", picked
+            # A face picked for the learner brings its own name unless the
+            # slide or the course named the teacher.
+            if fallback_name and not cfg.teacher_name and (settings.teacher_name or "Asha") == "Asha":
+                settings.teacher_name = fallback_name.split(" ")[0][:60] or settings.teacher_name
+        else:
+            settings.avatar_provider, settings.avatar_id = "none", None
+    except Exception:  # noqa: BLE001
+        logger.warning("ai session avatar pick failed", exc_info=True)
+    return settings
 
 
 # ── the brief the compiler reads ─────────────────────────────────────────────

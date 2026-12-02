@@ -126,3 +126,45 @@ def test_ai_session_without_a_brief_is_not_compiled():
 
 def test_other_document_types_are_untouched():
     assert _doc("HTML", "<p>Hello world, this is a lesson.</p>").style == "lesson"
+
+
+# ── the session's teacher ────────────────────────────────────────────────────
+
+def _settings(**kw):
+    base = {"teacher_name": "Asha", "avatar_provider": "none", "avatar_id": None, "teacher_avatar_file_id": None}
+    return SimpleNamespace(**{**base, **kw})
+
+
+def _registry(monkeypatch, allowed=(), visible=()):
+    from app.services.tutor import asset_registry
+    monkeypatch.setattr(asset_registry, "avatar_allowed", lambda db, *, institute_id, provider, avatar_id: avatar_id in allowed)
+    monkeypatch.setattr(asset_registry, "visible", lambda db, *, institute_id, kind=None: list(visible))
+
+
+def test_animated_teacher_on_a_course_with_no_avatar_gets_the_institutes_own(monkeypatch):
+    """The gap found on 2026-12-02: the slide offered the animated teacher, the
+    course had none set up, and the learner got a faceless default."""
+    _registry(monkeypatch, visible=[{"status": "requested", "provider": "spatius", "external_id": "", "display_name": "Mira"},
+                                    {"status": "ready", "provider": "spatius", "external_id": "av-riya", "display_name": "Riya Jain"},
+                                    {"status": "ready", "provider": "spatius", "external_id": "av-arjun", "display_name": "Arjun (stock)"}])
+    s = ai_session.apply_to_settings(None, _cfg(experience="avatar"), _settings(), "inst")
+    assert (s.avatar_provider, s.avatar_id, s.teacher_name) == ("spatius", "av-riya", "Riya")
+
+
+def test_the_slides_own_teacher_wins(monkeypatch):
+    _registry(monkeypatch, allowed={"av-arjun", "av-course"})
+    s = ai_session.apply_to_settings(None, _cfg(experience="avatar", avatar_id="av-arjun", teacher_name="Herr Schmidt"),
+                                     _settings(avatar_provider="spatius", avatar_id="av-course", teacher_name="Meera"), "inst")
+    assert (s.avatar_id, s.teacher_name) == ("av-arjun", "Herr Schmidt")
+
+
+def test_an_avatar_of_another_institute_is_never_used(monkeypatch):
+    _registry(monkeypatch, allowed=set(), visible=[])
+    s = ai_session.apply_to_settings(None, _cfg(experience="avatar", avatar_id="someone-elses"), _settings(), "inst")
+    assert (s.avatar_provider, s.avatar_id) == ("none", None)
+
+
+def test_voice_only_never_shows_a_face(monkeypatch):
+    _registry(monkeypatch, allowed={"av-course"})
+    s = ai_session.apply_to_settings(None, _cfg(experience="voice"), _settings(avatar_provider="spatius", avatar_id="av-course"), "inst")
+    assert (s.avatar_provider, s.avatar_id) == ("none", None)

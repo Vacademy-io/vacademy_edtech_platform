@@ -743,6 +743,12 @@ def boot_context(tutor_session_id: str) -> Optional[Dict[str, Any]]:
         pkg = package_of_session(db, ts.package_session_id)
         package_id = pkg[0] if pkg else ""
         settings = resolve_settings(db, package_id=package_id, institute_id=ts.institute_id)
+        if isinstance((ts.summary_json or {}).get("ai_session"), dict):
+            # An AI session slide carries its own teacher (name, avatar).
+            from .. import ai_session
+            _cfg = ai_session.config_for_slide(db, ts.started_slide_id)
+            if _cfg is not None:
+                ai_session.apply_to_settings(db, _cfg, settings, ts.institute_id)
         lesson = load_lesson(db, ts.started_slide_id or "")
         st = get_or_create_state(db, user_id=ts.user_id, package_session_id=ts.package_session_id, institute_id=ts.institute_id)
         state = state_dict(st)
@@ -840,6 +846,8 @@ def start_session(
         ai_cfg = None if guest else ai_session.config_for_slide(db, slide_id)
         if not settings.enabled and not guest and ai_cfg is None:
             raise PermissionError("Tutor mode is not enabled for this course")
+        if ai_cfg is not None:
+            ai_session.apply_to_settings(db, ai_cfg, settings, institute_id)
         st = get_or_create_state(db, user_id=user_id, package_session_id=package_session_id, institute_id=institute_id)
         target_slide = slide_id or st.current_slide_id
         if not target_slide:
