@@ -7,6 +7,7 @@ import {
     Export,
     FileCsv,
     FileZip,
+    Files,
     ListChecks,
     Sparkle,
     UploadSimple,
@@ -161,6 +162,8 @@ interface ExportMenuProps {
     onExportCsv: () => void;
     onExportZip: () => void;
     onAiReport: () => void;
+    /** Answer copies (ZIP): the students' uploaded and checked sheets. Absent = not offered. */
+    onExportCopies?: () => void;
     /** Pending tab: the CSV is the "never attempted" list, not a results sheet. */
     isPendingList?: boolean;
     /** Pending learners have no attempt, so there is no report card to export. */
@@ -172,6 +175,7 @@ export const ExportMenu = ({
     onExportCsv,
     onExportZip,
     onAiReport,
+    onExportCopies,
     isPendingList = false,
     showReportCards = true,
 }: ExportMenuProps) => {
@@ -213,6 +217,15 @@ export const ExportMenu = ({
                         title={t('actionMenus.export.zip.title')}
                         description={t('actionMenus.export.zip.description')}
                         onSelect={onExportZip}
+                    />
+                )}
+                {onExportCopies && (
+                    <MenuRow
+                        icon={<Files size={18} />}
+                        tone="neutral"
+                        title={t('actionMenus.export.copies.title')}
+                        description={t('actionMenus.export.copies.description')}
+                        onSelect={onExportCopies}
                     />
                 )}
                 <MenuRow

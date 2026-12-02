@@ -70,6 +70,7 @@ import { seedPageMarkings } from './submission-review/use-attempt-marking';
 import { SubmissionSideView } from './submission-review/SubmissionSideView';
 import { useSubmissionsSidePanel } from './submission-review/side-view-store';
 import { AssessmentReportZipExportDialog } from './AssessmentReportZipExportDialog';
+import { AnswerCopiesExportDialog } from './AnswerCopiesExportDialog';
 import { AiAssessmentReportDialog } from './AiAssessmentReportDialog';
 import { AssessmentExportCsvDialog } from './AssessmentExportCsvDialog';
 import { BulkAiCheckDialog } from './copy-intake/BulkAiCheckDialog';
@@ -391,6 +392,7 @@ const AssessmentSubmissionsTab = ({ type }: { type: string }) => {
     // Opened from the Export menu (the dialogs no longer render their own buttons).
     const [csvExportOpen, setCsvExportOpen] = useState(false);
     const [reportZipOpen, setReportZipOpen] = useState(false);
+    const [answerCopiesOpen, setAnswerCopiesOpen] = useState(false);
     // Bulk AI check of uploaded copies. The email a finished batch sends links
     // here with ?intake=<batchId>, which opens the panel on that batch.
     const initialIntakeId = useMemo(() => {
@@ -1760,6 +1762,12 @@ const AssessmentSubmissionsTab = ({ type }: { type: string }) => {
                             onExportCsv={() => setCsvExportOpen(true)}
                             onExportZip={() => setReportZipOpen(true)}
                             onAiReport={() => setAiReportOpen(true)}
+                            // Pending learners have no attempt, so no copy to download.
+                            onExportCopies={
+                                selectedTab !== 'Pending'
+                                    ? () => setAnswerCopiesOpen(true)
+                                    : undefined
+                            }
                             isPendingList={selectedTab === 'Pending'}
                             showReportCards={selectedTab !== 'Pending'}
                         />
@@ -1812,6 +1820,14 @@ const AssessmentSubmissionsTab = ({ type }: { type: string }) => {
                         assessmentId={assessmentId}
                         instituteId={instituteId}
                         selectedFilter={listedFilter}
+                    />
+                    <AnswerCopiesExportDialog
+                        open={answerCopiesOpen}
+                        onOpenChange={setAnswerCopiesOpen}
+                        assessmentId={assessmentId}
+                        instituteId={instituteId}
+                        selectedFilter={listedFilter}
+                        assessmentName={assessmentDetailsData?.[0]?.saved_data?.name ?? undefined}
                     />
                     <Dialog open={aiReportOpen} onOpenChange={setAiReportOpen}>
                         {aiReportOpen && (
