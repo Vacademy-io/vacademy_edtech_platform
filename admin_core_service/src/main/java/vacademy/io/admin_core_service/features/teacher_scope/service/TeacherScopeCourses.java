@@ -46,6 +46,11 @@ public final class TeacherScopeCourses {
                 course.getPackageSessions() == null ? List.of() : course.getPackageSessions(),
                 PackageSessionDTO::getId);
         course.setPackageSessions(batches);
+        if (course.getSubjectsByPackageSession() != null) {
+            Set<String> kept = new HashSet<>();
+            batches.forEach(b -> kept.add(b.getId()));
+            course.getSubjectsByPackageSession().keySet().retainAll(kept);
+        }
 
         Set<String> pairs = new HashSet<>();
         for (PackageSessionDTO batch : batches) {

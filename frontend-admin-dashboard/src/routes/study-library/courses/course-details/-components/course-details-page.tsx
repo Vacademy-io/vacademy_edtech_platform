@@ -66,6 +66,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { CourseDetailsFormValues, buildCourseDetailsSchema } from './course-details-schema';
 import { useStudyLibraryStore } from '@/stores/study-library/use-study-library-store';
+import { getActiveBatch, setActiveBatch } from '@/stores/study-library/active-batch';
 import { useGetPackageSessionId } from '@/utils/helpers/study-library-helpers.ts/get-list-from-stores/getPackageSessionId';
 import { useGetPackageSessionIdFromCourseInit } from '@/utils/helpers/study-library-helpers.ts/get-list-from-stores/getPackageSessionIdFromCourseInit';
 import {
@@ -719,9 +720,32 @@ export const CourseDetailsPage = () => {
     // Batch/Subgroup dropdown should only be visible when:
     // 1) Global course settings default filter is constrained to parents/children, AND
     // 2) The current (session, level) has at least one child package session.
-    const shouldShowBatchDropdown =
-        (courseFilterType === 'PARENTS_ONLY' || courseFilterType === 'CHILDREN_ONLY') &&
-        hasChildSubgroupsForSelection;
+    const isSubgroupMode = courseFilterType === 'PARENTS_ONLY' || courseFilterType === 'CHILDREN_ONLY';
+
+    // Every live batch of the selected session + level. Batches come from the course batches
+    // API (already limited to a teacher's assigned batches) and are kept only when course-init
+    // lists them too (also teacher-scoped, and only ACTIVE / HIDDEN batches).
+    const sessionLevelBatches = useMemo(() => {
+        if (!selectedSession || !selectedLevel) return [];
+        const courseInitIds = courseDetailsData?.package_sessions
+            ? new Set(courseDetailsData.package_sessions.map((ps) => ps.id))
+            : null;
+        return batches.filter(
+            (b) =>
+                b.session?.id === selectedSession &&
+                b.level?.id === selectedLevel &&
+                b.status !== 'INVITED' &&
+                b.status !== 'DELETED' &&
+                (!courseInitIds || courseInitIds.has(b.id))
+        );
+    }, [batches, selectedSession, selectedLevel, courseDetailsData]);
+
+    // Batch dropdown: subgroup mode keeps its rule (constrained filter + named child subgroups);
+    // otherwise it shows whenever the session + level has more than one batch, so each batch's
+    // own content can be opened. A session + level with one batch looks exactly as before.
+    const shouldShowBatchDropdown = isSubgroupMode
+        ? hasChildSubgroupsForSelection
+        : sessionLevelBatches.length > 1;
 
     // Only allow subgroup selection to influence content when the dropdown is visible.
     // Prevents stale/incorrect batch scoping when there are no real subgroups.
@@ -812,6 +836,16 @@ export const CourseDetailsPage = () => {
     const batchOptions = useMemo(() => {
         if (!selectedSession || !selectedLevel) return [];
 
+        if (!isSubgroupMode) {
+            return sessionLevelBatches.map((b, index) => {
+                const label =
+                    (b.package_session_name ?? '').trim() ||
+                    (b.name ?? '').trim() ||
+                    `${(b.level?.level_name ?? '').trim() || (b.package_dto?.package_name ?? '').trim()} (${index + 1})`;
+                return { id: b.id, label };
+            });
+        }
+
         return batches
             .filter(
                 (b) =>
@@ -840,10 +874,17 @@ export const CourseDetailsPage = () => {
                     label,
                 };
             });
-    }, [batches, selectedSession, selectedLevel]);
+    }, [batches, selectedSession, selectedLevel, isSubgroupMode, sessionLevelBatches]);
 
     const handleBatchChange = (batchId: string) => {
         setSelectedBatchId(batchId);
+        // Keep the pick in the URL so a reload / shared link opens the same batch.
+        router.navigate({
+            to: '/study-library/courses/course-details',
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            search: (prev: any) => ({ ...prev, packageSessionId: batchId }),
+            replace: true,
+        });
     };
 
     // Keep the Batch/Subgroup selection in sync with the options that are actually
@@ -866,14 +907,42 @@ export const CourseDetailsPage = () => {
             return;
         }
 
-        // Prefer parent batch when available, otherwise first option
-        const preferredParent = batchOptions.find((opt) => {
-            const batch = batches.find((b) => b.id === opt.id);
-            return batch?.is_parent;
-        });
+        // The batch named in the URL, then the one last picked for this session + level
+        // (also what the slides page used), then the parent batch, then the first option.
+        const urlBatchId = searchParams.packageSessionId as string | undefined;
+        const remembered = getActiveBatch(courseId, selectedSession, selectedLevel);
+        const fromUrlOrMemory = [urlBatchId, remembered].find(
+            (id) => !!id && batchOptions.some((opt) => opt.id === id)
+        );
+        if (fromUrlOrMemory) {
+            setSelectedBatchId(fromUrlOrMemory);
+            return;
+        }
+        const preferredParent = isSubgroupMode
+            ? batchOptions.find((opt) => {
+                  const batch = batches.find((b) => b.id === opt.id);
+                  return batch?.is_parent;
+              })
+            : undefined;
 
         setSelectedBatchId(preferredParent?.id ?? batchOptions[0]?.id ?? '');
-    }, [shouldShowBatchDropdown, batchOptions, batches, selectedBatchId]);
+    }, [
+        shouldShowBatchDropdown,
+        batchOptions,
+        batches,
+        selectedBatchId,
+        isSubgroupMode,
+        searchParams.packageSessionId,
+        courseId,
+        selectedSession,
+        selectedLevel,
+    ]);
+
+    // Record the shown batch so screens that look a batch up by session + level (the slides
+    // page, add-slide dialogs, ...) use this batch rather than the first match.
+    useEffect(() => {
+        setActiveBatch(courseId, selectedSession, selectedLevel, effectiveSelectedBatchId || null);
+    }, [courseId, selectedSession, selectedLevel, effectiveSelectedBatchId]);
 
     // Load drip conditions and permissions from course settings
     useEffect(() => {

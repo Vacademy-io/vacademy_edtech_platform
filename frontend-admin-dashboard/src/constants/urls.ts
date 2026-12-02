@@ -759,6 +759,8 @@ export const DELETE_COURSE = `${BASE_URL}/admin-core-service/course/v1/delete-co
 export const UPDATE_COURSE = `${BASE_URL}/admin-core-service/course/v1/update-course-details`;
 export const COPY_COURSE_CONTENT = `${BASE_URL}/admin-core-service/course/v1/copy-content`;
 export const SEED_BATCH_STRUCTURE = `${BASE_URL}/admin-core-service/course/v1/seed-batch-structure`;
+// GET sharing, POST make-chapter-own / make-batch-own / split-shared (per-batch content copy-on-write).
+export const BATCH_CONTENT = `${BASE_URL}/admin-core-service/course/v1/batch-content`;
 export const COPY_CONTENT_LINEAGE = `${BASE_URL}/admin-core-service/course/v1/copy-lineage`;
 // POST /{instituteId}/{courseId}: one-click course duplicate (new course + same batches + separate content copy).
 export const DUPLICATE_COURSE = `${BASE_URL}/admin-core-service/course/v1/duplicate`;

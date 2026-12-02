@@ -53,6 +53,25 @@ public interface SubjectRepository extends JpaRepository<Subject, String> {
             @Param("sessionId") String sessionId
     );
 
+    /** One batch -> subject edge from {@link #findSubjectIdsByPackageSessionIds}. */
+    interface BatchSubjectProjection {
+        String getPackageSessionId();
+
+        String getSubjectId();
+    }
+
+    /** Active subjects of each batch, in subject_order -- the per-batch form of course-init's subject list. */
+    @Query(value = """
+            SELECT ss.session_id AS "packageSessionId", s.id AS "subjectId"
+            FROM subject s
+            INNER JOIN subject_session ss ON s.id = ss.subject_id
+            WHERE ss.session_id IN (:packageSessionIds)
+              AND s.status = 'ACTIVE'
+            ORDER BY ss.session_id, ss.subject_order ASC NULLS LAST, s.id
+            """, nativeQuery = true)
+    List<BatchSubjectProjection> findSubjectIdsByPackageSessionIds(
+            @Param("packageSessionIds") List<String> packageSessionIds);
+
     /** One (level, package, session) -> subject edge from {@link #findDistinctSubjectIdsPackageSessions}. */
     interface PackageSessionSubjectProjection {
         String getLevelId();
