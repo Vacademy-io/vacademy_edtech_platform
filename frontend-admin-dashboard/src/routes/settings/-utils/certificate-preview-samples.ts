@@ -57,6 +57,10 @@ export function buildCertificateSampleTokens({
         '{{PACKAGE_LEVEL}}': 'Beginner',
         '{{SESSION_NAME}}': '2025-26',
         '{{COMPLETION_PERCENTAGE}}': '92',
+        '{{SCORE_PERCENTAGE}}': '85%',
+        '{{SCORE_MARKS}}': '17/20',
+        '{{MARKS_OBTAINED}}': '17',
+        '{{TOTAL_MARKS}}': '20',
         '{{DATE_OF_COMPLETION}}': today,
         // Legacy alias kept so previews of pre-rename templates still
         // substitute correctly.
