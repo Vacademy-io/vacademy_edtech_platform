@@ -49,8 +49,8 @@ public class AssessmentReportNotificationService {
 
     private void sendWithResultTemplate(Map<StudentAttempt, byte[]> participantPdfReport, String assessmentId,
                                         String instituteId) {
-        // Resolve once, first: only the institute's own template can use the full report values,
-        // so the per-learner report load is skipped when the built-in email goes out.
+        // Resolve once, first: only the institute's own templates can use the full report values,
+        // so the per-learner report load is skipped when nothing but the built-in email goes out.
         ResultNotificationService.Templates resolved = null;
         try {
             resolved = resultNotificationService.resolve(instituteId, assessmentId);
@@ -60,6 +60,7 @@ public class AssessmentReportNotificationService {
         }
         String level = resolved == null ? null : resolved.emailLevel();
         boolean bound = "ASSESSMENT".equals(level) || "INSTITUTE".equals(level);
+        boolean needsValues = bound || usesReportValues(resolved);
 
         List<ResultNotificationService.Item> items = new ArrayList<>();
         for (Map.Entry<StudentAttempt, byte[]> entry : participantPdfReport.entrySet()) {
@@ -68,7 +69,7 @@ public class AssessmentReportNotificationService {
             if (attempt == null || !ApiCandidatePolicy.mayMessage(attempt.getRegistration()) || entry.getValue() == null) {
                 continue;
             }
-            Map<String, String> variables = bound && aiReportPdfService != null
+            Map<String, String> variables = needsValues && aiReportPdfService != null
                     ? aiReportPdfService.variables(attempt.getRegistration().getUserId(), assessmentId, attempt.getId(),
                     instituteId, null, null, null)
                     : Map.of();
@@ -97,6 +98,16 @@ public class AssessmentReportNotificationService {
         if (emailFailure != null) {
             throw emailFailure;
         }
+    }
+
+    /**
+     * A bound WhatsApp (learner's or parents') or parent email can name the learner's marks. A
+     * WhatsApp variable left blank makes Meta refuse the message, so the values are loaded for
+     * those even when the learner's email is the built-in one.
+     */
+    private static boolean usesReportValues(ResultNotificationService.Templates resolved) {
+        return resolved != null && (resolved.hasWhatsApp()
+                || (resolved.parents() != null && resolved.parents().hasAny()));
     }
 
     /** The parents' copy (when a parent template is bound), with the checked copy as the WhatsApp document. */
