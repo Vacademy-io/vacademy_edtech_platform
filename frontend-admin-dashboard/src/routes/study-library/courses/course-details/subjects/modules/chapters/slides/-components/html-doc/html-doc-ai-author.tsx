@@ -13,6 +13,12 @@ import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import { MyButton } from '@/components/design-system/button';
 import { Textarea } from '@/components/ui/textarea';
+import { appendSpoken } from '@/components/shared/SpokenField';
+import { useVoiceInput } from '@/hooks/use-voice-input';
+import {
+    VoiceInputControls,
+    VoiceInputStatusMessage,
+} from '@/components/vacademy-assistant/VoiceInput';
 import { cn } from '@/lib/utils';
 import { UploadFileInS3, getPublicUrl } from '@/services/upload_file';
 import { getTokenFromCookie, getTokenDecodedData } from '@/lib/auth/sessionUtility';
@@ -70,6 +76,19 @@ export function HtmlDocAiAuthor({
 
     const [prompt, setPrompt] = useState('');
     const [keyPoints, setKeyPoints] = useState('');
+    const { t: tVoice } = useTranslation('dashboardIndex');
+    // Speak instead of typing: the description appends to what is typed, a spoken key point gets its own line.
+    const promptVoice = useVoiceInput({
+        onTranscript: (spoken) => setPrompt((prev) => appendSpoken(prev, spoken)),
+    });
+    const keyPointsVoice = useVoiceInput({
+        onTranscript: (spoken) =>
+            setKeyPoints((prev) => {
+                const text = spoken.trim();
+                if (!text) return prev;
+                return prev.trim() ? `${prev.trimEnd()}\n${text}` : text;
+            }),
+    });
     const [contentTypes, setContentTypes] = useState<string[]>([]);
     const [images, setImages] = useState<UploadedImage[]>([]);
     const [pdf, setPdf] = useState<UploadedPdf | null>(null);
@@ -581,11 +600,24 @@ export function HtmlDocAiAuthor({
                         </div>
 
                         {/* Key points */}
-                        <Textarea
-                            value={keyPoints}
-                            onChange={(e) => setKeyPoints(e.target.value)}
-                            placeholder={t('keyPointsPlaceholder')}
-                            className="min-h-16 resize-y border-neutral-300 text-caption"
+                        <div className="flex items-start gap-2">
+                            <Textarea
+                                value={keyPoints}
+                                onChange={(e) => setKeyPoints(e.target.value)}
+                                placeholder={t('keyPointsPlaceholder')}
+                                className="min-h-16 flex-1 resize-y border-neutral-300 text-caption"
+                            />
+                            <VoiceInputControls
+                                voice={keyPointsVoice}
+                                startLabel={tVoice('assistant.voice.field.start', {
+                                    field: t('voice.keyPoints'),
+                                })}
+                            />
+                        </div>
+                        <VoiceInputStatusMessage
+                            voice={keyPointsVoice}
+                            className="mt-1"
+                            doneAnnouncement={tVoice('assistant.voice.field.done')}
                         />
                     </div>
                 )}
@@ -629,6 +661,13 @@ export function HtmlDocAiAuthor({
                             }
                         }}
                     />
+                    <VoiceInputControls
+                        voice={promptVoice}
+                        disabled={isGenerating}
+                        startLabel={tVoice('assistant.voice.field.start', {
+                            field: t('voice.description'),
+                        })}
+                    />
                     {isGenerating ? (
                         <MyButton buttonType="secondary" scale="medium" onClick={cancelGenerate}>
                             <X className="size-4" /> {t('cancel')}
@@ -650,6 +689,11 @@ export function HtmlDocAiAuthor({
                         </MyButton>
                     )}
                 </div>
+                <VoiceInputStatusMessage
+                    voice={promptVoice}
+                    className="mt-2"
+                    doneAnnouncement={tVoice('assistant.voice.field.done')}
+                />
                 <p className="mt-2 text-caption text-neutral-400">{t('authoredByAiHint')}</p>
             </div>
 
