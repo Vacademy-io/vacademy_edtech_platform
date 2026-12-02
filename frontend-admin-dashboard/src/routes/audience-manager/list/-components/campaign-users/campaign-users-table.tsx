@@ -525,7 +525,7 @@ const CampaignUsersContent = ({
     const isLoading = usersLoading || leadSettings.isLoading;
 
     // ── Settings + per-row data ──────────────────────────────
-    const showScore = showOps && leadSettings.enabled && leadSettings.showScoreInEnquiryTable;
+    const showScore = showOps && leadSettings.showScoreInEnquiryTable;
     const { statuses: leadStatusCatalog, filterStatuses: leadStatusFilterOptions } =
         useLeadStatuses();
 
