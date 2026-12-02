@@ -860,5 +860,17 @@
         "byCounsellor": "By counsellor",
         "calls_one": "{{count}} call",
         "calls_other": "{{count}} calls"
+    },
+    "teamCoaching": {
+        "title": "Team coaching",
+        "analyzedAcrossTeam_one": "· {{count}} call analyzed across the team",
+        "analyzedAcrossTeam_other": "· {{count}} calls analyzed across the team",
+        "avgCaller": "Avg caller",
+        "avgOutcome": "Avg outcome",
+        "whereToImprove": "Where the team can improve",
+        "canImprove": "Can improve:",
+        "coachingThemes": "Recurring coaching themes",
+        "topObjections": "Objections the team hits most",
+        "handled": "handled {{handled}}/{{total}}"
     }
 }

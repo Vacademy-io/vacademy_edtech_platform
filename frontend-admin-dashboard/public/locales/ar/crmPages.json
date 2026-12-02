@@ -876,5 +876,21 @@
         "calls_few": "{{count}} مكالمات",
         "calls_many": "{{count}} مكالمة",
         "calls_other": "{{count}} مكالمة"
+    },
+    "teamCoaching": {
+        "title": "تدريب الفريق",
+        "analyzedAcrossTeam_zero": "· تم تحليل {{count}} مكالمة عبر الفريق",
+        "analyzedAcrossTeam_one": "· تم تحليل {{count}} مكالمة عبر الفريق",
+        "analyzedAcrossTeam_two": "· تم تحليل {{count}} مكالمة عبر الفريق",
+        "analyzedAcrossTeam_few": "· تم تحليل {{count}} مكالمة عبر الفريق",
+        "analyzedAcrossTeam_many": "· تم تحليل {{count}} مكالمة عبر الفريق",
+        "analyzedAcrossTeam_other": "· تم تحليل {{count}} مكالمة عبر الفريق",
+        "avgCaller": "متوسط المتصل",
+        "avgOutcome": "متوسط النتيجة",
+        "whereToImprove": "أين يمكن للفريق أن يتحسن",
+        "canImprove": "يمكن التحسن:",
+        "coachingThemes": "موضوعات التدريب المتكررة",
+        "topObjections": "أكثر الاعتراضات التي يواجهها الفريق",
+        "handled": "تمت المعالجة {{handled}}/{{total}}"
     }
 }
