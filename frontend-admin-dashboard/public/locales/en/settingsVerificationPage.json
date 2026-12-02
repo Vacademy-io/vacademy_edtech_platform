@@ -44,10 +44,11 @@
     },
     "detailsList": {
         "label": "What the page lists",
+        "fullName": "Recipient's full name",
         "courseName": "Course name",
         "issueDate": "Issue date",
         "completionPercentage": "Completion percentage",
-        "hint": "The recipient's name (partially masked) and the certificate number are always shown — they are what tie the page to the certificate in someone's hand."
+        "hint": "The recipient's name and the certificate number are always shown — they are what tie the page to the certificate in someone's hand. Without the full name, the name is partially masked."
     },
     "preview": {
         "sectionTitle": "What a scan shows",
@@ -56,6 +57,7 @@
         "verifiedBy": "Verified by",
         "issuedTo": "Issued to",
         "issuedToValue": "A··· S·····",
+        "issuedToFullValue": "Alex Sample",
         "course": "Course",
         "courseValue": "Intro to Sample Course",
         "certificateNumber": "Certificate number",

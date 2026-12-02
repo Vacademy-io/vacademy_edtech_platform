@@ -78,6 +78,30 @@ class CertificateVerificationFullDetailsTest {
                 + "\"verificationShowFullDetails\":" + fullDetails;
     }
 
+    /**
+     * "Issued to" can match the certificate without the rest of the record: the
+     * full-name switch unmasks the name only, never the email or username.
+     */
+    @Test
+    void fullNameAloneUnmasksOnlyTheName() {
+        settings("\"verificationMode\":\"PAGE\",\"verificationShowFullName\":true");
+
+        CertificateVerificationDto dto = service.verify(NUMBER, TOKEN).orElseThrow();
+
+        assertEquals("Alex Quinn Sample", dto.getLearnerName());
+        assertNull(dto.getLearnerUsername());
+        assertNull(dto.getLearnerFirstName());
+        assertNull(dto.getLearnerLastName());
+        assertNull(dto.getLearnerEmail());
+    }
+
+    @Test
+    void fullNameOffKeepsTheMask() {
+        settings("\"verificationMode\":\"PAGE\",\"verificationShowFullName\":false");
+
+        assertEquals("A··· Q···· S·····", service.verify(NUMBER, TOKEN).orElseThrow().getLearnerName());
+    }
+
     @Test
     void masksAndWithholdsTheRecordByDefault() {
         settings("\"verificationMode\":\"PAGE\"");

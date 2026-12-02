@@ -581,6 +581,7 @@ type CertificateConfig = {
     verificationShowCourse?: boolean;
     verificationShowIssueDate?: boolean;
     verificationShowCompletion?: boolean;
+    verificationShowFullName?: boolean;
     verificationMode?: 'PAGE' | 'DOCUMENT';
     verificationDocumentType?: 'HTML' | 'PDF';
     verificationDocumentHtml?: string;
@@ -771,6 +772,8 @@ const CertificatesSettings = () => {
         showCourse: true,
         showIssueDate: true,
         showCompletion: true,
+        // Masked unless the institute turns it on, as it always has been.
+        showFullName: false,
     });
     const [autoStampCode, setAutoStampCode] = useState<boolean>(true);
     const [autoStampNumber, setAutoStampNumber] = useState<boolean>(true);
@@ -1007,6 +1010,7 @@ const CertificatesSettings = () => {
             showCourse: ex.verificationShowCourse !== false,
             showIssueDate: ex.verificationShowIssueDate !== false,
             showCompletion: ex.verificationShowCompletion !== false,
+            showFullName: ex.verificationShowFullName === true,
             // Absent means PAGE. Every institute saved before this existed relies
             // on that, and the backend resolves the same way.
             mode: ex.verificationMode === 'DOCUMENT' ? 'DOCUMENT' : 'PAGE',
@@ -1773,6 +1777,7 @@ const CertificatesSettings = () => {
                 verificationShowCourse: verificationPage.showCourse,
                 verificationShowIssueDate: verificationPage.showIssueDate,
                 verificationShowCompletion: verificationPage.showCompletion,
+                verificationShowFullName: verificationPage.showFullName,
                 verificationMode: verificationPage.mode,
                 verificationDocumentType: verificationPage.documentType,
                 // Omitted rather than blanked when empty: the backend merge
@@ -1842,6 +1847,7 @@ const CertificatesSettings = () => {
                     verificationShowCourse: verificationPage.showCourse,
                     verificationShowIssueDate: verificationPage.showIssueDate,
                     verificationShowCompletion: verificationPage.showCompletion,
+                    verificationShowFullName: verificationPage.showFullName,
                     verificationMode: verificationPage.mode,
                 verificationDocumentType: verificationPage.documentType,
                 // Omitted rather than blanked when empty: the backend merge
