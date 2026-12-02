@@ -288,12 +288,15 @@ export const SlideMaterial = ({
     setSaveDraft,
     isLearnerView = false,
     hidePublishButtons = false,
+    courseReadOnly = false,
     customSaveFunction,
 }: {
     setGetCurrentEditorHTMLContent: (fn: () => string) => void;
     setSaveDraft: (fn: (activeItem: Slide) => Promise<void>) => void;
     isLearnerView?: boolean;
     hidePublishButtons?: boolean;
+    /** Non-admin view: the course is locked for this user (published course, no direct edit). */
+    courseReadOnly?: boolean;
     customSaveFunction?: (slide: Slide) => Promise<void>;
 }) => {
     const { t } = useTranslation('slideEditor');
@@ -2523,7 +2526,11 @@ export const SlideMaterial = ({
                                 }}
                                 fileId={fileId || undefined}
                                 onChange={handleExcalidrawChange}
-                                editable={!viewOnly && activeItem.status !== 'PUBLISHED'}
+                                editable={
+                                    !viewOnly &&
+                                    !courseReadOnly &&
+                                    activeItem.status !== 'PUBLISHED'
+                                }
                                 isSaving={isSaving}
                                 onEditorReady={(state) => {
                                     getCurrentExcalidrawStateRef.current = state;
@@ -4370,6 +4377,8 @@ export const SlideMaterial = ({
         documentQuizFileId,
         // Rebuild the editors as view-only once a lecture is known to be shared.
         lectureReadOnly,
+        // Same for a course that turns out to be locked for this teacher.
+        courseReadOnly,
     ]);
 
     // ⋯ menu entries for the relocated header actions, per slide type.
