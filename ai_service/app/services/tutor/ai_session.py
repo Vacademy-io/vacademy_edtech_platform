@@ -136,14 +136,17 @@ _MODE_DIRECTIONS = {
         "topic in small steps on the whiteboard and check understanding after each."
     ),
     "quiz": (
-        "This is an ORAL QUIZ (a viva). Do not teach first. Each concept is ONE question asked aloud; the learner "
-        "answers in their own words. Order the questions from easier to harder and cover the brief evenly. Put the "
+        "This is an ORAL QUIZ (a viva). Do not teach first. Each concept is ONE question; the learner answers in "
+        "their own words (an open spoken answer, never multiple choice). The question is asked ONCE, in the check "
+        "`prompt`: `say` only announces it in a few words ('Question two.', 'Next, a harder one.') and must not "
+        "contain a question of its own. Order the questions from easier to harder and cover the brief evenly. Put the "
         "model answer and what a full-marks answer must contain in the rubric; the examiner gives the right answer "
         "briefly only after the learner has tried."
     ),
     "interview": (
         "This is a MOCK INTERVIEW. You are the interviewer for the role or situation in the brief. Each concept is ONE "
-        "interview question, realistic for that role, moving from warm-up to harder ones, with one follow-up style "
+        "interview question, asked once in the check `prompt` (`say` only sets it up and never asks a second "
+        "question), realistic for that role, moving from warm-up to harder ones, with one follow-up style "
         "question that asks for a concrete example. The rubric says what a strong answer includes; feedback comes "
         "after the candidate answers. Keep the board minimal: the question and any givens only."
     ),
