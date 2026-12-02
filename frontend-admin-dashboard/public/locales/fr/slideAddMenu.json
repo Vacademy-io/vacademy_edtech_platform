@@ -38,6 +38,7 @@
         "flashcards": { "label": "Cartes mémoire", "description": "Un paquet à réviser : retourner, puis Acquis ou À revoir" },
         "poll": { "label": "Sondage", "description": "Une question, quelques choix ; les apprenants voient les réponses de la classe" },
         "game": { "label": "Jeu", "description": "Un jeu HTML interactif ; le meilleur score est enregistré" },
+        "aiSession": { "label": "Session IA", "description": "Un tuteur IA enseigne, interroge, fait passer un entretien ou joue un rôle avec chaque apprenant" },
         "quiz": { "label": "Quiz", "description": "Diapositive de quiz chronométré" },
         "audio": { "label": "Audio", "description": "Diapositive audio avec lecture" },
         "codeEditor": { "label": "Éditeur de code", "description": "Environnement de code interactif" },

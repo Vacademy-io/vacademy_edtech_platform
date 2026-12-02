@@ -653,3 +653,71 @@ export const downloadTutorInsightsCsv = async (
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
 };
+
+// ── AI session slides (document_slide.type AI_SESSION) ───────────────────────
+
+export type AiSessionPlanStatus = 'READY' | 'COMPILING' | 'FAILED' | 'STALE';
+
+export interface AiSessionReportAttempt {
+    tutor_session_id: string;
+    started_at: string | null;
+    minutes: number;
+    mode: string;
+    score: number | null;
+    passed: boolean | null;
+}
+
+export interface AiSessionReportLearner {
+    user_id: string;
+    name: string;
+    attempts: number;
+    minutes: number;
+    best_score: number | null;
+    latest_score: number | null;
+    passed: boolean;
+    last_at: string | null;
+    sessions: AiSessionReportAttempt[];
+}
+
+export interface AiSessionReport {
+    slide_id: string;
+    /** The published config as the server reads it; null until the slide is published. */
+    config: Record<string, unknown> | null;
+    plan_status: AiSessionPlanStatus | null;
+    plan_error: string | null;
+    totals: {
+        learners: number;
+        attempts: number;
+        minutes: number;
+        average_best_score: number | null;
+        passed: number | null;
+    };
+    learners: AiSessionReportLearner[];
+}
+
+export interface AiSessionTranscriptLine {
+    role: 'teacher' | 'learner';
+    text: string;
+    at: string | null;
+    kind: string | null;
+    score: number | null;
+}
+
+/** Build status, totals and per-learner attempts of one AI session slide (staff only). */
+export const getAiSessionReport = async (slideId: string): Promise<AiSessionReport> => {
+    const res = await authenticatedAxiosInstance.get<AiSessionReport>(
+        `${BASE}/slides/${slideId}/ai-session/report`
+    );
+    return res.data;
+};
+
+/** What was said in one learner attempt of an AI session slide. */
+export const getAiSessionTranscript = async (
+    slideId: string,
+    tutorSessionId: string
+): Promise<{ lines: AiSessionTranscriptLine[] }> => {
+    const res = await authenticatedAxiosInstance.get<{ lines: AiSessionTranscriptLine[] }>(
+        `${BASE}/slides/${slideId}/ai-session/sessions/${tutorSessionId}/transcript`
+    );
+    return res.data;
+};

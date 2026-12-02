@@ -15,6 +15,7 @@
         "quiz": "क्विज़",
         "flashcards": "फ़्लैशकार्ड",
         "poll": "पोल",
-        "game": "खेल"
+        "game": "खेल",
+        "aiSession": "AI सत्र"
     }
 }

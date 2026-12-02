@@ -47,6 +47,7 @@ import {
     Files,
     Cards,
     ChartBar,
+    ChalkboardTeacher,
 } from '@phosphor-icons/react';
 import {
     FLASHCARDS_DOC_TYPE,
@@ -58,6 +59,11 @@ import {
     serializeGameData,
     serializePollData,
 } from '../activity/activity-types';
+import {
+    AI_SESSION_DOC_TYPE,
+    createDefaultAiSessionConfig,
+    serializeAiSessionConfig,
+} from '../ai-session/ai-session-types';
 import {
     DISCUSSION_DOC_TYPE,
     createDefaultDiscussionDataJson,
@@ -329,6 +335,12 @@ export const ChapterSidebarAddButton = () => {
                 value: 'game',
                 icon: <GameController className="size-4 text-primary-500" />,
                 description: t('menu.game.description'),
+            },
+            {
+                label: t('menu.aiSession.label'),
+                value: 'ai-session',
+                icon: <ChalkboardTeacher className="size-4 text-primary-500" />,
+                description: t('menu.aiSession.description'),
             },
             {
                 label: t('menu.quiz.label'),
@@ -920,22 +932,29 @@ export const ChapterSidebarAddButton = () => {
 
             case 'flashcards':
             case 'poll':
-            case 'game': {
+            case 'game':
+            case 'ai-session': {
                 // Flashcards / Poll / Game: a DOCUMENT slide whose data is the deck, the
                 // poll or the game page as JSON (see activity/activity-types.ts). Created
                 // as a draft-ready slide; the teacher fills it in, then saves or publishes.
+                // AI session: same storage, the JSON is the session config
+                // (see ai-session/ai-session-types.ts).
                 const docType =
                     value === 'flashcards'
                         ? FLASHCARDS_DOC_TYPE
                         : value === 'poll'
                           ? POLL_DOC_TYPE
-                          : GAME_DOC_TYPE;
+                          : value === 'ai-session'
+                            ? AI_SESSION_DOC_TYPE
+                            : GAME_DOC_TYPE;
                 const data =
                     docType === FLASHCARDS_DOC_TYPE
                         ? createDefaultFlashcardsDataJson()
                         : docType === POLL_DOC_TYPE
                           ? serializePollData(createDefaultPollData())
-                          : serializeGameData(createDefaultGameData());
+                          : docType === AI_SESSION_DOC_TYPE
+                            ? serializeAiSessionConfig(createDefaultAiSessionConfig())
+                            : serializeGameData(createDefaultGameData());
                 try {
                     const slideId = crypto.randomUUID();
                     const uniqueTitle = generateUniqueDocumentSlideTitle(items || [], docType);

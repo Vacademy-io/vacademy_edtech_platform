@@ -28,6 +28,7 @@ export const SLIDE_TYPE_NAMES = {
     FLASHCARDS: 'Flashcards',
     POLL: 'Poll',
     GAME: 'Game',
+    AI_SESSION: 'AI session',
 
     // Video types
     VIDEO: 'Video',
@@ -57,6 +58,7 @@ const SLIDE_TYPE_NAME_KEYS: Record<keyof typeof SLIDE_TYPE_NAMES, string> = {
     FLASHCARDS: 'types.flashcards',
     POLL: 'types.poll',
     GAME: 'types.game',
+    AI_SESSION: 'types.aiSession',
     VIDEO: 'types.video',
     AUDIO: 'types.audio',
     QUESTION: 'types.question',
@@ -98,6 +100,7 @@ export function getSlideTypeForNaming(slide: Partial<Slide>, t?: TFunction): str
             case 'FLASHCARDS':
             case 'POLL':
             case 'GAME':
+            case 'AI_SESSION':
                 return translateSlideType(docType, t);
             default:
                 return translateSlideType('DOC', t);
@@ -195,6 +198,7 @@ export function generateUniqueDocumentSlideTitle(
         case 'FLASHCARDS':
         case 'POLL':
         case 'GAME':
+        case 'AI_SESSION':
             slideTypeKey = documentType;
             break;
         default:

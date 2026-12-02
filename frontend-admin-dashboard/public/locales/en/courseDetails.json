@@ -51,6 +51,7 @@
         "flashcards": "Flashcards",
         "poll": "Poll",
         "game": "Game",
+        "aiSession": "AI session",
         "question": "Question",
         "quiz": "Quiz",
         "assignment": "Assignment",

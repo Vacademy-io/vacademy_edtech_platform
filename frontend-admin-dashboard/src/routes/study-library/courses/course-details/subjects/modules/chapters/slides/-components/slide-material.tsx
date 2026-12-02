@@ -91,6 +91,11 @@ import { EngagementToggle } from './activity/engagement-toggle';
 import { FlashcardsSlideEditor } from './activity/flashcards-slide-editor';
 import { PollSlideEditor } from './activity/poll-slide-editor';
 import { GameSlideEditor } from './activity/game-slide-editor';
+import { AiSessionSlideEditor } from './ai-session/ai-session-slide-editor';
+import {
+    AI_SESSION_TYPE_NAME,
+    isAiSessionDocType,
+} from './ai-session/ai-session-types';
 import { CodeEditorSlide } from './code-editor-slide';
 import { SplitScreenSlide } from './split-screen-slide';
 import { getTokenFromCookie, getTokenDecodedData, getUserRoles } from '@/lib/auth/sessionUtility';
@@ -2749,6 +2754,19 @@ export const SlideMaterial = ({
                 return;
             }
 
+            if (isAiSessionDocType(documentType)) {
+                // AI session: the session config is JSON in document_slide.data, edited in
+                // place; the header Save Draft / Publish persist it (same contract as Poll).
+                setContent(
+                    <AiSessionSlideEditor
+                        key={`ai-session-${activeItem.id}-${historyRestoreKeyRef.current}`}
+                        slide={activeItem}
+                        isEditable={!viewOnly}
+                    />
+                );
+                return;
+            }
+
             if (isActivityDocType(documentType)) {
                 // Flashcards / Poll / Game: JSON in document_slide.data, edited in place;
                 // the header Save Draft / Publish persist it (same contract as Discussion).
@@ -3756,6 +3774,7 @@ export const SlideMaterial = ({
                     activeItem?.document_slide?.type == DISCUSSION_DOC_TYPE ||
                     activeItem?.document_slide?.type == SPREADSHEET_DOC_TYPE ||
                     (!!activeItem?.document_slide && isActivityDocType(activeItem.document_slide.type)) ||
+                    (!!activeItem?.document_slide && isAiSessionDocType(activeItem.document_slide.type)) ||
                     activeItem?.document_slide?.type?.startsWith('SPLIT_'))
             ) {
                 try {
@@ -3783,6 +3802,8 @@ export const SlideMaterial = ({
                                       ? 'Discussion'
                                     : activeItem.document_slide.type === SPREADSHEET_DOC_TYPE
                                       ? 'Spreadsheet'
+                                    : isAiSessionDocType(activeItem.document_slide.type)
+                                      ? AI_SESSION_TYPE_NAME
                                     : isActivityDocType(activeItem.document_slide.type)
                                       ? activityTypeName(activeItem.document_slide.type)
                                     : activeItem.document_slide.type?.startsWith('SPLIT_')
@@ -3825,6 +3846,8 @@ export const SlideMaterial = ({
                                   ? 'Discussion'
                                 : activeItem.document_slide.type === SPREADSHEET_DOC_TYPE
                                   ? 'Spreadsheet'
+                                : isAiSessionDocType(activeItem.document_slide.type)
+                                  ? AI_SESSION_TYPE_NAME
                                 : isActivityDocType(activeItem.document_slide.type)
                                   ? activityTypeName(activeItem.document_slide.type)
                                 : activeItem.document_slide.type?.startsWith('SPLIT_')
@@ -4162,6 +4185,7 @@ export const SlideMaterial = ({
                     activeItem?.document_slide?.type === DISCUSSION_DOC_TYPE ||
                     activeItem?.document_slide?.type === SPREADSHEET_DOC_TYPE ||
                     (!!activeItem?.document_slide && isActivityDocType(activeItem.document_slide.type)) ||
+                    (!!activeItem?.document_slide && isAiSessionDocType(activeItem.document_slide.type)) ||
                     activeItem?.document_slide?.type?.startsWith('SPLIT_'))
             ) {
                 // For interactive slides, check if we have valid data
@@ -4184,6 +4208,8 @@ export const SlideMaterial = ({
                                   ? 'Discussion'
                                 : activeItem.document_slide.type === SPREADSHEET_DOC_TYPE
                                   ? 'Spreadsheet'
+                                : isAiSessionDocType(activeItem.document_slide.type)
+                                  ? AI_SESSION_TYPE_NAME
                                 : isActivityDocType(activeItem.document_slide.type)
                                   ? activityTypeName(activeItem.document_slide.type)
                                 : activeItem.document_slide.type?.startsWith('SPLIT_')
@@ -4767,6 +4793,7 @@ export const SlideMaterial = ({
                                             activeItem?.document_slide?.type === DISCUSSION_DOC_TYPE ||
                                             activeItem?.document_slide?.type === SPREADSHEET_DOC_TYPE ||
                                             (!!activeItem?.document_slide && isActivityDocType(activeItem.document_slide.type)) ||
+                                            (!!activeItem?.document_slide && isAiSessionDocType(activeItem.document_slide.type)) ||
                                             activeItem?.source_type === 'QUESTION' ||
                                             activeItem?.source_type === 'ASSIGNMENT' ||
                                             activeItem?.source_type === 'QUIZ' ||
@@ -5150,6 +5177,7 @@ export const SlideMaterial = ({
                               // SPREADSHEET: toolbar + tall grid; page-scroll reveals it.
                               activeItem?.document_slide?.type === SPREADSHEET_DOC_TYPE ||
                               (!!activeItem?.document_slide && isActivityDocType(activeItem.document_slide.type)) ||
+                              (!!activeItem?.document_slide && isAiSessionDocType(activeItem.document_slide.type)) ||
                               activeItem?.source_type === 'ASSIGNMENT' ||
                               // VIDEO / HTML_VIDEO stack the player on top of a
                               // timeline, add-question form and questions list
