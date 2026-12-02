@@ -872,5 +872,11 @@
         "coachingThemes": "Recurring coaching themes",
         "topObjections": "Objections the team hits most",
         "handled": "handled {{handled}}/{{total}}"
+    },
+    "teamPicker": {
+        "allTeams": "All my teams",
+        "myTeamFallback": "My team",
+        "myTeamSuffix": "{{name}} (my team)",
+        "ariaLabel": "Filter by team"
     }
 }
