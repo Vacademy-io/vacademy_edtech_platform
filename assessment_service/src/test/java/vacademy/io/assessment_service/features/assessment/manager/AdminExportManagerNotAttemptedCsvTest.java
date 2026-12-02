@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.ResponseEntity;
 import vacademy.io.assessment_service.features.assessment.dto.AssessmentUserFilter;
 import vacademy.io.assessment_service.features.assessment.dto.batch_pending.EnrolledLearnerDto;
+import vacademy.io.assessment_service.features.assessment.dto.export.ExportProfileColumn;
 import vacademy.io.assessment_service.features.assessment.dto.export.ResultExportColumnsDto;
 import vacademy.io.assessment_service.features.assessment.enums.UserRegistrationSources;
 import vacademy.io.assessment_service.features.assessment.repository.AssessmentInstituteMappingRepository;
@@ -75,6 +76,29 @@ class AdminExportManagerNotAttemptedCsvTest {
 
         assertThat(lines[0]).isEqualTo(HEADER);
         assertThat(lines[1]).isEqualTo("Aadya Saxena,aadya@example.com,+919999999999,aadya01,Class 10 A");
+    }
+
+    @Test
+    void addsTheTickedProfileColumnsSoAParentCanBeReached() {
+        when(notAttemptedLearnerService.findNotAttempted(eq(ASSESSMENT_ID), eq(INSTITUTE_ID), any()))
+                .thenReturn(List.of(new EnrolledLearnerDto(
+                        "u1", "Aadya Saxena", "batch-1", "aadya@example.com", "+919999999999", "aadya01")));
+        when(adminCoreServiceClient.getBatchNames(anyList())).thenReturn(Map.of("batch-1", "Class 10 A"));
+        when(adminCoreServiceClient.getLearnerExportFields(eq(INSTITUTE_ID), eq(List.of("u1")),
+                eq(List.of("PARENTS_MOBILE_NUMBER")), eq(List.of("cf-roll"))))
+                .thenReturn(new AdminCoreServiceClient.LearnerExportFields(
+                        Map.of("u1", Map.of("PARENTS_MOBILE_NUMBER", "+918888888888")),
+                        Map.of("u1", Map.of("cf-roll", "42"))));
+
+        AssessmentUserFilter filter = pendingBatchFilter();
+        filter.setSystemFieldColumns(List.of(new ExportProfileColumn("PARENTS_MOBILE_NUMBER", "Parent Mobile")));
+        filter.setLearnerCustomFieldColumns(List.of(new ExportProfileColumn("cf-roll", "Roll No")));
+
+        String[] lines = exportLines(filter);
+
+        assertThat(lines[0]).isEqualTo(HEADER + ",Parent Mobile,Roll No");
+        assertThat(lines[1]).isEqualTo(
+                "Aadya Saxena,aadya@example.com,+919999999999,aadya01,Class 10 A,+918888888888,42");
     }
 
     @Test

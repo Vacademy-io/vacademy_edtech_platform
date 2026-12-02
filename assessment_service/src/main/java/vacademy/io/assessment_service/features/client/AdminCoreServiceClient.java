@@ -651,6 +651,70 @@ public class AdminCoreServiceClient {
         return out;
     }
 
+    /**
+     * Learner profile columns for an export, keyed by user id: {@code systemFields} by
+     * system-field key (CITY, FATHER_NAME, …), {@code customFields} by custom_fields.id.
+     */
+    @com.fasterxml.jackson.annotation.JsonIgnoreProperties(ignoreUnknown = true)
+    public record LearnerExportFields(
+            @com.fasterxml.jackson.annotation.JsonProperty("system_fields") Map<String, Map<String, String>> systemFields,
+            @com.fasterxml.jackson.annotation.JsonProperty("custom_fields") Map<String, Map<String, String>> customFields) {
+        public static LearnerExportFields empty() {
+            return new LearnerExportFields(new HashMap<>(), new HashMap<>());
+        }
+    }
+
+    /**
+     * Learners per export-fields call. Small enough that each admin_core call is a few
+     * quick indexed reads on the replica; the chunks go one after another, never in
+     * parallel, so a big sheet is a steady trickle rather than a burst.
+     */
+    private static final int EXPORT_FIELDS_CHUNK = 500;
+
+    /**
+     * The system fields and institute custom-field answers the admin ticked, for every
+     * learner in a CSV export. Like {@link #getEnrollmentNumbers} this does NOT swallow
+     * failures: a sheet whose City column is silently blank reads as "nobody filled in a
+     * city", so the admin must be told the export could not be completed instead.
+     */
+    public LearnerExportFields getLearnerExportFields(String instituteId, List<String> userIds,
+                                                      List<String> systemFieldKeys, List<String> customFieldIds) {
+        LearnerExportFields out = LearnerExportFields.empty();
+        boolean nothingAsked = (systemFieldKeys == null || systemFieldKeys.isEmpty())
+                && (customFieldIds == null || customFieldIds.isEmpty());
+        if (instituteId == null || instituteId.isBlank() || userIds == null || userIds.isEmpty() || nothingAsked) {
+            return out;
+        }
+        List<String> ids = userIds.stream().filter(StringUtils::hasText).distinct().toList();
+        for (int from = 0; from < ids.size(); from += EXPORT_FIELDS_CHUNK) {
+            List<String> chunk = new ArrayList<>(ids.subList(from, Math.min(ids.size(), from + EXPORT_FIELDS_CHUNK)));
+            Map<String, Object> body = new HashMap<>();
+            body.put("institute_id", instituteId);
+            body.put("user_ids", chunk);
+            body.put("system_field_keys", systemFieldKeys == null ? List.of() : systemFieldKeys);
+            body.put("custom_field_ids", customFieldIds == null ? List.of() : customFieldIds);
+            try {
+                ResponseEntity<String> response = internalClientUtils.makeHmacRequest(
+                        clientName, "POST", adminCoreServiceBaseUrl,
+                        "/admin-core-service/internal/learner/v1/export-fields", body);
+                if (response.getStatusCode() != HttpStatus.OK) {
+                    throw new VacademyException("admin-core answered " + response.getStatusCode());
+                }
+                if (StringUtils.hasText(response.getBody())) {
+                    LearnerExportFields part = objectMapper.readValue(response.getBody(), LearnerExportFields.class);
+                    if (part.systemFields() != null) out.systemFields().putAll(part.systemFields());
+                    if (part.customFields() != null) out.customFields().putAll(part.customFields());
+                }
+            } catch (Exception e) {
+                log.warn("Export-fields lookup failed for institute {} ({} users): {}",
+                        instituteId, chunk.size(), e.getMessage());
+                throw new VacademyException(
+                        "Could not load the learners' profile fields right now. Please try again, or untick the profile and custom fields to export without them.");
+            }
+        }
+        return out;
+    }
+
     /** admin_core refuses more batches than this in one enrolment lookup. */
     private static final int ENROLLMENT_BATCH_CHUNK = 200;
 
