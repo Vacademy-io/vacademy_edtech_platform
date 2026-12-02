@@ -10,6 +10,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import vacademy.io.assessment_service.features.assessment.service.aireport.PerformanceRemarks;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import vacademy.io.assessment_service.features.assessment.dto.AssessmentUserFilter;
@@ -438,10 +439,18 @@ public class AdminExportManager {
         ProfileColumns profile = loadProfileColumns(instituteId, filter,
                 participants.stream().map(ResultExportRowDto::getUserId).toList());
 
+        // The institute's performance remarks add a Remark column right after Percentage;
+        // an institute that set none gets exactly the sheet it had before.
+        PerformanceRemarks remarks = performanceRemarksOrNone(instituteId);
+        List<String> baseHeaders = new ArrayList<>(RESULT_EXPORT_BASE_HEADERS);
+        if (remarks.isConfigured()) {
+            baseHeaders.add(baseHeaders.indexOf("Percentage") + 1, remarkHeader(customColumns));
+        }
+
         StringBuilder csv = new StringBuilder();
-        csv.append(String.join(",", RESULT_EXPORT_BASE_HEADERS));
+        csv.append(String.join(",", baseHeaders));
         customColumns.forEach(column -> csv.append(",").append(escapeCsvField(column.header())));
-        List<String> writtenHeaders = new ArrayList<>(RESULT_EXPORT_BASE_HEADERS);
+        List<String> writtenHeaders = new ArrayList<>(baseHeaders);
         customColumns.forEach(column -> writtenHeaders.add(column.header()));
         appendProfileHeaders(csv, profile, writtenHeaders);
         csv.append("\n");
@@ -501,8 +510,13 @@ public class AdminExportManager {
                     .append(escapeCsvField(batch)).append(",")
                     .append(obtained).append(",")
                     .append(totalMarks).append(",")
-                    .append(pct).append(",")
-                    .append(ranks[i]).append(",")
+                    .append(pct).append(",");
+            if (remarks.isConfigured()) {
+                // No score yet (marking pending) gets no remark, not the 0% one.
+                String remark = p.getScore() != null ? remarks.remarkFor(obtained, totalMarks) : null;
+                csv.append(escapeCsvField(remark)).append(",");
+            }
+            csv.append(ranks[i]).append(",")
                     .append(escapeCsvField(duration)).append(",")
                     .append(escapeCsvField(attemptDate));
 
@@ -519,6 +533,23 @@ public class AdminExportManager {
                 .header("Content-Disposition", "attachment; filename=\"results.csv\"")
                 .header("Content-Type", "text/plain")
                 .body(csv.toString().getBytes(StandardCharsets.UTF_8));
+    }
+
+    /** The institute's performance remarks for the results CSV; none when unset or unreadable. */
+    private PerformanceRemarks performanceRemarksOrNone(String instituteId) {
+        try {
+            PerformanceRemarks remarks = adminCoreServiceClient.getPerformanceRemarks(instituteId);
+            return remarks != null ? remarks : PerformanceRemarks.NONE;
+        } catch (Exception e) {
+            log.warn("Performance remarks unavailable for institute {}: {}", instituteId, e.getMessage());
+            return PerformanceRemarks.NONE;
+        }
+    }
+
+    /** "Remark", unless a registration-form column already uses that header. */
+    private static String remarkHeader(List<ExportCustomFieldColumn> customColumns) {
+        boolean taken = customColumns.stream().anyMatch(column -> "remark".equalsIgnoreCase(column.header()));
+        return taken ? "Performance Remark" : "Remark";
     }
 
     /**

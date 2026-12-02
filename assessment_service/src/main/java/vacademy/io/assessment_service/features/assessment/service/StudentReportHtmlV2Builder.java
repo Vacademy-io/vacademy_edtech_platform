@@ -157,6 +157,12 @@ public class StudentReportHtmlV2Builder {
         private final boolean hideYourAnswer;
         private final boolean hideCorrectAnswer;
         private final boolean hideExplanation;
+        /**
+         * The institute's performance remarks (Settings → Assessment). When set, the
+         * PERFORMANCE card shows the remark for the student's marks instead of the
+         * percentile label; null or none set keeps the percentile label.
+         */
+        private final vacademy.io.assessment_service.features.assessment.service.aireport.PerformanceRemarks performanceRemarks;
     }
 
     // ------------------------------------------------------------------ entry
@@ -388,8 +394,16 @@ public class StudentReportHtmlV2Builder {
                 participants != null ? "out of " + participants + " students" : "");
         appendStatCard(sb, GREEN, "PERCENTILE", percentile != null ? fmt(percentile) : "-",
                 "of class scored below you");
-        String tag = performanceTag(percentile);
-        appendStatCard(sb, performanceColor(percentile), "PERFORMANCE", tag, "based on percentile");
+        var remarks = in.getPerformanceRemarks();
+        if (remarks != null && remarks.isConfigured()) {
+            String remark = remarks.remarkFor(marks, totalMarks);
+            Double percent = marks != null && totalMarks != null && totalMarks > 0 ? marks * 100.0 / totalMarks : null;
+            appendStatCard(sb, performanceColor(percent), "PERFORMANCE",
+                    remark != null ? esc(remark) : "-", "based on your marks");
+        } else {
+            String tag = performanceTag(percentile);
+            appendStatCard(sb, performanceColor(percentile), "PERFORMANCE", tag, "based on percentile");
+        }
         sb.append("</tr></table>");
     }
 
@@ -397,7 +411,10 @@ public class StudentReportHtmlV2Builder {
         sb.append("<td><div class=\"stat\">");
         sb.append("<div class=\"stat-accent\" style=\"background-color: ").append(accentColor).append(";\"></div>");
         sb.append("<div class=\"stat-label\">").append(label).append("</div>");
-        sb.append("<div class=\"stat-value\"").append(value.length() > 8 ? " style=\"font-size: 17px; padding-top: 5px;\"" : "")
+        // A long institute remark ("Needs Improvement") drops to a smaller size so it stays in the card.
+        String size = value.length() > 18 ? " style=\"font-size: 13px; padding-top: 7px;\""
+                : value.length() > 8 ? " style=\"font-size: 17px; padding-top: 5px;\"" : "";
+        sb.append("<div class=\"stat-value\"").append(size)
                 .append(">").append(value).append("</div>");
         sb.append("<div class=\"stat-sub\">").append(sub.isEmpty() ? "&nbsp;" : sub).append("</div>");
         sb.append("</div></td>");
