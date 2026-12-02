@@ -45,8 +45,18 @@ public class AssessmentScoreClient {
         this.clientName = clientName;
     }
 
-    /** One learner's best final result on one assessment. */
-    public record AssessmentScore(Double bestPercent, long finalAttempts, long heldAttempts) {
+    /**
+     * One learner's best final result on one assessment.
+     *
+     * @param bestMarks marks of the best final attempt; null when there is none
+     * @param maxMarks  the assessment's maximum marks; null when it has none
+     */
+    public record AssessmentScore(Double bestPercent, long finalAttempts, long heldAttempts,
+                                  Double bestMarks, Double maxMarks) {
+
+        public AssessmentScore(Double bestPercent, long finalAttempts, long heldAttempts) {
+            this(bestPercent, finalAttempts, heldAttempts, null, null);
+        }
     }
 
     /**
@@ -81,16 +91,21 @@ public class AssessmentScoreClient {
                 if (userId == null || assessmentId == null) {
                     continue;
                 }
-                JsonNode percent = row.path("best_percent");
                 out.computeIfAbsent(userId, k -> new HashMap<>()).put(assessmentId, new AssessmentScore(
-                        percent.isNumber() ? percent.asDouble() : null,
+                        numberOrNull(row.path("best_percent")),
                         row.path("final_attempts").asLong(0),
-                        row.path("held_attempts").asLong(0)));
+                        row.path("held_attempts").asLong(0),
+                        numberOrNull(row.path("best_marks")),
+                        numberOrNull(row.path("max_marks"))));
             }
             return out;
         } catch (Exception e) {
             log.warn("[certificate] assessment scores failed: {}", e.getMessage());
             return null;
         }
+    }
+
+    private static Double numberOrNull(JsonNode node) {
+        return node.isNumber() ? node.asDouble() : null;
     }
 }

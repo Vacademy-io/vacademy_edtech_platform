@@ -12,6 +12,7 @@ import vacademy.io.admin_core_service.features.certificate.dto.ResolvedCertifica
 import vacademy.io.admin_core_service.features.quiz_results.service.QuizResultsService;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -167,7 +168,7 @@ public class CertificateCriteriaEvaluator {
         }
 
         ScoreInputs inputs = scoreRequired
-                ? loadScoreInputs(packageSessionId, criteria, completionByUser)
+                ? loadScoreInputs(packageSessionId, criteria, completionByUser.keySet())
                 : null;
 
         for (Map.Entry<String, Double> entry : completionByUser.entrySet()) {
@@ -204,13 +205,13 @@ public class CertificateCriteriaEvaluator {
     }
 
     private ScoreInputs loadScoreInputs(String packageSessionId, CertificateCriteriaDto criteria,
-                                        Map<String, Double> completionByUser) {
+                                        Collection<String> userIds) {
         ScoreInputs inputs = new ScoreInputs();
         inputs.tests = testsInRule(criteria, criteriaDao.findTests(List.of(packageSessionId)));
         if (inputs.tests.isEmpty()) {
             return inputs;
         }
-        String singleUser = completionByUser.size() == 1 ? completionByUser.keySet().iterator().next() : null;
+        String singleUser = userIds.size() == 1 ? userIds.iterator().next() : null;
 
         boolean hasQuiz = inputs.tests.stream()
                 .anyMatch(t -> CertificateCriteriaDto.TYPE_QUIZ.equals(t.getType()));
@@ -226,7 +227,7 @@ public class CertificateCriteriaEvaluator {
                 .toList();
         if (!assessmentIds.isEmpty()) {
             inputs.assessmentScores = assessmentScoreClient.fetchBestScores(
-                    new ArrayList<>(completionByUser.keySet()), assessmentIds);
+                    new ArrayList<>(userIds), assessmentIds);
         }
         return inputs;
     }
@@ -345,6 +346,73 @@ public class CertificateCriteriaEvaluator {
         result.setTestsRequired(required);
         result.setAverageScorePercent(averagePercent);
         result.setScoreMet(met);
+    }
+
+    // ------------------------------------------------------------------ printed score
+
+    /**
+     * A learner's marks summed over several tests, for the score printed on a certificate.
+     *
+     * @param obtained marks the learner earned
+     * @param total    the maximum marks of the same tests; always above zero
+     */
+    public record ScoreTotals(double obtained, double total) {
+        /** One decimal, e.g. 83.3. */
+        public double percent() {
+            return Math.round(obtained * 1000.0 / total) / 10.0;
+        }
+    }
+
+    /**
+     * The learner's marks over the tests the course's score rule counts - every live quiz and
+     * assessment in the batch when the course is earned by progress alone - for printing on
+     * the certificate.
+     *
+     * <p>Same marks the rule judges: the best attempt per test, and for assessments only
+     * released results. Only tests the learner has such a mark in are summed, so a test they
+     * never took does not drag the printed score down.
+     *
+     * @return null when there is nothing to print: no test, nothing attempted, every result
+     *         still held, or assessment marks could not be fetched (a partial total would
+     *         print a wrong score)
+     */
+    public ScoreTotals scoreTotals(String packageSessionId, String userId, CertificateCriteriaDto criteria) {
+        if (packageSessionId == null || userId == null) {
+            return null;
+        }
+        ScoreInputs inputs = loadScoreInputs(packageSessionId, requiresScore(criteria) ? criteria : null,
+                List.of(userId));
+        double obtained = 0;
+        double total = 0;
+        Set<String> countedAssessments = new HashSet<>();
+        for (CertificateTestOptionDto test : inputs.tests) {
+            Double marks;
+            Double max;
+            if (CertificateCriteriaDto.TYPE_QUIZ.equals(test.getType())) {
+                QuizResultsService.QuizBestScore quiz = inputs.quizScores
+                        .getOrDefault(test.getSlideId(), Map.of()).get(userId);
+                marks = quiz != null ? quiz.bestMarks() : null;
+                max = quiz != null ? quiz.totalMarks() : null;
+            } else {
+                if (inputs.assessmentScores == null) {
+                    return null;
+                }
+                // Two slides can launch the same assessment; its marks count once.
+                if (!countedAssessments.add(test.getAssessmentId())) {
+                    continue;
+                }
+                AssessmentScoreClient.AssessmentScore score = inputs.assessmentScores
+                        .getOrDefault(userId, Map.of()).get(test.getAssessmentId());
+                boolean released = score != null && score.finalAttempts() > 0;
+                marks = released ? score.bestMarks() : null;
+                max = released ? score.maxMarks() : null;
+            }
+            if (marks != null && max != null && max > 0) {
+                obtained += marks;
+                total += max;
+            }
+        }
+        return total > 0 ? new ScoreTotals(obtained, total) : null;
     }
 
     private static Set<String> toSet(List<String> values) {
