@@ -17,6 +17,7 @@ import {
     type CourseTokenSource,
 } from '../../-utils/course-html-tokens';
 import { instructorPhotoIds, usesInstructorsToken } from '../../-utils/course-template-content';
+import { embedUrlOf, previewVideoOf } from '../../$courseId/-utils/course-page-content';
 
 /** Fired for data-vacademy="enrol" on a course page; CourseDetailsPage opens its enrolment flow. */
 export const OPEN_COURSE_ENROLLMENT_EVENT = 'openCourseEnrollment';
@@ -46,7 +47,15 @@ export const OPEN_COURSE_ENROLLMENT_EVENT = 'openCourseEnrollment';
  * `{{course.title}}`, `{{course.price}}`, `{{course.image}}` … are filled in
  * first, so ONE designed html `details` page serves every course. Image tokens
  * are media ids and go through media-service like the typed hero's do.
+ * `{{course.video_html}}` leaves a placeholder for the course's preview video;
+ * a course without a playable one renders neither it nor its
+ * `{{#course.video_html}}` section.
  */
+type CourseVideoSource = { kind: 'file' | 'embed'; src: string };
+type CourseVideoMount = CourseVideoSource & { el: HTMLElement };
+
+const usesVideoToken = (html: string): boolean => /\{\{\s*course\.video_html\s*\}\}/.test(html);
+
 export const HtmlPageSection = ({
     html,
     css,
@@ -69,6 +78,7 @@ export const HtmlPageSection = ({
     const navigateRef = useRef(navigate);
     navigateRef.current = navigate;
     const [videoMounts, setVideoMounts] = useState<HtmlVideoMount[]>([]);
+    const [courseVideo, setCourseVideo] = useState<CourseVideoMount | null>(null);
     // Course tokens are filled from a snapshot; the effect keys on the course id
     // + html so a course switch re-renders without depending on object identity.
     const courseRef = useRef(courseData);
@@ -80,6 +90,9 @@ export const HtmlPageSection = ({
     const instructorsKey = usesInstructorsToken(html || '')
         ? (courseData?.instructors ?? []).map((i) => `${i.name}:${i.profilePicId ?? ''}`).join('|')
         : '';
+
+    // Only a page with a video spot re-fills when the course's video changes.
+    const videoKey = usesVideoToken(html || '') ? courseData?.courseMediaRaw || '' : '';
 
     useEffect(() => {
         const host = hostRef.current;
@@ -127,7 +140,7 @@ export const HtmlPageSection = ({
                     break; // 'scroll' is handled inside the shadow root
             }
         };
-        const render = (markup: string) => {
+        const render = (markup: string, videoSrc?: CourseVideoSource | null) => {
             if (cancelled) return;
             // Returns a teardown that removes the delegated listener — without it,
             // every re-render would stack another one on the same root.
@@ -140,6 +153,13 @@ export const HtmlPageSection = ({
             const mounts = host.shadowRoot ? collectVideoMounts(host.shadowRoot) : [];
             mounts.forEach((m) => m.el.replaceChildren());
             setVideoMounts(mounts);
+            const spot = host.shadowRoot?.querySelector<HTMLElement>('[data-vacademy="course-video"]');
+            if (spot && videoSrc) {
+                spot.replaceChildren();
+                setCourseVideo({ ...videoSrc, el: spot });
+            } else {
+                setCourseVideo(null);
+            }
         };
         const course = courseRef.current;
         const source = html || '';
@@ -149,22 +169,36 @@ export const HtmlPageSection = ({
             const rawTokens = buildCourseTokens(course);
             const mediaKeys = courseTokenMediaKeys(source).filter((k) => rawTokens[k]);
             const photoIds = instructorPhotoIds(source, course.instructors);
-            if (mediaKeys.length === 0 && photoIds.length === 0) {
-                render(applyCourseTokens(source, rawTokens));
+            const video = usesVideoToken(source) ? previewVideoOf(course.courseMediaRaw) : null;
+            const embed = video ? embedUrlOf(video, false) : null;
+            const readyVideo: CourseVideoSource | null = embed
+                ? { kind: 'embed', src: embed }
+                : video?.kind === 'url'
+                  ? { kind: 'file', src: video.url }
+                  : null;
+            const videoFileId = video?.kind === 'file' ? video.id : '';
+            if (mediaKeys.length === 0 && photoIds.length === 0 && !videoFileId) {
+                render(applyCourseTokens(source, rawTokens), readyVideo);
             } else {
                 // Media ids → public URLs (direct URLs pass through unchanged).
                 const resolve = (id: string) => getPublicUrlWithoutLogin(id).catch(() => '');
                 Promise.all([
                     Promise.all(mediaKeys.map((k) => resolve(rawTokens[k]))),
                     Promise.all(photoIds.map(resolve)),
-                ]).then(([urls, photoUrls]) => {
+                    videoFileId ? resolve(videoFileId) : Promise.resolve(''),
+                ]).then(([urls, photoUrls, videoUrl]) => {
                     const photos = Object.fromEntries(photoIds.map((id, i) => [id, photoUrls[i] || '']));
                     const tokens = buildCourseTokens(course, photos);
                     courseTokenMediaKeys(source).forEach((k) => {
                         const at = mediaKeys.indexOf(k);
                         tokens[k] = at >= 0 ? urls[at] || '' : '';
                     });
-                    render(applyCourseTokens(source, tokens));
+                    const videoSrc: CourseVideoSource | null = videoUrl
+                        ? { kind: 'file', src: videoUrl }
+                        : readyVideo;
+                    // An uploaded video whose address cannot be fetched hides the section.
+                    if (!videoSrc) tokens.video_html = '';
+                    render(applyCourseTokens(source, tokens), videoSrc);
                 });
             }
         }
@@ -172,8 +206,9 @@ export const HtmlPageSection = ({
             cancelled = true;
             teardown?.();
             setVideoMounts([]);
+            setCourseVideo(null);
         };
-    }, [html, css, siteCss, tagName, courseId, instructorsKey]);
+    }, [html, css, siteCss, tagName, courseId, instructorsKey, videoKey]);
 
     return (
         <>
@@ -185,6 +220,24 @@ export const HtmlPageSection = ({
                     `${i}-${m.src}`,
                 ),
             )}
+            {courseVideo &&
+                createPortal(
+                    courseVideo.kind === 'file' ? (
+                        <PlainVideoPlayer src={courseVideo.src} title={courseData?.title} paddingBottom="56.25%" />
+                    ) : (
+                        <div className="course-video-embed">
+                            <iframe
+                                src={courseVideo.src}
+                                title={courseData?.title}
+                                loading="lazy"
+                                allow="encrypted-media; picture-in-picture; fullscreen"
+                                allowFullScreen
+                            />
+                        </div>
+                    ),
+                    courseVideo.el,
+                    courseVideo.src,
+                )}
         </>
     );
 };

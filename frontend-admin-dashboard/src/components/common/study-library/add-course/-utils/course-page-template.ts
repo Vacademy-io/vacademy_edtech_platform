@@ -50,6 +50,8 @@ export const COURSE_TEMPLATE_LABELS = [
     { key: 'about', label: 'About heading' },
     { key: 'points_heading', label: 'Heading above the framework card points' },
     { key: 'takeaway', label: 'Text before the framework card takeaway' },
+    { key: 'video_eyebrow', label: 'Small line above the course video heading' },
+    { key: 'video', label: 'Course video heading (shows only when the course has a video)' },
     { key: 'who', label: 'Who it is for heading' },
     { key: 'testimonials_eyebrow', label: 'Small line above the Testimonials heading' },
     { key: 'testimonials', label: 'Testimonials heading' },

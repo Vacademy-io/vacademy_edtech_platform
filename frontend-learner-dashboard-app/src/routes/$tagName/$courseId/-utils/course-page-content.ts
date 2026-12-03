@@ -104,10 +104,14 @@ export const previewVideoOf = (raw: unknown): PreviewVideo | null => {
   return fromUrl(value);
 };
 
-/** The embeddable address of a YouTube / Vimeo preview (autoplay once opened). */
-export const embedUrlOf = (video: PreviewVideo): string | null => {
-  if (video.kind === "youtube") return `https://www.youtube-nocookie.com/embed/${video.id}?autoplay=1&rel=0`;
-  if (video.kind === "vimeo") return `https://player.vimeo.com/video/${video.id}?autoplay=1`;
+/**
+ * The embeddable address of a YouTube / Vimeo preview. Autoplays by default
+ * (a preview opened by a click); a video sitting in the page passes false.
+ */
+export const embedUrlOf = (video: PreviewVideo, autoplay = true): string | null => {
+  const auto = autoplay ? 1 : 0;
+  if (video.kind === "youtube") return `https://www.youtube-nocookie.com/embed/${video.id}?autoplay=${auto}&rel=0`;
+  if (video.kind === "vimeo") return `https://player.vimeo.com/video/${video.id}?autoplay=${auto}`;
   return null;
 };
 
