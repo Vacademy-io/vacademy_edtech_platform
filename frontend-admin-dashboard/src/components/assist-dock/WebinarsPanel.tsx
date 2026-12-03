@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import {
     ArrowSquareOut,
     CalendarBlank,
+    CaretRight,
     Clock,
     PlayCircle,
     VideoCamera,
@@ -16,6 +17,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { joinLiveClass, safeLink, webinarPhase, type WebinarDto } from '@/services/webinars';
 import { LiveDot } from './LiveDot';
+import { WebinarDetailsDialog } from './WebinarDetailsDialog';
 
 // AssistDock reads the dot from here.
 export { LiveDot };
@@ -56,6 +58,15 @@ export function WebinarsPanel({
 }) {
     const { t, i18n } = useTranslation('webinarsPanel');
     const [playing, setPlaying] = useState<WebinarDto | null>(null);
+    /**
+     * The webinar whose countdown / cover / Join dialog is open, by id: it is read from the
+     * current list, so a refetch shows fresh data and a webinar that was hidden closes it.
+     */
+    const [detailsId, setDetailsId] = useState<string | null>(null);
+    // The panel stays mounted while closed; don't bring the dialog back when it reopens.
+    useEffect(() => {
+        if (!open) setDetailsId(null);
+    }, [open]);
 
     const locale = i18n.language;
     const day = (iso: string) =>
@@ -72,11 +83,12 @@ export function WebinarsPanel({
     const upcoming = rows
         .filter((w) => webinarPhase(w, now) === 'upcoming')
         .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+    const details = detailsId ? (rows.find((w) => w.id === detailsId) ?? null) : null;
     const past = rows
         .filter((w) => webinarPhase(w, now) === 'past')
         .sort((a, b) => b.startsAt.localeCompare(a.startsAt));
 
-    /** Admins of PROD institutes get the live class itself; everyone else the public link. */
+    /** Admins (of any institute) get the live class itself; other roles the public link. */
     const canJoin = (w: WebinarDto) => !!w.liveScheduleId || !!safeLink(w.joinUrl);
     const join = async (w: WebinarDto) => {
         if (!w.liveScheduleId) {
@@ -160,21 +172,29 @@ export function WebinarsPanel({
                                         <LiveDot />
                                         {t('liveNow')}
                                     </span>
-                                    <p className="text-body font-semibold text-neutral-800">
-                                        {w.title}
-                                    </p>
-                                    {w.description ? (
-                                        <p className="line-clamp-2 text-caption text-neutral-600">
-                                            {w.description}
-                                        </p>
-                                    ) : null}
-                                    <p className="flex items-center gap-1 text-caption text-neutral-500">
-                                        <Clock size={13} />
-                                        {t('liveUntil', {
-                                            start: time(w.startsAt),
-                                            end: time(w.endsAt),
-                                        })}
-                                    </p>
+                                    <button
+                                        type="button"
+                                        aria-label={t('details', { title: w.title })}
+                                        onClick={() => setDetailsId(w.id)}
+                                        className="group flex flex-col gap-2 rounded-md text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                                    >
+                                        <span className="flex items-start justify-between gap-2 text-body font-semibold text-neutral-800 group-hover:text-primary-600">
+                                            {w.title}
+                                            <CaretRight size={14} className="mt-1 shrink-0" />
+                                        </span>
+                                        {w.description ? (
+                                            <span className="line-clamp-2 text-caption text-neutral-600">
+                                                {w.description}
+                                            </span>
+                                        ) : null}
+                                        <span className="flex items-center gap-1 text-caption text-neutral-500">
+                                            <Clock size={13} />
+                                            {t('liveUntil', {
+                                                start: time(w.startsAt),
+                                                end: time(w.endsAt),
+                                            })}
+                                        </span>
+                                    </button>
                                     {canJoin(w) ? (
                                         <MyButton
                                             scale="medium"
@@ -212,28 +232,39 @@ export function WebinarsPanel({
                                                         : 'border-neutral-200 bg-white'
                                                 )}
                                             >
-                                                <p className="flex items-center gap-1 text-caption font-medium text-primary-600">
-                                                    <CalendarBlank size={13} />
-                                                    {soon
-                                                        ? t('startsIn', {
-                                                              minutes: Math.max(
-                                                                  1,
-                                                                  Math.ceil(startsInMs / 60000)
-                                                              ),
-                                                          })
-                                                        : t('when', {
-                                                              day: day(w.startsAt),
-                                                              time: time(w.startsAt),
-                                                          })}
-                                                </p>
-                                                <p className="text-body font-semibold text-neutral-800">
-                                                    {w.title}
-                                                </p>
-                                                {w.description ? (
-                                                    <p className="line-clamp-2 text-caption text-neutral-600">
-                                                        {w.description}
-                                                    </p>
-                                                ) : null}
+                                                <button
+                                                    type="button"
+                                                    aria-label={t('details', { title: w.title })}
+                                                    onClick={() => setDetailsId(w.id)}
+                                                    className="group flex flex-col gap-2 rounded-md text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                                                >
+                                                    <span className="flex items-center gap-1 text-caption font-medium text-primary-600">
+                                                        <CalendarBlank size={13} />
+                                                        {soon
+                                                            ? t('startsIn', {
+                                                                  minutes: Math.max(
+                                                                      1,
+                                                                      Math.ceil(startsInMs / 60000)
+                                                                  ),
+                                                              })
+                                                            : t('when', {
+                                                                  day: day(w.startsAt),
+                                                                  time: time(w.startsAt),
+                                                              })}
+                                                    </span>
+                                                    <span className="flex items-start justify-between gap-2 text-body font-semibold text-neutral-800 group-hover:text-primary-600">
+                                                        {w.title}
+                                                        <CaretRight
+                                                            size={14}
+                                                            className="mt-1 shrink-0"
+                                                        />
+                                                    </span>
+                                                    {w.description ? (
+                                                        <span className="line-clamp-2 text-caption text-neutral-600">
+                                                            {w.description}
+                                                        </span>
+                                                    ) : null}
+                                                </button>
                                                 {canJoin(w) ? (
                                                     <MyButton
                                                         buttonType={soon ? 'primary' : 'secondary'}
@@ -308,6 +339,16 @@ export function WebinarsPanel({
                     )}
                 </div>
             </div>
+
+            {details ? (
+                <WebinarDetailsDialog
+                    key={details.id}
+                    webinar={details}
+                    onClose={() => setDetailsId(null)}
+                    canJoin={canJoin(details)}
+                    onJoin={() => join(details)}
+                />
+            ) : null}
 
             <MyDialog
                 heading={playing?.title ?? t('recording')}

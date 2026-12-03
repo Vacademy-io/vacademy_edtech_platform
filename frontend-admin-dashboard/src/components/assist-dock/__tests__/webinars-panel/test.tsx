@@ -1,7 +1,17 @@
-import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
+import {
+    act,
+    fireEvent,
+    render,
+    renderHook,
+    screen,
+    waitFor,
+    within,
+} from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import axios from 'axios';
 import { createInstance } from 'i18next';
 import { I18nextProvider } from 'react-i18next';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import copy from '../../../../../public/locales/en/webinarsPanel.json';
 import { WebinarsPanel } from '../../WebinarsPanel';
 import { safeLink, useWebinarClock, webinarPhase, type WebinarDto } from '@/services/webinars';
@@ -9,9 +19,14 @@ import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { toast } from 'sonner';
 
 vi.mock('@/lib/auth/axiosInstance', () => ({ default: { get: vi.fn() } }));
+vi.mock('axios', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('axios')>()),
+    default: { get: vi.fn() },
+}));
 vi.mock('@/constants/urls', () => ({
     BASE_URL: 'https://api.example',
     WEBINARS_BASE_URL: '/webinars',
+    GET_PUBLIC_URL_PUBLIC: 'https://api.example/media-service/public/get-public-url',
 }));
 vi.mock('@/native/platform', () => ({ isNative: () => false }));
 vi.mock('sonner', () => ({ toast: { info: vi.fn(), error: vi.fn() } }));
@@ -59,18 +74,21 @@ const ROWS: WebinarDto[] = [
 ];
 
 function renderPanel(webinars: WebinarDto[] | undefined = ROWS) {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     return render(
-        <I18nextProvider i18n={i18n}>
-            <WebinarsPanel
-                open
-                onClose={() => {}}
-                webinars={webinars}
-                loading={false}
-                error={false}
-                onRetry={() => {}}
-                now={NOW}
-            />
-        </I18nextProvider>
+        <QueryClientProvider client={client}>
+            <I18nextProvider i18n={i18n}>
+                <WebinarsPanel
+                    open
+                    onClose={() => {}}
+                    webinars={webinars}
+                    loading={false}
+                    error={false}
+                    onRetry={() => {}}
+                    now={NOW}
+                />
+            </I18nextProvider>
+        </QueryClientProvider>
     );
 }
 
@@ -207,7 +225,7 @@ describe('useWebinarClock', () => {
     });
 });
 
-describe('one-click join (admins of PROD institutes)', () => {
+describe('one-click join (admins of every institute)', () => {
     const live = webinar({
         id: 'Running now',
         startsAt: '2026-12-04T11:30:00Z',
@@ -256,5 +274,100 @@ describe('one-click join (admins of PROD institutes)', () => {
         fireEvent.click(screen.getByRole('button', { name: /join now/i }));
         await waitFor(() => expect(toast.error).toHaveBeenCalledWith(copy.joinFailed));
         expect(tab.close).toHaveBeenCalled();
+    });
+});
+
+describe('webinar details dialog', () => {
+    beforeEach(() => {
+        vi.mocked(axios.get).mockReset();
+    });
+
+    function fakeTab() {
+        return { opener: {} as unknown, location: { href: '' }, close: vi.fn() };
+    }
+
+    function coverApi() {
+        vi.mocked(axios.get).mockImplementation(async (url: string) =>
+            url.includes('get-session-by-schedule-id')
+                ? { data: { coverFileId: 'cover-1' } }
+                : { data: 'https://cdn.example.com/cover.png' }
+        );
+    }
+
+    it('shows the countdown and the class cover, and joins from there', async () => {
+        // Only Date is faked: the dialog's one-second tick keeps running on real timers.
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(NOW);
+        coverApi();
+        const tab = fakeTab();
+        vi.spyOn(window, 'open').mockReturnValue(tab as unknown as Window);
+        vi.mocked(authenticatedAxiosInstance.get).mockResolvedValue({
+            data: { joinUrl: 'https://bbb.example.com/join?name=A' },
+        });
+        renderPanel([
+            webinar({
+                id: 'Starting soon',
+                startsAt: '2026-12-04T12:20:00Z',
+                liveScheduleId: 'sched-2',
+            }),
+        ]);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Open details for Starting soon' }));
+        const dialog = await screen.findByRole('dialog');
+        expect(within(dialog).getByText('Starts in')).toBeTruthy();
+        expect(within(dialog).getByRole('timer').textContent).toBe('00Hours20Mins00Secs');
+
+        await waitFor(() =>
+            expect(
+                within(dialog).getByRole('img', { name: 'Starting soon' }).getAttribute('src')
+            ).toBe('https://cdn.example.com/cover.png')
+        );
+        expect(axios.get).toHaveBeenCalledWith(
+            'https://api.example/admin-core-service/live-session/guest/get-session-by-schedule-id',
+            { params: { scheduleId: 'sched-2' } }
+        );
+        expect(axios.get).toHaveBeenCalledWith(
+            'https://api.example/media-service/public/get-public-url',
+            { params: { fileId: 'cover-1', expiryDays: 1 } }
+        );
+
+        fireEvent.click(within(dialog).getByRole('button', { name: /^join$/i }));
+        await waitFor(() => expect(tab.location.href).toBe('https://bbb.example.com/join?name=A'));
+        expect(authenticatedAxiosInstance.get).toHaveBeenCalledWith(
+            'https://api.example/admin-core-service/live-sessions/provider/meeting/join',
+            { params: { scheduleId: 'sched-2', role: 'VIEWER' } }
+        );
+    });
+
+    it('shows Live now with a Join now button once the webinar has started', async () => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(NOW);
+        coverApi();
+        renderPanel([
+            webinar({
+                id: 'Running now',
+                startsAt: '2026-12-04T11:30:00Z',
+                liveScheduleId: 'sched-1',
+            }),
+        ]);
+        fireEvent.click(screen.getByRole('button', { name: 'Open details for Running now' }));
+        const dialog = await screen.findByRole('dialog');
+        expect(within(dialog).getByText('Live now')).toBeTruthy();
+        expect(within(dialog).queryByRole('timer')).toBeNull();
+        expect(within(dialog).getByRole('button', { name: /join now/i })).toBeTruthy();
+    });
+
+    it('skips the cover lookup when there is no live class, and says the link is coming', async () => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(NOW);
+        renderPanel([webinar({ id: 'Next week', startsAt: '2026-12-11T11:30:00Z' })]);
+        fireEvent.click(screen.getByRole('button', { name: 'Open details for Next week' }));
+        const dialog = await screen.findByRole('dialog');
+        expect(within(dialog).getByRole('timer').textContent).toBe(
+            '6Days23Hours30Mins00Secs'
+        );
+        expect(within(dialog).queryByRole('img')).toBeNull();
+        expect(within(dialog).getByText('Join link coming soon')).toBeTruthy();
+        expect(axios.get).not.toHaveBeenCalled();
     });
 });
