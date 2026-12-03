@@ -17,7 +17,7 @@ public class UpsertWebinarRequest {
     private String joinUrl;
     private String recordingUrl;
     private String recordingFileId;
-    /** The webinar's live class (session_schedules id) for PROD admins' one-click join. "" clears it. */
+    /** The webinar's live class (session_schedules id) for admins' one-click join. "" clears it. */
     private String liveScheduleId;
     private Boolean active;
 }

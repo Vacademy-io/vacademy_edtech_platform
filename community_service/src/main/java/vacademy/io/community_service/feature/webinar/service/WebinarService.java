@@ -49,8 +49,8 @@ public class WebinarService {
     /**
      * Institute-facing listing — published webinars only. {@code liveScheduleId} is the one-click
      * join into the webinar's live class; it is returned only when {@code withLiveClass} is true
-     * (the caller is an admin of a PROD institute) and blanked for everyone else, who use the
-     * public join link.
+     * (the caller is an admin of any institute) and blanked for everyone else, who use the public
+     * join link.
      */
     @Transactional(readOnly = true)
     public List<WebinarDto> listPublished(boolean withLiveClass) {
