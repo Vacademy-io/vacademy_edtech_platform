@@ -54,6 +54,7 @@ CREATE TABLE IF NOT EXISTS quiz_slide_question (
   "can_skip" boolean DEFAULT true,
   "marks" numeric DEFAULT NULL::numeric,
   "negative_marking" numeric DEFAULT NULL::numeric,
+  "evaluation_secret_json" text,
   PRIMARY KEY (id)
 );
 
