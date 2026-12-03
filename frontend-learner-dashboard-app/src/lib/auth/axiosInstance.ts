@@ -339,13 +339,16 @@ authenticatedAxiosInstance.interceptors.request.use(
       // If the access token is expired, refresh it
       const refreshToken = await getTokenFromStorage(TokenKey.refreshToken);
       if (!refreshToken) {
-        // An authenticated call with no refresh token means broken auth state
-        // (or a component firing authenticated requests while logged out).
-        captureAuthEvent(
-          "Authenticated request without refresh token",
-          "warning",
-          { requestUrl },
-        );
+        // An expired access token with no refresh token means broken auth state.
+        // No access token at all is just a logged-out visitor (public site pages)
+        // -- that was ~40% of the monthly Sentry quota, so it is not reported.
+        if (accessToken) {
+          captureAuthEvent(
+            "Authenticated request without refresh token",
+            "warning",
+            { requestUrl },
+          );
+        }
         await removeTokensAndInstituteId();
         return Promise.reject(new Error("Unauthorized"));
       }
