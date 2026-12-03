@@ -6,6 +6,24 @@ import { usePushNotificationStore } from '@/stores/push-notification-store';
 import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
 import { UNREAD_COUNT_KEY } from '@/services/chat/chatApi';
+import { TokenKey } from '@/constants/auth/tokens';
+
+/**
+ * Web push only means something for a signed-in learner (the token is saved
+ * against a user), so a logged-out visitor on a public site page gets no
+ * service worker, no permission prompt and no Firebase. Firebase's own
+ * IndexedDB writes otherwise throw unhandled "AbortError: The transaction
+ * was aborted" when the tab closes mid-load. Reads localStorage, which
+ * setTokenInStorage always writes on web.
+ */
+const hasWebSession = (): boolean => {
+  try {
+    return !!localStorage.getItem(TokenKey.accessToken);
+  } catch {
+    return false;
+  }
+};
+const SESSION_POLL_MS = 5000;
 
 export const usePushNotifications = () => {
   const queryClient = useQueryClient();
@@ -156,9 +174,19 @@ export const usePushNotifications = () => {
     }
   }, []);
 
-  // Auto-initialize on mount
+  // Auto-initialize on mount; on web, wait until someone is signed in. This
+  // component sits outside the router, so a light poll notices a sign-in.
   useEffect(() => {
-    initializePushNotifications();
+    if (Capacitor.getPlatform() !== 'web' || hasWebSession()) {
+      initializePushNotifications();
+      return;
+    }
+    const timer = window.setInterval(() => {
+      if (!hasWebSession()) return;
+      window.clearInterval(timer);
+      initializePushNotifications();
+    }, SESSION_POLL_MS);
+    return () => window.clearInterval(timer);
   }, [initializePushNotifications]);
 
   // Update notification settings

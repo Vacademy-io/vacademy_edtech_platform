@@ -176,7 +176,7 @@ class PushNotificationService {
   }
 
   private async initializeWebPush(): Promise<void> {
-    if ('serviceWorker' in navigator && 'PushManager' in window) {
+    if ('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window) {
       try {
         // Register Firebase messaging service worker
         await navigator.serviceWorker.register('/firebase-messaging-sw.js');
@@ -548,7 +548,7 @@ class PushNotificationService {
     const platform = Capacitor.getPlatform();
 
     if (platform === 'web') {
-      if (Notification.permission === 'granted') {
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
         new Notification(notification.title, {
           body: notification.body,
           // '/icon-192.webp' is the Vacademy mark — only correct on Vacademy's
@@ -575,6 +575,8 @@ class PushNotificationService {
     if (platform === 'android' || platform === 'ios') {
       return await PushNotifications.checkPermissions();
     } else if (platform === 'web') {
+      // iOS Safari has no Notification API outside a home-screen web app.
+      if (typeof Notification === 'undefined') return { receive: 'denied' };
       return { receive: Notification.permission };
     } else {
       // Electron - assume granted for now
@@ -588,6 +590,7 @@ class PushNotificationService {
     if (platform === 'android' || platform === 'ios') {
       return await PushNotifications.requestPermissions();
     } else if (platform === 'web') {
+      if (typeof Notification === 'undefined') return { receive: 'denied' };
       const permission = await Notification.requestPermission();
       return { receive: permission };
     } else {
