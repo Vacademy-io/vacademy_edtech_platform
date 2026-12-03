@@ -190,9 +190,14 @@ authenticatedAxiosInstance.interceptors.request.use(
 
         if (!accessToken) {
             console.error('[Axios Request] No access token found');
-            captureForcedLogout('Forced logout: no access token on authenticated request', {
-                extra: { requestUrl: request.url },
-            });
+            // On the sign-in/sign-up pages nobody is signed in yet, so there is no
+            // session to lose -- reporting it was ~1k Sentry events every few days.
+            const path = typeof window !== 'undefined' ? window.location.pathname : '';
+            if (!/^\/(login|signup)(\/|$)/.test(path)) {
+                captureForcedLogout('Forced logout: no access token on authenticated request', {
+                    extra: { requestUrl: request.url },
+                });
+            }
             removeCookiesAndLogout();
             return Promise.reject(new Error('No access token found'));
         }
