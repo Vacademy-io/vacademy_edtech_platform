@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
-import { Robot, User, Play } from '@phosphor-icons/react';
+import { Robot, User, Play, Copy, DownloadSimple } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import { fetchCallConversation, fetchRecordingUrl } from '../-services/call-log-service';
 import {
@@ -46,10 +47,13 @@ export function CallConversation({
     instituteId,
     callLogId,
     hasRecording,
+    textOnly = false,
 }: {
     instituteId: string;
     callLogId: string;
     hasRecording: boolean;
+    /** Reading view: no player, with the text available to copy or download. */
+    textOnly?: boolean;
 }) {
     const { t } = useTranslation('audienceManagerCallLogTab');
     const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -65,7 +69,7 @@ export function CallConversation({
     const recording = useQuery({
         queryKey: ['call-recording-url', instituteId, callLogId],
         queryFn: () => fetchRecordingUrl(instituteId, callLogId),
-        enabled: hasRecording,
+        enabled: hasRecording && !textOnly,
         staleTime: 4 * 60 * 1000,
     });
     const timed = Boolean(convo.data?.timed);
@@ -128,7 +132,34 @@ export function CallConversation({
         return <p className="text-sm text-neutral-500">{t('conversation.empty')}</p>;
     }
 
-    const canSeek = timed && Boolean(recording.data);
+    const canSeek = !textOnly && timed && Boolean(recording.data);
+
+    const asText = () =>
+        placed
+            .map((p) => {
+                const who = t(p.role === 'agent' ? 'conversation.agent' : 'conversation.caller');
+                const at = p.start === null ? '' : `[${formatClock(p.start)}] `;
+                return `${at}${who}: ${p.text}`;
+            })
+            .join('\n');
+
+    const copyText = () => {
+        void navigator.clipboard
+            .writeText(asText())
+            .then(() => toast.success(t('conversation.copied')))
+            .catch(() => toast.error(t('conversation.copyFailed')));
+    };
+
+    const downloadText = () => {
+        // The BOM keeps Hindi readable in editors that would otherwise guess ANSI.
+        const blob = new Blob(['\uFEFF', asText()], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `call-transcript-${callLogId}.txt`;
+        link.click();
+        URL.revokeObjectURL(url);
+    };
 
     return (
         <div className="flex flex-col gap-2">
@@ -146,7 +177,26 @@ export function CallConversation({
                 </div>
             </div>
 
-            {hasRecording ? (
+            {textOnly ? (
+                <div className="flex items-center gap-3">
+                    <button
+                        type="button"
+                        onClick={copyText}
+                        className="inline-flex items-center gap-1 text-xs text-primary-600 hover:underline"
+                    >
+                        <Copy className="size-4" />
+                        {t('conversation.copy')}
+                    </button>
+                    <button
+                        type="button"
+                        onClick={downloadText}
+                        className="inline-flex items-center gap-1 text-xs text-primary-600 hover:underline"
+                    >
+                        <DownloadSimple className="size-4" />
+                        {t('conversation.download')}
+                    </button>
+                </div>
+            ) : hasRecording ? (
                 recording.data ? (
                     <audio
                         ref={audioRef}
@@ -165,7 +215,7 @@ export function CallConversation({
                 <p className="text-xs text-neutral-500">{t('conversation.noRecording')}</p>
             )}
 
-            <p className="text-xs text-neutral-500">
+            <p className={cn('text-xs text-neutral-500', textOnly && 'hidden')}>
                 {!timed
                     ? t('conversation.untimed')
                     : blocks.isFetching
@@ -187,7 +237,10 @@ export function CallConversation({
                         <div
                             key={i}
                             data-turn={i}
-                            className={cn('flex items-end gap-2', agent ? 'justify-start' : 'justify-end')}
+                            className={cn(
+                                'flex items-end gap-2',
+                                agent ? 'justify-start' : 'justify-end'
+                            )}
                         >
                             {agent && (
                                 <span className="mb-1 flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-100 text-primary-600">
@@ -207,7 +260,9 @@ export function CallConversation({
                                     isActive && 'ring-2 ring-primary-400'
                                 )}
                             >
-                                <span className="block whitespace-pre-wrap break-words">{p.text}</span>
+                                <span className="block whitespace-pre-wrap break-words">
+                                    {p.text}
+                                </span>
                                 {p.start !== null && (
                                     <span
                                         className={cn(

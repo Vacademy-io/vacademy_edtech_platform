@@ -194,6 +194,10 @@
         "heading": "Set disposition for {{count}} calls"
     },
     "conversation": {
+        "copy": "Copy text",
+        "download": "Download text",
+        "copied": "Transcript copied",
+        "copyFailed": "Couldn’t copy the transcript",
         "title": "Conversation",
         "agent": "AI agent",
         "caller": "Caller",
