@@ -1545,6 +1545,32 @@ class LearnerQuizAttemptPostgresTest {
             assertThat(questionRepository.findById(q4).orElseThrow().getQuizSlideQuestionOptions().stream()
                     .map(o -> o.getId()).toList()).isEqualTo(saved);
         });
+        assertThat(resultsOptionIds(q4)).isEqualTo(saved);
+    }
+
+    @Test
+    @DisplayName("quiz results list unsaved options as learners see them, not by id")
+    void quizResultsListOptionsAsShown() {
+        String q4 = question("MCQS", "{\"correctAnswers\":[0]}", "Q four", null, 4, null, null);
+        List<String> shown = List.of("Z-first-" + q4, "M-second-" + q4, "A-third-" + q4);
+        // Saved questions have no creation time on their options.
+        shown.forEach(optionId -> jdbc.update("INSERT INTO quiz_slide_question_options "
+                + "(id, quiz_slide_question_id, text_id, created_on) VALUES (?, ?, ?, NULL)",
+                optionId, q4, richText(optionId)));
+
+        assertThat(repository.findOptions(quiz, "en").stream().filter(o -> o.getQuestionId().equals(q4))
+                .map(LearnerQuizAttemptRepository.QuizOptionRow::getOptionId).toList()).isEqualTo(shown);
+        assertThat(resultsOptionIds(q4)).isEqualTo(shown);
+        assertThat(resultsRepository.getQuestionOptions(packageSession, slide, true).stream()
+                .filter(o -> o.getQuestionId().equals(q4)).map(o -> o.getTextContent()).toList()).isEqualTo(shown);
+        assertThat(resultsRepository.getQuestionOptions(packageSession, null, false).stream()
+                .filter(o -> o.getQuestionId().equals(q4)).map(o -> o.getTextContent()).toList())
+                .containsOnlyNulls().hasSize(3);
+    }
+
+    private List<String> resultsOptionIds(String questionId) {
+        return resultsRepository.getQuestionOptions(packageSession, slide, false).stream()
+                .filter(o -> o.getQuestionId().equals(questionId)).map(o -> o.getOptionId()).toList();
     }
 
     // ---------------------------------------------------------------- who keeps answers
