@@ -10,6 +10,7 @@ import org.json.JSONObject;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import vacademy.io.admin_core_service.features.payments.dto.RazorpayCustomerDTO;
+import vacademy.io.admin_core_service.features.payments.util.RazorpayCustomerName;
 import vacademy.io.admin_core_service.features.user_subscription.dto.MandateInfo;
 import vacademy.io.common.auth.dto.UserDTO;
 import vacademy.io.common.exceptions.VacademyException;
@@ -719,7 +720,9 @@ public class RazorpayPaymentManager implements PaymentServiceStrategy {
         // Prefill the payer (best-effort — Razorpay still collects on its page).
         JSONObject customer = new JSONObject();
         if (user != null) {
-            if (StringUtils.hasText(user.getFullName())) customer.put("name", user.getFullName());
+            if (StringUtils.hasText(user.getFullName())) {
+                customer.put("name", RazorpayCustomerName.from(user.getFullName()));
+            }
             if (StringUtils.hasText(user.getEmail())) customer.put("email", user.getEmail());
             if (StringUtils.hasText(user.getMobileNumber())) customer.put("contact", user.getMobileNumber());
         } else if (StringUtils.hasText(request.getEmail())) {
@@ -895,7 +898,7 @@ public class RazorpayPaymentManager implements PaymentServiceStrategy {
 
     private JSONObject buildRazorpayCustomerParams(UserDTO user, PaymentInitiationRequestDTO request) {
         JSONObject params = new JSONObject();
-        params.put("name", user.getFullName());
+        params.put("name", RazorpayCustomerName.from(user.getFullName()));
         params.put("email", user.getEmail());
         params.put("fail_existing", "0");
 
