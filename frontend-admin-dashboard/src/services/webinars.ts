@@ -36,6 +36,41 @@ export function webinarPhase(
     return 'upcoming';
 }
 
+/** What the dock's Webinars button shows. */
+export interface WebinarRail {
+    /** LIVE while any webinar runs; otherwise "upcoming" while any is scheduled. */
+    state: 'live' | 'upcoming' | 'none';
+    /** The soonest upcoming webinar, when state is "upcoming": the one the countdown is for. */
+    next?: WebinarDto;
+}
+
+export function webinarRailState(webinars: WebinarDto[] | undefined, now: number): WebinarRail {
+    const rows = webinars ?? [];
+    if (rows.some((w) => webinarPhase(w, now) === 'live')) return { state: 'live' };
+    const next = rows
+        .filter((w) => webinarPhase(w, now) === 'upcoming')
+        .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))[0];
+    return next ? { state: 'upcoming', next } : { state: 'none' };
+}
+
+/**
+ * Time left before a start, split for the rail's short countdown: "2d 4h" while a day or more
+ * is left, "3h 20m" while an hour or more is, then "20m". Minutes round up, so the last minute
+ * reads "1m" rather than "0m".
+ */
+export function countdownParts(msLeft: number): {
+    unit: 'days' | 'hours' | 'minutes';
+    d: number;
+    h: number;
+    m: number;
+} {
+    const totalMinutes = Math.max(1, Math.ceil(msLeft / 60000));
+    const d = Math.floor(totalMinutes / (24 * 60));
+    const h = Math.floor((totalMinutes % (24 * 60)) / 60);
+    const m = totalMinutes % 60;
+    return { unit: d > 0 ? 'days' : h > 0 ? 'hours' : 'minutes', d, h, m };
+}
+
 /**
  * Only absolute http(s) links are opened. The API already refuses anything else; this keeps a
  * javascript: link from ever reaching window.open should a bad row get in some other way.

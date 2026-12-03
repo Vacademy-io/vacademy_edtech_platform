@@ -14,7 +14,14 @@ import { I18nextProvider } from 'react-i18next';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import copy from '../../../../../public/locales/en/webinarsPanel.json';
 import { WebinarsPanel } from '../../WebinarsPanel';
-import { safeLink, useWebinarClock, webinarPhase, type WebinarDto } from '@/services/webinars';
+import {
+    countdownParts,
+    safeLink,
+    useWebinarClock,
+    webinarPhase,
+    webinarRailState,
+    type WebinarDto,
+} from '@/services/webinars';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { copyTextToClipboard } from '@/lib/clipboard';
 import { getOrCreateShortLink } from '@/services/short-link';
@@ -121,6 +128,64 @@ describe('safeLink', () => {
         expect(safeLink('javascript:alert(1)')).toBeNull();
         expect(safeLink('meet.example.com/x')).toBeNull();
         expect(safeLink(null)).toBeNull();
+    });
+});
+
+describe('webinarRailState (the dock button)', () => {
+    const past = webinar({ id: 'past', startsAt: '2026-11-27T11:30:00Z' });
+    const live = webinar({ id: 'live', startsAt: '2026-12-04T11:30:00Z' });
+    const next = webinar({ id: 'next', startsAt: '2026-12-11T11:30:00Z' });
+    const later = webinar({ id: 'later', startsAt: '2026-12-18T11:30:00Z' });
+
+    it('shows LIVE while one runs, even with others coming up', () => {
+        expect(webinarRailState([past, live, next], NOW)).toEqual({ state: 'live' });
+    });
+
+    it('counts down to the soonest upcoming webinar', () => {
+        expect(webinarRailState([later, past, next], NOW)).toEqual({ state: 'upcoming', next });
+    });
+
+    it('shows nothing with only past webinars, none, or no data yet', () => {
+        expect(webinarRailState([past], NOW).state).toBe('none');
+        expect(webinarRailState([], NOW).state).toBe('none');
+        expect(webinarRailState(undefined, NOW).state).toBe('none');
+    });
+
+    it('stays upcoming until the start, then flips to LIVE, then clears', () => {
+        const start = Date.parse(next.startsAt);
+        expect(webinarRailState([next], start - 1).state).toBe('upcoming');
+        expect(webinarRailState([next], start).state).toBe('live');
+        expect(webinarRailState([next], Date.parse(next.endsAt)).state).toBe('none');
+    });
+});
+
+describe('countdownParts (the rail countdown)', () => {
+    const MIN = 60 * 1000;
+    const HOUR = 60 * MIN;
+    const DAY = 24 * HOUR;
+
+    it('shows days and hours while a day or more is left', () => {
+        expect(countdownParts(6 * DAY + 23 * HOUR + 30 * MIN)).toEqual({
+            unit: 'days',
+            d: 6,
+            h: 23,
+            m: 30,
+        });
+    });
+
+    it('shows hours and minutes inside the last day', () => {
+        expect(countdownParts(3 * HOUR + 20 * MIN)).toMatchObject({ unit: 'hours', h: 3, m: 20 });
+    });
+
+    it('shows minutes inside the last hour, rounding up so it never reads 0m', () => {
+        expect(countdownParts(20 * MIN)).toMatchObject({ unit: 'minutes', m: 20 });
+        expect(countdownParts(19 * MIN + 1000)).toMatchObject({ unit: 'minutes', m: 20 });
+        expect(countdownParts(5000)).toMatchObject({ unit: 'minutes', m: 1 });
+        expect(countdownParts(-1000)).toMatchObject({ unit: 'minutes', m: 1 });
+    });
+
+    it('rolls 59m 30s up to a full hour', () => {
+        expect(countdownParts(59 * MIN + 30 * 1000)).toMatchObject({ unit: 'hours', h: 1, m: 0 });
     });
 });
 
