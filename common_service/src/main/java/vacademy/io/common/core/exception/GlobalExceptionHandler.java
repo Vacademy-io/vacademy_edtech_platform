@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
@@ -140,6 +141,19 @@ public class GlobalExceptionHandler {
         log.warn("Upload rejected, too large (limit {}): {}", maxFileSize, req.getRequestURL());
         return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(new StatusErrorInfo(
                 req.getRequestURL().toString(), reason, reason, "FILE_TOO_LARGE", new Date()));
+    }
+
+    /**
+     * A wrong password, unknown username or bad OTP (BadCredentialsException,
+     * UsernameNotFoundException, ...) is a person mistyping, not a failure. It used to
+     * fall to the catch-all below and log at error -- and error logs become Sentry
+     * issues -- which made login typos the biggest share of the monthly Sentry quota.
+     * The response is unchanged (same 511 + body as the catch-all; clients match on it).
+     */
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<ErrorInfo> handleAuthenticationRefused(HttpServletRequest req, AuthenticationException ex) {
+        log.info("Authentication refused ({}): {}", ex.getClass().getSimpleName(), ex.getMessage());
+        return ResponseEntity.status(HttpStatus.NETWORK_AUTHENTICATION_REQUIRED).body(new ErrorInfo(req.getRequestURL().toString(), ex.getLocalizedMessage(), String.valueOf(ex.getMessage()), new Date()));
     }
 
     @ExceptionHandler(RuntimeException.class)

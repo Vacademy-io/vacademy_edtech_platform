@@ -10,6 +10,7 @@ import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.reflect.MethodSignature;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.annotation.AnnotatedElementUtils;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.stereotype.Component;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.server.ResponseStatusException;
@@ -186,6 +187,7 @@ public class SlowQueryLogger {
             return ve.getStatus() != null && ve.getStatus().is4xxClientError();
         }
         if (error instanceof UserNotFoundException
+                || error instanceof AuthenticationException // wrong password / unknown user / bad OTP
                 || error instanceof ResourceNotFoundException
                 || error instanceof ForbiddenException
                 || error instanceof ConflictException

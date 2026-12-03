@@ -13,6 +13,8 @@ import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import vacademy.io.common.exceptions.VacademyException;
 import vacademy.io.common.testsupport.ServletFakes;
 
@@ -68,5 +70,25 @@ class GlobalExceptionHandlerLoggingTest {
 
         assertEquals(HttpStatus.NOT_EXTENDED, response.getStatusCode());
         assertLoggedOnceAt(Level.ERROR);
+    }
+
+    @Test
+    void aLoginTypoKeepsTheSameResponseButIsNotAnError() {
+        var req = new ServletFakes.FakeRequest("POST", "/auth-service/learner/v1/login").proxy();
+        ResponseEntity<?> viaAuth = handler.handleAuthenticationRefused(req, new BadCredentialsException("Bad credentials"));
+        ResponseEntity<?> viaCatchAll = handler.handleRuntimeExceptionForOthers(req, new BadCredentialsException("Bad credentials"));
+
+        // Clients match on 511 and the message: identical to what the catch-all sent before.
+        assertEquals(HttpStatus.NETWORK_AUTHENTICATION_REQUIRED, viaAuth.getStatusCode());
+        assertEquals(viaCatchAll.getStatusCode(), viaAuth.getStatusCode());
+        assertEquals(((ErrorInfo) viaCatchAll.getBody()).ex(), ((ErrorInfo) viaAuth.getBody()).ex());
+        assertEquals(((ErrorInfo) viaCatchAll.getBody()).responseCode(), ((ErrorInfo) viaAuth.getBody()).responseCode());
+        assertEquals(Level.INFO, logs.list.get(0).getLevel());
+    }
+
+    @Test
+    void anUnknownUsernameIsNotAnError() {
+        handler.handleAuthenticationRefused(new ServletFakes.FakeRequest("POST", "/x").proxy(), new UsernameNotFoundException("Invalid OTP!"));
+        assertLoggedOnceAt(Level.INFO);
     }
 }

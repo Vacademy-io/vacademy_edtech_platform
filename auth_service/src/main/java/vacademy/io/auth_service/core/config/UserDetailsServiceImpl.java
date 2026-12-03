@@ -41,7 +41,8 @@ public class UserDetailsServiceImpl implements UserDetailsService {
         Optional<User> user = userRepository.findByUsername(usernameWithoutInstitute);
 
         if (user.isEmpty()) {
-            log.error("Username not found: " + usernameWithoutInstitute);
+            // A mistyped username, not a failure -- warn (error logs become Sentry issues).
+            log.warn("Username not found: " + usernameWithoutInstitute);
             throw new UsernameNotFoundException("could not found user..!!");
         }
 

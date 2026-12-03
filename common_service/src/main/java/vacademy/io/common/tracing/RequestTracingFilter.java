@@ -409,6 +409,13 @@ public class RequestTracingFilter implements Filter {
             // Capture in Sentry
             captureSentrySlowRequestEvent(method, path, status, durationMs, "warning");
 
+        } else if (status == 510 || status == 511) {
+            // 510/511 only come from GlobalExceptionHandler (VacademyException's default and the
+            // RuntimeException / authentication catch-alls). It already logged the real exception,
+            // with its stack, at the right level -- an error here duplicated every one of them in
+            // Sentry, including every mistyped password.
+            log.warn("🔴 SERVER ERROR: {}", logMessage);
+
         } else if (status >= 500) {
             // Server error
             log.error("🔴 SERVER ERROR: {}", logMessage);
