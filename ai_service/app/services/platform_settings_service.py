@@ -974,6 +974,30 @@ SETTING_SPECS["learner_profile.institutes"] = SettingSpec(
     max_length=6000,
 )
 
+SETTING_SPECS["learner_profile.habits_institutes"] = SettingSpec(
+    key="learner_profile.habits_institutes",
+    group="learner_profile",
+    label="Learner profile: learning-habit moments, institutes (JSON)",
+    description=('JSON array of institute ids (or ["*"]) whose chats are also read for learning habits and '
+                 'learning emotions (curiosity, persistence, resilience...). Must also be in '
+                 'learner_profile.institutes. Empty (default) = none.'),
+    type="string",
+    default=lambda: "[]",
+    max_length=6000,
+)
+# Read by admin_core LearnerProfileService (the staff panel), registered here so the
+# portal can set it like the other learner_profile switches.
+SETTING_SPECS["learner_profile.habits_visible_institutes"] = SettingSpec(
+    key="learner_profile.habits_visible_institutes",
+    group="learner_profile",
+    label="Learner profile: show learning habits to staff, institutes (JSON)",
+    description=('JSON array of institute ids (or ["*"]) whose staff see the "Learning habits" panel. '
+                 'Empty (default) = hidden everywhere.'),
+    type="string",
+    default=lambda: "[]",
+    max_length=6000,
+)
+
 # Course knowledge (app/services/course_knowledge): lessons indexed per institute
 # into a hidden course_content knowledge base. Every switch is off by default;
 # each institute also turns the feature on itself (course_knowledge_setting).
