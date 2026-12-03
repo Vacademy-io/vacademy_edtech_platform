@@ -49,6 +49,28 @@ def _transcript_text(transcript: List[Dict[str, str]]) -> str:
     return "\n".join(f"{t['role']}: {t['text']}" for t in transcript if t.get("text"))
 
 
+def transcript_turns(transcript) -> List[Dict[str, Any]]:
+    """The transcript as timed turns for the dashboard's call transcript:
+    [{role, text, t, te}] with t/te = seconds since the call connected, when the
+    transcript kept times (bot.TimedTranscript); without them, no t/te. Total:
+    a bad entry is skipped, never raised."""
+    out: List[Dict[str, Any]] = []
+    stamp = getattr(transcript, "stamp", None)
+    for e in transcript or []:
+        try:
+            text = (e.get("text") or "").strip()
+            if not text:
+                continue
+            turn: Dict[str, Any] = {"role": e.get("role") or "user", "text": text[:2000]}
+            st = stamp(e) if stamp else None
+            if st:
+                turn["t"], turn["te"] = st[0], st[1]
+            out.append(turn)
+        except Exception:
+            continue
+    return out
+
+
 def _now_stamp(now: dt.datetime) -> str:
     """"Wednesday, 9 September 2026, 4:00 PM" — the un-padded day and hour the
     analyser is given to resolve "tomorrow 3pm" against.
@@ -1599,6 +1621,10 @@ async def build_and_post_report(outcome: CallOutcome, call_uuid: Optional[str]) 
         # construction — a diagnostics bug must never cost us the report.
         "diagnostics": _diagnostics_blob(outcome),
         "transcript": _transcript_text(outcome.transcript) or None,
+        # The same lines with WHEN they were said (seconds since connect), for
+        # the dashboard's chat-style transcript that follows the recording.
+        # admin_core keeps the verbatim body in ai_call_result.raw_payload.
+        "transcriptTurns": transcript_turns(outcome.transcript),
         "phoneNumber": ctx.get("leadPhone"),
         "customerName": ctx.get("leadName"),
         # Prior-attempt counter computed by admin_core at context time — feeds the
