@@ -13,9 +13,26 @@ const {
   markLoginCodeLanding,
   setRootSiteServed,
   shouldServeRootSiteToSignedIn,
+  shouldServeRootSiteToVisitor,
 } = await import(
   "./root-site-for-signed-in"
 );
+
+describe("shouldServeRootSiteToVisitor", () => {
+  it("serves the website at / to a logged-out visitor in a browser tab", () => {
+    expect(shouldServeRootSiteToVisitor({ rootCatalogueTag: "new", appShell: false })).toBe(true);
+  });
+
+  it("never serves it inside the app shell (the app opens at / and needs login)", () => {
+    expect(shouldServeRootSiteToVisitor({ rootCatalogueTag: "new", appShell: true })).toBe(false);
+  });
+
+  it("does nothing for a host without a root catalogue", () => {
+    expect(shouldServeRootSiteToVisitor({ rootCatalogueTag: null, appShell: false })).toBe(false);
+    expect(shouldServeRootSiteToVisitor({ rootCatalogueTag: "  ", appShell: false })).toBe(false);
+    expect(shouldServeRootSiteToVisitor({ rootCatalogueTag: undefined, appShell: true })).toBe(false);
+  });
+});
 
 describe("shouldServeRootSiteToSignedIn", () => {
   const base = {
