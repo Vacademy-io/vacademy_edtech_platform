@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
+import vacademy.io.admin_core_service.features.learner_profile.dto.LearnerHabitsDto;
 import vacademy.io.admin_core_service.features.learner_profile.dto.LearnerProfileSignalDto;
 import vacademy.io.admin_core_service.features.learner_profile.service.LearnerProfileService;
 import vacademy.io.common.auth.model.CustomUserDetails;
@@ -21,6 +22,7 @@ import java.util.List;
  * What the Student AI has learned about a learner, for staff of the learner's institute.
  *
  *   GET  /learner-profile/v1/users/{userId}/signals      observations, newest first
+ *   GET  /learner-profile/v1/users/{userId}/habits       learning habits / emotions, levelled (pilot)
  *   POST /learner-profile/v1/signals/{signalId}/dismiss  hide a wrong one
  *
  * Institute is the clientId header, after checking the caller is staff there (no root bypass):
@@ -42,6 +44,12 @@ public class LearnerProfileController {
             @RequestParam(defaultValue = "false") boolean includeDismissed) {
         String instituteId = requireInstituteStaff(request);
         return ResponseEntity.ok(service.signals(instituteId, userId, includeDismissed));
+    }
+
+    @GetMapping("/users/{userId}/habits")
+    public ResponseEntity<LearnerHabitsDto> habits(HttpServletRequest request, @PathVariable String userId) {
+        String instituteId = requireInstituteStaff(request);
+        return ResponseEntity.ok(service.habits(instituteId, userId));
     }
 
     @PostMapping("/signals/{signalId}/dismiss")

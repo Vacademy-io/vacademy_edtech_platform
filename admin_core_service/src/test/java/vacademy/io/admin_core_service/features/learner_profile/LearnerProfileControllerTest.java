@@ -8,6 +8,7 @@ import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
 import vacademy.io.admin_core_service.features.learner_profile.controller.LearnerProfileController;
+import vacademy.io.admin_core_service.features.learner_profile.dto.LearnerHabitsDto;
 import vacademy.io.admin_core_service.features.learner_profile.dto.LearnerProfileSignalDto;
 import vacademy.io.admin_core_service.features.learner_profile.service.LearnerProfileService;
 import vacademy.io.common.auth.dto.UserServiceDTO;
@@ -66,10 +67,21 @@ class LearnerProfileControllerTest {
     }
 
     @Test
+    void staffReadHabitsForTheHeaderInstitute() {
+        as("ADMIN");
+        LearnerHabitsDto habits = LearnerHabitsDto.builder().visible(true).habits(List.of()).build();
+        when(service.habits(INSTITUTE, "learner-1")).thenReturn(habits);
+
+        assertEquals(habits, controller.habits(request, "learner-1").getBody());
+    }
+
+    @Test
     void aLearnerCannotReadOrDismiss() {
         as("STUDENT");
 
         assertThrows(RuntimeException.class, () -> controller.signals(request, "learner-1", false));
+        assertThrows(RuntimeException.class, () -> controller.habits(request, "learner-1"));
+        verify(service, never()).habits(anyString(), anyString());
         assertThrows(RuntimeException.class, () -> controller.dismiss(request, 7L));
         verify(service, never()).signals(anyString(), anyString(), anyBoolean());
     }

@@ -9,7 +9,9 @@ Every tick (started from the app lifespan, safe on every replica):
      validation, and moves the cursor past what it read.
 
 Free to institutes: usage is recorded for the platform, never charged.
-Switched by learner_profile.enabled + learner_profile.institutes.
+Switched by learner_profile.enabled + learner_profile.institutes. Habit moments
+(learning habits / learning emotions, kind DISPOSITION) are asked for only for
+institutes in learner_profile.habits_institutes (default none).
 """
 from __future__ import annotations
 
@@ -85,6 +87,7 @@ SELECT id, message_type, content FROM chat_messages
 _KNOWN_SQL = text("""
 SELECT kind, topic, detail FROM learner_profile_signal
  WHERE institute_id = :institute_id AND user_id = :user_id AND status = 'ACTIVE'
+   AND kind <> 'DISPOSITION'
  ORDER BY observed_at DESC LIMIT :limit
 """)
 
@@ -94,6 +97,19 @@ INSERT INTO learner_profile_signal
      evidence_session_id, evidence_message_ids, evidence_quote, model, observed_at)
 VALUES (:institute_id, :user_id, 'CHAT', :kind, :topic, :detail, :confidence, :stated,
         :session_id, CAST(:message_ids AS jsonb), :quote, :model, :observed_at)
+""")
+
+# Habit moments need the dimension/polarity columns (admin_core V789). Kept apart from
+# _INSERT_SQL so subject notes keep saving if this service deploys first; moments only
+# exist once learner_profile.habits_institutes is set, which is after V789 is live.
+_INSERT_HABIT_SQL = text("""
+INSERT INTO learner_profile_signal
+    (institute_id, user_id, source, kind, topic, detail, confidence, stated,
+     evidence_session_id, evidence_message_ids, evidence_quote, model, observed_at,
+     dimension, polarity)
+VALUES (:institute_id, :user_id, 'CHAT', :kind, :topic, :detail, :confidence, :stated,
+        :session_id, CAST(:message_ids AS jsonb), :quote, :model, :observed_at,
+        :dimension, :polarity)
 """)
 
 _DONE_SQL = text("""
@@ -110,9 +126,9 @@ UPDATE learner_profile_cursor
 """)
 
 
-def _allowlist():
-    """Institutes whose chats are read: ALL_INSTITUTES, a set, or empty (off).
-    A settings outage reads as off."""
+def _allowlist(key: str = "learner_profile.institutes"):
+    """Institutes whose chats are read (or, with the habits key, who also get habit
+    moments): ALL_INSTITUTES, a set, or empty (off). A settings outage reads as off."""
     from ..course_knowledge.flags import parse_allowlist
     from ..platform_settings_service import get_platform_setting
 
@@ -120,9 +136,16 @@ def _allowlist():
         enabled = get_platform_setting("learner_profile.enabled", default=False)
         if not (enabled is True or str(enabled).strip().lower() in ("1", "true", "yes", "on")):
             return frozenset()
-        return parse_allowlist(get_platform_setting("learner_profile.institutes", default="[]"))
+        return parse_allowlist(get_platform_setting(key, default="[]"))
     except Exception:  # noqa: BLE001
         return frozenset()
+
+
+def _habits_on(institute_id: str) -> bool:
+    from ..course_knowledge.flags import ALL_INSTITUTES
+
+    allowed = _allowlist("learner_profile.habits_institutes")
+    return allowed == ALL_INSTITUTES or institute_id in allowed
 
 
 def _claim_batch() -> List[Dict[str, Any]]:
@@ -199,12 +222,16 @@ def _save(job: Dict[str, Any], signals: List[extract.Signal], model: Optional[st
     now = datetime.now(timezone.utc).replace(tzinfo=None)
     with db_session() as db:
         for s in signals:
-            db.execute(_INSERT_SQL, {
+            params = {
                 "institute_id": job["institute_id"], "user_id": job["user_id"], "kind": s.kind,
                 "topic": s.topic, "detail": s.detail, "confidence": s.confidence, "stated": s.stated,
                 "session_id": job["session_id"], "message_ids": json.dumps(s.message_ids),
                 "quote": s.evidence_quote, "model": model, "observed_at": now,
-            })
+            }
+            if s.dimension:
+                db.execute(_INSERT_HABIT_SQL, {**params, "dimension": s.dimension, "polarity": s.polarity})
+            else:
+                db.execute(_INSERT_SQL, params)
         db.execute(_DONE_SQL, {"session_id": job["session_id"], "last_id": last_id})
         db.commit()
 
@@ -220,14 +247,17 @@ async def process_one(job: Dict[str, Any]) -> int:
         if extract.learner_chars(readable) < extract.MIN_LEARNER_CHARS:
             await asyncio.to_thread(_save, job, [], None, last_id)
             return 0
-        prompt = extract.build_prompt(readable, earlier, known)
+        habits = await asyncio.to_thread(_habits_on, job["institute_id"])
+        prompt = extract.build_prompt(readable, earlier, known, habits=habits)
         models = await asyncio.to_thread(_models)
         raw, model, usage = await llm_json.generate_json(prompt, models, label="learner_profile")
         await asyncio.to_thread(_record_usage, job, model, dict(usage or {}))
         signals = extract.parse_signals(raw, readable)
-        await asyncio.to_thread(_save, job, signals, model, last_id)
-        logger.info("learner-profile: session %s → %d signal(s) (%s)", job["session_id"], len(signals), model)
-        return len(signals)
+        moments = extract.parse_habits(raw, readable) if habits else []
+        await asyncio.to_thread(_save, job, signals + moments, model, last_id)
+        logger.info("learner-profile: session %s → %d signal(s), %d habit moment(s) (%s)",
+                    job["session_id"], len(signals), len(moments), model)
+        return len(signals) + len(moments)
     except Exception as exc:  # noqa: BLE001
         logger.warning("learner-profile: session %s failed: %s", job["session_id"], exc)
         try:
