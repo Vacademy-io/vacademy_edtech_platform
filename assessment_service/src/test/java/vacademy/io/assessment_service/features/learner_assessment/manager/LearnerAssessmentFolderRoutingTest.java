@@ -15,6 +15,7 @@ import vacademy.io.assessment_service.features.assessment.repository.AssessmentR
 import vacademy.io.assessment_service.features.learner_assessment.dto.StudentAssessmentFilter;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -86,5 +87,36 @@ class LearnerAssessmentFolderRoutingTest {
                 isNull(), eq(true), any());
         verify(assessmentRepository, never()).studentAssessmentsInFolder(any(), any(), anyList(), anyList(), any(), any(),
                 any(), anyList(), anyList(), anyBoolean(), anyList(), anyList(), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("a learner in no batch still gets the batch filter, so only their own tests are listed")
+    void noBatchNeverDropsTheBatchFilter() {
+        for (List<String> batchIds : Arrays.asList(null, List.<String>of(), Arrays.asList((String) null), List.of(" "))) {
+            StudentAssessmentFilter f = filter(null, null);
+            f.setBatchIds(batchIds);
+            manager.assessmentListFilter(null, f, "inst-1", 0, 5);
+        }
+        StudentAssessmentFilter inFolder = filter("f-1", null);
+        inFolder.setBatchIds(List.of());
+        manager.assessmentListFilter(null, inFolder, "inst-1", 0, 5);
+
+        verify(assessmentRepository, org.mockito.Mockito.times(4)).studentAssessments(any(), eq(true),
+                eq(List.of("__none__")), anyList(), any(), any(), any(), anyList(), eq(List.of("inst-1")), eq(true),
+                eq(List.of("u-1")), eq(List.of("ASSESSMENT")), isNull(), isNull(), any());
+        verify(assessmentRepository).studentAssessmentsInFolder(any(), eq(true), eq(List.of("__none__")), anyList(),
+                any(), any(), any(), anyList(), eq(List.of("inst-1")), eq(true), eq(List.of("u-1")),
+                eq(List.of("ASSESSMENT")), eq("f-1"), isNull(), any());
+    }
+
+    @Test
+    @DisplayName("real batch ids are kept even when a blank one comes first")
+    void blankBatchIdsAreIgnored() {
+        StudentAssessmentFilter f = filter(null, null);
+        f.setBatchIds(Arrays.asList(null, "b-1"));
+        manager.assessmentListFilter(null, f, "inst-1", 0, 5);
+        verify(assessmentRepository).studentAssessments(any(), eq(true), eq(List.of("b-1")), anyList(), any(), any(),
+                any(), anyList(), eq(List.of("inst-1")), eq(true), eq(List.of("u-1")), eq(List.of("ASSESSMENT")),
+                isNull(), isNull(), any());
     }
 }

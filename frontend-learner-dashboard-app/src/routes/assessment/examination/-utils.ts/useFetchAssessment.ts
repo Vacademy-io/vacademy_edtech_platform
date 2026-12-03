@@ -176,6 +176,10 @@ export const storeAssessmentInfo = async (assessmentInfo: any) => {
   });
 };
 
+// Large enough to hold a whole tab: the list has no fixed order, so the wanted
+// test can sit anywhere in it.
+const RESOLVE_PAGE_SIZE = 1000;
+
 // Resolve a full assessment record by id from the learner's own lists.
 // Used as a fallback when the InstructionID_and_AboutID storage key is absent
 // (direct/public link, or the InstructionPage read winning the race against the
@@ -190,7 +194,12 @@ export const resolveAssessmentById = async (
   ];
 
   for (const tab of tabs) {
-    const response = await fetchAssessmentData(0, 100, tab, "ASSESSMENT");
+    const response = await fetchAssessmentData(
+      0,
+      RESOLVE_PAGE_SIZE,
+      tab,
+      "ASSESSMENT"
+    );
     const assessments = response?.content ?? [];
     const matchedAssessment = assessments.find(
       (assessment: Assessment) => assessment.assessment_id === id
