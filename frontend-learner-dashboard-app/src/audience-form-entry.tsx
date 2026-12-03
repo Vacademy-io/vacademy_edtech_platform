@@ -19,6 +19,7 @@
 import { clearArrivalTokens } from "@/lib/auth/arrival-tokens";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import * as Sentry from "@sentry/react";
+import { withinSentryBudget } from "@/lib/sentry-budget";
 import {
   Outlet,
   RouterProvider,
@@ -74,6 +75,7 @@ if (import.meta.env.VITE_ENABLE_SENTRY === "true") {
     // The tags main.tsx's beforeSend adds, so form errors still group by
     // institute. Visitors here are anonymous, so there is no user to attach.
     beforeSend(event) {
+      if (!withinSentryBudget(event)) return null;
       try {
         const branding = getCachedInstituteBranding();
         const storeDetails = useInstituteDetailsStore.getState().instituteDetails;
