@@ -106,6 +106,11 @@ if (import.meta.env.VITE_ENABLE_SENTRY === "true") {
       "error loading dynamically imported module",
       "Unable to preload CSS",
       "ChunkLoadError",
+      // The browser closing IndexedDB under Firebase's heartbeat/messaging
+      // store (tab closed or navigated mid-write); the SDK leaves the
+      // transaction promise unhandled. Not ours and nothing to fix.
+      "The transaction was aborted, so the request cannot be fulfilled",
+      "The database connection is closing",
       // Junk from CEFSharp — a .NET library that embeds Chromium in Windows
       // desktop apps. The host app's own script rejects with a bare string, so
       // Sentry wraps it as a non-Error rejection; nothing here is ours and
