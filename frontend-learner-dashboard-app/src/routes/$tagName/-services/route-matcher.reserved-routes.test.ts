@@ -12,7 +12,8 @@ vi.mock("@/services/domain-routing", () => ({
  * A catalogue page named like one of the app's own routes can never be served
  * at "/<page>" on a root-mounted host — the static app route wins. The 7Cs
  * footer's "Privacy Policy" (page route `privacy-policy`) opened Vacademy's
- * privacy policy for exactly this reason.
+ * privacy policy for exactly this reason. `privacy-policy` itself is now the
+ * exception: that app route renders the root site's own page of that name.
  */
 describe("RouteMatcher.pagePath on a root-mounted host", () => {
   beforeEach(() => {
@@ -28,10 +29,15 @@ describe("RouteMatcher.pagePath on a root-mounted host", () => {
   });
 
   it("keeps the tag for a page the app would shadow", () => {
-    expect(RouteMatcher.pagePath("new", "privacy-policy")).toBe("/new/privacy-policy");
     expect(RouteMatcher.pagePath("new", "courses")).toBe("/new/courses");
     expect(RouteMatcher.pagePath("new", "Login")).toBe("/new/Login");
-    expect(RouteMatcher.isReservedRootPage("new", "privacy-policy")).toBe(true);
+    expect(RouteMatcher.isReservedRootPage("new", "courses")).toBe(true);
+  });
+
+  it("gives a privacy-policy page the clean address (the app route serves the site's page)", () => {
+    expect(RouteMatcher.pagePath("new", "privacy-policy")).toBe("/privacy-policy");
+    expect(RouteMatcher.pagePath("new", "Privacy-Policy")).toBe("/Privacy-Policy");
+    expect(RouteMatcher.isReservedRootPage("new", "privacy-policy")).toBe(false);
   });
 
   it("does not treat a route param as a reserved name", () => {
@@ -39,15 +45,15 @@ describe("RouteMatcher.pagePath on a root-mounted host", () => {
   });
 
   it("leaves classic (non-root) catalogues untouched", () => {
-    expect(RouteMatcher.pagePath("other", "privacy-policy")).toBe("/other/privacy-policy");
-    expect(RouteMatcher.isReservedRootPage("other", "privacy-policy")).toBe(false);
+    expect(RouteMatcher.pagePath("other", "courses")).toBe("/other/courses");
+    expect(RouteMatcher.isReservedRootPage("other", "courses")).toBe(false);
     rootTag = null;
-    expect(RouteMatcher.pagePath("new", "privacy-policy")).toBe("/new/privacy-policy");
-    expect(RouteMatcher.isReservedRootPage("new", "privacy-policy")).toBe(false);
+    expect(RouteMatcher.pagePath("new", "courses")).toBe("/new/courses");
+    expect(RouteMatcher.isReservedRootPage("new", "courses")).toBe(false);
   });
 
   it("is a no-op until routes are registered", () => {
     registerAppRoutePaths([]);
-    expect(RouteMatcher.pagePath("new", "privacy-policy")).toBe("/privacy-policy");
+    expect(RouteMatcher.pagePath("new", "courses")).toBe("/courses");
   });
 });

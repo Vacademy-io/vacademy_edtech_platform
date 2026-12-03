@@ -24,8 +24,15 @@ export const registerAppRoutePaths = (paths: Iterable<string>): void => {
   reservedSegments = next;
 };
 
+/**
+ * App routes that hand over to the root site's own page of the same name
+ * (routes/privacy-policy renders the site's "privacy-policy" page when it has
+ * one), so such a page keeps the clean "/<page>" address.
+ */
+const SITE_OVERRIDABLE_SEGMENTS: ReadonlySet<string> = new Set(["privacy-policy"]);
+
 /** True when `route`'s first segment is a page the app answers itself. */
 export const isReservedAppRoute = (route: string): boolean => {
-  const first = route.split("/").filter(Boolean)[0];
-  return !!first && reservedSegments.has(first.toLowerCase());
+  const first = route.split("/").filter(Boolean)[0]?.toLowerCase();
+  return !!first && reservedSegments.has(first) && !SITE_OVERRIDABLE_SEGMENTS.has(first);
 };
