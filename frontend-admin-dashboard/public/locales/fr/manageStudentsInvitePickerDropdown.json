@@ -2,5 +2,7 @@
     "loading": "Chargement des invitations…",
     "placeholder": "Auto (invitation par défaut)",
     "autoResolveOption": "Résoudre automatiquement l'invitation par défaut",
-    "emptyState": "Aucune invitation active trouvée pour ce cours"
+    "emptyState": "Aucune invitation active trouvée pour ce cours",
+    "searchPlaceholder": "Rechercher par nom ou code",
+    "noSearchResults": "Aucune invitation correspondante"
 }
