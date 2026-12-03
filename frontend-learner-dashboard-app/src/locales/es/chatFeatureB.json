@@ -1,0 +1,394 @@
+{
+    "common": {
+        "startNewChat": "Iniciar nuevo chat",
+        "closeSession": "Cerrar sesión de chat",
+        "aiGear": "Herramientas de IA",
+        "closePanel": "Cerrar panel",
+        "mathSymbols": "Símbolos matemáticos",
+        "preview": "Vista previa:",
+        "retry": "Reintentar",
+        "newChat": "Nuevo chat",
+        "dropImageHere": "Suelte la imagen aquí",
+        "voiceChatLabel": "Llamada de voz",
+        "startVoiceConversation": "Iniciar una llamada de voz",
+        "creditsExhausted": "Se agotaron sus créditos de OpenRouter. Recargue sus créditos para seguir usando el asistente de IA.",
+        "attachmentAlt": "adjunto",
+        "attachedImageAlt": "adjunta",
+        "copy": "Copiar",
+        "popupView": "Abrir como ventana emergente",
+        "dockView": "Acoplar al costado",
+        "copied": "Copiado"
+    },
+    "voiceModeLabels": {
+        "interview": "Entrevista simulada",
+        "doubt": "Debate de dudas",
+        "oralTest": "Prueba oral",
+        "sessionFallback": "Sesión"
+    },
+    "floatingButton": {
+        "nudgeMessages": {
+            "doubts": "¿Alguna duda?",
+            "learnSomething": "¿Aprender algo nuevo?",
+            "practice": "¿Preguntas de práctica?"
+        },
+        "tooltip": {
+            "draggable": "Toque para chatear • Arrastre para mover",
+            "tapOnly": "Toque para chatear"
+        }
+    },
+    "panel": {
+        "offlineNotice": "Está sin conexión. Los mensajes se enviarán cuando se reconecte.",
+        "initializing": "Iniciando chat...",
+        "generatingQuiz": "Generando cuestionario...",
+        "errorTitle": "Algo salió mal",
+        "sessionEnded": "Este chat ha finalizado",
+        "queuedTooltip": "En cola: se enviará cuando haya conexión",
+        "copyMessage": "Copiar mensaje",
+        "attachImageTitle": "Adjuntar imagen (las fotos de matemáticas se detectan automáticamente)",
+        "fullscreen": "Pantalla completa",
+        "exitFullscreen": "Salir de pantalla completa",
+        "inputPlaceholder": "Escriba un mensaje... (use $ para matemáticas)"
+    },
+    "sidePanel": {
+        "initializing": "Iniciando...",
+        "generating": "Generando...",
+        "creditsExhaustedShort": "Se agotaron sus créditos de OpenRouter. Recargue sus créditos para continuar.",
+        "errorTitle": "Algo salió mal.",
+        "sessionEnded": "La sesión finalizó. Inicie un nuevo chat.",
+        "attachImageTitle": "Adjuntar imagen",
+        "inputPlaceholder": "Haga una pregunta... ($ para matemáticas)"
+    },
+    "messageList": {
+        "ariaLabel": "Conversación",
+        "thinking": "Pensando...",
+        "emptyTitle": "Hola, soy {{assistantName}}",
+        "emptySubtitle": "Pregúnteme lo que quiera o comience con una sugerencia de abajo.",
+        "stopped": "Detenido",
+        "rateUp": "Buena respuesta",
+        "rateDown": "Mala respuesta",
+        "followUpsLabel": "Preguntas de seguimiento sugeridas"
+    },
+    "composer": {
+        "send": "Enviar mensaje",
+        "removeImage": "Quitar imagen",
+        "uploading": "Subiendo imagen...",
+        "stop": "Detener generación"
+    },
+    "cards": {
+        "opensInNewTab": "(se abre en una pestaña nueva)",
+        "progressLabel": "{{title}}: {{percent}}% completado",
+        "steps": {
+            "title": "Paso a paso",
+            "progress": "{{shown}} de {{total}} pasos mostrados",
+            "stepN": "Paso {{n}}",
+            "next": "Mostrar siguiente paso",
+            "showAll": "Mostrar todo"
+        },
+        "flashcards": {
+            "title": "Tarjetas de estudio",
+            "front": "Pregunta",
+            "back": "Respuesta",
+            "showFront": "Toque para ver la pregunta",
+            "showBack": "Toque para ver la respuesta",
+            "counter": "{{n}} / {{total}}",
+            "tapToFlip": "Toque o presione Espacio para girar",
+            "previous": "Tarjeta anterior",
+            "next": "Tarjeta siguiente",
+            "shuffle": "Mezclar"
+        }
+    },
+    "micButton": {
+        "transcribing": "Transcribiendo...",
+        "stopRecording": "Detener grabación",
+        "voiceToText": "Voz a texto"
+    },
+    "quickActions": {
+        "explainThis": {
+            "label": "Explicar esto",
+            "prompt": "Explica en términos simples lo que hay en esta {{slide}}"
+        },
+        "quizMe": {
+            "label": "Evalúame",
+            "prompt": "Hazme preguntas sobre "
+        },
+        "quizMeOnThis": {
+            "prompt": "Hazme preguntas sobre esta {{slide}}"
+        },
+        "summarize": {
+            "label": "Resumir",
+            "prompt": "Dame un breve resumen de esta {{slide}}"
+        },
+        "courseOverview": {
+            "label": "Resumen de {{course}}",
+            "prompt": "Dame un resumen de este {{course}}"
+        },
+        "learningPath": {
+            "label": "Ruta de aprendizaje",
+            "prompt": "¿Cuál es la ruta de aprendizaje recomendada para este {{course}}?"
+        },
+        "prerequisites": {
+            "label": "Requisitos previos",
+            "prompt": "¿Cuáles son los requisitos previos de este {{course}}?"
+        },
+        "hint": {
+            "label": "Pista",
+            "prompt": "Dame una pista para esta pregunta sin revelar la respuesta"
+        },
+        "explainConcept": {
+            "label": "Explicar concepto",
+            "prompt": "Explica el concepto que se evalúa en esta pregunta"
+        },
+        "helpMeLearn": {
+            "label": "Ayúdame a aprender",
+            "prompt": "Ayúdame a aprender sobre "
+        },
+        "askDoubt": {
+            "label": "Plantear una duda",
+            "prompt": "Tengo una pregunta sobre "
+        },
+        "practice": {
+            "label": "Practicar"
+        },
+        "studyNext": {
+            "label": "Qué estudiar después",
+            "prompt": "¿Qué debería estudiar ahora?"
+        },
+        "quizRecent": {
+            "label": "Evalúame",
+            "prompt": "Hazme preguntas sobre lo que he estudiado recientemente"
+        },
+        "myProgress": {
+            "label": "Mi progreso",
+            "prompt": "¿Cómo voy en mis cursos?"
+        }
+    },
+    "quiz": {
+        "questionLabel": "P{{number}}",
+        "answeredCount": "{{answered}} de {{total}} respondidas",
+        "previous": "Anterior",
+        "next": "Siguiente",
+        "submitQuiz": "Enviar cuestionario",
+        "submitted": "Enviado"
+    },
+    "quizFeedback": {
+        "passed": "¡Cuestionario aprobado! 🎉",
+        "keepPracticing": "¡Siga practicando!",
+        "completedIn": "Completado en {{minutes}} min {{seconds}} s",
+        "recommendations": "Recomendaciones",
+        "hideDetails": "Ocultar detalles de las preguntas",
+        "showDetails": "Mostrar detalles de las preguntas",
+        "questionNumber": "Pregunta {{number}}",
+        "yourAnswer": "Su respuesta: ",
+        "notAnswered": "Sin responder",
+        "correctAnswer": "Respuesta correcta: ",
+        "explanation": "Explicación: ",
+        "pointsEarned": "+{{points}} puntos para su racha"
+    },
+    "sessionScorecard": {
+        "summaryTitle": "Resumen de {{mode}}",
+        "score": "Puntaje",
+        "strengths": "Fortalezas",
+        "areasToImprove": "Áreas por mejorar",
+        "feedback": "Comentarios",
+        "close": "Cerrar",
+        "startNewSession": "Iniciar nueva sesión"
+    },
+    "toolIndicator": {
+        "checkingProgress": "Revisando su progreso de aprendizaje...",
+        "reviewingPerformance": "Revisando sus datos de rendimiento...",
+        "searchingResources": "Buscando contenido relacionado...",
+        "searchingCourseMaterials": "Buscando en sus materiales de {{course}}...",
+        "workingOnIt": "Trabajando en ello...",
+        "preparingQuiz": "Preparando su cuestionario...",
+        "checkingCourses": "Revisando sus {{course}}s...",
+        "checkingLiveClasses": "Buscando sus clases en vivo...",
+        "checkingTests": "Revisando sus pruebas...",
+        "checkingResults": "Obteniendo sus resultados...",
+        "askingTeacher": "Enviando su pregunta a su docente...",
+        "makingFlashcards": "Creando sus tarjetas de estudio...",
+        "writingSteps": "Escribiéndolo paso a paso...",
+        "checkingDailyTasks": "Revisando las tareas de hoy..."
+    },
+    "voiceAvatar": {
+        "ready": "Listo",
+        "listening": "Escuchando...",
+        "thinking": "Pensando...",
+        "speaking": "Hablando..."
+    },
+    "voiceModePanel": {
+        "unmute": "Activar micrófono",
+        "mute": "Silenciar micrófono",
+        "end": "Finalizar llamada",
+        "hintIdle": "Toque el micrófono cuando esté listo para hablar",
+        "hintListening": "Escuchando… haga una pausa cuando termine",
+        "hintProcessing": "Pensando…",
+        "hintSpeaking": "Toque el micrófono para intervenir",
+        "muted": "Micrófono apagado: actívelo para seguir hablando",
+        "talk": "Hablar",
+        "connecting": "Conectando…",
+        "reconnecting": "Reconectando…",
+        "noticeNoSpeech": "No le escuché bien, inténtelo de nuevo",
+        "noticeError": "Algo salió mal. Toque el micrófono para intentarlo de nuevo.",
+        "noticeMic": "No puedo acceder a su micrófono. Revise los permisos y toque el micrófono.",
+        "topicPrefix": "Sobre {{topic}}",
+        "captionsLabel": "Subtítulos en vivo",
+        "captionYou": "Usted",
+        "showTranscript": "Mostrar transcripción completa",
+        "hideTranscript": "Ocultar transcripción"
+    },
+    "voiceModeSelector": {
+        "title": "Llamada de voz",
+        "subtitle": "Elija cómo desea conversar",
+        "modeInterviewLabel": "Hacer mi entrevista",
+        "modeInterviewDescription": "Practique con una entrevista simulada sobre su tema actual",
+        "modeDoubtLabel": "Debatir su duda",
+        "modeDoubtDescription": "Converse sobre sus dudas por voz",
+        "modeOralTestLabel": "Hacer prueba oral",
+        "modeOralTestDescription": "Ponga a prueba sus conocimientos con preguntas y respuestas habladas",
+        "topicLabelInterview": "Tema de la entrevista",
+        "topicLabelOralTest": "Tema de la prueba",
+        "topicLabelDoubt": "¿Sobre qué es su duda?",
+        "topicPlaceholderInterview": "p. ej., Estructuras de datos, React, Aprendizaje automático",
+        "topicPlaceholderOralTest": "p. ej., Fotosíntesis, Leyes de Newton, Álgebra",
+        "topicPlaceholderDoubt": "p. ej., Tengo confusión con la recursividad",
+        "topicHelperOptional": "Opcional, o simplemente empiece a hablar",
+        "topicHelperRecommended": "Recomendado: ayuda a generar mejores preguntas",
+        "languageLabel": "Idioma",
+        "languageEn": "Inglés",
+        "languageHi": "Hindi",
+        "languageBn": "Bengalí",
+        "languageTa": "Tamil",
+        "languageTe": "Telugu",
+        "languageKn": "Canarés",
+        "languageMl": "Malayalam",
+        "languageMr": "Maratí",
+        "languageGu": "Guyaratí",
+        "languagePa": "Panyabí",
+        "languageOr": "Odia",
+        "cancel": "Cancelar",
+        "start": "Iniciar llamada",
+        "topicHelperEditable": "Según lo que está estudiando; edítelo si prefiere hablar de otro tema"
+    },
+    "useChatbot": {
+        "initErrorNetwork": "¡Hola! Soy {{assistantName}}, su asistente de IA. Tengo problemas para conectarme con el servidor. Revise su conexión de red.",
+        "initErrorNotFound": "¡Hola! Soy {{assistantName}}, su asistente de IA. No se encontró el punto de acceso del servicio de IA. Revise la configuración.",
+        "initErrorAuth": "¡Hola! Soy {{assistantName}}, su asistente de IA. Falló la autenticación. Intente iniciar sesión de nuevo.",
+        "initErrorGeneric": "¡Hola! Soy {{assistantName}}, su asistente de IA. Tengo problemas para conectarme en este momento (Error: {{errorMessage}}). ¿En qué puedo ayudarle?",
+        "initErrorFallback": "¡Hola! Soy {{assistantName}}, su asistente de IA. Tengo problemas para conectarme en este momento. ¿En qué puedo ayudarle?",
+        "processingFailed": "Lo siento, ocurrió un error al procesar su solicitud. Inténtelo de nuevo.",
+        "quizSubmitFailed": "Lo siento, no pude enviar su cuestionario. Inténtelo de nuevo.",
+        "sendingTooFast": "Está enviando mensajes muy rápido. Espere unos segundos e inténtelo de nuevo."
+    },
+    "history": {
+        "open": "Historial de chats",
+        "title": "Chats anteriores",
+        "back": "Volver al chat",
+        "loading": "Cargando sus chats...",
+        "loadError": "No se pudieron cargar sus chats anteriores.",
+        "openError": "No se pudo abrir ese chat. Es posible que ya no esté disponible.",
+        "empty": "Aún no hay chats anteriores",
+        "emptyHint": "Los chats en los que haga una pregunta aparecerán aquí.",
+        "listLabel": "Chats anteriores",
+        "current": "Actual",
+        "untitled": "Chat sin título",
+        "justNow": "Justo ahora",
+        "minutesAgo": "hace {{n}} min",
+        "hoursAgo": "hace {{n}} h",
+        "yesterday": "Ayer",
+        "daysAgo": "hace {{n}} d",
+        "questions_one": "{{count}} pregunta",
+        "questions_many": "{{count}} de preguntas",
+        "questions_other": "{{count}} preguntas"
+    },
+    "starters": {
+        "label": "Sugerencias para usted",
+        "loading": "Cargando sugerencias",
+        "trySaying": "Pruebe decir:"
+    },
+    "toolbelt": {
+        "label": "Preguntar sobre esta respuesta",
+        "simpler": {
+            "label": "Más simple",
+            "request": "Explícalo de forma más simple"
+        },
+        "example": {
+            "label": "Ejemplo",
+            "request": "Dame un ejemplo"
+        },
+        "examReady": {
+            "label": "Para el examen",
+            "request": "Dame la respuesta lista para el examen: los puntos clave que debo escribir"
+        },
+        "hinglish": {
+            "label": "Hinglish",
+            "request": "Explícalo en Hinglish"
+        },
+        "steps": {
+            "label": "Paso a paso",
+            "request": "Muéstramelo paso a paso"
+        },
+        "flashcards": {
+            "label": "Tarjetas de estudio",
+            "request": "Crea tarjetas de estudio con eso"
+        },
+        "hindiLabel": "हिंदी में",
+        "readAloud": "Leer en voz alta",
+        "stopReading": "Dejar de leer",
+        "save": "Guardar respuesta",
+        "unsave": "Quitar de guardados",
+        "more": "Más formas de explicar",
+        "aboutEarlier": "{{request}} (sobre su respuesta anterior: \"{{excerpt}}\")"
+    },
+    "saved": {
+        "tab": "Guardados",
+        "untitled": "Respuesta guardada",
+        "openChat": "Abrir chat",
+        "unsave": "Quitar de guardados",
+        "unsaveError": "No se pudo quitar. Inténtelo de nuevo.",
+        "loading": "Cargando respuestas guardadas...",
+        "loadError": "No se pudieron cargar sus respuestas guardadas.",
+        "empty": "Aún no hay respuestas guardadas",
+        "emptyHint": "Toque el marcador debajo de una respuesta para conservarla aquí.",
+        "listLabel": "Respuestas guardadas"
+    },
+    "peek": {
+        "dismiss": "Descartar"
+    },
+    "moments": {
+        "selection": {
+            "toolbar": "Preguntar a {{name}} sobre este texto",
+            "explain": "Explicar",
+            "simplify": "Simplificar",
+            "quiz": "Evalúame",
+            "prompt": {
+                "explain": "Explica esto: “{{text}}”",
+                "explainInLesson": "Explica esto de mi lección \"{{lesson}}\": “{{text}}”",
+                "simplify": "Explica esto con palabras más simples y un ejemplo cotidiano: “{{text}}”",
+                "simplifyInLesson": "Explica esto de mi lección \"{{lesson}}\" con palabras más simples y un ejemplo cotidiano: “{{text}}”",
+                "quiz": "Hazme preguntas sobre esto: “{{text}}”",
+                "quizInLesson": "Hazme preguntas sobre esto de mi lección \"{{lesson}}\": “{{text}}”"
+            }
+        },
+        "whyWrong": {
+            "button": "¿Por qué me equivoqué?",
+            "prompt": {
+                "intro": "Me equivoqué en esta pregunta.",
+                "introFrom": "Me equivoqué en esta pregunta de \"{{source}}\".",
+                "question": "Pregunta: {{text}}",
+                "yours": "Mi respuesta: {{text}}",
+                "correct": "Respuesta correcta: {{text}}",
+                "explanation": "Explicación mostrada: {{text}}",
+                "ask": "Explica en qué se equivocó mi razonamiento y luego dame una pregunta de práctica similar para intentar."
+            }
+        },
+        "video": {
+            "chip": "¿Atascado en {{time}}? Pregunte a {{name}}",
+            "prompt": "Estoy atascado en {{time}} del video \"{{lesson}}\". ¿Puedes ayudarme a entender esta parte?",
+            "promptNoLesson": "Estoy atascado en {{time}} de este video. ¿Puedes ayudarme a entender esta parte?",
+            "dismiss": "Descartar"
+        },
+        "buddy": {
+            "aria": "Preguntar a {{name}}: {{label}}"
+        }
+    }
+}

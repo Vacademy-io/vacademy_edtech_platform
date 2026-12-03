@@ -1,0 +1,23 @@
+{
+    "toast": {
+        "sessionEditedSuccess": "{{term}} сәтті өңделді",
+        "sessionEditFailed": "{{term}} өңдеу сәтсіз аяқталды"
+    },
+    "button": {
+        "saveChanges": "Өзгерістерді сақтау"
+    },
+    "card": {
+        "startDate": "Басталу күні",
+        "editButton": "{{term}} өңдеу",
+        "deleteButton": "{{term}} жою",
+        "active": "Белсенді",
+        "inactive": "Белсенді емес",
+        "courseCount_one": "{{count}} {{term}}",
+        "courseCount_other": "{{count}} {{term}}",
+        "batchCount_one": "{{count}} белсенді {{term}}",
+        "batchCount_other": "{{count}} белсенді {{term}}",
+        "moreActions": "Қосымша әрекеттер",
+        "hiddenLevel": "Бұл сессияда жасырылған",
+        "noCourses": "Бұл сессияда әлі {{term}} жоқ."
+    }
+}

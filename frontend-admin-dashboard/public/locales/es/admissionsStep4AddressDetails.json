@@ -1,0 +1,20 @@
+{
+    "current": {
+        "heading": "Dirección actual"
+    },
+    "address": {
+        "label": "Dirección",
+        "placeholder": "Ingrese la dirección completa"
+    },
+    "locality": {
+        "label": "Localidad más cercana",
+        "placeholder": "Ingrese localidad/punto de referencia"
+    },
+    "sameAsPermanent": {
+        "label": "La dirección actual es igual a la permanente"
+    },
+    "permanent": {
+        "heading": "Dirección permanente",
+        "addressPlaceholder": "Ingrese la dirección permanente completa"
+    }
+}

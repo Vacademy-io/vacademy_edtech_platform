@@ -1,0 +1,40 @@
+{
+    "viewAssessmentDetails": "Просмотреть сведения об оценивании",
+    "deleteAssessment": "Удалить оценивание",
+    "open": "Открыть",
+    "attention": "Внимание",
+    "sendReminder": "Отправить напоминание",
+    "reminderBody": {
+        "prefix": "Напоминание об оценивании будет отправлено всем",
+        "participantCount_one": "{{count}} участнику",
+        "participantCount_few": "{{count}} участникам",
+        "participantCount_many": "{{count}} участникам",
+        "participantCount_other": "{{count}} участника",
+        "suffix": "из назначенных групп, которые ещё не приступили к выполнению."
+    },
+    "send": "Отправить",
+    "toasts": {
+        "slideDeleteFailed": "Оценивание удалено, но его слайды курса удалить не удалось.",
+        "deleteSuccess": "Оценивание успешно удалено!"
+    },
+    "deleteConfirm": {
+        "prefix": "Вы уверены, что хотите удалить"
+    },
+    "delete": "Удалить",
+    "pauseLiveStatus": "Приостановить статус «В эфире»",
+    "date": "Дата",
+    "pauseUntil": "Приостановить до",
+    "time": "Время",
+    "pause": "Приостановить",
+    "resumeLiveStatus": "Возобновить статус «В эфире»",
+    "resumeConfirm": {
+        "prefix": "Хотите возобновить текущее оценивание",
+        "assessmentName": "Человеческий глаз и красочный мир"
+    },
+    "resume": "Возобновить",
+    "reopenAssessment": "Открыть оценивание повторно",
+    "selectReopenDateTime": "Выберите дату и время повторного открытия оценивания",
+    "startDateTime": "Дата и время начала",
+    "endDateTime": "Дата и время окончания",
+    "reopen": "Открыть повторно"
+}

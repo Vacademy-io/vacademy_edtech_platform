@@ -1,0 +1,101 @@
+{
+    "dialogTitle": "Назначить: {{term}}",
+    "selectCourses": {
+        "description": "Назначьте <strong>{{name}}</strong> на один или несколько курсов.",
+        "searchPlaceholder": "Поиск курсов...",
+        "selectedCount": "Выбрано {{selected}} из {{total}}",
+        "selectAll": "Выбрать все",
+        "deselectAll": "Снять выбор",
+        "noCoursesFound": "Курсы не найдены"
+    },
+    "configure": {
+        "description": "Настройте параметры зачисления для каждого курса. Для быстрого бесплатного зачисления можно оставить везде <strong>«Авто (по умолчанию)»</strong> или выбрать конкретное приглашение для курса.",
+        "optionsLabel": "Параметры",
+        "duplicateHandlingLabel": "Если уже зачислен:",
+        "duplicateOptions": {
+            "skip": "Пропустить",
+            "error": "Ошибка",
+            "reEnroll": "Зачислить повторно"
+        },
+        "notifyLabel": "Уведомить учащегося по электронной почте"
+    },
+    "preview": {
+        "title": "Предпросмотр — результаты пробного запуска",
+        "willSucceed_one": "{{count}} будет выполнено",
+        "willSucceed_few": "{{count}} будет выполнено",
+        "willSucceed_many": "{{count}} будет выполнено",
+        "willSucceed_other": "{{count}} будет выполнено",
+        "skipped_one": "{{count}} пропущен",
+        "skipped_few": "{{count}} пропущено",
+        "skipped_many": "{{count}} пропущено",
+        "skipped_other": "{{count}} пропущено",
+        "failed_one": "{{count}} с ошибкой",
+        "failed_few": "{{count}} с ошибкой",
+        "failed_many": "{{count}} с ошибкой",
+        "failed_other": "{{count}} с ошибкой",
+        "inviteConfigTitle": "Настройка приглашения",
+        "autoDefault": "Авто (по умолчанию)",
+        "cpoBadge": "CPO",
+        "installments_one": "{{count}} взнос",
+        "installments_few": "{{count}} взноса",
+        "installments_many": "{{count}} взносов",
+        "installments_other": "{{count}} взноса",
+        "totalAmount": "итого ₹{{amount}}",
+        "recordingNow": "сейчас записывается ₹{{amount}}",
+        "noInitialPayment": "без первоначального платежа",
+        "tableHeaders": {
+            "course": "Курс",
+            "action": "Действие",
+            "status": "Статус"
+        }
+    },
+    "results": {
+        "title": "Назначение завершено",
+        "assigned_one": "{{count}} назначен",
+        "assigned_few": "{{count}} назначено",
+        "assigned_many": "{{count}} назначено",
+        "assigned_other": "{{count}} назначено",
+        "skipped_one": "{{count}} пропущен",
+        "skipped_few": "{{count}} пропущено",
+        "skipped_many": "{{count}} пропущено",
+        "skipped_other": "{{count}} пропущено",
+        "failed_one": "{{count}} с ошибкой",
+        "failed_few": "{{count}} с ошибкой",
+        "failed_many": "{{count}} с ошибкой",
+        "failed_other": "{{count}} с ошибкой",
+        "tableHeaders": {
+            "course": "Курс",
+            "status": "Статус",
+            "message": "Сообщение"
+        }
+    },
+    "stepper": {
+        "select": "Выбор",
+        "configure": "Настройка",
+        "preview": "Предпросмотр",
+        "done": "Готово"
+    },
+    "footer": {
+        "cancel": "Отмена",
+        "nextConfigure_one": "Далее → Настройка ({{count}})",
+        "nextConfigure_few": "Далее → Настройка ({{count}})",
+        "nextConfigure_many": "Далее → Настройка ({{count}})",
+        "nextConfigure_other": "Далее → Настройка ({{count}})",
+        "back": "← Назад",
+        "loading": "Загрузка...",
+        "previewButton": "Предпросмотр →",
+        "assigning": "Назначение...",
+        "confirmAssignment": "✓ Подтвердить назначение",
+        "done": "Готово"
+    },
+    "toasts": {
+        "loadCoursesFailed": "Не удалось загрузить курсы",
+        "previewFailed": "Не удалось выполнить предпросмотр",
+        "assignFailed": "Не удалось выполнить назначение",
+        "assignSuccess_one": "{{count}} курс успешно назначен!",
+        "assignSuccess_few": "{{count}} курса успешно назначено!",
+        "assignSuccess_many": "{{count}} курсов успешно назначено!",
+        "assignSuccess_other": "{{count}} курса успешно назначено!",
+        "assignPartial": "Назначено: {{successful}}, с ошибкой: {{failed}}."
+    }
+}

@@ -1,0 +1,62 @@
+{
+    "backToInstallments": "Назад к взносам",
+    "selectedInstallments_one": "Выбранный взнос ({{count}})",
+    "selectedInstallments_few": "Выбранные взносы ({{count}})",
+    "selectedInstallments_many": "Выбранные взносы ({{count}})",
+    "selectedInstallments_other": "Выбранные взносы ({{count}})",
+    "paymentDetails": "Данные платежа",
+    "paymentModeLabel": "Способ оплаты",
+    "transactionId": "ID транзакции",
+    "optional": "необязательно",
+    "amount": "Сумма",
+    "amountExceedsDue": "Сумма превышает общую задолженность. Излишек останется нераспределённым.",
+    "remarksLabel": "Примечания",
+    "processing": "Обработка...",
+    "submitPayment": "Отправить платёж",
+    "paymentMode": {
+        "cash": "Наличные",
+        "online": "Онлайн",
+        "upi": "UPI",
+        "card": "Карта",
+        "cheque": "Чек"
+    },
+    "placeholders": {
+        "transactionId": "напр., TXN123456",
+        "remarks": "напр., Наличные получены на месте"
+    },
+    "table": {
+        "feeType": "Вид платежа",
+        "cpoPlan": "CPO / План",
+        "expected": "Ожидается",
+        "adjustment": "Корректировка",
+        "paid": "Оплачено",
+        "outstanding": "Остаток",
+        "dueDate": "Срок оплаты",
+        "status": "Статус"
+    },
+    "adjustmentType": {
+        "concession": "Скидка",
+        "penalty": "Штраф"
+    },
+    "status": {
+        "overdue": "Просрочено",
+        "partial": "Частично",
+        "pending": "Ожидает"
+    },
+    "totals": {
+        "totalConcession": "Всего скидок",
+        "totalPenalty": "Всего штрафов",
+        "totalOutstanding": "Всего остаток:"
+    },
+    "remarks": {
+        "modePrefix": "Способ",
+        "txnIdPrefix": "ID транзакции"
+    },
+    "errors": {
+        "instituteIdNotFound": "ID учебного заведения не найден"
+    },
+    "toast": {
+        "paymentSubmitted": "Платёж успешно отправлен",
+        "paymentFailed": "Не удалось выполнить платёж"
+    }
+}

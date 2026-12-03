@@ -1,0 +1,22 @@
+{
+    "eventLabels": {
+        "delivery": "Correos entregados",
+        "open": "Correos abiertos",
+        "click": "Correos con clics",
+        "bounce": "Correos rebotados",
+        "complaint": "Quejas"
+    },
+    "window": {
+        "last24h": "últimas 24 h",
+        "lastDays_one": "último {{count}} día",
+        "lastDays_many": "últimos {{count}} de días",
+        "lastDays_other": "últimos {{count}} días"
+    },
+    "loadingEvents": "Cargando eventos de las {{window}}…",
+    "eventsCount_one": "{{formattedCount}} evento en {{window}}.",
+    "eventsCount_many": "{{formattedCount}} de eventos en {{window}}.",
+    "eventsCount_other": "{{formattedCount}} eventos en {{window}}.",
+    "errorLoad": "No se pudieron cargar los correos. Inténtelo de nuevo.",
+    "emptyState": "Sin {{label}} en {{window}}.",
+    "openedFrom": "Abierto desde {{ip}}"
+}

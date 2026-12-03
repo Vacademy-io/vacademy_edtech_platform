@@ -1,0 +1,11 @@
+{
+    "dependsOn": {
+        "label": "Depende de (opcional)",
+        "none": "Ninguno",
+        "hint": "Muestra opciones distintas según la respuesta de otra lista desplegable de este formulario.",
+        "activeHint": "Elija qué respuesta de {{parent}} muestra cada opción. Las opciones configuradas como Cualquiera siempre se muestran.",
+        "noCandidates": "Agregue otro campo de lista desplegable a este formulario para que este dependa de él."
+    },
+    "showWhen": "Mostrar cuando {{parent}} sea",
+    "any": "Cualquiera"
+}

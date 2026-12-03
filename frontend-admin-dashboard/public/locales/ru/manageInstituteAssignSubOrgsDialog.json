@@ -1,0 +1,35 @@
+{
+    "title": "{{subOrgPlural}} для {{name}}",
+    "defaultMemberLabel": "этого участника",
+    "defaultMemberName": "Участник",
+    "noneExist": "В этой организации пока нет: {{subOrgPlural}}.",
+    "grantsAccessDescription": "Даёт доступ ко всем курсам, которые охватывают активные приглашения ({{subOrg}}). Это независимо от того, что уже даёт его роль.",
+    "selectLabel": "Выберите: {{subOrgPlural}}",
+    "searchPlaceholder": "Поиск: {{subOrgPlural}}…",
+    "noneSelected": "Ничего не выбрано — у этого участника нет индивидуального доступа ({{subOrg}}).",
+    "adding_one": "Добавляется: {{count}}.",
+    "adding_few": "Добавляется: {{count}}.",
+    "adding_many": "Добавляется: {{count}}.",
+    "adding_other": "Добавляется: {{count}}.",
+    "removing_one": "Удаляется: {{count}}.",
+    "removing_few": "Удаляется: {{count}}.",
+    "removing_many": "Удаляется: {{count}}.",
+    "removing_other": "Удаляется: {{count}}.",
+    "toast": {
+        "assigned_one": "назначено: {{count}}",
+        "assigned_few": "назначено: {{count}}",
+        "assigned_many": "назначено: {{count}}",
+        "assigned_other": "назначено: {{count}}",
+        "removed_one": "удалено: {{count}}",
+        "removed_few": "удалено: {{count}}",
+        "removed_many": "удалено: {{count}}",
+        "removed_other": "удалено: {{count}}",
+        "summary": "{{name}} — {{parts}} ({{subOrgPlural}})",
+        "updateFailed": "Не удалось обновить: {{subOrgPlural}}"
+    },
+    "actions": {
+        "cancel": "Отмена",
+        "save": "Сохранить",
+        "saving": "Сохранение…"
+    }
+}

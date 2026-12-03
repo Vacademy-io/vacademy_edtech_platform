@@ -1,0 +1,44 @@
+{
+    "trigger": {
+        "label": "Crear con IA",
+        "badge": "(Vacademy AI)"
+    },
+    "dialog": {
+        "title": "Crear preguntas con IA"
+    },
+    "generate": {
+        "cardTitle": "Generar preguntas",
+        "cardDescription": "Pida a la IA que use un PDF, una imagen o cualquier tema para generar preguntas nuevas",
+        "dialogTitle": "Generar preguntas",
+        "upload": {
+            "toolName": "VSmart Upload",
+            "shortDescription": "(Genere preguntas subiendo archivos PDF, DOC y PPT)",
+            "description": "Genere exámenes al instante subiendo material de estudio en formato PDF, Word o PowerPoint. Vsmart Upload usa IA para analizar todo su archivo y crear preguntas relevantes y bien estructuradas, o le permite pegar el contenido manualmente si lo prefiere. No necesita dar formato: solo conecte y empiece. Ideal para docentes, responsables de exámenes y formadores corporativos que trabajan con contenido existente, como diapositivas de clase, guías de estudio o material de curso. Ya sea que prepare evaluaciones para un aula, un lote de clases de refuerzo o una sesión de formación, Vsmart Upload le ahorra horas de trabajo al convertir sus materiales en exámenes listos para usar."
+        },
+        "audio": {
+            "toolName": "Vsmart Audio",
+            "shortDescription": "(Genere preguntas subiendo archivos de audio)",
+            "description": "Convierta cualquier clase, reunión o grabación de audio en un examen completo. Simplemente suba archivos MP3, WAV u otros formatos de audio: Vsmart Audio transcribe su contenido y usa IA para generar preguntas estructuradas y acordes al contexto. No requiere transcripción ni edición manual. Ideal para laboratorios de idiomas, módulos de aprendizaje basados en pódcast, sesiones de formación corporativa y clases grabadas en universidades o centros de preparación. Formadores y docentes pueden reutilizar sus recursos de audio como cuestionarios, pruebas de comprensión o temas de debate con unos pocos clics, aumentando la participación y reforzando los resultados de aprendizaje."
+        },
+        "topics": {
+            "toolName": "Vsmart Topics",
+            "shortDescription": "(Genere preguntas indicando temas)",
+            "description": "Genere exámenes personalizados en segundos con solo escribir un tema, concepto o instrucción. Vsmart Prompt usa IA avanzada para entender su entrada y crear un conjunto de preguntas a medida, con distintos niveles de dificultad, formatos y habilidades cognitivas, todo alineado con sus necesidades. Ideal para docentes, formadores y jefes académicos que desean evaluaciones rápidas sobre temas específicos sin subir ningún material. Ya sea para un cuestionario improvisado, un repaso de conceptos o una sesión de preguntas rápidas, Vsmart Prompt ofrece preguntas precisas y variadas con muy poca información."
+        }
+    },
+    "extract": {
+        "cardTitle": "Extraer preguntas",
+        "cardDescription": "Pida a la IA que extraiga preguntas de cualquier PDF, imagen o clase en audio",
+        "dialogTitle": "Extraer preguntas",
+        "file": {
+            "toolName": "Vsmart Extract",
+            "shortDescription": "(Extraiga preguntas subiendo archivos PDF, DOC y PPT)",
+            "description": "Extraiga fácilmente todas las preguntas existentes de cualquier documento PDF, ya sea un examen anterior, una hoja de práctica o un banco de preguntas. Vsmart Extract analiza todo el archivo, identifica los patrones de preguntas y las organiza de forma ordenada para reutilizarlas, editarlas o exportarlas. Ideal para docentes y equipos académicos que trabajan con PDF antiguos, recursos compartidos o exámenes escaneados. Ahorre tiempo evitando copiar o volver a escribir preguntas manualmente: Vsmart Extract ayuda a escuelas, centros de preparación y departamentos de formación corporativa a crear archivos digitales o evaluaciones actualizadas a partir de materiales antiguos."
+        },
+        "image": {
+            "toolName": "Vsmart Image",
+            "shortDescription": "(Extraiga preguntas subiendo imágenes)",
+            "description": "Convierta imágenes en preguntas con facilidad. Vsmart Image usa OCR avanzado e IA para analizar fotografías, páginas escaneadas, apuntes manuscritos o capturas de pantalla, y extrae preguntas estructuradas de ellos. Solo suba su imagen y deje que la IA haga el resto. Ideal para docentes, institutos de preparación y formadores que suelen recibir contenido en forma de apuntes manuscritos, fotos de libros de texto o imágenes de la pizarra. Ya sea que digitalice exámenes antiguos o extraiga preguntas de material impreso, Vsmart Image incorpora contenido analógico a su flujo de trabajo digital en segundos."
+        }
+    }
+}

@@ -1,0 +1,34 @@
+{
+    "paymentSubmitted": "Платёж отправлен",
+    "paymentRecordedFor": "Платёж зафиксирован для",
+    "receiptWillBeGenerated": "Квитанция будет создана и отправлена автоматически.",
+    "amountPaidNow": "Оплачено сейчас",
+    "downloadReceipt": "Скачать квитанцию",
+    "payForAnotherStudent": "Оплатить за другого студента",
+    "receipt": {
+        "receiptNo": "№ квитанции",
+        "date": "Дата",
+        "studentLabel": "Студент:",
+        "modeLabel": "Способ:",
+        "txnIdLabel": "ID транзакции:"
+    },
+    "table": {
+        "feeType": "Вид платежа",
+        "dueDate": "Срок оплаты",
+        "expected": "Ожидается",
+        "adjustment": "Корректировка",
+        "paid": "Оплачено",
+        "outstanding": "Остаток",
+        "status": "Статус"
+    },
+    "adjustmentType": {
+        "concession": "Скидка",
+        "penalty": "Штраф"
+    },
+    "totals": {
+        "totalExpected": "Всего ожидается",
+        "totalPaid": "Всего оплачено",
+        "totalConcession": "Всего скидок",
+        "totalPenalty": "Всего штрафов"
+    }
+}

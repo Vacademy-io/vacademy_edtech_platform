@@ -1,0 +1,17 @@
+{
+    "title": "Asignar orientador",
+    "description": "Busque y seleccione un orientador para asignarlo a esta consulta",
+    "searchLabel": "Buscar orientador",
+    "searchPlaceholder": "Escriba para buscar por nombre...",
+    "searching": "Buscando...",
+    "noCounsellorsFound": "No se encontraron orientadores",
+    "selectedCounsellorLabel": "Orientador seleccionado",
+    "cancel": "Cancelar",
+    "assign": "Asignar",
+    "assigning": "Asignando...",
+    "toast": {
+        "assignSuccess": "Orientador asignado correctamente",
+        "assignFailed": "No se pudo asignar el orientador",
+        "selectCounsellor": "Seleccione un orientador"
+    }
+}

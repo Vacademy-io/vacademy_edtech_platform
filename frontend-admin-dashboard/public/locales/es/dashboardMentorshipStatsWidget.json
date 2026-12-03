@@ -1,0 +1,31 @@
+{
+    "header": {
+        "eyebrow": "Mentoría",
+        "title": "Mentores y mentoreados"
+    },
+    "actions": {
+        "manage": "Administrar",
+        "pendingTooltip": "Estudiantes en espera de ser asignados a un mentor",
+        "pendingReview_one": "{{count}} por revisar",
+        "pendingReview_many": "{{count}} por revisar",
+        "pendingReview_other": "{{count}} por revisar"
+    },
+    "tiles": {
+        "mentors": {
+            "label": "Mentores",
+            "subtitle": "Mentores activos"
+        },
+        "mentees": {
+            "label": "Mentoreados",
+            "subtitle": "Estudiantes con mentoría"
+        },
+        "today": {
+            "label": "Hoy",
+            "subtitle": "Sesiones de hoy"
+        },
+        "upcoming": {
+            "label": "Próximas",
+            "subtitle": "Próximos 7 días"
+        }
+    }
+}

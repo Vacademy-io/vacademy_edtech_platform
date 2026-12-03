@@ -1,0 +1,55 @@
+{
+    "searchPlaceholder": "Телефон немесе аты бойынша іздеу...",
+    "retrying": "Қайталануда…",
+    "tryAgain": "Қайталап көру",
+    "loading": "Жүктелуде...",
+    "botHandedOver": "Бот берді",
+    "notDelivered": "Жеткізілмеді",
+    "notDeliveredCount_one": "{{count}} хабарлама жеткізілмеді",
+    "notDeliveredCount_other": "{{count}} хабарлама жеткізілмеді",
+    "notDeliveredCountShort_one": "{{count}} жеткізілмеді",
+    "notDeliveredCountShort_other": "{{count}} жеткізілмеді",
+    "filters": {
+        "all": {
+            "label": "Барлығы",
+            "title": "Барлық сөйлесулер"
+        },
+        "unanswered": {
+            "label": "Жауапсыз",
+            "title": "Чатбот мұны берді, бірақ ешкім әлі жауап берген жоқ"
+        },
+        "failed": {
+            "label": "Жеткізілмеді",
+            "title": "WhatsApp хабарламаны қабылдамаған сөйлесулер"
+        }
+    },
+    "empty": {
+        "unanswered": "Барлық сөйлесулерге жауап берілген",
+        "failed": "Барлық хабарлама жеткізілді",
+        "all": "Сөйлесулер әлі жоқ"
+    },
+    "escalation": {
+        "maxTurns": "Сөйлесу автоматты жауап шегіне жетті",
+        "aiError": "Көмекші жауап жасай алмады",
+        "manual": "Әкімші берді",
+        "noInfo": "Көмекшіде жауап беруге ақпарат болмады",
+        "withMessage": "{{why}}\n\nОлар сұрады: {{message}}",
+        "existingLead": "Бұрыннан бар лид қайта жазды",
+        "crmSaveFailed": "Чатбот бұл лидті CRM-ге сақтай алмады",
+        "withLeadMessage": "{{why}}\n\nОлардың хабарламасы: {{message}}",
+        "withAnswers": "{{why}}\n\nОлардың жауаптары:\n{{message}}"
+    },
+    "lastKind": {
+        "image": "Фото",
+        "video": "Бейне",
+        "audio": "Аудио",
+        "voice": "Дауыстық хабарлама",
+        "sticker": "Стикер",
+        "document": "Құжат",
+        "location": "Орналасқан жер",
+        "contacts": "Контакт картасы",
+        "other": "Тіркеме",
+        "reaction": "{{emoji}} реакциясын қалдырды",
+        "reactionRemoved": "Реакцияны алып тастады"
+    }
+}

@@ -1,0 +1,148 @@
+{
+    "emptyState": "Aún no hay preguntas.",
+    "questionNumber": "Pregunta {{number}}",
+    "documentEditorName": "editor de documentos",
+    "survey": {
+        "notSupported": "Las preguntas de hoja de cálculo y de respuesta escrita no se pueden usar en encuestas."
+    },
+    "scenario": {
+        "title": "Escenario (se muestra a la izquierda)",
+        "hint": "El caso de estudio que los alumnos leen junto a su respuesta. Opcional: sin él, el área de respuesta ocupa todo el ancho.",
+        "placeholder": "Pegue o escriba el escenario…"
+    },
+    "requirements": {
+        "title": "Requisitos",
+        "titleNumbered": "Requisitos · {{title}}",
+        "hint": "Lo que debe hacer el alumno. Se muestra sobre las partes de la respuesta.",
+        "placeholder": "p. ej. Prepare el estado de situación financiera consolidado al 31 de marzo…"
+    },
+    "parts": {
+        "title": "Partes de la respuesta",
+        "hint": "Cada parte es una hoja de cálculo o un documento escrito. La pregunta vale la suma de los puntos de las partes.",
+        "total_one": "Total: {{count}} punto",
+        "total_many": "Total: {{count}} de puntos",
+        "total_other": "Total: {{count}} puntos",
+        "addSpreadsheet": "Agregar parte de hoja de cálculo",
+        "addDocument": "Agregar parte de documento",
+        "empty": "Aún no hay partes de respuesta. Agregue una parte de hoja de cálculo o de documento."
+    },
+    "part": {
+        "kind": {
+            "SPREADSHEET": "Hoja de cálculo",
+            "DOCUMENT": "Documento"
+        },
+        "summary_one": "{{label}} {{kind}} · {{count}} punto",
+        "summary_many": "{{label}} {{kind}} · {{count}} de puntos",
+        "summary_other": "{{label}} {{kind}} · {{count}} puntos",
+        "schemeBadge_one": "{{count}} línea del esquema",
+        "schemeBadge_many": "{{count}} de líneas del esquema",
+        "schemeBadge_other": "{{count}} líneas del esquema",
+        "label": "Etiqueta",
+        "marks": "Puntos",
+        "marksRequired": "Asigne a esta parte más de 0 puntos.",
+        "prompt": "Requisito para esta parte",
+        "promptHint": "Opcional. Se muestra sobre el área de respuesta de esta parte.",
+        "promptPlaceholder": "p. ej. (a) Prepare el estado de situación financiera consolidado…",
+        "moveUp": "Subir parte",
+        "moveDown": "Bajar parte",
+        "delete": "Eliminar parte",
+        "deleteTitle": "¿Eliminar la parte {{label}}?",
+        "deleteBody": "Su plantilla inicial, solución y esquema de calificación también se eliminarán.",
+        "deleteCancel": "Cancelar",
+        "deleteConfirm": "Eliminar parte",
+        "tabs": {
+            "template": "Plantilla inicial",
+            "solution": "Solución",
+            "scheme_one": "Esquema de calificación ({{count}})",
+            "scheme_many": "Esquema de calificación ({{count}})",
+            "scheme_other": "Esquema de calificación ({{count}})"
+        }
+    },
+    "template": {
+        "sheetHint": "Lo que ven los alumnos al comenzar: encabezados, etiquetas, cifras dadas. Créela en la cuadrícula o importe un archivo de Excel.",
+        "docHint": "Texto opcional con el que los alumnos comienzan (encabezados, una tabla para completar).",
+        "import": "Importar .xlsx",
+        "clear": "Borrar plantilla",
+        "gridLabel": "Plantilla inicial de la parte {{label}}",
+        "docLabel": "Texto inicial de la parte {{label}}",
+        "docPlaceholder": "Encabezados o una tabla con la que los alumnos comienzan…"
+    },
+    "solution": {
+        "sheetHint": "La respuesta modelo con la que la IA califica. Importe el libro de la solución (se conservan todas las pestañas) o créelo en la cuadrícula. Una columna \"Puntos\" completa el esquema de calificación.",
+        "docHint": "La respuesta modelo con la que la IA califica: los puntos que contiene una respuesta de puntaje completo.",
+        "import": "Importar solución .xlsx",
+        "uploading": "Guardando el archivo original…",
+        "fileAttached": "Libro original adjunto",
+        "gridLabel": "Solución de la parte {{label}}",
+        "docLabel": "Solución de la parte {{label}}",
+        "docPlaceholder": "Los puntos que contiene una respuesta de puntaje completo…"
+    },
+    "scheme": {
+        "hint": "Una línea por cada elemento que otorga puntos. La IA califica cada línea y otorga crédito por cifras propias.",
+        "extract": "Volver a leer desde la solución",
+        "extractNone": "La solución no tiene una columna \"Puntos\" de la cual leer líneas.",
+        "addLine": "Agregar línea",
+        "removeLine": "Quitar línea",
+        "empty": "No hay líneas en el esquema de calificación. Importe una solución con una columna \"Puntos\" o agregue líneas.",
+        "columns": {
+            "label": "Línea",
+            "marks": "Puntos",
+            "expected": "Esperado",
+            "cellRef": "Celda",
+            "guidance": "Orientación"
+        },
+        "placeholders": {
+            "label": "p. ej. Fondo de comercio",
+            "expected": "Opcional",
+            "cellRef": "p. ej. Sheet1!B7",
+            "guidance": "Referencia de cálculo (opcional)"
+        },
+        "sumMatches": "Las líneas del esquema suman {{total}}, lo que coincide con los puntos de la parte.",
+        "sumMismatch": "Las líneas del esquema suman {{total}}, pero la parte vale {{marks}}."
+    },
+    "import": {
+        "reading": "Leyendo…",
+        "wrongType": "Elija un archivo de Excel (.xlsx).",
+        "tooLarge": "Ese libro supera los 5 MB. Quite las pestañas que no use e intente de nuevo.",
+        "failed": "No se pudo leer ese libro. Verifique que se abra en Excel e intente de nuevo.",
+        "templateDone_one": "Plantilla importada ({{count}} pestaña).",
+        "templateDone_many": "Plantilla importada ({{count}} de pestañas).",
+        "templateDone_other": "Plantilla importada ({{count}} pestañas).",
+        "solutionDone_one": "Solución importada: {{count}} línea del esquema que vale {{marks}} puntos.",
+        "solutionDone_many": "Solución importada: {{count}} de líneas del esquema que valen {{marks}} puntos.",
+        "solutionDone_other": "Solución importada: {{count}} líneas del esquema que valen {{marks}} puntos.",
+        "solutionNoScheme": "Solución importada. No se encontró una columna \"Puntos\"; agregue usted mismo las líneas del esquema de calificación.",
+        "uploadFailed": "La solución se importó, pero no se pudo guardar el archivo original."
+    },
+    "gradingNotes": {
+        "title": "Notas de calificación",
+        "hint": "Instrucciones para el calificador de IA, p. ej. \"Aplique la regla de cifras propias. Acepte redondeo de ±1\". Nunca se muestran a los alumnos.",
+        "placeholder": "Aplique la regla de cifras propias. Acepte redondeo de ±1."
+    },
+    "secret": {
+        "loading": "Cargando la solución y el esquema de calificación guardados…",
+        "failedTitle": "No se pudo cargar la solución guardada",
+        "failedBody": "La solución, el esquema de calificación y las notas de calificación permanecen como se guardaron; los cambios que haga en otras partes se guardan sin modificarlos.",
+        "retry": "Intentar de nuevo"
+    },
+    "validation": {
+        "noParts": "Agregue al menos una parte de respuesta.",
+        "partMarks": "La parte {{label}} necesita más de 0 puntos.",
+        "noSolution": "La parte {{label}} no tiene solución ni esquema de calificación: la IA tendrá poco con qué calificar.",
+        "schemeMismatch": "Parte {{label}}: el esquema de calificación suma {{scheme}}, pero la parte vale {{marks}}.",
+        "uncomputedSolution": "Parte {{label}}: algunas fórmulas de la solución aún no tienen valor, por lo que la IA no puede ver esas cifras. Abra cada pestaña de la solución para que se recalcule antes de guardar, o guarde el libro en Excel e impórtelo de nuevo."
+    },
+    "summary": {
+        "scenario": "Escenario: {{text}}",
+        "noRequirements": "Aún no hay requisitos",
+        "part_one": "{{label}} {{kind}} · {{count}} punto",
+        "part_many": "{{label}} {{kind}} · {{count}} de puntos",
+        "part_other": "{{label}} {{kind}} · {{count}} puntos",
+        "schemeLines_one": "{{count}} línea",
+        "schemeLines_many": "{{count}} de líneas",
+        "schemeLines_other": "{{count}} líneas",
+        "total_one": "{{count}} punto",
+        "total_many": "{{count}} de puntos",
+        "total_other": "{{count}} puntos"
+    }
+}

@@ -1,0 +1,19 @@
+{
+    "errors": {
+        "formNotInitialized": "Форма дұрыс іске қосылмаған",
+        "noQuestions": "Сұрақ мәліметтерін көрсету үшін сұрақ қосыңыз"
+    },
+    "settings": {
+        "title": "Сұрақ параметрлері",
+        "numericalType": "Сандық түрі",
+        "decimalPrecisionPlaceholder": "Ондық дәлдік"
+    },
+    "comprehensionText": "Түсіну мәтіні",
+    "question": {
+        "label": "Сұрақ"
+    },
+    "defaults": {
+        "answer": "Жауап:",
+        "explanation": "Түсініктеме:"
+    }
+}

@@ -1,0 +1,27 @@
+{
+    "toast": {
+        "sessionEditedSuccess": "{{term}}: успешно изменено",
+        "sessionEditFailed": "Не удалось изменить: {{term}}"
+    },
+    "button": {
+        "saveChanges": "Сохранить изменения"
+    },
+    "card": {
+        "startDate": "Дата начала",
+        "editButton": "Изменить: {{term}}",
+        "deleteButton": "Удалить: {{term}}",
+        "active": "Активна",
+        "inactive": "Неактивна",
+        "courseCount_one": "{{count}} {{term}}",
+        "courseCount_few": "{{count}} {{term}}",
+        "courseCount_many": "{{count}} {{term}}",
+        "courseCount_other": "{{count}} {{term}}",
+        "batchCount_one": "{{count}} активн.: {{term}}",
+        "batchCount_few": "{{count}} активн.: {{term}}",
+        "batchCount_many": "{{count}} активн.: {{term}}",
+        "batchCount_other": "{{count}} активн.: {{term}}",
+        "moreActions": "Другие действия",
+        "hiddenLevel": "Скрыт в этой сессии",
+        "noCourses": "В этой сессии пока нет: {{term}}."
+    }
+}

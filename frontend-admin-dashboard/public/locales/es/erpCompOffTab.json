@@ -1,0 +1,25 @@
+{
+    "approvedToast": "Día compensatorio aprobado",
+    "rejectedToast": "Día compensatorio rechazado",
+    "updateErrorFallback": "No se pudo actualizar este día compensatorio.",
+    "columns": {
+        "employee": "Empleado",
+        "workedOn": "Trabajado el",
+        "earnedDays": "Días ganados",
+        "expires": "Vence",
+        "status": "Estado"
+    },
+    "approve": "Aprobar",
+    "reject": "Rechazar",
+    "approving": "Aprobando…",
+    "rejecting": "Rechazando…",
+    "intro": "Días que un empleado trabajó sin estar obligado. Al aprobar uno, se acreditan los días ganados a su saldo COMP_OFF, que vencen en la fecha indicada: un día compensatorio sin usar no se traslada más allá de ella.",
+    "employeeLabel": "Empleado",
+    "allEmployeesPlaceholder": "Todos los empleados",
+    "showEveryone": "Mostrar a todos",
+    "loadError": "No se pudieron cargar los registros de días compensatorios.",
+    "emptyTitle": "No hay días compensatorios registrados",
+    "emptyDescriptionFiltered": "Este empleado aún no ha reclamado ningún día compensatorio.",
+    "emptyDescriptionAll": "Los días compensatorios aparecen aquí cuando un empleado reclama un día que trabajó en un feriado o en su descanso semanal.",
+    "footerNote": "Un día compensatorio aprobado aparece como una fila COMP_OFF en la tabla de saldos de arriba, donde se comporta como cualquier otro tipo de licencia hasta que vence."
+}

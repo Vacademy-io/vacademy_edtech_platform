@@ -1,0 +1,90 @@
+{
+    "ruleTypes": {
+        "role": "Рөлі бар барлық адам",
+        "packageSession": "Нақты топтар",
+        "packageSessionSpecific": "Нақты {{batchNounPlural}}",
+        "user": "Нақты адамдар",
+        "tag": "Тегтері бар адамдар",
+        "audience": "Науқан аудиториясы",
+        "customFieldFilter": "Өріс мәндеріне сәйкес адамдар"
+    },
+    "removeAudience": "{{index}}-аудиторияны жою",
+    "role": {
+        "label": "Рөл",
+        "placeholder": "Рөлді таңдаңыз",
+        "admins": "Әкімшілер"
+    },
+    "packageSession": {
+        "orgRoleLabel": "Еншілес ұйымда кімге?",
+        "orgRolePlaceholder": "Әкімші немесе Білім алушыны таңдаңыз",
+        "orgRoleLearners": "Білім алушылар",
+        "orgRoleAdmins": "Әкімшілер",
+        "orgRoleHint": "Таңдалған {{batchNounPlural}} біреуі немесе бірнешеуі еншілес ұйымға жатады, ол үшін рөлді нақты көрсету керек."
+    },
+    "user": {
+        "label": "Пайдаланушы идентификаторлары немесе электрондық пошталары",
+        "placeholder": "Идентификаторларды немесе пошталарды үтірмен бөліп қойыңыз",
+        "add": "Қосу",
+        "remove": "{{id}} жою"
+    },
+    "tag": {
+        "label": "Тегтер",
+        "scopeAll": "Барлық тегтер",
+        "scopeDefault": "Әдепкі тегтер",
+        "scopeInstitute": "Мекеме тегтері",
+        "loading": "Тегтер жүктелуде…",
+        "placeholder": "Бір немесе бірнеше тег таңдаңыз",
+        "hintPrefix": "Таңдалған тегтердің",
+        "hintAny": "кез келгені",
+        "hintSuffix": "бар кез келген адам мұны алады."
+    },
+    "audience": {
+        "label": "Науқандар",
+        "loading": "Науқандар жүктелуде…",
+        "placeholder": "Бір немесе бірнеше науқан таңдаңыз",
+        "searchPlaceholder": "Науқандарды іздеу…",
+        "emptyText": "Науқандар табылмады.",
+        "hint": "Таңдалған науқандардың кез келгеніндегі кез келген адам мұны алады."
+    },
+    "customFieldFilter": {
+        "hintPrefix": "Профилі төмендегі сүзгілерге сәйкес келетін барлық адам мұны алады. Оларды мына жерден қосыңыз:",
+        "hintRefine": "Нақтылау"
+    },
+    "refine": {
+        "toggle": "Нақтылау — өріс сүзгілері және ерекшеліктер",
+        "fieldFiltersLabel": "Өріс сүзгілері",
+        "addFilter": "Сүзгі қосу",
+        "noCustomFields": "Бұл мекемеде реттелетін өрістер бапталмаған.",
+        "noFilters": "Сүзгілер жоқ — жоғарыдағы барлық адам қосылған.",
+        "chooseField": "Өрісті таңдаңыз",
+        "removeFilter": "Сүзгіні жою",
+        "selectValues": "Мәндерді таңдаңыз",
+        "enterNumber": "Санды енгізіңіз",
+        "operatorEquals": "Тең",
+        "operatorContains": "Құрамында бар",
+        "operatorStartsWith": "Басталады",
+        "operatorEndsWith": "Аяқталады",
+        "valueToMatch": "Сәйкес келетін мән",
+        "exclusionsLabel": "Ерекшеліктер",
+        "addExclusion": "Ерекшелік қосу",
+        "noExclusions": "Бұл аудиториядан ешкім алынбаған.",
+        "exclusionRole": "Рөл",
+        "exclusionTag": "Тег",
+        "exclusionUser": "Пайдаланушы",
+        "selectRole": "Рөлді таңдаңыз",
+        "removeExclusion": "Ерекшелікті жою",
+        "selectBatch": "{{batchNoun}} таңдаңыз",
+        "searchBatches": "{{batchNounPlural}} іздеу…",
+        "noBatchesFound": "{{batchNounPlural}} табылмады.",
+        "selectTag": "Тегті таңдаңыз",
+        "searchTags": "Тегтерді іздеу…",
+        "noTagsFound": "Тегтер табылмады.",
+        "userIdOrEmail": "Пайдаланушы идентификаторы немесе электрондық пошта"
+    },
+    "reach": {
+        "estimating": "Қамту есептелуде…",
+        "unavailable": "Қамту бағасы қолжетімсіз.",
+        "summary_one": "Осы хабарландыруда таңдалған тегтері бар шамамен {{formattedCount}} адам бар.",
+        "summary_other": "Осы хабарландыруда таңдалған тегтері бар шамамен {{formattedCount}} адам бар."
+    }
+}

@@ -1,0 +1,13 @@
+{
+    "heading": "Мой тариф и взносы",
+    "planPayment": {
+        "label": "Оплата тарифа",
+        "of": "из {{amount}}",
+        "percentPaid": "Оплачено: {{percent}}%"
+    },
+    "dues": {
+        "outstanding": "К оплате",
+        "pendingInstallments": "Ожидающие платежи",
+        "nextDue": "Следующий срок"
+    }
+}

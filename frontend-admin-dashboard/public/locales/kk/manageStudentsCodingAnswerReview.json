@@ -1,0 +1,36 @@
+{
+    "empty": {
+        "noData": "Бұл жіберу үшін тест жағдайларының деректері жазылмаған."
+    },
+    "verdict": {
+        "accepted": "Қабылданды",
+        "partial": "Ішінара",
+        "rejected": "Қабылданбады",
+        "error": "Қате",
+        "timedOut": "Уақыт аяқталды"
+    },
+    "score": {
+        "points": "{{score}} ұпай"
+    },
+    "pasteAttempts_one": "{{count}} қою әрекеті",
+    "pasteAttempts_other": "{{count}} қою әрекеті",
+    "testCases": {
+        "passedLabel": "Өткен тест жағдайлары:",
+        "gradedSuffixHidden": "жасырын",
+        "gradedSuffixSample": "үлгі",
+        "sampleBreakdown": "Үлгі {{passed}}/{{total}}",
+        "hiddenTag": "(жасырын)",
+        "fallbackLabel": "Тест {{number}}"
+    },
+    "runtime": {
+        "timeLabel": "Уақыт:",
+        "memoryLabel": "Жады:",
+        "timeValue": "{{value}} мс",
+        "memoryValue": "{{value}} КБ",
+        "timeAllowed": "/ рұқсат етілген {{value}} мс",
+        "memoryAllowed": "/ рұқсат етілген {{value}} КБ"
+    },
+    "sourceCode": {
+        "toggleLabel": "Жіберілген бастапқы кодты көрсету"
+    }
+}

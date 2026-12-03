@@ -1,0 +1,29 @@
+{
+    "emptyState": {
+        "message": "Agregue una pregunta para mostrar sus detalles"
+    },
+    "header": {
+        "questionsSettings": "Configuración de preguntas",
+        "questionTypeLabel": "Tipo de pregunta",
+        "numericalTypeLabel": "Tipo numérico"
+    },
+    "timeLimit": {
+        "title": "Límite de tiempo",
+        "hrs": "h",
+        "min": "min"
+    },
+    "comprehensionText": "Texto de comprensión",
+    "question": {
+        "label": "Pregunta"
+    },
+    "answer": {
+        "label": "Respuesta:"
+    },
+    "explanation": {
+        "label": "Explicación:"
+    },
+    "editor": {
+        "showMore": "Mostrar más",
+        "showLess": "Mostrar menos"
+    }
+}

@@ -1,0 +1,14 @@
+{
+    "trigger": {
+        "label": "Сұрақтарды алу"
+    },
+    "dialog": {
+        "title": "Сұрақтарды алу",
+        "promptLabel": "Оқушыға арналған ескертпелер (міндетті емес)",
+        "promptPlaceholder": "мыс. тек B бөлімі · жауаптар шетінде",
+        "extractButton": "Барлық сұрақтарды алу"
+    },
+    "tasksList": {
+        "heading": "Vsmart Extract"
+    }
+}

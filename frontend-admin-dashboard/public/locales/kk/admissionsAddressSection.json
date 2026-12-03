@@ -1,0 +1,82 @@
+{
+    "sections": {
+        "residentialAddress": "Тұрғылықты мекенжай (ағымдағы)"
+    },
+    "fields": {
+        "houseNo": {
+            "label": "Үй № / Пәтер № / Ғимарат атауы",
+            "placeholder": "мысалы, 12-A, Sunrise Apartments"
+        },
+        "street": {
+            "label": "Көше / Жол атауы",
+            "placeholder": "мысалы, M.G. Road"
+        },
+        "area": {
+            "label": "Аудан / Елді мекен / Сектор",
+            "placeholder": "мысалы, Arera Colony"
+        },
+        "landmark": {
+            "label": "Бағдар",
+            "placeholder": "мысалы, City Mall жанында"
+        },
+        "city": {
+            "label": "Қала",
+            "placeholder": "мысалы, Bhopal"
+        },
+        "state": {
+            "label": "Штат",
+            "placeholder": "Штатты таңдаңыз"
+        },
+        "pincode": {
+            "label": "Пошта индексі",
+            "placeholder": "мысалы, 462001",
+            "hint": "6 сан"
+        },
+        "country": {
+            "label": "Ел",
+            "placeholder": "Елді таңдаңыз"
+        }
+    },
+    "stateOptions": {
+        "andhraPradesh": "Андхра-Прадеш",
+        "arunachalPradesh": "Аруначал-Прадеш",
+        "assam": "Ассам",
+        "bihar": "Бихар",
+        "chhattisgarh": "Чхаттисгарх",
+        "goa": "Гоа",
+        "gujarat": "Гуджарат",
+        "haryana": "Харьяна",
+        "himachalPradesh": "Химачал-Прадеш",
+        "jharkhand": "Джаркханд",
+        "karnataka": "Карнатака",
+        "kerala": "Керала",
+        "madhyaPradesh": "Мадхья-Прадеш",
+        "maharashtra": "Махараштра",
+        "manipur": "Манипур",
+        "meghalaya": "Мегхалая",
+        "mizoram": "Мизорам",
+        "nagaland": "Нагаленд",
+        "odisha": "Одиша",
+        "punjab": "Пенджаб",
+        "rajasthan": "Раджастхан",
+        "sikkim": "Сикким",
+        "tamilNadu": "Тамилнад",
+        "telangana": "Телангана",
+        "tripura": "Трипура",
+        "uttarPradesh": "Уттар-Прадеш",
+        "uttarakhand": "Уттаракханд",
+        "westBengal": "Батыс Бенгалия",
+        "andamanAndNicobarIslands": "Андаман және Никобар аралдары",
+        "chandigarh": "Чандигарх",
+        "dadraAndNagarHaveliAndDamanAndDiu": "Дадра және Нагар-Хавели және Даман және Диу",
+        "delhi": "Дели",
+        "jammuAndKashmir": "Джамму және Кашмир",
+        "ladakh": "Ладакх",
+        "lakshadweep": "Лакшадвип",
+        "puducherry": "Пудучерри"
+    },
+    "countryOptions": {
+        "india": "Үндістан",
+        "other": "Басқа"
+    }
+}

@@ -1,0 +1,23 @@
+{
+    "title": "Кезеңдер бойынша оқушылар",
+    "stages": {
+        "ENQUIRY": "Сауал",
+        "APPLICATION": "Өтініш",
+        "ADMITTED": "Қабылданған"
+    },
+    "emptyState": "{{stage}} кезеңінде оқушылар жоқ",
+    "columns": {
+        "index": "#",
+        "studentName": "Оқушының аты-жөні",
+        "parentName": "Ата-ананың аты-жөні",
+        "source": "Дереккөз",
+        "date": "Күні",
+        "stage": "Кезең"
+    },
+    "pagination": {
+        "showing": "{{from}}–{{to}} көрсетілуде, барлығы {{total}}",
+        "pageOf": "{{current}}-бет, барлығы {{total}}",
+        "previous": "Алдыңғы",
+        "next": "Келесі"
+    }
+}

@@ -1,0 +1,16 @@
+{
+    "emailTemplate": "Plantilla de correo",
+    "manageTemplates": "Administrar plantillas",
+    "writeFromScratch": "Escribir desde cero: usar el contenido de arriba",
+    "templateAppliedHint": "Al aplicar una plantilla se reemplazaron el título y el contenido del paso 1. Edítelos allí si es necesario.",
+    "defaultContentHint": "El asunto y el cuerpo provienen del título y el contenido del paso 1.",
+    "sendFrom": "Enviar desde",
+    "noSenderTitle": "Sin dirección de remitente verificada",
+    "noSenderDescription": "No se puede enviar correo hasta que este instituto tenga al menos una dirección de envío verificada.",
+    "configureSending": "Configurar envío",
+    "chooseSender": "Elija una dirección de remitente",
+    "searchTemplates": "Buscar en sus plantillas de correo",
+    "subject": "Asunto",
+    "usesAnnouncementTitle": "Usa el título del anuncio",
+    "subjectHint": "Deje en blanco para reutilizar el título del anuncio."
+}

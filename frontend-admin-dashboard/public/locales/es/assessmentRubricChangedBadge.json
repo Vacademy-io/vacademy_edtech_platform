@@ -1,0 +1,4 @@
+{
+    "tooltip": "La rúbrica se actualizó a la v{{currentVersion}} desde esta evaluación (v{{evaluationVersion}})",
+    "badgeLabel": "Rúbrica actualizada desde esta evaluación"
+}

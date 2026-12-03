@@ -1,0 +1,20 @@
+{
+    "emptyState": {
+        "title": "Recursos",
+        "description": "Administre y vea sus archivos subidos.",
+        "heading": "No se encontraron archivos.",
+        "body": "Actualmente no hay recursos disponibles o a los archivos asociados les faltan detalles."
+    },
+    "title": "Recursos",
+    "description": "Lista de archivos únicos, ordenados del más reciente al más antiguo.",
+    "table": {
+        "fileName": "Nombre del archivo",
+        "type": "Tipo",
+        "createdOn": "Fecha de creación",
+        "actions": "Acciones"
+    },
+    "actions": {
+        "download": "Descargar {{fileName}}",
+        "noFile": "-"
+    }
+}

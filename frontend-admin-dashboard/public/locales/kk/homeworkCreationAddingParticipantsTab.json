@@ -1,0 +1,9 @@
+{
+    "tabs": {
+        "selectBatch": "Топты таңдау",
+        "selectIndividually": "Жеке таңдау"
+    },
+    "batchList": {
+        "selectSectionPlaceholder": "Бөлімді таңдаңыз"
+    }
+}

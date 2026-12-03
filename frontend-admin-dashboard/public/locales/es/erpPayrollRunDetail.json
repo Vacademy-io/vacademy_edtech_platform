@@ -1,0 +1,16 @@
+{
+    "backToRuns": "Todas las ejecuciones de nómina",
+    "fallbackHeading": "Ejecución de nómina",
+    "fallbackRunType": "Regular",
+    "errors": {
+        "loadFailed": "No se pudo cargar esta ejecución de nómina."
+    },
+    "tabs": {
+        "entries_one": "Entrada ({{count}})",
+        "entries_many": "Entradas ({{count}})",
+        "entries_other": "Entradas ({{count}})",
+        "errors": "Errores",
+        "payslips": "Recibos de nómina",
+        "bankFile": "Archivo bancario"
+    }
+}

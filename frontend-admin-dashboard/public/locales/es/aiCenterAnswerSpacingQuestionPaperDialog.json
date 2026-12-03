@@ -1,0 +1,25 @@
+{
+    "title": "Gestionar espacio de respuestas",
+    "helper": {
+        "text": "Especifique el espacio (en mm) que se dejará después de cada pregunta para las respuestas. El rango válido es de <strong>{{min}}mm</strong> a <strong>{{max}}mm</strong>."
+    },
+    "table": {
+        "headers": {
+            "qNo": "N.º preg.",
+            "section": "Sección",
+            "question": "Pregunta",
+            "type": "Tipo",
+            "space": "Espacio (mm)"
+        },
+        "empty": "No se encontraron preguntas elegibles. Solo las preguntas de respuesta larga y de una palabra pueden tener espaciado personalizado.",
+        "type": {
+            "longAnswer": "Respuesta larga",
+            "oneWord": "Una palabra"
+        },
+        "unit": "mm"
+    },
+    "actions": {
+        "cancel": "Cancelar",
+        "save": "Guardar configuración"
+    }
+}

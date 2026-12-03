@@ -1,0 +1,28 @@
+{
+    "invalidEmail": "Электрондық пошта мекенжайы жарамсыз",
+    "emailPlaceholder": "Электрондық пошта мекенжайын енгізіңіз",
+    "emailLabel": "Электрондық пошта мекенжайы",
+    "sendingCode": "Код жіберілуде...",
+    "sendVerificationCode": "Растау кодын жіберу",
+    "checkYourEmail": "Поштаңызды тексеріңіз",
+    "codeSentTo": "6 таңбалы кодты мына мекенжайға жібердік:",
+    "validOtpRequired": "6 таңбалы жарамды растау кодын енгізіңіз",
+    "verifying": "Тексерілуде...",
+    "verifyAndSignIn": "Растау және кіру",
+    "backToEmail": "Поштаға оралу",
+    "resendIn_one": "{{count}} с кейін қайта жіберу",
+    "resendIn_other": "{{count}} с кейін қайта жіберу",
+    "resendCode": "Кодты қайта жіберу",
+    "preferUsernameLogin": "Пайдаланушы аты арқылы кіргіңіз келе ме?",
+    "usePhoneOtpInstead": "Оның орнына телефон OTP пайдалану керек пе?",
+    "noAccount": "Тіркелгіңіз жоқ па?",
+    "createOne": "Жасау",
+    "toast": {
+        "otpSent": "OTP сәтті жіберілді",
+        "emailNotRegistered": "Бұл электрондық пошта тіркелмеген",
+        "emailNotRegisteredDescription": "Тіркелген электрондық поштамен қайталап көріңіз",
+        "invalidOtp": "OTP жарамсыз",
+        "invalidOtpDescription": "OTP кодын тексеріп, қайталап көріңіз",
+        "fillAllOtpFields": "OTP-дің барлық өрісін толтырыңыз"
+    }
+}

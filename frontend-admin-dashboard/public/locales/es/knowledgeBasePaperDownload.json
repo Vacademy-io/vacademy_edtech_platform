@@ -1,0 +1,42 @@
+{
+    "button": "Descargar PDF",
+    "preparing": "Preparando PDF…",
+    "questionPaper": "Examen",
+    "withAnswerKey": "Examen + clave de respuestas",
+    "failed": "No se pudo preparar el PDF. Inténtelo de nuevo.",
+    "shareLink": "Compartir enlace…",
+    "share": {
+        "heading": "Compartir este examen",
+        "description": "Publique el PDF tras un enlace que pueda enviar por WhatsApp o correo electrónico. Cualquier persona con el enlace podrá descargarlo.",
+        "questionPaperHint": "Para estudiantes: solo preguntas.",
+        "answerKeyHint": "Contiene las respuestas y el esquema de calificación. Compártalo solo con docentes.",
+        "createLink": "Crear enlace",
+        "publishing": "Publicando…",
+        "republish": "Publicar de nuevo (nuevo enlace)",
+        "ready": "Enlace listo · PDF {{size}}",
+        "linkLabel": "Enlace para compartir",
+        "copy": "Copiar",
+        "copiedButton": "Copiado",
+        "copied": "Enlace copiado",
+        "copyFailed": "No se pudo copiar el enlace",
+        "whatsapp": "Compartir por WhatsApp",
+        "failed": "No se pudo publicar el examen. Inténtelo de nuevo."
+    },
+    "preview": {
+        "menuItem": "Vista previa del examen",
+        "heading": "Vista previa del examen",
+        "answerKeyTab": "Con clave de respuestas",
+        "download": "Descargar",
+        "share": "Compartir enlace",
+        "close": "Cerrar",
+        "rendering": "Maquetando el examen…",
+        "failed": "No se pudo generar el examen.",
+        "retry": "Reintentar"
+    },
+    "theme": {
+        "label": "Diseño",
+        "classic": "Clásico (estilo de junta)",
+        "compact": "Compacto de dos columnas",
+        "coaching": "Academia (respuestas en línea)"
+    }
+}

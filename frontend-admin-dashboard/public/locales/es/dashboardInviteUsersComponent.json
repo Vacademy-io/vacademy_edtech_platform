@@ -1,0 +1,22 @@
+{
+    "trigger": {
+        "inviteUsers": "Invitar usuarios"
+    },
+    "dialog": {
+        "title": "Invitar usuario"
+    },
+    "form": {
+        "nameLabel": "Nombre completo",
+        "namePlaceholder": "Nombre completo (nombre y apellido)",
+        "emailLabel": "Correo electrónico",
+        "emailPlaceholder": "Ingrese el correo electrónico",
+        "roleTypeLabel": "Tipo de rol",
+        "submit": "Invitar usuario"
+    },
+    "validation": {
+        "nameRequired": "El nombre completo es obligatorio",
+        "emailRequired": "El correo electrónico es obligatorio",
+        "emailInvalid": "Formato de correo electrónico no válido",
+        "roleRequired": "Se requiere al menos un tipo de rol"
+    }
+}

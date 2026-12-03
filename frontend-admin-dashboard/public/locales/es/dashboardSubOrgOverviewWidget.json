@@ -1,0 +1,26 @@
+{
+    "header": {
+        "title": "Resumen de {{plural}}",
+        "subtitle": "Su red de {{singular}} de un vistazo"
+    },
+    "manage": "Administrar",
+    "stats": {
+        "total": {
+            "label": "Total de {{plural}}",
+            "subtitle": "{{plural}} registrados"
+        },
+        "active": {
+            "label": "Activos",
+            "subtitle": "Con un plan activo"
+        },
+        "learners": {
+            "label": "Estudiantes",
+            "subtitle": "Inscritos en {{plural}}"
+        },
+        "seats": {
+            "label": "Plazas",
+            "subtitleOccupied": "Ocupadas de la capacidad",
+            "subtitleNoCap": "Sin límite configurado"
+        }
+    }
+}

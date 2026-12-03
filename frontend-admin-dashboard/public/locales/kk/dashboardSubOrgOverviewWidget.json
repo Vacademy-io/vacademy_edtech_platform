@@ -1,0 +1,26 @@
+{
+    "header": {
+        "title": "{{plural}} шолуы",
+        "subtitle": "{{singular}} желіңіз бір көзқараспен"
+    },
+    "manage": "Басқару",
+    "stats": {
+        "total": {
+            "label": "Барлық {{plural}}",
+            "subtitle": "Тіркелген {{plural}}"
+        },
+        "active": {
+            "label": "Белсенді",
+            "subtitle": "Белсенді жоспармен"
+        },
+        "learners": {
+            "label": "Оқушылар",
+            "subtitle": "{{plural}} бойынша тіркелген"
+        },
+        "seats": {
+            "label": "Орындар",
+            "subtitleOccupied": "Сыйымдылықтан алынған",
+            "subtitleNoCap": "Шектеу бапталмаған"
+        }
+    }
+}

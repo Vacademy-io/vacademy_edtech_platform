@@ -1,0 +1,37 @@
+{
+    "empty": {
+        "title": "Aún no hay plantillas de WhatsApp aprobadas",
+        "description": "WhatsApp solo entrega mensajes creados con una plantilla aprobada por Meta. Sincronice su cuenta de WhatsApp Business o cree una plantilla y envíela para aprobación."
+    },
+    "action": {
+        "syncing": "Sincronizando…",
+        "syncFromMeta": "Sincronizar desde Meta",
+        "manageTemplates": "Administrar plantillas"
+    },
+    "template": {
+        "label": "Plantilla aprobada",
+        "searchPlaceholder": "Buscar en sus plantillas aprobadas",
+        "approvedOnlyHint": "Solo se pueden enviar las plantillas aprobadas por Meta.",
+        "availableCount_one": "{{count}} disponible.",
+        "availableCount_many": "{{count}} de disponibles.",
+        "availableCount_other": "{{count}} disponibles."
+    },
+    "headerKind": {
+        "badge": "Encabezado de {{kind}}",
+        "type": {
+            "image": "imagen",
+            "video": "video",
+            "document": "documento"
+        }
+    },
+    "headerUrl": {
+        "label": "URL de {{kind}}",
+        "placeholder": "https://…/su-{{kind}}",
+        "requiredHint": "Meta rechaza todo el envío si una plantilla con encabezado multimedia llega sin su contenido, por lo que es obligatorio."
+    },
+    "variables": {
+        "label": "Variables de la plantilla",
+        "hint": "Cada variable se completa por destinatario al momento del envío.",
+        "customValuePlaceholder": "Texto a usar para {{name}}"
+    }
+}

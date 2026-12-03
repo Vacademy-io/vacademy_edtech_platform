@@ -1,0 +1,87 @@
+{
+    "certificateDialog": {
+        "title": "Завершено: {{course}}",
+        "subtitle": "Поздравляем! Вы получили сертификат.",
+        "courseLabel": "{{course}}:",
+        "sessionLabel": "{{session}}:",
+        "levelLabel": "{{level}}:"
+    },
+    "videoPlayer": {
+        "vimeoTitle": "Видеоплеер Vimeo",
+        "unsupported": "Ваш браузер не поддерживает видео."
+    },
+    "youtubePlayer": {
+        "title": "Видеоплеер YouTube"
+    },
+    "contentSections": {
+        "whatYoullLearn": "Чему вы научитесь",
+        "aboutCourse": "О курсе: {{course}}",
+        "whoShouldJoin": "Кому подойдёт"
+    },
+    "enrollment": {
+        "configTitle": "Настройки: {{course}}",
+        "previewModeLabel": "Режим просмотра: {{course}}",
+        "previewModeDescription": "Изучите структуру: {{course}}. Запишитесь, чтобы получить доступ к материалам ({{slides}}).",
+        "noSessionForCourse": "Нет доступных значений ({{session}}) для: {{course}}",
+        "notEnrolledInSession": "Вы не записаны ни на одно значение ({{session}}) для: {{course}}",
+        "noActiveSessionsConfigured": "Для «{{course}}» могут быть не настроены активные значения ({{session}}).",
+        "contactToEnroll": "Обратитесь к вашему {{teacher}} или {{admin}}, чтобы записаться.",
+        "selectSessionPlaceholder": "Выберите: {{session}}",
+        "selectLevelPlaceholder": "Выберите: {{level}}",
+        "certificateAvailable": "Сертификат доступен",
+        "certificateDescription": "Теперь вы можете просмотреть или скачать свой сертификат.",
+        "enrollButton": "Записаться"
+    },
+    "ratings": {
+        "heading": "Оценки и отзывы",
+        "subheading": "Отзывы и оценки сообщества",
+        "feedbackLabel": "Ваш отзыв",
+        "feedbackPlaceholder": "Напишите свой отзыв...",
+        "ratingLabel": "Оценка",
+        "starCount_one": "{{count}} звезда",
+        "starCount_few": "{{count}} звезды",
+        "starCount_many": "{{count}} звёзд",
+        "starCount_other": "{{count}} звезды",
+        "submitting": "Отправка...",
+        "submitFeedback": "Отправить отзыв",
+        "notAvailable": "Н/Д",
+        "totalReviews": "Отзывов: {{count}}",
+        "noReviewsTitle": "Отзывов пока нет",
+        "noReviewsDescription": "Станьте первым, кто поделится впечатлениями: {{course}}",
+        "noReviewText": "Текст отзыва не указан",
+        "toast": {
+            "failedToSubmit": "Не удалось отправить оценку",
+            "unexpectedError": "Произошла непредвиденная ошибка",
+            "selectRatingRequired": "Выберите оценку перед отправкой",
+            "thankYou": "Спасибо за ваш отзыв!"
+        }
+    },
+    "errorPage": {
+        "title": "Материал недоступен",
+        "description": "Не удалось загрузить сведения об этом материале. Возможно, он был удалён или на наших серверах возникла проблема."
+    },
+    "subjectsRoute": {
+        "title": "Учебный центр",
+        "metaDescription": "Страница учебного центра"
+    },
+    "slideCounts": {
+        "video": "Видеослайды",
+        "code": "Слайды с кодом",
+        "pdf": "PDF-слайды",
+        "document": "DOC-слайды",
+        "question": "Слайды с вопросами",
+        "assignment": "Слайды с заданиями",
+        "presentation": "Слайды презентаций",
+        "jupyterNotebook": "Слайды Jupyter Notebook",
+        "scratchProject": "Слайды проектов Scratch",
+        "discussion": "Слайды обсуждений",
+        "quiz": "Слайды с тестами",
+        "codeEditor": "Слайды редактора кода",
+        "genericFallback": "Слайды: {{type}}"
+    },
+    "common": {
+        "close": "Закрыть",
+        "viewCertificate": "Посмотреть сертификат",
+        "goBack": "Назад"
+    }
+}

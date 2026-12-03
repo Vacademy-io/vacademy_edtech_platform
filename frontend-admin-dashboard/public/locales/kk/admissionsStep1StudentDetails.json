@@ -1,0 +1,66 @@
+{
+    "heading": "Оқушы мәліметтері",
+    "studentFirstName": {
+        "label": "Оқушының аты",
+        "placeholder": "Атын енгізіңіз"
+    },
+    "middleName": {
+        "label": "Әкесінің аты",
+        "placeholder": "Әкесінің атын енгізіңіз"
+    },
+    "lastName": {
+        "label": "Тегі",
+        "placeholder": "Тегін енгізіңіз"
+    },
+    "gender": {
+        "label": "Жынысы",
+        "select": "Жынысын таңдаңыз",
+        "male": "Ер",
+        "female": "Әйел",
+        "other": "Басқа"
+    },
+    "applicationNumber": {
+        "label": "Өтініш нөмірі",
+        "placeholder": "Автоматты жасалады / Өңдеуге болады"
+    },
+    "class": {
+        "label": "Сынып",
+        "select": "Сыныпты таңдаңыз"
+    },
+    "section": {
+        "label": "Параллель",
+        "select": "Параллельді таңдаңыз"
+    },
+    "dateOfAdmission": {
+        "label": "Қабылдау күні"
+    },
+    "dateOfBirth": {
+        "label": "Туған күні"
+    },
+    "residentialPhone": {
+        "label": "Үй телефоны"
+    },
+    "studentType": {
+        "label": "Оқушы түрі",
+        "select": "Түрін таңдаңыз",
+        "regular": "Тұрақты",
+        "transfer": "Ауысқан"
+    },
+    "admissionType": {
+        "label": "Қабылдау түрі",
+        "select": "Түрін таңдаңыз",
+        "dayScholar": "Күндізгі оқушы",
+        "hostel": "Жатақхана"
+    },
+    "transport": {
+        "label": "Көлік қажет",
+        "no": "Жоқ",
+        "yes": "Иә"
+    },
+    "aadhaarType": {
+        "label": "Оқушының Aadhaar түрі",
+        "select": "Түрін таңдаңыз",
+        "standard": "Стандартты",
+        "temporary": "Уақытша"
+    }
+}

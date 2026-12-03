@@ -1,0 +1,190 @@
+{
+    "common": {
+        "filters": "Фильтры",
+        "clear": "Сбросить",
+        "view": "Смотреть",
+        "close": "Закрыть",
+        "previous": "Назад",
+        "next": "Далее",
+        "selectPeriod": "Выберите период",
+        "viewModeTimeline": "Лента",
+        "viewModeTable": "Таблица",
+        "pageOf": "Страница {{page}} из {{total}}"
+    },
+    "periodSelector": {
+        "today": "Сегодня",
+        "tomorrow": "Завтра",
+        "allActivities": "Все занятия"
+    },
+    "intervalTypeSelector": {
+        "today": "Сегодня",
+        "thisWeek": "На этой неделе",
+        "thisMonth": "В этом месяце",
+        "thisQuarter": "В этом квартале",
+        "allPlannings": "Все планы"
+    },
+    "attachments": {
+        "label": "Вложения",
+        "openInNewTab": "Открыть в новой вкладке",
+        "failedToLoad": "Не удалось загрузить",
+        "item": "Вложение {{index}}"
+    },
+    "filtersDialog": {
+        "title": "Параметры фильтра",
+        "description": "Настройте, что вы хотите видеть",
+        "period": "Период",
+        "coursesAndBatches": "{{courses}}/{{batches}}",
+        "clearAllFilters": "Сбросить все фильтры"
+    },
+    "planningFilters": {
+        "clearAll": "Сбросить всё",
+        "intervalType": "Тип интервала",
+        "unnamedBatch": "{{batch}} без названия"
+    },
+    "intervalTypeOptions": {
+        "dayOfWeek": "День недели",
+        "weekly": "По неделям",
+        "monthly": "По месяцам",
+        "quarterly": "По кварталам"
+    },
+    "intervalTypeLabel": {
+        "daily": "Ежедневно",
+        "weekly": "День недели",
+        "monthly": "Неделя",
+        "yearlyMonth": "Месяц",
+        "yearlyQuarter": "Квартал"
+    },
+    "todayIntervalLabel": {
+        "daily": "Ежедневно",
+        "weekly": "На этой неделе",
+        "monthly": "В этом месяце",
+        "yearlyMonth": "В этом месяце",
+        "yearlyQuarter": "В этом квартале"
+    },
+    "weekdays": {
+        "monday": "Понедельник",
+        "tuesday": "Вторник",
+        "wednesday": "Среда",
+        "thursday": "Четверг",
+        "friday": "Пятница",
+        "saturday": "Суббота",
+        "sunday": "Воскресенье"
+    },
+    "monthsFull": {
+        "january": "Январь",
+        "february": "Февраль",
+        "march": "Март",
+        "april": "Апрель",
+        "may": "Май",
+        "june": "Июнь",
+        "july": "Июль",
+        "august": "Август",
+        "september": "Сентябрь",
+        "october": "Октябрь",
+        "november": "Ноябрь",
+        "december": "Декабрь"
+    },
+    "monthsShort": {
+        "jan": "Янв",
+        "feb": "Фев",
+        "mar": "Мар",
+        "apr": "Апр",
+        "may": "Май",
+        "jun": "Июн",
+        "jul": "Июл",
+        "aug": "Авг",
+        "sep": "Сен",
+        "oct": "Окт",
+        "nov": "Ноя",
+        "dec": "Дек"
+    },
+    "quarterRanges": {
+        "q1": "Янв - Мар",
+        "q2": "Апр - Июн",
+        "q3": "Июл - Сен",
+        "q4": "Окт - Дек"
+    },
+    "formatters": {
+        "weekLabel": "Н{{week}} {{month}}",
+        "yearMonthLabel": "{{month}} '{{year}}",
+        "quarterFallback": "К{{num}}"
+    },
+    "groups": {
+        "today": "Сегодня",
+        "tomorrow": "Завтра",
+        "pastDays": "Прошедшие дни",
+        "later": "Позже",
+        "nextWeek": "Следующая неделя",
+        "nextMonth": "Следующий месяц",
+        "nextQuarter": "Следующий квартал",
+        "pastWeek": "Прошлая неделя",
+        "pastMonth": "Прошлый месяц",
+        "pastQuarter": "Прошлый квартал"
+    },
+    "table": {
+        "empty": {
+            "title": "Вам пока не передали планов и занятий",
+            "description": "Здесь появятся планы и занятия от: {{teachers}}"
+        },
+        "headers": {
+            "interval": "Интервал",
+            "period": "Период",
+            "title": "Название",
+            "createdBy": "Автор",
+            "createdAt": "Дата создания",
+            "actions": "Действия"
+        }
+    },
+    "timeline": {
+        "previousPage": "Предыдущая страница",
+        "loadMore": "Загрузить ещё"
+    },
+    "timelineCard": {
+        "by": "Автор: {{name}}",
+        "viewDetails": "Подробнее"
+    },
+    "todayCard": {
+        "updatedAgo": "Обновлено {{time}} назад",
+        "createdBy": "Автор: {{name}}"
+    },
+    "viewDialog": {
+        "interval": "Интервал:",
+        "createdBy": "Автор:",
+        "createdAt": "Создано:",
+        "description": "Описание",
+        "content": "Содержание",
+        "attachmentsCount": "Вложения ({{count}})"
+    },
+    "hub": {
+        "heading": "Планы и занятия",
+        "subtitle": "Смотрите планы и занятия, которые передали: {{teachers}}",
+        "plannings": {
+            "title": "Планы",
+            "description": "Смотрите планы от: {{teachers}}",
+            "cta": "Смотреть планы"
+        },
+        "activities": {
+            "title": "Занятия",
+            "description": "Смотрите занятия от: {{teachers}}",
+            "cta": "Смотреть занятия"
+        }
+    },
+    "activityLogsPage": {
+        "navHeading": "Мои занятия",
+        "subtitle": "Смотрите ежедневные учебные занятия",
+        "errorLoad": "Не удалось загрузить занятия",
+        "empty": {
+            "title": "Занятий пока нет",
+            "description": "{{teacher}} ещё не записал(а) ни одного занятия"
+        }
+    },
+    "planningLogsPage": {
+        "navHeading": "Мои планы",
+        "subtitle": "Смотрите планы и расписания",
+        "errorLoad": "Не удалось загрузить планы",
+        "empty": {
+            "title": "Планов пока нет",
+            "description": "{{teacher}} не добавил(а) планов на этот период"
+        }
+    }
+}

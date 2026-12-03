@@ -1,0 +1,276 @@
+{
+  "common": {
+    "error": "Ошибка",
+    "unexpectedError": "Произошла непредвиденная ошибка. Попробуйте ещё раз.",
+    "amountToPay": "Сумма к оплате:"
+  },
+  "inviteUnavailable": {
+    "notStarted": "Набор на {{course}} ещё не открыт. Загляните позже.",
+    "closed": "Набор на {{course}} сейчас закрыт."
+  },
+  "applyReferral": {
+    "title": "Реферальный код",
+    "placeholder": "Введите реферальный код",
+    "apply": "Применить",
+    "applying": "Применяем...",
+    "applied": "Применён",
+    "errors": {
+      "empty": "Введите реферальный код",
+      "invalid": "Недействительный реферальный код",
+      "applyFailed": "Не удалось применить реферальный код. Попробуйте ещё раз."
+    }
+  },
+  "cashfreeCheckout": {
+    "title": "Оплата через Cashfree",
+    "description": "Нажмите ниже, чтобы открыть защищённую страницу оплаты Cashfree. Данные карты вы введёте там.",
+    "notReady": "Оплата не готова. Подождите.",
+    "gatewayUnavailable": "Платёжный шлюз недоступен.",
+    "initFailed": "Не удалось запустить оплату.",
+    "processFailed": "Не удалось обработать платёж.",
+    "redirecting": "Переадресация...",
+    "proceed": "Перейти к оплате",
+    "preparing": "Подготовка оплаты...",
+    "loading": "Загрузка формы оплаты...",
+    "securedBy": "Ваш платёж защищён Cashfree",
+    "methods": "Карты, UPI, интернет-банкинг, кошельки и другое"
+  },
+  "razorpayCheckout": {
+    "title": "Оплата через Razorpay",
+    "description": "Нажмите «Завершить регистрацию», чтобы перейти к оплате",
+    "defaultCourseName": "Запись: {{course}}",
+    "defaultCourseDescription": "Оплата записи: {{course}}",
+    "scriptLoadFailed": "Не удалось загрузить платёжный шлюз Razorpay",
+    "gatewayLoadFailed": "Не удалось загрузить платёжный шлюз",
+    "gatewayNotReady": "Платёжный шлюз не готов",
+    "gatewayNotInitialized": "Платёжный шлюз не инициализирован",
+    "paymentCancelled": "Оплата отменена. Запись создана, но платёж ожидается.",
+    "gatewayOpenFailed": "Не удалось открыть платёжный шлюз",
+    "securedBy": "Ваш платёж защищён Razorpay",
+    "methods": "Razorpay поддерживает кредитные и дебетовые карты, интернет-банкинг, UPI и кошельки"
+  },
+  "stripeCheckout": {
+    "title": "Безопасная оплата",
+    "description": "Введите данные карты ниже.",
+    "notLoaded": "Stripe ещё не загружен. Попробуйте ещё раз.",
+    "cardElementNotFound": "Поле карты не найдено. Обновите страницу.",
+    "processingError": "При обработке платежа произошла ошибка.",
+    "createMethodFailed": "Не удалось создать способ оплаты."
+  },
+  "ewayCardForm": {
+    "cardNumber": "Номер карты",
+    "cardNumberPlaceholder": "1234 5678 9012 3456",
+    "cardholderName": "Имя владельца карты",
+    "cardholderNamePlaceholder": "Иван Петров",
+    "expiryDate": "Срок действия",
+    "expiryPlaceholder": "ММ/ГГ",
+    "cvv": "CVV",
+    "cvvPlaceholder": "123",
+    "cvvPlaceholderAmex": "1234",
+    "securityNotice": "Данные вашей карты шифруются перед отправкой. Мы никогда не храним информацию о карте.",
+    "browserUnsupported": "Ваш браузер не поддерживает безопасное шифрование платежей. Используйте современный браузер: Chrome, Firefox, Safari или Edge.",
+    "errors": {
+      "expiryRequired": "Укажите срок действия",
+      "nameRequired": "Укажите имя"
+    }
+  },
+  "courseInfoCard": {
+    "learnersWillGain": "Что получат {{learners}}",
+    "aboutCourse": "О {{course}}"
+  },
+  "cpoInstallment": {
+    "title": "Выбор платежей",
+    "subtitle": "Выберите, какие платежи оплатить сейчас",
+    "selectAll": "Выбрать все",
+    "selectOverdue": "Выбрать просроченные ({{count}})",
+    "clear": "Очистить",
+    "installmentFallback": "Платёж",
+    "paid": "Оплачен",
+    "due": "Срок: {{date}}",
+    "daysOverdue": "просрочка {{days}} д.",
+    "overdue": "Просрочен",
+    "settled": "Погашен",
+    "paidSoFar": "Оплачено: {{amount}}",
+    "customAmountLabel": "Ввести другую сумму",
+    "amountPlaceholder": "0.00",
+    "allocationHint": "Платёж будет распределён по выбранным платежам в порядке сроков оплаты.",
+    "customAmount": "Своя сумма",
+    "installmentsSelected_one": "Выбран {{count}} платёж",
+    "installmentsSelected_few": "Выбрано {{count}} платежа",
+    "installmentsSelected_many": "Выбрано {{count}} платежей",
+    "installmentsSelected_other": "Выбрано {{count}} платежа",
+    "totalOutstanding": "Всего к оплате: {{amount}}",
+    "noDuesFound": "Задолженностей нет",
+    "allSettled": "Похоже, все платежи погашены."
+  },
+  "enrollmentPolicy": {
+    "thisCourse": "{{course}}",
+    "successTitle": "Запись выполнена",
+    "completeStepsPrefix": "Выполните следующие шаги, чтобы активировать доступ к",
+    "whatsappVerification": "Подтверждение через WhatsApp",
+    "alreadyEnrolledTitle": "Вы уже записаны",
+    "alreadyEnrolledMessage": "Вы уже записаны на {{course}}. Сначала завершите текущую запись.",
+    "wantToUpgrade": "Хотите улучшить тариф?",
+    "upgradePremiumFallback": "Улучшите тариф, чтобы получить доступ к премиум-функциям.",
+    "upgradeNow": "Улучшить сейчас",
+    "close": "Закрыть",
+    "goToDashboard": "Перейти на главную",
+    "loginNow": "Войти",
+    "readyToContinue": "Готовы продолжить?",
+    "reenrollmentBlockedFallback": "Повторная запись пока недоступна. Попробуйте позже.",
+    "upgradeToContinueLearning": "Улучшите тариф, чтобы продолжить обучение",
+    "clickBelowToJoin": "Нажмите ниже, чтобы оформить подписку.",
+    "activeMembershipTitle": "У вас активная подписка",
+    "activeMembershipMessage": "Вы на активном тарифе подписки. Проверьте сообщение в WhatsApp и используйте ссылку из сообщения или письма, чтобы подключаться к {{session}} каждый день. "
+  },
+  "navigationButtons": {
+    "previous": "Назад",
+    "processing": "Обработка...",
+    "completeEnrollment": "Завершить запись",
+    "payNow": "Оплатить",
+    "confirmAndPay": "Подтвердить и оплатить",
+    "next": "Далее"
+  },
+  "onetimePlan": {
+    "percentOff": "скидка {{amount}}%",
+    "fixedOff": "скидка {{currency}}{{amount}}"
+  },
+  "paymentGatewayWrapper": {
+    "unsupportedTitle": "Платёжный шлюз не поддерживается",
+    "unsupportedMessage": "Платёжный шлюз «{{vendor}}» не поддерживается."
+  },
+  "paymentInfoStep": {
+    "securePayment": "Безопасная оплата",
+    "enterCardDetails": "Введите данные карты ниже.",
+    "loadingStripeConfig": "Загрузка конфигурации Stripe...",
+    "stripeConfigErrorTitle": "Ошибка конфигурации Stripe",
+    "stripeLoadFailed": "Не удалось загрузить конфигурацию Stripe. Попробуйте ещё раз.",
+    "stripeUnavailable": "Не удалось загрузить платёжный шлюз Stripe. Обратитесь в поддержку.",
+    "instituteId": "ID учреждения: {{instituteId}}",
+    "errorDetail": "Ошибка: {{error}}",
+    "stripeKeyMissingTitle": "Ключ Stripe отсутствует",
+    "stripeKeyMissingMessage": "Публичный ключ Stripe не найден в конфигурации.",
+    "availableKeys": "Доступные ключи: {{keys}}",
+    "loadingPaymentForm": "Загрузка формы оплаты...",
+    "gatewayNotConfiguredTitle": "Платёжный шлюз не настроен",
+    "gatewayNotConfiguredMessage": "Платёжный шлюз «{{vendor}}» пока не поддерживается. Обратитесь в поддержку.",
+    "phonepe": {
+      "title": "Оплата через PhonePe",
+      "description": "Вы будете безопасно перенаправлены в PhonePe для завершения платежа. После оплаты вы автоматически вернётесь сюда.",
+      "descriptionWithAmount": "Вы будете безопасно перенаправлены в PhonePe для оплаты {{currency}} {{amount}}. После оплаты вы автоматически вернётесь сюда.",
+      "clickPrefix": "Нажмите",
+      "clickSuffix": "ниже, чтобы продолжить."
+    }
+  },
+  "paymentPending": {
+    "title": "Платёж ожидается",
+    "subtitle": "Завершите оплату, чтобы продолжить",
+    "amount": "Сумма:",
+    "status": "Статус:",
+    "completePayment": "Завершить оплату",
+    "viewInvoice": "Посмотреть счёт",
+    "redirectNotice": "Вы будете перенаправлены на защищённую страницу оплаты",
+    "securityNotice": "Платежи обрабатываются безопасно"
+  },
+  "paymentSelection": {
+    "donation": {
+      "title": "Сделать пожертвование",
+      "subtitle": "Поддержите нашу цель своим вкладом",
+      "suggestedAmounts": "Предлагаемые суммы",
+      "customAmount": "Своя сумма",
+      "minimumPlaceholder": "Минимум {{amount}}",
+      "minimumAmount": "Минимальная сумма пожертвования: {{amount}}",
+      "yourDonation": "Ваше пожертвование:"
+    },
+    "regular": {
+      "title": "Выбор плана оплаты",
+      "subtitle": "Выберите вариант оплаты, который вам подходит"
+    }
+  },
+  "registrationStep": {
+    "title": "Данные для регистрации",
+    "subtitle": "Заполните данные, чтобы записаться на {{course}}",
+    "phonePlaceholder": "123 456 7890",
+    "reset": "Сбросить",
+    "next": "Далее",
+    "sending": "Отправка...",
+    "billingContact": {
+      "fullNameLabel": "ФИО контакта для счетов",
+      "emailLabel": "Email контакта для счетов",
+      "roleLabel": "Роль",
+      "addSeparate": "Добавить отдельный контакт для счетов",
+      "addSeparateHint": "Выберите это, если счета и уведомления о продлении по этой записи будет получать не вы, а другой человек (например, родитель или опекун, работодатель или ваша финансовая служба).",
+      "namePlaceholder": "Имя и фамилия",
+      "selectPlaceholder": "Выберите…"
+    },
+    "errors": {
+      "fillRequiredFields": "Заполните все обязательные поля",
+      "enterEmail": "Введите адрес электронной почты",
+      "enterValidEmail": "Введите корректный адрес электронной почты",
+      "pleaseEnterField": "Введите {{field}}",
+      "pleaseEnterValidField": "Введите корректное значение: {{field}}"
+    },
+    "otp": {
+      "title": "Подтвердите email",
+      "sentTo": "Мы отправили код подтверждения на",
+      "cantFindEmail": "Не нашли письмо?",
+      "checkSpamPrefix": "Проверьте папку",
+      "spam": "Спам",
+      "orWord": "или",
+      "junk": "Нежелательная почта",
+      "folderSuffix": "",
+      "checkEmailCorrect": "Убедитесь, что адрес электронной почты указан верно",
+      "waitAndRefresh": "Подождите несколько секунд и обновите почтовый ящик",
+      "enterCodeLabel": "Введите код подтверждения",
+      "enterCodePlaceholder": "Введите 6-значный код",
+      "verifying": "Проверка...",
+      "verifiedProceeding": "Подтверждено! Продолжаем...",
+      "verifyAndContinue": "Подтвердить и продолжить",
+      "editDetails": "Изменить данные",
+      "resendCode": "Отправить код ещё раз",
+      "codeSent": "Код подтверждения отправлен на вашу почту",
+      "sendFailed": "Не удалось отправить код подтверждения. Попробуйте ещё раз",
+      "codeResent": "Код подтверждения отправлен повторно",
+      "resendFailed": "Не удалось отправить повторно. Попробуйте ещё раз",
+      "enterValidCode": "Введите корректный код подтверждения",
+      "verifiedSuccess": "Email успешно подтверждён!",
+      "invalidCode": "Неверный код. Проверьте и попробуйте ещё раз"
+    }
+  },
+  "reviewStep": {
+    "orderSummary": "Итог заказа",
+    "reviewOrder": "Проверьте заказ перед переходом к оплате",
+    "courseBannerAlt": "Баннер: {{course}}",
+    "planDetails": "Сведения о плане",
+    "plan": "План:",
+    "validity": "Срок действия:",
+    "referralBenefits": "Реферальные бонусы",
+    "pricing": {
+      "title": "Стоимость",
+      "price": "Цена:",
+      "discount": "Скидка:",
+      "referralDiscount": "Реферальная скидка:",
+      "percentageSuffix": " ({{percentage}}%)",
+      "couponLabel": "Купон ({{code}}):",
+      "totalPrice": "Итого:",
+      "allPricesIn": "Все цены в {{currency}}",
+      "free": "Бесплатно",
+      "months_one": "{{count}} месяц",
+      "months_few": "{{count}} месяца",
+      "months_many": "{{count}} месяцев",
+      "months_other": "{{count}} месяца",
+      "days_one": "{{count}} день",
+      "days_few": "{{count}} дня",
+      "days_many": "{{count}} дней",
+      "days_other": "{{count}} дня"
+    },
+    "benefits": {
+      "freeMembershipDays": "Бесплатных дней подписки: {{days}} 🎉",
+      "bonusContent": "После записи на {{course}} вы получите бонусные материалы {{deliveryText}}. 🎉",
+      "rewardPoints": "Получите {{points}} бонусных баллов ⭐️ после записи на {{course}}. 🎉",
+      "mediumEmail": "Email",
+      "mediumWhatsapp": "WhatsApp",
+      "onOneMedium": " через {{medium}}",
+      "onTwoMediums": " через {{medium1}} и {{medium2}}"
+    }
+  }
+}

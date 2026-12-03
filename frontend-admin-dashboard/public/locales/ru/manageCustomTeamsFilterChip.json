@@ -1,0 +1,4 @@
+{
+    "labelSeparator": "{{label}}:",
+    "removeFilter": "Удалить фильтр {{label}} {{value}}"
+}

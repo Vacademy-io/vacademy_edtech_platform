@@ -1,0 +1,46 @@
+{
+    "loading": "Загрузка истории коммуникаций...",
+    "emptyState": "Этой аудитории пока не отправлено ни одного сообщения.",
+    "heading": "История коммуникаций",
+    "noValuePlaceholder": "—",
+    "failedCount_one": "{{count}} с ошибкой",
+    "failedCount_few": "{{count}} с ошибкой",
+    "failedCount_many": "{{count}} с ошибкой",
+    "failedCount_other": "{{count}} с ошибкой",
+    "pageOf": "Страница {{current}} из {{total}}",
+    "table": {
+        "channel": "Канал",
+        "templateSubject": "Шаблон / Тема",
+        "recipients": "Получатели",
+        "result": "Результат",
+        "status": "Статус",
+        "sentAt": "Отправлено"
+    },
+    "channels": {
+        "whatsapp": "WhatsApp",
+        "email": "Эл. почта",
+        "push": "Push",
+        "systemAlert": "Системное оповещение"
+    },
+    "statuses": {
+        "completed": "Завершено",
+        "processing": "Обработка",
+        "partial": "Частично",
+        "failed": "Ошибка",
+        "pending": "Ожидает"
+    },
+    "subtitle": "Сообщения, отправленные в этот список",
+    "sendMessage": "Отправить сообщение",
+    "summary": {
+        "sent": "Отправлено сообщений",
+        "sentDetail": "в этот список на данный момент",
+        "recipients": "Получатели",
+        "accepted": "Принято",
+        "acceptedDetail": "принято {{accepted}} из {{total}}",
+        "failed": "Ошибки",
+        "latest_one": "за последнюю {{count}} отправку",
+        "latest_few": "за последние {{count}} отправки",
+        "latest_many": "за последние {{count}} отправок",
+        "latest_other": "за последние {{count}} отправки"
+    }
+}

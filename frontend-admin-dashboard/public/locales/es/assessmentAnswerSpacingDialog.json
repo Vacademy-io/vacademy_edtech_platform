@@ -1,0 +1,29 @@
+{
+    "dialog": {
+        "title": "Administrar espacio de respuesta"
+    },
+    "info": {
+        "description": "Especifique el espacio (en mm) que se dejará después de cada pregunta para las respuestas. El rango válido está entre",
+        "and": "y",
+        "value": "{{value}}mm"
+    },
+    "table": {
+        "headers": {
+            "qNo": "N.º preg.",
+            "section": "Sección",
+            "question": "Pregunta",
+            "type": "Tipo",
+            "space": "Espacio (mm)"
+        },
+        "emptyState": "No se encontraron preguntas elegibles. Solo las preguntas de respuesta larga y de una palabra pueden tener espacio personalizado.",
+        "type": {
+            "longAnswer": "Respuesta larga",
+            "oneWord": "Una palabra"
+        },
+        "spaceUnit": "mm"
+    },
+    "actions": {
+        "cancel": "Cancelar",
+        "save": "Guardar configuración"
+    }
+}

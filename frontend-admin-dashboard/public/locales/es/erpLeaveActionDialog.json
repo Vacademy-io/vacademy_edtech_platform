@@ -1,0 +1,34 @@
+{
+    "heading": "Revisar solicitud de licencia",
+    "actions": {
+        "close": "Cerrar",
+        "reject": "Rechazar",
+        "rejecting": "Rechazando…",
+        "approve": "Aprobar",
+        "approving": "Aprobando…"
+    },
+    "fields": {
+        "employee": "Empleado",
+        "leaveType": "Tipo de licencia",
+        "dates": "Fechas",
+        "totalDays": "Total de días",
+        "halfDay": "medio día",
+        "reasonGiven": "Motivo indicado",
+        "rejectionReason": "Motivo del rechazo",
+        "rejectionReasonPlaceholder": "Por qué se rechaza",
+        "rejectionReasonDescription": "Obligatorio para rechazar. Se ignora al aprobar."
+    },
+    "approvalNotice": "Al aprobar se escribe un registro de asistencia ON_LEAVE por cada uno de estos días. El saldo del empleado y el bloqueo de nómina del mes se vuelven a verificar al aprobar: si el saldo se agotó, o la nómina bloqueó el mes, la aprobación se rechaza y el motivo aparece aquí.",
+    "toast": {
+        "approved": "Licencia aprobada",
+        "rejected": "Licencia rechazada"
+    },
+    "errors": {
+        "approveFailed": "No se pudo aprobar esta licencia.",
+        "rejectFailed": "No se pudo rechazar esta licencia."
+    },
+    "validation": {
+        "reasonRequired": "Indique un motivo; se le mostrará al empleado junto con el rechazo.",
+        "reasonTooLong": "Mantenga el motivo por debajo de 500 caracteres"
+    }
+}

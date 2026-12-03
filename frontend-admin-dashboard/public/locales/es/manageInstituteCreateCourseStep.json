@@ -1,0 +1,26 @@
+{
+    "selectionLabel": "Selección de {{course}}",
+    "selectExisting": "Seleccionar {{course}} existente",
+    "createNew": "Crear {{course}} nuevo",
+    "selectPlaceholder": "Seleccione un {{course}}",
+    "addNewCourse": "Agregar curso nuevo",
+    "validation": {
+        "selectCourse": "Seleccione un curso"
+    },
+    "toast": {
+        "batchCreated": "Grupo creado correctamente",
+        "createFailed": "No se pudo crear el grupo"
+    },
+    "searchPlaceholder": "Buscar {{course}}…",
+    "emptyCourses": "Aún no hay cursos. Elija \"Crear nuevo\" arriba para agregar uno.",
+    "title": "Elegir {{course}}",
+    "subtitle": "Seleccione un {{course}} existente o cree uno nuevo para continuar.",
+    "selectExistingHint": "Elija entre sus {{courses}} disponibles",
+    "createNewHint": "Agregue un nuevo {{course}} y luego cree el {{batch}}",
+    "createNewButton": "Crear {{course}} nuevo",
+    "newCourseHint": "Cree primero el {{course}}. En cuanto se guarde, se selecciona aquí y podrá continuar con el {{batch}}.",
+    "noMatch": "Ningún {{course}} coincide con su búsqueda.",
+    "batchCount_one": "{{count}} {{batch}}",
+    "batchCount_many": "{{count}} {{batches}}",
+    "batchCount_other": "{{count}} {{batches}}"
+}

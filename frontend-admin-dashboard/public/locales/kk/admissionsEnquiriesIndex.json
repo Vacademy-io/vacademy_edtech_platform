@@ -1,0 +1,70 @@
+{
+    "pageTitle": "Сұраулар",
+    "selectEnquiryPlaceholder": "Сұрауды таңдаңыз",
+    "enquiryTypeLabel": "Сұрау түрі: {{type}}",
+    "addNewEnquiryResponse": "Жаңа сұрау жауабын қосу",
+    "copyFormLink": "Форма сілтемесін көшіру",
+    "copyLinkTitle": "Сұрау сілтемесін буферге көшіру",
+    "walkInRegister": "Келушілер тізілімі",
+    "walkInRegisterTitle": "Келушілерді тіркеу формасын ашу",
+    "toast": {
+        "linkCopied": "Сұрау сілтемесі буферге көшірілді!",
+        "copyFailed": "Сілтемені көшіру сәтсіз аяқталды"
+    },
+    "filters": {
+        "status": "Күйі",
+        "source": "Дереккөз",
+        "dateRange": "Күн аралығы",
+        "class": "Сынып"
+    },
+    "searchPlaceholder": "Аты немесе телефон бойынша іздеу...",
+    "sortBy": {
+        "placeholder": "Сұрыптау...",
+        "defaultOrder": "Әдепкі реті",
+        "dateSubmitted": "Жіберілген күні",
+        "leadScore": "Лид балы",
+        "parentName": "Ата-ананың аты"
+    },
+    "showDuplicates": "Көшірмелерді көрсету",
+    "clearAll": "Барлығын тазалау",
+    "selectEnquiryPrompt": "Жауаптарды көру үшін сұрауды таңдаңыз",
+    "createNewEnquiryForm": "Жаңа сұрау формасын жасау",
+    "walkInRegistration": "Келушіні тіркеу",
+    "walkInRegistrationFormTitle": "Келушіні тіркеу формасы",
+    "dateRanges": {
+        "today": "Бүгін",
+        "last7Days": "Соңғы 7 күн",
+        "last30Days": "Соңғы 30 күн",
+        "last3Months": "Соңғы 3 ай",
+        "last6Months": "Соңғы 6 ай",
+        "lastYear": "Соңғы жыл"
+    },
+    "enquiryStatuses": {
+        "new": "Жаңа",
+        "contacted": "Байланысқан",
+        "notEligible": "Сәйкес емес",
+        "qualified": "Сәйкес",
+        "followUp": "Қайта байланысу",
+        "closed": "Жабылған",
+        "converted": "Түрлендірілген",
+        "admitted": "Қабылданған"
+    },
+    "sourceTypes": {
+        "website": "Веб-сайт",
+        "googleAds": "Google Ads",
+        "facebook": "Facebook",
+        "instagram": "Instagram",
+        "referral": "Ұсыныс",
+        "other": "Басқа"
+    },
+    "leadTiers": {
+        "hot": "ЫСТЫҚ",
+        "warm": "ЖЫЛЫ",
+        "cold": "СОВЫҚ"
+    },
+    "pageSubtitle": "Сұрау формаларына жауаптар — қайта байланысыңыз, содан кейін өтініш-анкетаға немесе қабылдауға түрлендіріңіз.",
+    "formStatus": "Форма {{status}}",
+    "quickViews": {
+        "all": "Барлық сұраулар"
+    }
+}

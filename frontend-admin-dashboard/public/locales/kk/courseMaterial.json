@@ -1,0 +1,18 @@
+{
+    "deletedSuccess": "Курс сәтті жойылды",
+    "deleteFailed": "Курсты жою мүмкін болмады",
+    "exploreTerm": "{{term}} зерттеу",
+    "tabs": {
+        "authoredTerm": "Өзім жазған {{term}}",
+        "allTerm": "Барлық {{term}}",
+        "termInReview": "Тексерудегі {{term}}",
+        "termApproval": "{{term}} бекіту"
+    },
+    "noTermFound": "{{term}} табылмады",
+    "tryAddingNewTerm": "Жаңа {{term}} қосып көріңіз.",
+    "courseSettings": "Курс баптаулары",
+    "createTermWithAI": "{{term}} AI арқылы жасау",
+    "exploreSubtitle": "Оқу ресурстарын бір жерде оңай ұйымдастырыңыз, жүктеңіз және бақылаңыз.",
+    "noTermFoundForTab": "Бұл қойындыда {{term}} табылмады.",
+    "noTermFoundForFilters": "Қолданылған сүзгілер бойынша {{term}} табылмады."
+}

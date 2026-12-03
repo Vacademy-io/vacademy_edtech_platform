@@ -1,0 +1,47 @@
+{
+  "courseDetailsPage": {
+    "selectors": {
+      "sessionPlaceholder": "Выберите: {{session}}",
+      "levelPlaceholder": "Выберите: {{level}}"
+    },
+    "mobileCard": {
+      "overview": "{{course}}: обзор",
+      "author": "Автор",
+      "courseTime": "{{course}}: время"
+    },
+    "sections": {
+      "whatYoullLearn": "Чему вы научитесь?",
+      "aboutThisCourse": "О: {{course}}",
+      "whoShouldJoin": "Кому подойдёт?"
+    },
+    "enroll": "Записаться",
+    "courseBannerAlt": "Баннер: {{course}}",
+    "unknownInstructor": "Неизвестно: {{instructor}}"
+  },
+  "ratings": {
+    "heading": "Оценки и отзывы",
+    "notAvailable": "Н/Д",
+    "reviewsCount_one": "{{count}} отзыв",
+    "reviewsCount_few": "{{count}} отзыва",
+    "reviewsCount_many": "{{count}} отзывов",
+    "reviewsCount_other": "{{count}} отзыва",
+    "loading": "Загрузка отзывов...",
+    "empty": "Отзывов пока нет",
+    "toast": {
+      "submitFailed": "Не удалось отправить оценку",
+      "unexpectedError": "Произошла непредвиденная ошибка"
+    }
+  },
+  "videoPlayer": {
+    "unsupported": "Ваш браузер не поддерживает тег video.",
+    "vimeoTitle": "Видеоплеер Vimeo",
+    "youtubeTitle": "Видеоплеер YouTube"
+  },
+  "courseStructure": {
+    "heading": "{{course}}: структура",
+    "collapseAll": "Свернуть всё",
+    "expandAll": "Развернуть всё",
+    "noSlides": "В этой главе нет слайдов.",
+    "navHeading": "{{course}}: подробности"
+  }
+}

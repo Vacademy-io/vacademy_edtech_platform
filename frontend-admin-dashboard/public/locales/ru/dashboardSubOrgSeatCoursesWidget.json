@@ -1,0 +1,25 @@
+{
+    "heading": "Ученики и курсы",
+    "manage": "Управлять",
+    "recentEnrollments": {
+        "label": "Недавние зачисления",
+        "oweFees_one": "{{count}} должен взнос",
+        "oweFees_few": "{{count}} должны взнос",
+        "oweFees_many": "{{count}} должны взнос",
+        "oweFees_other": "{{count}} должны взнос",
+        "empty": "Зачислений пока нет",
+        "learnerFallback": "Ученик",
+        "joined": "Присоединился: {{date}}",
+        "due": "К оплате: {{amount}}",
+        "paid": "Оплачено"
+    },
+    "courses": {
+        "label": "Мои курсы",
+        "fallbackName": "Курс",
+        "empty": "Курсы пока не назначены",
+        "learnerCountTitle_one": "{{count}} ученик",
+        "learnerCountTitle_few": "{{count}} ученика",
+        "learnerCountTitle_many": "{{count}} учеников",
+        "learnerCountTitle_other": "{{count}} ученика"
+    }
+}

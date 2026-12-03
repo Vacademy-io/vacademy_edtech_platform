@@ -1,0 +1,40 @@
+{
+    "buckets": {
+        "dueToday": "Vencen hoy",
+        "overdue1to3": "Vencidos 1–3 d",
+        "overdue3to7": "Vencidos 3–7 d",
+        "overdue7plus": "Vencidos 7+ d",
+        "upcoming": "Próximos"
+    },
+    "section": {
+        "agingByCounsellor": "Antigüedad por asesor",
+        "closureReasons": "Motivos de cierre (últimos 30 días)"
+    },
+    "table": {
+        "headers": {
+            "counsellor": "Asesor",
+            "dueToday": "Vencen hoy",
+            "days1to3": "1–3 d",
+            "days3to7": "3–7 d",
+            "days7plus": "7+ d",
+            "upcoming": "Próximos",
+            "oldestOverdue": "Vencido más antiguo"
+        },
+        "oldestOverdueValue": "{{count}} d"
+    },
+    "csv": {
+        "headers": {
+            "counsellor": "Asesor",
+            "dueToday": "Vencen hoy",
+            "overdue1to3": "Vencidos 1-3 d",
+            "overdue3to7": "Vencidos 3-7 d",
+            "overdue7plus": "Vencidos 7+ d",
+            "upcoming": "Próximos",
+            "oldestOverdueDays": "Vencido más antiguo (días)"
+        }
+    },
+    "empty": {
+        "noOpenFollowups": "No hay seguimientos abiertos por ahora.",
+        "noClosures": "No se cerraron seguimientos en los últimos 30 días."
+    }
+}

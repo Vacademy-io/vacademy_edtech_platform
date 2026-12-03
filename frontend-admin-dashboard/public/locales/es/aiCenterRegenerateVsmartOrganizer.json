@@ -1,0 +1,15 @@
+{
+    "dialog": {
+        "heading": "Vsmart Organizer"
+    },
+    "fields": {
+        "prompt": {
+            "label": "Ingrese su indicación",
+            "placeholder": "Ingrese su indicación aquí..."
+        }
+    },
+    "actions": {
+        "cancel": "Cancelar",
+        "regenerate": "Regenerar"
+    }
+}

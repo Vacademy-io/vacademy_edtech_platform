@@ -1,0 +1,35 @@
+{
+    "dialog": {
+        "titleAddPersonTo": "Agregar una persona a {{teamName}}",
+        "descriptionPicked": "Asigne a este puesto una etiqueta como \"Jefe de Ventas\" y elija a quién reporta. Puede cambiar ambos más tarde con el lápiz de la tarjeta.",
+        "descriptionUnpicked": "Elija a alguien de su instituto."
+    },
+    "search": {
+        "placeholder": "Buscar por nombre o correo electrónico…",
+        "emptyAllInTeam": "Todas las personas del instituto ya están en este equipo.",
+        "emptyNoMatch": "Nadie coincide con esa búsqueda."
+    },
+    "common": {
+        "unnamed": "Sin nombre",
+        "change": "Cambiar",
+        "optionalSuffix": "(opcional)",
+        "cancel": "Cancelar",
+        "adding": "Agregando…",
+        "addToTeam": "Agregar al equipo"
+    },
+    "form": {
+        "positionLabel": "Etiqueta del puesto",
+        "positionLabelPlaceholder": "p. ej. Jefe de Ventas, Líder de Orientación",
+        "positionLabelHelp": "Se muestra bajo su nombre en el organigrama. Puede editarla en cualquier momento con el icono del lápiz de la tarjeta.",
+        "reportsToLabel": "Reporta a",
+        "noManagerOption": "Sin responsable — parte superior del equipo",
+        "reportsToHelp": "También puede dibujar una flecha entre tarjetas en el organigrama para definirlo más tarde."
+    },
+    "toast": {
+        "addedUnder": "{{name}} agregado bajo {{where}}",
+        "theirManager": "su responsable",
+        "topOfTeam": "la parte superior del equipo",
+        "defaultMember": "miembro",
+        "addFailed": "No se pudo agregar a esta persona"
+    }
+}

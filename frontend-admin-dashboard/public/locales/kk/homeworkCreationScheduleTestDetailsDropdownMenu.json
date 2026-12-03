@@ -1,0 +1,47 @@
+{
+    "common": {
+        "open": "Ашу",
+        "attention": "Назар аударыңыз",
+        "dateText": "Күні",
+        "timeText": "Уақыты",
+        "reminderBodyPrefix": "Үй тапсырмасы туралы еске салу тағайындалған топтардан әлі қатыспаған барлық",
+        "participants_one": "{{count}} қатысушыға",
+        "participants_other": "{{count}} қатысушыға",
+        "reminderBodySuffix": "жіберіледі."
+    },
+    "menu": {
+        "viewHomeworkDetails": "Үй тапсырмасының мәліметтерін көру",
+        "deleteHomework": "Үй тапсырмасын жою"
+    },
+    "reminderDialog": {
+        "title": "Еске салу жіберу",
+        "send": "Жіберу"
+    },
+    "deleteDialog": {
+        "title": "Үй тапсырмасын жою",
+        "confirmPrefix": "Мынаны жоюға сенімдісіз бе:",
+        "confirmSuffix": "?",
+        "slidesDeleteFailedToast": "Бағалау жойылды, бірақ оның курс слайдтарын жою мүмкін болмады.",
+        "successToast": "Бағалау сәтті жойылды!",
+        "delete": "Жою"
+    },
+    "pauseDialog": {
+        "title": "Тікелей күйді тоқтата тұру",
+        "pauseUntilLabel": "Дейін тоқтата тұру",
+        "pause": "Тоқтата тұру"
+    },
+    "resumeDialog": {
+        "title": "Тікелей күйді жалғастыру",
+        "confirmPrefix": "Тікелей үй тапсырмасын жалғастырғыңыз келе ме:",
+        "testName": "The Human Eye and The Colourful World",
+        "confirmSuffix": "?",
+        "resume": "Жалғастыру"
+    },
+    "reopenDialog": {
+        "title": "Үй тапсырмасын қайта ашу",
+        "selectDateTime": "Үй тапсырмасын қайта ашу күні мен уақытын таңдаңыз",
+        "startDateTimeLabel": "Басталу күні мен уақыты",
+        "endDateTimeLabel": "Аяқталу күні мен уақыты",
+        "reopen": "Қайта ашу"
+    }
+}

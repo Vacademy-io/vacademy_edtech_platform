@@ -1,0 +1,17 @@
+{
+    "emptyState": "Для этого учреждения пока нет: {{nounPlural}}. Сначала создайте, затем вернитесь.",
+    "selectNoun": "Выбрать: {{noun}}",
+    "countSelected": "Выбрано: {{count}} {{noun}}",
+    "searchPlaceholder": "Поиск: {{nounPlural}}, уровни или сессии…",
+    "noMatch": "Нет совпадений для «{{query}}» среди: {{nounPlural}}.",
+    "selectAll": "Выбрать все",
+    "clearGroup": "Сбросить",
+    "orgSuffix": " · дочерняя организация",
+    "footerSelectedCount_one": "Выбран {{count}}",
+    "footerSelectedCount_few": "Выбрано {{count}}",
+    "footerSelectedCount_many": "Выбрано {{count}}",
+    "footerSelectedCount_other": "Выбрано {{count}}",
+    "clearAll": "Сбросить всё",
+    "done": "Готово",
+    "removeAria": "Удалить: {{label}}"
+}

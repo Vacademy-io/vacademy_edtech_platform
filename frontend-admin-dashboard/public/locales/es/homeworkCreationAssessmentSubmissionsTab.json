@@ -1,0 +1,25 @@
+{
+    "tabs": {
+        "attempted": "Intentados",
+        "ongoing": "En curso",
+        "pending": "Pendientes"
+    },
+    "participantsTabs": {
+        "internal": "Participantes internos",
+        "external": "Participantes externos"
+    },
+    "batchSelectionTabs": {
+        "batch": "Selección por lote",
+        "individual": "Selección individual"
+    },
+    "actions": {
+        "revaluate": "Reevaluar"
+    },
+    "dialogs": {
+        "revaluateResultTitle": "Reevaluar resultado"
+    },
+    "toasts": {
+        "exportPdfSuccess": "Lista de entregas de estudiantes exportada a PDF correctamente",
+        "exportCsvSuccess": "Lista de entregas de estudiantes exportada a CSV correctamente"
+    }
+}

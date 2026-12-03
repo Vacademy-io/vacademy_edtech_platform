@@ -1,0 +1,7 @@
+{
+    "increaseAssessmentTime": "Aumentar el tiempo de la evaluación",
+    "closeSubmission": "Cerrar envío",
+    "studentsCount_one": "{{count}} estudiante",
+    "studentsCount_many": "{{count}} de estudiantes",
+    "studentsCount_other": "{{count}} estudiantes"
+}

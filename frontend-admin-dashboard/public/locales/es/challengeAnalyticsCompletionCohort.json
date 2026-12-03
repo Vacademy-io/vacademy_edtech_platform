@@ -1,0 +1,49 @@
+{
+    "title": "Cohortes de finalización y exalumnos",
+    "subtitle": "Usuarios que completaron el programa del desafío",
+    "emptyState": {
+        "message": "No hay datos de finalización disponibles",
+        "hint": "Seleccione plantillas de finalización para ver los datos de la cohorte"
+    },
+    "createCampaign": "Crear campaña",
+    "export": "Exportar",
+    "summary": {
+        "totalCompleted": "Total de completados",
+        "templatesTracked": "Plantillas monitoreadas",
+        "currentPage": "Página actual",
+        "dateRange": "Rango de fechas"
+    },
+    "timeline": {
+        "title": "Cronología de finalización",
+        "completionsCount_one": "{{count}} finalización",
+        "completionsCount_many": "{{count}} finalizaciones",
+        "completionsCount_other": "{{count}} finalizaciones"
+    },
+    "completionTemplates": "Plantillas de finalización",
+    "table": {
+        "user": "Usuario",
+        "contact": "Contacto",
+        "center": "Centro",
+        "completed": "Completado",
+        "actions": "Acciones"
+    },
+    "anonymous": "Anónimo",
+    "parentLabel": "Padre/madre: {{name}}",
+    "unknown": "Desconocido",
+    "notAvailable": "N/D",
+    "send": "Enviar",
+    "pagination": {
+        "showing_one": "Mostrando {{shown}} de {{count}} usuario",
+        "showing_many": "Mostrando {{shown}} de {{count}} usuarios",
+        "showing_other": "Mostrando {{shown}} de {{count}} usuarios",
+        "previous": "Anterior",
+        "next": "Siguiente"
+    },
+    "csv": {
+        "name": "Nombre",
+        "email": "Correo electrónico",
+        "phone": "Teléfono",
+        "completionDate": "Fecha de finalización",
+        "center": "Centro"
+    }
+}

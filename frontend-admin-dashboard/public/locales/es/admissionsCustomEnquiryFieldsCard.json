@@ -1,0 +1,10 @@
+{
+    "header": {
+        "title": "Información adicional",
+        "description": "Datos obligatorios y opcionales de esta consulta"
+    },
+    "placeholder": {
+        "select": "Seleccione {{fieldName}}",
+        "enter": "Ingrese {{fieldName}}"
+    }
+}

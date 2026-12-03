@@ -1,0 +1,34 @@
+{
+    "chart": {
+        "ongoing": "Жалғасуда",
+        "pending": "Күтуде",
+        "attempted": "Тапсырылған"
+    },
+    "info": {
+        "createdOn": "Жасалған күні",
+        "startDateTime": "Басталу күні мен уақыты",
+        "endDateTime": "Аяқталу күні мен уақыты",
+        "duration": "Ұзақтығы",
+        "totalParticipants": "Барлық қатысушы",
+        "subjectFallback": "Жоқ"
+    },
+    "durationLabel": {
+        "hoursMinutes": "{{hours}} сағ {{minutes}} мин",
+        "hoursOnly": "{{hours}} сағ",
+        "minutesOnly": "{{minutes}} мин"
+    },
+    "stats": {
+        "avgDuration": "Орташа ұзақтығы",
+        "avgDurationUnit": "мин",
+        "avgMarks": "Орташа балл"
+    },
+    "breakdown": {
+        "title": "Қатысу бөлінісі",
+        "total_one": "барлығы {{count}}",
+        "total_other": "барлығы {{count}}"
+    },
+    "unavailable": {
+        "title": "Таңдалған институт үшін шолу қолжетімсіз",
+        "body": "Бұл бағалау қазір таңдалған институтқа байланыстырылмаған. Ол тиесілі институтқа ауысып, бетті қайта жүктеңіз."
+    }
+}

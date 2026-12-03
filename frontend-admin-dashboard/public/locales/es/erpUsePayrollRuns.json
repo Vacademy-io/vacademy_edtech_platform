@@ -1,0 +1,5 @@
+{
+    "errors": {
+        "duplicateRun": "Ya existe una ejecución de {{runType}} para {{period}}. Ábrala desde la lista en lugar de crear una segunda."
+    }
+}

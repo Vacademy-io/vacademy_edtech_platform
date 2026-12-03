@@ -1,0 +1,16 @@
+{
+    "trigger": {
+        "makeAnnouncement": "Хабарландыру жасау"
+    },
+    "dialog": {
+        "heading": "Хабарландыру жасау",
+        "titleLabel": "Хабарландыру тақырыбы",
+        "titlePlaceholder": "Хабарландыруға қысқа тақырып беріңіз (мысалы, Қалған уақыт, Техникалық ақау жойылды)",
+        "instructionsHeading": "Бағалау нұсқаулары",
+        "instructionsPlaceholder": "Нұсқаулар қосу",
+        "publishButton": "Хабарландыруды жариялау"
+    },
+    "validation": {
+        "titleRequired": "Тақырып міндетті"
+    }
+}

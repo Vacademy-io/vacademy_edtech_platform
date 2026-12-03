@@ -1,0 +1,46 @@
+{
+    "kpi": {
+        "totalLeads": {
+            "label": "Total de prospectos",
+            "sub": "{{active}} activos · {{lost}} perdidos"
+        },
+        "conversionRate": {
+            "label": "Tasa de conversión",
+            "sub": "{{converted}} de {{total}} convertidos"
+        },
+        "avgResponseTime": {
+            "label": "Tiempo de respuesta promedio",
+            "sub_one": "{{count}} prospecto respondido",
+            "sub_many": "{{count}} prospectos respondidos",
+            "sub_other": "{{count}} prospectos respondidos",
+            "median": "Mediana {{value}}"
+        },
+        "tatMet": {
+            "label": "TAT cumplido",
+            "subCount": "{{count}} dentro del TAT",
+            "subDisabled": "TAT desactivado en la configuración"
+        }
+    },
+    "status": {
+        "title": "Distribución por estado",
+        "donutAriaLabel": "Gráfico de anillo de distribución por estado",
+        "totalUnit": "prospectos",
+        "noStatus": "Sin estado"
+    },
+    "trend": {
+        "title": "Tendencia diaria",
+        "submittedLegend": "Enviados",
+        "convertedLegend": "Convertidos (de estos prospectos)",
+        "noData": "Sin datos",
+        "ariaLabel": "Prospectos enviados y convertidos por día"
+    },
+    "breakdown": {
+        "bySource": "Por fuente",
+        "byTier": "Por nivel"
+    },
+    "tier": {
+        "hot": "Caliente",
+        "warm": "Tibio",
+        "cold": "Frío"
+    }
+}

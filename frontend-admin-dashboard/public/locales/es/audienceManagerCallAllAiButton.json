@@ -1,0 +1,52 @@
+{
+    "button": {
+        "label": "Llamar a todos con IA",
+        "viewProgress": "Ver progreso de llamadas con IA"
+    },
+    "dialog": {
+        "heading": "Llamar a todos los leads con IA"
+    },
+    "footer": {
+        "cancel": "Cancelar",
+        "starting": "Iniciando…",
+        "callLeads_one": "Llamar a {{count}} lead",
+        "callLeads_many": "Llamar a {{count}} de leads",
+        "callLeads_other": "Llamar a {{count}} leads",
+        "callLeadsGeneric": "Llamar a los leads"
+    },
+    "body": {
+        "checkingEligibility": "Comprobando a cuántos leads se puede llamar…",
+        "eligibleOfTotal_one": "Se puede llamar a <bold>{{eligible}}</bold> de {{count}} lead de esta lista (tiene un número de contacto guardado).",
+        "eligibleOfTotal_many": "Se puede llamar a <bold>{{eligible}}</bold> de {{count}} de leads de esta lista (tienen un número de contacto guardado).",
+        "eligibleOfTotal_other": "Se puede llamar a <bold>{{eligible}}</bold> de {{count}} leads de esta lista (tienen un número de contacto guardado).",
+        "disclaimer": "El agente de IA llama a cada uno de forma escalonada en segundo plano y consume créditos de llamadas. El resultado de cada lead y la asignación del asesor se realizan automáticamente después de la llamada. No se puede deshacer una vez iniciado.",
+        "noneEligible": "Ningún lead de esta lista tiene un número de contacto al que llamar.",
+        "scope": {
+            "label": "A quién llamar",
+            "selectedOption_one": "Solo el lead seleccionado ({{count}})",
+            "selectedOption_many": "Solo los {{count}} de leads seleccionados",
+            "selectedOption_other": "Solo los {{count}} leads seleccionados",
+            "allOption_one": "El único lead elegible de esta lista ({{count}})",
+            "allOption_many": "Todos los {{count}} de leads elegibles de esta lista",
+            "allOption_other": "Todos los {{count}} leads elegibles de esta lista"
+        },
+        "parallel": {
+            "label": "Llamadas simultáneas",
+            "options": {
+                "one": "1 — una llamada a la vez",
+                "two": "2 en paralelo",
+                "three": "3 en paralelo"
+            },
+            "caption": "La siguiente llamada comienza en cuanto termina una, manteniendo como máximo esta cantidad activa a la vez."
+        }
+    },
+    "toast": {
+        "noneDispatched": "No se realizó ninguna llamada con IA",
+        "queued_one": "Se puso en cola {{count}} llamada con IA",
+        "queued_many": "Se pusieron en cola {{count}} de llamadas con IA",
+        "queued_other": "Se pusieron en cola {{count}} llamadas con IA"
+    },
+    "errors": {
+        "startFailed": "No se pudo iniciar la campaña de llamadas con IA"
+    }
+}

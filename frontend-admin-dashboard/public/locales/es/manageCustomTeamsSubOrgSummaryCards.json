@@ -1,0 +1,8 @@
+{
+    "cards": {
+        "totalTerm": "Total de {{term}}",
+        "active": "Activo",
+        "totalLearners": "Total de estudiantes",
+        "totalSeats": "Total de plazas"
+    }
+}

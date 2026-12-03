@@ -1,0 +1,59 @@
+{
+    "heading": "WhatsApp үлгілері",
+    "subheading": "Белсенді WhatsApp хабарламалары үшін Meta бекіткен үлгілер қажет. AI ұсынады; сіз бекітіп жібересіз; Meta тексереді.",
+    "emptyState": "Үлгілер әлі жоқ. AI-дан осы жүйенің брифі бойынша бірнеше үлгі ұсынуын сұраңыз.",
+    "actions": {
+        "checkMeta": "Meta-ны тексеру",
+        "moreOptions": "Қосымша опциялар",
+        "thinking": "Ойлануда…",
+        "proposeTemplates": "Үлгілерді ұсыну",
+        "edit": "Өңдеу",
+        "approve": "Бекіту",
+        "submitToMeta": "Meta-ға жіберу",
+        "withdraw": "Қайтарып алу",
+        "cancel": "Бас тарту"
+    },
+    "errors": {
+        "loadFailed": "Үлгілерді жүктеу мүмкін болмады. Қайталап көріңіз."
+    },
+    "proposalCard": {
+        "round": "{{value}}-раунд",
+        "variables": "Айнымалылар: {{list}}",
+        "metaRejected": "Meta: {{reason}}",
+        "metaRecategorised": "Meta мұны бекітті, бірақ <b>{{metaCategory}}</b> санатымен (сіз {{proposedCategory}} ұсындыңыз). Оны қолдануға болады; санат маңызды болса, балама сұраңыз."
+    },
+    "editDialog": {
+        "heading": "Үлгіні өңдеу",
+        "bodyLabel": "Мәтін (айнымалылар үшін {{p1}}, {{p2}} … қолданыңыз)",
+        "categoryLabel": "Санат",
+        "variablesLabel": "Айнымалылар (әрқайсысы бір {{n}} үшін, ретімен) + Meta тексерушіге көрсететін үлгі мән",
+        "namePlaceholder": "атауы",
+        "samplePlaceholder": "мысалы, Айша",
+        "addVariable": "+ Айнымалы қосу",
+        "footerLabel": "Төменгі колонтитул (міндетті емес, ≤60 таңба)",
+        "saving": "Сақталуда…",
+        "saveChanges": "Өзгерістерді сақтау",
+        "errors": {
+            "bodyEmpty": "Мәтін бос.",
+            "bodyTooLong": "Мәтін WhatsApp-тың 1024 таңба шегінен асады.",
+            "placeholderZero": "Орынбасарлар {{p1}}-ден басталады — {{p0}} рұқсат етілмейді.",
+            "placeholderMissing": "{{placeholder}} орынбасары жоқ — олар 1-ден бастап ретімен болуы керек.",
+            "variableRowMismatch": "Мәтінде {{variables}}, ал кестеде {{rows}}. Олар сәйкес болуы керек.",
+            "variableCount_one": "{{count}} айнымалы",
+            "variableCount_other": "{{count}} айнымалы",
+            "rowCount_one": "{{count}} жол",
+            "rowCount_other": "{{count}} жол"
+        },
+        "charCount": "{{count}} / 1024 таңба",
+        "removeVariable": "Айнымалыны жою"
+    },
+    "proposalCount_one": "{{count}} ұсыныс",
+    "proposalCount_other": "{{count}} ұсыныс",
+    "flow": {
+        "propose": "AI ұсынады",
+        "approve": "Сіз өңдеп бекітесіз",
+        "submit": "Meta-ға жіберу",
+        "meta": "Meta бекітеді",
+        "send": "Жүйе жібере алады"
+    }
+}

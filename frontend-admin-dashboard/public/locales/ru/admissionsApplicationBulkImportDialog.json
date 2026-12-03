@@ -1,0 +1,66 @@
+{
+    "dialog": {
+        "title": "Массовый импорт заявлений",
+        "description": "Загрузите CSV, выберите класс/группу, просмотрите данные и подтвердите импорт"
+    },
+    "steps": {
+        "label": "Шаг {{number}}"
+    },
+    "upload": {
+        "templateHint": "Скачайте шаблон CSV и загрузите заполненные ответы заявителей",
+        "dropzoneCta": "Нажмите, чтобы загрузить файл `.csv`",
+        "validRowsLabel": "Корректные строки",
+        "skippedRowsLabel": "Пропущенные строки"
+    },
+    "classSelect": {
+        "helperText": "Выберите класс/группу, необходимые для отправки заявлений.",
+        "placeholder": "Выберите класс/группу"
+    },
+    "sample": {
+        "studentName": "Иван Учеников",
+        "fatherName": "Пётр Отцов",
+        "motherName": "Мария Матерова"
+    },
+    "columns": {
+        "studentName": "Имя ученика",
+        "gender": "Пол",
+        "dateOfBirth": "Дата рождения",
+        "fatherName": "Имя отца",
+        "fatherEmail": "Эл. почта отца",
+        "fatherMobile": "Телефон отца",
+        "motherName": "Имя матери",
+        "motherEmail": "Эл. почта матери",
+        "motherMobile": "Телефон матери",
+        "status": "Статус",
+        "source": "Источник"
+    },
+    "preview": {
+        "summary_one": "Просмотр {{count}} корректной строки",
+        "summary_few": "Просмотр {{count}} корректных строк",
+        "summary_many": "Просмотр {{count}} корректных строк",
+        "summary_other": "Просмотр {{count}} корректных строки"
+    },
+    "errors": {
+        "onlyCsvSupported": "Поддерживаются только файлы .csv",
+        "missingRequiredColumns": "Отсутствуют обязательные столбцы: {{columns}}",
+        "failedToParseCsv": "Не удалось разобрать CSV"
+    },
+    "toasts": {
+        "importResult_one": "Импортировано {{count}} заявление (с ошибкой: {{failedCount}})",
+        "importResult_few": "Импортировано {{count}} заявления (с ошибкой: {{failedCount}})",
+        "importResult_many": "Импортировано {{count}} заявлений (с ошибкой: {{failedCount}})",
+        "importResult_other": "Импортировано {{count}} заявления (с ошибкой: {{failedCount}})",
+        "importFailedFallback": "Не удалось импортировать заявления",
+        "instituteDetailsUnavailable": "Данные учебного заведения недоступны",
+        "selectClassBatch": "Выберите класс/группу",
+        "invalidClassBatchSelection": "Некорректный выбор класса/группы"
+    },
+    "buttons": {
+        "downloadTemplate": "Скачать шаблон",
+        "back": "Назад",
+        "cancel": "Отмена",
+        "next": "Далее",
+        "confirmImport": "Подтвердить импорт",
+        "importing": "Импорт..."
+    }
+}

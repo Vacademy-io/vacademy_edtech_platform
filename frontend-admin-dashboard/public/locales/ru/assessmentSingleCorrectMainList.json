@@ -1,0 +1,14 @@
+{
+    "questionsSettings": "Настройки вопросов",
+    "questionType": "Тип вопроса",
+    "comprehensionText": "Текст для понимания",
+    "comprehensionTextPlaceholder": "Текст для понимания",
+    "questionNumber": "Вопрос {{number}}",
+    "writeTheQuestion": "Напишите вопрос",
+    "answer": "Ответ:",
+    "optionPlaceholder": "Вариант {{letter}}",
+    "removeOption": "Удалить вариант",
+    "addOption": "Добавить вариант",
+    "explanation": "Пояснение:",
+    "explanationPlaceholder": "Пояснение"
+}

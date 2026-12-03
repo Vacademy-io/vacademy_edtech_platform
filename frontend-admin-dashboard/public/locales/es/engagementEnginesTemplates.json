@@ -1,0 +1,201 @@
+{
+    "actions": {
+        "cancel": "Cancelar",
+        "generateWithAi": "Generar con IA",
+        "retry": "Reintentar",
+        "preview": "Vista previa",
+        "edit": "Editar",
+        "editNewVersion": "Editar (nueva versión)",
+        "approve": "Aprobar",
+        "regenerate": "Regenerar",
+        "moreLikeThis": "Más como esta",
+        "archive": "Archivar"
+    },
+    "toast": {
+        "generated": "Las nuevas plantillas están listas para revisión.",
+        "allReused": "Se reutilizaron {{count}} plantilla(s) ya aprobada(s) de sus otros motores. No se necesita una nueva revisión.",
+        "reusedAndGenerated": "Se reutilizaron {{reused}} plantilla(s) ya aprobada(s); {{fresh}} nueva(s) lista(s) para revisión.",
+        "regenerated": "Borrador regenerado.",
+        "generateFailed": "No se pudieron generar las plantillas.",
+        "saved": "Plantilla guardada.",
+        "saveFailed": "No se pudo guardar la plantilla.",
+        "approved": "Plantilla aprobada. El motor ya puede usarla.",
+        "approveFailed": "No se pudo aprobar la plantilla.",
+        "archived": "Plantilla archivada.",
+        "archiveFailed": "No se pudo archivar la plantilla."
+    },
+    "reuse": {
+        "chip": "Reutilizada · ya aprobada"
+    },
+    "generate": {
+        "headingWhatsapp": "Generar plantillas de WhatsApp",
+        "headingEmail": "Generar plantillas de correo",
+        "headingRegenerate": "Regenerar este borrador",
+        "headingMoreLikeThis": "Más como esta",
+        "intro": "La IA redacta a partir del resumen de este motor. Solo usa datos y enlaces que estén en el resumen; usted revisa cada plantilla antes de que el motor pueda usarla.",
+        "purposeLabel": "¿Para qué es?",
+        "purposeAny": "Cualquier cosa que encaje con el resumen",
+        "customPlaceholder": "p. ej. invitación a la clase de demostración del domingo",
+        "purposes": {
+            "enquiryFollowUp": "Seguimiento de su consulta (utilidad)",
+            "scheduleDemo": "Programar la demostración o llamada que solicitaron (utilidad)",
+            "firstTouch": "Primer mensaje",
+            "followUp": "Seguimiento tras no recibir respuesta",
+            "missedClass": "Clase perdida",
+            "reEngage": "Reactivar tras una semana de silencio",
+            "reminder": "Recordatorio",
+            "eventInvite": "Invitación a evento o seminario web",
+            "custom": "Otra cosa…"
+        },
+        "countLabel": "Cuántas",
+        "languageLabel": "Idioma",
+        "languages": {
+            "en": "Inglés",
+            "hi": "Hindi",
+            "hinglish": "Hinglish"
+        },
+        "feedbackLabel": "¿Algo que tener en cuenta? (opcional)",
+        "feedbackPlaceholder": "p. ej. más corto, más cálido, mencionar el grupo del fin de semana",
+        "generating": "Redactando…",
+        "submit": "Generar"
+    },
+    "sources": {
+        "label": "De dónde proviene {{variable}}",
+        "pick": "El valor proviene de…",
+        "missing": "origen no definido",
+        "kinds": {
+            "profile_firstName": "Nombre",
+            "profile_name": "Nombre completo",
+            "form": "Respuesta del formulario",
+            "research": "Nota de investigación del lead",
+            "brief_link": "Enlace del resumen",
+            "static": "Texto fijo",
+            "ai": "Redactado por la IA para cada persona"
+        },
+        "placeholders": {
+            "form": "campo del formulario, p. ej. course",
+            "research": "campo de investigación, p. ej. fitSignal",
+            "brief_link": "número de enlace, p. ej. 1",
+            "static": "el texto fijo"
+        }
+    },
+    "email": {
+        "heading": "Plantillas de correo",
+        "approvedCount_one": "{{count}} aprobada",
+        "approvedCount_many": "{{count}} aprobadas",
+        "approvedCount_other": "{{count}} aprobadas",
+        "subheading": "Correos que el motor puede enviar, redactados por la IA a partir del resumen. Apruebe una plantilla antes de que el motor pueda usarla; editar una aprobada crea una nueva versión.",
+        "modes": {
+            "FREE_WRITE": "El motor redacta cada correo por sí mismo.",
+            "TEMPLATE_ONLY": "Solo plantillas aprobadas, completadas con los datos de cada persona.",
+            "TEMPLATE_PLUS_AI_LINE": "Plantillas aprobadas más una línea personal redactada por la IA."
+        },
+        "emptyState": "Aún no hay plantillas de correo. Genere algunas a partir del resumen de este motor.",
+        "showOld": "Mostrar archivadas y versiones anteriores",
+        "status": {
+            "AI_PROPOSED": "Borrador de IA",
+            "USER_REVIEW": "En revisión",
+            "APPROVED": "Aprobada",
+            "SUPERSEDED": "Versión anterior",
+            "ARCHIVED": "Archivada"
+        },
+        "version": "v{{value}}"
+    },
+    "errors": {
+        "loadFailed": "No se pudieron cargar las plantillas de correo.",
+        "previewFailed": "No se pudo generar la vista previa."
+    },
+    "preview": {
+        "heading": "Vista previa del correo",
+        "sampleNote": "Completado con los valores de ejemplo. Así se genera exactamente un envío.",
+        "missing": "Aún vacío: {{list}}. Un envío real espera hasta que cada variable tenga un valor."
+    },
+    "edit": {
+        "heading": "Editar plantilla de correo",
+        "headingNewVersion": "Editar plantilla aprobada (nueva versión)",
+        "newVersionNote": "Sus cambios se convierten en una nueva versión para revisión. La versión aprobada sigue enviándose hasta que apruebe esta.",
+        "title": "Título (para usted)",
+        "subject": "Asunto",
+        "preheader": "Línea de vista previa (se muestra después del asunto en la bandeja de entrada)",
+        "body": "Cuerpo (HTML; escriba las variables como {{example}})",
+        "variables": "Variables, un valor de ejemplo y de dónde proviene cada valor",
+        "namePlaceholder": "nombre, p. ej. first_name",
+        "samplePlaceholder": "ejemplo, p. ej. Asha",
+        "removeVariable": "Quitar variable",
+        "addVariable": "+ Agregar variable",
+        "livePreview": "Vista previa en vivo",
+        "saving": "Guardando…",
+        "save": "Guardar",
+        "purpose": "Para qué sirve (opcional)",
+        "errors": {
+            "subjectEmpty": "El asunto está vacío.",
+            "bodyEmpty": "El cuerpo está vacío.",
+            "badName": "Los nombres de variables solo usan letras minúsculas, dígitos y _.",
+            "duplicateName": "Un nombre de variable se usa dos veces.",
+            "unknownPlaceholder": "{{name}} se usa pero no figura como variable.",
+            "noSource": "Indique de dónde proviene \"{{name}}\"."
+        }
+    },
+    "whatsapp": {
+        "disabledByMeta": "Meta deshabilitó o pausó esta plantilla, por lo que el motor ya no la envía. Genere una alternativa.",
+        "header": "Encabezado: {{type}}",
+        "headerTypes": {
+            "NONE": "Ninguno",
+            "TEXT": "Texto",
+            "IMAGE": "Imagen",
+            "VIDEO": "Video",
+            "DOCUMENT": "Documento"
+        },
+        "openFile": "abrir archivo",
+        "buttonTypes": {
+            "QUICK_REPLY": "Respuesta rápida",
+            "URL": "Enlace",
+            "PHONE_NUMBER": "Llamar"
+        },
+        "replacesNote": "Nueva versión de una plantilla aprobada; la reemplaza cuando Meta la apruebe.",
+        "queuedNote": "En espera: se alcanzó el límite por hora de Meta para plantillas nuevas. Se enviará automáticamente.",
+        "newVersionNote": "Esta plantilla está aprobada. Su edición se convierte en una nueva versión para Meta; la aprobada sigue enviándose hasta que se apruebe la nueva.",
+        "promoWarning": "Esto parece promocional. Meta lo trata como MARKETING; si se etiqueta como UTILITY, puede recategorizarse o rechazarse.",
+        "headerLabel": "Encabezado",
+        "headerText": "Texto del encabezado (hasta 60 caracteres)",
+        "headerFile": {
+            "IMAGE": "Enlace de la imagen (https, .jpg o .png)",
+            "VIDEO": "Enlace del video (https, .mp4)",
+            "DOCUMENT": "Enlace del documento (https, .pdf)"
+        },
+        "buttonsLabel": "Botones (los enlaces deben estar en el resumen)",
+        "buttonText": "Texto del botón",
+        "buttonUrl": "Enlace https:// del resumen",
+        "removeButton": "Quitar botón",
+        "addButton": "+ Agregar botón"
+    },
+    "wizard": {
+        "modeTitle": "Cómo se redactan los correos",
+        "modes": {
+            "FREE_WRITE": "La IA redacta cada correo",
+            "TEMPLATE_ONLY": "Solo plantillas aprobadas",
+            "TEMPLATE_PLUS_AI_LINE": "Plantillas + una línea de IA"
+        },
+        "coldTitle": "Contacto en frío",
+        "coldHint": "Actívelo si estas personas nunca lo contactaron (p. ej. leads del Lead Agent). Cada correo indicará cómo darse de baja.",
+        "senderTitle": "Correo remitente",
+        "senderPlaceholder": "Elija un remitente",
+        "senderHint": "Los correos de este motor se envían desde esta dirección. Agregue o verifique remitentes en Configuración → Notificaciones.",
+        "senderNotVerified": "no verificado",
+        "senderLoading": "Cargando sus remitentes de correo…",
+        "senderLoadFailed": "No se pudieron cargar sus remitentes de correo. Vuelva a abrir este paso para reintentar.",
+        "senderEmpty": "Su instituto aún no tiene un remitente de correo. Agregue uno en Configuración → Notificaciones."
+    },
+    "brief": {
+        "weak": "Este resumen es escaso, por lo que la IA escribirá mensajes genéricos. Responda lo que pueda; sus respuestas se agregan al resumen.",
+        "addToBrief": "Agregar respuestas al resumen",
+        "adding": "Agregando…"
+    },
+    "confirm": {
+        "withdrawTitle": "¿Retirar esta plantilla?",
+        "withdrawText": "El motor dejará de usarla. Puede pedir nuevas opciones a la IA en cualquier momento.",
+        "archiveTitle": "¿Archivar esta plantilla de correo?",
+        "archiveText": "El motor dejará de usarla. Puede generar nuevas en cualquier momento.",
+        "keep": "Conservar"
+    }
+}

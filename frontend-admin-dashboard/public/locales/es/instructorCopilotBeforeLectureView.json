@@ -1,0 +1,19 @@
+{
+    "backButton": "Volver a los modos de clase",
+    "heading": "Antes de la clase",
+    "subtitle": "Herramientas de preparación y planificación",
+    "cards": {
+        "planner": {
+            "title": "Planificador de clases con IA",
+            "description": "Genere planes de clase completos con ayuda de la IA."
+        },
+        "attendance": {
+            "title": "Tomar asistencia",
+            "description": "Gestione sesiones en vivo y registre la asistencia de los estudiantes."
+        },
+        "presentation": {
+            "title": "Crear presentación de la clase",
+            "description": "Diseñe diapositivas y presentaciones interactivas con Volt."
+        }
+    }
+}

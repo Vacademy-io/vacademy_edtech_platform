@@ -1,0 +1,49 @@
+{
+    "defaultMemberName": "Miembro",
+    "enrolledCourses_one": "Curso inscrito ({{count}})",
+    "enrolledCourses_many": "Cursos inscritos ({{count}})",
+    "enrolledCourses_other": "Cursos inscritos ({{count}})",
+    "readOnlyLedger": {
+        "title": "Libro de cuentas de solo lectura",
+        "body": "Solo el administrador del instituto principal puede editar cuotas, aplicar descuentos de CPO o registrar pagos fuera de línea en el libro de cuentas de este administrador de {{org}}."
+    },
+    "noMemberSelected": "Ningún miembro seleccionado.",
+    "channels": {
+        "inApp": "en la aplicación",
+        "email": "correo electrónico"
+    },
+    "toast": {
+        "linkCopied": "Enlace de pago copiado",
+        "copyFailed": "No se pudo copiar al portapapeles",
+        "reminderSentTo": "Recordatorio enviado a {{email}}",
+        "reminderFired": "Recordatorio enviado",
+        "reminderFailed": "No se pudo enviar el recordatorio",
+        "toRecipient": "a {{email}}",
+        "invoiceReminderSentVia": "Recordatorio enviado{{where}} por {{channels}}",
+        "invoiceReminderNoChannels": "Recordatorio{{where}}: no se entregó por ningún canal (revise la configuración de facturas)",
+        "invoiceReminderFailed": "No se pudo enviar el recordatorio de factura"
+    },
+    "invoices": {
+        "heading": "Facturas",
+        "loading": "Cargando facturas...",
+        "headingWithCount_one": "Factura ({{count}})",
+        "headingWithCount_many": "Facturas ({{count}})",
+        "headingWithCount_other": "Facturas ({{count}})",
+        "createInvoice": "Crear factura",
+        "noInvoicesYet": "Aún no hay facturas. Cree una con el botón de arriba.",
+        "sendInstallmentReminderTitle": "Enviar recordatorio de cuota vencida",
+        "resendPaymentReminderTitle": "Reenviar el recordatorio de pago pendiente (correo + alerta en la aplicación)",
+        "sending": "Enviando…",
+        "remind": "Recordar",
+        "copyPaymentLinkTitle": "Copiar enlace de pago del estudiante",
+        "copied": "Copiado",
+        "copyLink": "Copiar enlace",
+        "markPaidTitle": "Registrar un pago manual o fuera de línea para esta factura",
+        "markPaid": "Marcar como pagada",
+        "viewPdfTitle": "Ver PDF en una pestaña nueva",
+        "view": "Ver",
+        "downloadPdfTitle": "Descargar PDF de la factura",
+        "save": "Guardar",
+        "noPdf": "Sin PDF"
+    }
+}

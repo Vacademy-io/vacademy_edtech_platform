@@ -1,0 +1,40 @@
+{
+    "emptyState": {
+        "title": "Sin campos asignados",
+        "description": "Agregue campos a su plantilla de certificado para ver una vista previa.",
+        "hint": "Arrastre campos de la paleta a su plantilla"
+    },
+    "header": {
+        "title": "Vista previa del certificado",
+        "subtitle": "Vea cómo se verán los certificados con datos reales de estudiantes"
+    },
+    "studentNav": {
+        "position": "{{current}} de {{total}}"
+    },
+    "actions": {
+        "downloadPreview": "Descargar vista previa",
+        "retry": "Reintentar"
+    },
+    "studentInfo": {
+        "previewing": "Vista previa de: {{name}}",
+        "idLabel": "ID:",
+        "emailLabel": "Correo:",
+        "enrollmentLabel": "Matrícula:",
+        "instituteLabel": "Instituto:"
+    },
+    "previewImage": {
+        "alt": "Vista previa del certificado",
+        "errorTitle": "Error de vista previa",
+        "errorMessage": "No se pudo generar la vista previa del certificado. Verifique la asignación de sus campos.",
+        "generating": "Generando vista previa del certificado...",
+        "empty": "No hay vista previa disponible"
+    },
+    "fieldValues": {
+        "title": "Valores de campos para {{name}}",
+        "noValue": "Sin valor",
+        "sampleValue": "{{field}} de ejemplo"
+    },
+    "download": {
+        "unnamedStudent": "sin nombre"
+    }
+}

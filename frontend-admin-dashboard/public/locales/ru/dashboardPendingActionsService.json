@@ -1,0 +1,14 @@
+{
+    "overdueSummary": {
+        "title": "Просроченные взносы: {{amount}}",
+        "subtitle": "Срок оплаты прошёл, не оплачено по всему учебному заведению"
+    },
+    "pendingApproval": {
+        "title": "Согласуйте корректировку для {{name}}",
+        "subtitle": "{{type}} · {{amount}}",
+        "defaultType": "Корректировка"
+    },
+    "unreadAlert": {
+        "defaultTitle": "Уведомление"
+    }
+}

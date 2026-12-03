@@ -1,0 +1,15 @@
+{
+    "trigger": {
+        "releaseResult": "Publicar resultado",
+        "tooltip": "Publicar los resultados de esta evaluación para los estudiantes"
+    },
+    "dialog": {
+        "title": "Publicar resultado para todos: {{learnerPlural}}",
+        "attention": "Atención",
+        "confirmText": "¿Está seguro de que desea publicar el resultado para todos los {{learnerLower}}s?",
+        "confirmButton": "Sí"
+    },
+    "toasts": {
+        "releaseResultSuccess": "El resultado de esta evaluación se publicó para todos los estudiantes. Los participantes deben revisar su correo electrónico."
+    }
+}

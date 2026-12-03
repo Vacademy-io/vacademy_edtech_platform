@@ -1,0 +1,13 @@
+{
+    "noTargetSet": "Цель не задана",
+    "metricFull": {
+        "CONVERSIONS": "Конверсии",
+        "LEADS_ASSIGNED": "Назначено лидов",
+        "CALLS_MADE": "Совершено звонков"
+    },
+    "metricShort": {
+        "CONVERSIONS": "Конв.",
+        "LEADS_ASSIGNED": "Лиды",
+        "CALLS_MADE": "Звонки"
+    }
+}

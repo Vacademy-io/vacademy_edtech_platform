@@ -1,0 +1,127 @@
+{
+    "header": {
+        "title": "Formulario de admisión predeterminado",
+        "admissionForm": "Formulario de admisión",
+        "bulkImport": "Importación masiva",
+        "subtitle": "Admisiones y solicitudes de una sesión: inicie una nueva o convierta una consulta.",
+        "sessionLabel": "Sesión"
+    },
+    "filters": {
+        "status": "Estado",
+        "source": "Origen",
+        "dateRange": "Rango de fechas",
+        "class": "Clase",
+        "section": "Sección",
+        "applyFilter": "Aplicar filtro",
+        "applying": "Aplicando...",
+        "clearAll": "Borrar todo"
+    },
+    "dateRanges": {
+        "today": "Hoy",
+        "last7Days": "Últimos 7 días",
+        "last30Days": "Últimos 30 días",
+        "last3Months": "Últimos 3 meses",
+        "last6Months": "Últimos 6 meses",
+        "lastYear": "Último año"
+    },
+    "overallStatuses": {
+        "application": "Solicitud",
+        "admission": "Admisión"
+    },
+    "sourceTypes": {
+        "website": "Sitio web",
+        "googleAds": "Google Ads",
+        "facebook": "Facebook",
+        "google": "Google",
+        "friends": "Amigos",
+        "zohoForms": "Zoho Forms",
+        "audienceCampaign": "Campaña de audiencia",
+        "directApplication": "Solicitud directa",
+        "manualAdmission": "Admisión manual",
+        "other": "Otro"
+    },
+    "searchByOptions": {
+        "studentName": "Nombre del estudiante",
+        "applicationNo": "N.º de solicitud",
+        "parentMobile": "Móvil del padre/madre"
+    },
+    "search": {
+        "criteriaHeading": "Criterios de búsqueda",
+        "searchByLabel": "Buscar por",
+        "enterDetailsLabel": "Ingrese los datos",
+        "enterDetailsPlaceholder": "Ingrese {{field}}",
+        "searchButton": "Buscar",
+        "searching": "Buscando..."
+    },
+    "results": {
+        "totalResponses": "Total de respuestas:",
+        "noRecordsFound": "No se encontraron registros que coincidan con los criterios de búsqueda.",
+        "createAdmission": "Crear admisión",
+        "alreadyAdmitted": "Ya admitido"
+    },
+    "table": {
+        "sNo": "N.º",
+        "class": "Clase",
+        "studentName": "Nombre del estudiante",
+        "gender": "Género",
+        "dateOfBirth": "Fecha de nacimiento",
+        "parentName": "Nombre del padre/madre",
+        "parentEmail": "Correo del padre/madre",
+        "parentMobile": "Móvil del padre/madre",
+        "trackingId": "ID de seguimiento",
+        "status": "Estado",
+        "source": "Origen",
+        "actions": "Acciones"
+    },
+    "genderLabels": {
+        "male": "Masculino",
+        "female": "Femenino",
+        "other": "Otro"
+    },
+    "statusLabels": {
+        "new": "Nuevo",
+        "contacted": "Contactado",
+        "followUp": "Seguimiento",
+        "qualified": "Calificado",
+        "notEligible": "No elegible",
+        "enquiry": "Consulta",
+        "application": "Solicitud",
+        "admission": "Admisión"
+    },
+    "emptyState": {
+        "title": "Seleccione un estudiante para comenzar",
+        "description": "Use el panel de búsqueda de arriba para encontrar una consulta o solicitud existente. También puede hacer clic en 'Formulario de admisión' para iniciar un formulario nuevo."
+    },
+    "admissionTypeModal": {
+        "title": "Elegir tipo de admisión",
+        "subtitle": "Seleccione cómo desea crear una nueva admisión",
+        "newAdmissionTitle": "Nueva admisión",
+        "newAdmissionDesc": "Iniciar un formulario de admisión nuevo",
+        "fromEnquiryTitle": "Desde consulta",
+        "fromEnquiryDesc": "Crear la admisión a partir de una consulta existente",
+        "fromApplicationTitle": "Desde solicitud",
+        "fromApplicationDesc": "Crear la admisión a partir de una solicitud existente"
+    },
+    "applicationModal": {
+        "title": "Ingrese los datos de la solicitud",
+        "applicationIdLabel": "ID de solicitud / ID de seguimiento",
+        "applicationIdPlaceholder": "p. ej., APP-12345",
+        "or": "O",
+        "phoneLabel": "Número de teléfono",
+        "phonePlaceholder": "p. ej., 9876543210",
+        "helperText": "Ingrese el ID de solicitud o el número de teléfono de la solicitud que desea convertir en admisión",
+        "cancel": "Cancelar",
+        "continueButton": "Continuar",
+        "loading": "Cargando..."
+    },
+    "alerts": {
+        "enterIdOrPhone": "Ingrese el ID de solicitud o el número de teléfono",
+        "noApplicationFound": "No se encontró ninguna solicitud con los datos indicados.",
+        "fetchFailed": "No se pudieron obtener los datos de la solicitud. Verifique el ID o el número de teléfono."
+    },
+    "quickViews": {
+        "admitted": "Admitidos",
+        "applications": "Solicitudes",
+        "all": "Todos los registros"
+    }
+}

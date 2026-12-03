@@ -1,0 +1,51 @@
+{
+    "title": "Configuración del flujo",
+    "close": "Cerrar",
+    "description": "A quién avisar cuando el chatbot no puede responder y transfiere una conversación a una persona. Las mismas conversaciones aparecen como <0>Sin responder</0> en la bandeja de WhatsApp hasta que alguien responda.",
+    "email": {
+        "sectionLabel": "Destinatarios de correo",
+        "placeholder": "admin@yourinstitute.com",
+        "emptyText": "Aún no hay direcciones.",
+        "invalidError": "Eso no parece una dirección de correo electrónico",
+        "template": {
+            "label": "Plantilla de correo",
+            "emptyOption": "Diseño integrado (sin plantilla)",
+            "hint": "Déjelo en el diseño integrado y redactaremos el correo por usted."
+        }
+    },
+    "whatsapp": {
+        "sectionLabel": "Destinatarios de WhatsApp",
+        "placeholder": "919812345678",
+        "emptyText": "Aún no hay números.",
+        "invalidError": "Ingrese un número completo con código de país",
+        "template": {
+            "label": "Plantilla de WhatsApp",
+            "emptyOption": "— Seleccione una plantilla aprobada —",
+            "hint": "Solo se muestran las plantillas APROBADAS."
+        },
+        "warning": "Elija una plantilla de WhatsApp: sin ella no se enviarán mensajes a estos números. WhatsApp solo permite mensajes iniciados por la empresa desde una plantilla aprobada."
+    },
+    "variables": {
+        "title": "Marcadores disponibles",
+        "hint": "Nombre las variables de su plantilla igual que estas y se completarán automáticamente."
+    },
+    "delivery": {
+        "sendAlerts": "Enviar estas alertas al transferir",
+        "renotifyLabel": "No volver a alertar sobre la misma conversación durante (minutos)",
+        "renotifyHint": "Un estudiante que sigue preguntando mientras nadie responde genera un solo recordatorio, no una avalancha."
+    },
+    "done": "Listo",
+    "recipient": {
+        "remove": "Quitar {{value}}",
+        "add": "Agregar",
+        "alreadyOnList": "Ya está en la lista"
+    },
+    "template": {
+        "loading": "Cargando plantillas…",
+        "orphanOption": "{{value}} (no encontrada)",
+        "orphanHint": "“{{value}}” ya no está en las plantillas de este instituto."
+    },
+    "toast": {
+        "loadTemplatesError": "No se pudieron cargar las plantillas de notificación"
+    }
+}

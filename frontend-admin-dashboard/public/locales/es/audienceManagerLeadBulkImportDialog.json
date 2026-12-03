@@ -1,0 +1,119 @@
+{
+    "dialog": {
+        "title": "Importación masiva de CSV — {{campaignName}}",
+        "description": "Suba un archivo CSV para importar varios leads a la vez."
+    },
+    "steps": {
+        "upload": "Subir",
+        "preview": "Vista previa",
+        "results": "Resultados"
+    },
+    "loading": {
+        "campaignFields": "Cargando campos de la campaña..."
+    },
+    "noCustomFields": {
+        "title": "No hay campos personalizados configurados",
+        "description": "Agregue campos personalizados a esta campaña antes de importar leads."
+    },
+    "upload": {
+        "downloadTemplateButton": "Descargar plantilla",
+        "fieldsCount_one": "CSV con {{count}} campo + fila de ejemplo",
+        "fieldsCount_many": "CSV con {{count}} campos + fila de ejemplo",
+        "fieldsCount_other": "CSV con {{count}} campos + fila de ejemplo",
+        "dropzone": {
+            "cta": "Haga clic para subir su CSV",
+            "maxRows": "Máx. {{count}} filas"
+        },
+        "expectedColumns": {
+            "title": "Columnas esperadas",
+            "leadOwnerChip": "Responsable del lead (correo del asesor)",
+            "leadStatusChip": "Estado del lead",
+            "leadOwnerLabel": "Responsable del lead",
+            "leadStatusLabel": "Estado del lead",
+            "andConnector": "y",
+            "hintSuffix": "son opcionales. El responsable acepta el correo de un asesor (o un nombre único); el estado acepta una etiqueta como {{statusExamples}}. Si el estado está en blanco, se usa {{defaultStatus}}.",
+            "defaultStatusExamples": "Nuevo, Contactado, Interesado",
+            "defaultStatusFallback": "su estado predeterminado"
+        }
+    },
+    "preview": {
+        "statTiles": {
+            "totalRows": "Total de filas",
+            "valid": "Válidas",
+            "errors": "Errores",
+            "duplicates": "Duplicados"
+        },
+        "blocked": {
+            "reason_one": "falta la columna obligatoria: {{columns}}",
+            "reason_many": "faltan las columnas obligatorias: {{columns}}",
+            "reason_other": "faltan las columnas obligatorias: {{columns}}",
+            "title": "Importación bloqueada — {{reason}}",
+            "descriptionPrefix": "Su archivo no tiene ninguna columna asignada a",
+            "descriptionSuffix_one": ". Esto afecta a todas las filas, por lo que no se puede importar nada: cada lead se guardaría con ese campo vacío. Agregue la columna a su CSV (el encabezado debe coincidir con el nombre del campo) y vuelva a subirlo.",
+            "descriptionSuffix_many": ". Esto afecta a todas las filas, por lo que no se puede importar nada: cada lead se guardaría con esos campos vacíos. Agregue la columna a su CSV (el encabezado debe coincidir con el nombre del campo) y vuelva a subirlo.",
+            "descriptionSuffix_other": ". Esto afecta a todas las filas, por lo que no se puede importar nada: cada lead se guardaría con esos campos vacíos. Agregue la columna a su CSV (el encabezado debe coincidir con el nombre del campo) y vuelva a subirlo."
+        },
+        "invalidRows": {
+            "count_one": "{{formatted}} fila no se importará",
+            "count_many": "{{formatted}} filas no se importarán",
+            "count_other": "{{formatted}} filas no se importarán",
+            "downloadReportButton": "Descargar informe de errores",
+            "note": "Estas filas se omiten: las demás filas válidas se importan con normalidad. El informe enumera cada fila omitida con su motivo, para que pueda corregir solo esas y subirlas por separado.",
+            "duplicateReasonLabel": "Duplicado (mismo correo anterior en el archivo)",
+            "reportColumnHeader": "Error de importación"
+        },
+        "columnMapping": {
+            "title": "Asignación de columnas",
+            "mappedCount": "({{mapped}}/{{total}} asignadas)"
+        },
+        "table": {
+            "rowNumberHeader": "#",
+            "statusHeader": "Estado",
+            "ownerColumnHeader": "Responsable →",
+            "statusColumnHeader": "Estado →",
+            "duplicateEmailTooltip": "Correo duplicado",
+            "showingFirst100_one": "Se muestra la primera {{shown}} de {{formatted}} fila",
+            "showingFirst100_many": "Se muestran las primeras {{shown}} de {{formatted}} filas",
+            "showingFirst100_other": "Se muestran las primeras {{shown}} de {{formatted}} filas"
+        },
+        "footer": {
+            "backButton": "Atrás",
+            "submittingBatch": "Enviando… lote {{done}}/{{total}}",
+            "submittingRows_one": "Enviando {{count}} fila...",
+            "submittingRows_many": "Enviando {{count}} filas...",
+            "submittingRows_other": "Enviando {{count}} filas...",
+            "submitButton_one": "Enviar {{count}} fila válida",
+            "submitButton_many": "Enviar {{count}} filas válidas",
+            "submitButton_other": "Enviar {{count}} filas válidas"
+        }
+    },
+    "results": {
+        "summary": {
+            "total": "Total",
+            "success": "Correctas",
+            "failed": "Fallidas",
+            "skipped": "Omitidas"
+        },
+        "showDetailsButton": "Mostrar detalles",
+        "hideDetailsButton": "Ocultar detalles",
+        "rowLabel": "Fila {{number}}",
+        "statusLabel": {
+            "FAILED": "Fallida",
+            "SKIPPED": "Omitida"
+        },
+        "doneButton": "Listo"
+    },
+    "toasts": {
+        "csvEmpty": "El archivo CSV está vacío",
+        "tooManyRows": "El CSV tiene {{count}} filas. El máximo permitido es {{max}}.",
+        "missingMandatoryColumns": "Faltan columnas obligatorias: {{columns}}. Agréguelas al archivo y vuelva a subirlo.",
+        "parseFailed": "No se pudo analizar el CSV: {{message}}",
+        "cannotImport": "No se puede importar — {{reason}}. Corrija el archivo y vuelva a subirlo.",
+        "noValidRows": "No hay filas válidas para enviar",
+        "allImportedSuccess_one": "¡Se importó correctamente {{count}} lead!",
+        "allImportedSuccess_many": "¡Se importaron correctamente los {{count}} leads!",
+        "allImportedSuccess_other": "¡Se importaron correctamente los {{count}} leads!",
+        "importComplete": "Importación completa: {{success}} correctas, {{failed}} fallidas, {{skipped}} omitidas",
+        "submitFailed": "No se pudieron enviar los leads"
+    }
+}

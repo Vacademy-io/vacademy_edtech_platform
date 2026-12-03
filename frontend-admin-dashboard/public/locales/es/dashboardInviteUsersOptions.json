@@ -1,0 +1,45 @@
+{
+    "menu": {
+        "editUser": "Editar",
+        "resendInvite": "Reenviar invitación",
+        "cancelInvite": "Cancelar invitación"
+    },
+    "editUser": {
+        "title": "Editar",
+        "nameLabel": "Nombre completo",
+        "namePlaceholder": "Nombre completo (nombre y apellido)",
+        "emailLabel": "Correo electrónico",
+        "emailPlaceholder": "Ingrese el correo electrónico",
+        "roleTypeLabel": "Tipo de rol",
+        "submit": "Editar usuario",
+        "validation": {
+            "nameRequired": "El nombre completo es obligatorio",
+            "emailRequired": "El correo electrónico es obligatorio",
+            "emailInvalid": "Formato de correo electrónico no válido",
+            "roleRequired": "Se requiere al menos un tipo de rol"
+        },
+        "toast": {
+            "success": "¡La invitación de este usuario se actualizó correctamente!"
+        }
+    },
+    "resendInvite": {
+        "title": "Reenviar invitación",
+        "attention": "Atención",
+        "confirmPrefix": "¿Está seguro de que desea reenviar la invitación a",
+        "confirmSuffix": "?",
+        "confirmButton": "Sí",
+        "toast": {
+            "success": "¡La invitación de este usuario se reenvió correctamente!"
+        }
+    },
+    "cancelInvite": {
+        "title": "Cancelar invitación",
+        "attention": "Atención",
+        "confirmPrefix": "¿Está seguro de que desea cancelar la invitación de",
+        "confirmSuffix": "?",
+        "confirmButton": "Sí",
+        "toast": {
+            "success": "¡La invitación de este usuario se canceló correctamente!"
+        }
+    }
+}

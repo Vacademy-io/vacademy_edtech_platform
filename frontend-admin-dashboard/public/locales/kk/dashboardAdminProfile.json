@@ -1,0 +1,42 @@
+{
+    "trigger": {
+        "editProfile": "Профильді өңдеу"
+    },
+    "dialog": {
+        "title": "Профильді өңдеу"
+    },
+    "logoAlt": "логотип",
+    "menu": {
+        "uploadNew": "Жаңасын жүктеу",
+        "removeImage": "Суретті жою"
+    },
+    "fields": {
+        "name": {
+            "label": "Профиль аты",
+            "placeholder": "Толық аты-жөні (Аты және тегі)"
+        },
+        "email": {
+            "label": "Электрондық пошта",
+            "placeholder": "you@email.com"
+        },
+        "phone": {
+            "label": "Ұялы телефон нөмірі",
+            "placeholder": "123 456 7890"
+        }
+    },
+    "roles": {
+        "label": "Рөл түрі",
+        "empty": "Рөлдер тағайындалмаған",
+        "managedNote": "Рөлдерді институт әкімшісі басқарады, оларды мұнда өзгерту мүмкін емес."
+    },
+    "sections": {
+        "contactInformation": "Байланыс ақпараты"
+    },
+    "actions": {
+        "saveChanges": "Өзгерістерді сақтау",
+        "cancel": "Бас тарту"
+    },
+    "toast": {
+        "updateSuccess": "Деректеріңіз сәтті жаңартылды!"
+    }
+}

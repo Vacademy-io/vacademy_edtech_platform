@@ -1,0 +1,8 @@
+{
+    "selectedCount_one": "выбран",
+    "selectedCount_few": "выбрано",
+    "selectedCount_many": "выбрано",
+    "selectedCount_other": "выбрано",
+    "reset": "Сбросить",
+    "bulkActions": "Массовые действия"
+}

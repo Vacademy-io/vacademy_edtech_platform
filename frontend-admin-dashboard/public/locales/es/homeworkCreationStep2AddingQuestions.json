@@ -1,0 +1,30 @@
+{
+    "heading": "Agregar preguntas",
+    "defaultSectionName": "Sección {{number}}",
+    "actions": {
+        "update": "Actualizar",
+        "next": "Siguiente",
+        "addSection": "Agregar sección"
+    },
+    "toast": {
+        "updateSuccess": "¡Los datos del paso 2 se han actualizado correctamente!",
+        "saveSuccess": "¡Los datos del paso 2 se han guardado correctamente!"
+    },
+    "errors": {
+        "saveQuestionsFailed": "No se pudieron guardar las preguntas."
+    },
+    "durationDistribution": {
+        "entireAssessmentLabel": "Duración de toda la evaluación",
+        "sectionWiseLabel": "Duración por sección",
+        "questionWiseLabel": "Duración por pregunta",
+        "entireAssessmentHeading": "Duración de toda la evaluación",
+        "entireAssessmentDescription": "Defina un único límite de tiempo para toda la evaluación.",
+        "sectionWiseHeading": "Duración por sección",
+        "sectionWiseDescription": "Asigne un tiempo específico a cada sección en la pestaña Secciones. La duración total de la evaluación será la suma de los tiempos de todas las secciones.",
+        "questionWiseHeading": "Duración por pregunta",
+        "questionWiseDescription": "Defina límites de tiempo individuales para cada pregunta en la pestaña Secciones, donde hay un campo de tiempo junto a cada pregunta.",
+        "entireTestDurationLabel": "Duración de toda la prueba",
+        "hrs": "h",
+        "minutes": "minutos"
+    }
+}

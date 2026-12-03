@@ -1,0 +1,138 @@
+{
+    "pageTitle": "Crear examen",
+    "fallbackKnowledgeBase": "Base de conocimiento",
+    "steps": {
+        "chooseMaterial": "Elegir material",
+        "planPaper": "Planificar el examen",
+        "reviewQuestions": "Revisar preguntas"
+    },
+    "errors": {
+        "notEnoughCredits": "No hay créditos suficientes.",
+        "reopenFailed": "No se pudo reabrir ese examen",
+        "rebuildTopicMapFailed": "No se pudo reconstruir el mapa de temas",
+        "planFailed": "No se pudo planificar el examen",
+        "startGenerationFailed": "No se pudo iniciar la generación",
+        "generationFailed": "Error en la generación",
+        "sectionMissing": "La sección de esta pregunta ya no está en el plan.",
+        "rewriteFailed": "No se pudo reescribir esa pregunta",
+        "saveFailed": "No se pudo guardar el examen"
+    },
+    "toasts": {
+        "topicMapRebuilt": "Mapa de temas reconstruido",
+        "questionRewritten": "Pregunta reescrita",
+        "savedToQuestionBank": "Guardado en su banco de preguntas",
+        "questionEdited": "Pregunta actualizada",
+        "offlineTestPrefilled_one": "Prueba presencial rellenada: {{count}} sección, con el examen adjunto para los estudiantes. Elija las fechas y quiénes lo presentarán.",
+        "offlineTestPrefilled_many": "Prueba presencial rellenada: {{count}} de secciones, con el examen adjunto para los estudiantes. Elija las fechas y quiénes lo presentarán.",
+        "offlineTestPrefilled_other": "Prueba presencial rellenada: {{count}} secciones, con el examen adjunto para los estudiantes. Elija las fechas y quiénes lo presentarán.",
+        "offlinePaperNotAttached": "No se pudo publicar el PDF del examen: adjúntelo usted mismo a las instrucciones en el Paso 1.",
+        "offlineTestNotPrefilled": "No se pudo rellenar la prueba a partir de este examen: elíjalo en «Elegir examen guardado» en el Paso 2."
+    },
+    "resumingMessage": "Reabriendo su examen…",
+    "scope": {
+        "materialHeading": "¿Qué debe abarcar el examen?",
+        "materialDescription": "Los temas encontrados en todo el contenido de esta base de conocimiento. Elija un tema para incluirlo completo, o ábralo para elegir subtemas. Deje todo sin marcar para usar toda la base de conocimiento.",
+        "rebuildButton": "Reconstruir",
+        "rebuildingButton": "Reconstruyendo…",
+        "noTopicMap": "Aún no hay mapa de temas. Se genera automáticamente cuando un documento termina de procesarse.",
+        "buildTopicMapButton": "Crear el mapa de temas",
+        "buildingButton": "Creando…",
+        "paperKindHeading": "¿Qué tipo de examen?",
+        "numQuestionsLabel": "Número de preguntas",
+        "numQuestionsPlaceholder": "20",
+        "durationLabel": "Duración (minutos)",
+        "durationPlaceholder": "90",
+        "difficultyLabel": "Dificultad general",
+        "difficulty": {
+            "easy": "Fácil",
+            "medium": "Media",
+            "hard": "Difícil",
+            "mixed": "Mixta"
+        },
+        "gradeLabel": "Grado o nivel",
+        "gradePlaceholder": "p. ej., 9.º grado",
+        "examStyleLabel": "Seguir un patrón (opcional)",
+        "examStylePlaceholder": "p. ej., patrón de la junta CBSE",
+        "planPaperButton": "Planificar el examen",
+        "planningButton": "Planificando…",
+        "planHint": "Verá el plan completo y podrá modificarlo antes de que se redacte cualquier pregunta."
+    },
+    "blueprint": {
+        "questionsCount_one": "{{count}} pregunta",
+        "questionsCount_many": "{{count}} de preguntas",
+        "questionsCount_other": "{{count}} preguntas",
+        "marksCount_one": "{{formatted}} punto",
+        "marksCount_many": "{{formatted}} de puntos",
+        "marksCount_other": "{{formatted}} puntos",
+        "durationSuffix": " · {{minutes}} min",
+        "changeMaterialButton": "Cambiar material",
+        "generateButton_one": "Generar {{count}} pregunta",
+        "generateButton_many": "Generar {{count}} de preguntas",
+        "generateButton_other": "Generar {{count}} preguntas",
+        "generateCreditsSuffix": " · ≈{{credits}} créditos",
+        "insufficientCredits": "Esto requiere unos {{needed}} créditos, pero solo hay {{available}} disponibles.",
+        "askForChangeHeading": "Solicitar un cambio",
+        "suggestions": {
+            "numericals": "Agregar una sección de problemas numéricos",
+            "harderSectionB": "Hacer más difícil la sección B",
+            "moreApplicationBased": "Más preguntas de aplicación"
+        },
+        "refinePlaceholder": "p. ej., quitar las respuestas largas y agregar 5 preguntas de opción múltiple más del capítulo 2",
+        "updatePlanButton": "Actualizar plan",
+        "updatingButton": "Actualizando…"
+    },
+    "generating": {
+        "writingHeading_one": "Redactando {{count}} pregunta a partir de su material",
+        "writingHeading_many": "Redactando {{count}} de preguntas a partir de su material",
+        "writingHeading_other": "Redactando {{count}} preguntas a partir de su material",
+        "hint": "Normalmente tarda unos minutos. Puede salir de esta página: el examen sigue generándose y lo esperará en los borradores de su banco de preguntas."
+    },
+    "review": {
+        "deliveredCount": "{{delivered}} de {{planned}} preguntas redactadas",
+        "needFixing_one": "{{count}} requiere corrección",
+        "needFixing_many": "{{count}} requieren corrección",
+        "needFixing_other": "{{count}} requieren corrección",
+        "allChecksPassed": "Todas las comprobaciones superadas",
+        "saveButton": "Guardar en el banco de preguntas",
+        "savingButton": "Guardando…",
+        "heading": "Revisar y generar",
+        "description": "Compruebe la configuración y luego genere. El planificador distribuye su combinación de preguntas entre el material seleccionado; puede ajustar ese plan antes de que se redacte nada.",
+        "wholeBook": "Libro completo: sin limitar",
+        "chaptersSelected_one": "{{count}} capítulo · {{subtopics}} subtemas",
+        "chaptersSelected_many": "{{count}} de capítulos · {{subtopics}} subtemas",
+        "chaptersSelected_other": "{{count}} capítulos · {{subtopics}} subtemas",
+        "totals": "{{questions}} preguntas · {{marks}} puntos",
+        "autoTitle": "Título elegido por el planificador",
+        "detailsLine": "{{minutes}} min · {{difficulty}} · {{language}}",
+        "generateButton": "Generar examen",
+        "adjustPlanButton": "Ajustar primero el plan",
+        "generateHint": "Generar planifica las secciones y redacta todas las preguntas de una vez. Ajustar primero el plan muestra el plan de secciones para editarlo antes de que se redacte nada.",
+        "noMixHint": "No hay tipos de pregunta configurados: el planificador elegirá una combinación.",
+        "editInstructions": "Editar instrucciones",
+        "done": "Listo",
+        "createOfflineTest": "Guardar y crear prueba presencial"
+    },
+    "wizard": {
+        "heading": "Generar examen",
+        "syllabus": "Temario y ponderación",
+        "types": "Tipos de pregunta y puntos",
+        "details": "Detalles de la prueba",
+        "review": "Revisar y generar",
+        "back": "Volver",
+        "continue": "Continuar"
+    },
+    "syllabus": {
+        "heading": "Configurar temario y ponderación",
+        "description": "Marque los capítulos, temas o subtemas que debe abarcar el examen. Deje todo sin marcar para usar todo el libro. La ponderación es opcional: lo que deje en blanco, el planificador lo equilibra.",
+        "weightageHint": "Defina una ponderación en % para un capítulo marcado a fin de orientar cuántas preguntas recibe. Los totales no tienen que sumar 100."
+    },
+    "types": {
+        "heading": "Configurar tipos de pregunta y puntos",
+        "description": "Marque los tipos de preguntas que desea y defina cuántas y cuántos puntos vale cada una. Los totales del encabezado son exactamente los que tendrá el examen."
+    },
+    "details": {
+        "heading": "Configurar detalles de la prueba",
+        "description": "Ponga nombre al examen, defina su duración y dificultad, y el grado e idioma para los que se redactan las preguntas."
+    },
+    "syllabusNote": "Este es el temario oficial, no un libro de texto: el examen se mantiene dentro de las unidades indicadas y las preguntas se elaboran a partir del plan de estudios estándar, sin citar una página."
+}

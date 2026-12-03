@@ -1,0 +1,10 @@
+{
+    "heading": "Изменить ссылку на онлайн-занятие",
+    "currentLinkLabel": "Текущая ссылка",
+    "newLinkLabel": "Новая ссылка",
+    "newLinkPlaceholder": "Введите новую ссылку",
+    "actions": {
+        "cancel": "Отмена",
+        "update": "Обновить"
+    }
+}

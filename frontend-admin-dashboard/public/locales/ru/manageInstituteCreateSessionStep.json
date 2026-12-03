@@ -1,0 +1,17 @@
+{
+    "selectionLabel": "{{session}}: выбор",
+    "selectExisting": "Выбрать существующий: {{session}}",
+    "createNew": "Создать новый: {{session}}",
+    "selectPlaceholder": "Выберите: {{session}}",
+    "startDate": "Дата начала: {{date}}",
+    "validation": {
+        "selectSession": "Выберите сессию"
+    },
+    "searchPlaceholder": "Поиск: {{session}}…",
+    "emptyForCourse": "У этого курса пока нет: {{session}} — добавьте первый ниже.",
+    "title": "Выберите: {{session}}",
+    "subtitle": "Выберите {{session}}, в котором идёт эта группа, или начните новый.",
+    "selectExistingHint": "Использовать {{session}}, в котором этот курс уже идёт",
+    "createNewHint": "Начать новый {{session}} с собственной датой начала",
+    "optionalHint": "Необязательно. Пропустите, чтобы использовать {{session}} по умолчанию."
+}

@@ -1,0 +1,36 @@
+{
+    "pageTitle": "Қабылдау формасы",
+    "backToAdmissionList": "Қабылдау тізіміне оралу",
+    "downloadPdf": "PDF жүктеп алу",
+    "downloadingPdf": "Жасалуда...",
+    "print": "Басып шығару",
+    "previous": "Алдыңғы",
+    "saveNext": "Сақтау және келесі",
+    "submitAdmission": "Қабылдауды жіберу",
+    "submitting": "Жіберілуде...",
+    "printDocumentTitle": "Қабылдау формасы - {{studentName}}",
+    "steps": {
+        "studentDetails": "{{learnerLabel}} мәліметтері",
+        "previousSchoolPersonalDetails": "Алдыңғы мектеп және жеке мәліметтер",
+        "parentDetails": "{{learnerLabel}} ата-анасының мәліметтері",
+        "addressDetails": "Мекенжай мәліметтері",
+        "finish": "Аяқтау",
+        "feeAssignment": "Төлемақы тағайындау"
+    },
+    "trackingLabel": {
+        "application": "Өтініш бақылау ID",
+        "enquiry": "Сұрау бақылау ID",
+        "admission": "Қабылдау бақылау ID"
+    },
+    "toast": {
+        "pdfTemplateNotReady": "PDF үлгісі дайын емес. Қайталап көріңіз.",
+        "generatingPdf": "PDF жасалуда...",
+        "pdfDownloaded": "PDF жүктелді!",
+        "pdfGenerationFailed": "PDF жасау сәтсіз аяқталды. Қайталап көріңіз.",
+        "popupBlocked": "Қалқымалы терезе бұғатталды. Басып шығару үшін қалқымалы терезелерге рұқсат беріңіз.",
+        "instituteDetailsUnavailable": "Институт мәліметтері қолжетімсіз. Қайталап көріңіз.",
+        "admissionSubmitted": "Қабылдау сәтті жіберілді! ID: {{admissionId}}",
+        "admissionSubmitFailed": "Қабылдау формасын жіберу сәтсіз аяқталды. Қайталап көріңіз.",
+        "submissionError": "Қате орын алды. Желіні тексеріп, қайталап көріңіз."
+    }
+}

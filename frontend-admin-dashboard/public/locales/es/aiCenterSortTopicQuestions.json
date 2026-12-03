@@ -1,0 +1,47 @@
+{
+    "header": {
+        "title": "Ordenar automáticamente por tema",
+        "subtitle": "Suelte un examen. Agruparemos automáticamente las preguntas por tema para que pueda reutilizarlas."
+    },
+    "prompt": {
+        "label": "¿Tiene temas específicos en mente?",
+        "optional": "(opcional)",
+        "placeholder": "p. ej., centrarse en fotosíntesis, respiración y nutrición vegetal",
+        "hint": "Déjelo en blanco y nosotros identificaremos los temas."
+    },
+    "upload": {
+        "dropTitle": "Suelte su archivo aquí o haga clic para elegirlo",
+        "dropSubtitle": "PDF, Word o PowerPoint que contenga preguntas.",
+        "removeAriaLabel": "Quitar archivo",
+        "statusUploading": "Subiendo…",
+        "statusProcessing": "Leyendo…",
+        "statusReady": "Listo para ordenar",
+        "statusGenerating": "Ordenando…",
+        "statusDone": "Listo",
+        "workingUploading": "Leyendo su archivo…",
+        "workingProcessing": "Preparando su documento…",
+        "workingGenerating": "Agrupando preguntas por tema. Normalmente tarda unos 30 segundos."
+    },
+    "generate": {
+        "ctaLabel": "Ordenar y redactar",
+        "doneHeading": "Vsmart Sorter",
+        "generatingTitle": "Agrupando preguntas por tema",
+        "generatingSubtitle": "Leyendo el examen y organizándolo por tema. Normalmente unos 30 segundos."
+    },
+    "recentFiles": {
+        "title": "Sus ordenamientos recientes",
+        "fallbackLabel": "Conjunto de preguntas ordenado",
+        "emptyHint": "Sus conjuntos de preguntas ordenados aparecerán aquí. Suelte un archivo arriba para empezar."
+    },
+    "tasksList": {
+        "heading": "Vsmart Sorter"
+    },
+    "errors": {
+        "unsupportedFormat": "No podemos leer archivos .{{ext}}. Pruebe con PDF, Word o PowerPoint.",
+        "uploadIncomplete": "La carga no se completó. ¿Desea intentarlo de nuevo?",
+        "readFailed": "No pudimos leer este archivo. ¿Prueba con otro?",
+        "genericFailure": "Algo salió mal al leer su archivo. ¿Intenta de nuevo?",
+        "taskFailed": "No pudimos terminar este ordenamiento. ¿Desea intentarlo de nuevo?",
+        "sortFailed": "No pudimos ordenar este archivo. ¿Prueba con otro?"
+    }
+}

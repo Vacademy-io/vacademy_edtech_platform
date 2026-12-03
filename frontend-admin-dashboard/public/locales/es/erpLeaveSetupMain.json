@@ -1,0 +1,56 @@
+{
+    "yes": "Sí",
+    "no": "No",
+    "leave": "Licencia",
+    "leaveFallback": "licencia",
+    "leaveTypeFallback": "tipo de licencia",
+    "uncapped": "Sin límite",
+    "upTo": "Hasta {{count}}",
+    "open": "abierta",
+    "fromJoining": "Desde el ingreso",
+    "daysCount_one": "{{count}} día",
+    "daysCount_many": "{{count}} de días",
+    "daysCount_other": "{{count}} días",
+    "editLeaveType": "Editar {{name}}",
+    "editLeavePolicy": "Editar la política de {{name}}",
+    "columns": {
+        "leaveType": "Tipo de licencia",
+        "code": "Código",
+        "paid": "Remunerada",
+        "carryForward": "Traslado",
+        "encashable": "Cobrable",
+        "document": "Documento",
+        "minDays": "Mín. de días",
+        "maxConsecutive": "Máx. consecutivos",
+        "appliesTo": "Se aplica a",
+        "status": "Estado",
+        "annualQuota": "Cuota anual",
+        "accrual": "Devengo",
+        "perPeriod": "Por período",
+        "proRata": "Prorrateo",
+        "applicableAfter": "Aplicable después de",
+        "effective": "Vigencia"
+    },
+    "intro": "Qué tipos de licencia otorga su instituto y cuánto de cada una recibe un empleado. Las solicitudes y los saldos leen esta configuración, por lo que un cambio aquí afecta los devengos y aprobaciones futuros, nunca las licencias ya aprobadas.",
+    "tabs": {
+        "types": "Tipos de licencia",
+        "policies": "Políticas"
+    },
+    "typesTabIntro": "Los tipos de licencia en sí: sus reglas, no su cuota. Los códigos son los que usan los saldos y la nómina para vincularse, así que trátelos como identificadores y no como etiquetas.",
+    "addLeaveType": "Agregar tipo de licencia",
+    "errors": {
+        "loadTypes": "No se pudieron cargar los tipos de licencia.",
+        "loadPolicies": "No se pudieron cargar las políticas de licencias."
+    },
+    "emptyTypes": {
+        "title": "Aún no hay tipos de licencia",
+        "description": "Comience con las licencias que realmente otorga: casual, por enfermedad y ganada son las tres habituales. También conviene agregar la licencia sin goce de sueldo: la nómina la trata como pérdida de pago."
+    },
+    "policiesTabIntro": "Cuánto de cada tipo de licencia recibe un empleado y con qué ritmo lo acredita el devengo programado. Un tipo de licencia sin política activa no otorga nada a nadie.",
+    "addPolicy": "Agregar política",
+    "emptyPolicies": {
+        "title": "Aún no hay políticas",
+        "descriptionNoTypes": "Cree primero un tipo de licencia; una política debe asociarse a uno.",
+        "description": "Asigne a cada tipo de licencia una cuota y un ritmo de devengo. Hasta entonces, la ejecución del devengo no tiene nada que acreditar."
+    }
+}

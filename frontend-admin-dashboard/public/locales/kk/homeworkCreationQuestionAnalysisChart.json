@@ -1,0 +1,21 @@
+{
+    "title": "Сұрақтарды талдау",
+    "legend": {
+        "correct": "Дұрыс",
+        "partiallyCorrect": "Ішінара дұрыс",
+        "wrongResponses": "Қате жауаптар",
+        "skip": "Өткізілген"
+    },
+    "chart": {
+        "xAxisLabel": "Сұрақ",
+        "yAxisLabel": "Қатысушылар саны"
+    },
+    "actions": {
+        "checkQuestionInsights": "Сұрақ талдауын қарау",
+        "selectSectionPlaceholder": "Бөлімді таңдаңыз",
+        "export": "Экспорттау"
+    },
+    "dialog": {
+        "questionInsightsTitle": "Сұрақ талдауы"
+    }
+}

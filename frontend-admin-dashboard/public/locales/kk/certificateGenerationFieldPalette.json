@@ -1,0 +1,35 @@
+{
+    "header": {
+        "title": "Қолжетімді өрістер",
+        "count_one": "{{count}} өріс қолжетімді",
+        "count_other": "{{count}} өріс қолжетімді"
+    },
+    "instructions": {
+        "label": "Нұсқаулар:",
+        "text": "Деректердің сертификатта көрінетін орнын белгілеу үшін өрістерді осы панельден PDF үлгісіне сүйреңіз."
+    },
+    "sections": {
+        "systemFields": "Жүйелік өрістер",
+        "csvFields": "CSV деректер өрістері",
+        "fieldCount": "({{count}})"
+    },
+    "noCsvFields": {
+        "title": "CSV өрістері қолжетімді емес",
+        "description": "Сәйкестендіруге арналған қосымша өрістерді көру үшін 1-қадамда CSV файлын жүктеңіз"
+    },
+    "legend": {
+        "title": "Өріс түрлері",
+        "systemFields": "Жүйелік өрістер - Кіріктірілген студент деректері",
+        "csvFields": "CSV өрістері - Жүктелген файлдағы реттелетін деректер"
+    },
+    "fields": {
+        "userId": { "label": "Пайдаланушы ID", "sample": "USR001" },
+        "enrollmentNumber": { "label": "Тіркелу нөмірі", "sample": "ENR2024001" },
+        "studentName": { "label": "Студент аты", "sample": "John Doe" },
+        "fullName": { "label": "Толық аты-жөні", "sample": "John Michael Doe" },
+        "email": { "label": "Электрондық пошта мекенжайы", "sample": "john.doe@example.com" },
+        "mobileNumber": { "label": "Мобильді нөмір", "sample": "+1 (555) 123-4567" },
+        "instituteName": { "label": "Институт атауы", "sample": "University of Technology" },
+        "completionDate": { "label": "Аяқтау күні" }
+    }
+}

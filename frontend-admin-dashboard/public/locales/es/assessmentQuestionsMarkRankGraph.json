@@ -1,0 +1,14 @@
+{
+    "chart": {
+        "markLabel": "puntaje",
+        "rankAxis": "Posición",
+        "marksObtainedAxis": "Puntaje obtenido"
+    },
+    "header": {
+        "title": "Gráfico de puntaje y posición"
+    },
+    "toasts": {
+        "pdfExportSuccess": "Los datos de puntaje y posición de los estudiantes se exportaron a PDF correctamente",
+        "csvExportSuccess": "Los datos de puntaje y posición de los estudiantes se exportaron a CSV correctamente"
+    }
+}

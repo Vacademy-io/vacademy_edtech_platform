@@ -1,0 +1,63 @@
+{
+    "errors": {
+        "build": "No se pudo generar esta presentación."
+    },
+    "empty": {
+        "nothingToFile": "Nada que presentar"
+    },
+    "ecr": {
+        "emptyText": "No se registraron aportes de PF este mes."
+    },
+    "esi": {
+        "emptyText": "Ningún empleado estuvo dentro del tope salarial de ESI este mes."
+    },
+    "pt": {
+        "emptyText": "No se descontó impuesto profesional este mes.",
+        "slabSummary": "Resumen por tramos"
+    },
+    "wps": {
+        "emptyText": "No hay registros de nómina aprobados para este mes."
+    },
+    "stats": {
+        "members": "Miembros",
+        "epfWages": "Salarios EPF",
+        "epfContribution": "Aporte EPF",
+        "epsContribution": "Aporte EPS",
+        "insuredPersons": "Personas aseguradas",
+        "totalWages": "Salarios totales",
+        "ipContribution": "Aporte IP",
+        "employerContribution": "Aporte del empleador",
+        "state": "Estado",
+        "employees": "Empleados",
+        "totalPt": "PT total",
+        "totalNetPay": "Pago neto total",
+        "establishment": "Establecimiento"
+    },
+    "table": {
+        "member": "Miembro",
+        "uan": "UAN",
+        "epfWages": "Salarios EPF",
+        "employeeShare": "Empleado",
+        "eps": "EPS",
+        "diff": "Dif.",
+        "ncp": "NCP",
+        "employee": "Empleado",
+        "ipNumber": "Número IP",
+        "days": "Días",
+        "wage": "Salario",
+        "ip": "IP",
+        "employer": "Empleador",
+        "slabAmount": "Monto del tramo",
+        "employees": "Empleados",
+        "total": "Total",
+        "gross": "Bruto",
+        "pt": "PT",
+        "iban": "IBAN",
+        "basic": "Básico",
+        "other": "Otros",
+        "deductions": "Deducciones",
+        "net": "Neto",
+        "fixed": "Fijo",
+        "variable": "Variable"
+    }
+}

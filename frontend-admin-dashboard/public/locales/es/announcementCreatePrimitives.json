@@ -1,0 +1,9 @@
+{
+    "retry": "Reintentar",
+    "issueSummary": {
+        "title_one": "Hay algo que corregir",
+        "title_many": "Hay {{count}} de cosas que corregir",
+        "title_other": "Hay {{count}} cosas que corregir",
+        "worthChecking": "Conviene revisar"
+    }
+}

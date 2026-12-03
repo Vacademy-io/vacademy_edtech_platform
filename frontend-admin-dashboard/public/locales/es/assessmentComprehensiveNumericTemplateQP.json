@@ -1,0 +1,19 @@
+{
+    "errors": {
+        "formNotInitialized": "El formulario no se inicializó correctamente",
+        "noQuestions": "Agregue una pregunta para mostrar sus detalles"
+    },
+    "settings": {
+        "title": "Configuración de preguntas",
+        "numericalType": "Tipo numérico",
+        "decimalPrecisionPlaceholder": "Precisión decimal"
+    },
+    "comprehensionText": "Texto de comprensión",
+    "question": {
+        "label": "Pregunta"
+    },
+    "defaults": {
+        "answer": "Respuesta:",
+        "explanation": "Explicación:"
+    }
+}

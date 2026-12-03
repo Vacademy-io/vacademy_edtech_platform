@@ -1,0 +1,75 @@
+{
+    "trigger": {
+        "label": "Exportar informes (ZIP)",
+        "short": "Informes",
+        "tooltip": "Exportar un ZIP con los informes en PDF, uno por estudiante"
+    },
+    "dialog": {
+        "heading": "Exportar informes (ZIP)"
+    },
+    "description": {
+        "bulk_one": "Genera un ZIP con los informes en PDF de la {{count}} entrega seleccionada.",
+        "bulk_many": "Genera un ZIP con los informes en PDF de las {{count}} entregas seleccionadas.",
+        "bulk_other": "Genera un ZIP con los informes en PDF de las {{count}} entregas seleccionadas.",
+        "all": "Genera un ZIP con los informes en PDF de todas las entregas que coinciden con el filtro actual."
+    },
+    "regenerateLabel": "Regenerar los informes aunque ya exista uno para un estudiante",
+    "startButton": "Iniciar exportación",
+    "starting": "Iniciando…",
+    "toasts": {
+        "alreadyRunning": "Ya hay una exportación en curso para esta evaluación — se muestra su progreso.",
+        "exportStarted_one": "Exportación iniciada para {{count}} entrega.",
+        "exportStarted_many": "Exportación iniciada para {{count}} entregas.",
+        "exportStarted_other": "Exportación iniciada para {{count}} entregas.",
+        "startFailed": "No se pudo iniciar la exportación. Inténtelo de nuevo.",
+        "resuming": "Reanudando la exportación…",
+        "resumeFailed": "No se pudo reanudar la exportación.",
+        "cancelled": "Exportación cancelada.",
+        "cancelFailed": "No se pudo cancelar la exportación.",
+        "downloadNotReady": "El enlace de descarga aún no está listo. Inténtelo de nuevo en un momento.",
+        "downloadFailed": "No se pudo preparar la descarga."
+    },
+    "defaultFileName": "Informes de evaluación",
+    "progress": {
+        "summary": "{{completed}} de {{total}} completados",
+        "failedCount": "{{count}} fallidos",
+        "skippedCount": "{{count}} omitidos"
+    },
+    "warnings": {
+        "contextDrift": "Las estadísticas de la clase se recalcularon durante esta exportación — algunos informes pueden citar cifras ligeramente distintas a otros de este ZIP.",
+        "staleItems_one": "{{count}} informe se generó antes de que se actualizara el intento del estudiante (p. ej., una reevaluación). Regenere la exportación para actualizarlo.",
+        "staleItems_many": "{{count}} informes se generaron antes de que se actualizara el intento del estudiante (p. ej., una reevaluación). Regenere la exportación para actualizarlos.",
+        "staleItems_other": "{{count}} informes se generaron antes de que se actualizara el intento del estudiante (p. ej., una reevaluación). Regenere la exportación para actualizarlos."
+    },
+    "failures": {
+        "count_one": "{{count}} error",
+        "count_many": "{{count}} errores",
+        "count_other": "{{count}} errores",
+        "detail_one": "{{reason}} ({{count}} reintento)",
+        "detail_many": "{{reason}} ({{count}} reintentos)",
+        "detail_other": "{{reason}} ({{count}} reintentos)"
+    },
+    "downloadZip": "Descargar ZIP",
+    "continueButton": "Continuar ({{count}} restantes)",
+    "downloadCompleted": "Descargar {{count}} completados",
+    "cancelButton": "Cancelar",
+    "startNewExport": "Iniciar una nueva exportación",
+    "zipContentsNote": {
+        "prefix": "Después de extraer el ZIP, abra",
+        "suffix": "para ver y abrir el informe de cada estudiante.",
+        "csvNote": "(index.csv contiene la misma lista como datos de hoja de cálculo.)"
+    },
+    "recentExports": {
+        "title": "Exportaciones recientes",
+        "completedCount": "{{completed}}/{{total}} completados",
+        "view": "Ver"
+    },
+    "statusChips": {
+        "completed": "Completada",
+        "partial": "Parcial",
+        "failed": "Fallida",
+        "cancelled": "Cancelada",
+        "inProgress": "En curso",
+        "queued": "En cola"
+    }
+}

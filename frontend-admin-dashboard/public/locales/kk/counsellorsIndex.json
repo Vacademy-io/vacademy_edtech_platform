@@ -1,0 +1,79 @@
+{
+    "featureDisabled": {
+        "title": "Кеңесшілер беті қосылмаған",
+        "settingsLabel": "Кеңесшінің жұмыс орны"
+    },
+    "toast": {
+        "markedActive": "Белсенді деп белгіленді",
+        "statusChangeError": "Мәртебені өзгерту мүмкін болмады",
+        "loadLeadsError": "Ашық лидтерді жүктеу мүмкін болмады",
+        "markedInactive": "Белсенді емес деп белгіленді",
+        "markInactiveError": "Белсенді емес деп белгілеу мүмкін болмады"
+    },
+    "header": {
+        "breadcrumbFallback": "Кеңес беру тобы",
+        "titleFallback": "Кеңесшілер",
+        "subtitle": "Адамның лидтері мен соңғы белсенділігін көру үшін кез келген карточканы басыңыз."
+    },
+    "stats": {
+        "counsellors": "Кеңесшілер",
+        "active": "Белсенді",
+        "assignedLeads": "Тағайындалған лидтер"
+    },
+    "search": {
+        "placeholder": "Аты немесе email бойынша іздеу…"
+    },
+    "statusFilter": {
+        "all": "Барлығы",
+        "active": "Белсенді",
+        "inactive": "Белсенді емес"
+    },
+    "targets": {
+        "setTargets": "Мақсаттарды белгілеу"
+    },
+    "viewMode": {
+        "ariaLabel": "Көрініс режимі",
+        "cardTitle": "Карточка көрінісі",
+        "cards": "Карточкалар",
+        "listTitle": "Тізім көрінісі",
+        "list": "Тізім"
+    },
+    "list": {
+        "loading": "Кеңесшілер жүктелуде…",
+        "emptyTeam": "Бұл топта әзірге кеңесшілер жоқ. Оларды Институтты басқару → Топтар → Ұйымдық диаграмма бөлімінде қосыңыз.",
+        "emptyFiltered": "Сүзгілеріңізге ешкім сәйкес келмейді."
+    },
+    "pagination": {
+        "showing": "{{from}}–{{to}} көрсетілуде, барлығы {{total}}",
+        "loadingSuffix": " · жүктелуде…"
+    },
+    "card": {
+        "unnamed": "Атаусыз",
+        "assignedLeads": "Тағайындалған лидтер",
+        "team": "Топ",
+        "targets": "Мақсаттар",
+        "active": "Белсенді",
+        "inactive": "Белсенді емес",
+        "reassignLeads": "Лидтерді қайта тағайындау",
+        "markInactive": "Белсенді емес деп белгілеу",
+        "markActive": "Белсенді деп белгілеу",
+        "confirmMarkActive": "{{name}} қайтадан белсенді деп белгіленсін бе?"
+    },
+    "table": {
+        "colCounsellor": "Кеңесші",
+        "colTeam": "Топ",
+        "colRating": "Рейтинг",
+        "colAssignedLeads": "Тағайындалған лидтер",
+        "colTargets": "Мақсаттар",
+        "colStatus": "Мәртебе",
+        "colActions": "Әрекеттер"
+    },
+    "drawer": {
+        "tabLeads": "Лидтер ({{count}})",
+        "tabActivity": "Белсенділік",
+        "tabCalls": "Қоңыраулар",
+        "tabCoaching": "Коучинг",
+        "tabPerformance": "Өнімділік",
+        "tabTargets": "Мақсаттар"
+    }
+}

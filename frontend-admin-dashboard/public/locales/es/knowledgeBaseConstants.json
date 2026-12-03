@@ -1,0 +1,66 @@
+{
+    "purpose": {
+        "teaching": {
+            "label": "Material didáctico",
+            "hint": "Libros de texto, apuntes y libros de consulta para una clase o materia, p. ej., \"Ciencias de 9.º\"."
+        },
+        "questionBank": {
+            "label": "Banco de preguntas",
+            "hint": "Exámenes anteriores y colecciones de preguntas, p. ej., \"Preguntas de años anteriores de JEE Advanced\"."
+        },
+        "general": {
+            "label": "Referencia general",
+            "hint": "Cualquier otra cosa en la que quiera que la IA pueda buscar información."
+        }
+    },
+    "sourceKind": {
+        "pdf": "Documento",
+        "url": "Página web",
+        "youtube": "Video de YouTube",
+        "text": "Nota escrita"
+    },
+    "sourceStatus": {
+        "pending": {
+            "label": "En cola",
+            "hint": "Esperando para comenzar."
+        },
+        "processing": {
+            "label": "Leyendo",
+            "hint": "Se está leyendo e indexando ahora mismo."
+        },
+        "ready": {
+            "label": "Listo",
+            "hint": "Totalmente legible y con búsqueda disponible."
+        },
+        "partial": {
+            "label": "Parcialmente legible",
+            "hint": "Indexado, pero algunas páginas no se pudieron leer correctamente."
+        },
+        "failed": {
+            "label": "Con error",
+            "hint": "No se pudo indexar nada de esto."
+        },
+        "working": "En proceso",
+        "gettingStarted": "Iniciando"
+    },
+    "stage": {
+        "parsing": "Leyendo páginas",
+        "figures": "Recopilando diagramas y tablas",
+        "chunking": "Organizando el texto",
+        "embedding": "Habilitando la búsqueda",
+        "summarizing": "Resumiendo capítulos"
+    },
+    "language": {
+        "en": "Inglés",
+        "hi": "Hindi",
+        "mr": "Maratí",
+        "ta": "Tamil",
+        "te": "Telugu",
+        "kn": "Canarés",
+        "ml": "Malayalam",
+        "bn": "Bengalí",
+        "gu": "Guyaratí",
+        "pa": "Panyabí",
+        "ur": "Urdu"
+    }
+}

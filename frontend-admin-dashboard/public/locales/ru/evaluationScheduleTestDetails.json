@@ -1,0 +1,22 @@
+{
+    "moreBatches_one": "+ещё {{count}}",
+    "moreBatches_few": "+ещё {{count}}",
+    "moreBatches_many": "+ещё {{count}}",
+    "moreBatches_other": "+ещё {{count}}",
+    "assessmentBatches": "Группы оценивания",
+    "createdOn": "Создано: {{date}}",
+    "subject": "Предмет: {{name}}",
+    "notAvailable": "Н/Д",
+    "startDateAndTime": "Дата и время начала: {{date}}",
+    "endDateAndTime": "Дата и время окончания: {{date}}",
+    "durationMinutes_one": "Длительность: {{count}} минута",
+    "durationMinutes_few": "Длительность: {{count}} минуты",
+    "durationMinutes_many": "Длительность: {{count}} минут",
+    "durationMinutes_other": "Длительность: {{count}} минуты",
+    "totalParticipants_one": "Всего участников: {{count}}",
+    "totalParticipants_few": "Всего участников: {{count}}",
+    "totalParticipants_many": "Всего участников: {{count}}",
+    "totalParticipants_other": "Всего участников: {{count}}",
+    "attemptedByLabel": "Прошли: ",
+    "pendingLabel": "Ожидают: "
+}

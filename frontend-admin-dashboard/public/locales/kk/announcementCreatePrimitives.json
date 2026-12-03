@@ -1,0 +1,8 @@
+{
+    "retry": "Қайталау",
+    "issueSummary": {
+        "title_one": "Бір нәрсені түзету керек",
+        "title_other": "{{count}} нәрсені түзету керек",
+        "worthChecking": "Тексерген жөн"
+    }
+}

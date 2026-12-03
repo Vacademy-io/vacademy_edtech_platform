@@ -1,0 +1,31 @@
+{
+    "heading": {
+        "title": "Үй тапсырмасының мәліметтері"
+    },
+    "helmet": {
+        "title": "Үй тапсырмасының мәліметтері",
+        "description": "Бұл бетте үй тапсырмасына қатысты барлық мәліметтер көрсетіледі."
+    },
+    "actions": {
+        "previewHomework": "Үй тапсырмасын алдын ала қарау",
+        "exportOffline": "Офлайн экспорттау",
+        "noSectionsError": "Бұл үй тапсырмасына бөлімдер қосылмаған."
+    },
+    "badge": {
+        "visibility": {
+            "PRIVATE": "Жеке",
+            "PUBLIC": "Жария"
+        },
+        "status": {
+            "COMPLETED": "Аяқталған"
+        }
+    },
+    "tabs": {
+        "overview": "Шолу",
+        "submissions": "Жұмыстар",
+        "basicInfo": "Негізгі ақпарат",
+        "questions": "Сұрақтар",
+        "participants": "Қатысушылар",
+        "accessControl": "Қолжетімділік"
+    }
+}

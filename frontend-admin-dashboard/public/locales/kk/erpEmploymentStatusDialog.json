@@ -1,0 +1,30 @@
+{
+    "heading": "Жұмыс күйін өзгерту",
+    "fallbackEmployeeLabel": "Бұл қызметкер",
+    "notSet": "орнатылмаған",
+    "currentStatus": "<1>{{name}}</1> үшін қазіргі күй: {{status}}.",
+    "actions": {
+        "cancel": "Бас тарту",
+        "updating": "Жаңартылуда…",
+        "updateStatus": "Күйді жаңарту"
+    },
+    "fields": {
+        "newStatus": "Жаңа күй",
+        "lastWorkingDate": "Соңғы жұмыс күні",
+        "exitReason": "Кету себебі",
+        "exitReasonPlaceholder": "мысалы, Жаңа қызмет үшін өз еркімен кетті"
+    },
+    "exitNotice": "Бұл жұмысты аяқтайды. Соңғы жұмыс күні мен себеп түпкілікті есеп айырысуға қолданылады, сондықтан екеуі де міндетті.",
+    "toast": {
+        "exitStatusUpdated": "{{name}} енді: {{status}}. Түпкілікті есеп айырысуды Жалақы бөлімінде дайындауға болады.",
+        "statusUpdated": "Күйі жаңартылды: {{status}}"
+    },
+    "errors": {
+        "updateFailed": "Жұмыс күйін өзгерту мүмкін болмады"
+    },
+    "validation": {
+        "pickStatus": "Күйді таңдаңыз",
+        "lastWorkingDateRequired": "Берешекті реттеу үшін соңғы жұмыс күні қажет",
+        "exitReasonRequired": "Жұмыстың неге аяқталғанын жазыңыз"
+    }
+}

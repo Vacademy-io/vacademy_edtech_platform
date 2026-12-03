@@ -1,0 +1,8 @@
+{
+    "steps": {
+        "searchStudent": "Оқушыны іздеу",
+        "selectInstallments": "Бөліп төлемдерді таңдау",
+        "paymentDetails": "Төлем мәліметтері",
+        "done": "Дайын"
+    }
+}

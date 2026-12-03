@@ -1,0 +1,32 @@
+{
+    "trigger": {
+        "inviteUsers": "Пригласить пользователей"
+    },
+    "dialog": {
+        "title": "Добавить участника команды"
+    },
+    "tabs": {
+        "existingMembers": "Текущие участники",
+        "inviteNew": "Пригласить нового"
+    },
+    "existing": {
+        "searchPlaceholder": "Поиск участников команды...",
+        "noMatchingMembers": "Подходящих участников не найдено",
+        "noMembersAvailable": "Нет доступных участников команды",
+        "assignButton": "Назначить: {{name}}"
+    },
+    "invite": {
+        "form": {
+            "namePlaceholder": "Полное имя (имя и фамилия)",
+            "nameLabel": "Полное имя",
+            "emailPlaceholder": "Введите email",
+            "emailLabel": "Email"
+        },
+        "inviteButton": "Пригласить пользователя"
+    },
+    "validation": {
+        "nameRequired": "Укажите полное имя",
+        "emailRequired": "Укажите email",
+        "emailInvalid": "Неверный формат email"
+    }
+}

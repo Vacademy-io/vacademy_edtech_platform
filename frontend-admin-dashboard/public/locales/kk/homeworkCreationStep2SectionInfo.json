@@ -1,0 +1,63 @@
+{
+    "header": {
+        "mcqSingleCorrect": "MCQ (бір дұрыс жауап):",
+        "mcqMultipleCorrect": "MCQ (бірнеше дұрыс жауап):",
+        "total": "Барлығы:"
+    },
+    "uploadSection": {
+        "title": "Сұрақ қағазын жүктеу",
+        "uploadFromDevice": "Құрылғыдан жүктеу",
+        "uploadFromDeviceDialogTitle": "Сұрақ қағазын құрылғыдан жүктеу",
+        "createManually": "Қолмен жасау",
+        "createManuallyDialogTitle": "Сұрақ қағазын қолмен жасау",
+        "chooseSavedPaper": "Сақталған қағазды таңдау",
+        "chooseSavedDialogTitle": "Сақталған сұрақ қағазын тізімнен таңдау"
+    },
+    "sectionDescription": {
+        "title": "Бөлім сипаттамасы",
+        "placeholder": "Осы бөлімді сипаттаңыз"
+    },
+    "duration": {
+        "questionDuration": "Сұрақ ұзақтығы",
+        "sectionDuration": "Бөлім ұзақтығы",
+        "hrs": "сағ",
+        "minutes": "минут"
+    },
+    "markingScheme": {
+        "marksPerQuestion": {
+            "title": "Сұрақ үшін балл",
+            "default": "(Әдепкі)"
+        },
+        "negativeMarking": "Теріс баллдар",
+        "partialMarking": "Ішінара баллдар"
+    },
+    "randomization": {
+        "problemRandomization": "Сұрақтарды араластыру"
+    },
+    "table": {
+        "adaptiveMarkingRulesTitle": "Бейімделгіш бағалау ережелері",
+        "headers": {
+            "qno": "№",
+            "question": "Сұрақ",
+            "questionType": "Сұрақ түрі",
+            "marks": "Балл",
+            "penalty": "Айыппұл",
+            "time": "Уақыт"
+        },
+        "questionTypeLabels": {
+            "MCQS": "MCQ (бір дұрыс жауап)",
+            "MCQM": "MCQ (бірнеше дұрыс жауап)",
+            "NUMERIC": "Сандық",
+            "CMCQS": "Мәтінмен MCQ (бір дұрыс жауап)",
+            "CMCQM": "Мәтінмен MCQ (бірнеше дұрыс жауап)",
+            "CNUMERIC": "Мәтінмен сандық",
+            "ONE_WORD": "Бір сөзді",
+            "LONG_ANSWER": "Толық жауап",
+            "TRUE_FALSE": "Рас/Жалған",
+            "CODING": "Бағдарламалау"
+        }
+    },
+    "totalMarks": {
+        "label": "Жалпы балл"
+    }
+}

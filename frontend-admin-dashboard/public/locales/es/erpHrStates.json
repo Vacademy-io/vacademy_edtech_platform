@@ -1,0 +1,7 @@
+{
+    "noAccess": {
+        "title": "No tiene acceso a los registros de RR. HH.",
+        "description": "Los datos de empleados, salarios y nómina están limitados a los roles de RR. HH. Solicite a un administrador del instituto que asigne un rol de RR. HH. a su cuenta si lo necesita."
+    },
+    "retry": "Reintentar"
+}

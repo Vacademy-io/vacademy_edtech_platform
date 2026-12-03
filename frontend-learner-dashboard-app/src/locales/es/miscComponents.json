@@ -1,0 +1,116 @@
+{
+    "otaUpdate": {
+        "version": "Versión {{version}}",
+        "autoUpdating": {
+            "title": "Actualizando la aplicación…",
+            "pleaseWait": "Espere un momento"
+        },
+        "forceUpdate": {
+            "title": "Actualización requerida",
+            "downloading": "Descargando actualización...",
+            "updateNow": "Actualizar ahora"
+        },
+        "banner": {
+            "updateAvailable": "Actualización {{version}} disponible",
+            "releaseNotesSuffix": " — {{notes}}",
+            "downloading": "Descargando...",
+            "update": "Actualizar",
+            "dismiss": "Descartar"
+        }
+    },
+    "tutorialsHelpButton": {
+        "ariaLabel": "Ayuda y tutoriales",
+        "viewedAriaLabel": "Visto",
+        "title": "Tutoriales",
+        "description": "Recorridos guiados rápidos de la aplicación. Elija uno para comenzar.",
+        "pdfGuide": {
+            "preparing": "Preparando su guía...",
+            "label": "Guía completa de uso (PDF)",
+            "description": "Descargue un manual paso a paso de todo lo anterior."
+        },
+        "toast": {
+            "downloadFailed": "No se pudo descargar la guía. Inténtelo de nuevo."
+        }
+    },
+    "notificationInitializer": {
+        "newNotification": "Nueva notificación"
+    },
+    "modernDesignShowcase": {
+        "header": {
+            "title": "Sistema de diseño moderno",
+            "subtitle": "Conozca nuestro sistema de diseño integral con componentes modernos, animaciones atractivas e interacciones intuitivas."
+        },
+        "notification": {
+            "initiated": "{{action}} iniciado...",
+            "completed": "¡{{action}} completado correctamente!"
+        },
+        "actions": {
+            "play": "Reproducir",
+            "download": "Descargar",
+            "formSubmit": "Envío de formulario"
+        },
+        "buttons": {
+            "buttonComponents": "Componentes de botón",
+            "primaryActions": "Acciones principales",
+            "startLearning": "Comenzar a aprender",
+            "downloadResources": "Descargar recursos",
+            "quickAction": "Acción rápida",
+            "secondaryActions": "Acciones secundarias",
+            "settings": "Configuración",
+            "share": "Compartir",
+            "like": "Me gusta"
+        },
+        "cards": {
+            "progressTracker": "Seguimiento del progreso",
+            "courseCompletionRate": "Tasa de finalización de {{course}}",
+            "notificationsTitle": "Notificaciones",
+            "notificationsDescription": "Manténgase al día con su progreso de aprendizaje",
+            "enableNotifications": "Activar notificaciones",
+            "quickStats": "Estadísticas rápidas",
+            "coursesLabel": "{{courses}}",
+            "completedLabel": "Completado"
+        },
+        "forms": {
+            "formComponents": "Componentes de formulario",
+            "standardInputs": "Campos estándar",
+            "fullNameLabel": "Nombre completo",
+            "fullNamePlaceholder": "Ingrese su nombre completo",
+            "emailLabel": "Correo electrónico",
+            "emailPlaceholder": "Ingrese su correo electrónico",
+            "emailHelper": "Nunca compartiremos su correo electrónico",
+            "passwordLabel": "Contraseña",
+            "passwordPlaceholder": "Ingrese su contraseña",
+            "passwordError": "La contraseña debe tener al menos 8 caracteres",
+            "enhancedInputs": "Campos mejorados",
+            "searchLabel": "Buscar",
+            "searchPlaceholder": "Buscar {{courses}}...",
+            "usernameLabel": "Nombre de usuario",
+            "usernamePlaceholder": "Elija un nombre de usuario",
+            "usernameHelper": "¡Este nombre de usuario está disponible!",
+            "loadingExampleLabel": "Ejemplo de carga",
+            "loadingExamplePlaceholder": "Comprobando disponibilidad...",
+            "submitForm": "Enviar formulario",
+            "reset": "Restablecer"
+        },
+        "animations": {
+            "title": "Ejemplos de animación",
+            "hoverLift": {
+                "title": "Elevación al pasar el cursor",
+                "description": "Elevación suave al pasar el cursor"
+            },
+            "scaleEffect": {
+                "title": "Efecto de escala",
+                "description": "Escala suave al pasar el cursor"
+            },
+            "clickEffect": {
+                "title": "Efecto de clic",
+                "description": "Respuesta del estado activo"
+            }
+        },
+        "footer": {
+            "description": "Este sistema de diseño ofrece una base sólida para crear interfaces de usuario modernas, accesibles y de alto rendimiento.",
+            "viewDocumentation": "Ver documentación",
+            "githubRepository": "Repositorio de GitHub"
+        }
+    }
+}

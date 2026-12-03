@@ -1,0 +1,29 @@
+{
+    "emptyHint": {
+        "default": "No hay datos en este rango."
+    },
+    "skeleton": {
+        "ariaLabel": "Cargando informe"
+    },
+    "errorState": {
+        "deployPendingTitle": "Este informe requiere el backend más reciente: despliegue pendiente",
+        "genericTitle": "No se pudo cargar este informe",
+        "deployPendingBody": "El endpoint que alimenta esta pestaña aún no está en este entorno. Se activará automáticamente tras el próximo despliegue del backend.",
+        "genericBody": "Algo salió mal al obtener los datos. Verifique su conexión e inténtelo de nuevo.",
+        "retry": "Reintentar"
+    },
+    "export": {
+        "defaultLabel": "Exportar CSV",
+        "dialogTitle": "Elegir columnas a exportar",
+        "selectAll": "Seleccionar todo",
+        "deselectAll": "Deseleccionar todo",
+        "columnsSelected": "{{selected}} / {{total}} columnas",
+        "cancel": "Cancelar",
+        "export": "Exportar"
+    },
+    "breakdownBar": {
+        "converted_one": "({{count}} conv.)",
+        "converted_many": "({{count}} conv.)",
+        "converted_other": "({{count}} conv.)"
+    }
+}

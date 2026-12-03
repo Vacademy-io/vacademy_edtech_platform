@@ -1,0 +1,13 @@
+{
+    "dialog": {
+        "heading": "Revaluación por pregunta"
+    },
+    "table": {
+        "questionNo": "N.º de preg.",
+        "question": "Pregunta"
+    },
+    "revaluateButton": "Revaluar",
+    "toasts": {
+        "revaluateSuccess": "Su intento de esta evaluación se revaluó para los estudiantes seleccionados. ¡Revise su correo electrónico!"
+    }
+}

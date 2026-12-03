@@ -1,0 +1,37 @@
+{
+    "title": "Clasificación de participación",
+    "subtitle": "Usuarios más activos por participación",
+    "allCenters": "Todos los centros",
+    "emptyStateFiltered": "No hay datos de clasificación para el centro \"{{center}}\"",
+    "emptyStateDefault": "No hay datos de clasificación disponibles",
+    "totalUsers_one": "{{count}} usuario en total",
+    "totalUsers_many": "{{count}} usuarios en total",
+    "totalUsers_other": "{{count}} usuarios en total",
+    "exportCsv": "Exportar CSV",
+    "table": {
+        "rank": "Posición",
+        "user": "Usuario",
+        "contact": "Contacto",
+        "outgoing": "Salientes",
+        "incoming": "Entrantes",
+        "total": "Total",
+        "score": "Puntaje",
+        "anonymous": "Anónimo",
+        "childLabel": "Hijo/a: {{name}}"
+    },
+    "csv": {
+        "rank": "Posición",
+        "name": "Nombre",
+        "email": "Correo electrónico",
+        "phone": "Teléfono",
+        "center": "Centro",
+        "totalMessages": "Total de mensajes",
+        "engagementScore": "Puntaje de participación",
+        "notAvailable": "N/D"
+    },
+    "pagination": {
+        "pageOf": "Página {{current}} de {{total}}",
+        "previous": "Anterior",
+        "next": "Siguiente"
+    }
+}

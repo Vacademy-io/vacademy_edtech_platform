@@ -1,0 +1,98 @@
+{
+    "empty": {
+        "pickInstitute": "Выберите учреждение, чтобы просмотреть отчёты по звонкам.",
+        "noCallsInRange": "В этом периоде нет звонков.",
+        "noCounsellorActivity": "В этом периоде нет активности консультантов по звонкам."
+    },
+    "deployPending": {
+        "title": "Отчёты по звонкам на этом сервере пока недоступны",
+        "description": "Конечные точки отчётов ещё не развёрнуты в этой среде. Загляните после следующего релиза бэкенда."
+    },
+    "error": {
+        "loadFailed": "Не удалось загрузить этот отчёт.",
+        "retry": "Повторить"
+    },
+    "kpi": {
+        "totalDials": {
+            "label": "Всего набора",
+            "sub_one": "за {{count}} день",
+            "sub_few": "за {{count}} дня",
+            "sub_many": "за {{count}} дней",
+            "sub_other": "за {{count}} дня"
+        },
+        "connected": {
+            "label": "Дозвонились",
+            "sub_one": "из {{dials}} набора",
+            "sub_few": "из {{dials}} наборов",
+            "sub_many": "из {{dials}} наборов",
+            "sub_other": "из {{dials}} набора"
+        },
+        "connectRate": {
+            "label": "Доля дозвонов",
+            "sub": "дозвонились ÷ наборы"
+        },
+        "talkTime": {
+            "label": "Время разговоров",
+            "sub": "часы : минуты"
+        }
+    },
+    "dailyChart": {
+        "heading": "Активность звонков по дням",
+        "legendDials": "Наборы",
+        "legendConnected": "Дозвонились",
+        "ariaLabel": "Наборы и успешные звонки по дням",
+        "exportCsv": "Экспорт в CSV"
+    },
+    "counsellorTable": {
+        "heading": "Эффективность звонков консультантов",
+        "exportCsv": "Экспорт в CSV",
+        "headers": {
+            "counsellor": "Консультант",
+            "dials": "Наборы",
+            "connected": "Дозвонились",
+            "connectRate": "Дозвон, %",
+            "talkTime": "Время разговоров",
+            "avgCall": "Ср. звонок",
+            "outcomes": "Результаты"
+        }
+    },
+    "heatmap": {
+        "heading": "Тепловая карта часов звонков",
+        "timezoneNote": "День × час, в часовом поясе отчётов вашего учреждения",
+        "legendFewer": "Меньше",
+        "legendMore": "Больше",
+        "days": {
+            "mon": "Пн",
+            "tue": "Вт",
+            "wed": "Ср",
+            "thu": "Чт",
+            "fri": "Пт",
+            "sat": "Сб",
+            "sun": "Вс"
+        },
+        "tooltip": {
+            "noDials": "{{day}} {{hour}} — нет наборов",
+            "withDials_one": "{{day}} {{hour}} — {{count}} набор · дозвонились: {{pct}}%",
+            "withDials_few": "{{day}} {{hour}} — {{count}} набора · дозвонились: {{pct}}%",
+            "withDials_many": "{{day}} {{hour}} — {{count}} наборов · дозвонились: {{pct}}%",
+            "withDials_other": "{{day}} {{hour}} — {{count}} набора · дозвонились: {{pct}}%"
+        }
+    },
+    "csv": {
+        "daily": {
+            "date": "Дата",
+            "dials": "Наборы",
+            "connected": "Дозвонились",
+            "connectRate": "Доля дозвонов (%)",
+            "talkTime": "Время разговоров (секунды)"
+        },
+        "counsellor": {
+            "counsellor": "Консультант",
+            "dials": "Наборы",
+            "connected": "Дозвонились",
+            "connectRate": "Доля дозвонов (%)",
+            "talkTime": "Время разговоров (секунды)",
+            "avgCall": "Ср. звонок (секунды)"
+        }
+    }
+}

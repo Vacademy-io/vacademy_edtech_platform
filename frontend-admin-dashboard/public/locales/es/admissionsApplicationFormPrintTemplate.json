@@ -1,0 +1,76 @@
+{
+    "header": {
+        "applicationFormTitle": "Formulario de solicitud",
+        "institutePlaceholder": "Nombre del instituto",
+        "instituteLogoAlt": "Logotipo del instituto",
+        "pastePhoto": "Pegar foto",
+        "dateLabel": "Fecha:",
+        "academicYearLabel": "Año académico:"
+    },
+    "sections": {
+        "studentDetails": "Datos del estudiante",
+        "healthInformation": "Información de salud",
+        "academicInformation": "Información académica",
+        "fathersDetails": "Datos del padre",
+        "mothersDetails": "Datos de la madre",
+        "guardianDetails": "Datos del tutor",
+        "emergencyContact": "Contacto de emergencia",
+        "addressDetails": "Datos del domicilio"
+    },
+    "fields": {
+        "fullNameBirthCertificate": "Nombre completo (según acta de nacimiento)",
+        "dateOfBirth": "Fecha de nacimiento",
+        "gender": "Género",
+        "nationality": "Nacionalidad",
+        "religion": "Religión",
+        "category": "Categoría",
+        "bloodGroup": "Grupo sanguíneo",
+        "motherTongue": "Lengua materna",
+        "languagesKnown": "Idiomas que habla",
+        "idType": "Tipo de identificación",
+        "idNumber": "Número de identificación",
+        "medicalConditions": "Condiciones médicas / alergias",
+        "dietaryRestrictions": "Restricciones alimentarias",
+        "specialEducationNeeds": "Necesidades educativas especiales",
+        "physicallyChallenged": "Discapacidad física",
+        "applyingForClass": "Clase a la que solicita ingreso",
+        "preferredBoard": "Junta educativa preferida",
+        "academicYear": "Año académico",
+        "previousSchoolName": "Nombre de la escuela anterior",
+        "previousSchoolBoard": "Junta educativa de la escuela anterior",
+        "lastClassAttended": "Último grado cursado",
+        "lastExamResult": "Resultado del último examen",
+        "subjectsStudied": "Materias cursadas",
+        "tcNumber": "Número de TC",
+        "tcIssueDate": "Fecha de emisión del TC",
+        "tcPending": "TC pendiente",
+        "name": "Nombre",
+        "mobile": "Móvil",
+        "email": "Correo electrónico",
+        "qualification": "Formación",
+        "occupation": "Ocupación",
+        "annualIncome": "Ingreso anual",
+        "relation": "Parentesco",
+        "relationship": "Relación",
+        "currentAddress": "Domicilio actual",
+        "permanentAddress": "Domicilio permanente",
+        "sameAsCurrentAddress": "Igual al domicilio actual"
+    },
+    "values": {
+        "yes": "Sí",
+        "no": "No"
+    },
+    "signature": {
+        "roleParentGuardian": "Padre/madre / tutor",
+        "roleStudent": "Estudiante",
+        "rolePrincipal": "Director",
+        "label": "Firma de: {{role}}"
+    },
+    "declaration": {
+        "title": "Declaración",
+        "text": "Por la presente declaro que toda la información proporcionada es verdadera y correcta a mi leal saber y entender. Entiendo que cualquier información falsa puede dar lugar a la cancelación de la solicitud / admisión."
+    },
+    "footer": {
+        "generatedOn": "Este es un documento generado por computadora. Generado el {{date}}."
+    }
+}

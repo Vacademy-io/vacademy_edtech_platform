@@ -1,0 +1,19 @@
+{
+    "header": {
+        "title": "Предпросмотр лекции VSmart"
+    },
+    "labels": {
+        "lectureTitle": "📘 Название лекции: {{title}}",
+        "level": "Уровень:",
+        "modeOfTeaching": "Формат преподавания:",
+        "lectureLanguage": "Язык лекции:",
+        "lectureDuration": "Длительность лекции:",
+        "topicCovered": "Охваченная тема:",
+        "content": "Содержание:",
+        "inLectureQuestion": "Вопрос во время лекции:",
+        "activity": "Активность:",
+        "assignment": "Задание",
+        "notApplicable": "Н/Д",
+        "task": "Задача:"
+    }
+}

@@ -1,0 +1,23 @@
+{
+    "heading": "Estudiantes y cursos",
+    "manage": "Administrar",
+    "recentEnrollments": {
+        "label": "Inscripciones recientes",
+        "oweFees_one": "{{count}} debe cuotas",
+        "oweFees_many": "{{count}} deben cuotas",
+        "oweFees_other": "{{count}} deben cuotas",
+        "empty": "Aún no hay inscripciones",
+        "learnerFallback": "Estudiante",
+        "joined": "Se unió el {{date}}",
+        "due": "{{amount}} por pagar",
+        "paid": "Pagado"
+    },
+    "courses": {
+        "label": "Mis cursos",
+        "fallbackName": "Curso",
+        "empty": "Aún no hay cursos asignados",
+        "learnerCountTitle_one": "{{count}} estudiante",
+        "learnerCountTitle_many": "{{count}} estudiantes",
+        "learnerCountTitle_other": "{{count}} estudiantes"
+    }
+}

@@ -1,0 +1,39 @@
+{
+    "title": "Flujos de chatbot",
+    "subtitle": "Cree flujos automatizados de conversación en WhatsApp",
+    "newFlow": "Nuevo flujo",
+    "aiPaused": {
+        "title": "Los pasos de Respuesta de IA están en pausa: esta institución no tiene créditos de IA.",
+        "body": "El resto de cada flujo sigue ejecutándose. Los pasos de Respuesta de IA dejan de llamar al modelo y derivan la conversación a una persona en la bandeja de WhatsApp hasta que recargue.",
+        "seeUsage": "Ver uso de IA"
+    },
+    "tabs": {
+        "flows": "Flujos",
+        "usage": "Uso de IA"
+    },
+    "loading": "Cargando...",
+    "empty": {
+        "message": "Aún no hay flujos. ¡Cree su primer flujo de chatbot!",
+        "cta": "Crear flujo"
+    },
+    "toast": {
+        "loadFailed": "No se pudieron cargar los flujos",
+        "duplicated": "Flujo duplicado",
+        "duplicateFailed": "No se pudo duplicar",
+        "archived": "Flujo archivado",
+        "archiveFailed": "No se pudo archivar",
+        "deactivated": "Flujo desactivado",
+        "activated": "Flujo activado",
+        "toggleFailed": "Error"
+    },
+    "confirmArchive": "¿Archivar este flujo?",
+    "updated": "Actualizado: {{date}}",
+    "notAvailable": "N/D",
+    "actions": {
+        "deactivate": "Desactivar",
+        "activate": "Activar",
+        "sessionsAndAnalytics": "Sesiones y analíticas",
+        "duplicate": "Duplicar",
+        "archive": "Archivar"
+    }
+}

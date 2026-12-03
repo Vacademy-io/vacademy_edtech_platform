@@ -1,0 +1,15 @@
+{
+    "steps": {
+        "basicInfo": "Información básica",
+        "addQuestion": "Agregar pregunta",
+        "addParticipants": "Agregar participantes",
+        "accessControl": "Control de acceso"
+    },
+    "page": {
+        "title": "Crear evaluación",
+        "metaDescription": "Esta página sirve para crear una evaluación para estudiantes desde la administración."
+    },
+    "noCourseDialog": {
+        "type": "Crear evaluación"
+    }
+}

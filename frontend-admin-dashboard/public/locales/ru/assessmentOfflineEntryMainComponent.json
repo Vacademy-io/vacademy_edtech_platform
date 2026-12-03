@@ -1,0 +1,37 @@
+{
+    "navHeading": "Ввод офлайн-данных",
+    "defaults": {
+        "assessmentName": "Тест"
+    },
+    "selectStudent": {
+        "subtitle": "Ввод офлайн-данных — выберите ученика, чтобы начать",
+        "bulkImport": "Массовый импорт"
+    },
+    "completed": {
+        "title": "Отправка завершена",
+        "summaryPrefix": "Офлайн-ответы ученика ",
+        "summarySuffix": " отправлены и оценены.",
+        "enterAnotherStudent": "Ввести другого ученика",
+        "backToAssessments": "К тестам"
+    },
+    "responses": {
+        "back": "Назад",
+        "viewMode": {
+            "table": "Таблица",
+            "preview": "Предпросмотр"
+        },
+        "scoringMode": {
+            "auto": "Авто",
+            "directMarks": "Прямые баллы"
+        },
+        "submitAll": "Отправить все ответы",
+        "noQuestionsInSection": "В этом разделе нет вопросов."
+    },
+    "toasts": {
+        "submitSuccess": "Офлайн-ответы успешно отправлены"
+    },
+    "errors": {
+        "uploadFailed": "Не удалось загрузить \"{{fileName}}\"",
+        "submitFailed": "Не удалось отправить офлайн-ответы"
+    }
+}

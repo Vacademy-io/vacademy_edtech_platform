@@ -1,0 +1,8 @@
+{
+    "columns": {
+        "rank": "Орын",
+        "marks": "Балл",
+        "percentile": "Процентиль",
+        "participants": "Қатысушылар саны"
+    }
+}

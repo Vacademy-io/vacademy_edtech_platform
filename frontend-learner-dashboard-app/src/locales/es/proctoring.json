@@ -1,0 +1,29 @@
+{
+    "checkIn": {
+        "title": "Verificación de cámara",
+        "descriptionRequired": "Esta evaluación es supervisada. Su cámara permanece encendida durante el intento y se guardan pequeñas capturas para que su docente las revise. Permita el acceso a la cámara para continuar.",
+        "descriptionOptional": "Esta evaluación es supervisada. Su cámara permanece encendida durante el intento y se guardan pequeñas capturas para que su docente las revise.",
+        "allowCamera": "Permitir cámara",
+        "starting": "Iniciando cámara…",
+        "faceLooking": "Buscando su rostro…",
+        "faceOk": "Todo bien: hay un rostro en el encuadre.",
+        "faceNone": "No vemos ningún rostro. Mire a la cámara y asegúrese de que la habitación esté iluminada.",
+        "faceMany": "Hay más de un rostro en el encuadre. Solo usted debe estar visible.",
+        "noDetector": "Asegúrese de que su rostro se vea con claridad y luego continúe.",
+        "confirm": "Todo bien, continuar",
+        "deniedRequired": "Se rechazó el acceso a la cámara. Esta evaluación no puede comenzar sin ella: permita la cámara en la configuración del navegador e inténtelo de nuevo.",
+        "deniedOptional": "Se rechazó el acceso a la cámara. Puede continuar, pero el rechazo quedará registrado para su docente.",
+        "retry": "Intentar de nuevo",
+        "done": "Cámara lista. Todo está preparado para comenzar.",
+        "continueAnyway": "Continuar de todos modos",
+        "overrideNote": "¿Aún no se detecta? Puede continuar: su docente revisará la foto."
+    },
+    "selfView": {
+        "recording": "En cámara",
+        "denied": "Cámara bloqueada",
+        "lost": "Cámara apagada",
+        "noFace": "Rostro no visible",
+        "manyFaces": "Más de un rostro",
+        "flags": "Alertas: {{count}} de {{max}}"
+    }
+}

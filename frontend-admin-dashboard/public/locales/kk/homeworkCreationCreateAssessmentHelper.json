@@ -1,0 +1,8 @@
+{
+    "qrCodeNotFound": "QR коды табылмады!",
+    "defaultRegistrationFields": {
+        "fullName": "Толық аты-жөні",
+        "email": "Электрондық пошта",
+        "phoneNumber": "Телефон нөмірі"
+    }
+}

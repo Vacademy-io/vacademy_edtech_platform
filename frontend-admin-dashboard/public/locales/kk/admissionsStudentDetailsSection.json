@@ -1,0 +1,123 @@
+{
+    "sections": {
+        "basicInformation": "Негізгі ақпарат",
+        "demographics": "Демографиялық деректер",
+        "identification": "Сәйкестендіру",
+        "healthInformation": "Денсаулық туралы ақпарат"
+    },
+    "fields": {
+        "fullName": {
+            "label": "Толық аты-жөні",
+            "hint": "(Туу туралы куәлік бойынша)",
+            "placeholder": "Оқушының толық аты-жөнін енгізіңіз"
+        },
+        "dateOfBirth": {
+            "label": "Туған күні"
+        },
+        "gender": {
+            "label": "Жынысы"
+        },
+        "nationality": {
+            "label": "Ұлты",
+            "placeholder": "Ұлтын таңдаңыз"
+        },
+        "religion": {
+            "label": "Дін",
+            "placeholder": "Таңдаңыз"
+        },
+        "category": {
+            "label": "Санат",
+            "placeholder": "Таңдаңыз"
+        },
+        "bloodGroup": {
+            "label": "Қан тобы",
+            "placeholder": "Таңдаңыз"
+        },
+        "motherTongue": {
+            "label": "Ана тілі",
+            "placeholder": "Таңдаңыз"
+        },
+        "languagesKnown": {
+            "label": "Білетін тілдер",
+            "placeholder": "мысалы, қазақ, орыс, ағылшын"
+        },
+        "idType": {
+            "label": "Құжат түрі",
+            "placeholder": "Құжат түрін таңдаңыз"
+        },
+        "idNumber": {
+            "label": "Құжат нөмірі",
+            "placeholder": "Құжат нөмірін енгізіңіз"
+        },
+        "aadhaarNumber": "Aadhaar нөмірі",
+        "medicalConditions": {
+            "label": "Медициналық жағдайлар / Аллергиялар (болса)",
+            "placeholder": "мысалы, демікпе, диабет, тағам аллергиясы және т.б."
+        },
+        "dietaryRestrictions": {
+            "label": "Тағамдық шектеулер",
+            "placeholder": "мысалы, вегетариандық, жаңғақсыз және т.б."
+        }
+    },
+    "genderLabels": {
+        "male": "Ер",
+        "female": "Әйел",
+        "other": "Басқа"
+    },
+    "nationalityOptions": {
+        "indian": "Үнділік",
+        "other": "Басқа"
+    },
+    "religionOptions": {
+        "hindu": "Индуизм",
+        "muslim": "Ислам",
+        "christian": "Христиан",
+        "sikh": "Сикх",
+        "jain": "Джайн",
+        "buddhist": "Буддист",
+        "other": "Басқа"
+    },
+    "categoryOptions": {
+        "general": "Жалпы",
+        "obc": "OBC",
+        "sc": "SC",
+        "st": "ST",
+        "ews": "EWS"
+    },
+    "bloodGroupOptions": {
+        "aPositive": "A+",
+        "aNegative": "A-",
+        "bPositive": "B+",
+        "bNegative": "B-",
+        "oPositive": "O+",
+        "oNegative": "O-",
+        "abPositive": "AB+",
+        "abNegative": "AB-"
+    },
+    "motherTongueOptions": {
+        "hindi": "Хинди",
+        "english": "Ағылшын",
+        "gujarati": "Гуджарати",
+        "marathi": "Маратхи",
+        "tamil": "Тамил",
+        "telugu": "Телугу",
+        "kannada": "Каннада",
+        "bengali": "Бенгал",
+        "malayalam": "Малаялам",
+        "punjabi": "Пенджаби",
+        "odia": "Одия",
+        "urdu": "Урду",
+        "other": "Басқа"
+    },
+    "checkboxLanguages": {
+        "hindi": "Хинди",
+        "english": "Ағылшын",
+        "regional": "Аймақтық"
+    },
+    "idTypeOptions": {
+        "aadhaarCard": "Aadhaar картасы",
+        "birthCertificate": "Туу туралы куәлік",
+        "passport": "Паспорт",
+        "other": "Басқа"
+    }
+}

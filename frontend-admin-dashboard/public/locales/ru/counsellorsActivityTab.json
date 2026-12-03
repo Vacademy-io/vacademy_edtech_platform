@@ -1,0 +1,31 @@
+{
+    "loading": "Загрузка активности…",
+    "error": "Не удалось загрузить активность. Попробуйте обновить страницу.",
+    "empty": "Нет активности за последние 30 дней.",
+    "inbound": "Входящий",
+    "outbound": "Исходящий",
+    "actions": {
+        "call": "Звонок",
+        "followupCreated": "Напоминание создано",
+        "followupClosed": "Напоминание закрыто",
+        "noteAdded": "Заметка добавлена",
+        "leadTransferredOut": "Лид передан",
+        "leadTransferredIn": "Лид получен",
+        "statusChanged": "Статус изменён"
+    },
+    "relativeTime": {
+        "justNow": "только что",
+        "minutesAgo_one": "{{count}} мин назад",
+        "minutesAgo_few": "{{count}} мин назад",
+        "minutesAgo_many": "{{count}} мин назад",
+        "minutesAgo_other": "{{count}} мин назад",
+        "hoursAgo_one": "{{count}} ч назад",
+        "hoursAgo_few": "{{count}} ч назад",
+        "hoursAgo_many": "{{count}} ч назад",
+        "hoursAgo_other": "{{count}} ч назад",
+        "daysAgo_one": "{{count}} дн. назад",
+        "daysAgo_few": "{{count}} дн. назад",
+        "daysAgo_many": "{{count}} дн. назад",
+        "daysAgo_other": "{{count}} дн. назад"
+    }
+}

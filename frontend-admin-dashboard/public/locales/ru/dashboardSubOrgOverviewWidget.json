@@ -1,0 +1,26 @@
+{
+    "header": {
+        "title": "Сводка: {{plural}}",
+        "subtitle": "Ваша сеть ({{singular}}) с первого взгляда"
+    },
+    "manage": "Управлять",
+    "stats": {
+        "total": {
+            "label": "Всего: {{plural}}",
+            "subtitle": "Зарегистрировано: {{plural}}"
+        },
+        "active": {
+            "label": "Активные",
+            "subtitle": "С активным тарифом"
+        },
+        "learners": {
+            "label": "Ученики",
+            "subtitle": "Зачислены: {{plural}}"
+        },
+        "seats": {
+            "label": "Места",
+            "subtitleOccupied": "Занято из доступных",
+            "subtitleNoCap": "Лимит не задан"
+        }
+    }
+}

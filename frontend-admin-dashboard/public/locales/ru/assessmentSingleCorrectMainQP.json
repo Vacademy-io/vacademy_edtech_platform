@@ -1,0 +1,13 @@
+{
+    "emptyState": "Добавьте вопрос, чтобы увидеть его сведения",
+    "comprehensionText": "Текст для понимания",
+    "question": "Вопрос",
+    "questionLabel": "Вопрос {{number}}",
+    "writeQuestionPlaceholder": "Напишите вопрос",
+    "explanationHint": "Показывается ученикам вместе с результатом.",
+    "explanationPlaceholder": "Пояснение",
+    "defaults": {
+        "answer": "Ответ",
+        "explanation": "Пояснение"
+    }
+}

@@ -1,0 +1,123 @@
+{
+    "sections": {
+        "basicInformation": "Información básica",
+        "demographics": "Datos demográficos",
+        "identification": "Identificación",
+        "healthInformation": "Información de salud"
+    },
+    "fields": {
+        "fullName": {
+            "label": "Nombre completo",
+            "hint": "(Según el certificado de nacimiento)",
+            "placeholder": "Ingrese el nombre completo del estudiante"
+        },
+        "dateOfBirth": {
+            "label": "Fecha de nacimiento"
+        },
+        "gender": {
+            "label": "Género"
+        },
+        "nationality": {
+            "label": "Nacionalidad",
+            "placeholder": "Seleccionar nacionalidad"
+        },
+        "religion": {
+            "label": "Religión",
+            "placeholder": "Seleccionar"
+        },
+        "category": {
+            "label": "Categoría",
+            "placeholder": "Seleccionar"
+        },
+        "bloodGroup": {
+            "label": "Grupo sanguíneo",
+            "placeholder": "Seleccionar"
+        },
+        "motherTongue": {
+            "label": "Lengua materna",
+            "placeholder": "Seleccionar"
+        },
+        "languagesKnown": {
+            "label": "Idiomas que habla",
+            "placeholder": "P. ej., inglés, hindi, maratí"
+        },
+        "idType": {
+            "label": "Tipo de documento",
+            "placeholder": "Seleccionar tipo de documento"
+        },
+        "idNumber": {
+            "label": "Número de documento",
+            "placeholder": "Ingrese el número de documento"
+        },
+        "aadhaarNumber": "Número de Aadhaar",
+        "medicalConditions": {
+            "label": "Condiciones médicas / Alergias (si las hay)",
+            "placeholder": "P. ej., asma, diabetes, alergias alimentarias, etc."
+        },
+        "dietaryRestrictions": {
+            "label": "Restricciones alimentarias",
+            "placeholder": "P. ej., vegetariano, sin frutos secos, etc."
+        }
+    },
+    "genderLabels": {
+        "male": "Masculino",
+        "female": "Femenino",
+        "other": "Otro"
+    },
+    "nationalityOptions": {
+        "indian": "India",
+        "other": "Otra"
+    },
+    "religionOptions": {
+        "hindu": "Hinduista",
+        "muslim": "Musulmana",
+        "christian": "Cristiana",
+        "sikh": "Sij",
+        "jain": "Jainista",
+        "buddhist": "Budista",
+        "other": "Otra"
+    },
+    "categoryOptions": {
+        "general": "General",
+        "obc": "OBC",
+        "sc": "SC",
+        "st": "ST",
+        "ews": "EWS"
+    },
+    "bloodGroupOptions": {
+        "aPositive": "A+",
+        "aNegative": "A-",
+        "bPositive": "B+",
+        "bNegative": "B-",
+        "oPositive": "O+",
+        "oNegative": "O-",
+        "abPositive": "AB+",
+        "abNegative": "AB-"
+    },
+    "motherTongueOptions": {
+        "hindi": "Hindi",
+        "english": "Inglés",
+        "gujarati": "Guyaratí",
+        "marathi": "Maratí",
+        "tamil": "Tamil",
+        "telugu": "Telugu",
+        "kannada": "Canarés",
+        "bengali": "Bengalí",
+        "malayalam": "Malayalam",
+        "punjabi": "Panyabí",
+        "odia": "Odia",
+        "urdu": "Urdu",
+        "other": "Otra"
+    },
+    "checkboxLanguages": {
+        "hindi": "Hindi",
+        "english": "Inglés",
+        "regional": "Regional"
+    },
+    "idTypeOptions": {
+        "aadhaarCard": "Tarjeta Aadhaar",
+        "birthCertificate": "Certificado de nacimiento",
+        "passport": "Pasaporte",
+        "other": "Otro"
+    }
+}
