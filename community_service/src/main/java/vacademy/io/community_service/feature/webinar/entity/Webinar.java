@@ -68,7 +68,7 @@ public class Webinar {
 
     /**
      * The webinar's live class: a session_schedules id in the institute that runs the webinars.
-     * Admins of PROD institutes join it in one click from their dashboard.
+     * Admins of every institute join it in one click from their dashboard.
      */
     @Column(name = "live_schedule_id")
     private String liveScheduleId;
