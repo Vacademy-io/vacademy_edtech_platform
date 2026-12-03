@@ -111,6 +111,10 @@ if (import.meta.env.VITE_ENABLE_SENTRY === "true") {
       // transaction promise unhandled. Not ours and nothing to fix.
       "The transaction was aborted, so the request cannot be fulfilled",
       "The database connection is closing",
+      // Android WebView: an app wrapping the site injects an XHR interceptor
+      // ("XHR onPageChange complete" logs) whose Java bridge object is torn
+      // down while its JS still calls it. Not our code; nothing to fix here.
+      "Java object is gone",
       // Junk from CEFSharp — a .NET library that embeds Chromium in Windows
       // desktop apps. The host app's own script rejects with a bare string, so
       // Sentry wraps it as a non-Error rejection; nothing here is ours and
