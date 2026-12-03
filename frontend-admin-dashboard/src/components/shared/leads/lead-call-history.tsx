@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
+    ChatsCircle,
     NotePencil,
     Phone,
     PhoneIncoming,
@@ -13,6 +14,7 @@ import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { fetchCallHistory, fetchCallRecordingUrl, type CallLogItem } from './services/call-history';
 import { CallIntelligencePanel } from './call-intelligence-panel';
 import { CallPromisedSends } from './call-promised-sends';
+import { CallConversation } from '@/routes/audience-manager/call-log/-components/CallConversation';
 import { ManualCallUploadDialog } from './manual-call-upload-dialog';
 import { AddLeadNoteDialog } from '@/components/shared/add-lead-note-dialog';
 import type { CallActivity } from '@/components/shared/lead-calls/call-activity';
@@ -180,6 +182,7 @@ function CallHistoryRow({ item, instituteId }: { item: CallLogItem; instituteId:
     const [recordingUrl, setRecordingUrl] = useState<string | null>(null);
     const [loadingUrl, setLoadingUrl] = useState(false);
     const [noteDialogOpen, setNoteDialogOpen] = useState(false);
+    const [transcriptOpen, setTranscriptOpen] = useState(false);
     const label = STATUS_LABEL[item.status] ?? item.status;
     const tone = STATUS_TONE[item.status] ?? 'bg-neutral-100 text-neutral-600';
 
@@ -312,12 +315,28 @@ function CallHistoryRow({ item, instituteId }: { item: CallLogItem; instituteId:
                 summary, the two ratings, action items, objections and coaching
                 tips when the recording has been transcribed + analyzed. */}
             <div className="mt-2">
-                <CallPromisedSends
-                    instituteId={instituteId}
-                    callLogId={item.id}
-                    className="mb-2"
-                />
-                <CallIntelligencePanel callLogId={item.id} />
+                <CallPromisedSends instituteId={instituteId} callLogId={item.id} className="mb-2" />
+                {isAi && (
+                    <div className="mb-2 space-y-2">
+                        <button
+                            type="button"
+                            onClick={() => setTranscriptOpen((open) => !open)}
+                            className="inline-flex items-center gap-1 rounded-md border border-neutral-200 px-2 py-1 text-xs text-neutral-700 hover:bg-neutral-50"
+                        >
+                            <ChatsCircle className="size-4" />
+                            {transcriptOpen ? 'Hide transcript' : 'Transcript'}
+                        </button>
+                        {transcriptOpen && (
+                            <CallConversation
+                                instituteId={instituteId}
+                                callLogId={item.id}
+                                hasRecording={item.hasRecording}
+                                textOnly
+                            />
+                        )}
+                    </div>
+                )}
+                <CallIntelligencePanel callLogId={item.id} hideTranscript={isAi} />
             </div>
             {/* Add-note affordance — opens AddLeadNoteDialog pre-filled with
                 action_type=CALL_LOG and a link to this call row, so the
