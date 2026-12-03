@@ -284,8 +284,7 @@ function CallHistoryRow({ item, instituteId }: { item: CallLogItem; instituteId:
                     </>
                 )}
             </div>
-            {/* The open transcript carries its own player, so only one shows at a time. */}
-            {item.hasRecording && !transcriptOpen && (
+            {item.hasRecording && (
                 <div className="mt-2">
                     {recordingUrl ? (
                         <audio controls src={recordingUrl} className="w-full" />
@@ -332,6 +331,7 @@ function CallHistoryRow({ item, instituteId }: { item: CallLogItem; instituteId:
                                 instituteId={instituteId}
                                 callLogId={item.id}
                                 hasRecording={item.hasRecording}
+                                textOnly
                             />
                         )}
                     </div>
