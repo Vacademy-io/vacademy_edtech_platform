@@ -10,6 +10,7 @@ import vacademy.io.admin_core_service.features.call_intelligence.dto.CallIntelli
 import vacademy.io.admin_core_service.features.call_intelligence.dto.CallTranscriptDto;
 import vacademy.io.admin_core_service.features.call_intelligence.persistence.entity.CallIntelligence;
 import vacademy.io.admin_core_service.features.call_intelligence.persistence.repository.CallIntelligenceRepository;
+import vacademy.io.admin_core_service.features.telephony.persistence.repository.TelephonyCallLogRepository;
 import vacademy.io.admin_core_service.features.counsellor_workbench.service.CounsellorScopeService;
 import vacademy.io.admin_core_service.features.auth_service.service.AuthService;
 import vacademy.io.common.auth.dto.UserDTO;
@@ -41,9 +42,33 @@ public class CallIntelligenceQueryService {
     private final CallIntelligenceRepository repo;
     private final CounsellorScopeService counsellorScopeService;
     private final AuthService authService;
+    private final TelephonyCallLogRepository callLogRepo;
 
     /** For fetching transcript artifacts from their stored S3 URLs. */
     private final RestTemplate transcriptFetcher = ExternalCallLog.attach(new RestTemplate());
+
+    /** The institute a call belongs to — its intelligence row, else its call log —
+     *  so the per-call routes can require staff of THAT institute. */
+    public Optional<String> instituteOfCall(String callLogId) {
+        if (callLogId == null || callLogId.isBlank()) return Optional.empty();
+        Optional<String> fromRow = repo.findByCallLogId(callLogId)
+                .map(CallIntelligence::getInstituteId)
+                .filter(i -> !i.isBlank());
+        if (fromRow.isPresent()) return fromRow;
+        return callLogRepo.findById(callLogId)
+                .map(r -> r.getInstituteId())
+                .filter(i -> i != null && !i.isBlank());
+    }
+
+    /** May {@code callerUserId} (in {@code instituteId}) see {@code targetUserId}'s
+     *  call analytics? Themselves always; anyone else only inside the same cohort
+     *  the team views use: their reporting line when scoped, else the institute's
+     *  counsellors plus everyone with analyzed calls here. */
+    public boolean mayViewCounsellor(String instituteId, String callerUserId, String targetUserId) {
+        if (targetUserId == null || targetUserId.isBlank()) return false;
+        if (targetUserId.equals(callerUserId)) return true;
+        return teamScopeIds(instituteId, callerUserId).contains(targetUserId);
+    }
 
     public Optional<CallIntelligenceDto> getByCallLogId(String callLogId) {
         return repo.findByCallLogId(callLogId).map(CallIntelligenceDto::from);
@@ -89,8 +114,10 @@ public class CallIntelligenceQueryService {
         }
     }
 
-    public List<CallIntelligenceDto> getByResponseId(String responseId) {
+    /** A lead's analyzed calls in ONE institute (the caller's). */
+    public List<CallIntelligenceDto> getByResponseId(String responseId, String instituteId) {
         return repo.findByResponseIdOrderByCallStartedAtDesc(responseId).stream()
+                .filter(r -> instituteId != null && instituteId.equals(r.getInstituteId()))
                 .map(CallIntelligenceDto::from).toList();
     }
 

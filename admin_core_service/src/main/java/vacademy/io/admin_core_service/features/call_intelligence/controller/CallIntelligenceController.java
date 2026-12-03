@@ -3,6 +3,8 @@ package vacademy.io.admin_core_service.features.call_intelligence.controller;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
 import vacademy.io.admin_core_service.features.call_intelligence.core.CallIntelligenceEnqueueService;
 import vacademy.io.admin_core_service.features.call_intelligence.core.CallIntelligenceQueryService;
 import vacademy.io.admin_core_service.features.call_intelligence.dto.CallIntelligenceAnalyticsDto;
@@ -14,10 +16,21 @@ import vacademy.io.common.auth.model.CustomUserDetails;
 import java.util.List;
 import java.util.Map;
 
+import static org.springframework.http.HttpStatus.FORBIDDEN;
+import static org.springframework.http.HttpStatus.NOT_FOUND;
+
 /**
  * Read APIs for Call Intelligence: per-call detail, per-lead history, and the
  * per-counsellor / per-team roll-ups behind the dashboards. Team scope is derived
  * from the acting user's reporting line, so a sales head only sees their own team.
+ *
+ * <p>Access (2026-12-03; before this only the token was checked, so anyone signed in
+ * with a call id could read its transcript): per-call routes need staff of the
+ * call's institute; the lead route returns only the caller's institute's rows;
+ * team routes need staff of the named institute; a counsellor's analytics are
+ * open to themselves and to staff whose team view includes them. Platform super
+ * admins pass everywhere. The institute is the {@code clientId} header every
+ * dashboard request carries.
  */
 @RestController
 @RequestMapping("/admin-core-service/call-intelligence")
@@ -26,10 +39,29 @@ public class CallIntelligenceController {
 
     private final CallIntelligenceQueryService queryService;
     private final CallIntelligenceEnqueueService enqueueService;
+    private final InstituteAccessValidator access;
+
+    /** Staff of the call's institute; 404 when the call is unknown. */
+    private void requireStaffOfCall(String callLogId, CustomUserDetails user) {
+        String instituteId = queryService.instituteOfCall(callLogId)
+                .orElseThrow(() -> new ResponseStatusException(NOT_FOUND));
+        access.requireInstituteStaffOrSuperAdmin(user, instituteId);
+    }
+
+    /** Staff of the caller's current institute, which may see {@code target}. */
+    private void requireMayViewCounsellor(String clientId, String target, CustomUserDetails user) {
+        access.requireInstituteStaffOrSuperAdmin(user, clientId);
+        if (access.isPlatformSuperAdmin(user)) return;
+        if (!queryService.mayViewCounsellor(clientId, user.getUserId(), target)) {
+            throw new ResponseStatusException(FORBIDDEN);
+        }
+    }
 
     /** Intelligence for a single call (by the universal call_log id). */
     @GetMapping("/call/{callLogId}")
-    public ResponseEntity<CallIntelligenceDto> getByCall(@PathVariable String callLogId) {
+    public ResponseEntity<CallIntelligenceDto> getByCall(@PathVariable String callLogId,
+                                                         @RequestAttribute("user") CustomUserDetails user) {
+        requireStaffOfCall(callLogId, user);
         return queryService.getByCallLogId(callLogId)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
@@ -37,7 +69,9 @@ public class CallIntelligenceController {
 
     /** Full transcript (source language + English) for a single call. */
     @GetMapping("/call/{callLogId}/transcript")
-    public ResponseEntity<CallTranscriptDto> getTranscript(@PathVariable String callLogId) {
+    public ResponseEntity<CallTranscriptDto> getTranscript(@PathVariable String callLogId,
+                                                           @RequestAttribute("user") CustomUserDetails user) {
+        requireStaffOfCall(callLogId, user);
         return queryService.getTranscript(callLogId)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
@@ -49,7 +83,9 @@ public class CallIntelligenceController {
      * Used by the panel's "Analyze" / "Re-analyze" action for old or failed calls.
      */
     @PostMapping("/call/{callLogId}/analyze")
-    public ResponseEntity<Map<String, String>> analyze(@PathVariable String callLogId) {
+    public ResponseEntity<Map<String, String>> analyze(@PathVariable String callLogId,
+                                                       @RequestAttribute("user") CustomUserDetails user) {
+        requireStaffOfCall(callLogId, user);
         String result = enqueueService.triggerManual(callLogId);
         return switch (result) {
             case "QUEUED" -> ResponseEntity.ok(Map.of("status", "QUEUED"));
@@ -61,8 +97,12 @@ public class CallIntelligenceController {
 
     /** All analyzed calls for a lead (one lead, possibly many counsellors/attempts). */
     @GetMapping("/lead/{responseId}")
-    public ResponseEntity<List<CallIntelligenceDto>> getByLead(@PathVariable String responseId) {
-        return ResponseEntity.ok(queryService.getByResponseId(responseId));
+    public ResponseEntity<List<CallIntelligenceDto>> getByLead(
+            @PathVariable String responseId,
+            @RequestHeader(value = "clientId", required = false) String clientId,
+            @RequestAttribute("user") CustomUserDetails user) {
+        access.requireInstituteStaffOrSuperAdmin(user, clientId);
+        return ResponseEntity.ok(queryService.getByResponseId(responseId, clientId));
     }
 
     /** Roll-up for one counsellor over a date window (defaults to last 30 days). */
@@ -71,10 +111,12 @@ public class CallIntelligenceController {
             @RequestParam(value = "counsellorUserId", required = false) String counsellorUserId,
             @RequestParam(value = "from", required = false) Long fromMillis,
             @RequestParam(value = "to", required = false) Long toMillis,
+            @RequestHeader(value = "clientId", required = false) String clientId,
             @RequestAttribute("user") CustomUserDetails user) {
         // Default to the acting user when no counsellor is specified ("my calls").
         String target = (counsellorUserId != null && !counsellorUserId.isBlank())
                 ? counsellorUserId : (user == null ? null : user.getUserId());
+        requireMayViewCounsellor(clientId, target, user);
         return ResponseEntity.ok(queryService.counsellorAnalytics(target, fromMillis, toMillis));
     }
 
@@ -89,9 +131,11 @@ public class CallIntelligenceController {
             @RequestParam(value = "counsellorUserId", required = false) String counsellorUserId,
             @RequestParam(value = "from", required = false) Long fromMillis,
             @RequestParam(value = "to", required = false) Long toMillis,
+            @RequestHeader(value = "clientId", required = false) String clientId,
             @RequestAttribute("user") CustomUserDetails user) {
         String target = (counsellorUserId != null && !counsellorUserId.isBlank())
                 ? counsellorUserId : (user == null ? null : user.getUserId());
+        requireMayViewCounsellor(clientId, target, user);
         return ResponseEntity.ok(queryService.coachingInsights(target, fromMillis, toMillis));
     }
 
@@ -106,6 +150,7 @@ public class CallIntelligenceController {
             @RequestParam(value = "from", required = false) Long fromMillis,
             @RequestParam(value = "to", required = false) Long toMillis,
             @RequestAttribute("user") CustomUserDetails user) {
+        access.requireInstituteStaffOrSuperAdmin(user, instituteId);
         String callerUserId = user == null ? null : user.getUserId();
         return ResponseEntity.ok(
                 queryService.teamCoachingInsights(instituteId, callerUserId, fromMillis, toMillis));
@@ -118,6 +163,7 @@ public class CallIntelligenceController {
             @RequestParam(value = "from", required = false) Long fromMillis,
             @RequestParam(value = "to", required = false) Long toMillis,
             @RequestAttribute("user") CustomUserDetails user) {
+        access.requireInstituteStaffOrSuperAdmin(user, instituteId);
         String callerUserId = user == null ? null : user.getUserId();
         return ResponseEntity.ok(queryService.teamAnalytics(instituteId, callerUserId, fromMillis, toMillis));
     }
