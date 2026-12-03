@@ -101,5 +101,12 @@
         "statusUpdateFailed": "Échec de la mise à jour du statut du prospect",
         "leadTierSetTo": "Niveau du prospect défini sur {{tier}}",
         "tierUpdateFailed": "Échec de la mise à jour du niveau du prospect"
+    },
+    "subTabs": {
+        "details": "Détails",
+        "activity": "Activité",
+        "calls": "Appels",
+        "journey": "Parcours",
+        "campaigns": "Campagnes"
     }
 }

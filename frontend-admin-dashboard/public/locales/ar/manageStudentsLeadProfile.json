@@ -101,5 +101,12 @@
         "statusUpdateFailed": "فشل تحديث حالة العميل المحتمل",
         "leadTierSetTo": "تم تعيين مستوى العميل المحتمل إلى {{tier}}",
         "tierUpdateFailed": "فشل تحديث مستوى العميل المحتمل"
+    },
+    "subTabs": {
+        "details": "التفاصيل",
+        "activity": "النشاط",
+        "calls": "المكالمات",
+        "journey": "الرحلة",
+        "campaigns": "الحملات"
     }
 }

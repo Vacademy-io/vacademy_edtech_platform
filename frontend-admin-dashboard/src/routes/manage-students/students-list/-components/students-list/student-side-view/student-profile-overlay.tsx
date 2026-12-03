@@ -276,16 +276,18 @@ export const StudentProfileOverlay = () => {
             case 'application':
                 return <StudentApplication />;
             case 'lead':
-                // Form answers first — same order as the side sheet's Lead tab.
+                // Form answers lead the Details sub-tab — same as the side sheet's Lead tab.
                 return (
-                    <div className="flex flex-col gap-3">
-                        <LeadFormResponseCard
-                            loadSavedResponses={!leadSettings.isLoading && !!leadSettings.enabled}
-                        />
-                        <StudentLeadProfile
-                            userId={selectedStudent.user_id || selectedStudent.id}
-                        />
-                    </div>
+                    <StudentLeadProfile
+                        userId={selectedStudent.user_id || selectedStudent.id}
+                        details={
+                            <LeadFormResponseCard
+                                loadSavedResponses={
+                                    !leadSettings.isLoading && !!leadSettings.enabled
+                                }
+                            />
+                        }
+                    />
                 );
             case 'fullHistory':
                 return (

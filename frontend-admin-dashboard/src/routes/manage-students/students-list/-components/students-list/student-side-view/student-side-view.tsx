@@ -394,6 +394,37 @@ export const StudentSidebar = ({
     // legacy entry points); whenever the overlay is open we render null so
     // the drawer never visually competes with the overlay. Placed AFTER all
     // hooks per Rules of Hooks.
+    // Lead tab pieces that live outside the lead profile's data: the audience-form
+    // answers (only present when opened from a lead row), where the lead came from
+    // (utm_attribution — the form card cannot show it), and linked meetings.
+    const showLeadProfile =
+        category === 'lead' &&
+        !!tabSettings?.leadTab &&
+        !leadSettings.isLoading &&
+        !!leadSettings.enabled &&
+        !isEnrollRequestStudentList &&
+        !!selectedStudent?.user_id;
+    const leadDetails =
+        category === 'lead' ? (
+            <div className="flex flex-col gap-3">
+                <LeadFormResponseCard
+                    loadSavedResponses={
+                        !!tabSettings?.leadTab &&
+                        !leadSettings.isLoading &&
+                        !!leadSettings.enabled &&
+                        !isEnrollRequestStudentList
+                    }
+                />
+                <StudentAttribution
+                    userId={selectedStudent?.user_id}
+                    instituteId={instituteDetails?.id}
+                    email={selectedStudent?.email}
+                    mobileNumber={selectedStudent?.mobile_number}
+                />
+            </div>
+        ) : null;
+    const leadMeetings = category === 'lead' ? <LeadMeetingsSection /> : null;
+
     if (isOverlayOpen) return null;
 
     return (
@@ -755,35 +786,16 @@ export const StudentSidebar = ({
                       wider. Each tab wraps/truncates its own content so nothing
                       is clipped. */}
                 <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden p-3">
-                    {/* Audience-form responses card — only on the Lead tab.
-                        Renders only when the side view was opened from a lead
-                        row (campaign-users / recent-leads); manage-students
-                        rows don't carry the attached metadata. */}
-                    {category === 'lead' && (
-                        <LeadFormResponseCard
-                            loadSavedResponses={
-                                !!tabSettings?.leadTab &&
-                                !leadSettings.isLoading &&
-                                !!leadSettings.enabled &&
-                                !isEnrollRequestStudentList
-                            }
-                        />
+                    {/* Form answers, attribution and meetings. When the lead profile
+                        renders they move inside its Details / Activity sub-tabs;
+                        otherwise (leads off, enroll-request list, no user id) they
+                        stay here on their own, as before. */}
+                    {category === 'lead' && !showLeadProfile && (
+                        <div className="mb-3 flex flex-col gap-3">
+                            {leadDetails}
+                            {leadMeetings}
+                        </div>
                     )}
-                    {/* Where this lead came from. The campaign lives in utm_attribution,
-                        not in the form answers, so the card above cannot show it — without
-                        this the Lead tab has no campaign anywhere on it. Renders nothing
-                        when the lead arrived untagged, same as on the learner Overview. */}
-                    {category === 'lead' && (
-                        <StudentAttribution
-                            userId={selectedStudent?.user_id}
-                            instituteId={instituteDetails?.id}
-                            email={selectedStudent?.email}
-                            mobileNumber={selectedStudent?.mobile_number}
-                        />
-                    )}
-                    {/* Meetings linked to this lead (by response id / user id / email) —
-                        renders alongside the form-response card on the Lead tab. */}
-                    {category === 'lead' && <LeadMeetingsSection className="my-3" />}
                     <ErrorBoundary>
                         {category === 'courses' && tabSettings?.coursesTab && (
                             <StudentCourses
@@ -867,14 +879,13 @@ export const StudentSidebar = ({
                             !isEnrollRequestStudentList && (
                                 <StudentApplication applicantId={applicantId} />
                             )}
-                        {category === 'lead' &&
-                            tabSettings?.leadTab &&
-                            !leadSettings.isLoading &&
-                            leadSettings.enabled &&
-                            !isEnrollRequestStudentList &&
-                            selectedStudent?.user_id && (
-                                <StudentLeadProfile userId={selectedStudent.user_id} />
-                            )}
+                        {showLeadProfile && selectedStudent?.user_id && (
+                            <StudentLeadProfile
+                                userId={selectedStudent.user_id}
+                                details={leadDetails}
+                                meetings={leadMeetings}
+                            />
+                        )}
                         {category === 'fullHistory' &&
                             tabSettings?.fullHistoryTab &&
                             !leadSettings.isLoading &&
