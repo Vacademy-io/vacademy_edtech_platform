@@ -14,7 +14,7 @@ public class LearnerProfileSignalDto {
     private Long id;
     /** CHAT for now; TEST and TUTOR later. */
     private String source;
-    /** STRENGTH | WEAKNESS | MISCONCEPTION | GOAL | PREFERENCE | INTEREST */
+    /** STRENGTH | WEAKNESS | MISCONCEPTION | GOAL | PREFERENCE | INTEREST, or DISPOSITION (a habit moment) */
     private String kind;
     private String topic;
     private String detail;
@@ -28,4 +28,7 @@ public class LearnerProfileSignalDto {
     private String status;
     /** Epoch millis. */
     private Long observedAt;
+    /** Habit moments only (kind DISPOSITION): which habit, and +1 for / -1 against. */
+    private String dimension;
+    private Integer polarity;
 }

@@ -32,6 +32,7 @@ import { format } from 'date-fns';
 import { StudentReportDetailsDialog } from './StudentReportDetailsDialog';
 import { ComprehensiveReportDialog } from './ComprehensiveReportDialog';
 import { LearnedFromChatsPanel } from './LearnedFromChatsPanel';
+import { LearnerHabitsPanel } from './LearnerHabitsPanel';
 import { MyButton } from '@/components/design-system/button';
 import { toast } from 'sonner';
 import {
@@ -432,6 +433,7 @@ export const StudentReports = () => {
             )}
 
             {selectedStudent?.user_id && <LearnedFromChatsPanel userId={selectedStudent.user_id} />}
+            {selectedStudent?.user_id && <LearnerHabitsPanel userId={selectedStudent.user_id} />}
 
             <span className="mt-1 text-xs font-semibold uppercase tracking-wide text-neutral-400">
                 Detailed reports

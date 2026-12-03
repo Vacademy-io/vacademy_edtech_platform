@@ -507,3 +507,33 @@ flushed on `online`.
 ---
 
 *Written 2026-08-03, updated 2026-10-20. Line references may drift.*
+
+## 13. Learner profile and learning habits
+
+What the Student AI learns about a learner is kept as **evidence rows**, never as a
+direct overwrite: `learner_profile_signal` (admin_core V608, V789).
+
+- **Writer:** ai_service `app/services/learner_profile/` — a poller reads chats idle
+  20 min (≤3 days old) for institutes in `learner_profile.institutes` (with
+  `learner_profile.enabled`), one model call per chat (use case `learner_profile`,
+  free to the institute). `extract.py` validates everything the model proposes: each
+  row cites messages of the new part of the chat and stores the learner's own words.
+- **Subject notes** (`kind` STRENGTH, WEAKNESS, MISCONCEPTION, GOAL, PREFERENCE,
+  INTEREST) → admin side view → Reports → "Learned from AI chats".
+- **Habit moments** (`kind = DISPOSITION`, `dimension`, `polarity` ±1), asked for only
+  for institutes in `learner_profile.habits_institutes`. One moment = one thing the
+  learner did that speaks for or against a learning habit (CURIOSITY, CREATIVITY,
+  CRITICAL_THINKING, PERSISTENCE, INDEPENDENCE, SELF_AWARENESS, COMMUNICATION) or a
+  learning emotion (CONFIDENCE = calibration, RESILIENCE, HELP_SEEKING). Rules: only
+  moments of learning (never app/course/test-access questions), never a self-claim or
+  a quiz score alone, confidence ≥ 0.65, one learner message backs one moment, and
+  wellbeing (stress, anxiety, sadness, sleep, home…) is never recorded — learning
+  emotions only (owner, 2026-12-03).
+- **Levels:** admin_core `LearnerHabitScorer` — per dimension, moments of the last
+  180 days; a level needs ≥3 moments from ≥2 chats, else NOT_ENOUGH. Confidence-
+  weighted balance of + and −: STRONG ≥ 0.5, DEVELOPING ≥ −0.2, else EMERGING.
+- **Read:** `GET /admin-core-service/learner-profile/v1/users/{id}/habits` (institute
+  staff only, institute from `clientId`); returns `visible:false` unless the institute
+  is in `learner_profile.habits_visible_institutes`. Admin panel "Learning habits
+  (pilot)" under "Learned from AI chats"; staff can remove a wrong moment
+  (`POST /signals/{id}/dismiss`). Never shown to learners or parents.
