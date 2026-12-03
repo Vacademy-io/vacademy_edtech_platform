@@ -274,9 +274,8 @@ class LearnerQuizAttemptPostgresTest {
     }
 
     private void option(String questionId, String optionKey, String text) {
-        jdbc.update("INSERT INTO quiz_slide_question_options (id, quiz_slide_question_id, text_id, option_order) "
-                + "VALUES (?, ?, ?, (SELECT count(*) FROM quiz_slide_question_options WHERE quiz_slide_question_id = ?))",
-                optionKey, questionId, richText(text), questionId);
+        jdbc.update("INSERT INTO quiz_slide_question_options (id, quiz_slide_question_id, text_id) VALUES (?, ?, ?)",
+                optionKey, questionId, richText(text));
     }
 
     private String richText(String content) {
@@ -1508,7 +1507,7 @@ class LearnerQuizAttemptPostgresTest {
             tx.executeWithoutResult(s -> {
                 readThroughAnIndex();
                 assertThat(entityManager.createNativeQuery("""
-                        SELECT CAST(json_agg(o.id ORDER BY o.option_order, o.id) AS text)
+                        SELECT CAST(json_agg(o.id ORDER BY o.option_order) AS text)
                         FROM quiz_slide_question_options o
                         LEFT JOIN rich_text_data o_text_rt ON o_text_rt.id = o.text_id
                         WHERE o.quiz_slide_question_id = :q
@@ -1526,6 +1525,26 @@ class LearnerQuizAttemptPostgresTest {
         } finally {
             jdbc.execute("DROP INDEX IF EXISTS test_option_by_question");
         }
+    }
+
+    @Test
+    @DisplayName("a saved order wins over row order, in every read that resolves a positional key")
+    void savedOrderWinsOverRowOrder() {
+        String q4 = question("MCQS", "{\"correctAnswers\":[0]}", "Q four", null, 4, null, null);
+        List<String> saved = List.of("C-" + q4, "A-" + q4, "B-" + q4);
+        for (int i = saved.size() - 1; i >= 0; i--) {
+            option(q4, saved.get(i), "Option " + i);
+            jdbc.update("UPDATE quiz_slide_question_options SET option_order = ? WHERE id = ?", i, saved.get(i));
+        }
+
+        assertThat(repository.findOptions(quiz, "en").stream().filter(o -> o.getQuestionId().equals(q4))
+                .map(LearnerQuizAttemptRepository.QuizOptionRow::getOptionId).toList()).isEqualTo(saved);
+        tx.executeWithoutResult(s -> {
+            assertThat(optionRepository.findByQuizSlideQuestionId(q4).stream().map(o -> o.getId()).toList())
+                    .isEqualTo(saved);
+            assertThat(questionRepository.findById(q4).orElseThrow().getQuizSlideQuestionOptions().stream()
+                    .map(o -> o.getId()).toList()).isEqualTo(saved);
+        });
     }
 
     // ---------------------------------------------------------------- who keeps answers

@@ -647,7 +647,7 @@ public interface ModuleChapterMappingRepository extends JpaRepository<ModuleChap
                                                                                                     'text', CASE WHEN o.text_id IS NOT NULL THEN json_build_object('id', o_text_rt.id, 'type', o_text_rt.type, 'content', o_text_rt.content) ELSE NULL END,
                                                                                                     'explanation_text_data', CASE WHEN o.explanation_text_id IS NOT NULL THEN json_build_object('id', o_exp_rt.id, 'type', o_exp_rt.type, 'content', o_exp_rt.content) ELSE NULL END
                                                                                                 )
-                                                                                                ORDER BY o.option_order, o.id
+                                                                                                ORDER BY o.option_order
                                                                                             )
                                                                                             FROM quiz_slide_question_options o
                                                                                             LEFT JOIN rich_text_data o_text_rt ON o_text_rt.id = o.text_id

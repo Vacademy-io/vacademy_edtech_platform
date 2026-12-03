@@ -33,7 +33,7 @@ public class QuizSlideQuestionOption {
 
     private String mediaId;
 
-    /** Position within the question, from 0. Taken from the list the author saved. */
+    /** Position within the question, from 0, taken from the list the author saved. Null until then. */
     @Column(name = "option_order")
     private Integer optionOrder;
 
