@@ -1318,6 +1318,8 @@
     "panelStyleHint": "Panneau = cartes divisées à en-tête teinté. Sur chaque carte, définissez un badge et une couleur/style d'en-tête ci-dessous.",
     "textAlignment": "Alignement du texte",
     "iconSize": "Taille de l'icône",
+    "dragHandle": "Glissez pour déplacer la carte {{n}} (ou appuyez sur ↑ / ↓)",
+    "position": "Position de la carte {{n}} : saisissez un numéro puis Entrée pour la déplacer",
     "featuresCount": "Fonctionnalités ({{count}})",
     "featureN": "Fonctionnalité {{n}}",
     "iconPlaceholder": "Icône (emoji ou texte)",
