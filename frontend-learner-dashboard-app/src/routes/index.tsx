@@ -1,5 +1,5 @@
 import { createFileRoute, Navigate, redirect } from "@tanstack/react-router";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { DashboardLoader } from "@/components/core/dashboard-loader";
 import RootNotFoundComponent from "@/components/core/default-not-found";
 import { useDomainRouting } from "@/hooks/use-domain-routing";
@@ -8,12 +8,9 @@ import { shouldHidePaidPurchaseUI } from "@/utils/ios-iap-compliance";
 import { hasActiveLearnerSession } from "@/lib/auth/sessionUtility";
 import { CatalogueTagContext } from "./$tagName/-components/CatalogueTagContext";
 import { retainSiteLanguage } from "./$tagName/-utils/catalogue-route-search";
+import { lazyNamed } from "@/lib/lazy-named";
 
-const CourseCataloguePage = lazy(() =>
-  import("./$tagName/-components/CourseCataloguePage").then((m) => ({
-    default: m.CourseCataloguePage,
-  })),
-);
+const CourseCataloguePage = lazyNamed(() => import("./$tagName/-components/CourseCataloguePage"), "CourseCataloguePage");
 
 /**
  * The site root.

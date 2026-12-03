@@ -9,17 +9,14 @@ import { CommerceRouteGate } from "./-components/commerce/route-gate";
 import { PageAliasRedirect, looksLikeCourseIdSegment } from "./-utils/catalogue-page-routes";
 import { DashboardLoader } from "@/components/core/dashboard-loader";
 import RootNotFoundComponent from "@/components/core/default-not-found";
-import { useEffect, useState, lazy, Suspense } from "react";
+import { useEffect, useState, Suspense } from "react";
 import { shouldHidePaidPurchaseUI } from "@/utils/ios-iap-compliance";
 import { hasActiveLearnerSession } from "@/lib/auth/sessionUtility";
+import { lazyNamed } from "@/lib/lazy-named";
 
 // Code-split the catalogue render tree (JsonRenderer + all section components +
 // lead/intro modals) so it loads only when a catalogue route is visited.
-const CourseCataloguePage = lazy(() =>
-  import("./-components/CourseCataloguePage").then((m) => ({
-    default: m.CourseCataloguePage,
-  })),
-);
+const CourseCataloguePage = lazyNamed(() => import("./-components/CourseCataloguePage"), "CourseCataloguePage");
 
 const isPreviewUrl = () =>
   typeof window !== "undefined" &&

@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { FitImage } from "@/components/common/fit-image/FitImage";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "@tanstack/react-router";
@@ -78,6 +78,7 @@ import { ReviewCollector } from "./components/review/ReviewCollector";
 import { JobOpeningsComponent } from "./components/JobOpeningsComponent";
 import { LeadFormComponent } from "./components/LeadFormComponent";
 import { submitWebsiteLead, isSpamSubmission } from "../-utils/website-lead";
+import { lazyNamed } from "@/lib/lazy-named";
 import { emitLeadCaptured } from "../-utils/catalogue-tracking";
 import { useNewsletterSignup } from "./components/newsletter/use-newsletter-signup";
 import { CtaBand } from "./components/promo/CtaBand";
@@ -112,9 +113,7 @@ import { TagFilterCatalog } from "./components/TagFilterCatalog";
 
 // Opt-in section: loaded only by pages that have a learningPath, so every
 // other page (and the logged-in app, which bundles this renderer) skips it.
-const LearningPathComponent = lazy(() =>
-  import("./components/LearningPathComponent").then((m) => ({ default: m.LearningPathComponent })),
-);
+const LearningPathComponent = lazyNamed(() => import("./components/LearningPathComponent"), "LearningPathComponent");
 
 interface JsonRendererProps {
   page: Page;

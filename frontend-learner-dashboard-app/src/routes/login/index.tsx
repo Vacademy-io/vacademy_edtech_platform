@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { LoginForm } from "@/components/common/auth/login/forms/page/login-form";
@@ -12,12 +12,9 @@ import { navigateAfterLogin } from "@/lib/auth/post-login-redirect";
 import { hasArrivalTokens } from "@/lib/auth/arrival-tokens";
 import { getCachedRootCatalogueTag } from "@/services/domain-routing";
 import { CatalogueTagContext } from "../$tagName/-components/CatalogueTagContext";
+import { lazyNamed } from "@/lib/lazy-named";
 
-const CourseCataloguePage = lazy(() =>
-  import("../$tagName/-components/CourseCataloguePage").then((m) => ({
-    default: m.CourseCataloguePage,
-  })),
-);
+const CourseCataloguePage = lazyNamed(() => import("../$tagName/-components/CourseCataloguePage"), "CourseCataloguePage");
 
 export const Route = createFileRoute("/login/")({
   component: RouteComponent,

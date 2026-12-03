@@ -5,7 +5,8 @@
  * hundred bytes and nothing else to the components that use it. A site without a shop never
  * triggers the import of the chunk, so the course pages' bundle does not grow.
  */
-import React, { Suspense, lazy } from 'react';
+import React, { Suspense } from 'react';
+import { lazyNamed } from '@/lib/lazy-named';
 import { RouteMatcher } from '../../-services/route-matcher';
 import { categoryBarOn, categoryBarPhotosOn, isCommerceEnabled, parseCommerceConfig } from './config';
 import { bannerBox, ratioCss } from './logic/banner-box';
@@ -13,9 +14,9 @@ import { commercePageKey, siteSegments } from './routes';
 
 const entry = () => import('./entry');
 
-const LazyCommerceSection = lazy(() => entry().then((m) => ({ default: m.CommerceSection })));
-const LazyCommerceHeaderSlot = lazy(() => entry().then((m) => ({ default: m.CommerceHeaderSlot })));
-const LazyCommerceHeaderRow = lazy(() => entry().then((m) => ({ default: m.CommerceHeaderRow })));
+const LazyCommerceSection = lazyNamed(entry, 'CommerceSection');
+const LazyCommerceHeaderSlot = lazyNamed(entry, 'CommerceHeaderSlot');
+const LazyCommerceHeaderRow = lazyNamed(entry, 'CommerceHeaderRow');
 
 interface SiteProps {
     instituteId: string;

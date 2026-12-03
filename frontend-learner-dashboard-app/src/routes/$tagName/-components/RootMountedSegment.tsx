@@ -1,19 +1,14 @@
-import React, { lazy, Suspense, useEffect, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import { useSearch } from "@tanstack/react-router";
 import { DashboardLoader } from "@/components/core/dashboard-loader";
 import { CourseCatalogueService } from "../-services/course-catalogue-service";
 import { RouteMatcher } from "../-services/route-matcher";
 import { CatalogueTagContext } from "./CatalogueTagContext";
 import type { CourseCatalogueData } from "../-types/course-catalogue-types";
+import { lazyNamed } from "@/lib/lazy-named";
 
-const CourseCataloguePage = lazy(() =>
-  import("./CourseCataloguePage").then((m) => ({ default: m.CourseCataloguePage })),
-);
-const CourseDetailsPage = lazy(() =>
-  import("../$courseId/-components/CourseDetailsPage").then((m) => ({
-    default: m.CourseDetailsPage,
-  })),
-);
+const CourseCataloguePage = lazyNamed(() => import("./CourseCataloguePage"), "CourseCataloguePage");
+const CourseDetailsPage = lazyNamed(() => import("../$courseId/-components/CourseDetailsPage"), "CourseDetailsPage");
 
 const looksLikeCourseId = (segment: string) =>
   /^\d+$/.test(segment) ||
