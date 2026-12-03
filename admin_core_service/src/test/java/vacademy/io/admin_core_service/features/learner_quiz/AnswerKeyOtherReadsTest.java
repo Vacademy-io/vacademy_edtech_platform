@@ -123,7 +123,8 @@ class AnswerKeyOtherReadsTest {
     }
 
     @ParameterizedTest
-    @ValueSource(classes = { SlideRepository.class, ModuleChapterMappingRepository.class })
+    @ValueSource(classes = { SlideRepository.class, ModuleChapterMappingRepository.class,
+            QuizResultsRepository.class })
     @DisplayName("every slide read sorts quiz options by the saved order alone, so unsaved ones stay put")
     void slideReadsListOptionsInSavedOrder(Class<?> repository) {
         int found = 0;
