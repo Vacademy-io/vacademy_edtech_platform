@@ -54,6 +54,7 @@ CREATE TABLE IF NOT EXISTS quiz_slide_question (
   "can_skip" boolean DEFAULT true,
   "marks" numeric DEFAULT NULL::numeric,
   "negative_marking" numeric DEFAULT NULL::numeric,
+  "evaluation_secret_json" text,
   PRIMARY KEY (id)
 );
 
@@ -63,6 +64,7 @@ CREATE TABLE IF NOT EXISTS quiz_slide_question_options (
   "text_id" varchar,
   "explanation_text_id" varchar,
   "media_id" varchar,
+  "option_order" integer,
   "created_on" timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
   "updated_on" timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id)
