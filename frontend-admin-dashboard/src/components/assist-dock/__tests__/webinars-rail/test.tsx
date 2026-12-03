@@ -116,50 +116,49 @@ afterEach(() => {
     vi.useRealTimers();
 });
 
+/** The blinking light on a button: the fading ring and the dot that dims and brightens. */
+function light(el: HTMLElement) {
+    const root = el.querySelector('[data-upcoming-light]');
+    if (!root) return null;
+    return {
+        ring: !!root.querySelector('.animate-ping'),
+        dot: !!root.querySelector('.animate-pulse'),
+    };
+}
+
 describe('Webinars rail button', () => {
-    it('glows and counts down while a webinar is coming up', () => {
+    it('blinks and counts down while a webinar is coming up', () => {
         state.rows = [PAST, NEXT];
         renderDock();
         const button = screen.getByRole('button', { name: upcomingAria('6d 23h') });
         expect(button.textContent).toBe(`${copy.webinars}6d 23h`);
-        expect(button.querySelector('[data-pulse]')?.getAttribute('data-pulse')).toBe('true');
+        expect(light(button)).toEqual({ ring: true, dot: true });
         expect(screen.queryByTestId('live-dot')).toBeNull();
     });
 
-    it('stops pulsing (steady light) once the admin opens Webinars, and remembers it', () => {
+    it('keeps blinking after the admin opens Webinars', () => {
         state.rows = [NEXT];
-        const { unmount } = renderDock();
+        renderDock();
         fireEvent.click(screen.getByRole('button', { name: upcomingAria('6d 23h') }));
         expect(useAssistDock.getState().panel).toBe('webinars');
         const button = screen.getByRole('button', { name: upcomingAria('6d 23h') });
-        expect(button.querySelector('[data-pulse]')?.getAttribute('data-pulse')).toBe('false');
-
-        // Next page load: still seen.
-        unmount();
-        renderDock();
-        expect(
-            screen
-                .getByRole('button', { name: upcomingAria('6d 23h') })
-                .querySelector('[data-pulse]')
-                ?.getAttribute('data-pulse')
-        ).toBe('false');
+        expect(light(button)).toEqual({ ring: true, dot: true });
     });
 
-    it('pulses again in the last hour, even if it was seen', () => {
-        localStorage.setItem('webinarUpcomingSeenId', 'soon');
+    it('counts down in minutes in the last hour', () => {
         state.rows = [SOON];
         renderDock();
         const button = screen.getByRole('button', { name: upcomingAria('30m') });
         expect(button.textContent).toBe(`${copy.webinars}30m`);
-        expect(button.querySelector('[data-pulse]')?.getAttribute('data-pulse')).toBe('true');
+        expect(light(button)).toEqual({ ring: true, dot: true });
     });
 
-    it('a newly added webinar pulses even after an older one was seen', () => {
-        localStorage.setItem('webinarUpcomingSeenId', 'an-older-webinar');
+    it('colours the countdown with the themed primary shade', () => {
+        // Preset institute themes set primary-50…500 only; a 600 here stayed the default orange.
         state.rows = [NEXT];
         renderDock();
-        const button = screen.getByRole('button', { name: upcomingAria('6d 23h') });
-        expect(button.querySelector('[data-pulse]')?.getAttribute('data-pulse')).toBe('true');
+        const countdown = screen.getByText('6d 23h');
+        expect(countdown.className).toContain('text-primary-500');
     });
 
     it('swaps the light and countdown for LIVE once the webinar starts', () => {
@@ -167,7 +166,7 @@ describe('Webinars rail button', () => {
         renderDock();
         const button = screen.getByRole('button', { name: copy.webinarLiveAria });
         expect(button.textContent).toBe(copy.webinarLive);
-        expect(button.querySelector('[data-pulse]')).toBeNull();
+        expect(light(button)).toBeNull();
         expect(screen.getByTestId('live-dot')).toBeTruthy();
     });
 
@@ -176,14 +175,14 @@ describe('Webinars rail button', () => {
         renderDock();
         const button = screen.getByRole('button', { name: copy.webinars });
         expect(button.textContent).toBe(copy.webinars);
-        expect(button.querySelector('[data-pulse]')).toBeNull();
+        expect(light(button)).toBeNull();
     });
 
-    it('shows the light on the collapsed pull-tab too', () => {
+    it('shows the blinking light on the collapsed pull-tab too', () => {
         state.rows = [NEXT];
         useAssistDock.setState({ minimized: true });
         renderDock();
         const tab = screen.getByRole('button', { name: copy.expandGuidesAndSupport });
-        expect(tab.querySelector('[data-pulse]')?.getAttribute('data-pulse')).toBe('true');
+        expect(light(tab)).toEqual({ ring: true, dot: true });
     });
 });
