@@ -38,6 +38,7 @@ import {
   markLoginCodeLanding,
   setRootSiteServed,
   shouldServeRootSiteToSignedIn,
+  shouldServeRootSiteToVisitor,
   useRootSiteServed,
 } from "@/lib/auth/root-site-for-signed-in";
 import { getSubdomain } from "@/helpers/helper";
@@ -1303,8 +1304,19 @@ export const Route = createRootRouteWithContext<{
           // (routes/index.tsx) — bouncing to "/<tag>" is exactly what that
           // flag exists to stop. resolveDomainRouting has already cached the
           // tag for the route component and every link builder.
-          if ((domainRoutingResult.rootCatalogueTag || "").trim()) {
+          if (
+            shouldServeRootSiteToVisitor({
+              rootCatalogueTag: domainRoutingResult.rootCatalogueTag,
+              appShell: isAppShell(),
+            })
+          ) {
             return;
+          }
+          // The app shell on such a host: a logged-out learner opens the app
+          // at "/" and must land on login, never on the website (whose tag is
+          // what the wildcard row's `redirect` would point at).
+          if ((domainRoutingResult.rootCatalogueTag || "").trim()) {
+            throw redirect({ to: "/login" as never });
           }
           // API returned valid institute data, use the redirect field from API response
           const redirectPath = domainRoutingResult.redirect || "/courses";
