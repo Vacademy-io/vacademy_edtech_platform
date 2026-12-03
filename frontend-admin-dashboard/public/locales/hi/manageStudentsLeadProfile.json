@@ -101,5 +101,12 @@
         "statusUpdateFailed": "लीड स्थिति अपडेट करने में विफल",
         "leadTierSetTo": "लीड स्तर {{tier}} पर सेट किया गया",
         "tierUpdateFailed": "लीड स्तर अपडेट करने में विफल"
+    },
+    "subTabs": {
+        "details": "विवरण",
+        "activity": "गतिविधि",
+        "calls": "कॉल",
+        "journey": "यात्रा",
+        "campaigns": "अभियान"
     }
 }

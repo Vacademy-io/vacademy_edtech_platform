@@ -101,5 +101,12 @@
         "statusUpdateFailed": "Failed to update lead status",
         "leadTierSetTo": "Lead tier set to {{tier}}",
         "tierUpdateFailed": "Failed to update lead tier"
+    },
+    "subTabs": {
+        "details": "Details",
+        "activity": "Activity",
+        "calls": "Calls",
+        "journey": "Journey",
+        "campaigns": "Campaigns"
     }
 }

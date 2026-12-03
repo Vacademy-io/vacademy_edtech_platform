@@ -25,6 +25,7 @@ import {
     useLeadAttributeFields,
 } from '@/components/shared/leads/lead-attribute-fields';
 import { cn } from '@/lib/utils';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { AssignCounselorToLeadDialog } from '@/components/shared/assign-counselor-to-lead-dialog';
 import { LeadCallHistory, LeadCallIntelligenceSummary } from '@/components/shared/leads';
 import { useAdmissionCourseGuard } from '@/components/shared/leads/admission-course-guard';
@@ -230,19 +231,6 @@ function formatDate(iso: string | null | undefined): string {
         month: 'short',
         year: 'numeric',
     });
-}
-
-function buildStatusLabel(t: TFunction) {
-    return function statusLabel(status: string): { label: string; className: string } {
-        switch (status) {
-            case 'CONVERTED':
-                return { label: t('status.converted'), className: 'bg-green-100 text-green-700' };
-            case 'LOST':
-                return { label: t('status.lost'), className: 'bg-red-100 text-red-700' };
-            default:
-                return { label: t('status.lead'), className: 'bg-blue-100 text-blue-700' };
-        }
-    };
 }
 
 function sourceLabel(source: string | null): string {
@@ -1261,9 +1249,13 @@ function CrossStageTimeline({
 
 interface StudentLeadProfileProps {
     userId: string;
+    /** Form answers / attribution, shown first on the Details sub-tab. */
+    details?: ReactNode;
+    /** Meetings list, shown on the Activity sub-tab. */
+    meetings?: ReactNode;
 }
 
-export function StudentLeadProfile({ userId }: StudentLeadProfileProps) {
+export function StudentLeadProfile({ userId, details, meetings }: StudentLeadProfileProps) {
     const { t } = useTranslation('manageStudentsLeadProfile');
     const instituteId = getCurrentInstituteId() ?? '';
     const queryClient = useQueryClient();
@@ -1347,6 +1339,7 @@ export function StudentLeadProfile({ userId }: StudentLeadProfileProps) {
     if (isError || !profile) {
         return (
             <div className="flex flex-col gap-6">
+                {details}
                 <div className="flex flex-col items-center gap-3 rounded-xl border-2 border-dashed border-neutral-200 bg-neutral-50/50 py-10 text-center">
                     <ChartBar weight="fill" className="size-10 text-neutral-300" />
                     <p className="text-sm font-medium text-neutral-500">
@@ -1354,6 +1347,7 @@ export function StudentLeadProfile({ userId }: StudentLeadProfileProps) {
                     </p>
                     <p className="text-xs text-neutral-400">{t('profile.noProfileHint')}</p>
                 </div>
+                {meetings}
                 {/* Still show audience list and note form even without a lead profile */}
                 <AudienceListSection userId={userId} />
                 <AddNoteForm userId={userId} audienceResponseId={effectiveResponseId} />
@@ -1361,50 +1355,84 @@ export function StudentLeadProfile({ userId }: StudentLeadProfileProps) {
         );
     }
 
-    const { label: sLabel, className: sClass } = buildStatusLabel(t)(profile.conversion_status);
     const isConverted = profile.conversion_status === 'CONVERTED';
+    const currentStatus = leadStatuses.find((s) => s.status_key === profile.conversion_status);
 
     return (
-        <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-4">
             {admissionDialog}
-            <LeadMergeSection userId={userId} />
-            {/* ── Score + Tier control ── */}
-            <div className="rounded-xl border border-neutral-100 bg-gradient-to-r from-neutral-50 to-white p-4">
-                <div className="flex items-center justify-between">
-                    <div>
-                        <p className="mb-1 text-xs text-muted-foreground">
-                            {t('profile.leadInterestScore')}
-                        </p>
+
+            {/* ── Summary: the four things a counsellor changes most — always visible ── */}
+            <div className="flex flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
                         <LeadScoreBadge
                             score={profile.best_score}
                             tier={profile.lead_tier}
                             size="md"
                         />
                         {profile.last_calculated_at && (
-                            <p
-                                className="mt-1 text-caption text-neutral-400"
+                            <span
+                                className="text-caption text-neutral-400"
                                 title={new Date(profile.last_calculated_at).toLocaleString()}
                             >
-                                {t('profile.lastCalculatedLabel')}{' '}
                                 {format(new Date(profile.last_calculated_at), 'MMM d, h:mm a')}
-                            </p>
-                        )}
-                        {profile.best_score_response_id && (
-                            <>
-                                <ManualScoreEditor responseId={profile.best_score_response_id} />
-                                <ScoreBreakdownPanel responseId={profile.best_score_response_id} />
-                            </>
+                            </span>
                         )}
                     </div>
-                    <span className={`rounded-full px-3 py-1 text-xs font-medium ${sClass}`}>
-                        {sLabel}
-                    </span>
+                    {/* Dropdown instead of a wall of chips — there can be dozens of
+                        statuses. Selecting one updates the lead status immediately. */}
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <button
+                                type="button"
+                                disabled={changingStatus}
+                                aria-label={t('profile.leadStatus')}
+                                className="flex min-w-0 max-w-full items-center gap-2 rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-sm font-medium text-neutral-700 transition-colors hover:border-neutral-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 disabled:cursor-not-allowed disabled:opacity-60"
+                            >
+                                {currentStatus && (
+                                    <span
+                                        className="size-2 shrink-0 rounded-full"
+                                        // Status colour is arbitrary user-picked hex.
+                                        style={{ backgroundColor: currentStatus.color }}
+                                    />
+                                )}
+                                <span className="truncate">
+                                    {currentStatus?.label ?? t('profile.selectStatus')}
+                                </span>
+                                <CaretDown className="size-4 shrink-0 text-neutral-400" />
+                            </button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="max-h-72 w-64 overflow-y-auto">
+                            <DropdownMenuRadioGroup
+                                value={profile.conversion_status ?? ''}
+                                onValueChange={(v) => void pickStatus(v)}
+                            >
+                                {leadStatuses.map((s) => (
+                                    <DropdownMenuRadioItem
+                                        key={s.id}
+                                        value={s.status_key}
+                                        className="gap-2"
+                                    >
+                                        <span
+                                            className="size-2 shrink-0 rounded-full"
+                                            // Status colour is arbitrary user-picked hex.
+                                            style={{ backgroundColor: s.color }}
+                                        />
+                                        {s.label}
+                                    </DropdownMenuRadioItem>
+                                ))}
+                            </DropdownMenuRadioGroup>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
                 </div>
-                <div className="mt-3 border-t border-neutral-100 pt-3">
-                    <p className="mb-1.5 text-xs text-muted-foreground">
-                        {t('profile.setTier', { tier: terminology.tier })}
-                    </p>
-                    <div className="flex flex-wrap gap-1.5">
+
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-neutral-100 pt-3">
+                    <div
+                        className="flex flex-wrap items-center gap-1.5"
+                        role="group"
+                        aria-label={t('profile.setTier', { tier: terminology.tier })}
+                    >
                         {tierCatalog.tiers.map((tier) => {
                             // Explicit override wins, else the institute's score bands.
                             const isActive =
@@ -1415,6 +1443,7 @@ export function StudentLeadProfile({ userId }: StudentLeadProfileProps) {
                                     key={tier.tier_key}
                                     onClick={() => changeTier(tier.tier_key)}
                                     disabled={changingTier}
+                                    aria-pressed={isActive}
                                     // Inline style: tier colour is admin-picked hex (no design token).
                                     style={
                                         isActive
@@ -1424,11 +1453,11 @@ export function StudentLeadProfile({ userId }: StudentLeadProfileProps) {
                                               }
                                             : undefined
                                     }
-                                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-medium transition-all ${
-                                        isActive
-                                            ? ''
-                                            : 'bg-neutral-50 text-neutral-500 hover:bg-neutral-100'
-                                    }`}
+                                    className={cn(
+                                        'inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition-all',
+                                        !isActive &&
+                                            'bg-neutral-50 text-neutral-500 hover:bg-neutral-100'
+                                    )}
                                 >
                                     <span
                                         className="size-1.5 rounded-full"
@@ -1439,152 +1468,39 @@ export function StudentLeadProfile({ userId }: StudentLeadProfileProps) {
                             );
                         })}
                     </div>
-                </div>
-            </div>
-
-            {/* ── Stat grid ── */}
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <StatCard
-                    icon={<Megaphone size={18} />}
-                    label={t('profile.campaigns')}
-                    value={profile.campaign_count}
-                />
-                <StatCard
-                    icon={<Lightning size={18} />}
-                    label={t('profile.timelineEvents')}
-                    value={profile.total_timeline_events}
-                />
-                <StatCard
-                    icon={<CalendarCheck size={18} />}
-                    label={t('profile.demoAttendance')}
-                    value={profile.demo_attendance_count}
-                />
-                <StatCard
-                    icon={<ChartBar size={18} />}
-                    label={t('profile.bestSource')}
-                    value={sourceLabel(profile.best_source_type)}
-                />
-            </div>
-
-            {/* ── Dates ── */}
-            <div className="space-y-2 rounded-xl border border-neutral-100 bg-neutral-50 p-3 text-sm">
-                <div className="flex justify-between">
-                    <span className="text-muted-foreground">{t('profile.lastActivity')}</span>
-                    <span className="font-medium">{formatDate(profile.last_activity_at)}</span>
-                </div>
-                <div className="flex justify-between">
-                    <span className="text-muted-foreground">{t('profile.leadSince')}</span>
-                    <span className="font-medium">{formatDate(profile.created_at)}</span>
+                    <button
+                        type="button"
+                        onClick={() => setShowAssignCounselor(true)}
+                        title={
+                            profile.assigned_counselor_name
+                                ? t('profile.reassign')
+                                : t('profile.assignCounselorPrompt')
+                        }
+                        className="flex min-w-0 items-center gap-1.5 rounded-lg px-2 py-1 text-xs text-neutral-600 transition-colors hover:bg-neutral-50 hover:text-primary-600"
+                    >
+                        {profile.assigned_counselor_name ? (
+                            <>
+                                <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary-100 text-caption font-semibold text-primary-700">
+                                    {profile.assigned_counselor_name[0]?.toUpperCase()}
+                                </span>
+                                <span className="truncate font-medium">
+                                    {profile.assigned_counselor_name}
+                                </span>
+                            </>
+                        ) : (
+                            <>
+                                <User className="size-4 shrink-0" />
+                                <span className="truncate">
+                                    {t('profile.assignCounselorPrompt')}
+                                </span>
+                            </>
+                        )}
+                    </button>
                 </div>
                 {isConverted && (
-                    <div className="flex justify-between">
-                        <span className="text-muted-foreground">{t('profile.convertedOn')}</span>
-                        <span className="font-medium text-green-700">
-                            {formatDate(profile.converted_at)}
-                        </span>
-                    </div>
-                )}
-                <div className="flex justify-between">
-                    <span className="text-muted-foreground">{t('profile.scoreUpdated')}</span>
-                    <span className="font-medium">{formatDate(profile.last_calculated_at)}</span>
-                </div>
-            </div>
-
-            {/* ── Status control ── */}
-            <div className="rounded-xl border border-neutral-100 bg-neutral-50 p-3">
-                <p className="mb-2 text-xs text-muted-foreground">{t('profile.leadStatus')}</p>
-                {(() => {
-                    // Dropdown instead of a wall of chips — there can be dozens of
-                    // statuses. Selecting one updates the lead status immediately.
-                    const current = leadStatuses.find(
-                        (s) => s.status_key === profile.conversion_status
-                    );
-                    return (
-                        <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                                <button
-                                    type="button"
-                                    disabled={changingStatus}
-                                    className="flex w-full items-center justify-between gap-2 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm font-medium text-neutral-700 transition-colors hover:border-neutral-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 disabled:cursor-not-allowed disabled:opacity-60"
-                                >
-                                    <span className="flex min-w-0 items-center gap-2">
-                                        {current && (
-                                            <span
-                                                className="size-2 shrink-0 rounded-full"
-                                                // Status colour is arbitrary user-picked hex.
-                                                style={{ backgroundColor: current.color }}
-                                            />
-                                        )}
-                                        <span className="truncate">
-                                            {current?.label ?? t('profile.selectStatus')}
-                                        </span>
-                                    </span>
-                                    <CaretDown className="size-4 shrink-0 text-neutral-400" />
-                                </button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent
-                                align="start"
-                                className="max-h-72 w-64 overflow-y-auto"
-                            >
-                                <DropdownMenuRadioGroup
-                                    value={profile.conversion_status ?? ''}
-                                    onValueChange={(v) => void pickStatus(v)}
-                                >
-                                    {leadStatuses.map((s) => (
-                                        <DropdownMenuRadioItem
-                                            key={s.id}
-                                            value={s.status_key}
-                                            className="gap-2"
-                                        >
-                                            <span
-                                                className="size-2 shrink-0 rounded-full"
-                                                // Status colour is arbitrary user-picked hex.
-                                                style={{ backgroundColor: s.color }}
-                                            />
-                                            {s.label}
-                                        </DropdownMenuRadioItem>
-                                    ))}
-                                </DropdownMenuRadioGroup>
-                            </DropdownMenuContent>
-                        </DropdownMenu>
-                    );
-                })()}
-                {isConverted && (
-                    <p className="mt-2 text-caption text-green-600">
+                    <p className="text-caption text-success-600">
                         {t('profile.scoreFrozenWhileConverted')}
                     </p>
-                )}
-            </div>
-
-            {/* ── Assigned Counselor ── */}
-            <div className="rounded-xl border border-neutral-100 bg-neutral-50 p-3">
-                <p className="mb-1.5 text-xs text-muted-foreground">
-                    {t('profile.assignedCounselor')}
-                </p>
-                {profile.assigned_counselor_name ? (
-                    <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                            <div className="flex size-7 items-center justify-center rounded-full bg-primary-100 text-xs font-semibold text-primary-700">
-                                {profile.assigned_counselor_name[0]?.toUpperCase()}
-                            </div>
-                            <span className="text-sm font-medium text-neutral-800">
-                                {profile.assigned_counselor_name}
-                            </span>
-                        </div>
-                        <button
-                            onClick={() => setShowAssignCounselor(true)}
-                            className="text-caption text-neutral-400 hover:text-primary-600"
-                        >
-                            {t('profile.reassign')}
-                        </button>
-                    </div>
-                ) : (
-                    <button
-                        onClick={() => setShowAssignCounselor(true)}
-                        className="flex w-full items-center justify-center gap-1.5 rounded-lg border-2 border-dashed border-neutral-200 py-2 text-xs text-neutral-500 hover:border-primary-300 hover:text-primary-600"
-                    >
-                        {t('profile.assignCounselorPrompt')}
-                    </button>
                 )}
             </div>
 
@@ -1598,38 +1514,126 @@ export function StudentLeadProfile({ userId }: StudentLeadProfileProps) {
                 />
             )}
 
-            {/* ── Linked Campaigns ── */}
-            <AudienceListSection userId={userId} />
+            {/* ── Sub-tabs: one job per tab instead of one long scroll.
+                Radix unmounts inactive tabs, so calls / journey fetch only when opened. ── */}
+            <Tabs defaultValue="details" className="flex flex-col gap-3">
+                <TabsList className="grid h-auto w-full grid-cols-5">
+                    <TabsTrigger value="details" className="px-1 text-xs">
+                        {t('subTabs.details')}
+                    </TabsTrigger>
+                    <TabsTrigger value="activity" className="px-1 text-xs">
+                        {t('subTabs.activity')}
+                    </TabsTrigger>
+                    <TabsTrigger value="calls" className="px-1 text-xs">
+                        {t('subTabs.calls')}
+                    </TabsTrigger>
+                    <TabsTrigger value="journey" className="px-1 text-xs">
+                        {t('subTabs.journey')}
+                    </TabsTrigger>
+                    <TabsTrigger value="campaigns" className="px-1 text-xs">
+                        {t('subTabs.campaigns')}
+                    </TabsTrigger>
+                </TabsList>
 
-            {/* ── Follow-ups ── */}
-            {effectiveResponseId && (
-                <FollowUpsWidget audienceResponseId={effectiveResponseId} userId={userId} />
-            )}
+                {/* Details: who they are, where they came from, the numbers. */}
+                <TabsContent value="details" className="mt-0 flex flex-col gap-4">
+                    {details}
 
-            {/* ── Freebies taken from the website (self-hides when none) ── */}
-            <LeadFreebiesWidget userId={userId} />
+                    <div className="grid grid-cols-2 gap-2">
+                        <StatCard
+                            icon={<Megaphone size={18} />}
+                            label={t('profile.campaigns')}
+                            value={profile.campaign_count}
+                        />
+                        <StatCard
+                            icon={<Lightning size={18} />}
+                            label={t('profile.timelineEvents')}
+                            value={profile.total_timeline_events}
+                        />
+                        <StatCard
+                            icon={<CalendarCheck size={18} />}
+                            label={t('profile.demoAttendance')}
+                            value={profile.demo_attendance_count}
+                        />
+                        <StatCard
+                            icon={<ChartBar size={18} />}
+                            label={t('profile.bestSource')}
+                            value={sourceLabel(profile.best_source_type)}
+                        />
+                    </div>
 
-            {/* ── Add Note / Log Activity ── */}
-            <AddNoteForm userId={userId} audienceResponseId={effectiveResponseId} />
+                    <dl className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-xl border border-neutral-100 bg-neutral-50 p-3 text-sm">
+                        <div>
+                            <dt className="text-xs text-muted-foreground">
+                                {t('profile.lastActivity')}
+                            </dt>
+                            <dd className="font-medium">{formatDate(profile.last_activity_at)}</dd>
+                        </div>
+                        <div>
+                            <dt className="text-xs text-muted-foreground">
+                                {t('profile.leadSince')}
+                            </dt>
+                            <dd className="font-medium">{formatDate(profile.created_at)}</dd>
+                        </div>
+                        <div>
+                            <dt className="text-xs text-muted-foreground">
+                                {t('profile.scoreUpdated')}
+                            </dt>
+                            <dd className="font-medium">
+                                {formatDate(profile.last_calculated_at)}
+                            </dd>
+                        </div>
+                        {isConverted && (
+                            <div>
+                                <dt className="text-xs text-muted-foreground">
+                                    {t('profile.convertedOn')}
+                                </dt>
+                                <dd className="font-medium text-success-700">
+                                    {formatDate(profile.converted_at)}
+                                </dd>
+                            </div>
+                        )}
+                    </dl>
 
-            {/* ── Call History ──
-                Mounted only when this tab is open, so the call list is fetched
-                lazily; recording URLs resolve on first Play click. */}
-            <div className="flex flex-col gap-3">
-                <div className="flex items-center gap-2">
-                    <div className="h-3.5 w-1 rounded-full bg-primary-500" />
-                    <h4 className="text-sm font-semibold text-neutral-700">
-                        {t('profile.callHistory')}
-                    </h4>
-                </div>
-                {/* AI rollup across this lead's analyzed calls (self-hides when the
-                    feature is off or the lead has no analyzed calls). */}
-                <LeadCallIntelligenceSummary responseId={effectiveResponseId} />
-                <LeadCallHistory userId={userId} />
-            </div>
+                    {profile.best_score_response_id && (
+                        <div className="flex flex-col gap-1 rounded-xl border border-neutral-100 p-3">
+                            <p className="text-xs text-muted-foreground">
+                                {t('profile.leadInterestScore')}
+                            </p>
+                            <ManualScoreEditor responseId={profile.best_score_response_id} />
+                            <ScoreBreakdownPanel responseId={profile.best_score_response_id} />
+                        </div>
+                    )}
 
-            {/* ── Lead Journey Timeline ── */}
-            <LeadJourneyTimeline userId={userId} responseId={effectiveResponseId} />
+                    <LeadMergeSection userId={userId} />
+                </TabsContent>
+
+                {/* Activity: log what happened, plan what's next. */}
+                <TabsContent value="activity" className="mt-0 flex flex-col gap-4">
+                    <AddNoteForm userId={userId} audienceResponseId={effectiveResponseId} />
+                    {effectiveResponseId && (
+                        <FollowUpsWidget audienceResponseId={effectiveResponseId} userId={userId} />
+                    )}
+                    {meetings}
+                </TabsContent>
+
+                <TabsContent value="calls" className="mt-0 flex flex-col gap-3">
+                    {/* AI rollup across this lead's analyzed calls (self-hides when the
+                        feature is off or the lead has no analyzed calls). */}
+                    <LeadCallIntelligenceSummary responseId={effectiveResponseId} />
+                    <LeadCallHistory userId={userId} />
+                </TabsContent>
+
+                <TabsContent value="journey" className="mt-0">
+                    <LeadJourneyTimeline userId={userId} responseId={effectiveResponseId} />
+                </TabsContent>
+
+                <TabsContent value="campaigns" className="mt-0 flex flex-col gap-4">
+                    <AudienceListSection userId={userId} />
+                    {/* Freebies taken from the website (self-hides when none). */}
+                    <LeadFreebiesWidget userId={userId} />
+                </TabsContent>
+            </Tabs>
         </div>
     );
 }
