@@ -26,6 +26,12 @@ export const SHORT_LINK_SOURCE = {
      * profile's Live Sessions tab. sourceId = institute id, so the whole institute shares one code.
      */
     LIVE_CLASSES_PAGE: 'LIVE_CLASSES_PAGE',
+    /**
+     * A webinar's public registration page, shared by admins with their team (Assist Dock →
+     * Webinars). sourceId = the webinar's live class schedule id, so every admin who shares it
+     * hands out the same code, and a webinar moved to another class gets a new one.
+     */
+    WEBINAR_INVITE: 'WEBINAR_INVITE',
 } as const;
 
 export interface GetOrCreateShortLinkRequest {
