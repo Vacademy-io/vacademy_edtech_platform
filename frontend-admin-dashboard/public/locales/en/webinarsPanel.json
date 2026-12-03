@@ -20,5 +20,13 @@
     "retry": "Try again",
     "notStarted": "The webinar hasn't started yet. Try again in a moment.",
     "ended": "This webinar has ended.",
-    "joinFailed": "Couldn't join the webinar. Try again."
+    "joinFailed": "Couldn't join the webinar. Try again.",
+    "details": "Open details for {{title}}",
+    "startsInLabel": "Starts in",
+    "days": "Days",
+    "hours": "Hours",
+    "mins": "Mins",
+    "secs": "Secs",
+    "start": "Start",
+    "end": "End"
 }

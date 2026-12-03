@@ -20,5 +20,13 @@
     "retry": "Réessayer",
     "notStarted": "Le webinaire n'a pas encore commencé. Réessayez dans un instant.",
     "ended": "Ce webinaire est terminé.",
-    "joinFailed": "Impossible de rejoindre le webinaire. Réessayez."
+    "joinFailed": "Impossible de rejoindre le webinaire. Réessayez.",
+    "details": "Ouvrir les détails de {{title}}",
+    "startsInLabel": "Commence dans",
+    "days": "Jours",
+    "hours": "Heures",
+    "mins": "Min",
+    "secs": "Sec",
+    "start": "Début",
+    "end": "Fin"
 }
