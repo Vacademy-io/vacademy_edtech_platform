@@ -397,22 +397,30 @@ public interface QuizResultsRepository extends JpaRepository<ActivityLog, String
                                               @Param("includeText") boolean includeText);
 
     /**
-     * Options for those questions, in saved order, or by creation for options saved before
-     * {@code option_order} existed. The order matters: the
-     * AI-authoring path still writes answer keys as positional indices, and
-     * {@code AutoEvaluationScorer} resolves them against this list - so a different
-     * ordering here would silently mark the wrong option correct.
+     * Options for those questions, in the order the learner slide queries list them. The order
+     * matters twice: it gives the letters shown in the results, and the AI-authoring path still
+     * writes answer keys as positional indices, which {@code AutoEvaluationScorer} resolves
+     * against this list. So the options are read as the slide queries read them, one question
+     * at a time and sorted by {@code option_order} alone. A join over the whole batch with its
+     * own sort would put options saved without that column in a different order.
      */
     @Query(value = """
-            SELECT o.id                     AS optionId,
-                   o.quiz_slide_question_id AS questionId,
-                   CASE WHEN CAST(:includeText AS boolean) THEN txt.content ELSE NULL END AS textContent
+            SELECT listed.value ->> 'id'   AS optionId,
+                   q.id                    AS questionId,
+                   listed.value ->> 'text' AS textContent
             FROM slide s
                 JOIN quiz_slide qz ON qz.id = s.source_id
                 JOIN quiz_slide_question q
                     ON q.quiz_slide_id = qz.id AND COALESCE(q.status, 'ACTIVE') <> 'DELETED'
-                JOIN quiz_slide_question_options o ON o.quiz_slide_question_id = q.id
-                LEFT JOIN rich_text_data txt ON txt.id = o.text_id
+                CROSS JOIN LATERAL json_array_elements(COALESCE((
+                    SELECT json_agg(json_build_object(
+                                'id', o.id,
+                                'text', CASE WHEN CAST(:includeText AS boolean) THEN txt.content ELSE NULL END)
+                            ORDER BY o.option_order)
+                    FROM quiz_slide_question_options o
+                    LEFT JOIN rich_text_data txt ON txt.id = o.text_id
+                    WHERE o.quiz_slide_question_id = q.id
+                ), CAST('[]' AS json))) WITH ORDINALITY AS listed(value, place)
             WHERE s.source_type = 'QUIZ'
               AND COALESCE(s.status, '') <> 'DELETED'
               AND (CAST(:slideId AS text) IS NULL OR s.id = CAST(:slideId AS text))
@@ -422,7 +430,7 @@ public interface QuizResultsRepository extends JpaRepository<ActivityLog, String
                             ON m.chapter_id = cts.chapter_id AND m.status <> 'DELETED'
                     WHERE cts.slide_id = s.id AND cts.status <> 'DELETED'
                       AND m.package_session_id = :batchId)
-            ORDER BY o.quiz_slide_question_id, o.option_order, o.created_on NULLS LAST, o.id
+            ORDER BY q.id, s.id, listed.place
             """, nativeQuery = true)
     List<QuizOptionProjection> getQuestionOptions(@Param("batchId") String batchId,
                                                   @Param("slideId") String slideId,
