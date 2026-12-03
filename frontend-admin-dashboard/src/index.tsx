@@ -57,6 +57,7 @@ import { installChunkErrorHandler } from '@/lib/chunk-reload';
 import { rememberComponentStack } from '@/lib/error-component-stack';
 import { initNative, isNative, getPlatform, shouldForceVimShell, getFlavor } from '@/native';
 import { hostProduct } from '@/lib/product-host';
+import { withinSentryBudget } from '@/lib/sentry-budget';
 
 // Recover stale tabs whose cached chunk URLs 404 after a new deploy.
 // Must run before React renders so failures during the first lazy import
@@ -172,6 +173,8 @@ if (import.meta.env.VITE_ENABLE_SENTRY === 'true') {
             'ChunkLoadError',
         ],
         beforeSend(event) {
+            // Per-tab cap so one noisy bug can't spend the month's quota (lib/sentry-budget).
+            if (!withinSentryBudget(event)) return null;
             try {
                 const token = getTokenFromCookie(TokenKey.accessToken);
                 const tokenData = token ? getTokenDecodedData(token) : undefined;

@@ -44,6 +44,7 @@ import { useInstituteDetailsStore } from "@/stores/study-library/useInstituteDet
 import { Capacitor } from "@capacitor/core";
 import { BASE_URL } from "@/constants/urls";
 import { installLearnerRum, type RumRouter } from "@/lib/perf/learner-rum";
+import { withinSentryBudget } from "@/lib/sentry-budget";
 
 // Recover stale tabs whose cached chunk URLs 404 after a new deploy.
 // Must run before React renders so failures during the first lazy import
@@ -126,6 +127,8 @@ if (import.meta.env.VITE_ENABLE_SENTRY === "true") {
       /Non-Error promise rejection captured with value: Object Not Found Matching Id:\d+, MethodName:\w+, ParamCount:\d+/,
     ],
     beforeSend(event) {
+      // Per-tab cap so one noisy bug can't spend the month's quota (lib/sentry-budget).
+      if (!withinSentryBudget(event)) return null;
       try {
         const token = readAccessTokenSync();
         const tokenData = token ? getTokenDecodedData(token) : undefined;
