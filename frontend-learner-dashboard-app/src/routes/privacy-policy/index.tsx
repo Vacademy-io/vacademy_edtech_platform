@@ -20,7 +20,10 @@ import { useTranslation } from "react-i18next";
 import { Preferences } from "@capacitor/preferences";
 import { z } from "zod";
 import { useDomainRouting } from "@/hooks/use-domain-routing";
-import { peekDomainRouting } from "@/services/domain-routing";
+import { getCachedRootCatalogueTag, peekDomainRouting } from "@/services/domain-routing";
+import { DashboardLoader } from "@/components/core/dashboard-loader";
+import { RootMountedSegment } from "@/routes/$tagName/-components/RootMountedSegment";
+import { isAppShell } from "@/lib/auth/root-site-for-signed-in";
 import {
   APP_PUBLISHER,
   PRIVACY_POLICY_LAST_UPDATED,
@@ -37,8 +40,39 @@ const privacyPolicySearchSchema = z.object({
 
 export const Route = createFileRoute("/privacy-policy/")({
   validateSearch: privacyPolicySearchSchema,
-  component: PrivacyPolicy,
+  component: PrivacyPolicyRoute,
 });
+
+/** The page route this app answers that a site on the host's root may override. */
+const SITE_PRIVACY_PAGE_ROUTE = "privacy-policy";
+
+/**
+ * On a host whose root is an institute site (root_catalogue_tag), the site's
+ * own "privacy-policy" page answers /privacy-policy in a browser, so the
+ * institute's policy lives at the address it links to. Everything else keeps
+ * the platform page exactly as before: any other host, a site without that
+ * page, an explicit ?app= brand (store review links), and the native / PWA app
+ * shell (which never renders the marketing site in-app).
+ */
+function PrivacyPolicyRoute() {
+  const { app: appIdOverride } = Route.useSearch();
+  const domainRouting = useDomainRouting();
+  const rootTag = getCachedRootCatalogueTag();
+
+  if (appIdOverride || !rootTag || isAppShell()) return <PrivacyPolicy />;
+  if (domainRouting.isLoading) return <DashboardLoader />;
+  if (!domainRouting.instituteId) return <PrivacyPolicy />;
+  return (
+    <RootMountedSegment
+      rootTag={rootTag}
+      segment={SITE_PRIVACY_PAGE_ROUTE}
+      instituteId={domainRouting.instituteId}
+      instituteThemeCode={domainRouting.instituteThemeCode}
+      pageOnly
+      fallback={<PrivacyPolicy />}
+    />
+  );
+}
 
 function PrivacyPolicy() {
   const { t, i18n } = useTranslation("miscRoutesB");
