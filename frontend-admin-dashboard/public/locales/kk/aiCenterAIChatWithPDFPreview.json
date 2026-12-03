@@ -1,0 +1,18 @@
+{
+    "failedDialog": {
+        "heading": "Сұрақтарды жүктеу мүмкін болмады",
+        "clickPrefix": "Қайталау үшін",
+        "hereLink": "осында",
+        "retrySuffix": "басыңыз"
+    },
+    "retryButton": {
+        "label": "Қайталау"
+    },
+    "openChatButton": {
+        "label": "Чатты ашу",
+        "loading": "Жүктелуде…"
+    },
+    "toast": {
+        "noDataExists": "Деректер жоқ!"
+    }
+}

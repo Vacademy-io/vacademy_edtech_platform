@@ -1,0 +1,28 @@
+{
+    "instituteLogoAlt": "логотип учреждения",
+    "continueWithGoogle": "Продолжить через Google",
+    "continueWithGithub": "Продолжить через GitHub",
+    "orContinueWith": "или продолжить через",
+    "usernamePlaceholder": "Введите имя пользователя",
+    "usernameLabel": "Имя пользователя",
+    "passwordLabel": "Пароль",
+    "forgotPassword": "Забыли пароль?",
+    "useEmailOtp": "Использовать OTP по почте",
+    "usePhoneOtp": "Использовать OTP по телефону",
+    "loggingIn": "Вход...",
+    "login": "Войти",
+    "noAccount": "Нет аккаунта?",
+    "createOne": "Создать",
+    "termsAndConditions": "Условия использования",
+    "privacyPolicy": "Политика конфиденциальности",
+    "errors": {
+        "accessDeniedTitle": "Доступ запрещён",
+        "studentAccessDenied": "Ученикам не разрешён доступ к админ-порталу. Обратитесь к администратору.",
+        "adminRoleRequired": "Для этого портала нужны права ADMIN. Обратитесь к администратору.",
+        "notAllowedPortal": "Вам не разрешён доступ к этому порталу. Обратитесь к администратору.",
+        "loginFailedRetry": "Не удалось войти. Повторите попытку.",
+        "loginErrorTitle": "Ошибка входа",
+        "invalidCredentials": "Неверные учётные данные",
+        "invalidUsernamePassword": "Неверное имя пользователя или пароль"
+    }
+}

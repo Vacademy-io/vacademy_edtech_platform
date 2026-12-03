@@ -1,0 +1,57 @@
+{
+    "column": {
+        "revenue": "Ingresos",
+        "payments": "Pagos",
+        "source": "Fuente",
+        "counsellor": "Asesor"
+    },
+    "kpi": {
+        "revenueSub": "{{payments}} pagos de {{students}} estudiantes en este rango"
+    },
+    "dailyRevenue": {
+        "title": "Ingresos diarios",
+        "barTooltip_one": "{{date}}: {{amount}} ({{count}} pago)",
+        "barTooltip_many": "{{date}}: {{amount}} ({{count}} pagos)",
+        "barTooltip_other": "{{date}}: {{amount}} ({{count}} pagos)",
+        "hoverAmount_one": "{{amount}} · {{count}} pago",
+        "hoverAmount_many": "{{amount}} · {{count}} pagos",
+        "hoverAmount_other": "{{amount}} · {{count}} pagos",
+        "footnote": "Cada pago cuenta en el día en que se pagó (la fecha de transacción ingresada en los pagos manuales)."
+    },
+    "bySource": {
+        "title": "Ingresos por fuente"
+    },
+    "byCounsellor": {
+        "title": "Ingresos por asesor",
+        "footnote": "Dinero recibido en este rango, incluidas las cuotas de estudiantes admitidos antes. Las admisiones y las tarifas están en la pestaña Admisiones."
+    },
+    "payments": {
+        "title": "Pagos — {{name}}",
+        "rowHint": "Haga clic en un asesor para ver los pagos detrás de su monto.",
+        "summary_one": "{{count}} pago · {{amount}}",
+        "summary_many": "{{count}} pagos · {{amount}}",
+        "summary_other": "{{count}} pagos · {{amount}}",
+        "loading": "Cargando pagos…",
+        "empty": "No hay pagos de {{name}} en este rango.",
+        "close": "Cerrar",
+        "total": "Total",
+        "enteredOn": "ingresado el {{date}}",
+        "truncated": "Mostrando los últimos {{shown}} de {{count}} pagos. Exporte o reduzca el rango de fechas para verlos todos.",
+        "headers": {
+            "date": "Fecha de pago",
+            "student": "Estudiante",
+            "phone": "Teléfono",
+            "courses": "Curso(s)",
+            "amount": "Monto",
+            "mode": "Modo",
+            "reference": "Referencia",
+            "receipt": "N.º de recibo",
+            "source": "Fuente",
+            "enteredOn": "Ingresado el"
+        }
+    },
+    "empty": {
+        "noRevenue": "No hay ingresos en este rango.",
+        "noCounsellorRevenue": "No hay ingresos atribuidos a asesores en este rango."
+    }
+}

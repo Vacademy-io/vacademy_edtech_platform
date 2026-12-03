@@ -1,0 +1,11 @@
+{
+    "provideReattempt": "Разрешить пересдачу",
+    "revaluate": "Переоценить",
+    "questionWise": "По вопросам",
+    "entireAssessment": "Всё оценивание",
+    "releaseResult": "Опубликовать результат",
+    "studentsCount_one": "{{count}} ученик",
+    "studentsCount_few": "{{count}} ученика",
+    "studentsCount_many": "{{count}} учеников",
+    "studentsCount_other": "{{count}} ученика"
+}

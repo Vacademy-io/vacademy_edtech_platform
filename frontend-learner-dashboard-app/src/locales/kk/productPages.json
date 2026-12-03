@@ -1,0 +1,255 @@
+{
+    "common": {
+        "back": "Артқа",
+        "previous": "Алдыңғы",
+        "next": "Келесі",
+        "free": "Тегін",
+        "total": "Жалпы",
+        "processing": "Өңделуде...",
+        "securedPayment": "Қауіпсіз төлем",
+        "proceedToCheckout": "Төлемге өту",
+        "freeEnrollment": "Тегін тіркелу",
+        "addToCart": "Себетке қосу",
+        "peopleAlsoBuy": "Басқалар да алады",
+        "addSuggested": "+ Қосу",
+        "removeSuggested": "− Алып тастау",
+        "couponAppliedLabel": "Купон ({{code}})",
+        "orderSummaryTitle": "Тапсырыс қорытындысы",
+        "courseFallbackWithIndex": "{{course}} {{index}}",
+        "genericPaymentFailed": "Төлем сәтсіз аяқталды. Қайталап көріңіз.",
+        "couldNotInitiatePayment": "Төлемді бастау мүмкін болmады.",
+        "pay": "Төлеу {{currency}} {{amount}}",
+        "logoAlt": "логотип",
+        "itemsSelected": "{{count}} {{course}} таңдалды",
+        "basketSaved": "{{amount}} үнемделді",
+        "basketSavedWithPercent": "{{amount}} үнемделді · {{percent}}%",
+        "basketNextTierAmount": "{{amount}} жеңілдік алу үшін тағы {{count}} {{course}} қосыңыз.",
+        "basketNextTierAmountMore": "Тағы {{amount}} жеңілдік алу үшін тағы {{count}} {{course}} қосыңыз.",
+        "basketNextTierPercent": "{{percent}}% жеңілдік алу үшін тағы {{count}} {{course}} қосыңыз.",
+        "priceChangedReload": "Себетіңіздегі курстың бағасы өзгерді. Себетті қарап шығып, қайталап көріңіз."
+    },
+    "errors": {
+        "pageNotAvailable": {
+            "title": "Бет қолжетімсіз",
+            "defaultMessage": "Бетті жүктеу кезінде қате орын алды."
+        },
+        "instituteNotFound": {
+            "title": "Институт табылмады",
+            "message": "Бұл бет үшін институтты анықтау мүмкін болмады. Жарамды сілтемені пайдаланыңыз."
+        }
+    },
+    "catalogStep": {
+        "selectPrompt": "Тіркелгіңіз келетін {{courses}} таңдаңыз"
+    },
+    "courseFinder": {
+        "continueToRegister": "Тіркелуді жалғастыру",
+        "dialogHeading": "Сыныбыңызды таңдаңыз",
+        "showCourses": "Менің {{courses}} көрсету",
+        "defaultSubheading": "Өзіңізге қолжетімді {{courses}} көру үшін таңдаңыз",
+        "courseCount": "{{count}} {{courses}}",
+        "view": "Қарау",
+        "skip": "Барлық {{courses}} көрсету",
+        "change": "Таңдауды өзгерту"
+    },
+    "cartStep": {
+        "basket": {
+            "spendForTier": "Бүкіл себетке {{offer}} алу үшін тағы {{amount}} жұмсаңыз.",
+            "cartItems": "Себетіңіздегі {{courses}}",
+            "emptyTitle": "Себетіңізде әлі ештеңе жоқ",
+            "emptyBody": "Төлемге өту үшін кемінде бір {{course}} таңдаңыз.",
+            "browse": "{{courses}} қарау",
+            "addAnother": "Тағы бір {{course}} қосу",
+            "included": "Қосылған",
+            "groupCount_one": "{{count}} {{course}}",
+            "groupCount_other": "{{count}} {{courses}}",
+            "oneMoreForGroup": "{{group}} үшін тағы бір {{course}} тек {{amount}} қосады.",
+            "addForTier": "Бүкіл себетке {{offer}} алу үшін тағы {{count}} {{courses}} қосыңыз.",
+            "addForTier_other": "Бүкіл себетке {{offer}} алу үшін тағы {{count}} {{courses}} қосыңыз.",
+            "addForTier_one": "Бүкіл себетке {{offer}} алу үшін тағы {{count}} {{course}} қосыңыз.",
+            "offersHeading": "Сізге арналған ұсыныстар",
+            "offersLabel": "Қолжетімді ұсыныстар",
+            "offerApplied": "Тапсырысыңызға қолданылды",
+            "offerReady": "Қолдануға дайын",
+            "offerAddAmount": "Ашу үшін тағы {{amount}} қосыңыз",
+            "offerAddCourses_one": "Ашу үшін тағы {{count}} {{course}} қосыңыз",
+            "offerAddCourses_other": "Ашу үшін тағы {{count}} {{courses}} қосыңыз",
+            "emptyCart": "Себетіңіз бос",
+            "emptyCartBody": "Жалпы соманы көру үшін {{course}} таңдаңыз.",
+            "selectedLabel": "Таңдалған",
+            "thisSelection": "осы таңдау",
+            "removeAll": "Барлығын алып тастау",
+            "priceDetails": "Баға мәліметтері",
+            "itemTotal_one": "Тауар сомасы ({{count}} {{course}})",
+            "itemTotal_other": "Тауар сомасы ({{count}} {{courses}})",
+            "basketDiscount": "Себет жеңілдігі",
+            "percentOff": "({{percent}}% жеңілдік)",
+            "planSavings": "Жоспар үнемі",
+            "offerLine": "Ұсыныс · {{label}}",
+            "pricedPerGroup": "Әр сынып бөлек бағаланады, сондықтан әртүрлі балаларға арналған {{courses}} біріктірілмейді.",
+            "totalPayable": "Төленетін жалпы сома",
+            "inclusiveTaxes": "Барлық салықтарды қоса алғанда",
+            "youSave": "Үнемдейсіз: {{amount}}",
+            "youSaveWithPercent": "Үнемдейсіз: {{amount}} ({{percent}}%)",
+            "securePayment": "100% қауіпсіз төлем",
+            "viewSummary": "Тапсырыс қорытындысын қарау",
+            "addOneMore": "{{amount}} үшін тағы бір {{course}} қосыңыз.",
+            "addAnotherGroup": "{{amount}} үшін тағы бір {{group}} {{course}} қосыңыз."
+        },
+        "heading": {
+            "title": "Себетті тексеріңіз",
+            "subtitlePlanChoice": "Жалғастырмас бұрын таңдауыңызды тексеріп, өзіңізге сай жоспарды таңдаңыз.",
+            "subtitleDefault": "Пәндеріңізді тексеріп, байқаусызда қосылғандарын алып тастаңыз."
+        },
+        "backToCourses": "Курстарға оралу",
+        "couponChanged": "Себет өзгерді — купонды қайта қолданыңыз.",
+        "orderSummary": {
+            "subtitle": "Төлемге өтпес бұрын тапсырысыңызды тексеріңіз"
+        },
+        "item": {
+            "removeTooltip": "Алып тастау"
+        },
+        "subtotalItems_one": "Аралық сома ({{count}} тауар)",
+        "subtotalItems_other": "Аралық сома ({{count}} тауар)",
+        "couponCard": {
+            "errors": {
+                "belowMinItems": "Бұл кодқа себетте көбірек курс қажет.",
+                "expired": "Бұл кодтың мерзімі аяқталған.",
+                "notStarted": "Бұл код әлі белсенді емес.",
+                "limitReached": "Бұл код толық пайдаланылған.",
+                "emailRestricted": "Бұл код сіздің электрондық поштаңыз үшін қолжетімсіз.",
+                "notApplicable": "Бұл код осы курстарға қолданылмайды."
+            },
+            "title": "Купон коды",
+            "placeholder": "Купон кодын енгізіңіз",
+            "apply": "Қолдану",
+            "invalidCoupon": "Жарамсыз купон",
+            "failedToValidate": "Купонды тексеру сәтсіз аяқталды. Қайталап көріңіз.",
+            "discountOff": "− {{amount}} жеңілдік"
+        }
+    },
+    "combinedPaymentStep": {
+        "title": "Төлем",
+        "subtotal": "Аралық сома",
+        "allPricesIn": "Барлық бағалар {{currency}} валютасында",
+        "completeEnrollmentFor": "{{count}} {{course}} үшін тіркелуді аяқтаңыз",
+        "amountPayable": "{{currency}} {{amount}} төленеді",
+        "completingEnrollment": "Тіркелу аяқталуда…",
+        "retryEnrollment": "Тіркелуді қайталау",
+        "openingPayment": "Төлем ашылуда...",
+        "courseDescriptionForGateway": "{{count}} {{course}} үшін тіркелу"
+    },
+    "cpoInstallments": {
+        "noCpoOptionFoundInSelection": "Таңдауда CPO төлем нұсқасы табылмады.",
+        "noCpoOptionFound": "CPO төлем нұсқасы табылмады.",
+        "enrollmentDataMissingRetryLater": "Тіркелу деректері жоқ — артқа қайтып, қайталап көріңіз.",
+        "enrollmentDataMissingRetry": "Тіркелу деректері жоқ. Қайталап көріңіз.",
+        "noPendingInstallmentsFound": "Тіркелуден кейін күтудегі бөліп төлеулер табылмады.",
+        "paymentConfirmationFailed": "Төлемді растау сәтсіз аяқталды.",
+        "loadingSchedule": "Бөліп төлеу кестесі жүктелуде...",
+        "failedToLoadSchedule": "Бөліп төлеу кестесін жүктеу сәтсіз аяқталды.",
+        "selectInstallments": {
+            "title": "Бөліп төлеулерді таңдау",
+            "subtitle": "Қазір қай бөліктерді төлейтініңізді таңдаңыз"
+        },
+        "installmentPaymentDescription": "Бөліп төлеу"
+    },
+    "multiEnrollForm": {
+        "title": "Тіркелу мәліметтері",
+        "subtitle": "Тіркелуді аяқтау үшін төмендегі мәліметтерді толтырыңыз",
+        "enrollingFor": "Тіркелу:",
+        "fieldRequired": "{{fieldName}} міндетті",
+        "tncRequired": "Жалғастыру үшін шарттар мен ережелерді қабылдаңыз",
+        "enterPlaceholder": "{{fieldName}} енгізіңіз",
+        "readOurTnc": "Оқып шығыңыз:",
+        "termsAndConditionsLink": "Шарттар мен ережелер",
+        "tncAgreeCheckbox": "Шарттар мен ережелерді оқып, келісемін",
+        "submissionFailed": "Жіберу сәтсіз аяқталды. Қайталап көріңіз.",
+        "saving": "Сақталуда...",
+        "continueToPayment": "Төлемге өту"
+    },
+    "pageRenderer": {
+        "filterBar": {
+            "filterLabel": "Сүзгі"
+        },
+        "courseDetailSheet": {
+            "viewLess": "Азырақ көрсету",
+            "viewMore": "Көбірек көрсету",
+            "priceLabel": "Баға",
+            "ratingLabel": "Рейтинг",
+            "accessLabel": "Қолжетімділік",
+            "oneYear": "1 жыл",
+            "whatYoullLearn": "Нені үйренесіз",
+            "aboutThisCourse": "Осы {{course}} туралы",
+            "whoShouldJoin": "Кімге арналған",
+            "removeFromCart": "Себеттен алып тастау"
+        },
+        "courseCard": {
+            "noDescriptionAvailable": "Сипаттама жоқ",
+            "percentOff": "{{percent}}% ЖЕҢІЛДІК",
+            "viewCourse": "Курсты қарау",
+            "addedToCart": "Себетке қосылды"
+        },
+        "courseGrid": {
+            "filtersTitle": "Сүзгілер",
+            "clearAll": "Барлығын тазалау",
+            "showMore": "Тағы {{count}} көрсету",
+            "showLess": "Азырақ көрсету",
+            "priceRangeTitle": "Баға аралығы",
+            "min": "Мин",
+            "max": "Макс",
+            "popularLabel": "Танымал",
+            "clear": "Тазалау",
+            "searchPlaceholder": "{{courses}} іздеу…",
+            "noCoursesFound": "{{courses}} табылмады",
+            "clearFilters": "Сүзгілерді тазалау",
+            "coursePagesAriaLabel": "{{courses}} беттері",
+            "previousPageAriaLabel": "Алдыңғы бет",
+            "nextPageAriaLabel": "Келесі бет",
+            "pageAriaLabel": "{{page}}-бет",
+            "resultsAvailable": "{{count}} {{course}} қолжетімді",
+            "resultsFound": "{{count}} {{course}} табылды",
+            "pageSuffix": " · {{page}}-бет, барлығы {{total}}"
+        },
+        "videoEmbed": {
+            "addUrlPlaceholder": "Сипаттарда бейне URL мекенжайын қосыңыз",
+            "defaultTitle": "Бейне"
+        }
+    },
+    "stepRail": {
+        "secureTitle": "Қауіпсіз және сенімді",
+        "secureNote": "Деректеріңіз қорғалған"
+    },
+    "stepProgress": {
+        "ariaLabel": "Тіркелу барысы",
+        "steps": {
+            "catalog": "{{courses}} таңдау",
+            "cart": "Себет",
+            "details": "Мәліметтер",
+            "payment": "Төлем",
+            "installments": "Бөліп төлеу"
+        }
+    },
+    "success": {
+        "title": "Сіз тіркелдіңіз!",
+        "defaultMessage": "{{count}} {{course}} үшін сәтті тіркелдіңіз. Дәл қазір оқуды бастаңыз.",
+        "totalPaid": "Барлығы төленді",
+        "youSaved": "Үнемделді: {{amount}}",
+        "access": {
+            "oneYear": "1 жылға қолжетімділік",
+            "months_one": "{{count}} айға қолжетімділік",
+            "months_other": "{{count}} айға қолжетімділік",
+            "days_one": "{{count}} күнге қолжетімділік",
+            "days_other": "{{count}} күнге қолжетімділік"
+        },
+        "goToMyCourses": "Менің {{courses}} бөліміне өту",
+        "redirecting": "Келесі бетке өтудесіз…",
+        "redirectNow": "Қазір жалғастыру",
+        "loggingIn": "Жүйеге кіруде…",
+        "existingAccountHint": "Сізде тіркелгі бар. {{courses}} ашу үшін жүйеге кіріңіз.",
+        "logInToContinue": "Кіру"
+    },
+    "planTiles": {
+        "coursesIncluded": "{{count}} {{courses}} қосылған",
+        "oneCourse": "1 {{course}}"
+    }
+}

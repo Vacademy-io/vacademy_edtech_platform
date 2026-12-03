@@ -1,0 +1,4 @@
+{
+    "notEnabled": "{{term}} no están habilitados para su rol",
+    "notEnabledHint": "Pida a un administrador del instituto que active el módulo {{term}} para su rol en Configuración → Configuración de pantalla."
+}

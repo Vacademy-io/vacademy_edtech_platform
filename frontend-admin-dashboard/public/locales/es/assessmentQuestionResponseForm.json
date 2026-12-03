@@ -1,0 +1,28 @@
+{
+    "header": {
+        "questionOf": "Pregunta {{current}} de {{total}}",
+        "typeAndMaxMarks": "{{type}} | Puntaje máx.: {{maxMarks}}"
+    },
+    "question": {
+        "noContent": "No hay texto de la pregunta disponible"
+    },
+    "options": {
+        "selectOne": "Seleccione una opción:",
+        "selectAll": "Seleccione todas las que correspondan:",
+        "optionFallback": "Opción {{number}}"
+    },
+    "directMarks": {
+        "marksLabel": "Puntaje",
+        "statusLabel": "Estado",
+        "statusSelect": "Seleccionar",
+        "statusCorrect": "Correcta",
+        "statusIncorrect": "Incorrecta",
+        "statusPartialCorrect": "Parcialmente correcta"
+    },
+    "navigation": {
+        "clearResponse": "Borrar respuesta",
+        "previous": "Anterior",
+        "submit": "Enviar",
+        "next": "Siguiente"
+    }
+}

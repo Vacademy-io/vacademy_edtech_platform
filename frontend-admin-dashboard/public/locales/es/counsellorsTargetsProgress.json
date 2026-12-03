@@ -1,0 +1,13 @@
+{
+    "noTargetSet": "Sin meta definida",
+    "metricFull": {
+        "CONVERSIONS": "Conversiones",
+        "LEADS_ASSIGNED": "Leads asignados",
+        "CALLS_MADE": "Llamadas realizadas"
+    },
+    "metricShort": {
+        "CONVERSIONS": "Conv.",
+        "LEADS_ASSIGNED": "Leads",
+        "CALLS_MADE": "Llamadas"
+    }
+}

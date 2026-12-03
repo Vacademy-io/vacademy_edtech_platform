@@ -1,0 +1,17 @@
+{
+    "trigger": {
+        "label": "Ordenar preguntas por tema"
+    },
+    "dialog": {
+        "title": "Ordenar preguntas por tema",
+        "options": {
+            "topic": "Seleccionar preguntas de cualquier tema tratado",
+            "pages": "Seleccionar preguntas de páginas específicas",
+            "questionNo": "Seleccionar un conjunto de preguntas"
+        },
+        "extractButton": "Extraer"
+    },
+    "tasksList": {
+        "heading": "Vsmart Organizer"
+    }
+}

@@ -1,0 +1,39 @@
+{
+    "viewAssessmentDetails": "Ver detalles de la evaluación",
+    "deleteAssessment": "Eliminar evaluación",
+    "open": "Abrir",
+    "attention": "Atención",
+    "sendReminder": "Enviar recordatorio",
+    "reminderBody": {
+        "prefix": "Se enviará un recordatorio de la evaluación a todos los",
+        "participantCount_one": "{{count}} participante",
+        "participantCount_many": "{{count}} de participantes",
+        "participantCount_other": "{{count}} participantes",
+        "suffix": "que aún no se han presentado, de los lotes asignados."
+    },
+    "send": "Enviar",
+    "toasts": {
+        "slideDeleteFailed": "Evaluación eliminada, pero no se pudieron quitar las diapositivas de su curso.",
+        "deleteSuccess": "¡La evaluación se eliminó correctamente!"
+    },
+    "deleteConfirm": {
+        "prefix": "¿Desea eliminar"
+    },
+    "delete": "Eliminar",
+    "pauseLiveStatus": "Pausar estado en vivo",
+    "date": "Fecha",
+    "pauseUntil": "Pausar hasta",
+    "time": "Hora",
+    "pause": "Pausar",
+    "resumeLiveStatus": "Reanudar estado en vivo",
+    "resumeConfirm": {
+        "prefix": "¿Desea reanudar su evaluación en vivo",
+        "assessmentName": "The Human Eye and The Colourful World"
+    },
+    "resume": "Reanudar",
+    "reopenAssessment": "Reabrir evaluación",
+    "selectReopenDateTime": "Seleccione la fecha y hora de reapertura de la evaluación",
+    "startDateTime": "Fecha y hora de inicio",
+    "endDateTime": "Fecha y hora de finalización",
+    "reopen": "Reabrir"
+}

@@ -1,0 +1,284 @@
+{
+    "panel": {
+        "selectNode": "Выберите узел для настройки",
+        "nodeNamePlaceholder": "Название узла"
+    },
+    "common": {
+        "variableMappings": "Сопоставления переменных",
+        "filename": "Имя файла",
+        "filenamePlaceholder": "brochure.pdf"
+    },
+    "trigger": {
+        "sectionLabel": "Настройки триггера",
+        "typeLabel": "Тип триггера",
+        "type": {
+            "keywordMatch": "Совпадение ключевого слова",
+            "firstContact": "Первый контакт (новый пользователь)",
+            "buttonReply": "Ответ кнопкой"
+        },
+        "keywordsLabel": "Ключевые слова (через запятую)",
+        "keywordsPlaceholder": "привет, здравствуйте, старт",
+        "matchTypeLabel": "Тип совпадения",
+        "matchType": {
+            "exact": "Точное совпадение",
+            "contains": "Содержит",
+            "regex": "Регулярное выражение"
+        },
+        "priorityLabel": "Приоритет (выше = проверяется первым)"
+    },
+    "sendMessage": {
+        "sectionLabel": "Сообщение в сессии",
+        "noTemplateNotice": "Шаблон не нужен — сообщение отправляется напрямую в пределах 24-часового окна сессии.",
+        "typeLabel": "Тип сообщения",
+        "type": {
+            "text": "Текстовое сообщение",
+            "image": "Изображение",
+            "video": "Видео",
+            "document": "Документ (PDF и др.)",
+            "audio": "Аудио"
+        },
+        "textLabel": "Текст сообщения",
+        "textPlaceholder": "Здравствуйте, {{example}}! 👋\n\nДобро пожаловать в наш сервис. Чем я могу вам помочь?",
+        "formattingHint": "Поддерживается форматирование WhatsApp: *жирный*, _курсив_, ~зачёркнутый~, ```код```",
+        "variableHint": {
+            "prefix": "Используйте",
+            "suffix": "для динамических значений:"
+        },
+        "mediaUrlLabel": "URL медиафайла",
+        "mediaUrlPlaceholder": "https://example.com/image.jpg",
+        "mediaUrlHint": {
+            "prefix": "Должен быть общедоступный URL с HTTPS. Используйте",
+            "suffix": "для динамических URL."
+        },
+        "captionLabel": "Подпись (необязательно)",
+        "captionPlaceholder": "Посмотрите на это изображение!",
+        "variableMappingsHint": {
+            "prefix": "Сопоставьте",
+            "suffix": "из используемых выше с системными или пользовательскими полями со значениями по умолчанию."
+        }
+    },
+    "sendTemplate": {
+        "sectionLabel": "Шаблон",
+        "searchLabel": "Найти и выбрать шаблон",
+        "searchPlaceholder": "Поиск шаблонов...",
+        "loading": "Загрузка шаблонов...",
+        "noResults": "Шаблоны не найдены. Введите название вручную ниже.",
+        "nameLabel": "Название шаблона",
+        "namePlaceholder": "welcome_message",
+        "languageLabel": "Язык",
+        "languagePlaceholder": "ru",
+        "previewLabel": "Предпросмотр",
+        "previewHeader": "Заголовок: [{{type}}]",
+        "headerSectionLabel": "Заголовок ({{type}})",
+        "headerUrlLabelDocument": "URL документа",
+        "headerUrlLabelGeneric": "URL ({{type}})",
+        "headerUrlPlaceholder": "https://...",
+        "bodyParamsLabel": "Параметры тела",
+        "bodyParamsHint": {
+            "prefix": "Используйте синтаксис",
+            "suffix": "или введите статические значения"
+        },
+        "bodyParamPlaceholder": "{{example}} или статический текст",
+        "addParameter": "Добавить параметр",
+        "buttonParamsLabel": "Параметры кнопки",
+        "buttonFallbackLabel": "Кнопка {{index}}",
+        "urlSuffixLabel": "Суффикс URL",
+        "payloadLabel": "Payload",
+        "variableMappingsHint": {
+            "prefix": "Сопоставьте",
+            "suffix": "из параметров тела, URL заголовка или суффикса URL кнопки с полями пользователя или пользовательскими полями со значениями по умолчанию."
+        }
+    },
+    "sendInteractive": {
+        "sectionLabel": "Интерактивное сообщение",
+        "sessionNotice": "Требуется 24-часовое окно сессии. Настройте резервный шаблон ниже.",
+        "typeLabel": "Тип",
+        "type": {
+            "button": "Кнопки ответа (макс. 3)",
+            "list": "Меню-список"
+        },
+        "bodyLabel": "Основной текст",
+        "bodyPlaceholder": "Выберите вариант...",
+        "footerLabel": "Нижний колонтитул (необязательно)",
+        "footerPlaceholder": "При поддержке...",
+        "buttonsLabel": "Кнопки",
+        "buttonTitlePlaceholder": "Название кнопки",
+        "addButton": "Добавить кнопку",
+        "listButtonLabel": "Текст кнопки меню",
+        "listButtonPlaceholder": "Показать варианты",
+        "sectionsLabel": "Разделы",
+        "sectionTitlePlaceholder": "Название раздела",
+        "rowTitlePlaceholder": "Название строки",
+        "rowIdPlaceholder": "ID строки (для условий)",
+        "rowDescriptionPlaceholder": "Описание (необязательно)",
+        "addRow": "Добавить строку",
+        "addSection": "Добавить раздел",
+        "fallbackTemplateLabel": "Резервный шаблон (если 24-часовое окно истекло)"
+    },
+    "condition": {
+        "sectionLabel": "Ветки условия",
+        "hint": "Каждая ветка создаёт исходящую связь. Соедините их со следующими узлами на холсте.",
+        "typeLabel": "Тип условия",
+        "type": {
+            "userResponse": "Текстовый ответ пользователя",
+            "buttonReply": "Ответ интерактивной кнопкой",
+            "listReply": "Ответ выбором из списка"
+        },
+        "importButton_one": "Импортировать {{count}} вариант из подключённого интерактивного узла",
+        "importButton_few": "Импортировать {{count}} варианта из подключённого интерактивного узла",
+        "importButton_many": "Импортировать {{count}} вариантов из подключённого интерактивного узла",
+        "importButton_other": "Импортировать {{count}} варианта из подключённого интерактивного узла",
+        "defaultBranchLabel": "По умолчанию",
+        "branchLabelPlaceholder": "Название ветки",
+        "defaultCheckboxLabel": "По умолчанию (резервная)",
+        "matchType": {
+            "exact": "Точное",
+            "contains": "Содержит",
+            "regex": "Регулярное выражение",
+            "buttonId": "ID кнопки",
+            "listId": "ID строки списка",
+            "payload": "Payload"
+        },
+        "matchValuePlaceholder": "Значение для совпадения...",
+        "addBranch": "Добавить ветку"
+    },
+    "delay": {
+        "sectionLabel": "Настройки задержки",
+        "durationLabel": "Длительность",
+        "unit": {
+            "seconds": "Секунды",
+            "minutes": "Минуты",
+            "hours": "Часы",
+            "days": "Дни"
+        }
+    },
+    "workflow": {
+        "sectionLabel": "Действие рабочего процесса",
+        "idLabel": "ID рабочего процесса",
+        "contextHint": "Рабочий процесс получит phone, instituteId, userId и messageText в качестве контекста."
+    },
+    "webhook": {
+        "sectionLabel": "HTTP-вебхук",
+        "urlLabel": "URL",
+        "methodLabel": "Метод",
+        "resultVariableLabel": "Имя переменной результата",
+        "resultHint": {
+            "prefix": "Ответ сохраняется как",
+            "suffix": "для использования в следующих узлах."
+        }
+    },
+    "aiCredits": {
+        "outOfCreditsTitle": "Кредиты ИИ закончились.",
+        "outOfCreditsBody": "Этот шаг не будет обращаться к модели — диалоги, дошедшие до него, передаются человеку во входящих WhatsApp, пока институт не пополнит баланс.",
+        "spendNotice": "Каждый ответ расходует кредиты ИИ",
+        "balance": "· баланс {{balance}}"
+    },
+    "aiResponse": {
+        "sectionLabel": "Диалог с ИИ",
+        "modelLabel": "Модель",
+        "model": {
+            "platformDefault": "По умолчанию платформы (GLM 5.3 Flash)",
+            "gemini20Flash": "Gemini 2.0 Flash (быстрая)",
+            "gemini25Flash": "Gemini 2.5 Flash",
+            "gemini25Pro": "Gemini 2.5 Pro",
+            "claude35Sonnet": "Claude 3.5 Sonnet",
+            "gpt4oMini": "GPT-4o Mini",
+            "deepseekV32": "DeepSeek V3.2"
+        },
+        "systemPromptLabel": "Системный промпт",
+        "systemPromptPlaceholder": "Вы — полезный ассистент для {{example}}. Отвечайте на вопросы о курсах и зачислении...",
+        "maxTokensLabel": "Макс. токенов",
+        "maxTurnsLabel": "Макс. реплик",
+        "temperatureLabel": "Температура",
+        "exitKeywordsLabel": "Ключевые слова выхода (через запятую)",
+        "fallbackMessageLabel": "Резервное сообщение (при ошибке/превышении реплик)",
+        "fallbackMessagePlaceholder": "Давайте я соединю вас с оператором.",
+        "unsureSectionLabel": "Когда ИИ не знает ответа",
+        "escalateCheckboxLabel": "Передавать администратору, а не гадать",
+        "handoverMessageLabel": "Сообщение при передаче",
+        "handoverMessagePlaceholder": "Сейчас у меня нет этой информации. Я уточню у нашей команды и скоро вернусь к вам.",
+        "escalationNotice": {
+            "prefix": "Если ответа нет в контексте ИИ, он отправляет это сообщение вместо выдуманного ответа. Диалог затем помечается как",
+            "unanswered": "Без ответа",
+            "middle": "во входящих WhatsApp, а люди, указанные в разделе",
+            "flowSettings": "Настройки потока",
+            "suffix": "получают уведомление по email и/или WhatsApp о том, что учащийся ждёт. Ответ из входящих снимает отметку."
+        },
+        "interactiveSectionLabel": "Интерактивные ответы",
+        "interactiveCheckboxLabel": "Разрешить ИИ отправлять кнопки ответа и меню-списки",
+        "interactiveNotice": "Теперь ИИ может добавлять кнопки ответа (макс. 3) или меню-списки при предложении вариантов. Если формат недопустим или 24-часовая сессия истекла, используется обычный текст."
+    },
+    "crmLeadCheck": {
+        "sectionLabel": "Проверка лида в CRM",
+        "hint": "Ищет этот номер WhatsApp по всей вашей CRM. Новый номер сразу добавляется в список «Лиды WhatsApp». Известный лид никогда не дублируется — контакт записывается в его существующий лид.",
+        "outputsLabel": "Выходы",
+        "branchNew": "Новый лид",
+        "branchExisting": "Существующий лид",
+        "connected": "Подключено",
+        "notConnected": "Не подключено",
+        "connectBothNotice": "Неподключённый выход завершает поток для этого вида лидов. Перетащите от соответствующей точки внизу узла, чтобы подключить его.",
+        "existingSectionLabel": "Если лид уже существует",
+        "existingMessageLabel": "Сообщение для отправки",
+        "existingMessagePlaceholder": "например: С возвращением! Наша команда скоро свяжется с вами.",
+        "blankSendsNothing": "Оставьте пустым, чтобы ничего не отправлять.",
+        "notifyTeamLabel": "Уведомить команду",
+        "notifyTeamHint": "Помечает чат как ожидающий ответа во входящих WhatsApp и уведомляет людей из настроек этого потока."
+    },
+    "askField": {
+        "sectionLabel": "Спросить и сохранить поле",
+        "hint": "Задаёт один вопрос, ждёт ответ, проверяет, подходит ли он полю, и сохраняет его в лиде.",
+        "fieldLabel": "Поле",
+        "fieldPlaceholder": "Выберите поле…",
+        "leadDetailsGroup": "Данные лида",
+        "customFieldsGroup": "Пользовательские поля",
+        "systemFields": {
+            "fullName": "Полное имя",
+            "email": "Email"
+        },
+        "loadingFields": "Загрузка пользовательских полей…",
+        "loadFieldsFailed": "Не удалось загрузить пользовательские поля.",
+        "retry": "Повторить",
+        "noCustomFields": "Пользовательских полей пока нет — добавьте их в Настройки → Пользовательские поля.",
+        "missingFieldOption": "{{field}} (больше не существует)",
+        "missingFieldNotice": "Этого поля больше нет среди ваших пользовательских полей. Выберите другое.",
+        "typeWithChoices": "Тип: {{type}} · вариантов: {{total}}",
+        "typeOnly": "Тип: {{type}}",
+        "noChoicesNotice": "Для этого поля ещё не заданы варианты. Добавьте их в Настройки → Пользовательские поля.",
+        "choicesChangedNotice": "Варианты этого поля изменились после его выбора.",
+        "refreshChoices": "Использовать актуальные варианты",
+        "defaultQuestion": "Пожалуйста, укажите: {{field}}.",
+        "questionLabel": "Вопрос",
+        "questionPlaceholder": "О чём должен спросить бот?",
+        "retryMessageLabel": "Сообщение о повторе",
+        "retryMessagePlaceholder": "Извините, это не похоже на правильный ответ. Попробуйте ещё раз.",
+        "retryMessageHint": "Отправляется, если ответ не подходит полю — например, неверный email или не один из вариантов.",
+        "maxRetriesLabel": "Макс. повторов",
+        "allowSkipLabel": "Разрешить пропустить этот вопрос",
+        "listButtonLabel": "Текст кнопки списка",
+        "noSaveStepNotice": "Добавьте шаг «Сохранить лид в CRM» после вопросов, чтобы задать статус лида и запустить рабочие процессы по лидам.",
+        "preview": {
+            "sectionLabel": "Предпросмотр",
+            "noQuestion": "Здесь появится ваш вопрос",
+            "modeText": "Пользователь вводит ответ текстом.",
+            "modeButtons": "Отправляется как кнопки ответа.",
+            "modeList": "Отправляется как список, который открывается кнопкой.",
+            "modeNumbered": "Более 10 вариантов — отправляется как нумерованный список; пользователь отвечает номером.",
+            "modeMultiSelect": "Множественный выбор — отправляется как нумерованный список; можно ответить несколькими номерами.",
+            "longChoiceNotice": "Некоторые варианты длиннее, чем разрешает WhatsApp ({{max}} символов), и могут быть обрезаны."
+        }
+    },
+    "saveToCrm": {
+        "sectionLabel": "Сохранить лид в CRM",
+        "hint": "Сохраняет в лиде все ответы, собранные в этом потоке — создаёт лид, если его ещё нет, — и запускает ваши рабочие процессы при отправке лида.",
+        "statusLabel": "Задать статус лида",
+        "dontChange": "Не менять",
+        "loadingStatuses": "Загрузка статусов…",
+        "missingStatusOption": "{{status}} (больше не существует)",
+        "missingStatusNotice": "Этого статуса больше нет. Выберите другой или «Не менять».",
+        "successMessageLabel": "Сообщение после сохранения",
+        "successMessagePlaceholder": "например: Спасибо! Наша команда скоро свяжется с вами.",
+        "blankSendsNothing": "Оставьте пустым, чтобы ничего не отправлять.",
+        "fireWorkflowsLabel": "Запускать рабочие процессы по лидам",
+        "fireWorkflowsHint": "Запускает рабочие процессы этого института «лид отправлен» (например, сообщения-подтверждения, уведомления администратору) для нового лида после сохранения ответов. Отключите, если эти процессы отправят человеку второе приветствие. Не запускается для уже существовавшего лида."
+    }
+}

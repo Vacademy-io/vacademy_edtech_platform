@@ -1,0 +1,52 @@
+{
+    "header": {
+        "mcqSingleCorrect": "Opción múltiple (una correcta):",
+        "mcqMultipleCorrect": "Opción múltiple (varias correctas):",
+        "total": "Total:"
+    },
+    "sectionDescription": {
+        "title": "Descripción de la sección"
+    },
+    "duration": {
+        "sectionDuration": "Duración de la sección:",
+        "minutes_one": "{{count}} minuto",
+        "minutes_many": "{{count}} minutos",
+        "minutes_other": "{{count}} minutos"
+    },
+    "markingScheme": {
+        "marksPerQuestionDefault": "Puntos por pregunta (predeterminado):",
+        "negativeMarking": "Puntuación negativa:",
+        "partialMarking": "Puntuación parcial:",
+        "cutoffMarking": "Puntuación mínima:"
+    },
+    "randomization": {
+        "problemRandomization": "Aleatorización de problemas:"
+    },
+    "table": {
+        "surveyQuestionsTitle": "Preguntas de la encuesta",
+        "adaptiveMarkingRulesTitle": "Reglas de puntuación adaptativa",
+        "headers": {
+            "qno": "N.º",
+            "question": "Pregunta",
+            "questionType": "Tipo de pregunta",
+            "marks": "Puntos",
+            "penalty": "Penalización",
+            "time": "Tiempo"
+        },
+        "questionTypeLabels": {
+            "MCQS": "Opción múltiple (una correcta)",
+            "MCQM": "Opción múltiple (varias correctas)",
+            "NUMERIC": "Numérica",
+            "CMCQS": "Opción múltiple con comprensión (una correcta)",
+            "CMCQM": "Opción múltiple con comprensión (varias correctas)",
+            "CNUMERIC": "Numérica con comprensión",
+            "ONE_WORD": "Una palabra",
+            "LONG_ANSWER": "Respuesta larga",
+            "TRUE_FALSE": "Verdadero/Falso",
+            "CODING": "Programación"
+        }
+    },
+    "totalMarks": {
+        "label": "Puntos totales"
+    }
+}

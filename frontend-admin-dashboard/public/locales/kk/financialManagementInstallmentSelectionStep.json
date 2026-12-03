@@ -1,0 +1,85 @@
+{
+    "changeStudent": "Оқушыны ауыстыру",
+    "refresh": "Жаңарту",
+    "downloadReceiptTooltip": "Түбіртекті жүктеу",
+    "filters": {
+        "all": "Барлығы",
+        "overdue": "Мерзімі өткен",
+        "due": "Төлеуге",
+        "partial": "Ішінара",
+        "paid": "Төленген",
+        "from": "Бастап:",
+        "to": "Дейін:",
+        "clear": "Тазарту"
+    },
+    "emptyState": {
+        "noDues": "Берешек табылмады.",
+        "noPendingInstallments": "Бұл оқушыда күтілетін бөліп төлемдер жоқ."
+    },
+    "summaryCards": {
+        "totalFee": "Жалпы төлем",
+        "paid": "Төленген",
+        "due": "Төлеуге"
+    },
+    "selectAllBanner": {
+        "allSelectedOnPage_one": "Осы беттегі таңдауға болатын {{count}} жолдың барлығы таңдалды.",
+        "allSelectedOnPage_other": "Осы беттегі таңдауға болатын {{count}} жолдың барлығы таңдалды.",
+        "selecting": "Таңдалуда…",
+        "selectAllFiltered_one": "Сүзілген {{count}} жолдың барлығын таңдау",
+        "selectAllFiltered_other": "Сүзілген {{count}} жолдың барлығын таңдау"
+    },
+    "resultsRange": {
+        "showing": "Көрсетілуде",
+        "of": "/"
+    },
+    "table": {
+        "feeType": "Төлем түрі",
+        "cpoPlan": "CPO / Жоспар",
+        "expected": "Күтілетін",
+        "adjustment": "Түзету",
+        "paid": "Төленген",
+        "due": "Төлеуге",
+        "dueOverdue": "Төлеуге / Мерзімі өткен",
+        "dueDate": "Төлеу мерзімі",
+        "status": "Күйі",
+        "noResults": "Таңдалған сүзгілерге сәйкес бөліп төлемдер жоқ."
+    },
+    "adjustment": {
+        "pending": "Күтілуде",
+        "adjustTooltip": "Түзету"
+    },
+    "status": {
+        "overdue": "Мерзімі өткен",
+        "due": "Төлеуге",
+        "daysOverdue_one": "({{count}} к)",
+        "daysOverdue_other": "({{count}} к)"
+    },
+    "pagination": {
+        "prev": "Алдыңғы",
+        "next": "Келесі",
+        "page": "Бет",
+        "of": "/"
+    },
+    "bottomBar": {
+        "installmentsSelected_one": "бөлік таңдалды",
+        "installmentsSelected_other": "бөлік таңдалды",
+        "totalDue": "Жалпы төлеуге:",
+        "generateInvoice": "Шот жасау",
+        "proceedToPay": "Төлеуге өту"
+    },
+    "errors": {
+        "unableToLoad": "Бөліп төлемдерді жүктеу мүмкін болмады",
+        "tryAgain": "Қайталап көріңіз."
+    },
+    "toast": {
+        "selectedInstallments_one": "{{count}} бөлік таңдалды",
+        "selectedInstallments_other": "{{count}} бөлік таңдалды",
+        "selectAllFailed": "Барлығын таңдау мүмкін болмады",
+        "noReceiptFound": "Бұл бөлік үшін түбіртек табылмады",
+        "invoiceDownloaded": "Шот сәтті жүктелді",
+        "invoiceDownloadUrlMissing": "Шот жасалды, бірақ жүктеу сілтемесі қолжетімсіз",
+        "invoiceGenerateFailed": "Шотты жасау мүмкін болмады",
+        "invoiceEmailed": "Шот электрондық поштаға сәтті жіберілді",
+        "invoiceEmailFailed": "Шотты электрондық поштаға жіберу мүмкін болмады"
+    }
+}

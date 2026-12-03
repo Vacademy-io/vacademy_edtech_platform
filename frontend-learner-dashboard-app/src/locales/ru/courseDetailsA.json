@@ -1,0 +1,172 @@
+{
+    "leaderboard": {
+        "trigger": {
+            "compactAriaLabel": "Таблица лидеров: {{course}}",
+            "compactTitle": "Таблица лидеров",
+            "cardTitle": "Таблица лидеров",
+            "cardSubtitleRanked_one": "Ваше место: {{rank}} · {{count}} награда",
+            "cardSubtitleRanked_few": "Ваше место: {{rank}} · {{count}} награды",
+            "cardSubtitleRanked_many": "Ваше место: {{rank}} · {{count}} наград",
+            "cardSubtitleRanked_other": "Ваше место: {{rank}} · {{count}} награды",
+            "cardSubtitleDefault": "Узнайте, какое место вы занимаете: {{course}}",
+            "unranked": "без места"
+        },
+        "dialog": {
+            "title": "Таблица лидеров: {{course}}",
+            "copyLinkTitle": "Скопировать публичную ссылку",
+            "shareTitle": "Поделиться",
+            "shareAriaLabel": "Поделиться таблицей лидеров",
+            "loading": "Загрузка таблицы лидеров…",
+            "emptyText": "Активности пока нет — начните учиться, чтобы подняться в рейтинге!",
+            "rankingLabel": "Рейтинг",
+            "learnersCount": "{{count}} {{learners}}",
+            "footer": "Рейтинг по учебной активности • растёт по мере обучения"
+        },
+        "standing": {
+            "label": "Ваше место",
+            "unranked": "Без места",
+            "badgesEarned_one": "награда получена",
+            "badgesEarned_few": "награды получены",
+            "badgesEarned_many": "наград получено",
+            "badgesEarned_other": "награды получено",
+            "viewYourBadgesTitle": "Посмотреть ваши награды"
+        },
+        "row": {
+            "viewBadgesTitle": "Посмотреть награды"
+        },
+        "badgesDialog": {
+            "yourBadges": "Ваши награды",
+            "othersBadges": "Награды: {{name}}",
+            "defaultName": "Ученик",
+            "empty": "Наград пока нет."
+        },
+        "toast": {
+            "linkCopied": "Ссылка на таблицу лидеров скопирована"
+        }
+    },
+    "subscriptionCancel": {
+        "autoRenewing": "Подписка с автопродлением",
+        "renewsOn": "Продлится: {{date}}",
+        "recurringActive": "Регулярная подписка активна",
+        "cancelButton": "Отменить подписку",
+        "cancelling": "Отмена...",
+        "confirmTitle": "Отменить эту подписку?",
+        "confirmDescription": "Автопродление будет остановлено. Доступ сохранится до {{endDate}}, повторных списаний не будет.",
+        "endOfCurrentPeriod": "конца текущего периода",
+        "keepButton": "Сохранить подписку",
+        "toast": {
+            "successTitle": "Автоплатёж отменён",
+            "successDescription": "Доступ сохранится до конца текущего периода.",
+            "errorTitle": "Не удалось отменить автоплатёж",
+            "errorDescription": "Повторите попытку через минуту."
+        }
+    },
+    "certificate": {
+        "completedTitle": "Завершено: {{course}}!",
+        "congratsMessage": "Поздравляем! Вы получили сертификат.",
+        "viewCertificate": "Посмотреть сертификат",
+        "downloadCertificate": "Скачать сертификат",
+        "previewAriaLabel": "Предпросмотр сертификата",
+        "previewTitle": "Предпросмотр сертификата",
+        "previewHeading": "{{courseTitle}} — предпросмотр сертификата",
+        "refreshAriaLabel": "Обновить сертификат",
+        "refreshTitle": "Выпустить заново по новому шаблону",
+        "refreshing": "Обновление",
+        "refresh": "Обновить",
+        "closePreviewAriaLabel": "Закрыть предпросмотр",
+        "close": "Закрыть",
+        "courseFieldLabel": "{{course}}:",
+        "sessionFieldLabel": "Сессия:",
+        "levelFieldLabel": "Уровень:"
+    },
+    "contentSections": {
+        "aboutThisCourse": "О курсе: {{course}}",
+        "whatYoullLearn": "Чему вы научитесь",
+        "whoShouldJoin": "Кому подойдёт"
+    },
+    "detailsCollapsible": {
+        "highlights": "Главное: {{course}}"
+    },
+    "detailsPage": {
+        "heading": "Подробнее: {{course}}"
+    },
+    "ratings": {
+        "heading": "Оценки и отзывы",
+        "subheading": "Отзывы и оценки сообщества",
+        "form": {
+            "feedbackLabel": "Ваш отзыв",
+            "feedbackPlaceholder": "Напишите свой отзыв...",
+            "ratingLabel": "Оценка",
+            "starCount_one": "{{count}} звезда",
+            "starCount_few": "{{count}} звезды",
+            "starCount_many": "{{count}} звёзд",
+            "starCount_other": "{{count}} звезды",
+            "submitting": "Отправка...",
+            "submit": "Отправить отзыв"
+        },
+        "reviewsCount": "Отзывов: {{count}}",
+        "empty": {
+            "title": "Отзывов пока нет",
+            "description": "Станьте первым, кто поделится впечатлениями: {{course}}"
+        },
+        "toast": {
+            "submitFailed": "Не удалось отправить оценку",
+            "unexpectedError": "Произошла непредвиденная ошибка",
+            "thankYou": "Спасибо за ваш отзыв!",
+            "selectRatingFirst": "Выберите оценку перед отправкой"
+        }
+    },
+    "detailsSkeleton": {
+        "loadingAriaLabel": "Загрузка содержимого: {{course}}"
+    },
+    "enrollment": {
+        "configurationTitle": "Настройки: {{course}}",
+        "previewMode": "Режим просмотра: {{course}}",
+        "previewNotice": "Изучите структуру. Запишитесь, чтобы получить доступ к материалам ({{slides}}).",
+        "classSection": "Класс / раздел",
+        "classSectionPlaceholder": "Выберите класс или раздел",
+        "noActiveSessions": "Нет активных значений ({{sessions}})",
+        "notEnrolled": "Не записан",
+        "requiresConfiguration": "Для «{{course}}» требуется настройка.",
+        "contactTeacherToEnroll": "Обратитесь к вашему {{teacher}}, чтобы записаться.",
+        "enrollNow": "Записаться"
+    },
+    "header": {
+        "viewLess": "Свернуть",
+        "viewMore": "Показать больше",
+        "courseMediaAlt": "Медиа: {{course}}",
+        "courseBannerAlt": "Баннер: {{course}}"
+    },
+    "sidebar": {
+        "overview": "Обзор: {{course}}",
+        "author": "Автор",
+        "courseTime": "Время: {{course}}",
+        "enrollNow": "Записаться",
+        "courseProgress": "Прогресс: {{course}}",
+        "completion": "Завершение",
+        "certificateOnCompletion": "Сертификат будет создан после завершения",
+        "unknownInstructor": "Неизвестный: {{teacher}}"
+    },
+    "statsSidebar": {
+        "overview": "Обзор: {{course}}",
+        "author": "Автор",
+        "courseTime": "Время: {{course}}"
+    },
+    "schema": {
+        "invalidEmail": "Недопустимый адрес электронной почты.",
+        "instructorNameRequired": "Укажите имя преподавателя.",
+        "levelNameRequired": "Укажите название уровня.",
+        "durationNonNegative": "Длительность должна быть неотрицательным целым числом.",
+        "sessionNameRequired": "Укажите название сессии.",
+        "statusNameRequired": "Укажите название статуса.",
+        "startDateFormat": "Дата начала должна быть в формате ГГГГ-ММ-ДД.",
+        "levelDetailRequired": "Для каждой сессии требуется хотя бы одна запись об уровне.",
+        "titleRequired": "Укажите название.",
+        "descriptionMinLength": "Описание должно содержать не менее 10 символов.",
+        "tagRequired": "Требуется хотя бы один тег.",
+        "invalidImageUrl": "Укажите корректный URL изображения.",
+        "instructorRequired": "Требуется хотя бы один преподаватель.",
+        "sessionRequired": "Требуется хотя бы одна сессия.",
+        "mockCourseTitleRequired": "Укажите название тестового значения: {{course}}."
+    }
+}

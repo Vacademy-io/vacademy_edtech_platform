@@ -1,0 +1,38 @@
+{
+    "loading": {
+        "respondents": "Сауалнама респонденттері жүктелуде...",
+        "questions": "Сұрақ деректері жүктелуде..."
+    },
+    "error": {
+        "title": "Респонденттерді жүктеу қатесі",
+        "tryAgain": "Қайталау"
+    },
+    "empty": {
+        "title": "Респонденттер табылмады",
+        "description": "Осы бағалау бойынша сауалнама жауаптары табылмады."
+    },
+    "navigation": {
+        "previous": "Алдыңғы",
+        "next": "Келесі",
+        "respondentLabel": "Респондент",
+        "ofTotal": "/ {{count}}"
+    },
+    "respondent": {
+        "unknownName": "Белгісіз",
+        "noEmail": "Электрондық пошта жоқ",
+        "batch": "Топ: {{name}}"
+    },
+    "response": {
+        "noResponse": "Жауап жоқ",
+        "unknownType": "Белгісіз жауап түрі",
+        "unknownQuestionId": "Белгісіз",
+        "unknownQuestionType": "Белгісіз",
+        "defaultQuestionContent": "Сауалнама сұрағы",
+        "parseError": "Жауап деректерін өңдеу қатесі",
+        "questionPrefix": "{{number}}-сұрақ.",
+        "label": "Жауап:",
+        "visited": "Қаралған",
+        "markedForReview": "Қарауға белгіленген",
+        "noneAvailable": "Бұл респондент үшін жауаптар жоқ."
+    }
+}

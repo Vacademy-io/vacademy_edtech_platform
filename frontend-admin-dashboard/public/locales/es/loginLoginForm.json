@@ -1,0 +1,28 @@
+{
+    "instituteLogoAlt": "logotipo de la institución",
+    "continueWithGoogle": "Continuar con Google",
+    "continueWithGithub": "Continuar con GitHub",
+    "orContinueWith": "o continuar con",
+    "usernamePlaceholder": "Ingrese su nombre de usuario",
+    "usernameLabel": "Nombre de usuario",
+    "passwordLabel": "Contraseña",
+    "forgotPassword": "¿Olvidó su contraseña?",
+    "useEmailOtp": "Usar OTP por correo electrónico",
+    "usePhoneOtp": "Usar OTP por teléfono",
+    "loggingIn": "Iniciando sesión...",
+    "login": "Iniciar sesión",
+    "noAccount": "¿No tiene una cuenta?",
+    "createOne": "Crear una",
+    "termsAndConditions": "Términos y condiciones",
+    "privacyPolicy": "Política de privacidad",
+    "errors": {
+        "accessDeniedTitle": "Acceso denegado",
+        "studentAccessDenied": "Los estudiantes no pueden acceder al portal de administración. Comuníquese con su administrador.",
+        "adminRoleRequired": "Este portal requiere privilegios de ADMIN. Comuníquese con su administrador.",
+        "notAllowedPortal": "No tiene permiso para acceder a este portal. Comuníquese con su administrador.",
+        "loginFailedRetry": "Error al iniciar sesión. Inténtelo de nuevo.",
+        "loginErrorTitle": "Error de inicio de sesión",
+        "invalidCredentials": "Credenciales no válidas",
+        "invalidUsernamePassword": "Nombre de usuario o contraseña no válidos"
+    }
+}

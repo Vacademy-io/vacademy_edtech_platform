@@ -1,0 +1,34 @@
+{
+    "toast": {
+        "approved": "Ajuste aprobado",
+        "rejected": "Ajuste rechazado",
+        "reviewFailed": "No se pudo revisar el ajuste"
+    },
+    "errors": {
+        "unableToLoad": "No se pudieron cargar las aprobaciones pendientes",
+        "tryAgain": "Inténtelo de nuevo."
+    },
+    "empty": {
+        "noPendingApprovals": "No hay aprobaciones pendientes",
+        "allReviewed": "Todas las solicitudes de ajuste han sido revisadas."
+    },
+    "table": {
+        "student": "Estudiante",
+        "feeType": "Tipo de tarifa",
+        "cpoPlan": "CPO / Plan",
+        "type": "Tipo",
+        "expected": "Esperado",
+        "amount": "Monto",
+        "reason": "Motivo",
+        "dueDate": "Fecha de vencimiento",
+        "actions": "Acciones"
+    },
+    "adjustmentType": {
+        "concession": "Descuento",
+        "penalty": "Penalización"
+    },
+    "actions": {
+        "approve": "Aprobar",
+        "reject": "Rechazar"
+    }
+}

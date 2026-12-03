@@ -1,0 +1,37 @@
+{
+    "heading": "{{plural}} талдауы",
+    "subtitle": "Желіңіздегі жоспарлар, орындар және өсім",
+    "manage": "Басқару",
+    "planStatus": {
+        "title": "Жоспар күйі",
+        "active": "Белсенді",
+        "pending": "Күтілуде",
+        "expired": "Мерзімі өткен",
+        "inactive": "Белсенді емес",
+        "none": "Жоспар жоқ"
+    },
+    "seatUtilization": {
+        "title": "Орындарды пайдалану",
+        "seatsFraction": "{{used}} / {{total}} орын",
+        "seatsAvailable_one": "Желі бойынша {{formatted}} орын бос",
+        "seatsAvailable_other": "Желі бойынша {{formatted}} орын бос"
+    },
+    "growth": {
+        "title": "Жаңа тіркеулер",
+        "tooltipLabel": "Жаңа {{plural}}"
+    },
+    "months": {
+        "jan": "қаң",
+        "feb": "ақп",
+        "mar": "нау",
+        "apr": "сәу",
+        "may": "мам",
+        "jun": "мау",
+        "jul": "шіл",
+        "aug": "там",
+        "sep": "қыр",
+        "oct": "қаз",
+        "nov": "қар",
+        "dec": "жел"
+    }
+}

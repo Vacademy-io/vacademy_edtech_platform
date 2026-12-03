@@ -1,0 +1,12 @@
+{
+    "heading": "Retener recibo de nómina",
+    "headingWithCode": "Retener recibo de nómina — {{code}}",
+    "reasonRequired": "Indique el motivo de la retención; se guarda junto al recibo.",
+    "cancel": "Cancelar",
+    "holding": "Reteniendo…",
+    "holdPayslip": "Retener recibo",
+    "description": "La retención descuenta el pago neto de este empleado del total de la ejecución. Su recibo permanece calculado, por lo que liberarlo más adelante no requiere un nuevo cálculo.",
+    "reasonLabel": "Motivo",
+    "reasonPlaceholder": "p. ej. Datos bancarios sin verificar; a la espera de un cheque cancelado.",
+    "reasonHint": "Se muestra en el registro de nómina y a quien concilie la transferencia."
+}

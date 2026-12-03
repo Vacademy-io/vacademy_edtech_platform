@@ -1,0 +1,10 @@
+{
+    "heading": "Editar enlace de la clase en vivo",
+    "currentLinkLabel": "Enlace actual",
+    "newLinkLabel": "Nuevo enlace",
+    "newLinkPlaceholder": "Ingrese el nuevo enlace",
+    "actions": {
+        "cancel": "Cancelar",
+        "update": "Actualizar"
+    }
+}

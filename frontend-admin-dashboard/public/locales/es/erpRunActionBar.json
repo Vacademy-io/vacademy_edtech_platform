@@ -1,0 +1,57 @@
+{
+    "thisMonth": "este mes",
+    "notYet": "Ahora no",
+    "keepTheRun": "Mantener la ejecución",
+    "adminOnlyNotice": "Procesar, aprobar y pagar una ejecución está limitado a administradores de RR. HH. Aquí puede revisar todas las cifras.",
+    "buttons": {
+        "processRun": "Procesar ejecución",
+        "approveRun": "Aprobar ejecución",
+        "markAsPaid": "Marcar como pagada",
+        "rejectAndRecalculate": "Rechazar y recalcular",
+        "cancelRun": "Cancelar ejecución"
+    },
+    "process": {
+        "heading": "Procesar la nómina de {{period}}",
+        "processing": "Procesando…",
+        "body1": "Esto calcula un recibo para cada empleado que cubre esta ejecución: ingresos, deducciones legales, cuotas de préstamos y reembolsos aprobados.",
+        "body2Prefix": "También",
+        "body2Bold": "bloquea la asistencia y los permisos de {{period}}",
+        "body2Suffix": ", por lo que las correcciones posteriores requieren rechazar primero la ejecución.",
+        "body3": "El procesamiento es sincrónico y tarda más cuantos más empleados haya. Los empleados que no se puedan calcular se listan en Errores en lugar de hacer fallar toda la ejecución."
+    },
+    "approve": {
+        "heading": "Aprobar la nómina de {{period}}",
+        "keepReviewing": "Seguir revisando",
+        "approving": "Aprobando…",
+        "body1Prefix": "Aprobar",
+        "body1Bold": "registra el asiento contable",
+        "body1Suffix": "de esta ejecución: gasto salarial, pasivos legales y neto a pagar quedan en los libros.",
+        "body2": "Revise primero los totales y los empleados retenidos. La aprobación aún puede deshacerse con Rechazar, pero eso también revierte el asiento contable."
+    },
+    "markPaid": {
+        "heading": "Marcar como pagada la nómina de {{period}}",
+        "marking": "Marcando como pagada…",
+        "body1": "Hágalo una vez que el dinero haya salido realmente del banco. Todas las entradas de la ejecución se marcan como pagadas y la ejecución se cierra.",
+        "body2": "Una ejecución pagada ya no puede rechazarse ni cancelarse: es el final del proceso."
+    },
+    "reject": {
+        "title": "¿Rechazar la nómina de {{period}}?",
+        "intro": "Esto deshace todo lo que hizo el procesamiento:",
+        "item1": "Se revierten las cuotas de préstamos descontadas por esta ejecución",
+        "item2": "Los reembolsos se desvinculan y vuelven a poder reclamarse",
+        "item3": "Se elimina cada entrada de recibo calculada",
+        "item4": "Se revierte el asiento contable",
+        "returnsPrefix": "La ejecución vuelve a",
+        "draft": "Borrador",
+        "returnsSuffix": "para que pueda corregir los datos y procesarla de nuevo. No se pierde nada de forma permanente, pero sí las cifras de esta pantalla.",
+        "rejecting": "Rechazando…",
+        "confirm": "Rechazar y volver a Borrador"
+    },
+    "cancel": {
+        "title": "¿Cancelar la nómina de {{period}}?",
+        "body1": "La ejecución se cierra como cancelada y sale del flujo normal. Las cuotas de préstamos y los reembolsos que había reclamado se liberan a los empleados.",
+        "body2": "Después se puede crear una ejecución nueva para {{period}}: cancelar es la forma de empezar de nuevo en lugar de corregir.",
+        "cancelling": "Cancelando…",
+        "confirm": "Cancelar esta ejecución"
+    }
+}

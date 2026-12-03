@@ -1,0 +1,10 @@
+{
+    "failedDialog": {
+        "title": "Сұрақтарды жүктеу мүмкін болмады",
+        "message": "Қайталау үшін <retryLink>осында</retryLink> басыңыз"
+    },
+    "retryButton": "Қайталау",
+    "viewPlanButton": "Жоспарды көру",
+    "loading": "Жүктелуде…",
+    "noDataToast": "Деректер жоқ!"
+}

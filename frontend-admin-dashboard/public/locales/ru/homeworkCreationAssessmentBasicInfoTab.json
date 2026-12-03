@@ -1,0 +1,27 @@
+{
+    "fields": {
+        "homeworkName": {
+            "label": "Название домашнего задания:"
+        },
+        "subject": {
+            "label": "Предмет:"
+        },
+        "assessmentInstructions": {
+            "sectionTitle": "Инструкции к тесту:"
+        },
+        "liveDateRange": {
+            "sectionTitle": "Период проведения",
+            "startDateLabel": "Дата и время начала:",
+            "endDateLabel": "Дата и время окончания:"
+        },
+        "attemptSettings": {
+            "sectionTitle": "Настройки попыток",
+            "reattemptCountLabel": "Число повторных попыток:",
+            "durationSettingsLabel": "Настройки длительности задания:",
+            "entireDurationLabel": "Длительность всего задания",
+            "minuteValue": "{{count}} мин",
+            "previewLabel": "Предпросмотр задания:",
+            "switchSectionsLabel": "Разрешить участникам переключаться между разделами"
+        }
+    }
+}

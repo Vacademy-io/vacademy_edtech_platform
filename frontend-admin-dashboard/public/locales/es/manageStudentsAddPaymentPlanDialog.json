@@ -1,0 +1,11 @@
+{
+    "errors": {
+        "generic": "Error en {{operation}}",
+        "operations": {
+            "savePaymentPlan": "guardar el plan de pago"
+        }
+    },
+    "success": {
+        "feePlanCreated": "Plan de tarifas creado: selecciónelo en la lista de planes"
+    }
+}

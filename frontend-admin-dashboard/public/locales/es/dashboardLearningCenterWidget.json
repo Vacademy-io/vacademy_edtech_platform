@@ -1,0 +1,19 @@
+{
+    "header": {
+        "title": "Centro de aprendizaje",
+        "description": "Administre {{courseTerm}}, {{sessionTerm}} y materiales de estudio"
+    },
+    "features": {
+        "studyLibrary": {
+            "title": "Biblioteca de estudio",
+            "description": "Acceda a materiales y recursos de los cursos"
+        },
+        "liveSessions": {
+            "description": "Administre las sesiones de enseñanza en vivo"
+        },
+        "batchManagement": {
+            "titleTemplate": "Gestión de {{term}}",
+            "description": "Organice a los estudiantes en grupos"
+        }
+    }
+}

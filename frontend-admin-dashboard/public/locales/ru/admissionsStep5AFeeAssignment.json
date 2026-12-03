@@ -1,0 +1,86 @@
+{
+    "dash": "-",
+    "selectPrompt": "Выберите план оплаты, чтобы увидеть детали.",
+    "emptyState": {
+        "selectPackage": "Выберите пакетную сессию на шаге 1, чтобы увидеть планы оплаты."
+    },
+    "success": {
+        "title": "Зачисление завершено",
+        "messageNamed": "{{name}} зачислен(а) с выбранным планом оплаты.",
+        "messageGeneric": "Ученик зачислен с выбранным планом оплаты.",
+        "planLabel": "План: {{name}}",
+        "totalAssignedLabel": "Назначено всего: {{amount}}",
+        "paymentModeLabel": "Способ оплаты: офлайн",
+        "goToAdmissions": "Перейти к приёму"
+    },
+    "header": {
+        "title": "Назначить план оплаты",
+        "subtitle": "Загружено из CPO, связанного с выбранной пакетной сессией.",
+        "refresh": "Обновить"
+    },
+    "status": {
+        "loadingFeePlans": "Загрузка планов оплаты...",
+        "loadError": "Не удалось загрузить варианты CPO. Повторите попытку.",
+        "noFeePlans": "Для этой пакетной сессии планы оплаты не найдены."
+    },
+    "cpoCard": {
+        "defaultPaymentOption": "Вариант оплаты по умолчанию:",
+        "available": "Доступно",
+        "notSet": "Не задано"
+    },
+    "detailHeader": {
+        "linked": "Связано с текущей пакетной сессией",
+        "notLinked": "Связь с сессией не найдена"
+    },
+    "feeTable": {
+        "feeType": "Тип платежа",
+        "amount": "Сумма",
+        "installments": "Рассрочка"
+    },
+    "installmentsTable": {
+        "title": "Рассрочка",
+        "fee": "Платёж",
+        "number": "№",
+        "amount": "Сумма",
+        "due": "Срок",
+        "start": "Начало",
+        "end": "Конец",
+        "noneConfigured": "Рассрочка не настроена."
+    },
+    "paymentForm": {
+        "recordTitle": "Записать оплату (необязательно)",
+        "recordSubtitle": "Укажите данные офлайн-оплаты перед зачислением.",
+        "hide": "Скрыть",
+        "payNow": "Оплатить сейчас",
+        "amountLabel": "Полученная сумма (необязательно)",
+        "transactionIdLabel": "ID транзакции",
+        "generate": "Создать",
+        "receiptLabel": "Квитанция (необязательно)",
+        "receiptUploaded": "Квитанция загружена",
+        "uploadReceipt": "Загрузить квитанцию",
+        "uploading": "Загрузка..."
+    },
+    "footer": {
+        "totalLabel": "Итого: {{amount}}",
+        "enroll": "Зачислить с этим планом оплаты",
+        "enrolling": "Зачисление..."
+    },
+    "installmentLabel": {
+        "oneTime": "Единовременная оплата",
+        "count_one": "{{count}} платёж",
+        "count_few": "{{count}} платежа",
+        "count_many": "{{count}} платежей",
+        "count_other": "{{count}} платежа",
+        "startsSuffix": " • начало {{date}}"
+    },
+    "toast": {
+        "packageSessionRequired": "Для зачисления требуется пакетная сессия.",
+        "selectFeePlan": "Выберите план оплаты, чтобы продолжить.",
+        "childUserIdMissing": "В ответе на зачисление отсутствует ID пользователя ребёнка.",
+        "paymentOptionRequired": "Требуется вариант оплаты. Задайте вариант по умолчанию или обновите CPO.",
+        "enrollSuccess": "Ученик зачислен, план оплаты назначен.",
+        "enrollFailed": "Не удалось зачислить ученика. Повторите попытку.",
+        "receiptUploaded": "Квитанция загружена",
+        "receiptUploadFailed": "Не удалось загрузить квитанцию"
+    }
+}

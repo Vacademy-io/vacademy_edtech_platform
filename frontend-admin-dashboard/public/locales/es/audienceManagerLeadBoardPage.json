@@ -1,0 +1,89 @@
+{
+    "heading": {
+        "title": "Tablero de leads",
+        "subtitle": "Arrastre un lead a otra columna para cambiar su estado."
+    },
+    "slaOptions": {
+        "anyOverdue": "Cualquier plazo incumplido",
+        "firstContactMissed": "Primer contacto incumplido",
+        "firstContactComingUp": "Primer contacto próximo",
+        "followUpComingUp": "Seguimiento próximo",
+        "followUpMissed": "Seguimiento incumplido"
+    },
+    "dateRangeOptions": {
+        "last24Hours": "Últimas 24 horas",
+        "last7Days": "Últimos 7 días",
+        "last15Days": "Últimos 15 días",
+        "last30Days": "Últimos 30 días",
+        "allTime": "Todo el tiempo",
+        "customRange": "Rango personalizado"
+    },
+    "filters": {
+        "tier": {
+            "label": "Todos los niveles",
+            "hot": "Caliente",
+            "warm": "Tibio",
+            "cold": "Frío"
+        },
+        "sla": {
+            "label": "Todos los estados de SLA"
+        },
+        "audience": {
+            "label": "Todos: {{term}}",
+            "untitled": "Audiencia sin título"
+        },
+        "callHistory": {
+            "any": "Historial de llamadas",
+            "notCalled": "Sin llamar",
+            "calledAny": "Llamado (cualquiera)",
+            "calledOnce": "Llamado una vez",
+            "calledTwicePlus": "Llamado 2+ veces",
+            "aiCalled": "Llamado por IA",
+            "manualCalled": "Llamado manualmente"
+        },
+        "customDate": {
+            "setDates": "Definir fechas",
+            "rangeDisplay": "{{from}} → {{to}}",
+            "done": "Listo",
+            "from": "Desde",
+            "to": "Hasta"
+        }
+    },
+    "toolbar": {
+        "leadSettings": "Configuración de leads"
+    },
+    "chips": {
+        "search": "Búsqueda: {{query}}",
+        "audience": "Audiencia: {{names}}",
+        "tier": "Nivel: {{tiers}}",
+        "sla": "SLA: {{states}}",
+        "counsellor": "Asesor: {{names}}",
+        "source": "Origen: {{source}}",
+        "customField": "{{field}}: {{value}}",
+        "dateRangeCustomWithDates": "Fecha: {{from}} → {{to}}",
+        "dateRangeCustomFallback": "Fecha: rango personalizado",
+        "dateRangeFallback": "Rango de fechas",
+        "fallbackSelected": "Seleccionado",
+        "fallbackField": "Campo",
+        "unassigned": "Sin asignar",
+        "removeAriaLabel": "Quitar {{label}}",
+        "clearAll": "Borrar todo"
+    },
+    "search": {
+        "placeholder": "Buscar leads en todas las columnas",
+        "ariaLabel": "Buscar leads"
+    },
+    "board": {
+        "loading": "Cargando tablero…",
+        "noStatusColumnLabel": "Sin estado",
+        "noStatusesTitle": "No hay estados de lead configurados",
+        "noStatusesDescription": "Configure los estados de su pipeline en la configuración de leads para usar el tablero.",
+        "allHiddenTitle": "Todas las columnas ocultas",
+        "allHiddenDescription": "Todas las columnas de estado están ocultas: use \"Administrar columnas\" para mostrar algunas."
+    },
+    "callReasons": {
+        "noSubmissionId": "El lead no tiene ID de envío",
+        "noPhone": "El lead no tiene teléfono registrado",
+        "callInProgress": "Otra llamada está iniciándose…"
+    }
+}

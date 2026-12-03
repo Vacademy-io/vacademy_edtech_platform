@@ -1,0 +1,17 @@
+{
+    "legend": {
+        "correct": "Дұрыс",
+        "partiallyCorrect": "Ішінара дұрыс",
+        "wrongResponses": "Қате жауаптар",
+        "skip": "Өткізілген"
+    },
+    "checkInsightsButton": "Сұрақ талдауын көру",
+    "dialogTitle": "Сұрақ талдауы",
+    "xAxisLabel": "Сұрақ",
+    "yAxisLabel": "Қатысушылар саны",
+    "header": {
+        "title": "Сұрақ талдауы",
+        "selectSectionPlaceholder": "Бөлімді таңдаңыз",
+        "exportButton": "Экспорттау"
+    }
+}

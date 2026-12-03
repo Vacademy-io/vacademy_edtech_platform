@@ -1,0 +1,13 @@
+{
+    "emptyState": {
+        "noQuestions": "Сұрақ мәліметтерін көрсету үшін сұрақ қосыңыз"
+    },
+    "label": {
+        "comprehensionText": "Түсіну мәтіні",
+        "question": "Сұрақ",
+        "answer": "Жауап"
+    },
+    "explanation": {
+        "defaultLabel": "Түсіндірме:"
+    }
+}

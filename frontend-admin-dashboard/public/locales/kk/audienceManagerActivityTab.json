@@ -1,0 +1,45 @@
+{
+    "dailyActivity": {
+        "title": "Күнделікті белсенділік",
+        "summary_one": "{{count}} әрекет · институт уақыт белдеуі",
+        "summary_other": "{{count}} әрекет · институт уақыт белдеуі",
+        "empty": "Бұл аралықта белсенділік жоқ.",
+        "barTooltip_one": "{{date}} — {{count}} әрекет",
+        "barTooltip_other": "{{date}} — {{count}} әрекет",
+        "average": "Күндік орташа",
+        "busiest": "Ең белсенді күн",
+        "idleDays": "Белсенділіксіз күндер",
+        "idleOf_one": "{{count}} күннен",
+        "idleOf_other": "{{count}} күннен",
+        "hoverHint": "Сол күннің санын көру үшін бағанға меңзеңіз.",
+        "dayCount_one": "{{count}} әрекет",
+        "dayCount_other": "{{count}} әрекет"
+    },
+    "counsellorActivity": {
+        "title": "Кеңесшілер белсенділігі",
+        "empty": "Бұл аралықта кеңесшілер белсенділігі жоқ.",
+        "unknownCounsellor": "Белгісіз кеңесші"
+    },
+    "csv": {
+        "headers": {
+            "counsellor": "Кеңесші",
+            "notes": "Жазбалар",
+            "calls": "Қоңыраулар",
+            "statusChanges": "Күй өзгерістері",
+            "followupsCreated": "Жасалған бақылаулар",
+            "followupsClosed": "Жабылған бақылаулар",
+            "total": "Барлығы"
+        }
+    },
+    "table": {
+        "headers": {
+            "counsellor": "Кеңесші",
+            "notes": "Жазбалар",
+            "calls": "Қоңыраулар",
+            "statusChanges": "Күй өзгерістері",
+            "followupsCreated": "Жасалған бақылаулар",
+            "followupsClosed": "Жабылған бақылаулар",
+            "total": "Барлығы"
+        }
+    }
+}

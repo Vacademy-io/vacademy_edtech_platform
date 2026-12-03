@@ -1,0 +1,39 @@
+{
+    "intro": "Documentos legales generados a partir de las ejecuciones de nómina que ya aprobó. Previsualice uno para ver qué contiene y qué falta, y luego descargue el archivo para el portal.",
+    "monthlyFilingsLabel": "Presentaciones mensuales",
+    "tdsLabel": "TDS:",
+    "preview": "Previsualizar",
+    "download": "Descargar",
+    "preparing": "Preparando…",
+    "downloadedToast": "{{title}} descargado",
+    "downloadErrorFallback": "No se pudo descargar {{title}}.",
+    "filings": {
+        "ecr": {
+            "title": "PF ECR",
+            "blurb": "Declaración y comprobante electrónico mensual de EPFO. Se carga en el portal de empleadores de EPFO.",
+            "fileHint": "Texto ECR v2: valídelo en el portal de EPFO antes de su primera carga real."
+        },
+        "esi": {
+            "title": "Declaración ESI",
+            "blurb": "Declaración mensual de contribuciones de ESIC para las personas aseguradas."
+        },
+        "pt": {
+            "title": "Declaración de impuesto profesional",
+            "blurb": "Declaración mensual estatal del impuesto profesional, por tramos."
+        },
+        "form24q": {
+            "title": "Formulario 24Q",
+            "blurb": "Declaración trimestral de TDS sobre salarios, conciliada con los comprobantes que ha registrado.",
+            "fileHint": "CSV para un preparador de declaraciones; no es el archivo e-TDS FVU en sí."
+        },
+        "form16": {
+            "title": "Formulario 16 (Parte B)",
+            "blurb": "Estado anual de salario y TDS de un empleado. La Parte A proviene de TRACES."
+        },
+        "wps": {
+            "title": "Archivo de salarios WPS",
+            "blurb": "Archivo del Sistema de Protección de Salarios para el banco o el ministerio de trabajo.",
+            "fileHint": "Diseño v1: valídelo con el banco agente de WPS antes de su primer envío real."
+        }
+    }
+}

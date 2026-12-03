@@ -1,0 +1,33 @@
+{
+    "heading": "Vsmart Audio",
+    "fields": {
+        "text": {
+            "label": "Текст",
+            "placeholder": "Введите текст"
+        },
+        "numQuestions": {
+            "label": "Количество вопросов",
+            "placeholder": "Введите количество вопросов"
+        },
+        "classLevel": {
+            "label": "Уровень класса",
+            "placeholder": "Введите уровень класса"
+        },
+        "topics": {
+            "label": "Темы",
+            "placeholder": "Введите темы"
+        },
+        "questionType": {
+            "label": "Тип вопроса",
+            "placeholder": "Введите тип вопроса"
+        },
+        "questionLanguage": {
+            "label": "Язык вопросов",
+            "placeholder": "Введите язык вопросов"
+        }
+    },
+    "actions": {
+        "cancel": "Отмена",
+        "regenerate": "Создать заново"
+    }
+}

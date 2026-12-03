@@ -1,0 +1,25 @@
+{
+    "rejectHeading": "Rechazar esta solicitud",
+    "approveHeading": "Aprobar esta solicitud",
+    "cancel": "Cancelar",
+    "saving": "Guardando…",
+    "rejectRequest": "Rechazar solicitud",
+    "approveRequest": "Aprobar solicitud",
+    "employee": "Empleado",
+    "unknownDate": "Fecha desconocida",
+    "noRecord": "Sin registro",
+    "times": "Horarios {{originalIn}}–{{originalOut}} → {{requestedIn}}–{{requestedOut}}",
+    "rejectNotice": "El registro de asistencia queda exactamente como está. Sus comentarios son lo que ve el empleado.",
+    "approveNotice": "Aprobar reescribe el registro de asistencia de ese día: el estado y los horarios solicitados reemplazan lo almacenado, y el día se cuenta así en la nómina.",
+    "remarksLabel": "Comentarios",
+    "remarksPlaceholderReject": "Por qué no se puede aceptar",
+    "remarksPlaceholderApprove": "Nota opcional para el registro",
+    "toasts": {
+        "rejected": "Solicitud rechazada",
+        "approved": "Solicitud aprobada"
+    },
+    "errors": {
+        "remarksRequired": "Indique por qué se rechazó",
+        "saveFailed": "No se pudo registrar la decisión."
+    }
+}

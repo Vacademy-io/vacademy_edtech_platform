@@ -1,0 +1,29 @@
+{
+    "heading": "Regularizaciones",
+    "description": "Correcciones que los empleados han solicitado sobre su propia asistencia: una entrada omitida, un día marcado como ausente que no lo fue. Aprobar una reescribe el registro de asistencia de ese día, de modo que la nómina se paga según el día corregido.",
+    "statusFilterLabel": "Estado",
+    "requestsCount_one": "{{count}} solicitud {{status}}",
+    "requestsCount_many": "{{count}} solicitudes {{status}}",
+    "requestsCount_other": "{{count}} solicitudes {{status}}",
+    "columns": {
+        "employee": "Empleado",
+        "date": "Fecha",
+        "requestedChange": "Cambio solicitado",
+        "times": "Horarios",
+        "reason": "Motivo",
+        "outcome": "Resultado",
+        "decision": "Decisión"
+    },
+    "defaultEmployeeName": "Empleado",
+    "timesWas": "era {{from}}–{{to}}",
+    "timesAsks": "solicita {{from}}–{{to}}",
+    "defaultOutcome": "Pendiente",
+    "approve": "Aprobar",
+    "reject": "Rechazar",
+    "loadError": "No se pudieron cargar las solicitudes de regularización.",
+    "emptyPendingTitle": "Nada espera una decisión",
+    "emptyOtherTitle": "Sin solicitudes {{status}}",
+    "emptyPendingDescription": "Las solicitudes aparecen aquí cuando un empleado pide una corrección de su asistencia.",
+    "emptyOtherDescription": "Cambie el filtro de estado para ver las demás solicitudes.",
+    "reviewOnlyNote": "Puede revisar las solicitudes pero no decidirlas: aprobar o rechazar requiere el rol de administrador de RR. HH. en esta institución."
+}

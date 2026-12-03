@@ -1,0 +1,13 @@
+{
+    "button": {
+        "exporting": "Экспорт...",
+        "export": "Экспорт {{format}}",
+        "setSuffix": " (Вариант {{letter}})"
+    },
+    "dialog": {
+        "generatingPdf": "Создание PDF",
+        "pleaseWait": "Это может занять некоторое время",
+        "cancelAriaLabel": "Отменить создание PDF",
+        "progressComplete": "Выполнено: {{progress}}%"
+    }
+}

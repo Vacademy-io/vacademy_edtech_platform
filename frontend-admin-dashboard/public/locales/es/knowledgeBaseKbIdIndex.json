@@ -1,0 +1,53 @@
+{
+    "backToAll": "Todas las bases de conocimiento",
+    "suggestions": {
+        "whatTopics": "¿Qué temas abarca {{title}}?",
+        "mainFormulas": "Enumere las fórmulas principales de este material.",
+        "suggestExamQuestions": "Sugiera cinco preguntas de examen a partir de este material."
+    },
+    "pageTitleWithName": "{{name}} — Base de conocimiento",
+    "pageTitleDefault": "Base de conocimiento",
+    "navHeadingDefault": "Base de conocimiento",
+    "loadError": "No se pudo cargar esta base de conocimiento.",
+    "tryAgainButton": "Reintentar",
+    "sharedLibraryBadge": "Biblioteca compartida — solo lectura",
+    "whatItCoversButton": "Qué abarca",
+    "createQuestionPaperButton": "Crear examen",
+    "createCourseButton": "Crear curso",
+    "addMaterialButton": "Agregar material",
+    "stats": {
+        "sources": "Fuentes",
+        "pages": "Páginas",
+        "searchablePassages": "Pasajes con búsqueda",
+        "diagramsAndTables": "Diagramas y tablas"
+    },
+    "processingSources_one": "Leyendo {{count}} fuente — puede salir de esta página, el proceso continúa.",
+    "processingSources_many": "Leyendo {{count}} de fuentes — puede salir de esta página, el proceso continúa.",
+    "processingSources_other": "Leyendo {{count}} fuentes — puede salir de esta página, el proceso continúa.",
+    "reviewPagesWarning_one": "{{formatted}} página podría ser inexacta",
+    "reviewPagesWarning_many": "{{formatted}} de páginas podrían ser inexactas",
+    "reviewPagesWarning_other": "{{formatted}} páginas podrían ser inexactas",
+    "materialHeading": "Material",
+    "checkItWorksHeading": "Comprobar que funciona",
+    "madeFromHeading": "Creado a partir de esta base de conocimiento",
+    "purpose": {
+        "instituteInfo": "Información de la institución",
+        "generalReference": "Referencia general"
+    },
+    "reviewDialog": {
+        "heading": "Páginas que podrían ser inexactas",
+        "description": "Estas páginas eran escaneadas y no digitales, y su lectura no fue confiable. El resto de esta base de conocimiento no se ve afectado. La solución habitual es volver a cargar un escaneo más nítido de solo estas páginas como documento aparte.",
+        "empty": "Por ahora nada requiere revisión.",
+        "pageLabel": "Página {{number}}",
+        "noTextRead": "no se pudo leer ningún texto",
+        "charsRead": "solo se leyeron {{formatted}} caracteres",
+        "confidence": "{{percent}}% de confianza"
+    },
+    "outlineDialog": {
+        "heading": "Qué abarca esta base de conocimiento",
+        "description": "Se genera al leer su material. La IA lo usará para planificar cursos y exámenes, por lo que conviene revisarlo: si falta un capítulo aquí, faltará en todo lo que se genere después.",
+        "empty": "Aún no hay resumen. Se genera cuando un documento termina de procesarse.",
+        "untitled": "Sin título",
+        "pagePrefix": "p. {{start}}"
+    }
+}

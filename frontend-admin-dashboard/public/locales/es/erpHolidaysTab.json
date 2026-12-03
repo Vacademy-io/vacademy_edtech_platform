@@ -1,0 +1,52 @@
+{
+    "description": "Días en que el instituto permanece cerrado. La asistencia los marca automáticamente como FERIADO, por lo que un día que falte en este calendario cuenta como un día laborable al que nadie asistió.",
+    "actions": {
+        "addSeveral": "Agregar varios",
+        "addHoliday": "Agregar día festivo",
+        "addYearsHolidays": "Agregar los festivos del año",
+        "edit": "Editar {{name}}",
+        "remove": "Quitar {{name}}",
+        "editFallback": "día festivo",
+        "keepIt": "Conservar",
+        "removeConfirm": "Quitar"
+    },
+    "count_one": "{{count}} día festivo en {{year}}",
+    "count_many": "{{count}} de días festivos en {{year}}",
+    "count_other": "{{count}} días festivos en {{year}}",
+    "errors": {
+        "loadFailed": "No se pudo cargar el calendario de festivos.",
+        "removeFailed": "No se pudo quitar el día festivo."
+    },
+    "empty": {
+        "title": "No hay días festivos definidos para {{year}}",
+        "description": "Publique aquí el calendario del año; la asistencia y la nómina lo consultan."
+    },
+    "months": {
+        "unknown": "Mes {{month}}",
+        "january": "Enero",
+        "february": "Febrero",
+        "march": "Marzo",
+        "april": "Abril",
+        "may": "Mayo",
+        "june": "Junio",
+        "july": "Julio",
+        "august": "Agosto",
+        "september": "Septiembre",
+        "october": "Octubre",
+        "november": "Noviembre",
+        "december": "Diciembre"
+    },
+    "holiday": {
+        "defaultName": "Día festivo",
+        "optional": "Opcional"
+    },
+    "toast": {
+        "removed": "Día festivo quitado"
+    },
+    "deleteDialog": {
+        "title": "¿Quitar este día festivo?",
+        "description": "{{name}} del {{date}} pasa a ser un día laborable normal. La asistencia ya registrada para ese día no se modifica.",
+        "defaultName": "Este día festivo",
+        "unknownDate": "una fecha desconocida"
+    }
+}

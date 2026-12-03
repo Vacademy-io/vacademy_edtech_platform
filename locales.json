@@ -8,7 +8,7 @@
         "then run `node scripts/gen-locales.mjs` to regenerate them (the per-app",
         "RTL_READY flag is preserved across regenerations). Locale codes are BCP-47."
     ],
-    "supported": ["en", "ar", "hi", "ta", "te", "bn", "mr", "gu", "kn", "ml", "pa", "or", "as", "es", "fr"],
+    "supported": ["en", "ar", "hi", "ta", "te", "bn", "mr", "gu", "kn", "ml", "pa", "or", "as", "es", "fr", "ru", "kk"],
     "default": "en",
     "rtl": ["ar"],
     "nativeLabels": {
@@ -26,7 +26,9 @@
         "or": "ଓଡ଼ିଆ",
         "as": "অসমীয়া",
         "es": "Español",
-        "fr": "Français"
+        "fr": "Français",
+        "ru": "Русский",
+        "kk": "Қазақша"
     },
     "scripts": {
         "en": "latin",
@@ -43,6 +45,8 @@
         "or": "odia",
         "as": "bengali",
         "es": "latin",
-        "fr": "latin"
+        "fr": "latin",
+        "ru": "cyrillic",
+        "kk": "cyrillic"
     }
 }

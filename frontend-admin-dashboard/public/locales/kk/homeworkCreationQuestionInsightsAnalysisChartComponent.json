@@ -1,0 +1,8 @@
+{
+    "legend": {
+        "correct": "Дұрыс",
+        "partiallyCorrect": "Ішінара дұрыс",
+        "wrongResponse": "Қате жауап",
+        "skipped": "Өткізілген"
+    }
+}

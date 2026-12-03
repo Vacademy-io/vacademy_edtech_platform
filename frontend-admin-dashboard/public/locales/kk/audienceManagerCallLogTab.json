@@ -1,0 +1,196 @@
+{
+    "kpi": {
+        "totalCalls": "Барлық қоңыраулар",
+        "connected": "Байланысқан",
+        "talkTime": "Сөйлесу уақыты",
+        "talkTimeUnit": "сағ : мм",
+        "uniqueLeads": "Бірегей лидтер",
+        "aiVsHuman": "AI және адам",
+        "aiVsHumanUnit": "AI / адам"
+    },
+    "chips": {
+        "allCalls": "Барлық қоңыраулар",
+        "missedInbound": "Өткізілген кіріс",
+        "callbacksDue": "Кері қоңырау мерзімі жетті"
+    },
+    "filters": {
+        "leadName": "Лид аты",
+        "leadNamePlaceholder": "Аты бойынша іздеу",
+        "number": "Нөмір",
+        "numberPlaceholder": "Телефон цифрлары",
+        "direction": "Бағыты",
+        "directionOutbound": "Шығыс",
+        "directionInbound": "Кіріс",
+        "type": "Түрі",
+        "typeHuman": "Адам",
+        "typeAi": "AI",
+        "provider": "Провайдер",
+        "status": "Күйі",
+        "disposition": "Диспозиция",
+        "all": "Барлығы",
+        "searchPlaceholder": "{{label}} іздеу…"
+    },
+    "providers": {
+        "exotel": "Exotel",
+        "aavtaarAi": "AI (Aavtaar)",
+        "airtel": "Airtel",
+        "vacademyAi": "AI (Vacademy агенті)",
+        "plivo": "Vacademy Voice",
+        "manual": "Қолмен жүктеу",
+        "mock": "AI (тест)"
+    },
+    "table": {
+        "heading": "Қоңыраулар",
+        "empty": "Бұл сүзгілерге сәйкес қоңыраулар жоқ.",
+        "columns": {
+            "time": "Уақыты",
+            "lead": "Лид",
+            "direction": "Бағыт",
+            "type": "Түрі",
+            "status": "Күйі",
+            "health": "Денсаулық",
+            "healthTooltip": "AI дауыс агентінің техникалық қорытындысы",
+            "duration": "Ұзақтығы",
+            "counsellor": "Кеңесші",
+            "disposition": "Диспозиция",
+            "recording": "Жазба",
+            "ai": "AI",
+            "leadStatus": "Лид күйі",
+            "scores": "AI баллдары",
+            "scoresTooltip": "Қоңырау шалушы рейтингі · Нәтиже рейтингі · лид көңіл-күйі, Call Intelligence бойынша",
+            "update": "Жаңарту",
+            "actions": "Қоңырау ішіндегі әрекеттер",
+            "actionsTooltip": "Агент жасаған WhatsApp жіберулері, кері қоңыраулар және ауыстырулар"
+        },
+        "openLeadProfile": "Лид профилін ашу",
+        "viewLead": "Лидті көру",
+        "ivrOptionChosen": "Таңдалған IVR опциясы"
+    },
+    "directionBadge": {
+        "in": "Кіріс",
+        "out": "Шығыс"
+    },
+    "typeBadge": {
+        "ai": "AI",
+        "human": "Адам"
+    },
+    "statusDetail": {
+        "whyEnded": "Бұл қоңырау неге осылай аяқталды?",
+        "loading": "Мәліметтер жүктелуде…",
+        "reasonPrefix": "Себебі: {{reason}}",
+        "noDetail": "Қосымша мәлімет жоқ.",
+        "reason": "Себебі",
+        "provider": "Провайдер",
+        "attempted": "Әрекет жасалды",
+        "answered": "Жауап берілді",
+        "duration": "Ұзақтығы",
+        "cost": "Құны",
+        "viewRawResponse": "Провайдердің шикі жауабын көру"
+    },
+    "disposition": {
+        "edit": "Өзгерту",
+        "set": "Қою"
+    },
+    "followUp": {
+        "titleCall": "Қолмен қоңырау шалуға тұрарлық",
+        "titleCallLater": "Олар сұраған уақытта кері қоңырау шалыңыз",
+        "titleSkip": "Қолмен қоңырау шалу қажет емес"
+    },
+    "recording": {
+        "loading": "Жүктелуде…",
+        "play": "Ойнату"
+    },
+    "export": {
+        "csv": "CSV",
+        "excel": "Excel",
+        "successToast": "{{format}} экспортталды",
+        "errorToast": "Экспорт сәтсіз аяқталды. Қайталап көріңіз."
+    },
+    "dispositionDialog": {
+        "heading": "Қоңырау диспозициясын қою",
+        "save": "Сақтау",
+        "outcome": "Нәтиже",
+        "noOutcomes": "Нәтижелер бапталмаған.",
+        "mapsToStatus": "→ күй",
+        "callbackAt": "Кері қоңырау уақыты",
+        "notes": "Жазбалар (міндетті емес)",
+        "notesPlaceholder": "Жазба қосу",
+        "savedStatusUpdated": "Сақталды — лид күйі жаңартылды",
+        "saved": "Диспозиция сақталды",
+        "saveError": "Диспозицияны сақтау мүмкін болмады."
+    },
+    "intelligenceDialog": {
+        "heading": "Транскрипт және AI талдауы",
+        "analyzeHeading": "Бұл қоңырауды талдау керек пе?",
+        "analyzeConfirm": "Талдау"
+    },
+    "empty": {
+        "pickInstitute": "Қоңыраулар журналын көру үшін институтты таңдаңыз."
+    },
+    "deployPending": {
+        "title": "Қоңырау тақтасы бұл серверде әлі қолжетімсіз",
+        "description": "Телефония тақтасының эндпоинттері бұл ортаға әлі орналастырылмаған. Келесі бэкенд релизінен кейін қайта тексеріңіз."
+    },
+    "error": {
+        "loadFailed": "Қоңыраулар журналын жүктеу мүмкін болмады."
+    },
+    "common": {
+        "retry": "Қайталау",
+        "leadFallback": "Лид"
+    },
+    "dispositionStrip": {
+        "label": "Нәтижелер",
+        "notSet": "Қойылмаған",
+        "clear": "Тазалау"
+    },
+    "scores": {
+        "caller": "Қоңырау шалушы",
+        "outcome": "Нәтиже",
+        "callerTooltip": "Қоңырау шалушы өз мақсатына қаншалықты жеткені (0–10)",
+        "outcomeTooltip": "Лид тарапынан нәтиженің қаншалықты күшті болғаны (0–10)",
+        "sentiment": {
+            "positive": "Оң",
+            "neutral": "Бейтарап",
+            "negative": "Теріс"
+        }
+    },
+    "update": {
+        "openFull": "Толық талдауды ашу",
+        "viewAnalysis": "Талдауды көру",
+        "inProgress": "Талдануда…",
+        "failed": "Талдау сәтсіз",
+        "skipped": "Талданбаған"
+    },
+    "actions": {
+        "sent": "WhatsApp жіберілді ({{count}})",
+        "sentOf": "WhatsApp {{sent}}/{{total}} жіберілді",
+        "callback": "Кері қоңырау",
+        "transferred": "Ауыстырылды"
+    },
+    "bulk": {
+        "selected": "{{count}} таңдалды",
+        "clear": "Тазалау",
+        "selectPage": "Осы беттегінің бәрін таңдау",
+        "selectRow": "Қоңырауды таңдау",
+        "leadStatus": "Лид күйі",
+        "disposition": "Диспозиция",
+        "assignCounsellor": "Кеңесші тағайындау",
+        "addToCampaign": "Науқанға қосу",
+        "reanalyze": "Талдауды қайта іске қосу",
+        "done": "{{updated}} {{verb}}",
+        "partial": "{{updated}} {{verb}}, {{failed}} сәтсіз",
+        "error": "Жаппай жаңарту сәтсіз аяқталды. Қайталап көріңіз.",
+        "verbStatus": "лид күйі жаңартылды",
+        "verbDisposition": "диспозиция қойылды",
+        "verbAnalyze": "қоңырау талдауға кезекке қойылды"
+    },
+    "bulkStatusDialog": {
+        "heading": "{{count}} лид үшін күй қою",
+        "status": "Күйі",
+        "apply": "Қолдану",
+        "none": "Лид күйлері бапталмаған."
+    },
+    "bulkDispositionDialog": {
+        "heading": "{{count}} қоңырау үшін диспозиция қою"
+    }
+}

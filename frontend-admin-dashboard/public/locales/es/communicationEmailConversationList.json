@@ -1,0 +1,11 @@
+{
+    "endOfConversations": "Fin de las conversaciones",
+    "noConversations": "Aún no hay conversaciones por correo",
+    "noConversationsHint": "Las conversaciones aparecen cuando envía o recibe correos",
+    "yesterday": "Ayer",
+    "you": "Usted",
+    "deliveryFailed": "Error de entrega",
+    "noSubject": "(sin asunto)",
+    "hasAttachments": "Tiene archivos adjuntos",
+    "noMatches": "Ninguna conversación coincide con su búsqueda"
+}

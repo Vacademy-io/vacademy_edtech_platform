@@ -1,0 +1,24 @@
+{
+    "unsupportedFormat": "Su navegador no admite la etiqueta de video ni el formato del video.",
+    "controls": {
+        "play": "Reproducir",
+        "pause": "Pausar",
+        "mute": "Silenciar",
+        "unmute": "Activar sonido",
+        "fullScreen": "Pantalla completa",
+        "exitFullScreen": "Salir de pantalla completa",
+        "moreOptions": "Más opciones",
+        "rewindSeconds_one": "Retroceder {{count}} segundo",
+        "rewindSeconds_many": "Retroceder {{count}} de segundos",
+        "rewindSeconds_other": "Retroceder {{count}} segundos",
+        "forwardSeconds_one": "Avanzar {{count}} segundo",
+        "forwardSeconds_many": "Avanzar {{count}} de segundos",
+        "forwardSeconds_other": "Avanzar {{count}} segundos"
+    },
+    "menu": {
+        "playbackSpeed": "Velocidad de reproducción",
+        "normalSpeed": "Normal",
+        "pictureInPicture": "Imagen en imagen",
+        "download": "Descargar"
+    }
+}

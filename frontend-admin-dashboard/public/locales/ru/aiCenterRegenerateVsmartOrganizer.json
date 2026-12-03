@@ -1,0 +1,15 @@
+{
+    "dialog": {
+        "heading": "Vsmart Organizer"
+    },
+    "fields": {
+        "prompt": {
+            "label": "Введите ваш запрос",
+            "placeholder": "Введите ваш запрос здесь..."
+        }
+    },
+    "actions": {
+        "cancel": "Отмена",
+        "regenerate": "Создать заново"
+    }
+}

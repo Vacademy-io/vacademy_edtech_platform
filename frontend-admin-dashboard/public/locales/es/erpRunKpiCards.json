@@ -1,0 +1,22 @@
+{
+    "totalGross": {
+        "label": "Bruto total",
+        "hint": "Ingresos antes de cualquier deducción"
+    },
+    "totalDeductions": {
+        "label": "Deducciones totales",
+        "hint": "TDS, PF, ESI, préstamos, montos retenidos"
+    },
+    "totalNetPay": {
+        "label": "Pago neto total",
+        "hint": "Lo que los empleados reciben realmente"
+    },
+    "totalEmployerCost": {
+        "label": "Costo total del empleador",
+        "hint": "Pago neto más aportes del empleador"
+    },
+    "employees": {
+        "label": "Empleados",
+        "hint": "Líneas calculadas en esta ejecución"
+    }
+}

@@ -1,0 +1,17 @@
+{
+    "tabsAriaLabel": "Pestañas",
+    "tabFatherDetails": "Datos del padre",
+    "tabMotherDetails": "Datos de la madre",
+    "tabGuardianDetails": "Datos del tutor",
+    "roleFather": "Padre",
+    "roleMother": "Madre",
+    "roleGuardian": "Tutor",
+    "selectPlaceholder": "Seleccionar",
+    "fullNameLabel": "Nombre completo",
+    "fullNamePlaceholder": "Nombre completo ({{title}})",
+    "mobileNumberLabel": "Número de móvil",
+    "mobileNumberPlaceholder": "Ingrese el número de móvil",
+    "emailAddressLabel": "Correo electrónico",
+    "emailPlaceholderExample": "example@email.com",
+    "emailValidationError": "Ingrese una dirección de correo válida"
+}

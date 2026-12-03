@@ -1,0 +1,74 @@
+{
+    "chapterHeader": {
+        "updating": "Обновление...",
+        "saveChanges": "Сохранить изменения"
+    },
+    "thumbnailAlt": "Миниатюра",
+    "importContent": {
+        "noBatchSelected": "Группа не выбрана — сначала выберите сессию/уровень.",
+        "sameBatch": "Исходная и целевая группы совпадают — выберите другую группу.",
+        "targetHasContent": "В этой группе уже есть собственный контент. Связывание смешает связанные и существующие уроки. Выберите «Создать отдельную копию».",
+        "summary": "Предметов: {{subjects}}, модулей: {{modules}}, глав: {{chapters}}, слайдов: {{slides}}",
+        "modeLinked": "связан с источником",
+        "modeCopied": "скопирован",
+        "warningSuffix": "{{summary}}. Предупреждений об условиях открытия: {{count}}.",
+        "successMessage": "Контент {{mode}} ({{summary}}).",
+        "failed": "Не удалось импортировать контент в эту группу.",
+        "importing": "Импорт…",
+        "importButton": "Импортировать контент"
+    },
+    "dripConditions": {
+        "saveFailed": "Не удалось сохранить условия открытия. Повторите попытку.",
+        "reorderSubjectsFailed": "Не удалось изменить порядок предметов. Изменения отменены.",
+        "reorderModulesFailed": "Не удалось изменить порядок модулей. Изменения отменены.",
+        "reorderChaptersFailed": "Не удалось изменить порядок глав. Изменения отменены."
+    },
+    "untitledSlide": "Слайд без названия",
+    "courseStructureHeading": "Структура курса",
+    "scheduleUnlock": "Запланировать открытие",
+    "collapseAll": "Свернуть все",
+    "expandAll": "Развернуть все",
+    "actions": {
+        "edit": "Изменить",
+        "delete": "Удалить",
+        "unlockRule": "Правило открытия",
+        "offlineAvailability": "Доступ офлайн"
+    },
+    "add": "Добавить",
+    "noSlidesInChapter": "В этой главе нет элементов: {{term}}.",
+    "manageTeachers": "Управление: {{teacher}}",
+    "viewAndManageTeachers": "Просмотр и управление: {{teacher}}, назначенные на эту группу.",
+    "selectBatchFor": {
+        "liveSessions": "Выберите группу, чтобы увидеть её живые занятия.",
+        "reports": "Выберите группу, чтобы увидеть её отчёты.",
+        "offlineDownloads": "Выберите группу, чтобы увидеть её офлайн-загрузки.",
+        "discussion": "Выберите группу, чтобы увидеть её обсуждение."
+    },
+    "contentStructureHeading": "Структура контента",
+    "navigateFolders": "Перемещайтесь по контенту курса с помощью папок",
+    "numbering": {
+        "subject": "Предмет {{number}}",
+        "module": "Модуль {{number}}",
+        "chapter": "Глава {{number}}",
+        "slide": "Слайд {{number}}"
+    },
+    "restriction": {
+        "banner": "Редактирование ограничено: курс {{status}}.",
+        "statusPublished": "опубликован",
+        "statusUnderReview": "на проверке",
+        "statusRestricted": "ограничен",
+        "publishedHint": "Перейдите в «Мои курсы», чтобы создать редактируемую копию.",
+        "reviewHint": "Нельзя редактировать контент, пока он на проверке.",
+        "restrictedHint": "Вы не можете редактировать этот контент."
+    },
+    "updatingStructure": "Обновление структуры курса...",
+    "editSubjectHeading": "Изменить предмет",
+    "editModuleHeading": "Изменить модуль",
+    "editChapterHeading": "Изменить главу",
+    "confirmDeletion": {
+        "title": "Подтвердите удаление",
+        "body": "Вы уверены, что хотите удалить «{{name}}»? Это действие нельзя отменить.",
+        "cancel": "Отмена"
+    },
+    "defaultNodeName": "Этот контент"
+}

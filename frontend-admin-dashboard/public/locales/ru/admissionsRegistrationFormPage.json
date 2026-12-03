@@ -1,0 +1,71 @@
+{
+    "pageTitle": "Новое заявление",
+    "sectionHasErrors": "Есть ошибки",
+    "stepProgress": "Шаг {{current}} из {{total}}",
+    "sections": {
+        "student": {
+            "label": "Данные ученика",
+            "shortLabel": "Ученик"
+        },
+        "academic": {
+            "label": "Учебная информация",
+            "shortLabel": "Учёба"
+        },
+        "parent": {
+            "label": "Родитель и опекун",
+            "shortLabel": "Родитель"
+        },
+        "address": {
+            "label": "Адрес",
+            "shortLabel": "Адрес"
+        },
+        "payment": {
+            "label": "Оплата",
+            "shortLabel": "Оплата"
+        }
+    },
+    "buttons": {
+        "downloadPdf": "Скачать PDF",
+        "generatingPdf": "Создание...",
+        "print": "Печать",
+        "previous": "Назад",
+        "next": "Далее",
+        "submitApplication": "Отправить заявление",
+        "backToList": "Назад к списку"
+    },
+    "toasts": {
+        "pdfTemplateNotReady": "Шаблон PDF не готов. Повторите попытку.",
+        "generatingPdf": "Создание PDF...",
+        "pdfDownloaded": "PDF скачан!",
+        "pdfGenerationFailed": "Не удалось создать PDF. Повторите попытку.",
+        "popupBlocked": "Всплывающее окно заблокировано. Разрешите всплывающие окна для печати.",
+        "submitFailed": "Не удалось отправить заявление. Повторите попытку."
+    },
+    "validation": {
+        "studentNameRequired": "Укажите имя ученика",
+        "dobRequired": "Укажите дату рождения",
+        "genderRequired": "Укажите пол",
+        "nationalityRequired": "Укажите гражданство",
+        "categoryRequired": "Укажите категорию",
+        "classRequired": "Выберите класс в разделе «Учебная информация»",
+        "boardRequired": "Укажите предпочтительную программу (board)",
+        "parentRequired": "Требуется хотя бы один родитель (отец или мать) с именем и телефоном",
+        "fatherEmailInvalid": "Адрес эл. почты отца недействителен",
+        "motherEmailInvalid": "Адрес эл. почты матери недействителен",
+        "addressFieldsRequired": "Заполните все обязательные поля адреса (улица, район, город, область)",
+        "countryRequired": "Укажите страну",
+        "pincodeInvalid": "Введите корректный 6-значный почтовый индекс",
+        "sessionMissing": "Отсутствует ID сессии. Выберите сессию в списке регистрации"
+    },
+    "confirmSubmit": "Вы уверены, что хотите отправить это заявление? Проверьте все данные перед продолжением.",
+    "print": {
+        "documentTitle": "Форма заявления — {{name}}"
+    },
+    "payment": {
+        "defaultFeeName": "Взнос за заявление / регистрацию"
+    },
+    "header": {
+        "backToList": "Назад к заявлениям",
+        "stepBadge": "Шаг {{current}} из {{total}}"
+    }
+}

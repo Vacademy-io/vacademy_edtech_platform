@@ -1,0 +1,20 @@
+{
+    "settingsPopover": {
+        "title": "Настройки вопросов",
+        "questionTypeLabel": "Тип вопроса"
+    },
+    "questionHeader": {
+        "questionLabel": "Вопрос"
+    },
+    "trueFalseOptions": {
+        "answerLabel": "Ответ:"
+    },
+    "trueFalseOption": {
+        "markerFallback": "({{label}}.)",
+        "trueLabel": "Верно",
+        "falseLabel": "Неверно"
+    },
+    "explanationSection": {
+        "label": "Пояснение:"
+    }
+}

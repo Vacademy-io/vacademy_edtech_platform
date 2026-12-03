@@ -1,0 +1,12 @@
+{
+    "title": "Gráfico de puntos y posición",
+    "chart": {
+        "rankAxisLabel": "Posición",
+        "marksAxisLabel": "Puntos obtenidos",
+        "markSeriesLabel": "Puntos"
+    },
+    "export": {
+        "pdfSuccess": "Datos de posición y puntos de estudiantes exportados a PDF correctamente",
+        "csvSuccess": "Datos de posición y puntos de estudiantes exportados a CSV correctamente"
+    }
+}

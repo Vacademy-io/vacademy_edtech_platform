@@ -1,0 +1,23 @@
+{
+    "trigger": {
+        "extracting": "Extrayendo…",
+        "extractCopiedQuestions": "Extraer preguntas copiadas"
+    },
+    "header": {
+        "instituteLogoAlt": "Logotipo del instituto"
+    },
+    "generateMore": {
+        "triggerLabel": "Generar más",
+        "dialogTitle": "Generar más preguntas",
+        "inputPlaceholder": "Ingrese temas para generar preguntas",
+        "submitLabel": "Generar preguntas"
+    },
+    "closeButton": "Cerrar",
+    "pageActions": {
+        "duplicate": "Duplicar",
+        "delete": "Eliminar"
+    },
+    "emptyState": {
+        "noQuestions": "No hay preguntas."
+    }
+}

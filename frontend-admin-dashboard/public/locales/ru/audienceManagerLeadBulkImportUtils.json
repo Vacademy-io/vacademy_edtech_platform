@@ -1,0 +1,18 @@
+{
+    "errors": {
+        "unknownCounsellorEmail": "Неизвестный email консультанта: {{email}}",
+        "ambiguousCounsellorName": "Несколько консультантов с именем «{{name}}» — используйте их email",
+        "unknownCounsellor": "Неизвестный консультант: {{name}}",
+        "unknownLeadStatus": "Неизвестный статус лида: {{status}}.",
+        "validStatuses": "Допустимые: {{statuses}}",
+        "fieldRequired": "Поле «{{field}}» обязательно",
+        "invalidEmail": "Некорректный email: {{email}}",
+        "invalidMobile": "Некорректный номер телефона: {{mobile}}"
+    },
+    "csvTemplate": {
+        "leadOwnerColumn": "Lead Owner (Counsellor Email)",
+        "leadStatusColumn": "Lead Status",
+        "sampleName": "Иван Иванов",
+        "sampleStatus": "Новый"
+    }
+}

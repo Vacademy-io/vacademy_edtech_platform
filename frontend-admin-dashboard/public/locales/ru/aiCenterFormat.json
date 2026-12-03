@@ -1,0 +1,44 @@
+{
+    "source": {
+        "pdf": "Из PDF",
+        "audio": "Из аудио",
+        "image": "Из фото",
+        "doc": "Из документа",
+        "none": "По теме"
+    },
+    "status": {
+        "completed": "Готово",
+        "failed": "Ошибка",
+        "inProgress": "В процессе"
+    },
+    "friendlyHeading": {
+        "vsmartUpload": "Ваши экзаменационные работы",
+        "vsmartExtract": "Ваши извлечения",
+        "vsmartImage": "Ваши извлечения",
+        "vsmartAudio": "Ваши работы по аудио",
+        "vsmartTopics": "Ваши работы по темам",
+        "vsmartChat": "Ваши чаты",
+        "vsmartOrganizer": "Ваши отсортированные наборы",
+        "vsmartSorter": "Ваши отсортированные наборы",
+        "vsmartLecturer": "Ваши планы уроков",
+        "vsmartFeedback": "Ваши разборы лекций"
+    },
+    "relativeTime": {
+        "justNow": "только что",
+        "minutesAgo_one": "{{count}} мин назад",
+        "minutesAgo_few": "{{count}} мин назад",
+        "minutesAgo_many": "{{count}} мин назад",
+        "minutesAgo_other": "{{count}} мин назад",
+        "hoursAgo_one": "{{count}} ч назад",
+        "hoursAgo_few": "{{count}} ч назад",
+        "hoursAgo_many": "{{count}} ч назад",
+        "hoursAgo_other": "{{count}} ч назад",
+        "daysAgo_one": "{{count}} дн. назад",
+        "daysAgo_few": "{{count}} дн. назад",
+        "daysAgo_many": "{{count}} дн. назад",
+        "daysAgo_other": "{{count}} дн. назад"
+    },
+    "taskDisplayName": {
+        "untitledDraft": "Черновик без названия"
+    }
+}

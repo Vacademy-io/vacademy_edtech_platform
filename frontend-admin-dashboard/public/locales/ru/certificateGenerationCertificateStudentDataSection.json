@@ -1,0 +1,13 @@
+{
+    "certificateGeneration": "Создание сертификатов",
+    "backTo": "Назад ({{term}})",
+    "studentsSelected_one": "Выбран {{count}} ({{term}})",
+    "studentsSelected_few": "Выбрано {{count}} ({{term}})",
+    "studentsSelected_many": "Выбрано {{count}} ({{term}})",
+    "studentsSelected_other": "Выбрано {{count}} ({{term}})",
+    "certificateSettings": "Настройки сертификата",
+    "steps": {
+        "studentData": "Данные студентов и загрузка CSV",
+        "pdfAnnotation": "Разметка PDF"
+    }
+}

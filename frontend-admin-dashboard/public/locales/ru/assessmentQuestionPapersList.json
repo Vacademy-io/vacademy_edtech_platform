@@ -1,0 +1,38 @@
+{
+    "config": {
+        "backToList": "Назад к списку",
+        "createdOn": "Создан {{date}}",
+        "selectQuestionCount": "Сколько вопросов включить?",
+        "modeAll": "Все вопросы",
+        "modeRandom": "Случайный выбор",
+        "modeTags": "Случайно по тегу",
+        "modeManual": "Выбрать вручную",
+        "modeManualHint": "— выберите конкретные вопросы на следующем экране",
+        "randomPlaceholder": "например: 20",
+        "questionsLabel": "вопросов",
+        "tagAvailable_one": "Доступен {{count}}",
+        "tagAvailable_few": "Доступно {{count}}",
+        "tagAvailable_many": "Доступно {{count}}",
+        "tagAvailable_other": "Доступно {{count}}",
+        "total": "Всего",
+        "totalQuestions_one": "{{count}} вопрос",
+        "totalQuestions_few": "{{count}} вопроса",
+        "totalQuestions_many": "{{count}} вопросов",
+        "totalQuestions_other": "{{count}} вопроса",
+        "cancel": "Отмена",
+        "chooseQuestions": "Выбрать вопросы",
+        "addRandomCount_one": "Добавить {{count}} случайный вопрос",
+        "addRandomCount_few": "Добавить {{count}} случайных вопроса",
+        "addRandomCount_many": "Добавить {{count}} случайных вопросов",
+        "addRandomCount_other": "Добавить {{count}} случайного вопроса",
+        "addAllQuestions": "Добавить все вопросы"
+    },
+    "list": {
+        "viewButton": "Открыть",
+        "deleteQuestionPaper": "Удалить набор вопросов",
+        "createdOnLabel": "Создан:",
+        "notAvailable": "Н/Д",
+        "yearClassLabel": "Год/класс:",
+        "subjectLabel": "Предмет:"
+    }
+}

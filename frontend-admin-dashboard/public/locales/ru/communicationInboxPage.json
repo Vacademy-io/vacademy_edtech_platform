@@ -1,0 +1,13 @@
+{
+    "title": "Входящие WhatsApp",
+    "subtitle": "Просматривайте беседы в WhatsApp и отвечайте на них",
+    "refresh": "Обновить",
+    "waitingCount_one": "{{count}} передана ботом",
+    "waitingCount_few": "{{count}} переданы ботом",
+    "waitingCount_many": "{{count}} переданы ботом",
+    "waitingCount_other": "{{count}} переданы ботом",
+    "errors": {
+        "conversationsFallback": "Не удалось загрузить беседы",
+        "messagesFallback": "Не удалось загрузить эту беседу"
+    }
+}

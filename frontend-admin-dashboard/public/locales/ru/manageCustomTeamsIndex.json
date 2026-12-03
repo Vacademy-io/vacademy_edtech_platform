@@ -1,0 +1,8 @@
+{
+    "helmetTitle": "Управление: {{termPlural}}",
+    "heading": "Управление: {{termPlural}}",
+    "subtitle": "Управляйте всеми порталами ({{termPlural}}) и следите за ними в одном месте.",
+    "tabs": {
+        "registrationLinks": "Ссылки для регистрации"
+    }
+}

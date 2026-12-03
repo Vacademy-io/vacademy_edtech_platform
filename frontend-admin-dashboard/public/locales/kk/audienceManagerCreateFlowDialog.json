@@ -1,0 +1,27 @@
+{
+    "heading": "Онбординг ағынын жасау",
+    "fields": {
+        "name": {
+            "label": "Ағын атауы",
+            "placeholder": "мысалы, Жаңа студентті онбордингтеу"
+        },
+        "description": {
+            "label": "Сипаттама",
+            "placeholder": "Бұл ағын не үшін (міндетті емес)"
+        }
+    },
+    "actions": {
+        "cancel": "Бас тарту",
+        "createFlow": "Ағын жасау",
+        "creating": "Жасалуда…"
+    },
+    "validation": {
+        "nameRequired": "Ағын атауы міндетті",
+        "nameMaxLength": "150 таңбадан аспауы керек",
+        "descriptionMaxLength": "1000 таңбадан аспауы керек"
+    },
+    "toasts": {
+        "created": "Онбординг ағыны жасалды",
+        "createError": "Ағынды жасау мүмкін болмады. Қайта көріңіз."
+    }
+}

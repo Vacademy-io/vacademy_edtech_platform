@@ -1,0 +1,270 @@
+{
+    "common": {
+        "error": "Қате",
+        "unexpectedError": "Күтпеген қате орын алды. Қайталап көріңіз.",
+        "amountToPay": "Төленетін сома:"
+    },
+    "inviteUnavailable": {
+        "notStarted": "Осы {{course}} үшін тіркеу әлі ашылған жоқ. Кейінірек қайта қараңыз.",
+        "closed": "Осы {{course}} үшін тіркеу қазір жабық."
+    },
+    "applyReferral": {
+        "title": "Жолдама коды",
+        "placeholder": "Жолдама кодын енгізіңіз",
+        "apply": "Қолдану",
+        "applying": "Қолданылуда...",
+        "applied": "Қолданылды",
+        "errors": {
+            "empty": "Жолдама кодын енгізіңіз",
+            "invalid": "Жарамсыз жолдама коды",
+            "applyFailed": "Жолдама кодын қолдану мүмкін болмады. Қайталап көріңіз."
+        }
+    },
+    "cashfreeCheckout": {
+        "title": "Cashfree арқылы төлем",
+        "description": "Cashfree қауіпсіз төлем бетін ашу үшін төмендегіні басыңыз. Карта деректерін сол жерде енгізесіз.",
+        "notReady": "Төлем дайын емес. Күте тұрыңыз.",
+        "gatewayUnavailable": "Төлем шлюзі қолжетімсіз.",
+        "initFailed": "Төлемді бастау сәтсіз аяқталды.",
+        "processFailed": "Төлемді өңдеу мүмкін болмады.",
+        "redirecting": "Бағытталуда...",
+        "proceed": "Төлемге өту",
+        "preparing": "Төлем дайындалуда...",
+        "loading": "Төлем формасы жүктелуде...",
+        "securedBy": "Төлеміңізді Cashfree қорғайды",
+        "methods": "Карталар, UPI, Net Banking, әмияндар және т.б."
+    },
+    "razorpayCheckout": {
+        "title": "Razorpay арқылы төлем",
+        "description": "Төлемге өту үшін «Тіркеуді аяқтау» түймесін басыңыз",
+        "defaultCourseName": "{{course}} тіркеуі",
+        "defaultCourseDescription": "{{course}} тіркеуі үшін төлем",
+        "scriptLoadFailed": "Razorpay төлем шлюзін жүктеу мүмкін болмады",
+        "gatewayLoadFailed": "Төлем шлюзін жүктеу мүмкін болмады",
+        "gatewayNotReady": "Төлем шлюзі дайын емес",
+        "gatewayNotInitialized": "Төлем шлюзі іске қосылмаған",
+        "paymentCancelled": "Төлем бас тартылды. Тіркеу жасалды, бірақ төлем күтілуде.",
+        "gatewayOpenFailed": "Төлем шлюзін ашу мүмкін болмады",
+        "securedBy": "Төлеміңізді Razorpay қорғайды",
+        "methods": "Razorpay кредиттік/дебеттік карталарды, Net Banking, UPI және әмияндарды қолдайды"
+    },
+    "stripeCheckout": {
+        "title": "Қауіпсіз төлем",
+        "description": "Карта деректерін төменде енгізіңіз.",
+        "notLoaded": "Stripe әлі жүктелмеген. Қайталап көріңіз.",
+        "cardElementNotFound": "Карта элементі табылмады. Бетті жаңартыңыз.",
+        "processingError": "Төлемді өңдеу кезінде қате орын алды.",
+        "createMethodFailed": "Төлем әдісін жасау мүмкін болмады."
+    },
+    "ewayCardForm": {
+        "cardNumber": "Карта нөмірі",
+        "cardNumberPlaceholder": "1234 5678 9012 3456",
+        "cardholderName": "Карта иесінің аты",
+        "cardholderNamePlaceholder": "John Smith",
+        "expiryDate": "Жарамдылық мерзімі",
+        "expiryPlaceholder": "АА/ЖЖ",
+        "cvv": "CVV",
+        "cvvPlaceholder": "123",
+        "cvvPlaceholderAmex": "1234",
+        "securityNotice": "Карта деректеріңіз жіберілмес бұрын шифрланады. Біз карта ақпаратын ешқашан сақтамаймыз.",
+        "browserUnsupported": "Браузеріңіз қауіпсіз төлем шифрлауын қолдамайды. Chrome, Firefox, Safari немесе Edge сияқты заманауи браузерді қолданыңыз.",
+        "errors": {
+            "expiryRequired": "Жарамдылық мерзімі міндетті",
+            "nameRequired": "Аты міндетті"
+        }
+    },
+    "courseInfoCard": {
+        "learnersWillGain": "{{learners}} не алады",
+        "aboutCourse": "{{course}} туралы"
+    },
+    "cpoInstallment": {
+        "title": "Бөліп төлемдерді таңдау",
+        "subtitle": "Қазір қай бөліп төлемдерді төлегіңіз келетінін таңдаңыз",
+        "selectAll": "Барлығын таңдау",
+        "selectOverdue": "Мерзімі өткендерді таңдау ({{count}})",
+        "clear": "Тазалау",
+        "installmentFallback": "Бөліп төлем",
+        "paid": "Төленді",
+        "due": "Мерзімі: {{date}}",
+        "daysOverdue": "{{days}} күн кешіккен",
+        "overdue": "Мерзімі өткен",
+        "settled": "Реттелді",
+        "paidSoFar": "Қазірге дейін төленді: {{amount}}",
+        "customAmountLabel": "Орнына өз сомаңызды енгізіңіз",
+        "amountPlaceholder": "0.00",
+        "allocationHint": "Төлем таңдалған бөліп төлемдерге мерзімі бойынша ретімен бөлінеді.",
+        "customAmount": "Өз сомаңыз",
+        "installmentsSelected_one": "{{count}} бөліп төлем таңдалды",
+        "installmentsSelected_other": "{{count}} бөліп төлем таңдалды",
+        "totalOutstanding": "Жалпы қарыз: {{amount}}",
+        "noDuesFound": "Берешек табылмады",
+        "allSettled": "Барлық бөліп төлемдер реттелген сияқты."
+    },
+    "enrollmentPolicy": {
+        "thisCourse": "осы {{course}}",
+        "successTitle": "Тіркеу сәтті аяқталды",
+        "completeStepsPrefix": "Қолжетімділікті белсендіру үшін мына қадамдарды орындаңыз:",
+        "whatsappVerification": "WhatsApp арқылы растау",
+        "alreadyEnrolledTitle": "Бұрын тіркелгенсіз",
+        "alreadyEnrolledMessage": "Сіз осы {{course}} үшін бұрын тіркелгенсіз. Алдымен ағымдағы тіркеуді аяқтаңыз.",
+        "wantToUpgrade": "Жаңартқыңыз келе ме?",
+        "upgradePremiumFallback": "Премиум мүмкіндіктерге қолжетімділік алу үшін жаңартыңыз.",
+        "upgradeNow": "Қазір жаңарту",
+        "close": "Жабу",
+        "goToDashboard": "Басқару тақтасына өту",
+        "loginNow": "Қазір кіру",
+        "readyToContinue": "Жалғастыруға дайынсыз ба?",
+        "reenrollmentBlockedFallback": "Қайта тіркелу әзірге қолжетімсіз. Кейінірек қайталап көріңіз.",
+        "upgradeToContinueLearning": "Оқуды жалғастыру үшін жаңартыңыз",
+        "clickBelowToJoin": "Мүшелікке қосылу үшін төмендегіні басыңыз.",
+        "activeMembershipTitle": "Сізде белсенді мүшелік бар",
+        "activeMembershipMessage": "Сіз белсенді мүшелік жоспарындасыз. WhatsApp хабарламасын тексеріп, {{session}} сабағына күн сайын қосылу үшін мәтіндегі немесе электрондық поштадағы сілтемені қолданыңыз. "
+    },
+    "navigationButtons": {
+        "previous": "Алдыңғы",
+        "processing": "Өңделуде...",
+        "completeEnrollment": "Тіркеуді аяқтау",
+        "payNow": "Қазір төлеу",
+        "confirmAndPay": "Растау және төлеу",
+        "next": "Келесі"
+    },
+    "onetimePlan": {
+        "percentOff": "{{amount}}% жеңілдік",
+        "fixedOff": "{{currency}}{{amount}} жеңілдік"
+    },
+    "paymentGatewayWrapper": {
+        "unsupportedTitle": "Қолдау көрсетілмейтін төлем шлюзі",
+        "unsupportedMessage": "«{{vendor}}» төлем шлюзіне қолдау көрсетілмейді."
+    },
+    "paymentInfoStep": {
+        "securePayment": "Қауіпсіз төлем",
+        "enterCardDetails": "Карта деректерін төменде енгізіңіз.",
+        "loadingStripeConfig": "Stripe конфигурациясы жүктелуде...",
+        "stripeConfigErrorTitle": "Stripe конфигурациясының қатесі",
+        "stripeLoadFailed": "Stripe конфигурациясын жүктеу мүмкін болмады. Қайталап көріңіз.",
+        "stripeUnavailable": "Stripe төлем шлюзін жүктеу мүмкін болмады. Қолдау қызметіне хабарласыңыз.",
+        "instituteId": "Институт ID: {{instituteId}}",
+        "errorDetail": "Қате: {{error}}",
+        "stripeKeyMissingTitle": "Stripe кілті жоқ",
+        "stripeKeyMissingMessage": "Stripe жарияланатын кілті конфигурациядан табылмады.",
+        "availableKeys": "Қолжетімді кілттер: {{keys}}",
+        "loadingPaymentForm": "Төлем формасы жүктелуде...",
+        "gatewayNotConfiguredTitle": "Төлем шлюзі бапталмаған",
+        "gatewayNotConfiguredMessage": "«{{vendor}}» төлем шлюзіне әлі қолдау көрсетілмейді. Қолдау қызметіне хабарласыңыз.",
+        "phonepe": {
+            "title": "PhonePe арқылы төлеу",
+            "description": "Төлемді аяқтау үшін сізді PhonePe-ге қауіпсіз бағыттаймыз. Төлегеннен кейін автоматты түрде осында ораласыз.",
+            "descriptionWithAmount": "{{currency}} {{amount}} төлемін аяқтау үшін сізді PhonePe-ге қауіпсіз бағыттаймыз. Төлегеннен кейін автоматты түрде осында ораласыз.",
+            "clickPrefix": "Жалғастыру үшін төмендегіні",
+            "clickSuffix": "басыңыз."
+        }
+    },
+    "paymentPending": {
+        "title": "Төлем күтілуде",
+        "subtitle": "Жалғастыру үшін төлемді аяқтаңыз",
+        "amount": "Сома:",
+        "status": "Күйі:",
+        "completePayment": "Төлемді аяқтау",
+        "viewInvoice": "Шотты көру",
+        "redirectNotice": "Сізді қауіпсіз төлем бетіне бағыттаймыз",
+        "securityNotice": "Төлемдер қауіпсіз өңделеді"
+    },
+    "paymentSelection": {
+        "donation": {
+            "title": "Қайырымдылық жасау",
+            "subtitle": "Жомарт үлесіңізбен біздің ісімізді қолдаңыз",
+            "suggestedAmounts": "Ұсынылатын сомалар",
+            "customAmount": "Өз сомаңыз",
+            "minimumPlaceholder": "Ең төмені {{amount}}",
+            "minimumAmount": "Қайырымдылықтың ең төмен сомасы: {{amount}}",
+            "yourDonation": "Сіздің қайырымдылығыңыз:"
+        },
+        "regular": {
+            "title": "Төлем жоспарын таңдау",
+            "subtitle": "Қажеттілігіңізге ең сай төлем нұсқасын таңдаңыз"
+        }
+    },
+    "registrationStep": {
+        "title": "Тіркеу деректері",
+        "subtitle": "{{course}} үшін тіркелу мақсатында деректеріңізді толтырыңыз",
+        "phonePlaceholder": "123 456 7890",
+        "reset": "Қалпына келтіру",
+        "next": "Келесі",
+        "sending": "Жіберілуде...",
+        "billingContact": {
+            "fullNameLabel": "Төлем байланысының толық аты",
+            "emailLabel": "Төлем байланысының электрондық поштасы",
+            "roleLabel": "Рөлі",
+            "addSeparate": "Бөлек төлем байланысын қосу",
+            "addSeparateHint": "Осы тіркеу бойынша шоттар мен жаңарту хабарламаларын алатын адам сізден басқа болса (мысалы, ата-ана / қамқоршы, жұмыс беруші немесе қаржы бөлімі), мұны таңдаңыз.",
+            "namePlaceholder": "Аты және тегі",
+            "selectPlaceholder": "Таңдаңыз…"
+        },
+        "errors": {
+            "fillRequiredFields": "Барлық міндетті өрістерді толтырыңыз",
+            "enterEmail": "Электрондық пошта мекенжайыңызды енгізіңіз",
+            "enterValidEmail": "Жарамды электрондық пошта мекенжайын енгізіңіз",
+            "pleaseEnterField": "{{field}} енгізіңіз",
+            "pleaseEnterValidField": "Жарамды {{field}} енгізіңіз"
+        },
+        "otp": {
+            "title": "Электрондық поштаңызды растаңыз",
+            "sentTo": "Растау кодын мына мекенжайға жібердік:",
+            "cantFindEmail": "Хатты таба алмай жатырсыз ба?",
+            "checkSpamPrefix": "Мына қалтаны тексеріңіз:",
+            "spam": "Спам",
+            "orWord": "немесе",
+            "junk": "Қоқыс",
+            "folderSuffix": "қалтасы",
+            "checkEmailCorrect": "Электрондық пошта мекенжайының дұрыс екеніне көз жеткізіңіз",
+            "waitAndRefresh": "Бірнеше секунд күтіп, кіріс жәшігін жаңартыңыз",
+            "enterCodeLabel": "Растау кодын енгізіңіз",
+            "enterCodePlaceholder": "6 таңбалы кодты енгізіңіз",
+            "verifying": "Расталуда...",
+            "verifiedProceeding": "Расталды! Жалғасуда...",
+            "verifyAndContinue": "Растау және жалғастыру",
+            "editDetails": "Деректерді өзгерту",
+            "resendCode": "Кодты қайта жіберу",
+            "codeSent": "Растау коды электрондық поштаңызға жіберілді",
+            "sendFailed": "Растау кодын жіберу мүмкін болмады. Қайталап көріңіз",
+            "codeResent": "Растау коды қайта жіберілді",
+            "resendFailed": "Қайта жіберу мүмкін болмады. Қайталап көріңіз",
+            "enterValidCode": "Жарамды растау кодын енгізіңіз",
+            "verifiedSuccess": "Электрондық пошта сәтті расталды!",
+            "invalidCode": "Код жарамсыз. Тексеріп, қайталап көріңіз"
+        }
+    },
+    "reviewStep": {
+        "orderSummary": "Тапсырыс қорытындысы",
+        "reviewOrder": "Төлемге өтпес бұрын тапсырысыңызды тексеріңіз",
+        "courseBannerAlt": "{{course}} баннері",
+        "planDetails": "Жоспар мәліметтері",
+        "plan": "Жоспар:",
+        "validity": "Жарамдылық мерзімі:",
+        "referralBenefits": "Жолдама артықшылықтары",
+        "pricing": {
+            "title": "Баға",
+            "price": "Бағасы:",
+            "discount": "Жеңілдік:",
+            "referralDiscount": "Жолдама жеңілдігі:",
+            "percentageSuffix": " ({{percentage}}%)",
+            "couponLabel": "Купон ({{code}}):",
+            "totalPrice": "Жалпы баға:",
+            "allPricesIn": "Барлық бағалар {{currency}} валютасында",
+            "free": "Тегін",
+            "months_one": "{{count}} ай",
+            "months_other": "{{count}} ай",
+            "days_one": "{{count}} күн",
+            "days_other": "{{count}} күн"
+        },
+        "benefits": {
+            "freeMembershipDays": "{{days}} күн тегін мүшелік 🎉",
+            "bonusContent": "{{course}} үшін тіркелгеннен кейін {{deliveryText}} бонус мазмұн аласыз. 🎉",
+            "rewardPoints": "{{course}} үшін тіркелгеннен кейін {{points}} сыйлық ұпайын алыңыз ⭐️ 🎉",
+            "mediumEmail": "электрондық пошта",
+            "mediumWhatsapp": "WhatsApp",
+            "onOneMedium": " {{medium}} арқылы",
+            "onTwoMediums": " {{medium1}} және {{medium2}} арқылы"
+        }
+    }
+}

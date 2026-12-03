@@ -1,0 +1,14 @@
+{
+    "roleLabels": {
+        "admin": "Администратор",
+        "student": "Студент",
+        "parent": "Родитель"
+    },
+    "actions": {
+        "view": "Просмотр",
+        "edit": "Изменение"
+    },
+    "addRolePlaceholder": "Добавить роль…",
+    "addRoleButton": "Добавить",
+    "removeRole": "Удалить {{role}}"
+}

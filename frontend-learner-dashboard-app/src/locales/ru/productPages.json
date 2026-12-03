@@ -1,0 +1,269 @@
+{
+    "common": {
+        "back": "Назад",
+        "previous": "Назад",
+        "next": "Далее",
+        "free": "Бесплатно",
+        "total": "Итого",
+        "processing": "Обработка...",
+        "securedPayment": "Безопасная оплата",
+        "proceedToCheckout": "Перейти к оформлению",
+        "freeEnrollment": "Бесплатная запись",
+        "addToCart": "В корзину",
+        "peopleAlsoBuy": "Также покупают",
+        "addSuggested": "+ Добавить",
+        "removeSuggested": "− Убрать",
+        "couponAppliedLabel": "Купон ({{code}})",
+        "orderSummaryTitle": "Сводка заказа",
+        "courseFallbackWithIndex": "{{course}} {{index}}",
+        "genericPaymentFailed": "Не удалось выполнить оплату. Попробуйте ещё раз.",
+        "couldNotInitiatePayment": "Не удалось начать оплату.",
+        "pay": "Оплатить {{currency}} {{amount}}",
+        "logoAlt": "логотип",
+        "itemsSelected": "Выбрано: {{count}} {{course}}",
+        "basketSaved": "экономия {{amount}}",
+        "basketSavedWithPercent": "экономия {{amount}} · {{percent}}%",
+        "basketNextTierAmount": "Добавьте ещё {{count}} {{course}}, чтобы получить скидку {{amount}}.",
+        "basketNextTierAmountMore": "Добавьте ещё {{count}} {{course}}, чтобы получить дополнительную скидку {{amount}}.",
+        "basketNextTierPercent": "Добавьте ещё {{count}} {{course}}, чтобы получить скидку {{percent}}%.",
+        "priceChangedReload": "Цена курса в вашей корзине изменилась. Проверьте корзину и попробуйте ещё раз."
+    },
+    "errors": {
+        "pageNotAvailable": {
+            "title": "Страница недоступна",
+            "defaultMessage": "Не удалось загрузить эту страницу."
+        },
+        "instituteNotFound": {
+            "title": "Учебное заведение не найдено",
+            "message": "Не удалось определить учебное заведение для этой страницы. Используйте корректную ссылку."
+        }
+    },
+    "catalogStep": {
+        "selectPrompt": "Выберите: {{courses}}, на которые хотите записаться"
+    },
+    "courseFinder": {
+        "continueToRegister": "Продолжить регистрацию",
+        "dialogHeading": "Выберите свой класс",
+        "showCourses": "Показать мои: {{courses}}",
+        "defaultSubheading": "Выберите свой вариант, чтобы увидеть доступные вам: {{courses}}",
+        "courseCount": "{{count}} {{courses}}",
+        "view": "Смотреть",
+        "skip": "Показать все: {{courses}}",
+        "change": "Изменить выбор"
+    },
+    "cartStep": {
+        "basket": {
+            "spendForTier": "Потратьте ещё {{amount}}, чтобы получить {{offer}} на всю корзину.",
+            "cartItems": "В корзине: {{courses}}",
+            "emptyTitle": "В корзине пока ничего нет",
+            "emptyBody": "Выберите хотя бы один вариант ({{course}}), чтобы перейти к оформлению.",
+            "browse": "Просмотреть: {{courses}}",
+            "addAnother": "Добавить ещё: {{course}}",
+            "included": "Включено",
+            "groupCount_one": "{{count}} {{course}}",
+            "groupCount_few": "{{count}} {{courses}}",
+            "groupCount_many": "{{count}} {{courses}}",
+            "groupCount_other": "{{count}} {{courses}}",
+            "oneMoreForGroup": "Ещё один ({{course}}) для {{group}} добавит всего {{amount}}.",
+            "addForTier": "Добавьте ещё {{count}} {{courses}}, чтобы получить {{offer}} на всю корзину.",
+            "addForTier_one": "Добавьте ещё {{count}} {{course}}, чтобы получить {{offer}} на всю корзину.",
+            "addForTier_few": "Добавьте ещё {{count}} {{courses}}, чтобы получить {{offer}} на всю корзину.",
+            "addForTier_many": "Добавьте ещё {{count}} {{courses}}, чтобы получить {{offer}} на всю корзину.",
+            "addForTier_other": "Добавьте ещё {{count}} {{courses}}, чтобы получить {{offer}} на всю корзину.",
+            "offersHeading": "Предложения для вас",
+            "offersLabel": "Доступные предложения",
+            "offerApplied": "Применено к вашему заказу",
+            "offerReady": "Готово к применению",
+            "offerAddAmount": "Добавьте ещё {{amount}}, чтобы открыть",
+            "offerAddCourses_one": "Добавьте ещё {{count}} {{course}}, чтобы открыть",
+            "offerAddCourses_few": "Добавьте ещё {{count}} {{courses}}, чтобы открыть",
+            "offerAddCourses_many": "Добавьте ещё {{count}} {{courses}}, чтобы открыть",
+            "offerAddCourses_other": "Добавьте ещё {{count}} {{courses}}, чтобы открыть",
+            "emptyCart": "Ваша корзина пуста",
+            "emptyCartBody": "Выберите вариант ({{course}}), чтобы увидеть здесь итоговую сумму.",
+            "selectedLabel": "Выбрано",
+            "thisSelection": "этот выбор",
+            "removeAll": "Удалить всё",
+            "priceDetails": "Детали цены",
+            "itemTotal_one": "Сумма позиций ({{count}} {{course}})",
+            "itemTotal_few": "Сумма позиций ({{count}} {{courses}})",
+            "itemTotal_many": "Сумма позиций ({{count}} {{courses}})",
+            "itemTotal_other": "Сумма позиций ({{count}} {{courses}})",
+            "basketDiscount": "Скидка на корзину",
+            "percentOff": "(скидка {{percent}}%)",
+            "planSavings": "Экономия по тарифу",
+            "offerLine": "Предложение · {{label}}",
+            "pricedPerGroup": "Каждый класс оценивается отдельно, поэтому {{courses}} для разных детей не суммируются.",
+            "totalPayable": "Итого к оплате",
+            "inclusiveTaxes": "Включая все налоги",
+            "youSave": "Вы экономите {{amount}}",
+            "youSaveWithPercent": "Вы экономите {{amount}} ({{percent}}%)",
+            "securePayment": "100% безопасная оплата",
+            "viewSummary": "Показать сводку заказа",
+            "addOneMore": "Добавьте ещё один ({{course}}) за {{amount}}.",
+            "addAnotherGroup": "Добавьте ещё один ({{course}}) для {{group}} за {{amount}}."
+        },
+        "heading": {
+            "title": "Проверьте корзину",
+            "subtitlePlanChoice": "Проверьте выбор и выберите подходящий тариф, прежде чем продолжить.",
+            "subtitleDefault": "Проверьте предметы и удалите всё, что добавили по ошибке."
+        },
+        "backToCourses": "Назад к курсам",
+        "couponChanged": "Корзина изменилась — примените купон заново.",
+        "orderSummary": {
+            "subtitle": "Проверьте заказ перед переходом к оплате"
+        },
+        "item": {
+            "removeTooltip": "Удалить"
+        },
+        "subtotalItems_one": "Подытог ({{count}} позиция)",
+        "subtotalItems_few": "Подытог ({{count}} позиции)",
+        "subtotalItems_many": "Подытог ({{count}} позиций)",
+        "subtotalItems_other": "Подытог ({{count}} позиции)",
+        "couponCard": {
+            "errors": {
+                "belowMinItems": "Для этого кода в корзине должно быть больше курсов.",
+                "expired": "Срок действия кода истёк.",
+                "notStarted": "Этот код пока не активен.",
+                "limitReached": "Этот код использован полностью.",
+                "emailRestricted": "Этот код недоступен для вашего адреса электронной почты.",
+                "notApplicable": "Этот код не применяется к данным курсам."
+            },
+            "title": "Код купона",
+            "placeholder": "Введите код купона",
+            "apply": "Применить",
+            "invalidCoupon": "Недействительный купон",
+            "failedToValidate": "Не удалось проверить купон. Попробуйте ещё раз.",
+            "discountOff": "− скидка {{amount}}"
+        }
+    },
+    "combinedPaymentStep": {
+        "title": "Оплата",
+        "subtotal": "Подытог",
+        "allPricesIn": "Все цены указаны в {{currency}}",
+        "completeEnrollmentFor": "Завершите запись: {{count}} {{course}}",
+        "amountPayable": "К оплате: {{currency}} {{amount}}",
+        "completingEnrollment": "Завершаем вашу запись…",
+        "retryEnrollment": "Повторить запись",
+        "openingPayment": "Открываем оплату...",
+        "courseDescriptionForGateway": "Запись: {{count}} {{course}}"
+    },
+    "cpoInstallments": {
+        "noCpoOptionFoundInSelection": "В выбранном не найден вариант оплаты CPO.",
+        "noCpoOptionFound": "Вариант оплаты CPO не найден.",
+        "enrollmentDataMissingRetryLater": "Данные о записи отсутствуют — вернитесь назад и повторите.",
+        "enrollmentDataMissingRetry": "Данные о записи отсутствуют. Попробуйте ещё раз.",
+        "noPendingInstallmentsFound": "После записи не найдено ожидающих платежей по рассрочке.",
+        "paymentConfirmationFailed": "Не удалось подтвердить оплату.",
+        "loadingSchedule": "Загрузка графика платежей...",
+        "failedToLoadSchedule": "Не удалось загрузить график платежей.",
+        "selectInstallments": {
+            "title": "Выберите платежи",
+            "subtitle": "Выберите, какие платежи вы хотите оплатить сейчас"
+        },
+        "installmentPaymentDescription": "Платёж по рассрочке"
+    },
+    "multiEnrollForm": {
+        "title": "Регистрационные данные",
+        "subtitle": "Заполните данные ниже, чтобы завершить запись",
+        "enrollingFor": "Запись на:",
+        "fieldRequired": "Поле «{{fieldName}}» обязательно",
+        "tncRequired": "Примите условия и положения, чтобы продолжить",
+        "enterPlaceholder": "Введите: {{fieldName}}",
+        "readOurTnc": "Пожалуйста, прочитайте наши",
+        "termsAndConditionsLink": "Условия и положения",
+        "tncAgreeCheckbox": "Я прочитал(а) Условия и положения и согласен(на) с ними",
+        "submissionFailed": "Не удалось отправить. Попробуйте ещё раз.",
+        "saving": "Сохранение...",
+        "continueToPayment": "Перейти к оплате"
+    },
+    "pageRenderer": {
+        "filterBar": {
+            "filterLabel": "Фильтр"
+        },
+        "courseDetailSheet": {
+            "viewLess": "Свернуть",
+            "viewMore": "Подробнее",
+            "priceLabel": "Цена",
+            "ratingLabel": "Рейтинг",
+            "accessLabel": "Доступ",
+            "oneYear": "1 год",
+            "whatYoullLearn": "Чему вы научитесь",
+            "aboutThisCourse": "Об этом: {{course}}",
+            "whoShouldJoin": "Кому подойдёт",
+            "removeFromCart": "Удалить из корзины"
+        },
+        "courseCard": {
+            "noDescriptionAvailable": "Описание отсутствует",
+            "percentOff": "СКИДКА {{percent}}%",
+            "viewCourse": "Смотреть курс",
+            "addedToCart": "Добавлено в корзину"
+        },
+        "courseGrid": {
+            "filtersTitle": "Фильтры",
+            "clearAll": "Сбросить все",
+            "showMore": "Показать ещё {{count}}",
+            "showLess": "Показать меньше",
+            "priceRangeTitle": "Диапазон цен",
+            "min": "Мин.",
+            "max": "Макс.",
+            "popularLabel": "Популярное",
+            "clear": "Сбросить",
+            "searchPlaceholder": "Поиск: {{courses}}…",
+            "noCoursesFound": "Ничего не найдено: {{courses}}",
+            "clearFilters": "Сбросить фильтры",
+            "coursePagesAriaLabel": "Страницы: {{courses}}",
+            "previousPageAriaLabel": "Предыдущая страница",
+            "nextPageAriaLabel": "Следующая страница",
+            "pageAriaLabel": "Страница {{page}}",
+            "resultsAvailable": "Доступно: {{count}} {{course}}",
+            "resultsFound": "Найдено: {{count}} {{course}}",
+            "pageSuffix": " · страница {{page}} из {{total}}"
+        },
+        "videoEmbed": {
+            "addUrlPlaceholder": "Добавьте URL видео в свойствах",
+            "defaultTitle": "Видео"
+        }
+    },
+    "stepRail": {
+        "secureTitle": "Безопасно и надёжно",
+        "secureNote": "Ваши данные защищены"
+    },
+    "stepProgress": {
+        "ariaLabel": "Ход записи",
+        "steps": {
+            "catalog": "Выбор: {{courses}}",
+            "cart": "Корзина",
+            "details": "Данные",
+            "payment": "Оплата",
+            "installments": "Рассрочка"
+        }
+    },
+    "success": {
+        "title": "Вы записаны!",
+        "defaultMessage": "Запись выполнена: {{count}} {{course}}. Начните учиться прямо сейчас.",
+        "totalPaid": "Всего оплачено",
+        "youSaved": "Вы сэкономили {{amount}}",
+        "access": {
+            "oneYear": "Доступ на 1 год",
+            "months_one": "Доступ на {{count}} месяц",
+            "months_few": "Доступ на {{count}} месяца",
+            "months_many": "Доступ на {{count}} месяцев",
+            "months_other": "Доступ на {{count}} месяца",
+            "days_one": "Доступ на {{count}} день",
+            "days_few": "Доступ на {{count}} дня",
+            "days_many": "Доступ на {{count}} дней",
+            "days_other": "Доступ на {{count}} дня"
+        },
+        "goToMyCourses": "Перейти к моим: {{courses}}",
+        "redirecting": "Переходим на следующую страницу…",
+        "redirectNow": "Продолжить сейчас",
+        "loggingIn": "Выполняем вход…",
+        "existingAccountHint": "У вас уже есть аккаунт. Войдите, чтобы открыть: {{courses}}.",
+        "logInToContinue": "Войти"
+    },
+    "planTiles": {
+        "coursesIncluded": "Включено: {{count}} {{courses}}",
+        "oneCourse": "1 {{course}}"
+    }
+}

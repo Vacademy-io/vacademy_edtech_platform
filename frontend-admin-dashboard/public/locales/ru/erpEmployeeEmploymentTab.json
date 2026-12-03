@@ -1,0 +1,24 @@
+{
+    "title": "Трудоустройство",
+    "changeStatus": "Изменить статус",
+    "fields": {
+        "currentStatus": "Текущий статус",
+        "employmentType": "Тип занятости",
+        "noticePeriod": "Срок уведомления"
+    },
+    "noticePeriodDays_one": "{{count}} день",
+    "noticePeriodDays_few": "{{count}} дня",
+    "noticePeriodDays_many": "{{count}} дней",
+    "noticePeriodDays_other": "{{count}} дня",
+    "milestones": {
+        "joined": "Принят",
+        "probationEnds": "Конец испытательного срока",
+        "confirmed": "Подтверждён",
+        "resigned": "Уволился",
+        "lastWorkingDay": "Последний рабочий день"
+    },
+    "notRecorded": "Не указано",
+    "employmentEnded": "Трудоустройство завершено · {{status}}",
+    "noExitReason": "Причина увольнения не указана.",
+    "settlementHint": "Подготовьте окончательный расчёт в разделе ERP → Зарплата."
+}

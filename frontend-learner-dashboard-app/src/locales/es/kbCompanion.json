@@ -1,0 +1,152 @@
+{
+  "shelf": {
+    "title": "Sus compañeros de estudio",
+    "stats": "{{done}} de {{total}} temas · {{mastery}}% dominado",
+    "statsEmpty": "Los temas están en camino",
+    "continueTopic": "Continuar: {{title}}",
+    "nextTopic": "Siguiente: {{title}}",
+    "startTopic": "Comenzar: {{title}}",
+    "start": "Comenzar a aprender",
+    "review": "Repasar sus temas",
+    "openAria": "Abrir {{name}}"
+  },
+  "modes": {
+    "learn": "Aprender",
+    "practice": "Practicar",
+    "ask": "Preguntar"
+  },
+  "room": {
+    "navHeading": "Compañero de estudio",
+    "modes": "Modos de estudio",
+    "masteredShort": "dominado",
+    "greeting": "¡Hola, {{name}}! 👋",
+    "greetingNoName": "¡Hola! 👋",
+    "pickToLearn": "Elija un tema de {{kb}} y apréndalo con imágenes, tablas y ejemplos.",
+    "pickToPractise": "Elija un tema para practicar. Recibirá comentarios inmediatos en cada pregunta.",
+    "pickFromMap": "Elija un tema del mapa para comenzar.",
+    "breadcrumb": "Tema actual",
+    "closeTopic": "Cerrar este tema",
+    "backHome": "Volver al inicio"
+  },
+  "map": {
+    "title": "Temas",
+    "open": "Mostrar temas",
+    "empty": "Aún no hay temas. Vuelva pronto.",
+    "topicDone": "{{done}}/{{total}} completado",
+    "page": "p. {{page}}",
+    "pages": "p. {{start}}-{{end}}",
+    "readyHint": "Lección lista — se abre al instante",
+    "status": {
+      "notStarted": "Sin comenzar",
+      "inProgress": "{{percent}}% avanzado",
+      "mastery": "Completado · {{mastery}}% de dominio"
+    }
+  },
+  "continue": {
+    "title": "Continuar donde lo dejó",
+    "upNext": "A continuación",
+    "cta": "Continuar",
+    "startCta": "Comenzar",
+    "allDoneTitle": "¡Terminó todos los temas!",
+    "allDoneBody": "Repase cualquier tema desde el mapa o practique para aumentar su dominio."
+  },
+  "kinds": {
+    "hook": "Calentamiento",
+    "concept": "Idea principal",
+    "figure": "Observe con atención",
+    "compare": "Comparar",
+    "process": "Paso a paso",
+    "example": "Ejemplo resuelto",
+    "flashcards": "Tarjetas de estudio",
+    "check": "Comprobación rápida",
+    "recap": "Resumen"
+  },
+  "lesson": {
+    "preparing": "Preparando su lección",
+    "cardPreparing": "Esta tarjeta aún se está preparando",
+    "buildingCard": "Creando la tarjeta {{current}} de {{total}}",
+    "firstTimeHint": "La primera vez que alguien abre un tema, tarda uno o dos minutos en prepararse. Después se abre al instante.",
+    "cardOf": "Tarjeta {{current}} de {{total}}",
+    "prev": "Atrás",
+    "next": "Siguiente",
+    "finish": "Finalizar",
+    "goToCard": "Ir a la tarjeta {{number}}",
+    "askAboutCard": "Preguntar sobre esta tarjeta",
+    "completeTitle": "¡Tema completado!",
+    "mastery": "Dominio",
+    "checksScore": "Acertó {{right}} de {{total}} comprobaciones rápidas",
+    "practiceThis": "Practicar este tema",
+    "nextTopic": "Siguiente tema: {{title}}",
+    "allTopicsDone": "Ese era el último tema. ¡Bien hecho!",
+    "reviewAgain": "Repasar desde el inicio"
+  },
+  "check": {
+    "correct": "¡Correcto! 🎉",
+    "incorrect": "Casi — la respuesta es {{letter}}."
+  },
+  "practice": {
+    "preparing": "Preparando preguntas de práctica",
+    "questionOf": "Pregunta {{current}} de {{total}}",
+    "runningScore": "{{correct}} correctas",
+    "nextQuestion": "Siguiente pregunta",
+    "seeScore": "Ver mi puntaje",
+    "score": "Acertó {{correct}} de {{total}}",
+    "tryAgain": "Reintentar",
+    "backToLesson": "Volver a la lección",
+    "difficulty": {
+      "easy": "Fácil",
+      "medium": "Media",
+      "hard": "Difícil"
+    },
+    "tier": {
+      "great": "¡Excelente trabajo!",
+      "good": "¡Buen avance!",
+      "keepGoing": "¡Siga practicando!"
+    }
+  },
+  "ask": {
+    "emptyTitle": "Pregunte lo que quiera a {{name}}",
+    "emptyBody": "Las respuestas provienen directamente de {{kb}}, con las páginas e imágenes en las que se basan.",
+    "placeholder": "Escriba su pregunta…",
+    "capReached": "Ya usó las preguntas de hoy. ¡Vuelva mañana!",
+    "send": "Enviar",
+    "thinking": "Buscando en su libro…",
+    "quota": "{{used}} de {{cap}} preguntas hoy",
+    "aboutTopic": "Sobre: {{title}}",
+    "clearContext": "Preguntar sobre cualquier tema",
+    "aboutCardPrefill": "¿Puede explicar \"{{title}}\" de forma más sencilla?",
+    "figure": "Figura de su libro",
+    "enlarge": "Ampliar imagen",
+    "page": "página {{page}}",
+    "pageShort": "p.",
+    "starters": {
+      "explain": "Explicar {{topic}} de forma sencilla",
+      "example": "Dar un ejemplo de {{topic}}",
+      "keyPoints": "¿Cuáles son los puntos clave de {{topic}}?"
+    },
+    "errors": {
+      "limit": "Ha hecho muchas preguntas por ahora. Inténtelo de nuevo más tarde.",
+      "failed": "No pude responder en este momento. Inténtelo de nuevo.",
+      "thread": "No pudimos cargar sus preguntas. Inténtelo de nuevo."
+    }
+  },
+  "voice": {
+    "readAloud": "Leer en voz alta",
+    "stop": "Detener"
+  },
+  "actions": {
+    "retry": "Reintentar",
+    "dismiss": "Descartar"
+  },
+  "errors": {
+    "generic": "Algo salió mal. Inténtelo de nuevo.",
+    "credits": "Su institución se quedó sin créditos de IA. Avise a su docente.",
+    "forbidden": "Esto no está disponible por ahora.",
+    "notFound": "No encontramos ese tema.",
+    "lesson": "No pudimos preparar esta lección. Inténtelo de nuevo en un minuto.",
+    "emptyLesson": "Aún no hay suficiente material en el libro para crear una lección de este tema.",
+    "practice": "No pudimos preparar las preguntas de práctica. Inténtelo de nuevo en un minuto.",
+    "emptyPractice": "Aún no hay preguntas de práctica para este tema.",
+    "companionUnavailable": "Este compañero de estudio no está disponible para usted por ahora."
+  }
+}

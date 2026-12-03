@@ -1,0 +1,89 @@
+{
+    "dialogTitle": "Integración de API - {{campaignName}}",
+    "dialogDescription": "Use estos datos para integrar con herramientas de automatización como Zapier, Make o aplicaciones personalizadas.",
+    "tabs": {
+        "curl": "Comando cURL",
+        "docs": "Documentación"
+    },
+    "copyButton": {
+        "copy": "Copiar",
+        "copied": "Copiado",
+        "copyMarkdown": "Copiar Markdown"
+    },
+    "toasts": {
+        "copiedToClipboard": "¡Copiado al portapapeles!",
+        "copyFailed": "No se pudo copiar"
+    },
+    "curlTab": {
+        "replaceHintPrefix": "Reemplace los valores de ejemplo (p. ej.,",
+        "replaceHintSuffix": ") por datos reales antes de hacer la solicitud."
+    },
+    "common": {
+        "yes": "Sí",
+        "no": "No"
+    },
+    "docsPanel": {
+        "heading": "Guía de integración de API",
+        "endpointHeading": "Endpoint",
+        "headersHeading": "Encabezados",
+        "headersTable": {
+            "header": "Encabezado",
+            "value": "Valor"
+        },
+        "customFieldsHeading": "Campos personalizados",
+        "customFieldsTable": {
+            "fieldId": "ID del campo",
+            "name": "Nombre",
+            "type": "Tipo",
+            "required": "Obligatorio"
+        },
+        "integrationExamplesHeading": "Ejemplos de integración",
+        "zapierHeading": "Integración con Zapier",
+        "zapierSteps": {
+            "createZap": "Crear un nuevo Zap",
+            "chooseTrigger": "Elegir la aplicación que activa el flujo",
+            "addWebhooks": "Agregar Webhooks by Zapier como acción",
+            "selectPostMethod": "Seleccionar el método \"POST\"",
+            "pasteUrl": "Pegar la URL del endpoint",
+            "mapFields": "Asignar sus campos al cuerpo de la solicitud"
+        }
+    },
+    "markdown": {
+        "guideHeading": "Guía de integración de API",
+        "endpointHeading": "Endpoint",
+        "headersHeading": "Encabezados",
+        "headersTable": {
+            "header": "Encabezado",
+            "value": "Valor"
+        },
+        "requestBodyHeading": "Estructura del cuerpo de la solicitud",
+        "customFieldsHeading": "Referencia de campos personalizados",
+        "customFieldsTable": {
+            "fieldId": "ID del campo",
+            "fieldName": "Nombre del campo",
+            "type": "Tipo",
+            "required": "Obligatorio"
+        },
+        "responseHeading": "Respuesta",
+        "successLabel": "Éxito",
+        "errorLabel": "Error",
+        "integrationExamplesHeading": "Ejemplos de integración",
+        "zapierHeading": "Integración con Zapier",
+        "zapierSteps": {
+            "createZap": "Crear un nuevo Zap",
+            "chooseTrigger": "Elegir la aplicación que activa el flujo (p. ej., Google Forms, Typeform)",
+            "addWebhooks": "Agregar Webhooks by Zapier como acción",
+            "selectPostMethod": "Seleccionar el método \"POST\"",
+            "pasteUrl": "Pegar la URL del endpoint",
+            "setContentType": "Establecer Content-Type en application/json",
+            "mapFields": "Asignar los campos del activador al cuerpo de la solicitud"
+        },
+        "makeHeading": "Make (Integromat)",
+        "makeSteps": {
+            "createScenario": "Crear un nuevo escenario",
+            "addTrigger": "Agregar el módulo activador",
+            "addHttpModule": "Agregar el módulo HTTP > Make a request",
+            "configure": "Configurar con el endpoint y la estructura de datos indicados arriba"
+        }
+    }
+}

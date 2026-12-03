@@ -1,0 +1,27 @@
+{
+    "header": {
+        "navTitle": "Қоңыраулар журналы",
+        "title": "Қоңыраулар журналы",
+        "subtitle": "Командаңыздағы барлық қоңыраулар — AI және адам, кіріс және шығыс, барлық провайдерлер. Сүзгілеңіз, диспозиция қойыңыз және экспорттаңыз.",
+        "callingSettings": "Қоңырау баптаулары",
+        "refresh": "Жаңарту"
+    },
+    "filters": {
+        "presetLabel": "{{days}} күн",
+        "from": "Бастап",
+        "to": "Дейін",
+        "apply": "Қолдану",
+        "reset": "Қалпына келтіру",
+        "noInstitute": "Қоңыраулар журналын көру үшін институтты таңдаңыз.",
+        "presetHours": "{{hours}} сағ",
+        "customHoursPlaceholder": "Соңғы N сағ",
+        "customHoursLabel": "Соңғы N сағат"
+    },
+    "counsellorPicker": {
+        "ariaLabel": "Кеңесші бойынша сүзу",
+        "allCounsellors": "Барлық кеңесшілер"
+    },
+    "callIntelligence": {
+        "heading": "Call Intelligence"
+    }
+}

@@ -1,0 +1,8 @@
+{
+    "questionNumber": "Pregunta {{number}}",
+    "questionImageAlt": "Imagen de la pregunta {{number}}",
+    "marksCount_one": "{{count}} punto",
+    "marksCount_many": "{{count}} puntos",
+    "marksCount_other": "{{count}} puntos",
+    "minLabel": "min"
+}

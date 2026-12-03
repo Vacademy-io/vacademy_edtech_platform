@@ -1,0 +1,20 @@
+{
+    "header": {
+        "logoAlt": "logotipo"
+    },
+    "generateMore": {
+        "triggerButton": "Generar más",
+        "dialogTitle": "Generar más preguntas",
+        "topicsPlaceholder": "Ingrese temas para generar preguntas",
+        "numQuestionsPlaceholder": "Número de preguntas (p. ej., 5)",
+        "difficultyPlaceholder": "Dificultad (fácil, media, difícil)",
+        "languagePlaceholder": "Idioma (inglés, hindi, etc.)",
+        "submitButton": "Generar preguntas"
+    },
+    "closeButton": "Cerrar",
+    "questionCard": {
+        "duplicate": "Duplicar",
+        "delete": "Eliminar"
+    },
+    "noQuestions": "No hay preguntas."
+}

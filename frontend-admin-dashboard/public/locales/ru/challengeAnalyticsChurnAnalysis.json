@@ -1,0 +1,35 @@
+{
+    "title": "Анализ оттока и потери учащихся",
+    "noData": "Нет данных для анализа оттока",
+    "subtitle": "Найдите точки ухода и улучшите вовлечённость",
+    "churnRate": "Уровень оттока",
+    "retention": "Удержание",
+    "funnelHeading": "Воронка ухода пользователей",
+    "funnelInsufficientData": "Недостаточно данных для построения воронки",
+    "usersTooltip_one": "{{count}} пользователь",
+    "usersTooltip_few": "{{count}} пользователя",
+    "usersTooltip_many": "{{count}} пользователей",
+    "usersTooltip_other": "{{count}} пользователя",
+    "critical": "Критично",
+    "urgent": "Срочно",
+    "warning": "Предупреждение",
+    "noCriticalIssues": "Критических проблем не обнаружено! Вовлечённость в норме.",
+    "recommendationsHeading": "Рекомендации",
+    "alerts": {
+        "noOutgoingMessages": "В день {{dayNumber}} нет исходящих сообщений",
+        "lowResponseRate": "В день {{dayNumber}} доля ответов составляет {{rate}}%",
+        "suddenDrop": "Падение на {{dropPercentage}}% с дня {{previousDay}} до дня {{dayNumber}}"
+    },
+    "actions": {
+        "scheduleContentImmediately": "Немедленно запланировать контент",
+        "reviewAndOptimizeContent": "Проверить и оптимизировать контент",
+        "investigateContentChange": "Изучить изменение контента"
+    },
+    "recommendations": {
+        "scheduleAutomatedMessages": "Запланируйте автоматические сообщения на дни без контента",
+        "reviewContentStrategy": "Пересмотрите контент-стратегию — обнаружены значительные падения вовлечённости",
+        "addIncentives": "Рассмотрите добавление стимулов или приёмов вовлечения в середине челленджа",
+        "abTestFormats": "Проведите A/B-тест разных форматов сообщений, чтобы повысить долю ответов",
+        "healthyEngagement": "Отлично! Уровень вовлечённости в норме. Подумайте о привлечении самых активных пользователей к рекомендациям."
+    }
+}

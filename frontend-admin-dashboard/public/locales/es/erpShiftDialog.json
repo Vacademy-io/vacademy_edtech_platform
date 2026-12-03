@@ -1,0 +1,48 @@
+{
+    "cancel": "Cancelar",
+    "saving": "Guardando…",
+    "toast": {
+        "updated": "Turno actualizado",
+        "created": "Turno creado"
+    },
+    "errors": {
+        "save": "No se pudo guardar el turno."
+    },
+    "dialog": {
+        "editHeading": "Editar turno",
+        "addHeading": "Agregar turno",
+        "saveChanges": "Guardar cambios",
+        "createShift": "Crear turno"
+    },
+    "fields": {
+        "name": "Nombre",
+        "namePlaceholder": "Turno general",
+        "code": "Código",
+        "codePlaceholder": "GEN",
+        "codeDescription": "En mayúsculas y sin espacios: se usa al asignar empleados en bloque.",
+        "startTime": "Hora de inicio",
+        "endTime": "Hora de fin",
+        "breakMinutes": "Descanso (minutos)",
+        "breakDescription": "Se descuenta de las horas trabajadas.",
+        "gracePeriodMinutes": "Período de gracia (minutos)",
+        "gracePeriodDescription": "Cuánto puede retrasarse alguien al registrar su entrada antes de que el día cuente como tardanza.",
+        "minHoursFullDay": "Horas mínimas para un día completo",
+        "minHoursHalfDay": "Horas mínimas para medio día"
+    },
+    "switches": {
+        "nightShiftLabel": "Turno nocturno",
+        "nightShiftDescription": "El turno cruza la medianoche: una salida después de las 00:00 sigue perteneciendo al día en que comenzó.",
+        "defaultShiftLabel": "Turno predeterminado",
+        "defaultShiftDescription": "Los empleados sin turno asignado se consideran en este."
+    },
+    "validation": {
+        "nameRequired": "Asigne un nombre al turno",
+        "codeMinLength": "Los códigos tienen al menos 2 caracteres",
+        "codeFormat": "Solo letras mayúsculas, dígitos y guiones bajos, sin espacios",
+        "startTimeRequired": "Se requiere una hora de inicio",
+        "endTimeRequired": "Se requiere una hora de fin",
+        "wholeMinutesOnly": "Solo minutos enteros",
+        "hoursExampleFull": "Horas, p. ej., 8 o 7,5",
+        "hoursExampleHalf": "Horas, p. ej., 4"
+    }
+}

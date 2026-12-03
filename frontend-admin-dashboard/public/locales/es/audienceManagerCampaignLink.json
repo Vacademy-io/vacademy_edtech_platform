@@ -1,0 +1,13 @@
+{
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "copyLinkAriaLabel": "Copiar enlace",
+    "copiedAriaLabel": "Copiado",
+    "shortLink": {
+        "shorten": "Corto",
+        "showFull": "Completo",
+        "shortenHint": "Usar un enlace corto que pueda enviar por mensaje o dictar",
+        "showFullHint": "Mostrar de nuevo la dirección completa del formulario",
+        "failed": "No se pudo crear un enlace corto: se muestra la dirección completa"
+    }
+}

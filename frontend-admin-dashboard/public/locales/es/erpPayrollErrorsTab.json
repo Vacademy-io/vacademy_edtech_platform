@@ -1,0 +1,27 @@
+{
+    "stages": {
+        "salaryStructure": "Estructura salarial",
+        "attendance": "Asistencia",
+        "components": "Componentes",
+        "tax": "Impuestos",
+        "statutory": "Obligaciones legales",
+        "loans": "Préstamos",
+        "reimbursements": "Reembolsos",
+        "adjustments": "Ajustes",
+        "persist": "Guardado de la entrada"
+    },
+    "table": {
+        "headers": {
+            "employeeId": "ID de empleado",
+            "failedAt": "Falló en",
+            "whatWentWrong": "Qué salió mal"
+        },
+        "noMessage": "Sin mensaje registrado."
+    },
+    "loadError": "No se pudieron cargar los errores de esta ejecución.",
+    "empty": {
+        "title": "Todos los empleados se procesaron sin problemas.",
+        "description": "Nada falló en esta ejecución: el registro cubre a todos los previstos."
+    },
+    "banner": "Estos empleados simplemente están <0>ausentes</0> de esta ejecución: sin recibo y sin pago. Corrija los datos de origen (normalmente falta una estructura salarial), luego Rechace la ejecución y procésela de nuevo para incluirlos."
+}

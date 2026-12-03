@@ -1,0 +1,62 @@
+{
+    "heading": "Plantillas de WhatsApp",
+    "subheading": "El WhatsApp proactivo requiere plantillas aprobadas por Meta. La IA las propone; usted las aprueba y envía; Meta las revisa.",
+    "emptyState": "Aún no hay plantillas. Deje que la IA proponga algunas según el resumen de este motor.",
+    "actions": {
+        "checkMeta": "Consultar a Meta",
+        "moreOptions": "Más opciones",
+        "thinking": "Pensando…",
+        "proposeTemplates": "Proponer plantillas",
+        "edit": "Editar",
+        "approve": "Aprobar",
+        "submitToMeta": "Enviar a Meta",
+        "withdraw": "Retirar",
+        "cancel": "Cancelar"
+    },
+    "errors": {
+        "loadFailed": "No se pudieron cargar las plantillas. Vuelva a intentarlo."
+    },
+    "proposalCard": {
+        "round": "ronda {{value}}",
+        "variables": "Variables: {{list}}",
+        "metaRejected": "Meta: {{reason}}",
+        "metaRecategorised": "Meta la aprobó, pero como <b>{{metaCategory}}</b> (usted propuso {{proposedCategory}}). Se puede usar; solicite alternativas si la categoría es importante."
+    },
+    "editDialog": {
+        "heading": "Editar plantilla",
+        "bodyLabel": "Cuerpo (use {{p1}}, {{p2}} … para las variables)",
+        "categoryLabel": "Categoría",
+        "variablesLabel": "Variables (una por cada {{n}}, en orden) + un valor de ejemplo que Meta muestra al revisor",
+        "namePlaceholder": "nombre",
+        "samplePlaceholder": "p. ej. Aisha",
+        "addVariable": "+ Agregar variable",
+        "footerLabel": "Pie de página (opcional, ≤60 caracteres)",
+        "saving": "Guardando…",
+        "saveChanges": "Guardar cambios",
+        "errors": {
+            "bodyEmpty": "El cuerpo está vacío.",
+            "bodyTooLong": "El cuerpo supera el límite de 1024 caracteres de WhatsApp.",
+            "placeholderZero": "Los marcadores comienzan en {{p1}}; {{p0}} no está permitido.",
+            "placeholderMissing": "Falta el marcador {{placeholder}}; deben ser consecutivos desde 1.",
+            "variableRowMismatch": "El cuerpo tiene {{variables}} pero hay {{rows}}. Deben coincidir.",
+            "variableCount_one": "{{count}} variable",
+            "variableCount_many": "{{count}} variables",
+            "variableCount_other": "{{count}} variables",
+            "rowCount_one": "{{count}} fila",
+            "rowCount_many": "{{count}} filas",
+            "rowCount_other": "{{count}} filas"
+        },
+        "charCount": "{{count}} / 1024 caracteres",
+        "removeVariable": "Quitar variable"
+    },
+    "proposalCount_one": "{{count}} propuesta",
+    "proposalCount_many": "{{count}} propuestas",
+    "proposalCount_other": "{{count}} propuestas",
+    "flow": {
+        "propose": "La IA propone",
+        "approve": "Usted edita y aprueba",
+        "submit": "Enviar a Meta",
+        "meta": "Meta aprueba",
+        "send": "El motor puede enviar"
+    }
+}

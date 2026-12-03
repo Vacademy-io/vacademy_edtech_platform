@@ -1,0 +1,63 @@
+{
+    "form16": {
+        "employeeLabel": "Empleado",
+        "employeePickerPlaceholder": "Elija un empleado",
+        "empty": {
+            "title": "Elija un empleado",
+            "description": "El Formulario 16 Parte B se emite por empleado para el año fiscal."
+        },
+        "errors": {
+            "loadFailed": "No se pudo generar el Formulario 16 para este empleado.",
+            "downloadFailed": "No se pudo descargar el Formulario 16."
+        },
+        "incompleteYearNotice": "El año fiscal está incompleto: las cifras anuales son proyecciones hasta que se procese la nómina de marzo.",
+        "stats": {
+            "grossSalary": "Salario bruto",
+            "totalExemptions": "Exenciones totales",
+            "taxableIncome": "Ingreso gravable",
+            "tdsDeducted": "TDS retenido"
+        },
+        "card": {
+            "regime": "Régimen",
+            "pan": "PAN",
+            "deductorTan": "TAN del retenedor",
+            "totalTaxLiability": "Obligación tributaria total"
+        },
+        "table": {
+            "month": "Mes",
+            "incomePaid": "Ingreso pagado",
+            "tds": "TDS"
+        },
+        "toast": {
+            "downloaded": "Formulario 16 descargado"
+        },
+        "actions": {
+            "preparing": "Preparando…",
+            "downloadPdf": "Descargar PDF"
+        }
+    },
+    "form24q": {
+        "errors": {
+            "loadFailed": "No se pudieron generar los datos del Formulario 24Q."
+        },
+        "reconciliation": {
+            "mismatch": "El TDS retenido no coincide con los challans registrados",
+            "matched": "El TDS retenido coincide con los challans registrados",
+            "deducted": "Retenido:",
+            "deposited": "Depositado:",
+            "mismatchHint": "Registre el challan faltante en el registro de Challans, o verifique si se hizo un depósito contra otro trimestre."
+        },
+        "stats": {
+            "deductees": "Retenidos",
+            "challans": "Challans",
+            "deductorTan": "TAN del retenedor"
+        },
+        "table": {
+            "employee": "Empleado",
+            "pan": "PAN",
+            "month": "Mes",
+            "incomePaid": "Ingreso pagado",
+            "tds": "TDS"
+        }
+    }
+}

@@ -1,0 +1,74 @@
+{
+    "pageTitle": "Solicitudes - Admisiones",
+    "navHeading": "Gestión de solicitudes",
+    "search": {
+        "placeholder": "Buscar por ID de seguimiento, nombre..."
+    },
+    "filters": {
+        "classLabel": "Clase",
+        "statusLabel": "Estado"
+    },
+    "session": {
+        "placeholder": "Seleccionar sesión",
+        "newGoTo": "Las nuevas solicitudes van a"
+    },
+    "buttons": {
+        "newApplication": "Nueva solicitud",
+        "bulkImport": "Importación masiva",
+        "previous": "Anterior",
+        "next": "Siguiente"
+    },
+    "table": {
+        "loading": "Cargando solicitudes...",
+        "empty": {
+            "title": "No se encontraron solicitudes",
+            "subtitle": "Pruebe ajustando los filtros"
+        },
+        "headers": {
+            "trackingId": "ID de seguimiento",
+            "studentName": "Nombre del estudiante",
+            "class": "Clase",
+            "parentName": "Nombre del padre/madre",
+            "mobile": "Móvil",
+            "date": "Fecha",
+            "status": "Estado",
+            "actions": "Acciones"
+        },
+        "error": "No se pudieron cargar las solicitudes. Inténtelo de nuevo."
+    },
+    "status": {
+        "submitted": "Enviada",
+        "admitted": "Admitida",
+        "approved": "Aprobada",
+        "pending": "Pendiente",
+        "rejected": "Rechazada",
+        "admissionCompleted": "Completada"
+    },
+    "pagination": {
+        "showing_one": "Mostrando {{from}} a {{to}} de {{count}} registro",
+        "showing_many": "Mostrando {{from}} a {{to}} de {{count}} de registros",
+        "showing_other": "Mostrando {{from}} a {{to}} de {{count}} registros"
+    },
+    "modal": {
+        "title": "Elegir tipo de solicitud",
+        "subtitle": "Seleccione cómo desea crear una nueva solicitud",
+        "newApplication": {
+            "title": "Nueva solicitud",
+            "description": "Iniciar un formulario de solicitud nuevo"
+        },
+        "fromEnquiry": {
+            "title": "Desde una consulta",
+            "description": "Crear la solicitud a partir de una consulta existente"
+        }
+    },
+    "toast": {
+        "enquiryAlreadyConverted": "Esta consulta ya se convirtió en una solicitud."
+    },
+    "header": {
+        "title": "Solicitudes",
+        "subtitle": "Revise las solicitudes, cobre la tarifa y luego admita."
+    },
+    "quickViews": {
+        "all": "Todas las solicitudes"
+    }
+}

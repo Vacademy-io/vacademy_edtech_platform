@@ -1,0 +1,16 @@
+{
+    "heading": {
+        "title": "Centro de evaluaciones",
+        "description": "Cree, administre y califique evaluaciones"
+    },
+    "badges": {
+        "tests": "Pruebas",
+        "papers": "Exámenes"
+    },
+    "features": {
+        "createAssessment": "Crear evaluación",
+        "viewAssessments": "Ver evaluaciones",
+        "questionPapers": "Cuestionarios",
+        "evaluationCenter": "Centro de calificación"
+    }
+}

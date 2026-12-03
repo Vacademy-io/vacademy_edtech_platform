@@ -1,0 +1,32 @@
+{
+    "headingAdd": "Agregar día festivo",
+    "headingEdit": "Editar día festivo",
+    "actions": {
+        "cancel": "Cancelar",
+        "saving": "Guardando…",
+        "saveChanges": "Guardar cambios",
+        "addHoliday": "Agregar día festivo"
+    },
+    "fields": {
+        "name": "Nombre",
+        "namePlaceholder": "Día de la Independencia",
+        "date": "Fecha",
+        "type": "Tipo",
+        "optionalHoliday": "Día festivo opcional",
+        "optionalHolidayDescription": "Los empleados deciden si lo toman, hasta el límite que establezca su política de licencias; no es un día cerrado para todos.",
+        "description": "Descripción",
+        "descriptionPlaceholder": "Cualquier información que el personal deba conocer sobre este día"
+    },
+    "toast": {
+        "updated": "Día festivo actualizado",
+        "added": "Día festivo agregado"
+    },
+    "errors": {
+        "saveFailed": "No se pudo guardar el día festivo."
+    },
+    "validation": {
+        "nameRequired": "Asigne un nombre al día festivo",
+        "dateRequired": "Seleccione la fecha",
+        "descriptionTooLong": "Mantenga la descripción por debajo de 500 caracteres"
+    }
+}

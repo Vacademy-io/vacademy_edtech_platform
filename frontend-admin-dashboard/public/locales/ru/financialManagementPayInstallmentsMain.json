@@ -1,0 +1,8 @@
+{
+    "steps": {
+        "searchStudent": "Поиск студента",
+        "selectInstallments": "Выбор взносов",
+        "paymentDetails": "Данные платежа",
+        "done": "Готово"
+    }
+}

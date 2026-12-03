@@ -1,0 +1,13 @@
+{
+    "title": "Confirmar pago",
+    "description": "Revise los detalles del pago antes de confirmar.",
+    "student": "Estudiante",
+    "installments": "Cuotas",
+    "paymentMode": "Medio de pago",
+    "transactionId": "ID de transacción",
+    "amount": "Monto",
+    "distributionNote": "El monto se distribuirá entre las cuotas seleccionadas según el orden de prioridad del tipo de tarifa.",
+    "cancel": "Cancelar",
+    "processing": "Procesando...",
+    "confirmPayment": "Confirmar pago"
+}

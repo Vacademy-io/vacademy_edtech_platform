@@ -1,0 +1,18 @@
+{
+    "title": "Gestión de {{package}}",
+    "badge_one": "{{count}} {{packages}}",
+    "badge_many": "{{count}} {{packages}}",
+    "badge_other": "{{count}} {{packages}}",
+    "subtitle": "Todo {{batch}} que vende: precios, ofertas, invitaciones, contenido y docentes en una sola tabla.",
+    "actions": {
+        "offers": "Aplicar precio de oferta",
+        "bulkCreate": "Crear en lote"
+    },
+    "empty": {
+        "title": "No se encontraron {{packages}}",
+        "text": "Ningún elemento de {{packages}} coincide con los filtros actuales. Intente ajustar los criterios de búsqueda.",
+        "clear": "Borrar filtros"
+    },
+    "loading": "Cargando {{packages}}…",
+    "showing": "Mostrando {{from}} – {{to}} de {{total}} {{packages}}"
+}

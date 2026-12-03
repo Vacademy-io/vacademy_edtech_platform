@@ -1,0 +1,53 @@
+{
+    "heading": "Asignación de orientadores",
+    "subheading": "Configure cómo se asignan los orientadores a las consultas",
+    "autoAssign": {
+        "label": "Asignación automática",
+        "desc": "Asignar automáticamente las consultas a los orientadores"
+    },
+    "allowParent": {
+        "label": "Permitir al padre/madre",
+        "desc": "Permitir que los padres elijan a su orientador preferido"
+    },
+    "assignmentStrategy": {
+        "label": "Estrategia de asignación"
+    },
+    "strategies": {
+        "roundRobin": {
+            "label": "Rotativa",
+            "desc": "Distribuye por igual en rotación"
+        },
+        "random": {
+            "label": "Aleatoria",
+            "desc": "Elige un orientador al azar"
+        },
+        "weighted": {
+            "label": "Ponderada",
+            "desc": "Los orientadores sénior atienden más",
+            "disabledNote": "Los pesos por orientador estarán disponibles pronto"
+        },
+        "performance": {
+            "label": "Rendimiento",
+            "desc": "Dirige al orientador con mayor conversión"
+        },
+        "leastLoaded": {
+            "label": "Menor carga",
+            "desc": "Asigna al orientador con menos leads activos"
+        }
+    },
+    "advanced": {
+        "trigger": "Avanzado",
+        "maxActiveLeads": {
+            "label": "Máximo de leads activos por orientador",
+            "placeholder": "Sin límite",
+            "helper": "Déjelo vacío para no tener límite. Los nuevos leads que superen este tope irán al siguiente orientador disponible."
+        }
+    },
+    "counsellors": {
+        "label": "Orientadores",
+        "optional": "(Opcional)",
+        "desc": "Agregue los ID de orientadores para el grupo de asignación",
+        "inputPlaceholder": "Ingrese el ID del orientador",
+        "addButton": "Agregar"
+    }
+}

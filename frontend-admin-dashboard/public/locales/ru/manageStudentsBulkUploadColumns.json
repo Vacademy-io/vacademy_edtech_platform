@@ -1,0 +1,24 @@
+{
+    "columns": {
+        "status": "СТАТУС",
+        "uploadStatus": "Статус загрузки",
+        "uploadError": "Ошибка загрузки"
+    },
+    "placeholders": {
+        "selectGender": "Выберите пол",
+        "selectOption": "Выберите вариант"
+    },
+    "hints": {
+        "mobileNumberExample": "(Напр. +91-1234567890)"
+    },
+    "errors": {
+        "viewErrors_one": "Ошибка ({{count}})",
+        "viewErrors_few": "Ошибки ({{count}})",
+        "viewErrors_many": "Ошибки ({{count}})",
+        "viewErrors_other": "Ошибки ({{count}})"
+    },
+    "uploadResult": {
+        "success": "Успешно",
+        "failed": "Не удалось"
+    }
+}

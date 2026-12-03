@@ -1,0 +1,19 @@
+{
+    "backButton": "Volver a los modos de clase",
+    "heading": "Durante la clase",
+    "subtitle": "Herramientas en vivo y grabación",
+    "actions": {
+        "record": {
+            "title": "Grabar clase en vivo",
+            "description": "Grabe su sesión y obtenga notas generadas por IA al instante."
+        },
+        "upload": {
+            "title": "Cargar clase",
+            "description": "Cargue una grabación de audio existente para procesarla."
+        },
+        "volt": {
+            "title": "Iniciar presentación interactiva en vivo",
+            "description": "Involucre a los estudiantes con diapositivas y cuestionarios en tiempo real."
+        }
+    }
+}

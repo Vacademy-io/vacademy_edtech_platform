@@ -1,0 +1,28 @@
+{
+    "tabs": {
+        "other": "Otras entradas"
+    },
+    "other": {
+        "hint": "Traducciones que no se encontraron en las páginas, ajustes, cursos, carpetas o páginas de producto del sitio: quedaron tras cambiar un texto o se agregaron manualmente. Algunas aún podrían usarse en otro lugar, así que verifique antes de Borrarlas.",
+        "empty": "Todas las traducciones pertenecen a un texto de página, curso, carpeta o página.",
+        "waiting": "Las otras entradas se muestran solo después de cargar los cursos, carpetas y páginas de producto, para que una traducción en uso nunca parezca sin uso.",
+        "confirmClear": "¿Eliminar esta traducción? “{{text}}” no se encontró en el sitio, pero aún podría usarse en un lugar que el constructor no puede ver."
+    },
+    "location": {
+        "header": "Encabezado",
+        "footer": "Pie de página",
+        "pageTitle": "Título de la página",
+        "seo": "Motores de búsqueda (SEO)",
+        "settings": "Ajustes del sitio",
+        "card": {
+            "formatLabel": "Etiqueta de formato",
+            "buttonLabel": "Etiqueta del botón",
+            "freeLabel": "Etiqueta de gratis",
+            "courseDescription": "Descripción del curso",
+            "loadMore": "Botón Cargar más",
+            "courseCount": "Cantidad de cursos",
+            "gridHeading": "Encabezado de la cuadrícula",
+            "sortLabel": "Etiqueta de orden"
+        }
+    }
+}

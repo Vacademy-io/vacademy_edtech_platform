@@ -1,0 +1,65 @@
+{
+    "father": {
+        "sectionLabel": "Әке",
+        "sectionHeading": "мәліметтері",
+        "name": {
+            "label": "Әкесінің аты-жөні",
+            "placeholder": "Әкесінің аты-жөнін енгізіңіз"
+        },
+        "mobile": {
+            "label": "Телефон нөмірі"
+        },
+        "email": {
+            "label": "Электрондық пошта мекенжайы",
+            "placeholder": "Электрондық поштаны енгізіңіз"
+        },
+        "aadhaar": {
+            "label": "Aadhaar нөмірі"
+        },
+        "qualification": {
+            "label": "Біліктілігі",
+            "placeholder": "Біліктілікті енгізіңіз"
+        },
+        "occupation": {
+            "label": "Мамандығы",
+            "placeholder": "Мамандықты енгізіңіз"
+        }
+    },
+    "mother": {
+        "sectionLabel": "Ана",
+        "sectionHeading": "мәліметтері",
+        "name": {
+            "label": "Анасының аты-жөні",
+            "placeholder": "Анасының аты-жөнін енгізіңіз"
+        },
+        "mobile": {
+            "label": "Телефон нөмірі"
+        },
+        "email": {
+            "label": "Электрондық пошта мекенжайы",
+            "placeholder": "Электрондық поштаны енгізіңіз"
+        },
+        "aadhaar": {
+            "label": "Aadhaar нөмірі"
+        },
+        "qualification": {
+            "label": "Біліктілігі",
+            "placeholder": "Біліктілікті енгізіңіз"
+        },
+        "occupation": {
+            "label": "Мамандығы",
+            "placeholder": "Мамандықты енгізіңіз"
+        }
+    },
+    "guardian": {
+        "sectionLabel": "Қамқоршы",
+        "sectionHeading": "мәліметтері",
+        "name": {
+            "label": "Қамқоршының аты-жөні",
+            "placeholder": "Қамқоршының аты-жөнін енгізіңіз"
+        },
+        "mobile": {
+            "label": "Қамқоршының телефоны"
+        }
+    }
+}

@@ -1,0 +1,20 @@
+{
+    "trigger": {
+        "inviteUsers": "Пригласить пользователей"
+    },
+    "dialog": {
+        "title": "Пригласить пользователя",
+        "fullNamePlaceholder": "Полное имя (имя и фамилия)",
+        "fullNameLabel": "Полное имя",
+        "emailPlaceholder": "Введите эл. почту",
+        "emailLabel": "Эл. почта",
+        "roleTypeLabel": "Тип роли",
+        "submitButton": "Пригласить пользователя"
+    },
+    "validation": {
+        "nameRequired": "Укажите полное имя",
+        "emailRequired": "Укажите эл. почту",
+        "invalidEmail": "Неверный формат эл. почты",
+        "roleTypeRequired": "Нужен хотя бы один тип роли"
+    }
+}

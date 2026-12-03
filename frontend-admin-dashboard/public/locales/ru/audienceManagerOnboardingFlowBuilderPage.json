@@ -1,0 +1,79 @@
+{
+    "navHeading": {
+        "fallback": "Поток онбординга"
+    },
+    "actions": {
+        "backToFlows": "Назад к потокам онбординга",
+        "retry": "Повторить",
+        "activating": "Активация…",
+        "activateFlow": "Активировать поток",
+        "addStep": "Добавить шаг",
+        "edit": "Изменить",
+        "cancel": "Отмена",
+        "removing": "Удаление…",
+        "remove": "Удалить"
+    },
+    "states": {
+        "loadingFlow": "Загрузка потока…",
+        "loadFlowError": "Не удалось загрузить этот поток онбординга.",
+        "addStepBeforeActivating": "Добавьте хотя бы один шаг перед активацией потока.",
+        "loadingSteps": "Загрузка шагов…",
+        "noStepsTitle": "Шагов пока нет",
+        "noStepsDescription": "Добавьте первый шаг (например, форму зачисления), чтобы начать создание потока."
+    },
+    "tags": {
+        "optional": "Необязательный",
+        "grantsStudentRole": "Выдаёт роль STUDENT",
+        "sendsCredentials": "Отправляет учётные данные"
+    },
+    "statusLabels": {
+        "draft": "Черновик",
+        "active": "Активен",
+        "archived": "В архиве"
+    },
+    "stepTypeLabels": {
+        "FORM": "Форма"
+    },
+    "deleteDialog": {
+        "title": "Удалить этот шаг?",
+        "description": "Шаг «{{stepName}}» будет архивирован. Учащиеся, уже находящиеся на этом шаге, сохранят свой прогресс, но шаг не появится у тех, кто начнёт поток после этого."
+    },
+    "toasts": {
+        "reorderError": "Не удалось сохранить новый порядок. Возврат к прежнему.",
+        "stepRemoved": "Шаг удалён",
+        "removeError": "Не удалось удалить шаг.",
+        "flowActivated": "Поток активирован",
+        "activateError": "Не удалось активировать поток."
+    },
+    "sections": {
+        "steps": "Шаги",
+        "stepsDragHint": "Перетащите маркер, чтобы изменить порядок",
+        "howItRuns": "Как это работает",
+        "people": "Люди в этом потоке"
+    },
+    "meta": {
+        "fields_one": "{{count}} поле",
+        "fields_few": "{{count}} поля",
+        "fields_many": "{{count}} полей",
+        "fields_other": "{{count}} поля",
+        "roleEdit": "{{role}}: изменение",
+        "roleView": "{{role}}: просмотр"
+    },
+    "flow": {
+        "startTitle": "Запуск из профиля",
+        "startText": "Кто-то выбирает этот поток в профиле лида или {{learner}}",
+        "optional": "Необязательно — можно пропустить",
+        "required": "Обязательно",
+        "doneTitle": "Онбординг завершён",
+        "doneText": "Экземпляр помечается как завершённый"
+    },
+    "people": {
+        "unavailable": "Количество сейчас недоступно.",
+        "status": {
+            "IN_PROGRESS": "В процессе",
+            "COMPLETED": "Завершён",
+            "ABANDONED": "Прерван",
+            "CANCELLED": "Отменён"
+        }
+    }
+}

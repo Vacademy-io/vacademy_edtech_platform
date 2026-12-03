@@ -1,0 +1,34 @@
+{
+    "heading": "Собранная сумма",
+    "rangeGroup": "Период сбора",
+    "ranges": {
+        "3d": "3 дня",
+        "7d": "7 дней",
+        "24d": "24 дня",
+        "all": "Все"
+    },
+    "subtitle": "Оплаченные платежи · за период: {{range}}",
+    "totalCollected": "Всего собрано",
+    "payments_one": "{{formatted}} платёж",
+    "payments_few": "{{formatted}} платежа",
+    "payments_many": "{{formatted}} платежей",
+    "payments_other": "{{formatted}} платежа",
+    "emptyState": "За этот период поступлений нет",
+    "tooltip": {
+        "collected": "Собрано"
+    },
+    "months": {
+        "jan": "янв",
+        "feb": "фев",
+        "mar": "мар",
+        "apr": "апр",
+        "may": "мая",
+        "jun": "июн",
+        "jul": "июл",
+        "aug": "авг",
+        "sep": "сен",
+        "oct": "окт",
+        "nov": "ноя",
+        "dec": "дек"
+    }
+}

@@ -1,0 +1,29 @@
+{
+    "dropzone": {
+        "title": "Аудио файлды импорттаңыз",
+        "hint": "Жүктеу үшін сүйреңіз немесе басыңыз",
+        "formats": "MP3, WAV, OGG, AAC, M4A қолдайды",
+        "selected": "Таңдалды: {{fileName}}",
+        "duration": "Ұзақтығы: {{minutes}}:{{seconds}}"
+    },
+    "fields": {
+        "title": "Атауы",
+        "titlePlaceholder": "Аудио атауын енгізіңіз",
+        "description": "Сипаттама (міндетті емес)",
+        "descriptionPlaceholder": "Осы аудионың сипаттамасын енгізіңіз...",
+        "coverImage": "Мұқаба суреті (міндетті емес)",
+        "changeImage": "Суретті өзгерту",
+        "uploadImage": "Сурет жүктеу",
+        "transcript": "Транскрипт (міндетті емес)",
+        "transcriptPlaceholder": "Аудио транскриптін осында қойыңыз немесе теріңіз..."
+    },
+    "toasts": {
+        "reorderFailed": "Слайд жасалды, бірақ ретін өзгерту сәтсіз аяқталды",
+        "createSuccess": "Аудио слайд сәтті жасалды!",
+        "createFailed": "Аудио слайдты жасау сәтсіз аяқталды"
+    },
+    "actions": {
+        "uploading": "Жүктелуде...",
+        "submit": "Аудио слайд жасау"
+    }
+}

@@ -1,0 +1,60 @@
+{
+    "column": {
+        "revenue": "Доход",
+        "payments": "Платежи",
+        "source": "Источник",
+        "counsellor": "Консультант"
+    },
+    "kpi": {
+        "revenueSub": "{{payments}} платежей от {{students}} студентов за этот период"
+    },
+    "dailyRevenue": {
+        "title": "Доход по дням",
+        "barTooltip_one": "{{date}}: {{amount}} ({{count}} платёж)",
+        "barTooltip_few": "{{date}}: {{amount}} ({{count}} платежа)",
+        "barTooltip_many": "{{date}}: {{amount}} ({{count}} платежей)",
+        "barTooltip_other": "{{date}}: {{amount}} ({{count}} платежа)",
+        "hoverAmount_one": "{{amount}} · {{count}} платёж",
+        "hoverAmount_few": "{{amount}} · {{count}} платежа",
+        "hoverAmount_many": "{{amount}} · {{count}} платежей",
+        "hoverAmount_other": "{{amount}} · {{count}} платежа",
+        "footnote": "Каждый платёж учитывается в день оплаты (для ручных платежей — в указанную дату транзакции)."
+    },
+    "bySource": {
+        "title": "Доход по источникам"
+    },
+    "byCounsellor": {
+        "title": "Доход по консультантам",
+        "footnote": "Деньги, полученные за этот период, включая взносы от студентов, зачисленных ранее. Зачисления и оплата обучения — на вкладке «Зачисления»."
+    },
+    "payments": {
+        "title": "Платежи — {{name}}",
+        "rowHint": "Нажмите на консультанта, чтобы увидеть платежи, составляющие его сумму.",
+        "summary_one": "{{count}} платёж · {{amount}}",
+        "summary_few": "{{count}} платежа · {{amount}}",
+        "summary_many": "{{count}} платежей · {{amount}}",
+        "summary_other": "{{count}} платежа · {{amount}}",
+        "loading": "Загрузка платежей…",
+        "empty": "Нет платежей для {{name}} за этот период.",
+        "close": "Закрыть",
+        "total": "Итого",
+        "enteredOn": "внесён {{date}}",
+        "truncated": "Показаны последние {{shown}} из {{count}} платежей. Экспортируйте или сузьте период, чтобы увидеть все.",
+        "headers": {
+            "date": "Дата платежа",
+            "student": "Студент",
+            "phone": "Телефон",
+            "courses": "Курс(ы)",
+            "amount": "Сумма",
+            "mode": "Способ",
+            "reference": "Референс",
+            "receipt": "№ квитанции",
+            "source": "Источник",
+            "enteredOn": "Дата внесения"
+        }
+    },
+    "empty": {
+        "noRevenue": "Нет дохода за этот период.",
+        "noCounsellorRevenue": "Нет дохода, привязанного к консультантам, за этот период."
+    }
+}

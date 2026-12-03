@@ -1,0 +1,71 @@
+{
+    "menu": {
+        "editProfile": "Команда мүшесін өңдеу",
+        "changeRoleType": "Рөл түрін өзгерту",
+        "disableUser": "Пайдаланушыны өшіру",
+        "enableUser": "Пайдаланушыны қосу",
+        "deleteUser": "Пайдаланушыны жою"
+    },
+    "changeRoleType": {
+        "title": "Рөлдерді өзгерту",
+        "roleTypeLabel": "Рөл түрі",
+        "submit": "Жіберу",
+        "validation": {
+            "roleRequired": "Кемінде бір рөл түрі қажет"
+        },
+        "toast": {
+            "success": "Пайдаланушы рөлдері сәтті өзгертілді!"
+        }
+    },
+    "disableUser": {
+        "title": "Пайдаланушыны өшіру",
+        "attention": "Назар аударыңыз",
+        "confirmPrefix": "Мына пайдаланушыны өшіргіңіз келетініне сенімдісіз бе:",
+        "confirmSuffix": "?",
+        "confirmButton": "Иә",
+        "toast": {
+            "success": "Пайдаланушы сәтті өшірілді!"
+        }
+    },
+    "enableUser": {
+        "title": "Пайдаланушыны қосу",
+        "attention": "Назар аударыңыз",
+        "confirmPrefix": "Мына пайдаланушыны қосқыңыз келетініне сенімдісіз бе:",
+        "confirmSuffix": "?",
+        "confirmButton": "Иә",
+        "toast": {
+            "success": "Пайдаланушы сәтті қосылды!"
+        }
+    },
+    "deleteUser": {
+        "title": "Пайдаланушыны жою",
+        "attention": "Назар аударыңыз",
+        "confirmPrefix": "Мына пайдаланушыны жойғыңыз келетініне сенімдісіз бе:",
+        "confirmSuffix": "?",
+        "confirmButton": "Иә",
+        "toast": {
+            "success": "Пайдаланушы сәтті жойылды!"
+        }
+    },
+    "editProfile": {
+        "title": "{{name}} профилі",
+        "hint": "Фото, лауазым және өмірбаян {{name}} курста көрсетілетін барлық жерде көрсетіледі.",
+        "nameLabel": "Аты",
+        "emailLabel": "Электрондық пошта",
+        "mobileNumberLabel": "Ұялы телефон нөмірі",
+        "photoLabel": "Профиль фотосы",
+        "designationLabel": "Лауазымы",
+        "designationPlaceholder": "мысалы, Физика оқытушысы",
+        "bioLabel": "Өмірбаян",
+        "bioPlaceholder": "Қысқаша өмірбаян",
+        "cancel": "Бас тарту",
+        "save": "Өзгерістерді сақтау",
+        "saving": "Сақталуда…",
+        "toast": {
+            "notImage": "Сурет файлын таңдаңыз.",
+            "uploadFailed": "Суретті жүктеу сәтсіз аяқталды.",
+            "success": "Профиль жаңартылды.",
+            "error": "Профильді жаңарту мүмкін болмады."
+        }
+    }
+}

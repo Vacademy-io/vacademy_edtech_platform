@@ -1,0 +1,8 @@
+{
+    "columns": {
+        "rank": "Posición",
+        "marks": "Puntaje",
+        "percentile": "Percentil",
+        "participants": "N.º de participantes"
+    }
+}

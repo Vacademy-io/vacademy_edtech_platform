@@ -1,0 +1,8 @@
+{
+    "legend": {
+        "correct": "Correctas",
+        "partiallyCorrect": "Parcialmente correctas",
+        "wrongResponse": "Respuesta incorrecta",
+        "skipped": "Omitidas"
+    }
+}

@@ -1,0 +1,53 @@
+{
+    "cards": {
+        "newPaper": {
+            "title": "Crear una nueva hoja de preguntas",
+            "description": "Comience desde un tema, un documento o una grabación. Edite antes de publicar.",
+            "features": {
+                "assessment": {
+                    "heading": "Crear una hoja de preguntas",
+                    "subheading": "Suelte un PDF, pegue un tema o suba un audio. Obtenga un borrador que puede editar antes de enviar.",
+                    "tags": ["PDF, audio o tema", "Listo en ~30 s", "Borrador editable"]
+                }
+            }
+        },
+        "existingPaper": {
+            "title": "Digitalizar una hoja existente",
+            "description": "Convierta hojas impresas o escaneadas en conjuntos de preguntas editables.",
+            "features": {
+                "question": {
+                    "heading": "Reutilizar preguntas existentes",
+                    "subheading": "Suba una hoja impresa (foto, escaneo o PDF) y obtenga un conjunto de preguntas digital y editable.",
+                    "tags": ["Foto, escaneo o PDF", "OCR incluido", "Guardar en el banco de preguntas"]
+                }
+            }
+        },
+        "questionBank": {
+            "title": "Ordenar su banco de preguntas",
+            "description": "Agrupe las preguntas por tema para reutilizarlas el próximo período.",
+            "features": {
+                "sortSplitPdf": {
+                    "heading": "Organizar mi banco de preguntas",
+                    "subheading": "Agrupe las preguntas automáticamente por tema o elija sus propias divisiones. Ajuste el resultado arrastrando y soltando.",
+                    "tags": ["Agrupación automática por tema", "Por capítulo", "Arrastrar para ajustar"]
+                }
+            }
+        },
+        "lecturePlanning": {
+            "title": "Planificar y mejorar sus clases",
+            "description": "Prepare una lección antes de la clase. Reciba comentarios amables y concretos después.",
+            "features": {
+                "planLecture": {
+                    "heading": "Planificador de lecciones",
+                    "subheading": "Describa lo que enseña y cuánto tiempo tiene. Obtenga un plan borrador que puede ajustar.",
+                    "tags": ["Cronograma por tiempo", "Editable en el lugar", "Tarea opcional"]
+                },
+                "evaluateLecture": {
+                    "heading": "Asesor de clases",
+                    "subheading": "Suba la grabación de una clase que impartió. Obtenga una revisión clara y constructiva.",
+                    "tags": ["Ritmo y participación", "Momentos destacados", "Sugerencias concretas"]
+                }
+            }
+        }
+    }
+}

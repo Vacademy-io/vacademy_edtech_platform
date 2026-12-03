@@ -1,0 +1,67 @@
+{
+    "enterRange": "Ingrese de 0 a {{max}} %",
+    "cannotBeNegative": "No puede ser negativo",
+    "errors": {
+        "computeFailed": "No se pudieron calcular los incentivos de este mes.",
+        "materializeFailed": "No se pudieron crear los ajustes de incentivos."
+    },
+    "toast": {
+        "previewReady": "{{count}} asesor(es) en {{month}}",
+        "materialized_one": "{{count}} ajuste de incentivo creado en la nómina de {{month}}",
+        "materialized_many": "{{count}} de ajustes de incentivos creados en la nómina de {{month}}",
+        "materialized_other": "{{count}} ajustes de incentivos creados en la nómina de {{month}}",
+        "skipped_one": "{{count}} omitido",
+        "skipped_many": "{{count}} de omitidos",
+        "skipped_other": "{{count}} omitidos"
+    },
+    "columns": {
+        "counsellor": "Asesor",
+        "revenueCollected": "Ingresos cobrados",
+        "payingLeads": "Leads que pagaron",
+        "payments": "Pagos",
+        "commission": "Comisión",
+        "perConversion": "Por conversión",
+        "incentive": "Incentivo"
+    },
+    "intro": "Incentivo de ventas por asesor, calculado a partir de los ingresos efectivamente cobrados en un mes: leads pagados de consultas convertidas, no del embudo. Defina un porcentaje de comisión, un monto fijo por conversión o ambos; al materializar se escribe un ajuste CRM_INCENTIVE que la ejecución de nómina regular del mes de pago abona.",
+    "earningMonthLabel": "Mes de devengo (ingresos cobrados)",
+    "commissionLabel": "Comisión (%)",
+    "fixedPerConversionLabel": "Monto fijo por conversión (opcional)",
+    "computing": "Calculando…",
+    "recomputePreview": "Recalcular vista previa",
+    "previewIncentives": "Previsualizar incentivos",
+    "commissionHint": "La comisión va de 0 a {{max}} % de los ingresos cobrados; el monto fijo se paga una vez por cada lead que pagó. Debe definirse al menos uno de los dos; de lo contrario, el cálculo de cada asesor será cero.",
+    "emptyTerms": {
+        "title": "Defina una comisión o un monto por conversión",
+        "description": "Los incentivos son ingresos × comisión, más un monto fijo por conversión. Si no se define ninguno, no hay nada que calcular."
+    },
+    "nothingComputed": {
+        "title": "Aún no se ha calculado nada",
+        "description": "La vista previa lee todos los pagos cobrados en {{month}} y los atribuye al asesor que convirtió el lead. Es una consulta pesada, por lo que se ejecuta solo cuando usted lo solicita."
+    },
+    "stats": {
+        "counsellors": "Asesores",
+        "revenueCollected": "Ingresos cobrados",
+        "payingLeads": "Leads que pagaron",
+        "totalIncentive": "Incentivo total",
+        "adjustmentsCreated": "Ajustes creados",
+        "skipped": "Omitidos",
+        "totalPaidOut": "Total pagado"
+    },
+    "noneToPay": {
+        "title": "Ningún asesor puede cobrar este mes",
+        "description": "No se cobró nada en {{month}}, o a todos los asesores que cobraron les falta un registro de empleado."
+    },
+    "willBeSkipped_one": "{{count}} asesor será omitido",
+    "willBeSkipped_many": "{{count}} de asesores serán omitidos",
+    "willBeSkipped_other": "{{count}} asesores serán omitidos",
+    "unlinkedHint": "Estas personas cobraron ingresos pero no están vinculadas a un registro de empleado, por lo que no hay a quién aplicarle un ajuste de nómina; al materializar quedan fuera. Su incentivo se incluye en el total anterior para que la cifra sea fiel.",
+    "payThisIncentive": "Pagar este incentivo",
+    "payThisIncentiveHint": "Un ajuste CRM_INCENTIVE por cada asesor vinculado, en la ejecución de nómina regular del mes de pago. Ejecutarlo dos veces para el mismo período de pago es seguro: la segunda ejecución no crea nada.",
+    "earnedIn": "Devengado en",
+    "paidOnPayrollFor": "Pagado en la nómina de",
+    "creating": "Creando…",
+    "materialize": "Materializar",
+    "payoutSummary": "El incentivo de {{earning}} se pagará en la ejecución de nómina de {{payout}}.",
+    "sameMonthWarning": "Ambos meses son el mismo; verifique que sea lo que pretendía."
+}

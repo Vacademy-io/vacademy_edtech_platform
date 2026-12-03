@@ -1,0 +1,190 @@
+{
+    "common": {
+        "filters": "Filtros",
+        "clear": "Borrar",
+        "view": "Ver",
+        "close": "Cerrar",
+        "previous": "Anterior",
+        "next": "Siguiente",
+        "selectPeriod": "Seleccionar período",
+        "viewModeTimeline": "Cronología",
+        "viewModeTable": "Tabla",
+        "pageOf": "Página {{page}} de {{total}}"
+    },
+    "periodSelector": {
+        "today": "Hoy",
+        "tomorrow": "Mañana",
+        "allActivities": "Todas las actividades"
+    },
+    "intervalTypeSelector": {
+        "today": "Hoy",
+        "thisWeek": "Esta semana",
+        "thisMonth": "Este mes",
+        "thisQuarter": "Este trimestre",
+        "allPlannings": "Todas las planificaciones"
+    },
+    "attachments": {
+        "label": "Archivos adjuntos",
+        "openInNewTab": "Abrir en una pestaña nueva",
+        "failedToLoad": "No se pudo cargar",
+        "item": "Adjunto {{index}}"
+    },
+    "filtersDialog": {
+        "title": "Opciones de filtro",
+        "description": "Personalice lo que desea ver",
+        "period": "Período",
+        "coursesAndBatches": "{{courses}}/{{batches}}",
+        "clearAllFilters": "Borrar todos los filtros"
+    },
+    "planningFilters": {
+        "clearAll": "Borrar todo",
+        "intervalType": "Tipo de intervalo",
+        "unnamedBatch": "{{batch}} sin nombre"
+    },
+    "intervalTypeOptions": {
+        "dayOfWeek": "Día de la semana",
+        "weekly": "Semanal",
+        "monthly": "Mensual",
+        "quarterly": "Trimestral"
+    },
+    "intervalTypeLabel": {
+        "daily": "Diario",
+        "weekly": "Día de la semana",
+        "monthly": "Semana",
+        "yearlyMonth": "Mes",
+        "yearlyQuarter": "Trimestre"
+    },
+    "todayIntervalLabel": {
+        "daily": "Diario",
+        "weekly": "Esta semana",
+        "monthly": "Este mes",
+        "yearlyMonth": "Este mes",
+        "yearlyQuarter": "Este trimestre"
+    },
+    "weekdays": {
+        "monday": "Lunes",
+        "tuesday": "Martes",
+        "wednesday": "Miércoles",
+        "thursday": "Jueves",
+        "friday": "Viernes",
+        "saturday": "Sábado",
+        "sunday": "Domingo"
+    },
+    "monthsFull": {
+        "january": "Enero",
+        "february": "Febrero",
+        "march": "Marzo",
+        "april": "Abril",
+        "may": "Mayo",
+        "june": "Junio",
+        "july": "Julio",
+        "august": "Agosto",
+        "september": "Septiembre",
+        "october": "Octubre",
+        "november": "Noviembre",
+        "december": "Diciembre"
+    },
+    "monthsShort": {
+        "jan": "Ene",
+        "feb": "Feb",
+        "mar": "Mar",
+        "apr": "Abr",
+        "may": "May",
+        "jun": "Jun",
+        "jul": "Jul",
+        "aug": "Ago",
+        "sep": "Sep",
+        "oct": "Oct",
+        "nov": "Nov",
+        "dec": "Dic"
+    },
+    "quarterRanges": {
+        "q1": "Ene - Mar",
+        "q2": "Abr - Jun",
+        "q3": "Jul - Sep",
+        "q4": "Oct - Dic"
+    },
+    "formatters": {
+        "weekLabel": "S{{week}} {{month}}",
+        "yearMonthLabel": "{{month}} '{{year}}",
+        "quarterFallback": "T{{num}}"
+    },
+    "groups": {
+        "today": "Hoy",
+        "tomorrow": "Mañana",
+        "pastDays": "Días anteriores",
+        "later": "Más adelante",
+        "nextWeek": "Próxima semana",
+        "nextMonth": "Próximo mes",
+        "nextQuarter": "Próximo trimestre",
+        "pastWeek": "Semana pasada",
+        "pastMonth": "Mes pasado",
+        "pastQuarter": "Trimestre pasado"
+    },
+    "table": {
+        "empty": {
+            "title": "Aún no se ha compartido ninguna planificación ni actividad",
+            "description": "Sus {{teachers}} compartirán aquí las planificaciones y actividades"
+        },
+        "headers": {
+            "interval": "Intervalo",
+            "period": "Período",
+            "title": "Título",
+            "createdBy": "Creado por",
+            "createdAt": "Fecha de creación",
+            "actions": "Acciones"
+        }
+    },
+    "timeline": {
+        "previousPage": "Página anterior",
+        "loadMore": "Cargar más"
+    },
+    "timelineCard": {
+        "by": "Por: {{name}}",
+        "viewDetails": "Ver detalles"
+    },
+    "todayCard": {
+        "updatedAgo": "Actualizado hace {{time}}",
+        "createdBy": "Creado por {{name}}"
+    },
+    "viewDialog": {
+        "interval": "Intervalo:",
+        "createdBy": "Creado por:",
+        "createdAt": "Creado el:",
+        "description": "Descripción",
+        "content": "Contenido",
+        "attachmentsCount": "Archivos adjuntos ({{count}})"
+    },
+    "hub": {
+        "heading": "Planificación y actividades",
+        "subtitle": "Vea las planificaciones y actividades compartidas por sus {{teachers}}",
+        "plannings": {
+            "title": "Planificaciones",
+            "description": "Vea las planificaciones de sus {{teachers}}",
+            "cta": "Ver planificaciones"
+        },
+        "activities": {
+            "title": "Actividades",
+            "description": "Vea las actividades de sus {{teachers}}",
+            "cta": "Ver actividades"
+        }
+    },
+    "activityLogsPage": {
+        "navHeading": "Mis actividades",
+        "subtitle": "Vea las actividades de aprendizaje diarias",
+        "errorLoad": "No se pudieron cargar las actividades",
+        "empty": {
+            "title": "Aún no hay actividades",
+            "description": "Su {{teacher}} no ha registrado ninguna actividad"
+        }
+    },
+    "planningLogsPage": {
+        "navHeading": "Mis planificaciones",
+        "subtitle": "Vea planes y calendarios",
+        "errorLoad": "No se pudieron cargar las planificaciones",
+        "empty": {
+            "title": "Aún no hay planificaciones",
+            "description": "Su {{teacher}} no ha agregado planificaciones para este período"
+        }
+    }
+}

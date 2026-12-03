@@ -1,0 +1,15 @@
+{
+    "header": {
+        "title": "Inscribir {{term}}",
+        "description": "Administre la inscripción e invitaciones de {{term}}"
+    },
+    "badges": {
+        "learnerCount": "{{count}} {{term}}",
+        "batchCount": "{{count}} {{term}}"
+    },
+    "actions": {
+        "inviteNew": "Invitar nuevo: {{term}}",
+        "manageList": "Administrar lista de {{term}}",
+        "enrollmentRequests": "Solicitudes de inscripción"
+    }
+}

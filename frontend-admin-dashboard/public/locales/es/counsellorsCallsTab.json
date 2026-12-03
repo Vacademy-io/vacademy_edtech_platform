@@ -1,0 +1,12 @@
+{
+    "loading": "Cargando llamadas…",
+    "error": "No se pudieron cargar las llamadas. Intente actualizar la página.",
+    "empty": "Aún no hay llamadas de este asesor.",
+    "unknownLead": "Lead desconocido",
+    "inbound": "Entrante",
+    "outbound": "Saliente",
+    "pagination": {
+        "pageOf": "Página {{page}} de {{total}}",
+        "loadingSuffix": " · cargando…"
+    }
+}

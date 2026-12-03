@@ -1,0 +1,11 @@
+{
+    "errors": {
+        "generic": "Қате: {{operation}}",
+        "operations": {
+            "savePaymentPlan": "төлем жоспарын сақтау"
+        }
+    },
+    "success": {
+        "feePlanCreated": "Төлем жоспары жасалды — оны жоспарлар тізімінен таңдаңыз"
+    }
+}

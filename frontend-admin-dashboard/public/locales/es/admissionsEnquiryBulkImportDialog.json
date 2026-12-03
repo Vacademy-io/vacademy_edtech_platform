@@ -1,0 +1,54 @@
+{
+    "dialog": {
+        "title": "Importación masiva de respuestas de consulta",
+        "description": "Suba un CSV, elija opcionalmente la clase, previsualice y confirme la importación"
+    },
+    "steps": {
+        "stepLabel": "Paso {{step}}"
+    },
+    "upload": {
+        "templateHint": "Descargue la plantilla CSV y suba las respuestas completadas de los estudiantes",
+        "downloadTemplateButton": "Descargar plantilla",
+        "dropzoneHint": "Haga clic para subir un archivo `.csv`",
+        "validSummary": "Filas válidas: {{valid}} | Filas omitidas: {{skipped}}",
+        "onlyCsvSupported": "Solo se admiten archivos .csv",
+        "missingColumns_one": "Falta la columna obligatoria: {{columns}}",
+        "missingColumns_many": "Faltan las columnas obligatorias: {{columns}}",
+        "missingColumns_other": "Faltan las columnas obligatorias: {{columns}}",
+        "parseFailed": "No se pudo analizar el CSV"
+    },
+    "classStep": {
+        "selectClassHint": "Seleccione la clase (opcional). Si no la selecciona, la clase no se envía en los datos.",
+        "noClassOption": "Ninguna clase seleccionada"
+    },
+    "preview": {
+        "previewingRows_one": "Previsualizando {{count}} fila válida",
+        "previewingRows_many": "Previsualizando {{count}} filas válidas",
+        "previewingRows_other": "Previsualizando {{count}} filas válidas"
+    },
+    "columns": {
+        "studentName": "Nombre del estudiante",
+        "gender": "Género",
+        "dateOfBirth": "Fecha de nacimiento",
+        "parentName": "Nombre del padre/madre",
+        "parentEmail": "Correo del padre/madre",
+        "parentMobile": "Móvil del padre/madre",
+        "relationWithChild": "Relación con el menor",
+        "relation": "Relación",
+        "status": "Estado",
+        "source": "Origen"
+    },
+    "actions": {
+        "back": "Atrás",
+        "cancel": "Cancelar",
+        "next": "Siguiente",
+        "importing": "Importando...",
+        "confirmImport": "Confirmar importación"
+    },
+    "toasts": {
+        "importResult_one": "Se importó {{success}} respuesta de consulta ({{failed}} con error)",
+        "importResult_many": "Se importaron {{success}} respuestas de consulta ({{failed}} con error)",
+        "importResult_other": "Se importaron {{success}} respuestas de consulta ({{failed}} con error)",
+        "importFailed": "No se pudieron importar las consultas"
+    }
+}

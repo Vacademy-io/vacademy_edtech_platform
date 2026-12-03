@@ -1,0 +1,128 @@
+{
+    "login": {
+        "heading": "Қайта оралғаныңызға қуаныштымыз!",
+        "subheading": "Кіріп, басқаруды қолға алыңыз — әкімші құралдарыңыз күтіп тұр!",
+        "emailPlaceholder": "you@email.com",
+        "passwordPlaceholder": "Құпиясөз",
+        "forgotPasswordLink": "Құпиясөзді ұмыттыңыз ба?",
+        "loginButton": "Кіру",
+        "forgotPasswordHeading": "Құпиясөзді ұмыттым",
+        "forgotPasswordSubheading": "Эл. поштаңызды енгізіңіз, құпиясөзді поштаңызға жібереміз",
+        "forgotPasswordEmailPlaceholder": "you@email.com",
+        "forgotPasswordButton": "Қалпына келтіру сілтемесін жіберу",
+        "forgotPasswordBottomText": "Құпиясөзіңізді еске түсірдіңіз бе?",
+        "setPasswordHeading": "Жаңа құпиясөз орнату",
+        "setPasswordSubheading": "Аккаунтыңызды жаңа құпиясөзбен қорғаңыз",
+        "setPasswordNewPlaceholder": "Жаңа құпиясөз",
+        "setPasswordConfirmPlaceholder": "Жаңа құпиясөзді растаңыз",
+        "setPasswordButton": "Құпиясөзді қалпына келтіру",
+        "setPasswordBottomText": "Кіру бетіне оралу?"
+    },
+    "actions": {
+        "save": "Сақтау",
+        "cancel": "Бас тарту",
+        "delete": "Жою"
+    },
+    "table": {
+        "noResults": "Нәтиже табылмады"
+    },
+    "common": {
+        "loading": "Жүктелуде..."
+    },
+    "settings": {
+        "language": {
+            "title": "Тіл",
+            "description": "Осы институт порталы қандай тілдерді ұсынатынын және мазмұнның қалай локализацияланатынын таңдаңыз.",
+            "defaultLabel": "Әдепкі тіл",
+            "defaultHelp": "Пайдаланушылар өздері таңдағанға дейін көретін тіл.",
+            "enabledLabel": "Қосылған тілдер",
+            "enabledHelp": "Пайдаланушылар ауыса алатын тілдер. Әдепкі тіл әрқашан қосылады.",
+            "enabledPlaceholder": "Тілдерді таңдаңыз",
+            "enabledRequired": "Кемінде бір тілді қосыңыз",
+            "contentSourceLabel": "Мазмұнның бастапқы тілі",
+            "contentSourceHelp": "Мазмұныңыз бастапқыда жазылған тіл.",
+            "timezoneLabel": "Институттың уақыт белдеуі",
+            "timezoneHelp": "Портал бойынша күн мен уақытты көрсету үшін қолданылады.",
+            "timezonePlaceholder": "Уақыт белдеуін таңдаңыз",
+            "selectPlaceholder": "Тілді таңдаңыз",
+            "loading": "Тіл параметрлері жүктелуде…",
+            "save": "Тіл параметрлерін сақтау",
+            "saving": "Сақталуда…",
+            "saved": "Тіл параметрлері сақталды",
+            "saveFailed": "Тіл параметрлерін сақтау мүмкін болмады"
+        }
+    },
+    "translation": {
+        "translateAction": "Аудару",
+        "credits": "{{value}} кредит",
+        "noContent": "Мазмұн жоқ",
+        "state": {
+            "DRAFT": "Жоба",
+            "IN_REVIEW": "Тексеруде",
+            "PUBLISHED": "Жарияланған",
+            "STALE": "Ескірген"
+        },
+        "jobStatus": {
+            "PENDING": "Күтуде",
+            "IN_PROGRESS": "Орындалуда",
+            "AWAITING_INPUT": "Тексеруді күтуде",
+            "COMPLETED": "Аяқталды",
+            "FAILED": "Сәтсіз"
+        },
+        "jobStage": {
+            "PENDING": "Күтуде",
+            "EXTRACT": "Мазмұн алынуда",
+            "TRANSLATE": "Аударылуда",
+            "REVIEW": "Тексеру",
+            "WRITE_BACK": "Жариялануда",
+            "COMPLETED": "Аяқталды"
+        },
+        "dialog": {
+            "heading": "Курсты аудару",
+            "targetLanguage": "Мақсатты тіл",
+            "mode": "Жариялау режимі",
+            "modeDraft": "Жарияламас бұрын тексеру",
+            "modeAutoPublish": "Бірден жариялау",
+            "modeDraftHint": "Аудармалар жоба ретінде сақталады. Оқушылар оларды сіз бекіткеннен кейін ғана көреді.",
+            "modeAutoPublishHint": "Аудармалар жасалысымен оқушыларға қолжетімді болады.",
+            "continue": "Жалғастыру",
+            "confirm": "Аударуды бастау",
+            "topUp": "Кредитті толтыру",
+            "estimatedCost": "Болжамды құны",
+            "currentBalance": "Ағымдағы баланс",
+            "balanceAfter": "Кейінгі баланс",
+            "itemsFound": "{{value}} элемент аударылады.",
+            "insufficientCredits": "Кредит балансыңыз бұл аудармаға жетпейді. Жалғастыру үшін толтырыңыз.",
+            "noLanguages": "Бұл институт үшін басқа тілдер қосылмаған. Параметрлер > Тіл бөлімінде қосыңыз.",
+            "started": "Аудару басталды",
+            "viewProgress": "Барысын көру",
+            "estimateFailed": "Аудару құнын есептеу мүмкін болмады. Қайталап көріңіз.",
+            "startFailed": "Аударуды бастау мүмкін болмады. Қайталап көріңіз."
+        },
+        "review": {
+            "heading": "Аудармаларды тексеру",
+            "subheading": "{{language}} аудармалары тексерілуде",
+            "back": "Курсқа оралу",
+            "baseContent": "Түпнұсқа",
+            "translatedContent": "{{language}}",
+            "state": "Мәртебе",
+            "actions": "Әрекеттер",
+            "approve": "Бекіту",
+            "reject": "Қабылдамау",
+            "approved": "Аударма бекітілді",
+            "rejected": "Аударма қабылданбады",
+            "updateFailed": "Аудармаға өзгеріс енгізу мүмкін болмады. Қайталап көріңіз.",
+            "approvePage": "Бұл бетті бекіту",
+            "bulkApproved": "{{value}} аударма бекітілді",
+            "approveAndPublishJob": "Тапсырманы бекіту және жариялау",
+            "jobApproved": "Тапсырма бекітілді. Аудармалар жариялануда.",
+            "jobApproveFailed": "Тапсырманы бекіту мүмкін болмады. Қайталап көріңіз.",
+            "jobStatus": "Тапсырма мәртебесі",
+            "jobStage": "Кезең",
+            "jobProgress": "Барысы",
+            "filterAll": "Барлық мәртебелер",
+            "empty": "Тексеретін аудармалар әлі жоқ.",
+            "missingScope": "Аудармаларды тексеру үшін курс пен тілді таңдаңыз."
+        }
+    }
+}

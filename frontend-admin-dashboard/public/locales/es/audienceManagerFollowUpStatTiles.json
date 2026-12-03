@@ -1,0 +1,24 @@
+{
+    "tiles": {
+        "overdue": {
+            "label": "Pendientes",
+            "caption": "Vencidos"
+        },
+        "today": {
+            "label": "Hoy",
+            "caption": "Vencen hoy"
+        },
+        "upcoming": {
+            "label": "Próximos",
+            "caption": "Próximos 7 días"
+        },
+        "all": {
+            "label": "Todos",
+            "caption": "Todos los pendientes"
+        },
+        "completed": {
+            "label": "Completados",
+            "caption": "Ya realizados"
+        }
+    }
+}

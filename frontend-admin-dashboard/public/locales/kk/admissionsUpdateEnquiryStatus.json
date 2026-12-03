@@ -1,0 +1,16 @@
+{
+    "status": {
+        "new": "Жаңа",
+        "contacted": "Байланысқа шығылды",
+        "qualified": "Сәйкес",
+        "notEligible": "Сәйкес емес",
+        "followUp": "Қайта байланыс",
+        "closed": "Жабылған",
+        "converted": "Түрлендірілген",
+        "admitted": "Қабылданған"
+    },
+    "conversion": {
+        "hot": "Ыстық",
+        "cold": "Суық"
+    }
+}

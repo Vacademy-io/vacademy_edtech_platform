@@ -1,0 +1,33 @@
+{
+    "heading": "Monto recaudado",
+    "rangeGroup": "Rango de tiempo de recaudación",
+    "ranges": {
+        "3d": "3 días",
+        "7d": "7 días",
+        "24d": "24 días",
+        "all": "Todo"
+    },
+    "subtitle": "Pagos realizados · últimos {{range}}",
+    "totalCollected": "Total recaudado",
+    "payments_one": "{{formatted}} pago",
+    "payments_many": "{{formatted}} pagos",
+    "payments_other": "{{formatted}} pagos",
+    "emptyState": "No hay recaudaciones en este período",
+    "tooltip": {
+        "collected": "Recaudado"
+    },
+    "months": {
+        "jan": "ene",
+        "feb": "feb",
+        "mar": "mar",
+        "apr": "abr",
+        "may": "may",
+        "jun": "jun",
+        "jul": "jul",
+        "aug": "ago",
+        "sep": "sep",
+        "oct": "oct",
+        "nov": "nov",
+        "dec": "dic"
+    }
+}

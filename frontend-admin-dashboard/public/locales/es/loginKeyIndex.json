@@ -1,0 +1,5 @@
+{
+    "loginError": "Error de inicio de sesión",
+    "invalidCredentials": "Credenciales no válidas",
+    "loadingDemoAccount": "Cargando su cuenta de demostración"
+}

@@ -1,0 +1,57 @@
+{
+    "heading": {
+        "titleLoading": "{{term}}",
+        "titleWithCount": "{{formattedCount}} {{term}}",
+        "subtitle": "Кампаниялар бойынша {{term}} басқарыңыз және бөлісіңіз."
+    },
+    "settingsButton": "Аудитория баптаулары",
+    "addButton": "{{term}} қосу",
+    "status": {
+        "active": "Белсенді",
+        "draft": "Жоба",
+        "inactive": "Белсенді емес"
+    },
+    "statusFilter": {
+        "allStatus": "Барлық күйлер",
+        "placeholder": "Күй бойынша сүзу"
+    },
+    "typeFilter": {
+        "allTypes": "Барлық {{term}}",
+        "placeholder": "{{term}} бойынша сүзу"
+    },
+    "toolbar": {
+        "searchPlaceholder": "{{term}} іздеу",
+        "searchAriaLabel": "{{term}} іздеу",
+        "subOrgPlaceholder": "Ішкі ұйым бойынша сүзу",
+        "allSubOrgs": "Барлық ішкі ұйымдар",
+        "subOrgFallback": "Ішкі ұйым"
+    },
+    "errorState": {
+        "title": "{{term}} жүктеу мүмкін болмады",
+        "subtitle": "Бірдеңе дұрыс болмады. Қайталап көріңіз."
+    },
+    "emptyState": {
+        "noMatches": "Сүзгілерге сәйкес {{term}} жоқ.",
+        "noneYet": "Сіз әлі {{term}} жасаған жоқсыз.",
+        "clearFilters": "Сүзгілерді тазалау",
+        "createFirst": "Алғашқы {{term}} жасаңыз"
+    },
+    "toast": {
+        "missingCampaignId": "Кампания мәліметтерін ашу мүмкін емес. Кампания идентификаторы жоқ."
+    },
+    "card": {
+        "openAriaLabel": "{{campaignName}} ашу",
+        "activateHint": "Бөлісуге болатын сілтеме жасау үшін осы {{term}} белсендіріңіз.",
+        "tagsAriaLabel": "Тегтер"
+    },
+    "actions": {
+        "addResponse": "Жауап қосу",
+        "addResponseTooltip": "Респондент атынан жауап қосу",
+        "qr": "QR",
+        "qrTooltip": "Адамдар осы форманы ашу үшін сканерлейтін QR кодты көрсету",
+        "api": "API",
+        "apiTooltip": "Автоматтандыру үшін API интеграциясының мәліметтерін алу",
+        "embed": "Ендіру",
+        "embedTooltip": "Веб-сайтыңыз үшін ендіру кодын алу"
+    }
+}

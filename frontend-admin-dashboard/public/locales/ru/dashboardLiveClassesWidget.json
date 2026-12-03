@@ -1,0 +1,52 @@
+{
+    "header": {
+        "addButton": "Добавить",
+        "upcomingSessionsCount_one": "{{count}} предстоящее занятие",
+        "upcomingSessionsCount_few": "{{count}} предстоящих занятия",
+        "upcomingSessionsCount_many": "{{count}} предстоящих занятий",
+        "upcomingSessionsCount_other": "{{count}} предстоящего занятия",
+        "noUpcomingSessions": "Предстоящих занятий нет"
+    },
+    "emptyState": {
+        "noSessionsScheduledYet": "Пока не запланировано: {{term}}"
+    },
+    "sessionCard": {
+        "upcomingLabel": "Предстоит",
+        "deleteSession": "Удалить занятие",
+        "viewParticipantDetails": "Данные об участниках"
+    },
+    "moreCount_one": "Ещё +{{count}}",
+    "moreCount_few": "Ещё +{{count}}",
+    "moreCount_many": "Ещё +{{count}}",
+    "moreCount_other": "Ещё +{{count}}",
+    "participantDialog": {
+        "heading": "Данные об участниках",
+        "tabs": {
+            "registeredUsers": "Зарегистрированные",
+            "attendance": "Посещаемость"
+        },
+        "registration": {
+            "title": "Регистрации",
+            "exportButton": "Экспорт"
+        },
+        "attendance": {
+            "title": "Посещаемость",
+            "exportButton": "Экспорт"
+        }
+    },
+    "deleteDialog": {
+        "heading": "Отчёт о посещаемости",
+        "confirmMessage": "Удалить все занятия этой серии?",
+        "yes": "Да",
+        "no": "Нет"
+    },
+    "csvExport": {
+        "registrationsDownloaded": "Регистрации успешно скачаны.",
+        "attendanceDownloaded": "Отчёт о посещаемости успешно скачан.",
+        "attendanceStatus": {
+            "present": "Присутствовал",
+            "absent": "Отсутствовал",
+            "unmarked": "Не отмечен"
+        }
+    }
+}

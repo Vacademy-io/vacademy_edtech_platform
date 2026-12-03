@@ -1,0 +1,45 @@
+{
+    "menu": {
+        "editUser": "Изменить",
+        "resendInvite": "Отправить приглашение повторно",
+        "cancelInvite": "Отменить приглашение"
+    },
+    "editUser": {
+        "title": "Изменить",
+        "nameLabel": "Полное имя",
+        "namePlaceholder": "Полное имя (имя и фамилия)",
+        "emailLabel": "Email",
+        "emailPlaceholder": "Введите email",
+        "roleTypeLabel": "Тип роли",
+        "submit": "Изменить пользователя",
+        "validation": {
+            "nameRequired": "Укажите полное имя",
+            "emailRequired": "Укажите email",
+            "emailInvalid": "Неверный формат email",
+            "roleRequired": "Нужно указать хотя бы один тип роли"
+        },
+        "toast": {
+            "success": "Приглашение для этого пользователя успешно обновлено!"
+        }
+    },
+    "resendInvite": {
+        "title": "Отправить приглашение повторно",
+        "attention": "Внимание",
+        "confirmPrefix": "Вы уверены, что хотите повторно отправить приглашение:",
+        "confirmSuffix": "?",
+        "confirmButton": "Да",
+        "toast": {
+            "success": "Приглашение для этого пользователя успешно отправлено повторно!"
+        }
+    },
+    "cancelInvite": {
+        "title": "Отменить приглашение",
+        "attention": "Внимание",
+        "confirmPrefix": "Вы уверены, что хотите отменить приглашение для",
+        "confirmSuffix": "?",
+        "confirmButton": "Да",
+        "toast": {
+            "success": "Приглашение для этого пользователя успешно отменено!"
+        }
+    }
+}

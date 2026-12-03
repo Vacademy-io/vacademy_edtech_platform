@@ -1,0 +1,14 @@
+{
+    "roleLabels": {
+        "admin": "Әкімші",
+        "student": "Студент",
+        "parent": "Ата-ана"
+    },
+    "actions": {
+        "view": "Көру",
+        "edit": "Өңдеу"
+    },
+    "addRolePlaceholder": "Рөл қосу…",
+    "addRoleButton": "Қосу",
+    "removeRole": "Жою: {{role}}"
+}

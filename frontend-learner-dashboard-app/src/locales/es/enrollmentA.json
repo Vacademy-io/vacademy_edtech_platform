@@ -1,0 +1,273 @@
+{
+    "common": {
+        "error": "Error",
+        "unexpectedError": "Ocurrió un error inesperado. Inténtalo de nuevo.",
+        "amountToPay": "Monto a pagar:"
+    },
+    "inviteUnavailable": {
+        "notStarted": "La inscripción a este {{course}} aún no ha abierto. Vuelve más tarde.",
+        "closed": "La inscripción a este {{course}} está cerrada por ahora."
+    },
+    "applyReferral": {
+        "title": "Código de referido",
+        "placeholder": "Ingresar código de referido",
+        "apply": "Aplicar",
+        "applying": "Aplicando...",
+        "applied": "Aplicado",
+        "errors": {
+            "empty": "Ingresa un código de referido",
+            "invalid": "Código de referido no válido",
+            "applyFailed": "No se pudo aplicar el código de referido. Inténtalo de nuevo."
+        }
+    },
+    "cashfreeCheckout": {
+        "title": "Pago con Cashfree",
+        "description": "Haz clic abajo para abrir la página de pago segura de Cashfree. Allí ingresarás los datos de tu tarjeta.",
+        "notReady": "El pago no está listo. Espera un momento.",
+        "gatewayUnavailable": "La pasarela de pago no está disponible.",
+        "initFailed": "Error al iniciar el pago.",
+        "processFailed": "No se pudo procesar el pago.",
+        "redirecting": "Redirigiendo...",
+        "proceed": "Continuar al pago",
+        "preparing": "Preparando el pago...",
+        "loading": "Cargando el formulario de pago...",
+        "securedBy": "Tu pago está protegido por Cashfree",
+        "methods": "Tarjetas, UPI, banca en línea, billeteras y más"
+    },
+    "razorpayCheckout": {
+        "title": "Pago con Razorpay",
+        "description": "Haz clic en \"Completar inscripción\" para continuar con el pago",
+        "defaultCourseName": "Inscripción a {{course}}",
+        "defaultCourseDescription": "Pago de la inscripción a {{course}}",
+        "scriptLoadFailed": "No se pudo cargar la pasarela de pago de Razorpay",
+        "gatewayLoadFailed": "No se pudo cargar la pasarela de pago",
+        "gatewayNotReady": "La pasarela de pago no está lista",
+        "gatewayNotInitialized": "La pasarela de pago no está inicializada",
+        "paymentCancelled": "Pago cancelado. La inscripción se creó, pero el pago está pendiente.",
+        "gatewayOpenFailed": "No se pudo abrir la pasarela de pago",
+        "securedBy": "Tu pago está protegido por Razorpay",
+        "methods": "Razorpay admite tarjetas de crédito/débito, banca en línea, UPI y billeteras"
+    },
+    "stripeCheckout": {
+        "title": "Pago seguro",
+        "description": "Ingresa los datos de tu tarjeta a continuación.",
+        "notLoaded": "Stripe aún no se ha cargado. Inténtalo de nuevo.",
+        "cardElementNotFound": "No se encontró el campo de la tarjeta. Actualiza la página.",
+        "processingError": "Ocurrió un error al procesar el pago.",
+        "createMethodFailed": "No se pudo crear el método de pago."
+    },
+    "ewayCardForm": {
+        "cardNumber": "Número de tarjeta",
+        "cardNumberPlaceholder": "1234 5678 9012 3456",
+        "cardholderName": "Nombre del titular",
+        "cardholderNamePlaceholder": "John Smith",
+        "expiryDate": "Fecha de vencimiento",
+        "expiryPlaceholder": "MM/AA",
+        "cvv": "CVV",
+        "cvvPlaceholder": "123",
+        "cvvPlaceholderAmex": "1234",
+        "securityNotice": "Los datos de tu tarjeta se cifran antes de enviarse. Nunca almacenamos la información de tu tarjeta.",
+        "browserUnsupported": "Tu navegador no admite el cifrado de pagos seguros. Usa un navegador moderno como Chrome, Firefox, Safari o Edge.",
+        "errors": {
+            "expiryRequired": "La fecha de vencimiento es obligatoria",
+            "nameRequired": "El nombre es obligatorio"
+        }
+    },
+    "courseInfoCard": {
+        "learnersWillGain": "Lo que obtendrán {{learners}}",
+        "aboutCourse": "Acerca de {{course}}"
+    },
+    "cpoInstallment": {
+        "title": "Seleccionar cuotas",
+        "subtitle": "Elige qué cuotas deseas pagar ahora",
+        "selectAll": "Seleccionar todas",
+        "selectOverdue": "Seleccionar vencidas ({{count}})",
+        "clear": "Borrar",
+        "installmentFallback": "Cuota",
+        "paid": "Pagada",
+        "due": "Vence: {{date}}",
+        "daysOverdue": "{{days}} d de retraso",
+        "overdue": "Vencida",
+        "settled": "Saldada",
+        "paidSoFar": "Pagado hasta ahora: {{amount}}",
+        "customAmountLabel": "Ingresar un monto personalizado",
+        "amountPlaceholder": "0.00",
+        "allocationHint": "El pago se asignará a las cuotas seleccionadas por orden de vencimiento.",
+        "customAmount": "Monto personalizado",
+        "installmentsSelected_one": "{{count}} cuota seleccionada",
+        "installmentsSelected_many": "{{count}} cuotas seleccionadas",
+        "installmentsSelected_other": "{{count}} cuotas seleccionadas",
+        "totalOutstanding": "Total pendiente: {{amount}}",
+        "noDuesFound": "No se encontraron pagos pendientes",
+        "allSettled": "Todas las cuotas parecen estar saldadas."
+    },
+    "enrollmentPolicy": {
+        "thisCourse": "este {{course}}",
+        "successTitle": "Inscripción exitosa",
+        "completeStepsPrefix": "Completa los siguientes pasos para activar tu acceso a",
+        "whatsappVerification": "Verificación de WhatsApp",
+        "alreadyEnrolledTitle": "Ya inscrito",
+        "alreadyEnrolledMessage": "Ya estás inscrito en este {{course}}. Completa primero tu inscripción actual.",
+        "wantToUpgrade": "¿Quieres mejorar tu plan?",
+        "upgradePremiumFallback": "Mejora tu plan para acceder a funciones premium.",
+        "upgradeNow": "Mejorar ahora",
+        "close": "Cerrar",
+        "goToDashboard": "Ir al panel",
+        "loginNow": "Iniciar sesión ahora",
+        "readyToContinue": "¿Listo para continuar?",
+        "reenrollmentBlockedFallback": "La reinscripción aún no está disponible. Inténtalo más tarde.",
+        "upgradeToContinueLearning": "Mejora tu plan para seguir aprendiendo",
+        "clickBelowToJoin": "Haz clic abajo para unirte a la membresía.",
+        "activeMembershipTitle": "Tienes una membresía activa",
+        "activeMembershipMessage": "Estás en nuestro plan de membresía activo. Revisa el mensaje de WhatsApp y usa el enlace del texto o del correo para unirte a {{session}} todos los días. "
+    },
+    "navigationButtons": {
+        "previous": "Anterior",
+        "processing": "Procesando...",
+        "completeEnrollment": "Completar inscripción",
+        "payNow": "Pagar ahora",
+        "confirmAndPay": "Confirmar y pagar",
+        "next": "Siguiente"
+    },
+    "onetimePlan": {
+        "percentOff": "{{amount}}% de descuento",
+        "fixedOff": "{{currency}}{{amount}} de descuento"
+    },
+    "paymentGatewayWrapper": {
+        "unsupportedTitle": "Pasarela de pago no compatible",
+        "unsupportedMessage": "La pasarela de pago \"{{vendor}}\" no es compatible."
+    },
+    "paymentInfoStep": {
+        "securePayment": "Pago seguro",
+        "enterCardDetails": "Ingresa los datos de tu tarjeta a continuación.",
+        "loadingStripeConfig": "Cargando la configuración de Stripe...",
+        "stripeConfigErrorTitle": "Error de configuración de Stripe",
+        "stripeLoadFailed": "No se pudo cargar la configuración de Stripe. Inténtalo de nuevo.",
+        "stripeUnavailable": "No se pudo cargar la pasarela de pago de Stripe. Comunícate con soporte.",
+        "instituteId": "ID de la institución: {{instituteId}}",
+        "errorDetail": "Error: {{error}}",
+        "stripeKeyMissingTitle": "Falta la clave de Stripe",
+        "stripeKeyMissingMessage": "No se encontró la clave pública de Stripe en la configuración.",
+        "availableKeys": "Claves disponibles: {{keys}}",
+        "loadingPaymentForm": "Cargando el formulario de pago...",
+        "gatewayNotConfiguredTitle": "Pasarela de pago no configurada",
+        "gatewayNotConfiguredMessage": "La pasarela de pago \"{{vendor}}\" aún no es compatible. Comunícate con soporte.",
+        "phonepe": {
+            "title": "Pagar con PhonePe",
+            "description": "Serás redirigido de forma segura a PhonePe para completar tu pago. Después de pagar, volverás aquí automáticamente.",
+            "descriptionWithAmount": "Serás redirigido de forma segura a PhonePe para completar tu pago de {{currency}} {{amount}}. Después de pagar, volverás aquí automáticamente.",
+            "clickPrefix": "Haz clic en",
+            "clickSuffix": "abajo para continuar."
+        }
+    },
+    "paymentPending": {
+        "title": "Pago pendiente",
+        "subtitle": "Completa tu pago para continuar",
+        "amount": "Monto:",
+        "status": "Estado:",
+        "completePayment": "Completar pago",
+        "viewInvoice": "Ver factura",
+        "redirectNotice": "Serás redirigido a una página de pago segura",
+        "securityNotice": "Los pagos se procesan de forma segura"
+    },
+    "paymentSelection": {
+        "donation": {
+            "title": "Hacer una donación",
+            "subtitle": "Apoya nuestra causa con tu generosa contribución",
+            "suggestedAmounts": "Montos sugeridos",
+            "customAmount": "Monto personalizado",
+            "minimumPlaceholder": "Mínimo {{amount}}",
+            "minimumAmount": "Monto mínimo de donación: {{amount}}",
+            "yourDonation": "Tu donación:"
+        },
+        "regular": {
+            "title": "Seleccionar plan de pago",
+            "subtitle": "Elige la opción de pago que mejor se adapte a tus necesidades"
+        }
+    },
+    "registrationStep": {
+        "title": "Datos de registro",
+        "subtitle": "Completa tus datos para inscribirte en el {{course}}",
+        "phonePlaceholder": "123 456 7890",
+        "reset": "Restablecer",
+        "next": "Siguiente",
+        "sending": "Enviando...",
+        "billingContact": {
+            "fullNameLabel": "Nombre completo del contacto de facturación",
+            "emailLabel": "Correo del contacto de facturación",
+            "roleLabel": "Rol",
+            "addSeparate": "Agregar un contacto de facturación distinto",
+            "addSeparateHint": "Elige esta opción si la persona que recibirá las facturas y los avisos de renovación de esta inscripción es distinta de ti (por ejemplo, un padre o tutor, tu empleador o tu equipo de finanzas).",
+            "namePlaceholder": "Nombre y apellido",
+            "selectPlaceholder": "Seleccionar…"
+        },
+        "errors": {
+            "fillRequiredFields": "Completa todos los campos obligatorios",
+            "enterEmail": "Ingresa tu correo electrónico",
+            "enterValidEmail": "Ingresa un correo electrónico válido",
+            "pleaseEnterField": "Ingresa {{field}}",
+            "pleaseEnterValidField": "Ingresa {{field}} válido"
+        },
+        "otp": {
+            "title": "Verifica tu correo electrónico",
+            "sentTo": "Enviamos un código de verificación a",
+            "cantFindEmail": "¿No encuentras el correo?",
+            "checkSpamPrefix": "Revisa la carpeta de",
+            "spam": "Spam",
+            "orWord": "o",
+            "junk": "Correo no deseado",
+            "folderSuffix": "",
+            "checkEmailCorrect": "Asegúrate de que el correo electrónico sea correcto",
+            "waitAndRefresh": "Espera unos segundos y actualiza tu bandeja de entrada",
+            "enterCodeLabel": "Ingresa el código de verificación",
+            "enterCodePlaceholder": "Ingresa el código de 6 dígitos",
+            "verifying": "Verificando...",
+            "verifiedProceeding": "¡Verificado! Continuando...",
+            "verifyAndContinue": "Verificar y continuar",
+            "editDetails": "Editar datos",
+            "resendCode": "Reenviar código",
+            "codeSent": "Código de verificación enviado a tu correo",
+            "sendFailed": "No se pudo enviar el código de verificación. Inténtalo de nuevo",
+            "codeResent": "Código de verificación reenviado",
+            "resendFailed": "No se pudo reenviar. Inténtalo de nuevo",
+            "enterValidCode": "Ingresa un código de verificación válido",
+            "verifiedSuccess": "¡Correo verificado correctamente!",
+            "invalidCode": "Código no válido. Revísalo e inténtalo de nuevo"
+        }
+    },
+    "reviewStep": {
+        "orderSummary": "Resumen del pedido",
+        "reviewOrder": "Revisa tu pedido antes de continuar al pago",
+        "courseBannerAlt": "Banner de {{course}}",
+        "planDetails": "Detalles del plan",
+        "plan": "Plan:",
+        "validity": "Vigencia:",
+        "referralBenefits": "Beneficios por referido",
+        "pricing": {
+            "title": "Precio",
+            "price": "Precio:",
+            "discount": "Descuento:",
+            "referralDiscount": "Descuento por referido:",
+            "percentageSuffix": " ({{percentage}}%)",
+            "couponLabel": "Cupón ({{code}}):",
+            "totalPrice": "Precio total:",
+            "allPricesIn": "Todos los precios en {{currency}}",
+            "free": "Gratis",
+            "months_one": "{{count}} mes",
+            "months_many": "{{count}} meses",
+            "months_other": "{{count}} meses",
+            "days_one": "{{count}} día",
+            "days_many": "{{count}} días",
+            "days_other": "{{count}} días"
+        },
+        "benefits": {
+            "freeMembershipDays": "{{days}} días de membresía gratis 🎉",
+            "bonusContent": "Recibirás contenido adicional {{deliveryText}} después de inscribirte en el {{course}}. 🎉",
+            "rewardPoints": "Gana {{points}} puntos de recompensa ⭐️ después de inscribirte en el {{course}}. 🎉",
+            "mediumEmail": "correo electrónico",
+            "mediumWhatsapp": "WhatsApp",
+            "onOneMedium": " por {{medium}}",
+            "onTwoMediums": " por {{medium1}} y {{medium2}}"
+        }
+    }
+}

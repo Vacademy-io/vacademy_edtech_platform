@@ -1,0 +1,18 @@
+{
+    "errors": {
+        "unknownCounsellorEmail": "Correo de asesor desconocido: {{email}}",
+        "ambiguousCounsellorName": "Hay varios asesores llamados \"{{name}}\": use su correo electrónico",
+        "unknownCounsellor": "Asesor desconocido: {{name}}",
+        "unknownLeadStatus": "Estado de lead desconocido: {{status}}.",
+        "validStatuses": "Válidos: {{statuses}}",
+        "fieldRequired": "{{field}} es obligatorio",
+        "invalidEmail": "Correo electrónico no válido: {{email}}",
+        "invalidMobile": "Número de móvil no válido: {{mobile}}"
+    },
+    "csvTemplate": {
+        "leadOwnerColumn": "Responsable del lead (correo del asesor)",
+        "leadStatusColumn": "Estado del lead",
+        "sampleName": "Juan Pérez",
+        "sampleStatus": "Nuevo"
+    }
+}

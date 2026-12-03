@@ -1,0 +1,38 @@
+{
+    "loading": {
+        "respondents": "Загрузка респондентов опроса...",
+        "questions": "Загрузка данных вопросов..."
+    },
+    "error": {
+        "title": "Ошибка загрузки респондентов",
+        "tryAgain": "Повторить"
+    },
+    "empty": {
+        "title": "Респонденты не найдены",
+        "description": "Для этого теста не найдено ответов на опрос."
+    },
+    "navigation": {
+        "previous": "Назад",
+        "next": "Далее",
+        "respondentLabel": "Респондент",
+        "ofTotal": "из {{count}}"
+    },
+    "respondent": {
+        "unknownName": "Неизвестно",
+        "noEmail": "Нет эл. почты",
+        "batch": "Группа: {{name}}"
+    },
+    "response": {
+        "noResponse": "Нет ответа",
+        "unknownType": "Неизвестный тип ответа",
+        "unknownQuestionId": "Неизвестно",
+        "unknownQuestionType": "Неизвестно",
+        "defaultQuestionContent": "Вопрос опроса",
+        "parseError": "Ошибка разбора данных ответа",
+        "questionPrefix": "В{{number}}.",
+        "label": "Ответ:",
+        "visited": "Посещён",
+        "markedForReview": "Отмечен для проверки",
+        "noneAvailable": "Для этого респондента нет ответов."
+    }
+}

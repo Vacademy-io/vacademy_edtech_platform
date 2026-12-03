@@ -1,0 +1,74 @@
+{
+    "chapterHeader": {
+        "updating": "Жаңартылуда...",
+        "saveChanges": "Өзгерістерді сақтау"
+    },
+    "thumbnailAlt": "Нобай",
+    "importContent": {
+        "noBatchSelected": "Топ таңдалмаған — алдымен сессияны/деңгейді таңдаңыз.",
+        "sameBatch": "Бастапқы және мақсатты топ бірдей — басқа топты таңдаңыз.",
+        "targetHasContent": "Бұл топта өз мазмұны бар. Байланыстыру байланысқан және бар сабақтарды араластырады. Орнына \"Бөлек көшірме жасау\" таңдаңыз.",
+        "summary": "{{subjects}} пән, {{modules}} модуль, {{chapters}} тарау, {{slides}} слайд",
+        "modeLinked": "бастапқыдан байланыстырылды",
+        "modeCopied": "көшірілді",
+        "warningSuffix": "{{summary}}. {{count}} тамшылатып ашу шартының ескертуі.",
+        "successMessage": "Мазмұн {{mode}} ({{summary}}).",
+        "failed": "Мазмұнды бұл топқа импорттау мүмкін болмады.",
+        "importing": "Импортталуда…",
+        "importButton": "Мазмұнды импорттау"
+    },
+    "dripConditions": {
+        "saveFailed": "Тамшылатып ашу шарттарын сақтау мүмкін болмады. Қайталап көріңіз.",
+        "reorderSubjectsFailed": "Пәндердің ретін өзгерту мүмкін болмады. Өзгерістер қайтарылды.",
+        "reorderModulesFailed": "Модульдердің ретін өзгерту мүмкін болмады. Өзгерістер қайтарылды.",
+        "reorderChaptersFailed": "Тарауларды қайта реттеу мүмкін болмады. Өзгерістер қайтарылды."
+    },
+    "untitledSlide": "Атаусыз слайд",
+    "courseStructureHeading": "Курс құрылымы",
+    "scheduleUnlock": "Ашуды жоспарлау",
+    "collapseAll": "Барлығын жию",
+    "expandAll": "Барлығын жаю",
+    "actions": {
+        "edit": "Өңдеу",
+        "delete": "Жою",
+        "unlockRule": "Ашу ережесі",
+        "offlineAvailability": "Офлайн қолжетімділік"
+    },
+    "add": "Қосу",
+    "noSlidesInChapter": "Бұл тарауда {{term}} жоқ.",
+    "manageTeachers": "{{teacher}} басқару",
+    "viewAndManageTeachers": "Осы топқа тағайындалған {{teacher}} көру және басқару.",
+    "selectBatchFor": {
+        "liveSessions": "Тікелей сабақтарын көру үшін топты таңдаңыз.",
+        "reports": "Есептерін көру үшін топты таңдаңыз.",
+        "offlineDownloads": "Офлайн жүктемелерін көру үшін топты таңдаңыз.",
+        "discussion": "Талқылауын көру үшін топты таңдаңыз."
+    },
+    "contentStructureHeading": "Мазмұн құрылымы",
+    "navigateFolders": "Курс мазмұнын қалталар арқылы шарлаңыз",
+    "numbering": {
+        "subject": "Пән {{number}}",
+        "module": "Модуль {{number}}",
+        "chapter": "Тарау {{number}}",
+        "slide": "Слайд {{number}}"
+    },
+    "restriction": {
+        "banner": "Өңдеу шектелген: бұл курс {{status}}.",
+        "statusPublished": "жарияланған",
+        "statusUnderReview": "тексеруде",
+        "statusRestricted": "шектелген",
+        "publishedHint": "Өңделетін көшірме жасау үшін «Менің курстарым» бөліміне өтіңіз.",
+        "reviewHint": "Тексеру кезінде мазмұнды өңдеуге болмайды.",
+        "restrictedHint": "Бұл мазмұнды өңдеуге болмайды."
+    },
+    "updatingStructure": "Курс құрылымы жаңартылуда...",
+    "editSubjectHeading": "Пәнді өңдеу",
+    "editModuleHeading": "Модульді өңдеу",
+    "editChapterHeading": "Тарауды өңдеу",
+    "confirmDeletion": {
+        "title": "Жоюды растау",
+        "body": "\"{{name}}\" жойылсын ба? Бұл әрекетті қайтаруға болмайды.",
+        "cancel": "Бас тарту"
+    },
+    "defaultNodeName": "Бұл мазмұн"
+}

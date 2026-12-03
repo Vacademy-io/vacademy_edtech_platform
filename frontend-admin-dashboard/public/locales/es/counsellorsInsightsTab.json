@@ -1,0 +1,44 @@
+{
+    "workSummary": {
+        "title": "Resumen de trabajo",
+        "lastDaysSuffix_one": "· último {{count}} día",
+        "lastDaysSuffix_many": "· últimos {{count}} días",
+        "lastDaysSuffix_other": "· últimos {{count}} días",
+        "statusesMovedTo": "Estados cambiados a"
+    },
+    "metric": {
+        "statusChanges": "Cambios de estado",
+        "callsMade": "Llamadas realizadas",
+        "connected": "Conectadas",
+        "reach": "Alcance"
+    },
+    "coaching": {
+        "loading": "Cargando información de coaching…",
+        "loadError": "No se pudo cargar la información. Si Call Intelligence no está implementado en este backend, aún no estará disponible.",
+        "noAnalyzedCalls": "Aún no hay llamadas analizadas por IA de este asesor.",
+        "enableHint": "Active CRM Intelligence y analice algunas llamadas para ver el coaching de calidad de llamadas.",
+        "metric": {
+            "callsAnalyzed": "Llamadas analizadas",
+            "avgCallerRating": "Calificación promedio del asesor",
+            "avgOutcomeRating": "Calificación promedio del resultado",
+            "focusAreas": "Áreas de enfoque"
+        },
+        "skillBreakdown": {
+            "title": "Desglose de habilidades",
+            "weakestFirst": "· las más débiles primero"
+        },
+        "whatToImprove": "Qué mejorar",
+        "tipCallCount_one": "{{count}}× llamada",
+        "tipCallCount_many": "{{count}}× llamadas",
+        "tipCallCount_other": "{{count}}× llamadas",
+        "objections": {
+            "title": "Objeciones más frecuentes",
+            "handled": "manejadas {{handled}}/{{total}}"
+        },
+        "recentCalls": {
+            "title": "Llamadas analizadas recientes",
+            "callerRating": "Asesor {{rating}}",
+            "outcomeRating": "Resultado {{rating}}"
+        }
+    }
+}

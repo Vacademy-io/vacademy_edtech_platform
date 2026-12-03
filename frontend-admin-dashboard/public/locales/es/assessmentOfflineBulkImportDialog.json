@@ -1,0 +1,161 @@
+{
+    "dialog": {
+        "heading": "Ingreso masivo de datos sin conexión"
+    },
+    "footer": {
+        "close": "Cerrar",
+        "cancel": "Cancelar",
+        "chooseAnotherFile": "Elegir otro archivo",
+        "retryingText": "Reintentando...",
+        "importingText": "Importando...",
+        "retryImport": "Reintentar importación",
+        "importStudents_one": "Importar {{count}} estudiante",
+        "importStudents_many": "Importar {{count}} de estudiantes",
+        "importStudents_other": "Importar {{count}} estudiantes"
+    },
+    "pick": {
+        "errors": {
+            "studentsLoadFailed": {
+                "title": "No se pudo cargar la lista de estudiantes",
+                "detail": "Los nombres de usuario no se pueden relacionar hasta que cargue. Cierre y vuelva a abrir este cuadro de diálogo para reintentar."
+            },
+            "noBatchLearners": {
+                "title": "No hay estudiantes de lotes en esta evaluación",
+                "detail": "La importación masiva relaciona a los estudiantes por nombre de usuario a partir de los lotes de la evaluación. Agregue lotes a la evaluación o ingrese a estos estudiantes uno por uno."
+            },
+            "zipInvalid": {
+                "title": "No se pudo usar ese archivo zip"
+            }
+        },
+        "template": {
+            "title": "1. Comenzar desde una plantilla",
+            "loadingStudents": "Cargando la lista de estudiantes…",
+            "description_one": "Ambas descargas ya incluyen al {{count}} estudiante de los lotes de esta evaluación, por lo que solo debe completar los puntajes y los nombres de archivo.",
+            "description_many": "Ambas descargas ya incluyen a los {{count}} de estudiantes de los lotes de esta evaluación, por lo que solo debe completar los puntajes y los nombres de archivo.",
+            "description_other": "Ambas descargas ya incluyen a los {{count}} estudiantes de los lotes de esta evaluación, por lo que solo debe completar los puntajes y los nombres de archivo.",
+            "downloadCsv": "Descargar CSV",
+            "building": "Generando...",
+            "downloadSampleZip": "Descargar zip de ejemplo"
+        },
+        "upload": {
+            "title": "2. Cargar el zip completado",
+            "description": "El zip debe contener <manifest>manifest.csv</manifest> además de sus PDF escaneados. Los PDF en <answers>answers/</answers>, <checked>checked/</checked> o <reports>reports/</reports> con el nombre de un usuario se detectan automáticamente. No se requiere ninguna columna: un archivo con el nombre del estudiante lo identifica por sí solo. No se guarda nada hasta que revise la vista previa.",
+            "readingZip": "Leyendo zip...",
+            "clickOrDrag": "Haga clic para cargar o arrastre y suelte",
+            "zipOnly": "Solo .zip"
+        }
+    },
+    "preview": {
+        "readyCount": "{{count}} listos",
+        "pdfsToUpload_one": "{{count}} PDF por cargar",
+        "pdfsToUpload_many": "{{count}} de PDF por cargar",
+        "pdfsToUpload_other": "{{count}} PDF por cargar",
+        "problemsCount": "{{count}} con problemas",
+        "downloadProblemsCsv": "Descargar CSV de problemas",
+        "errors": {
+            "manifestInvalid": {
+                "title": "No se puede importar este manifiesto"
+            },
+            "importFailed": {
+                "title": "Error en la importación",
+                "retryNote": "Sus archivos ya se cargaron: \"Reintentar importación\" los vuelve a enviar sin cargarlos de nuevo."
+            },
+            "noRowsReady": {
+                "title": "No hay filas listas para importar",
+                "detail": "Todas las filas de manifest.csv tienen un problema. Corrija los problemas indicados a continuación (o descargue el CSV de problemas) y vuelva a cargar el zip."
+            }
+        },
+        "uploadFailures": {
+            "header_one": "Se omitió {{count}} fila porque no se pudo cargar su archivo",
+            "header_many": "Se omitieron {{count}} de filas porque no se pudieron cargar sus archivos",
+            "header_other": "Se omitieron {{count}} filas porque no se pudieron cargar sus archivos",
+            "lineDetail": "Línea {{line}} ({{username}}): {{errors}}",
+            "andMore_one": "…y {{count}} más: consulte el CSV de problemas.",
+            "andMore_many": "…y {{count}} más: consulte el CSV de problemas.",
+            "andMore_other": "…y {{count}} más: consulte el CSV de problemas."
+        },
+        "warnings": {
+            "marksReleased": "Las filas con un valor de total_marks tendrán su resultado publicado para el estudiante.",
+            "newAttempt": "La importación agrega un nuevo intento por estudiante. Para corregir errores, vuelva a cargar solo las filas afectadas, no todo el archivo."
+        },
+        "ignoredColumns": {
+            "header": "Columnas ignoradas: {{columns}}",
+            "hint": "Revise si hay un error de escritura si esperaba que se leyeran. Columnas conocidas: {{columns}}."
+        },
+        "unreferencedFiles": {
+            "header_one": "Se ignorará {{count}} archivo del zip",
+            "header_many": "Se ignorarán {{count}} de archivos del zip",
+            "header_other": "Se ignorarán {{count}} archivos del zip",
+            "noFileAttachedSuffix": " — ninguna fila tiene un archivo adjunto, por lo que solo se importarían los puntajes",
+            "hint": "Nómbrelos en manifest.csv o colóquelos en <answers>answers/</answers>, <checked>checked/</checked> o <reports>reports/</reports> con el nombre de usuario del estudiante."
+        },
+        "progress": {
+            "uploading": "Cargando {{done}} de {{total}} archivos…"
+        }
+    },
+    "table": {
+        "headers": {
+            "line": "Línea",
+            "student": "Estudiante",
+            "marks": "Puntaje",
+            "answer": "Respuesta",
+            "checked": "Revisado",
+            "report": "Informe",
+            "status": "Estado"
+        },
+        "status": {
+            "ready": "Listo"
+        },
+        "footerNote_one": "Mostrando {{visible}} de {{total}} filas: {{hidden}} más se importarán sin problemas.",
+        "footerNote_many": "Mostrando {{visible}} de {{total}} filas: {{hidden}} más se importarán sin problemas.",
+        "footerNote_other": "Mostrando {{visible}} de {{total}} filas: {{hidden}} más se importarán sin problemas."
+    },
+    "done": {
+        "errors": {
+            "somethingWrong": {
+                "title": "Algo salió mal"
+            }
+        },
+        "importedCount": "{{count}} importados",
+        "notImportedCount": "{{count}} no importados",
+        "resultLine": "{{rowLabel}} ({{username}}): {{message}}"
+    },
+    "slotCell": {
+        "auto": "auto"
+    },
+    "common": {
+        "emptyValue": "—"
+    },
+    "toasts": {
+        "importedWithFailures_one": "Se importó {{success}} de {{count}} estudiante: {{failed}} con error.",
+        "importedWithFailures_many": "Se importaron {{success}} de {{count}} de estudiantes: {{failed}} con error.",
+        "importedWithFailures_other": "Se importaron {{success}} de {{count}} estudiantes: {{failed}} con error.",
+        "importedSuccess_one": "Se importó {{count}} estudiante.",
+        "importedSuccess_many": "Se importaron {{count}} de estudiantes.",
+        "importedSuccess_other": "Se importaron {{count}} estudiantes.",
+        "noProblemsToDownload": "No hay problemas que descargar."
+    },
+    "errors": {
+        "couldNotBuildCsvTemplate": "No se pudo generar la plantilla CSV.",
+        "couldNotBuildSampleZip": "No se pudo generar el zip de ejemplo.",
+        "couldNotReadZip": "No se pudo leer este archivo zip.",
+        "noRowsUploaded": "No se pudo cargar ninguna de las filas, por lo que no se importó nada. Consulte los problemas a continuación.",
+        "bulkImportFailed": "Error en la importación masiva. Inténtelo de nuevo.",
+        "couldNotBuildProblemsCsv": "No se pudo generar el CSV de problemas.",
+        "uploadNoFileId": "la carga de \"{{name}}\" no devolvió un ID de archivo",
+        "fileUploadFailed": "error en la carga del archivo",
+        "importFailedGeneric": "Error en la importación"
+    },
+    "validation": {
+        "notZip": "\"{{fileName}}\" no es un archivo .zip. Coloque manifest.csv y sus PDF en un archivo zip y cargue ese archivo.",
+        "emptyZip": "\"{{fileName}}\" está vacío (0 bytes). Vuelva a crear el zip e inténtelo de nuevo.",
+        "studentsNotLoaded": "No se pudo cargar la lista de estudiantes, por lo que no se pueden relacionar los nombres de usuario. Cierre y vuelva a abrir este cuadro de diálogo para reintentar.",
+        "noBatchLearners": "Esta evaluación no tiene estudiantes de lotes con los que relacionar. La importación masiva relaciona a los estudiantes por nombre de usuario a partir de los lotes de la evaluación.",
+        "noManifestFound": "No se encontró manifest.csv en este zip. Descargue el zip de ejemplo de arriba para ver el formato esperado.",
+        "manifestEmpty": "{{manifestPath}} está vacío. Complete al menos una fila y vuelva a comprimir.",
+        "manifestNoDataRows": "{{manifestPath}} tiene un encabezado pero no filas de datos. Agregue una fila por estudiante y vuelva a comprimir."
+    },
+    "network": {
+        "unreachable": "No se pudo conectar con el servidor. Revise su conexión e inténtelo de nuevo."
+    }
+}

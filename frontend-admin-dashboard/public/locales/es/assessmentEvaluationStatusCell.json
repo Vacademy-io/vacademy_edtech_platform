@@ -1,0 +1,12 @@
+{
+    "evaluated": "Evaluado",
+    "evaluating": "Evaluando",
+    "pending": "Pendiente",
+    "viewEvaluatedCopy": "Ver copia evaluada",
+    "noEvaluatedCopyError": "No se encontró una copia evaluada para este intento.",
+    "loadFailedError": "No se pudo cargar la copia evaluada. Inténtelo de nuevo.",
+    "evaluatedCopyHeading": "Copia evaluada",
+    "fileNamePrefix": "Evaluated-Copy",
+    "editCopy": "Editar",
+    "editCopyHint": "Se abre en la herramienta de evaluación con los puntajes de la IA sobre la copia. Seleccione cualquier puntaje o nota para moverlo, cambiarlo o eliminarlo."
+}

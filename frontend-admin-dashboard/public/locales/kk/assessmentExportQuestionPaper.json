@@ -1,0 +1,12 @@
+{
+    "trigger": {
+        "label": "Экспорттау"
+    },
+    "settingsButton": "Экспорт параметрлері",
+    "close": "Жабу",
+    "letterhead": {
+        "upload": "Бланк",
+        "delete": "Бланкті жою"
+    },
+    "answerKeyToggle": "Жауап кілтімен"
+}

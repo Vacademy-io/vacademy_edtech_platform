@@ -1,0 +1,25 @@
+{
+    "toast": {
+        "sessionEditedSuccess": "{{term}} editado correctamente",
+        "sessionEditFailed": "No se pudo editar {{term}}"
+    },
+    "button": {
+        "saveChanges": "Guardar cambios"
+    },
+    "card": {
+        "startDate": "Fecha de inicio",
+        "editButton": "Editar {{term}}",
+        "deleteButton": "Eliminar {{term}}",
+        "active": "Activo",
+        "inactive": "Inactivo",
+        "courseCount_one": "{{count}} {{term}}",
+        "courseCount_many": "{{count}} {{term}}",
+        "courseCount_other": "{{count}} {{term}}",
+        "batchCount_one": "{{count}} {{term}} activo",
+        "batchCount_many": "{{count}} {{term}} activos",
+        "batchCount_other": "{{count}} {{term}} activos",
+        "moreActions": "Más acciones",
+        "hiddenLevel": "Oculto en esta sesión",
+        "noCourses": "Aún no hay {{term}} en esta sesión."
+    }
+}

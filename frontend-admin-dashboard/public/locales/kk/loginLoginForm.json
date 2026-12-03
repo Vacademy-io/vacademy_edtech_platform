@@ -1,0 +1,28 @@
+{
+    "instituteLogoAlt": "институт логотипі",
+    "continueWithGoogle": "Google арқылы жалғастыру",
+    "continueWithGithub": "GitHub арқылы жалғастыру",
+    "orContinueWith": "немесе мынымен жалғастыру",
+    "usernamePlaceholder": "Пайдаланушы атын енгізіңіз",
+    "usernameLabel": "Пайдаланушы аты",
+    "passwordLabel": "Құпиясөз",
+    "forgotPassword": "Құпиясөзді ұмыттыңыз ба?",
+    "useEmailOtp": "Электрондық пошта OTP пайдалану",
+    "usePhoneOtp": "Телефон OTP пайдалану",
+    "loggingIn": "Кіруде...",
+    "login": "Кіру",
+    "noAccount": "Тіркелгіңіз жоқ па?",
+    "createOne": "Жасау",
+    "termsAndConditions": "Шарттар мен ережелер",
+    "privacyPolicy": "Құпиялылық саясаты",
+    "errors": {
+        "accessDeniedTitle": "Қолжетімділік жабық",
+        "studentAccessDenied": "Оқушыларға әкімші порталына кіруге рұқсат жоқ. Әкімшіңізге хабарласыңыз.",
+        "adminRoleRequired": "Бұл портал ADMIN құқықтарын талап етеді. Әкімшіңізге хабарласыңыз.",
+        "notAllowedPortal": "Сізге бұл порталға кіруге рұқсат жоқ. Әкімшіңізге хабарласыңыз.",
+        "loginFailedRetry": "Кіру сәтсіз аяқталды. Қайталап көріңіз.",
+        "loginErrorTitle": "Кіру қатесі",
+        "invalidCredentials": "Тіркелгі деректері жарамсыз",
+        "invalidUsernamePassword": "Пайдаланушы аты немесе құпиясөз жарамсыз"
+    }
+}

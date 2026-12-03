@@ -1,0 +1,8 @@
+{
+    "increaseAssessmentTime": "Увеличить время оценивания",
+    "closeSubmission": "Закрыть приём работ",
+    "studentsCount_one": "{{count}} ученик",
+    "studentsCount_few": "{{count}} ученика",
+    "studentsCount_many": "{{count}} учеников",
+    "studentsCount_other": "{{count}} ученика"
+}

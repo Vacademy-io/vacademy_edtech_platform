@@ -1,0 +1,17 @@
+{
+    "columns": {
+        "name": "Имя",
+        "batch": "Группа",
+        "enrollmentNumber": "Регистрационный номер",
+        "collegeSchool": "Колледж/школа",
+        "gender": "Пол",
+        "mobileNumber": "Мобильный номер",
+        "emailId": "Email",
+        "city": "Город",
+        "state": "Регион"
+    },
+    "sort": {
+        "ascending": "По возрастанию",
+        "descending": "По убыванию"
+    }
+}

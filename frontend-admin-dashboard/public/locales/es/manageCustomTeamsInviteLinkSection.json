@@ -1,0 +1,11 @@
+{
+    "heading": "Enlace de invitación",
+    "loading": "Cargando enlace de invitación…",
+    "copy": "Copiar",
+    "open": "Abrir",
+    "code": "Código:",
+    "inviteLink": "Enlace de invitación",
+    "inviteCode": "Código de invitación",
+    "copied": "{{label}} copiado",
+    "noInviteLink": "No hay ningún enlace de invitación configurado. Cree una suscripción para generar uno."
+}

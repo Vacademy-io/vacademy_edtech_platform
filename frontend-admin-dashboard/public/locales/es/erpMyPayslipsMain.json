@@ -1,0 +1,24 @@
+{
+    "intro": "Todos los recibos de nómina emitidos a su nombre, del más reciente al más antiguo. Cada uno es un PDF validado por su institución: descárguelo cuando lo necesite para un arrendador, un préstamo o sus propios registros.",
+    "yearLabel": "Año",
+    "payslipCount_one": "{{count}} recibo de nómina",
+    "payslipCount_many": "{{count}} recibos de nómina",
+    "payslipCount_other": "{{count}} recibos de nómina",
+    "netPay": "Pago neto",
+    "emailedToYou": "Enviado a su correo",
+    "download": "Descargar",
+    "downloading": "Descargando…",
+    "issuedOn": "Emitido el {{date}}",
+    "issueDateUnknown": "Fecha de emisión no registrada",
+    "emptyState": {
+        "title": "Sin recibos de nómina para {{year}}",
+        "description": "Un recibo solo aparece cuando su institución ha ejecutado la nómina de ese mes y generado los recibos. Si falta un mes en que se le pagó, consulte a su equipo de RR. HH."
+    },
+    "toasts": {
+        "downloaded": "Recibo de nómina descargado"
+    },
+    "errors": {
+        "loadFailed": "No se pudieron cargar sus recibos de nómina.",
+        "downloadFailed": "No se pudo descargar este recibo de nómina."
+    }
+}

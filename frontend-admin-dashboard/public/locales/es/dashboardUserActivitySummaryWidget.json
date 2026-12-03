@@ -1,0 +1,22 @@
+{
+    "header": {
+        "title": "Actividad de hoy",
+        "subtitle": "Resumen en tiempo real de la participación de usuarios"
+    },
+    "stats": {
+        "uniqueUsers": "Usuarios únicos",
+        "sessions": "Sesiones",
+        "apiCalls": "Llamadas a la API",
+        "activityTime": "Tiempo de actividad",
+        "avgSession": "Sesión prom.",
+        "peakHour": "Hora pico"
+    },
+    "suffix": {
+        "hours": "h",
+        "minutes": "m",
+        "oclock": ":00"
+    },
+    "error": {
+        "widgetName": "resumen de actividad"
+    }
+}

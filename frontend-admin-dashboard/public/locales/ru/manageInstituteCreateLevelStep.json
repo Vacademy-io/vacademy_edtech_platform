@@ -1,0 +1,28 @@
+{
+    "form": {
+        "levelSelectionLabel": "{{term}}: выбор",
+        "selectExisting": "Выбрать существующий: {{term}}",
+        "createNew": "Создать новый: {{term}}",
+        "selectALevelPlaceholder": "Выберите: {{term}}",
+        "durationDays_one": "{{count}} день",
+        "durationDays_few": "{{count}} дня",
+        "durationDays_many": "{{count}} дней",
+        "durationDays_other": "{{count}} дня",
+        "duplicateFromPreExisting": "Скопировать учебные материалы из существующего: {{term}}",
+        "duplicateFrom": "Скопировать из: {{term}}",
+        "selectForDuplication": "Выберите {{term}} для копирования",
+        "searchLevel": "Поиск: {{term}}…",
+        "noLevelsYet": "Нет вариантов ({{term}}) для повторного использования — добавьте новый ниже.",
+        "searchSession": "Поиск: {{term}}…",
+        "noOtherSessions": "Нет других вариантов ({{term}}), откуда можно скопировать материалы.",
+        "title": "Выберите: {{term}}",
+        "subtitle": "Выберите {{term}}, который будут изучать ученики этой группы.",
+        "selectExistingHint": "Использовать {{term}}, который уже есть в вашей организации",
+        "createNewHint": "Добавьте {{term}} с собственной длительностью",
+        "optionalHint": "Необязательно. Пропустите, чтобы использовать {{term}} по умолчанию."
+    },
+    "validation": {
+        "pleaseSelectLevel": "Выберите уровень",
+        "pleaseSelectSessionToDuplicate": "Выберите сессию, из которой копировать"
+    }
+}

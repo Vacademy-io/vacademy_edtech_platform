@@ -1,0 +1,306 @@
+{
+    "page": {
+        "description": "Как прошли ваши тесты: участие, баллы, очередь проверки и учащиеся, с которыми нужно связаться."
+    },
+    "hero": {
+        "eyebrow": "Аналитика тестирований",
+        "title": "Панель тестирований",
+        "compared": "по сравнению с {{range}}"
+    },
+    "share": {
+        "csv": "Экспорт в CSV",
+        "pdf": "Скачать PDF"
+    },
+    "filters": {
+        "rangeLabel": "Период",
+        "allOf": "Все: {{term}}",
+        "types": "Типы тестов",
+        "allTypes": "Все типы тестов",
+        "clear": "Сбросить",
+        "refresh": "Обновить",
+        "startDate": "Дата начала",
+        "endDate": "Дата окончания",
+        "apply": "Применить",
+        "invalidRange": "Дата окончания не должна быть раньше даты начала",
+        "rangeTooLong": "Выберите период не более {{days}} дн.",
+        "updatedAt": "Обновлено {{time}} · обновляется каждую минуту"
+    },
+    "presets": {
+        "today": "Сегодня",
+        "last5": "Последние 5 дней",
+        "last7": "Последние 7 дней",
+        "last30": "Последние 30 дней",
+        "next7": "Следующие 7 дней",
+        "custom": "Свой период"
+    },
+    "error": {
+        "title": "Не удалось загрузить панель",
+        "body": "Проверьте подключение и повторите попытку.",
+        "retry": "Повторить"
+    },
+    "warnings": {
+        "enrollmentUnavailable": "Сейчас не удалось загрузить состав ({{term}}), поэтому учитываются только зарегистрированные учащиеся. Показатель «Не проходили» может быть занижен."
+    },
+    "delta": {
+        "points": "{{v}} п.",
+        "percent": "{{v}}%",
+        "plain": "{{v}}",
+        "vs": "по сравнению с {{range}}"
+    },
+    "kpis": {
+        "tests": "Тесты",
+        "testsDetail": "{{closed}} закрыто · {{live}} идёт · {{upcoming}} предстоит · {{open}} всегда доступно",
+        "participation": "Участие",
+        "participationDetail": "{{attempted}} из {{expected}} ({{term}}) прошли закрытые тесты",
+        "noClosed": "В этом периоде пока нет закрытых тестов",
+        "submissions": "Работы",
+        "submissionsDetail": "от {{n}} ({{term}})",
+        "avgScore": "Средний балл",
+        "avgScoreDetail": "По {{n}} проверенным попыткам · лучший результат {{top}}",
+        "noScores": "Проверенных попыток пока нет",
+        "notAttempted": "Не проходили",
+        "notAttemptedDetail_one": "Пропущенные попытки в {{count}} закрытом тесте",
+        "notAttemptedDetail_few": "Пропущенные попытки в {{count}} закрытых тестах",
+        "notAttemptedDetail_many": "Пропущенные попытки в {{count}} закрытых тестах",
+        "notAttemptedDetail_other": "Пропущенные попытки в {{count}} закрытого теста",
+        "backlog": "Очередь проверки",
+        "backlogDetail": "{{evaluate}} к проверке · {{release}} результатов к публикации",
+        "backlogClear": "Всё проверено и опубликовано",
+        "noSubmissions": "В этом периоде нет работ"
+    },
+    "trend": {
+        "title": "Активность по дням",
+        "metrics": {
+            "submissions": "Работы",
+            "score": "Средний балл",
+            "learners": "Учащиеся",
+            "tests": "Тесты"
+        },
+        "subtitles": {
+            "submissions": "Попытки, отправленные в каждый день",
+            "score": "Средний балл попыток, отправленных в каждый день",
+            "learners": "Разные учащиеся, отправившие работы в каждый день",
+            "tests": "Тесты, окно которых открылось в каждый день"
+        }
+    },
+    "empty": {
+        "noActivity": "В этом периоде нет тестов и работ",
+        "noSubmissions": "В этом периоде нет работ",
+        "noTests": "В этом периоде нет тестов",
+        "noBatches": "В этом периоде нет данных: {{term}}",
+        "noMatch": "Нет тестов, подходящих под эти фильтры"
+    },
+    "donut": {
+        "title": "Кто проходил тесты",
+        "subtitle_one": "По {{count}} закрытому тесту",
+        "subtitle_few": "По {{count}} закрытым тестам",
+        "subtitle_many": "По {{count}} закрытым тестам",
+        "subtitle_other": "По {{count}} закрытого теста",
+        "attempted": "Проходили",
+        "notAttempted": "Не проходили",
+        "center": "участие"
+    },
+    "scores": {
+        "title": "Распределение баллов",
+        "subtitle": "{{n}} проверенных попыток · среднее {{avg}}",
+        "band": "{{band}}%",
+        "learners": "Попыток: {{n}}",
+        "legend": {
+            "low": "Ниже 50%",
+            "mid": "50–75%",
+            "high": "75% и выше"
+        }
+    },
+    "heatmap": {
+        "title": "Когда учащиеся отправляют работы",
+        "subtitle": "Работы по дням недели и часам, в вашем часовом поясе",
+        "cell": "Работ: {{n}}",
+        "fewer": "Меньше",
+        "more": "Больше"
+    },
+    "types": {
+        "title": "Типы тестов",
+        "subtitle": "Сколько тестов каждого типа проведено в этом периоде",
+        "meta": "Работ: {{n}} · средний балл {{avg}}"
+    },
+    "playModes": {
+        "exam": "Экзамен",
+        "mock": "Пробный тест",
+        "practice": "Тренировка",
+        "survey": "Опрос",
+        "offline": "Офлайн-экзамен",
+        "assignment": "Задание",
+        "other": "Другое"
+    },
+    "liveNow": {
+        "title": "Идут сейчас",
+        "none": "Сейчас нет проходящих тестов",
+        "autoRefresh": "Счётчики обновляются каждую минуту",
+        "endsAt": "Завершится {{time}}",
+        "submitted": "Отправили: {{n}}",
+        "writing": "Пишут: {{n}}",
+        "notStarted": "Не начали: {{n}}",
+        "ofExpected": "из {{n}} учащихся",
+        "open": "Открыть"
+    },
+    "status": {
+        "ALL": "Все",
+        "CLOSED": "Закрыт",
+        "LIVE": "Идёт",
+        "UPCOMING": "Предстоит",
+        "OPEN": "Всегда доступен"
+    },
+    "table": {
+        "title": "Все тесты",
+        "subtitle": "Тестов: {{n}} · нажмите на тест, чтобы открыть его",
+        "truncated": "Показаны первые {{limit}} тестов — сузьте период, чтобы увидеть остальные",
+        "search": "Поиск по тесту, предмету или группе",
+        "untitled": "Тест без названия",
+        "when": "Когда",
+        "anytime": "В любое время",
+        "test": "Тест",
+        "status": "Статус",
+        "participation": "Участие",
+        "avgScore": "Средний балл",
+        "range": "{{low}} – {{high}}",
+        "submissions": "Отправлено",
+        "writing": "Пишут: {{n}}",
+        "evaluation": "Проверка",
+        "allDone": "Всё готово"
+    },
+    "insights": {
+        "best": "Тест с лучшим результатом",
+        "bestMeta": "Среднее {{avg}} · попыток: {{n}}",
+        "lowest": "Самое низкое участие",
+        "lowestMeta": "Прошли {{rate}} · не прошли {{missed}}",
+        "topBatch": "Лучшая группа",
+        "topBatchMeta": "Среднее {{avg}} · участие {{rate}}",
+        "backlog": "Проверка",
+        "backlogTitle": "Попыток ожидает: {{n}}",
+        "backlogMeta_one": "В {{count}} тесте",
+        "backlogMeta_few": "В {{count}} тестах",
+        "backlogMeta_many": "В {{count}} тестах",
+        "backlogMeta_other": "В {{count}} теста",
+        "backlogNone": "Всё сделано",
+        "backlogNoneMeta": "Нет работ, ожидающих проверки или публикации"
+    },
+    "batches": {
+        "title": "Успеваемость: {{term}}",
+        "subtitle": "Участие в закрытых тестах и средний балл",
+        "unknown": "Неизвестная группа",
+        "sort": {
+            "lowest": "Сначала низкие",
+            "highest": "Сначала высокие",
+            "score": "По баллу"
+        },
+        "meta_one": "{{count}} тест · прошли {{attempted}}/{{expected}} · среднее {{avg}}",
+        "meta_few": "{{count}} теста · прошли {{attempted}}/{{expected}} · среднее {{avg}}",
+        "meta_many": "{{count}} тестов · прошли {{attempted}}/{{expected}} · среднее {{avg}}",
+        "meta_other": "{{count}} теста · прошли {{attempted}}/{{expected}} · среднее {{avg}}",
+        "checked": "Проверено работ: {{done}}/{{total}}"
+    },
+    "top": {
+        "title": "Лучшие: {{term}}",
+        "subtitle": "Наивысший средний балл по проверенным тестам",
+        "tests_one": "{{count}} тест",
+        "tests_few": "{{count}} теста",
+        "tests_many": "{{count}} тестов",
+        "tests_other": "{{count}} теста",
+        "best": "лучший {{best}}"
+    },
+    "queue": {
+        "title": "Очередь проверки",
+        "subtitle_one": "В {{count}} тесте осталась работа",
+        "subtitle_few": "В {{count}} тестах осталась работа",
+        "subtitle_many": "В {{count}} тестах осталась работа",
+        "subtitle_other": "В {{count}} теста осталась работа",
+        "empty": "Ничего не ожидает",
+        "allClear": "Все работы проверены, результаты опубликованы",
+        "done": "Проверено: {{done}}/{{total}}",
+        "toEvaluate": "К проверке: {{n}}",
+        "toRelease": "К публикации: {{n}}",
+        "open": "Открыть тест",
+        "by": "от {{names}}"
+    },
+    "followUp": {
+        "title": "Связаться: {{term}}",
+        "viewLabel": "Какие учащиеся",
+        "views": {
+            "missed": "Пропущенные тесты",
+            "low": "Низкие баллы"
+        },
+        "threshold": "Пропустили не менее",
+        "missedPlus": "{{n}}+ пропусков",
+        "missedSubtitle": "Учащихся, пропустивших {{missed}} или более закрытых тестов: {{n}}",
+        "missedNone": "Никто не пропустил {{missed}} или более закрытых тестов",
+        "lowSubtitle": "Учащихся со средним баллом ниже {{line}}: {{n}}",
+        "lowNone": "Ни у кого средний балл не ниже {{line}}",
+        "messageAll": "WhatsApp: {{n}}",
+        "email": "Эл. почта",
+        "csv": "CSV",
+        "showingTop": "Показано {{shown}} из {{total}}",
+        "learnersCount": "Учащихся: {{n}}",
+        "nobody": "Некому отправлять сообщение",
+        "missedOf": "Пропущено {{missed}}/{{expected}}",
+        "took": "прошли {{rate}}",
+        "scoredTests_one": "{{count}} проверенный тест",
+        "scoredTests_few": "{{count}} проверенных теста",
+        "scoredTests_many": "{{count}} проверенных тестов",
+        "scoredTests_other": "{{count}} проверенного теста",
+        "avg": "среднее {{avg}}",
+        "lastSubmitted": "последняя работа {{date}}",
+        "neverSubmitted": "нет работ в периоде"
+    },
+    "csv": {
+        "name": "Имя",
+        "email": "Эл. почта",
+        "mobile": "Телефон",
+        "batch": "Группа",
+        "testsSet": "Назначено тестов",
+        "testsTaken": "Пройдено тестов",
+        "testsMissed": "Пропущено тестов",
+        "testsScored": "Проверенные тесты",
+        "avgScore": "Средний балл, %",
+        "bestScore": "Лучший балл, %",
+        "lastSubmitted": "Последняя отправка",
+        "start": "Открывается",
+        "end": "Закрывается",
+        "test": "Тест",
+        "type": "Тип",
+        "visibility": "Доступ",
+        "status": "Статус",
+        "subject": "Предмет",
+        "batches": "Группы",
+        "expected": "Назначено для",
+        "attempted": "Проходили",
+        "participation": "Участие, %",
+        "notAttempted": "Не проходили",
+        "submissions": "Работы",
+        "highestScore": "Наивысший балл, %",
+        "lowestScore": "Наименьший балл, %",
+        "evaluated": "Проверено",
+        "awaitingEvaluation": "Ожидает проверки",
+        "awaitingRelease": "Ожидает публикации",
+        "checkedBy": "Проверил(а)"
+    },
+    "copyCheck": {
+        "title": "Проверка работ",
+        "subtitle": "Проверено работ: {{checked}} из {{total}} · ожидает: {{waiting}}",
+        "segments": {
+            "teacher": "Преподавателями",
+            "ai": "ИИ",
+            "auto": "Автоматически",
+            "other": "Баллы введены напрямую",
+            "waiting": "Ожидает проверки"
+        },
+        "teachersTitle": "Кто проверял работы",
+        "noTeachers": "В этом периоде преподаватели не проверяли работы",
+        "copies": "Работ: {{n}}",
+        "tests_one": "{{count}} тест",
+        "tests_few": "{{count}} теста",
+        "tests_many": "{{count}} тестов",
+        "tests_other": "{{count}} теста",
+        "perCopy": "~{{minutes}} мин на работу",
+        "lastChecked": "последняя проверка {{date}}"
+    }
+}

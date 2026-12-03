@@ -1,0 +1,11 @@
+{
+    "title": "WhatsApp кіріс жәшігі",
+    "subtitle": "WhatsApp сөйлесулерін көру және жауап беру",
+    "refresh": "Жаңарту",
+    "waitingCount_one": "{{count}} сөйлесуді бот берді",
+    "waitingCount_other": "{{count}} сөйлесуді бот берді",
+    "errors": {
+        "conversationsFallback": "Сөйлесулерді жүктеу мүмкін болмады",
+        "messagesFallback": "Бұл сөйлесуді жүктеу мүмкін болмады"
+    }
+}

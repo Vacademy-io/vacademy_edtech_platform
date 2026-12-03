@@ -1,0 +1,108 @@
+{
+    "history": {
+        "empty": "Использования ИИ пока нет",
+        "emptyFiltered": "Нет данных по этим фильтрам",
+        "error": "Не удалось загрузить историю использования. Повторите попытку позже.",
+        "prev": "Назад",
+        "next": "Далее",
+        "pageOf": "{{page}} / {{pages}}",
+        "balanceAfter": "Баланс: {{balance}}",
+        "otherUsage": "Использование ИИ",
+        "showDetails": "Показать детали",
+        "hideDetails": "Скрыть детали"
+    },
+    "filters": {
+        "allUsers": "Все пользователи",
+        "allRoles": "Все роли",
+        "allFeatures": "Все функции",
+        "user": "Пользователь",
+        "role": "Роль",
+        "feature": "Функция",
+        "clear": "Сбросить",
+        "export": "Экспорт в CSV",
+        "exporting": "Экспорт…",
+        "exportFailed": "Не удалось экспортировать данные об использовании",
+        "exportFailedHint": "Повторите попытку через минуту."
+    },
+    "amount": {
+        "included": "Включено",
+        "free": "Бесплатно",
+        "ownKey": "Собственный ключ",
+        "notCharged": "Не списано (низкий баланс)",
+        "refunded": "Возвращено кредитов: {{credits}}",
+        "includedInPlan": "Включено в тариф",
+        "fromAllowance": "Из лимита тарифа",
+        "splitAllowance": "{{credits}} из лимита тарифа"
+    },
+    "details": {
+        "promptTokens": "Входные токены",
+        "completionTokens": "Выходные токены",
+        "cachedTokens": "Кэшированные токены",
+        "images": "Изображения",
+        "seconds": "Секунды",
+        "minutes": "Минуты",
+        "characters": "Символы",
+        "listCredits": "Цена по прайсу",
+        "charged": "Списано",
+        "refundedCredits": "Возвращено",
+        "batch": "Пакет",
+        "model": "Модель",
+        "onBehalfOf": "Для",
+        "byUser": "Кем",
+        "realCost": "Стоимость у поставщика (только для сотрудников)",
+        "status": "Статус",
+        "fromAllowance": "Из лимита тарифа"
+    },
+    "ledger": {
+        "usage": "Использование",
+        "grant": "Начисление",
+        "adminGrant": "Начисление администратором",
+        "adminDeduction": "Корректировка администратором",
+        "refund": "Возврат",
+        "purchase": "Покупка",
+        "transaction": "Транзакция"
+    },
+    "roleClass": {
+        "ADMIN": "Администратор",
+        "TEACHER": "Преподаватель",
+        "STAFF": "Сотрудник",
+        "PARENT": "Родитель",
+        "LEARNER": "Ученик",
+        "SYSTEM": "Система",
+        "API_KEY": "API-ключ",
+        "PUBLIC": "Публичный",
+        "UNKNOWN": "Неизвестно"
+    },
+    "surface": {
+        "ADMIN_APP": "Приложение администратора",
+        "LEARNER_APP": "Приложение ученика",
+        "PUBLIC": "Публичная страница",
+        "PARTNER_API": "API для партнёров",
+        "WHATSAPP": "WhatsApp",
+        "PHONE": "Телефон",
+        "SCHEDULED": "По расписанию",
+        "INTERNAL": "Внутренний",
+        "UNKNOWN": "Неизвестно"
+    },
+    "analytics": {
+        "byFeature": "По функциям",
+        "byRole": "По ролям",
+        "topUsers": "Топ пользователей",
+        "dailyTrend": "Динамика по дням",
+        "charged": "Списано",
+        "list": "Цена по прайсу",
+        "credits": "Кредитов: {{credits}}",
+        "events": "Использований: {{count}}",
+        "total": "Кредитов: {{credits}} · использований: {{events}}",
+        "empty": "За этот период ИИ не использовался",
+        "error": "Не удалось загрузить аналитику. Повторите попытку позже.",
+        "dayTooltip": "{{date}}: {{credits}}"
+    },
+    "plan": {
+        "grace": "Льготный период",
+        "periodEnds": "Период заканчивается {{date}}",
+        "allowance": "Лимит тарифа",
+        "allowanceLeft": "Осталось {{remaining}} из {{total}}",
+        "includedCount": "Включённых функций: {{count}}"
+    }
+}

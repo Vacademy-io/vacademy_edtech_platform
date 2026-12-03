@@ -1,0 +1,9 @@
+{
+    "provideReattempt": "Қайта тапсыруға рұқсат беру",
+    "revaluate": "Қайта бағалау",
+    "questionWise": "Сұрақ бойынша",
+    "entireAssessment": "Бүкіл бағалау",
+    "releaseResult": "Нәтижені жариялау",
+    "studentsCount_one": "{{count}} оқушы",
+    "studentsCount_other": "{{count}} оқушы"
+}

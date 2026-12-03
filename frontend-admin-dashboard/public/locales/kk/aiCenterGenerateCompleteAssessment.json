@@ -1,0 +1,20 @@
+{
+    "header": {
+        "logoAlt": "логотип"
+    },
+    "generateMore": {
+        "triggerButton": "Көбірек жасау",
+        "dialogTitle": "Көбірек сұрақ жасау",
+        "topicsPlaceholder": "Сұрақ жасау үшін тақырыптарды енгізіңіз",
+        "numQuestionsPlaceholder": "Сұрақ саны (мыс. 5)",
+        "difficultyPlaceholder": "Қиындығы (Оңай, Орташа, Қиын)",
+        "languagePlaceholder": "Тіл (ағылшын, хинди және т.б.)",
+        "submitButton": "Сұрақтар жасау"
+    },
+    "closeButton": "Жабу",
+    "questionCard": {
+        "duplicate": "Көшірме жасау",
+        "delete": "Жою"
+    },
+    "noQuestions": "Сұрақтар жоқ."
+}

@@ -1,0 +1,41 @@
+{
+    "systemFields": {
+        "fullName": "Nombre completo",
+        "email": "Correo electrónico",
+        "mobileNumber": "Número de móvil",
+        "username": "Nombre de usuario",
+        "userId": "ID de usuario",
+        "dateOfBirth": "Fecha de nacimiento",
+        "gender": "Género",
+        "address": "Dirección",
+        "city": "Ciudad",
+        "region": "Región / Estado",
+        "pinCode": "Código postal"
+    },
+    "sources": {
+        "systemField": "Campo del sistema",
+        "customField": "Campo personalizado",
+        "session": "Variable de sesión",
+        "context": "Contexto (phone, instituteId, …)",
+        "fixed": "Valor fijo"
+    },
+    "emptyState": "Aún no hay asignaciones. Agregue una para resolver un {{placeholder}} a partir de los datos del usuario con un valor predeterminado de respaldo.",
+    "placeholderName": "placeholderName",
+    "remove": "Quitar",
+    "selectSystemField": "— Seleccionar campo del sistema —",
+    "selectCustomField": "— Seleccionar campo personalizado —",
+    "loadingCustomFields": "Cargando…",
+    "customFieldOption": "{{name}} ({{type}})",
+    "noCustomFieldsFound": "No se encontraron campos personalizados para este instituto.",
+    "loadError": "Error: {{message}}",
+    "retry": "Reintentar",
+    "fieldPlaceholder": {
+        "fixed": "Valor literal",
+        "context": "phone | instituteId | userId | messageText",
+        "session": "clave de la variable de sesión"
+    },
+    "defaultValuePlaceholder": "Predeterminado (se usa cuando falta el valor)",
+    "addVariable": "Agregar variable",
+    "noInstituteId": "No hay instituteId disponible",
+    "loadCustomFieldsFailed": "No se pudieron cargar los campos personalizados"
+}

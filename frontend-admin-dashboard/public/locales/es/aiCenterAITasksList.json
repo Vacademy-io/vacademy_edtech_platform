@@ -1,0 +1,40 @@
+{
+    "statusFilters": {
+        "all": "Todos",
+        "ready": "Listos",
+        "inProgress": "En curso",
+        "failed": "Con error"
+    },
+    "dateBuckets": {
+        "today": "Hoy",
+        "yesterday": "Ayer",
+        "earlierThisWeek": "Antes esta semana",
+        "older": "Anteriores"
+    },
+    "taskCard": {
+        "download": "Descargar"
+    },
+    "dialog": {
+        "viewAll": "Ver todo",
+        "refresh": "Actualizar",
+        "close": "Cerrar",
+        "searchPlaceholder": "Buscar por nombre o archivo…",
+        "clearSearch": "Borrar búsqueda",
+        "itemCount_one": "{{count}} elemento",
+        "itemCount_many": "{{count}} de elementos",
+        "itemCount_other": "{{count}} elementos"
+    },
+    "emptyState": {
+        "nothingHereYet": "Aún no hay nada",
+        "nothingHereYetDescription": "Todo lo que redacte con esta herramienta aparecerá aquí.",
+        "noMatches": "Sin coincidencias",
+        "noMatchesDescription": "Pruebe con otro término de búsqueda o filtro.",
+        "clearFilters": "Borrar filtros"
+    },
+    "pagination": {
+        "showingRange": "Mostrando {{start}}–{{end}} de {{total}}",
+        "prev": "Anterior",
+        "next": "Siguiente",
+        "pageOf": "Página {{current}} de {{total}}"
+    }
+}

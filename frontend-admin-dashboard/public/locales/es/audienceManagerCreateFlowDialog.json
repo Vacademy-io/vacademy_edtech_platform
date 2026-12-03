@@ -1,0 +1,27 @@
+{
+    "heading": "Crear flujo de incorporación",
+    "fields": {
+        "name": {
+            "label": "Nombre del flujo",
+            "placeholder": "p. ej., Incorporación de nuevos estudiantes"
+        },
+        "description": {
+            "label": "Descripción",
+            "placeholder": "Para qué sirve este flujo (opcional)"
+        }
+    },
+    "actions": {
+        "cancel": "Cancelar",
+        "createFlow": "Crear flujo",
+        "creating": "Creando…"
+    },
+    "validation": {
+        "nameRequired": "El nombre del flujo es obligatorio",
+        "nameMaxLength": "Use menos de 150 caracteres",
+        "descriptionMaxLength": "Use menos de 1000 caracteres"
+    },
+    "toasts": {
+        "created": "Flujo de incorporación creado",
+        "createError": "No se pudo crear el flujo. Inténtelo de nuevo."
+    }
+}

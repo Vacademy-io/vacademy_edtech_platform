@@ -1,0 +1,21 @@
+{
+    "title": "Análisis de preguntas",
+    "legend": {
+        "correct": "Correctas",
+        "partiallyCorrect": "Parcialmente correctas",
+        "wrongResponses": "Respuestas incorrectas",
+        "skip": "Omitidas"
+    },
+    "chart": {
+        "xAxisLabel": "Pregunta",
+        "yAxisLabel": "Número de participantes"
+    },
+    "actions": {
+        "checkQuestionInsights": "Ver información de la pregunta",
+        "selectSectionPlaceholder": "Seleccionar sección",
+        "export": "Exportar"
+    },
+    "dialog": {
+        "questionInsightsTitle": "Información de la pregunta"
+    }
+}

@@ -1,0 +1,14 @@
+{
+    "participantDetails": "Detalles del participante",
+    "faceProfileAlt": "foto de perfil",
+    "attemptUploadSuccess": "Intento subido correctamente",
+    "fileUploadSuccess": "Archivo subido correctamente",
+    "uploadFailedRetry": "Error al subir. Inténtelo de nuevo.",
+    "uploading": "Subiendo",
+    "uploadAttempt": "Subir intento",
+    "submit": "Enviar",
+    "evaluate": "Evaluar",
+    "confirmUploadHeading": "¿Confirmar la subida?",
+    "confirmUploadBody": "Subir un archivo nuevo sobrescribirá la respuesta existente del estudiante. ¿Desea continuar?",
+    "upload": "Subir"
+}

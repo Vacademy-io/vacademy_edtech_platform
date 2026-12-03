@@ -1,0 +1,12 @@
+{
+    "navHeading": "Registros de actividad del administrador",
+    "pageTitle": "Registros de actividad del administrador",
+    "pageDescription": "Registro forense de las acciones del administrador: quién hizo qué, cuándo y sobre qué recurso.",
+    "helmet": {
+        "title": "Registros de actividad del administrador",
+        "description": "Pista de auditoría de las acciones administrativas en el instituto."
+    },
+    "totalEntries_one": "{{count}} entrada en total",
+    "totalEntries_many": "{{count}} entradas en total",
+    "totalEntries_other": "{{count}} entradas en total"
+}

@@ -1,0 +1,27 @@
+{
+    "selectionLabel": "{{course}}: выбор",
+    "selectExisting": "Выбрать существующий: {{course}}",
+    "createNew": "Создать новый: {{course}}",
+    "selectPlaceholder": "Выберите: {{course}}",
+    "addNewCourse": "Добавить новый курс",
+    "validation": {
+        "selectCourse": "Выберите курс"
+    },
+    "toast": {
+        "batchCreated": "Группа успешно создана",
+        "createFailed": "Не удалось создать группу"
+    },
+    "searchPlaceholder": "Поиск: {{course}}…",
+    "emptyCourses": "Курсов пока нет. Выберите «Создать новый» выше, чтобы добавить курс.",
+    "title": "Выберите: {{course}}",
+    "subtitle": "Выберите существующий вариант ({{course}}) или создайте новый, чтобы продолжить.",
+    "selectExistingHint": "Выберите из доступных: {{courses}}",
+    "createNewHint": "Добавьте новый вариант ({{course}}), а затем создайте {{batch}}",
+    "createNewButton": "Создать новый: {{course}}",
+    "newCourseHint": "Сначала создайте {{course}}. Сразу после сохранения он будет выбран здесь, и вы сможете продолжить с {{batch}}.",
+    "noMatch": "По вашему запросу ничего не найдено ({{course}}).",
+    "batchCount_one": "{{count}} {{batch}}",
+    "batchCount_few": "{{count}} {{batches}}",
+    "batchCount_many": "{{count}} {{batches}}",
+    "batchCount_other": "{{count}} {{batches}}"
+}

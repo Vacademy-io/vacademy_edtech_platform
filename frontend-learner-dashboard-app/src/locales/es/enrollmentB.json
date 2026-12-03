@@ -1,0 +1,164 @@
+{
+  "toast": {
+    "enrollmentSuccessRedirecting": "¡Inscripción exitosa! Redirigiendo al panel...",
+    "loginSuccessRedirecting": "¡Inicio de sesión exitoso! Redirigiendo al panel...",
+    "autoRenewalConsentRequired": "Acepte los términos de renovación automática para continuar."
+  },
+  "errors": {
+    "failedToLoadInstallmentSchedule": "No se pudo cargar el calendario de cuotas. Inténtelo de nuevo.",
+    "selectAtLeastOneInstallment": "Seleccione al menos una cuota para pagar.",
+    "paymentAmountMustBePositive": "El monto del pago debe ser mayor que cero.",
+    "noCpoPaymentOptionFound": "No se encontró una opción de pago CPO.",
+    "enrollmentSucceededNoUserPlanId": "La inscripción se realizó, pero no se devolvió userPlanId. Inténtelo de nuevo.",
+    "noPendingInstallmentsGenerated": "No se generaron cuotas pendientes. Comuníquese con soporte.",
+    "failedToCreateRazorpayOrder": "No se pudo crear el pedido de Razorpay",
+    "failedToInitiatePayment": "No se pudo iniciar el pago",
+    "stripeNotReady": "El pago con Stripe aún no está listo. Espere e inténtelo de nuevo.",
+    "paymentProcessingFailed": "Error al procesar el pago",
+    "paymentFailed": "Pago fallido",
+    "completePaymentForm": "Complete el formulario de pago",
+    "cpoVendorNotSupported": "La pasarela de pago no es compatible con la inscripción CPO. Comuníquese con soporte.",
+    "enrollmentFailed": "Error en la inscripción",
+    "phonepeCheckoutFailed": "No se pudo iniciar el pago con PhonePe. Inténtelo de nuevo o comuníquese con soporte.",
+    "failedToInitiatePhonepePayment": "No se pudo iniciar el pago con PhonePe",
+    "enrollmentCreatedNoUserPlanId": "La inscripción se creó, pero no se recibió el ID del plan del usuario. Comuníquese con soporte.",
+    "emailRequiredForPayment": "Se requiere el correo electrónico para el pago.",
+    "loginRequiredForPayment": "Inicie sesión para completar el pago.",
+    "failedToInitializePaymentContactSupport": "No se pudo inicializar el pago. Inténtelo de nuevo o comuníquese con soporte.",
+    "failedToLoadCashfree": "No se pudo cargar la pasarela de pago Cashfree.",
+    "paymentInitializationFailed": "Error al inicializar el pago.",
+    "failedToInitiateCashfreePayment": "No se pudo iniciar el pago con Cashfree",
+    "razorpayComponentNotReady": "El componente de Razorpay no está listo",
+    "failedToCompleteEnrollment": "No se pudo completar la inscripción",
+    "userPlanIdNotReceived": "No se recibió el ID del plan del usuario.",
+    "paymentSessionMissingLoginRequired": "La sesión de pago no está en la respuesta. Inicie sesión para completar el pago.",
+    "emailRequired": "El correo electrónico es obligatorio.",
+    "failedToInitializePayment": "No se pudo inicializar el pago.",
+    "failedToInitializePaymentFallback": "No se pudo inicializar el pago"
+  },
+  "autopay": {
+    "trialBanner": "Active su prueba gratuita de {{trialDays}} días con ₹{{authAmount}} y cancele en cualquier momento durante {{trialDays}} días.",
+    "setupHeading": "¿Cómo desea configurar la renovación automática?",
+    "upiLabel": "UPI Autopay",
+    "upiHint": "GPay, PhonePe, Paytm",
+    "cardLabel": "Tarjeta",
+    "cardHint": "Tarjeta de débito / crédito",
+    "consentTrial": {
+      "agreePrefix": "Acepto:",
+      "authorizedToday": "se autoriza hoy",
+      "refundedSuffix": "(reembolsado)",
+      "toStartMy": "para iniciar mi",
+      "trialDaysLabel": "prueba gratuita de {{days}} días",
+      "fromDay": ". A partir del día",
+      "listSeparator": ",",
+      "willBeChargedCycle": "se cobrará cada ciclo de facturación a mi método de pago guardado, a menos que cancele antes."
+    },
+    "consentAutoRenew": {
+      "agreePrefix": "Acepto la renovación automática:",
+      "willBeChargedPeriod": "se cobrará a mi método de pago guardado en cada período de facturación. Puedo cancelar en cualquier momento desde mi perfil."
+    }
+  },
+  "stepBadge": {
+    "ofThree": "Paso {{step}} de 3",
+    "ofTwo": "Paso {{step}} de 2"
+  },
+  "wizardPills": {
+    "details": "Datos",
+    "plan": "Plan",
+    "confirm": "Confirmar",
+    "pay": "Pagar"
+  },
+  "bundledCourses": {
+    "whatsIncluded": "Qué incluye",
+    "detailsLoading": "Cargando detalles de {{course}}...",
+    "fallbackLabel": "{{course}} {{index}}"
+  },
+  "badges": {
+    "installmentPlan": "Plan en cuotas",
+    "free": "Gratis"
+  },
+  "footer": {
+    "privacyPolicy": "Política de privacidad",
+    "termsAndConditions": "Términos y condiciones"
+  },
+  "defaultCourseEnrollmentName": "Inscripción a {{course}}",
+  "defaultCourseEnrollmentDescription": "Pago por la inscripción a {{course}}",
+  "defaultThisCourse": "este {{course}}",
+  "planDuration": {
+    "days_one": "{{count}} día",
+    "days_many": "{{count}} días",
+    "days_other": "{{count}} días",
+    "months_one": "{{count}} mes",
+    "months_many": "{{count}} meses",
+    "months_other": "{{count}} meses"
+  },
+  "planDescriptions": {
+    "payInInstallments": "Pagar en cuotas",
+    "donationPlan": "Acceso al plan de donación.",
+    "freePlan": "Acceso al plan gratuito.",
+    "oneTimePlan": "Acceso al plan de pago único.",
+    "subscriptionPlan": "Acceso al plan de suscripción."
+  },
+  "subscriptionPlan": {
+    "discount": {
+      "percentageOff": "{{amount}}% de descuento",
+      "fixedOff": "{{currency}}{{amount}} de descuento"
+    },
+    "unit": {
+      "month": "mes",
+      "days": "días"
+    }
+  },
+  "successStep": {
+    "title": "¡Solicitud de inscripción enviada!",
+    "defaultMessage": {
+      "intro": "Gracias por su interés en {{courseName}}. Su solicitud de inscripción se envió correctamente. Sus credenciales de acceso se enviaron a su correo electrónico registrado",
+      "outro": ". Inicie sesión con el correo y la contraseña proporcionados"
+    },
+    "approvalRequired": {
+      "title": "Se requiere aprobación",
+      "body": "Nuestro equipo está revisando su solicitud de inscripción. Recibirá una notificación por correo electrónico cuando sea aprobada."
+    },
+    "redirectingToDashboard": "Redirigiendo al panel...",
+    "continue": "Continuar",
+    "loginNow": "Iniciar sesión ahora"
+  },
+  "cardValidator": {
+    "tooShort": "El número de tarjeta es demasiado corto",
+    "typeNotRecognized": "Tipo de tarjeta no reconocido",
+    "invalidLength": "Longitud de tarjeta no válida para {{cardType}}",
+    "invalidNumber": "El número de tarjeta no es válido",
+    "invalidMonth": "Mes no válido",
+    "expired": "La tarjeta ha vencido",
+    "cvvRequired": "El CVV es obligatorio",
+    "cvvLength": "El CVV debe tener {{expectedLength}} dígitos",
+    "brands": {
+      "visa": "Visa",
+      "mastercard": "Mastercard",
+      "amex": "American Express",
+      "discover": "Discover",
+      "diners": "Diners Club",
+      "jcb": "JCB",
+      "unknown": "Desconocida"
+    }
+  },
+  "fieldValidation": {
+    "required": "Este campo es obligatorio",
+    "invalidEmail": "Ingrese una dirección de correo electrónico válida",
+    "invalidPhone": "Ingrese un número de teléfono válido",
+    "invalidUrl": "Ingrese una URL válida",
+    "invalidNumber": "Ingrese un número válido",
+    "invalidDate": "Ingrese una fecha válida"
+  },
+  "ewayEncryption": {
+    "libraryUnavailable": "La biblioteca de cifrado no está disponible. Actualice la página e inténtelo de nuevo.",
+    "encryptFailed": "No se pudo cifrar la información de pago. Inténtelo de nuevo.",
+    "unexpectedError": "Ocurrió un error inesperado. Inténtelo de nuevo."
+  },
+  "useStripePayment": {
+    "notInitialized": "Stripe no está inicializado. Actualice la página.",
+    "cardElementNotFound": "No se encontró el elemento de tarjeta. Actualice la página.",
+    "processingFailed": "Error al procesar el pago",
+    "unexpectedError": "Ocurrió un error inesperado"
+  }
+}

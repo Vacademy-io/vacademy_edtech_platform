@@ -1,0 +1,9 @@
+{
+    "states": {
+        "loading": "Cargando...",
+        "error": "Error al cargar los datos",
+        "errorHint": "Actualice la página para intentarlo de nuevo.",
+        "emptyTitle": "No hay entregas para mostrar",
+        "emptyHint": "Intente borrar la búsqueda o los filtros de arriba."
+    }
+}

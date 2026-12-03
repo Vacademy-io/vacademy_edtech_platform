@@ -1,0 +1,52 @@
+{
+    "readyCard": {
+        "title": "Үлгі дайын",
+        "preview": "Алдын ала қарау",
+        "remove": "Жою",
+        "removing": "Жойылуда",
+        "imageAlt": "Сертификат үлгісін алдын ала қарау",
+        "typeLabel": "Түрі",
+        "typePdf": "PDF → Сурет",
+        "typeImage": "Сурет",
+        "formatLabel": "Формат",
+        "dimensionsLabel": "Өлшемдері",
+        "uploadedLabel": "Жүктелген",
+        "confirmRemove": "Бұл үлгіні жоюға сенімдісіз бе? Бұл барлық өріс сәйкестендірулерін де тазалайды."
+    },
+    "dropzone": {
+        "processingDefault": "Файл өңделуде...",
+        "fileTypeUnsupported": "Файл түрі қолдау таппайды",
+        "dropHere": "Файлды осында тастаңыз",
+        "uploadTitle": "Сертификат үлгісін жүктеу",
+        "processingSubtitle": "Үлгіні өңдеп жатқанда күте тұрыңыз",
+        "dragDropSubtitle": "PDF немесе сурет файлын осында сүйреңіз немесе шолу үшін басыңыз",
+        "chooseFile": "Үлгі файлын таңдау"
+    },
+    "requirements": {
+        "title": "Қолдау көрсетілетін форматтар:",
+        "pdf": "PDF файлдары (суретке түрлендіріледі)",
+        "png": "PNG суреттері",
+        "jpg": "JPG/JPEG суреттері",
+        "maxSize": "Файлдың ең үлкен өлшемі: 50MB",
+        "recommendation": "Ұсынылады: жақсы сапа үшін жоғары ажыратымдылық"
+    },
+    "processingSteps": {
+        "readingPdf": "PDF файлы оқылуда...",
+        "loadingPdf": "PDF құжаты жүктелуде...",
+        "renderingPdf": "PDF суретке айналдырылуда...",
+        "convertingImage": "Сурет форматына түрлендірілуде...",
+        "loadingImage": "Сурет жүктелуде...",
+        "processingImage": "Сурет өңделуде..."
+    },
+    "errors": {
+        "title": "Жүктеу қатесі",
+        "processFailed": "{{fileType}} файлын өңдеу мүмкін болмады. Файлдың жарамды екеніне көз жеткізіңіз.",
+        "uploadFailed": "Файлды жүктеу мүмкін болмады",
+        "loadImageFailed": "Суретті жүктеу мүмкін болмады",
+        "canvasContextFailed": "Canvas контекстін алу мүмкін болмады"
+    },
+    "fileTypes": {
+        "pdf": "PDF",
+        "image": "сурет"
+    }
+}

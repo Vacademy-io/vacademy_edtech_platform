@@ -1,0 +1,6 @@
+{
+    "validation": {
+        "endDateAfterStartDate": "La fecha de finalización debe ser posterior a la fecha de inicio.",
+        "startDateRequired": "La fecha de inicio del registro es obligatoria para una prueba abierta."
+    }
+}

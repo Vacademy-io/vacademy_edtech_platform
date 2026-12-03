@@ -1,0 +1,76 @@
+{
+    "kpi": {
+        "leadsCalled": {
+            "label": "Leads llamados",
+            "sub": "Leads únicos con ≥1 marcación"
+        },
+        "totalDials": {
+            "label": "Total de marcaciones",
+            "sub": "Todos los intentos de llamada en el período"
+        },
+        "connected": {
+            "label": "Conectadas",
+            "sub": "Leads contactados al menos una vez"
+        },
+        "callbackAsked": {
+            "label": "Devolución de llamada solicitada",
+            "sub": "Leads con una devolución de llamada registrada"
+        },
+        "neverConnected": {
+            "label": "Nunca conectadas",
+            "sub": "Se intentó pero nunca se logró contacto"
+        },
+        "newLeadsNotCalled": {
+            "label": "Leads nuevos sin llamar",
+            "sub": "Cero intentos de llamada"
+        }
+    },
+    "section": {
+        "titleCalled": "Intentos de llamada por lead",
+        "titleUncalled": "Leads nuevos nunca llamados"
+    },
+    "search": {
+        "placeholder": "Buscar nombre / teléfono",
+        "ariaLabel": "Buscar leads por nombre o teléfono"
+    },
+    "view": {
+        "called": "Llamados ({{count}})",
+        "uncalled": "Nunca llamados ({{count}})"
+    },
+    "empty": {
+        "noCalls": "No hay llamadas a leads en este período.",
+        "allCalled": "Todos los leads nuevos de este período han sido llamados al menos una vez. 🎉"
+    },
+    "pager": {
+        "summary_one": "{{formattedCount}} lead · página {{page}} de {{pageCount}}",
+        "summary_many": "{{formattedCount}} leads · página {{page}} de {{pageCount}}",
+        "summary_other": "{{formattedCount}} leads · página {{page}} de {{pageCount}}",
+        "prev": "Anterior",
+        "next": "Siguiente"
+    },
+    "footnote": {
+        "called": "Conectadas / Devolución de llamada / No contestó se cuentan por llamada y pueden superponerse (una llamada conectada también puede registrar una devolución de llamada), por lo que no suman los Intentos.",
+        "uncalled": "Leads enviados en este período que nunca han sido marcados, ni una sola vez, en ningún momento."
+    },
+    "field": {
+        "lead": "Lead",
+        "phone": "Teléfono",
+        "status": "Estado",
+        "counsellor": "Asesor",
+        "attempts": "Intentos",
+        "connected": "Conectadas",
+        "callback": "Devolución de llamada",
+        "notPickedUp": "No contestó",
+        "failed": "Fallidas",
+        "lastCall": "Última llamada",
+        "lastOutcome": "Último resultado",
+        "nextCallback": "Próxima devolución de llamada",
+        "source": "Origen",
+        "assignedCounsellor": "Asesor asignado",
+        "submitted": "Enviado"
+    },
+    "row": {
+        "unknownLead": "Lead desconocido",
+        "unassigned": "Sin asignar"
+    }
+}

@@ -1,0 +1,17 @@
+{
+    "noAccessTokenFound": "No se encontró el token de acceso",
+    "invalidTokenData": "Datos del token no válidos",
+    "instituteFallbackName": "Institución {{idPrefix}}...",
+    "noInstituteAccess": "No tiene acceso a ninguna institución",
+    "pleaseSelectAnInstitute": "Seleccione una institución",
+    "selectedInstituteNotFound": "No se encontró la institución seleccionada",
+    "loadingInstitutes": "Cargando instituciones...",
+    "selectYourInstitute": "Seleccione su institución",
+    "chooseInstituteToAccess": "Elija la institución a la que desea acceder",
+    "loadingInstituteDetails": "Cargando datos de la institución...",
+    "selectInstituteLabel": "Seleccionar institución",
+    "selectAnInstitute": "Seleccione una institución",
+    "pleaseSelectAnInstituteToContinue": "Seleccione una institución para continuar",
+    "continueToDashboard": "Continuar al panel",
+    "backToLogin": "Volver al inicio de sesión"
+}

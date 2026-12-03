@@ -1,0 +1,190 @@
+{
+    "common": {
+        "filters": "Сүзгілер",
+        "clear": "Тазалау",
+        "view": "Көру",
+        "close": "Жабу",
+        "previous": "Алдыңғы",
+        "next": "Келесі",
+        "selectPeriod": "Кезеңді таңдау",
+        "viewModeTimeline": "Уақыт шкаласы",
+        "viewModeTable": "Кесте",
+        "pageOf": "{{page}} / {{total}} бет"
+    },
+    "periodSelector": {
+        "today": "Бүгін",
+        "tomorrow": "Ертең",
+        "allActivities": "Барлық іс-әрекеттер"
+    },
+    "intervalTypeSelector": {
+        "today": "Бүгін",
+        "thisWeek": "Осы апта",
+        "thisMonth": "Осы ай",
+        "thisQuarter": "Осы тоқсан",
+        "allPlannings": "Барлық жоспарлар"
+    },
+    "attachments": {
+        "label": "Тіркемелер",
+        "openInNewTab": "Жаңа қойындыда ашу",
+        "failedToLoad": "Жүктеу мүмкін болмады",
+        "item": "Тіркеме {{index}}"
+    },
+    "filtersDialog": {
+        "title": "Сүзгі параметрлері",
+        "description": "Көргіңіз келетінді реттеңіз",
+        "period": "Кезең",
+        "coursesAndBatches": "{{courses}}/{{batches}}",
+        "clearAllFilters": "Барлық сүзгілерді тазалау"
+    },
+    "planningFilters": {
+        "clearAll": "Барлығын тазалау",
+        "intervalType": "Аралық түрі",
+        "unnamedBatch": "Атаусыз {{batch}}"
+    },
+    "intervalTypeOptions": {
+        "dayOfWeek": "Апта күні",
+        "weekly": "Апта сайын",
+        "monthly": "Ай сайын",
+        "quarterly": "Тоқсан сайын"
+    },
+    "intervalTypeLabel": {
+        "daily": "Күн сайын",
+        "weekly": "Апта күні",
+        "monthly": "Апта",
+        "yearlyMonth": "Ай",
+        "yearlyQuarter": "Тоқсан"
+    },
+    "todayIntervalLabel": {
+        "daily": "Күн сайын",
+        "weekly": "Осы апта",
+        "monthly": "Осы ай",
+        "yearlyMonth": "Осы ай",
+        "yearlyQuarter": "Осы тоқсан"
+    },
+    "weekdays": {
+        "monday": "Дүйсенбі",
+        "tuesday": "Сейсенбі",
+        "wednesday": "Сәрсенбі",
+        "thursday": "Бейсенбі",
+        "friday": "Жұма",
+        "saturday": "Сенбі",
+        "sunday": "Жексенбі"
+    },
+    "monthsFull": {
+        "january": "Қаңтар",
+        "february": "Ақпан",
+        "march": "Наурыз",
+        "april": "Сәуір",
+        "may": "Мамыр",
+        "june": "Маусым",
+        "july": "Шілде",
+        "august": "Тамыз",
+        "september": "Қыркүйек",
+        "october": "Қазан",
+        "november": "Қараша",
+        "december": "Желтоқсан"
+    },
+    "monthsShort": {
+        "jan": "Қаң",
+        "feb": "Ақп",
+        "mar": "Нау",
+        "apr": "Сәу",
+        "may": "Мам",
+        "jun": "Мау",
+        "jul": "Шіл",
+        "aug": "Там",
+        "sep": "Қыр",
+        "oct": "Қаз",
+        "nov": "Қар",
+        "dec": "Жел"
+    },
+    "quarterRanges": {
+        "q1": "Қаң - Нау",
+        "q2": "Сәу - Мау",
+        "q3": "Шіл - Қыр",
+        "q4": "Қаз - Жел"
+    },
+    "formatters": {
+        "weekLabel": "{{week}}-ап. {{month}}",
+        "yearMonthLabel": "{{month}} '{{year}}",
+        "quarterFallback": "{{num}}-тоқсан"
+    },
+    "groups": {
+        "today": "Бүгін",
+        "tomorrow": "Ертең",
+        "pastDays": "Өткен күндер",
+        "later": "Кейінірек",
+        "nextWeek": "Келесі апта",
+        "nextMonth": "Келесі ай",
+        "nextQuarter": "Келесі тоқсан",
+        "pastWeek": "Өткен апта",
+        "pastMonth": "Өткен ай",
+        "pastQuarter": "Өткен тоқсан"
+    },
+    "table": {
+        "empty": {
+            "title": "Сізбен әлі жоспар немесе іс-әрекет бөлісілмеген",
+            "description": "Жоспарлар мен іс-әрекеттерді {{teachers}} осында бөліседі"
+        },
+        "headers": {
+            "interval": "Аралық",
+            "period": "Кезең",
+            "title": "Атауы",
+            "createdBy": "Жасаған",
+            "createdAt": "Жасалған уақыты",
+            "actions": "Әрекеттер"
+        }
+    },
+    "timeline": {
+        "previousPage": "Алдыңғы бет",
+        "loadMore": "Тағы жүктеу"
+    },
+    "timelineCard": {
+        "by": "Авторы: {{name}}",
+        "viewDetails": "Толығырақ"
+    },
+    "todayCard": {
+        "updatedAgo": "{{time}} бұрын жаңартылды",
+        "createdBy": "Жасаған: {{name}}"
+    },
+    "viewDialog": {
+        "interval": "Аралық:",
+        "createdBy": "Жасаған:",
+        "createdAt": "Жасалған уақыты:",
+        "description": "Сипаттама",
+        "content": "Мазмұны",
+        "attachmentsCount": "Тіркемелер ({{count}})"
+    },
+    "hub": {
+        "heading": "Жоспар және іс-әрекет",
+        "subtitle": "{{teachers}} бөліскен жоспарлар мен іс-әрекеттерді қараңыз",
+        "plannings": {
+            "title": "Жоспарлар",
+            "description": "{{teachers}} жоспарларын қарау",
+            "cta": "Жоспарларды көру"
+        },
+        "activities": {
+            "title": "Іс-әрекеттер",
+            "description": "{{teachers}} іс-әрекеттерін қарау",
+            "cta": "Іс-әрекеттерді көру"
+        }
+    },
+    "activityLogsPage": {
+        "navHeading": "Менің іс-әрекеттерім",
+        "subtitle": "Күнделікті оқу іс-әрекеттерін қарау",
+        "errorLoad": "Іс-әрекеттерді жүктеу мүмкін болмады",
+        "empty": {
+            "title": "Әзірге іс-әрекет жоқ",
+            "description": "{{teacher}} әлі ешқандай іс-әрекет тіркемеген"
+        }
+    },
+    "planningLogsPage": {
+        "navHeading": "Менің жоспарларым",
+        "subtitle": "Жоспарлар мен кестелерді қарау",
+        "errorLoad": "Жоспарларды жүктеу мүмкін болмады",
+        "empty": {
+            "title": "Әзірге жоспар жоқ",
+            "description": "{{teacher}} бұл кезеңге әлі жоспар қоспаған"
+        }
+    }
+}

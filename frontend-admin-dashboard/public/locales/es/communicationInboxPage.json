@@ -1,0 +1,12 @@
+{
+    "title": "Bandeja de WhatsApp",
+    "subtitle": "Vea y responda las conversaciones de WhatsApp",
+    "refresh": "Actualizar",
+    "waitingCount_one": "{{count}} transferida por el bot",
+    "waitingCount_many": "{{count}} de transferidas por el bot",
+    "waitingCount_other": "{{count}} transferidas por el bot",
+    "errors": {
+        "conversationsFallback": "No se pudieron cargar las conversaciones",
+        "messagesFallback": "No se pudo cargar esta conversación"
+    }
+}

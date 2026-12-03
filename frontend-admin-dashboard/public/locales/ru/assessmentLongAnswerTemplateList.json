@@ -1,0 +1,14 @@
+{
+    "settings": {
+        "title": "Настройки вопросов",
+        "questionType": "Тип вопроса"
+    },
+    "comprehensionText": "Текст для понимания",
+    "question": {
+        "label": "Вопрос"
+    },
+    "answer": "Ответ",
+    "defaults": {
+        "explanation": "Пояснение:"
+    }
+}

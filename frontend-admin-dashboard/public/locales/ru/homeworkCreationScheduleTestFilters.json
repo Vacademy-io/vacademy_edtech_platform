@@ -1,0 +1,7 @@
+{
+    "selectedCount": "Выбрано: {{count}}",
+    "search": {
+        "placeholder": "Поиск: {{label}}...",
+        "noResults": "Ничего не найдено."
+    }
+}

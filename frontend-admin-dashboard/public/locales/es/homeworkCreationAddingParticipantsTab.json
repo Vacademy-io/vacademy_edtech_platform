@@ -1,0 +1,9 @@
+{
+    "tabs": {
+        "selectBatch": "Seleccionar lote",
+        "selectIndividually": "Seleccionar individualmente"
+    },
+    "batchList": {
+        "selectSectionPlaceholder": "Seleccionar sección"
+    }
+}

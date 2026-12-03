@@ -1,0 +1,28 @@
+{
+    "channelSelect": {
+        "metaDirect": "Meta Direct",
+        "allProviders": "Todos los proveedores"
+    },
+    "settingsButton": {
+        "title": "Configuración del flujo, incluido quién recibe la notificación cuando el bot transfiere la conversación",
+        "label": "Configuración"
+    },
+    "saveButton": {
+        "saving": "Guardando...",
+        "dirty": "Guardar *",
+        "default": "Guardar"
+    },
+    "activateButton": {
+        "deactivate": "Desactivar",
+        "activate": "Activar"
+    },
+    "toast": {
+        "saveSuccess": "Flujo guardado correctamente",
+        "activeSaveBlocked": "No se puede guardar un flujo activo. Desactívelo primero y luego guarde.",
+        "saveFailed": "No se pudo guardar el flujo",
+        "saveFlowFirst": "Guarde primero el flujo",
+        "deactivated": "Flujo desactivado",
+        "activated": "Flujo activado",
+        "validationFailed": "Falló la validación"
+    }
+}

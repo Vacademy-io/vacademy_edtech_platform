@@ -1,0 +1,28 @@
+{
+    "heading": "Agregar varios feriados",
+    "actions": {
+        "cancel": "Cancelar",
+        "importing": "Importando…",
+        "importHolidays": "Importar feriados",
+        "removeRow": "Quitar esta fila",
+        "addRow": "Agregar otra fila"
+    },
+    "fields": {
+        "name": "Nombre",
+        "namePlaceholder": "Día de la República",
+        "date": "Fecha"
+    },
+    "skipNotice": "Una fecha que ya está en el calendario se omite en lugar de duplicarse; el mensaje de resultado indica cuántas. Las filas en blanco se ignoran.",
+    "toast": {
+        "imported_one": "{{count}} feriado importado",
+        "imported_many": "{{count}} feriados importados",
+        "imported_other": "{{count}} feriados importados"
+    },
+    "errors": {
+        "importFailed": "No se pudieron importar los feriados."
+    },
+    "validation": {
+        "atLeastOne": "Agregue al menos un feriado: un nombre y una fecha.",
+        "incompleteRow": "Cada fila necesita un nombre y una fecha. Quite las filas que no desee."
+    }
+}

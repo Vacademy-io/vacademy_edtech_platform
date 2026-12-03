@@ -1,0 +1,82 @@
+{
+    "sections": {
+        "residentialAddress": "Domicilio residencial (actual)"
+    },
+    "fields": {
+        "houseNo": {
+            "label": "N.º de casa / departamento / nombre del edificio",
+            "placeholder": "p. ej., 12-A, Sunrise Apartments"
+        },
+        "street": {
+            "label": "Calle / nombre de la vía",
+            "placeholder": "p. ej., M.G. Road"
+        },
+        "area": {
+            "label": "Zona / localidad / sector",
+            "placeholder": "p. ej., Arera Colony"
+        },
+        "landmark": {
+            "label": "Punto de referencia",
+            "placeholder": "p. ej., Cerca de City Mall"
+        },
+        "city": {
+            "label": "Ciudad",
+            "placeholder": "p. ej., Bhopal"
+        },
+        "state": {
+            "label": "Estado",
+            "placeholder": "Seleccione el estado"
+        },
+        "pincode": {
+            "label": "Código postal (PIN)",
+            "placeholder": "p. ej., 462001",
+            "hint": "6 dígitos"
+        },
+        "country": {
+            "label": "País",
+            "placeholder": "Seleccione el país"
+        }
+    },
+    "stateOptions": {
+        "andhraPradesh": "Andhra Pradesh",
+        "arunachalPradesh": "Arunachal Pradesh",
+        "assam": "Assam",
+        "bihar": "Bihar",
+        "chhattisgarh": "Chhattisgarh",
+        "goa": "Goa",
+        "gujarat": "Gujarat",
+        "haryana": "Haryana",
+        "himachalPradesh": "Himachal Pradesh",
+        "jharkhand": "Jharkhand",
+        "karnataka": "Karnataka",
+        "kerala": "Kerala",
+        "madhyaPradesh": "Madhya Pradesh",
+        "maharashtra": "Maharashtra",
+        "manipur": "Manipur",
+        "meghalaya": "Meghalaya",
+        "mizoram": "Mizoram",
+        "nagaland": "Nagaland",
+        "odisha": "Odisha",
+        "punjab": "Punyab",
+        "rajasthan": "Rajastán",
+        "sikkim": "Sikkim",
+        "tamilNadu": "Tamil Nadu",
+        "telangana": "Telangana",
+        "tripura": "Tripura",
+        "uttarPradesh": "Uttar Pradesh",
+        "uttarakhand": "Uttarakhand",
+        "westBengal": "Bengala Occidental",
+        "andamanAndNicobarIslands": "Islas Andamán y Nicobar",
+        "chandigarh": "Chandigarh",
+        "dadraAndNagarHaveliAndDamanAndDiu": "Dadra y Nagar Haveli y Daman y Diu",
+        "delhi": "Delhi",
+        "jammuAndKashmir": "Jammu y Cachemira",
+        "ladakh": "Ladakh",
+        "lakshadweep": "Lakshadweep",
+        "puducherry": "Puducherry"
+    },
+    "countryOptions": {
+        "india": "India",
+        "other": "Otro"
+    }
+}

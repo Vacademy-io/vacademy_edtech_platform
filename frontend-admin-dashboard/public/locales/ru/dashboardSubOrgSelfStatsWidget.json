@@ -1,0 +1,27 @@
+{
+    "welcomeBack": "С возвращением",
+    "defaultOrgName": "Моя организация",
+    "manage": "Управлять",
+    "stats": {
+        "learners": {
+            "label": "Ученики",
+            "subtitle": "Зачисленные участники"
+        },
+        "seats": {
+            "label": "Места",
+            "seatsLeft_one": "Осталось {{count}} место",
+            "seatsLeft_few": "Осталось {{count}} места",
+            "seatsLeft_many": "Осталось {{count}} мест",
+            "seatsLeft_other": "Осталось {{count}} места",
+            "noCap": "Лимита мест нет"
+        },
+        "collected": {
+            "label": "Собрано",
+            "subtitle": "Полученные взносы"
+        },
+        "outstanding": {
+            "label": "К оплате",
+            "subtitle": "Взносы к оплате"
+        }
+    }
+}

@@ -1,0 +1,29 @@
+{
+    "dropzone": {
+        "title": "Импортируйте аудиофайл",
+        "hint": "Перетащите файл или нажмите для загрузки",
+        "formats": "Поддерживаются MP3, WAV, OGG, AAC, M4A",
+        "selected": "Выбрано: {{fileName}}",
+        "duration": "Длительность: {{minutes}}:{{seconds}}"
+    },
+    "fields": {
+        "title": "Название",
+        "titlePlaceholder": "Введите название аудио",
+        "description": "Описание (необязательно)",
+        "descriptionPlaceholder": "Введите описание аудио...",
+        "coverImage": "Обложка (необязательно)",
+        "changeImage": "Изменить изображение",
+        "uploadImage": "Загрузить изображение",
+        "transcript": "Расшифровка (необязательно)",
+        "transcriptPlaceholder": "Вставьте или введите расшифровку аудио..."
+    },
+    "toasts": {
+        "reorderFailed": "Слайд создан, но изменить порядок не удалось",
+        "createSuccess": "Аудиослайд успешно создан!",
+        "createFailed": "Не удалось создать аудиослайд"
+    },
+    "actions": {
+        "uploading": "Загрузка...",
+        "submit": "Создать аудиослайд"
+    }
+}

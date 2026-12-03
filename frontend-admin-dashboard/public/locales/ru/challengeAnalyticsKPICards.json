@@ -1,0 +1,14 @@
+{
+    "activeUsers": "Активные пользователи",
+    "reachedSuffix": "из {{total}} охвачено",
+    "usersReached": "Охвачено пользователей",
+    "totalUniqueUsers": "Всего уникальных пользователей",
+    "totalMessages": "Всего сообщений",
+    "sentAndReceived": "Отправленные и полученные",
+    "responseRate": "Уровень отклика",
+    "overallEngagement": "Общая вовлечённость",
+    "completionRate": "Доля завершения",
+    "challengeCompleted": "Челлендж завершён",
+    "totalDays": "Всего дней",
+    "challengeDuration": "Длительность челленджа"
+}

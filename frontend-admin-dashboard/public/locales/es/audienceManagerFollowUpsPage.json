@@ -1,0 +1,131 @@
+{
+    "navHeading": "Seguimientos",
+    "heading": {
+        "team": "Seguimientos",
+        "mine": "Mis seguimientos",
+        "blurb": "Administre y haga el seguimiento de todas sus gestiones de asesoría en un solo lugar."
+    },
+    "subline": {
+        "teamAllCaughtUp": "El equipo está al día",
+        "selfAllCaughtUp": "Está al día",
+        "tasksDueToday_admin_one": "El equipo tiene {{count, number}} tarea que vence hoy",
+        "tasksDueToday_admin_many": "El equipo tiene {{count, number}} tareas que vencen hoy",
+        "tasksDueToday_admin_other": "El equipo tiene {{count, number}} tareas que vencen hoy",
+        "tasksDueToday_user_one": "Tiene {{count, number}} tarea que vence hoy",
+        "tasksDueToday_user_many": "Tiene {{count, number}} tareas que vencen hoy",
+        "tasksDueToday_user_other": "Tiene {{count, number}} tareas que vencen hoy",
+        "overdueSuffix_one": " · {{count, number}} vencida",
+        "overdueSuffix_many": " · {{count, number}} vencidas",
+        "overdueSuffix_other": " · {{count, number}} vencidas"
+    },
+    "tabs": {
+        "list": "Lista",
+        "calendar": "Calendario"
+    },
+    "showing": {
+        "prefix": "Mostrando",
+        "suffix_one": "seguimiento",
+        "suffix_many": "seguimientos",
+        "suffix_other": "seguimientos",
+        "suffix_overdue_one": "seguimiento vencido",
+        "suffix_overdue_many": "seguimientos vencidos",
+        "suffix_overdue_other": "seguimientos vencidos",
+        "suffix_today_one": "seguimiento que vence hoy",
+        "suffix_today_many": "seguimientos que vencen hoy",
+        "suffix_today_other": "seguimientos que vencen hoy",
+        "suffix_upcoming_one": "seguimiento próximo",
+        "suffix_upcoming_many": "seguimientos próximos",
+        "suffix_upcoming_other": "seguimientos próximos",
+        "suffix_completed_one": "seguimientos completados",
+        "suffix_completed_many": "seguimientos completados",
+        "suffix_completed_other": "seguimientos completados"
+    },
+    "table": {
+        "actionHeader": "Acción"
+    },
+    "callReasons": {
+        "noSubmissionId": "El lead no tiene ID de envío",
+        "noPhone": "El lead no tiene teléfono registrado",
+        "callInProgress": "Otra llamada está iniciándose…"
+    },
+    "errors": {
+        "loadFailedTitle": "No se pudieron cargar los seguimientos",
+        "loadFailedDescription": "Algo salió mal al obtener los seguimientos. Inténtelo de nuevo."
+    },
+    "empty": {
+        "title": {
+            "teamAllCaughtUp": "No hay seguimientos pendientes en el equipo",
+            "selfAllCaughtUp": "Todo al día",
+            "noOverdue": "No hay seguimientos vencidos",
+            "nothingToday": "Nada vence hoy",
+            "noUpcoming": "No hay seguimientos próximos en los siguientes 7 días",
+            "default": "No hay seguimientos",
+            "noMatches": "Ningún seguimiento coincide con su búsqueda"
+        },
+        "description": {
+            "overdueNudge_one": "Tiene {{count, number}} tarea vencida: cambie a \"Pendientes\" arriba.",
+            "overdueNudge_many": "Tiene {{count, number}} tareas vencidas: cambie a \"Pendientes\" arriba.",
+            "overdueNudge_other": "Tiene {{count, number}} tareas vencidas: cambie a \"Pendientes\" arriba.",
+            "upcomingNudge": "Cambie a \"Próximos\" arriba para ver lo que vence a continuación.",
+            "teamAllCaughtUp": "El equipo está al día con los seguimientos en esta vista.",
+            "selfAllCaughtUp": "No tiene seguimientos pendientes en esta vista.",
+            "noMatches": "Nada coincide con “{{query}}”. Borre la búsqueda para ver toda la cola."
+        }
+    },
+    "search": {
+        "placeholder": "Buscar nombre, teléfono o correo electrónico…"
+    },
+    "export": {
+        "action": "Exportar",
+        "running": "Exportando…",
+        "failed": "No se pudieron exportar los seguimientos. Inténtelo de nuevo.",
+        "columns": {
+            "name": "Nombre del lead",
+            "email": "Correo electrónico",
+            "phone": "Teléfono",
+            "source": "Origen",
+            "status": "Estado",
+            "dueAt": "Vence el",
+            "leadOwner": "Responsable del lead",
+            "interestLevel": "Nivel de interés",
+            "followUpNote": "Nota de seguimiento",
+            "studentResponse": "Respuesta del estudiante",
+            "followUpMode": "Modo de seguimiento",
+            "nextAction": "Siguiente acción",
+            "activityNotes": "Actividad y notas",
+            "leadJourney": "Recorrido del lead (disposición y notas)",
+            "followUpHistory": "Historial de seguimientos"
+        },
+        "progress": "Exportando seguimientos… {{done}} de {{total}}",
+        "done_one": "Se exportó {{count}} seguimiento",
+        "done_many": "Se exportaron {{count, number}} seguimientos",
+        "done_other": "Se exportaron {{count, number}} seguimientos",
+        "alreadyRunning": "Ya hay una exportación en curso: se descargará al terminar.",
+        "truncated_one": "Se exportaron los primeros {{count, number}} seguimientos. Acote el filtro para obtener el resto.",
+        "truncated_many": "Se exportaron los primeros {{count, number}} seguimientos. Acote el filtro para obtener el resto.",
+        "truncated_other": "Se exportaron los primeros {{count, number}} seguimientos. Acote el filtro para obtener el resto.",
+        "partial_one": "La exportación se detuvo antes de tiempo. Se descargaron los {{count, number}} seguimientos que tenía: inténtelo de nuevo para obtener el resto.",
+        "partial_many": "La exportación se detuvo antes de tiempo. Se descargaron los {{count, number}} seguimientos que tenía: inténtelo de nuevo para obtener el resto.",
+        "partial_other": "La exportación se detuvo antes de tiempo. Se descargaron los {{count, number}} seguimientos que tenía: inténtelo de nuevo para obtener el resto."
+    },
+    "filters": {
+        "campaignType": "Todos: {{term}}",
+        "audience": "Todos: {{term}}",
+        "audienceUntitled": "Audiencia sin título",
+        "interestLevel": "Todos los niveles de interés"
+    },
+    "completedRange": {
+        "preset_one": "Hoy",
+        "preset_many": "Últimos {{count}} días",
+        "preset_other": "Últimos {{count}} días",
+        "custom": "Rango personalizado",
+        "from": "Fecha desde",
+        "to": "Fecha hasta",
+        "allTime": "Todo el tiempo"
+    },
+    "dueRange": {
+        "from": "Vence desde",
+        "to": "Vence hasta",
+        "clear": "Borrar fechas de vencimiento"
+    }
+}

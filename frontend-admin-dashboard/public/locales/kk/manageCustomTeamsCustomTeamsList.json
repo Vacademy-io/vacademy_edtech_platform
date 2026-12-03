@@ -1,0 +1,46 @@
+{
+    "tabs": {
+        "active": "Белсенді",
+        "invited": "Шақырылған"
+    },
+    "addMember": "Мүше қосу",
+    "search": {
+        "ariaLabel": "Мүшелерді іздеу",
+        "placeholder": "Аты, эл. пошта немесе телефон бойынша іздеу",
+        "clearAriaLabel": "Іздеуді тазалау"
+    },
+    "filters": {
+        "roleLabel": "Рөл",
+        "rolePlaceholder": "Рөлді іздеу…",
+        "summary_one": "{{count}} мүшенің {{filtered}}",
+        "summary_other": "{{count}} мүшенің {{filtered}}",
+        "chipSearchLabel": "Іздеу",
+        "chipRoleLabel": "Рөл",
+        "clearAll": "Барлығын тазалау"
+    },
+    "table": {
+        "member": "Мүше",
+        "email": "Эл. пошта",
+        "phone": "Телефон",
+        "roles": "Рөлдер",
+        "status": "Күйі",
+        "pendingDues": "Күтілетін төлемдер",
+        "actions": "Әрекеттер"
+    },
+    "empty": {
+        "noMatch": "Сүзгілерге сәйкес мүшелер жоқ.",
+        "none": "Мүшелер табылмады."
+    },
+    "dues": {
+        "pendingCount_one": "{{count}} күтуде",
+        "pendingCount_other": "{{count}} күтуде"
+    },
+    "actions": {
+        "removeFrom": "{{org}} ұйымынан шығару"
+    },
+    "toast": {
+        "removeScheduled": "Мүшені шығару жоспарланды — қолжетімділік таңдалған күнге дейін жалғасады",
+        "removed": "Мүше {{org}} ұйымынан шығарылды",
+        "removeFailed": "Мүшені шығару сәтсіз аяқталды"
+    }
+}

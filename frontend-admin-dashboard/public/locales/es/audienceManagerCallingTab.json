@@ -1,0 +1,95 @@
+{
+    "empty": {
+        "pickInstitute": "Seleccione un instituto para ver los informes de llamadas.",
+        "noCallsInRange": "No hay llamadas en este rango.",
+        "noCounsellorActivity": "No hay actividad de llamadas de asesores en este rango."
+    },
+    "deployPending": {
+        "title": "Los informes de llamadas aún no están disponibles en este servidor",
+        "description": "Los endpoints de informes no se han desplegado en este entorno. Vuelva a consultar después de la próxima versión del backend."
+    },
+    "error": {
+        "loadFailed": "No se pudo cargar este informe.",
+        "retry": "Reintentar"
+    },
+    "kpi": {
+        "totalDials": {
+            "label": "Total de marcaciones",
+            "sub_one": "en {{count}} día",
+            "sub_many": "en {{count}} de días",
+            "sub_other": "en {{count}} días"
+        },
+        "connected": {
+            "label": "Conectadas",
+            "sub_one": "de {{dials}} marcación",
+            "sub_many": "de {{dials}} de marcaciones",
+            "sub_other": "de {{dials}} marcaciones"
+        },
+        "connectRate": {
+            "label": "Tasa de conexión",
+            "sub": "conectadas ÷ marcaciones"
+        },
+        "talkTime": {
+            "label": "Tiempo de conversación",
+            "sub": "horas : minutos"
+        }
+    },
+    "dailyChart": {
+        "heading": "Actividad diaria de llamadas",
+        "legendDials": "Marcaciones",
+        "legendConnected": "Conectadas",
+        "ariaLabel": "Marcaciones diarias y llamadas conectadas",
+        "exportCsv": "Exportar CSV"
+    },
+    "counsellorTable": {
+        "heading": "Rendimiento de llamadas por asesor",
+        "exportCsv": "Exportar CSV",
+        "headers": {
+            "counsellor": "Asesor",
+            "dials": "Marcaciones",
+            "connected": "Conectadas",
+            "connectRate": "% de conexión",
+            "talkTime": "Tiempo de conversación",
+            "avgCall": "Llamada media",
+            "outcomes": "Resultados"
+        }
+    },
+    "heatmap": {
+        "heading": "Mapa de calor de horas de llamada",
+        "timezoneNote": "Día × hora, en la zona horaria de informes de su instituto",
+        "legendFewer": "Menos",
+        "legendMore": "Más",
+        "days": {
+            "mon": "Lun",
+            "tue": "Mar",
+            "wed": "Mié",
+            "thu": "Jue",
+            "fri": "Vie",
+            "sat": "Sáb",
+            "sun": "Dom"
+        },
+        "tooltip": {
+            "noDials": "{{day}} {{hour}} — sin marcaciones",
+            "withDials_one": "{{day}} {{hour}} — {{count}} marcación · {{pct}}% conectadas",
+            "withDials_many": "{{day}} {{hour}} — {{count}} de marcaciones · {{pct}}% conectadas",
+            "withDials_other": "{{day}} {{hour}} — {{count}} marcaciones · {{pct}}% conectadas"
+        }
+    },
+    "csv": {
+        "daily": {
+            "date": "Fecha",
+            "dials": "Marcaciones",
+            "connected": "Conectadas",
+            "connectRate": "Tasa de conexión (%)",
+            "talkTime": "Tiempo de conversación (segundos)"
+        },
+        "counsellor": {
+            "counsellor": "Asesor",
+            "dials": "Marcaciones",
+            "connected": "Conectadas",
+            "connectRate": "Tasa de conexión (%)",
+            "talkTime": "Tiempo de conversación (segundos)",
+            "avgCall": "Llamada media (segundos)"
+        }
+    }
+}

@@ -1,0 +1,14 @@
+{
+    "dialogHeading": "Conceder reintento",
+    "confirmTitlePrefix": "¿Está seguro de que desea conceder un reintento a los seleccionados",
+    "confirmTitleSuffix": "?",
+    "inputLabel": "Número de intentos a conceder",
+    "inputPlaceholder": "1",
+    "inputError": "Ingrese un número entero entre 1 y 20",
+    "doneButton": "Listo",
+    "toastSuccess_one": "Se concedió {{count}} intento a los participantes seleccionados.",
+    "toastSuccess_many": "Se concedieron {{count}} de intentos a los participantes seleccionados.",
+    "toastSuccess_other": "Se concedieron {{count}} intentos a los participantes seleccionados.",
+    "toastErrorBulk": "No se pudieron resolver las inscripciones de los participantes seleccionados.",
+    "toastErrorSingle": "No se pudo resolver la inscripción de este participante."
+}

@@ -1,0 +1,67 @@
+{
+    "navHeading": "Asistente docente",
+    "greetingMorning": "Buenos días.",
+    "greetingMorningNamed": "Buenos días, {{name}}.",
+    "greetingAfternoon": "Buenas tardes.",
+    "greetingAfternoonNamed": "Buenas tardes, {{name}}.",
+    "greetingEvening": "Buenas noches.",
+    "greetingEveningNamed": "Buenas noches, {{name}}.",
+    "headerSubtitle": "Lleguemos a la herramienta adecuada en un par de clics.",
+    "step1Heading": "¿Qué lo trae por aquí hoy?",
+    "step1Subtitle": "Elija el objetivo general. Lo afinaremos en el siguiente paso.",
+    "ctaOpen": "Abrir",
+    "ctaContinue": "Continuar",
+    "back": "Atrás",
+    "step2HeadingFallback": "{{title}}: ¿cuál?",
+    "step2Subtitle": "Elija cómo desea comenzar. La siguiente pantalla pedirá los detalles.",
+    "recentWorkHeading": "Su trabajo reciente",
+    "viewAll": "Ver todo",
+    "topicBasedQuestionsFallback": "Preguntas por tema",
+    "categories": {
+        "assessment": {
+            "title": "Crear una evaluación",
+            "subtitle": "Un examen, cuestionario o prueba, a partir de cualquier fuente que tenga.",
+            "step2Heading": "¿Cómo desea generar las preguntas?"
+        },
+        "lecture-plan": {
+            "title": "Planificar una clase",
+            "subtitle": "Un plan por tiempos con puntos clave y tarea opcional."
+        },
+        "lecture-review": {
+            "title": "Revisar mi enseñanza",
+            "subtitle": "Reciba una revisión amable y específica de una clase grabada."
+        }
+    },
+    "subOptions": {
+        "assessment": {
+            "fromTopic": {
+                "title": "A partir de un tema",
+                "subtitle": "Escriba un tema y redactamos las preguntas."
+            },
+            "fromDocument": {
+                "title": "A partir de un documento",
+                "subtitle": "PDF, Word o PowerPoint: preguntas nuevas sobre su contenido."
+            },
+            "fromAudio": {
+                "title": "A partir de una grabación de audio",
+                "subtitle": "Suba una grabación: preguntas basadas en lo dicho."
+            },
+            "fromPhoto": {
+                "title": "A partir de una foto de un examen",
+                "subtitle": "Fotografíe un examen impreso y conviértalo en preguntas editables."
+            },
+            "fromExistingPaper": {
+                "title": "A partir de un examen existente",
+                "subtitle": "Digitalice un examen que ya tenga."
+            },
+            "fromQuestionBank": {
+                "title": "A partir de mi banco de preguntas",
+                "subtitle": "Ordenar automáticamente por tema o seleccionar preguntas específicas."
+            },
+            "chatWithDocument": {
+                "title": "Chatear con un documento",
+                "subtitle": "Converse sobre un PDF: pida preguntas o resúmenes."
+            }
+        }
+    }
+}

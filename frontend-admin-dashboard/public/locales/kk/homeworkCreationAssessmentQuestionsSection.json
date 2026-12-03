@@ -1,0 +1,51 @@
+{
+    "header": {
+        "mcqSingleCorrect": "MCQ (бір дұрыс жауап):",
+        "mcqMultipleCorrect": "MCQ (бірнеше дұрыс жауап):",
+        "total": "Барлығы:"
+    },
+    "sectionDescription": {
+        "title": "Бөлім сипаттамасы"
+    },
+    "duration": {
+        "sectionDuration": "Бөлім ұзақтығы:",
+        "minutes_one": "{{count}} минут",
+        "minutes_other": "{{count}} минут"
+    },
+    "markingScheme": {
+        "marksPerQuestionDefault": "Бір сұраққа балл (әдепкі):",
+        "negativeMarking": "Теріс балл:",
+        "partialMarking": "Ішінара балл:",
+        "cutoffMarking": "Өту балы:"
+    },
+    "randomization": {
+        "problemRandomization": "Тапсырмаларды араластыру:"
+    },
+    "table": {
+        "surveyQuestionsTitle": "Сауалнама сұрақтары",
+        "adaptiveMarkingRulesTitle": "Бейімді бағалау ережелері",
+        "headers": {
+            "qno": "Сұр. №",
+            "question": "Сұрақ",
+            "questionType": "Сұрақ түрі",
+            "marks": "Балл",
+            "penalty": "Айыппұл",
+            "time": "Уақыт"
+        },
+        "questionTypeLabels": {
+            "MCQS": "MCQ (бір дұрыс жауап)",
+            "MCQM": "MCQ (бірнеше дұрыс жауап)",
+            "NUMERIC": "Сандық",
+            "CMCQS": "Мәтінмен MCQ (бір дұрыс жауап)",
+            "CMCQM": "Мәтінмен MCQ (бірнеше дұрыс жауап)",
+            "CNUMERIC": "Мәтінмен сандық",
+            "ONE_WORD": "Бір сөзді",
+            "LONG_ANSWER": "Жауабы жазбаша",
+            "TRUE_FALSE": "Дұрыс/Бұрыс",
+            "CODING": "Бағдарламалау"
+        }
+    },
+    "totalMarks": {
+        "label": "Жалпы балл"
+    }
+}

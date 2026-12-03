@@ -1,0 +1,57 @@
+{
+    "heading": {
+        "titleLoading": "{{term}}",
+        "titleWithCount": "{{formattedCount}} {{term}}",
+        "subtitle": "Administre y comparta sus {{term}} en todas las campañas."
+    },
+    "settingsButton": "Configuración de audiencia",
+    "addButton": "Agregar {{term}}",
+    "status": {
+        "active": "Activo",
+        "draft": "Borrador",
+        "inactive": "Inactivo"
+    },
+    "statusFilter": {
+        "allStatus": "Todos los estados",
+        "placeholder": "Filtrar por estado"
+    },
+    "typeFilter": {
+        "allTypes": "Todos: {{term}}",
+        "placeholder": "Filtrar por {{term}}"
+    },
+    "toolbar": {
+        "searchPlaceholder": "Buscar {{term}}",
+        "searchAriaLabel": "Buscar {{term}}",
+        "subOrgPlaceholder": "Filtrar por suborganización",
+        "allSubOrgs": "Todas las suborganizaciones",
+        "subOrgFallback": "Suborganización"
+    },
+    "errorState": {
+        "title": "No se pudo cargar {{term}}",
+        "subtitle": "Algo salió mal. Inténtelo de nuevo."
+    },
+    "emptyState": {
+        "noMatches": "Ningún elemento de {{term}} coincide con sus filtros.",
+        "noneYet": "Aún no ha creado ningún elemento de {{term}}.",
+        "clearFilters": "Borrar filtros",
+        "createFirst": "Cree su primer elemento de {{term}}"
+    },
+    "toast": {
+        "missingCampaignId": "No se pueden abrir los detalles de la campaña. Falta el identificador de la campaña."
+    },
+    "card": {
+        "openAriaLabel": "Abrir {{campaignName}}",
+        "activateHint": "Active este elemento ({{term}}) para generar un enlace para compartir.",
+        "tagsAriaLabel": "Etiquetas"
+    },
+    "actions": {
+        "addResponse": "Agregar respuesta",
+        "addResponseTooltip": "Agregar una respuesta en nombre de un participante",
+        "qr": "QR",
+        "qrTooltip": "Mostrar un código QR que las personas pueden escanear para abrir este formulario",
+        "api": "API",
+        "apiTooltip": "Obtener los datos de integración de API para automatización",
+        "embed": "Insertar",
+        "embedTooltip": "Obtener el código de inserción para su sitio web"
+    }
+}

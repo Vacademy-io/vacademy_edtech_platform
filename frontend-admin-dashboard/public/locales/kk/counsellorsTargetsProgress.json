@@ -1,0 +1,13 @@
+{
+    "noTargetSet": "Мақсат белгіленбеген",
+    "metricFull": {
+        "CONVERSIONS": "Конверсиялар",
+        "LEADS_ASSIGNED": "Тағайындалған лидтер",
+        "CALLS_MADE": "Жасалған қоңыраулар"
+    },
+    "metricShort": {
+        "CONVERSIONS": "Конв.",
+        "LEADS_ASSIGNED": "Лидтер",
+        "CALLS_MADE": "Қоңыр."
+    }
+}

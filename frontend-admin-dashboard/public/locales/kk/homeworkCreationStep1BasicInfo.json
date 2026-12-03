@@ -1,0 +1,51 @@
+{
+    "heading": {
+        "createHomework": "Үй тапсырмасын жасау",
+        "updateHomework": "Үй тапсырмасын жаңарту"
+    },
+    "page": {
+        "title": "Негізгі ақпарат",
+        "nextButton": "Келесі",
+        "updateButton": "Жаңарту"
+    },
+    "toast": {
+        "updateSuccess": "1-қадам деректері сәтті жаңартылды!",
+        "saveSuccess": "1-қадам деректері сәтті сақталды!"
+    },
+    "errors": {
+        "saveFailed": "Негізгі ақпаратты сақтау мүмкін болмады."
+    },
+    "fields": {
+        "assessmentName": {
+            "label": "Бағалау атауы",
+            "placeholder": "Атауын қосу"
+        },
+        "assessmentInstructions": {
+            "sectionTitle": "Бағалау нұсқаулары",
+            "placeholder": "Үй тапсырмасының нұсқауларын жазыңыз"
+        },
+        "liveDateRange": {
+            "sectionTitle": "Өткізу мерзімі",
+            "startDateLabel": "Басталу күні мен уақыты",
+            "endDateLabel": "Аяқталу күні мен уақыты"
+        },
+        "attemptSettings": {
+            "sectionTitle": "Талпыныс параметрлері",
+            "reattemptCountLabel": "Қайта орындау саны",
+            "reattemptCountPlaceholder": "Қайта орындау саны"
+        },
+        "evaluationType": {
+            "label": "Бағалау түрі"
+        },
+        "submissionType": {
+            "label": "Тапсыру түрі"
+        },
+        "assessmentPreview": {
+            "allowLabel": "Бағалауды алдын ала қарауға рұқсат ету",
+            "previewTimeLimitLabel": "Алдын ала қарау уақытының шегі"
+        },
+        "switchSections": {
+            "label": "{{term}} бөлімдер арасында ауысуына рұқсат ету"
+        }
+    }
+}

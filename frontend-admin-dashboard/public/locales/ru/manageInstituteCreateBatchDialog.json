@@ -1,0 +1,47 @@
+{
+    "trigger": {
+        "createBatch": "Создать: {{term}}"
+    },
+    "toast": {
+        "studyMaterialCopiedSuccess": "Учебные материалы успешно скопированы",
+        "studyMaterialCopyFailed": "Не удалось скопировать учебные материалы",
+        "batchCreatedSuccess": "Группа успешно создана",
+        "batchCreateFailed": "Не удалось создать группу"
+    },
+    "button": {
+        "back": "Назад",
+        "nextStep": "Следующий шаг",
+        "cancel": "Отмена",
+        "close": "Закрыть",
+        "creating": "Создание…"
+    },
+    "step": {
+        "selectTerm": "Выберите: {{term}}",
+        "review": "Проверка и создание"
+    },
+    "dialog": {
+        "heading": "Создать: {{batchTerm}} — шаг {{step}}: {{title}}",
+        "title": "Создать: {{batchTerm}}",
+        "subtitle": "Создайте новую группу ({{batchTerm}}) для ваших учеников за несколько простых шагов."
+    },
+    "review": {
+        "title": "Проверка и создание",
+        "subtitle": "Проверьте данные ниже, затем создайте группу.",
+        "new": "Новая",
+        "startsOn": "Начало: {{date}}",
+        "duration_one": "{{count}} день",
+        "duration_few": "{{count}} дня",
+        "duration_many": "{{count}} дней",
+        "duration_other": "{{count}} дня",
+        "copyFrom": "Скопировать учебные материалы из",
+        "inviteNote": "Ссылка-приглашение создаётся вместе с группой, поэтому можно сразу начинать запись.",
+        "batchName": "{{batchTerm}}: название",
+        "batchNameHint": "Необязательно. Оставьте пустым, чтобы показывать уровень и название курса.",
+        "defaultValue": "По умолчанию"
+    },
+    "validation": {
+        "createCourseFirst": "Сначала создайте курс — после сохранения он будет выбран здесь.",
+        "sessionDetails": "Введите название и дату начала новой сессии.",
+        "levelName": "Введите название нового уровня."
+    }
+}

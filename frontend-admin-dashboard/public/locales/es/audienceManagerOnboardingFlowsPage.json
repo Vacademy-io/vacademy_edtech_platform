@@ -1,0 +1,67 @@
+{
+    "navHeading": {
+        "onboarding": "Incorporación"
+    },
+    "loading": "Cargando…",
+    "notEnabled": {
+        "title": "Los flujos de incorporación no están habilitados",
+        "prefix": "Un administrador puede activarlos en",
+        "settingsPath": "Configuración → Configuración de incorporación"
+    },
+    "page": {
+        "title": "Flujos de incorporación",
+        "subtitle": "Listas de verificación ordenadas que sigue un prospecto o estudiante desde que acepta unirse hasta que queda totalmente inscrito."
+    },
+    "actions": {
+        "createFlow": "Crear flujo",
+        "manage": "Gestionar",
+        "retry": "Reintentar",
+        "cancel": "Cancelar",
+        "deleting": "Eliminando…",
+        "deleteFlow": "Eliminar flujo",
+        "settings": "Configuración de incorporación"
+    },
+    "columns": {
+        "name": "Nombre",
+        "description": "Descripción",
+        "status": "Estado",
+        "steps": "Pasos",
+        "actions": "Acciones",
+        "noSteps": "Aún no hay pasos",
+        "updated": "Actualizado"
+    },
+    "statusLabels": {
+        "draft": "Borrador",
+        "active": "Activo",
+        "archived": "Archivado"
+    },
+    "states": {
+        "noInstitute": "Seleccione una institución para ver los flujos de incorporación.",
+        "loadError": "No se pudieron cargar los flujos de incorporación.",
+        "emptyTitle": "Aún no hay flujos de incorporación",
+        "emptyDescription": "Cree su primer flujo para definir los pasos que completa un prospecto o estudiante hasta quedar totalmente inscrito."
+    },
+    "deleteDialog": {
+        "heading": "Eliminar flujo de incorporación",
+        "confirmPrefix": "¿Eliminar",
+        "confirmSuffix": "? Esto archiva el flujo: ya no se podrán iniciar nuevas instancias y se quitará de esta lista, pero las instancias de incorporación que ya estén en curso no se verán afectadas."
+    },
+    "toasts": {
+        "deleted": "Flujo de incorporación eliminado",
+        "deleteError": "No se pudo eliminar el flujo. Inténtelo de nuevo."
+    },
+    "summary": {
+        "activeFlows": "Flujos activos",
+        "drafts_one": "{{count}} borrador aún no publicado",
+        "drafts_many": "{{count}} borradores aún no publicados",
+        "drafts_other": "{{count}} borradores aún no publicados",
+        "inProgress": "En curso",
+        "inProgressDetail": "Personas a mitad de un flujo",
+        "completed": "Completados",
+        "abandoned": "Abandonados"
+    },
+    "table": {
+        "title": "Flujos",
+        "subtitle": "Eliminar un flujo lo archiva: las personas que ya están en él continúan."
+    }
+}

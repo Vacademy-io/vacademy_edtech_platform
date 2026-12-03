@@ -1,0 +1,63 @@
+{
+    "form16": {
+        "employeeLabel": "Қызметкер",
+        "employeePickerPlaceholder": "Қызметкерді таңдаңыз",
+        "empty": {
+            "title": "Қызметкерді таңдаңыз",
+            "description": "Form 16 B бөлімі қаржы жылына әр қызметкерге бөлек беріледі."
+        },
+        "errors": {
+            "loadFailed": "Бұл қызметкер үшін Form 16 құру мүмкін болмады.",
+            "downloadFailed": "Form 16 жүктеу мүмкін болмады."
+        },
+        "incompleteYearNotice": "Қаржы жылы аяқталмаған — наурыз айының жалақысы өңделгенше жылдық көрсеткіштер болжам болып табылады.",
+        "stats": {
+            "grossSalary": "Жалпы жалақы",
+            "totalExemptions": "Жалпы босатулар",
+            "taxableIncome": "Салық салынатын табыс",
+            "tdsDeducted": "Ұсталған TDS"
+        },
+        "card": {
+            "regime": "Режим",
+            "pan": "PAN",
+            "deductorTan": "Ұстаушының TAN",
+            "totalTaxLiability": "Жалпы салық міндеттемесі"
+        },
+        "table": {
+            "month": "Ай",
+            "incomePaid": "Төленген табыс",
+            "tds": "TDS"
+        },
+        "toast": {
+            "downloaded": "Form 16 жүктелді"
+        },
+        "actions": {
+            "preparing": "Дайындалуда…",
+            "downloadPdf": "PDF жүктеп алу"
+        }
+    },
+    "form24q": {
+        "errors": {
+            "loadFailed": "Form 24Q деректерін құру мүмкін болмады."
+        },
+        "reconciliation": {
+            "mismatch": "Ұсталған TDS тіркелген челландарға сәйкес келмейді",
+            "matched": "Ұсталған TDS тіркелген челландарға сәйкес келеді",
+            "deducted": "Ұсталған:",
+            "deposited": "Енгізілген:",
+            "mismatchHint": "Жетіспейтін челланды челландар тізіліміне тіркеңіз немесе төлем басқа тоқсанға жасалмағанын тексеріңіз."
+        },
+        "stats": {
+            "deductees": "Ұсталушылар",
+            "challans": "Челландар",
+            "deductorTan": "Ұстаушының TAN"
+        },
+        "table": {
+            "employee": "Қызметкер",
+            "pan": "PAN",
+            "month": "Ай",
+            "incomePaid": "Төленген табыс",
+            "tds": "TDS"
+        }
+    }
+}

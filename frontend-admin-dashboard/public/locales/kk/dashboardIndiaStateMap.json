@@ -1,0 +1,16 @@
+{
+    "legend": {
+        "title": "Үндістан бойынша бөліну",
+        "hoverPrompt": "Штатты нұқыңыз"
+    },
+    "actions": {
+        "enlargeMap": "Картаны үлкейту"
+    },
+    "map": {
+        "ariaLabel": "Үндістан штаттары бойынша {{subOrgPlural}}",
+        "tooltip": "{{name}}: {{count}}"
+    },
+    "dialog": {
+        "heading": "Штаттар бойынша {{subOrgPlural}}"
+    }
+}

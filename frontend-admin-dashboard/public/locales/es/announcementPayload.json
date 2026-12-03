@@ -1,0 +1,8 @@
+{
+    "error": {
+        "fixFieldsBeforeCreate": "Algunos campos deben corregirse antes de poder crear esto.",
+        "noPermission": "No tiene permiso para enviar este anuncio.",
+        "serviceUnavailable": "El servicio de anuncios no está disponible en este momento.",
+        "genericCreateFailure": "No se pudo crear el anuncio. Inténtelo de nuevo."
+    }
+}

@@ -1,0 +1,10 @@
+{
+    "header": {
+        "title": "Қосымша ақпарат",
+        "description": "Осы сұрау үшін міндетті және міндетті емес мәліметтер"
+    },
+    "placeholder": {
+        "select": "{{fieldName}} таңдаңыз",
+        "enter": "{{fieldName}} енгізіңіз"
+    }
+}

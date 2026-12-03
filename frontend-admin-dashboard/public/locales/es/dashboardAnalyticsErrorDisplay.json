@@ -1,0 +1,10 @@
+{
+    "errorMessage": "No se pudo cargar {{widgetName}}",
+    "sessionExpiredNotice": "Es posible que su sesión haya expirado o requiera volver a autenticarse.",
+    "debugInfoLabel": "Información de depuración",
+    "actions": {
+        "refreshPage": "Actualizar página",
+        "login": "Iniciar sesión",
+        "tryAgain": "Reintentar"
+    }
+}
