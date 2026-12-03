@@ -397,7 +397,7 @@ public interface QuizResultsRepository extends JpaRepository<ActivityLog, String
                                               @Param("includeText") boolean includeText);
 
     /**
-     * Options for those questions, ordered by creation. The order matters: the
+     * Options for those questions, in the order learners see them. The order matters: the
      * AI-authoring path still writes answer keys as positional indices, and
      * {@code AutoEvaluationScorer} resolves them against this list - so a different
      * ordering here would silently mark the wrong option correct.
@@ -421,7 +421,7 @@ public interface QuizResultsRepository extends JpaRepository<ActivityLog, String
                             ON m.chapter_id = cts.chapter_id AND m.status <> 'DELETED'
                     WHERE cts.slide_id = s.id AND cts.status <> 'DELETED'
                       AND m.package_session_id = :batchId)
-            ORDER BY o.quiz_slide_question_id, o.created_on NULLS LAST, o.id
+            ORDER BY o.quiz_slide_question_id, o.option_order, o.id
             """, nativeQuery = true)
     List<QuizOptionProjection> getQuestionOptions(@Param("batchId") String batchId,
                                                   @Param("slideId") String slideId,

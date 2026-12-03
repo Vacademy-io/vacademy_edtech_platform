@@ -64,6 +64,7 @@ CREATE TABLE IF NOT EXISTS quiz_slide_question_options (
   "text_id" varchar,
   "explanation_text_id" varchar,
   "media_id" varchar,
+  "option_order" integer,
   "created_on" timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
   "updated_on" timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id)

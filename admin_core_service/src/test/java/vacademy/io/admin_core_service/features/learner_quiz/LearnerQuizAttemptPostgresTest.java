@@ -274,8 +274,9 @@ class LearnerQuizAttemptPostgresTest {
     }
 
     private void option(String questionId, String optionKey, String text) {
-        jdbc.update("INSERT INTO quiz_slide_question_options (id, quiz_slide_question_id, text_id) VALUES (?, ?, ?)",
-                optionKey, questionId, richText(text));
+        jdbc.update("INSERT INTO quiz_slide_question_options (id, quiz_slide_question_id, text_id, option_order) "
+                + "VALUES (?, ?, ?, (SELECT count(*) FROM quiz_slide_question_options WHERE quiz_slide_question_id = ?))",
+                optionKey, questionId, richText(text), questionId);
     }
 
     private String richText(String content) {
@@ -1507,7 +1508,7 @@ class LearnerQuizAttemptPostgresTest {
             tx.executeWithoutResult(s -> {
                 readThroughAnIndex();
                 assertThat(entityManager.createNativeQuery("""
-                        SELECT CAST(json_agg(o.id) AS text)
+                        SELECT CAST(json_agg(o.id ORDER BY o.option_order, o.id) AS text)
                         FROM quiz_slide_question_options o
                         LEFT JOIN rich_text_data o_text_rt ON o_text_rt.id = o.text_id
                         WHERE o.quiz_slide_question_id = :q
