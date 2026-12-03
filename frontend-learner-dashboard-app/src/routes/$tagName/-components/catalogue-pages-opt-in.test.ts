@@ -5,10 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  * The catalogue home (CourseCataloguePage) and sub-pages (CourseSubPage) in a
  * real router with memory history:
  *
- * - <head>: a site without languages keeps origin/main's rules — the home
+ * - <head>: a page with its own Meta Title / Description, or any page of a
+ *   site with languages, takes that SEO (CatalogueSeoHead). A page without
+ *   one on a site without languages keeps origin/main's rules — the home
  *   page's title is document.title (institute name, then the default, after
- *   it) and sub-pages set none; only a site with languages takes the page's
- *   own SEO title and description (CatalogueSeoHead).
+ *   it) and sub-pages set none.
  * - On a root-mounted host, "/<tag>/<app route>" (login, signup, dashboard…)
  *   still reaches the app's own page; it stays on the site only when the site
  *   has a page of that name (a Courses page). The decision reads only the
@@ -141,7 +142,7 @@ const HINDI_SITE = {
   strings: {},
 };
 
-const catalogue = (opts: { i18n?: unknown; pages?: string[] } = {}) => ({
+const catalogue = (opts: { i18n?: unknown; pages?: string[]; noSeo?: boolean } = {}) => ({
   catalogueId: "cat-1",
   globalSettings: {
     leadCollection: { enabled: false, mandatory: false, fields: [] },
@@ -152,14 +153,14 @@ const catalogue = (opts: { i18n?: unknown; pages?: string[] } = {}) => ({
       id: "home",
       route: "homepage",
       title: "Home",
-      seo: { metaTitle: "NEET coaching | Acme", metaDescription: "Crack NEET with Acme." },
+      ...(opts.noSeo ? {} : { seo: { metaTitle: "NEET coaching | Acme", metaDescription: "Crack NEET with Acme." } }),
       components: [],
     },
     {
       id: "about",
       route: "about",
       title: "About",
-      seo: { metaTitle: "About Acme", metaDescription: "Who we are." },
+      ...(opts.noSeo ? {} : { seo: { metaTitle: "About Acme", metaDescription: "Who we are." } }),
       components: [],
     },
     ...(opts.pages ?? []).map((route) => ({ id: route, route, title: route, components: [] })),
@@ -250,7 +251,23 @@ afterEach(async () => {
 });
 
 describe("<head> on a site without languages", () => {
-  it("the home page keeps origin/main's title rules and ignores page SEO", async () => {
+  it("a home page with its own Meta Title takes it in the browser tab", async () => {
+    const { host } = await mount("/site/");
+    expect(host.querySelector('[data-page="home"]')).not.toBeNull();
+    expect(document.title).toBe("NEET coaching | Acme");
+    expect(meta('meta[property="og:title"]')).toBe("NEET coaching | Acme");
+    expect(meta('meta[name="description"]')).toBe("Crack NEET with Acme.");
+  });
+
+  it("so does a sub-page with its own Meta Title", async () => {
+    const { host } = await mount("/site/about");
+    expect(host.querySelector('[data-page="about"]')).not.toBeNull();
+    expect(document.title).toBe("About Acme");
+    expect(meta('meta[name="description"]')).toBe("Who we are.");
+  });
+
+  it("a home page without SEO keeps origin/main's title rules", async () => {
+    h.catalogue = catalogue({ noSeo: true });
     const { host } = await mount("/site/");
     expect(host.querySelector('[data-page="home"]')).not.toBeNull();
     expect(document.title).toBe("Course Catalogue");
@@ -259,7 +276,8 @@ describe("<head> on a site without languages", () => {
     expect(meta('meta[property="og:description"]')).toBe("courseCataloguePage.seoDescriptionWithInstitute");
   });
 
-  it("a sub-page sets no title or description, as before", async () => {
+  it("a sub-page without SEO sets no title or description, as before", async () => {
+    h.catalogue = catalogue({ noSeo: true });
     const { host } = await mount("/site/about");
     expect(host.querySelector('[data-page="about"]')).not.toBeNull();
     expect(document.title).toBe("Course Catalogue");

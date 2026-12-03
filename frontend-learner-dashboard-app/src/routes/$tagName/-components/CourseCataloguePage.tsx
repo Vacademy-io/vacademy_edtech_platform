@@ -18,6 +18,7 @@ import { CatalogueLocaleProvider } from "../-utils/catalogue-locale";
 import { useSiteNavigate } from "../-utils/catalogue-route-search";
 import { siteUsesDevanagari } from "../-utils/catalogue-site-language";
 import { CatalogueSeoHead } from "./CatalogueSeoHead";
+import { hasOwnPageSeo } from "../-utils/catalogue-seo";
 import { useInstituteNamingSettings } from "../-utils/institute-naming-seed";
 import { consumeCourseFinderRequest } from "../-utils/reopen-course-finder";
 import {
@@ -742,7 +743,8 @@ export const CourseCataloguePage: React.FC<CourseCataloguePageProps> = ({
   // Keep the tenant's branded tab title (set by TabBranding/use-domain-routing);
   // only fall back to a sensible default if none was applied. og:* uses the
   // richer institute name for link previews without overriding the tab title.
-  // (A site with languages uses CatalogueSeoHead instead — see below.)
+  // (A site with languages, or a page with its own Meta Title/Description,
+  // uses CatalogueSeoHead instead — see below.)
   const brandedTitle =
     (typeof document !== "undefined" && document.title) || "";
   const defaultCatalogueTitle = t("courseCataloguePage.defaultTitle", { course });
@@ -832,10 +834,11 @@ export const CourseCataloguePage: React.FC<CourseCataloguePageProps> = ({
       // Opt-in theme.palette / theme.contentMaxWidth vars join the primary scale (same object when unset).
       style={withSiteThemeVars(siteScaleVars(themeSettings?.primaryColor, domainRouting.isVisitor, instituteThemeCode), catalogueData?.globalSettings) as React.CSSProperties}
     >
-      {catalogueData.globalSettings?.i18n?.enabled ? (
-        // A site with languages: title/description from stable inputs (page
-        // SEO, institute branding) in the visitor's language — never read
-        // back from document.title.
+      {catalogueData.globalSettings?.i18n?.enabled || hasOwnPageSeo(activePage) ? (
+        // A site with languages, or a page with its own Meta Title /
+        // Description: title/description from stable inputs (page SEO,
+        // institute branding) in the visitor's language — never read back
+        // from document.title.
         <CatalogueSeoHead
           page={activePage}
           instituteName={domainRouting.instituteName}
