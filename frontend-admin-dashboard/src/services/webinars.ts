@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
+import axios from 'axios';
 import { useQuery } from '@tanstack/react-query';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
-import { BASE_URL, WEBINARS_BASE_URL } from '@/constants/urls';
+import { BASE_URL, GET_PUBLIC_URL_PUBLIC, WEBINARS_BASE_URL } from '@/constants/urls';
 import { isNative } from '@/native/platform';
 
 /** A webinar published from the health-check dashboard. Times are ISO-8601 instants (UTC). */
@@ -16,8 +17,8 @@ export interface WebinarDto {
     /** Recording, once added: an uploaded video file or any video link. */
     recordingUrl: string | null;
     /**
-     * The webinar's live class. Only sent to admins of PROD institutes: their Join drops them
-     * straight into the class (see joinLiveClass). Null for everyone else, who use joinUrl.
+     * The webinar's live class. Sent to the admins of every institute: their Join drops them
+     * straight into the class (see joinLiveClass). Null for other roles, who use joinUrl.
      */
     liveScheduleId?: string | null;
     active: boolean;
@@ -67,6 +68,52 @@ export function useWebinars(enabled: boolean) {
         // Mounted on every admin page: one retry, not the default three, if the call fails.
         retry: 1,
         enabled,
+    });
+}
+
+/** What the webinar dialog reads from the webinar's live class. */
+export interface WebinarClassInfo {
+    /** The class cover: the same picture its public registration page shows. */
+    coverUrl: string | null;
+    /** The class's public registration page, which admins share with their team. */
+    registrationUrl: string | null;
+}
+
+/**
+ * The cover image and public registration link of the webinar's live class. Read through the
+ * no-login calls that page itself makes (the guest session lookup, then a public file link),
+ * because the class belongs to another institute than the admin's. Both are null when the class
+ * is paid and so refuses the guest lookup; a cover that will not load leaves the link intact.
+ */
+export function useWebinarClass(scheduleId: string | null | undefined) {
+    return useQuery({
+        queryKey: ['webinar-class', scheduleId],
+        queryFn: async (): Promise<WebinarClassInfo> => {
+            const { data: session } = await axios.get<{
+                coverFileId?: string | null;
+                registrationFormLinkForPublicSessions?: string | null;
+            }>(`${BASE_URL}/admin-core-service/live-session/guest/get-session-by-schedule-id`, {
+                params: { scheduleId },
+            });
+            const registrationUrl = safeLink(session?.registrationFormLinkForPublicSessions);
+            const fileId = session?.coverFileId;
+            let coverUrl: string | null = null;
+            if (fileId) {
+                try {
+                    const { data: url } = await axios.get<string>(GET_PUBLIC_URL_PUBLIC, {
+                        params: { fileId, expiryDays: 1 },
+                    });
+                    coverUrl = safeLink(typeof url === 'string' ? url : null);
+                } catch {
+                    // No picture; the dialog and the invite link still work.
+                }
+            }
+            return { coverUrl, registrationUrl };
+        },
+        enabled: !!scheduleId,
+        // The file link is good for a day; re-read it well before then.
+        staleTime: 30 * 60 * 1000,
+        retry: 1,
     });
 }
 

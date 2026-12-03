@@ -30,7 +30,7 @@ public class WebinarDto {
     private String recordingFileId;
     /**
      * The webinar's live class (session_schedules id), for a one-click join. The institute-facing
-     * listing returns it only to admins of PROD institutes; null for everyone else.
+     * listing returns it to admins of every institute; null for other roles.
      */
     private String liveScheduleId;
     private boolean active;
