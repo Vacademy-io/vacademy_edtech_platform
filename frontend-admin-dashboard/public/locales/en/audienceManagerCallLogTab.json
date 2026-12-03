@@ -192,5 +192,17 @@
     },
     "bulkDispositionDialog": {
         "heading": "Set disposition for {{count}} calls"
+    },
+    "conversation": {
+        "title": "Conversation",
+        "agent": "AI agent",
+        "caller": "Caller",
+        "loading": "Loading conversation…",
+        "error": "Couldn’t load the conversation.",
+        "empty": "No conversation was recorded for this call.",
+        "untimed": "This call is older than line-by-line playback. Newer calls highlight each line as the recording plays.",
+        "noRecording": "No recording for this call.",
+        "follow": "Click a line to play from there.",
+        "aligning": "Matching lines to the recording…"
     }
 }

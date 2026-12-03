@@ -744,6 +744,40 @@ export async function fetchRecordingUrl(
     return typeof url === 'string' && url.length > 0 ? url : null;
 }
 
+/** One line of an AI call's conversation (see CallConversationController). */
+export interface CallConversationTurn {
+    role: 'agent' | 'caller';
+    text: string;
+    /** seconds since the call connected; only on calls from 2026-12 on */
+    t?: number;
+    te?: number;
+}
+
+export interface CallConversation {
+    call_log_id: string;
+    timed: boolean;
+    turns: CallConversationTurn[];
+}
+
+/** The AI call's two-sided conversation. Null when the call has none (204) or
+ *  the backend predates the endpoint (404). */
+export async function fetchCallConversation(
+    instituteId: string,
+    callLogId: string
+): Promise<CallConversation | null> {
+    try {
+        const res = await authenticatedAxiosInstance.get(`${CALLS_BASE}/${callLogId}/conversation`, {
+            params: { instituteId },
+        });
+        const data = res?.data as CallConversation | undefined;
+        return data && Array.isArray(data.turns) ? data : null;
+    } catch (err: unknown) {
+        const status = (err as { response?: { status?: number } })?.response?.status;
+        if (status === 404) return null;
+        throw err;
+    }
+}
+
 // ── Helpers ────────────────────────────────────────────────────────────────
 
 /**

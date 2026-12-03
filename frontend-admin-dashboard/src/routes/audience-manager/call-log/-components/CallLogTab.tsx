@@ -20,6 +20,7 @@
  *      for AI calls (see ./CallHealth.tsx).
  *   4. Export — CSV / XLSX of the current filtered view (server-rendered).
  */
+import { CallConversation } from './CallConversation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useDebounce } from 'use-debounce';
@@ -1070,7 +1071,11 @@ export default function CallLogTab({
                 />
 
                 {/* Transcript + AI intelligence dialog (credits-gated) */}
-                <CallIntelligenceDialog call={intelTarget} onClose={() => setIntelTarget(null)} />
+                <CallIntelligenceDialog
+                    call={intelTarget}
+                    instituteId={instituteId}
+                    onClose={() => setIntelTarget(null)}
+                />
 
                 {/* Call health — technical post-mortem side sheet (admin-only) */}
                 {canSeeCallHealth && (
@@ -2040,7 +2045,15 @@ function DispositionDialog({
  * charged twice), so we fetch a live estimate + the institute balance and show
  * {@link ToolCostConfirmDialog} before the pipeline is triggered.
  */
-function CallIntelligenceDialog({ call, onClose }: { call: CallRow | null; onClose: () => void }) {
+function CallIntelligenceDialog({
+    call,
+    instituteId,
+    onClose,
+}: {
+    call: CallRow | null;
+    instituteId: string;
+    onClose: () => void;
+}) {
     const { t } = useTranslation('audienceManagerCallLogTab');
     const [confirmData, setConfirmData] = useState<{
         credits: number | null;
@@ -2090,7 +2103,7 @@ function CallIntelligenceDialog({ call, onClose }: { call: CallRow | null; onClo
                 onOpenChange={(o) => {
                     if (!o) onClose();
                 }}
-                dialogWidth="max-w-lg"
+                dialogWidth={call?.call_type === 'AI' ? 'max-w-2xl' : 'max-w-lg'}
             >
                 {call && (
                     <div className="flex flex-col gap-3">
@@ -2099,10 +2112,18 @@ function CallIntelligenceDialog({ call, onClose }: { call: CallRow | null; onClo
                             {fmtDuration(call.duration_seconds)} ·{' '}
                             {humanizeCallStatus(call.status)}
                         </p>
+                        {call.call_type === 'AI' && (
+                            <CallConversation
+                                instituteId={instituteId}
+                                callLogId={call.id}
+                                hasRecording={call.has_recording}
+                            />
+                        )}
                         <CallIntelligencePanel
                             callLogId={call.id}
                             defaultExpanded
                             confirmBeforeAnalyze={confirmBeforeAnalyze}
+                            hideTranscript={call.call_type === 'AI'}
                         />
                     </div>
                 )}
