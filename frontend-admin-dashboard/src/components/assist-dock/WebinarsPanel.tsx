@@ -15,26 +15,10 @@ import { MyDialog } from '@/components/design-system/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { joinLiveClass, safeLink, webinarPhase, type WebinarDto } from '@/services/webinars';
+import { LiveDot } from './LiveDot';
 
-/** Same pulsing dot as the live-class dashboard's "Live now" panel. `onRed` = white, for a red button. */
-export function LiveDot({ className, onRed = false }: { className?: string; onRed?: boolean }) {
-    return (
-        <span className={cn('relative flex size-2.5', className)}>
-            <span
-                className={cn(
-                    'absolute inline-flex size-full animate-ping rounded-full opacity-75 motion-reduce:animate-none',
-                    onRed ? 'bg-white' : 'bg-danger-400'
-                )}
-            />
-            <span
-                className={cn(
-                    'relative inline-flex size-2.5 rounded-full',
-                    onRed ? 'bg-white' : 'bg-danger-500'
-                )}
-            />
-        </span>
-    );
-}
+// AssistDock reads the dot from here.
+export { LiveDot };
 
 /** Within this window before the start, an upcoming card says "Starts in N min". */
 const SOON_MS = 60 * 60 * 1000;
