@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useRef, Suspense } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { cn, toTitleCase, compareByNameNatural } from "@/lib/utils";
 import CoursesPage from "./CoursesPage.tsx";
@@ -49,12 +49,11 @@ import { CustomTabProductPages } from "./CustomTabProductPages";
 import { useFunTheme } from "@/hooks/use-fun-theme";
 import { FunLearnHeader, FunLearnSearch, FunLearnSort } from "../-components/fun/FunLearn";
 import { tabForInitialTag } from "./initial-tag";
+import { lazyNamed } from "@/lib/lazy-named";
 
 // Only the "Live sessions" custom tab needs the live-class list; keep it out
 // of the Courses page chunk until then.
-const LiveClassView = lazy(() =>
-  import("@/routes/study-library/live-class/index").then((m) => ({ default: m.LiveClassView }))
-);
+const LiveClassView = lazyNamed(() => import("@/routes/study-library/live-class/index"), "LiveClassView");
 
 /** Whether the learner app can show a custom tab (the admin screen flags the rest). */
 const isCustomTabUsable = (t: StudentAllCoursesCustomTab): boolean => {

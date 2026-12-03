@@ -3,7 +3,8 @@
  * files use. Small, and it loads the commerce chunk only for a shop route of a site that has
  * a shop.
  */
-import React, { Suspense, lazy, useEffect } from 'react';
+import React, { Suspense, useEffect } from 'react';
+import { lazyNamed } from '@/lib/lazy-named';
 import { useQuery } from '@tanstack/react-query';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import { CourseCatalogueService } from '../../-services/course-catalogue-service';
@@ -11,7 +12,7 @@ import { parseCommerceConfig } from './config';
 import { isBuyingRoute, parseCommerceRoute } from './routes';
 
 const loadEntry = () => import('./entry');
-const CommerceRoutePage = lazy(() => loadEntry().then((m) => ({ default: m.CommerceRoutePage })));
+const CommerceRoutePage = lazyNamed(loadEntry, 'CommerceRoutePage');
 
 /**
  * The commerce branch of the hosted-site routes. `segments` are the path segments after the

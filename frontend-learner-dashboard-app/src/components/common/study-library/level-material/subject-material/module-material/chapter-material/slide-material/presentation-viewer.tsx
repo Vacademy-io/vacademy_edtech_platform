@@ -1,13 +1,11 @@
 import type React from "react";
 import { getLearnerTrackingSettings } from "@/services/learner-tracking-settings";
-import { useEffect, useState, useRef, useCallback, lazy, Suspense } from "react";
+import { useEffect, useState, useRef, useCallback, Suspense } from "react";
 import { FileX } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 
 // Lazy load ExcalidrawViewer (3.7MB) - only load when presentation slide is viewed
-const ExcalidrawViewer = lazy(() =>
-  import("./ExcalidrawViewer").then(mod => ({ default: mod.ExcalidrawViewer }))
-);
+const ExcalidrawViewer = lazyNamed(() => import("./ExcalidrawViewer"), "ExcalidrawViewer");
 
 // Loading fallback for Excalidraw
 const ExcalidrawLoadingFallback = () => {
@@ -26,6 +24,7 @@ import { usePresentationTrackingStore } from "@/stores/study-library/presentatio
 import { usePresentationSync } from "@/hooks/study-library/usePresentationSync";
 import { useContentStore } from "@/stores/study-library/chapter-sidebar-store";
 import { v4 as uuidv4 } from 'uuid';
+import { lazyNamed } from "@/lib/lazy-named";
 
 interface PresentationViewerProps {
   slide: Slide;

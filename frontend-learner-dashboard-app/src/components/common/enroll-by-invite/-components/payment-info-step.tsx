@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo } from "react";
+import { Suspense, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { PaymentVendor } from "../-utils/payment-vendor-helper";
 import EwayCardForm from "./eway-card-form";
@@ -13,13 +13,10 @@ import { useSearch } from "@tanstack/react-router";
 import { Route } from "@/routes/learner-invitation-response";
 import { useQuery } from "@tanstack/react-query";
 import { handlePaymentGatewaykeys } from "../-services/enroll-invite-services";
+import { lazyNamed } from "@/lib/lazy-named";
 
 // Lazy load Stripe component to avoid importing CardElement when using other gateways
-const StripeCheckoutForm = lazy(() =>
-  import("./stripe-checkout-form").then((module) => ({
-    default: module.StripeCheckoutForm,
-  }))
-);
+const StripeCheckoutForm = lazyNamed(() => import("./stripe-checkout-form"), "StripeCheckoutForm");
 
 interface PaymentInfoStepProps {
   error: string | null;
