@@ -1,11 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
-import { GET_INVITE_LINKS, GET_SINGLE_INVITE_DETAILS } from '@/constants/urls';
-import type {
-    EnrollInviteDTO,
-    EnrollInviteProjection,
-    PaymentOption,
-} from '../-types/bulk-assign-types';
+import { GET_SINGLE_INVITE_DETAILS } from '@/constants/urls';
+import { fetchInvitesForPackageSession, findAutoInvite } from './useInvitesForPackageSession';
+import type { EnrollInviteDTO, PaymentOption } from '../-types/bulk-assign-types';
 
 /**
  * How Auto mode found the invite:
@@ -35,29 +32,12 @@ const fetchInviteDetail = async (
     instituteId: string,
     enrollInviteId: string
 ): Promise<EnrollInviteDTO> => {
-    const url = GET_SINGLE_INVITE_DETAILS
-        .replace('{instituteId}', instituteId)
-        .replace('{enrollInviteId}', enrollInviteId);
+    const url = GET_SINGLE_INVITE_DETAILS.replace('{instituteId}', instituteId).replace(
+        '{enrollInviteId}',
+        enrollInviteId
+    );
     const response = await authenticatedAxiosInstance.get<EnrollInviteDTO>(url);
     return response.data;
-};
-
-const fetchInvitesForPackageSession = async (
-    instituteId: string,
-    packageSessionId: string
-): Promise<EnrollInviteProjection[]> => {
-    const params = new URLSearchParams({
-        instituteId,
-        pageNo: '0',
-        pageSize: '50',
-    });
-    const response = await authenticatedAxiosInstance.post<{
-        content: EnrollInviteProjection[];
-    }>(`${GET_INVITE_LINKS}?${params}`, {
-        package_session_ids: [packageSessionId],
-        sort_columns: { created_at: 'desc' },
-    });
-    return response.data?.content ?? [];
 };
 
 /**
@@ -88,23 +68,22 @@ export const useResolvedInviteDetails = ({
 
             if (!resolvedInviteId) {
                 const invites = await fetchInvitesForPackageSession(instituteId, packageSessionId);
-                // Same set the invite picker offers: bare SUB_ORG invites are never used here.
-                const active = invites.filter((i) => i.status === 'ACTIVE' && i.tag !== 'SUB_ORG');
-                activeInviteCount = active.length;
-                const defaultInvite = active.find((i) => i.tag === 'DEFAULT');
-                const candidate = defaultInvite ?? (active.length === 1 ? active[0] : undefined);
+                // Same rule the invite picker uses to preselect.
+                const auto = findAutoInvite(invites);
+                activeInviteCount = auto.activeCount;
+                const candidate = auto.invite;
                 if (!candidate) {
                     return {
                         invite: null,
                         paymentOption: null,
                         complexPaymentOptionId: null,
                         resolvedFromDefault: false,
-                        resolution: active.length > 1 ? 'AMBIGUOUS' : 'NONE',
+                        resolution: activeInviteCount > 1 ? 'AMBIGUOUS' : 'NONE',
                         activeInviteCount,
                     };
                 }
                 resolvedInviteId = candidate.id;
-                resolution = defaultInvite ? 'DEFAULT' : 'ONLY_ACTIVE';
+                resolution = auto.isDefault ? 'DEFAULT' : 'ONLY_ACTIVE';
             }
 
             const invite = await fetchInviteDetail(instituteId, resolvedInviteId);
