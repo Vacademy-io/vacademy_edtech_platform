@@ -19,8 +19,14 @@
  * course's authors; their markup is built in course-template-content.ts.
  * `label_<key>` tokens are the template's headings and button text, typed per
  * course in the same place, so a template needs no fixed wording of its own.
+ *
+ * `video_html` marks the spot for the course's preview video (Add Course →
+ * course media: an uploaded video or a YouTube link). It is empty when the
+ * course has no video, so `{{#course.video_html}}` hides the whole section;
+ * HtmlPageSection mounts the player into the placeholder.
  */
 
+import { previewVideoOf } from '../$courseId/-utils/course-page-content';
 import {
     courseTemplateContent,
     renderFaqsHtml,
@@ -38,8 +44,10 @@ export const COURSE_MEDIA_TOKENS = ['image', 'hero_image', 'banner', 'about_imag
 const RAW_HTML_TOKENS = new Set([
     'description_html', 'about_html', 'why_html', 'who_html',
     'framework_html', 'learning_experience_html', 'testimonials_html', 'instructors_html',
-    'inclusions_html', 'faqs_html', 'enrolment_description',
+    'inclusions_html', 'faqs_html', 'enrolment_description', 'video_html',
 ]);
+
+export const COURSE_VIDEO_PLACEHOLDER = '<div data-vacademy="course-video"></div>';
 
 const escapeHtml = (s: string): string =>
     s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -74,6 +82,8 @@ export interface CourseTokenSource {
     previewImage?: string;
     bannerImage?: string;
     thumbnail?: string;
+    /** course_media_id as stored: a preview video or an image. */
+    courseMediaRaw?: string;
     /** course_page_json: FAQs + "Page template content". */
     coursePageJson?: string | null;
     /** The course's authors (Add Course → Add Authors). */
@@ -132,6 +142,7 @@ export const buildCourseTokens = (
         enrolment_heading: tpl.labels.enrolment_heading || c.title || '',
         enrolment_button: tpl.labels.enrolment_button || tpl.labels.enrol_button || '',
         inclusions_html: tpl.inclusionsHtml,
+        video_html: previewVideoOf(c.courseMediaRaw) ? COURSE_VIDEO_PLACEHOLDER : '',
         faqs_html: renderFaqsHtml(c.coursePageJson),
         instructors_html: renderInstructorsHtml(c.instructors, photos, {
             eyebrow: tpl.labels.instructor_eyebrow,

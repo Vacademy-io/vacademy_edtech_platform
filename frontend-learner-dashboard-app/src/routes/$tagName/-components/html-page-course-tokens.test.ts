@@ -250,3 +250,44 @@ describe("html details page on a course route", () => {
     await act(async () => root.unmount());
   });
 });
+
+describe("{{course.video_html}} section", () => {
+  const tpl =
+    "{{#course.video_html}}<section id=\"inside\"><h2>{{course.title}}</h2>{{course.video_html}}</section>{{/course.video_html}}<p>end</p>";
+  const mount = async (courseMediaRaw: string | undefined) => {
+    const el = document.createElement("div");
+    document.body.appendChild(el);
+    const root = createRoot(el);
+    await act(async () => {
+      root.render(React.createElement(HtmlPageSection, { html: tpl, css: "", tagName: "tag", courseData: { ...course, courseMediaRaw } }));
+    });
+    await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+    const shadow = (el.querySelector(".catalogue-html-section") as HTMLElement).shadowRoot!;
+    return { root, shadow };
+  };
+
+  it.each([undefined, "", '{"type":"","id":""}', '{"type":"image","id":"abc123"}', "abc123"])(
+    "stays hidden when the course has no video (%s)",
+    async (raw) => {
+      const { root, shadow } = await mount(raw);
+      expect(shadow.querySelector("#inside")).toBeNull();
+      expect(shadow.textContent).toContain("end");
+      await act(async () => root.unmount());
+    },
+  );
+
+  it("embeds a YouTube course video without autoplay", async () => {
+    const { root, shadow } = await mount('{"type":"youtube","id":"https://youtu.be/dQw4w9WgXcQ"}');
+    const src = shadow.querySelector("#inside iframe")!.getAttribute("src")!;
+    expect(src).toBe("https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=0&rel=0");
+    await act(async () => root.unmount());
+  });
+
+  it("plays an uploaded course video once its address resolves", async () => {
+    const { root, shadow } = await mount('{"type":"video","id":"file123"}');
+    expect(shadow.querySelector("#inside video")!.getAttribute("src")).toBe(
+      "https://d1om4dxj9e7kkd.cloudfront.net/resolved/file123.png",
+    );
+    await act(async () => root.unmount());
+  });
+});
