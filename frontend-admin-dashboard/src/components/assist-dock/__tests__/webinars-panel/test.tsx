@@ -16,6 +16,8 @@ import copy from '../../../../../public/locales/en/webinarsPanel.json';
 import { WebinarsPanel } from '../../WebinarsPanel';
 import { safeLink, useWebinarClock, webinarPhase, type WebinarDto } from '@/services/webinars';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
+import { copyTextToClipboard } from '@/lib/clipboard';
+import { getOrCreateShortLink } from '@/services/short-link';
 import { toast } from 'sonner';
 
 vi.mock('@/lib/auth/axiosInstance', () => ({ default: { get: vi.fn() } }));
@@ -29,7 +31,13 @@ vi.mock('@/constants/urls', () => ({
     GET_PUBLIC_URL_PUBLIC: 'https://api.example/media-service/public/get-public-url',
 }));
 vi.mock('@/native/platform', () => ({ isNative: () => false }));
-vi.mock('sonner', () => ({ toast: { info: vi.fn(), error: vi.fn() } }));
+vi.mock('sonner', () => ({ toast: { info: vi.fn(), error: vi.fn(), success: vi.fn() } }));
+vi.mock('@/lib/clipboard', () => ({ copyTextToClipboard: vi.fn() }));
+vi.mock('@/services/short-link', () => ({
+    SHORT_LINK_SOURCE: { WEBINAR_INVITE: 'WEBINAR_INVITE' },
+    getOrCreateShortLink: vi.fn(),
+    toShortCodeHint: (id: string) => `hint-${id}`,
+}));
 
 const i18n = createInstance();
 void i18n.init({
@@ -278,8 +286,13 @@ describe('one-click join (admins of every institute)', () => {
 });
 
 describe('webinar details dialog', () => {
+    const REGISTRATION = 'https://learner.example/register/live-class?sessionId=sess-2';
+
     beforeEach(() => {
         vi.mocked(axios.get).mockReset();
+        vi.mocked(getOrCreateShortLink).mockReset();
+        vi.mocked(copyTextToClipboard).mockReset();
+        vi.mocked(toast.success).mockReset();
     });
 
     function fakeTab() {
@@ -289,7 +302,12 @@ describe('webinar details dialog', () => {
     function coverApi() {
         vi.mocked(axios.get).mockImplementation(async (url: string) =>
             url.includes('get-session-by-schedule-id')
-                ? { data: { coverFileId: 'cover-1' } }
+                ? {
+                      data: {
+                          coverFileId: 'cover-1',
+                          registrationFormLinkForPublicSessions: REGISTRATION,
+                      },
+                  }
                 : { data: 'https://cdn.example.com/cover.png' }
         );
     }
@@ -369,5 +387,89 @@ describe('webinar details dialog', () => {
         expect(within(dialog).queryByRole('img')).toBeNull();
         expect(within(dialog).getByText('Join link coming soon')).toBeTruthy();
         expect(axios.get).not.toHaveBeenCalled();
+        // Nothing to invite anyone to yet.
+        expect(within(dialog).queryByText('Invite your team')).toBeNull();
+    });
+
+    it('copies the short invite link of the class registration page', async () => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(NOW);
+        coverApi();
+        vi.mocked(getOrCreateShortLink).mockResolvedValue({
+            absoluteUrl: 'https://u.example/s/abc123',
+        } as Awaited<ReturnType<typeof getOrCreateShortLink>>);
+        vi.mocked(copyTextToClipboard).mockResolvedValue(true);
+        renderPanel([
+            webinar({
+                id: 'Starting soon',
+                startsAt: '2026-12-04T12:20:00Z',
+                liveScheduleId: 'sched-2',
+            }),
+        ]);
+        fireEvent.click(screen.getByRole('button', { name: 'Open details for Starting soon' }));
+        const dialog = await screen.findByRole('dialog');
+        fireEvent.click(await within(dialog).findByRole('button', { name: /copy invite link/i }));
+
+        await waitFor(() =>
+            expect(copyTextToClipboard).toHaveBeenCalledWith('https://u.example/s/abc123')
+        );
+        // Keyed on the class, so a webinar moved to another class never reuses a stale code.
+        expect(getOrCreateShortLink).toHaveBeenCalledWith({
+            source: 'WEBINAR_INVITE',
+            sourceId: 'sched-2',
+            destinationUrl: REGISTRATION,
+            shortCode: 'hint-sched-2',
+        });
+        expect(toast.success).toHaveBeenCalledWith('Invite link copied: u.example/s/abc123');
+    });
+
+    it('shares the invite on WhatsApp through the tab opened inside the click', async () => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(NOW);
+        coverApi();
+        // The shortener is down: the full registration link goes out instead.
+        vi.mocked(getOrCreateShortLink).mockRejectedValue(new Error('down'));
+        const tab = fakeTab();
+        const open = vi.spyOn(window, 'open').mockReturnValue(tab as unknown as Window);
+        renderPanel([
+            webinar({
+                id: 'Starting soon',
+                startsAt: '2026-12-04T12:20:00Z',
+                liveScheduleId: 'sched-2',
+            }),
+        ]);
+        fireEvent.click(screen.getByRole('button', { name: 'Open details for Starting soon' }));
+        const dialog = await screen.findByRole('dialog');
+        fireEvent.click(
+            await within(dialog).findByRole('button', { name: /share on whatsapp/i })
+        );
+
+        expect(open).toHaveBeenCalledWith('', '_blank');
+        await waitFor(() => expect(tab.location.href).toMatch(/^https:\/\/wa\.me\/\?text=/));
+        const text = decodeURIComponent(tab.location.href.split('text=')[1]!);
+        expect(text).toContain('"Starting soon"');
+        expect(text).toContain(`Register here: ${REGISTRATION}`);
+        expect(tab.opener).toBeNull();
+    });
+
+    it('shares a plain join link as it is when the webinar has no class', async () => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(NOW);
+        vi.mocked(copyTextToClipboard).mockResolvedValue(true);
+        renderPanel([
+            webinar({
+                id: 'Starting soon',
+                startsAt: '2026-12-04T12:20:00Z',
+                joinUrl: 'https://meet.example.com/soon',
+            }),
+        ]);
+        fireEvent.click(screen.getByRole('button', { name: 'Open details for Starting soon' }));
+        const dialog = await screen.findByRole('dialog');
+        fireEvent.click(within(dialog).getByRole('button', { name: /copy invite link/i }));
+        await waitFor(() =>
+            expect(copyTextToClipboard).toHaveBeenCalledWith('https://meet.example.com/soon')
+        );
+        expect(getOrCreateShortLink).not.toHaveBeenCalled();
+        expect(toast.success).toHaveBeenCalledWith('Invite link copied');
     });
 });

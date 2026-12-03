@@ -4,8 +4,9 @@ import { ArrowSquareOut, CalendarBlank, Clock } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useWebinarClass, webinarPhase, type WebinarDto } from '@/services/webinars';
+import { safeLink, useWebinarClass, webinarPhase, type WebinarDto } from '@/services/webinars';
 import { LiveDot } from './LiveDot';
+import { WebinarInviteShare } from './WebinarInviteShare';
 
 const SECOND_MS = 1000;
 const MINUTE_MS = 60 * SECOND_MS;
@@ -35,8 +36,9 @@ function TimeSeparator() {
 
 /**
  * A webinar opened from the Assist Dock Webinars panel: the same countdown and cover image the
- * learner registration page shows, then a Join that drops the admin straight into the class.
- * The countdown ticks every second only while the dialog is open.
+ * learner registration page shows, a Join that drops the admin straight into the class, and the
+ * public registration link to invite their team. The countdown ticks every second only while the
+ * dialog is open.
  */
 export function WebinarDetailsDialog({
     webinar,
@@ -58,6 +60,10 @@ export function WebinarDetailsDialog({
 
     const classInfo = useWebinarClass(webinar.liveScheduleId);
     const phase = webinarPhase(webinar, now);
+    // The class's own registration page; without a class, the public join link the super
+    // admin entered.
+    const classLink = classInfo.data?.registrationUrl ?? null;
+    const inviteLink = classLink ?? safeLink(webinar.joinUrl);
 
     const locale = i18n.language;
     const time = (iso: string) =>
@@ -185,6 +191,15 @@ export function WebinarDetailsDialog({
                         <span className="font-medium text-neutral-700">{date}</span>
                     </span>
                 </div>
+
+                {phase !== 'past' && inviteLink && !classInfo.isLoading ? (
+                    <WebinarInviteShare
+                        link={inviteLink}
+                        shortenKey={classLink ? (webinar.liveScheduleId ?? null) : null}
+                        title={webinar.title}
+                        when={`${date}, ${time(webinar.startsAt)}`}
+                    />
+                ) : null}
             </div>
         </MyDialog>
     );

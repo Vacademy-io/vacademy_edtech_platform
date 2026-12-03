@@ -28,5 +28,13 @@
     "mins": "Min",
     "secs": "Sec",
     "start": "Début",
-    "end": "Fin"
+    "end": "Fin",
+    "inviteTitle": "Invitez votre équipe",
+    "inviteHint": "Partagez le lien d'inscription. Toute personne qui l'a peut s'inscrire et rejoindre avec son propre nom.",
+    "copyInvite": "Copier le lien d'invitation",
+    "shareWhatsApp": "Partager sur WhatsApp",
+    "inviteCopied": "Lien d'invitation copié : {{url}}",
+    "inviteFallbackCopied": "Lien d'invitation copié",
+    "inviteCopyFailed": "Impossible de copier le lien. Réessayez.",
+    "inviteMessage": "Vous êtes invité au webinaire « {{title}} » le {{when}}. Inscrivez-vous ici : {{link}}"
 }

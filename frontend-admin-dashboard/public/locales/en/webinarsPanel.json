@@ -28,5 +28,13 @@
     "mins": "Mins",
     "secs": "Secs",
     "start": "Start",
-    "end": "End"
+    "end": "End",
+    "inviteTitle": "Invite your team",
+    "inviteHint": "Share the registration link. Anyone with it can register and join with their own name.",
+    "copyInvite": "Copy invite link",
+    "shareWhatsApp": "Share on WhatsApp",
+    "inviteCopied": "Invite link copied: {{url}}",
+    "inviteFallbackCopied": "Invite link copied",
+    "inviteCopyFailed": "Couldn't copy the link. Try again.",
+    "inviteMessage": "You're invited to the webinar \"{{title}}\" on {{when}}. Register here: {{link}}"
 }
