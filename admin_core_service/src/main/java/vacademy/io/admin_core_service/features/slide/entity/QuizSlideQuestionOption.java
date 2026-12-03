@@ -6,6 +6,7 @@ import vacademy.io.admin_core_service.features.common.entity.RichTextData;
 import vacademy.io.admin_core_service.features.slide.dto.QuizSlideQuestionOptionDTO;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Entity
 @Table(name = "quiz_slide_question_options")
@@ -32,11 +33,22 @@ public class QuizSlideQuestionOption {
 
     private String mediaId;
 
+    /** Position within the question, from 0. Taken from the list the author saved. */
+    @Column(name = "option_order")
+    private Integer optionOrder;
+
     @Column(name = "created_on")
     private LocalDateTime createdOn;
 
     @Column(name = "updated_on")
     private LocalDateTime updatedOn;
+
+    /** Gives each option its place in the list. Call on every list that is about to be saved. */
+    public static void numberInListOrder(List<QuizSlideQuestionOption> options) {
+        for (int i = 0; i < options.size(); i++) {
+            options.get(i).setOptionOrder(i);
+        }
+    }
 
     public QuizSlideQuestionOption(QuizSlideQuestionOptionDTO dto, QuizSlideQuestion quizSlideQuestion) {
         this.id = dto.getId();

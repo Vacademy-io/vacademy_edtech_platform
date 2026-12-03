@@ -142,6 +142,7 @@ public interface ChapterRepository extends JpaRepository<Chapter, String> {
                             'text', CASE WHEN o.text_id IS NOT NULL THEN json_build_object('id', rt_opt.id, 'type', rt_opt.type, 'content', rt_opt.content) ELSE NULL END,
                             'explanation_text', CASE WHEN o.explanation_text_id IS NOT NULL THEN json_build_object('id', rt_opt_exp.id, 'type', rt_opt_exp.type, 'content', rt_opt_exp.content) ELSE NULL END
                         )
+                        ORDER BY o.option_order, o.id
                     ) AS options_json
                 FROM quiz_slide_question_options o
                 LEFT JOIN rich_text_data rt_opt ON rt_opt.id = o.text_id

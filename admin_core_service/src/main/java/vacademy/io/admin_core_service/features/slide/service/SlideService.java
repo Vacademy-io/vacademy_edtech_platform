@@ -1332,6 +1332,7 @@ public class SlideService {
                             }
                             newOptions.add(newOpt);
                         }
+                        QuizSlideQuestionOption.numberInListOrder(newOptions);
                         newQ.setQuizSlideQuestionOptions(newOptions);
                     }
 

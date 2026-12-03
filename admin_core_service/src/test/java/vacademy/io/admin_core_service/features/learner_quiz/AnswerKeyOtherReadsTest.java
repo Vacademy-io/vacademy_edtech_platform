@@ -124,8 +124,8 @@ class AnswerKeyOtherReadsTest {
 
     @ParameterizedTest
     @ValueSource(classes = { SlideRepository.class, ChapterRepository.class, ModuleChapterMappingRepository.class })
-    @DisplayName("the slide reads state no option order of their own, so learners and the editor keep the order they have")
-    void slideReadsKeepTheirOptionOrder(Class<?> repository) {
+    @DisplayName("every slide read lists quiz options in the saved order, so learners and the editor agree")
+    void slideReadsListOptionsInSavedOrder(Class<?> repository) {
         int found = 0;
         for (Method method : repository.getDeclaredMethods()) {
             Query query = method.getAnnotation(Query.class);
@@ -133,7 +133,8 @@ class AnswerKeyOtherReadsTest {
                 continue;
             }
             found++;
-            assertThat(query.value()).as(method.getName()).doesNotContain("ctid");
+            assertThat(query.value().split("ORDER BY o\\.option_order, o\\.id", -1)).as(method.getName())
+                    .hasSameSizeAs(query.value().split("FROM quiz_slide_question_options o", -1));
         }
         assertThat(found).as("the query this guards is still here").isPositive();
     }
