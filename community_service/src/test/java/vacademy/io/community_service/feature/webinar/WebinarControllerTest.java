@@ -8,28 +8,25 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.web.server.ResponseStatusException;
 import vacademy.io.common.auth.model.CustomUserDetails;
-import vacademy.io.community_service.feature.dashboardwidget.service.LeadTagResolver;
 import vacademy.io.community_service.feature.webinar.controller.WebinarController;
 import vacademy.io.community_service.feature.webinar.service.WebinarService;
 
 import java.util.Collection;
 import java.util.List;
 
-import static org.mockito.ArgumentMatchers.anyString;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class WebinarControllerTest {
 
     @Mock
     private WebinarService service;
-    @Mock
-    private LeadTagResolver leadTagResolver;
     @InjectMocks
     private WebinarController controller;
 
@@ -42,35 +39,31 @@ class WebinarControllerTest {
     }
 
     @Test
-    @DisplayName("only an admin of a PROD institute gets the one-click live class")
-    void prodAdminsOnly() {
-        lenient().when(leadTagResolver.resolve("inst-prod")).thenReturn("PROD");
-        lenient().when(leadTagResolver.resolve("inst-test")).thenReturn("TEST");
-        lenient().when(leadTagResolver.resolve("inst-none")).thenReturn(null);
-
-        controller.list(userWith("ADMIN"), "inst-prod");
-        verify(service).listPublished(true);
-
-        controller.list(userWith("ADMIN"), "inst-test");
-        controller.list(userWith("ADMIN"), "inst-none");
-        controller.list(userWith("TEACHER"), "inst-prod");
-        controller.list(userWith("ADMIN"), null);
-        verify(service, org.mockito.Mockito.times(4)).listPublished(false);
+    @DisplayName("every admin gets the one-click live class, whatever their institute is tagged")
+    void everyAdmin() {
+        controller.list(userWith("ADMIN"));
+        controller.list(userWith("TEACHER", "ADMIN"));
+        verify(service, times(2)).listPublished(true);
     }
 
     @Test
-    @DisplayName("a non-admin never triggers the lead-tag lookup")
-    void noLookupForNonAdmins() {
-        controller.list(userWith("TEACHER", "COUNSELLOR"), "inst-prod");
-        verify(leadTagResolver, never()).resolve(anyString());
-        verify(service).listPublished(false);
+    @DisplayName("other roles get the public link only")
+    void nonAdmins() {
+        controller.list(userWith("TEACHER", "COUNSELLOR"));
+        controller.list(userWith());
+        verify(service, times(2)).listPublished(false);
     }
 
     @Test
     @DisplayName("the admin role is matched case-insensitively (custom roles named 'Admin')")
     void adminCaseInsensitive() {
-        when(leadTagResolver.resolve("inst-prod")).thenReturn("prod");
-        controller.list(userWith("admin"), " inst-prod ");
+        controller.list(userWith("admin"));
         verify(service).listPublished(true);
+    }
+
+    @Test
+    @DisplayName("no user is refused")
+    void noUser() {
+        assertThrows(ResponseStatusException.class, () -> controller.list(null));
     }
 }
