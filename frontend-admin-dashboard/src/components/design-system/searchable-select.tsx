@@ -18,6 +18,8 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 export type SearchableSelectOption = {
     label: string;
     value: string;
+    /** Optional second line under the label. */
+    description?: string;
     /** Extra words the search should match, e.g. a code like "US" or "UAE". */
     keywords?: string[];
 };
@@ -147,11 +149,20 @@ export function SearchableSelect({
                                 >
                                     <Check
                                         className={cn(
-                                            'mr-2 h-4 w-4',
+                                            'mr-2 h-4 w-4 shrink-0',
                                             value === option.value ? 'opacity-100' : 'opacity-0'
                                         )}
                                     />
-                                    {option.label}
+                                    {option.description ? (
+                                        <span className="flex min-w-0 flex-col">
+                                            <span>{option.label}</span>
+                                            <span className="text-caption text-neutral-400">
+                                                {option.description}
+                                            </span>
+                                        </span>
+                                    ) : (
+                                        option.label
+                                    )}
                                 </CommandItem>
                             ))}
                         </CommandGroup>
