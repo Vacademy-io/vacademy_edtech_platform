@@ -248,7 +248,7 @@
     },
     "lms": {
         "title": "Connexion LMS",
-        "description": "Permet aux enseignants de transférer le contenu d'un cours en direct vers les chapitres du cours directement depuis la page de session. Désactivé par défaut — activez les fonctionnalités souhaitées. Désactiver une fonctionnalité masque uniquement son point d'entrée ; les enregistrements et supports déjà ajoutés aux chapitres y restent.",
+        "description": "Permet aux enseignants de transférer le contenu d'un cours en direct vers les chapitres du cours directement depuis la page de session. Le téléversement automatique est activé par défaut ; activez les autres fonctionnalités souhaitées. Désactiver une fonctionnalité masque uniquement son point d'entrée ; les enregistrements et supports déjà ajoutés aux chapitres y restent.",
         "addRecordingsTitle": "Ajouter les enregistrements au cours",
         "addRecordingsDescription": "Affiche une action « Ajouter au cours » à côté de chaque enregistrement dans la vue session en direct, permettant aux enseignants de lier l'enregistrement aux chapitres des groupes de la session.",
         "classMaterialsTitle": "Supports de cours",

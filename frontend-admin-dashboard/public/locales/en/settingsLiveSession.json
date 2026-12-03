@@ -248,7 +248,7 @@
     },
     "lms": {
         "title": "LMS Connection",
-        "description": "Lets teachers push live-class content into course chapters right from the session page. Off by default — turn on the features you want. Turning one off hides its entry point only; recordings and materials already added to chapters stay there.",
+        "description": "Lets teachers push live-class content into course chapters right from the session page. Auto-upload is on by default; turn on any other features you want. Turning one off hides its entry point only; recordings and materials already added to chapters stay there.",
         "addRecordingsTitle": "Add recordings to course",
         "addRecordingsDescription": "Shows an 'Add to course' action next to each recording on the live-session view, so teachers can link the recording into chapters of the session's batches.",
         "classMaterialsTitle": "Class materials",

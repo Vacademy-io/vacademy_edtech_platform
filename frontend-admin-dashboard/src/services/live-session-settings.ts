@@ -211,15 +211,18 @@ export interface LiveSessionSettings {
      * shows/hides the Class Materials card (PDF/video upload → chapter).
      * Both default OFF (opt-in per institute); turning one off hides only
      * the entry point — content already linked stays in its chapters.
+     * `autoUploadRecordingsEnabled` defaults ON.
      */
     lmsConnection: {
         recordingAddToCourseEnabled: boolean;
         classMaterialsEnabled: boolean;
         /**
-         * Institute-wide auto-upload: when `true`, sessions can pick their own
-         * recording→chapter destination during scheduling (see the Step 2
-         * "Auto-add recordings to course" card), and any session left without
-         * its own config falls back to `autoUploadDefaultDestination` below.
+         * Institute-wide auto-upload: when `true`, one-time and recurring
+         * classes can pick their own recording→chapter destination during
+         * scheduling (see the Step 2 "Auto-add recordings to course" card), and
+         * any session left without its own config falls back to
+         * `autoUploadDefaultDestination` below. Nothing is uploaded until a
+         * chapter is chosen in one of those two places.
          */
         autoUploadRecordingsEnabled: boolean;
         /**
@@ -425,7 +428,7 @@ export const DEFAULT_LIVE_SESSION_SETTINGS: LiveSessionSettings = {
     lmsConnection: {
         recordingAddToCourseEnabled: false,
         classMaterialsEnabled: false,
-        autoUploadRecordingsEnabled: false,
+        autoUploadRecordingsEnabled: true,
         autoUploadNotifyLearners: false,
         autoUploadDefaultDestination: null,
     },
