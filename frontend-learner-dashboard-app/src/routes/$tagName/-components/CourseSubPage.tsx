@@ -19,6 +19,7 @@ import { useSiteNavigate } from "../-utils/catalogue-route-search";
 import { siteUsesDevanagari } from "../-utils/catalogue-site-language";
 import { collectConfigFontFamilies, ensureFontsLoaded } from "../-utils/catalogue-fonts";
 import { CatalogueSeoHead } from "./CatalogueSeoHead";
+import { hasOwnPageSeo } from "../-utils/catalogue-seo";
 import { WhatsAppFloatingButton } from "./WhatsAppFloatingButton";
 import { HostedSiteAssistant } from "@/components/site-assistant/HostedSiteAssistant";
 import { IntroPageComponent } from "./IntroPageComponent";
@@ -478,10 +479,11 @@ const CourseSubPageContent: React.FC<CourseSubPageProps> = ({
       // Opt-in theme.palette / theme.contentMaxWidth vars join the primary scale (same object when unset).
       style={withSiteThemeVars(siteScaleVars(themeSettings?.primaryColor, domainRouting.isVisitor, instituteThemeCode), catalogueData?.globalSettings) as React.CSSProperties}
     >
-      {/* A site with languages: the same title/description rules as the
-          catalogue home (page SEO → institute branding), in the visitor's
-          language. Any other site's sub-pages set no title, as before. */}
-      {catalogueData.globalSettings?.i18n?.enabled && (
+      {/* A site with languages, or a page with its own Meta Title /
+          Description: the same title/description rules as the catalogue home
+          (page SEO → institute branding), in the visitor's language. Any
+          other sub-page sets no title, as before. */}
+      {(catalogueData.globalSettings?.i18n?.enabled || hasOwnPageSeo(currentPage)) && (
         <CatalogueSeoHead
           page={currentPage}
           instituteName={domainRouting.instituteName}

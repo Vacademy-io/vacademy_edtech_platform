@@ -4,6 +4,7 @@ import {
   hreflangAlternates,
   localizedPageUrl,
   pageSeoOf,
+  hasOwnPageSeo,
   seoLocaleContext,
   withHtmlLang,
 } from "./catalogue-seo";
@@ -24,6 +25,19 @@ const HI_SITE: CatalogueI18nSettings = {
     },
   },
 };
+
+describe("hasOwnPageSeo", () => {
+  it("is true when the page has a Meta Title or a Meta Description", () => {
+    expect(hasOwnPageSeo({ seo: { metaTitle: "Law | Acme" } })).toBe(true);
+    expect(hasOwnPageSeo({ seo: { metaDescription: "CLAT prep" } })).toBe(true);
+  });
+
+  it("is false for a page without one (blank, missing, or no page)", () => {
+    expect(hasOwnPageSeo({ seo: { metaTitle: "   ", ogImage: "x.png" } })).toBe(false);
+    expect(hasOwnPageSeo({ id: "home" })).toBe(false);
+    expect(hasOwnPageSeo(undefined)).toBe(false);
+  });
+});
 
 describe("pageSeoOf", () => {
   it("reads page.seo and tolerates pages without one", () => {

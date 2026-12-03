@@ -36,6 +36,16 @@ export const pageSeoOf = (page: unknown): PageSeoFields => {
   return { metaTitle: text(metaTitle), metaDescription: text(metaDescription), ogImage: text(ogImage) };
 };
 
+/**
+ * True when the editor gave this page its own Meta Title or Meta Description.
+ * Such a page takes its SEO in the browser tab on every site, with or without
+ * languages; a page without one keeps the site's older head rules.
+ */
+export const hasOwnPageSeo = (page: unknown): boolean => {
+  const { metaTitle, metaDescription } = pageSeoOf(page);
+  return !!(metaTitle || metaDescription);
+};
+
 /* ── the app's <title> / description ────────────────────────────────── */
 
 export interface CatalogueSeoInput {
