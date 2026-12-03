@@ -75,6 +75,7 @@ public class QuizSlideQuestion {
     private Double negativeMarking;
 
     @OneToMany(mappedBy = "quizSlideQuestion", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("optionOrder ASC")
     private List<QuizSlideQuestionOption> quizSlideQuestionOptions;
 
     /**
@@ -127,6 +128,7 @@ public class QuizSlideQuestion {
             this.quizSlideQuestionOptions = dto.getOptions().stream()
                     .map(o -> new QuizSlideQuestionOption(o, this))
                     .collect(Collectors.toList());
+            QuizSlideQuestionOption.numberInListOrder(this.quizSlideQuestionOptions);
         }
     }
 }

@@ -290,6 +290,7 @@ public class QuizSlideService {
             }
         }
 
+        QuizSlideQuestionOption.numberInListOrder(updatedOptions);
         question.getQuizSlideQuestionOptions().clear();
         question.getQuizSlideQuestionOptions().addAll(updatedOptions);
     }
