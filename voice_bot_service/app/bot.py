@@ -381,6 +381,54 @@ RECORDING_PIECE_SECS = 4.0
 ACK_QUESTION_HEARD_SHARE = 0.5
 
 
+class TimedTranscript(list):
+    """The call transcript ({role, text} dicts) that also remembers WHEN each
+    line was said: seconds since the call connected, start and end.
+
+    The entries stay plain {role, text} dicts (everything that reads or compares
+    them is unchanged); the times live beside them, keyed by entry identity, and
+    only report.transcript_turns reads them. Start = when the line was added
+    (an assistant line is added at playout, by PlayedTranscriptRecorder; a
+    caller line when its final transcript arrived), end = the last time it
+    grew. The dashboard lines these up with the recording to highlight the
+    line being spoken."""
+
+    def __init__(self, *args):
+        super().__init__(*args)
+        self.t0: float = time.time()
+        self._stamps: Dict[int, list] = {}
+        self._keep: list = []          # pin stamped entries so ids are never reused
+
+    def _now(self) -> float:
+        return round(max(0.0, time.time() - self.t0), 2)
+
+    def append(self, entry) -> None:
+        if isinstance(entry, dict):
+            now = self._now()
+            self._stamps[id(entry)] = [now, now]
+            self._keep.append(entry)
+        super().append(entry)
+
+    def touch(self, entry, end_of=None) -> None:
+        """The entry grew: move its end to now (or to `end_of`'s end, when two
+        entries are merged)."""
+        st = self._stamps.get(id(entry))
+        if st is None:
+            return
+        src = self._stamps.get(id(end_of)) if end_of is not None else None
+        st[1] = max(st[1], src[1] if src else self._now())
+
+    def stamp(self, entry) -> Optional[list]:
+        return self._stamps.get(id(entry))
+
+
+def _touch(transcript, entry, end_of=None) -> None:
+    """TimedTranscript.touch when the transcript keeps times (tests may hand a
+    plain list)."""
+    if hasattr(transcript, "touch"):
+        transcript.touch(entry, end_of)
+
+
 @dataclass
 class CallOutcome:
     """Everything report.py needs after the call ends. Owned by the CALLER of
@@ -391,7 +439,7 @@ class CallOutcome:
     context: Dict[str, Any]
     connected_at: float = field(default_factory=time.time)
     ended_at: Optional[float] = None
-    transcript: List[Dict[str, str]] = field(default_factory=list)  # {role, text}
+    transcript: List[Dict[str, str]] = field(default_factory=TimedTranscript)  # {role, text}
     # Everything sim.replay needs to re-run this call through the real
     # pipeline as a timing-sim scenario: STT finals, VAD on/off, bot audio
     # on/off (seconds since connect) and the raw LLM replies in order. Logged
@@ -415,6 +463,10 @@ class CallOutcome:
     # Declared rather than attached ad hoc so report.py can find it, and so the
     # end-of-call admission (was it heard, was the call healthy) has one owner.
     tts_candidates: Any = None
+
+    def __post_init__(self):
+        if isinstance(self.transcript, TimedTranscript):
+            self.transcript.t0 = self.connected_at
 
     def duration_seconds(self) -> int:
         end = self.ended_at or time.time()
@@ -1132,6 +1184,7 @@ class TranscriptCollector(FrameProcessor):
                 t = self._outcome.transcript
                 if t and t[-1].get("role") == "user":
                     t[-1]["text"] = (t[-1]["text"] + " " + text).strip()
+                    _touch(t, t[-1])
                 else:
                     t.append({"role": "user", "text": text})
                 self._last_text = (self._last_text + " " + text.casefold()).strip()
@@ -1762,6 +1815,7 @@ class TranscriptCollector(FrameProcessor):
                 if (0 < i < len(t) and t[i - 1].get("role") == "assistant"
                         and t[i].get("role") == "assistant"):
                     t[i - 1]["text"] = (t[i - 1]["text"] + " " + t[i]["text"]).strip()
+                    _touch(t, t[i - 1], end_of=t[i])
                     del t[i]
                 return
 
@@ -2181,6 +2235,7 @@ class PlayedTranscriptRecorder(FrameProcessor):
                     await self.push_frame(frame, direction)
                     return
                 t[-1]["text"] = (t[-1]["text"] + " " + chunk).strip()
+                _touch(t, t[-1])
                 self._entry_chunks.add(norm)
             else:
                 t.append({"role": "assistant", "text": chunk})
