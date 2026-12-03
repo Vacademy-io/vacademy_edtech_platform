@@ -178,7 +178,7 @@ export function WebinarsPanel({
                                         onClick={() => setDetailsId(w.id)}
                                         className="group flex flex-col gap-2 rounded-md text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                                     >
-                                        <span className="flex items-start justify-between gap-2 text-body font-semibold text-neutral-800 group-hover:text-primary-600">
+                                        <span className="flex items-start justify-between gap-2 text-body font-semibold text-neutral-800 group-hover:text-primary-500">
                                             {w.title}
                                             <CaretRight size={14} className="mt-1 shrink-0" />
                                         </span>
@@ -238,7 +238,7 @@ export function WebinarsPanel({
                                                     onClick={() => setDetailsId(w.id)}
                                                     className="group flex flex-col gap-2 rounded-md text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                                                 >
-                                                    <span className="flex items-center gap-1 text-caption font-medium text-primary-600">
+                                                    <span className="flex items-center gap-1 text-caption font-medium text-primary-500">
                                                         <CalendarBlank size={13} />
                                                         {soon
                                                             ? t('startsIn', {
@@ -252,7 +252,7 @@ export function WebinarsPanel({
                                                                   time: time(w.startsAt),
                                                               })}
                                                     </span>
-                                                    <span className="flex items-start justify-between gap-2 text-body font-semibold text-neutral-800 group-hover:text-primary-600">
+                                                    <span className="flex items-start justify-between gap-2 text-body font-semibold text-neutral-800 group-hover:text-primary-500">
                                                         {w.title}
                                                         <CaretRight
                                                             size={14}

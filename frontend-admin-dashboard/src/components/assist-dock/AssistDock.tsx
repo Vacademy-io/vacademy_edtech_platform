@@ -53,23 +53,15 @@ const PUBLIC_PREFIXES = [
 ];
 
 const ROADMAP_SEEN_KEY = 'roadmapLastSeenAt';
-/** The upcoming webinar this admin has already opened the Webinars panel for. */
-const WEBINAR_SEEN_KEY = 'webinarUpcomingSeenId';
-/** In its last hour, an upcoming webinar's dot pulses again even if it was seen. */
-const WEBINAR_SOON_MS = 60 * 60 * 1000;
 /** How often the rail's countdown re-reads the clock while a webinar is coming up. */
 const COUNTDOWN_TICK_MS = 30 * 1000;
 
-function readStored(key: string): string | null {
+function readRoadmapSeenAt(): string | null {
     try {
-        return localStorage.getItem(key);
+        return localStorage.getItem(ROADMAP_SEEN_KEY);
     } catch {
         return null;
     }
-}
-
-function readRoadmapSeenAt(): string | null {
-    return readStored(ROADMAP_SEEN_KEY);
 }
 
 /** The current time, re-read every COUNTDOWN_TICK_MS while `enabled`; no timer otherwise. */
@@ -145,9 +137,6 @@ export function AssistDock() {
     const webinarLive = webinarRail.state === 'live';
     const nextWebinar = webinarRail.next;
     const countdownNow = useTicker(!!nextWebinar);
-    const [seenUpcomingId, setSeenUpcomingId] = useState<string | null>(() =>
-        readStored(WEBINAR_SEEN_KEY)
-    );
 
     // Publish the resolved visibility so gutter-reserving components
     // (LayoutContainer, student side views) stay in lockstep with the rail.
@@ -162,8 +151,8 @@ export function AssistDock() {
         !!roadmapMeta.data?.updatedAt && roadmapMeta.data.updatedAt !== roadmapSeenAt;
     const totalBadge = supportConfig.data?.openTicketCount ?? 0;
 
-    // The soonest upcoming webinar: a short countdown under the button, and a light that pulses
-    // until the admin opens Webinars for it, then again in its last hour.
+    // The soonest upcoming webinar: a blinking light on the button and a short countdown under
+    // it, until the webinar starts and the button turns LIVE.
     const msToNext = nextWebinar ? Date.parse(nextWebinar.startsAt) - countdownNow : 0;
     const parts = countdownParts(msToNext);
     const countdown = nextWebinar
@@ -173,20 +162,6 @@ export function AssistDock() {
               ? t('countdownHours', { h: parts.h, m: parts.m })
               : t('countdownMinutes', { m: parts.m })
         : undefined;
-    const upcomingPulse =
-        !!nextWebinar && (seenUpcomingId !== nextWebinar.id || msToNext <= WEBINAR_SOON_MS);
-
-    const openWebinars = () => {
-        togglePanel('webinars');
-        if (nextWebinar) {
-            try {
-                localStorage.setItem(WEBINAR_SEEN_KEY, nextWebinar.id);
-            } catch {
-                // private mode / storage disabled — the light just keeps pulsing
-            }
-            setSeenUpcomingId(nextWebinar.id);
-        }
-    };
 
     const openRoadmap = () => {
         togglePanel('roadmap');
@@ -221,9 +196,7 @@ export function AssistDock() {
                         <span className="absolute -right-1 -top-1 size-2.5 rounded-full bg-primary-500 ring-2 ring-white" />
                     ) : null}
                     {webinarLive ? <LiveDot className="absolute -left-1 -top-1" /> : null}
-                    {nextWebinar ? (
-                        <UpcomingDot pulse={upcomingPulse} className="absolute -left-1 -top-1" />
-                    ) : null}
+                    {nextWebinar ? <UpcomingDot className="absolute -left-1 -top-1" /> : null}
                 </button>
             ) : (
                 /* Thin fixed rail — a full-height column flush to the right edge. The
@@ -259,9 +232,9 @@ export function AssistDock() {
                                   : undefined
                         }
                         active={panel === 'webinars'}
-                        onClick={openWebinars}
+                        onClick={() => togglePanel('webinars')}
                         live={webinarLive}
-                        upcoming={nextWebinar ? (upcomingPulse ? 'pulse' : 'steady') : undefined}
+                        upcoming={!!nextWebinar}
                         countdown={countdown}
                     >
                         <VideoCamera
@@ -374,8 +347,8 @@ function RailButton({
     dot?: boolean;
     /** Something is happening right now (a webinar is live): red tint + pulsing dot. */
     live?: boolean;
-    /** Something is scheduled (a webinar is coming up): a primary light, pulsing or steady. */
-    upcoming?: 'pulse' | 'steady';
+    /** Something is scheduled (a webinar is coming up): a blinking primary light. */
+    upcoming?: boolean;
     /** A short line under the label, e.g. the time left before that webinar. */
     countdown?: string;
 }) {
@@ -396,7 +369,7 @@ function RailButton({
             {children}
             <span className="text-caption font-medium leading-none">{label}</span>
             {countdown ? (
-                <span className="mt-0.5 whitespace-nowrap text-caption font-semibold leading-none tabular-nums text-primary-600">
+                <span className="mt-0.5 whitespace-nowrap text-caption font-semibold leading-none tabular-nums text-primary-500">
                     {countdown}
                 </span>
             ) : null}
@@ -409,24 +382,21 @@ function RailButton({
                 <span className="absolute right-2 top-1.5 size-2 rounded-full bg-primary-500 ring-2 ring-white" />
             ) : null}
             {live ? <LiveDot className="absolute right-2 top-1.5" /> : null}
-            {upcoming ? (
-                <UpcomingDot pulse={upcoming === 'pulse'} className="absolute right-2 top-1.5" />
-            ) : null}
+            {upcoming ? <UpcomingDot className="absolute right-2 top-1.5" /> : null}
         </button>
     );
 }
 
 /**
  * The Webinars button's "coming up" light: the primary twin of the red LIVE dot, in the same
- * corner. While `pulse` it glows (a fading ring) to draw the click.
+ * corner. It blinks (the dot dims and brightens inside a fading ring) the whole time a webinar
+ * is coming up, so admins keep noticing it. Stills under prefers-reduced-motion.
  */
-function UpcomingDot({ className, pulse }: { className?: string; pulse: boolean }) {
+function UpcomingDot({ className }: { className?: string }) {
     return (
-        <span className={cn('relative flex size-2.5', className)} data-pulse={pulse}>
-            {pulse ? (
-                <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary-400 opacity-75 motion-reduce:animate-none" />
-            ) : null}
-            <span className="relative inline-flex size-2.5 rounded-full bg-primary-500 ring-2 ring-white" />
+        <span className={cn('relative flex size-2.5', className)} data-upcoming-light="">
+            <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary-400 opacity-75 motion-reduce:animate-none" />
+            <span className="relative inline-flex size-2.5 animate-pulse rounded-full bg-primary-500 ring-2 ring-white motion-reduce:animate-none" />
         </span>
     );
 }
