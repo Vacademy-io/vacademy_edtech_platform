@@ -89,8 +89,9 @@ public interface LearnerQuizAttemptRepository extends Repository<ActivityLog, St
 
     /**
      * In the order the learner slide queries list options, which is what a positional answer
-     * key means: {@code option_order}, then id. Any change here must be made to every other
-     * read of quiz slide options too.
+     * key means. Both sort by {@code option_order} alone: options saved before that column
+     * existed have none, and adding a second sort key would move them. Row order would not
+     * do either: editing one option moves its row but not its place in this read.
      */
     @Query(value = """
             SELECT j.value ->> 'id' AS optionId,
@@ -99,7 +100,7 @@ public interface LearnerQuizAttemptRepository extends Repository<ActivityLog, St
             FROM quiz_slide_question q
             CROSS JOIN LATERAL json_array_elements(COALESCE((
                 SELECT json_agg(json_build_object('id', o.id, 'text', COALESCE(rtt_text.content, rt_text.content))
-                                ORDER BY o.option_order, o.id)
+                                ORDER BY o.option_order)
                 FROM quiz_slide_question_options o
                 LEFT JOIN rich_text_data rt_text ON rt_text.id = o.text_id
                 LEFT JOIN rich_text_translation rtt_text ON rtt_text.rich_text_id = rt_text.id

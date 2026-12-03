@@ -123,8 +123,8 @@ class AnswerKeyOtherReadsTest {
     }
 
     @ParameterizedTest
-    @ValueSource(classes = { SlideRepository.class, ChapterRepository.class, ModuleChapterMappingRepository.class })
-    @DisplayName("every slide read lists quiz options in the saved order, so learners and the editor agree")
+    @ValueSource(classes = { SlideRepository.class, ModuleChapterMappingRepository.class })
+    @DisplayName("every slide read sorts quiz options by the saved order alone, so unsaved ones stay put")
     void slideReadsListOptionsInSavedOrder(Class<?> repository) {
         int found = 0;
         for (Method method : repository.getDeclaredMethods()) {
@@ -133,8 +133,23 @@ class AnswerKeyOtherReadsTest {
                 continue;
             }
             found++;
-            assertThat(query.value().split("ORDER BY o\\.option_order, o\\.id", -1)).as(method.getName())
+            assertThat(query.value().split("ORDER BY o\\.option_order\\s*\\)", -1)).as(method.getName())
                     .hasSameSizeAs(query.value().split("FROM quiz_slide_question_options o", -1));
+        }
+        assertThat(found).as("the query this guards is still here").isPositive();
+    }
+
+    @Test
+    @DisplayName("the course tree read states no option order: it reads many questions together, so sorting would move unsaved ones")
+    void courseTreeReadIsLeftUnsorted() {
+        int found = 0;
+        for (Method method : ChapterRepository.class.getDeclaredMethods()) {
+            Query query = method.getAnnotation(Query.class);
+            if (query == null || !query.value().contains("quiz_slide_question_options o")) {
+                continue;
+            }
+            found++;
+            assertThat(query.value()).as(method.getName()).doesNotContain("o.option_order").doesNotContain("ctid");
         }
         assertThat(found).as("the query this guards is still here").isPositive();
     }

@@ -11,8 +11,8 @@ import java.util.List;
 @Repository
 public interface QuizSlideQuestionOptionRepository extends JpaRepository<QuizSlideQuestionOption, String> {
 
-    /** In the order learners see them, which is what a positional answer key means. */
+    /** In the order learners see them, which is what a positional answer key means. No second sort key. */
     @Query("SELECT o FROM QuizSlideQuestionOption o WHERE o.quizSlideQuestion.id = :quizSlideQuestionId "
-            + "ORDER BY o.optionOrder ASC, o.id ASC")
+            + "ORDER BY o.optionOrder ASC")
     List<QuizSlideQuestionOption> findByQuizSlideQuestionId(@Param("quizSlideQuestionId") String quizSlideQuestionId);
 }

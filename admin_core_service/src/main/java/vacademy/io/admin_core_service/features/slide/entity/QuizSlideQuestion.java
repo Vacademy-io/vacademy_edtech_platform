@@ -75,7 +75,7 @@ public class QuizSlideQuestion {
     private Double negativeMarking;
 
     @OneToMany(mappedBy = "quizSlideQuestion", cascade = CascadeType.ALL, orphanRemoval = true)
-    @OrderBy("optionOrder ASC, id ASC")
+    @OrderBy("optionOrder ASC")
     private List<QuizSlideQuestionOption> quizSlideQuestionOptions;
 
     /**
