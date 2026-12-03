@@ -93,6 +93,8 @@ import { SitePaletteCard } from './settings/SitePaletteCard';
 import { SiteCartSettingsCard } from './settings/SiteCartSettingsCard';
 import { SiteAssistantSettingsCard } from './settings/SiteAssistantSettingsCard';
 import { SectionJsonDialog } from './SectionJsonDialog';
+import { DragHandle, PositionInput, indexAfterMove, useRowDrag } from './row-reorder';
+import { moveItem as moveListItem } from '../-utils/block-summary';
 import { describeKeptSettings, mergeSectionVersion } from '../-utils/section-edits';
 import type { ComponentStyle } from '../-types/editor-types';
 
@@ -7772,14 +7774,14 @@ const FeatureGridEditor = ({ component, pageId, updateComponent }: any) => {
         updateProp('features', updated);
     };
     // Card order is the display order on the live page.
-    const moveFeature = (i: number, dir: -1 | 1) => {
-        const j = i + dir;
-        if (j < 0 || j >= features.length) return;
-        const updated = [...features];
-        [updated[i], updated[j]] = [updated[j], updated[i]];
+    const moveFeature = (from: number, to: number) => {
+        const updated = moveListItem<any>(features, from, to);
+        if (!updated) return;
         updateProp('features', updated);
-        if (expandedIdx === i) setExpandedIdx(j);
+        // The open card stays open wherever it lands.
+        setExpandedIdx((open) => (open === null ? null : indexAfterMove(open, from, to)));
     };
+    const drag = useRowDrag(moveFeature);
     const duplicateFeature = (i: number) => {
         const updated = [...features];
         updated.splice(i + 1, 0, JSON.parse(JSON.stringify(features[i])));
@@ -7927,13 +7929,15 @@ const FeatureGridEditor = ({ component, pageId, updateComponent }: any) => {
                 </div>
                 <div className="space-y-2">
                     {features.map((f: any, i: number) => (
-                        <div key={i} className="rounded border bg-gray-50 p-2 space-y-2">
+                        <div key={i} {...drag.rowProps(i)} className={`rounded border bg-gray-50 p-2 space-y-2 ${drag.rowClassName(i)}`}>
                             <div className="flex items-center justify-between">
-                                <button onClick={() => setExpandedIdx(expandedIdx === i ? null : i)} className="text-xs font-medium text-left flex-1 truncate">
+                                <DragHandle label={t('featureGrid.dragHandle', { n: i + 1 })} {...drag.handleProps(i)} />
+                                <PositionInput index={i} total={features.length} label={t('featureGrid.position', { n: i + 1 })} onMove={moveFeature} />
+                                <button onClick={() => setExpandedIdx(expandedIdx === i ? null : i)} title={f.title || undefined} className="ms-1 min-w-0 text-xs font-medium text-start flex-1 truncate">
                                     {f.icon} {f.title || t('featureGrid.featureN', { n: i + 1 })}
                                 </button>
-                                <Button variant="ghost" size="sm" onClick={() => moveFeature(i, -1)} disabled={i === 0} title={t('actions.moveUp')} aria-label={t('actions.moveUp')} className="size-6 p-0"><ArrowUp className="size-3" /></Button>
-                                <Button variant="ghost" size="sm" onClick={() => moveFeature(i, 1)} disabled={i === features.length - 1} title={t('actions.moveDown')} aria-label={t('actions.moveDown')} className="size-6 p-0"><ArrowDown className="size-3" /></Button>
+                                <Button variant="ghost" size="sm" onClick={() => moveFeature(i, i - 1)} disabled={i === 0} title={t('actions.moveUp')} aria-label={t('actions.moveUp')} className="size-6 p-0"><ArrowUp className="size-3" /></Button>
+                                <Button variant="ghost" size="sm" onClick={() => moveFeature(i, i + 1)} disabled={i === features.length - 1} title={t('actions.moveDown')} aria-label={t('actions.moveDown')} className="size-6 p-0"><ArrowDown className="size-3" /></Button>
                                 <Button variant="ghost" size="sm" onClick={() => duplicateFeature(i)} title={t('actions.duplicate')} aria-label={t('actions.duplicate')} className="size-6 p-0"><Copy className="size-3" /></Button>
                                 <Button variant="ghost" size="sm" onClick={() => deleteFeature(i)} title={t('actions.delete')} aria-label={t('actions.delete')} className="size-6 p-0 text-red-600"><Trash2 className="size-3" /></Button>
                             </div>

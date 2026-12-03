@@ -1315,6 +1315,8 @@
     "panelStyleHint": "Panel = tinted-header division cards. Per card, set a Badge and a Header color/style below.",
     "textAlignment": "Text Alignment",
     "iconSize": "Icon Size",
+    "dragHandle": "Drag to reorder card {{n}} (or press ↑ / ↓)",
+    "position": "Position of card {{n}}: type a number and press Enter to move it",
     "featuresCount": "Features ({{count}})",
     "featureN": "Feature {{n}}",
     "iconPlaceholder": "Icon (emoji or text)",
