@@ -454,7 +454,7 @@ def _insert_charge(db: Session, sub: Dict[str, Any], *, kind: str, start: dateti
     """A DUE charge. Tax-inclusive prices carry their total at once (tax = total - base);
     otherwise tax / total / place of supply arrive from admin_core (PATCH)."""
     tax = (int(total_minor) - int(base_minor)) if total_minor is not None else None
-    desc = describe({"kind": kind, "service_start": start, "service_end": end}, version, from_version)
+    desc = describe({"kind": kind, "service_start": start, "service_end": end, "quote": quote}, version, from_version)
     row = pa.one(db, (
         "INSERT INTO ai_subscription_charge (id, subscription_id, institute_id, kind, status, service_start, "
         "service_end, plan_version_id, from_plan_version_id, currency, is_tax_inclusive, sac_code, description, "
@@ -990,6 +990,10 @@ class CheckoutBody(BaseModel):
     self_serve: bool = True
     price_override_minor: Optional[int] = None
     reason: Optional[str] = Field(None, max_length=2000)
+    #: a coupon admin_core validated: taken off the FIRST charge only (renewals pay the plan price).
+    #: Off the price as listed (incl. GST on a tax-inclusive plan); the charge never drops below Re 1.
+    discount_minor: Optional[int] = Field(None, ge=0)
+    coupon_code: Optional[str] = Field(None, max_length=40)
 
 
 class ChangeBody(BaseModel):
@@ -1124,7 +1128,7 @@ def do_checkout(db: Session, body: CheckoutBody, now: Optional[datetime] = None)
                          "ORDER BY created_at FOR UPDATE", {"i": iid}):
         charges = _open_charges(db, str(p["id"]))
         same = (str(p["plan_version_id"]) == str(v["id"]) and p.get("price_override_minor") == price_override
-                and charges)
+                and charges and _coupon_of(charges[0]) == _coupon_terms(body))
         if same:
             ch = charges[0]
             return _checkout_out(p, ch, v, superseded, replayed=True)
@@ -1147,11 +1151,49 @@ def do_checkout(db: Session, body: CheckoutBody, now: Optional[datetime] = None)
     base, total = _price_terms(sub, v)
     if (total if total is not None else base) < MIN_CHARGE_MINOR:
         raise _err(422, "PRICE_TOO_LOW", "a paid plan must cost at least Re 1 (use COMPLIMENTARY instead)")
+    coupon = _coupon_terms(body)
+    quote = None
+    if coupon is not None:
+        code, discount = coupon
+        incl = bool(v.get("is_tax_inclusive"))
+        listed = total if incl else base
+        paid = max(MIN_CHARGE_MINOR, listed - discount)
+        quote = {"coupon_code": code, "requested_discount_minor": discount, "discount_minor": listed - paid,
+                 "list_minor": listed}
+        base, total = base_of(paid, incl), (paid if incl else None)
     _event(db, sub, "CHECKOUT_CREATED", None, {**(pa.sub_state(sub) or {}), "idempotency_key": body.idempotency_key,
-                                                "self_serve": bool(body.self_serve)}, actor, sub.get("reason"))
+                                                "self_serve": bool(body.self_serve), "coupon": quote}, actor,
+           sub.get("reason"))
     ch = _insert_charge(db, sub, kind="PERIOD", start=now, end=pa.add_months(now, pm), version=v, base_minor=base,
-                        total_minor=total, actor=actor, reason="first period", idempotency_key=idem)
+                        total_minor=total, actor=actor, reason="first period", idempotency_key=idem, quote=quote)
     return _checkout_out(sub, ch, v, superseded, replayed=False)
+
+
+def _coupon_terms(body: "CheckoutBody") -> Optional[Tuple[str, int]]:
+    """(code, discount) of a checkout's coupon, or None without one."""
+    code = (body.coupon_code or "").strip().upper()
+    discount = int(body.discount_minor or 0)
+    if not code or discount <= 0:
+        return None
+    return code, discount
+
+
+def _coupon_of(charge: Dict[str, Any]) -> Optional[Tuple[str, int]]:
+    """(code, discount asked for) recorded on a first charge, to tell two checkouts apart."""
+    q = _quote_of(charge)
+    if not q.get("coupon_code"):
+        return None
+    return str(q["coupon_code"]), int(q.get("requested_discount_minor") or q.get("discount_minor") or 0)
+
+
+def _quote_of(charge: Dict[str, Any]) -> Dict[str, Any]:
+    q = charge.get("quote_json") if charge.get("quote_json") is not None else charge.get("quote")
+    if isinstance(q, str):
+        try:
+            q = json.loads(q)
+        except ValueError:
+            q = None
+    return q if isinstance(q, dict) else {}
 
 
 def _checkout_out(sub, ch, v, superseded, replayed) -> Dict[str, Any]:
@@ -1174,7 +1216,12 @@ def describe(ch: Dict[str, Any], v: Dict[str, Any], from_v: Optional[Dict[str, A
     if ch.get("kind") == "UPGRADE":
         old = (from_v or {}).get("plan_name") or "current plan"
         return f"Upgrade {old} to {name}, {s} to {e}"[:255]
-    return f"{name} subscription, {s} to {e}"[:255]
+    text = f"{name} subscription, {s} to {e}"
+    q = _quote_of(ch)
+    if q.get("coupon_code") and int(q.get("discount_minor") or 0) > 0:
+        off = int(q["discount_minor"]) / 100
+        text += f" (coupon {q['coupon_code']}: Rs {off:,.2f} off)"
+    return text[:255]
 
 
 def do_change(db: Session, sid: str, body: ChangeBody, now: Optional[datetime] = None) -> Dict[str, Any]:

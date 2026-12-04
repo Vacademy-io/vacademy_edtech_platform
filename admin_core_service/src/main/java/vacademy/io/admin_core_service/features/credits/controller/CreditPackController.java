@@ -108,8 +108,21 @@ public class CreditPackController {
         }
         instituteAccessValidator.requireInstituteAdmin(user, request.getInstituteId());
         return ResponseEntity.ok(productPagesTopUpService.purchase(
-                request.getInstituteId(), request.getPages(), toUserDTO(user), request.getReturnUrl(),
-                request.getBuyerGstin(), request.getBuyerStateCode()));
+                request.getInstituteId(), request.getPages(), request.getCouponCode(), toUserDTO(user),
+                request.getReturnUrl(), request.getBuyerGstin(), request.getBuyerStateCode()));
+    }
+
+    /** What a page purchase costs line by line (pages, a first payment's setup charge, a coupon). */
+    @PostMapping("/pages-quote")
+    public ResponseEntity<java.util.Map<String, Object>> pagesQuote(
+            @RequestAttribute("user") CustomUserDetails user,
+            @RequestBody PagesPurchaseRequestDTO request) {
+        if (request == null || request.getInstituteId() == null || request.getPages() == null) {
+            throw new VacademyException("instituteId and pages are required");
+        }
+        instituteAccessValidator.requireInstituteStaff(user, request.getInstituteId());
+        return ResponseEntity.ok(productPagesTopUpService.quote(request.getInstituteId(), request.getPages(),
+                request.getCouponCode()));
     }
 
     /** Current GST identity for the institute — prefills the top-up modal. */

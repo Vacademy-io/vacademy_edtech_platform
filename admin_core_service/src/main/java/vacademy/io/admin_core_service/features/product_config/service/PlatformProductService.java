@@ -123,6 +123,7 @@ public class PlatformProductService {
                 ? body.getPlanValidityMonths() : existing.getPlanValidityMonths());
         row.put("extra_credit_price_inr", body.getExtraCreditPriceInr() != null
                 ? body.getExtraCreditPriceInr() : existing.getExtraCreditPriceInr());
+        row.put("setup_fee_inr", body.getSetupFeeInr() != null ? body.getSetupFeeInr() : existing.getSetupFeeInr());
         row.put("signup_rules", body.getSignupRules() != null ? body.getSignupRules() : existing.getSignupRules());
         row.put("welcome_links", body.getWelcomeLinks() != null
                 ? cleanLinks(body.getWelcomeLinks()) : existing.getWelcomeLinks());
@@ -157,6 +158,7 @@ public class PlatformProductService {
                 "Return hosts must be comma-separated hosts, like vacademy.io,evalezy.com");
         validateAlerts(b);
         validatePlans(b);
+        validateSetupFee(b);
         validateSignupRules(b.getSignupRules());
         validateWelcomeLinks(b.getWelcomeLinks());
         validateShortLinks(b.getShortLinks());
@@ -252,6 +254,13 @@ public class PlatformProductService {
                 "Template language must look like en or en_US");
         require(!StringUtils.hasText(b.getWhatsappWabaId()) || b.getWhatsappWabaId().trim().matches("^[0-9]{5,30}$"),
                 "The WhatsApp Business Account id must be digits");
+    }
+
+    static final int MAX_SETUP_FEE_INR = 1_000_000;
+
+    static void validateSetupFee(ProductSettingsDTO b) {
+        require(b.getSetupFeeInr() == null || (b.getSetupFeeInr() >= 0 && b.getSetupFeeInr() <= MAX_SETUP_FEE_INR),
+                "Setup charge must be between 0 and " + MAX_SETUP_FEE_INR);
     }
 
     static void validatePlans(ProductSettingsDTO b) {
@@ -358,6 +367,7 @@ public class PlatformProductService {
                 .plans(plans)
                 .planValidityMonths(months)
                 .extraCreditPriceInr(p.getExtraCreditPriceInr())
+                .setupFeeInr(p.getSetupFeeInr() != null && p.getSetupFeeInr() > 0 ? p.getSetupFeeInr() : null)
                 .shortLinks(p.getShortLinks())
                 .build();
     }

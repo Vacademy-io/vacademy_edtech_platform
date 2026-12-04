@@ -60,6 +60,8 @@ public class ProductSettingsDTO {
     private Integer planValidityMonths;
     /** Price of one extra credit after a plan's credits are used, in rupees. */
     private java.math.BigDecimal extraCreditPriceInr;
+    /** Rupees before GST, charged once on a workspace's first payment (setup, training, a week of support). Null/0 = none. */
+    private Integer setupFeeInr;
 
     /** How this product's self sign-up differs from the default. None = the default. */
     private SignupRulesDTO signupRules;

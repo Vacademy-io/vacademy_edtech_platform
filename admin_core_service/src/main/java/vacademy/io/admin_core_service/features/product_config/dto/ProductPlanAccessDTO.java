@@ -52,4 +52,8 @@ public class ProductPlanAccessDTO {
     private List<ProductPlanDTO> plans;
     private Integer planValidityMonths;
     private java.math.BigDecimal extraCreditPriceInr;
+    /** The product's one-time setup charge (rupees before GST); null = none. */
+    private Integer setupFeeInr;
+    /** True while this workspace has never paid: its first payment carries the setup charge. */
+    private boolean setupFeeDue;
 }

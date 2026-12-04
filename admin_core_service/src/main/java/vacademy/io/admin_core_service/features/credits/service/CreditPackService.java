@@ -279,9 +279,27 @@ public class CreditPackService {
      * An order for a quantity of credits at a price worked out by the caller (never sent by
      * the client): same payment link, webhook grant and GST invoice as a pack. INR only.
      */
+    /** One line of a custom order and its price before GST. */
+    public record PricedLine(long baseAmountMinor, OrderLine line) {
+    }
+
     public CreditPackPurchaseResponseDTO createCustomOrder(
             String instituteId, UserDTO buyer, String returnUrl, String buyerGstin, String buyerStateCode,
             long baseAmountMinor, OrderLine line) {
+        return createCustomOrder(instituteId, buyer, returnUrl, buyerGstin, buyerStateCode,
+                List.of(new PricedLine(baseAmountMinor, line)));
+    }
+
+    /**
+     * An order of several lines (pages and the one-time setup charge), each taxed on its own price,
+     * on one payment link and one invoice. The first line describes the order. INR only.
+     */
+    public CreditPackPurchaseResponseDTO createCustomOrder(
+            String instituteId, UserDTO buyer, String returnUrl, String buyerGstin, String buyerStateCode,
+            List<PricedLine> priced) {
+        if (priced == null || priced.isEmpty()) {
+            throw new VacademyException("Nothing to buy");
+        }
         Institute institute = instituteRepository.findById(instituteId)
                 .orElseThrow(() -> new VacademyException("Institute not found: " + instituteId));
         billingProfileService.applyOrderFields(institute, buyerGstin, buyerStateCode,
@@ -296,19 +314,23 @@ public class CreditPackService {
                     "Select your GST state before buying (place of supply, Circular 242/2024)");
         }
         PlatformPaymentConfig config = configService.load();
-        TaxBreakup tax = taxResolver.resolveTax(
-                withBuyerState(institute, buyerIdentity.stateCode()), currency, baseAmountMinor,
-                config.getSupplierStateCode());
-        Map<String, Object> snapshot = new HashMap<>(line.snapshot() == null ? Map.of() : line.snapshot());
-        snapshot.put("currency", currency);
-        snapshot.put("taxAmountMinor", tax.getTaxAmountMinor());
-        snapshot.put("totalAmountMinor", tax.getTotalAmountMinor());
-        snapshot.put("placeOfSupply", tax.getPlaceOfSupply());
-        snapshot.put("isExport", tax.isExport());
-        snapshot.put("auditCorrelationId", UUID.randomUUID().toString());
-        return placeOrder(instituteId, buyerIdentity, buyer, returnUrl, currency, tax,
-                new OrderLine(line.packId(), line.code(), line.credits(), line.hsnSac(), line.itemDescription(),
-                        line.paymentDescription(), snapshot, line.kindOrDefault()));
+        Institute taxBuyer = withBuyerState(institute, buyerIdentity.stateCode());
+        List<TaxedLine> lines = new ArrayList<>();
+        for (PricedLine pl : priced) {
+            TaxBreakup tax = taxResolver.resolveTax(taxBuyer, currency, pl.baseAmountMinor(),
+                    config.getSupplierStateCode());
+            OrderLine line = pl.line();
+            Map<String, Object> snapshot = new HashMap<>(line.snapshot() == null ? Map.of() : line.snapshot());
+            snapshot.put("currency", currency);
+            snapshot.put("taxAmountMinor", tax.getTaxAmountMinor());
+            snapshot.put("totalAmountMinor", tax.getTotalAmountMinor());
+            snapshot.put("placeOfSupply", tax.getPlaceOfSupply());
+            snapshot.put("isExport", tax.isExport());
+            snapshot.put("auditCorrelationId", UUID.randomUUID().toString());
+            lines.add(new TaxedLine(new OrderLine(line.packId(), line.code(), line.credits(), line.hsnSac(),
+                    line.itemDescription(), line.paymentDescription(), snapshot, line.kindOrDefault()), tax));
+        }
+        return placeOrder(instituteId, buyerIdentity, buyer, returnUrl, currency, lines);
     }
 
     /** Tax on a custom order's base amount, for showing the price before the buyer confirms. */
@@ -328,9 +350,24 @@ public class CreditPackService {
         return currencyResolver.resolveCurrency(institute);
     }
 
+    /** One line of an order with its own GST (every line of one order shares the buyer and place of supply). */
+    public record TaxedLine(OrderLine line, TaxBreakup tax) {
+    }
+
     private CreditPackPurchaseResponseDTO placeOrder(
             String instituteId, PlatformBillingProfileService.BuyerIdentity buyerIdentity, UserDTO buyer,
             String returnUrl, String currency, TaxBreakup tax, OrderLine line) {
+        return placeOrder(instituteId, buyerIdentity, buyer, returnUrl, currency, List.of(new TaxedLine(line, tax)));
+    }
+
+    private CreditPackPurchaseResponseDTO placeOrder(
+            String instituteId, PlatformBillingProfileService.BuyerIdentity buyerIdentity, UserDTO buyer,
+            String returnUrl, String currency, List<TaxedLine> lines) {
+        TaxBreakup tax = lines.get(0).tax();
+        OrderLine line = lines.get(0).line();
+        long baseTotal = lines.stream().mapToLong(l -> l.tax().getBaseAmountMinor()).sum();
+        long taxTotal = lines.stream().mapToLong(l -> l.tax().getTaxAmountMinor()).sum();
+        long grandTotal = lines.stream().mapToLong(l -> l.tax().getTotalAmountMinor()).sum();
         String brandMode = brandModeService.resolve(instituteId).name();
         Instant linkExpiresAt = Instant.now().plus(PACK_LINK_TTL);
 
@@ -341,9 +378,9 @@ public class CreditPackService {
             p.setBuyerUserId(buyer != null ? buyer.getId() : null);
             p.setVendor(PaymentGateway.RAZORPAY.name());
             p.setCurrency(currency);
-            p.setBaseAmountMinor(tax.getBaseAmountMinor());
-            p.setTaxAmountMinor(tax.getTaxAmountMinor());
-            p.setTotalAmountMinor(tax.getTotalAmountMinor());
+            p.setBaseAmountMinor(baseTotal);
+            p.setTaxAmountMinor(taxTotal);
+            p.setTotalAmountMinor(grandTotal);
             p.setStatus(PlatformPaymentStatus.INITIATED);
             p.setPaymentStatus(PlatformPaymentResult.PAYMENT_PENDING);
             p.setPaymentSpecificData(toJson(line.snapshot()));
@@ -359,20 +396,24 @@ public class CreditPackService {
             p.setLinkExpiresAt(linkExpiresAt);
             p = platformPaymentRepository.saveAndFlush(p);
 
-            PlatformPaymentItem item = new PlatformPaymentItem();
-            item.setPlatformPaymentId(p.getId());
-            item.setPackId(line.packId());
-            item.setPackCodeSnapshot(line.code());
-            item.setCredits(line.credits());
-            item.setCurrency(currency);
-            item.setBaseAmountMinor(tax.getBaseAmountMinor());
-            item.setTaxRateBps(tax.getCgstRateBps() + tax.getSgstRateBps() + tax.getIgstRateBps());
-            item.setTaxAmountMinor(tax.getTaxAmountMinor());
-            item.setTotalAmountMinor(tax.getTotalAmountMinor());
-            item.setHsnSacSnapshot(line.hsnSac());
-            item.setItemKind(line.kindOrDefault());
-            item.setDescriptionSnapshot(line.itemDescription());
-            platformPaymentItemRepository.save(item);
+            for (TaxedLine tl : lines) {
+                OrderLine l = tl.line();
+                TaxBreakup t = tl.tax();
+                PlatformPaymentItem item = new PlatformPaymentItem();
+                item.setPlatformPaymentId(p.getId());
+                item.setPackId(l.packId());
+                item.setPackCodeSnapshot(l.code());
+                item.setCredits(l.credits());
+                item.setCurrency(currency);
+                item.setBaseAmountMinor(t.getBaseAmountMinor());
+                item.setTaxRateBps(t.getCgstRateBps() + t.getSgstRateBps() + t.getIgstRateBps());
+                item.setTaxAmountMinor(t.getTaxAmountMinor());
+                item.setTotalAmountMinor(t.getTotalAmountMinor());
+                item.setHsnSacSnapshot(l.hsnSac());
+                item.setItemKind(l.kindOrDefault());
+                item.setDescriptionSnapshot(l.itemDescription());
+                platformPaymentItemRepository.save(item);
+            }
             return p;
         });
 
@@ -380,14 +421,15 @@ public class CreditPackService {
         // convertAmountToPaise(double) inside the manager rounds *100 HALF_UP
         // back to paise — lossless for any amount a double holds exactly to the paisa (well past ₹1 crore).
         PaymentInitiationRequestDTO razorpayReq = new PaymentInitiationRequestDTO();
-        razorpayReq.setAmount(toMajor(tax.getTotalAmountMinor()));
+        razorpayReq.setAmount(toMajor(grandTotal));
         razorpayReq.setCurrency(currency);
         razorpayReq.setOrderId(payment.getId());     // becomes Razorpay receipt + notes.orderId
         razorpayReq.setInstituteId(instituteId);
         razorpayReq.setEmail(buyer != null ? buyer.getEmail() : null);
         razorpayReq.setVendor(PaymentGateway.RAZORPAY.name());
         razorpayReq.setPaymentType(PaymentType.AI_CREDIT_PACK);
-        razorpayReq.setDescription(line.paymentDescription());
+        razorpayReq.setDescription(lines.size() == 1 ? line.paymentDescription()
+                : line.paymentDescription() + " + " + lines.get(1).line().paymentDescription());
 
         // Razorpay redirects the browser to this URL after the hosted payment.
         // We append our platform_payment_id so the returning page can resume
@@ -435,10 +477,10 @@ public class CreditPackService {
                 .platformPaymentId(payment.getId())
                 .paymentLinkUrl(paymentLinkUrl)
                 .razorpayKeyId(razorpayKeyId)
-                .amountMinor(tax.getTotalAmountMinor())
+                .amountMinor(grandTotal)
                 .currency(currency)
                 .packCode(line.code())
-                .displayPriceMajor(formatMajor(tax.getTotalAmountMinor(), currency))
+                .displayPriceMajor(formatMajor(grandTotal, currency))
                 .build();
     }
 
