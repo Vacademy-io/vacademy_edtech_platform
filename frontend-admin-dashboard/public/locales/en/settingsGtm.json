@@ -83,5 +83,59 @@
         "footer": {
             "save": "Save Campaign Link Settings"
         }
+    },
+    "guide": {
+        "trigger": "How to find this",
+        "stepsHeading": "Where to find it",
+        "domainsHeading": "Domains to add",
+        "yourDomain": "Your public pages (invite links, audience forms, product pages, invoice payment) open on this domain:",
+        "gtm": {
+            "title": "Find your Google Tag Manager Container ID",
+            "open": "Open Google Tag Manager",
+            "steps": [
+                "Open tagmanager.google.com and sign in with the Google account that owns your container.",
+                "Choose your account and its Web container. No container yet? Click Create account, enter your organisation name, choose Web as the target platform and name the container after your website.",
+                "The Container ID is shown at the top of the workspace, next to the container name. It starts with GTM- (for example GTM-AB12CD3). Copy it.",
+                "Paste it here and save. Then click Submit and Publish in Tag Manager so your tags go live."
+            ],
+            "domains": [
+                "Tag Manager needs no domain verification: a container works on any domain it is loaded on.",
+                "If any of your triggers or tags are limited by Page Hostname, add the domain above to them, otherwise they will not fire on these pages."
+            ],
+            "note": "If your container already has a Google Analytics (Google tag) or Meta Pixel tag, leave those two fields empty. Filling both makes every event count twice."
+        },
+        "ga4": {
+            "title": "Find your Google Analytics 4 Measurement ID",
+            "open": "Open Google Analytics",
+            "steps": [
+                "Open analytics.google.com and click Admin (the gear icon at the bottom left).",
+                "Under Property, open Data collection and modification, then Data streams. No property yet? Click Create, then Property, and add a Web stream with your website address.",
+                "Click your Web stream. The Measurement ID is at the top right and starts with G- (for example G-AB12CD34EF). Copy it.",
+                "In the same stream, click the gear next to Enhanced measurement, open Page views, then Show advanced settings, and turn off Page changes based on browser history events. These pages already send one page view each, so leaving it on counts each visit twice.",
+                "Optional: Admin, then Custom definitions, then Create custom dimension (scope: Event) for page_type and entity_id. This lets your reports split traffic by invite link, form and product page.",
+                "Paste the ID here and save. Visits appear in Reports, then Realtime within a minute. Standard reports take 24 to 48 hours."
+            ],
+            "domains": [
+                "Google Analytics has no domain verification. Instead, open your Web stream, then Configure tag settings:",
+                "Configure your domains: add the domain above and your own website, so a visitor who moves from your website to an enrolment page stays one session.",
+                "List unwanted referrals: add your payment gateway (for example razorpay.com, checkout.stripe.com or paypal.com), so purchases are not credited to the gateway."
+            ],
+            "note": "If Google Analytics is already set up inside your Tag Manager container for this same ID, leave this field empty, or every event is counted twice."
+        },
+        "pixel": {
+            "title": "Find your Meta Pixel ID",
+            "open": "Open Meta Events Manager",
+            "steps": [
+                "Open business.facebook.com/events_manager with the business account that owns your pixel.",
+                "Click Data sources and select your pixel. No pixel yet? Click Connect data, choose Web, then Meta Pixel, and name it.",
+                "The Pixel ID is the long number under the pixel name (also in the pixel Settings). Copy it.",
+                "Paste it here and save. To check it, open Test events in Events Manager and open one of your invite links: PageView and ViewContent should appear."
+            ],
+            "domains": [
+                "Traffic permissions: in Events Manager open your pixel, then Settings, then Traffic permissions. If you use an allow list, add the domain above, or Meta blocks the events from these pages.",
+                "Domain verification (Business settings, then Brand safety, then Domains) can only be done for a domain you own. Verify your own custom domain if your pages use one. Events arrive without it."
+            ],
+            "note": "If the Meta Pixel is already set up inside your Tag Manager container, leave this field empty, or every event is counted twice."
+        }
     }
 }
