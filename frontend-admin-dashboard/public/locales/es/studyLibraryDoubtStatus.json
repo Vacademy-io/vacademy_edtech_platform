@@ -1,0 +1,46 @@
+{
+    "builtIn": {
+        "pending": "Pendiente",
+        "resolved": "Resuelta"
+    },
+    "statusTitle": "Estado: {{label}}",
+    "changeStatus": "Cambiar estado",
+    "current": "actual",
+    "remarkLabel": "Observación (opcional)",
+    "remarkPlaceholder": "¿Por qué se mueve? Visible solo para el personal.",
+    "cancel": "Cancelar",
+    "saving": "Guardando…",
+    "moveTo": "Mover a {{label}}",
+    "addRemark": "Añadir observación",
+    "toast": {
+        "moved": "Movida a {{label}}",
+        "remarkAdded": "Observación añadida",
+        "updateFailed": "No se pudo actualizar la duda"
+    },
+    "addStatus": {
+        "title": "Nuevo estado de duda",
+        "newStatus": "Nuevo estado…",
+        "name": "Nombre del estado",
+        "namePlaceholder": "p. ej., En curso, Esperando al estudiante, Escalada",
+        "nameRequired": "Ponle un nombre al estado",
+        "keyHint": "Se guarda como {{key}}",
+        "color": "Color",
+        "kind": "Cuenta como",
+        "kinds": {
+            "OPEN": "Abierta",
+            "IN_PROGRESS": "En curso",
+            "RESOLVED": "Resuelta"
+        },
+        "kindHint": {
+            "OPEN": "Los estudiantes ven una duda abierta y sin responder.",
+            "IN_PROGRESS": "Los estudiantes ven que se está trabajando en ella; la duda sigue abierta.",
+            "RESOLVED": "Moverla aquí resuelve la duda y notifica al estudiante."
+        },
+        "learnerLabel": "Lo que ve el estudiante (opcional)",
+        "learnerLabelPlaceholder": "Igual que el nombre del estado",
+        "submit": "Añadir estado",
+        "created": "Estado \"{{label}}\" añadido",
+        "duplicate": "Ya existe un estado con la clave {{key}}",
+        "failed": "No se pudo añadir el estado"
+    }
+}

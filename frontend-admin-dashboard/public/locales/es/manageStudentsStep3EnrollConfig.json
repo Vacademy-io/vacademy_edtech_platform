@@ -1,0 +1,62 @@
+{
+    "courseInviteSection": {
+        "heading": "Invitación de inscripción por {{term}}",
+        "description": "Elige un enlace de invitación para cada {{term}}. Déjalo en blanco para usar automáticamente la invitación predeterminada.",
+        "inviteLinkLabel": "Enlace de invitación",
+        "accessDaysLabel": "Días de acceso (reemplazo)",
+        "accessDaysPlaceholder": "Según la invitación",
+        "autoResolvedFromDefault": "(resuelto automáticamente desde la invitación PREDETERMINADA)",
+        "payInInstallments": {
+            "label": "Pagar en cuotas",
+            "description": "Divide este precio en cuotas para estos estudiantes. Usa el descuento del plan de tarifas en lugar del descuento anterior."
+        },
+        "autoResolvedOnlyActive": "(el único enlace de invitación activo del curso)",
+        "pickInvite": "Este curso tiene {{count}} enlaces de invitación activos y ninguno predeterminado. Elige el enlace de invitación con el que inscribir.",
+        "noInvite": "Este curso no tiene enlace de invitación: los estudiantes se inscriben gratis."
+    },
+    "globalOptions": {
+        "heading": "Opciones globales",
+        "notifyLearnersLabel": "Notificar a {{term}}",
+        "notifyLearnersDescription": "Enviar correos de confirmación de inscripción a los {{term}} recién inscritos",
+        "sendCredentialsLabel": "Enviar credenciales",
+        "sendCredentialsDescription": "Enviar un correo de registro con las credenciales de acceso a los nuevos {{term}}",
+        "duplicateHandling": {
+            "label": "Si {{term}} ya está inscrito",
+            "skipOption": "Omitir sin avisar (recomendado)",
+            "errorOption": "Marcar como error en el informe",
+            "skipDescription": "{{term}} con acceso activo o una invitación pendiente se omitirán sin avisar.",
+            "errorDescription": "{{term}} con acceso activo o una invitación pendiente aparecerán como errores en los resultados.",
+            "alwaysReenrolled": "{{term}} con acceso vencido o terminado siempre se vuelven a inscribir."
+        },
+        "paymentDate": {
+            "label": "Fecha de pago (opcional)",
+            "placeholder": "Selecciona la fecha de pago",
+            "description": "Fecha en que se realizó el pago. La membresía y el acceso al curso comienzan desde esta fecha."
+        },
+        "transactionId": {
+            "label": "ID de transacción (opcional)",
+            "placeholder": "Introduce el ID de transacción",
+            "description": "Referencia externa de la transacción de pago"
+        },
+        "paymentDetailsInCourse": "La forma de pago se toma de la sección de tarifas de cada curso anterior."
+    },
+    "workflows": {
+        "heading": "Flujos de trabajo que se activarán al inscribir",
+        "loading": "Cargando flujos de trabajo vinculados…",
+        "noneLinked": "No hay flujos de trabajo de automatización vinculados a los {{term}}s seleccionados.",
+        "global": "Global",
+        "firesOnEveryEnrollment": "Se activa en cada inscripción de lote:",
+        "noCourseSpecific": "No hay flujos de trabajo específicos del curso vinculados.",
+        "verdict": {
+            "runs": "Global — su condición coincide con este {{term}}",
+            "unknown": "Global — solo se activa si el estudiante cumple su condición"
+        }
+    },
+    "package": {
+        "blockers": {
+            "multiFee": "{{course}}: su plan de tarifas cobra más de una tarifa (o se paga por adelantado), por lo que no puede seguir un calendario de paquete. Inscríbelo por separado.",
+            "notPaid": "{{course}}: los cursos gratuitos o por suscripción no pueden formar parte de un paquete."
+        },
+        "inPackage": "Forma parte del paquete de admisión (tarifa {{fee}}). El descuento, el calendario y el pago se establecen en el paquete a continuación."
+    }
+}

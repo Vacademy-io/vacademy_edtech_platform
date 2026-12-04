@@ -1,0 +1,693 @@
+{
+    "page": {
+        "title": "Inicio del estudiante",
+        "description": "Elige qué ven primero los estudiantes al abrir la aplicación y en qué orden.",
+        "loadError": "No se pudo cargar el inicio del estudiante.",
+        "retry": "Reintentar",
+        "notEnabledTitle": "El inicio del estudiante no está activado",
+        "notEnabledBody": "Pide a tu contacto de Vacademy que active el módulo Inicio del estudiante para este instituto.",
+        "noAccessTitle": "Solo los administradores del instituto pueden editar el inicio del estudiante",
+        "noAccessBody": "Pide a un administrador de este instituto que haga los cambios necesarios en el inicio del estudiante.",
+        "holisticTitle": "Este instituto mantiene su propia página de inicio",
+        "holisticBody": "El inicio del estudiante de este instituto está diseñado a medida y no se puede cambiar aquí."
+    },
+    "tabs": {
+        "editor": "Editor",
+        "results": "Resultados",
+        "list": "Bloques",
+        "edit": "Editar",
+        "preview": "Vista previa"
+    },
+    "status": {
+        "saved": "Guardado",
+        "saving": "Guardando…",
+        "dirty": "Cambios sin guardar",
+        "error": "No guardado",
+        "conflict": "Editado en otro lugar"
+    },
+    "topbar": {
+        "publish": "Publicar",
+        "discard": "Descartar borrador",
+        "discardTitle": "¿Descartar este borrador?",
+        "discardBody": "Se eliminan tus cambios desde la última publicación. Los estudiantes siguen viendo la versión publicada.",
+        "discardConfirm": "Descartar",
+        "cancel": "Cancelar",
+        "versions": "Versiones",
+        "settings": "Ajustes de la página",
+        "live": "Publicada: versión {{version}}",
+        "notLive": "Aún no publicada",
+        "draftOf": "Borrador basado en la versión {{version}}",
+        "reachNote": "Los cambios llegan a los estudiantes en aproximadamente un minuto tras publicar.",
+        "retrySave": "Guardar de nuevo",
+        "unpublish": "Despublicar"
+    },
+    "conflict": {
+        "title": "Otra persona guardó este borrador",
+        "body": "Guardado por {{name}} a las {{time}}. Recarga para ver su versión o sobrescríbela con la tuya.",
+        "bodyUnknown": "Recarga para ver la versión más reciente o sobrescríbela con la tuya.",
+        "reload": "Recargar",
+        "overwrite": "Sobrescribir"
+    },
+    "start": {
+        "title": "Empieza tu inicio del estudiante",
+        "subtitle": "Elige un punto de partida. No cambia nada para los estudiantes hasta que publiques.",
+        "recommended": "Recomendado",
+        "use": "Usar este",
+        "adds": "Incluye",
+        "creating": "Creando…",
+        "editLive": "Editar el inicio publicado",
+        "editLiveBody": "Crea una copia en borrador de la versión {{version}} y modifícala. Los estudiantes siguen viendo la versión publicada hasta que publiques.",
+        "orStartFrom": "O empieza de nuevo desde",
+        "unpublish": "Despublicar",
+        "CURRENT": {
+            "title": "Empezar desde mi inicio actual",
+            "body": "Trae el inicio de hoy exactamente como lo ven ahora los estudiantes, incluidas tus tarjetas personalizadas."
+        },
+        "COURSES_ONLY": {
+            "title": "Solo cursos",
+            "body": "Para quien vende cursos en línea: un banner, continuar aprendiendo, accesos directos y un estante de cursos nuevos."
+        },
+        "CLASSROOM": {
+            "title": "Aula",
+            "body": "Para lotes y clases en vivo: un aviso de lectura obligatoria, clases en vivo y el trabajo de hoy en la parte superior."
+        },
+        "STOREFRONT": {
+            "title": "Escaparate",
+            "body": "Para vender: un banner, accesos directos y estantes de cursos que ocultan lo que cada estudiante ya tiene."
+        },
+        "createFailed": "No se pudo crear el borrador.",
+        "sample": {
+            "noticeTitle": "Bienvenido al nuevo periodo",
+            "noticeBody": "Lee el plan del periodo y las normas de clase antes de tu primera clase.",
+            "ackLabel": "Lo he leído",
+            "untitled": "Sin título",
+            "open": "Abrir",
+            "imported": "Tarjeta importada"
+        },
+        "currentFailed": "No se pudieron leer los ajustes de tu inicio actual.",
+        "cardsLeftOut_one": "{{count}} tarjeta personalizada no cabe en los límites de la página y se omite.",
+        "cardsLeftOut_many": "{{count}} tarjetas personalizadas no caben en los límites de la página y se omiten.",
+        "cardsLeftOut_other": "{{count}} tarjetas personalizadas no caben en los límites de la página y se omiten.",
+        "cardsClipped_one": "{{count}} tarjeta personalizada se acorta para ajustarse a los límites de longitud.",
+        "cardsClipped_many": "{{count}} tarjetas personalizadas se acortan para ajustarse a los límites de longitud.",
+        "cardsClipped_other": "{{count}} tarjetas personalizadas se acortan para ajustarse a los límites de longitud."
+    },
+    "blockTypes": {
+        "BANNER_CAROUSEL": "Banner",
+        "SHORTCUTS": "Accesos directos",
+        "COURSE_SHELF": "Estante de cursos",
+        "NOTICE": "Aviso",
+        "EVENT": "Evento",
+        "BUILTIN": "Integrado"
+    },
+    "blockTypeHints": {
+        "BANNER_CAROUSEL": "Hasta 5 imágenes deslizantes con enlaces",
+        "SHORTCUTS": "Una fila de iconos que abren páginas o funciones",
+        "COURSE_SHELF": "Una fila de cursos por etiqueta, lista o los más recientes",
+        "NOTICE": "Una tarjeta de mensaje, con un «Lo he leído» opcional",
+        "EVENT": "Una fecha con cuenta atrás y un botón para unirse"
+    },
+    "builtins": {
+        "HERO": {
+            "name": "Cabecera",
+            "desc": "La franja de saludo con el botón para reanudar y el banner de la clase en vivo."
+        },
+        "PINS": {
+            "name": "Anuncios fijados",
+            "desc": "Anuncios que fijas en el panel."
+        },
+        "NOTEBOOK_REVIEW": {
+            "name": "Repaso del cuaderno",
+            "desc": "Un recordatorio para repasar las notas guardadas."
+        },
+        "COMPANIONS": {
+            "name": "Compañeros de estudio",
+            "desc": "Los compañeros de la base de conocimiento del estudiante, si los hay."
+        },
+        "TODAY_TASKS": {
+            "name": "Tareas de hoy",
+            "desc": "Tareas de un plan de participación diaria, cuando hay uno activo."
+        },
+        "CONTINUE_LEARNING": {
+            "name": "Continuar aprendiendo",
+            "desc": "Las últimas lecciones de cada estudiante, con un botón para reanudar."
+        },
+        "ENROLLED_COURSES": {
+            "name": "Cursos inscritos",
+            "desc": "Una tarjeta por cada curso en el que está el estudiante, con su progreso."
+        },
+        "STATS_ROW": {
+            "name": "Tarjetas de estadísticas",
+            "desc": "Recuentos de cursos, clases en vivo y evaluaciones."
+        },
+        "LEARNING_ANALYTICS": {
+            "name": "Analíticas de aprendizaje",
+            "desc": "Gráficos del tiempo de estudio y el progreso del estudiante."
+        },
+        "MY_MEMBERSHIP": {
+            "name": "Mi membresía",
+            "desc": "Las membresías del estudiante y su vencimiento."
+        },
+        "MY_BOOKS": {
+            "name": "Mis libros",
+            "desc": "Libros que el estudiante ha comprado o alquilado."
+        },
+        "MY_ORDERS": {
+            "name": "Mis pedidos",
+            "desc": "Los pedidos recientes del estudiante."
+        },
+        "UPCOMING_LIVE_CLASSES": {
+            "name": "Próximas clases en vivo",
+            "desc": "Las próximas clases en vivo del estudiante con un botón para unirse."
+        },
+        "THIS_WEEK_ATTENDANCE": {
+            "name": "Asistencia de esta semana",
+            "desc": "La asistencia del estudiante durante la semana."
+        },
+        "MY_MENTORS": {
+            "name": "Mis mentores",
+            "desc": "Mentores asignados al estudiante."
+        },
+        "GET_APP": {
+            "name": "Obtén la aplicación",
+            "desc": "Enlaces de descarga de tu aplicación, si tienes una."
+        },
+        "GAMIFICATION": {
+            "name": "Gamificación",
+            "desc": "XP, racha e insignias."
+        },
+        "RAISE_QUERY": {
+            "name": "Plantear una consulta",
+            "desc": "Una tarjeta para hacer una pregunta al instituto, cuando las dudas están activadas."
+        },
+        "EXPLORE_BUTTONS": {
+            "name": "Botones de exploración",
+            "desc": "Botones para explorar membresías y libros."
+        }
+    },
+    "list": {
+        "title": "Bloques",
+        "subtitle": "Los teléfonos muestran los bloques en este orden. Arrastra para reordenar.",
+        "empty": "Aún no hay bloques. Añade uno para empezar.",
+        "drag": "Arrastrar para reordenar {{name}}",
+        "moveUp": "Subir",
+        "moveDown": "Bajar",
+        "more": "Más acciones para {{name}}",
+        "duplicate": "Duplicar",
+        "delete": "Quitar",
+        "deleteTitle": "¿Quitar este bloque?",
+        "deleteBody": "«{{name}}» se quita del borrador. Sus resultados permanecen en Resultados.",
+        "enabled": "Visible",
+        "toggle": "Mostrar {{name}}",
+        "issues_one": "{{count}} por corregir",
+        "issues_many": "{{count}} por corregir",
+        "issues_other": "{{count}} por corregir",
+        "placement": "Posición en escritorio",
+        "required": "Obligatorio"
+    },
+    "placement": {
+        "FULL": "Ancho completo",
+        "MAIN": "Columna principal",
+        "RAIL": "Columna lateral"
+    },
+    "devices": {
+        "BOTH": "Teléfono y escritorio",
+        "PHONE": "Solo teléfono",
+        "DESKTOP": "Solo escritorio"
+    },
+    "chips": {
+        "everyone": "Todos",
+        "batches_one": "{{count}} lote",
+        "batches_many": "{{count}} lotes",
+        "batches_other": "{{count}} lotes",
+        "courses_one": "{{count}} curso",
+        "courses_many": "{{count}} cursos",
+        "courses_other": "{{count}} cursos",
+        "notCourses_one": "sin {{count}} curso",
+        "notCourses_many": "sin {{count}} cursos",
+        "notCourses_other": "sin {{count}} cursos",
+        "tags_one": "{{count}} etiqueta",
+        "tags_many": "{{count}} etiquetas",
+        "tags_other": "{{count}} etiquetas",
+        "starts": "Desde {{date}}",
+        "until": "Hasta {{date}}",
+        "ended": "Finalizado",
+        "off": "Oculto"
+    },
+    "add": {
+        "button": "Añadir bloque",
+        "content": "Nuevo bloque",
+        "builtins": "Widgets integrados",
+        "limitReached": "Límite alcanzado",
+        "allPlaced": "Todos los integrados ya están en la página"
+    },
+    "editor": {
+        "noSelection": "Selecciona un bloque para editarlo.",
+        "adminLabel": "Nombre en este editor",
+        "adminLabelHint": "Solo tú ves este nombre, aquí y en Resultados.",
+        "content": "Contenido",
+        "who": "Quién lo ve",
+        "when": "Cuándo",
+        "where": "Dónde",
+        "optional": "Opcional",
+        "toFix": "Por corregir antes de publicar",
+        "warnings": "Conviene revisar"
+    },
+    "banner": {
+        "title": "Título (opcional)",
+        "titleHint": "Lo leen los lectores de pantalla; no se muestra en el banner.",
+        "autoRotate": "Cambiar de diapositiva cada 6 segundos",
+        "autoRotateHint": "Los estudiantes pueden pausarlo. Nunca se desliza con una sola diapositiva ni con movimiento reducido.",
+        "slides": "Diapositivas",
+        "slide": "Diapositiva {{n}}",
+        "addSlide": "Añadir diapositiva",
+        "removeSlide": "Quitar diapositiva {{n}}",
+        "phoneImage": "Imagen (2:1)",
+        "desktopImage": "Imagen panorámica para escritorio (4:1)",
+        "desktopImageHint": "Opcional. Se usa en pantallas de 1024 px o más.",
+        "link": "Abre",
+        "schedule": "Mostrar esta diapositiva solo entre",
+        "maxSlides": "Hasta 5 diapositivas. Con más de 3 reciben pocos clics.",
+        "moveUp": "Subir diapositiva {{n}}",
+        "moveDown": "Bajar diapositiva {{n}}"
+    },
+    "shortcuts": {
+        "title": "Título (opcional)",
+        "tiles": "Mosaicos",
+        "tile": "Mosaico {{n}}",
+        "label": "Etiqueta",
+        "iconKind": "Aspecto",
+        "iconKinds": {
+            "ICON": "Icono",
+            "IMAGE": "Imagen"
+        },
+        "image": "Imagen cuadrada (1:1)",
+        "addTile": "Añadir mosaico",
+        "removeTile": "Quitar mosaico {{n}}",
+        "maxTiles": "Hasta 16 mosaicos. Los teléfonos muestran 4 a la vez y se desplazan.",
+        "moveUp": "Subir mosaico {{n}}",
+        "moveDown": "Bajar mosaico {{n}}"
+    },
+    "shelf": {
+        "title": "Título",
+        "source": "Cursos que mostrar",
+        "sources": {
+            "TAG": "Cursos con una etiqueta",
+            "HAND_PICKED": "Cursos que elijo",
+            "NEWEST": "Cursos más recientes",
+            "FREE": "Cursos gratuitos"
+        },
+        "tags": "Etiquetas (hasta 5)",
+        "tagsPlaceholder": "Elige etiquetas de curso",
+        "noTags": "Tus cursos aún no tienen etiquetas.",
+        "courses": "Cursos (hasta 20, en este orden)",
+        "coursesPlaceholder": "Elige cursos",
+        "limit": "Máximo de cursos que mostrar",
+        "limitHint": "Entre 4 y 20.",
+        "hideOwned": "Ocultar los cursos que el estudiante ya tiene",
+        "hideOwnedHint": "Cada estudiante ve solo los cursos que aún puede comprar o a los que puede unirse.",
+        "showPrice": "Mostrar precios",
+        "seeAll": "«Ver todo» abre",
+        "seeAllHint": "Si se deja vacío, abre la lista de cursos (filtrada por la primera etiqueta en un estante por etiqueta).",
+        "visibilityNote": "Los estantes muestran solo los cursos que un estudiante podría ver en el catálogo de cursos."
+    },
+    "notice": {
+        "title": "Título",
+        "body": "Mensaje",
+        "bodyHint": "Texto sin formato. Se conservan los saltos de línea.",
+        "counter": "{{count}} / {{max}}",
+        "image": "Imagen (16:9, opcional)",
+        "button": "Botón",
+        "addButton": "Añadir un botón",
+        "removeButton": "Quitar botón",
+        "buttonLabel": "Texto del botón",
+        "tone": "Color",
+        "tones": {
+            "NEUTRAL": "Neutro",
+            "INFO": "Información",
+            "SUCCESS": "Buenas noticias",
+            "WARNING": "Importante"
+        },
+        "dismissible": "Los estudiantes pueden cerrarlo",
+        "requireAck": "Pedir a los estudiantes que confirmen que lo leyeron",
+        "requireAckHint": "Muestra un botón; solo se puede cerrar después de pulsarlo. Resultados indica quién lo leyó.",
+        "ackLabel": "Texto del botón de confirmación"
+    },
+    "event": {
+        "title": "Título",
+        "subtitle": "Línea breve bajo el título",
+        "image": "Imagen (16:9, opcional)",
+        "source": "Los horarios provienen de",
+        "sources": {
+            "CUSTOM": "Fechas que introduzco",
+            "LIVE_SESSION": "Una clase en vivo pública"
+        },
+        "session": "Clase en vivo pública",
+        "sessionPlaceholder": "Elige una clase en vivo",
+        "noSessions": "Ninguna clase en vivo pública tiene un horario próximo.",
+        "starts": "Comienza",
+        "ends": "Termina",
+        "registerCta": "Botón antes del inicio",
+        "joinCta": "Botón para unirse",
+        "addCta": "Añadir botón",
+        "removeCta": "Quitar botón",
+        "ctaLabel": "Texto del botón",
+        "joinOpens": "El botón para unirse aparece estos minutos antes del inicio",
+        "joinOpensHint": "De 0 a 120.",
+        "showCountdown": "Mostrar una cuenta atrás",
+        "liveDefaultsNote": "Si se deja vacío, ambos botones abren la página de registro de la clase en vivo.",
+        "hidesAfterEnd": "El bloque se oculta solo después de la hora de finalización."
+    },
+    "builtin": {
+        "options": "Opciones",
+        "noOptions": "Este widget no tiene opciones.",
+        "gettingStarted": "Mostrar la lista «Empecemos»",
+        "cards": "Tarjetas que mostrar",
+        "cardNames": {
+            "COURSES": "Cursos",
+            "LIVE_CLASSES": "Clases en vivo",
+            "EVALUATIONS": "Evaluaciones"
+        },
+        "showAll": "Mostrar todos los cursos inscritos, no solo los primeros",
+        "memberships": "Botón para explorar membresías",
+        "books": "Botón para explorar libros",
+        "gateNote": "También depende de su propio ajuste, por lo que algunos estudiantes pueden no verlo.",
+        "funNote": "En el aspecto Fun se muestra como una de las tarjetas propias de Fun.",
+        "heroRequired": "La cabecera no se puede quitar, pero sí moverla.",
+        "placeholderNote": "La vista previa muestra un marcador de posición: cada estudiante ve sus propios datos."
+    },
+    "audience": {
+        "label": "Mostrar a",
+        "everyone": "Todos",
+        "rules": "Estudiantes que cumplan todas estas condiciones",
+        "addRule": "Añadir una condición",
+        "removeRule": "Quitar condición",
+        "kinds": {
+            "PACKAGE_SESSION": "están en el lote",
+            "ENROLLED_IN_COURSE": "tienen el curso",
+            "NOT_ENROLLED_IN_COURSE": "no tienen el curso",
+            "USER_TAG": "tienen la etiqueta"
+        },
+        "batch": "lote",
+        "batches": "lotes",
+        "pickCourses": "Elige cursos",
+        "pickTags": "Elige etiquetas de estudiante",
+        "noTags": "Aún no hay etiquetas de estudiante. Añádelas en Etiquetas de estudiante.",
+        "maxRules": "Hasta 5 condiciones.",
+        "anyOf": "cualquiera de los elegidos"
+    },
+    "schedule": {
+        "start": "Mostrar desde",
+        "end": "Ocultar después de",
+        "zone": "Las horas están en la zona horaria del instituto ({{zone}}).",
+        "clear": "Borrar",
+        "always": "Siempre visible",
+        "states": {
+            "scheduled": "Programado",
+            "running": "Visible ahora",
+            "ended": "Finalizado"
+        }
+    },
+    "where": {
+        "devices": "Mostrar en",
+        "placement": "En escritorio, colocar en",
+        "placementHint": "Los teléfonos siempre muestran una columna en el orden de la lista.",
+        "diagram": "Diseño de escritorio: bloques de ancho completo, luego una columna principal y una lateral"
+    },
+    "link": {
+        "kind": "Tipo de enlace",
+        "none": "Sin enlace",
+        "kinds": {
+            "COURSE": "Un curso",
+            "COURSE_LIST": "Lista de cursos",
+            "PRODUCT_PAGE": "Página de producto",
+            "LIVE_CLASS": "Clase en vivo pública",
+            "ASSESSMENT": "Evaluación",
+            "FEATURE": "Página de la aplicación",
+            "URL": "Dirección web",
+            "APP_PATH": "Enlace importado"
+        },
+        "pickCourse": "Elige un curso",
+        "pickTag": "Filtrar por etiqueta",
+        "allCourses": "Todos los cursos",
+        "pickPage": "Elige una página de producto",
+        "pickSession": "Elige una clase en vivo",
+        "pickAssessment": "Elige una evaluación",
+        "pickFeature": "Elige una página",
+        "urlPlaceholder": "https://",
+        "sellsSomething": "Este enlace lleva a una página de pago (oculta en la aplicación de iPhone y iPad)",
+        "urlProblems": {
+            "scheme": "Usa una dirección que empiece por https://, mailto: o tel:.",
+            "invalid": "Esto no parece una dirección web.",
+            "empty": "Introduce una dirección web."
+        },
+        "reader": {
+            "hidden": "Oculto en la aplicación de iPhone y iPad",
+            "hiddenIfNotOwned": "En la aplicación de iPhone y iPad, solo se muestra a los estudiantes que tienen el curso",
+            "hiddenIfPaid": "Oculto en la aplicación de iPhone y iPad cuando la clase es de pago"
+        },
+        "conditions": {
+            "sidebarTab": "Se muestra solo cuando esta página está activada en el menú del estudiante",
+            "notes": "Se muestra solo cuando las notas están activadas",
+            "doubts": "Se muestra solo cuando las dudas están activadas",
+            "plan": "Se muestra solo a los estudiantes con un plan diario",
+            "chatbot": "Se muestra solo cuando el asistente de IA está activado",
+            "appOnly": "Se muestra solo en la aplicación móvil",
+            "batch": "Se muestra solo a los estudiantes de un lote",
+            "store": "Oculto en el aspecto lúdico y en la aplicación de iPhone y iPad"
+        },
+        "features": {
+            "COURSES": "Cursos",
+            "LIVE_CLASSES": "Clases en vivo",
+            "ASSESSMENTS": "Evaluaciones",
+            "REPORTS": "Informes",
+            "HOMEWORK": "Tareas",
+            "ATTENDANCE": "Asistencia",
+            "NOTEBOOK": "Cuaderno",
+            "DOUBTS": "Plantear una duda",
+            "REFERRAL": "Recomienda y gana",
+            "MENTORS": "Mis mentores",
+            "DAILY_TASKS": "Tareas diarias",
+            "AI_CHAT": "Asistente de IA",
+            "DOWNLOADS": "Descargas",
+            "MY_FILES": "Mis archivos",
+            "LEADERBOARD": "Clasificación",
+            "PROFILE": "Perfil",
+            "NOTIFICATIONS": "Notificaciones",
+            "STORE_MEMBERSHIPS": "Tienda de membresías",
+            "STORE_BOOKS": "Tienda de libros"
+        },
+        "imported": "Enlace importado: {{path}}. Sigue funcionando; elige un destino para reemplazarlo.",
+        "loading": "Cargando…",
+        "noOptions": "Aún no hay nada que elegir.",
+        "unknownOption": "No encontrado ({{id}})"
+    },
+    "icons": {
+        "pick": "Elige un icono",
+        "current": "Icono: {{name}}"
+    },
+    "image": {
+        "alt": "Describe la imagen",
+        "altHint": "Se lee a los estudiantes que usan un lector de pantalla.",
+        "decorative": "Solo decorativa (no necesita descripción)",
+        "remove": "Quitar imagen",
+        "publicNote": "Las imágenes son públicas para cualquiera que tenga el enlace. No incluyas información privada en ellas."
+    },
+    "settings": {
+        "title": "Ajustes de la página",
+        "phoneSpacing": "Espacio entre bloques en teléfonos",
+        "spacing": {
+            "COMPACT": "Compacto",
+            "COMFORTABLE": "Cómodo (como hoy)"
+        },
+        "showHeader": "Mostrar la fila de saludo y fecha",
+        "autoplayDefault": "Los banners nuevos se deslizan solos"
+    },
+    "preview": {
+        "title": "Vista previa",
+        "phone": "Teléfono",
+        "desktop": "Escritorio",
+        "previewAs": "Ver como",
+        "anyLearner": "Cualquier estudiante",
+        "batchesPicked_one": "{{count}} lote",
+        "batchesPicked_many": "{{count}} lotes",
+        "batchesPicked_other": "{{count}} lotes",
+        "tags": "Etiquetas de estudiante",
+        "at": "Como el",
+        "now": "Ahora",
+        "reload": "Recargar vista previa",
+        "open": "Abrir el sitio del estudiante",
+        "note": "Los widgets integrados muestran marcadores de posición. Los bloques de contenido se muestran como los verían los estudiantes elegidos.",
+        "failed": "No se pudo actualizar la vista previa.",
+        "updating": "Actualizando…"
+    },
+    "publish": {
+        "title": "Publicar el inicio del estudiante",
+        "checking": "Comprobando…",
+        "errors": "Corrige esto primero",
+        "warnings": "Conviene revisar (aún puedes publicar)",
+        "noIssues": "Todo se ve bien.",
+        "diff": "{{changed}} modificados, {{added}} añadidos, {{removed}} quitados, {{moved}} movidos",
+        "noChanges": "No hay cambios desde la versión publicada.",
+        "publishNow": "Publicar ahora",
+        "success": "Versión {{version}} publicada. Los estudiantes la ven en aproximadamente un minuto.",
+        "failed": "No se pudo publicar.",
+        "saveFirst": "Guardando tus últimos cambios…",
+        "goTo": "Ir al bloque",
+        "layout": "Toda la página"
+    },
+    "versions": {
+        "title": "Versiones",
+        "subtitle": "Las últimas 20 versiones publicadas.",
+        "empty": "Aún no se ha publicado nada.",
+        "version": "Versión {{version}}",
+        "live": "Publicada",
+        "archived": "Anterior",
+        "by": "Por {{name}}",
+        "blocks_one": "{{count}} bloque",
+        "blocks_many": "{{count}} bloques",
+        "blocks_other": "{{count}} bloques",
+        "restore": "Restaurar como borrador",
+        "restoreTitle": "¿Reemplazar tu borrador sin guardar?",
+        "restoreBody": "La versión {{version}} reemplaza el borrador que estás editando. El inicio publicado no cambia hasta que publiques.",
+        "restoreConfirm": "Reemplazar borrador",
+        "restored": "La versión {{version}} es ahora tu borrador.",
+        "failed": "No se pudieron cargar las versiones."
+    },
+    "unpublish": {
+        "action": "Despublicar",
+        "title": "¿Despublicar el inicio del estudiante?",
+        "body": "Los estudiantes vuelven al inicio anterior en aproximadamente un minuto. Tus versiones se conservan.",
+        "confirm": "Despublicar",
+        "done": "Despublicado. Los estudiantes vuelven a ver el inicio anterior."
+    },
+    "results": {
+        "range": {
+            "7": "Últimos 7 días",
+            "30": "Últimos 30 días",
+            "90": "Últimos 90 días"
+        },
+        "block": "Bloque",
+        "views": "Vistas",
+        "clicks": "Clics",
+        "ctr": "Tasa de clics",
+        "phone": "Teléfono",
+        "desktop": "Escritorio",
+        "dismisses": "Cerrados",
+        "acks": "Leídos",
+        "seeWhoRead": "Ver quién lo leyó",
+        "empty": "Las cifras empiezan desde el día en que publicas.",
+        "noPublished": "Publica el inicio del estudiante para ver los resultados.",
+        "failed": "No se pudieron cargar los resultados.",
+        "expand": "Mostrar detalles de {{name}}",
+        "item": "Elemento",
+        "slide": "Diapositiva {{n}}",
+        "removedBlock": "Bloque quitado"
+    },
+    "acks": {
+        "title": "Quién leyó «{{name}}»",
+        "total_one": "{{count}} estudiante lo leyó",
+        "total_many": "{{count}} estudiantes lo leyeron",
+        "total_other": "{{count}} estudiantes lo leyeron",
+        "name": "Nombre",
+        "email": "Correo electrónico",
+        "at": "Leído el",
+        "export": "Descargar CSV",
+        "empty": "Nadie lo ha confirmado todavía.",
+        "prev": "Anterior",
+        "next": "Siguiente",
+        "failed": "No se pudo cargar la lista."
+    },
+    "studentDisplay": {
+        "managed": "Tu inicio del estudiante se gestiona en Inicio del estudiante.",
+        "managedBody": "Esta lista ya no cambia lo que ven los estudiantes mientras haya un inicio del estudiante publicado.",
+        "open": "Abrir Inicio del estudiante"
+    },
+    "issues": {
+        "REQUIRED": "Esto es obligatorio.",
+        "TOO_LONG": "Demasiado largo: máximo {{max}} caracteres.",
+        "TOO_FEW": "Añade al menos {{min}}.",
+        "TOO_MANY": "Demasiados: máximo {{max}}.",
+        "OUT_OF_RANGE": "Debe estar entre {{min}} y {{max}}.",
+        "IMAGE_REQUIRED": "Añade una imagen.",
+        "ALT_REQUIRED": "Describe la imagen o márcala como decorativa.",
+        "IMAGE_LOW_RES": "Esta imagen tiene {{width}} px de ancho y puede verse borrosa. Usa al menos {{min}} px.",
+        "LINK_REQUIRED": "Elige adónde lleva esto.",
+        "LINK_TARGET_MISSING": "Esto apunta a algo que ya no existe.",
+        "URL_INVALID": "Esta dirección web no se puede usar.",
+        "INVALID_URL": "Esta dirección web no se puede usar.",
+        "IMPORTED_LINK": "Un enlace importado. Funciona, pero elige un destino para reemplazarlo.",
+        "FEATURE_CONDITIONAL": "Esta página no está activada para todos los estudiantes; algunos no verán este enlace.",
+        "ICON_UNKNOWN": "Elige un icono de la lista.",
+        "WINDOW_INVERTED": "El final debe ser posterior al inicio.",
+        "ENDED": "Esto ya ha finalizado, por lo que los estudiantes no lo verán.",
+        "ALL_SLIDES_ENDED": "Todas las diapositivas han finalizado.",
+        "MANY_SLIDES": "{{count}} diapositivas: las posteriores a la tercera reciben pocos clics.",
+        "EVENT_TIMES_REQUIRED": "Introduce el inicio y el final.",
+        "AUDIENCE_EMPTY": "Añade una condición o muéstralo a todos.",
+        "AUDIENCE_TOO_MANY": "Máximo {{max}} condiciones.",
+        "AUDIENCE_CONDITION_EMPTY": "Elige al menos uno.",
+        "AUDIENCE_TOO_MANY_IDS": "Máximo {{max}} en una condición.",
+        "AUDIENCE_ID_MISSING": "{{count}} de los elegidos ya no existen.",
+        "LIMIT_BLOCKS": "Máximo {{max}} bloques en la página.",
+        "LIMIT_CONTENT_BLOCKS": "Máximo {{max}} bloques que no sean integrados.",
+        "LIMIT_TYPE": "Demasiados bloques de un mismo tipo: máximo {{max}}.",
+        "DUPLICATE_BUILTIN": "Este widget está dos veces en la página.",
+        "DUPLICATE": "Esto aparece dos veces.",
+        "HERO_REQUIRED": "El bloque de cabecera es obligatorio.",
+        "ALL_DISABLED": "Todos los bloques están ocultos.",
+        "PAYLOAD_TOO_LARGE": "La página es demasiado grande ({{kb}} KB de {{max}} KB). Quita algunos bloques.",
+        "STATS_NO_CARDS": "No hay ninguna tarjeta elegida, por lo que no se muestra nada.",
+        "INVALID_VALUE": "Este valor no está permitido.",
+        "INVALID_TYPE": "Este valor no está permitido.",
+        "UNKNOWN_FIELD": "Este campo no está permitido.",
+        "UNREADABLE": "No se pudo leer esto.",
+        "LINK_INCOMPLETE": "Termina de elegir adónde lleva esto.",
+        "LINK_TARGET_INACTIVE": "Esto apunta a algo que no está activo.",
+        "OTHER_INSTITUTE": "Esto pertenece a otro instituto.",
+        "BLOCK_ENDED": "Esto ya ha finalizado, por lo que los estudiantes no lo verán.",
+        "SHELF_EMPTY_NOW": "Ningún curso coincide con este estante ahora, por lo que está oculto.",
+        "ASSESSMENT_NOT_VERIFIED": "No se pudo comprobar esta evaluación. Asegúrate de que sigue existiendo.",
+        "SHELF_CHECK_FAILED": "No se pudieron comprobar ahora los cursos de este estante.",
+        "IMAGE_TOO_SMALL": "Esta imagen es pequeña y puede verse borrosa.",
+        "RENDITION_FAILED": "No se pudieron crear versiones más rápidas de esta imagen; se usa la original.",
+        "IMAGE_URL_MISSING": "Esta imagen no tiene dirección. Súbela de nuevo.",
+        "fallback": "Revisa este campo."
+    },
+    "fields": {
+        "title": "Título",
+        "subtitle": "Línea breve",
+        "body": "Mensaje",
+        "label": "Etiqueta",
+        "ackLabel": "Texto del botón de confirmación",
+        "adminLabel": "Nombre en este editor",
+        "alt": "Descripción de la imagen",
+        "image": "Imagen",
+        "link": "Enlace",
+        "button": "Botón",
+        "tags": "Etiquetas",
+        "courses": "Cursos",
+        "slides": "Diapositivas",
+        "tiles": "Mosaicos",
+        "limit": "Máximo de cursos",
+        "schedule": "Programación",
+        "audience": "Quién lo ve",
+        "icon": "Icono",
+        "session": "Clase en vivo"
+    },
+    "issuesPlain": {
+        "TOO_LONG": "Demasiado largo.",
+        "TOO_MANY": "Demasiados.",
+        "TOO_FEW": "Añade más.",
+        "OUT_OF_RANGE": "Este número está fuera del rango permitido.",
+        "IMAGE_LOW_RES": "Esta imagen puede verse borrosa.",
+        "MANY_SLIDES": "Las diapositivas posteriores a la tercera reciben pocos clics.",
+        "AUDIENCE_TOO_MANY": "Demasiadas condiciones.",
+        "AUDIENCE_TOO_MANY_IDS": "Demasiados elegidos en una condición.",
+        "AUDIENCE_ID_MISSING": "Algunos elementos elegidos ya no existen.",
+        "LIMIT_BLOCKS": "Demasiados bloques en la página.",
+        "LIMIT_CONTENT_BLOCKS": "Demasiados bloques que no son integrados.",
+        "LIMIT_TYPE": "Demasiados bloques de un mismo tipo.",
+        "PAYLOAD_TOO_LARGE": "La página es demasiado grande. Quita algunos bloques."
+    }
+}

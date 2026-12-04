@@ -1,0 +1,23 @@
+{
+    "logoAlt": "Логотип",
+    "poweredBy": "Работает на",
+    "recentTabs": {
+        "heading": "Недавно посещённые",
+        "emptyTitle": "Нет недавних вкладок",
+        "emptyDescription": "Переходите по страницам, и они появятся здесь"
+    },
+    "support": {
+        "button": "Поддержка",
+        "planTooltip": "План поддержки: {{plan}}",
+        "plan": {
+            "dedicated": "Выделенный",
+            "premium": "Премиум",
+            "average": "Средний",
+            "low": "Базовый",
+            "none": "Нет плана"
+        }
+    },
+    "settings": {
+        "searchPlaceholder": "Поиск по настройкам"
+    }
+}

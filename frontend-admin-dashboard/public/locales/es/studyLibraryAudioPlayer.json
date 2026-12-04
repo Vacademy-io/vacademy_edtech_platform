@@ -1,0 +1,13 @@
+{
+    "audioPlayer": "Reproductor de audio",
+    "replace": "Reemplazar",
+    "noAudioUploaded": "No se ha subido ningún audio",
+    "uploadingEllipsis": "Subiendo...",
+    "clickOrDragHint": "Haz clic o arrastra aquí el archivo de audio",
+    "supportedFormats": "Compatible con MP3, WAV, OGG, M4A",
+    "titlePlaceholder": "Título del audio (opcional)",
+    "selectAudioFile": "Selecciona un archivo de audio",
+    "uploadFailedError": "Error al subir",
+    "failedToGetUrl": "No se pudo obtener la URL",
+    "uploadFailedAlert": "No se pudo subir el archivo de audio"
+}

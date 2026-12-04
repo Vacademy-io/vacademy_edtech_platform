@@ -1,0 +1,20 @@
+{
+    "zoomModal": {
+        "closeTitle": "Cerrar (Esc)"
+    },
+    "block": {
+        "clickToZoom": "Haz clic para ampliar",
+        "header": "Diagrama Mermaid",
+        "done": "Listo",
+        "editCode": "Editar código",
+        "diagramCodeLabel": "Código del diagrama",
+        "diagramCodePlaceholder": "Escribe código Mermaid, p. ej.",
+        "livePreviewHintPrefix": "Vista previa en vivo abajo. Admite diagramas de flujo",
+        "livePreviewHintSuffix": ", de secuencia, de clases, de Gantt, circulares, etc.",
+        "insertExample": "Insertar ejemplo",
+        "renderingDiagram": "Renderizando diagrama…",
+        "renderError": "No se pudo renderizar este diagrama: revisa la sintaxis de Mermaid.",
+        "noDiagram": "Sin diagrama",
+        "clickToAdd": "Haz clic para añadir código de un diagrama Mermaid"
+    }
+}

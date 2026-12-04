@@ -1,0 +1,262 @@
+{
+    "card": {
+        "title": "Pausas y suspensiones",
+        "subtitle": "Detén los recordatorios por un tiempo o pausa una inscripción.",
+        "empty": "No hay pausas por ahora.",
+        "noCourses": "Este estudiante no tiene un curso actual, por lo que no hay nada que suspender o pausar.",
+        "error": "No se pudieron cargar las pausas.",
+        "retry": "Intentar de nuevo",
+        "history_one": "Pausas anteriores ({{count}})",
+        "history_many": "Pausas anteriores ({{count}})",
+        "history_other": "Pausas anteriores ({{count}})",
+        "allCourses": "Todos los cursos",
+        "dayOf": "Día {{day}} de {{total}}",
+        "dayN": "Día {{day}}",
+        "startsOn": "Comienza el {{date}}",
+        "until": "hasta el {{date}}",
+        "change": "Cambiar fechas",
+        "resume": "Reanudar ahora",
+        "endHold": "Finalizar suspensión",
+        "cancel": "Cancelar pausa",
+        "pauseName": "Pausa",
+        "holdName": "Suspensión de recordatorios",
+        "datesMoved_one": "fechas movidas {{count}} día",
+        "datesMoved_many": "fechas movidas {{count}} días",
+        "datesMoved_other": "fechas movidas {{count}} días",
+        "add": "Agregar pausa",
+        "allTaken": "Todos los cursos ya tienen una pausa.",
+        "offNotice": "Las pausas y suspensiones están desactivadas para nuevas pausas. Esta continúa hasta que termine y aún puedes finalizarla aquí.",
+        "noEndDate": "sin fecha de fin",
+        "byJourney": "Definida por el estado del recorrido. Cambiar el estado la finaliza."
+    },
+    "status": {
+        "onHold": "Suspendido",
+        "paused": "En pausa",
+        "scheduledHold": "Suspensión programada",
+        "scheduledPause": "Pausa programada",
+        "ended": "Finalizada",
+        "cancelled": "Cancelada"
+    },
+    "effects": {
+        "classOff": "Recordatorios de clase desactivados",
+        "feeOff": "Recordatorios de pago desactivados",
+        "accessOff": "Acceso al curso desactivado",
+        "billingOff": "Sin cobros ni vencimiento",
+        "receivedOnly": "Contenido del curso limitado"
+    },
+    "reasons": {
+        "TRAVEL": "Viaje",
+        "EXAMS": "Exámenes",
+        "HEALTH": "Salud",
+        "FAMILY": "Familia",
+        "PAYMENT_PROMISED": "Pago prometido",
+        "FINANCIAL": "No puede pagar ahora",
+        "OTHER": "Otro"
+    },
+    "form": {
+        "title": "Agregar una pausa",
+        "titleFor": "Agregar una pausa para {{name}}",
+        "kindLabel": "Tipo de pausa",
+        "holdTitle": "Suspensión de recordatorios",
+        "holdHint": "Sigue inscrito y sigue pagando. Solo se detienen los recordatorios.",
+        "pauseTitle": "Pausa",
+        "pauseHint": "Se detiene por un tiempo: sin cobros ni vencimiento, y las fechas se adelantan al regresar.",
+        "course": "Curso",
+        "allCourses": "Todos los cursos",
+        "firstDay": "Primer día",
+        "lastDay": "Último día",
+        "quickDays_one": "{{count}} día",
+        "quickDays_many": "{{count}} días",
+        "quickDays_other": "{{count}} días",
+        "lengthDays_one": "{{count}} día",
+        "lengthDays_many": "{{count}} días",
+        "lengthDays_other": "{{count}} días",
+        "whatStops": "Qué se detiene",
+        "stopClass": "Recordatorios de clase",
+        "stopClassHint": "Sin recordatorios de clase por mensaje. Aún pueden unirse a las clases desde la aplicación.",
+        "stopFee": "Recordatorios de pago y renovación",
+        "stopFeeHint": "Sin recordatorios de pago, vencimiento o renovación.",
+        "removeAccess": "Desactivar el curso mientras esté en pausa",
+        "removeAccessHint": "Oculta el curso y sus grabaciones hasta que regresen.",
+        "reason": "Motivo",
+        "note": "Nota (opcional)",
+        "notePlaceholder": "Cualquier cosa que el equipo deba saber (opcional)",
+        "cancel": "Cancelar",
+        "saving": "Guardando…",
+        "submitHold": "Iniciar suspensión",
+        "submitPause": "Iniciar pausa",
+        "submitSchedule": "Programar pausa",
+        "errors": {
+            "pauseNeedsCourse": "Elige el curso que se pausará.",
+            "endRequired": "Elige el último día o selecciona “Sin fecha de fin”.",
+            "endBeforeStart": "El último día debe ser igual o posterior al primer día.",
+            "nothingToStop": "Elige al menos un tipo de recordatorio para detener.",
+            "newDateRequired": "Elige la nueva fecha de fin.",
+            "startRequired": "Elige el primer día.",
+            "endBeforeMin": "El último día no puede ser anterior al {{date}}."
+        },
+        "noEndDate": "Sin fecha de fin",
+        "addReason": "Agregar un motivo (opcional)",
+        "quickLabel": "Duraciones rápidas",
+        "previewFailed": "No se pudo calcular qué sucederá.",
+        "retry": "Intentar de nuevo"
+    },
+    "preview": {
+        "title": "Qué sucederá",
+        "pausedFor_one": "En pausa durante {{count}} día.",
+        "pausedFor_many": "En pausa durante {{count}} días.",
+        "pausedFor_other": "En pausa durante {{count}} días.",
+        "heldFor_one": "Suspendido durante {{count}} día.",
+        "heldFor_many": "Suspendido durante {{count}} días.",
+        "heldFor_other": "Suspendido durante {{count}} días.",
+        "classStops": "Los recordatorios de clase se detienen. Aún pueden unirse a cualquier clase.",
+        "classRestarts": "Los recordatorios de clase se reanudan.",
+        "feeStops": "Los recordatorios de pago y renovación se detienen.",
+        "feeRestarts": "Los recordatorios de pago y renovación se reanudan.",
+        "accessOff": "El curso se desactiva hasta que regresen.",
+        "accessBack": "El curso se vuelve a activar.",
+        "accessStays": "Conservan el acceso al curso y a las grabaciones.",
+        "billingStops": "Sin cobros, renovaciones ni vencimiento mientras esté en pausa.",
+        "endMovesOnReturn": "Al regresar, el fin de la membresía se mueve:",
+        "endMoves": "El fin de la membresía se mueve:",
+        "nextPaymentMoves": "El próximo pago se mueve:",
+        "instalmentsMove_one": "{{count}} cuota impaga se mueve la misma cantidad de días.",
+        "instalmentsMove_many": "{{count}} cuotas impagas se mueven la misma cantidad de días.",
+        "instalmentsMove_other": "{{count}} cuotas impagas se mueven la misma cantidad de días.",
+        "datesUnchanged": "Las fechas de la membresía se mantienen.",
+        "when": {
+            "todayUntil_one": "Comienza hoy; último día {{date}} ({{count}} día).",
+            "todayUntil_many": "Comienza hoy; último día {{date}} ({{count}} días).",
+            "todayUntil_other": "Comienza hoy; último día {{date}} ({{count}} días).",
+            "todayOpen": "Comienza hoy, sin fecha de fin.",
+            "laterUntil_one": "Comienza el {{start}}; último día {{date}} ({{count}} día).",
+            "laterUntil_many": "Comienza el {{start}}; último día {{date}} ({{count}} días).",
+            "laterUntil_other": "Comienza el {{start}}; último día {{date}} ({{count}} días).",
+            "laterOpen": "Comienza el {{start}}, sin fecha de fin."
+        }
+    },
+    "warnings": {
+        "NO_MEMBERSHIP": "Este curso no tiene membresía, por lo que solo se pausan el acceso y los recordatorios.",
+        "PLAN_NOT_ACTIVE": "Esta membresía no está activa, por lo que no hay facturación que pausar.",
+        "AUTOPAY_ON": "El pago automático está activado. No se realiza ningún cobro mientras esté en pausa; el próximo cobro se mueve con las fechas.",
+        "INSTALMENTS_MOVE_ON_RESUME": "Las cuotas impagas pueden moverse según los días de pausa al reanudar.",
+        "OPEN_ENDED": "Sin último día: las fechas se mueven lo que dure la pausa.",
+        "DUES_STILL_DUE": "Los pagos pendientes siguen venciendo en sus fechas; solo se detienen los recordatorios."
+    },
+    "blockers": {
+        "COURSE_NOT_FOUND": "El estudiante no está inscrito en ese curso.",
+        "PAUSE_NEEDS_COURSE": "Elige el curso que se pausará.",
+        "NO_COURSES": "El estudiante no tiene un curso actual.",
+        "NOTHING_TO_STOP": "Elige al menos un tipo de recordatorio para detener.",
+        "START_IN_PAST": "El primer día no puede estar en el pasado.",
+        "END_BEFORE_START": "El último día debe ser igual o posterior al primer día.",
+        "TOO_LONG": "Una pausa puede durar como máximo un año.",
+        "OVERLAP": "El estudiante ya tiene una pausa en estas fechas para este curso.",
+        "NEW_DATE_REQUIRED": "Elige la nueva fecha de fin.",
+        "NEW_DATE_NOT_FUTURE": "La nueva fecha de fin debe estar en el futuro."
+    },
+    "resume": {
+        "titlePause": "Reanudar inscripción",
+        "titleHold": "Finalizar suspensión de recordatorios",
+        "submitPause": "Reanudar ahora",
+        "submitHold": "Finalizar suspensión",
+        "datesLabel": "Fechas de la membresía",
+        "modes": {
+            "SHIFT_BY_PAUSED_DAYS": {
+                "title_one": "Adelantar las fechas por el día de pausa ({{count}}) (recomendado)",
+                "title_many": "Adelantar las fechas por los {{count}} días de pausa (recomendado)",
+                "title_other": "Adelantar las fechas por los {{count}} días de pausa (recomendado)",
+                "hint": "El estudiante recupera el tiempo que estuvo ausente."
+            },
+            "KEEP_DATES": {
+                "title": "Mantener las fechas actuales",
+                "hint": "Nada se mueve; no se devuelve el tiempo de ausencia."
+            },
+            "NEW_DATE": {
+                "title": "Establecer una nueva fecha de fin",
+                "hint": "La membresía dura hasta la fecha que elijas y el próximo pago se mueve a esa fecha."
+            }
+        },
+        "newEndDate": "Nueva fecha de fin",
+        "moveInstalments_one": "Mover también la {{count}} cuota impaga",
+        "moveInstalments_many": "Mover también las {{count}} cuotas impagas",
+        "moveInstalments_other": "Mover también las {{count}} cuotas impagas",
+        "notePlaceholder": "Por qué ahora, qué se acordó (opcional)",
+        "newDatePick": "Elige una fecha para ver qué cambia.",
+        "longPauseHint": "En pausa durante más de {{count}} días, por lo que las fechas se mantienen por defecto."
+    },
+    "change": {
+        "title": "Cambiar último día",
+        "submit": "Guardar",
+        "started": "Comenzó el {{date}}."
+    },
+    "cancel": {
+        "title": "¿Cancelar esta pausa?",
+        "description": "Debía comenzar el {{date}}. Aún no ha cambiado nada, por lo que no hay nada que deshacer.",
+        "keep": "Conservarla",
+        "confirm": "Cancelar pausa"
+    },
+    "toast": {
+        "holdStarted": "Los recordatorios están suspendidos.",
+        "pauseStarted": "Inscripción en pausa.",
+        "scheduled": "Pausa programada.",
+        "resumed": "Inscripción reanudada.",
+        "holdEnded": "Suspensión finalizada. Los recordatorios se reanudan.",
+        "changed": "Pausa actualizada.",
+        "cancelled": "Pausa cancelada.",
+        "failed": "No se pudo guardar. Inténtalo de nuevo."
+    },
+    "extra": {
+        "title": "Clases adicionales",
+        "subtitle": "Otro {{batch}} al que asisten durante unos días, como una clase de recuperación.",
+        "add": "Agregar clase adicional",
+        "empty": "No hay clases adicionales por ahora.",
+        "error": "No se pudieron cargar las clases adicionales.",
+        "history_one": "Clases adicionales anteriores ({{count}})",
+        "history_many": "Clases adicionales anteriores ({{count}})",
+        "history_other": "Clases adicionales anteriores ({{count}})",
+        "end": "Finalizar ahora",
+        "remove": "Quitar",
+        "addedBy": "Agregada por {{name}}",
+        "imported": "Importada del sistema anterior",
+        "noFeeNoMessage": "No se cobra ninguna tarifa ni se envía ningún mensaje al agregarla. Durante estas fechas el estudiante recibe los recordatorios de clase de este lote.",
+        "batchesFailed": "No se pudo cargar la lista.",
+        "state": {
+            "CURRENT": "Asistiendo",
+            "UPCOMING": "Próxima",
+            "ENDED": "Finalizada"
+        },
+        "form": {
+            "title": "Agregar una clase adicional",
+            "titleFor": "Agregar una clase adicional para {{name}}",
+            "batchPlaceholder": "Elige un {{batch}}",
+            "batchSearch": "Buscar curso, etapa o nombre",
+            "batchEmpty": "No hay coincidencias.",
+            "from": "Desde",
+            "to": "Hasta",
+            "window_one": "Del {{from}} al {{to}} ({{count}} día). Pueden unirse a las clases en vivo de este durante estos días.",
+            "window_many": "Del {{from}} al {{to}} ({{count}} días). Pueden unirse a las clases en vivo de este durante estos días.",
+            "window_other": "Del {{from}} al {{to}} ({{count}} días). Pueden unirse a las clases en vivo de este durante estos días.",
+            "notePlaceholder": "Por qué, p. ej. recuperación de una clase perdida (opcional)",
+            "submit": "Agregar clase adicional"
+        },
+        "errors": {
+            "batchRequired": "Elige dónde asisten a la clase adicional.",
+            "endRequired": "Elige el último día.",
+            "endInPast": "El último día no puede estar en el pasado.",
+            "tooLong": "Una clase adicional puede durar como máximo {{count}} días."
+        },
+        "confirm": {
+            "endTitle": "¿Finalizar esta clase adicional ahora?",
+            "endDescription": "{{batch}}: el acceso termina hoy. No se envía nada al estudiante.",
+            "removeTitle": "¿Quitar esta clase adicional?",
+            "removeDescription": "{{batch}}: no ha comenzado, por lo que se quita. No se envía nada al estudiante.",
+            "keep": "Conservarla"
+        },
+        "toast": {
+            "added": "Clase adicional agregada.",
+            "ended": "Clase adicional finalizada.",
+            "removed": "Clase adicional quitada."
+        }
+    }
+}

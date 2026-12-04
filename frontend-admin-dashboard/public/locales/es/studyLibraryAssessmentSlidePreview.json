@@ -1,0 +1,30 @@
+{
+    "noAssessmentLinked": "No hay ninguna evaluación vinculada a esta diapositiva.",
+    "status": {
+        "scheduled": "Programada",
+        "closed": "Cerrada",
+        "open": "Abierta"
+    },
+    "availability": {
+        "range": "{{opens}} → {{closes}}",
+        "from": "Desde {{opens}}",
+        "until": "Hasta {{closes}}",
+        "anytime": "En cualquier momento"
+    },
+    "linkedAssessment": "Evaluación vinculada",
+    "loadingEllipsis": "Cargando…",
+    "viewSubmissions": "Ver entregas",
+    "manageInAssessments": "Gestionar en Evaluaciones",
+    "couldNotLoadDetails": "No se pudieron cargar los detalles de la evaluación. Es posible que el enlace siga funcionando para los estudiantes.",
+    "totalMarks": "Puntuación total",
+    "availableToLearners": "Disponible para los estudiantes",
+    "lockedUntil": "Esta diapositiva está bloqueada para los estudiantes hasta el {{date}}.",
+    "itOpens": "se abre",
+    "closedOnDate": "Esta diapositiva se cerró el {{date}}: los estudiantes ya no pueden realizarla.",
+    "closedNoDate": "Esta diapositiva se cerró: los estudiantes ya no pueden realizarla.",
+    "instructions": "Instrucciones",
+    "loadingInstructions": "Cargando instrucciones…",
+    "noInstructionsProvided": "No se proporcionaron instrucciones.",
+    "submitted": "entregaron",
+    "enrolled": "inscritos"
+}

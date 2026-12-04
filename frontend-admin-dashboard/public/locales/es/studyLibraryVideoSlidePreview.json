@@ -1,0 +1,75 @@
+{
+    "loadingVideo": "Cargando vídeo...",
+    "retry": "Reintentar",
+    "workInProgress": "Trabajo en curso",
+    "videoBeingGenerated": "Se está generando el vídeo...",
+    "generatingHint": "Esto puede tardar unos minutos. Vuelve más tarde.",
+    "vimeoPlayerTitle": "Reproductor de vídeo de Vimeo",
+    "toast": {
+        "jumpedTo": "El vídeo saltó a {{time}}"
+    },
+    "errors": {
+        "refreshFailed": "Error al actualizar la URL del vídeo",
+        "loadFailed": "Error al cargar el vídeo",
+        "loadUrlsFailed": "Error al cargar las URL del vídeo",
+        "urlExpiredRefreshing": "La URL del vídeo ha caducado. Actualizando...",
+        "playbackError": "Error de reproducción del vídeo: {{message}}",
+        "unknownError": "Error desconocido"
+    },
+    "aiVideo": {
+        "checking": "Comprobando el vídeo…",
+        "progress": {
+            "title": "Generando tu vídeo",
+            "percent": "{{value}}%",
+            "shots": "Escena {{done}} de {{total}}",
+            "keepWorking": "Puedes seguir trabajando: te avisaremos cuando esté listo.",
+            "stages": {
+                "PENDING": "Esperando para empezar",
+                "EXTRACT": "Leyendo tus fuentes",
+                "SCRIPT": "Escribiendo el guion",
+                "TTS": "Grabando la narración",
+                "WORDS": "Sincronizando las palabras con la voz",
+                "AVATAR": "Grabando al profesor",
+                "HTML": "Diseñando los elementos visuales",
+                "RENDER": "Montando el vídeo",
+                "WRITE_BACK": "Terminando",
+                "AWAITING_INPUT": "Esperando datos",
+                "default": "En proceso"
+            }
+        },
+        "cancel": {
+            "button": "Cancelar generación",
+            "title": "¿Dejar de generar este vídeo?",
+            "body": "El trabajo realizado hasta ahora se descarta y los créditos no utilizados se reembolsan. Un vídeo cancelado no se puede reanudar.",
+            "confirm": "Dejar de generar",
+            "cancelling": "Deteniendo…",
+            "keep": "Seguir generando",
+            "success": "Generación de vídeo cancelada",
+            "failed": "No se pudo cancelar. Inténtalo de nuevo."
+        },
+        "ended": {
+            "failedTitle": "No se pudo generar este vídeo",
+            "cancelledTitle": "Se canceló la generación del vídeo",
+            "reason": "Motivo: {{message}}",
+            "refunded": "Se reembolsaron los créditos correspondientes.",
+            "hint": "Para intentarlo de nuevo, elimina esta diapositiva y crea un nuevo vídeo de IA."
+        },
+        "render": {
+            "button": "Renderizar MP4",
+            "idle": "Guarda este vídeo como archivo MP4 para descargarlo o compartirlo.",
+            "starting": "Iniciando el renderizado del MP4…",
+            "queued": "Esperando a que el renderizador lo recoja…",
+            "running": "Renderizando MP4… {{value}}%",
+            "progressLabel": "Progreso del renderizado del MP4",
+            "hint": "Esto puede tardar un poco. Puedes salir de esta página y volver más tarde.",
+            "ready": "MP4 listo",
+            "download": "Descargar MP4",
+            "openInNewTab": "Abrir en una pestaña nueva",
+            "failed": "Falló el renderizado del MP4.",
+            "failedReason": "Falló el renderizado del MP4: {{message}}",
+            "retry": "Intentar de nuevo",
+            "startFailed": "No se pudo iniciar el renderizado del MP4. Inténtalo de nuevo.",
+            "notReady": "Este vídeo aún no está listo para renderizarse. Inténtalo de nuevo cuando termine de generarse."
+        }
+    }
+}

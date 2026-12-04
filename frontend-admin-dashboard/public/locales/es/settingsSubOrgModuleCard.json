@@ -1,0 +1,54 @@
+{
+    "card": {
+        "description": "Controla si {{roleLabel}} puede acceder a {{term}} y, en ese caso, qué {{many}} ve. Las asignaciones hechas aquí se suman a cualquier {{one}} asignado directamente a un miembro del equipo."
+    },
+    "toggle": {
+        "title": "Activar {{term}}",
+        "description": "Actívalo para dar a este rol acceso al módulo {{term}} y a su entrada en la barra lateral."
+    },
+    "assignment": {
+        "title": "{{term}} asignados",
+        "description": "Elige qué socios de canal puede ver cada persona con este rol. Déjalo vacío para no conceder ninguno.",
+        "emptyState": "Aún no se han encontrado {{many}} para este instituto.",
+        "selectLabel": "{{many}}",
+        "searchPlaceholder": "Buscar {{many}}...",
+        "noneSelected": "Aún no hay {{many}} asignados.",
+        "chipUnresolvedTitle": "No se encontró este {{one}} (id: {{id}}); puede que se haya eliminado.",
+        "unknownOne": "{{one}} desconocido",
+        "removeAriaLabel": "Quitar {{name}}",
+        "scopeNote": "Cada solicitud de {{many}} (búsqueda, filtros, paginación y totales) se limita en el servidor a esta lista, más cualquier {{one}} asignado directamente a un miembro del equipo."
+    },
+    "permissions": {
+        "title": "Permisos",
+        "description": "Ajusta lo que este rol puede hacer con los {{term}} que puede ver.",
+        "screenOnlyTooltip": "Esto solo oculta la acción en la interfaz; el servidor no lo aplica por separado.",
+        "screenOnlyBadge": "Solo pantalla",
+        "items": {
+            "canCreate": {
+                "label": "Crear {{many}}",
+                "hint": "Permite añadir un nuevo {{one}}."
+            },
+            "canEditConfig": {
+                "label": "Editar la configuración de {{one}}",
+                "hint": "Permite cambiar los ajustes de un socio existente."
+            },
+            "canManageTeam": {
+                "label": "Gestionar el equipo",
+                "hint": "Permite añadir o quitar miembros del equipo de un {{one}}."
+            },
+            "canViewFinance": {
+                "label": "Ver finanzas",
+                "hint": "Permite ver los detalles de pagos y desembolsos."
+            },
+            "canManageFinance": {
+                "label": "Gestionar finanzas",
+                "hint": "Permite registrar pagos y desembolsos."
+            },
+            "canExport": {
+                "label": "Exportar datos",
+                "hint": "Permite exportar los datos de un {{one}}."
+            }
+        }
+    },
+    "adminNote": "Los administradores siempre ven todos los {{one}}; el acceso de este rol no se puede reducir por debajo de la visibilidad total."
+}

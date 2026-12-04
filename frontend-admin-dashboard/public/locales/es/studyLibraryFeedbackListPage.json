@@ -1,0 +1,67 @@
+{
+    "unknown": "Desconocido",
+    "loading": "Cargando…",
+    "exporting": "Exportando…",
+    "exportCsv": "Exportar CSV",
+    "header": {
+        "title": "Opiniones de clases en vivo",
+        "description": "Revisa las opiniones de los estudiantes de todas las clases en vivo, filtradas por lote, asignatura y fecha."
+    },
+    "columns": {
+        "learner": "Estudiante",
+        "liveClass": "Clase en vivo",
+        "subject": "Asignatura",
+        "date": "Fecha",
+        "batch": "Lote",
+        "submitted": "Enviado",
+        "rating": "Valoración",
+        "feedback": "Opinión"
+    },
+    "filters": {
+        "searchPlaceholder": "Buscar por estudiante o título de la clase…",
+        "clearSearchAriaLabel": "Borrar búsqueda",
+        "batch": "Lote",
+        "subject": "Asignatura",
+        "ratingsBelow": "Valoraciones inferiores a",
+        "anyRating": "Cualquiera",
+        "noBatches": "No hay lotes",
+        "noSubjects": "No hay asignaturas",
+        "clearAll": "Borrar todo"
+    },
+    "summary": {
+        "totalResponses": "Total de respuestas",
+        "avgRating": "Valoración media",
+        "lowRatings": "Valoraciones bajas",
+        "ratedBelow3": "valoradas por debajo de 3"
+    },
+    "viewMode": {
+        "detailed": "Detallada",
+        "simple": "Simple"
+    },
+    "states": {
+        "loadError": "No se pudieron cargar las opiniones. Inténtalo de nuevo.",
+        "emptyTitle": "No se encontraron opiniones",
+        "emptyDescription": "Ningún estudiante envió opiniones para el lote, la asignatura y el intervalo de fechas seleccionados."
+    },
+    "toast": {
+        "noFeedbackToExport": "No hay opiniones para exportar con los filtros actuales.",
+        "exported_one": "Se exportó {{count}} respuesta de opinión.",
+        "exported_many": "Se exportaron {{count}} respuestas de opinión.",
+        "exported_other": "Se exportaron {{count}} respuestas de opinión.",
+        "exportCapped": "La exportación se limitó: acota los filtros para exportar las filas restantes.",
+        "exportFailed": "No se pudieron exportar las opiniones. Inténtalo de nuevo."
+    },
+    "csv": {
+        "learner": "Estudiante",
+        "batch": "Lote",
+        "rating": "Valoración",
+        "feedback": "Opinión",
+        "submitted": "Enviado",
+        "email": "Correo electrónico",
+        "mobile": "Móvil",
+        "liveClass": "Clase en vivo",
+        "subject": "Asignatura",
+        "meetingDate": "Fecha de la reunión",
+        "submittedAt": "Enviado el"
+    }
+}

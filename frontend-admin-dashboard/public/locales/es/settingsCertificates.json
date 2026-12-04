@@ -1,0 +1,151 @@
+{
+    "fields": {
+        "studentName": "Nombre del estudiante",
+        "instituteName": "Nombre del instituto",
+        "instituteLogo": "Logotipo del instituto",
+        "courseName": "Nombre del curso",
+        "packageName": "Nombre del paquete",
+        "packageLevel": "Nivel del paquete",
+        "sessionName": "Nombre de la sesión",
+        "completionDate": "Fecha de finalización",
+        "completionPercentage": "% de finalización",
+        "scorePercentage": "% de puntuación",
+        "scoreMarks": "Calificación (obtenida/total)",
+        "marksObtained": "Calificación obtenida",
+        "totalMarks": "Calificación total",
+        "dateOfCompletion": "Fecha de finalización",
+        "certificateId": "ID del certificado",
+        "certificateQr": "Código QR",
+        "certificateBarcode": "Código de barras",
+        "certificateShortCode": "Código de verificación",
+        "enrollmentNumber": "Número de matrícula",
+        "email": "Correo electrónico",
+        "mobileNumber": "Número de móvil",
+        "themeColor": "Color del tema"
+    },
+    "dragChip": {
+        "title": "Arrastra a la plantilla para colocar {{field}}"
+    },
+    "customFields": {
+        "sectionLabel": "Tus propios campos",
+        "addField": "Añadir campo",
+        "description": "Para todo lo que los campos integrados no cubren: una calificación, el cargo de un firmante, una línea de acreditación. Cada uno se convierte en una ficha que puedes arrastrar al diseño, donde quieras.",
+        "empty": "Aún no hay campos personalizados.",
+        "fieldNameLabel": "Nombre del campo",
+        "fieldNamePlaceholder": "Calificación",
+        "valueSourceLabel": "De dónde viene el valor",
+        "valueSourceStatic": "El mismo texto en todos los certificados",
+        "valueSourceCustom": "La respuesta del propio estudiante",
+        "learnerKeyLabel": "Clave del campo personalizado del estudiante",
+        "textToPrintLabel": "Texto a imprimir",
+        "textToPrintPlaceholder": "Director de estudios",
+        "fallbackLabel": "Si el estudiante no tiene respuesta",
+        "removeField": "Quitar {{name}}",
+        "fieldFallback": "campo",
+        "placedAsPrefix": "Colocado en el certificado como",
+        "duplicateWarning": "Dos campos comparten este nombre: solo se usará el primero.",
+        "needsName": "Dale un nombre a este campo para poder colocarlo.",
+        "learnerValuePlaceholder": "valor del estudiante"
+    },
+    "page": {
+        "title": "Configuración de certificados",
+        "description": "Diseña el certificado, decide cómo se numera y codifica, y configura la página a la que se llega al escanearlo.",
+        "saveChanges": "Guardar cambios"
+    },
+    "warnings": {
+        "logoNotSet": "El logotipo del instituto no está definido: sube uno en Panel → Editar perfil del instituto para que aparezca en los certificados emitidos y en la barra de navegación.",
+        "themeNotSetPart1": "El color del tema del instituto no está definido: los bordes vinculados a",
+        "themeNotSetPart2": "usarán por defecto"
+    },
+    "autoIssue": {
+        "heading": "Emisión automática de certificados",
+        "description": "Si está activada, los estudiantes reciben un certificado en cuanto su avance en el curso supera el umbral indicado abajo.",
+        "thresholdLabel": "Umbral de finalización (%)",
+        "thresholdHint": "Los estudiantes reciben un certificado cuando su avance en el curso supera este valor. Por defecto 80; el servidor lo vuelve a comprobar al emitir."
+    },
+    "settingsTabs": {
+        "design": "Diseño",
+        "numbering": "Numeración y códigos",
+        "verification": "Página de verificación"
+    },
+    "numbering": {
+        "badgeTypeLabel": "Código escaneable en el certificado",
+        "qrOption": "Código QR (por defecto)",
+        "barcodeOption": "Código de barras (Code 128)",
+        "badgeHintPart1": "Se estampa junto al número del certificado, abajo a la derecha; el diseño de abajo muestra exactamente dónde. Para colocarlo tú mismo, arrastra esa insignia o arrastra el campo",
+        "badgeHintSlash": "/",
+        "badgeHintPart2": "al diseño. Lo mismo ocurre con el número: dondequiera que coloques",
+        "badgeHintPart3": ", deja de estamparse automáticamente, así nunca aparecen dos de cada uno.",
+        "barcodeContentLabel": "Qué codifica el código de barras",
+        "barcodeNumberOption": "Solo el número del certificado (por defecto)",
+        "barcodeVerificationOption": "Código de verificación: cualquiera puede escanearlo para comprobar el certificado",
+        "barcodeVerificationHintPart1": "Al escanear el código de barras se obtiene un código que verifica el certificado en tu página de verificación. Contiene aproximadamente el doble de datos que el número solo, por lo que debe tener al menos",
+        "barcodeVerificationHintPart2": "de ancho para poder escanearse desde una página impresa; el diseño de abajo te avisa si es demasiado estrecho.",
+        "barcodeNumberHint": "Al escanear se obtiene el número del certificado como texto. Eso identifica el certificado pero no demuestra nada, porque el número por sí solo no es una credencial. Cambia al código de verificación para que el escaneo del código de barras verifique de verdad.",
+        "autoStampHeading": "Sello automático",
+        "autoStampDescription": "Se imprime abajo a la derecha en los certificados cuyo diseño no los coloca por sí mismo. Un campo que coloques en el diseño siempre prevalece sobre el sello.",
+        "stampCodeLabel": "Estampar el {{code}}",
+        "barcodeWord": "código de barras",
+        "qrCodeWord": "código QR",
+        "stampCodeOnHint": "Cada certificado lleva un código escaneable.",
+        "stampCodeOffHint": "Desactivado: los certificados sin código propio no se pueden verificar mediante escaneo.",
+        "stampNumberLabel": "Estampar el número del certificado",
+        "stampNumberOnHint": "Cada certificado muestra su número en algún lugar.",
+        "stampNumberOffHint": "Desactivado: el número se sigue asignando y se sigue verificando, simplemente no se imprime a menos que tu diseño lo coloque."
+    },
+    "verification": {
+        "multiPageWarning": "Ese PDF tiene {{count}} páginas: solo la primera se convierte en el documento.",
+        "pdfReadError": "No se pudo leer ese PDF."
+    },
+    "design": {
+        "pageFieldsHeading": "Página y campos",
+        "pageFieldsDescription": "El tamaño al que se imprime el certificado y los valores propios que quieras colocar en él.",
+        "pageSizeLabel": "Tamaño de página",
+        "a4Landscape": "A4 horizontal",
+        "a4Portrait": "A4 vertical",
+        "a3Landscape": "A3 horizontal",
+        "a3Portrait": "A3 vertical",
+        "customSize": "Personalizado",
+        "widthLabel": "Ancho (mm)",
+        "heightLabel": "Alto (mm)",
+        "generatorHeading": "Diseño de plantilla y generación de certificados",
+        "generatorDescription": "Sube una plantilla y anótala con campos de datos del estudiante",
+        "editorModeVisual": "Visual",
+        "editorModeHtml": "HTML",
+        "downloadTemplate": "Descargar plantilla",
+        "downloadError": "No se pudo descargar la vista previa de la plantilla.",
+        "viewUpload": "Subir",
+        "viewDesign": "Diseño",
+        "viewPreview": "Vista previa",
+        "notDefaultWarningPart1": "Estás editando",
+        "thisTemplateFallback": "esta plantilla",
+        "notDefaultWarningPart2": ". Los estudiantes siguen recibiendo",
+        "defaultTemplateFallback": "la plantilla predeterminada",
+        "notDefaultWarningPart3": ". Usa",
+        "makeDefaultLabel": "Establecer como predeterminada",
+        "notDefaultWarningPart4": "en una tarjeta de arriba para cambiarlo.",
+        "dragAFieldLabel": "Arrastra un campo",
+        "fieldsPlaced_one": "{{count}} campo colocado",
+        "fieldsPlaced_many": "{{count}} campos colocados",
+        "fieldsPlaced_other": "{{count}} campos colocados"
+    },
+    "htmlEditor": {
+        "insertToken": "Insertar un token",
+        "resetToDefault": "Restablecer valores por defecto",
+        "insertTokenTitle": "Insertar {{token}} en el cursor",
+        "textareaPlaceholder": "<!-- Pega o escribe el HTML de tu certificado. Usa las fichas de token de arriba para insertar campos dinámicos como {{token}}. -->",
+        "livePreview": "Vista previa en vivo (datos de ejemplo)"
+    },
+    "preview": {
+        "zoomOut": "Alejar",
+        "zoomIn": "Acercar",
+        "fitToScreen": "Ajustar a la pantalla",
+        "htmlIframeTitle": "Vista previa del certificado HTML",
+        "iframeTitle": "Vista previa del certificado",
+        "longNamesLabel": "Vista previa con nombres largos"
+    },
+    "save": {
+        "success": "¡La configuración de certificados se guardó correctamente!",
+        "error": "No se pudo guardar la configuración de certificados. Inténtalo de nuevo."
+    }
+}

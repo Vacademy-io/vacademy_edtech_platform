@@ -1,0 +1,22 @@
+{
+    "timestampLabel": "Marca de tiempo: {{time}}",
+    "correctBadge": "Correcta",
+    "questionsList": {
+        "timeStampLine": "{{index}}. Marca de tiempo - {{time}}"
+    },
+    "deleteDialog": {
+        "title": "Eliminar pregunta",
+        "confirmMessage": "¿Seguro que quieres eliminar esta pregunta?",
+        "description": "Esto elimina permanentemente la pregunta de esta marca de tiempo y no se puede deshacer.",
+        "cancel": "Cancelar",
+        "delete": "Eliminar"
+    },
+    "toasts": {
+        "questionDeleted": "Pregunta eliminada",
+        "videoJumpedTo": "El vídeo saltó a {{time}}"
+    },
+    "errors": {
+        "deleteQuestionFailed": "Error al eliminar la pregunta",
+        "seekFailed": "Error al desplazarse en el vídeo"
+    }
+}

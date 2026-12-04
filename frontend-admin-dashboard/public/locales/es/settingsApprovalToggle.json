@@ -1,0 +1,12 @@
+{
+    "label": {
+        "part1": "Inscribir",
+        "part2": "tras la aprobación"
+    },
+    "message": {
+        "approvalDisabled": "La aprobación está desactivada porque ya tiene un plan gratuito con aprobación. Este plan se creará sin aprobación.",
+        "approvalRequired": "La aprobación es obligatoria porque ya tiene un plan gratuito sin aprobación. Este plan se creará con aprobación.",
+        "editingRequiresApproval": "{{learners}} que se inscriban en este plan esperan en Solicitudes de inscripción hasta que un administrador los apruebe.",
+        "editingNoApproval": "{{learners}} que se inscriban en este plan se activan de inmediato, sin paso de aprobación."
+    }
+}

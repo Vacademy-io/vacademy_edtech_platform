@@ -1,0 +1,69 @@
+{
+    "title": "Admisiones",
+    "empty": "No hay admisiones en este período.",
+    "students": {
+        "title": "Alumnos",
+        "hint": "Consulta todas las admisiones de este período con los datos del alumno, cursos, tarifas, pagado y pendiente. Un paquete de cursos es una fila.",
+        "show": "Mostrar alumnos",
+        "showMore": "Mostrar más ({{shown}} de {{total}})",
+        "truncated": "Mostrando las últimas {{count}} admisiones. Acota el rango de fechas para ver el resto.",
+        "courseCount": "{{count}} cursos",
+        "column": {
+            "student": "Alumno",
+            "phone": "Teléfono",
+            "email": "Correo electrónico",
+            "admissionDate": "Fecha de admisión",
+            "courses": "Cursos",
+            "courseCount": "N.º de cursos",
+            "mainCourse": "Curso principal"
+        }
+    },
+    "column": {
+        "admissions": "Admisiones",
+        "fees": "Tarifas",
+        "paid": "Pagado",
+        "due": "Pendiente",
+        "share": "% del total",
+        "month": "Mes",
+        "source": "Origen",
+        "courseTag": "Grupo de cursos",
+        "course": "Curso",
+        "counsellor": "Asesor",
+        "total": "Total"
+    },
+    "kpi": {
+        "multiCourse_one": "{{count}} alumno se unió a más de un curso",
+        "multiCourse_many": "{{count}} alumnos se unieron a más de un curso",
+        "multiCourse_other": "{{count}} alumnos se unieron a más de un curso",
+        "feesSub": "Planes de tarifas de estas admisiones, después del descuento",
+        "collected": "Cobrado",
+        "collectedSub": "Pagado como proporción de las tarifas",
+        "avgFee": "Tarifa promedio por admisión"
+    },
+    "sections": {
+        "byMonth": "Admisiones por mes",
+        "bySource": "Admisiones por origen",
+        "byCourseTag": "Admisiones por grupo de cursos",
+        "byCourse": "Admisiones por curso",
+        "byCounsellor": "Admisiones por asesor",
+        "byField": "Admisiones por {{field}}",
+        "byFieldUnset": "Admisiones por sucursal"
+    },
+    "labels": {
+        "noTag": "Sin grupo",
+        "noEnquiry": "Sin consulta",
+        "unassigned": "Sin asignar",
+        "notSet": "Sin definir"
+    },
+    "footnotes": {
+        "mainCourse": "Un alumno que se unió a varios cursos a la vez se cuenta una sola vez, en el curso cuyo grupo aparece primero en Configuración → Informes → Orden de grupos de cursos (si no, en el curso en el que se inscribió primero). Los grupos de cursos son etiquetas de curso.",
+        "fieldHint": "Elige el campo por el que desglosar las admisiones (por ejemplo, Sucursal) en Configuración → Informes → Campo de admisiones.",
+        "definitions": "Una admisión es un alumno inscrito en un mes del período seleccionado. Las tarifas son sus planes de tarifas de esas inscripciones (sin cuotas canceladas, anuladas ni condonadas); pagado es lo cobrado hasta ahora; pendiente es tarifas menos pagado."
+    },
+    "drill": {
+        "rowTitle": "Ver solo las admisiones de {{name}}",
+        "banner": "Mostrando solo las admisiones de {{name}}",
+        "bannerNoName": "Mostrando las admisiones de un asesor",
+        "showAll": "Mostrar todos los asesores"
+    }
+}

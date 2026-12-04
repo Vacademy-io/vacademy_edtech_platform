@@ -1,0 +1,20 @@
+{
+    "recipe": {
+        "setUpButton": "Configurar",
+        "modeScheduled": "Se ejecuta según un calendario",
+        "modeTriggered": "Se ejecuta automáticamente al activarse"
+    },
+    "turnOffDialog": {
+        "title": "¿Desactivar la automatización?",
+        "descriptionPart1": "Esto detiene ",
+        "descriptionPart2": ". Los correos programados o basados en eventos configurados por esta automatización dejarán de enviarse. Puedes volver a activarla en cualquier momento.",
+        "cancel": "Cancelar",
+        "turningOff": "Desactivando…",
+        "turnOff": "Desactivar"
+    },
+    "toasts": {
+        "turnedOff": "Automatización desactivada.",
+        "turnOffFailed": "No se pudo desactivar: {{message}}",
+        "unknownError": "Error desconocido"
+    }
+}

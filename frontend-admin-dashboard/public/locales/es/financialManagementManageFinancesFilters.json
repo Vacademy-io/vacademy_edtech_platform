@@ -1,0 +1,13 @@
+{
+    "searchPlaceholder": "Buscar por nombre o teléfono...",
+    "feeType": "Tipo de cuota",
+    "noCentre": "Sin {{term}}",
+    "clearAll": "Borrar todo",
+    "status": {
+        "label": "Estado",
+        "paid": "Pagado",
+        "partial": "Parcial",
+        "pending": "Pendiente",
+        "overdue": "Vencido"
+    }
+}

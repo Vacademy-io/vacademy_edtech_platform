@@ -1,0 +1,20 @@
+{
+    "toasts": {
+        "questionDeleted": "Pregunta eliminada",
+        "questionDeleteFailed": "No se pudo eliminar la pregunta"
+    },
+    "labels": {
+        "timestamp": "Marca de tiempo: {{time}}",
+        "timeStampIndexed": "{{index}}. Marca de tiempo - {{time}}",
+        "correct": "Correcta"
+    },
+    "deleteDialog": {
+        "title": "Eliminar pregunta",
+        "confirmMessage": "¿Seguro que quieres eliminar esta pregunta?",
+        "description": "Esto elimina de forma permanente la pregunta de esta marca de tiempo y no se puede deshacer."
+    },
+    "actions": {
+        "cancel": "Cancelar",
+        "delete": "Eliminar"
+    }
+}

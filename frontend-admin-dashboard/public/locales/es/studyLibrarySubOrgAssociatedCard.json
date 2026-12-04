@@ -1,0 +1,11 @@
+{
+    "cardTitle": "Suborganización",
+    "loading": "Cargando…",
+    "fieldLabel": "Suborganización asociada",
+    "description": "Si está activado, al inscribir a un estudiante en este curso se crea una suborganización para él. Se aplica a todos los lotes de este curso.",
+    "toast": {
+        "enabled": "Asociación de suborganización activada",
+        "disabled": "Asociación de suborganización desactivada",
+        "updateFailed": "Error al actualizar la asociación de suborganización"
+    }
+}

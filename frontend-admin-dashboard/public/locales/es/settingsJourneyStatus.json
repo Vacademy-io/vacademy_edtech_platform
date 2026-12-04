@@ -1,0 +1,94 @@
+{
+    "title": "Estado del recorrido",
+    "description": "En qué punto se encuentra cada estudiante en cada grupo: aprendiendo, en pausa, en riesgo, suspendido. Se muestra en la lista de estudiantes y en el perfil del estudiante. Solo es un estado: no se envía nada a los estudiantes.",
+    "loadFailed": "No se pudo cargar esta configuración.",
+    "retry": "Reintentar",
+    "toggleLabel": "Usar estado del recorrido",
+    "statuses": {
+        "title": "Estados",
+        "hint": "Cambie el nombre, el color y el orden de los estados. Cada uno conserva su clave, así que cambiar un nombre nunca pierde datos.",
+        "label": "Nombre del estado",
+        "kind": "Tipo",
+        "color": "Color de {{label}}",
+        "up": "Subir",
+        "down": "Bajar",
+        "remove": "Eliminar estado",
+        "newPlaceholder": "Nombre del nuevo estado",
+        "add": "Añadir estado",
+        "duplicate": "Ya existe un estado con este nombre.",
+        "kindsHint": "El tipo determina cómo se comporta un estado: la comprobación En riesgo solo mueve a estudiantes con un estado Activo y nunca toca un estado de pausa, detenido o de reingreso."
+    },
+    "kinds": {
+        "ACTIVE": "Activo (aprendiendo)",
+        "BREAK": "Pausa",
+        "RISK": "En riesgo",
+        "STOPPED": "Detenido",
+        "REENTRY": "Reingreso"
+    },
+    "rules": {
+        "title": "Con Pausas y suspensiones",
+        "default": "Estado de una nueva inscripción",
+        "defaultHint": "Todos los grupos sin un estado propio tienen este.",
+        "onPause": "Cuando empieza una pausa",
+        "onPauseHint": "Se aplica al grupo en pausa (un estado detenido se conserva).",
+        "onResume": "Cuando termina la pausa",
+        "onResumeHint": "Se aplica si el grupo sigue en un estado de pausa.",
+        "noChange": "No cambiar"
+    },
+    "risk": {
+        "title": "Comprobación En riesgo",
+        "hint": "Una vez al día, un estudiante con un estado Activo se marca como en riesgo en un grupo cuando se cumple cualquiera de las dos reglas siguientes. Ponga una regla en 0 para desactivarla.",
+        "toggle": "Ejecutar la comprobación En riesgo cada día",
+        "status": "Estado que se aplica",
+        "classes": "Clases perdidas seguidas",
+        "classesHint": "Faltó a cada una de las últimas N clases del grupo (clases en las que se tomó asistencia).",
+        "fee": "Cuota vencida (días)",
+        "feeHint": "La fecha de vencimiento de la membresía pasó hace más de esta cantidad de días.",
+        "autoReturn": "Devolverlos al estado de nueva inscripción cuando vuelvan a asistir o paguen (solo estudiantes marcados por la comprobación).",
+        "noMessages": "La comprobación solo cambia el estado. No envía correo, WhatsApp ni notificaciones."
+    },
+    "offNote": "Al desactivar esto se oculta el estado del recorrido en todas partes. Los estados guardados se conservan para cuando se vuelva a activar.",
+    "audit": "Cada cambio se registra en la línea de tiempo del estudiante con quién lo hizo, cuándo y por qué.",
+    "save": "Guardar",
+    "saving": "Guardando…",
+    "saved": "Configuración del estado del recorrido guardada.",
+    "saveFailed": "No se pudo guardar la configuración.",
+    "reentry": {
+        "title": "Reingreso",
+        "hint": "Inicie el reingreso desde el perfil del estudiante: el grupo pasa al estado de Reingreso, con una clase extra o un curso puente para ponerse al día.",
+        "autoReturn": "Volver a {{status}} después de la fecha de reingreso",
+        "noStatus": "Añada un estado de tipo Reingreso para usar el formulario de reingreso."
+    },
+    "keeps": {
+        "title": "Qué conserva cada estado",
+        "hint": "Elija qué sigue recibiendo un estudiante en cada estado. Al cambiar un estado, esto se aplica mediante Pausas y suspensiones; volver a un estado que lo conserva todo lo finaliza.",
+        "status": "Estado",
+        "fee": "Recordatorios de cuotas",
+        "class": "Recordatorios de clases",
+        "materials": "Material de estudio",
+        "recordings": "Grabaciones de clases",
+        "on": "Activado",
+        "off": "Desactivado",
+        "access": {
+            "ALL": "Todo",
+            "RECEIVED": "Solo lo ya recibido",
+            "NONE": "Nada"
+        },
+        "notSet": "Sin configurar: todos los estados lo conservan todo, como hasta ahora. Configúrelo para detener recordatorios o limitar contenido por estado.",
+        "startBlank": "Empezar con todo activado",
+        "useSuggested": "Usar reglas sugeridas",
+        "howItWorks": "Si solo se detienen los recordatorios → una suspensión de recordatorios (la facturación continúa). Si se limita algún contenido → una pausa (la facturación se pausa, las fechas se mueven al reanudar). Las pausas establecidas por el personal nunca se modifican.",
+        "turnOff": "Dejar de usar estas reglas",
+        "breaksOff": "Pausas y suspensiones está desactivado para este instituto, por lo que estas reglas no se aplican. Actívelo en Configuración → Pausas y suspensiones."
+    },
+    "longBreak": {
+        "title": "Pausas largas",
+        "hint": "Una pausa más larga que esto mueve al estudiante a otro estado en lugar del estado de pausa (por ejemplo, Suspendido después de 45 días).",
+        "days": "Pausa larga después de (días)",
+        "daysHint": "0 = desactivado. Cuenta los días planificados de la pausa, o los días transcurridos en una pausa sin fecha de fin.",
+        "status": "Estado para una pausa larga",
+        "statusHint": "Solo se mueve a estudiantes con un estado de pausa simple.",
+        "from": "Se aplica a estudiantes en",
+        "fromHint": "Solo se mueven estos estados. Una pausa que empieza en uno de ellos también cuenta."
+    }
+}

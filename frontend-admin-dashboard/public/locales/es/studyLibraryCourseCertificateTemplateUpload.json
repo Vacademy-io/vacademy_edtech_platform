@@ -1,0 +1,17 @@
+{
+    "emptyHtmlFile": "Ese archivo HTML está vacío",
+    "templateUploaded": "Plantilla de certificado del curso subida",
+    "templateUploadedDescription": "Tu HTML se mostrará tal cual para este curso.",
+    "imageUploadFailed": "No se pudo subir la imagen del certificado",
+    "designUploaded": "Diseño de certificado del curso subido",
+    "designUploadedDescription": "Los marcadores usan el diseño predeterminado: revisa la vista previa y sube un HTML si necesitas una ubicación exacta.",
+    "processFailed": "No se pudo procesar ese archivo",
+    "usesOwnDesign": "Este curso usa su propio diseño de certificado.",
+    "hidePreview": "Ocultar vista previa",
+    "preview": "Vista previa",
+    "previewIframeTitle": "Vista previa del certificado del curso",
+    "inheritingTemplate": "Heredando la plantilla de certificado del instituto.",
+    "uploading": "Subiendo…",
+    "uploadCustomCertificate": "Subir certificado personalizado",
+    "helperText": "Un PNG o JPG se convierte en el fondo del certificado con los marcadores estándar colocados encima. Sube un archivo .html si necesitas control exacto: se muestra tal cual. Al quitarlo, se vuelve a la plantilla del instituto."
+}

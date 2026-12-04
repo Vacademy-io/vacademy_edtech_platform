@@ -1,0 +1,24 @@
+{
+    "toast": {
+        "removeSuccess": "Profesor quitado de este lote",
+        "removeFailed": "Error al quitar al profesor."
+    },
+    "table": {
+        "name": "Nombre",
+        "status": "Estado",
+        "active": "Activo",
+        "actions": "Acciones"
+    },
+    "removeFromBatchTitle": "Quitar de este lote",
+    "dialog": {
+        "title": "Quitar profesor",
+        "description": "¿Quitar a <strong>{{name}}</strong> de este lote? Ya no tendrá acceso para impartir clases aquí.",
+        "cancel": "Cancelar",
+        "removing": "Quitando...",
+        "remove": "Quitar"
+    },
+    "errors": {
+        "forbidden": "No tienes permiso para cargar los profesores de este lote.",
+        "loadFailed": "Error al cargar los profesores"
+    }
+}

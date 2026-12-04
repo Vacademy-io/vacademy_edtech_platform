@@ -1,0 +1,27 @@
+{
+    "toast": {
+        "originalVideoDataNotFound": "No se encontraron los datos del vídeo original",
+        "currentSlideNotFound": "No se encontró la diapositiva actual",
+        "originalVideoSlideDataNotFound": "No se encontraron los datos de la diapositiva de vídeo original",
+        "convertSuccess": "¡Se convirtió de nuevo en diapositiva de vídeo correctamente!",
+        "convertFailed": "No se pudo convertir de nuevo en diapositiva de vídeo"
+    },
+    "trigger": {
+        "removeSplitScreen": "Quitar pantalla dividida"
+    },
+    "dialog": {
+        "title": "Salir del modo de pantalla dividida",
+        "subtitle": "Convertir de nuevo en una diapositiva de vídeo normal",
+        "warningTitle": "Aviso de pérdida de datos",
+        "warningBody": "Al salir del modo de pantalla dividida se quitará el contenido interactivo y esta diapositiva volverá a ser una diapositiva de vídeo normal. Se restaurará el vídeo original.",
+        "originalVideo": "Vídeo original",
+        "titleLabel": "Título:",
+        "descriptionLabel": "Descripción:",
+        "untitled": "Sin título"
+    },
+    "actions": {
+        "cancel": "Cancelar",
+        "converting": "Convirtiendo...",
+        "convertToVideo": "Convertir en vídeo"
+    }
+}

@@ -1,0 +1,11 @@
+{
+    "presets": {
+        "today": "Hoy",
+        "week": "7 días",
+        "fortnight": "15 días",
+        "month": "30 días"
+    },
+    "custom": "Personalizado",
+    "startDate": "Fecha de inicio",
+    "endDate": "Fecha de fin"
+}

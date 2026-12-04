@@ -1,0 +1,15 @@
+{
+    "dialog": {
+        "title": "Rechazar solicitud",
+        "confirmText": "¿Seguro que quieres rechazar la solicitud de {{name}}?",
+        "emailNotice": "Esto rechazará la solicitud de los alumnos seleccionados por correo electrónico."
+    },
+    "buttons": {
+        "cancel": "Cancelar",
+        "decline": "Rechazar solicitud"
+    },
+    "toasts": {
+        "declineSuccess": "Solicitud rechazada correctamente",
+        "declineFailed": "No se pudo rechazar la solicitud"
+    }
+}

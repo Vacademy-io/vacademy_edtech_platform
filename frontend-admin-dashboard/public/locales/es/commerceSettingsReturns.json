@@ -1,0 +1,53 @@
+{
+    "description": "Cuánto tiempo tienen los compradores para devolver un artículo, los motivos que acepta la tienda y quién paga el envío de la devolución.",
+    "title": "Política de devoluciones",
+    "cardDescription": "Las devoluciones en línea y en caja se comprueban con estas reglas. Una regla que no se cumple muestra una advertencia; un gerente aún puede aceptar la devolución con un motivo por escrito.",
+    "readOnly": "Puedes ver la política de devoluciones. La modifica un gerente de tienda.",
+    "window": {
+        "label": "Plazo de devolución (días tras la entrega)",
+        "hint": "Un número entero de 0 a {{max}}. 0 significa que la tienda no acepta devoluciones.",
+        "noReturns": "0 días: esta tienda no acepta devoluciones. Todas las devoluciones mostrarán una advertencia."
+    },
+    "photo": {
+        "label": "Se necesita foto del artículo",
+        "hint": "Una devolución sin foto muestra una advertencia."
+    },
+    "reasons": {
+        "label": "Motivos que acepta la tienda",
+        "hint": "Una devolución con cualquier otro motivo muestra una advertencia.",
+        "options": {
+            "DEFECTIVE": "Defectuoso",
+            "WRONG_ITEM": "Artículo equivocado",
+            "DAMAGED_IN_TRANSIT": "Dañado en el transporte",
+            "SIZE": "Talla",
+            "CHANGED_MIND": "Cambio de opinión",
+            "OTHER": "Otro"
+        }
+    },
+    "shipping": {
+        "label": "Quién paga el envío de la devolución",
+        "options": {
+            "SELLER": "Paga la tienda",
+            "BUYER": "Paga el comprador"
+        }
+    },
+    "policyText": {
+        "hi": "Texto de la política (hindi)",
+        "en": "Texto de la política (inglés)",
+        "counter": "{{count}} / {{max}} caracteres"
+    },
+    "notes": {
+        "collectionWins": "El plazo de devolución propio de una colección prevalece sobre este (se aplica el más corto).",
+        "policyTextUse": "Este texto es para el personal y los mensajes; la página de política de la tienda se edita en Gestionar páginas.",
+        "warningsOnly": "Las devoluciones ya creadas conservan las advertencias que recibieron."
+    },
+    "errors": {
+        "windowDays": "Escribe un número entero de días de 0 a {{max}}.",
+        "reasons": "Elige al menos un motivo o establece el plazo en 0 días.",
+        "textTooLong": "Limita el texto a {{max}} caracteres."
+    },
+    "appliesFromNow": "Se aplica a partir de ahora a las devoluciones nuevas.",
+    "saved": "Política de devoluciones guardada",
+    "conflict": "Otra persona cambió esta configuración. Recarga para ver sus valores y luego vuelve a hacer tu cambio.",
+    "reload": "Recargar"
+}

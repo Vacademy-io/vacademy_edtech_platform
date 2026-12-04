@@ -1,0 +1,28 @@
+{
+    "loading": "Cargando configuración del formulario…",
+    "header": {
+        "title": "Valores predeterminados del formulario de audiencia",
+        "description": "La pantalla de agradecimiento con la que empieza cada nueva lista de audiencia. Cada campaña puede modificarla al crearse o editarse; los cambios aquí solo afectan a las campañas creadas a partir de ahora."
+    },
+    "toasts": {
+        "saved": "Configuración del formulario guardada",
+        "saveFailed": "No se pudo guardar la configuración del formulario"
+    },
+    "actions": {
+        "restoreDefaults": "Restaurar valores predeterminados",
+        "saving": "Guardando…",
+        "saveChanges": "Guardar cambios"
+    },
+    "formAppearance": {
+        "title": "Apariencia del formulario",
+        "description": "Avanzado. Permite que cada campaña cambie el estilo de su formulario público de respuesta: diseño, colores, textos y HTML/CSS personalizado.",
+        "toggleLabel": "Permitir que las campañas cambien el estilo de su formulario",
+        "toggleHelp": "Desactivado: todas las campañas usan el diseño de formulario estándar. Activado: aparece una tarjeta de Apariencia del formulario al crear o editar una campaña."
+    },
+    "shortLinks": {
+        "title": "Enlaces cortos",
+        "description": "Ofrece una dirección corta y fácil de compartir junto al enlace completo del formulario, para mensajes, impresos y cualquier lugar donde la URL larga resulte incómoda. Los institutos con su propio dominio corto lo obtienen en ese dominio.",
+        "toggleLabel": "Ofrecer enlaces cortos al compartir una campaña",
+        "toggleHelp": "Activado: las tarjetas de campaña, el menú ⋮ y el diálogo de código QR para compartir ofrecen un enlace corto. Desactivado: solo se muestra la dirección completa del formulario. Los enlaces ya creados siguen funcionando en ambos casos."
+    }
+}

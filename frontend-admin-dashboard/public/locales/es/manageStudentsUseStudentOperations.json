@@ -1,0 +1,12 @@
+{
+    "success": "Correcto",
+    "error": "Error",
+    "updateBatchSuccess": "Lote actualizado correctamente",
+    "updateBatchError": "No se pudo actualizar el lote. Inténtalo de nuevo.",
+    "extendSessionSuccess": "Sesión ampliada correctamente",
+    "extendSessionError": "No se pudo ampliar la sesión. Inténtalo de nuevo.",
+    "terminateStudentSuccess": "Registro del estudiante terminado correctamente",
+    "terminateStudentError": "No se pudo terminar el registro. Inténtalo de nuevo.",
+    "deleteStudentSuccess": "Estudiante eliminado correctamente",
+    "deleteStudentError": "No se pudo eliminar al estudiante. Inténtalo de nuevo."
+}

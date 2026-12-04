@@ -1,0 +1,19 @@
+{
+    "title": {
+        "generated": "Clave de API generada",
+        "create": "Crear nueva clave de API"
+    },
+    "description": {
+        "generated": "Copia tu clave de API ahora. ¡No podrás volver a verla!",
+        "create": "Ponle un nombre a tu clave de API para identificarla más adelante."
+    },
+    "keyNameLabel": "Nombre de la clave",
+    "keyNamePlaceholder": "p. ej., Clave de producción, Clave de desarrollo",
+    "cancelButton": "Cancelar",
+    "generatingButton": "Generando...",
+    "generateButton": "Generar clave",
+    "saveKeyWarningTitle": "⚠️ ¡Guarda esta clave ahora!",
+    "saveKeyWarningDescription": "Esta es la única vez que verás la clave completa. Guárdala de forma segura.",
+    "yourApiKeyLabel": "Tu clave de API",
+    "doneButton": "Listo"
+}

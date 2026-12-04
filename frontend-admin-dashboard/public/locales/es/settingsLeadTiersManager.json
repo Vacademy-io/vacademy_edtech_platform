@@ -1,0 +1,38 @@
+{
+    "title": "Niveles de {{tier}}",
+    "description": "Cómo se clasifican los leads (Caliente / Tibio / Frío por defecto). Cambie el nombre, el color y el orden, o añada los suyos, p. ej. Muy frío → Súper caliente. Asigne a un nivel una \"puntuación desde\" y los leads caerán en él automáticamente según su puntuación (gana la banda coincidente más alta); déjelo en blanco para un nivel que los orientadores establecen a mano. Los niveles predeterminados se pueden editar pero no eliminar.",
+    "loading": "Cargando niveles…",
+    "empty": "Aún no hay niveles. Añada abajo su primer nivel.",
+    "preview": {
+        "fromScore": "· desde {{score}}",
+        "manual": "· manual"
+    },
+    "row": {
+        "changeColorTitle": "Cambiar color",
+        "colorAriaLabel": "Color de {{name}}",
+        "tierFallback": "nivel",
+        "namePlaceholder": "Nombre del nivel (p. ej. Súper caliente)",
+        "fromScore": "desde puntuación",
+        "fromScoreAriaLabel": "Puntuación mínima para {{name}}",
+        "manualPlaceholder": "manual",
+        "moveUp": "Subir",
+        "moveDown": "Bajar",
+        "systemDefaultTitle": "Nivel predeterminado: se puede renombrar, cambiar de color o cambiar de banda",
+        "systemDefaultBadge": "Predeterminado",
+        "deleteAriaLabel": "Eliminar {{name}}",
+        "saveBeforeDelete": "Guarde sus cambios antes de eliminar un nivel"
+    },
+    "addTier": "Añadir nivel de {{tier}}",
+    "footer": {
+        "hintBanded": "Orden de arriba abajo = de más a menos importante. El nivel de un lead sigue su puntuación a menos que se establezca a mano.",
+        "hintManual": "No hay bandas de puntuación: los niveles se asignan solo a mano.",
+        "saving": "Guardando…",
+        "save": "Guardar niveles"
+    },
+    "toasts": {
+        "saveSuccess": "Niveles guardados",
+        "saveError": "No se pudieron guardar los niveles",
+        "deleteSuccess": "{{name}} eliminado",
+        "deleteError": "No se pudo eliminar el nivel"
+    }
+}

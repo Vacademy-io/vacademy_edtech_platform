@@ -1,0 +1,888 @@
+{
+    "common": {
+        "vsPrevious": "Comparado con el período anterior de la misma duración",
+        "scopeCaption": "Los totales incluyen todos los leads que puedes ver. La tabla de abajo sigue tus filtros.",
+        "days_one": "{{count}} día",
+        "days_many": "{{count}} d",
+        "days_other": "{{count}} d"
+    },
+    "recentLeads": {
+        "stats": {
+            "newLeads": "Leads nuevos · 30 días",
+            "newLeadsDetail": "frente a los 30 días anteriores",
+            "converted": "Convertidos · 30 días",
+            "convertedDetail": "{{rate}} de los leads nuevos",
+            "firstResponse": "Primera respuesta (mediana)",
+            "firstResponseDetail": "{{share}} de los leads nuevos contactados"
+        },
+        "views": {
+            "all": "Todos los leads",
+            "active": "Activos",
+            "newToday": "Nuevos hoy",
+            "unassigned": "Sin asignar",
+            "overdue": "Seguimiento vencido",
+            "converted": "Convertidos"
+        },
+        "viewsCaption": "Los totales incluyen todos los leads que puedes ver. Haz clic en una tarjeta para abrir la lista con ese filtro."
+    },
+    "leadListLeads": {
+        "caption": "Totales de esta lista, entre los leads que puedes ver en ella."
+    },
+    "leadList": {
+        "dueToday": "{{total}} más para hoy",
+        "unassignedDetail": "leads sin orientador todavía",
+        "insights": {
+            "best": {
+                "title": "{{name}} es la que mejor convierte",
+                "text": "{{rate}} de sus {{total}} leads se inscribieron en los últimos 30 días."
+            },
+            "busiest": {
+                "title": "{{name}} es la lista con más actividad",
+                "text": "{{total}} leads nuevos en 30 días, {{share}} contactados hasta ahora."
+            },
+            "cold": {
+                "title": "{{name}} no tiene conversiones",
+                "text": "{{total}} leads en 30 días y ninguno se ha inscrito aún: conviene revisar el guion de seguimiento."
+            },
+            "unassigned": {
+                "title": "{{total}} leads no tienen orientador",
+                "text": "Nadie los llamará hasta que se asignen. Ábrelos para asignarlos."
+            }
+        },
+        "card": {
+            "leads": "Leads",
+            "newToday": "Nuevos hoy",
+            "unassigned": "Sin asignar",
+            "overdue": "Vencidos",
+            "converted": "Convertidos"
+        }
+    },
+    "followUps": {
+        "insights": {
+            "worst": {
+                "title": "{{name}} tiene {{total}} vencidos",
+                "text": "El mayor número de vencidos del equipo. Filtra abajo por este orientador o reasigna."
+            },
+            "closed": {
+                "title": "{{total}} cerrados hoy",
+                "text": "Aún quedan {{total}} para hoy."
+            },
+            "upcoming": {
+                "title": "{{total}} próximos",
+                "text": "Programados después de hoy: planifica la semana."
+            }
+        },
+        "byCounsellor": {
+            "title": "Vencidos por orientador",
+            "subtitle": "Leads con seguimiento vencido, por responsable"
+        },
+        "agenda": {
+            "tab": "Agenda",
+            "overdue": "Vencidos",
+            "today": "Hoy",
+            "tomorrow": "Mañana",
+            "noDate": "Sin hora de vencimiento"
+        },
+        "legend": {
+            "upcoming": "Próximos"
+        }
+    },
+    "leadBoard": {
+        "total": "{{total}} leads en el tablero",
+        "biggest": "La mayoría de los leads está en {{name}} ({{share}})",
+        "caption": "Suma las columnas de abajo, con tus filtros.",
+        "scrollMore": "Desplázate para ver más · faltan {{left}}"
+    },
+    "counsellors": {
+        "stats": {
+            "team": "Orientadores",
+            "teamDetail": "{{total}} activos",
+            "openLeads": "Leads abiertos asignados",
+            "openLeadsDetail": "unos {{avg}} por orientador activo",
+            "inactiveWithLeads": "Inactivos que aún tienen leads",
+            "inactiveWithLeadsDetail": "reasigna para que nadie espere",
+            "rating": "Valoración media",
+            "ratingDetail": "entre {{total}} orientadores valorados"
+        },
+        "insights": {
+            "inactive": {
+                "title_one": "1 orientador inactivo tiene leads",
+                "title_many": "{{total}} orientadores inactivos tienen leads",
+                "title_other": "{{total}} orientadores inactivos tienen leads",
+                "text": "{{names}}: {{total}} leads abiertos que nadie atiende. Reasígnalos desde el menú de la tarjeta."
+            },
+            "heavy": {
+                "title": "{{name}} tiene la mayor carga de leads",
+                "text": "{{total}} leads abiertos frente a un promedio del equipo de {{avg}}."
+            },
+            "top": {
+                "title": "{{name}} tiene la valoración más alta",
+                "text": "Valoración {{rating}}: vale la pena compartir lo que funciona."
+            }
+        },
+        "shifts": {
+            "title": "Disponibilidad hoy",
+            "subtitle": "Turnos de los grupos para hoy; la línea roja marca el momento actual",
+            "onNow": "{{total}} en turno ahora",
+            "foot": "Desde Configuración de leads → Grupos. Los orientadores sin turno hoy no aparecen."
+        }
+    },
+    "onboarding": {
+        "status": {
+            "ALL": "Todos",
+            "IN_PROGRESS": "En curso",
+            "COMPLETED": "Completados",
+            "ABANDONED": "Abandonados",
+            "CANCELLED": "Cancelados"
+        },
+        "caption": "Los totales siguen el flujo seleccionado. Haz clic en una tarjeta para filtrar la tabla."
+    },
+    "calling": {
+        "title": "Panel de llamadas",
+        "subtitle": "Llamadas realizadas, conectadas y tiempo de conversación: las mismas llamadas que ves en el Registro de llamadas.",
+        "empty": "No hay llamadas en este período.",
+        "stats": {
+            "dials": "Llamadas realizadas",
+            "connected": "Tasa de conexión",
+            "connectedDetail": "{{total}} llamadas conectadas",
+            "talk": "Tiempo de conversación",
+            "talkDetail": "unos {{avg}} por llamada conectada",
+            "leads": "Leads llamados",
+            "leadsDetail": "{{total}} llamadas entrantes"
+        },
+        "insights": {
+            "missed": {
+                "title": "{{total}} llamadas perdidas por devolver",
+                "text": "Llamadas entrantes que nadie contestó o devolvió todavía."
+            },
+            "callbacks": {
+                "title": "{{total}} devoluciones de llamada pendientes",
+                "text": "Llamadas prometidas que ya les toca."
+            },
+            "top": {
+                "title": "{{name}} es quien más conecta",
+                "text": "{{total}} llamadas conectadas, {{talk}} de conversación."
+            },
+            "ai": {
+                "title": "La IA realiza {{share}} de las llamadas",
+                "text": "{{total}} llamadas realizadas por agentes de IA en este período."
+            }
+        },
+        "outcomes": {
+            "title": "Resultados de las llamadas",
+            "subtitle": "Según el resultado que establecen los orientadores",
+            "none": "Sin resultado establecido"
+        },
+        "byCounsellor": {
+            "title": "Llamadas por orientador",
+            "subtitle": "Llamadas realizadas y tasa de conexión",
+            "row": "{{dials}} llamadas · {{rate}}"
+        }
+    },
+    "aiAgents": {
+        "stats": {
+            "agents": "Agentes de IA",
+            "agentsDetail": "{{total}} activos",
+            "calls": "Llamadas de IA · 30 días",
+            "connect": "Tasa de conexión de IA",
+            "connectDetail": "{{total}} llamadas conectadas",
+            "talk": "Tiempo de conversación de IA",
+            "talkDetail": "unos {{avg}} por llamada conectada"
+        }
+    },
+    "meetings": {
+        "title": "Panel de reuniones",
+        "subtitle": "Reuniones reservadas, próximas y canceladas: las mismas que ves en Reuniones del equipo.",
+        "empty": "No hay reuniones en los últimos 30 días.",
+        "noneUpcoming": "No hay nada reservado para los próximos 7 días.",
+        "stats": {
+            "booked": "Reuniones realizadas",
+            "bookedDetail": "últimos 30 días",
+            "upcoming": "Próximos 7 días",
+            "upcomingDetail": "confirmadas y pendientes",
+            "cancelled": "Canceladas",
+            "rescheduled": "Reprogramadas"
+        },
+        "byHost": "Reuniones por anfitrión",
+        "byPage": "Reuniones por página de reservas",
+        "next7": "Próximos 7 días",
+        "next7Subtitle": "{{total}} reuniones",
+        "insights": {
+            "next": {
+                "title": "Próxima reunión: {{when}}",
+                "text": "{{name}} con {{host}}."
+            },
+            "host": {
+                "title": "{{name}} es quien más reuniones organiza",
+                "text": "{{total}} reuniones en los últimos 30 días."
+            },
+            "page": {
+                "title": "{{name}} recibe más reservas",
+                "text": "{{total}} reuniones reservadas a través de ella en 30 días."
+            },
+            "cancel": {
+                "title": "{{share}} de las reuniones se cancelaron",
+                "text": "Un recordatorio el día anterior suele reducir este número."
+            }
+        },
+        "weekCaption": "Totales de las fechas que se muestran abajo.",
+        "week": {
+            "all": "Reuniones",
+            "confirmed": "Confirmadas",
+            "pending": "Pendientes",
+            "rescheduled": "Reprogramadas",
+            "cancelled": "Canceladas"
+        }
+    },
+    "messaging": {
+        "title": "Panel de mensajería",
+        "subtitle": "Entrega y participación del correo electrónico, y volumen de WhatsApp: las cifras del Centro de notificaciones de un vistazo.",
+        "adminOnly": "Las cifras de mensajería abarcan todo el instituto, por eso solo los administradores pueden ver esta página.",
+        "emptyEmail": "No se enviaron correos en este período.",
+        "stats": {
+            "sent": "Correos enviados",
+            "sentDetail": "{{rate}} entregados",
+            "opened": "Tasa de apertura",
+            "openedDetail": "{{total}} abiertos",
+            "clicked": "Tasa de clics",
+            "clickedDetail": "{{total}} clics",
+            "whatsapp": "WhatsApp enviados",
+            "whatsappDetail": "{{total}} respuestas recibidas"
+        },
+        "funnel": {
+            "title": "Embudo de correo",
+            "subtitle": "últimos {{days}} días",
+            "sent": "Enviados",
+            "delivered": "Entregados",
+            "opened": "Abiertos",
+            "clicked": "Con clic",
+            "problems": "{{bounced}} rebotados · {{complained}} marcados como spam"
+        },
+        "wa": {
+            "title": "WhatsApp",
+            "outgoing": "Mensajes enviados",
+            "incoming": "Respuestas recibidas",
+            "notConfigured": "WhatsApp no está conectado para este instituto.",
+            "hint": "Responde a las personas desde la Bandeja de WhatsApp."
+        },
+        "insights": {
+            "open": {
+                "title": "Se abrió {{rate}} de los correos entregados",
+                "good": "Una buena tasa de apertura: mantén asuntos igual de claros.",
+                "low": "Tasa de apertura baja: prueba asuntos más cortos y un nombre de remitente conocido."
+            },
+            "bounce": {
+                "title": "{{rate}} de los correos rebotaron",
+                "text": "Depura las direcciones incorrectas: muchos rebotes pueden hacer que bloqueen tu remitente."
+            },
+            "replies": {
+                "title": "{{total}} respuestas de WhatsApp",
+                "text": "Las personas respondieron: contéstales desde la Bandeja de WhatsApp."
+            },
+            "batches": {
+                "title": "{{total}} anuncios aún se están enviando",
+                "text": "Sigue su progreso en el Historial de anuncios."
+            }
+        }
+    },
+    "templates": {
+        "caption": "Totales de todos los canales. Las plantillas rechazadas no se pueden enviar hasta que se corrijan y se vuelvan a enviar.",
+        "all": "Plantillas",
+        "approved": "Aprobadas",
+        "pending": "Pendientes",
+        "rejected": "Rechazadas",
+        "draft": "Borrador",
+        "disabled": "Desactivadas"
+    },
+    "announcements": {
+        "caption": "Haz clic en una tarjeta para mostrar solo ese estado.",
+        "status": {
+            "ALL": "Todos",
+            "ACTIVE": "Enviados / activos",
+            "SCHEDULED": "Programados",
+            "PENDING_APPROVAL": "Esperando aprobación",
+            "DRAFT": "Borradores",
+            "REJECTED": "Rechazados"
+        }
+    },
+    "flows": {
+        "all": "Flujos",
+        "active": "Activos",
+        "draft": "Borrador",
+        "inactive": "En pausa",
+        "archived": "Archivados"
+    },
+    "institute": {
+        "title": "Resumen del instituto",
+        "subtitle": "{{learners}}, {{courses}}, {{batches}}, plazas y {{subOrgs}} en una sola página.",
+        "adminOnly": "Estas cifras abarcan todo el instituto, por eso solo los administradores pueden ver esta página.",
+        "stats": {
+            "learners": "{{learners}}",
+            "courses": "{{courses}}",
+            "coursesDetail": "{{total}} niveles",
+            "batches": "{{batches}}",
+            "seats": "Plazas ocupadas",
+            "seatsDetail": "{{used}} de {{total}} plazas limitadas"
+        },
+        "links": {
+            "batches": "{{batches}}",
+            "sessions": "{{sessions}}",
+            "teams": "Equipos",
+            "inventory": "{{inventory}}",
+            "packages": "{{packages}}",
+            "subOrgs": "{{subOrgs}}"
+        },
+        "seats": {
+            "title": "Plazas",
+            "subtitle": "{{batches}} activos con límite de plazas",
+            "empty": "Aún no hay {{batches}} activos.",
+            "total": "{{batches}} activos",
+            "limited": "Con límite de plazas",
+            "unlimited": "Plazas ilimitadas",
+            "critical": "Casi llenos (10 % o menos libre)",
+            "low": "Llenándose (10–20 % libre)"
+        },
+        "subOrgs": {
+            "title": "{{subOrgs}}",
+            "subtitle": "{{total}} {{subOrgs}} por estado del plan",
+            "empty": "Aún no hay {{subOrgs}}.",
+            "status": {
+                "ACTIVE": "Activo",
+                "NONE": "Sin plan",
+                "PENDING_PAYMENT": "Pago pendiente",
+                "EXPIRED": "Vencido"
+            }
+        },
+        "insights": {
+            "critical": {
+                "title": "{{total}} {{batches}} están casi llenos",
+                "text": "Queda el 10 % o menos de plazas: abre más plazas o un nuevo {{batch}}."
+            },
+            "low": {
+                "title": "{{total}} {{batches}} se están llenando",
+                "text": "Queda entre el 10 % y el 20 % de las plazas."
+            },
+            "suborg": {
+                "title": "{{total}} {{subOrgs}} no tienen un plan activo",
+                "text": "Pago pendiente, a la espera de aprobación o vencido."
+            },
+            "unlimited": {
+                "title": "{{total}} {{batches}} no tienen límite de plazas",
+                "text": "Establece un límite si quieres seguir su nivel de ocupación."
+            }
+        }
+    },
+    "batches": {
+        "caption": "{{total}} estudiantes en esta sesión. Haz clic en una tarjeta para filtrar.",
+        "all": "Todos los lotes",
+        "active": "En curso",
+        "upcoming": "Comienzan más adelante",
+        "inactive": "Inactivos",
+        "noLearners": "Aún no hay estudiantes"
+    },
+    "sessions": {
+        "all": "Sesiones",
+        "active": "Activas",
+        "inactive": "Inactivas",
+        "courses": "Cursos ofrecidos",
+        "batches": "Lotes activos"
+    },
+    "subOrgs": {
+        "caption": "{{subOrgs}} por estado del plan."
+    },
+    "packages": {
+        "caption": "Haz clic en una tarjeta para mostrar solo ese estado.",
+        "ACTIVE": "Activo",
+        "HIDDEN": "Oculto del catálogo",
+        "INACTIVE": "Inactivo",
+        "captionStatic": "Paquetes por estado. Usa el filtro de estado de abajo para listarlos."
+    },
+    "tags": {
+        "all": "Etiquetas",
+        "institute": "Tus etiquetas",
+        "system": "Etiquetas del sistema",
+        "unused": "Aún sin usar",
+        "inactive": "Inactivas",
+        "insights": {
+            "top": {
+                "title": "{{name}} es la más usada",
+                "text": "En {{total}} usuarios."
+            },
+            "unused": {
+                "title": "{{total}} etiquetas no están en ningún usuario",
+                "text": "Asígnalas con Vincular etiqueta o elimina las que ya no necesites."
+            }
+        }
+    },
+    "adjustments": {
+        "pending": "Esperando aprobación",
+        "pendingDetail": "descuentos y penalizaciones",
+        "concessions": "Descuentos",
+        "penalties": "Penalizaciones"
+    },
+    "mentorship": {
+        "sessions": {
+            "today": "Hoy",
+            "upcoming": "Próximas",
+            "completed": "Completadas",
+            "awaitingReview": "Pendientes de revisión",
+            "noShow": "No asistió",
+            "cancelled": "Canceladas"
+        }
+    },
+    "engines": {
+        "all": "Todos los motores"
+    },
+    "range": {
+        "1": "24 h",
+        "7": "7 d",
+        "15": "15 d",
+        "30": "30 d",
+        "ALL": "Todo",
+        "CUSTOM": "Personalizado"
+    },
+    "callLog": {
+        "tabs": {
+            "calls": "Llamadas",
+            "intel": "Inteligencia de llamadas"
+        },
+        "place": {
+            "button": "Realizar una llamada",
+            "title": "Realizar una llamada",
+            "subtitle": "Busca el lead y llama. Primero suena tu teléfono y luego conectamos al lead. La llamada queda registrada aquí.",
+            "search": "Buscar nombre, teléfono o correo…",
+            "hint": "Escribe al menos 3 letras para buscar entre tus leads.",
+            "empty": "Ningún lead coincide con esa búsqueda.",
+            "error": "No se pudo buscar leads. Inténtalo de nuevo.",
+            "noPhone": "Sin teléfono registrado",
+            "call": "Llamar"
+        }
+    },
+    "reports": {
+        "groups": {
+            "pipeline": "Embudo",
+            "campaigns": "Campañas",
+            "calling": "Llamadas",
+            "team": "Equipo",
+            "revenue": "Ingresos",
+            "custom": "Personalizado"
+        },
+        "scope": {
+            "label": "Este informe usa:",
+            "dates": "Fechas",
+            "team": "Equipo",
+            "counsellor": "Orientador",
+            "list": "Lista de leads",
+            "note": {
+                "calling": "Orientador = quien llamó",
+                "leadCalls": "Orientador = responsable del lead",
+                "followups": "instantánea en vivo, las fechas no se aplican",
+                "forecast": "usa su propio historial reciente, no estas fechas"
+            }
+        }
+    },
+    "sales": {
+        "heroNote": "Tus leads, últimos 30 días · mediana de primera respuesta {{response}}"
+    },
+    "ai": {
+        "radar": {
+            "title": "Perfil de habilidades del equipo",
+            "subtitle": "Puntuación media por habilidad: este período frente al anterior",
+            "empty": "Aún no hay suficientes llamadas analizadas para dibujar el perfil de habilidades.",
+            "current": "Este período",
+            "previous": "Período anterior"
+        }
+    },
+    "drawer": {
+        "prev": "Anterior",
+        "next": "Siguiente",
+        "position": "{{index}} de {{total}} en esta página",
+        "owner": "Responsable",
+        "unassigned": "Sin asignar",
+        "nba": {
+            "label": "Mejor próxima acción",
+            "closed": {
+                "title": "Este lead está cerrado",
+                "text": "Convertido o perdido: ya no cuenta para el seguimiento."
+            },
+            "assign": {
+                "title": "Asigna un orientador",
+                "text": "Nadie llamará a este lead hasta que tenga un responsable."
+            },
+            "followUpOverdue": {
+                "title": "Seguimiento vencido: llama ahora",
+                "text": "Vencía {{when}}."
+            },
+            "firstCall": {
+                "title": "Haz la primera llamada",
+                "text": "Primera respuesta prevista {{when}}.",
+                "textNoDue": "Nadie ha contactado todavía a este lead."
+            },
+            "firstCallLate": {
+                "title": "La primera llamada está vencida"
+            },
+            "followUp": {
+                "title": "Próximo seguimiento {{when}}",
+                "text": "Llama cuando toque y luego registra lo ocurrido."
+            },
+            "schedule": {
+                "title": "Programa el próximo seguimiento",
+                "text": "No hay ningún seguimiento abierto para este lead."
+            }
+        },
+        "quick": {
+            "call": "Llamar",
+            "ai": "Llamada de IA",
+            "note": "Registrar actividad",
+            "assign": "Asignar"
+        }
+    },
+    "groupDash": {
+        "adminOnly": "Este panel abarca todo el instituto, por eso solo los administradores pueden abrirlo.",
+        "error": "No se pudo cargar este panel. Inténtalo de nuevo en un minuto."
+    },
+    "contactsDash": {
+        "title": "Panel de contactos",
+        "subtitle": "Todas las personas que conoces: estudiantes y respondientes de leads, contadas una sola vez por persona.",
+        "allContacts": "Todos los contactos",
+        "userTags": "Etiquetas de usuario",
+        "hero": {
+            "eyebrow": "Contactos · últimos {{days}} días",
+            "unit": "contactos",
+            "deltaTitle": "Contactos nuevos comparados con el período anterior de la misma duración",
+            "sub": "{{fresh}} nuevos en este período · {{learners}} estudiantes · {{leads}} solo leads",
+            "compare": "Cambio = contactos nuevos frente a los {{days}} días anteriores ({{total}}).",
+            "leads": "Nuevos respondientes de leads",
+            "learners": "Nuevos estudiantes"
+        },
+        "stats": {
+            "new": "Contactos nuevos",
+            "newDetail": "{{total}} al día en promedio",
+            "active": "Estudiantes activos",
+            "activeDetail": "{{invited}} invitados, aún sin unirse",
+            "converted": "Lead → estudiante",
+            "convertedDetail": "{{total}} leads ya son estudiantes",
+            "tags": "Cobertura de etiquetas",
+            "tagsDetail": "{{total}} contactos tienen una etiqueta"
+        },
+        "insights": {
+            "untagged": {
+                "title": "{{share}} de los contactos no tiene etiqueta",
+                "text": "La mensajería y la asignación de cursos basadas en etiquetas los omiten. Etiquétalos por lote u origen."
+            },
+            "invited": {
+                "title": "{{total}} estudiantes invitados nunca se unieron",
+                "text": "Están en la lista pero no han aceptado. Reenvía la invitación o haz seguimiento."
+            },
+            "conversion": {
+                "title": "{{rate}} de los leads se convirtió en estudiantes",
+                "text": "{{total}} personas son a la vez lead y estudiante."
+            },
+            "up": {
+                "title": "Los contactos nuevos suben un {{pct}} %"
+            },
+            "down": {
+                "title": "Los contactos nuevos bajan un {{pct}} %"
+            },
+            "growthText": "Comparado con los {{days}} días anteriores."
+        },
+        "split": {
+            "title": "Leads frente a estudiantes",
+            "subtitle": "Quiénes son los {{total}} contactos",
+            "learnersOnly": "Solo estudiantes",
+            "leadsOnly": "Solo leads",
+            "both": "Ambos (el lead pasó a estudiante)",
+            "foot": "No se cuentan las inscripciones ni los leads eliminados."
+        },
+        "tags": {
+            "title": "Cobertura de etiquetas",
+            "subtitle": "Contactos por etiqueta, de mayor a menor",
+            "empty": "Aún no hay etiquetas en uso.",
+            "none": "Sin etiqueta"
+        }
+    },
+    "autoDash": {
+        "title": "Panel de automatización",
+        "subtitle": "¿Tus flujos de trabajo se están ejecutando y cuáles fallan?",
+        "allWorkflows": "Todos los flujos de trabajo",
+        "create": "Crear flujo de trabajo",
+        "hero": {
+            "eyebrow": "Automatizaciones · últimos {{days}} días",
+            "unit": "ejecuciones de flujos",
+            "deltaTitle": "Comparado con el período anterior de la misma duración",
+            "sub": "{{success}} correctas · {{failed}} fallidas · {{workflows}} flujos ejecutados",
+            "compare": "{{days}} días anteriores: {{total}} ejecuciones",
+            "runs": "Ejecuciones",
+            "failed": "Fallidas"
+        },
+        "stats": {
+            "runs": "Ejecuciones de flujos",
+            "runsDetail": "{{total}} al día en promedio",
+            "success": "Tasa de éxito",
+            "successDetail": "Ejecuciones que no fallaron",
+            "failed": "Ejecuciones fallidas",
+            "failedDetail": "{{total}} flujos con fallos",
+            "active": "Flujos activos",
+            "activeDetail": "de {{total}} flujos"
+        },
+        "insights": {
+            "worst": {
+                "title_one": "{{name}} falló una vez",
+                "title_many": "{{name}} falló {{total}} veces",
+                "title_other": "{{name}} falló {{total}} veces",
+                "text": "Abre el flujo para ver en qué paso se detiene."
+            },
+            "clean": {
+                "title": "Sin ejecuciones fallidas",
+                "text": "Las {{total}} ejecuciones de este período terminaron."
+            },
+            "idle": {
+                "title_one": "1 flujo activo no se ejecutó",
+                "title_many": "{{total}} flujos activos no se ejecutaron",
+                "title_other": "{{total}} flujos activos no se ejecutaron",
+                "text": "Activado pero sin ejecuciones en los últimos {{days}} días: revisa el disparador."
+            },
+            "busiest": {
+                "title": "{{name}} es el más activo",
+                "text": "{{share}} de todas las ejecuciones de este período."
+            }
+        },
+        "failing": {
+            "title": "Flujos con fallos",
+            "subtitle": "Primero la peor tasa de fallos, con el último error",
+            "empty": "Ningún flujo falló en este período.",
+            "noError": "No se guardó ningún mensaje de error",
+            "ofRuns": "{{failed}} de {{runs}}",
+            "col": {
+                "workflow": "Flujo",
+                "failed": "Fallidas",
+                "rate": "Tasa"
+            }
+        },
+        "top": {
+            "title": "Flujos más activos",
+            "subtitle": "Por ejecuciones en este período",
+            "empty": "Ningún flujo se ejecutó en este período.",
+            "success": "{{rate}} correctas"
+        },
+        "foot": "Cuenta cada ejecución de los flujos de trabajo del instituto. Las cifras del chatbot y del sitio web están en sus propias páginas."
+    },
+    "engageDash": {
+        "title": "Panel de interacción",
+        "subtitle": "Lo que tus motores de interacción redactaron y enviaron, y lo que espera a tu equipo.",
+        "inbox": "Bandeja de tareas",
+        "hero": {
+            "eyebrow": "Motores de interacción · últimos {{days}} días",
+            "unit": "tareas completadas",
+            "deltaTitle": "Comparado con el período anterior de la misma duración",
+            "sub": "{{drafted}} tareas redactadas · {{rate}} completadas · {{members}} personas en los motores",
+            "compare": "Completadas = enviadas o marcadas como hechas. {{days}} días anteriores: {{total}}",
+            "drafted": "Redactadas",
+            "completed": "Completadas"
+        },
+        "stats": {
+            "engines": "Motores activos",
+            "enginesDetail": "{{members}} miembros · {{holdout}} en grupo de control",
+            "drafted": "Tareas redactadas",
+            "draftedDetail": "{{total}} al día en promedio",
+            "completed": "Tareas completadas",
+            "completedDetail": "{{failed}} no se pudieron enviar",
+            "waiting": "Esperando a tu equipo",
+            "waitingDetail": "{{total}} con más de un día"
+        },
+        "insights": {
+            "waiting": {
+                "title": "{{total}} tareas tienen más de un día",
+                "text": "Abre la bandeja de tareas y envíalas o descártalas."
+            },
+            "templates": {
+                "title": "{{name}} está esperando plantillas",
+                "text": "No se puede enviar mensajes a {{total}} miembros hasta que se apruebe una plantilla."
+            },
+            "failed": {
+                "title": "{{total}} tareas no se pudieron enviar",
+                "text": "Revisa en la bandeja de tareas el error de cada una."
+            },
+            "completion": {
+                "title": "{{rate}} de las tareas redactadas se completó",
+                "text": "{{expired}} caducaron antes de que alguien actuara."
+            }
+        },
+        "engines": {
+            "title": "Motores",
+            "subtitle": "Miembros actuales, tareas de los últimos {{days}} días",
+            "empty": "Aún no hay motores de interacción.",
+            "all": "Todos los motores",
+            "holdout": "{{total}} en grupo de control",
+            "col": {
+                "engine": "Motor",
+                "members": "Miembros",
+                "drafted": "Redactadas",
+                "completed": "Completadas",
+                "failed": "Fallidas"
+            }
+        },
+        "foot": "Los motores en modo de prueba redactan tareas pero nunca las envían, por lo que no cuentan como completadas."
+    },
+    "admissionsDash": {
+        "funnel": {
+            "title": "Embudo de admisión",
+            "subtitle": "Cuántos pasan de consulta a solicitud y a admisión",
+            "enquiries": "Consultas",
+            "applications": "Solicitudes",
+            "admissions": "Admisiones",
+            "ofPrevious": "{{rate}} del paso anterior"
+        },
+        "insights": {
+            "leak": {
+                "application": {
+                    "title": "Solo {{rate}} de las consultas presenta solicitud",
+                    "text": "Es la mayor caída. Haz seguimiento a las consultas con el enlace de solicitud."
+                },
+                "admission": {
+                    "title": "Solo {{rate}} de las solicitudes es admitido",
+                    "text": "Es la mayor caída. Revisa las solicitudes pendientes."
+                }
+            },
+            "direct": {
+                "title": "{{share}} de las admisiones fueron directas",
+                "text": "{{total}} admitidos sin consulta ni solicitud registrada."
+            },
+            "overall": {
+                "title": "{{rate}} de conversión total",
+                "text": "{{total}} admisiones provinieron de una consulta."
+            }
+        }
+    },
+    "feesDash": {
+        "insights": {
+            "rate": {
+                "title": "Se cobró {{rate}} de las cuotas vencidas hasta ahora",
+                "text": "{{collected}} cobrados de {{expected}} esperados hasta ahora."
+            },
+            "overdue": {
+                "title": "{{name}} concentra {{share}} de lo vencido",
+                "text": "{{amount}} vencidos: empieza ahí con los recordatorios."
+            },
+            "best": {
+                "title": "{{name}} es quien mejor cobra",
+                "text": "Se ha recibido {{rate}} de lo que correspondía."
+            }
+        },
+        "attention": {
+            "overdue": {
+                "title": "{{name}} · {{amount}} vencidos",
+                "text": "Cobrado {{rate}} de lo que corresponde hasta ahora"
+            },
+            "low": {
+                "title": "{{name}} con {{rate}} de cobro",
+                "text": "Se ha recibido menos de la mitad de lo que corresponde hasta ahora"
+            },
+            "open": "Abrir"
+        }
+    },
+    "listShare": {
+        "copy": "Copiar",
+        "open": "Abrir",
+        "copied": "Enlace del formulario copiado",
+        "copyFailed": "No se pudo copiar el enlace",
+        "inactive": "Esta lista no está activa. Actívala antes de compartir el enlace del formulario.",
+        "qr": "Código QR",
+        "embed": "Insertar",
+        "api": "API"
+    },
+    "savedViews": {
+        "label": "Vistas guardadas",
+        "none": "aún ninguna: define los filtros de abajo y guárdalos",
+        "save": "Guardar vista actual",
+        "remove": "Quitar {{name}}",
+        "dialogTitle": "Guardar como vista",
+        "hint": "Guarda los filtros, el rango de fechas y la búsqueda actuales. Las vistas se guardan en este navegador, solo para ti.",
+        "placeholder": "p. ej., Leads calientes sin llamar",
+        "cancel": "Cancelar",
+        "confirm": "Guardar vista"
+    },
+    "approval": {
+        "subtitle": "Los anuncios de orientadores y docentes esperan aquí hasta que un administrador los apruebe. No se envía nada antes.",
+        "views": {
+            "pending": "Esperando aprobación",
+            "rejected": "Rechazados",
+            "scheduled": "Programados"
+        },
+        "error": "No se pudieron cargar los anuncios. Inténtalo de nuevo.",
+        "emptyPending": "No hay nada esperando aprobación.",
+        "emptyRejected": "No hay anuncios rechazados.",
+        "oldestFirst": "Primero los más antiguos.",
+        "createdBy": "{{name}} · {{role}} · creado {{when}}",
+        "appearsIn": "Aparece en",
+        "deliveredVia": "Entregado por",
+        "inAppOnly": "Solo en la aplicación",
+        "schedule": "Programación",
+        "preview": "Mensaje",
+        "noContent": "Sin contenido del mensaje.",
+        "footAdmin": "Aprobar activa la programación. Rechazar impide el envío y guarda tu motivo.",
+        "footViewer": "Solo un administrador puede aprobar o rechazar.",
+        "footRejected": "Este anuncio fue rechazado.",
+        "details": "Detalles",
+        "approve": "Aprobar",
+        "reject": "Rechazar",
+        "cancel": "Cancelar",
+        "approved": "Aprobado — {{title}}",
+        "approveFailed": "No se pudo aprobar. Inténtalo de nuevo.",
+        "rejected": "Rechazado — {{title}}",
+        "rejectFailed": "No se pudo rechazar. Inténtalo de nuevo.",
+        "rejectTitle": "Rechazar anuncio",
+        "rejectHint": "Añade un motivo para que “{{title}}” se pueda corregir y enviar de nuevo.",
+        "reasonPlaceholder": "Motivo (opcional)"
+    },
+    "contactsList": {
+        "newDetail": "{{total}} nuevos en los últimos 30 días"
+    },
+    "strips": {
+        "auto": {
+            "runs": "Ejecuciones · últimos 30 días"
+        },
+        "engage": {
+            "drafted": "Tareas redactadas · últimos 30 días"
+        }
+    },
+    "leadCard": {
+        "call": "Llamar",
+        "callTitle": "Llamar al lead",
+        "ai": "IA",
+        "aiTitle": "Llamada de IA al lead",
+        "note": "Nota",
+        "noteTitle": "Añadir nota",
+        "nextFollowUp": "Próximo seguimiento"
+    },
+    "callIntelligenceSummary": {
+        "title": "Inteligencia de llamadas",
+        "analyzed": "· {{count}} analizadas",
+        "analyzedCalls": "Llamadas analizadas",
+        "avgCallerRating": "Valoración media del llamante",
+        "avgOutcomeRating": "Valoración media del resultado",
+        "byCounsellor": "Por orientador",
+        "calls_one": "{{count}} llamada",
+        "calls_many": "{{count}} llamadas",
+        "calls_other": "{{count}} llamadas"
+    },
+    "teamCoaching": {
+        "title": "Coaching del equipo",
+        "analyzedAcrossTeam_one": "· {{count}} llamada analizada en todo el equipo",
+        "analyzedAcrossTeam_many": "· {{count}} llamadas analizadas en todo el equipo",
+        "analyzedAcrossTeam_other": "· {{count}} llamadas analizadas en todo el equipo",
+        "avgCaller": "Llamante (media)",
+        "avgOutcome": "Resultado (media)",
+        "whereToImprove": "Dónde puede mejorar el equipo",
+        "canImprove": "Puede mejorar:",
+        "coachingThemes": "Temas de coaching recurrentes",
+        "topObjections": "Objeciones más frecuentes del equipo",
+        "handled": "gestionadas {{handled}}/{{total}}"
+    },
+    "teamPicker": {
+        "allTeams": "Todos mis equipos",
+        "myTeamFallback": "Mi equipo",
+        "myTeamSuffix": "{{name}} (mi equipo)",
+        "ariaLabel": "Filtrar por equipo"
+    }
+}

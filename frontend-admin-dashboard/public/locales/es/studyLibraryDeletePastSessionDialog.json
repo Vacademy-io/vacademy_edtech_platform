@@ -1,0 +1,18 @@
+{
+    "title": "¿Eliminar este {{term}} pasado?",
+    "description": "Este {{term}} se quitará de la lista de pasados para todos, junto con la asistencia, las grabaciones y los comentarios que se muestran. No podrás deshacerlo desde el panel.",
+    "points": {
+        "onlyThisOccurrence": "Solo se elimina este {{term}}. Las demás clases de la serie se mantienen.",
+        "noNotification": "No se notificará a los estudiantes.",
+        "audited": "Tu nombre y la hora quedarán registrados en el Registro de actividad."
+    },
+    "actions": {
+        "cancel": "Cancelar",
+        "delete": "Eliminar {{term}}",
+        "deleting": "Eliminando…"
+    },
+    "toast": {
+        "deleted": "{{term}} eliminado",
+        "deleteFailed": "No se pudo eliminar. Inténtalo de nuevo."
+    }
+}

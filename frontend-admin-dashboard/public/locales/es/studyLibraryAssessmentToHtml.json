@@ -1,0 +1,13 @@
+{
+    "noQuestionsAvailable": "No hay preguntas disponibles.",
+    "questionFallback": "Pregunta {{number}}",
+    "correctAnswer_one": "Respuesta correcta: {{answers}}",
+    "correctAnswer_many": "Respuestas correctas: {{answers}}",
+    "correctAnswer_other": "Respuestas correctas: {{answers}}",
+    "explanation": "Explicación: {{text}}",
+    "defaultTitle": "Evaluación",
+    "invalidQuestion": "Pregunta no válida",
+    "optionA": "Opción A",
+    "questionParsingFailed": "Error al analizar la pregunta",
+    "questionCouldNotBeParsed": "No se pudo analizar la pregunta"
+}

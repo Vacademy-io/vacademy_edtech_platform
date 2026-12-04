@@ -1,0 +1,35 @@
+{
+    "meta": {
+        "meetingType": "Tipo de reunión",
+        "lastEntry": "Última entrada",
+        "date": "Fecha",
+        "time": "Hora de inicio",
+        "teacherUnassigned": "Sin asignar",
+        "teacherUnknown": "Docente sin nombre"
+    },
+    "batches": {
+        "more": "+{{count}} más",
+        "less": "Mostrar menos"
+    },
+    "actions": {
+        "openSession": "Abrir sesión",
+        "copyJoinLink": "Copiar enlace de acceso",
+        "generateQrCode": "Generar código QR",
+        "downloadQrCode": "Descargar código QR",
+        "viewParticipants": "Ver detalles de participantes",
+        "viewDetails": "Ver detalles",
+        "editSession": "Editar {{term}}",
+        "deleteSession": "Eliminar {{term}}",
+        "startAsHost": "Iniciar como anfitrión",
+        "openClassLink": "Abrir enlace de la clase"
+    },
+    "qrHeading": "Código QR de acceso",
+    "earlyStart": {
+        "title": "¿Iniciar esta clase antes de tiempo?",
+        "bodyWithTime": "Esta clase comienza en {{time}}. Si inicias ahora, se crea la sala de reunión: los alumnos con el enlace podrían entrar antes de que estés listo.",
+        "body": "Esta clase aún no ha comenzado. Si inicias ahora, se crea la sala de reunión.",
+        "cancel": "Cancelar",
+        "confirm": "Iniciar de todos modos"
+    },
+    "privateLinkWarning": "Este enlace solo funciona para los alumnos ya inscritos en este lote. Para compartirlo con más personas, edita la sesión y establece su acceso como Público."
+}

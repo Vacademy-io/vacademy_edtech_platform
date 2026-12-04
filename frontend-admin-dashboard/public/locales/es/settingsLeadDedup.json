@@ -1,0 +1,148 @@
+{
+    "header": {
+        "title": "Deduplicación",
+        "description": "Controle qué ocurre cuando un nuevo envío de lead coincide con uno que ya existe. Desactivado por defecto: activarlo no afecta a los leads ya capturados."
+    },
+    "loading": "Cargando configuración de deduplicación…",
+    "enabled": {
+        "enabled": "Activado",
+        "disabled": "Desactivado"
+    },
+    "fields": {
+        "matchBy": {
+            "label": "Coincidir leads por",
+            "hint": "Qué identificador cuenta como duplicado.",
+            "placeholder": "Seleccione un campo",
+            "options": {
+                "email": "Dirección de correo electrónico",
+                "phone": "Número de teléfono"
+            }
+        },
+        "scope": {
+            "label": "Se aplica a",
+            "hint": "Comprobar solo la lista de leads a la que se envía, un conjunto específico de listas de leads, o todas las listas de leads del instituto.",
+            "placeholder": "Seleccione un alcance",
+            "options": {
+                "campaign": "Solo esta lista de leads",
+                "selected": "Listas de leads específicas",
+                "institute": "Todas las listas de leads de este instituto"
+            }
+        },
+        "audienceLists": {
+            "label": "Listas de leads",
+            "hint": "Los duplicados se comprueban solo entre las listas de leads elegidas aquí. Si selecciona todas, pasa automáticamente a todo el instituto.",
+            "placeholder": "Seleccione listas de leads",
+            "placeholderLoading": "Cargando listas de leads…"
+        },
+        "action": {
+            "label": "Cuando se encuentra un duplicado",
+            "hint": "Bloquear el envío, o dejarlo pasar y aplicar las reglas de lead repetido siguientes.",
+            "placeholder": "Seleccione una acción",
+            "options": {
+                "reject": "Rechazar el envío",
+                "allowReassign": "Dejarlo pasar y reasignar"
+            }
+        }
+    },
+    "repeatLead": {
+        "title": "Gestión de leads repetidos",
+        "counsellorMode": {
+            "label": "¿Asignar un orientador?",
+            "placeholder": "Seleccione",
+            "options": {
+                "none": "No asignar ninguno",
+                "sameAsPrevious": "Mantener a su orientador anterior",
+                "specific": "Asignar siempre un orientador específico",
+                "roundRobin": "Usar turno rotativo, igual que con los leads nuevos"
+            }
+        },
+        "counsellorPicker": {
+            "label": "Orientador"
+        },
+        "statusMode": {
+            "label": "Estado del lead",
+            "placeholder": "Seleccione",
+            "options": {
+                "keepExisting": "Mantener su estado actual",
+                "resetToNew": "Restablecer a Nuevo",
+                "resetClosedToNew": "Restablecer a Nuevo solo si está convertido o descartado"
+            }
+        },
+        "discardedToNewCounsellor": {
+            "label": "El lead descartado pasa a un nuevo orientador",
+            "hint": "Cuando un lead descartado vuelve a consultar, el grupo de la lista lo asigna al siguiente orientador, no a quien lo descartó. Ese orientador recibe el seguimiento."
+        },
+        "alsoMatchEmail": {
+            "label": "Coincidir también por correo",
+            "hint": "Una consulta con un nuevo número de teléfono sigue contando como repetida cuando su correo coincide con un lead existente (p. ej. un formulario de Google rellenado previamente con otro número)."
+        },
+        "samePersonByPhone": {
+            "label": "Tratar el mismo teléfono como la misma persona",
+            "hint": "Una consulta repetida con un nuevo correo se une al lead existente y mantiene su orientador, en lugar de convertirse en un segundo lead."
+        },
+        "blockOwnedManualAdd": {
+            "label": "Impedir que los orientadores añadan el lead de otro orientador",
+            "hint": "Cuando un orientador añade un lead manualmente y el teléfono ya pertenece al lead de otro orientador, se muestra quién lo tiene y no se añade. Los administradores aún pueden añadirlo."
+        },
+        "blockOpenLeadManualAdd": {
+            "label": "Impedir que los orientadores añadan un lead que sigue abierto",
+            "hint": "Cuando un orientador añade un lead manualmente y ya existe y aún se está trabajando (no convertido ni descartado), se muestra un mensaje y no se añade, sea quien sea su responsable. Un lead descartado o convertido puede añadirse de nuevo. Los administradores aún pueden añadirlo."
+        },
+        "reattempt": {
+            "title": "Reintento (un lead existente vuelve a consultar)",
+            "hint": "Qué deja una consulta repetida. Cada interruptor funciona por separado.",
+            "markDuplicate": {
+                "label": "Marcar la repetición como Duplicado",
+                "hint": "La nueva consulta se marca como duplicado del lead que repite, para poder distinguirla y filtrarla."
+            },
+            "duplicateOpenOnly": {
+                "label": "Solo mientras el lead anterior esté abierto",
+                "hint": "Una repetición es un duplicado solo cuando el lead anterior no está ni convertido ni descartado. La repetición de un lead convertido o descartado entra como lead nuevo."
+            },
+            "closedRepeatTakesOver": {
+                "label": "La repetición de un lead cerrado lo reemplaza en las listas",
+                "hint": "Cuando un lead convertido o descartado vuelve a consultar, la nueva consulta pasa a ser el lead y el anterior queda debajo como duplicado, de modo que las listas muestran a la persona una vez, con la nueva fecha. Sus seguimientos abiertos pasan a la nueva consulta cuando es la misma persona."
+            },
+            "journeyEntry": {
+                "label": "Añadir una entrada de Reintento al recorrido del lead",
+                "hint": "El recorrido del lead original muestra cuándo y por qué fuente la persona volvió a consultar."
+            },
+            "notifyOwner": {
+                "label": "Notificar al orientador del lead",
+                "hint": "El orientador responsable del lead recibe una notificación de Reintento en la campana (no cuando lo añadió él mismo)."
+            },
+            "followUp": {
+                "label": "Abrir un seguimiento prioritario",
+                "hint": "Se abre un seguimiento con vencimiento inmediato para el orientador del lead, y el lead aparece primero en la página de Seguimientos hasta que se cierra."
+            },
+            "showBadge": {
+                "label": "Mostrar una insignia de Duplicado en las tablas de leads",
+                "hint": "Las consultas duplicadas muestran una insignia de Duplicado junto al nombre del lead."
+            },
+            "duplicatesTabOnly": {
+                "label": "Mostrar duplicados solo en Leads duplicados",
+                "hint": "Las consultas duplicadas se listan solo en la pestaña Leads duplicados. Todos los leads y las demás listas de leads muestran el lead una vez, con una insignia de Duplicado. Desactívelo para dejar las listas como están."
+            },
+            "tier": {
+                "label": "Establecer {{tier}} en",
+                "hint": "El {{tier}} del lead cambia a este valor cuando la persona vuelve a consultar.",
+                "keep": "No cambiar"
+            }
+        }
+    },
+    "counsellorPicker": {
+        "clearAriaLabel": "Quitar el orientador seleccionado",
+        "searchPlaceholder": "Escriba para buscar orientadores…",
+        "searching": "Buscando…"
+    },
+    "toasts": {
+        "saved": "Configuración de deduplicación guardada",
+        "saveFailed": "No se pudo guardar la configuración de deduplicación",
+        "pickLeadList": "Elija al menos una lista de leads, o seleccione otro alcance",
+        "pickCounsellor": "Elija un orientador, o seleccione otra opción de orientador para leads repetidos"
+    },
+    "footer": {
+        "save": "Guardar configuración de deduplicación",
+        "saving": "Guardando…"
+    }
+}

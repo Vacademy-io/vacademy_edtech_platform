@@ -1,0 +1,389 @@
+{
+    "navHeading": "Equipos",
+    "header": {
+        "title": "Miembros del equipo",
+        "subtitle": "Todas las personas que pueden iniciar sesión en tu panel de administración, con sus roles y datos de acceso. Las personas que añadas pueden iniciar sesión de inmediato.",
+        "invite": "Invitar miembro",
+        "import": "Importar",
+        "export": "Exportar"
+    },
+    "stats": {
+        "members": "Miembros del equipo",
+        "membersCaption": "Activos y deshabilitados",
+        "active": "Activos",
+        "activeCaption": "Pueden iniciar sesión",
+        "disabled": "Deshabilitados",
+        "disabledCaption": "Acceso en pausa",
+        "invites": "Invitaciones pendientes",
+        "invitesCaption": "Invitaciones antiguas aún no aceptadas"
+    },
+    "tabs": {
+        "members": "Miembros",
+        "instituteUsers": "Usuarios del instituto",
+        "invites": "Invitaciones",
+        "orgChart": "Organigrama"
+    },
+    "search": {
+        "placeholder": "Buscar por nombre, correo o nombre de usuario",
+        "clear": "Borrar búsqueda"
+    },
+    "filters": {
+        "roleType": "Rol",
+        "status": "Estado",
+        "subOrg": "Suborganización",
+        "applyFilters": "Aplicar filtros",
+        "clearAll": "Borrar todo",
+        "clearAllFilters": "Borrar búsqueda y filtros",
+        "customRoleOption": "{{role}} (personalizado)"
+    },
+    "hint": {
+        "members": "Haz clic en una fila para ver y editar los detalles",
+        "invites": "Haz clic en una fila para editar la invitación"
+    },
+    "columns": {
+        "member": "Miembro",
+        "invitee": "Invitado",
+        "invitedAs": "Invitado como",
+        "login": "Acceso",
+        "name": "Nombre",
+        "email": "Correo electrónico",
+        "username": "Nombre de usuario",
+        "password": "Contraseña",
+        "phone": "Teléfono",
+        "roles": "Rol",
+        "subOrgs": "Suborganizaciones",
+        "status": "Estado",
+        "actions": "Acciones"
+    },
+    "status": {
+        "active": "Activo",
+        "disabled": "Deshabilitado",
+        "invited": "Invitación pendiente",
+        "notSignedIn": "Aún no ha iniciado sesión",
+        "notSignedInHint": "Ya tiene acceso, solo que todavía no ha iniciado sesión por primera vez."
+    },
+    "subOrgColumn": {
+        "assignedTooltip": "Asignada a esta persona",
+        "grantedByRoleTooltip": "Concedida por el rol de esta persona",
+        "viaRole": "por rol"
+    },
+    "assignSubOrgs": "Asignar {{term}}",
+    "emptyState": {
+        "title": "No se encontraron miembros del equipo",
+        "body": "No encontramos miembros del equipo que coincidan con tu búsqueda o filtros actuales. Prueba a ajustarlos o invita a nuevos usuarios.",
+        "filteredTitle": "Nadie coincide con estos filtros",
+        "filteredBody": "Prueba con otro nombre o correo, o borra los filtros para ver todo el equipo.",
+        "noMembersTitle": "Aún no hay miembros del equipo",
+        "noMembersBody": "Invita a tu primer miembro del equipo: recibirá un correo con sus datos de acceso.",
+        "invitesTitle": "No hay invitaciones pendientes",
+        "invitesBody": "Las personas que añadas están activas de inmediato y aparecen en Miembros. Aquí solo esperan las invitaciones enviadas antes de este cambio, hasta que la persona inicie sesión."
+    },
+    "error": {
+        "body": "No pudimos cargar tu equipo. Revisa tu conexión e inténtalo de nuevo.",
+        "retry": "Intentar de nuevo"
+    },
+    "common": {
+        "cancel": "Cancelar",
+        "close": "Cerrar",
+        "optional": "(opcional)"
+    },
+    "actions": {
+        "edit": "Editar",
+        "more": "Más acciones",
+        "editDetails": "Editar detalles",
+        "changeRole": "Cambiar rol",
+        "enable": "Habilitar acceso",
+        "disable": "Deshabilitar acceso",
+        "delete": "Eliminar miembro",
+        "deleteShort": "Eliminar",
+        "editInvite": "Editar invitación",
+        "resend": "Reenviar datos de acceso",
+        "resendShort": "Reenviar",
+        "cancelInvite": "Cancelar invitación"
+    },
+    "login": {
+        "copy": "Copiar",
+        "copyDetails": "Copiar datos de acceso",
+        "copied": "Datos de acceso copiados",
+        "copyFailed": "No se pudo copiar: selecciónalo y cópialo manualmente",
+        "copyTemplate": "Nombre de usuario: {{username}}\nContraseña: {{password}}",
+        "copyValue": "Copiar {{label}}",
+        "valueCopied": "{{label}} copiado"
+    },
+    "roles": {
+        "builtInGroup": "Roles integrados",
+        "customGroup": "Roles personalizados",
+        "customGroupHint": "· creados por tu instituto",
+        "manageCustom": "Gestionar roles personalizados",
+        "createCustom": "Crear un rol personalizado",
+        "noCustomRoles": "Tu instituto aún no ha creado roles personalizados.",
+        "customDescription": "Rol personalizado: lo que puede abrir se define en Configuración → Visualización de roles.",
+        "builtInDescription": "Rol integrado.",
+        "descriptions": {
+            "admin": "Acceso completo a todos los módulos y ajustes.",
+            "teacher": "Imparte los lotes y asignaturas que le asignes.",
+            "contentCreator": "Crea y edita el contenido de los cursos.",
+            "assessmentCreator": "Crea evaluaciones y exámenes.",
+            "evaluator": "Revisa y califica las respuestas enviadas."
+        },
+        "selectedCount_one": "{{count}} rol seleccionado",
+        "selectedCount_many": "{{count}} de roles seleccionados",
+        "selectedCount_other": "{{count}} roles seleccionados",
+        "multiSummary": "{{name}} obtiene todo lo que permiten estos {{count}} roles: {{roles}}.",
+        "theyFallback": "Esta persona"
+    },
+    "invite": {
+        "heading": "Invitar a un miembro del equipo",
+        "editHeading": "Editar invitación",
+        "subtitle": "Puede iniciar sesión de inmediato. Las personas nuevas reciben un nombre de usuario y una contraseña por correo; quien ya tiene una cuenta conserva su acceso actual.",
+        "editSubtitle": "Los roles que mantengas se conservan y los nuevos roles funcionan de inmediato. Al guardar, se le enviarán de nuevo sus datos de acceso por correo.",
+        "steps": {
+            "details": {
+                "title": "¿A quién invitas?",
+                "description": "El nombre y el correo son obligatorios: los datos de acceso se envían a este correo."
+            },
+            "roles": {
+                "title": "¿Qué hará?",
+                "description": "Elige uno o más roles: obtiene todo lo que permite cada uno. Puedes cambiarlo en cualquier momento."
+            },
+            "batches": {
+                "title": "¿Qué lotes impartirá?",
+                "description": "Elige los lotes y luego las asignaturas que imparte en cada uno."
+            }
+        },
+        "fields": {
+            "name": "Nombre completo",
+            "namePlaceholder": "p. ej., Priya Sharma",
+            "email": "Correo electrónico",
+            "emailPlaceholder": "nombre@ejemplo.com",
+            "mobile": "Número de móvil",
+            "mobilePlaceholder": "Introduce el número de móvil",
+            "mobileHelp": "Se guarda en su perfil para que tu equipo pueda llamarle o escribirle."
+        },
+        "missing": {
+            "name": "Añade su nombre para continuar",
+            "email": "Añade un correo válido para continuar",
+            "phone": "Corrige el número de móvil o déjalo vacío",
+            "roles": "Elige al menos un rol",
+            "batches": "Elige al menos un lote que impartirá",
+            "subjects": "Elige asignaturas para cada lote seleccionado"
+        },
+        "footer": {
+            "ready": "Los datos de acceso se envían a {{email}}",
+            "editReady": "Al guardar, se le envían de nuevo sus datos de acceso por correo"
+        },
+        "submit": "Enviar invitación",
+        "submitEdit": "Guardar cambios",
+        "teacherNote": "Se ha seleccionado Docente: elige los lotes y asignaturas que imparte en el paso 3.",
+        "teacherEditNote": "Las asignaciones de lotes y asignaturas de este docente se mantienen.",
+        "validation": {
+            "nameRequired": "Introduce su nombre completo",
+            "emailRequired": "Introduce su dirección de correo",
+            "emailInvalid": "Eso no parece un correo válido",
+            "phoneInvalid": "Introduce un número de móvil válido para el país seleccionado",
+            "roleRequired": "Elige al menos un rol"
+        },
+        "errors": {
+            "disabledHere": "Esta persona está deshabilitada en tu instituto: usa Habilitar en la pestaña Miembros"
+        },
+        "toast": {
+            "updated": "Invitación de {{name}} actualizada",
+            "failed": "No se pudo enviar la invitación. Inténtalo de nuevo."
+        },
+        "sent": {
+            "heading": "Miembro añadido",
+            "title": "{{name}} está en el equipo",
+            "body": "{{firstName}} ya puede iniciar sesión. Hemos enviado un correo a {{email}} con las instrucciones para acceder.",
+            "existingBody": "{{firstName}} ya puede iniciar sesión con su acceso actual. Hemos enviado un correo a {{email}} para avisar de que ha sido añadido.",
+            "existingTag": "Cuenta existente: inicia sesión con su acceso actual",
+            "alreadyHeading": "Ya está en el equipo",
+            "alreadyTitle": "{{name}} ya está en el equipo",
+            "alreadyBody": "{{firstName}} ya tiene estos roles aquí, así que no cambió nada y no se envió ningún correo.",
+            "rolesLabel_one": "Rol",
+            "rolesLabel_many": "Roles",
+            "rolesLabel_other": "Roles",
+            "mobileLabel": "Móvil",
+            "loginLabel": "Acceso",
+            "loginHint": "¿El correo no llega? Comparte estos datos directamente.",
+            "inviteAnother": "Invitar a otro",
+            "viewTeam": "Ver equipo"
+        }
+    },
+    "member": {
+        "breadcrumb": "Miembros del equipo",
+        "title": "Detalles del miembro",
+        "srDescription": "Perfil, roles y acceso de {{name}}",
+        "sections": {
+            "profile": "Perfil",
+            "access": "Rol y acceso",
+            "login": "Acceso",
+            "account": "Cuenta"
+        },
+        "profileHint": "La foto, el cargo y la biografía son públicos: se muestran donde aparezca {{name}} en un curso.",
+        "profileReadOnly": "Puedes ver este perfil. Para editarlo se necesita el permiso de edición de perfil en los ajustes de visualización de tu rol.",
+        "photo": {
+            "label": "Foto",
+            "upload": "Subir foto",
+            "replace": "Reemplazar foto",
+            "remove": "Quitar",
+            "help": "JPG o PNG. Una foto cuadrada funciona mejor.",
+            "change": "Cambiar foto"
+        },
+        "fields": {
+            "name": "Nombre completo",
+            "email": "Correo electrónico",
+            "mobile": "Número de móvil",
+            "designation": "Cargo",
+            "designationPlaceholder": "p. ej., Profesor titular de Física",
+            "bio": "Biografía",
+            "bioPlaceholder": "Una o dos líneas que verán los estudiantes en los cursos que imparte {{name}}.",
+            "bioCount_one": "{{count}} carácter",
+            "bioCount_many": "{{count}} de caracteres",
+            "bioCount_other": "{{count}} caracteres"
+        },
+        "accessHint": "Los roles deciden qué módulos puede abrir {{name}}. Elige tantos como necesite.",
+        "rolesLockedWhileDisabled": "El acceso de este miembro está en pausa. Habilita el acceso para cambiar sus roles.",
+        "viaRole": "por el rol {{role}}",
+        "viaRoleHelp": "El acceso concedido por un rol se cambia en el propio rol, en Configuración → Ajustes de visualización.",
+        "loginHint": "Comparte estos datos solo con el miembro.",
+        "notSignedInHint": "{{name}} ya tiene acceso. Vuelve a enviarle los datos de acceso por correo si no los ha recibido.",
+        "accountHint": "Pausa o elimina el acceso de {{name}}.",
+        "accessOn": "El acceso está activado",
+        "accessOnHint": "{{name}} puede iniciar sesión en el panel de administración.",
+        "accessPaused": "El acceso está en pausa",
+        "accessPausedHint": "{{name}} no podrá iniciar sesión hasta que vuelvas a habilitar el acceso.",
+        "deleteHint": "Elimina a {{name}} del equipo. Esta acción no se puede deshacer.",
+        "unsaved": "Cambios sin guardar",
+        "noChanges": "Sin cambios",
+        "save": "Guardar cambios",
+        "toast": {
+            "saved": "Detalles de {{name}} guardados",
+            "saveFailed": "No se pudieron guardar los cambios. Inténtalo de nuevo.",
+            "notImage": "Elige un archivo de imagen.",
+            "uploadFailed": "No se pudo subir la foto. Inténtalo de nuevo."
+        },
+        "validation": {
+            "nameRequired": "El nombre no puede estar vacío",
+            "emailRequired": "Introduce una dirección de correo",
+            "emailInvalid": "Introduce un correo válido",
+            "phoneInvalid": "Introduce un número de móvil válido para el país seleccionado",
+            "roleRequired": "Mantén al menos un rol"
+        }
+    },
+    "confirm": {
+        "failed": "Algo salió mal. Inténtalo de nuevo.",
+        "disable": {
+            "title": "¿Deshabilitar el acceso de {{name}}?",
+            "body": "no podrá iniciar sesión hasta que vuelvas a habilitar el acceso. Sus cursos, contenido e historial se mantienen.",
+            "action": "Deshabilitar acceso",
+            "toast": "{{name}} ya no puede iniciar sesión"
+        },
+        "enable": {
+            "title": "¿Habilitar el acceso de {{name}}?",
+            "body": "podrá volver a iniciar sesión con su nombre de usuario y contraseña actuales.",
+            "action": "Habilitar acceso",
+            "toast": "{{name}} puede volver a iniciar sesión"
+        },
+        "delete": {
+            "title": "¿Eliminar a {{name}} del equipo?",
+            "body": "se elimina del equipo y pierde el acceso de inmediato. Esta acción no se puede deshacer.",
+            "note": "¿Solo necesitas pausar el acceso? Deshabilita la cuenta en su lugar: podrás volver a activarla más tarde.",
+            "disableInstead": "Deshabilitar en su lugar",
+            "action": "Eliminar miembro",
+            "toast": "{{name}} fue eliminado del equipo"
+        },
+        "resend": {
+            "title": "¿Reenviar los datos de acceso a {{name}}?",
+            "body": "Volveremos a enviar por correo sus datos de inicio de sesión a",
+            "action": "Reenviar datos de acceso",
+            "toast": "Datos de acceso enviados a {{email}}",
+            "reminderToast": "Recordatorio de inicio de sesión enviado a {{email}} (ya usa esta cuenta, así que no se incluyó contraseña)"
+        },
+        "cancel": {
+            "title": "¿Cancelar la invitación de {{name}}?",
+            "body": "no podrá iniciar sesión con esta invitación. Puedes volver a invitarle más tarde.",
+            "action": "Cancelar invitación",
+            "keep": "Mantener invitación",
+            "toast": "Invitación de {{name}} cancelada"
+        },
+        "discard": {
+            "title": "¿Descartar los cambios sin guardar?",
+            "body": "Se perderán tus ediciones en los detalles de {{name}}.",
+            "action": "Descartar cambios",
+            "keep": "Seguir editando"
+        },
+        "leadCheck": {
+            "failed": "No pudimos comprobar si {{name}} sigue siendo responsable de leads abiertos. Inténtalo de nuevo para traspasarlos primero. Si continúas de todos modos, sus leads abiertos seguirán asignados a {{name}}.",
+            "retry": "Intentar de nuevo",
+            "disableAnyway": "Deshabilitar de todos modos",
+            "deleteAnyway": "Eliminar de todos modos"
+        }
+    },
+    "table": {
+        "openRow": "Abrir {{name}}"
+    },
+    "export": {
+        "done_one": "Se exportó {{count}} persona",
+        "done_many": "Se exportaron {{count}} de personas",
+        "done_other": "Se exportaron {{count}} personas",
+        "truncated": "Se exportaron las primeras {{count}} personas: reduce los filtros para exportar el resto.",
+        "empty": "No hay nada que exportar con la búsqueda y los filtros actuales.",
+        "failed": "No se pudo exportar la lista. Inténtalo de nuevo."
+    },
+    "import": {
+        "heading": "Importar miembros del equipo",
+        "intro": "Invita a muchas personas a la vez desde un archivo CSV. No se envía nada hasta que hayas revisado el archivo.",
+        "formatTitle": "Formato del archivo",
+        "rules": {
+            "required": "full_name, email y roles son obligatorios; mobile_number es opcional.",
+            "roles": "Escribe los nombres de los roles tal como aparecen en la aplicación (consulta la lista de roles). Separa varios roles con |",
+            "phone": "Los números de móvil pueden incluir el prefijo del país (+44 …); si no lo incluyen, se usa el país predeterminado de tu instituto.",
+            "teacher": "A los docentes invitados aquí se les asignan los lotes y asignaturas más adelante."
+        },
+        "template": "Descargar plantilla",
+        "roleReference": "Lista de roles",
+        "dropHere": "Arrastra un .csv aquí o haz clic para elegir un archivo",
+        "checkingTeam": "Comprobando tu equipo actual…",
+        "teamLoadFailed": "No se pudo cargar tu equipo actual, por lo que no se pueden comprobar duplicados. Cierra e inténtalo de nuevo.",
+        "limit": "Hasta {{max}} personas por archivo.",
+        "ready": "Listos para invitar",
+        "skipped": "Se omitirán",
+        "totalRows": "Filas en el archivo",
+        "skippedTitle": "Filas omitidas",
+        "readyTitle": "Serán invitados",
+        "fileLevel": "Archivo",
+        "rowLabel": "Fila {{row}}",
+        "emailNote_one": "Se añadirá {{count}} persona, activa de inmediato, y se le enviará un correo con las instrucciones para acceder.",
+        "emailNote_many": "Se añadirán {{count}} de personas, activas de inmediato, y a cada una se le enviará un correo con las instrucciones para acceder.",
+        "emailNote_other": "Se añadirán {{count}} personas, activas de inmediato, y a cada una se le enviará un correo con las instrucciones para acceder.",
+        "chooseAnother": "Elegir otro archivo",
+        "send_one": "Enviar {{count}} invitación",
+        "send_many": "Enviar {{count}} de invitaciones",
+        "send_other": "Enviar {{count}} invitaciones",
+        "stop": "Detener después de esta",
+        "progress": "Invitando {{done}} de {{total}}…",
+        "keepOpen": "Mantén esta ventana abierta hasta que termine.",
+        "doneTitle_one": "{{count}} persona invitada",
+        "doneTitle_many": "{{count}} de personas invitadas",
+        "doneTitle_other": "{{count}} personas invitadas",
+        "doneBody": "Ya están activas y aparecen en Miembros.",
+        "failedBody_one": "No se pudo invitar {{count}} fila: consulta los detalles abajo o descarga los resultados.",
+        "failedBody_many": "No se pudo invitar {{count}} de filas: consulta los detalles abajo o descarga los resultados.",
+        "failedBody_other": "No se pudo invitar {{count}} filas: consulta los detalles abajo o descarga los resultados.",
+        "stoppedBody": "Detenido tras {{done}} de {{total}}. Descarga los resultados para ver a quién se invitó.",
+        "downloadResults": "Descargar resultados",
+        "done": "Listo",
+        "errors": {
+            "missingColumns": "Faltan columnas: {{columns}}. Empieza desde la plantilla.",
+            "tooManyRows": "Este archivo tiene más de {{max}} filas. Divídelo en archivos más pequeños.",
+            "nameRequired": "full_name está vacío",
+            "emailRequired": "email está vacío",
+            "emailInvalid": "email no parece válido",
+            "alreadyOnTeam": "Ya está en el equipo (miembro o invitación pendiente)",
+            "duplicateInFile": "El mismo correo aparece antes en el archivo",
+            "phoneInvalid": "mobile_number \"{{value}}\" no es un número válido",
+            "unknownRoles": "Roles desconocidos: {{roles}}",
+            "roleRequired": "roles está vacío"
+        }
+    }
+}

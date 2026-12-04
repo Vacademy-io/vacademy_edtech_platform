@@ -1,0 +1,41 @@
+{
+    "title": "Pago automático y prueba gratuita",
+    "autoRenew": {
+        "label": "Renovar automáticamente las suscripciones de pago",
+        "description": "Cobra automáticamente el método de pago guardado del estudiante (mandato UPI / tarjeta) en cada renovación. Los estudiantes pueden cancelar en cualquier momento."
+    },
+    "trial": {
+        "label": "Prueba gratuita (días)",
+        "placeholder": "0",
+        "helpText": "Da acceso ahora y cobra el primer pago después de esta cantidad de días. Deja 0 para cobrar de inmediato y renovar en cada ciclo."
+    },
+    "authCharge": {
+        "label": "Realizar un cargo de autorización",
+        "description": "Un importe simbólico que se debita al registrarse para verificar el método de pago y registrar el mandato."
+    },
+    "authAmount": {
+        "label": "Importe de autorización",
+        "placeholder": "1",
+        "helpText": "Por defecto es 1. Solo se cobra en registros con prueba gratuita; sin prueba, el primer pago real registra el mandato por sí mismo."
+    },
+    "authRefundable": {
+        "label": "Reembolsar el importe de autorización",
+        "description": "Se reembolsa automáticamente una vez registrado el mandato. El precio completo del plan se sigue cobrando al terminar la prueba."
+    },
+    "authRequiredWarning": "Las pruebas gratuitas requieren un cargo de autorización: las pasarelas no registran un mandato en un pedido de valor cero, por lo que el pago automático no se puede configurar para registros con prueba sin él.",
+    "maxAmount": {
+        "label": "Límite del mandato (cargo máximo por renovación)",
+        "placeholder": "Por defecto, el precio del plan",
+        "helpText": "El mandato autoriza cada cargo automático hasta este tope, por lo que debe ser al menos el precio recurrente del plan. Déjalo en blanco para usar el precio del plan; ponlo más alto para dejar margen ante impuestos o cambios de precio."
+    },
+    "gracePeriod": {
+        "label": "Periodo de gracia (días)",
+        "placeholder": "0",
+        "helpText": "Si falla el pago de una renovación en la fecha de vencimiento, se mantiene el acceso del estudiante esta cantidad de días tras el vencimiento mientras reintentamos el cobro. El acceso se revoca solo si sigue sin pagarse al terminar el periodo de gracia. Déjalo en blanco para no tener periodo de gracia."
+    },
+    "totalDuration": {
+        "label": "Duración total de la suscripción (meses)",
+        "placeholder": "Continua",
+        "helpText": "Duración total de la suscripción, p. ej. 12 para un curso de 12 meses. El pago automático renueva hasta alcanzar este plazo y luego deja de cobrar; el estudiante conserva el acceso hasta que termine el último periodo pagado. Déjalo en blanco para una suscripción sin fecha de fin."
+    }
+}

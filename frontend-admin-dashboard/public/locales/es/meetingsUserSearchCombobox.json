@@ -1,0 +1,8 @@
+{
+    "searchPlaceholder": "Buscar usuario por nombre o correo...",
+    "selectUser": "Seleccionar usuario...",
+    "addParticipants": "Agregar participantes...",
+    "typeToSearch": "Escribe al menos 3 caracteres para buscar...",
+    "noUsersFound": "No se encontraron usuarios.",
+    "removeUser": "Quitar a {{name}}"
+}

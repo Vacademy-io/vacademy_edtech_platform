@@ -1,0 +1,69 @@
+{
+    "header": {
+        "title": "Conecte su LMS",
+        "subtitle": "Agregue los sistemas de aprendizaje que utiliza su instituto; puede conectar más de uno (p. ej., un sitio LearnDash y un sitio Moodle). Aplique una conexión a un curso específico desde la pestaña Configuración de ese curso."
+    },
+    "loading": "Cargando configuración del LMS…",
+    "banner": {
+        "courseSourceInfo": "Encontramos una conexión de LMS ya configurada en uno de sus cursos y la listamos abajo. Revísela y haga clic en <1>Guardar</1> para conservarla como conexión del instituto."
+    },
+    "emptyState": {
+        "title": "Ningún LMS externo conectado",
+        "description": "Sus estudiantes usan el LMS integrado de Vacademy. Conecte abajo un sitio LearnDash o Moodle para sincronizar las matrículas con él."
+    },
+    "connectionCard": {
+        "defaultBadge": "Predeterminada",
+        "makeDefault": "Hacer predeterminada",
+        "editAriaLabel": "Editar",
+        "removeAriaLabel": "Eliminar"
+    },
+    "addProvider": "Agregar {{name}}",
+    "editor": {
+        "addHeading": "Agregar conexión de {{name}}",
+        "editHeading": "Editar conexión de {{name}}",
+        "docsLink": "Cómo encontrar estos datos",
+        "connectionName": {
+            "label": "Nombre de la conexión",
+            "placeholder": "p. ej., Moodle principal, LearnDash del programa CA",
+            "hint": "Una etiqueta para reconocer esta conexión cuando la aplique a un curso."
+        },
+        "optional": "(opcional)",
+        "secretField": {
+            "show": "Mostrar",
+            "hide": "Ocultar"
+        },
+        "customFields": {
+            "label": "Campos personalizados (opcional)",
+            "keyPlaceholder": "clave (p. ej., region)",
+            "valuePlaceholder": "valor",
+            "removeAriaLabel": "Eliminar campo",
+            "addField": "Agregar campo",
+            "hint": "Agregue cualquier otro dato de conexión que su LMS necesite como pares clave-valor."
+        },
+        "cancel": "Cancelar",
+        "testConnection": "Probar conexión",
+        "testing": "Probando…",
+        "addSubmit": "Agregar conexión",
+        "updateSubmit": "Actualizar conexión"
+    },
+    "validation": {
+        "required": "Obligatorio",
+        "invalidUrl": "Debe comenzar con http:// o https://"
+    },
+    "testResult": {
+        "genericFailure": "No se pudo ejecutar la prueba. Inténtelo de nuevo."
+    },
+    "save": "Guardar",
+    "saving": "Guardando…",
+    "confirmSaveDialog": {
+        "title": "¿Guardar los cambios de la conexión del LMS?",
+        "description": "Los cambios en una conexión <1>existente</1> (URL, credenciales, token) se aplican a todos los cursos que ya la usan, por lo que una edición incorrecta puede interrumpir la sincronización de matrículas de esos cursos. Las conexiones nuevas no afectan nada hasta que las aplique a un curso. Revise bien antes de guardar.",
+        "cancel": "Cancelar",
+        "confirm": "Sí, guardar"
+    },
+    "toasts": {
+        "loadFailed": "No se pudo cargar la configuración del LMS",
+        "saveFailed": "No se pudo guardar la configuración del LMS",
+        "saveSuccess": "Conexiones del LMS guardadas"
+    }
+}
