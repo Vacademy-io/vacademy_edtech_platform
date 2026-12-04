@@ -8,6 +8,7 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.test.util.ReflectionTestUtils;
 import vacademy.io.notification_service.features.notification_log.entity.NotificationLog;
+import vacademy.io.notification_service.features.notification_log.service.NotificationLogAttachmentStore;
 import vacademy.io.notification_service.features.announcements.service.InstituteAnnouncementSettingsService;
 import vacademy.io.notification_service.features.email_sending_controls.service.DeferredEmailService;
 import vacademy.io.notification_service.features.email_sending_controls.service.EmailDailyQuotaService;
@@ -145,5 +146,24 @@ class EmailServiceBillingTest {
 
         verify(usage).recordSent(INST, EmailBillingClass.FREE, 1);
         verify(gate, never()).allows(any(), any(), anyInt());
+    }
+
+    // NotificationLog.id is @UuidGenerator: save() writes the row under a new id, not the one set
+    // before saving. The files must be kept against the id of the row actually written, or the
+    // insert breaks notification_log_attachment's foreign key (seen in prod on 2026-12-04).
+    @Test
+    void attachmentsAreKeptAgainstTheIdOfTheSavedRow() throws Exception {
+        when(gate.allows(any(), any(), anyInt())).thenReturn(true);
+        NotificationLogAttachmentStore store = mock(NotificationLogAttachmentStore.class);
+        service.setAttachmentStore(store);
+        NotificationLog written = new NotificationLog();
+        written.setId("id-of-written-row");
+        when(logs.save(any(NotificationLog.class))).thenReturn(written);
+        Map<String, byte[]> files = Map.of("invoice.pdf", new byte[] { 1, 2, 3 });
+
+        service.sendAttachmentEmail(TO, "Receipt", "unified-send", "<p>paid</p>", files, INST, "UTILITY_EMAIL",
+                null, null, EmailBillingClass.ESSENTIAL);
+
+        verify(store).save("id-of-written-row", files);
     }
 }
