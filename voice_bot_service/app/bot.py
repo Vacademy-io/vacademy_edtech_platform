@@ -95,6 +95,8 @@ from .ambience import AmbienceDucker
 from .voice_eq import build_voice_eq, make_voice_eq_processor
 from .prosody import build_prosody_shaper, make_prosody_processor
 from . import diagnostics as diag_mod
+from .sentence_split import install as _install_sentence_split
+_install_sentence_split()  # "B. Tech" stays one spoken sentence (12-04)
 from .providers import (build_stt_waterfall, build_llm, build_llm_waterfall, build_stt, build_tts, engine_of,
                         normalize_for_rumik, rumik_term_map_version, is_capacity_error,
                         call_sarvam_model)
@@ -7864,10 +7866,19 @@ async def run_bot(transport, corr: str, context: Dict[str, Any],
     from .caller_gender import make_probe as _make_gender_probe
     gender_probe = _make_gender_probe(lambda: flags["bot_speaking"])
 
+    # Second-chance transcription for a turn the streaming STT missed (Kashi's
+    # "हाँ" heard as nothing, 12-04): the caller's audio is kept briefly and an
+    # unheard turn is sent to Sarvam's one-shot STT before the orphan re-ask.
+    from . import stt_rescue as _rescue
+    caller_ring = _rescue.make_ring() if settings.stt_rescue_enabled else None
+    rescue_dedup = _rescue.make_dedup() if settings.stt_rescue_enabled else None
+
     pipeline = Pipeline([
         transport.input(),
         gender_probe,
+        *([caller_ring] if caller_ring is not None else []),
         stt,
+        *([rescue_dedup] if rescue_dedup is not None else []),
         transcript,
         aggregators.user(),
         run_guard,
@@ -8304,6 +8315,57 @@ async def run_bot(transport, corr: str, context: Dict[str, Any],
     async def _on_disconnected(_transport, _client):
         await task.cancel()
 
+    _rescue_state = {"for_t": 0.0}
+
+    async def _run_rescue(started: float, pcm: bytes, sr: int):
+        """One rescue: Sarvam REST on the unheard turn; inject the words as the
+        caller's final unless the streaming final (or new speech) got there
+        first. Never raises."""
+        try:
+            t0 = time.time()
+            from .providers import sarvam_keys as _sk
+            text = await _rescue.transcribe(
+                pcm, sr, api_key=(_sk() or [""])[0], model=settings.stt_rescue_model,
+                language=_rescue.rescue_language(stt_lang),
+                timeout=settings.stt_rescue_timeout_secs, session=aiohttp_session)
+            took = time.time() - t0
+            if not text:
+                diag.bump("stt_rescue_empty")
+                logger.info("stt-rescue: no words in the unheard turn (%.2fs of audio, %.2fs) corr=%s",
+                            len(pcm) / 2 / max(sr, 1), took, corr)
+                return
+            if flags["transcript_t"] >= started:
+                logger.info("stt-rescue: streaming final arrived first — %r discarded corr=%s",
+                            text[:40], corr)
+                return
+            if flags["user_started_t"] != started:
+                logger.info("stt-rescue: caller spoke again — %r discarded corr=%s", text[:40], corr)
+                return
+            rescue_dedup.note_rescued(text)
+            flags["transcript_t"] = time.time()
+            diag.bump("stt_rescues")
+            logger.info("stt-rescue: recovered %r (%.2fs) — answering it instead of a re-ask corr=%s",
+                        text[:60], took, corr)
+            await task.queue_frames([_rescue.rescue_frame(text)])
+        except Exception:
+            logger.exception("stt-rescue: failed corr=%s", corr)
+
+    def _maybe_rescue(now: float):
+        """Start a rescue once per unheard turn: voice heard, no transcript, the
+        caller quiet for STT_RESCUE_AFTER_SECS, the bot silent."""
+        started = flags["user_started_t"]
+        stop = (flags["voice_tick_t"] if flags["voice_tick_t"] > started
+                else flags["user_stopped_t"])
+        if (started <= 0 or _rescue_state["for_t"] == started or flags["bot_speaking"]
+                or stop <= started or flags["transcript_t"] >= started
+                or not (settings.stt_rescue_after_secs <= now - stop <= 3.0)
+                or not (0.15 <= stop - started <= 6.0)):
+            return
+        _rescue_state["for_t"] = started
+        pcm, sr = caller_ring.slice(started - 0.35, stop + 0.35)
+        if pcm:
+            asyncio.create_task(_run_rescue(started, pcm, sr))
+
     async def watchdog():
         """1-second tick, SLIMMED for 1.4: spend cap, graceful-stop enforcement,
         end-grace, duck resume and unplayed confirmation. Idle/nudge/orphan/deaf
@@ -8399,6 +8461,11 @@ async def run_bot(transport, corr: str, context: Dict[str, Any],
                 outcome.end_requested = True
                 await _begin_stop()
                 continue
+            if caller_ring is not None:
+                try:
+                    _maybe_rescue(now)
+                except Exception:
+                    logger.exception("stt-rescue: trigger failed corr=%s", corr)
             d = watchdog_decide(flags, now, cfg)
             apply_decision(flags, d, now)
 

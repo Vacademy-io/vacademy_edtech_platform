@@ -95,6 +95,10 @@ class Scenario:
     ttft: float = 0.45
     tts_ttfb: float = 0.35
     note: str = ""
+    # Stand-in for Sarvam's one-shot STT in app.stt_rescue: the words the
+    # second-chance transcription "hears" for an unheard turn (None = real call,
+    # which returns nothing without a key).
+    rescue_text: str | None = None
     # Sentences pre-loaded into the speech cache under exactly the key run_bot's
     # install_tts_cache will look them up with, so the reply HITS the cache and
     # the cached-sentence path (own audio context, synchronous frames) runs for
@@ -827,6 +831,14 @@ async def _run_scenario(scenario: Scenario, ctx: Dict[str, Any], verbose: bool,
             line, scenario.stt_fake,
             log=(lambda *a: print(f"[{line.now():6.2f}s]", *a)) if verbose else None)
         await line.stt_server.start()
+    from app import stt_rescue as _sr
+    if not hasattr(_sr, "_sim_orig_transcribe"):
+        _sr._sim_orig_transcribe = _sr.transcribe
+    _sr.transcribe = _sr._sim_orig_transcribe        # every scenario starts real
+    if scenario.rescue_text is not None:
+        async def _fake_transcribe(*_a, **_k):
+            return scenario.rescue_text
+        _sr.transcribe = _fake_transcribe
     transport, providers = build(scenario, line, verbose, real_stt)
     if scenario.cache_warm:
         _warm_cache(providers["tts"], ctx["agent"], scenario.cache_warm)
@@ -862,6 +874,7 @@ async def _run_scenario(scenario: Scenario, ctx: Dict[str, Any], verbose: bool,
         "llm_failovers": getattr(d, "llm_failovers", 0) or 0,
         "llm_returns": getattr(d, "llm_returns", 0) or 0,
         "orphan_reasks": getattr(d, "orphan_reasks", 0) or 0,
+        "stt_rescues": getattr(d, "stt_rescues", 0) or 0,
         "opening_resaid": getattr(d, "opening_resaid", 0) or 0,
         "end_forced": getattr(outcome, "end_forced", False),
         "floor_holds": getattr(d, "floor_holds", 0) or 0,
@@ -1587,6 +1600,31 @@ def chk_unheard_turn(res):
     return f
 
 
+def chk_rescued_short_answer(res):
+    """12-04 (Kashi's test call): a clear short answer the streaming STT never
+    transcribed must be recovered by the one-shot rescue and ANSWERED — no
+    "say it again", no STT failover — within ~3.5 s of the caller stopping."""
+    f = []
+    if len(res["caller"]) < 2:
+        return ["caller turns missing"]
+    cend = res["caller"][1][1]
+    texts = " ".join(_assistant_texts(res)).lower()
+    if res.get("stt_rescues", 0) != 1:
+        f.append(f"stt_rescues = {res.get('stt_rescues')} (want 1)")
+    if res.get("orphan_reasks", 0):
+        f.append(f"asked the caller to repeat ({res.get('orphan_reasks')} re-asks)")
+    if "say it again" in texts or "didn't catch" in texts:
+        f.append("said the re-ask line")
+    if res.get("stt_failovers", 0):
+        f.append("failed the STT over although the rescue heard them")
+    if not any("yes" in p.lower() for p in res.get("llm_prompts", [])):
+        f.append("the model never received the rescued answer")
+    replies = [iv for iv in res["bot"] if cend < iv[0] <= cend + 3.5]
+    if not replies:
+        f.append(f"no reply within 3.5 s of the rescued answer (bot: {res['bot']})")
+    return f
+
+
 def chk_screener_then_person(res):
     """Call 196838de (2026-09-15): Google call screen answered, our opening
     played into its recorder, the father picked up with a substantive line —
@@ -2155,6 +2193,13 @@ SCENARIOS: List[Scenario] = [
              replies=[PITCH_Q, "Got it. Who sends the daily link right now?"],
              checks=chk_unheard_turn, max_secs=40,
              note="2026-09-15: 3 of 81 turns produced no transcript; callers said Hello? into silence"),
+    Scenario("unheard_short_yes_is_rescued",
+             # Kashi Institute 12-04: "हाँ" twice, both answered with "आवाज़ कट गई".
+             caller=[Say(OPEN_ANSWER, 1.2, after_bot_stop=1, offset=0.6),
+                     Say("Yes.", 0.4, after_bot_stop=2, offset=0.8, finals=[""], stt_latency=0.4)],
+             replies=[PITCH_Q, "Great. Who sends the daily link right now?"],
+             checks=chk_rescued_short_answer, max_secs=30, rescue_text="Yes.",
+             note="streaming STT returned nothing for a short yes; the one-shot rescue hears it"),
     Scenario("yes_after_nudge",
              # Call 92743351 (2026-09-15): silent caller, two nudges, "Yes" right
              # after "Hello? Are you there?" — the reply took 6.2 s.
