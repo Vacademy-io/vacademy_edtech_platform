@@ -148,6 +148,14 @@ class CallState:
     # SHORT wordless sound is most likely that answer, not line noise (see
     # WatchdogConfig.orphan_min_answer_secs). Refreshed by run_bot every tick.
     bot_asked_question: bool = False
+    # A short voiced burst on the caller's line that the VAD never turned into
+    # an onset (app/caller_audio.py): a "हाँ" under VAD_START_SECS. 0 = none
+    # pending. Cleared once the watchdog has acted on it.
+    burst_started_t: float = 0.0
+    burst_stopped_t: float = 0.0
+    # A re-ask for a bare "हाँ" with no voice behind it is on its way
+    # (bot._on_unclear_yes): a second such "हाँ" rides on it.
+    faint_reask_pending: bool = False
 
     # ── dict-compat so existing callbacks keep working ──
     def __getitem__(self, key: str):
@@ -175,6 +183,9 @@ class WatchdogConfig:
     # s). Defaults to the general floor so the timeline harness is unchanged;
     # run_bot passes the configured value.
     orphan_min_answer_secs: float = 0.4
+    # Re-ask a short burst the VAD never saw (burst_* above). Off by default so
+    # the timeline harness is unchanged; run_bot passes the configured value.
+    burst_reask_enabled: bool = False
     orphan_window_secs: tuple = (2.5, 10.0)
     orphan_bot_quiet_secs: float = 2.0
     orphan_connect_grace_secs: float = 6.0
@@ -318,6 +329,22 @@ def watchdog_decide(s: CallState, now: float, cfg: WatchdogConfig) -> Decision:
             and now - s.bot_stopped_t >= cfg.orphan_bot_quiet_secs
             and now - cfg.connected_at > cfg.orphan_connect_grace_secs):
         return Decision(ORPHAN_ASK, now - acoustic_stop)
+
+    # 2d) Burst-orphan: a short "हाँ" the VAD never registered (too short for
+    #    VAD_START_SECS), after the bot asked a question, with no transcript and
+    #    no VAD turn covering it. Call cc6ab572 (2026-12-04): 0.18 s at 82 dB,
+    #    then 7 s of silence. Same budget and quiet rules as 2c.
+    if (cfg.burst_reask_enabled and s.burst_stopped_t > 0 and s.bot_asked_question
+            and not s.bot_speaking and not s.user_speaking and not s.on_hold
+            and s.deaf_streak < cfg.max_deaf_streak
+            and not s.orphan_used and s.orphan_asks < cfg.max_orphan_asks
+            and s.user_started_t < s.burst_started_t - 0.3
+            and s.transcript_t < s.burst_started_t - cfg.orphan_transcript_lookback_secs
+            and s.burst_started_t >= s.bot_stopped_t
+            and lo <= now - s.burst_stopped_t <= hi
+            and now - s.bot_stopped_t >= cfg.orphan_bot_quiet_secs
+            and now - cfg.connected_at > cfg.orphan_connect_grace_secs):
+        return Decision(ORPHAN_ASK, now - s.burst_stopped_t)
 
     # 3) Hard call-duration cap. (Deliberately BEFORE the speaking check — the
     #    cap is a spend bound and must fire even mid-conversation.)
@@ -502,6 +529,8 @@ def apply_decision(s: CallState, d: Decision, now: float) -> None:
     elif d.kind == LLM_BRIDGE:
         s.bridged_reply_t = s.reply_started_t
     elif d.kind == ORPHAN_ASK:
+        # The burst (if one triggered this) is answered by this re-ask either way.
+        s.burst_started_t = s.burst_stopped_t = 0.0
         s.orphan_asks += 1
         # Twice per call at most; orphan_used stays the hard stop.
         s.orphan_used = s.orphan_asks >= 2
