@@ -1,0 +1,8 @@
+{
+    "title": "Estadísticas del rango seleccionado",
+    "subtitle": "Según tus filtros actuales",
+    "membershipsFound_one": "{{count}} membresía encontrada",
+    "membershipsFound_many": "{{count}} membresías encontradas",
+    "membershipsFound_other": "{{count}} membresías encontradas",
+    "viewList": "Ver lista"
+}

@@ -1,0 +1,28 @@
+{
+    "heading": "Dispositivos sin conexión",
+    "loading": "Cargando dispositivos…",
+    "emptyState": "No hay dispositivos registrados para descargas sin conexión.",
+    "device": {
+        "fallbackName": "Dispositivo",
+        "checkinInfo": "Última verificación {{checkinDate}} · acceso sin conexión hasta {{leaseDate}}"
+    },
+    "status": {
+        "active": "Activo",
+        "revoked": "Revocado"
+    },
+    "actions": {
+        "revoke": "Revocar",
+        "cancel": "Cancelar",
+        "revokeDevice": "Revocar dispositivo",
+        "revoking": "Revocando…"
+    },
+    "confirmDialog": {
+        "heading": "¿Revocar el dispositivo sin conexión?",
+        "body": "Todo el contenido descargado en <strong>{{deviceName}}</strong> se eliminará la próxima vez que se conecte, y dejará de contar para el límite de dispositivos del estudiante. Los permisos de los cursos no se ven afectados.",
+        "fallbackDeviceName": "este dispositivo"
+    },
+    "toast": {
+        "revokeSuccess": "Dispositivo revocado: el contenido se eliminará en su próxima verificación",
+        "revokeFailed": "No se pudo revocar el dispositivo"
+    }
+}

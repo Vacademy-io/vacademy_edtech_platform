@@ -1,0 +1,222 @@
+{
+    "releaseNote": "Las calificaciones quedan retenidas hasta que las publique desde la pestaña Entregas (Publicar resultado).",
+    "omrOff": "El modo de hoja OMR está desactivado para esta evaluación. Actívelo en Información básica para imprimir juegos y escanear hojas.",
+    "common": {
+        "cancel": "Cancelar",
+        "loading": "Cargando…"
+    },
+    "settings": {
+        "title": "Juegos y orden aleatorio",
+        "subtitle": "Cuántos juegos de examen imprimir y si difieren entre sí.",
+        "setCount": "Número de juegos",
+        "shuffleQuestions": "Mezclar el orden de las preguntas entre juegos",
+        "shuffleOptions": "Mezclar el orden de las opciones entre juegos",
+        "setAHint": "El juego A siempre conserva el orden en que se redactaron las preguntas; la mezcla se aplica a los demás juegos.",
+        "locked": "Ya se subieron hojas completadas, por lo que los juegos están bloqueados: cambiarlos ahora no coincidiría con los exámenes y hojas impresos.",
+        "save": "Guardar",
+        "saving": "Guardando…",
+        "saved": "Configuración de OMR guardada"
+    },
+    "roll": {
+        "title": "Verificación previa del número de lista",
+        "subtitle": "Cada estudiante marca su número de matrícula como número de lista.",
+        "recheck": "Volver a verificar",
+        "checking": "Verificando números de matrícula…",
+        "participants_one": "{{count}} participante",
+        "participants_many": "{{count}} participantes",
+        "participants_other": "{{count}} participantes",
+        "digits_one": "Número de lista: {{count}} dígito",
+        "digits_many": "Número de lista: {{count}} dígitos",
+        "digits_other": "Número de lista: {{count}} dígitos",
+        "ok": "Todos los participantes tienen un número de matrícula válido. Se pueden descargar las hojas OMR.",
+        "fixHint": "Corrija los números de matrícula en Gestionar estudiantes y vuelva a verificar. No se pueden descargar las hojas OMR hasta que todos los números sean válidos.",
+        "table": {
+            "name": "Nombre",
+            "enrollment": "Número de matrícula",
+            "problem": "Problema",
+            "detail": "Detalle"
+        },
+        "problem": {
+            "MISSING": "Falta",
+            "NOT_NUMERIC": "No numérico",
+            "TOO_LONG": "Demasiado largo",
+            "DUPLICATE": "Duplicado",
+            "CONFLICTING": "En conflicto"
+        }
+    },
+    "sets": {
+        "title": "Juegos de examen",
+        "subtitle_one": "{{count}} pregunta en el examen.",
+        "subtitle_many": "{{count}} preguntas en el examen.",
+        "subtitle_other": "{{count}} preguntas en el examen.",
+        "generate": "Generar juegos",
+        "regenerate": "Regenerar juegos",
+        "generating": "Generando…",
+        "generated_one": "{{count}} juego generado",
+        "generated_many": "{{count}} juegos generados",
+        "generated_other": "{{count}} juegos generados",
+        "confirmTitle": "¿Regenerar los juegos?",
+        "confirmBody": "Al regenerar se reemplazan todos los juegos; vuelva a imprimir todos los exámenes y hojas.",
+        "paperIssues": "Este examen aún no se puede imprimir como hoja OMR:",
+        "lockedHint": "Ya se subieron hojas, por lo que los juegos ya no se pueden regenerar.",
+        "sheetBlocked": "Las hojas OMR se podrán descargar cuando se supere la verificación previa del número de lista.",
+        "empty": "Aún no hay juegos. Genérelos para descargar los exámenes y las hojas OMR.",
+        "setLabel": "Juego {{code}}",
+        "table": {
+            "set": "Juego",
+            "questions": "Preguntas",
+            "size": "Tamaño de hoja",
+            "actions": "Acciones"
+        },
+        "density": {
+            "LARGE": "Burbujas grandes",
+            "DENSE": "Denso"
+        },
+        "questionPaper": "Examen",
+        "answerKey": "Clave de respuestas",
+        "omrSheet": "Hoja OMR",
+        "upload": "Subir hojas completadas"
+    },
+    "upload": {
+        "title": "Subir hojas completadas · Juego {{code}}",
+        "intro": "Suba las hojas OMR completadas impresas para el juego {{code}}: un PDF de toda la clase (una página por hoja) y/o archivos PDF, JPG o PNG por separado. Cada hoja se lee, se asocia a un estudiante por el número de lista y se califica en segundo plano.",
+        "drop": "Suelte las hojas aquí o haga clic para elegir",
+        "dropHint": "PDF, JPG o PNG · hasta {{max}} archivos · {{mb}} MB cada uno",
+        "notAccepted": "{{name}} no es un archivo PDF, JPG o PNG",
+        "tooLarge": "{{name}} supera los {{mb}} MB",
+        "tooMany": "Máximo {{max}} archivos por carga; divídala",
+        "nothingUploaded": "No se pudo subir ninguno de los archivos",
+        "remove": "Quitar",
+        "state": {
+            "ready": "Listo",
+            "uploading": "Subiendo…",
+            "uploaded": "Subido",
+            "error": "Error al subir"
+        },
+        "someFailed_one": "No se pudo subir {{count}} archivo y se omitió.",
+        "someFailed_many": "No se pudieron subir {{count}} archivos y se omitieron.",
+        "someFailed_other": "No se pudieron subir {{count}} archivos y se omitieron.",
+        "start_one": "Subir y escanear {{count}} archivo",
+        "start_many": "Subir y escanear {{count}} archivos",
+        "start_other": "Subir y escanear {{count}} archivos",
+        "starting": "Subiendo…",
+        "started_one": "Escaneando {{count}} archivo",
+        "started_many": "Escaneando {{count}} archivos",
+        "started_other": "Escaneando {{count}} archivos"
+    },
+    "uploads": {
+        "title": "Hojas subidas",
+        "subtitle": "Todas las cargas de hojas completadas de esta evaluación, de la más reciente a la más antigua.",
+        "empty": "Aún no se han subido hojas.",
+        "startedBy": "{{name}} · {{when}} · {{count}} archivo(s)",
+        "review": "Revisar"
+    },
+    "batchStatus": {
+        "RUNNING": "Leyendo",
+        "NEEDS_REVIEW": "Requiere revisión",
+        "COMPLETED": "Completado"
+    },
+    "sheetStatus": {
+        "PENDING": "En espera",
+        "READING": "Leyendo",
+        "GRADED": "Calificada",
+        "NEEDS_REVIEW": "Requiere revisión",
+        "FAILED": "Fallida",
+        "SKIPPED": "Omitida"
+    },
+    "counts": {
+        "graded": "{{count}} calificadas",
+        "needsReview": "{{count}} requieren revisión",
+        "flagged": "{{count}} marcadas",
+        "failed": "{{count}} fallidas",
+        "reading": "{{count}} en lectura"
+    },
+    "stats": {
+        "sheets": "Hojas",
+        "graded": "Calificadas",
+        "needsReview": "Requieren revisión",
+        "flagged": "Marcadas",
+        "failed": "Fallidas"
+    },
+    "flag": {
+        "MULTI": "Dos burbujas rellenas",
+        "LOW_CONFIDENCE": "Marca tenue"
+    },
+    "review": {
+        "title": "Revisar hojas · Juego {{code}}",
+        "refresh": "Actualizar",
+        "reading_one": "{{count}} hoja aún se está leyendo…",
+        "reading_many": "{{count}} hojas aún se están leyendo…",
+        "reading_other": "{{count}} hojas aún se están leyendo…",
+        "filter": {
+            "NEEDS_REVIEW": "Requieren revisión",
+            "FLAGGED": "Marcadas",
+            "GRADED": "Calificadas",
+            "FAILED": "Fallidas",
+            "SKIPPED": "Omitidas"
+        },
+        "emptyFilter": "No hay hojas aquí.",
+        "page": "página {{page}}",
+        "roll": "Número de lista leído",
+        "rollLowConfidence": "tenue, verifíquelo",
+        "readSet": "juego {{code}}",
+        "learner": "Estudiante",
+        "suggested": "(sugerido)",
+        "marks": "Calificación",
+        "nameCropAlt": "Nombre escrito en la hoja",
+        "flaggedCount_one": "{{count}} pregunta marcada",
+        "flaggedCount_many": "{{count}} preguntas marcadas",
+        "flaggedCount_other": "{{count}} preguntas marcadas",
+        "viewSheet": "Ver hoja",
+        "viewMarks": "Ver marcas detectadas",
+        "assign": "Asignar estudiante",
+        "skip": "Omitir",
+        "retry": "Reintentar",
+        "fixAnswers": "Corregir respuestas marcadas",
+        "openSubmission": "Abrir entrega"
+    },
+    "assign": {
+        "title": "Asignar esta hoja a un estudiante",
+        "readRoll": "Número de lista leído: {{roll}}",
+        "search": "Buscar por nombre o número de matrícula",
+        "none": "Ningún estudiante coincide",
+        "hasSheet": "ya tiene una hoja",
+        "hasSheetWarning": "{{name}} ya tiene una hoja OMR calificada en esta evaluación; se rechazará una segunda hoja.",
+        "confirm": "Asignar",
+        "assigning": "Asignando…"
+    },
+    "fix": {
+        "title": "Corregir respuestas marcadas",
+        "intro": "Solo se pueden corregir las preguntas de las que el lector no estaba seguro. Elija lo que quiso marcar el estudiante; la hoja se vuelve a calificar.",
+        "question": "P{{no}}",
+        "read": "Leído: {{value}}",
+        "blank": "en blanco",
+        "notAttempted": "Sin responder",
+        "save_one": "Guardar {{count}} corrección",
+        "save_many": "Guardar {{count}} correcciones",
+        "save_other": "Guardar {{count}} correcciones",
+        "saving": "Guardando…"
+    },
+    "toasts": {
+        "assigned": "Hoja asignada y calificada",
+        "skipped": "Hoja omitida",
+        "retried": "Hoja puesta en cola de nuevo",
+        "fixed": "Respuestas corregidas y recalificadas",
+        "needsReview_one": "Hojas leídas · {{count}} requiere revisión",
+        "needsReview_many": "Hojas leídas · {{count}} requieren revisión",
+        "needsReview_other": "Hojas leídas · {{count}} requieren revisión",
+        "completed_one": "Hojas leídas · {{count}} calificada",
+        "completed_many": "Hojas leídas · {{count}} calificadas",
+        "completed_other": "Hojas leídas · {{count}} calificadas"
+    },
+    "errors": {
+        "loadFailed": "No se pudo cargar la configuración de OMR.",
+        "rollFailed": "No se pudieron verificar los números de lista.",
+        "saveFailed": "No se pudo guardar la configuración de OMR.",
+        "generateFailed": "No se pudieron generar los juegos.",
+        "downloadFailed": "No se pudo descargar la hoja OMR.",
+        "startFailed": "No se pudo iniciar el escaneo.",
+        "actionFailed": "No funcionó. Inténtelo de nuevo.",
+        "fileUnavailable": "Ese archivo no está disponible."
+    }
+}

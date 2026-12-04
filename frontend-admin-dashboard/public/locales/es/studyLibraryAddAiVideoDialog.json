@@ -1,0 +1,264 @@
+{
+    "heading": "Crear un video con IA",
+    "steps": {
+        "teach": "Qué enseñar",
+        "format": "Formato",
+        "review": "Revisar y crear",
+        "progress": "Paso {{current}} de {{total}}"
+    },
+    "teach": {
+        "topic": {
+            "label": "Tema",
+            "placeholder": "p. ej., Fotosíntesis"
+        },
+        "objectives": {
+            "label": "¿Qué deberían poder hacer los estudiantes después de verlo?",
+            "placeholder": "p. ej., Explicar las reacciones luminosas y oscuras y escribir la ecuación global"
+        },
+        "audience": {
+            "label": "¿Para quién es?",
+            "placeholder": "p. ej., 8.º grado, aspirantes a medicina, principiantes"
+        },
+        "language": {
+            "label": "Idioma",
+            "search": "Buscar idiomas",
+            "empty": "No se encontró ningún idioma"
+        },
+        "sources": {
+            "title": "Usar material de este capítulo",
+            "helper": "Opcional. El video se ciñe a las diapositivas y los PDF que elijas.",
+            "empty": "Aún no hay PDF, documentos ni videos publicados en este capítulo.",
+            "draftsHidden_one": "{{count}} diapositiva en borrador no aparece: publícala para usarla aquí.",
+            "draftsHidden_many": "{{count}} diapositivas en borrador no aparecen: publícalas para usarlas aquí.",
+            "draftsHidden_other": "{{count}} diapositivas en borrador no aparecen: publícalas para usarlas aquí.",
+            "selected": "{{count}} seleccionadas",
+            "untitled": "Diapositiva sin título",
+            "kind": {
+                "pdf": "PDF",
+                "document": "Documento",
+                "video": "Video",
+                "ai_video": "Video con IA"
+            }
+        },
+        "upload": {
+            "button": "Subir un PDF",
+            "uploading": "Subiendo…",
+            "helper": "Hasta {{max}} PDF, de 20 páginas cada uno.",
+            "remove": "Quitar {{name}}",
+            "failed": "No se pudo subir {{name}}. Inténtalo de nuevo.",
+            "notPdf": "{{name}} no es un PDF.",
+            "limit": "Puedes adjuntar hasta {{max}} PDF."
+        },
+        "notes": {
+            "label": "Tus notas",
+            "placeholder": "Puntos clave, ejemplos o errores frecuentes de los estudiantes: todo lo que el video deba cubrir.",
+            "helper": "Tus notas y fuentes guían el guion, así el video enseña a tu manera.",
+            "counter": "{{count}} / {{max}}"
+        },
+        "errors": {
+            "required": "Ingresa un tema",
+            "tooLong": "Usa menos de {{max}} caracteres"
+        }
+    },
+    "format": {
+        "title": "Elige un formato",
+        "options": {
+            "lesson_teacher": {
+                "label": "Lección con profesor",
+                "bestFor": "Ideal para asignaturas de escuela y universidad"
+            },
+            "board_explainer": {
+                "label": "Explicación en pizarra",
+                "bestFor": "Ideal para demostraciones de matemáticas y ciencias"
+            },
+            "problem_walkthrough": {
+                "label": "Problema resuelto",
+                "bestFor": "Ideal para problemas de JEE, NEET y exámenes escolares"
+            },
+            "quick_concept": {
+                "label": "Concepto rápido",
+                "bestFor": "Ideal para microaprendizaje"
+            },
+            "revision_short": {
+                "label": "Repaso corto",
+                "bestFor": "Ideal para repasos en WhatsApp e Instagram (vertical)"
+            },
+            "storybook": {
+                "label": "Cuento ilustrado",
+                "bestFor": "Ideal para primaria"
+            },
+            "conversation": {
+                "label": "Conversación",
+                "bestFor": "Ideal para idiomas y habilidades blandas"
+            },
+            "code_lesson": {
+                "label": "Lección de código",
+                "bestFor": "Ideal para programación"
+            }
+        },
+        "teacher": {
+            "label": "Profesor",
+            "labelOptional": "Profesor (opcional)",
+            "loading": "Cargando profesores…",
+            "none": "Sin profesor",
+            "noneHelper": "Solo pizarra",
+            "stock": "Listo para usar",
+            "yours": "Tu avatar",
+            "empty": "Aún no hay avatares de profesor listos. Agrega uno en la configuración del tutor de IA o elige un formato sin profesor.",
+            "loadFailed": "No se pudieron cargar los profesores. Cierra y vuelve a abrir este cuadro para reintentar.",
+            "notAllowed": "Los profesores en pantalla no están habilitados para tu institución. Elige otro formato.",
+            "required": "Elige un profesor para este formato"
+        },
+        "layout": {
+            "label": "Dónde aparece el profesor",
+            "options": {
+                "corner": "Esquina",
+                "bubble": "Burbuja",
+                "side": "Panel lateral",
+                "presenter": "Presentador",
+                "board": "Solo pizarra"
+            }
+        },
+        "voice": {
+            "label": "Voz",
+            "helper": "Quién narra el video. Pulsa reproducir para escuchar una voz.",
+            "female": "Femenina",
+            "male": "Masculina",
+            "gender": "Tipo de voz",
+            "play": "Reproducir {{name}}",
+            "stop": "Detener {{name}}",
+            "previewFailed": "No se pudo reproducir esta voz. Inténtalo de nuevo.",
+            "provider": {
+                "label": "Proveedor de voz",
+                "free": "Gratis",
+                "perMinute": "≈ {{value}} créditos/min",
+                "unavailable": "No disponible en este momento"
+            },
+            "list": {
+                "label": "Voces",
+                "loading": "Cargando voces…",
+                "failed": "No se pudo cargar la lista de voces. Se usará una voz acorde con tu elección anterior.",
+                "auto": "Automática",
+                "autoHelper": "mejor opción para {{language}}",
+                "empty": "Este proveedor no tiene voces de este tipo en {{language}}: se usará la más cercana."
+            },
+            "default": {
+                "badge": "Predeterminada",
+                "current": "Predeterminada de la institución: {{voice}}",
+                "set": "Establecer {{name}} como predeterminada de la institución",
+                "clear": "Quitar predeterminada",
+                "saved": "{{name}} es ahora la voz predeterminada para los videos con IA nuevos.",
+                "cleared": "Voz predeterminada quitada.",
+                "failed": "No se pudo guardar la voz predeterminada."
+            }
+        },
+        "duration": {
+            "label": "Duración",
+            "notAllowed": "Supera lo que permite tu institución",
+            "options": {
+                "d1to2": "1–2 min",
+                "d2to3": "2–3 min",
+                "d3to5": "3–5 min",
+                "d5to8": "5–8 min"
+            }
+        },
+        "quality": {
+            "label": "Calidad",
+            "notAllowed": "No habilitado para tu institución",
+            "options": {
+                "standard": {
+                    "label": "Estándar",
+                    "helper": "Imágenes claras, menos créditos"
+                },
+                "premium": {
+                    "label": "Premium",
+                    "helper": "Guion revisado, imágenes más nítidas"
+                },
+                "ultra": {
+                    "label": "Máxima",
+                    "helper": "Todas las mejoras, más créditos"
+                }
+            }
+        },
+        "advanced": {
+            "toggle": "Avanzado",
+            "workedExample": "Incluir un ejemplo resuelto",
+            "recap": "Terminar con un resumen",
+            "captions": "Mostrar subtítulos",
+            "music": "Música de fondo",
+            "subject": {
+                "label": "Asignatura",
+                "placeholder": "p. ej., Física"
+            },
+            "orientation": {
+                "label": "Orientación",
+                "auto": "Automática ({{value}})",
+                "landscape": "Horizontal 16:9",
+                "portrait": "Vertical 9:16"
+            }
+        },
+        "estimate": {
+            "label": "Costo estimado:",
+            "single": "~{{value}} créditos",
+            "range": "{{low}}–{{high}} créditos",
+            "narration": "narración ~{{value}}",
+            "narrationFree": "narración gratis",
+            "loading": "calculando…",
+            "failed": "aún no se pudo estimar: lo verás en el siguiente paso."
+        },
+        "errors": {
+            "subjectTooLong": "Usa menos de {{max}} caracteres para la asignatura"
+        }
+    },
+    "review": {
+        "submitFailed": "No se pudo crear el video",
+        "summary": {
+            "title": "Tu video",
+            "topic": "Tema",
+            "sources": "Fuentes",
+            "sourcesValue": "{{slides}} de este capítulo · {{files}} PDF",
+            "withNotes": "tus notas",
+            "noSources": "Solo el tema",
+            "language": "Idioma",
+            "format": "Formato",
+            "teacher": "Profesor",
+            "teacherPicked": "Seleccionado",
+            "noTeacher": "Ninguno",
+            "length": "Duración",
+            "edit": "Editar"
+        },
+        "cost": {
+            "title": "Costo estimado",
+            "loading": "Calculando el costo…",
+            "failed": "No se pudo estimar el costo.",
+            "retry": "Intentar de nuevo",
+            "range": "{{low}}–{{high}} créditos",
+            "single": "{{value}} créditos",
+            "expected": "Lo más probable es unos {{value}} créditos",
+            "balance": "Tu saldo: {{value}} créditos",
+            "breakdown": "Ver desglose",
+            "note": "Se te cobra lo que el video realmente use. Si falla o lo cancelas, los créditos no usados se reembolsan."
+        },
+        "blocked": "No se puede crear este video",
+        "blockedFallback": "La configuración de videos con IA de tu institución no permite este video.",
+        "warnings": "Conviene saber",
+        "afterCreate": "Se agrega de inmediato una diapositiva en borrador. El video sigue generándose en segundo plano y recibirás una notificación cuando esté listo."
+    },
+    "actions": {
+        "cancel": "Cancelar",
+        "back": "Atrás",
+        "next": "Siguiente",
+        "create": "Crear video",
+        "creating": "Iniciando…",
+        "retrySlide": "Agregar la diapositiva de nuevo"
+    },
+    "errors": {
+        "generateFailed": "No se pudo iniciar el video. Inténtalo de nuevo.",
+        "slideFailed": "El video se inició, pero no se pudo agregar la diapositiva: {{detail}}",
+        "slideFailedGeneric": "El video se inició, pero no se pudo agregar la diapositiva. Inténtalo de nuevo."
+    },
+    "toasts": {
+        "generating": "Generando: te avisaremos cuando esté listo",
+        "reorderFailed": "Diapositiva agregada, pero no se pudo mover al final"
+    }
+}

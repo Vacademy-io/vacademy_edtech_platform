@@ -1,0 +1,13 @@
+{
+    "learnerFeedbackStats": "Estadísticas de opiniones de estudiantes",
+    "totalResponsesCollected_one": "{{count}} respuesta recopilada en total",
+    "totalResponsesCollected_many": "{{count}} respuestas recopiladas en total",
+    "totalResponsesCollected_other": "{{count}} respuestas recopiladas en total",
+    "ratingsCount_one": "{{count}} valoración",
+    "ratingsCount_many": "{{count}} valoraciones",
+    "ratingsCount_other": "{{count}} valoraciones",
+    "lowRatingsCount_one": "{{count}} baja (< 3)",
+    "lowRatingsCount_many": "{{count}} bajas (< 3)",
+    "lowRatingsCount_other": "{{count}} bajas (< 3)",
+    "noWrittenResponsesYet": "Aún no hay respuestas escritas."
+}

@@ -1,0 +1,92 @@
+{
+    "dialogTitle": "Quitar de {{term}}",
+    "config": {
+        "removePrompt": "Quitar a <strong>{{name}}</strong> de los cursos seleccionados.",
+        "noCourses": "No hay cursos de los que desasignar",
+        "unnamedCourse": "Curso sin nombre",
+        "removalMode": "Modo de baja",
+        "softCancel": {
+            "label": "Cancelación suave",
+            "description": "— El acceso continúa hasta que caduque el plan. Estado → CANCELED"
+        },
+        "lastAccessDate": {
+            "label": "Última fecha de acceso",
+            "ariaLabel": "Última fecha de acceso",
+            "pickAriaLabel": "Elegir la última fecha de acceso en el calendario",
+            "hintSelected": "El acceso termina en la fecha seleccionada.",
+            "hintDefaultWithDate": "Déjalo vacío para mantener el acceso hasta la caducidad del plan — {{date}}.",
+            "hintDefaultNoDate": "Déjalo vacío para mantener el acceso hasta la caducidad del plan.",
+            "reset": "Restablecer a la caducidad del plan"
+        },
+        "hardTerminate": {
+            "label": "Baja definitiva",
+            "description": "— Revocación inmediata del acceso. Estado → TERMINATED",
+            "cannotUndo": "⚠ No se puede deshacer"
+        },
+        "reason": {
+            "label": "Motivo de la baja",
+            "optional": "(opcional)",
+            "placeholder": "¿Por qué se da de baja a este alumno?"
+        },
+        "deletePaymentHistory": {
+            "label": "Eliminar también el historial de pagos",
+            "description": "Elimina de forma permanente los pagos, cuotas, facturas y plan de tarifas de este curso, por lo que dejan de aparecer en el historial de pagos, en Gestionar pagos y en los informes. Los pagos en línea (pasarela) no se pueden eliminar.",
+            "warning": "Los importes cobrados en informes anteriores disminuirán. Esto no se puede deshacer."
+        },
+        "notifyLearners": "Notificar al alumno de la baja"
+    },
+    "preview": {
+        "title": "Vista previa — Resultados de la simulación",
+        "reason": "Motivo:",
+        "willBeRemoved_one": "{{count}} se eliminará",
+        "willBeRemoved_many": "{{count}} de ellos se eliminarán",
+        "willBeRemoved_other": "{{count}} se eliminarán",
+        "skipped_one": "{{count}} omitido",
+        "skipped_many": "{{count}} de omitidos",
+        "skipped_other": "{{count}} omitidos",
+        "failed_one": "{{count}} fallido",
+        "failed_many": "{{count}} de fallidos",
+        "failed_other": "{{count}} fallidos",
+        "tableHeaders": {
+            "course": "Curso",
+            "action": "Acción",
+            "status": "Estado"
+        }
+    },
+    "results": {
+        "title": "Desasignación completada",
+        "removed_one": "{{count}} eliminado",
+        "removed_many": "{{count}} de eliminados",
+        "removed_other": "{{count}} eliminados",
+        "skipped_one": "{{count}} omitido",
+        "skipped_many": "{{count}} de omitidos",
+        "skipped_other": "{{count}} omitidos",
+        "failed_one": "{{count}} fallido",
+        "failed_many": "{{count}} de fallidos",
+        "failed_other": "{{count}} fallidos",
+        "tableHeaders": {
+            "course": "Curso",
+            "status": "Estado",
+            "message": "Mensaje"
+        }
+    },
+    "footer": {
+        "cancel": "Cancelar",
+        "loading": "Cargando...",
+        "previewButton_one": "Vista previa ({{count}} curso)",
+        "previewButton_many": "Vista previa ({{count}} de cursos)",
+        "previewButton_other": "Vista previa ({{count}} cursos)",
+        "back": "← Atrás",
+        "removing": "Eliminando...",
+        "confirmRemoval": "✓ Confirmar baja",
+        "done": "Hecho"
+    },
+    "toasts": {
+        "previewFailed": "Error en la vista previa",
+        "deassignFailed": "Error en la desasignación",
+        "deassignSuccess_one": "¡{{count}} curso desasignado correctamente!",
+        "deassignSuccess_many": "¡{{count}} de cursos desasignados correctamente!",
+        "deassignSuccess_other": "¡{{count}} cursos desasignados correctamente!",
+        "deassignPartial": "{{successful}} eliminados, {{failed}} fallidos."
+    }
+}

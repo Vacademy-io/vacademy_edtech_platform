@@ -1,0 +1,17 @@
+{
+    "validation": {
+        "startDateRequired": "La fecha de inicio es obligatoria",
+        "endDateRequired": "La fecha de fin es obligatoria",
+        "learnerRequired": "El alumno es obligatorio",
+        "dateRangeWithinMonth": "El rango de fechas debe estar dentro de un mes.",
+        "batchRequired": "Selecciona al menos un lote"
+    },
+    "selectPlaceholder": "Selecciona {{term}}",
+    "searchPlaceholder": "Buscar {{term}}...",
+    "loading": "Cargando…",
+    "generateReport": "Generar informe",
+    "fixFollowing": "Corrige lo siguiente:",
+    "learnerNotInBatches": "Este alumno no está inscrito en ninguno de los lotes seleccionados.",
+    "learnerHint": "{{count}} disponibles",
+    "pickBatchFirst": "Primero elige {{batch}}."
+}

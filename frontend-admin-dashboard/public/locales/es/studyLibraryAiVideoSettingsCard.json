@@ -1,0 +1,31 @@
+{
+    "title": "Configuración de vídeo con IA",
+    "appliesTo": "se aplica a las páginas de vídeo de IA, diapositivas de IA y cuento ilustrado",
+    "language": "Idioma",
+    "videoModel": "Modelo de vídeo",
+    "autoRecommended": "Automático (recomendado)",
+    "loading": "Cargando...",
+    "audioQuality": "Calidad de audio",
+    "audioQualityStandard": "Estándar (incluida)",
+    "audioQualityPremium": "Premium (el doble de créditos)",
+    "voiceGender": "Género de la voz",
+    "genderFemale": "Femenina",
+    "genderMale": "Masculina",
+    "voice": "Voz",
+    "auto": "Automático",
+    "autoBestForLanguage": "Automático (la mejor para el idioma)",
+    "videoDuration": "Duración del vídeo",
+    "qualityTierLabel": "Nivel de calidad",
+    "durationLabel": {
+        "oneToTwoMinutes": "1-2 minutos",
+        "twoToThreeMinutes": "2-3 minutos",
+        "threeToFiveMinutes": "3-5 minutos",
+        "fiveToEightMinutes": "5-8 minutos"
+    },
+    "qualityTier": {
+        "free": "Gratis (el más rápido, calidad básica)",
+        "standard": "Estándar",
+        "premium": "Premium",
+        "ultra": "Ultra (la mejor calidad)"
+    }
+}

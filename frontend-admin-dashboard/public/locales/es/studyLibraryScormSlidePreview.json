@@ -1,0 +1,30 @@
+{
+    "header": {
+        "title": "Módulo SCORM",
+        "untitled": "Módulo SCORM sin título",
+        "scormVersion": "SCORM {{version}}",
+        "interactiveBadge": "Interactivo"
+    },
+    "deleted": {
+        "badge": "ELIMINADO",
+        "heading": "Este módulo SCORM ha sido eliminado",
+        "description": "El contenido SCORM ya no está disponible"
+    },
+    "loading": "Cargando contenido SCORM...",
+    "errors": {
+        "dataNotFound": "No se encontraron los datos de la diapositiva SCORM",
+        "launchPathNotConfigured": "La ruta de inicio de SCORM no está configurada",
+        "loadFailed": "No se pudo cargar el contenido SCORM"
+    },
+    "infoBar": {
+        "versionLabel": "Versión:",
+        "entryLabel": "Entrada:",
+        "statusLabel": "Estado:",
+        "openInNewTab": "Abrir en una pestaña nueva"
+    },
+    "iframeTitle": "Contenido SCORM",
+    "notReady": {
+        "heading": "Paquete SCORM no listo",
+        "description": "La URL de inicio de SCORM no está disponible. Vuelve a subir el paquete SCORM."
+    }
+}

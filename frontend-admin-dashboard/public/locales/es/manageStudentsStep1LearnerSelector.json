@@ -1,0 +1,26 @@
+{
+    "summary": {
+        "learnersSelected_one": "{{count}} estudiante seleccionado",
+        "learnersSelected_other": "{{count}} estudiantes seleccionados"
+    },
+    "chip": {
+        "editing": "(editando…)",
+        "newUser": "(usuario nuevo)",
+        "editTitle": "Editar",
+        "removeTitle": "Quitar"
+    },
+    "tabs": {
+        "search": "Buscar existentes",
+        "fromCourse": "Desde {{term}}",
+        "csv": "Importar CSV",
+        "manual": "Añadir manualmente"
+    },
+    "search": {
+        "placeholder": "Busca por nombre, correo o usuario…",
+        "searching": "Buscando…",
+        "added": "Añadido",
+        "addAction": "+ Añadir",
+        "noResults": "No se encontraron estudiantes que coincidan con \"{{query}}\"",
+        "minChars": "Escribe al menos 2 caracteres para buscar"
+    }
+}

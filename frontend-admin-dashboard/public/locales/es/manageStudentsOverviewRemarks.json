@@ -1,0 +1,17 @@
+{
+    "heading": "Observaciones",
+    "callButton": "Llamar",
+    "placeholder": "Añade una observación sobre este estudiante…",
+    "addButton": "Añadir observación",
+    "adding": "Añadiendo…",
+    "noteTitle": "Nota",
+    "loadError": "No se pudieron cargar las observaciones.",
+    "empty": {
+        "title": "Aún no hay observaciones",
+        "hint": "Las llamadas y observaciones añadidas aquí también aparecen en el historial de actividad del estudiante."
+    },
+    "toast": {
+        "added": "Observación añadida.",
+        "failed": "No se pudo añadir la observación. Inténtalo de nuevo."
+    }
+}

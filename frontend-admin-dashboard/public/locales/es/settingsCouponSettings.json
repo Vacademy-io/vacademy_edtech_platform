@@ -1,0 +1,21 @@
+{
+    "emptyState": {
+        "selectInstitute": "Selecciona un instituto para gestionar los cupones."
+    },
+    "header": {
+        "title": "Configuración de cupones",
+        "subtitle": "Crea cupones de descuento que tus {{learner}} puedan aplicar al pagar. Limítalos a todo el instituto o a {{batch}} y enlaces de invitación específicos."
+    },
+    "toggle": {
+        "label": "Habilitar el canje de cupones para {{learner}}",
+        "hint": "Si está desactivado, los campos de cupón se ocultan en todos los flujos de pago de {{learner}}. Los cupones existentes se conservan y vuelven a funcionar en cuanto lo actives de nuevo."
+    },
+    "banner": {
+        "disabled": "Los cupones están desactivados actualmente. {{learnerPlural}} no verán el campo de cupón al pagar hasta que actives el interruptor de arriba. Aun así, puedes crear y editar cupones con antelación."
+    },
+    "toasts": {
+        "enabled": "Cupones habilitados para los estudiantes",
+        "disabled": "Cupones ocultos para los estudiantes",
+        "updateError": "No se pudo actualizar la configuración de cupones"
+    }
+}

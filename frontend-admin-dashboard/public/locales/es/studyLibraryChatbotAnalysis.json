@@ -1,0 +1,92 @@
+{
+    "description": "Cómo usan los estudiantes el tutor de IA y sobre qué preguntan.",
+    "dayRange": {
+        "last7": "Últimos 7 días",
+        "last30": "Últimos 30 días",
+        "last90": "Últimos 90 días",
+        "last365": "Últimos 365 días"
+    },
+    "filters": {
+        "searchPlaceholder": "Buscar por nombre o correo del estudiante",
+        "status": {
+            "all": "Todos los chats",
+            "active": "Activos",
+            "closed": "Cerrados"
+        },
+        "mode": {
+            "all": "Todos los modos",
+            "textChat": "Chat de texto",
+            "mockInterview": "Entrevista simulada",
+            "voiceDoubt": "Duda por voz",
+            "oralTest": "Prueba oral"
+        }
+    },
+    "summary": {
+        "loading": "Cargando resumen…",
+        "error": "No se pudo cargar el resumen del chatbot.",
+        "retry": "Reintentar",
+        "chats": "Chats",
+        "allTime": "{{count}} en total",
+        "studentsReached": "Estudiantes alcanzados",
+        "studentMessages": "Mensajes de estudiantes",
+        "messagesPerChat_one": "{{count}} mensaje por chat",
+        "messagesPerChat_many": "{{count}} mensajes por chat",
+        "messagesPerChat_other": "{{count}} mensajes por chat",
+        "doubtsAsked": "Dudas planteadas",
+        "practiceQuizzesTaken": "Cuestionarios de práctica realizados",
+        "averageScore": "{{percent}}% de puntuación media",
+        "noQuizSubmittedYet": "Aún no se ha enviado ningún cuestionario",
+        "aiReplies": "Respuestas de la IA",
+        "toolLookups_one": "{{count}} consulta de herramienta",
+        "toolLookups_many": "{{count}} consultas de herramienta",
+        "toolLookups_other": "{{count}} consultas de herramienta",
+        "activeChats": "Chats activos",
+        "notYetClosed": "Aún no cerrados por el estudiante",
+        "quizzesGenerated": "Cuestionarios generados",
+        "submittedCount_one": "{{count}} enviado",
+        "submittedCount_many": "{{count}} enviados",
+        "submittedCount_other": "{{count}} enviados",
+        "chatModes": "Modos de chat",
+        "whereStudentsChat": "Dónde chatean los estudiantes",
+        "mostAskedTopics": "Temas más consultados",
+        "noTopicsYet": "Aún no hay temas registrados. Los temas aparecen cuando los estudiantes plantean dudas o hacen cuestionarios de práctica.",
+        "topicQuiz": "cuestionario",
+        "topicDoubt": "duda",
+        "dailyActivity": "Actividad diaria",
+        "noChatsYet": "Aún no hay chats en este período."
+    },
+    "activity": {
+        "empty": "Aún no hay actividad de chat en este período.",
+        "tooltip": {
+            "studentMessages_one": "{{count}} mensaje de estudiante",
+            "studentMessages_many": "{{count}} mensajes de estudiantes",
+            "studentMessages_other": "{{count}} mensajes de estudiantes",
+            "chats_one": "{{count}} chat",
+            "chats_many": "{{count}} chats",
+            "chats_other": "{{count}} chats"
+        },
+        "peak_one": "Pico de {{count}} mensaje/día",
+        "peak_many": "Pico de {{count}} mensajes/día",
+        "peak_other": "Pico de {{count}} mensajes/día"
+    },
+    "table": {
+        "student": "Estudiante",
+        "chatAbout": "Chat sobre",
+        "noStudentMessage": "Sin mensaje del estudiante",
+        "mode": "Modo",
+        "messages": "Mensajes",
+        "fromStudent": "{{count}} del estudiante",
+        "quizzes": "Cuestionarios",
+        "status": "Estado",
+        "lastActive": "Última actividad",
+        "viewChat": "Ver chat"
+    },
+    "recentChats": {
+        "title": "Chats recientes",
+        "error": "No se pudieron cargar los chats recientes.",
+        "retry": "Reintentar",
+        "emptyTitle": "No se encontraron chats",
+        "emptyFiltered": "Prueba a borrar la búsqueda o los filtros.",
+        "emptyUnfiltered": "Los chats aparecerán aquí cuando los estudiantes empiecen a usar el tutor de IA."
+    }
+}

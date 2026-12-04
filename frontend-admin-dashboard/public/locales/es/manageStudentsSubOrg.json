@@ -1,0 +1,61 @@
+{
+    "emptyState": {
+        "title": "Sin {{term}} asociado",
+        "hint": "Este estudiante no está vinculado a ningún {{term}}."
+    },
+    "picker": {
+        "label": "{{term}} de"
+    },
+    "error": {
+        "title": "No se pudieron cargar los detalles de {{term}}",
+        "hint": "Algo salió mal al obtener este {{term}}. Inténtalo de nuevo.",
+        "toast": "No se pudieron obtener los detalles de {{term}}"
+    },
+    "role": {
+        "admin": "Administrador",
+        "member": "Miembro"
+    },
+    "actions": {
+        "openManagementPortal": "Abrir portal de gestión"
+    },
+    "credentials": {
+        "heading": "Credenciales de administrador",
+        "usernameLabel": "Usuario",
+        "passwordLabel": "Contraseña",
+        "usernameCopied": "¡Usuario copiado!",
+        "passwordCopied": "¡Contraseña copiada!"
+    },
+    "members": {
+        "heading_one": "Miembro gestionado ({{count}})",
+        "heading_many": "Miembros gestionados ({{count}})",
+        "heading_other": "Miembros gestionados ({{count}})",
+        "emptyTitle": "No se encontraron miembros",
+        "emptyHint": "Actualmente no hay estudiantes gestionados en este {{term}}."
+    },
+    "admins": {
+        "heading": "Administradores de {{term}}",
+        "emptyTitle": "No se encontraron administradores",
+        "emptyHint": "No hay administradores vinculados a este {{term}}."
+    },
+    "seats": {
+        "heading": "Límite de plazas",
+        "used": "plazas usadas",
+        "left_one": "Queda {{count}} plaza",
+        "left_many": "Quedan {{count}} plazas",
+        "left_other": "Quedan {{count}} plazas",
+        "full": "Límite alcanzado",
+        "noLimit": "Sin límite",
+        "increase": "Aumentar límite",
+        "newLimitLabel": "Nuevo límite de plazas",
+        "save": "Guardar",
+        "saving": "Guardando…",
+        "cancel": "Cancelar",
+        "appliesToEachBatch": "Se aplica a todos los lotes de este {{term}}.",
+        "toast": {
+            "invalid": "Introduce un número entero mayor que 0",
+            "mustIncrease": "El nuevo límite debe ser mayor que el actual ({{current}})",
+            "updated": "Límite de plazas establecido en {{count}}",
+            "failed": "No se pudo actualizar el límite de plazas"
+        }
+    }
+}

@@ -1,0 +1,15 @@
+{
+    "heading": {
+        "uploadResponse": "Respuesta de la carga",
+        "previewData": "Vista previa de datos"
+    },
+    "buttons": {
+        "close": "Cerrar",
+        "done": "Listo"
+    },
+    "error": {
+        "uploadFailed": "Error en la carga",
+        "checkDetails": "Revisa los detalles del error para más información",
+        "unknownError": "Error desconocido"
+    }
+}

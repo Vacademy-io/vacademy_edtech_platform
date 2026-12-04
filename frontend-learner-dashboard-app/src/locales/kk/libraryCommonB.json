@@ -1,0 +1,391 @@
+{
+    "slideDisplayUtils": {
+        "untitled": "Атауы жоқ",
+        "item": "Элемент"
+    },
+    "fileUploader": {
+        "types": {
+            "pdf": "PDF",
+            "image": "Сурет",
+            "doc": "DOC/DOCX",
+            "video": "Бейне",
+            "audio": "Аудио"
+        },
+        "anyFile": "Кез келген файл",
+        "clickToUpload": "Жүктеу үшін басыңыз",
+        "orDragAndDrop": "немесе сүйреп әкеліңіз",
+        "sizeLimit": "{{hint}}, 10MB дейін",
+        "uploading": "Жүктелуде...",
+        "selectFile": "Файл таңдау",
+        "uploadedFiles": "Жүктелген файлдар",
+        "onlyTypesAllowed": "Бұл тапсырмаға тек {{types}} файлдарына рұқсат етіледі."
+    },
+    "htmlSlideIframe": {
+        "documentTitle": "Құжат"
+    },
+    "jupyterSlide": {
+        "loadingNotebook": "Jupyter Notebook жүктелуде...",
+        "loadingInterface": "Блокнот интерфейсі жүктелуде...",
+        "openInNewTab": "Жаңа қойындыда ашу",
+        "errors": {
+            "loadConfigFailed": "Блокнот конфигурациясын жүктеу сәтсіз аяқталды",
+            "loadFailed": "Блокнотты жүктеу сәтсіз аяқталды"
+        },
+        "verification": {
+            "prompt": "Белсенді оқып жатқаныңызға көз жеткізу үшін <cnt>{{countdown}}</cnt> секунд ішінде <num>{{number}}</num> санын басыңыз."
+        },
+        "paused": {
+            "title": "Jupyter Notebook кідіртілді",
+            "body_one": "Сіз қойындыларды {{count}} рет ауыстырдыңыз. Блокнот сессиясын жалғастыру үшін төменде басыңыз.",
+            "body_other": "Сіз қойындыларды {{count}} рет ауыстырдыңыз. Блокнот сессиясын жалғастыру үшін төменде басыңыз.",
+            "resume": "Блокнотты жалғастыру"
+        },
+        "header": {
+            "branchLocation": "Тармақ: {{branch}} • Орны: {{location}}"
+        },
+        "footer": {
+            "type": "Түрі: Jupyter Notebook",
+            "activeTab": "Белсенді қойынды: {{tab}}",
+            "interactive": "Интерактивті"
+        }
+    },
+    "lessonListSidebar": {
+        "locked": "Құлыпталған",
+        "slideCount": "{{count}} {{term}}",
+        "progressCompleted": "{{done}} / {{total}} аяқталды",
+        "noSlides": "{{term}} жоқ",
+        "loadOutlineFailed": "Курс жоспарын жүктеу мүмкін болмады.",
+        "courseProgress": "{{done}} / {{total}} {{term}} аяқталды",
+        "noModulesYet": "Әзірге {{term}} жоқ"
+    },
+    "moduleSwitcher": {
+        "triggerAria": "{{term}} ауыстыру, ағымдағысы: {{name}}",
+        "progress": "{{done}} / {{total}} {{term}} аяқталды",
+        "current": "Қазір",
+        "viewAll": "Барлық {{term}} көру",
+        "courseOverview": "{{term}} шолуы"
+    },
+    "leaseLockOverlay": {
+        "leaseExpired": {
+            "title": "Офлайн қолжетімділікті сақтау үшін интернетке қосылыңыз",
+            "body": "Бұл құрылғы офлайн контентті мезгіл-мезгіл қайта тексереді. Қолжетімділікті жаңарту және курсты офлайн көруді жалғастыру үшін қысқа уақытқа қайта қосылыңыз."
+        },
+        "revoked": {
+            "title": "Офлайн қолжетімділік жойылды",
+            "body": "Оқу орныңыз бұл құрылғы үшін офлайн қолжетімділікті қайтарып алды. Не қолжетімді екенін көру үшін қайта қосылыңыз."
+        }
+    },
+    "requiresInternetSlide": {
+        "title": "Бұл контентке интернет қажет",
+        "bodyWithType": "{{type}} контенті сыртқы серверде орналасқан және офлайн пайдалану үшін жүктеп алынбайды. Көру үшін қайта қосылыңыз.",
+        "bodyGeneric": "Бұл контент сыртқы серверде орналасқан және офлайн пайдалану үшін жүктеп алынбайды. Көру үшін қайта қосылыңыз.",
+        "waiting": "Байланыс күтілуде"
+    },
+    "pdfViewer": {
+        "loading": "Жүктелуде…"
+    },
+    "questionSlide": {
+        "toast": {
+            "savedOffline": "Сақталды — желіге қосылғанда синхрондалады"
+        },
+        "placeholders": {
+            "oneWord": "Бір сөзбен жауабыңызды теріңіз",
+            "longAnswer": "Жауабыңызды теріңіз...",
+            "decimal": "Ондық мәнді енгізіңіз",
+            "integer": "Бүтін мәнді енгізіңіз"
+        },
+        "numericPad": {
+            "clear": "Тазалау"
+        },
+        "unsupportedType": "Қолдау көрсетілмейтін сұрақ түрі: {{type}}",
+        "questionLabel": "Сұрақ:",
+        "prompts": {
+            "mcqs": "Бір жауапты таңдаңыз:",
+            "trueFalse": "Дұрыс немесе Бұрыс таңдаңыз:",
+            "mcqm": "Сәйкес келетіндердің барлығын таңдаңыз:",
+            "oneWord": "Жауабыңызды енгізіңіз:",
+            "longAnswer": "Жауабыңызды теріңіз:",
+            "numeric": "Сандық мәнді енгізіңіз:"
+        },
+        "buttons": {
+            "submitting": "Жіберілуде...",
+            "submitted": "Жіберілді",
+            "resubmit": "Қайта жіберу",
+            "submit": "Жіберу"
+        },
+        "explanation": {
+            "hide": "Жауап бойынша нұсқауды жасыру",
+            "show": "Жауап бойынша нұсқауды көрсету"
+        }
+    },
+    "quizViewer": {
+        "start": {
+            "eyebrow": "Викторина",
+            "questionsLabel": "Сұрақтар",
+            "timeLabel": "Уақыт шегі",
+            "timeValue_one": "{{count}} минут",
+            "timeValue_other": "{{count}} минут",
+            "noTimeLimit": "Уақыт шегі жоқ",
+            "attemptsLabel": "Әрекеттер",
+            "unlimitedAttempts": "Шектеусіз",
+            "attemptsLeft": "{{total}} ішінен {{left}} қалды",
+            "attemptsAllowed": "{{total}} рұқсат етілген",
+            "timedNote": "Таймер «Бастау» түймесін басқанда іске қосылады және бұл беттен шықсаңыз да жүре береді. Уақыт біткенде жауаптарыңыз автоматты түрде жіберіледі.",
+            "attemptNote": "Әр жіберу бір әрекетті пайдаланады.",
+            "passLabel": "Өту үшін",
+            "passValue": "{{percent}}%",
+            "negativeLabel": "Әр қате жауап",
+            "negativeValue_one": "−{{marks}} балл",
+            "negativeValue_other": "−{{marks}} балл",
+            "startButton": "Викторинаны бастау",
+            "startAttemptButton": "{{number}}-әрекетті бастау",
+            "timeUpTitle": "Уақыт бітті",
+            "timeUpBody": "Жауаптарыңыз жіберілуде…",
+            "timeUpFailedBody": "Жауаптарыңыз осы құрылғыда сақталды, бірақ жіберілмеді. Байланысты тексеріп, қайталап көріңіз.",
+            "timeUpRetry": "Қайталап көру"
+        },
+        "selectAllThatApply": "Бірнеше нұсқа дұрыс болуы мүмкін — сәйкес келетіндердің барлығын таңдаңыз",
+        "questionTypeDescriptions": {
+            "mcqs": "Таңдау сұрақтары - бір дұрыс нұсқа",
+            "mcqm": "Таңдау сұрақтары - бірнеше дұрыс нұсқа",
+            "numeric": "Сандық жауап",
+            "oneWord": "Бір сөзбен жауап",
+            "text": "Қысқа жауап - мәтіндік жауап",
+            "longAnswer": "Толық жауап - егжей-тегжейлі жауап",
+            "trueFalse": "Дұрыс немесе Бұрыс",
+            "match": "Сәйкестендіріңіз",
+            "fillInTheBlank": "Бос орынды толтырыңыз",
+            "comprehensionPrefix": "Мәтінді түсіну: {{description}}",
+            "genericQuestion": "Сұрақ"
+        },
+        "noQuestionsAvailable": "Викторина сұрақтары жоқ.",
+        "toast": {
+            "timeUpSubmitted": "Уақыт бітті. Жауаптарыңыз жіберілді.",
+            "noAttemptsRemaining": "Бұл викторинаға әрекеттер қалмады.",
+            "missingContext": "Викторинаны жіберу мүмкін емес — контекст жоқ. Бұл слайдты қайта ашыңыз.",
+            "savedOffline": "Сақталды — желіге қосылғанда синхрондалады",
+            "quizSubmitted": "Викторина жіберілді!",
+            "quizSubmittedSuccessfully": "Викторина сәтті жіберілді!",
+            "submitFailed": "Викторинаны жіберу сәтсіз аяқталды. Қайталап көріңіз.",
+            "incorrectAnswer": "Қате жауап. Қайталап көріңіз."
+        },
+        "invalidNumber": "Жарамды сан енгізіңіз",
+        "placeholders": {
+            "numeric": "Сандық мәнді енгізіңіз",
+            "text": "Жауабыңызды теріңіз",
+            "longAnswer": "Жауабыңызды теріңіз..."
+        },
+        "questionOf": "Сұрақ {{current}} / {{total}}",
+        "passageLabel": "Мәтін үзіндісі:",
+        "showLess": "Азырақ көрсету",
+        "showMore": "Көбірек көрсету",
+        "questionLabel": "Сұрақ:",
+        "questionTextUnavailable": "Сұрақ мәтіні қолжетімсіз",
+        "buttons": {
+            "previous": "Алдыңғы",
+            "submitting": "Жіберілуде...",
+            "finish": "Аяқтау",
+            "next": "Келесі"
+        },
+        "answered": "Жауап берілді",
+        "notAnswered": "Жауап берілмеді",
+        "incorrectTryAgain": "Қате. Қайталап көріңіз.",
+        "instantFeedback": {
+            "checkAnswer": "Жауапты тексеру",
+            "checking": "Тексерілуде…",
+            "correct": "Дұрыс!",
+            "incorrect": "Қате",
+            "compare": "Жауабыңызды үлгі жауаппен салыстырыңыз",
+            "correctAnswer": "Дұрыс жауап",
+            "correctAnswers": "Дұрыс жауаптар",
+            "modelAnswer": "Үлгі жауап",
+            "explanation": "Түсіндірме",
+            "noKey": "Бұл сұрақтың жауап кілті жоқ. Жауабыңыз сақталды.",
+            "checkFailed": "Бұл жауапты тексеру мүмкін болмады. Қайталап көріңіз."
+        }
+    },
+    "scormSlide": {
+        "errors": {
+            "dataNotFound": "SCORM слайдының деректері табылмады",
+            "launchPathNotConfigured": "SCORM іске қосу жолы бапталмаған",
+            "loadFailed": "SCORM контентін жүктеу сәтсіз аяқталды"
+        },
+        "loading": "SCORM контенті жүктелуде...",
+        "urlNotAvailable": "SCORM контентінің URL мекенжайы қолжетімсіз",
+        "defaultTitle": "SCORM контенті"
+    },
+    "scratchSlide": {
+        "loadingProject": "Scratch жобасы жүктелуде...",
+        "loadingInterface": "Scratch интерфейсі жүктелуде...",
+        "openInScratch": "Scratch-те ашу",
+        "editInScratch": "Scratch-те өңдеу",
+        "errors": {
+            "loadConfigFailed": "Жоба конфигурациясын жүктеу сәтсіз аяқталды",
+            "loadFailed": "Жобаны жүктеу сәтсіз аяқталды"
+        },
+        "verification": {
+            "prompt": "Белсенді оқып жатқаныңызға көз жеткізу үшін <cnt>{{countdown}}</cnt> секунд ішінде <num>{{number}}</num> санын басыңыз."
+        },
+        "paused": {
+            "title": "Scratch жобасы кідіртілді",
+            "body_one": "Сіз қойындыларды {{count}} рет ауыстырдыңыз. Scratch жобасын жалғастыру үшін төменде басыңыз.",
+            "body_other": "Сіз қойындыларды {{count}} рет ауыстырдыңыз. Scratch жобасын жалғастыру үшін төменде басыңыз.",
+            "resume": "Жобаны жалғастыру"
+        },
+        "header": {
+            "projectId": "Жоба ID: {{id}}"
+        },
+        "footer": {
+            "type": "Түрі: Scratch жобасы",
+            "embedType": "Ендіру түрі: {{type}}",
+            "autoStart": "Автоматты бастау",
+            "interactive": "Интерактивті"
+        }
+    },
+    "videoQuestionOverlay": {
+        "title": "Бейне сұрағы",
+        "skipQuestion": "Сұрақты өткізіп жіберу",
+        "answerRequired": "Жалғастыру үшін жауап беру қажет",
+        "questionLabel": "Сұрақ : ",
+        "questionContextAlt": "Сұрақ контексті {{index}}",
+        "placeholders": {
+            "oneWord": "Жауабыңызды енгізіңіз",
+            "longAnswer": "Толық жауабыңызды осында теріңіз...",
+            "decimal": "Ондық мәнді енгізіңіз",
+            "integer": "Бүтін мәнді енгізіңіз"
+        },
+        "numericPad": {
+            "clear": "Тазалау"
+        },
+        "prompts": {
+            "mcqs": "Бір жауапты таңдаңыз:",
+            "trueFalse": "Дұрыс немесе Бұрыс таңдаңыз:",
+            "mcqm": "Сәйкес келетіндердің барлығын таңдаңыз:",
+            "oneWord": "Жауабыңызды енгізіңіз:",
+            "longAnswer": "Толық жауап беріңіз:",
+            "numeric": "Сандық мәнді енгізіңіз:",
+            "generic": "Сұраққа жауап беріңіз:"
+        },
+        "evaluation": {
+            "submittedSuccessfully": "Жауап сәтті жіберілді.",
+            "correctWellDone": "Дұрыс! Жарайсыз.",
+            "incorrectAnswerIs": "Қате. Дұрыс жауап: {{answer}}",
+            "incorrectAnswerWithin": "Қате. Дұрыс жауап: {{answer}} (± {{tolerance}} қабылданады)",
+            "notFound": "Табылмады",
+            "correctAllSelected": "Дұрыс! Барлық дұрыс жауапты таңдадыңыз.",
+            "incorrectAnswersAre": "Қате. Дұрыс жауаптар: {{answers}}",
+            "explanationSuffix": "\n\nТүсіндірме: {{explanation}}",
+            "imagePlaceholder": "[Сурет: {{content}}]"
+        },
+        "submitError": "Жауабыңызды өңдеу кезінде қате орын алды. Қайталап көріңіз.",
+        "correct": "Дұрыс!",
+        "incorrect": "Қате",
+        "buttons": {
+            "continueVideo": "Бейнені жалғастыру",
+            "submitting": "Жіберілуде...",
+            "submitAnswer": "Жауапты жіберу"
+        }
+    },
+    "vimeoPlayer": {
+        "unavailable": {
+            "title": "Бұл бейне қолжетімсіз",
+            "body": "Оны жүктеу мүмкін болмады. Әкімшіге хабарласыңыз."
+        },
+        "verification": {
+            "selectMiddleNumber": "Жалғастыру үшін ортадағы санды таңдаңыз",
+            "timeRemaining": "Қалған уақыт: {{seconds}} с"
+        }
+    },
+    "youtubePlayer": {
+        "verification": {
+            "title": "Зейінді тексеру",
+            "prompt": "Оқу сериясын сақтау үшін <num>{{number}}</num> санын таңдаңыз.",
+            "closingIn": "{{seconds}} с кейін жабылады"
+        },
+        "controls": {
+            "exitFullscreen": "Толық экраннан шығу",
+            "goToLive": "Тікелей эфирге өту",
+            "live": "ТІКЕЛЕЙ ЭФИР",
+            "speed": "Жылдамдық"
+        },
+        "manualPlay": {
+            "ariaLabel": "Бейнені бастау",
+            "tapToStart": "Бейнені бастау үшін түртіңіз",
+            "autoplayHint": "Бейне автоматты түрде ойнатылады"
+        },
+        "questionMarker": {
+            "title": "{{index}}-сұрақ",
+            "answered": " (Жауап берілді)",
+            "skippable": " (Өткізіп жіберуге болады)",
+            "required": " (Міндетті)",
+            "navigationDisabled": " (Навигация өшірілген)"
+        },
+        "live": {
+            "ended": "Бұл сессия аяқталды",
+            "notStarted": "Жоспарланған уақытта басталады",
+            "endedHint": "Ойнататын ештеңе қалмады. Бұл беттен шыға аласыз.",
+            "notStartedHint": "Сабақ басталғанда ол өздігінен іске қосылады."
+        }
+    },
+    "quizCbe": {
+        "checking": "Жауабыңыз AI арқылы тексерілуде…",
+        "checkingHint": "Бұл екі минутқа дейін созылуы мүмкін. Тексеру аяқталғанда баллдарыңыз осы жерде көрсетіледі.",
+        "pending": "AI тексеруін күтуде.",
+        "failedNoCredits": "Жауабыңыз сақталды, бірақ оқу орнының AI кредиттері таусылғандықтан тексерілмеді.",
+        "failed": "Жауабыңыз сақталды, бірақ AI тексеруі аяқталмады.",
+        "retry": "Қайта тексеру",
+        "unattempted": "Жауабыңыз бастапқы үлгімен бірдей, сондықтан бағаланбады.",
+        "noChecksLeft": "Бұл сұрақ бойынша барлық {{max}} AI тексеруін пайдаландыңыз, сондықтан бұл жауап бағаланбады.",
+        "skipped": "Жауап берілмеді.",
+        "yourAnswer": "Сіздің жауабыңыз",
+        "savedOffline": "Жауабыңыз осы құрылғыда сақталды. Желіге қайта қосылып, бұл викторинаны қайта ашқаныңызда ол тексеріледі.",
+        "marksPending": "– / {{max}}"
+    },
+    "cbeSlide": {
+        "typeLabel": "Электрондық кесте және жазбаша жауап",
+        "totalMarks_one": "{{count}} балл",
+        "totalMarks_other": "{{count}} балл",
+        "desktopNotice": "Бұл сұрақта толтыратын электрондық кесте бар. Оны ноутбукте немесе компьютерде орындаған дұрыс.",
+        "scenario": "Жағдаят",
+        "requirements": "Талаптар",
+        "submit": "Тексеруге жіберу",
+        "checkingButton": "Тексерілуде…",
+        "checking": "Жауабыңыз тексерілуде…",
+        "checkingHint": "Бұл екі минутқа дейін созылуы мүмкін. Бұл бетті жаппаңыз.",
+        "showLastResult": "Соңғы нәтижені көрсету",
+        "tryAgain": "Қайталап көру",
+        "checksLeft_one": "{{max}} AI тексеруінің {{count}} қалды",
+        "checksLeft_other": "{{max}} AI тексеруінің {{count}} қалды",
+        "noChecksLeft": "Бұл сұрақ бойынша барлық AI тексеруін пайдаландыңыз. Соңғы нәтижеңіз жоғарыда көрсетілген.",
+        "yourResult": "Сіздің нәтижеңіз",
+        "marksOf": "{{marks}} / {{max}} балл",
+        "verdict": {
+            "correct": "Дұрыс",
+            "partial": "Ішінара дұрыс",
+            "wrong": "Пысықтау қажет",
+            "unattempted": "Орындалмаған"
+        },
+        "breakdown": "Жолдар бойынша баллдар",
+        "columns": {
+            "line": "Жол",
+            "marks": "Балл",
+            "reason": "Себебі"
+        },
+        "modelSolution": "Үлгі шешім",
+        "kindSpreadsheet": "Электрондық кесте",
+        "kindDocument": "Құжат",
+        "missingConfig": "Бұл сұрақтың жауап баптауы жоқ. Оқытушыңызға хабарлаңыз.",
+        "notice": {
+            "noCredits": "AI тексеруі қазір қолжетімсіз (оқу орнының кредиттері). Жауабыңыз сақталды.",
+            "failed": "Жауабыңыз сақталды, бірақ AI тексеруі аяқталмады. Қайталап көріңіз.",
+            "network": "Серверге қосылу мүмкін болмады. Жауабыңыз осында тұр — қайталап көріңіз.",
+            "noAttempts": "Бұл сұрақ бойынша AI тексерулері қалмады.",
+            "tooLarge": "Жауабыңыз жіберу үшін тым үлкен (300 KB-тан асады). Пайдаланылмаған жолдарды, қойындыларды немесе қойылған мазмұнды алып тастаңыз.",
+            "empty": "Жіберу алдында жауабыңызды толтырыңыз."
+        },
+        "checkingElapsed": "({{seconds}} с)",
+        "loadFailed": "Алдыңғы әрекетіңізді жүктеу мүмкін болмады. Тексеруді қателесіп жұмсамауыңыз үшін ол жүктелгенше жіберу тоқтатылды.",
+        "retryLoad": "Қайталау",
+        "resultAnnouncement": "Нәтиже: {{result}}"
+    }
+}

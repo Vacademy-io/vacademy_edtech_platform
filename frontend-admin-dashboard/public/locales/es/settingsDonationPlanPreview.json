@@ -1,0 +1,10 @@
+{
+    "title": "Apoya la educación gratuita",
+    "chooseAmount": "Elige un importe para donar",
+    "customAmount": {
+        "label": "{{currency}} {{symbol}} Otro",
+        "placeholder": "Introduce un importe personalizado",
+        "minimumAmount": "Importe mínimo: {{symbol}}{{amount}}"
+    },
+    "continueButton": "Continuar"
+}

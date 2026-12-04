@@ -1,0 +1,71 @@
+{
+    "title": "Costos de artículos",
+    "description": "Carga el costo de compra de cada artículo desde una hoja. El stock inicial toma estos costos y los informes posteriores valoran el stock con ellos. Revisar un archivo no cambia nada.",
+    "templateXlsx": "Plantilla (Excel)",
+    "templateCsv": "Plantilla (CSV)",
+    "noFile": "Ningún archivo seleccionado",
+    "fileHint": "CSV (UTF-8) o Excel, hasta 5.000 filas",
+    "chooseFile": "Elegir archivo",
+    "changeFile": "Cambiar archivo",
+    "validate": "Revisar archivo",
+    "validating": "Revisando…",
+    "load": "Cargar costos",
+    "loading": "Cargando…",
+    "yes": "Sí",
+    "no": "No",
+    "rules": {
+        "includesTax": "Indica en cada fila si el precio de compra incluye GST (sí o no). En el modo GST regular, el impuesto se resta del costo (indica la tasa); en cualquier otro modo, el impuesto pagado se queda en el costo.",
+        "unit": "Introduce el precio de una unidad de venta: por metro, kg o litro para los productos vendidos por medida, y por pieza en los demás casos. El costo se guarda por unidad base.",
+        "match": "Los artículos se buscan primero por variant_external_ref y luego por SKU. Nunca se usan los nombres.",
+        "repeat": "Cargar de nuevo el mismo archivo no cambia nada."
+    },
+    "totals": {
+        "toChange": "Costos que cambian",
+        "unchanged": "Ya tienen este costo",
+        "sumOld": "Suma de los costos actuales",
+        "sumNew": "Suma de los costos nuevos"
+    },
+    "summary": "{{rows}} filas: {{ok}} listas, {{errors}} con errores, {{warnings}} advertencias.",
+    "missingAfter": "{{count}} artículos con seguimiento seguirían sin costo: {{skus}}",
+    "taxRule": {
+        "REMOVE_INCLUDED_TAX": "Modo GST regular: cuando el precio incluye GST, el impuesto se resta del costo.",
+        "KEEP_TAX_IN_COST": "La tienda no está en modo GST regular, por lo que el impuesto pagado se queda en el costo, incluso cuando el precio incluye GST."
+    },
+    "errorsTitle": "Errores ({{count}})",
+    "warningsTitle": "Advertencias ({{count}})",
+    "moreIssues": "Se muestran los primeros {{shown}}. Corrígelos y revisa el archivo de nuevo.",
+    "fixErrorsFirst": "Corrige todos los errores y revisa el archivo de nuevo antes de cargarlo.",
+    "columns": {
+        "row": "Fila",
+        "item": "Artículo",
+        "column": "Columna",
+        "code": "Código",
+        "message": "Mensaje"
+    },
+    "spotCheck": {
+        "title": "Revisión por muestreo: {{count}} filas",
+        "hint": "Compara estas filas con facturas de compra recientes antes de cargar.",
+        "columns": {
+            "row": "Fila",
+            "sku": "SKU",
+            "name": "Artículo",
+            "price": "Precio de compra por unidad",
+            "includesTax": "Incluye GST",
+            "rate": "Tasa de GST",
+            "costPerUnit": "Costo por unidad",
+            "cost": "Costo guardado",
+            "current": "Costo actual"
+        },
+        "perBaseUnit": "por 1/{{scale}} {{unit}}"
+    },
+    "result": {
+        "toast": "{{count}} costos cargados",
+        "summary": "Listo: {{changed}} costos establecidos ahora, {{alreadyDone}} establecidos por una carga anterior de este archivo, {{unchanged}} ya tenían este costo."
+    },
+    "errors": {
+        "tooLarge": "El archivo supera los 5 MB; divídelo en archivos más pequeños.",
+        "template": "No se pudo descargar la plantilla.",
+        "validate": "No se pudo revisar el archivo.",
+        "commit": "No se pudieron cargar los costos."
+    }
+}

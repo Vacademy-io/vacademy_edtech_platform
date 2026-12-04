@@ -1,0 +1,19 @@
+{
+    "title": "Observaciones de rendimiento",
+    "description": "Asigna a cada estudiante una observación según su porcentaje de puntos, por ejemplo 80–100% Excelente. La observación aparece en el cuadro Rendimiento del informe del estudiante y en una columna Observación al exportar resultados como CSV. Sin rangos, los informes mantienen la etiqueta habitual basada en percentiles y el CSV no tiene columna Observación.",
+    "fromLabel": "Desde %",
+    "toLabel": "Hasta %",
+    "remarkLabel": "Observación",
+    "remarkPlaceholder": "p. ej. Excelente",
+    "addRange": "Agregar rango",
+    "removeRange": "Quitar rango",
+    "empty": "Aún no hay rangos. Los informes usan la etiqueta habitual basada en percentiles.",
+    "gapsNote": "Los porcentajes en estos huecos no reciben observación: {{ranges}}. Agrega un rango para cubrirlos o déjalos así a propósito.",
+    "matchingHint": "Ambos extremos de un rango cuentan. Cuando dos rangos comparten un número (50–80 y 80–100), gana el rango más alto. Los rangos escritos con números enteros (60–79 y 80–100) cubren los decimales intermedios: 79.5% pertenece a 60–79. Los cambios llegan a los nuevos informes y exportaciones en un máximo de 5 minutos; los informes ya enviados conservan la observación que tenían hasta que se regeneren.",
+    "problems": {
+        "missingNumber": "Ingresa ambos porcentajes. Este rango se omite hasta entonces.",
+        "outOfRange": "Los porcentajes deben estar entre 0 y 100. Este rango se omite hasta entonces.",
+        "fromAboveTo": "\"Desde\" no puede ser mayor que \"Hasta\". Este rango se omite hasta entonces.",
+        "missingRemark": "Ingresa una observación. Este rango se omite hasta entonces."
+    }
+}

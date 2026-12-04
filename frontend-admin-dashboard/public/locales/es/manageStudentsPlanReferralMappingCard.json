@@ -1,0 +1,22 @@
+{
+    "header": {
+        "title": "Configuración de referidos",
+        "description": "Configura programas de referidos para cada plan de pago de tu enlace de invitación"
+    },
+    "card": {
+        "title": "Configuración de referidos del plan",
+        "configuredBadge": "{{configured}}/{{total}} configurados",
+        "applyToAll": "Aplicar a todos",
+        "configureReferrals": "Configurar referidos"
+    },
+    "emptyStates": {
+        "noPlanSelected": "Selecciona primero un plan de pago",
+        "noPaymentOptions": "No hay opciones de pago disponibles para configurar"
+    },
+    "planList": {
+        "heading": "Planes de pago:",
+        "referralLabel": "Referidos: {{name}}",
+        "noReferralConfigured": "Sin referidos configurados",
+        "unknownReferral": "Programa de referidos desconocido"
+    }
+}

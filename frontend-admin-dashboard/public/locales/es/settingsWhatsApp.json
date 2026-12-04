@@ -1,0 +1,68 @@
+{
+    "header": {
+        "title": "Configuración de WhatsApp",
+        "subtitle": "Configura y cambia entre proveedores de WhatsApp para tu instituto"
+    },
+    "loading": "Cargando la configuración de WhatsApp...",
+    "errors": {
+        "loadStatus": "Error al cargar la configuración del proveedor de WhatsApp",
+        "switchProvider": "Error al cambiar de proveedor",
+        "saveCredentials": "Error al guardar las credenciales",
+        "fillAllFields": "Completa todos los campos"
+    },
+    "toasts": {
+        "switchedProvider": "Proveedor activo cambiado a {{provider}}",
+        "credentialsSaved": "Credenciales de {{provider}} guardadas"
+    },
+    "banner": {
+        "activeProviderLabel": "Proveedor activo:",
+        "activeProviderDescription": "Todos los mensajes de WhatsApp salientes se envían a través de este proveedor"
+    },
+    "providers": {
+        "COMBOT": {
+            "name": "Combot",
+            "description": "Proveedor de la API de WhatsApp Business de Com.bot"
+        },
+        "WATI": {
+            "name": "WATI",
+            "description": "Proveedor de la API de WhatsApp Business de WATI"
+        },
+        "META": {
+            "name": "Meta",
+            "description": "API de WhatsApp Cloud directa de Meta"
+        }
+    },
+    "card": {
+        "radio": {
+            "configureFirst": "Configura primero las credenciales",
+            "currentlyActive": "Activo actualmente",
+            "switchTo": "Cambiar a {{provider}}"
+        },
+        "badge": {
+            "active": "Activo",
+            "configured": "Configurado",
+            "notConfigured": "No configurado"
+        },
+        "configure": "Configurar",
+        "credentialsTitle": "Credenciales del proveedor",
+        "edit": "Editar"
+    },
+    "editMode": {
+        "updateDescription": "Actualiza las credenciales de tu proveedor a continuación.",
+        "enterDescription": "Ingresa las credenciales de tu proveedor para configurarlo.",
+        "cancel": "Cancelar",
+        "saveCredentials": "Guardar credenciales"
+    },
+    "info": {
+        "note": "<0>Nota:</0> Al cambiar el proveedor activo, todos los mensajes de WhatsApp salientes se enrutan al instante a través del proveedor seleccionado. Asegúrate de que las mismas plantillas de mensajes existan en el nuevo proveedor antes de cambiar. Los mensajes entrantes (respuestas de los usuarios) se gestionan automáticamente mediante el sistema de respaldo inteligente."
+    },
+    "setupGuide": {
+        "title": "Guía de configuración para el cliente",
+        "description": "Un PDF de una página que enumera todo lo que un instituto necesita de Meta antes de poder conectar WhatsApp. Míralo en vista previa y luego descárgalo o copia el enlace para compartirlo con el cliente.",
+        "download": "Descargar PDF",
+        "copyLink": "Copiar enlace",
+        "linkCopied": "Enlace de la guía copiado",
+        "copyFailed": "No se pudo copiar el enlace",
+        "preview": "Vista previa"
+    }
+}

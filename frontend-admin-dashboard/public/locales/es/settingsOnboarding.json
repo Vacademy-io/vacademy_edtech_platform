@@ -1,0 +1,17 @@
+{
+    "title": "Configuración de incorporación",
+    "description": "Controla si los flujos de incorporación (listas de verificación ordenadas que recorre un lead/estudiante entre \"aceptó unirse\" y \"inscrito por completo\") están disponibles en todo el instituto. Al desactivarlos se ocultan la entrada Incorporación de la barra lateral, el constructor de flujos y la pestaña Incorporación de la vista lateral del estudiante, sin eliminar flujos ni progreso existentes.",
+    "loading": "Cargando configuración de incorporación…",
+    "toggle": {
+        "enabled": "Activar flujos de incorporación",
+        "disabled": "Flujos de incorporación desactivados"
+    },
+    "footer": {
+        "save": "Guardar",
+        "saving": "Guardando…"
+    },
+    "toasts": {
+        "settingsSaved": "Configuración de incorporación guardada",
+        "saveFailed": "No se pudo guardar la configuración de incorporación"
+    }
+}

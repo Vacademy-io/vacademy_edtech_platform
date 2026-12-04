@@ -1,0 +1,18 @@
+{
+    "title": "Integración con Google Meet",
+    "description": "Conecta una cuenta de Google Workspace para que los administradores puedan crear sesiones de Google Meet directamente desde el asistente de clases en vivo. Los estudiantes se unen abriendo el enlace de Meet (Google Meet no tiene incrustación en la app).",
+    "connectButton": "Conectar Google Workspace",
+    "retry": "Reintentar",
+    "errors": {
+        "loadAccounts": "No se pudieron cargar las cuentas de Google.",
+        "connectionFailed": "Error de conexión con Google ({{errorCode}}).",
+        "connectionFailedWithReason": "Error de conexión con Google ({{errorCode}}): {{reason}}.",
+        "connectionStartFailed": "No se pudo iniciar la conexión con Google. Inténtalo de nuevo."
+    },
+    "toasts": {
+        "connected": "Google Workspace conectado correctamente."
+    },
+    "recordingNotice": {
+        "text": "Esto requiere una cuenta de <strong>Google Workspace</strong>: conectar, crear reuniones y que estudiantes y anfitrión se unan funciona en <strong>cualquier plan de Workspace</strong> (una cuenta personal gratuita @gmail.com no puede usar la API de Meet). La <strong>grabación automática</strong> es la única función de pago: requiere Business Standard+, Enterprise o Education Plus, además de un docente con sesión iniciada en el Workspace presente. Si la activas en un plan que no puede grabar, igualmente creamos la reunión (sin grabación) y volvemos a desactivar el interruptor. Las grabaciones se guardan en el Google Drive de la cuenta conectada (visibles para administradores)."
+    }
+}

@@ -1,0 +1,25 @@
+{
+    "loading": "Cargando...",
+    "header": {
+        "title": "Configuración del identificador de usuario",
+        "description": "Elige cómo se identifica de forma única a los usuarios al registrarse o iniciar sesión en tu instituto. Esto afecta cómo se detectan las cuentas duplicadas durante la inscripción."
+    },
+    "options": {
+        "email": {
+            "label": "Dirección de correo electrónico",
+            "description": "Los usuarios se identifican por su correo. Dos usuarios con el mismo correo se tratan como la misma persona en todas las inscripciones."
+        },
+        "phone": {
+            "label": "Número de teléfono",
+            "description": "Los usuarios se identifican por su número de móvil. Úsalo cuando los estudiantes se registren sin correo o cuando el teléfono sea el método principal de inicio de sesión de tu instituto."
+        }
+    },
+    "saveButton": {
+        "saving": "Guardando...",
+        "save": "Guardar cambios"
+    },
+    "toasts": {
+        "saveSuccess": "Configuración del identificador de usuario guardada correctamente",
+        "saveError": "Error al guardar la configuración"
+    }
+}

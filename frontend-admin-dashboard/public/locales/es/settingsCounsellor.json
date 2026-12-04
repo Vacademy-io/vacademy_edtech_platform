@@ -1,0 +1,36 @@
+{
+    "header": {
+        "title": "Configuración de asignación de orientadores",
+        "subtitle": "Configura cómo se asignan los orientadores a las consultas"
+    },
+    "autoAssign": {
+        "label": "Asignar orientadores automáticamente",
+        "hint": "Asignar orientadores automáticamente a las nuevas consultas"
+    },
+    "strategy": {
+        "label": "Estrategia de asignación",
+        "placeholder": "Selecciona una estrategia",
+        "options": {
+            "roundRobin": "Por turnos",
+            "leastAssigned": "Menos asignados",
+            "random": "Aleatorio"
+        },
+        "hint": "Cómo se deben asignar los orientadores del grupo"
+    },
+    "pool": {
+        "label": "Grupo de orientadores",
+        "hint": "Añade los orientadores que se asignarán a las consultas"
+    },
+    "search": {
+        "label": "Buscar orientadores",
+        "placeholder": "Escribe para buscar orientadores...",
+        "loading": "Buscando...",
+        "alreadyAdded": "✓ Ya añadido",
+        "noneFound": "No se encontraron orientadores"
+    },
+    "selected": {
+        "label": "Orientadores seleccionados ({{count}})",
+        "unknownName": "Desconocido",
+        "empty": "Aún no se han añadido orientadores. Busca y añade orientadores al grupo."
+    }
+}

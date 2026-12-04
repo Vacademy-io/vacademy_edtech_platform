@@ -1,0 +1,44 @@
+{
+    "saved": "Configuración de recordatorios de pago guardada.",
+    "saveFailed": "No se pudo guardar la configuración.",
+    "loadFailed": "No se pudo cargar esta configuración.",
+    "retry": "Reintentar",
+    "save": "Guardar",
+    "saving": "Guardando…",
+    "reminders": {
+        "title": "Recordatorios de pago",
+        "description": "Recuerda a los miembros antes y después del vencimiento de cada pago. Los recordatorios los envía tu flujo de trabajo, así que tú eliges la plantilla de WhatsApp o correo.",
+        "toggle": "Enviar recordatorios de pago",
+        "daysBefore": "Días antes de la fecha de vencimiento",
+        "daysBeforeHint": "Uno o más, separados por comas, p. ej. 7 o 7, 3",
+        "onDueDate": "También en la fecha de vencimiento",
+        "every": "Luego cada N días después",
+        "everyHint": "0 = sin recordatorios después de la fecha de vencimiento",
+        "stopAfter": "Detener tras N días de atraso",
+        "stopAfterHint": "Déjalo vacío para seguir recordando hasta que se pague",
+        "redList": "Lista roja tras N días sin pagar",
+        "redListHint": "Genera una alerta única al personal; déjalo vacío para ninguna",
+        "sendHour": "Enviar a las (hora, 0–23)",
+        "sendHourHint": "En la zona horaria del instituto",
+        "includeAutopay": "Recordar también a los miembros con pago automático",
+        "workflowNote": "Para enviarlos, crea un flujo de trabajo en el evento \"Membership Payment Reminder\" con tu plantilla. Incluye el nombre del estudiante, el monto, la moneda, la fecha de vencimiento, los días de atraso y un enlace de pago. Usa \"Membership Payment Red List\" para las alertas al personal. Se omiten los estudiantes en descanso o pausa."
+    },
+    "summary": {
+        "title": "Lo que reciben los miembros",
+        "due": "en la fecha de vencimiento",
+        "after": "cada {{every}} días después hasta que se pague",
+        "afterUntil": "cada {{every}} días después, hasta {{until}} días",
+        "none": "Sin recordatorios con esta configuración.",
+        "before_one": "1 día antes",
+        "before_many": "{{count}} días antes",
+        "before_other": "{{count}} días antes",
+        "redList_one": "Lista roja tras {{count}} día sin pagar.",
+        "redList_many": "Lista roja tras {{count}} días sin pagar.",
+        "redList_other": "Lista roja tras {{count}} días sin pagar."
+    },
+    "calendar": {
+        "title": "Facturación por mes calendario",
+        "description": "Los planes mensuales, de 3, 6 y 12 meses se renuevan cada mes en el día de vencimiento de cada miembro, y pagar unos días tarde no lo cambia. Desactivado: los planes cuentan en días (30, 90, 180, 365) y un pago tardío inicia el siguiente período el día del pago.",
+        "toggle": "Facturar por mes calendario en el día de vencimiento de cada miembro"
+    }
+}

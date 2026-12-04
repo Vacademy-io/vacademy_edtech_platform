@@ -1,0 +1,230 @@
+{
+    "helmet": {
+        "title": "Crear con {{aiName}}",
+        "description": "Crea cursos con {{aiName}} usando indicaciones en lenguaje natural."
+    },
+    "header": {
+        "title": "Crear con {{aiName}}",
+        "subtitle": "Describe la idea de tu curso y deja que {{aiName}} genere una experiencia de aprendizaje completa"
+    },
+    "examplePrompts": {
+        "python": "Crea un curso de programación en Python de nivel principiante para futuros desarrolladores",
+        "ml": "Diseña un plan de estudios completo de aprendizaje automático con Python y Scikit-Learn",
+        "cloud": "Crea un curso de fundamentos de computación en la nube que cubra los conceptos básicos de AWS, Azure y GCP",
+        "dataEngineering": "Desarrolla un curso de ingeniería de datos centrado en pipelines ETL y conceptos de SQL"
+    },
+    "draftBanner": {
+        "untitled": "Curso sin título",
+        "savedOn": "Borrador guardado {{date}}",
+        "discard": "Descartar",
+        "resume": "Reanudar"
+    },
+    "form": {
+        "courseGoalPlaceholder": "Describe el objetivo de tu curso... p. ej.: 'Crea un curso completo de programación en Python para principiantes que cubra desde lo básico hasta temas avanzados'",
+        "courseSettings": "Configuración del curso",
+        "skillLevelPlaceholder": "Nivel de habilidad",
+        "skillLevels": {
+            "beginner": "Principiante",
+            "intermediate": "Intermedio",
+            "advanced": "Avanzado"
+        },
+        "aiModelPlaceholder": "Modelo de IA",
+        "autoSmart": "Automático (inteligente)",
+        "loading": "Cargando...",
+        "structureFollowsKb": "La estructura sigue la base de conocimiento",
+        "custom": "Personalizado...",
+        "durationPlaceholder": "Duración",
+        "durationCustomMinutes": "{{minutes}} min",
+        "durationOptions": {
+            "min30": "30 min",
+            "min45": "45 min",
+            "min60": "60 min",
+            "min90": "90 min",
+            "hours2": "2 horas"
+        },
+        "durationInputPlaceholder": "Duración (minutos)",
+        "numberOfChapters": "Número de {{chapters}}",
+        "slidesPerChapterInputPlaceholder": "{{slides}} por {{chapter}}",
+        "additionalOptions": "Opciones adicionales",
+        "contentOptionsLabel": "Opciones de contenido",
+        "selectedCount_one": "{{count}} seleccionado",
+        "selectedCount_many": "{{count}} seleccionados",
+        "selectedCount_other": "{{count}} seleccionados",
+        "structureLabel": "Estructura",
+        "configured": "Configurado",
+        "referencesLabel": "Referencias",
+        "apiKeysLabel": "Claves de API",
+        "documentContent": {
+            "title": "Contenido del documento",
+            "caption": "Se integra en cada diapositiva de documento generada.",
+            "customButton": "Personalizado",
+            "standardFlowButton": "Flujo de aprendizaje estándar",
+            "standardFlowTooltip": "Por qué importa → Notas breves → Punto clave → Visual/proceso → Aplicación → Tarjetas de estudio → Minicuestionario → Resumen",
+            "types": {
+                "whyItMatters": "Por qué importa",
+                "notes": "Notas breves",
+                "highYield": "Punto clave",
+                "visualProcess": "Visual / proceso",
+                "application": "Aplicación",
+                "flashcards": "Tarjetas de estudio",
+                "quiz": "Cuestionario",
+                "summary": "Resumen",
+                "practicalExamples": "Ejemplos prácticos",
+                "interactiveGames": "Juegos interactivos"
+            }
+        },
+        "courseStructure": {
+            "title": "Estructura del curso",
+            "quizzesCaption": "Cuestionarios",
+            "quizPlacement": {
+                "perTopic": "Minicuestionario por tema",
+                "chapter": "Un cuestionario por capítulo",
+                "both": "Ambos",
+                "none": "Sin cuestionarios"
+            },
+            "chapterDeliverablesCaption": "Entregables del capítulo",
+            "chapterAssignment": {
+                "auto": "Tarea: automática",
+                "withSolution": "Tarea + solución",
+                "none": "Sin tarea"
+            },
+            "chapterVideo": "Vídeo del capítulo",
+            "aiTeacher": "Profesor de IA",
+            "aiTeacherTooltip": "Prepara cada diapositiva para el profesor de IA individual una vez creado el curso: unos 2 créditos por diapositiva de documento o vídeo, más aproximadamente 1 crédito por imagen de IA cuando las imágenes están activadas en Configuración → Configuración del curso → Modo tutor.",
+            "reduceRepetition": "Reducir repeticiones (2.ª pasada)",
+            "reduceRepetitionTooltip": "Después de generar todas las diapositivas, las que repiten material ya cubierto por otra diapositiva del capítulo se reescriben una vez.",
+            "figuresCaption": "Diagramas y figuras",
+            "figuresPolicy": {
+                "prefer": "Preferir figuras de la fuente",
+                "require": "Figuras de la fuente obligatorias",
+                "generatedOnly": "Solo generadas"
+            }
+        },
+        "generateButton": "Generar esquema del curso"
+    },
+    "contentDialog": {
+        "title": "Opciones de contenido",
+        "description": "Selecciona qué incluir en tu curso",
+        "options": {
+            "diagrams": "Diagramas",
+            "codeSnippets": "Fragmentos de código",
+            "practiceProblems": "Problemas de práctica",
+            "quizzes": "Cuestionarios",
+            "assignments": "Tareas",
+            "solutions": "Soluciones",
+            "youtubeVideos": "Vídeos de YouTube",
+            "aiVideos": "Vídeos de IA",
+            "aiSlides": "Diapositivas de IA",
+            "aiStorybook": "Cuento ilustrado de IA"
+        },
+        "programmingLanguage": "Lenguaje de programación",
+        "selectLanguagePlaceholder": "Seleccionar lenguaje",
+        "done": "Listo"
+    },
+    "structureDialog": {
+        "title": "Estructura del curso",
+        "description": "Configura la jerarquía avanzada del curso",
+        "selectPlaceholder": "Seleccionar {{term}}",
+        "numberOf": "Número de {{term}}",
+        "done": "Listo"
+    },
+    "referencesDialog": {
+        "title": "Referencias",
+        "description": "Añade URL o archivos para que la IA los use como referencia",
+        "addUrlLabel": "Añadir URL",
+        "urlPlaceholder": "https://example.com",
+        "clickToView": "Haz clic para ver el contenido",
+        "noContentFetched": "No se obtuvo contenido",
+        "uploadFilesLabel": "Subir archivos",
+        "dropzoneHint": "Suelta archivos o haz clic (PDF, DOC, CSV, XLSX)",
+        "done": "Listo"
+    },
+    "referenceContentDialog": {
+        "titleFallback": "Contenido de referencia",
+        "close": "Cerrar"
+    },
+    "keysDialog": {
+        "title": "Claves de API",
+        "description": "Añade tus claves de API para la generación con IA",
+        "openRouterLabel": "Clave de API de OpenRouter",
+        "geminiLabel": "Clave de API de Gemini",
+        "added": "Añadida",
+        "openRouterPlaceholder": "sk-...",
+        "geminiPlaceholder": "AIza...",
+        "infoHow": "Cómo obtener las claves:",
+        "infoVisit": "Visita",
+        "infoOr": "o",
+        "googleAiStudio": "Google AI Studio",
+        "done": "Listo"
+    },
+    "confirmDialog": {
+        "title": "Revisar los detalles del curso",
+        "description": "Revisa la configuración de tu curso a continuación. Una vez que continúes, no podrás volver para editar esta información.",
+        "courseGoal": "Objetivo del curso",
+        "notProvided": "No indicado",
+        "sourceMaterial": "Material de origen",
+        "sourceKb": "Creado a partir de la base de conocimiento seleccionada: el esquema refleja sus secciones y cada página se redacta a partir de su contenido.",
+        "sourceFiles_one": "Basado en {{count}} documento de referencia subido.",
+        "sourceFiles_many": "Basado en {{count}} documentos de referencia subidos.",
+        "sourceFiles_other": "Basado en {{count}} documentos de referencia subidos.",
+        "sourceNone": "No se seleccionó material de origen: la IA redactará este curso a partir de su propio conocimiento general. Para crearlo con tu propio material, vuelve atrás y elige una base de conocimiento o sube un documento de referencia.",
+        "learningOutcome": "Resultado de aprendizaje",
+        "skillLevel": "Nivel de habilidad",
+        "numberOf": "Número de {{term}}",
+        "structure": "Estructura",
+        "structureFollowsKbDetail": "Sigue la base de conocimiento: un {{chapter}} por cada tema seleccionado, una o más {{slides}} por sección.",
+        "courseLength": "Duración del curso",
+        "minutes_one": "{{count}} minuto",
+        "minutes_many": "{{count}} minutos",
+        "minutes_other": "{{count}} minutos",
+        "slidesPerChapter": "{{slides}} por {{chapter}}",
+        "whatToInclude": "Qué incluir",
+        "options": {
+            "diagrams": "Diagramas",
+            "codeSnippets": "Fragmentos de código",
+            "codeSnippetsWithLang": "Fragmentos de código ({{language}})",
+            "practiceProblems": "Problemas de práctica",
+            "quizzes": "Cuestionarios",
+            "assignments": "Tareas",
+            "solutions": "Soluciones",
+            "youtubeVideo": "Vídeo de YouTube",
+            "aiGeneratedVideo": "Vídeo generado por IA",
+            "aiSlides": "Diapositivas de IA",
+            "aiStorybook": "Cuento ilustrado de IA"
+        },
+        "references": "Referencias",
+        "urlsAdded_one": "{{count}} URL añadida",
+        "urlsAdded_many": "{{count}} URL añadidas",
+        "urlsAdded_other": "{{count}} URL añadidas",
+        "filesUploaded_one": "{{count}} archivo subido",
+        "filesUploaded_many": "{{count}} archivos subidos",
+        "filesUploaded_other": "{{count}} archivos subidos",
+        "goBack": "Volver y editar",
+        "uploadingReferences": "Subiendo referencias…",
+        "continue": "Continuar"
+    },
+    "toasts": {
+        "keySaved": "¡Clave de {{keyType}} guardada!",
+        "keySaveFailed": "No se pudo guardar la clave",
+        "deleteKeyConfirm": "¿Seguro que quieres eliminar la clave de {{keyType}}?",
+        "keyDeleted": "Clave de {{keyType}} eliminada",
+        "noKeysFound": "No se encontraron claves para eliminar",
+        "keyDeleteFailed": "No se pudo eliminar la clave",
+        "enterCourseGoal": "Introduce un objetivo para el curso",
+        "selectProgrammingLanguage": "Selecciona un lenguaje de programación cuando los fragmentos de código están activados",
+        "fileTooLarge": "El archivo \"{{fileName}}\" supera el tamaño máximo de 512 MB",
+        "fileInvalidType": "El archivo \"{{fileName}}\" no es de un tipo válido. Solo se permiten archivos PDF, DOC, DOCX, CSV y XLSX.",
+        "fileError": "Error con el archivo \"{{fileName}}\": {{message}}",
+        "fileLimitPartial": "Solo puedes subir hasta 5 archivos. Quedan {{remaining}} espacio(s). Solo se añadirán los primeros {{remaining}} archivo(s).",
+        "fileLimitReached": "Ya has alcanzado el límite máximo de 5 archivos. Elimina algunos archivos antes de añadir otros nuevos.",
+        "onlyPdfUsed": "Solo se usan las referencias en PDF para crear el curso; se ignoraron los demás archivos.",
+        "somePdfUploadFailed": "Algunos PDF de referencia no se pudieron subir y se omitieron.",
+        "pdfUploadMissingUser": "No se pudieron subir los PDF de referencia (falta el id de usuario); se continúa sin ellos.",
+        "urlAddedSuccess": "URL añadida y contenido obtenido correctamente",
+        "urlFetchFailed": "No se pudo obtener el contenido de la URL, pero se añadió como referencia"
+    },
+    "keyTypes": {
+        "openai": "OpenRouter",
+        "gemini": "Gemini"
+    }
+}

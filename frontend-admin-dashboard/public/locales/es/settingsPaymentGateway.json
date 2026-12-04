@@ -1,0 +1,209 @@
+{
+    "header": {
+        "title": "Pasarelas de pago",
+        "description": "Configura los proveedores (Stripe, Razorpay, PhonePe, Cashfree, Eway) con los que los estudiantes pueden pagar. Las claves se almacenan por instituto.",
+        "refresh": "Actualizar",
+        "addGateway": "Agregar pasarela"
+    },
+    "list": {
+        "title": "Pasarelas configuradas",
+        "descriptionPre": "Los valores secretos están ocultos. Haz clic en",
+        "descriptionEdit": "editar",
+        "descriptionPost": "para rotar las claves, o deja los campos ocultos tal cual para conservar el secreto actual.",
+        "loading": "Cargando…",
+        "emptyTitle": "Aún no hay pasarelas de pago configuradas",
+        "emptyDescription": "Agrega las credenciales de Stripe, Razorpay, PhonePe, Cashfree o Eway para que los estudiantes puedan pagar a través de tus portales.",
+        "addFirstGateway": "Agrega tu primera pasarela"
+    },
+    "status": {
+        "active": "Activa",
+        "inactive": "Inactiva"
+    },
+    "toast": {
+        "noInstituteSelected": "No hay instituto seleccionado",
+        "selectVendor": "Selecciona un proveedor de pasarela de pago",
+        "missingRequiredFields": "Faltan campos obligatorios: {{fields}}",
+        "gatewayConfigured": "{{vendor}} configurada",
+        "gatewayUpdated": "{{vendor}} actualizada",
+        "saveFailed": "No se pudo guardar la configuración de la pasarela",
+        "webhookUrlCopied": "URL del webhook copiada",
+        "loadFailed": "No se pudieron cargar las pasarelas de pago",
+        "gatewayDeactivated": "{{vendor}} desactivada",
+        "deactivateFailed": "No se pudo desactivar la pasarela",
+        "gatewayActivated": "{{vendor}} activada",
+        "activateFailed": "No se pudo activar la pasarela"
+    },
+    "dialog": {
+        "createTitle": "Agregar pasarela de pago",
+        "editTitle": "Editar {{vendor}}",
+        "createDescription": "Selecciona un proveedor y pega las credenciales de API de su panel.",
+        "editDescription": "Actualiza las credenciales. No modifiques los campos ocultos para conservar el secreto existente.",
+        "vendorLabel": "Proveedor",
+        "vendorPlaceholder": "Elige una pasarela de pago",
+        "allConfigured": "Todas las pasarelas compatibles ya están configuradas.",
+        "findValuesPrefix": "Encuentra estos valores en el",
+        "dashboardLinkText": "panel de {{vendor}}",
+        "findValuesSuffix": ".",
+        "whereToFind": "Dónde encontrar estos valores",
+        "setupGuidePdf": "Guía paso a paso de configuración de {{vendor}} (PDF): claves, webhook y pruebas",
+        "openGuide": "Abrir",
+        "webhookUrlLabel": "URL del webhook: pégala en el panel de {{vendor}}",
+        "copyUrl": "Copiar URL",
+        "hide": "Ocultar",
+        "show": "Mostrar",
+        "maskedValueNote": "Se muestra el valor oculto. Escribe un secreto nuevo para reemplazarlo, o déjalo tal cual para conservar el actual.",
+        "cancel": "Cancelar",
+        "saving": "Guardando…",
+        "addGatewayButton": "Agregar pasarela",
+        "saveChanges": "Guardar cambios",
+        "saveAndActivate": "Guardar y activar",
+        "inactiveNotice": "{{vendor}} está inactiva, por lo que los estudiantes no pueden pagar con ella. Al guardar se volverá a activar."
+    },
+    "mappingCard": {
+        "editCredentials": "Editar credenciales",
+        "deactivateGateway": "Desactivar pasarela",
+        "unknownVendor": "Proveedor desconocido: no hay esquema disponible.",
+        "notSet": "Sin definir",
+        "webhookUrlLabel": "URL del webhook",
+        "copyWebhookUrl": "Copiar URL del webhook",
+        "activateGateway": "Activar",
+        "activating": "Activando…",
+        "inactiveNotice": "Los estudiantes no pueden pagar con esta pasarela mientras esté inactiva. Haz clic en Activar para volver a habilitarla con las claves guardadas."
+    },
+    "deleteDialog": {
+        "title": "¿Desactivar la pasarela?",
+        "description": "{{vendor}} se marcará como inactiva y los estudiantes no podrán pagar con ella. Puedes volver a activarla desde esta página en cualquier momento.",
+        "cancel": "Cancelar",
+        "deactivating": "Desactivando…",
+        "deactivate": "Desactivar",
+        "usageLoading": "Comprobando qué enlaces de invitación la usan…",
+        "usageSummary": "Enlaces de invitación activos en {{vendor}}: {{active}} ({{paid}} de pago). Los estudiantes no podrán pagar en los de pago hasta que la actives de nuevo.",
+        "usageNone": "Ningún enlace de invitación activo cobra pagos a través de {{vendor}} en este momento."
+    },
+    "vendors": {
+        "stripe": {
+            "label": "Stripe",
+            "description": "Pagos con tarjeta y suscripciones a nivel global.",
+            "fields": {
+                "apiKey": {
+                    "label": "Clave secreta",
+                    "placeholder": "sk_live_…",
+                    "helper": "Clave de API secreta de Stripe. No se vuelve a mostrar después de guardar."
+                },
+                "publishableKey": {
+                    "label": "Clave publicable",
+                    "placeholder": "pk_live_…",
+                    "helper": "La usa el pago del estudiante en el navegador."
+                },
+                "webhookSecret": {
+                    "label": "Secreto de firma del webhook",
+                    "placeholder": "whsec_…",
+                    "helper": "Opcional. Se usa para verificar las llamadas entrantes del webhook."
+                }
+            }
+        },
+        "razorpay": {
+            "label": "Razorpay",
+            "description": "Tarjeta / UPI / banca en línea para negocios de la India.",
+            "fields": {
+                "keyId": {
+                    "label": "ID de clave",
+                    "placeholder": "rzp_live_…",
+                    "helper": "ID de clave de Razorpay (pública; visible en el pago)."
+                },
+                "keySecret": {
+                    "label": "Secreto de clave",
+                    "placeholder": "Tu secreto de clave de Razorpay"
+                },
+                "webhookSecret": {
+                    "label": "Secreto del webhook",
+                    "placeholder": "Secreto de firma del webhook",
+                    "helper": "Configúralo en la página Webhooks de Razorpay. Sin él, las llamadas de estado de pago se rechazan con 404 y la confirmación asíncrona nunca llega a la plataforma."
+                }
+            }
+        },
+        "phonepe": {
+            "label": "PhonePe",
+            "description": "PhonePe PG para comerciantes de la India (UPI, tarjetas, billeteras). Pago estándar V2 (OAuth). Liquida solo en INR.",
+            "setupSteps": {
+                "step1": "Inicia sesión en el panel PhonePe Business (business.phonepe.com) con tu acceso de comerciante de PhonePe for Business.",
+                "step2": "Ve a Developer Settings → API Keys. Los comerciantes nuevos (V2) ven un Client ID, un Client Secret y una Client Version: copia los tres en los campos de abajo.",
+                "step3": "Solo comerciantes heredados: si en cambio te dieron una Salt Key + Salt Index, pon tu Merchant ID en “Client ID”, tu Salt Key (como KEY###INDEX) en “Client Secret” y DEJA en blanco “Client Version”.",
+                "step4": "Define la “API Base URL”: V2 LIVE = https://api.phonepe.com/apis/pg, V2 UAT/Sandbox = https://api-preprod.phonepe.com/apis/pg-sandbox (V1 heredado = https://api.phonepe.com/apis/hermes).",
+                "step5": "En Developer Settings → Webhooks, agrega la URL del webhook que se muestra abajo y define un usuario + contraseña. Ingresa el mismo usuario/contraseña abajo para proteger las llamadas entrantes."
+            },
+            "fields": {
+                "clientId": {
+                    "label": "Client ID",
+                    "placeholder": "Client ID de V2 (o Merchant ID heredado)",
+                    "helper": "V2: Client ID de Developer Settings → API Keys. Comerciantes V1 heredados: tu Merchant ID (MID)."
+                },
+                "clientSecret": {
+                    "label": "Client Secret",
+                    "placeholder": "Client Secret de V2 (o Salt Key###index heredada)",
+                    "helper": "V2: tu Client Secret. Comerciantes V1 heredados: tu Salt Key, pegada como KEY###INDEX (el índice suele ser 1). Se mantiene en secreto."
+                },
+                "clientVersion": {
+                    "label": "Client Version",
+                    "placeholder": "p. ej. 1",
+                    "helper": "Solo V2: la Client Version del panel (normalmente 1). DÉJALO EN BLANCO si eres un comerciante heredado que usa una Salt Key."
+                },
+                "baseUrl": {
+                    "label": "API Base URL",
+                    "placeholder": "https://api.phonepe.com/apis/pg",
+                    "helper": "V2 LIVE: https://api.phonepe.com/apis/pg • V2 UAT: https://api-preprod.phonepe.com/apis/pg-sandbox • V1 heredado: https://api.phonepe.com/apis/hermes"
+                },
+                "webhookUsername": {
+                    "label": "Usuario del webhook (opcional)",
+                    "placeholder": "El mismo usuario que definiste en PhonePe → Webhooks",
+                    "helper": "Habilita la verificación de firma de las llamadas entrantes. Debe coincidir con el usuario configurado en el panel de PhonePe."
+                },
+                "webhookPassword": {
+                    "label": "Contraseña del webhook (opcional)",
+                    "placeholder": "La misma contraseña que definiste en PhonePe → Webhooks",
+                    "helper": "Debe coincidir con la contraseña configurada en el panel de PhonePe. Deja ambos campos del webhook en blanco para omitir la verificación."
+                }
+            }
+        },
+        "cashfree": {
+            "label": "Cashfree",
+            "description": "Cashfree Payments para la India.",
+            "fields": {
+                "clientId": {
+                    "label": "App ID",
+                    "placeholder": "TEST… o App ID de producción"
+                },
+                "clientSecret": {
+                    "label": "Clave secreta"
+                },
+                "baseUrl": {
+                    "label": "API Base URL",
+                    "placeholder": "https://api.cashfree.com/pg"
+                }
+            }
+        },
+        "eway": {
+            "label": "Eway",
+            "description": "Eway Payments (AU / NZ).",
+            "fields": {
+                "apiKey": {
+                    "label": "Clave de API"
+                },
+                "password": {
+                    "label": "Contraseña"
+                },
+                "publicKey": {
+                    "label": "Clave de API pública",
+                    "helper": "La usa el pago del estudiante en el navegador."
+                },
+                "encryptionKey": {
+                    "label": "Clave de cifrado"
+                },
+                "baseUrl": {
+                    "label": "API Base URL",
+                    "placeholder": "https://api.ewaypayments.com"
+                }
+            }
+        }
+    }
+}

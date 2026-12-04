@@ -1,0 +1,12 @@
+{
+    "header": {
+        "title": "Acciones de clases en vivo",
+        "description": "Controle lo que este rol puede hacer con las clases en la página de Sesiones en vivo."
+    },
+    "rows": {
+        "allowDeletePastSessions": {
+            "label": "Permitir eliminar clases pasadas",
+            "hint": "Muestra \"Eliminar\" en el menú \"…\" de cada clase en la pestaña Pasadas. Activado por defecto para administradores y desactivado para los demás roles. Cada eliminación se registra en el Registro de actividad con el nombre de quien la realizó."
+        }
+    }
+}

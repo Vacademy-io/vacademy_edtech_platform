@@ -1,0 +1,57 @@
+{
+    "badge": {
+        "auto": "Automática (predeterminada)",
+        "selectedFallback": "Invitación seleccionada"
+    },
+    "actions": {
+        "change": "Cambiar",
+        "close": "Cerrar"
+    },
+    "autoOption": {
+        "title": "Automática (predeterminada)",
+        "description": "El backend usará o creará la invitación predeterminada automáticamente"
+    },
+    "divider": "o selecciona una invitación específica",
+    "search": {
+        "placeholder": "Buscar invitaciones..."
+    },
+    "codeLabel": "Código: {{code}}",
+    "list": {
+        "empty": "No se encontraron invitaciones para este curso",
+        "bundled_one": "Paquete ({{count}} curso)",
+        "bundled_many": "Paquete ({{count}} cursos)",
+        "bundled_other": "Paquete ({{count}} cursos)"
+    },
+    "errors": {
+        "loadInviteDetailsFailed": "No se pudieron cargar los detalles de la invitación. Inténtalo de nuevo."
+    },
+    "summary": {
+        "invite": {
+            "label": "Invitación",
+            "bundled": "Invitación en paquete (varios cursos)"
+        },
+        "paymentOption": {
+            "label": "Opción de pago",
+            "approvalRequired": "Requiere aprobación",
+            "none": "No se resolvió ninguna opción de pago"
+        },
+        "plan": {
+            "label": "Plan",
+            "priceLabel": "Precio:",
+            "validity_one": "Validez de {{count}} día",
+            "validity_many": "Validez de {{count}} días",
+            "validity_other": "Validez de {{count}} días",
+            "none": "Sin plan: esta invitación no puede inscribir a nadie hasta que se defina un precio"
+        },
+        "access": {
+            "label": "Acceso",
+            "days_one": "{{count}} día",
+            "days_many": "{{count}} días",
+            "days_other": "{{count}} días",
+            "unlimited": "Ilimitado",
+            "from": "Desde {{date}}",
+            "to": "hasta {{date}}",
+            "overrideLabel": "Anular días de acceso:"
+        }
+    }
+}

@@ -1,0 +1,16 @@
+{
+    "header": {
+        "title": "Acciones de leads",
+        "description": "Controle lo que este rol puede hacer en las páginas de leads."
+    },
+    "rows": {
+        "showAddLead": {
+            "label": "Mostrar \"Añadir nuevo lead\" en Todos los leads",
+            "hint": "Elija un tipo de campaña y una audiencia, y luego rellene el formulario de esa audiencia. El lead de un orientador se asigna a sí mismo; un administrador elige el orientador. Desactivado para todos los roles por defecto."
+        },
+        "allowEditFormResponses": {
+            "label": "Permitir editar las respuestas del formulario del lead",
+            "hint": "Muestra un botón Editar en la tarjeta Respuesta del formulario de la pestaña Perfil del lead, para corregir las respuestas de un lead. Activado para administrador por defecto, desactivado para otros roles."
+        }
+    }
+}

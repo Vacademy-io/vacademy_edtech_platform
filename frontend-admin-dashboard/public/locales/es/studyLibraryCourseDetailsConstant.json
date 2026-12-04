@@ -1,0 +1,19 @@
+{
+    "tabs": {
+        "outline": "Esquema",
+        "contentStructure": "Estructura del contenido",
+        "assessment": "Evaluación",
+        "quizResults": "Resultados de cuestionarios",
+        "planning": "Planificación",
+        "activity": "Actividad",
+        "pulse": "Pulso",
+        "reports": "Informes",
+        "certificates": "Certificados",
+        "downloads": "Descargas",
+        "settings": "Configuración",
+        "discussion": "Debate",
+        "tutorMode": "Modo tutor",
+        "aiKnowledge": "Conocimiento de IA",
+        "engagement": "Participación"
+    }
+}

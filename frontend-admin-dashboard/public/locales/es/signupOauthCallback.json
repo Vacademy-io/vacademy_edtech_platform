@@ -1,0 +1,4 @@
+{
+    "authSuccess": "Autenticación correcta",
+    "authFailed": "Falló la autenticación OAuth"
+}

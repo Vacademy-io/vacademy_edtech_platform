@@ -1,0 +1,277 @@
+{
+    "revisedTag": "Қайта қаралды: {{date}}",
+    "revisedTagShort": "Қайта қаралды",
+    "revisedTagHint": "Мұғаліміңіз бұл нәтижені жарияланғаннан кейін өзгертті. Көрсетілген балдар — соңғы нұсқа.",
+    "common": {
+        "correct": "Дұрыс",
+        "incorrect": "Қате",
+        "skipped": "Өткізіп жіберілді",
+        "notAnswered": "Жауап берілмеген",
+        "download": "Жүктеп алу",
+        "downloadingEllipsis": "Жүктеп алынуда…",
+        "loadingEllipsis": "Жүктелуде…",
+        "tryAgain": "Қайталап көру",
+        "view": "Көру",
+        "accuracy": "Дәлдік",
+        "timeTaken": "Жұмсалған уақыт",
+        "you": "Сіз",
+        "marks": "Балдар",
+        "percentile": "Перцентиль",
+        "excellent": "Өте жақсы",
+        "good": "Жақсы",
+        "average": "Орташа",
+        "low": "Төмен",
+        "yourResponse": "Сіздің жауабыңыз",
+        "hiddenByInstitute": "Бұл есепте көрсетілмейді",
+        "explanation": "Түсіндірме",
+        "resultReport": "Нәтиже есебі",
+        "classAverageValue": "Сынып бойынша орташа: {{value}}",
+        "studentsCount_one": "{{count}} оқушы",
+        "studentsCount_other": "{{count}} оқушы"
+    },
+    "annotatedCopyDialog": {
+        "title": "Белгілері бар жауап көшірмесі",
+        "toastError": "Белгілері бар көшірмені жүктеу мүмкін болмады."
+    },
+    "attemptPapersCard": {
+        "title": "Сіздің жұмыстарыңыз",
+        "opening": "Ашылуда...",
+        "errors": {
+            "fileUnavailable": "Бұл файл енді қолжетімді емес.",
+            "popupBlocked": "Браузеріңіз қалқымалы терезені бұғаттады. Осы сайтқа қалқымалы терезелерге рұқсат беріп, қайталап көріңіз.",
+            "openFailed": "Бұл файлды ашу мүмкін болмады. Қайталап көріңіз."
+        }
+    },
+    "evaluatedReportDialog": {
+        "defaultTitle": "Тексерілген жауап",
+        "downloadError": "Файлды жүктеп алу мүмкін болмады.",
+        "evaluatorRemark": "Тексерушінің ескертуі"
+    },
+    "comparisonDashboard": {
+        "errors": {
+            "fileNotAvailable": "Файл қолжетімді емес.",
+            "openFileFailed": "Файлды ашу мүмкін болмады.",
+            "downloadReportFailed": "Есепті жүктеп алу мүмкін болмады."
+        },
+        "empty": {
+            "title": "Әзірге салыстыру деректері жоқ",
+            "description": "Әрекетіңіз тексеріліп, нәтижелер жарияланғаннан кейін топпен салыстыру осында көрінеді.",
+            "noQuestionsTitle": "Бұл бөлімде сұрақтар жоқ",
+            "noQuestionsDescription": "Қалған жауаптарыңызды қарау үшін басқа бөлім қойындысын таңдаңыз."
+        },
+        "masthead": {
+            "reportType": "Жеке үлгерім есебі",
+            "attempted": "Тапсырылған күні: {{date}}",
+            "submitted": "Жіберілген уақыты: {{time}}"
+        },
+        "reportOptionsAriaLabel": "Есеп параметрлері",
+        "menu": {
+            "downloadReport": "Есепті жүктеп алу",
+            "yourSubmission": "Сіз жіберген жұмыс",
+            "viewEvaluated": "Тексерілгенін көру",
+            "viewSubmitted": "Жіберілгенін көру",
+            "viewResultReport": "Нәтиже есебін көру",
+            "viewAnnotatedCopy": "Белгілері бар көшірмені көру"
+        },
+        "stats": {
+            "yourScore": "Сіздің балыңыз",
+            "classRank": "Сыныптағы орын",
+            "of": "барлығы {{count}}",
+            "classAccuracy": "сынып {{pct}}%",
+            "classDuration": "сынып {{duration}}",
+            "highest": "Ең жоғары",
+            "lowest": "Ең төмен",
+            "participants": "Қатысушылар"
+        },
+        "sections": {
+            "whereYouStand": "Сіздің орныңыз — жалпы ({{maxMarks}} балдан)",
+            "summaryTitle": "Үлгеріміңіздің қорытындысы",
+            "vsClassAverage": "Сіз және сыныптың орташа көрсеткіші",
+            "sectionWisePerformance": "Бөлімдер бойынша үлгерім",
+            "marksDistribution": "Балдардың таралуы — барлық оқушылар",
+            "leaderboardPosition": "Көшбасшылар кестесі — сіздің орныңыз",
+            "reviewAndPractice": "Талдау және жаттығу",
+            "answerReview": "Жауаптарды талдау",
+            "easyMissesCount": "Жеңіл сұрақтардағы қателер — {{count}}",
+            "easyMissesNone": "Жеңіл сұрақтардағы қателер — жоқ",
+            "expertiseCount": "Сіздің мықты тұсыңыз — {{count}}",
+            "expertiseNone": "Сіздің мықты тұсыңыз — жоқ"
+        },
+        "summary": {
+            "strengthsLead": "Сіздің мықты жақтарыңыз.",
+            "strengthsText": "{{section}} — ең үздік бөліміңіз: сыныптың орташа көрсеткішінен шамамен {{delta}} балл жоғары.",
+            "weaknessLead": "Жұмыс істеу керек негізгі бағыт.",
+            "weaknessText": "{{section}} — сыныптың орташа көрсеткішінен шамамен {{delta}} балл төмен, бұл жұмыстағы ең үлкен айырма.",
+            "paceLead": "Сіздің қарқыныңыз.",
+            "paceTextAhead": "Сіз {{duration}} ішінде аяқтадыңыз, бұл сыныптың орташа {{avgDuration}} уақытынан жылдамырақ.",
+            "paceTextBehind": "Сіз {{duration}} ішінде аяқтадыңыз, ал сыныптың орташа уақыты — {{avgDuration}}."
+        },
+        "compare": {
+            "you": "Сіз {{value}}",
+            "avg": "Орт. {{value}}"
+        },
+        "leaderboard": {
+            "rankOf": "{{total}} ішінде #{{rank}} орын",
+            "rank": "Орын",
+            "student": "Оқушы",
+            "time": "Уақыт"
+        },
+        "review": {
+            "everyQuestionDesc": "Әр сұрақ: сіздің жауабыңыз, дұрыс жауап және сыныптың қалған бөлігі қалай жауап бергені.",
+            "viewAnswerReview": "Жауаптарды талдауды көру",
+            "noEasyMisses": "Сыныптың көпшілігі дұрыс жауап берген сұрақтардың ешқайсысынан қателеспедіңіз — жоғалтқан балдарыңыз жұмыстың қиынырақ сұрақтарында.",
+            "noExpertise": "Сыныптың көпшілігінен озған сұрағыңыз әзірге жоқ — күрделірек есептермен жаттығуды жалғастырыңыз.",
+            "pctOfClassCorrect": "сынып дұрыс жауап берді",
+            "moreInAnswerReview": "+ төмендегі жауаптарды талдауда тағы {{count}}",
+            "questionsCount_one": "{{count}} сұрақ",
+            "questionsCount_other": "{{count}} сұрақ",
+            "classPctCorrect": "сыныптың {{pct}}%-ы дұрыс жауап берді",
+            "yourResponse": "Сіздің жауабыңыз",
+            "marksAwardedDirectly": "Балл тікелей қойылды ({{value}})",
+            "notAttempted": "Орындалмаған",
+            "correctAnswer": "Дұрыс жауап",
+            "feedback": "Пікір",
+            "aiAssistedReviewed": "ЖИ көмегімен, мұғалім тексерген",
+            "aiAssisted": "ЖИ көмегімен",
+            "criteria": "Критерийлер",
+            "reason": "Себебі",
+            "howClassAnswered": "Сынып қалай жауап берді"
+        }
+    },
+    "marksBreakdown": {
+        "partiallyCorrect": "Ішінара дұрыс",
+        "wrongResponse": "Қате жауап"
+    },
+    "marksChip": {
+        "markLabel_one": "Балл",
+        "markLabel_other": "Балл"
+    },
+    "marksDistributionChart": {
+        "yourScoreRange": "Сіздің балл аралығыңыз",
+        "restOfBatch": "Топтың қалған бөлігі"
+    },
+    "pdfDownloadButton": {
+        "downloading": "Жүктеп алынуда...",
+        "downloadFailed": "Жүктеп алу сәтсіз аяқталды",
+        "downloadPdf": "PDF жүктеп алу"
+    },
+    "performanceBand": {
+        "tooltip": {
+            "classTopper": "Сынып көшбасшысы: {{value}}",
+            "you": "Сіз: {{value}}"
+        },
+        "legend": {
+            "classAverage": "Сынып бойынша орташа",
+            "classTopper": "Сынып көшбасшысы"
+        }
+    },
+    "pieChart": {
+        "noData": "Дөңгелек диаграмма деректері жоқ"
+    },
+    "questionResponseRenderer": {
+        "noResponse": "Жауап жоқ",
+        "noOptionSelected": "Нұсқа таңдалмаған",
+        "noOptionsSelected": "Нұсқалар таңдалмаған",
+        "hiddenWord": "жасырын",
+        "sampleWord": "үлгі",
+        "testsFraction": "{{passed}}/{{total}} тест",
+        "scorePts": "· {{score}} ұпай",
+        "pasteAttempts_one": "{{count}} қою әрекеті",
+        "pasteAttempts_other": "{{count}} қою әрекеті",
+        "testCasesPassed": "Өткен тест жағдайлары:",
+        "sampleFraction": "Үлгі: {{passed}}/{{total}}",
+        "timeTakenLabel": "Жұмсалған уақыт:",
+        "msValue": "{{value}} мс",
+        "msAllowed": "/ рұқсат етілгені {{value}} мс",
+        "memoryLabel": "Жад:",
+        "kbValue": "{{value}} КБ",
+        "kbAllowed": "/ рұқсат етілгені {{value}} КБ",
+        "showSourceCode": "Жіберілген бастапқы кодты көрсету",
+        "testCasesHeading": "Тест жағдайлары",
+        "testNumber": "{{number}}-тест",
+        "hiddenParenthetical": "(жасырын)",
+        "noCorrectAnswerProvided": "Дұрыс жауап берілмеген",
+        "noAnswerProvided": "Жауап берілмеген",
+        "noCorrectOptionsProvided": "Дұрыс нұсқалар берілмеген",
+        "codingTestCaseSummary": "{{visible}} көрінетін + {{hidden}} жасырын тест жағдайы — тест нәтижелерін жауап панелінен қараңыз.",
+        "errorDisplayingResponse": "Жауапты көрсету қатесі",
+        "errorDisplayingCorrectAnswer": "Дұрыс жауапты көрсету қатесі"
+    },
+    "responseBreakdown": {
+        "errorDisplayingResponseWithError": "Жауапты көрсету қатесі: {{error}}",
+        "errorDisplayingCorrectAnswerWithError": "Дұрыс жауапты көрсету қатесі: {{error}}"
+    },
+    "sectionComparisonTable": {
+        "section": "Бөлім",
+        "yourMarks": "Сіздің балыңыз",
+        "total": "Барлығы",
+        "classAvg": "Сынып орташасы",
+        "classMax": "Сынып максимумы",
+        "cutOff": "Өту балы",
+        "status": "Күйі",
+        "pass": "Өтті",
+        "fail": "Өтпеді"
+    },
+    "surveyReportDialog": {
+        "title": "Сауалнама есебі",
+        "responseNotAvailable": "Жауап қолжетімді емес",
+        "errorParsingResponse": "Жауапты өңдеу қатесі",
+        "noSurveyData": "Сауалнама деректері жоқ"
+    },
+    "testReportDialog": {
+        "navHeadingReport": "Есеп",
+        "attemptDate": "Тапсыру күні",
+        "duration": "Ұзақтығы",
+        "startTime": "Басталу уақыты",
+        "endTime": "Аяқталу уақыты",
+        "subjectLabel": "{{subject}}: {{name}}",
+        "papers": {
+            "answerSheetLabel": "Сіздің жауап парағыңыз",
+            "answerSheetDescription": "Сіз тапсырған жұмыс, оқу орныңыз сканерлеген.",
+            "checkedCopyLabel": "Тексерілген көшірме",
+            "checkedCopyDescription": "Тексерушінің балдары мен ескертулері бар жауап парағыңыз.",
+            "resultReportDescription": "Оқу орныңыз дайындаған нәтиже есебі."
+        },
+        "yourScore": "Сіздің балыңыз",
+        "marksFraction": "{{achieved}} / {{total}} балл",
+        "veryGood": "Өте жақсы",
+        "needsImprovement": "Жетілдіру қажет",
+        "classRank": "Сыныптағы орын",
+        "notAvailable": "Жоқ",
+        "topPercentile": "Үздік {{pct}}% перцентиль",
+        "quickStats": "Қысқаша статистика",
+        "performanceAnalytics": "Үлгерім аналитикасы",
+        "performanceAnalyticsDesc": "Жауаптарыңыз бен балдарыңыздың толық талдауы",
+        "responseBreakdown": "Жауаптар құрылымы",
+        "attemptedCount": "Орындалды: {{count}}",
+        "skippedCount": "Өткізіп жіберілді: {{count}}",
+        "marksBreakdown": "Балдар құрылымы",
+        "partial": "Ішінара",
+        "marksAwardedWithPlus": "{{count}} (+{{marks}})",
+        "marksAwardedPlain": "{{count}} ({{marks}})",
+        "answerReview": "Жауаптарды талдау",
+        "answerReviewDesc": "Жауаптарыңыздың егжей-тегжейлі талдауы",
+        "sectionTotal": "Бөлім жиыны: {{marks}} балл",
+        "questionNumber": "{{number}}-сұрақ",
+        "correctAnswerLabel": "Дұрыс жауап",
+        "evaluatorFeedback": "Тексерушінің пікірі",
+        "noQuestionsAvailable": "Талдауға сұрақтар жоқ",
+        "exporting": "Экспортталуда...",
+        "exportReport": "Есепті экспорттау",
+        "viewEvaluatedCopy": "Тексерілген көшірмені көру",
+        "close": "Жабу",
+        "evaluatedFileName": "Тексерілген файл.pdf"
+    },
+    "cbeReview": {
+        "typeLabel": "Электрондық кесте және жазбаша",
+        "scenario": "Сценарий",
+        "kindSpreadsheet": "Электрондық кесте",
+        "kindDocument": "Құжат",
+        "marks_one": "{{count}} балл",
+        "marks_other": "{{count}} балл",
+        "noAnswerForPart": "Бұл бөлікке жауап жоқ.",
+        "noSolutionForPart": "Бұл бөлікке үлгі шешім жоқ.",
+        "expected": "күтілгені {{value}}",
+        "solutionAfterRelease": "Үлгі шешім нәтижелер жарияланғаннан кейін қолжетімді болады."
+    }
+}

@@ -1,0 +1,14 @@
+{
+    "questionNameRequired": "El nombre de la pregunta es obligatorio",
+    "optionRequired": "La opción {{number}} es obligatoria",
+    "mcqs": {
+        "optionsRequired": "Las preguntas MCQS deben tener singleChoiceOptions",
+        "atLeastTwoOptions": "MCQS debe tener al menos 2 opciones",
+        "exactlyOneSelected": "MCQS debe tener exactamente una opción seleccionada"
+    },
+    "mcqm": {
+        "optionsRequired": "Las preguntas MCQM deben tener multipleChoiceOptions",
+        "atLeastTwoOptions": "MCQM debe tener al menos 2 opciones",
+        "atLeastOneSelected": "MCQM debe tener al menos una opción seleccionada"
+    }
+}

@@ -1,0 +1,21 @@
+{
+    "title": "Acceso sin conexión",
+    "enabled": {
+        "label": "Permitir descargas sin conexión en todo el instituto",
+        "hint": "Interruptor general. Si está desactivado, anula todos los permisos sin conexión de cursos, lotes y nodos, sin importar su configuración propia, y oculta la pestaña Descargas del curso para todos los roles (cada rol conserva su propio interruptor de Descargas en Configuración de visualización para cuando se vuelva a activar)."
+    },
+    "revalidationDays": {
+        "label": "Plazo de revalidación (días)",
+        "hint": "Un dispositivo sin conexión debe conectarse en línea dentro de este número de días (1–90) o su contenido descargado se bloqueará."
+    },
+    "maxDevices": {
+        "label": "Máximo de dispositivos sin conexión por estudiante",
+        "hint": "Dispositivos sin conexión registrados simultáneamente (1–10) antes de que se bloquee el registro con DEVICE_LIMIT_REACHED."
+    },
+    "save": "Guardar",
+    "saving": "Guardando…",
+    "toasts": {
+        "saveSuccess": "Configuración de acceso sin conexión guardada",
+        "saveError": "No se pudo guardar la configuración de acceso sin conexión"
+    }
+}

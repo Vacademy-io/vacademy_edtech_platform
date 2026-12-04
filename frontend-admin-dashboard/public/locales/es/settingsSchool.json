@@ -1,0 +1,15 @@
+{
+    "loading": "Cargando...",
+    "header": {
+        "title": "Configuración del colegio",
+        "description": "Configura los ajustes de todo el colegio para la gestión de consultas y las operaciones"
+    },
+    "actions": {
+        "save": "Guardar cambios",
+        "saving": "Guardando..."
+    },
+    "toasts": {
+        "updateSuccess": "Configuración del colegio actualizada correctamente",
+        "updateFailed": "No se pudo actualizar la configuración"
+    }
+}

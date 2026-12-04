@@ -1,0 +1,28 @@
+{
+    "header": {
+        "title": "Gestión de {{term}}",
+        "counts": {
+            "total": "Total",
+            "active": "Activos",
+            "inactive": "Inactivos",
+            "invited": "Invitados"
+        },
+        "actions": {
+            "invite": "Invitar",
+            "enroll": "Inscribir",
+            "enrollType": "Inscribir {{term}}",
+            "noCourseContent": "Debes crear un curso y añadirle una asignatura antes"
+        }
+    },
+    "inviteLinksDialog": {
+        "invitePage": "Página de invitación",
+        "unknownSession": "Sesión desconocida",
+        "dialogTitle": "📨 Enlaces de invitación - {{sessionName}}",
+        "unknownLevel": "Nivel desconocido",
+        "courseLabel": "Curso:",
+        "levelLabel": "Nivel:",
+        "sessionLabel": "Sesión:",
+        "inviteLinkLabel": "Enlace de invitación:",
+        "noBatchesFound": "No se encontraron lotes para esta sesión"
+    }
+}

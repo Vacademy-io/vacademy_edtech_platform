@@ -1,0 +1,11 @@
+{
+    "errors": {
+        "loadFailed": "Error al cargar el contenido. Inténtalo de nuevo.",
+        "loadingContentPrefix": "Error al cargar el contenido:",
+        "initFailed": "Falló la inicialización del editor",
+        "refreshAndRetry": "Actualiza la página e inténtalo de nuevo."
+    },
+    "actions": {
+        "retry": "Reintentar"
+    }
+}

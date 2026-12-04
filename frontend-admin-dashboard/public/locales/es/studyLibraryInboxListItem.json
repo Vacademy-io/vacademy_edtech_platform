@@ -1,0 +1,20 @@
+{
+    "anonymous": "Anónimo",
+    "resolved": "Resuelta",
+    "unresolved": "Sin resolver",
+    "guest": "Invitado",
+    "noDescription": "Sin descripción",
+    "now": "ahora",
+    "minutesAgo_one": "{{count}} min",
+    "minutesAgo_many": "{{count}} min",
+    "minutesAgo_other": "{{count}} min",
+    "hoursAgo_one": "{{count}} h",
+    "hoursAgo_many": "{{count}} h",
+    "hoursAgo_other": "{{count}} h",
+    "daysAgo_one": "{{count}} d",
+    "daysAgo_many": "{{count}} d",
+    "daysAgo_other": "{{count}} d",
+    "weeksAgo_one": "{{count}} sem",
+    "weeksAgo_many": "{{count}} sem",
+    "weeksAgo_other": "{{count}} sem"
+}

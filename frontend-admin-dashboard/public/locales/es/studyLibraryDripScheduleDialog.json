@@ -1,0 +1,40 @@
+{
+    "heading": "Programar desbloqueo por días",
+    "alerts": {
+        "dripDisabled": "Las condiciones de liberación gradual están desactivadas para este instituto. La programación se guardará, pero no se bloqueará nada hasta que las actives en Configuración → Curso → Condiciones de liberación gradual."
+    },
+    "emptyState": "Este curso aún no tiene contenido que programar.",
+    "form": {
+        "releaseOne": "Liberar uno",
+        "everyDays": "Cada … días",
+        "firstOneOpensOnDay": "El primero se abre el día",
+        "countedFrom": "Contado desde",
+        "anchorEnrollment": "La fecha de inscripción de cada estudiante",
+        "anchorSessionStart": "La fecha de inicio del lote",
+        "opensAt": "Se abre a las",
+        "untilThen": "Hasta entonces",
+        "showLocked": "Mostrar bloqueado",
+        "hideCompletely": "Ocultar por completo"
+    },
+    "preview": {
+        "summary_one": "{{items}} liberados a lo largo de {{count}} día, por estudiante.",
+        "summary_many": "{{items}} liberados a lo largo de {{count}} días, por estudiante.",
+        "summary_other": "{{items}} liberados a lo largo de {{count}} días, por estudiante.",
+        "existingRules_one": "Se reemplazará {{count}} regla existente en este nivel.",
+        "existingRules_many": "Se reemplazarán {{count}} reglas existentes en este nivel.",
+        "existingRules_other": "Se reemplazarán {{count}} reglas existentes en este nivel."
+    },
+    "table": {
+        "day": "Día",
+        "dayLabel": "Día {{day}}"
+    },
+    "actions": {
+        "clearSchedule": "Borrar programación",
+        "cancel": "Cancelar",
+        "saving": "Guardando…",
+        "applySchedule": "Aplicar programación"
+    },
+    "clearConfirm_one": "¿Quitar {{count}} regla de desbloqueo de este curso? Todo {{level}} se abrirá de inmediato para todos los estudiantes.",
+    "clearConfirm_many": "¿Quitar {{count}} reglas de desbloqueo de este curso? Todo {{level}} se abrirá de inmediato para todos los estudiantes.",
+    "clearConfirm_other": "¿Quitar {{count}} reglas de desbloqueo de este curso? Todo {{level}} se abrirá de inmediato para todos los estudiantes."
+}

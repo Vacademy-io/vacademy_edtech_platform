@@ -1,0 +1,49 @@
+{
+    "common": {
+        "accessRestricted": "Acceso restringido"
+    },
+    "errors": {
+        "institute": {
+            "title": "No se pudieron cargar los detalles del instituto",
+            "hint": "Algo salió mal al obtener los detalles del instituto. Inténtalo de nuevo.",
+            "hintRestricted": "No tienes permiso para ver los detalles del instituto. Contacta a tu administrador."
+        },
+        "report": {
+            "title": "No se pudieron cargar los registros de pruebas",
+            "hint": "Algo salió mal al obtener los registros de pruebas. Inténtalo de nuevo.",
+            "hintRestricted": "No tienes permiso para ver los registros de pruebas. Contacta a tu administrador."
+        }
+    },
+    "hero": {
+        "eyebrow": "RENDIMIENTO EN PRUEBAS",
+        "avgScore": "{{score}} de puntuación media",
+        "noAttempts": "Aún no hay intentos",
+        "testsRecorded_one": "{{count}} prueba registrada",
+        "testsRecorded_many": "{{count}} pruebas registradas",
+        "testsRecorded_other": "{{count}} pruebas registradas",
+        "testsAssignedHint": "Las pruebas asignadas a este estudiante aparecerán abajo."
+    },
+    "filters": {
+        "all": "Todas",
+        "completed": "Completadas",
+        "pending": "Pendientes",
+        "live": "En vivo",
+        "ariaLabel": "Filtrar intentos de prueba por estado"
+    },
+    "empty": {
+        "title": "Aún no hay pruebas",
+        "hint": "Este estudiante todavía no ha realizado ninguna evaluación."
+    },
+    "list": {
+        "subjectFallback": "N/D"
+    },
+    "status": {
+        "attempted": "Intentada",
+        "notAttempted": "No intentada",
+        "pending": "Pendiente"
+    },
+    "actions": {
+        "viewReport": "Ver informe",
+        "sendReminder": "Enviar recordatorio"
+    }
+}

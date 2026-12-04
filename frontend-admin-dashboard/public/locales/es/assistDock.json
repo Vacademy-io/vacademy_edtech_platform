@@ -1,0 +1,27 @@
+{
+    "expandGuidesAndSupport": "Expandir guías y soporte",
+    "minimize": "Minimizar",
+    "guides": "Guías",
+    "training": "Capacitación",
+    "webinars": "Seminarios web",
+    "webinarLive": "En vivo",
+    "webinarLiveAria": "El seminario web está en vivo ahora. Ábrelo para unirte",
+    "webinarUpcomingAria": "Próximo seminario web en {{time}}. Ábrelo para ver los detalles",
+    "countdownDays": "{{d}} d {{h}} h",
+    "countdownHours": "{{h}} h {{m}} min",
+    "countdownMinutes": "{{m}} min",
+    "assist": "Asistencia",
+    "issues": "Incidencias",
+    "whatsNew": "Novedades",
+    "explore": "Explorar",
+    "adminApp": "App de administración",
+    "tutorials": "Tutoriales",
+    "closeTutorials": "Cerrar tutoriales",
+    "noTutorialsForThisPage": "Aún no hay tutoriales para esta página.",
+    "assistantFab": {
+        "label": "Abrir {{chatbotName}}",
+        "tooltip": "Preguntar a {{chatbotName}}",
+        "hint": "Pregunta al asistente",
+        "dismissHint": "Descartar sugerencia"
+    }
+}

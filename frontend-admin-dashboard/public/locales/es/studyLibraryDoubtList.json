@@ -1,0 +1,8 @@
+{
+    "noDoubtsHere": "No hay dudas aquí",
+    "emptyState": {
+        "all": "Aún no se han añadido dudas para este contenido.",
+        "resolved": "Aún no se ha marcado ninguna duda como resuelta.",
+        "other": "Todas las dudas están resueltas actualmente, o no se ha añadido ninguna."
+    }
+}

@@ -1,0 +1,33 @@
+{
+    "button": {
+        "uploadCsv": "Cargar CSV",
+        "downloadTemplate": "Descargar plantilla",
+        "preview": "Vista previa",
+        "showUploadedFile": "Mostrar archivo cargado",
+        "upload": "Cargar"
+    },
+    "dialog": {
+        "title": "Cargar CSV"
+    },
+    "dropzone": {
+        "instructions": "Arrastra y suelta un archivo CSV aquí o haz clic para seleccionarlo",
+        "fileSizeKb": "{{size}} KB"
+    },
+    "errors": {
+        "csvOnly": "Carga únicamente archivos CSV",
+        "headersUnavailable": "La configuración de encabezados no está disponible",
+        "parseCsv": "Error al analizar el CSV",
+        "fixValidationErrors": "¡Corrige los errores de validación antes de cargar!",
+        "fixErrors": "Corrige los errores",
+        "uploadFailed": "No se pudo cargar el CSV"
+    },
+    "toast": {
+        "uploadCompleted": "¡Carga completada! {{success}} correctos, {{failed}} fallidos"
+    },
+    "notification": {
+        "heading": "Preferencia de notificación",
+        "dontNotify": "No notificar",
+        "notify": "Notificar a {{term}}",
+        "description": "¿Quieres enviar correos de notificación a {{term}} sobre su inscripción?"
+    }
+}

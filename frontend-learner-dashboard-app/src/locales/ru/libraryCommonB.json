@@ -1,0 +1,403 @@
+{
+    "slideDisplayUtils": {
+        "untitled": "Без названия",
+        "item": "Элемент"
+    },
+    "fileUploader": {
+        "types": {
+            "pdf": "PDF",
+            "image": "Изображение",
+            "doc": "DOC/DOCX",
+            "video": "Видео",
+            "audio": "Аудио"
+        },
+        "anyFile": "Любой файл",
+        "clickToUpload": "Нажмите для загрузки",
+        "orDragAndDrop": "или перетащите файл",
+        "sizeLimit": "{{hint}} до 10 МБ",
+        "uploading": "Загрузка...",
+        "selectFile": "Выбрать файл",
+        "uploadedFiles": "Загруженные файлы",
+        "onlyTypesAllowed": "Для этого задания разрешены только файлы: {{types}}."
+    },
+    "htmlSlideIframe": {
+        "documentTitle": "Документ"
+    },
+    "jupyterSlide": {
+        "loadingNotebook": "Загрузка Jupyter Notebook...",
+        "loadingInterface": "Загрузка интерфейса блокнота...",
+        "openInNewTab": "Открыть в новой вкладке",
+        "errors": {
+            "loadConfigFailed": "Не удалось загрузить конфигурацию блокнота",
+            "loadFailed": "Не удалось загрузить блокнот"
+        },
+        "verification": {
+            "prompt": "Проверяем, что вы активно учитесь: нажмите число <num>{{number}}</num> в течение <cnt>{{countdown}}</cnt> с."
+        },
+        "paused": {
+            "title": "Jupyter Notebook приостановлен",
+            "body_one": "Вы переключили вкладку {{count}} раз. Нажмите ниже, чтобы продолжить работу с блокнотом.",
+            "body_few": "Вы переключали вкладки {{count}} раза. Нажмите ниже, чтобы продолжить работу с блокнотом.",
+            "body_many": "Вы переключали вкладки {{count}} раз. Нажмите ниже, чтобы продолжить работу с блокнотом.",
+            "body_other": "Вы переключали вкладки {{count}} раза. Нажмите ниже, чтобы продолжить работу с блокнотом.",
+            "resume": "Продолжить работу с блокнотом"
+        },
+        "header": {
+            "branchLocation": "Филиал: {{branch}} • Расположение: {{location}}"
+        },
+        "footer": {
+            "type": "Тип: Jupyter Notebook",
+            "activeTab": "Активная вкладка: {{tab}}",
+            "interactive": "Интерактивный"
+        }
+    },
+    "lessonListSidebar": {
+        "locked": "Заблокировано",
+        "slideCount": "{{count}} {{term}}",
+        "progressCompleted": "Завершено: {{done}} / {{total}}",
+        "noSlides": "Нет: {{term}}",
+        "loadOutlineFailed": "Не удалось загрузить структуру курса.",
+        "courseProgress": "Завершено {{term}}: {{done}} / {{total}}",
+        "noModulesYet": "Пока нет: {{term}}"
+    },
+    "moduleSwitcher": {
+        "triggerAria": "Переключить {{term}}, текущий: {{name}}",
+        "progress": "Пройдено {{term}}: {{done}} / {{total}}",
+        "current": "Сейчас",
+        "viewAll": "Показать все: {{term}}",
+        "courseOverview": "Обзор: {{term}}"
+    },
+    "leaseLockOverlay": {
+        "leaseExpired": {
+            "title": "Подключитесь к интернету, чтобы сохранить офлайн-доступ",
+            "body": "Это устройство периодически перепроверяет офлайн-контент. Ненадолго подключитесь, чтобы продлить доступ и продолжить просматривать этот курс офлайн."
+        },
+        "revoked": {
+            "title": "Офлайн-доступ отключён",
+            "body": "Ваш институт отозвал офлайн-доступ для этого устройства. Подключитесь, чтобы увидеть, что по-прежнему доступно."
+        }
+    },
+    "requiresInternetSlide": {
+        "title": "Для этого контента нужен интернет",
+        "bodyWithType": "Контент ({{type}}) размещён на внешнем ресурсе и не может быть скачан для офлайн-использования. Подключитесь, чтобы просмотреть его.",
+        "bodyGeneric": "Этот контент размещён на внешнем ресурсе и не может быть скачан для офлайн-использования. Подключитесь, чтобы просмотреть его.",
+        "waiting": "Ожидание подключения"
+    },
+    "pdfViewer": {
+        "loading": "Загрузка…"
+    },
+    "questionSlide": {
+        "toast": {
+            "savedOffline": "Сохранено — синхронизируется при появлении сети"
+        },
+        "placeholders": {
+            "oneWord": "Введите ответ одним словом",
+            "longAnswer": "Введите ваш ответ...",
+            "decimal": "Введите десятичное значение",
+            "integer": "Введите целое число"
+        },
+        "numericPad": {
+            "clear": "Очистить"
+        },
+        "unsupportedType": "Неподдерживаемый тип вопроса: {{type}}",
+        "questionLabel": "Вопрос:",
+        "prompts": {
+            "mcqs": "Выберите один ответ:",
+            "trueFalse": "Выберите «Верно» или «Неверно»:",
+            "mcqm": "Выберите все подходящие варианты:",
+            "oneWord": "Введите ваш ответ:",
+            "longAnswer": "Введите ваш ответ:",
+            "numeric": "Введите числовое значение:"
+        },
+        "buttons": {
+            "submitting": "Отправка...",
+            "submitted": "Отправлено",
+            "resubmit": "Отправить повторно",
+            "submit": "Отправить"
+        },
+        "explanation": {
+            "hide": "Скрыть подсказку к ответу",
+            "show": "Показать подсказку к ответу"
+        }
+    },
+    "quizViewer": {
+        "start": {
+            "eyebrow": "Тест",
+            "questionsLabel": "Вопросы",
+            "timeLabel": "Ограничение по времени",
+            "timeValue_one": "{{count}} минута",
+            "timeValue_few": "{{count}} минуты",
+            "timeValue_many": "{{count}} минут",
+            "timeValue_other": "{{count}} минуты",
+            "noTimeLimit": "Без ограничения по времени",
+            "attemptsLabel": "Попытки",
+            "unlimitedAttempts": "Без ограничений",
+            "attemptsLeft": "Осталось {{left}} из {{total}}",
+            "attemptsAllowed": "Разрешено: {{total}}",
+            "timedNote": "Таймер запускается при нажатии «Начать» и продолжает идти, даже если вы покинете эту страницу. Ответы отправляются автоматически, когда время истечёт.",
+            "attemptNote": "Каждая отправка использует одну попытку.",
+            "passLabel": "Для зачёта",
+            "passValue": "{{percent}}%",
+            "negativeLabel": "За каждый неверный ответ",
+            "negativeValue_one": "−{{marks}} балл",
+            "negativeValue_few": "−{{marks}} балла",
+            "negativeValue_many": "−{{marks}} баллов",
+            "negativeValue_other": "−{{marks}} балла",
+            "startButton": "Начать тест",
+            "startAttemptButton": "Начать попытку {{number}}",
+            "timeUpTitle": "Время вышло",
+            "timeUpBody": "Отправка ваших ответов…",
+            "timeUpFailedBody": "Ваши ответы сохранены на этом устройстве, но отправить их не удалось. Проверьте подключение и повторите попытку.",
+            "timeUpRetry": "Повторить"
+        },
+        "selectAllThatApply": "Верных вариантов может быть несколько — выберите все подходящие",
+        "questionTypeDescriptions": {
+            "mcqs": "Вопросы с выбором ответа — один верный вариант",
+            "mcqm": "Вопросы с выбором ответа — несколько верных вариантов",
+            "numeric": "Числовой ответ",
+            "oneWord": "Ответ одним словом",
+            "text": "Краткий ответ — текст",
+            "longAnswer": "Развёрнутый ответ — подробный",
+            "trueFalse": "Верно или неверно",
+            "match": "Сопоставьте",
+            "fillInTheBlank": "Заполните пропуск",
+            "comprehensionPrefix": "Понимание текста {{description}}",
+            "genericQuestion": "Вопрос"
+        },
+        "noQuestionsAvailable": "Вопросов теста нет.",
+        "toast": {
+            "timeUpSubmitted": "Время вышло. Ваши ответы отправлены.",
+            "noAttemptsRemaining": "Для этого теста не осталось попыток.",
+            "missingContext": "Невозможно отправить тест — отсутствует контекст. Откройте этот слайд заново.",
+            "savedOffline": "Сохранено — синхронизируется при появлении сети",
+            "quizSubmitted": "Тест отправлен!",
+            "quizSubmittedSuccessfully": "Тест успешно отправлен!",
+            "submitFailed": "Не удалось отправить тест. Повторите попытку.",
+            "incorrectAnswer": "Неверный ответ. Попробуйте ещё раз."
+        },
+        "invalidNumber": "Введите корректное число",
+        "placeholders": {
+            "numeric": "Введите числовое значение",
+            "text": "Введите ваш ответ",
+            "longAnswer": "Введите ваш ответ..."
+        },
+        "questionOf": "Вопрос {{current}} из {{total}}",
+        "passageLabel": "Отрывок:",
+        "showLess": "Свернуть",
+        "showMore": "Показать больше",
+        "questionLabel": "Вопрос:",
+        "questionTextUnavailable": "Текст вопроса недоступен",
+        "buttons": {
+            "previous": "Назад",
+            "submitting": "Отправка...",
+            "finish": "Завершить",
+            "next": "Далее"
+        },
+        "answered": "Отвечено",
+        "notAnswered": "Без ответа",
+        "incorrectTryAgain": "Неверно. Попробуйте ещё раз.",
+        "instantFeedback": {
+            "checkAnswer": "Проверить ответ",
+            "checking": "Проверка…",
+            "correct": "Верно!",
+            "incorrect": "Неверно",
+            "compare": "Сравните ваш ответ с образцом",
+            "correctAnswer": "Правильный ответ",
+            "correctAnswers": "Правильные ответы",
+            "modelAnswer": "Образец ответа",
+            "explanation": "Объяснение",
+            "noKey": "У этого вопроса нет ключа ответа. Ваш ответ сохранён.",
+            "checkFailed": "Не удалось проверить этот ответ. Повторите попытку."
+        }
+    },
+    "scormSlide": {
+        "errors": {
+            "dataNotFound": "Данные слайда SCORM не найдены",
+            "launchPathNotConfigured": "Путь запуска SCORM не настроен",
+            "loadFailed": "Не удалось загрузить контент SCORM"
+        },
+        "loading": "Загрузка контента SCORM...",
+        "urlNotAvailable": "URL контента SCORM недоступен",
+        "defaultTitle": "Контент SCORM"
+    },
+    "scratchSlide": {
+        "loadingProject": "Загрузка проекта Scratch...",
+        "loadingInterface": "Загрузка интерфейса Scratch...",
+        "openInScratch": "Открыть в Scratch",
+        "editInScratch": "Редактировать в Scratch",
+        "errors": {
+            "loadConfigFailed": "Не удалось загрузить конфигурацию проекта",
+            "loadFailed": "Не удалось загрузить проект"
+        },
+        "verification": {
+            "prompt": "Проверяем, что вы активно учитесь: нажмите число <num>{{number}}</num> в течение <cnt>{{countdown}}</cnt> с."
+        },
+        "paused": {
+            "title": "Проект Scratch приостановлен",
+            "body_one": "Вы переключили вкладку {{count}} раз. Нажмите ниже, чтобы продолжить работу над проектом Scratch.",
+            "body_few": "Вы переключали вкладки {{count}} раза. Нажмите ниже, чтобы продолжить работу над проектом Scratch.",
+            "body_many": "Вы переключали вкладки {{count}} раз. Нажмите ниже, чтобы продолжить работу над проектом Scratch.",
+            "body_other": "Вы переключали вкладки {{count}} раза. Нажмите ниже, чтобы продолжить работу над проектом Scratch.",
+            "resume": "Продолжить проект"
+        },
+        "header": {
+            "projectId": "ID проекта: {{id}}"
+        },
+        "footer": {
+            "type": "Тип: проект Scratch",
+            "embedType": "Тип встраивания: {{type}}",
+            "autoStart": "Автозапуск",
+            "interactive": "Интерактивный"
+        }
+    },
+    "videoQuestionOverlay": {
+        "title": "Вопрос по видео",
+        "skipQuestion": "Пропустить вопрос",
+        "answerRequired": "Чтобы продолжить, нужно ответить",
+        "questionLabel": "Вопрос : ",
+        "questionContextAlt": "Контекст вопроса {{index}}",
+        "placeholders": {
+            "oneWord": "Введите ваш ответ",
+            "longAnswer": "Введите подробный ответ здесь...",
+            "decimal": "Введите десятичное значение",
+            "integer": "Введите целое число"
+        },
+        "numericPad": {
+            "clear": "Очистить"
+        },
+        "prompts": {
+            "mcqs": "Выберите один ответ:",
+            "trueFalse": "Выберите «Верно» или «Неверно»:",
+            "mcqm": "Выберите все подходящие варианты:",
+            "oneWord": "Введите ваш ответ:",
+            "longAnswer": "Дайте подробный ответ:",
+            "numeric": "Введите числовое значение:",
+            "generic": "Ответьте на вопрос:"
+        },
+        "evaluation": {
+            "submittedSuccessfully": "Ответ успешно отправлен.",
+            "correctWellDone": "Верно! Отлично.",
+            "incorrectAnswerIs": "Неверно. Правильный ответ: {{answer}}",
+            "incorrectAnswerWithin": "Неверно. Правильный ответ: {{answer}} (допустимо ± {{tolerance}})",
+            "notFound": "Не найдено",
+            "correctAllSelected": "Верно! Вы выбрали все правильные ответы.",
+            "incorrectAnswersAre": "Неверно. Правильные ответы: {{answers}}",
+            "explanationSuffix": "\n\nОбъяснение: {{explanation}}",
+            "imagePlaceholder": "[Изображение: {{content}}]"
+        },
+        "submitError": "Произошла ошибка при обработке вашего ответа. Повторите попытку.",
+        "correct": "Верно!",
+        "incorrect": "Неверно",
+        "buttons": {
+            "continueVideo": "Продолжить видео",
+            "submitting": "Отправка...",
+            "submitAnswer": "Отправить ответ"
+        }
+    },
+    "vimeoPlayer": {
+        "unavailable": {
+            "title": "Это видео недоступно",
+            "body": "Его не удалось загрузить. Обратитесь к администратору."
+        },
+        "verification": {
+            "selectMiddleNumber": "Выберите число посередине, чтобы продолжить",
+            "timeRemaining": "Осталось времени: {{seconds}} с"
+        }
+    },
+    "youtubePlayer": {
+        "verification": {
+            "title": "Проверка активности",
+            "prompt": "Выберите <num>{{number}}</num>, чтобы сохранить серию занятий.",
+            "closingIn": "Закроется через {{seconds}} с"
+        },
+        "controls": {
+            "exitFullscreen": "Выйти из полноэкранного режима",
+            "goToLive": "Перейти к прямому эфиру",
+            "live": "ПРЯМОЙ ЭФИР",
+            "speed": "Скорость"
+        },
+        "manualPlay": {
+            "ariaLabel": "Начать видео",
+            "tapToStart": "Нажмите, чтобы начать видео",
+            "autoplayHint": "Видео запустится автоматически"
+        },
+        "questionMarker": {
+            "title": "Вопрос {{index}}",
+            "answered": " (отвечен)",
+            "skippable": " (можно пропустить)",
+            "required": " (обязательный)",
+            "navigationDisabled": " (навигация отключена)"
+        },
+        "live": {
+            "ended": "Эта сессия завершена",
+            "notStarted": "Начнётся в запланированное время",
+            "endedHint": "Воспроизводить больше нечего. Вы можете покинуть эту страницу.",
+            "notStartedHint": "Она начнётся сама, когда начнётся занятие."
+        }
+    },
+    "quizCbe": {
+        "checking": "Проверяем ваш ответ с помощью ИИ…",
+        "checkingHint": "Это может занять до двух минут. Баллы появятся здесь по завершении.",
+        "pending": "Ожидание проверки ИИ.",
+        "failedNoCredits": "Ваш ответ сохранён, но проверить его не удалось: у института закончились ИИ-кредиты.",
+        "failed": "Ваш ответ сохранён, но проверка ИИ не завершилась.",
+        "retry": "Проверить снова",
+        "unattempted": "Ваш ответ совпадает с исходным шаблоном, поэтому он не оценивался.",
+        "noChecksLeft": "Вы использовали все проверки ИИ для этого вопроса ({{max}}), поэтому этот ответ не оценивался.",
+        "skipped": "Нет ответа.",
+        "yourAnswer": "Ваш ответ",
+        "savedOffline": "Ваш ответ сохранён на этом устройстве. Он будет проверен, когда вы снова подключитесь и откроете этот тест.",
+        "marksPending": "– / {{max}}"
+    },
+    "cbeSlide": {
+        "typeLabel": "Электронная таблица и письменный ответ",
+        "totalMarks_one": "{{count}} балл",
+        "totalMarks_few": "{{count}} балла",
+        "totalMarks_many": "{{count}} баллов",
+        "totalMarks_other": "{{count}} балла",
+        "desktopNotice": "В этом вопросе нужно заполнить электронную таблицу. Лучше всего выполнять его на ноутбуке или компьютере.",
+        "scenario": "Сценарий",
+        "requirements": "Требования",
+        "submit": "Отправить на проверку",
+        "checkingButton": "Проверка…",
+        "checking": "Проверяем ваш ответ…",
+        "checkingHint": "Это может занять до двух минут. Не закрывайте эту страницу.",
+        "showLastResult": "Показать последний результат",
+        "tryAgain": "Повторить",
+        "checksLeft_one": "Осталась {{count}} проверка ИИ из {{max}}",
+        "checksLeft_few": "Осталось {{count}} проверки ИИ из {{max}}",
+        "checksLeft_many": "Осталось {{count}} проверок ИИ из {{max}}",
+        "checksLeft_other": "Осталось {{count}} проверки ИИ из {{max}}",
+        "noChecksLeft": "Вы использовали все проверки ИИ для этого вопроса. Ваш последний результат показан выше.",
+        "yourResult": "Ваш результат",
+        "marksOf": "{{marks}} / {{max}} баллов",
+        "verdict": {
+            "correct": "Верно",
+            "partial": "Частично верно",
+            "wrong": "Нужно доработать",
+            "unattempted": "Не выполнено"
+        },
+        "breakdown": "Баллы по пунктам",
+        "columns": {
+            "line": "Пункт",
+            "marks": "Баллы",
+            "reason": "Почему"
+        },
+        "modelSolution": "Образец решения",
+        "kindSpreadsheet": "Электронная таблица",
+        "kindDocument": "Документ",
+        "missingConfig": "Для этого вопроса не настроен ключ ответа. Сообщите об этом преподавателю.",
+        "notice": {
+            "noCredits": "Проверка ИИ сейчас недоступна (кредиты института). Ваш ответ сохранён.",
+            "failed": "Ваш ответ сохранён, но проверка ИИ не завершилась. Повторите попытку.",
+            "network": "Не удалось связаться с сервером. Ваш ответ сохранён здесь — повторите попытку.",
+            "noAttempts": "У вас не осталось проверок ИИ для этого вопроса.",
+            "tooLarge": "Ваш ответ слишком большой для отправки (более 300 КБ). Удалите неиспользуемые строки, вкладки или вставленное содержимое.",
+            "empty": "Заполните ответ перед отправкой."
+        },
+        "checkingElapsed": "({{seconds}} с)",
+        "loadFailed": "Не удалось загрузить вашу предыдущую попытку. Отправка приостановлена до загрузки, чтобы вы случайно не потратили проверку.",
+        "retryLoad": "Повторить",
+        "resultAnnouncement": "Результат: {{result}}"
+    }
+}

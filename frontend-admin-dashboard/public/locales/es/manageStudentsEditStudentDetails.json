@@ -1,0 +1,106 @@
+{
+    "trigger": "Editar detalles",
+    "dialogHeading": "Editar perfil de {{term}}",
+    "discardConfirm": "¿Descartar los cambios sin guardar?",
+    "unsavedChanges": "Cambios sin guardar",
+    "allChangesSaved": "Todos los cambios guardados",
+    "cancel": "Cancelar",
+    "saving": "Guardando...",
+    "saveChanges": "Guardar cambios",
+    "noStudentFound": "No se encontró ningún alumno",
+    "validation": {
+        "required": "Este campo es obligatorio",
+        "invalidEmail": "Dirección de correo no válida",
+        "invalidEmailShort": "Correo no válido"
+    },
+    "sections": {
+        "photo": {
+            "title": "Foto de perfil",
+            "helper": "Imagen cuadrada de al menos 200×200. Máx. 5 MB."
+        },
+        "identity": {
+            "title": "Identidad",
+            "helper": "Su nombre y datos básicos."
+        },
+        "contact": {
+            "title": "Contacto",
+            "helper": "Canales principales de contacto."
+        },
+        "address": {
+            "title": "Dirección",
+            "helper": "Dónde viven."
+        },
+        "institute": {
+            "title": "Institución",
+            "helper": "Su lugar principal de estudio."
+        },
+        "family": {
+            "title": "Familia",
+            "helper": "Tutores y contactos de emergencia."
+        },
+        "custom": {
+            "title": "Información adicional",
+            "helper": "Campos personalizados configurados para tu institución."
+        }
+    },
+    "subgroups": {
+        "father": "Padre / tutor",
+        "mother": "Madre / tutora"
+    },
+    "photo": {
+        "alt": "Perfil",
+        "upload": "Subir",
+        "replace": "Reemplazar",
+        "remove": "Quitar"
+    },
+    "fields": {
+        "fullName": {
+            "label": "Nombre completo",
+            "placeholder": "p. ej. Himang Sharma"
+        },
+        "gender": {
+            "label": "Género",
+            "placeholder": "Seleccionar género"
+        },
+        "email": {
+            "label": "Correo electrónico",
+            "placeholder": "nombre@ejemplo.com"
+        },
+        "mobile": {
+            "label": "Número de móvil",
+            "placeholder": "123 456 7890"
+        },
+        "addressLine": {
+            "label": "Dirección",
+            "placeholder": "Casa / calle / barrio"
+        },
+        "city": {
+            "label": "Ciudad",
+            "placeholder": "Ciudad"
+        },
+        "state": {
+            "label": "Estado/Provincia",
+            "placeholder": "Estado/Provincia"
+        },
+        "pincode": {
+            "label": "Código postal",
+            "placeholder": "p. ej. 425562"
+        },
+        "instituteName": {
+            "label": "Nombre de la institución",
+            "placeholder": "Escuela / Universidad / Institución"
+        },
+        "fatherName": {
+            "label": "Nombre",
+            "placeholder": "Nombre del padre / tutor"
+        },
+        "motherName": {
+            "label": "Nombre",
+            "placeholder": "Nombre de la madre / tutora"
+        }
+    },
+    "customField": {
+        "selectPlaceholder": "Seleccionar {{name}}",
+        "enterPlaceholder": "Introducir {{name}}"
+    }
+}

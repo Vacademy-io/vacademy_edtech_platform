@@ -1,0 +1,68 @@
+{
+    "columns": {
+        "email": "Correo electrónico",
+        "fullName": "Nombre completo",
+        "mobileNumber": "Número de móvil",
+        "username": "Nombre de usuario",
+        "password": "Contraseña",
+        "address": "Dirección",
+        "pinCode": "Código postal",
+        "paymentDate": "Fecha de pago (dd/MM/yyyy)",
+        "transactionId": "ID de transacción",
+        "gender": "Género",
+        "dateOfBirth": "Fecha de nacimiento",
+        "city": "Ciudad",
+        "region": "Estado/Región",
+        "linkedInstituteName": "Universidad/Escuela",
+        "fathersName": "Nombre del padre",
+        "mothersName": "Nombre de la madre",
+        "fathersMobile": "Móvil del padre",
+        "fathersEmail": "Correo del padre",
+        "mothersMobile": "Móvil de la madre",
+        "mothersEmail": "Correo de la madre"
+    },
+    "template": {
+        "downloadTitle": "Descargar plantilla",
+        "instructions": "Rellena la plantilla y vuelve a subirla. Columnas obligatorias:",
+        "optionalCount": "+ {{count}} opcionales",
+        "customFieldsIncluded_one": "(incl. {{count}} campo personalizado)",
+        "customFieldsIncluded_many": "(incl. {{count}} de campos personalizados)",
+        "customFieldsIncluded_other": "(incl. {{count}} campos personalizados)",
+        "templateButton": "Plantilla"
+    },
+    "picker": {
+        "title": "Elegir columnas de la plantilla",
+        "description": "Las columnas obligatorias siempre se incluyen; la carga acepta cualquier subconjunto.",
+        "clearOptional": "Quitar opcionales",
+        "selectAll": "Seleccionar todo",
+        "required": "Obligatoria",
+        "columnsSelected_one": "{{count}} columna",
+        "columnsSelected_many": "{{count}} de columnas",
+        "columnsSelected_other": "{{count}} columnas",
+        "cancel": "Cancelar",
+        "download": "Descargar"
+    },
+    "dropzone": {
+        "dragDrop": "Arrastra y suelta un archivo CSV aquí",
+        "orBrowse": "o haz clic para explorar"
+    },
+    "errors": {
+        "missingRequiredColumn": "Falta la columna obligatoria: \"{{column}}\"",
+        "rowFieldRequired": "Fila {{rowNum}}: {{field}} es obligatorio",
+        "rowUsernameSpaces": "Fila {{rowNum}}: el nombre de usuario no puede contener espacios",
+        "rowInvalidPaymentDate": "Fila {{rowNum}}: formato de payment_date no válido \"{{value}}\"",
+        "notCsvFile": "Sube un archivo .csv"
+    },
+    "preview": {
+        "rowsDetected_one": "{{count}} fila válida detectada",
+        "rowsDetected_many": "{{count}} de filas válidas detectadas",
+        "rowsDetected_other": "{{count}} filas válidas detectadas",
+        "addLearners_one": "Añadir {{count}} alumno",
+        "addLearners_many": "Añadir {{count}} de alumnos",
+        "addLearners_other": "Añadir {{count}} alumnos",
+        "customFieldsCount_one": "({{count}} campo personalizado)",
+        "customFieldsCount_many": "({{count}} de campos personalizados)",
+        "customFieldsCount_other": "({{count}} campos personalizados)",
+        "andMore": "…y {{count}} más"
+    }
+}

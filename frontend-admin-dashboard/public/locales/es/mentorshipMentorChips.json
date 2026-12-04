@@ -1,0 +1,14 @@
+{
+    "ratingTooltip_one": "Media de {{count}} sesión valorada: haz clic para leer los comentarios",
+    "ratingTooltip_many": "Media de {{count}} sesiones valoradas: haz clic para leer los comentarios",
+    "ratingTooltip_other": "Media de {{count}} sesiones valoradas: haz clic para leer los comentarios",
+    "noCapTooltip": "Estudiantes asignados actualmente a este mentor (sin límite definido)",
+    "atCapacityTooltip": "Capacidad completa: no se pueden asignar nuevos estudiantes hasta que se aumente el límite o se desasigne a un mentorizado",
+    "placesOpenTooltip_one": "Queda {{count}} plaza libre de {{cap}}",
+    "placesOpenTooltip_many": "Quedan {{count}} plazas libres de {{cap}}",
+    "placesOpenTooltip_other": "Quedan {{count}} plazas libres de {{cap}}",
+    "fullSuffix": "completo",
+    "studentsSuffix_one": "estudiante",
+    "studentsSuffix_many": "estudiantes",
+    "studentsSuffix_other": "estudiantes"
+}

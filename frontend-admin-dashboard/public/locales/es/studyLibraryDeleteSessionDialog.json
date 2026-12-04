@@ -1,0 +1,25 @@
+{
+    "heading": "Eliminar sesión",
+    "confirm": {
+        "recurring": "Esta es una sesión recurrente. ¿Qué quieres eliminar?",
+        "single": "¿Seguro que quieres eliminar esta sesión?"
+    },
+    "options": {
+        "scheduleOnly": "Eliminar solo esta programación",
+        "entireSession": "Eliminar toda la sesión (todas las programaciones)"
+    },
+    "notify": {
+        "label": "Notificar a los estudiantes la cancelación",
+        "description": "Si no está marcada, no se envía ningún correo de cancelación a los estudiantes inscritos."
+    },
+    "toast": {
+        "sessionDeleted": "Sesión eliminada correctamente",
+        "scheduleDeleted": "Programación eliminada correctamente",
+        "deleteFailed": "No se pudo eliminar. Inténtalo de nuevo."
+    },
+    "actions": {
+        "cancel": "Cancelar",
+        "delete": "Eliminar",
+        "deleting": "Eliminando..."
+    }
+}

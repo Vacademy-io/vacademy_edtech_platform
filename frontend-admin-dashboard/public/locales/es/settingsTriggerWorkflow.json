@@ -1,0 +1,82 @@
+{
+    "dialog": {
+        "title": "Activar flujo de trabajo",
+        "descriptionPrefix": "Ejecutar una automatización para",
+        "descriptionSuffix": "cuando se dispare un evento de lead."
+    },
+    "actionType": {
+        "label": "¿Qué quieres hacer?",
+        "communication": {
+            "title": "Comunicación",
+            "description": "Enviar un correo o un mensaje de WhatsApp."
+        },
+        "payload": {
+            "title": "Pegar datos en el payload",
+            "description": "Enviar por POST los datos del evento a una URL."
+        }
+    },
+    "event": {
+        "label": "¿Con qué evento activarlo?",
+        "placeholder": "Selecciona un evento de lead",
+        "options": {
+            "leadAssignedToCounselor": "Lead asignado a un orientador",
+            "leadTatReminderBefore": "Recordatorio de TAT del lead (antes del incumplimiento)",
+            "leadTatOverdue": "TAT del lead vencido",
+            "followUpDue": "Seguimiento pendiente",
+            "followUpOverdue": "Seguimiento vencido",
+            "leadStatusChanged": "Estado del lead cambiado",
+            "leadReattempt": "El lead consultó de nuevo (reintento)"
+        }
+    },
+    "statusGate": {
+        "label": "Cuando el estado cambie a",
+        "placeholder": "Cualquier estado",
+        "anyStatusChange": "Cualquier cambio de estado",
+        "hint": "Coincide con el nuevo estado del lead. Elige un estado para activarlo solo con ese cambio, o deja “Cualquier cambio de estado”."
+    },
+    "channel": {
+        "label": "Canal",
+        "email": "Correo electrónico",
+        "whatsapp": "WhatsApp"
+    },
+    "recipient": {
+        "label": "Enviar notificación a",
+        "counselor": "Orientador asignado (predeterminado)",
+        "lead": "Contacto del propio lead"
+    },
+    "template": {
+        "label": "Plantilla",
+        "createSample": "Crear plantilla de ejemplo",
+        "creatingSample": "Creando ejemplo…",
+        "placeholder": "Selecciona una plantilla",
+        "emptyText": "Ninguna plantilla coincide con tu búsqueda.",
+        "noneFoundEmail": "No se encontraron plantillas de correo. Haz clic en \"Crear plantilla de ejemplo\" arriba para obtener una base lista para usar.",
+        "noneFoundWhatsapp": "No se encontraron plantillas de WhatsApp. Primero crea una plantilla de WhatsApp aprobada."
+    },
+    "payload": {
+        "label": "URL de destino",
+        "placeholder": "https://example.com/webhook",
+        "hint": "El contexto del evento (lead, orientador, grupo, etc.) se envía por POST como JSON."
+    },
+    "name": {
+        "label": "Nombre del flujo de trabajo",
+        "placeholder": "p. ej. Notificar al padre cuando venza un seguimiento"
+    },
+    "description": {
+        "label": "Descripción",
+        "optional": "(opcional)",
+        "placeholder": "¿Qué hace este flujo de trabajo?"
+    },
+    "footer": {
+        "cancel": "Cancelar",
+        "creating": "Creando…",
+        "create": "Crear flujo de trabajo"
+    },
+    "toasts": {
+        "sampleCreated": "Plantilla de ejemplo \"{{name}}\" creada",
+        "noSampleTemplate": "No hay una plantilla de ejemplo disponible para este evento.",
+        "sampleCreateFailed": "Error al crear la plantilla",
+        "workflowCreated": "Flujo de trabajo creado",
+        "workflowCreateFailed": "Error al crear el flujo de trabajo"
+    }
+}

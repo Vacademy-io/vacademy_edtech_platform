@@ -1,0 +1,132 @@
+{
+    "channels": {
+        "EMAIL": "Correo electrónico",
+        "WHATSAPP": "WhatsApp",
+        "PUSH": "Push",
+        "SMS": "SMS",
+        "CALL": "Llamada"
+    },
+    "statuses": {
+        "PENDING": "Pendiente",
+        "SENT": "Enviado",
+        "DELIVERED": "Entregado",
+        "READ": "Leído",
+        "CLICKED": "Con clic",
+        "FAILED": "Fallido",
+        "BOUNCED": "Rebotado",
+        "COMPLAINT": "Queja",
+        "RECEIVED": "Recibido"
+    },
+    "filters": {
+        "all": "Todos"
+    },
+    "headerMedia": {
+        "viewDocument": "Ver documento",
+        "attachmentAlt": "adjunto"
+    },
+    "expandedDetail": {
+        "senderFallback": "Correo electrónico",
+        "toRecipient": "para {{recipient}}",
+        "messageHeading": "Mensaje",
+        "templateLabel": "Plantilla:",
+        "fromLabel": "De:",
+        "toLabel": "Para:",
+        "sourceLabel": "Origen:",
+        "deliveryTimelineHeading": "Cronología de entrega",
+        "collapse": "Contraer"
+    },
+    "direction": {
+        "received": "Recibido por {{channel}}",
+        "sent": "Enviado por {{channel}}"
+    },
+    "noSubject": "(sin asunto)",
+    "emptyStates": {
+        "noContactTitle": "Sin datos de contacto",
+        "noContactHint": "Selecciona un estudiante con correo electrónico o número de teléfono para ver sus comunicaciones.",
+        "loadErrorTitle": "Error al cargar las comunicaciones",
+        "loadErrorHint": "Algo salió mal al obtener los mensajes. Inténtalo de nuevo.",
+        "noCommunicationsTitle": "No se encontraron comunicaciones",
+        "noChannelMessages": "Aún no hay mensajes de {{channel}}. Prueba seleccionando \"{{allLabel}}\" para ver otros canales.",
+        "noMessagesYet": "Aún no se han enviado ni recibido mensajes de este estudiante.",
+        "sendFirstMessage": "Enviar primer mensaje",
+        "noCalls": "Aún no hay llamadas con este estudiante. Usa el botón Llamar en la pestaña Resumen para realizar una."
+    },
+    "sendCard": {
+        "heading": "Enviar notificación",
+        "subheading": "Mensaje de correo electrónico o WhatsApp"
+    },
+    "resend": {
+        "button": "Reenviar",
+        "buttonTooltip": "Enviar este mensaje de nuevo",
+        "blocked": {
+            "noTemplate": "Solo se pueden reenviar mensajes de plantilla; este se escribió en la Bandeja de entrada",
+            "noBody": "No se guardó el cuerpo original del mensaje, por lo que no hay nada que reenviar",
+            "unsupportedChannel": "Este canal no se puede reenviar desde aquí"
+        },
+        "title": "¿Reenviar este mensaje de {{channel}}?",
+        "confirmQuestion": "¿Seguro que quieres enviarlo de nuevo a {{recipient}}?",
+        "subjectLabel": "Asunto:",
+        "hasVariables_one": "Esta plantilla tiene {{count}} variable.",
+        "hasVariables_many": "Esta plantilla tiene {{count}} variables.",
+        "hasVariables_other": "Esta plantilla tiene {{count}} variables.",
+        "modeSame": "Reenviar el mismo",
+        "modeSameHint": "Conservar los valores con los que se envió la primera vez",
+        "modeSameBlockedHint": "No es posible: el primer envío se hizo sin {{names}}",
+        "modeEdit": "Cambiar las variables",
+        "modeEditHint": "Editar los valores antes de enviar",
+        "variablePlaceholder": "Valor para {{name}}",
+        "variableEmpty": "(vacío)",
+        "previewHeading": "Vista previa",
+        "deliveryCaveat": "Esto envía un mensaje real al estudiante.",
+        "variablesRequired": "Completa todas las variables: WhatsApp rechaza el mensaje si alguna está vacía.",
+        "cancel": "Cancelar",
+        "confirmSame": "Enviar de nuevo",
+        "confirmEdited": "Enviar con valores nuevos",
+        "emailSent": "Correo electrónico reenviado",
+        "whatsappQueued": "Mensaje de WhatsApp entregado al proveedor",
+        "rejected": "El proveedor rechazó el reenvío",
+        "rejectedWithReason": "El proveedor rechazó el reenvío: {{reason}}",
+        "failed": "No se pudo reenviar el mensaje",
+        "noInstitute": "Ningún instituto seleccionado",
+        "noRecipient": "Este mensaje no tiene destinatario al que reenviar"
+    },
+    "pagination": {
+        "previous": "Anterior",
+        "next": "Siguiente",
+        "pageOf": "Página {{current}} de {{total}}"
+    },
+    "totalCount_one": "{{count}} en total",
+    "totalCount_many": "{{count}} en total",
+    "totalCount_other": "{{count}} en total",
+    "call": {
+        "outbound": "Llamada saliente",
+        "inbound": "Llamada entrante",
+        "aiCall": "Llamada con IA",
+        "status": {
+            "COMPLETED": "Contestada",
+            "NO_ANSWER": "Sin respuesta",
+            "BUSY": "Ocupado",
+            "FAILED": "Fallida",
+            "CANCELLED": "Cancelada",
+            "IN_PROGRESS": "En curso",
+            "QUEUED": "Realizada",
+            "INITIATED": "Realizada",
+            "COUNSELLOR_RINGING": "Sonando",
+            "COUNSELLOR_ANSWERED": "Conectando"
+        },
+        "duration": "{{minutes}} min {{seconds}} s",
+        "outcome": "Resultado",
+        "attempt": "Intento {{n}}",
+        "recordingHeading": "Grabación",
+        "noRecording": "No hay grabación de esta llamada",
+        "byCounsellor": "por {{name}}"
+    },
+    "origin": {
+        "workflow": "Enviado por el flujo de trabajo “{{name}}”",
+        "workflowUnnamed": "Enviado por un flujo de trabajo",
+        "chatbotFlow": "Enviado por el flujo del chatbot “{{name}}”",
+        "chatbotFlowUnnamed": "Enviado por un flujo de chatbot",
+        "adminResend": "Reenviado por {{name}}",
+        "adminResendUnnamed": "Reenviado por un administrador"
+    }
+}

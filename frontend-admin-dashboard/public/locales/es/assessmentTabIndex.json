@@ -1,0 +1,34 @@
+{
+    "heading": {
+        "title": "Detalles de la evaluación"
+    },
+    "status": {
+        "live": "En vivo",
+        "upcoming": "Próxima",
+        "ended": "Finalizada",
+        "setupIncomplete": "Configuración incompleta"
+    },
+    "helmet": {
+        "title": "Detalles de la evaluación",
+        "description": "Esta página muestra todos los detalles de una evaluación."
+    },
+    "actions": {
+        "previewAssessment": "Vista previa de la evaluación",
+        "exportOffline": "Exportar sin conexión",
+        "noSectionsError": "No se han agregado secciones a esta evaluación.",
+        "preview": "Vista previa",
+        "editAssessment": "Editar esta evaluación"
+    },
+    "tabs": {
+        "overview": "Resumen",
+        "submissions": "Entregas",
+        "individualRespondents": "Participantes individuales",
+        "basicInfo": "Información básica",
+        "questions": "Preguntas",
+        "participants": "Participantes",
+        "accessControl": "Control de acceso",
+        "reattemptRequests": "Solicitudes de alumnos",
+        "omr": "OMR y versiones",
+        "settings": "Configuración"
+    }
+}

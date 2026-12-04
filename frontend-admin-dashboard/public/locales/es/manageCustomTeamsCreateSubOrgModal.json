@@ -1,0 +1,100 @@
+{
+    "logo": {
+        "label": "Logotipo",
+        "alt": "Logotipo",
+        "ariaLabel": "Subir logotipo",
+        "upload": "Subir logotipo",
+        "uploading": "Subiendo...",
+        "uploadSuccess": "Logotipo subido correctamente",
+        "uploadNoFileId": "La subida no devolvió un ID de archivo",
+        "uploadFailed": "No se pudo subir el logotipo"
+    },
+    "validation": {
+        "nameRequired": "El nombre es obligatorio",
+        "seatRequired": "Se requiere al menos 1 plaza",
+        "validityRequired": "La vigencia debe ser de al menos 1 día",
+        "roleNameRequired": "El nombre del rol es obligatorio",
+        "selectPackageSession": "Selecciona al menos una sesión de paquete",
+        "selectCpo": "Selecciona una estructura de tarifas (CPO) para la suscripción de {{subOrgTerm}}",
+        "selectPaymentOption": "Selecciona una opción de pago para el administrador de {{subOrgTerm}}"
+    },
+    "toast": {
+        "createdWithSubscription": "{{subOrgTerm}} creado con suscripción",
+        "inviteCode": "Código de invitación: {{code}}",
+        "createFailed": "No se pudo crear la suborganización",
+        "createdSuccessfully": "{{subOrgTerm}} creado correctamente",
+        "roleCreated": "Rol creado correctamente",
+        "roleCreateFailed": "No se pudo crear el rol"
+    },
+    "common": {
+        "cancel": "Cancelar",
+        "next": "Siguiente",
+        "back": "Atrás"
+    },
+    "step1": {
+        "title": "Crear {{subOrgTerm}}",
+        "description": "Paso 1 de 3: datos de {{subOrgTerm}}",
+        "nameLabel": "Nombre",
+        "namePlaceholder": "Nombre de {{subOrgTerm}}"
+    },
+    "location": {
+        "heading": "Dirección (opcional)",
+        "city": "Ciudad",
+        "state": "Estado",
+        "pincode": "Código postal"
+    },
+    "step2": {
+        "title": "Seleccionar sesiones de paquete",
+        "description": "Paso 2 de 3: elige los cursos que asignar",
+        "loading": "Cargando sesiones de paquete...",
+        "empty": "No se encontraron sesiones de paquete.",
+        "selectedCount_one": "{{count}} sesión seleccionada",
+        "selectedCount_many": "{{count}} sesiones seleccionadas",
+        "selectedCount_other": "{{count}} sesiones seleccionadas",
+        "skip": "Omitir (sin suscripción)"
+    },
+    "step3": {
+        "title": "Precios y plazas",
+        "description": "Paso 3 de 3: configura los precios y los límites de plazas",
+        "paymentTypeLabel": "Tipo de pago",
+        "paymentTypeFree": "Gratis",
+        "paymentTypeOneTime": "Pago único",
+        "paymentTypeSubscription": "Suscripción",
+        "paymentTypeCpo": "CPO (estructura de tarifas personalizada)",
+        "cpoLabel": "Estructura de tarifas (CPO) *",
+        "cpoDescription": "El administrador que se une mediante esta invitación paga las cuotas del CPO. Los estudiantes entran gratis con las invitaciones acotadas.",
+        "cpoLoading": "Cargando estructuras de tarifas...",
+        "cpoEmpty": "No se encontraron estructuras de tarifas activas",
+        "cpoPlaceholder": "Selecciona una estructura de tarifas",
+        "paymentOptionLabel": "Opción de pago *",
+        "paymentOptionDescription": "El administrador de {{subOrgTerm}} paga mediante esta opción de pago existente del instituto. El precio y la moneda provienen del plan de la opción.",
+        "paymentOptionLoading": "Cargando opciones de pago...",
+        "paymentOptionEmpty": "No se encontró ninguna opción activa",
+        "paymentOptionPlaceholder": "Selecciona una opción de pago",
+        "paymentOptionNoneWarning": "No se encontró ninguna opción de pago {{type}} activa. Crea una primero en Configuración de pagos.",
+        "vendorLabel": "Proveedor de pagos",
+        "vendorNoneConfigured": "No hay ningún proveedor de pagos configurado. Vincula uno primero en Configuración.",
+        "vendorPlaceholder": "Selecciona el proveedor de pagos",
+        "adminRolesLabel": "Roles de administrador (servicio de autenticación)",
+        "adminRolesDescription": "Roles asignados a los usuarios que se unen mediante esta invitación",
+        "addNewRole": "Añadir nuevo",
+        "roleNamePlaceholder": "Introduce el nombre del rol",
+        "createRole": "Crear",
+        "noRolesFound": "No se encontraron roles",
+        "allowedTeamRolesLabel": "Roles de equipo permitidos",
+        "allowedTeamRolesDescription": "Roles que el administrador de {{subOrgTerm}} puede elegir al añadir a los miembros de su equipo. Déjalo vacío para permitir cualquier rol personalizado.",
+        "adminPermissionsLabel": "Permisos de administrador",
+        "adminPermissionsDescription": "Lo que puede hacer el administrador de {{subOrgTerm}}. Déjalo vacío para conceder acceso TOTAL (predeterminado).",
+        "seatLimitLabel": "Límite de plazas",
+        "seatLimitPlaceholder": "10",
+        "validityLabel": "Vigencia (días)",
+        "validityPlaceholder": "365",
+        "summaryTitle": "Resumen",
+        "summaryOrganization": "Organización: {{name}}",
+        "summaryPackageSessions_one": "Sesiones de paquete: {{count}} seleccionada",
+        "summaryPackageSessions_many": "Sesiones de paquete: {{count}} seleccionadas",
+        "summaryPackageSessions_other": "Sesiones de paquete: {{count}} seleccionadas",
+        "summaryPayment": "Pago: {{type}} | Plazas: {{seats}} | Vigencia: {{days}} días",
+        "submit": "Crear {{subOrgTerm}}"
+    }
+}

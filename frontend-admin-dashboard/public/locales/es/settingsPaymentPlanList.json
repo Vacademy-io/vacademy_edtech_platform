@@ -1,0 +1,49 @@
+{
+    "header": {
+        "title": "Opciones de pago"
+    },
+    "emptyState": {
+        "title": "Aún no se han creado opciones de pago",
+        "subtitle": "Crea tu primera opción de pago para empezar a recibir pagos"
+    },
+    "badge": {
+        "default": "Predeterminada"
+    },
+    "actions": {
+        "viewDetails": "Ver detalles",
+        "hide": "Ocultar",
+        "makeDefault": "Hacer predeterminada"
+    },
+    "currency": "Moneda: {{currency}}",
+    "priceDetails": {
+        "noConfig": "No hay configuración disponible",
+        "percentOff": "{{amount}}% de descuento",
+        "amountOff": "{{symbol}}{{amount}} de descuento",
+        "fullPriceLabel": "Precio completo:",
+        "fullPriceValue": "Precio completo: {{symbol}}{{price}}",
+        "suggestedAmounts": "Montos sugeridos: {{symbol}}{{amount}}",
+        "minimumAmount": "Monto mínimo: {{symbol}}{{amount}}",
+        "feeTypeCount_one": "{{count}} tipo de tarifa",
+        "feeTypeCount_many": "{{count}} tipos de tarifa",
+        "feeTypeCount_other": "{{count}} tipos de tarifa",
+        "total": "Total: ₹{{total}}",
+        "batchLinked_one": "{{count}} lote vinculado",
+        "batchLinked_many": "{{count}} lotes vinculados",
+        "batchLinked_other": "{{count}} lotes vinculados",
+        "clickViewDetails": "Haz clic en \"Ver detalles\" para ver el desglose de tarifas"
+    },
+    "cpo": {
+        "feeTypesTitle": "Tipos de tarifa",
+        "loadingDetails": "Cargando detalles de las cuotas…",
+        "noFeeTypes": "No se encontraron tipos de tarifa.",
+        "installmentCount_one": "{{count}} cuota",
+        "installmentCount_many": "{{count}} cuotas",
+        "installmentCount_other": "{{count}} cuotas",
+        "refundable": "Reembolsable",
+        "penalty": "Penalización {{percent}}%",
+        "columnNumber": "#",
+        "columnAmount": "Monto",
+        "totalLabel": "Total",
+        "oneTimePayment": "Pago único de ₹{{amount}}"
+    }
+}

@@ -1,0 +1,7 @@
+{
+    "whatIsThis": "¿Qué es esto?",
+    "courseCompleted": "Porcentaje medio del contenido del curso completado, según el tiempo de visualización de videos y las páginas de documentos vistas en todas las diapositivas publicadas de este curso.",
+    "timeSpentAvg": "Tiempo medio de estudio por día activo en el rango de fechas seleccionado.",
+    "concentration": "Una puntuación de concentración (0–100 %) registrada mientras se estudian videos. Empieza en 100 y baja con cada cambio de pestaña, pausa y pregunta de control del video sin responder; cuanto más alta, mayor concentración.",
+    "leaderboard": "Estudiantes clasificados por tiempo total de aprendizaje, con la puntuación de concentración como criterio de desempate."
+}
