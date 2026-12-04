@@ -126,8 +126,7 @@ public class PlivoIvrRenderer {
                         .append("\" callbackMethod=\"POST\" timeout=\"").append(ring).append("\"")
                         .append(">");
                 for (String t : targets) {
-                    // Plivo/carrier rejects '+'-prefixed numbers.
-                    b.append("<Number>").append(esc(stripPlus(t))).append("</Number>");
+                    b.append("<Number>").append(esc(PlivoNumbers.dial(t))).append("</Number>");
                 }
                 b.append("</Dial>");
             }
@@ -248,9 +247,5 @@ public class PlivoIvrRenderer {
                 .replace(">", "&gt;")
                 .replace("\"", "&quot;")
                 .replace("'", "&apos;");
-    }
-
-    private static String stripPlus(String s) {
-        return s != null && s.startsWith("+") ? s.substring(1) : s;
     }
 }

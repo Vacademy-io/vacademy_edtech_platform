@@ -440,21 +440,16 @@ public class PlivoCallbackController {
      * old {@code record="true"} attribute silently cost us).
      */
     private String buildDialXml(String callerId, String leadNumber, String statusBase, boolean record) {
-        // Plivo/carrier rejects '+'-prefixed numbers ("Internal Error From Carrier").
         return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
                 + "<Response>"
                 + (record ? PlivoRecordXml.bridgeRecord(statusBase) : "")
-                + "<Dial callerId=\"" + esc(stripPlus(callerId)) + "\""
+                + "<Dial callerId=\"" + esc(PlivoNumbers.dial(callerId)) + "\""
                 + " callbackUrl=\"" + esc(statusBase + "&plivoEvent=dial_callback") + "\" callbackMethod=\"POST\""
                 + " action=\"" + esc(statusBase + "&plivoEvent=dial_action") + "\" method=\"POST\""
                 + ">"
-                + "<Number>" + esc(stripPlus(leadNumber)) + "</Number>"
+                + "<Number>" + esc(PlivoNumbers.dial(leadNumber)) + "</Number>"
                 + "</Dial>"
                 + "</Response>";
-    }
-
-    private static String stripPlus(String s) {
-        return s != null && s.startsWith("+") ? s.substring(1) : s;
     }
 
     private String buildStatusUrl(String providerType, String token, String corr) {
