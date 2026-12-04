@@ -74,6 +74,19 @@ export const shouldServeRootSiteToSignedIn = (opts: {
   !!(opts.rootCatalogueTag || "").trim();
 
 /**
+ * Whether "/" should render the host's root-mounted website for a visitor who
+ * is NOT signed in. A browser tab: yes, that is what the root catalogue is
+ * for. An app shell: no — the app starts at "/" and a logged-out learner must
+ * reach the login screen. The app's own host can carry the root catalogue only
+ * through the domain's wildcard row (which outranks the exact one), so its
+ * `redirect` may be the website's tag too; the caller sends the app to /login.
+ */
+export const shouldServeRootSiteToVisitor = (opts: {
+  rootCatalogueTag: string | null | undefined;
+  appShell: boolean;
+}): boolean => !opts.appShell && !!(opts.rootCatalogueTag || "").trim();
+
+/**
  * Set by the root route's "/" check: true only while "/" is showing the
  * website to a signed-in learner, so app-only chrome (full-screen overlays)
  * stays off it. A store, so the root layout re-renders when it flips. Every
