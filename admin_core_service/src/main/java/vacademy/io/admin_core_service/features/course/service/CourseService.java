@@ -2,6 +2,7 @@ package vacademy.io.admin_core_service.features.course.service;
 
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import vacademy.io.admin_core_service.features.commerce.common.CommerceLegacyGuard;
 import org.springframework.stereotype.Service;
 import vacademy.io.admin_core_service.features.course.dto.AddCourseDTO;
@@ -12,6 +13,7 @@ import vacademy.io.admin_core_service.features.faculty.service.FacultyService;
 import vacademy.io.admin_core_service.features.institute.repository.InstituteRepository;
 import vacademy.io.admin_core_service.features.learner_invitation.enums.LearnerInvitationSourceTypeEnum;
 import vacademy.io.admin_core_service.features.learner_invitation.services.LearnerInvitationService;
+import vacademy.io.admin_core_service.features.level.dto.AddLevelWithSessionDTO;
 import vacademy.io.admin_core_service.features.level.service.LevelService;
 import vacademy.io.admin_core_service.features.packages.enums.PackageSessionStatusEnum;
 import vacademy.io.admin_core_service.features.packages.enums.PackageStatusEnum;
@@ -48,6 +50,9 @@ public class CourseService {
 
     private static final org.slf4j.Logger log =
             org.slf4j.LoggerFactory.getLogger(CourseService.class);
+
+    /** Id of the shared default session and of the shared default level. */
+    private static final String DEFAULT_ID = "DEFAULT";
 
     private final PackageRepository packageRepository;
     private final LevelService levelService;
@@ -231,6 +236,69 @@ public class CourseService {
         }
     }
 
+    /**
+     * A create that reuses the name of an existing course adds its batches to that course. That is
+     * fine for something the course does not have yet (another session, level or batch name), but
+     * not for a batch it already has: the two look identical everywhere in the UI and the new one
+     * is empty, so the course appears to have lost its content. Refused before anything is written.
+     */
+    private void refuseRepeatedBatch(AddCourseDTO addCourseDTO, PackageEntity existing) {
+        boolean repeats = packageSessionRepository.findByPackageEntityId(existing.getId()).stream()
+                .filter(batch -> PackageSessionStatusEnum.ACTIVE.name().equals(batch.getStatus())
+                        || PackageSessionStatusEnum.HIDDEN.name().equals(batch.getStatus()))
+                .anyMatch(batch -> asksFor(addCourseDTO, batch));
+        if (repeats) {
+            throw new VacademyException(HttpStatus.CONFLICT,
+                    "A course named \"" + existing.getPackageName() + "\" already exists. "
+                            + "Use a different name, or add a batch to the existing course instead.");
+        }
+    }
+
+    /** Whether this create request would add another batch just like {@code batch}. */
+    private static boolean asksFor(AddCourseDTO addCourseDTO, PackageSession batch) {
+        if (!Boolean.TRUE.equals(addCourseDTO.getContainLevels())) {
+            // No sessions or levels chosen: one unnamed batch on the default session and level.
+            return DEFAULT_ID.equals(batch.getSession().getId()) && DEFAULT_ID.equals(batch.getLevel().getId());
+        }
+        if (addCourseDTO.getSessions() == null) {
+            return false;
+        }
+        return addCourseDTO.getSessions().stream()
+                .filter(session -> isSameSession(session, batch.getSession()) && session.getLevels() != null)
+                .flatMap(session -> session.getLevels().stream())
+                .anyMatch(level -> isSameLevel(level, batch.getLevel())
+                        && isSameBatchName(level.getBatchName(), batch.getName()));
+    }
+
+    /** Resolves the requested session the way {@link SessionService#addNewSession} will. */
+    private static boolean isSameSession(AddNewSessionDTO requested, Session session) {
+        if (DEFAULT_ID.equalsIgnoreCase(requested.getId())) {
+            return DEFAULT_ID.equals(session.getId());
+        }
+        if (requested.isNewSession()) {
+            return requested.getSessionName() != null
+                    && requested.getSessionName().equalsIgnoreCase(session.getSessionName());
+        }
+        return Objects.equals(requested.getId(), session.getId());
+    }
+
+    /** A "new" level is looked up by name, an existing one by id. */
+    private static boolean isSameLevel(AddLevelWithSessionDTO requested, Level level) {
+        if (Boolean.TRUE.equals(requested.getNewLevel())) {
+            return requested.getLevelName() != null
+                    && requested.getLevelName().equalsIgnoreCase(level.getLevelName());
+        }
+        return Objects.equals(requested.getId(), level.getId());
+    }
+
+    /** An unnamed request repeats any batch there; a named one only a batch with that name. */
+    private static boolean isSameBatchName(String requested, String existing) {
+        if (!StringUtils.hasText(requested)) {
+            return true;
+        }
+        return existing != null && requested.trim().equalsIgnoreCase(existing.trim());
+    }
+
     public PackageEntity getCourse(AddCourseDTO addCourseDTO, String instituteId) {
         validateRequest(addCourseDTO);
         if (Boolean.TRUE.equals(addCourseDTO.getForceNewCourse())) {
@@ -256,6 +324,7 @@ public class CourseService {
                             List.of(PackageStatusEnum.ACTIVE.name(), PackageStatusEnum.DRAFT.name()),
                             instituteId);
             if (optionalPackageEntity.isPresent()) {
+                refuseRepeatedBatch(addCourseDTO, optionalPackageEntity.get());
                 return optionalPackageEntity.get();
             }
         }
