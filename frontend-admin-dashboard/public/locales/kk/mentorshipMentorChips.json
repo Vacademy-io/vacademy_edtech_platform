@@ -1,0 +1,11 @@
+{
+    "ratingTooltip_one": "Бағаланған {{count}} сессияның орташасы — пікірлерді оқу үшін басыңыз",
+    "ratingTooltip_other": "Бағаланған {{count}} сессияның орташасы — пікірлерді оқу үшін басыңыз",
+    "noCapTooltip": "Қазір осы тәлімгерге бекітілген студенттер (шек қойылмаған)",
+    "atCapacityTooltip": "Орын толы — шек арттырылмайынша немесе тәлім алушы ажыратылмайынша жаңа студенттерді бекіту мүмкін емес",
+    "placesOpenTooltip_one": "{{cap}} орынның {{count}} әлі бос",
+    "placesOpenTooltip_other": "{{cap}} орынның {{count}} әлі бос",
+    "fullSuffix": "толы",
+    "studentsSuffix_one": "студент",
+    "studentsSuffix_other": "студент"
+}

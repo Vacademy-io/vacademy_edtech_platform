@@ -1,0 +1,7 @@
+{
+    "liveRefreshing": "В эфире · обновление…",
+    "liveUpdatedAgo_one": "В эфире · обновлено {{count}} с назад",
+    "liveUpdatedAgo_few": "В эфире · обновлено {{count}} с назад",
+    "liveUpdatedAgo_many": "В эфире · обновлено {{count}} с назад",
+    "liveUpdatedAgo_other": "В эфире · обновлено {{count}} с назад"
+}

@@ -1,0 +1,53 @@
+{
+    "validation": {
+        "batchRequired": "Выберите хотя бы одну группу",
+        "studentRequired": "Необходимо выбрать учащегося"
+    },
+    "toast": {
+        "exportSuccess": "Отчёт экспортирован",
+        "exportFailed": "Не удалось экспортировать PDF",
+        "csvExportSuccess": "CSV экспортирован",
+        "csvExportFailed": "Не удалось экспортировать CSV",
+        "learnerNotInBatches": "Этот учащийся не зачислен ни в одну из выбранных групп."
+    },
+    "form": {
+        "selectStudent": "Выберите учащегося",
+        "searchStudent": "Поиск учащегося...",
+        "noStudentsFound": "Учащиеся не найдены",
+        "generateReport": "Сформировать отчёт",
+        "fixErrorsPrefix": "Исправьте следующие ошибки:",
+        "loadingStudents": "Загрузка…",
+        "learnerHint": "Доступно: {{count}}",
+        "pickBatchFirst": "Сначала выберите {{batch}}."
+    },
+    "report": {
+        "exporting": "Экспорт...",
+        "exportPdf": "Экспорт в PDF",
+        "subjectWiseHeading": "Отчёт об успеваемости по предметам",
+        "exportCsv": "Экспорт в CSV",
+        "batchCount": "{{term}} · выбрано: {{count}}",
+        "batchLoadFailed": "Не удалось загрузить отчёт для «{{name}}»."
+    },
+    "pdf": {
+        "batchSubjectWiseProgress": "{{batchTerm}}: прогресс в разрезе «{{subjectTerm}}»",
+        "learnerProgressReport": "Отчёт о прогрессе учащегося",
+        "learnerLabel": "Учащийся",
+        "termCompleted": "{{term}}: завершено",
+        "termsTracked": "{{term}}: отслеживается",
+        "termWiseProgress": "Прогресс в разрезе «{{term}}»",
+        "termColonName": "{{term}}: {{name}}",
+        "completed": "Завершено",
+        "dailyTimeAvg": "Время в день (сред.)",
+        "termDailyTimeAvg": "{{term}}: время в день (сред.)",
+        "termWiseProgressReport": "Отчёт о прогрессе в разрезе «{{term}}»",
+        "learningProgressReport": "Отчёт о прогрессе обучения"
+    },
+    "csv": {
+        "fileStem": "learner-progress",
+        "title": "Прогресс в разрезе «{{term}}»",
+        "moduleCompleted": "{{module}}: завершено (%)",
+        "moduleCompletedByBatch": "{{module}}: завершено, {{batch}} (%)",
+        "dailyTimeMin": "Среднее время в день (мин)",
+        "dailyTimeByBatchMin": "Среднее время в день, {{batch}} (мин)"
+    }
+}

@@ -1,0 +1,13 @@
+{
+    "audioPlayer": "Аудио ойнатқыш",
+    "replace": "Ауыстыру",
+    "noAudioUploaded": "Аудио жүктелмеген",
+    "uploadingEllipsis": "Жүктелуде...",
+    "clickOrDragHint": "Басыңыз немесе аудио файлды осында сүйреңіз",
+    "supportedFormats": "MP3, WAV, OGG, M4A қолдау көрсетіледі",
+    "titlePlaceholder": "Аудио атауы (міндетті емес)",
+    "selectAudioFile": "Аудио файлды таңдаңыз",
+    "uploadFailedError": "Жүктеу сәтсіз аяқталды",
+    "failedToGetUrl": "URL алу мүмкін болмады",
+    "uploadFailedAlert": "Аудио файлды жүктеу сәтсіз аяқталды"
+}

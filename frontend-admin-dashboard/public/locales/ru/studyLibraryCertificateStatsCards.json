@@ -1,0 +1,22 @@
+{
+    "totalEnrolled": {
+        "title": "Всего зачислено",
+        "subtitle": "Ученики этой группы"
+    },
+    "certificatesGenerated": {
+        "title": "Созданные сертификаты",
+        "subtitle": "Выдано на данный момент"
+    },
+    "certificatesPending": {
+        "title": "Невыданные сертификаты",
+        "subtitle": "Ещё не выданы"
+    },
+    "awaitingGeneration": {
+        "title": "Ожидают создания",
+        "subtitle": "Прошли {{threshold}}%, без сертификата"
+    },
+    "closeToThreshold": {
+        "title": "Близки к порогу",
+        "subtitle": "Пройдено {{nearFloor}}–{{thresholdMinusOne}}%"
+    }
+}

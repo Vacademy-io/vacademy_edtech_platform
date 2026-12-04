@@ -1,0 +1,49 @@
+{
+    "header": {
+        "shotPlan_one": "План: {{count}} сцена",
+        "shotPlan_few": "План: {{count}} сцены",
+        "shotPlan_many": "План: {{count}} сцен",
+        "shotPlan_other": "План: {{count}} сцены",
+        "actedScenes_one": "{{count}} игровая сцена",
+        "actedScenes_few": "{{count}} игровые сцены",
+        "actedScenes_many": "{{count}} игровых сцен",
+        "actedScenes_other": "{{count}} игровой сцены"
+    },
+    "row": {
+        "shotTypePlaceholder": "тип сцены",
+        "secondsPlaceholder": "сек",
+        "narrationBriefPlaceholder": "о чём этот фрагмент",
+        "transitionInAriaLabel": "входной переход",
+        "transitionPlaceholder": "переход…",
+        "backgroundTreatmentAriaLabel": "оформление фона",
+        "backgroundPlaceholder": "фон…",
+        "actedScene": "Игровая сцена",
+        "dialogueLineAriaLabel": "Реплика персонажа {{character}}",
+        "continuesPreviousScene": "продолжает предыдущую сцену",
+        "newScene": "новая сцена"
+    },
+    "transitions": {
+        "cut": "склейка",
+        "fade": "затухание",
+        "crossfade": "перекрёстное затухание",
+        "slide_left": "сдвиг влево",
+        "slide_up": "сдвиг вверх",
+        "zoom_in": "приближение",
+        "whip_pan": "резкая панорама",
+        "circle_iris": "круговая диафрагма",
+        "smash_cut": "резкая склейка",
+        "dip_to_black": "уход в чёрное",
+        "dissolve_up": "растворение вверх"
+    },
+    "backgrounds": {
+        "brand_solid": "фирменный сплошной",
+        "brand_textured": "фирменный с текстурой",
+        "brand_gradient": "фирменный градиент",
+        "media_hero": "медиа на весь кадр"
+    },
+    "footer": {
+        "letAiDecide": "Пусть решит ИИ",
+        "saveAndContinue": "Сохранить и продолжить",
+        "approvePlan": "Утвердить план"
+    }
+}

@@ -1,0 +1,58 @@
+{
+    "filter": {
+        "all": "Барлық тесттер",
+        "attempted": "Тапсырылған",
+        "notStarted": "Басталмаған",
+        "needsAttention": "Назар қажет"
+    },
+    "sort": {
+        "courseOrder": "Курс реті",
+        "lowestAvgScore": "Ең төмен орташа балл",
+        "highestAvgScore": "Ең жоғары орташа балл",
+        "lowestParticipation": "Қатысу ең төмен",
+        "mostRecentActivity": "Соңғы белсенділік"
+    },
+    "header": {
+        "quiz": "Тест",
+        "questions": "Сұрақтар",
+        "attempted": "Тапсырғандар",
+        "avgScore": "Орташа балл",
+        "passed": "Өткендер",
+        "lastActivity": "Соңғы белсенділік"
+    },
+    "untitledQuiz": "Атаусыз тест",
+    "marks_one": "{{count}} балл",
+    "marks_other": "{{count}} балл",
+    "noAttemptsYet": "Әзірге талпыныс жоқ",
+    "passLabel": "өту {{percent}}%",
+    "noPassMark": "Өту балы жоқ",
+    "error": {
+        "title": "Тест нәтижелерін жүктеу мүмкін болмады",
+        "subtitle": "Сұраныс орындалмады. Байланысты тексеріп, қайталап көріңіз."
+    },
+    "retry": "Қайталау",
+    "stat": {
+        "quizzes": "Тесттер",
+        "quizzesHintNotStarted_one": "{{count}} әлі басталмаған",
+        "quizzesHintNotStarted_other": "{{count}} әлі басталмаған",
+        "quizzesHintAllAttempts": "Барлығында талпыныс бар",
+        "learnersStarted": "Бастаған білім алушылар",
+        "learnersStartedHint": "Кемінде бір тест орындалған",
+        "avgScore": "Орташа балл",
+        "avgScoreHint": "Барлық талпыныс бойынша",
+        "needsAttention": "Назар қажет",
+        "needsAttentionHint": "Орташа нәтижесі 50%-дан төмен тесттер"
+    },
+    "search": {
+        "placeholder": "Тесттерді немесе тарауларды іздеу"
+    },
+    "filterGroupAriaLabel": "Тесттерді сүзу",
+    "refreshAriaLabel": "Тест нәтижелерін жаңарту",
+    "empty": {
+        "noneTitle": "Бұл курста әлі тесттер жоқ",
+        "filteredTitle": "Бұл сүзгілерге сай тесттер жоқ",
+        "noneSubtitle": "Тарауға тест слайдын қосыңыз, білім алушылар тапсырған бойда нәтижелері осында көрінеді.",
+        "filteredSubtitle": "Басқа іздеу сөзін қолданып көріңіз немесе сүзгілерді тазалаңыз."
+    },
+    "clearFilters": "Сүзгілерді тазалау"
+}

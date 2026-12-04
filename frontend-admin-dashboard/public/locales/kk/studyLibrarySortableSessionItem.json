@@ -1,0 +1,8 @@
+{
+    "edit": "Өңдеу",
+    "delete": "Жою",
+    "save": "Сақтау",
+    "cancel": "Бас тарту",
+    "pagesCount_one": "{{completed}}/{{count}} бет",
+    "pagesCount_other": "{{completed}}/{{count}} бет"
+}

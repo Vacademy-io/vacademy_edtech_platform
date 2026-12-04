@@ -1,0 +1,18 @@
+{
+    "mathLatex": "Математика / LaTeX",
+    "display": "Блоктық",
+    "inline": "Жол ішінде",
+    "preview": "Алдын ала қарау",
+    "edit": "Өңдеу",
+    "latexPlaceholder": "LaTeX өрнегін енгізіңіз, мыс. \\frac{a}{b} немесе \\int_0^1 f(x)\\,dx",
+    "clickToAddEquation": "Математикалық теңдеу қосу үшін басыңыз",
+    "invalidLatex": "LaTeX қате: {{latex}}",
+    "shortcutFraction": "Бөлшек",
+    "shortcutSquareRoot": "Квадрат түбір",
+    "shortcutPower": "Дәреже",
+    "shortcutSubscript": "Төменгі индекс",
+    "shortcutIntegral": "Интеграл",
+    "shortcutSum": "Қосынды",
+    "shortcutGreek": "Грек әріптері",
+    "shortcutMatrix": "Матрица"
+}

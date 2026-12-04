@@ -1,0 +1,15 @@
+{
+    "validation": {
+        "subjectNameRequired": "Укажите название предмета"
+    },
+    "nameLabel": "Название ({{subject}})",
+    "namePlaceholder": "Введите название ({{subject}})",
+    "imageLabel": "Изображение ({{subject}}) (необязательно)",
+    "clickToUpload": "Нажмите, чтобы загрузить изображение",
+    "uploadHint": "PNG, JPG, GIF до 10 МБ · рекомендуется 16:9",
+    "previewAlt": "Предпросмотр",
+    "uploading": "Загрузка...",
+    "saveChanges": "Сохранить изменения",
+    "add": "Добавить",
+    "cropTitle": "Обрезать миниатюру предмета"
+}

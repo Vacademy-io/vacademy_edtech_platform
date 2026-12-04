@@ -1,0 +1,37 @@
+{
+    "status": {
+        "generated": "Жасалды",
+        "awaiting": "Күтуде",
+        "pending": "Дайын емес"
+    },
+    "columns": {
+        "learner": "Білім алушы",
+        "completion": "Аяқтау",
+        "status": "Күйі",
+        "generatedOn": "Жасалған күні",
+        "certificateNumber": "Сертификат нөмірі",
+        "actions": "Әрекеттер"
+    },
+    "actions": {
+        "generate": "Жасау"
+    },
+    "toast": {
+        "regenerated": "Сертификат қайта жасалды",
+        "generated": "Сертификат жасалды",
+        "regeneratedDescription": "Сертификат нөмірі өзгерген жоқ; PDF ауыстырылды.",
+        "generatedDescription": "Білім алушыға сертификаты эл. пошта арқылы жіберілді.",
+        "generateError": "Сертификатты жасау мүмкін болмады",
+        "generateErrorDescription": "Бұл курс үшін сертификаттар қосулы екенін және білім алушы аяқтау шегінен өткенін тексеріңіз.",
+        "emailSent": "Сертификат хаты жіберілді",
+        "emailError": "Сертификат хатын жіберу мүмкін болмады",
+        "openedInNewTab": "Сертификат жаңа қойындыда ашылды",
+        "openedInNewTabDescription": "Браузер тікелей жүктеуді бұғаттады — сол жерден сақтаңыз."
+    },
+    "searchPlaceholder": "Аты, эл. поштасы немесе сертификат нөмірі бойынша іздеу",
+    "learnerCount_one": "{{count}} білім алушы",
+    "learnerCount_other": "{{count}} білім алушы",
+    "emptyState": {
+        "noMatch": "Іздеуіңізге сәйкес білім алушылар жоқ.",
+        "noLearners": "Бұл топқа әлі білім алушылар тіркелмеген."
+    }
+}

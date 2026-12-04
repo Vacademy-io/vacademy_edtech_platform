@@ -1,0 +1,6 @@
+{
+    "selectedCount_one": "[{{count}}] таңдалды",
+    "selectedCount_other": "[{{count}}] таңдалды",
+    "reset": "Ысыру",
+    "bulkActions": "Жаппай әрекеттер"
+}

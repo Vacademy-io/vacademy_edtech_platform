@@ -1,0 +1,25 @@
+{
+    "toasts": {
+        "createdAndAutoPublished": "Слайд создан и автоматически опубликован на проверку",
+        "assignmentPublished": "Слайд с заданием опубликован",
+        "questionPublished": "Слайд с вопросом опубликован",
+        "quizPublished": "Слайд с викториной опубликован",
+        "videoPublished": "Видеослайд опубликован",
+        "videoDataMissing": "Отсутствуют данные видеослайда",
+        "audioPublished": "Аудиослайд опубликован",
+        "audioDataMissing": "Отсутствуют данные аудиослайда",
+        "presentationPublished": "Презентация опубликована",
+        "slidePublished": "Слайд опубликован",
+        "saveFailed": "Не удалось сохранить слайд",
+        "alreadyUpToDate": "{{slideType}}: изменений нет, всё актуально!"
+    },
+    "slideTypes": {
+        "codeEditor": "Редактор кода",
+        "jupyterNotebook": "Jupyter Notebook",
+        "scratchProject": "Проект Scratch",
+        "interactiveSlide": "Интерактивный слайд"
+    },
+    "confirm": {
+        "unsavedChanges": "В «{{slideTitle}}» есть несохранённые изменения. Сохранить их?"
+    }
+}

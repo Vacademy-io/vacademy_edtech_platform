@@ -1,0 +1,22 @@
+{
+    "errors": {
+        "unknownPyodideError": "При загрузке Pyodide произошла неизвестная ошибка.",
+        "pyodideTimedOut": "Превышено время загрузки Pyodide. Возможно, причина в медленном интернете или проблемах CDN. Обновите страницу и повторите попытку.",
+        "pyodideDownloadFailed": "Не удалось скачать Pyodide. Проверьте подключение к интернету и повторите попытку.",
+        "pyodideError": "Ошибка Pyodide: {{message}}",
+        "loadingError": "Ошибка загрузки: {{message}}",
+        "pyodideLoadingErrorBlock": "Ошибка загрузки Pyodide:\n{{errorMessage}}\n\nПопробуйте:\n1. Обновить страницу\n2. Проверить подключение к интернету\n3. Повторить попытку через некоторое время",
+        "noCodeToExecute": "Нет кода для выполнения. Сначала напишите код.",
+        "judge0Error": "Ошибка Judge0: {{message}}\n\nПримечание: у ce.judge0.com есть ограничение частоты запросов; если получена ошибка 429, подождите и повторите попытку.",
+        "genericError": "Ошибка: {{message}}"
+    },
+    "output": {
+        "codeExecutedNoOutput": "Код успешно выполнен (нет вывода)",
+        "noOutputParen": "(нет вывода)",
+        "interactiveInputNotSupported": "\nПримечание: интерактивный ввод (input()) не поддерживается в этой среде.",
+        "errorLabel": "ОШИБКА: {{message}}"
+    },
+    "simulation": {
+        "pythonWelcome": "Привет, {{name}}! Добро пожаловать в программирование!\nСумма чисел: 15\n\nПримечание: это имитация Python. Для настоящего выполнения Python нужен интерпретатор Python."
+    }
+}

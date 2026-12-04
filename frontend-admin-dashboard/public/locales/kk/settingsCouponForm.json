@@ -1,0 +1,98 @@
+{
+    "schema": {
+        "codeMinLength": "Код кемінде 3 таңбадан тұруы керек",
+        "codeMaxLength": "Код ең көбі 32 таңбадан тұруы керек",
+        "codeFormat": "Бас әріптерді, цифрларды, _ немесе - таңбаларын пайдаланыңыз",
+        "discountValueRequired": "Жеңілдік мәні міндетті",
+        "discountValuePositive": "Жеңілдік мәні 0-ден үлкен болуы керек",
+        "usageLimitInvalid": "Сан енгізіңіз немесе бос қалдырыңыз",
+        "percentageMax": "Пайыз 100-ден аспауы керек",
+        "endDateAfterStart": "Аяқталу күні басталу күнінен кейін болуы керек",
+        "scopeSessionsEmpty": "Кемінде біреуін таңдаңыз: {{sessions}}",
+        "scopeInvitesEmpty": "Кемінде бір {{invite}} ID қойыңыз"
+    },
+    "priceLine": {
+        "percentOff": "{{value}}% жеңілдік",
+        "percentOffWithMax": "{{value}}% жеңілдік, ең көбі {{max}}",
+        "flatOff": "{{amount}} жеңілдік",
+        "withExpiry": "{{discount}} · {{date}} дейін жарамды"
+    },
+    "dialog": {
+        "editHeading": "{{code}} купонын өңдеу",
+        "newHeading": "Жаңа купон"
+    },
+    "footer": {
+        "cancel": "Бас тарту",
+        "saving": "Сақталуда…",
+        "saveChanges": "Өзгерістерді сақтау",
+        "createCoupon": "Купон жасау"
+    },
+    "toasts": {
+        "updated": "Купон жаңартылды",
+        "created": "«{{code}}» купоны жасалды",
+        "saveFailed": "Купонды сақтау мүмкін болмады"
+    },
+    "basics": {
+        "title": "Негізгі мәліметтер",
+        "code": {
+            "label": "Купон коды",
+            "placeholder": "SAVE20"
+        },
+        "discountType": {
+            "label": "Жеңілдік түрі",
+            "percentage": "Пайыз (%)",
+            "flat": "Тұрақты сома"
+        },
+        "value": {
+            "labelPercentage": "Мәні (%)",
+            "labelFlat": "Мәні (₹)",
+            "placeholderPercentage": "20",
+            "placeholderFlat": "500"
+        },
+        "maxCap": {
+            "label": "Ең жоғары шек (₹)",
+            "placeholder": "Шек жоқ",
+            "noCapHint": "(бос = шек жоқ)"
+        }
+    },
+    "validity": {
+        "title": "Жарамдылық мерзімі",
+        "startDate": {
+            "label": "Басталу күні",
+            "optional": "(міндетті емес)"
+        },
+        "endDate": {
+            "label": "Аяқталу күні",
+            "noExpiryHint": "(бос = мерзімсіз)"
+        },
+        "usageLimit": {
+            "label": "Пайдалану шегі",
+            "unlimitedHint": "(бос = шексіз)",
+            "placeholder": "Шексіз"
+        }
+    },
+    "emailRestriction": {
+        "restrictLabel": "Белгілі бір электрондық поштаға шектеу",
+        "restrictHint": "Бұл купонды тек тізімдегі пошталар қолдана алады ({{term}})",
+        "allowedEmailsLabel": "Рұқсат етілген пошталар",
+        "allowedEmailsPlaceholder": "alice@example.com, bob@example.com",
+        "emailsCaptured_one": "{{count}} пошта тіркелді",
+        "emailsCaptured_other": "{{count}} пошта тіркелді"
+    },
+    "scope": {
+        "title": "Қайда қолданылады",
+        "locked": "(бұғатталған — купон пайдаланылған)"
+    },
+    "livePreview": {
+        "heading": "{{term}}: алдын ала қарау",
+        "codePlaceholder": "YOURCODE",
+        "status": "Күйі",
+        "usage": "Пайдалану",
+        "scope": "Қолданылу аясы",
+        "instituteWide": "Бүкіл институт бойынша",
+        "scopeCount": "{{count}} {{unit}}",
+        "emailRestricted": "Пошта бойынша шектелген",
+        "allowedCount": "{{count}} рұқсат етілген"
+    },
+    "frozenNotice": "Бұл купон пайдаланылған. Жеңілдік пен қолданылу аясы бұғатталған; аяқталу күнін ұзартуға, пайдалану шегін көтеруге немесе күйін өзгертуге болады."
+}

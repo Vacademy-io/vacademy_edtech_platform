@@ -1,0 +1,77 @@
+{
+    "sheet": {
+        "title": "Аудит для разработчиков",
+        "internalBadge": "внутреннее",
+        "pipelineBadge": "конвейер {{version}}",
+        "targetBadge": "цель: {{stage}}",
+        "copyAuditButton": "Копировать весь аудит как JSON",
+        "copySuccess": "JSON аудита скопирован в буфер обмена",
+        "copyError": "Не удалось скопировать"
+    },
+    "section": {
+        "configuration": "Конфигурация",
+        "routingDecisions": "Решения маршрутизации",
+        "modelsAndCosts": "Модели и стоимость",
+        "pipelinePath": "Путь конвейера",
+        "perShotLedger": "Журнал по кадрам ({{count}})",
+        "artifactsAndCurl": "Артефакты и curl",
+        "rawJson": "Исходный JSON"
+    },
+    "routing": {
+        "noSnapshot": "Снимок маршрутизации намерений не сохранён (старое видео).",
+        "none": "нет"
+    },
+    "models": {
+        "aiVideoHeading": "ИИ-видео (Veo)"
+    },
+    "pipelinePath": {
+        "shotIndex": "кадр {{index}}",
+        "shotCount_one": "({{count}} кадр)",
+        "shotCount_few": "({{count}} кадра)",
+        "shotCount_many": "({{count}} кадров)",
+        "shotCount_other": "({{count}} кадра)"
+    },
+    "synthesizedPath": {
+        "noLiveLog": "Для этого запуска нет журнала событий в реальном времени (загружен из истории). Путь восстановлен по сохранённому состоянию.",
+        "reviewModeStopped": "Запуск в режиме проверки — остановлен на этапе {{stage}}.",
+        "filmingStage_one": "Съёмка ({{count}} кадр)",
+        "filmingStage_few": "Съёмка ({{count}} кадра)",
+        "filmingStage_many": "Съёмка ({{count}} кадров)",
+        "filmingStage_other": "Съёмка ({{count}} кадра)"
+    },
+    "shotLedger": {
+        "empty": "Данных по кадрам пока нет.",
+        "header": {
+            "type": "тип",
+            "intent": "намерение",
+            "background": "фон",
+            "audio": "аудио",
+            "duration": "длит.",
+            "words": "слова",
+            "veoCredits": "кр. veo",
+            "veoRequest": "запрос veo"
+        },
+        "audioPolicy": {
+            "intrinsic": "собственный",
+            "narrate": "озвучка"
+        }
+    },
+    "artifacts": {
+        "shotMetaCount_one": "timeline.meta.shots[] содержит {{count}} запись по кадрам",
+        "shotMetaCount_few": "timeline.meta.shots[] содержит {{count}} записи по кадрам",
+        "shotMetaCount_many": "timeline.meta.shots[] содержит {{count}} записей по кадрам",
+        "shotMetaCount_other": "timeline.meta.shots[] содержит {{count}} записи по кадрам"
+    },
+    "kvGrid": {
+        "empty": "(нет)"
+    },
+    "urlRow": {
+        "notPresent": "отсутствует",
+        "copyLabel": "копировать",
+        "openInNewTab": "Открыть в новой вкладке"
+    },
+    "copy": {
+        "copyTitle": "Копировать: {{value}}",
+        "copyButtonTitle": "Копировать"
+    }
+}

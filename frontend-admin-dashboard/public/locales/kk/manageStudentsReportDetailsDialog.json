@@ -1,0 +1,15 @@
+{
+    "dialog": {
+        "defaultTitle": "Талдау есебі"
+    },
+    "tabs": {
+        "efforts": "Күш-жігер",
+        "overview": "Шолу",
+        "topics": "Тақырыптар",
+        "remedial": "Түзету жұмысы"
+    },
+    "sections": {
+        "strengths": "Күшті жақтары",
+        "weaknesses": "Әлсіз жақтары"
+    }
+}

@@ -1,0 +1,30 @@
+{
+    "statusBubble": {
+        "workingOnIt": "Работаем над этим…",
+        "shotProgress": "Кадр {{completed}} / {{total}}"
+    },
+    "genericDecision": {
+        "letAiDecide": "Пусть решит ИИ",
+        "approve": "Одобрить"
+    },
+    "completion": {
+        "videoReady": "Ваше видео готово.",
+        "preparingPreview": "Подготовка предпросмотра…",
+        "editVideo": "Редактировать видео",
+        "detailsAndDownload": "Сведения и скачивание",
+        "saveCast": "Сохранить персонажей"
+    },
+    "header": {
+        "title": "Ассистент",
+        "stop": "Остановить",
+        "showProgress": "Показать прогресс"
+    },
+    "postEdit": {
+        "updating": "Обновление кадра…"
+    },
+    "input": {
+        "placeholderEdit": "Отредактируйте видео — например, «переделай кадр 3: крупнее заголовок, настоящий скриншот»",
+        "placeholderSteer": "Направляйте — например, «сделай кадр 3 смешнее и короче»",
+        "placeholderWorking": "Работаем…"
+    }
+}

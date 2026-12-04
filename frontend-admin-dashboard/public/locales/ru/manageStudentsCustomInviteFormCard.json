@@ -1,0 +1,33 @@
+{
+    "header": {
+        "title": "Настройка формы приглашения",
+        "subtitle": "Настройте поля, которые будут заполнять учащиеся"
+    },
+    "quickAddButtons": {
+        "gender": "Добавить пол",
+        "state": "Добавить штат",
+        "city": "Добавить город",
+        "schoolCollege": "Добавить школу/колледж"
+    },
+    "customFieldDialog": {
+        "triggerButton": "Добавить пользовательское поле",
+        "title": "Добавить пользовательское поле",
+        "typePrompt": "Выберите тип пользовательского поля, которое хотите добавить:",
+        "fieldTypeOptions": {
+            "textField": "Текстовое поле",
+            "dropdown": "Выпадающий список"
+        },
+        "textFieldNameLabel": "Название текстового поля",
+        "dropdownNameLabel": "Название списка",
+        "dropdownOptionsLabel": "Варианты списка",
+        "addOptionButton": "Добавить",
+        "doneButton": "Готово"
+    },
+    "placeholders": {
+        "typeHere": "Введите здесь"
+    },
+    "previewDialog": {
+        "triggerButton": "Предпросмотр формы регистрации",
+        "title": "Предпросмотр формы регистрации"
+    }
+}

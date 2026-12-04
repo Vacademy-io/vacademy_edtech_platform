@@ -1,0 +1,12 @@
+{
+    "toolbar": {
+        "bold": "Жирный",
+        "italic": "Курсив",
+        "underline": "Подчёркнутый",
+        "bulletList": "Маркированный список",
+        "numberedList": "Нумерованный список",
+        "insertLink": "Вставить ссылку",
+        "insertImage": "Вставить изображение",
+        "linkPrompt": "URL ссылки:"
+    }
+}

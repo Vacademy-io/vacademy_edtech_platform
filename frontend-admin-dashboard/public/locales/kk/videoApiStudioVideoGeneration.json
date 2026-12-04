@@ -1,0 +1,169 @@
+{
+    "contentTypes": {
+        "video": {
+            "label": "Бейне",
+            "description": "Анимациялары мен визуалдары бар дыбыстандырылған бейнелер"
+        },
+        "slides": {
+            "label": "Слайдтар",
+            "description": "Суреттері, диаграммалары мен сызбалары бар слайдтар топтамасы"
+        },
+        "quiz": {
+            "label": "Тест",
+            "description": "Білімді тексеруге арналған интерактивті тесттер"
+        },
+        "storybook": {
+            "label": "Ертегі кітабы",
+            "description": "Парақтап оқитын суретті оқиғалар"
+        },
+        "interactiveGame": {
+            "label": "Интерактивті ойын",
+            "description": "Өзара әрекет арқылы үйрететін ойындар"
+        },
+        "puzzleBook": {
+            "label": "Жұмбақтар кітабы",
+            "description": "Кроссвордтар, сөз іздеу және логикалық тапсырмалар"
+        },
+        "simulation": {
+            "label": "Симуляция",
+            "description": "Ғылым мен физика бойынша практикалық симуляциялар"
+        },
+        "flashcards": {
+            "label": "Флэш-карталар",
+            "description": "Тез жаттауға арналған оқу карталары"
+        },
+        "mapExploration": {
+            "label": "Картаны зерттеу",
+            "description": "Басып зерттейтін интерактивті карталар"
+        },
+        "worksheet": {
+            "label": "Жұмыс парағы",
+            "description": "Жаттығулары мен жауаптары бар практикалық парақтар"
+        },
+        "codePlayground": {
+            "label": "Код алаңы",
+            "description": "Тікелей редакторы бар бағдарламалау тапсырмалары"
+        },
+        "timeline": {
+            "label": "Хронология",
+            "description": "Интерактивті, айналдырылатын оқиғалар хронологиясы"
+        },
+        "conversation": {
+            "label": "Әңгімелесу",
+            "description": "Нақты өмірдегі әңгімелесу симуляциялары"
+        }
+    },
+    "visualPreferenceFamilies": {
+        "stockVideo": "Стоктық бейне / нақты түсірілім",
+        "aiImagery": "AI жасаған суреттер",
+        "svgIllustrated": "SVG / суретті сызбалар",
+        "motionGraphics": "Моушн-графика",
+        "appUiMockup": "Қолданба / құрылғы UI макеттері",
+        "aiVideo": "AI жасаған бейне (Veo)"
+    },
+    "aiVideoModels": {
+        "veo31": {
+            "label": "Veo 3.1 — Ең жоғары сапа",
+            "hint": "Фотореалистік дәлдігі мен сұрауға сәйкестігі ең жоғары. ~$0.20/с (8 с клипке ≈$1.60)."
+        },
+        "veo31Fast": {
+            "label": "Veo 3.1 Fast — Теңгерімді",
+            "hint": "Толық модель сапасы, арзанырақ. ~$0.10/с (8 с клипке ≈$0.80)."
+        },
+        "veo31Lite": {
+            "label": "Veo 3.1 Lite — Үнемді",
+            "hint": "Дәлдігі ең төмен, ең арзан. ~$0.03/с (8 с клипке ≈$0.24)."
+        }
+    },
+    "overridableStages": {
+        "shotPlanner": {
+            "label": "Кадрларды жоспарлау",
+            "hint": "Бүкіл бейнені кадр бойынша жоспарлайды."
+        },
+        "narrationWriter": {
+            "label": "Дыбыстау мәтінін жазу",
+            "hint": "Әр кадрдың дыбыстау мәтінін жазады."
+        },
+        "perShotHtml": {
+            "label": "Әр кадрға HTML",
+            "hint": "Әр кадрға HTML жасайды — токен ең көп жұмсалатын кезең."
+        },
+        "actPlanner": {
+            "label": "Бөлімдерді жоспарлаушы",
+            "hint": "Кадрларды жоспарламас бұрын мақсатты бөлімдерге бөледі."
+        },
+        "regenHtml": {
+            "label": "HTML қайта жасау",
+            "hint": "Тексеруден өтпеген жағдайларда түзетіп қайта жасайды."
+        }
+    },
+    "avatarModels": {
+        "flashtalk": "FlashTalk (жылдам, үнемді)",
+        "klingStandard": "Kling AI Avatar v2 (Standard)",
+        "veedFabric": "VEED Fabric 1.0",
+        "heygenAvatar4": "HeyGen Avatar 4",
+        "klingPro": "Kling AI Avatar v2 (Pro)",
+        "ltx23": "LTX 2.3 (аудиодан бейнеге)",
+        "seedance20": "Seedance 2.0 (үлгіден бейнеге)"
+    },
+    "qualityTiers": {
+        "free": {
+            "label": "Тегін",
+            "description": "Жылдам жасау, базалық сапа"
+        },
+        "standard": {
+            "label": "Стандарт",
+            "description": "Әртүрлілігі мен тексеруі бар ақылды визуалдар"
+        },
+        "premium": {
+            "label": "Премиум",
+            "description": "Сценарийді тексеру + суретті жақсарту"
+        },
+        "ultra": {
+            "label": "Ultra",
+            "description": "Ең жоғары сапа — барлық жақсартулар қосулы",
+            "badge": "Әдепкі"
+        },
+        "superUltra": {
+            "label": "Super Ultra",
+            "description": "Біртіндеп ауысулар + сөзбе-сөз дәл синхрондалған кинетикалық мәтін кадрлары",
+            "badge": "Жаңа"
+        }
+    },
+    "voiceGenders": {
+        "female": "Әйел",
+        "male": "Ер"
+    },
+    "ttsProviders": {
+        "standard": {
+            "label": "Стандарт",
+            "description": "Microsoft Edge TTS (Тегін)"
+        },
+        "premium": {
+            "label": "Премиум",
+            "description": "Google Cloud / Sarvam AI (2x кредит)"
+        }
+    },
+    "targetAudiences": {
+        "class1to2": "1-2 сынып (6-7 жас)",
+        "class3to4": "3-4 сынып (8-9 жас)",
+        "class5": "5 сынып (10-11 жас)",
+        "class6to8": "6-8 сынып (11-14 жас)",
+        "class9to10": "9-10 сынып (14-16 жас)",
+        "class11to12": "11-12 сынып (16-18 жас)",
+        "undergraduate": "Бакалавриат",
+        "graduateProfessional": "Магистратура/Мамандар",
+        "generalAdult": "Жалпы/Ересектер"
+    },
+    "targetDurations": {
+        "seconds30": "30 секунд",
+        "minute1": "1 минут",
+        "minutes2to3": "2-3 минут",
+        "minutes5": "5 минут",
+        "minutes10": "10 минут"
+    },
+    "errors": {
+        "insufficientCredits": "Кредит жеткіліксіз",
+        "rateLimited": "Сұраулар тым көп. Сәл күтіп, қайталап көріңіз."
+    }
+}

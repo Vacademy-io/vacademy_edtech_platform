@@ -1,0 +1,19 @@
+{
+    "reportRecipients": "Есепті алушылар",
+    "generateTypeReports": "{{type}} есептерін жасау",
+    "sendReportsToStudentViaMail": "Есептерді оқушыға поштамен жіберу",
+    "sendReportsToStudentViaWhatsapp": "Есептерді оқушыға whatsapp арқылы жіберу",
+    "sendReportsToParentViaMail": "Есептерді ата-анаға/қамқоршыға поштамен жіберу",
+    "sendReportsToParentViaWhatsapp": "Есептерді ата-анаға/қамқоршыға whatsapp арқылы жіберу",
+    "studentsEmail": "Оқушының электрондық поштасы",
+    "learnerMobileNumberLabel": "{{term}} ұялы телефон нөмірі",
+    "parentGuardianEmail": "Ата-ананың/қамқоршының электрондық поштасы",
+    "parentGuardianMobileNumber": "Ата-ананың/қамқоршының ұялы телефон нөмірі",
+    "studentLearningProgressReport": "Оқушының оқу үлгерімі туралы есеп",
+    "batchLearningProgressReport": "Топтың оқу үлгерімі туралы есеп",
+    "saveChanges": "Өзгерістерді сақтау",
+    "toast": {
+        "settingsUpdated": "Баптаулар жаңартылды!",
+        "updateFailed": "Жаңарту сәтсіз аяқталды"
+    }
+}

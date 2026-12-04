@@ -1,0 +1,50 @@
+{
+    "header": {
+        "title": "Кіріс бейнелер",
+        "subtitle": "ЖИ индекстеуі үшін бейнелер жүктеңіз (транскрипт, визуалды метадеректер, сөйлеушілерді анықтау)",
+        "refreshButton": "Жаңарту"
+    },
+    "uploadVideoButton": "Бейне жүктеу",
+    "noApiKey": {
+        "message": "API кілті табылмады. Алдымен Video API Studio бөлімінде жасаңыз.",
+        "goToApiKeysButton": "API кілттеріне өту"
+    },
+    "table": {
+        "columnName": "Атауы",
+        "columnMode": "Режим",
+        "columnStatus": "Күйі",
+        "columnDuration": "Ұзақтығы",
+        "columnCreated": "Жасалған күні",
+        "columnOutputs": "Нәтижелер",
+        "deleteTooltip": "Жою",
+        "noValue": "-",
+        "processingProgress": "{{percent}}%",
+        "durationSeconds_one": "{{count}} с",
+        "durationSeconds_other": "{{count}} с"
+    },
+    "empty": {
+        "loading": "Жүктелуде...",
+        "title": "Әзірге кіріс бейне жоқ",
+        "subtitle": "Бастау үшін подкаст немесе демо жазбасын жүктеңіз"
+    },
+    "status": {
+        "PENDING": "Күтуде",
+        "QUEUED": "Кезекте",
+        "PROCESSING": "Өңделуде",
+        "COMPLETED": "Аяқталды",
+        "FAILED": "Сәтсіз"
+    },
+    "mode": {
+        "podcast": "Подкаст",
+        "demo": "Демо"
+    },
+    "deleteConfirm": {
+        "message": "«{{name}}» жойылсын ба? Мұны қайтару мүмкін емес."
+    },
+    "toast": {
+        "apiKeysLoadError": "API кілттерін жүктеу мүмкін болмады",
+        "videosLoadError": "Кіріс бейнелерді жүктеу мүмкін болмады",
+        "deleteSuccess": "Жойылды",
+        "deleteError": "Жою сәтсіз аяқталды"
+    }
+}

@@ -1,0 +1,14 @@
+{
+    "copyHistory": "Көшіру тарихы",
+    "copiedContent": "Көшірілген мазмұн",
+    "usedByBatches_one": "{{count}} топ пайдаланады",
+    "usedByBatches_other": "{{count}} топ пайдаланады",
+    "showCopyHistory": "Көшіру тарихын көрсету",
+    "contentBroughtInFrom": "Мазмұн мына жерден әкелінген",
+    "usedAsSourceBy": "Дереккөз ретінде пайдаланатындар",
+    "batchCount_one": "{{count}} топ",
+    "batchCount_other": "{{count}} топ",
+    "linkedCopy": "Байланысқан көшірме",
+    "separateCopy": "Бөлек көшірме",
+    "unknownBatch": "Белгісіз топ"
+}

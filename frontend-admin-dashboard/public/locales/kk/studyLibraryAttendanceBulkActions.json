@@ -1,0 +1,10 @@
+{
+    "options": {
+        "sendWhatsApp": "WhatsApp хабарламасын жіберу",
+        "sendEmail": "Email жіберу"
+    },
+    "studentsSelected_one": "{{count}} студент таңдалды",
+    "studentsSelected_other": "{{count}} студент таңдалды",
+    "clearSelection": "Таңдауды тазалау",
+    "bulkActions": "Жаппай әрекеттер"
+}

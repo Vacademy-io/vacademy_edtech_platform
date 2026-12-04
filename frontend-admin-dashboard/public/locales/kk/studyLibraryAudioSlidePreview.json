@@ -1,0 +1,17 @@
+{
+    "audioDataNotFound": "Аудио слайд деректері табылмады",
+    "failedToLoadAudio": "Аудионы жүктеу мүмкін болмады",
+    "failedToPlayAudio": "Аудионы ойнату мүмкін болмады",
+    "playbackError": "Аудионы ойнату қатесі",
+    "audioLabel": "Аудио",
+    "deletedTag": "ЖОЙЫЛҒАН",
+    "audioDeletedTitle": "Бұл аудио жойылған",
+    "audioDeletedSubtitle": "Аудио мазмұны енді қолжетімсіз",
+    "loadingAudio": "Аудио жүктелуде...",
+    "audioThumbnailAlt": "Аудио нобайы",
+    "untitledAudio": "Атаусыз аудио",
+    "durationLabel": "Ұзақтығы: {{time}}",
+    "pauseAriaLabel": "Кідірту",
+    "playAriaLabel": "Ойнату",
+    "transcriptLabel": "Транскрипт"
+}

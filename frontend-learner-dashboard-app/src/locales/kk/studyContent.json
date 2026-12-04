@@ -1,0 +1,567 @@
+{
+    "tabs": {
+        "outline": "Жоспар",
+        "contentStructure": "Мазмұн құрылымы",
+        "assessment": "Бағалау",
+        "courseDiscussion": "{{course}}: талқылау"
+    },
+    "progress": {
+        "percentCompleted": "{{percent}}% аяқталды",
+        "percentCompletedParenthetical": "({{percent}}% аяқталды)"
+    },
+    "duration": {
+        "hoursMinutes": "{{hours}} сағ {{minutes}} мин",
+        "hours": "{{hours}} сағ",
+        "minutesSeconds": "{{minutes}} мин {{seconds}} с",
+        "minutes": "{{minutes}} мин"
+    },
+    "slideType": {
+        "video": "Бейне",
+        "codingExercise": "Бағдарламалау жаттығуы",
+        "scratchProblem": "Scratch тапсырмасы",
+        "jupyterNotebook": "Jupyter Notebook",
+        "withEmbedded": "{{type}} + {{embedded}}",
+        "pdfDocument": "PDF құжаты",
+        "readingNote": "Оқу конспектісі",
+        "presentation": "Презентация",
+        "document": "Құжат",
+        "question": "Сұрақ",
+        "quiz": "Тест",
+        "assignment": "Тапсырма",
+        "scormModule": "SCORM модулі",
+        "content": "Мазмұн",
+        "discussion": "Талқылау",
+        "spreadsheet": "Электрондық кесте",
+        "flashcards": "Карточкалар",
+        "poll": "Сауалнама",
+        "game": "Ойын",
+        "aiSession": "AI сабағы"
+    },
+    "spreadsheet": {
+        "readOnly": "Тек оқу үшін",
+        "download": ".{{ext}} жүктеп алу",
+        "downloadFailed": "Файлды жүктеп алу мүмкін болмады. Қайталап көріңіз.",
+        "empty": "Бұл электрондық кесте бос.",
+        "unavailable": "Бұл электрондық кестені қазір көрсету мүмкін емес.",
+        "loading": "Электрондық кесте жүктелуде…",
+        "loadFailed": "Бұл электрондық кестені жүктеу мүмкін болмады. Байланысты тексеріп, қайталап көріңіз.",
+        "retry": "Қайталап көру"
+    },
+    "slideDetails": {
+        "pageCount_one": "{{count}} бет",
+        "pageCount_other": "{{count}} бет",
+        "optionCount_one": "{{count}} нұсқа",
+        "optionCount_other": "{{count}} нұсқа",
+        "questionCount_one": "{{count}} сұрақ",
+        "questionCount_other": "{{count}} сұрақ"
+    },
+    "slideSidebar": {
+        "slidesListLabel": "Тарау слайдтарының тізімі",
+        "noSlidesTitle": "Слайдтар жоқ",
+        "noSlidesSubtitle": "Мазмұн қосылғанда слайдтар осында пайда болады",
+        "lockedAssessmentNotOpen": "Ашылу уақыты: {{datetime}}",
+        "lockedAssessmentNotOpenNoDate": "Бағалау басталғанша құлыпталған",
+        "lockedAssessmentClosed": "Жабылған уақыты: {{datetime}}",
+        "lockedAssessmentClosedNoDate": "Бұл бағалау жабық"
+    },
+    "slideNav": {
+        "previous": "Алдыңғы",
+        "next": "Келесі",
+        "previousSlide": "Алдыңғы слайд",
+        "nextSlide": "Келесі слайд",
+        "doubts": "Сұрақтар",
+        "markComplete": "Аяқталды деп белгілеу",
+        "markCompleteAria": "Бұл слайдты аяқталды деп белгілеу",
+        "completed": "Аяқталды",
+        "completedAria": "Аяқталды — аяқталмаған деп белгілеу үшін таңдаңыз"
+    },
+    "videoState": {
+        "generating": "Бейне жасалуда...",
+        "percentComplete": "{{percent}}% дайын",
+        "availableInFewMinutes": "Бейне бірнеше минуттан кейін қолжетімді болады.",
+        "pendingGeneration": "Бейне жасалуын күтуде",
+        "processing": "Бейне өңделуде...",
+        "tryAgainLater": "Кейінірек қайталап көріңіз",
+        "unavailableTitle": "Бұл бейне қазір қолжетімді емес",
+        "loadFailedTitle": "Бұл бейнені жүктей алмадық",
+        "checkConnection": "Байланысты тексеріп, қайталап көріңіз."
+    },
+    "slideState": {
+        "noCodeData": "Код деректері жоқ",
+        "audioDataMissing": "Аудио слайдтың деректері жоқ",
+        "noContent": "Мазмұн жоқ",
+        "noStudyMaterial": "Әзірге оқу материалы қосылмаған",
+        "quizDataNotAvailable": "Тест деректері қолжетімді емес",
+        "uploadingContent": "Мазмұн жүктелуде",
+        "uploadingWait": "Файлыңыз өңделіп жатқанда күте тұрыңыз..."
+    },
+    "subjectMaterial": {
+        "courseDetails": "{{course}}: мәліметтер",
+        "collapseAll": "Барлығын жию",
+        "expandAll": "Барлығын жаю",
+        "noSlidesInChapter": "Бұл тарауда слайдтар жоқ.",
+        "teachersComingSoon": "{{teachers}}: мазмұн жақында қосылады.",
+        "assessments": "Бағалаулар",
+        "assessmentComingSoon": "Бағалау мазмұны жақында қосылады."
+    },
+    "pdfViewer": {
+        "readingPaused": "Оқу кідіртілді",
+        "returnToTab": "Оқуды жалғастыру үшін осы қойындыға оралыңыз.",
+        "pausedDueTo": "Сеансыңыз мына себеппен кідіртілді:",
+        "missedVerification_one": "• Өткізіп алынған тексеру ({{count}} рет)",
+        "missedVerification_other": "• Өткізіп алынған тексеру ({{count}} рет)",
+        "incorrectVerification_one": "• Қате тексеру ({{count}} рет)",
+        "incorrectVerification_other": "• Қате тексеру ({{count}} рет)",
+        "clickToResume": "Оқуды жалғастыру үшін төмендегі түймені басыңыз.",
+        "clickOrInteract": "Оқуды жалғастыру үшін төмендегі түймені басыңыз немесе бетпен әрекеттесіңіз.",
+        "resumeReading": "Оқуды жалғастыру",
+        "tapToEnableScroll": "PDF айналдыруды қосу үшін түртіңіз",
+        "exitScroll": "PDF айналдырудан шығу"
+    },
+    "docViewer": {
+        "loadErrorTitle": "Құжатты жүктеу қатесі",
+        "loadErrorBody": "Құжатты жүктеу мүмкін болмады. Бетті жаңартып көріңіз, мәселе қайталанса, қолдау қызметіне хабарласыңыз.",
+        "processingTitle": "Құжат өңделуде",
+        "processingBody": "Мазмұн ыңғайлы көру үшін түрлендірілуде...",
+        "noContentTitle": "Мазмұн жоқ",
+        "noContentBody": "Құжат бос сияқты немесе оны өңдеу мүмкін болмады."
+    },
+    "presentation": {
+        "loadingViewer": "Презентацияны көру құралы жүктелуде...",
+        "notAvailableTitle": "Презентация қолжетімді емес",
+        "notAvailableBody": "Презентация мазмұнын қазір жүктеу мүмкін болмады.",
+        "sessionPausedTitle": "Сеанс кідіртілді",
+        "sessionPausedBody": "Оқу кезінде зейініңізді сақтаңыз. Сеансыңыз автоматты түрде жалғасады."
+    },
+    "assessmentSlide": {
+        "eyebrow": "Бағалау",
+        "loading": "Бағалау жүктелуде…",
+        "start": "Бағалауды бастау",
+        "resume": "Бағалауды жалғастыру",
+        "reattempt": "Қайта тапсыру",
+        "submitted": "Жіберілді",
+        "notAvailable": "Қолжетімді емес",
+        "couldNotStart": "Бағалауды бастау мүмкін болмады. Қайталап көріңіз.",
+        "couldNotOpenEvaluated": "Тексерілген нұсқаны ашу мүмкін болмады.",
+        "noAssessmentLinked": "Бұл слайдқа бағалау байланыстырылмаған.",
+        "couldNotLoadDetails": "Бағалау мәліметтерін жүктеу мүмкін болмады. Бұл бағалауға әзірге қолжетімділігіңіз болмауы мүмкін.",
+        "durationLabel": "Ұзақтығы",
+        "sectionsLabel": "Бөлімдер",
+        "totalMarksLabel": "Жалпы балл",
+        "youHaveSubmitted": "Сіз бұл бағалауды жібердіңіз.",
+        "resultsNotShown": "Бұл бағалаудың нәтижелері көрсетілмейді.",
+        "marks": "балл",
+        "resultAvailable": "Нәтижеңіз дайын — толығырақ білу үшін есепті ашыңыз.",
+        "evaluatorRemark": "Тексерушінің пікірі",
+        "opening": "Ашылуда…",
+        "viewEvaluatedCopy": "Тексерілген нұсқаны көру",
+        "beingEvaluated": "Жұмысыңыз тексеріліп жатыр. Нәтижелер жарияланған соң көрінеді.",
+        "attemptInProgress": "Аяқталмаған әрекетіңіз бар. Тоқтаған жерден жалғастырыңыз.",
+        "viewReport": "Есепті көру",
+        "evaluatedCopyTitle": "Тексерілген нұсқа",
+        "lockedBadge": "Құлыпталған",
+        "notOpenYet": "Әлі ашылмаған",
+        "closed": "Жабық",
+        "availabilityLabel": "Қолжетімділік",
+        "opensLabel": "Ашылады",
+        "closesLabel": "Жабылады",
+        "closedLabel": "Жабылды",
+        "anytime": "Кез келген уақытта",
+        "lockedUntilTitle": "Бұл бағалау әлі ашылған жоқ.",
+        "lockedUntilBody": "Ашылу уақыты: {{datetime}}. Басталған соң оны осы жерден аша аласыз.",
+        "lockedUntilBodyNoDate": "Бағалау басталған кезде ашылады.",
+        "opensIn": "{{countdown}} кейін ашылады",
+        "closedTitle": "Бұл бағалау жабық.",
+        "closedBody": "Жабылған уақыты: {{datetime}}. Енді оны тапсыру мүмкін емес.",
+        "closedBodyNoDate": "Енді оны тапсыру мүмкін емес."
+    },
+    "splitScreen": {
+        "noEmbeddedContent": "Ендірілген мазмұн жоқ",
+        "unsupportedEmbeddedType": "Ендірілген түрге қолдау көрсетілмейді",
+        "videoNotAvailable": "Бейне файл қолжетімді емес",
+        "failedToLoadVideo": "Бейнені жүктеу мүмкін болмады",
+        "loadingVideo": "Бейне жүктелуде...",
+        "layoutSplitScreen": "Орналасу: бөлінген экран",
+        "left": "Сол жақ: {{content}}",
+        "rightVideo": "Оң жақ: бейне",
+        "rightHtmlVideo": "Оң жақ: HTML бейне"
+    },
+    "documentQuiz": {
+        "documentTab": "Құжат",
+        "questionsTab": "Сұрақтар",
+        "resize": "Құжат пен сұрақтар өлшемін өзгерту",
+        "loading": "Құжат жүктелуде…",
+        "loadFailed": "Құжатты жүктеу мүмкін болмады. Сұрақтарға бәрібір жауап бере аласыз."
+    },
+    "liveClass": {
+        "waitingRoom": "Күту бөлмесі",
+        "classHasEnded": "Бұл сабақ аяқталды",
+        "failedToMarkAttendance": "Қатысуды белгілеу мүмкін болмады",
+        "errorLoadingSession": "Сабақ мәліметтерін жүктеу қатесі: {{message}}",
+        "sessionNotFound": "Сабақ мәліметтері табылмады.",
+        "metaDescription": "Тікелей және алдағы сабақтар",
+        "getReady": "Дайындалыңыз! Сабақтың басталуына қалды:",
+        "sessionThumbnailAlt": "Сабақтың нобайы",
+        "failedToJoinMeeting": "Кездесуге қосылу мүмкін болмады. Қайталап көріңіз.",
+        "noAccessToSession": "Бұл сабаққа қолжетімділігіңіз жоқ. Тіркелгеніңізге және жүйеге кіргеніңізге көз жеткізіңіз.",
+        "meetBeingSetUp": "Бұл Google Meet әлі бапталып жатыр. Сәлден кейін қайталап көріңіз.",
+        "meetReady": "Тікелей сабақ дайын",
+        "meetClickToJoin": "Google Meet-ке жаңа қойындыда қосылу үшін төменде басыңыз.",
+        "meetTapToJoin": "Google Meet-ке қосылу үшін төменде түртіңіз.",
+        "joinGoogleMeet": "Google Meet-ке қосылу",
+        "zohoClickToJoin": "Тікелей сабаққа жаңа қойындыда қосылу үшін төменде басыңыз.",
+        "joinMeeting": "Кездесуге қосылу",
+        "zoomRecordingTitle": "Zoom жазбасы",
+        "availableUntil": "{{date}} дейін қолжетімді",
+        "noMeetingUrl": "Кездесу сілтемесі жоқ. Қолдау қызметіне хабарласыңыз."
+    },
+    "protection": {
+        "contentHidden": "Мазмұн жасырылды",
+        "closeDevTools": "Бұл слайдты көруді жалғастыру үшін әзірлеуші құралдарын жабыңыз."
+    },
+    "mermaid": {
+        "clickToExpand": "Үлкейту үшін басыңыз",
+        "scrollForMore": "Толық диаграмманы көру үшін төмен айналдырыңыз"
+    },
+    "excalidraw": {
+        "loading": "Диаграмма жүктелуде...",
+        "unableToLoad": "Диаграмманы жүктеу мүмкін емес",
+        "contentCouldNotLoad": "Диаграмма мазмұнын жүктеу мүмкін болмады",
+        "centerTitle": "Диаграмма мазмұнын ортаға келтіру",
+        "center": "Ортаға"
+    },
+    "feedback": {
+        "heading": "Пікіріңіз біз үшін маңызды",
+        "subheading": "Курс бойынша тәжірибеңіз туралы пікір қалдыруға уақыт бөлгеніңіз үшін рақмет!",
+        "overallRating": "Жалпы баға",
+        "overallRatingAria": "Жалпы баға",
+        "starCount_one": "{{count}} жұлдыз",
+        "starCount_other": "{{count}} жұлдыз",
+        "shareYourThoughts": "Ойыңызбен бөлісіңіз",
+        "commentsPlaceholder": "Тәжірибеңіз туралы білгіміз келеді! Сізге не ұнады? Нені жақсартуға болады?",
+        "submitting": "Жіберілуде...",
+        "submit": "Пікір жіберу",
+        "missingInfoTitle": "Ақпарат жетіспейді",
+        "missingInstituteOrCourse": "Институт ID немесе курс ID жоқ.",
+        "errorTitle": "Қате",
+        "courseNotLinked": "Курс ешбір сессияға байланыстырылмаған.",
+        "oopsTitle": "Әттең!",
+        "unableToFetchSession": "Сессия деректерін алу мүмкін емес",
+        "userIdMissing": "Пайдаланушы ID жоқ",
+        "cannotSubmit": "Пікірді жіберу мүмкін емес — пайдаланушы немесе сессия ID жоқ.",
+        "incompleteTitle": "Толық емес",
+        "selectRating": "Бағаны таңдаңыз.",
+        "thankYouTitle": "Рақмет!",
+        "thankYouText": "Ойыңызбен бөліскеніңізге рақмет — бұл біз үшін өте маңызды!",
+        "somethingWentWrong": "Бірдеңе дұрыс болмады. Қайталап көріңіз."
+    },
+    "doubts": {
+        "title": "Сұрақтарды шешу",
+        "videoTimestampSupport": "Бейнедегі уақыт белгісі бойынша көмек",
+        "generalSupport": "Жалпы көмек",
+        "errorFetching": "Сұрақтарды алу қатесі",
+        "tabAll": "Барлық сұрақтар",
+        "tabAllShort": "Барлығы",
+        "tabResolved": "Шешілген",
+        "tabResolvedShort": "Дайын",
+        "tabPending": "Күтілуде",
+        "tabPendingShort": "Күту",
+        "askADoubt": "Сұрақ қою",
+        "emptyResolvedTitle": "Шешілген сұрақтар жоқ",
+        "emptyResolvedSubtitle": "Шешілді деп белгілеген сұрақтарыңыз осында пайда болады",
+        "emptyPendingTitle": "Күтіп тұрған сұрақтар жоқ",
+        "emptyPendingSubtitle": "Барлық сұрағыңыз шешілді!",
+        "emptyAllTitle": "Әзірге сұрақтар жоқ",
+        "emptyAllSubtitle": "Оқуды бастау үшін алғашқы сұрағыңызды қойыңыз",
+        "loadingMore": "Тағы сұрақтар жүктелуде...",
+        "errorAdding": "Сұрақты қосу қатесі",
+        "errorDeleting": "Сұрақты жою қатесі",
+        "errorResolving": "Сұрақты шешу қатесі",
+        "delete": "Жою",
+        "cancel": "Бас тарту",
+        "deleteDialogTitle": "Сұрақты жою",
+        "deleteDialogDescription": "Бұл сұрақты жойғыңыз келетініне сенімдісіз бе? Бұл әрекетті қайтару мүмкін емес.",
+        "markAsResolved": "Шешілді деп белгілеу",
+        "statusResolved": "Шешілді",
+        "statusPending": "Күтілуде",
+        "teacherAnswered": "Мұғалім жауап берді",
+        "timestampLabel": "Уақыт белгісі",
+        "pageLabel": "Бет",
+        "pageNumber": "{{page}}-бет",
+        "replies": "Жауаптар",
+        "roleYou": "Сіз",
+        "roleTeacher": "Мұғалім",
+        "roleUser": "Пайдаланушы",
+        "onThisSlide": "Осы слайдта",
+        "close": "Жабу",
+        "retry": "Қайталау",
+        "statusAnswered": "Жауап берілді",
+        "statusAwaiting": "Жауап күтілуде",
+        "composerPlaceholder": "Сұрағыңызды сипаттаңыз...",
+        "post": "Жариялау",
+        "posting": "Жариялануда...",
+        "discard": "Бас тарту",
+        "markResolvedAction": "Шешілді деп белгілеу",
+        "reopen": "Қайта ашу",
+        "jumpTo": "Өту: {{position}}",
+        "editPosition": "Өзгерту",
+        "setTimestampTitle": "Уақыт белгісін орнату",
+        "setPageTitle": "Бетті орнату",
+        "useCurrentPosition": "Ағымдағы орынды пайдалану",
+        "useCurrentPage": "Ағымдағы бетті пайдалану",
+        "apply": "Қолдану",
+        "hours": "Сағат",
+        "minutes": "Минут",
+        "seconds": "Секунд",
+        "pagePlaceholder": "Бет нөмірі",
+        "totalPages": "Бұл құжатта {{count}} бет бар",
+        "videoLength": "Бейне ұзақтығы {{time}}",
+        "errorTimeRange": "{{max}} дейінгі уақытты енгізіңіз",
+        "errorPageRange": "1 мен {{max}} аралығындағы бетті енгізіңіз",
+        "loadError": "Сұрақтарыңызды жүктей алмадық.",
+        "emptyAllCta": "Сұрақ қою"
+    },
+    "modules": {
+        "emptyState": "{{modules}}: әзірге ештеңе қосылмаған."
+    },
+    "chapters": {
+        "emptyState": "{{chapters}}: әзірге ештеңе қосылмаған."
+    },
+    "slideStatus": {
+        "notStartedLabel": "Басталмаған",
+        "notStartedDescription": "Оқуды бастау",
+        "inProgressLabel": "Орындалуда",
+        "inProgressDescription": "{{percent}}% орындалды",
+        "doneLabel": "Дайын",
+        "doneDescription": "Аяқталды",
+        "unknownLabel": "Белгісіз",
+        "unknownDescription": "Күйі белгісіз"
+    },
+    "discussion": {
+        "eyebrow": "Талқылау",
+        "you": "Сіз",
+        "anonymousClassmate": "Анонимді сыныптас",
+        "teacher": "Мұғалім",
+        "postedAnonymously": "анонимді жариялады",
+        "edited": "өңделген",
+        "justNow": "жаңа ғана",
+        "pinned": "Мұғаліміңіз бекіткен",
+        "status": {
+            "pending": "Мұғаліміңіздің мақұлдауын күтуде",
+            "hidden": "Мұғаліміңіз жасырған"
+        },
+        "reactions": {
+            "HEART": "Ұнады",
+            "HUG": "Құшақтаймын",
+            "THANKS": "Рақмет",
+            "INSIGHT": "Мазмұнды",
+            "RELATE": "Маған таныс",
+            "STRENGTH": "Қолыңыздан келеді",
+            "add": "Реакция",
+            "addAria": "Реакция қосу",
+            "chipAria": "{{label}}, {{count}}"
+        },
+        "menu": {
+            "more": "Басқа опциялар",
+            "edit": "Өңдеу",
+            "delete": "Жою",
+            "report": "Шағымдану",
+            "reported": "Шағым жіберілді"
+        },
+        "delete": {
+            "titleResponse": "Жауабыңызды жою керек пе?",
+            "titleComment": "Пікіріңізді жою керек пе?",
+            "body": "Ол барлығы үшін жойылады. Мұны қайтару мүмкін емес.",
+            "cancel": "Қалдыру",
+            "confirm": "Жою"
+        },
+        "report": {
+            "title": "Бұл жазбаға шағымдану",
+            "body": "Мұғаліміңіз қарап шығады. Жазба авторы кім шағымданғанын білмейді.",
+            "reasonLabel": "Мұғалімге не дұрыс емес екенін айтыңыз (міндетті емес)",
+            "cancel": "Бас тарту",
+            "submit": "Шағымдану"
+        },
+        "edit": {
+            "label": "Жазбаңызды өңдеу",
+            "save": "Сақтау",
+            "approvalNote": "Басқалар көрмес бұрын мұғаліміңіз өзгерісті тексереді."
+        },
+        "reply": {
+            "action": "Жауап беру",
+            "label": "Жауап алушы: {{name}}",
+            "placeholder": "Жылы жауап жазыңыз…",
+            "placeholderOwn": "Жауабыңызды толықтырыңыз немесе мұғалімге жауап беріңіз…",
+            "submit": "Жауап беру"
+        },
+        "comments": {
+            "showMore_one": "Тағы {{count}} жауапты көрсету",
+            "showMore_other": "Тағы {{count}} жауапты көрсету"
+        },
+        "composer": {
+            "label": "Сіздің жауабыңыз",
+            "placeholder": "Асықпаңыз. Өзіңізге ыңғайлы көлемде бөлісіңіз.",
+            "submit": "Бөлісу",
+            "addAnother": "Тағы бір оймен бөлісу",
+            "cancel": "Бас тарту",
+            "anonymous": "Анонимді жариялау",
+            "anonymousHint": "Сыныптастар атыңызды көрмейді. Мұғаліміңіз көреді.",
+            "charactersLeft_one": "{{formatted}} таңба қалды",
+            "charactersLeft_other": "{{formatted}} таңба қалды"
+        },
+        "audience": {
+            "OPEN": "Жауабыңызды сыныптастарыңыз бен мұғаліміңіз көреді",
+            "AFTER_REPLY": "Өз жауабыңызбен бөліскеннен кейін сыныптастардың жауаптарын көресіз",
+            "PRIVATE": "Жауабыңызды тек мұғаліміңіз көреді",
+            "approval": "Басқалар көрмес бұрын мұғаліміңіз тексереді"
+        },
+        "visibility": {
+            "OPEN": "Сыныбыңызбен бөлісіледі",
+            "AFTER_REPLY": "Жауаптар сіз бөліскеннен кейін ашылады",
+            "PRIVATE": "Тек сіз бен мұғаліміңіз арасында"
+        },
+        "closed": {
+            "title": "Бұл талқылау жабық",
+            "body": "Жауаптарды осы жерден әлі де оқи аласыз."
+        },
+        "careNoteLabel": "Мұғаліміңізден ескертпе",
+        "sections": {
+            "yours_one": "Сіздің жауабыңыз",
+            "yours_other": "Сіздің жауаптарыңыз",
+            "class": "Сыныбыңыздан",
+            "teacher": "Мұғаліміңізден"
+        },
+        "gate": {
+            "title_one": "{{formatted}} сыныптас бөлісті",
+            "title_other": "{{formatted}} сыныптас бөлісті",
+            "body": "Олардыкін көру үшін өзіңіздікімен бөлісіңіз.",
+            "noneTitle": "Әзірге ешкім бөліскен жоқ",
+            "noneBody": "Өз жауабыңызбен бөлісіңіз, сыныптастардың жауаптары түскен сайын көресіз."
+        },
+        "private": {
+            "title": "Жауабыңыз тек сіз бен мұғаліміңіз арасында қалады",
+            "body": "Сыныптастар жеке жауаптарды көрмейді. Мұғаліміңіз сізге осында жауап жазуы мүмкін."
+        },
+        "empty": {
+            "title": "Бірінші болып бөлісіңіз",
+            "body": "Сыныбыңыздың жауаптары осында пайда болады.",
+            "afterMineTitle": "Бөліскеніңізге рақмет",
+            "afterMineBody": "Сыныптастар әлі бөліскен жоқ. Олардың жауаптары осында пайда болады."
+        },
+        "participants_one": "{{formatted}} адам бөлісті",
+        "participants_other": "{{formatted}} адам бөлісті",
+        "loadError": "Бұл талқылауды жүктеу мүмкін болмады",
+        "errors": {
+            "generic": "Бірдеңе дұрыс болмады. Қайталап көріңіз."
+        },
+        "toast": {
+            "shared": "Бөліскеніңізге рақмет",
+            "sentForReview": "Мұғаліміңізге тексеруге жіберілді",
+            "reported": "Мұғаліміңізге хабарлағаныңызға рақмет"
+        }
+    },
+    "aiSession": {
+        "unavailable": "Бұл сессия қазір қолжетімді емес.",
+        "loadFailed": "Бұл сессияны жүктеу мүмкін болмады",
+        "description": {
+            "teach": "Мұғаліміңіз мұны қадам-қадаммен түсіндіріп, барысында сізді тексеріп отырады.",
+            "quiz": "Сұрақтарға өз сөзіңізбен дауыстап жауап беріңіз.",
+            "interview": "Жаттығу сұхбаты. Нақты сұхбаттағыдай жауап беріңіз.",
+            "roleplay": "Сөйлесу жаттығуы. Көріністі жалғастыру үшін сөйлеңіз.",
+            "explain": "Тақырыпты сіз түсіндіресіз; мұғаліміңіз қалып кеткен тұстарды сұрайды."
+        },
+        "minutes_one": "Шамамен {{count}} минут",
+        "minutes_other": "Шамамен {{count}} минут",
+        "attemptsLeft": "{{max}} әрекеттің {{left}} қалды",
+        "attemptsUnlimited": "Әрекет саны шектеусіз",
+        "passMark": "Өту балы {{mark}}%",
+        "bestScore": "Үздік нәтиже",
+        "passed": "Өтті",
+        "start": "Бастау",
+        "typeInstead": "Оның орнына теру",
+        "noAttempts": "Әрекет қалмады",
+        "preparing": "Мұғаліміңіз бұл сессияны дайындап жатыр. Бір минуттан кейін қайта кіріп көріңіз.",
+        "micBlocked": "Микрофоныңызды пайдалана алмадық. Браузердің мекенжай жолағында рұқсат беріңіз немесе жауапты теріп жазыңыз.",
+        "stat": {
+            "time": "Уақыт",
+            "minutes_one": "{{count}} минут",
+            "minutes_other": "{{count}} минут",
+            "attempts": "Әрекеттер",
+            "unlimited": "Шектеусіз",
+            "left": "{{max}} ішінен {{left}} қалды",
+            "passMark": "Өту балы",
+            "steps": "Қадамдар"
+        },
+        "how": {
+            "heading": "Бұл қалай жұмыс істейді",
+            "listen": {
+                "teach": "Мұғаліміңіз тақтада бір уақытта бір ойды түсіндіреді.",
+                "quiz": "Мұғаліміңіз сұрақтарды бір-бірлеп қояды.",
+                "interview": "Сұхбат алушы нақты сұхбаттағыдай сұрақтарды бір-бірлеп қояды.",
+                "roleplay": "Мұғаліміңіз көріністегі екінші кейіпкерді ойнап, бірінші болып сөйлейді.",
+                "explain": "Мұғаліміңіз тақырыптың сіз түсіндіретін бөлігін атайды."
+            },
+            "speak": "Сіз дауыстап жауап бересіз. «Жауап беру» түймесін түртіп, сөйлеңіз, кідірген кезде жауап жіберіледі.",
+            "type": "Жауабыңызды теріп, жібересіз.",
+            "resultScored": "Соңында балыңызды және нені жақсарту керегін көресіз.",
+            "resultPractice": "Соңында қалай орындағаныңызды көресіз. Бұл жаттығу, сондықтан өту балы жоқ."
+        },
+        "teacher": {
+            "label": "Сіздің мұғаліміңіз",
+            "fallback": "Сіздің AI мұғаліміңіз",
+            "animated": "Экранда, сізбен сөйлеседі",
+            "voice": "Сізбен дауыс арқылы сөйлеседі",
+            "text": "Сізбен жазбаша сөйлеседі",
+            "language": "Тілі: {{language}}",
+            "steps": {
+                "questions_one": "{{count}} сұрақ",
+                "questions_other": "{{count}} сұрақ",
+                "turns_one": "Әңгімеде {{count}} кезек",
+                "turns_other": "Әңгімеде {{count}} кезек",
+                "parts_one": "{{count}} бөлік",
+                "parts_other": "{{count}} бөлік"
+            },
+            "camera": "Зейін көрсеткішіңізді көрсете алады (камера, міндетті емес)"
+        },
+        "result": {
+            "best": "Сіздің үздік нәтижеңіз",
+            "toPass": "Өту балы {{mark}}%",
+            "attemptsUsed_one": "Әзірге {{count}} әрекет",
+            "attemptsUsed_other": "Әзірге {{count}} әрекет",
+            "noneTitle": "Әзірге әрекет жоқ",
+            "noneScored": "Алғашқы әрекеттен кейін балыңыз осында көрінеді.",
+            "nonePractice": "Алғашқы талпыныстан кейін нәтижеңіз осында көрінеді."
+        },
+        "startAgain": "Қайталап көру",
+        "micNote": "Тыныш жер табыңыз. Браузер микрофонды пайдалануға рұқсат сұрайды."
+    },
+    "activity": {
+        "unavailable": "Бұл белсенділік әлі дайын емес.",
+        "loading": "Жүктелуде…",
+        "loadFailed": "Жүктеу мүмкін болмады. Байланысты тексеріп, қайталап көріңіз.",
+        "poll": {
+            "label": "Сауалнама",
+            "pick": "Біреуін таңдаңыз. Дұрыс жауап жоқ.",
+            "voteFailed": "Дауысыңыз өтпеді. Қайталап көріңіз.",
+            "votes_one": "Сыныбыңыздан {{count}} дауыс",
+            "votes_other": "Сыныбыңыздан {{count}} дауыс",
+            "thanksHidden": "Дауыс бергеніңізге рақмет. Нәтижелерді мұғаліміңіз көреді.",
+            "canChange": "Дауысыңызды өзгерте аласыз."
+        },
+        "game": {
+            "label": "Ойынды ойнаңыз. Үздік нәтижеңіз сақталады.",
+            "best": "Үздік: {{best}}",
+            "bestOf": "Үздік: {{best}} / {{max}}",
+            "scored": "Сіз {{score}} ұпай жинадыңыз.",
+            "saving": "Нәтижеңіз сақталуда…",
+            "saveFailed": "Нәтижеңізді сақтау мүмкін болмады. Қайталау үшін тағы ойнаңыз."
+        }
+    },
+    "slideEngagement": {
+        "toEarn": "Белсенділік · {{points}} ұпай алу үшін аяқтаңыз",
+        "earned": "Осы белсенділік үшін {{points}} ұпай алдыңыз",
+        "markDone": "Орындалды деп белгілеу",
+        "markFailed": "Орындалды деп белгілеу мүмкін болмады. Қайталап көріңіз.",
+        "toastEarned": "+{{points}} ұпай! Белсенділік аяқталды"
+    }
+}

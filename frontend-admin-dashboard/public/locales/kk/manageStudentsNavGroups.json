@@ -1,0 +1,27 @@
+{
+    "sections": {
+        "overview": "Шолу",
+        "courses": "Курстар",
+        "learningProgress": "Үлгерім",
+        "testRecord": "Тесттер",
+        "paymentHistory": "Төлемдер тарихы",
+        "enrollDeroll": "Тіркеу / Шығару",
+        "membership": "Мүшелік",
+        "lead": "Лид профилі",
+        "enquiry": "Сұраныс",
+        "application": "Өтініш",
+        "notifications": "Байланыс",
+        "portalAccess": "Порталға кіру",
+        "userTagging": "Пайдаланушы тегтері",
+        "badges": "Төсбелгілер",
+        "files": "Файлдар",
+        "parent": "Қамқоршы",
+        "onboarding": "Бейімдеу",
+        "subOrg": "Ішкі ұйым",
+        "reports": "Есептер",
+        "fullHistory": "Толық тарих",
+        "workflows": "Жұмыс процестері",
+        "liveSession": "Тікелей сабақтар",
+        "academicActivity": "Оқу белсенділігі"
+    }
+}

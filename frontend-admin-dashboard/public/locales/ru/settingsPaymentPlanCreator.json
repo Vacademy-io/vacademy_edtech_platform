@@ -1,0 +1,10 @@
+{
+    "dialog": {
+        "editTitle": "Изменить тарифный план",
+        "createTitle": "Создать тарифный план"
+    },
+    "step2": {
+        "planCurrencyLabel": "Валюта тарифа",
+        "defaultCurrencyHint": "По умолчанию: {{currency}} ({{symbol}})"
+    }
+}

@@ -1,0 +1,10 @@
+{
+    "free": "Бесплатно",
+    "planStatus": "Статус тарифа",
+    "planLabel": "Тариф {{plan}}",
+    "awaitingAdmin": "Ожидает администратора",
+    "noPlan": "Нет тарифа",
+    "totalLearners": "Всего учащихся",
+    "totalSeats": "Всего мест",
+    "adminOutstanding": "Долг администратора"
+}

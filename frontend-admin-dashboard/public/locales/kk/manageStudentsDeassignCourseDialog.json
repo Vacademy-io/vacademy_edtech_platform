@@ -1,0 +1,84 @@
+{
+    "dialogTitle": "{{term}} ішінен алып тастау",
+    "config": {
+        "removePrompt": "<strong>{{name}}</strong> таңдалған курстардан алып тастау.",
+        "noCourses": "Ажыратылатын курстар жоқ",
+        "unnamedCourse": "Атаусыз курс",
+        "removalMode": "Алып тастау режимі",
+        "softCancel": {
+            "label": "Жұмсақ бас тарту",
+            "description": "— Қолжетімділік жоспар мерзімі аяқталғанша сақталады. Күйі → CANCELED"
+        },
+        "lastAccessDate": {
+            "label": "Соңғы қолжетімділік күні",
+            "ariaLabel": "Соңғы қолжетімділік күні",
+            "pickAriaLabel": "Соңғы қолжетімділік күнін күнтізбеден таңдау",
+            "hintSelected": "Қолжетімділік таңдалған күні аяқталады.",
+            "hintDefaultWithDate": "Қолжетімділікті жоспардың өз мерзімі аяқталғанша сақтау үшін бос қалдырыңыз — {{date}}.",
+            "hintDefaultNoDate": "Қолжетімділікті жоспардың өз мерзімі аяқталғанша сақтау үшін бос қалдырыңыз.",
+            "reset": "Жоспар мерзіміне қайтару"
+        },
+        "hardTerminate": {
+            "label": "Біржола тоқтату",
+            "description": "— Қолжетімділік дереу жойылады. Күйі → TERMINATED",
+            "cannotUndo": "⚠ Болдырмау мүмкін емес"
+        },
+        "reason": {
+            "label": "Тоқтату себебі",
+            "optional": "(міндетті емес)",
+            "placeholder": "Бұл білім алушының оқуы неліктен тоқтатылып жатыр?"
+        },
+        "deletePaymentHistory": {
+            "label": "Төлем тарихын да жою",
+            "description": "Осы курстың төлемдерін, бөліп төлеулерін, шот-фактураларын және төлем жоспарын біржола жояды, сондықтан олар Төлем тарихында, Төлемдерді басқаруда немесе есептерде көрсетілмейді. Онлайн (шлюз арқылы) төлемдерді жою мүмкін емес.",
+            "warning": "Өткен есептердегі жиналған сомалар азаяды. Мұны болдырмау мүмкін емес."
+        },
+        "notifyLearners": "Білім алушыға алып тастау туралы хабарлау"
+    },
+    "preview": {
+        "title": "Алдын ала қарау — сынақ іске қосу нәтижелері",
+        "reason": "Себебі:",
+        "willBeRemoved_one": "{{count}} алып тасталады",
+        "willBeRemoved_other": "{{count}} алып тасталады",
+        "skipped_one": "{{count}} өткізіп жіберілді",
+        "skipped_other": "{{count}} өткізіп жіберілді",
+        "failed_one": "{{count}} сәтсіз",
+        "failed_other": "{{count}} сәтсіз",
+        "tableHeaders": {
+            "course": "Курс",
+            "action": "Әрекет",
+            "status": "Күйі"
+        }
+    },
+    "results": {
+        "title": "Ажырату аяқталды",
+        "removed_one": "{{count}} алып тасталды",
+        "removed_other": "{{count}} алып тасталды",
+        "skipped_one": "{{count}} өткізіп жіберілді",
+        "skipped_other": "{{count}} өткізіп жіберілді",
+        "failed_one": "{{count}} сәтсіз",
+        "failed_other": "{{count}} сәтсіз",
+        "tableHeaders": {
+            "course": "Курс",
+            "status": "Күйі",
+            "message": "Хабарлама"
+        }
+    },
+    "footer": {
+        "cancel": "Бас тарту",
+        "loading": "Жүктелуде...",
+        "previewButton_one": "Алдын ала қарау ({{count}} курс)",
+        "previewButton_other": "Алдын ала қарау ({{count}} курс)",
+        "back": "← Артқа",
+        "removing": "Алып тасталуда...",
+        "confirmRemoval": "✓ Алып тастауды растау",
+        "done": "Дайын"
+    },
+    "toasts": {
+        "previewFailed": "Алдын ала қарау сәтсіз аяқталды",
+        "deassignFailed": "Ажырату сәтсіз аяқталды",
+        "deassignSuccess_one": "{{count}} курс сәтті ажыратылды!",
+        "deassignSuccess_other": "{{count}} курс сәтті ажыратылды!",
+        "deassignPartial": "{{successful}} алып тасталды, {{failed}} сәтсіз."
+    }
+}

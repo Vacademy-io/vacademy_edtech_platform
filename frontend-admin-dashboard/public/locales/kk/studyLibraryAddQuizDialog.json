@@ -1,0 +1,32 @@
+{
+    "quizTitle": "{{number}}-викторина",
+    "quizQuestionVariantTitle": "Викторина сұрағы",
+    "sections": {
+        "quickAccess": "Жылдам қол жеткізу",
+        "writingSkills": "Жазу дағдылары",
+        "readingSkills": "Оқу дағдылары"
+    },
+    "questionTypes": {
+        "mcqSingle": "MCQ (бір дұрыс жауап)",
+        "mcqMultiple": "MCQ (бірнеше дұрыс жауап)",
+        "numerical": "Сандық",
+        "trueFalse": "Дұрыс / Бұрыс",
+        "longAnswer": "Толық жауап",
+        "singleWord": "Бір сөз",
+        "comprehensionMcqSingle": "Мәтінді түсіну MCQ (бір дұрыс жауап)",
+        "comprehensionMcqMultiple": "Мәтінді түсіну MCQ (бірнеше дұрыс жауап)",
+        "comprehensionNumeric": "Мәтінді түсіну: сандық"
+    },
+    "errors": {
+        "noQuestions": "Викторина құру үшін сұрақтар берілмеген.",
+        "addFailed": "Викторинаны қосу сәтсіз аяқталды",
+        "addAtLeastOneQuestion": "Викторинаны құрмас бұрын кемінде бір сұрақ қосыңыз.",
+        "questionNameRequired": "Барлық сұрақтардың атауы болуы керек.",
+        "slideCreationFailed": "Викторина слайдын құру сәтсіз аяқталды."
+    },
+    "toasts": {
+        "quizAdded": "Викторина сәтті қосылды!",
+        "quizCreated": "Викторина сәтті құрылды!",
+        "previewUpdateIssue": "Викторина құрылды, бірақ алдын ала көріністі жаңартуда қате шықты. Бетті жаңартыңыз."
+    }
+}

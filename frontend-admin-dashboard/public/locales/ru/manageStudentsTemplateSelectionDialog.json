@@ -1,0 +1,36 @@
+{
+    "dialog": {
+        "heading": "Выберите существующий шаблон или создайте новый для письма",
+        "cancel": "Отмена"
+    },
+    "search": {
+        "placeholder": "Поиск шаблонов..."
+    },
+    "actions": {
+        "createNewTemplate": "Создать новый шаблон"
+    },
+    "loading": {
+        "templates": "Загрузка шаблонов..."
+    },
+    "empty": {
+        "noSearchResults": "Нет шаблонов, соответствующих запросу.",
+        "noTemplates": "Шаблоны писем не найдены.",
+        "getStarted": "Создайте первый шаблон, чтобы начать."
+    },
+    "table": {
+        "templateName": "Название шаблона",
+        "subject": "Тема",
+        "contentPreview": "Предпросмотр содержимого",
+        "noSubject": "Без темы",
+        "noContent": "Нет содержимого"
+    },
+    "pagination": {
+        "showingRange": "Показаны шаблоны {{start}}–{{end}} из {{total}}",
+        "rowsPerPage": "Строк на странице:",
+        "pageOf": "Страница {{current}} из {{total}}"
+    },
+    "errors": {
+        "loadTemplatesFailed": "Не удалось загрузить шаблоны писем",
+        "loadTemplateContentFailed": "Не удалось загрузить содержимое шаблона. Используется кэшированная версия."
+    }
+}

@@ -1,0 +1,71 @@
+{
+    "sheet": {
+        "title": "Әзірлеуші аудиті",
+        "internalBadge": "ішкі",
+        "pipelineBadge": "конвейер {{version}}",
+        "targetBadge": "мақсат: {{stage}}",
+        "copyAuditButton": "Толық аудитті JSON ретінде көшіру",
+        "copySuccess": "Аудит JSON алмасу буферіне көшірілді",
+        "copyError": "Көшіру сәтсіз аяқталды"
+    },
+    "section": {
+        "configuration": "Конфигурация",
+        "routingDecisions": "Бағыттау шешімдері",
+        "modelsAndCosts": "Модельдер мен шығындар",
+        "pipelinePath": "Конвейер жолы",
+        "perShotLedger": "Кадрлар бойынша журнал ({{count}})",
+        "artifactsAndCurl": "Артефактілер және curl",
+        "rawJson": "Өңделмеген JSON"
+    },
+    "routing": {
+        "noSnapshot": "Ниетті бағыттау суреті сақталмаған (ескі бейне).",
+        "none": "жоқ"
+    },
+    "models": {
+        "aiVideoHeading": "ЖИ бейнесі (Veo)"
+    },
+    "pipelinePath": {
+        "shotIndex": "кадр {{index}}",
+        "shotCount_one": "({{count}} кадр)",
+        "shotCount_other": "({{count}} кадр)"
+    },
+    "synthesizedPath": {
+        "noLiveLog": "Бұл іске қосу үшін тікелей оқиғалар журналы жоқ (тарихтан жүктелген). Жол сақталған күйден құрастырылды.",
+        "reviewModeStopped": "Тексеру режиміндегі іске қосу — {{stage}} кезеңінде тоқтады.",
+        "filmingStage_one": "Түсіру ({{count}} кадр)",
+        "filmingStage_other": "Түсіру ({{count}} кадр)"
+    },
+    "shotLedger": {
+        "empty": "Кадрлар бойынша деректер әзірге жоқ.",
+        "header": {
+            "type": "түрі",
+            "intent": "ниет",
+            "background": "фон",
+            "audio": "аудио",
+            "duration": "ұзақт.",
+            "words": "сөздер",
+            "veoCredits": "veo кр",
+            "veoRequest": "veo сұрау"
+        },
+        "audioPolicy": {
+            "intrinsic": "ішкі дыбыс",
+            "narrate": "түсіндірме"
+        }
+    },
+    "artifacts": {
+        "shotMetaCount_one": "timeline.meta.shots[] ішінде {{count}} кадр жазбасы бар",
+        "shotMetaCount_other": "timeline.meta.shots[] ішінде {{count}} кадр жазбасы бар"
+    },
+    "kvGrid": {
+        "empty": "(жоқ)"
+    },
+    "urlRow": {
+        "notPresent": "жоқ",
+        "copyLabel": "көшіру",
+        "openInNewTab": "Жаңа қойындыда ашу"
+    },
+    "copy": {
+        "copyTitle": "Көшіру: {{value}}",
+        "copyButtonTitle": "Көшіру"
+    }
+}

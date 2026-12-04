@@ -1,0 +1,45 @@
+{
+    "title": "Автоматтандыру диаграммасы",
+    "nodeCount_one": "{{count}} түйін",
+    "nodeCount_other": "{{count}} түйін",
+    "connectionCount_one": "{{count}} байланыс",
+    "connectionCount_other": "{{count}} байланыс",
+    "emptyState": {
+        "title": "Жұмыс процесінің диаграммасы жоқ",
+        "description": "Бұл жұмыс процесінде бапталған түйіндер болмауы мүмкін"
+    },
+    "tip": {
+        "label": "Кеңес:",
+        "description": "Диаграмманы жылжыту үшін басып сүйреңіз. Үлкейту/кішірейту үшін масштаб түймелерін пайдаланыңыз. Мәліметтерін көру үшін кез келген түйінді басыңыз."
+    },
+    "executions": {
+        "title": "Орындаулар",
+        "count_one": "{{count}} орындау",
+        "count_other": "{{count}} орындау"
+    },
+    "filters": {
+        "startDateTime": "Басталу күні мен уақыты",
+        "endDateTime": "Аяқталу күні мен уақыты",
+        "search": "Іздеу",
+        "reset": "Ысыру",
+        "timezoneNote": "Уақыт сұрауда GMT/UTC бойынша жіберіледі."
+    },
+    "table": {
+        "started": "Басталды",
+        "completed": "Аяқталды",
+        "status": "Күйі",
+        "idempotencyKey": "Идемпотенттілік кілті",
+        "loading": "Орындаулар жүктелуде…",
+        "loadFailed": "Орындауларды жүктеу мүмкін болмады",
+        "empty": "Таңдалған аралықта орындаулар табылмады."
+    },
+    "pagination": {
+        "pageOf": "{{total}} ішінен {{page}}-бет",
+        "previous": "Алдыңғы",
+        "next": "Келесі"
+    },
+    "nodeDetails": {
+        "description": "Сипаттама:",
+        "configuration": "Конфигурация мәліметтері:"
+    }
+}

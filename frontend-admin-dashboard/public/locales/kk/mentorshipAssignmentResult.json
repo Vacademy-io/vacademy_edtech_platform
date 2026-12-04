@@ -1,0 +1,12 @@
+{
+    "assigned_one": "Бекітілді: {{count}}",
+    "assigned_other": "Бекітілді: {{count}}",
+    "alreadyAssigned_one": "{{count}} бұрыннан бекітілген",
+    "alreadyAssigned_other": "{{count}} бұрыннан бекітілген",
+    "skipped_one": "{{count}} өткізіп жіберілді",
+    "skipped_other": "{{count}} өткізіп жіберілді",
+    "leftOutManual_one": "{{count}} қалып қойды — тәлімгер шегіне жеткен",
+    "leftOutManual_other": "{{count}} қалып қойды — тәлімгер шегіне жеткен",
+    "leftOutBulk_one": "{{count}} қалып қойды — барлық тәлімгер шегіне жеткен",
+    "leftOutBulk_other": "{{count}} қалып қойды — барлық тәлімгер шегіне жеткен"
+}

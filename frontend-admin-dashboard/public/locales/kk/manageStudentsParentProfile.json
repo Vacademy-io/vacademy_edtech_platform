@@ -1,0 +1,82 @@
+{
+    "linkForm": {
+        "cancel": "Бас тарту",
+        "linking": "Байланыстырылуда…",
+        "linkButton": "{{person}} байланыстыру"
+    },
+    "backTrail": {
+        "label": "Артқа — {{name}} қаралуда"
+    },
+    "roles": {
+        "guardian": "Қамқоршы",
+        "student": "Оқушы"
+    },
+    "fallback": {
+        "thisLearner": "осы білім алушы",
+        "thisGuardian": "осы қамқоршы"
+    },
+    "toast": {
+        "copiedToClipboard": "{{field}} алмасу буферіне көшірілді!",
+        "copyFailed": "{{field}} көшіру мүмкін болмады",
+        "guardianLinked": "Қамқоршы байланыстырылды",
+        "studentLinked": "Оқушы байланыстырылды",
+        "guardianCredentialsSentTo": "Қамқоршының тіркелгі деректері {{email}} мекенжайына жіберілді",
+        "guardianCredentialsSent": "Қамқоршының тіркелгі деректері жіберілді",
+        "guardianCredentialsNotSent": "Қамқоршының тіркелгі деректерін жіберу мүмкін болмады",
+        "guardianCredentialsSendFailed": "Қамқоршының тіркелгі деректерін жіберу сәтсіз аяқталды",
+        "linkGuardianFailedDefault": "Қамқоршыны байланыстыру мүмкін болмады."
+    },
+    "toastFields": {
+        "studentUsername": "Оқушының пайдаланушы аты",
+        "studentPassword": "Оқушының құпиясөзі",
+        "username": "Пайдаланушы аты",
+        "email": "Эл. пошта",
+        "password": "Құпиясөз"
+    },
+    "fields": {
+        "username": "Пайдаланушы аты",
+        "password": "Құпиясөз",
+        "name": "Аты",
+        "email": "Эл. пошта",
+        "mobile": "Ұялы телефон"
+    },
+    "status": {
+        "loading": "Жүктелуде…",
+        "notFound": "Табылмады",
+        "passwordNotFound": "Құпиясөз табылмады"
+    },
+    "ownLogin": {
+        "passwordHidden": "Бұл институт үшін құпиясөздердің көрінуі өшірілген — осы оқушының кіру деректерін мұнда көру үшін оны «Параметрлер → Рөлдерді көрсету» бөлімінде қосыңыз.",
+        "heading": "Осы оқушының кіру деректері"
+    },
+    "errors": {
+        "loadGuardianInfo": "Қамқоршы туралы ақпаратты жүктеу мүмкін болмады"
+    },
+    "guardianHero": {
+        "eyebrow": "Қамқоршы профилі",
+        "title": "Бұл — қамқоршының профилі",
+        "linkedToChildren_one": "{{count}} балаға байланыстырылған",
+        "linkedToChildren_other": "{{count}} балаға байланыстырылған"
+    },
+    "linkedChildren": {
+        "heading": "Байланыстырылған балалар",
+        "addChild": "Бала қосу",
+        "viewLearnerTooltip": "Осы білім алушының қамқоршысы туралы ақпаратты көру"
+    },
+    "noGuardian": {
+        "title": "Әзірге қамқоршы байланыстырылмаған",
+        "hint": "Бар қамқоршыны байланыстырыңыз немесе жаңасын осы жерден қосыңыз."
+    },
+    "linkGuardianSection": {
+        "heading": "Қамқоршыны байланыстыру",
+        "addGuardian": "Қамқоршы қосу"
+    },
+    "guardianSection": {
+        "heading": "Қамқоршы",
+        "shareCredentialsTooltip": "Қамқоршы ата-аналар порталына кіре алуы үшін осы тіркелгі деректерін эл. поштамен жіберіңіз",
+        "shareCredentials": "Тіркелгі деректерімен бөлісу",
+        "sending": "Жіберілуде…",
+        "viewProfileTooltip": "Осы қамқоршының жеке профилін көру",
+        "viewProfileLink": "Қамқоршының профилін көру →"
+    }
+}

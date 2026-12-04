@@ -1,0 +1,78 @@
+{
+    "emptyState": {
+        "title": "Әзірге өтінім кезеңдері жоқ",
+        "description": "Қабылдау жұмыс процесін анықтау үшін кезеңдер жасаңыз",
+        "addFirstStage": "Алғашқы кезеңді қосу"
+    },
+    "stageCard": {
+        "first": "Бірінші",
+        "last": "Соңғы",
+        "paymentOptionIdLabel": "Төлем нұсқасының ID-і:"
+    },
+    "toast": {
+        "qrUploadSuccess": "QR коды сәтті жүктелді",
+        "qrUploadError": "QR кодын жүктеу мүмкін болмады",
+        "stageAddedSuccess": "Өтінім кезеңі сәтті қосылды",
+        "stageAddError": "Кезеңді қосу мүмкін болмады",
+        "stageNameRequired": "Кезең атауын енгізіңіз",
+        "sequenceInvalid": "Жарамды реттік нөмірді енгізіңіз",
+        "paymentOptionRequired": "Төлем нұсқасын таңдаңыз"
+    },
+    "dialog": {
+        "heading": "Өтінім кезеңін қосу",
+        "cancel": "Бас тарту",
+        "addStage": "Кезең қосу",
+        "adding": "Қосылуда…",
+        "stageName": {
+            "label": "Кезең атауы",
+            "placeholder": "мысалы, Өтінім формасы, Төлем"
+        },
+        "stageType": {
+            "label": "Кезең түрі",
+            "placeholder": "Түрін таңдаңыз",
+            "form": "Форма",
+            "payment": "Төлем"
+        },
+        "sequence": {
+            "label": "Реті",
+            "placeholder": "1"
+        },
+        "workflowType": {
+            "label": "Жұмыс процесінің түрі",
+            "placeholder": "Жұмыс процесінің түрін таңдаңыз"
+        },
+        "lastStage": "Соңғы кезең",
+        "paymentSection": {
+            "heading": "Төлем конфигурациясы",
+            "paymentOption": {
+                "label": "Төлем нұсқасы",
+                "loading": "Төлем нұсқалары жүктелуде…",
+                "empty": "Төлем нұсқалары табылмады. Алдымен төлем параметрлерінде біреуін жасаңыз.",
+                "placeholder": "Төлем нұсқасын таңдаңыз"
+            },
+            "displayText": {
+                "label": "Көрсетілетін мәтін",
+                "placeholder": "Төлем алдында өтінім берушілерге көрсетілетін хабарлама",
+                "defaultValue": "Жалғастыру үшін өтінім алымын төлеңіз."
+            },
+            "qrCode": {
+                "label": "Төлем QR коды",
+                "previewAlt": "QR алдын ала көрінісі",
+                "uploadCta": "QR кодын жүктеу үшін басыңыз",
+                "uploadHint": "PNG, JPG, SVG — ең көбі 5 МБ",
+                "fileId": "Файл ID-і: {{fileId}}"
+            },
+            "upi": {
+                "vpaLabel": "UPI ID (VPA)",
+                "vpaPlaceholder": "мысалы, school@oksbi",
+                "payeeLabel": "Алушы аты",
+                "payeePlaceholder": "мысалы, Vacademy School"
+            }
+        }
+    },
+    "main": {
+        "title": "Өтінім параметрлері",
+        "description": "Қабылдау процесінде өтінім берушілер өтетін кезеңдерді баптаңыз",
+        "addStage": "Кезең қосу"
+    }
+}

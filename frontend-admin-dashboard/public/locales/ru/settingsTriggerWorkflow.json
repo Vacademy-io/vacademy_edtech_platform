@@ -1,0 +1,82 @@
+{
+    "dialog": {
+        "title": "Запуск сценария",
+        "descriptionPrefix": "Запускать автоматизацию для",
+        "descriptionSuffix": "при наступлении события по лиду."
+    },
+    "actionType": {
+        "label": "Что нужно сделать?",
+        "communication": {
+            "title": "Сообщение",
+            "description": "Отправить письмо или сообщение WhatsApp."
+        },
+        "payload": {
+            "title": "Передать данные в запросе",
+            "description": "Отправить данные события POST-запросом на URL."
+        }
+    },
+    "event": {
+        "label": "По какому событию запускать?",
+        "placeholder": "Выберите событие по лиду",
+        "options": {
+            "leadAssignedToCounselor": "Лид назначен консультанту",
+            "leadTatReminderBefore": "Напоминание о TAT лида (до нарушения)",
+            "leadTatOverdue": "TAT лида просрочен",
+            "followUpDue": "Наступил срок повторного контакта",
+            "followUpOverdue": "Повторный контакт просрочен",
+            "leadStatusChanged": "Статус лида изменён",
+            "leadReattempt": "Лид обратился повторно"
+        }
+    },
+    "statusGate": {
+        "label": "Когда статус меняется на",
+        "placeholder": "Любой статус",
+        "anyStatusChange": "Любое изменение статуса",
+        "hint": "Сравнивается с новым статусом лида. Выберите статус, чтобы запускать только при этом изменении, или оставьте «Любое изменение статуса»."
+    },
+    "channel": {
+        "label": "Канал",
+        "email": "Эл. почта",
+        "whatsapp": "WhatsApp"
+    },
+    "recipient": {
+        "label": "Кому отправить уведомление",
+        "counselor": "Назначенному консультанту (по умолчанию)",
+        "lead": "На контакт самого лида"
+    },
+    "template": {
+        "label": "Шаблон",
+        "createSample": "Создать пример шаблона",
+        "creatingSample": "Создание примера…",
+        "placeholder": "Выберите шаблон",
+        "emptyText": "Нет шаблонов по вашему запросу.",
+        "noneFoundEmail": "Шаблоны писем не найдены. Нажмите «Создать пример шаблона» выше, чтобы получить готовую заготовку.",
+        "noneFoundWhatsapp": "Шаблоны WhatsApp не найдены. Сначала создайте одобренный шаблон WhatsApp."
+    },
+    "payload": {
+        "label": "URL назначения",
+        "placeholder": "https://example.com/webhook",
+        "hint": "Контекст события (лид, консультант, пул и т. д.) отправляется POST-запросом в формате JSON."
+    },
+    "name": {
+        "label": "Название сценария",
+        "placeholder": "напр. Уведомить родителя о сроке повторного контакта"
+    },
+    "description": {
+        "label": "Описание",
+        "optional": "(необязательно)",
+        "placeholder": "Что делает этот сценарий?"
+    },
+    "footer": {
+        "cancel": "Отмена",
+        "creating": "Создание…",
+        "create": "Создать сценарий"
+    },
+    "toasts": {
+        "sampleCreated": "Пример шаблона «{{name}}» создан",
+        "noSampleTemplate": "Для этого события нет примера шаблона.",
+        "sampleCreateFailed": "Не удалось создать шаблон",
+        "workflowCreated": "Сценарий создан",
+        "workflowCreateFailed": "Не удалось создать сценарий"
+    }
+}

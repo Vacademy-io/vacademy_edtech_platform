@@ -1,0 +1,12 @@
+{
+    "addToCourse": "Добавить в курс",
+    "titleLabel": "Название",
+    "savingEllipsis": "Сохранение…",
+    "saveToLibraryAndAdd": "Сохранить в библиотеку и добавить",
+    "add": "Добавить",
+    "sessionFallback": "Занятие",
+    "defaultTitle": "{{label}} – Запись ({{formatted}})",
+    "defaultTitleNoDate": "{{label}} – Запись",
+    "saveRecordingFirst": "Сначала сохраните запись в библиотеку, затем повторите попытку.",
+    "couldNotAdd": "Не удалось добавить эту запись в курс."
+}

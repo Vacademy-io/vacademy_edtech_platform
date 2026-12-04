@@ -1,0 +1,47 @@
+{
+    "header": {
+        "title": "Дизайн-идентичность"
+    },
+    "emptyState": {
+        "noIdentity": "К этому решению не прикреплена дизайн-идентичность."
+    },
+    "styleframe": {
+        "altText": "Стилевой кадр — {{name}}",
+        "caption": "Стилевой кадр — образ, которому следует каждая сцена",
+        "notRendered": "Для этого запуска стилевой кадр не отрендерен"
+    },
+    "typography": {
+        "label": "Типографика",
+        "lockedByBrand": "Закреплено вашим бренд-китом: {{display}} / {{body}}",
+        "pairingCaption": "{{display}} для заголовков · {{body}} для основного текста"
+    },
+    "motion": {
+        "label": "Характер движения"
+    },
+    "finishing": {
+        "groups": {
+            "grain": "Зерно",
+            "vignette": "Виньетка",
+            "light": "Свет"
+        },
+        "options": {
+            "none": "Нет",
+            "soft": "Мягкий",
+            "film": "Плёнка",
+            "medium": "Средний",
+            "glow": "Свечение"
+        }
+    },
+    "advanced": {
+        "toggle": "Дополнительно",
+        "colorArc": "Развитие цвета",
+        "colorArcPlaceholder": "Как цвет меняется на протяжении видео",
+        "imageArtDirection": "Арт-дирекшн изображений",
+        "imageArtPlaceholder": "Как должны выглядеть создаваемые изображения"
+    },
+    "actions": {
+        "letAiDecide": "Пусть решит ИИ",
+        "saveAndContinue": "Сохранить и продолжить",
+        "approveAndContinue": "Утвердить и продолжить"
+    }
+}

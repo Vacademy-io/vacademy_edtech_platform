@@ -1,0 +1,21 @@
+{
+    "slideType": {
+        "aiContent": "AI мазмұны",
+        "scorm": "SCORM",
+        "slide": "Слайд"
+    },
+    "slideTitle": {
+        "assessmentFallback": "Бағалау {{ordinal}}",
+        "untitled": "Атаусыз"
+    },
+    "statusBadge": {
+        "draft": "Ж",
+        "unsync": "С",
+        "deleted": "ЖОЙ"
+    },
+    "unsavedChangesTitle": "Сақталмаған өзгерістер",
+    "empty": {
+        "heading": "Әзірге {{term}} жоқ",
+        "description": "Бастау үшін алғашқы {{term}} қосыңыз"
+    }
+}
