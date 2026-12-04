@@ -250,11 +250,15 @@ const sendFirstParty = (eventType: string, amount?: number, currency?: string): 
     const url = `${BASE_URL}/admin-core-service/open/v1/catalogue-analytics/event`;
     // sendBeacon survives the page being left (a purchase right before the
     // redirect, a bounce); keepalive fetch where it is missing.
+    // text/plain, NOT application/json: sendBeacon always sends cookies, and a
+    // JSON body makes the cross-origin request need a CORS preflight, which the
+    // backend wildcard origin fails, so the browser dropped every event.
+    // text/plain needs no preflight; the server parses the JSON either way.
     if (navigator.sendBeacon) {
-      navigator.sendBeacon(url, new Blob([body], { type: "application/json" }));
+      navigator.sendBeacon(url, new Blob([body], { type: "text/plain" }));
       return;
     }
-    void fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true });
+    void fetch(url, { method: "POST", headers: { "Content-Type": "text/plain" }, body, keepalive: true });
   } catch {
     /* analytics must never break a page */
   }

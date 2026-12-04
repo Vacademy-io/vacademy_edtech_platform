@@ -14,6 +14,7 @@ import {
     saveGtmSettings,
     type GtmSettingsData,
 } from '@/services/gtm-settings';
+import { TrackingIdGuide } from './TrackingIdGuide';
 
 const GTM_ID_PATTERN = /^GTM-[A-Z0-9]+$/;
 const GA4_ID_PATTERN = /^G-[A-Z0-9]+$/;
@@ -117,7 +118,10 @@ export default function GtmSettings() {
                     </div>
 
                     <div className="space-y-1.5">
-                        <Label htmlFor="gtm-container-id">{t('containerId.label')}</Label>
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                            <Label htmlFor="gtm-container-id">{t('containerId.label')}</Label>
+                            <TrackingIdGuide tool="gtm" />
+                        </div>
                         <Input
                             id="gtm-container-id"
                             placeholder={t('containerId.placeholder')}
@@ -130,7 +134,10 @@ export default function GtmSettings() {
                     </div>
 
                     <div className="space-y-1.5">
-                        <Label htmlFor="ga4-measurement-id">{t('ga4Id.label')}</Label>
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                            <Label htmlFor="ga4-measurement-id">{t('ga4Id.label')}</Label>
+                            <TrackingIdGuide tool="ga4" />
+                        </div>
                         <Input
                             id="ga4-measurement-id"
                             placeholder={t('ga4Id.placeholder')}
@@ -145,7 +152,10 @@ export default function GtmSettings() {
                     </div>
 
                     <div className="space-y-1.5">
-                        <Label htmlFor="meta-pixel-id">{t('pixelId.label')}</Label>
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                            <Label htmlFor="meta-pixel-id">{t('pixelId.label')}</Label>
+                            <TrackingIdGuide tool="pixel" />
+                        </div>
                         <Input
                             id="meta-pixel-id"
                             placeholder={t('pixelId.placeholder')}
