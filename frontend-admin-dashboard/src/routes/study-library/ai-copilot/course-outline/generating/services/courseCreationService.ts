@@ -2,6 +2,7 @@ import type { TFunction } from 'i18next';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { getInstituteId } from '@/constants/helper';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
+import { youTubeDurationOrZero } from '@/lib/video-duration';
 import {
     ADD_COURSE,
     ADD_SUBJECT,
@@ -869,6 +870,8 @@ async function createVideoSlide(params: CreateSlideParams): Promise<void> {
     const safeTitle = truncate(slide.slideTitle);
     const safeDescription = truncate(slide.content || '');
 
+    const durationMillis = await youTubeDurationOrZero(videoUrl);
+
     // Build payload to match VideoSlidePayload interface
     const payload = {
         id: crypto.randomUUID(),
@@ -881,9 +884,9 @@ async function createVideoSlide(params: CreateSlideParams): Promise<void> {
             title: safeTitle,
             description: safeDescription,
             url: videoUrl,
-            video_length_in_millis: 0,
+            video_length_in_millis: durationMillis,
             published_url: videoUrl,
-            published_video_length_in_millis: 0,
+            published_video_length_in_millis: durationMillis,
             source_type: 'VIDEO',
             embedded_type: slide.slideType === 'ai-video' ? 'AI_VIDEO' : 'YOUTUBE',
             embedded_data:
@@ -1569,6 +1572,8 @@ async function createVideoCodeSlide(params: CreateSlideParams): Promise<void> {
             splitType: 'CODE',
         };
 
+        const durationMillis = await youTubeDurationOrZero(videoUrl);
+
         const videoPayload = {
             id: crypto.randomUUID(),
             title: safeTitle,
@@ -1580,9 +1585,9 @@ async function createVideoCodeSlide(params: CreateSlideParams): Promise<void> {
                 title: safeTitle,
                 description: '',
                 url: videoUrl,
-                video_length_in_millis: 0,
+                video_length_in_millis: durationMillis,
                 published_url: videoUrl,
-                published_video_length_in_millis: 0,
+                published_video_length_in_millis: durationMillis,
                 source_type: 'VIDEO',
                 embedded_type: 'CODE',
                 embedded_data: JSON.stringify(splitScreenData),
