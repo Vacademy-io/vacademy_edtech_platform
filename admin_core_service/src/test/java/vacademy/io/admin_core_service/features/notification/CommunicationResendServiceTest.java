@@ -141,6 +141,24 @@ class CommunicationResendServiceTest {
         assertThat(sent.getOptions().getEmailType()).isNull();
     }
 
+    // The log row kept only the HTML body, so a resent invoice or certificate email went out
+    // without its attachment. Naming the original row lets notification-service attach it again.
+    @Test
+    @DisplayName("email names the original log row so its attachments are sent again")
+    void emailAsksForOriginalAttachments() {
+        service.resend(email().build());
+
+        assertThat(captureSend().getOptions().getResendAttachmentsOfLogId()).isEqualTo("log-2");
+    }
+
+    @Test
+    @DisplayName("WhatsApp never asks for email attachments")
+    void whatsappAsksForNoAttachments() {
+        service.resend(whatsapp().build());
+
+        assertThat(captureSend().getOptions().getResendAttachmentsOfLogId()).isNull();
+    }
+
     @Test
     @DisplayName("email carries its template name as a log label only, never as a template to look up")
     void emailCarriesTemplateLabel() {
