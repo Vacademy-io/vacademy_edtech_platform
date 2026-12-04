@@ -33,7 +33,7 @@ public record PerformanceRemarks(List<Band> bands) {
     }
 
     static final int MAX_BANDS = 20;
-    static final int MAX_REMARK_LENGTH = 30;
+    static final int MAX_REMARK_LENGTH = 50;
     /** Two ranges this close (or closer) are treated as touching: the gap between them goes to the lower one. */
     static final double TOUCHING_GAP = 1.0;
 
