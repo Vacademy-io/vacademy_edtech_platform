@@ -27,6 +27,8 @@ public class CourseBatchDTO {
      * older data.
      */
     private String packageSessionName;
+    /** When the batch was created; tells unnamed batches of one level apart. */
+    private Date createdAt;
 
     @Data
     @Builder

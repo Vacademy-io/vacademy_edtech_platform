@@ -576,6 +576,7 @@ public class CourseService {
 
         return packageSessions.stream().map(packageSession -> CourseBatchDTO.builder()
                 .id(packageSession.getId())
+                .createdAt(packageSession.getCreatedAt())
                 .packageDto(CourseBatchDTO.MiniPackageDTO.builder()
                         .id(packageSession.getPackageEntity().getId())
                         .packageName(packageSession.getPackageEntity().getPackageName())
