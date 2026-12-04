@@ -52,6 +52,7 @@ import {
     type InviteSetupResult,
 } from './-services/course-invite-setup';
 import { selectTargetBatches, type CourseBatchDTO } from './-utils/course-invite-payload';
+import { createCourseErrorMessage } from './-utils/create-course-error';
 import {
     parseCoursePageJson,
     readCoursePageJsonFromCourseInit,
@@ -602,9 +603,13 @@ export const AddCourseForm = ({
                             setInviteProgress(null);
                         }
                     },
-                    onError: () => {
+                    onError: (error) => {
                         toast.error(
-                            `Failed to create ${getTerminology(ContentTerms.Course, SystemTerms.Course)}`
+                            createCourseErrorMessage(
+                                error,
+                                `Failed to create ${getTerminology(ContentTerms.Course, SystemTerms.Course)}`
+                            ),
+                            { duration: 8000 }
                         );
                         setIsCreating(false);
                         setInviteProgress(null);
