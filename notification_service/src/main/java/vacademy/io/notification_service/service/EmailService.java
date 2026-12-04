@@ -58,6 +58,7 @@ import vacademy.io.notification_service.features.email_sending_controls.service.
 import vacademy.io.notification_service.features.email_sending_controls.service.EmailUnsubscribeService;
 import vacademy.io.notification_service.features.email_sending_controls.service.SenderPolicy;
 import vacademy.io.notification_service.features.email_sending_controls.service.UnsubscribeMailer;
+import vacademy.io.notification_service.features.notification_log.service.NotificationLogAttachmentStore;
 
 @Service
 public class EmailService {
@@ -136,6 +137,17 @@ public class EmailService {
         this.emailConfigurationService = emailConfigurationService;
         this.bouncedEmailService = bouncedEmailService;
         this.notificationLogRepository = notificationLogRepository;
+    }
+
+    /**
+     * Keeps the files of every email sent with attachments, so the student timeline can resend
+     * them. Setter-injected and optional: without it (unit tests) attachments are simply not kept.
+     */
+    private NotificationLogAttachmentStore attachmentStore;
+
+    @Autowired(required = false)
+    public void setAttachmentStore(NotificationLogAttachmentStore attachmentStore) {
+        this.attachmentStore = attachmentStore;
     }
 
     /**
@@ -229,7 +241,8 @@ public class EmailService {
         saveEmailNotificationLog(to, subject, body, source, sourceId, userId, fromEmail, instituteId, correlationId, null);
     }
 
-    private void saveEmailNotificationLog(String to, String subject, String body, String source, String sourceId, String userId, String fromEmail, String instituteId, String correlationId, Map<String, String> logMeta) {
+    /** @return the new log row's id, or null when it could not be saved. */
+    private String saveEmailNotificationLog(String to, String subject, String body, String source, String sourceId, String userId, String fromEmail, String instituteId, String correlationId, Map<String, String> logMeta) {
         try {
             NotificationLog notificationLog = new NotificationLog();
             notificationLog.setId(UUID.randomUUID().toString());
@@ -265,9 +278,11 @@ public class EmailService {
 
             notificationLogRepository.save(notificationLog);
             logger.debug("Saved email notification log for: {} with ID: {}", to, notificationLog.getId());
+            return notificationLog.getId();
         } catch (Exception e) {
             // Log error but don't fail email sending if log save fails
             logger.error("Failed to save email notification log for: {} - Error: {}", to, e.getMessage(), e);
+            return null;
         }
     }
 
@@ -1132,6 +1147,18 @@ public class EmailService {
             Map<String, byte[]> attachments, String instituteId, String emailType,
             List<String> cc, String ccMode, EmailBillingClass requestedBillingClass,
             String customFromEmail, String customFromName) {
+        return sendAttachmentEmail(to, subject, service, body, attachments, instituteId, emailType, cc, ccMode,
+                requestedBillingClass, customFromEmail, customFromName, null);
+    }
+
+    /**
+     * Same, with {@code logMeta} (template name, who sent it) written onto the log row the way
+     * {@link #sendHtmlEmail} writes it, so a resent email with attachments still shows who resent it.
+     */
+    public SendOutcome sendAttachmentEmail(String to, String subject, String service, String body,
+            Map<String, byte[]> attachments, String instituteId, String emailType,
+            List<String> cc, String ccMode, EmailBillingClass requestedBillingClass,
+            String customFromEmail, String customFromName, Map<String, String> logMeta) {
         try {
             // Check if email is blocked (domain blocklist or bounced email blocklist)
             if (isEmailBlocked(to)) {
@@ -1215,7 +1242,13 @@ public class EmailService {
 
                     String messageId = null;
                     try { messageId = message.getMessageID(); } catch (Exception ignored) {}
-                    saveEmailNotificationLog(to, emailSubject, emailBody, service != null ? service : "ATTACHMENT_EMAIL_SERVICE", messageId, null, fromToUse, instituteId);
+                    String logId = saveEmailNotificationLog(to, emailSubject, emailBody,
+                            service != null ? service : "ATTACHMENT_EMAIL_SERVICE", messageId, null, fromToUse,
+                            instituteId, null, logMeta);
+                    // Keep the files against the row, so the student timeline can resend them.
+                    if (attachmentStore != null) {
+                        attachmentStore.save(logId, attachments);
+                    }
                     emailUsageStore.recordSent(instituteId, billingClass, billingUnits);
 
                 } catch (MessagingException | java.io.UnsupportedEncodingException e) {

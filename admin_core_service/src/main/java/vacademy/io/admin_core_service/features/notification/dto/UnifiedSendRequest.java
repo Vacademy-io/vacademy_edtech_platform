@@ -110,5 +110,12 @@ public class UnifiedSendRequest {
          */
         @JsonInclude(JsonInclude.Include.NON_NULL)
         private String logTemplateName;
+
+        /**
+         * EMAIL only: the notification_log id of the email being resent, so notification-service
+         * attaches the files that email carried. Sent only to the original address.
+         */
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        private String resendAttachmentsOfLogId;
     }
 }
