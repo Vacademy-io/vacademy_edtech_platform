@@ -5,6 +5,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import vacademy.io.admin_core_service.features.telephony.core.AiCallLimitsService;
+import vacademy.io.admin_core_service.features.telephony.core.AiCallLimitsService.CallLimitsUpdate;
+import vacademy.io.admin_core_service.features.telephony.core.AiCallLimitsService.CallLimitsView;
 import vacademy.io.admin_core_service.features.telephony.queue.AiCallQueueService;
 import vacademy.io.admin_core_service.features.telephony.queue.AiCallQueueSnapshotService;
 import vacademy.io.admin_core_service.features.telephony.queue.AiVoiceBoxService;
@@ -41,6 +44,7 @@ import java.util.Map;
  *   DELETE /admin-core-service/super-admin/v1/ai-queue/boxes/{id}
  *   GET    /admin-core-service/super-admin/v1/ai-queue/lanes
  *   GET|PUT /admin-core-service/super-admin/v1/ai-queue/lanes/{instituteId}
+ *   GET|PUT /admin-core-service/super-admin/v1/ai-queue/call-limits/{instituteId}   (daily caps)
  * </pre>
  */
 @RestController
@@ -51,6 +55,7 @@ public class AiCallQueueAdminController {
     private final AiVoiceBoxService boxService;
     private final AiCallQueueService queueService;
     private final AiCallQueueSnapshotService snapshotService;
+    private final AiCallLimitsService callLimitsService;
 
     /**
      * Everything the internal dashboard's landing view needs, in ONE request: fleet
@@ -235,5 +240,40 @@ public class AiCallQueueAdminController {
             @RequestAttribute("user") CustomUserDetails user) {
         SuperAdminAuthUtil.requireSuperAdmin(user);
         return ResponseEntity.ok(queueService.upsertLane(instituteId, body));
+    }
+
+    /**
+     * An institute's daily AI-call limits, how much of the institute cap the last 24h used,
+     * and, when capped, when the next call may go out. The window is rolling, not a
+     * calendar day.
+     */
+    @GetMapping("/call-limits/{instituteId}")
+    public ResponseEntity<CallLimitsView> callLimits(
+            @PathVariable String instituteId,
+            @RequestAttribute("user") CustomUserDetails user) {
+        SuperAdminAuthUtil.requireSuperAdmin(user);
+        return ResponseEntity.ok(callLimitsService.view(instituteId));
+    }
+
+    /**
+     * Change an institute's daily AI-call limits. Send only the fields to change.
+     *
+     * <pre>
+     *   PUT /admin-core-service/super-admin/v1/ai-queue/call-limits/{instituteId}
+     *   {"maxCallsPerDay": 8000}          institute-wide cap per rolling 24h
+     *   {"maxCallsPerDay": 0}             back to the server default
+     *   {"maxCallsPerDayPerLead": 3}      calls per lead per day (1 to 50)
+     * </pre>
+     *
+     * <p>Applies to the next dial, on every replica: the cap is read from the settings on
+     * each call.
+     */
+    @PutMapping("/call-limits/{instituteId}")
+    public ResponseEntity<CallLimitsView> updateCallLimits(
+            @PathVariable String instituteId,
+            @RequestBody(required = false) CallLimitsUpdate body,
+            @RequestAttribute("user") CustomUserDetails user) {
+        SuperAdminAuthUtil.requireSuperAdmin(user);
+        return ResponseEntity.ok(callLimitsService.update(instituteId, body, user.getUserId()));
     }
 }
