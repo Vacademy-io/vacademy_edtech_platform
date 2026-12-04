@@ -10,6 +10,7 @@ import vacademy.io.admin_core_service.features.institute.dto.settings.SettingDto
 import vacademy.io.admin_core_service.features.institute.dto.settings.naming.NameSettingRequest;
 import vacademy.io.admin_core_service.features.institute.manager.InstituteSettingManager;
 import vacademy.io.admin_core_service.features.institute.service.setting.InstituteSettingAccessGuard;
+import vacademy.io.admin_core_service.features.institute.service.setting.PlatformOwnedSettingFields;
 import vacademy.io.common.auth.model.CustomUserDetails;
 
 @RestController
@@ -25,6 +26,9 @@ public class InstituteSettingController {
     // (WhatsApp, SMTP, LMS) need staff to read. The whole-blob reads (/all, /raw) need staff.
     @Autowired
     InstituteSettingAccessGuard instituteSettingAccessGuard;
+
+    @Autowired
+    PlatformOwnedSettingFields platformOwnedSettingFields;
 
     // ========================= SAVE/UPDATE ENDPOINTS =========================
     
@@ -69,6 +73,10 @@ public class InstituteSettingController {
                                               @RequestParam("settingKey") String settingKey,
                                               @RequestBody GenericSettingRequest request){
         instituteSettingAccessGuard.requireCanWrite(userDetails, instituteId, settingKey);
+        if (!instituteSettingAccessGuard.isSuperAdmin(userDetails)) {
+            // Platform limits inside tenant settings (the AI-call daily cap) keep their stored value.
+            platformOwnedSettingFields.keepStoredValues(instituteId, settingKey, request);
+        }
         return instituteSettingManager.saveGenericSetting(userDetails, instituteId, settingKey, request);
     }
 

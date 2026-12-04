@@ -135,6 +135,22 @@ public interface TelephonyCallLogRepository extends JpaRepository<TelephonyCallL
                             @Param("since") java.sql.Timestamp since);
 
     /**
+     * Times of the dials {@link #countOutboundSince} counts, oldest first. Page with
+     * {@code PageRequest.of(n, 1)} to read the n-th oldest: the daily cap frees a slot
+     * when that dial leaves the rolling 24h window (call limits view).
+     */
+    @Query("""
+            SELECT t.createdAt FROM TelephonyCallLog t
+            WHERE t.instituteId = :instituteId AND t.providerType = :providerType
+              AND t.direction = 'OUTBOUND' AND t.createdAt >= :since
+            ORDER BY t.createdAt ASC
+            """)
+    List<java.sql.Timestamp> findOutboundTimesSince(@Param("instituteId") String instituteId,
+                                                     @Param("providerType") String providerType,
+                                                     @Param("since") java.sql.Timestamp since,
+                                                     Pageable page);
+
+    /**
      * Link an AI-voice end-of-call report to the call we placed, for providers that
      * neither echo our correlationId nor return a provider call id at placement
      * (Aavtaar): the most-recent OUTBOUND call to this phone in this institute.
