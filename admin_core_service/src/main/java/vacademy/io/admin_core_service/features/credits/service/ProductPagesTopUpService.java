@@ -103,7 +103,8 @@ public class ProductPagesTopUpService {
         snapshot.put("priceMinor", baseMinor);
         return creditPackService.createCustomOrder(instituteId, buyer, returnUrl, buyerGstin, buyerStateCode,
                 baseMinor, new CreditPackService.OrderLine(null, code(product), BigDecimal.valueOf(pages), SAC_CODE,
-                        label + " (" + pages + " AI credits)", label, snapshot));
+                        label + " (" + pages + " AI credits)", label, snapshot,
+                        vacademy.io.admin_core_service.features.platform_billing.enums.PlatformPaymentItemKind.PRODUCT_PAGES));
     }
 
     static String code(String product) {
