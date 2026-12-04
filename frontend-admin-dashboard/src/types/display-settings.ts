@@ -438,6 +438,12 @@ export interface LiveClassActionSettings {
     // (every blob saved before this flag) falls through to the role's default,
     // so read sites must resolve `?? isAdmin`, never `?? true`.
     allowDeletePastSessions?: boolean;
+    // "Edit" on upcoming, live and draft classes (list cards, details page,
+    // dashboard widget). Missing = allowed for every role (default true).
+    allowEditSessions?: boolean;
+    // "Delete" on upcoming, live and draft classes. Missing = allowed for every
+    // role (default true). Past classes follow allowDeletePastSessions.
+    allowDeleteSessions?: boolean;
 }
 
 // Per-role actions on the leads pages (CRM).

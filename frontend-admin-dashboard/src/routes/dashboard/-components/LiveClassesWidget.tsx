@@ -49,6 +49,8 @@ import { DashboardLoader } from '@/components/core/dashboard-loader';
 import EditLiveLinkDialog from './EditLiveLinkDialog';
 import { getTerminologyPlural } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { useLiveClassActionVisibility } from '@/lib/display-settings/live-class-actions';
+import { useLiveSessionSettings } from '@/hooks/useLiveSessionSettings';
 
 interface LiveClassesWidgetProps {
     instituteId: string;
@@ -62,6 +64,11 @@ const LiveClassesWidget: React.FC<LiveClassesWidgetProps> = ({ instituteId }) =>
     const registrationColumns = buildRegistrationColumns(tReportTable);
     const reportColumns = buildReportColumns(tReportTable);
     const navigate = useNavigate();
+    const { canEditSessions, canDeleteSessions } = useLiveClassActionVisibility();
+    const { settings: schedulingSettings, isLoading: schedulingLoading } = useLiveSessionSettings();
+    const canSchedule =
+        !schedulingLoading &&
+        (schedulingSettings.singleScheduleEnabled || schedulingSettings.bulkScheduleEnabled);
     // Shared with the KPI band's "classes today" so the list is fetched once per load.
     const { data: upcomingData } = useDashboardUpcomingSessions(instituteId);
     const queryClient = useQueryClient();
@@ -288,17 +295,19 @@ const LiveClassesWidget: React.FC<LiveClassesWidgetProps> = ({ instituteId }) =>
                             </CardDescription>
                         </div>
                     </div>
-                    <MyButton
-                        type="button"
-                        scale="medium"
-                        layoutVariant="default"
-                        buttonType="secondary"
-                        onClick={handleAdd}
-                        className="shrink-0 text-xs sm:text-sm"
-                    >
-                        <Plus size={14} className="mr-1" />
-                        {t('header.addButton')}
-                    </MyButton>
+                    {canSchedule && (
+                        <MyButton
+                            type="button"
+                            scale="medium"
+                            layoutVariant="default"
+                            buttonType="secondary"
+                            onClick={handleAdd}
+                            className="shrink-0 text-xs sm:text-sm"
+                        >
+                            <Plus size={14} className="mr-1" />
+                            {t('header.addButton')}
+                        </MyButton>
+                    )}
                 </div>
             </CardHeader>
             <div className="flex flex-col gap-2 p-4 pt-2">
@@ -350,11 +359,13 @@ const LiveClassesWidget: React.FC<LiveClassesWidgetProps> = ({ instituteId }) =>
                                             </button>
                                         </DropdownMenuTrigger>
                                         <DropdownMenuContent align="end">
-                                            <DropdownMenuItem
-                                                onClick={(e) => handleDeleteClick(session, e)}
-                                            >
-                                                {t('sessionCard.deleteSession')}
-                                            </DropdownMenuItem>
+                                            {canDeleteSessions && (
+                                                <DropdownMenuItem
+                                                    onClick={(e) => handleDeleteClick(session, e)}
+                                                >
+                                                    {t('sessionCard.deleteSession')}
+                                                </DropdownMenuItem>
+                                            )}
                                             <DropdownMenuItem
                                                 onClick={(e) => {
                                                     e.stopPropagation();
@@ -381,12 +392,14 @@ const LiveClassesWidget: React.FC<LiveClassesWidgetProps> = ({ instituteId }) =>
                                         value={session.meeting_link}
                                         readOnly
                                     />
-                                    <button
-                                        onClick={() => handleEdit(session)}
-                                        className="shrink-0 text-neutral-500 hover:text-neutral-700"
-                                    >
-                                        <PencilSimpleLine size={14} className="sm:size-4" />
-                                    </button>
+                                    {canEditSessions && (
+                                        <button
+                                            onClick={() => handleEdit(session)}
+                                            className="shrink-0 text-neutral-500 hover:text-neutral-700"
+                                        >
+                                            <PencilSimpleLine size={14} className="sm:size-4" />
+                                        </button>
+                                    )}
                                 </div>
                             </div>
                         );
