@@ -1387,6 +1387,20 @@ html, body {
 .dark [data-catalogue-theme] :is(input, textarea)::placeholder {
   color: hsl(var(--catalogue-text-muted));
 }
+/* The design-system Select (Radix) is a <button role="combobox">, not a native
+   <select>, so the rule above never reached it: its text kept the light theme's
+   near-black and the chosen option — and the placeholder — vanished on a dark
+   form. Same re-point, for that trigger only (`border-input` is its default
+   class); Radix marks the empty state with data-placeholder. */
+[data-catalogue-theme].dark button[role="combobox"].border-input,
+.dark [data-catalogue-theme] button[role="combobox"].border-input {
+  border-color: hsl(var(--catalogue-border));
+  color: hsl(var(--catalogue-text-primary));
+}
+[data-catalogue-theme].dark button[role="combobox"].border-input[data-placeholder],
+.dark [data-catalogue-theme] button[role="combobox"].border-input[data-placeholder] {
+  color: hsl(var(--catalogue-text-muted));
+}
 /* Native select popups inherit the page background on most platforms; give the
    options an explicit surface so they are not white-on-white. */
 [data-catalogue-theme].dark select option,
