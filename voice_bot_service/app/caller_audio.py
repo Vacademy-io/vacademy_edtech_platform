@@ -64,6 +64,10 @@ class CallerAudio:
         # floor (a pitch check per quiet frame would be wasted work).
         self._ring: deque = deque(maxlen=750)
         self._prev_x: Optional[np.ndarray] = None
+        # [t, dB, 40 ms of samples ending at t, sr, voiced] for the last 2 s,
+        # for caller_talking: voicing measured when asked (once per window —
+        # voiced is None until then), not gated on the floor.
+        self._recent: deque = deque(maxlen=100)
         self._cur: Optional[dict] = None
         self.last_burst: Optional[Tuple[float, float, float]] = None
 
@@ -104,6 +108,8 @@ class CallerAudio:
             w = np.concatenate([prev, x])            # 40 ms: two pitch periods at 50 Hz
             voiced = yin_f0(w - float(np.mean(w)), sr) is not None
         self._ring.append((t, db, bot_speaking, voiced))
+        if prev is not None:
+            self._recent.append([t, db, np.concatenate([prev, x]), sr, None])
         clean = (not bot_speaking) and (t - self.bot_stopped_t >= self.echo_tail_secs)
         if not clean:
             self._cur = None
@@ -209,6 +215,41 @@ class CallerAudio:
         level = self.speech_level(before=t0)
         bar = first_voice_min_db if level is None else level - margin_db
         return "faint" if peak < bar else "loud"
+
+    def caller_talking(self, now: float, secs: float = 1.0, margin_db: float = 15.0,
+                       min_voiced: int = 2) -> bool:
+        """Is the caller talking right now: at least `min_voiced` voiced 40 ms
+        windows within `margin_db` of their own speech level in the last
+        `secs`? Unknown level counts as talking (the caller of this waits).
+
+        NOT voice_evidence: that reads the ring's `voiced` flag, which is only
+        measured on frames 12 dB over the noise floor — and the floor (20th
+        percentile of 3 s of clean audio) climbs to the speech level after a
+        few seconds of continuous talking, so a caller in the middle of a long
+        answer read as silent (11 of 24 windows in a 6 s synthetic answer).
+        Here voicing is measured on every frame loud enough, when asked, and
+        each window at most once (a pitch check is ~0.5 ms; asked every 0.1 s
+        over 50 windows it would hold the event loop up)."""
+        level = self.speech_level()
+        if level is None:
+            return True
+        bar = max(self.min_abs_db, level - margin_db)
+        n = 0
+        for e in reversed(self._recent):
+            t, db = e[0], e[1]
+            if t < now - secs:
+                break
+            if db < bar:
+                continue
+            if e[4] is None:
+                w = e[2]
+                e[4] = yin_f0(w - float(np.mean(w)), e[3]) is not None
+                e[2] = None                         # measured: the samples are not needed again
+            if e[4]:
+                n += 1
+                if n >= min_voiced:
+                    return True
+        return False
 
     def echo_suspect(self, onset_t: float, span_secs: float = 0.6) -> bool:
         """Was the voice that began at `onset_t` the bot's own coming back?
