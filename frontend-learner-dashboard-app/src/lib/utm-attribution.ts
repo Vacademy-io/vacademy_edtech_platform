@@ -157,6 +157,23 @@ export const getStoredUtm = (): UtmValues => {
 
 export const hasStoredUtm = (): boolean => Object.keys(getStoredUtm()).length > 0;
 
+/**
+ * The campaign of THIS visit only: the live URL, else this tab's first touch.
+ * Unlike getStoredUtm it never reaches for the 30-day persisted copy, because
+ * the reader here is an analytics tool (GA4) that keeps its own cross-visit
+ * attribution; handing it an old campaign would credit an organic return
+ * visit to an ad clicked weeks ago.
+ */
+export const getSessionUtm = (): UtmValues => {
+  const live = utmFromCurrentUrl();
+  if (Object.keys(live).length > 0) return live;
+  try {
+    return JSON.parse(readStore("session", UTM_STORE) || "{}") as UtmValues;
+  } catch {
+    return {};
+  }
+};
+
 const getLandingPath = (): string | undefined => {
   const session = readStore("session", LANDING_STORE);
   if (session) return session;

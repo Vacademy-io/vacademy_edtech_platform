@@ -16,6 +16,7 @@ vi.mock('@/components/common/enroll-by-invite/-utils/gtm', () => ({
     injectGtm: () => undefined,
     pushProductPageView: () => undefined,
 }));
+vi.mock('@/lib/public-tracking', () => ({ initPublicTracking: () => undefined }));
 vi.mock('@/routes/$tagName/-utils/reopen-course-finder', () => ({ requestCourseFinder: () => undefined }));
 vi.mock('@/routes/$tagName/-components/site-cart/site-cart-events', () => ({ requestSiteCartReopen: () => undefined }));
 vi.mock('@/routes/$tagName/-components/CatalogueChrome', () => ({

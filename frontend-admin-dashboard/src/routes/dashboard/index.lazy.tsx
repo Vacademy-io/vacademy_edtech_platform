@@ -79,6 +79,7 @@ import MentorshipStatsWidget from './-components/MentorshipStatsWidget';
 import SubOrgSelfStatsWidget from './-components/SubOrgSelfStatsWidget';
 import SubOrgGeographyWidget from './-components/SubOrgGeographyWidget';
 import RevenueTrendsWidget from './-components/RevenueTrendsWidget';
+import PublicPagesAnalyticsWidget from './-components/PublicPagesAnalyticsWidget';
 import VLEInsightsWidget from './-components/VLEInsightsWidget';
 import TopVlesWidget from './-components/TopVlesWidget';
 import SubOrgSeatCoursesWidget from './-components/SubOrgSeatCoursesWidget';
@@ -717,6 +718,13 @@ export function DashboardComponent({ onOpenAllAlerts }: { onOpenAllAlerts?: () =
                 {isAdmin && !isSubOrgAdmin && !isFreshTenant && isWidgetVisible('revenueTrends') && (
                     <TrackedWidget widgetId="revenueTrends">
                         <RevenueTrendsWidget />
+                    </TrackedWidget>
+                )}
+                {/* Invite links, product pages, forms: visits, funnel, enrolments.
+                    Parent admin only; toggle id: publicPagesAnalytics. */}
+                {isAdmin && !isSubOrgAdmin && !isFreshTenant && isWidgetVisible('publicPagesAnalytics') && (
+                    <TrackedWidget widgetId="publicPagesAnalytics">
+                        <PublicPagesAnalyticsWidget />
                     </TrackedWidget>
                 )}
                 {/* Sub-org (VLE) NETWORK snapshot — for the PARENT admin. Hidden for sub-org

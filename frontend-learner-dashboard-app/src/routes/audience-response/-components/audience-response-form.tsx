@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm, FormProvider, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -38,6 +38,7 @@ import {
   extractRespondentIdentity,
 } from "../-services/audience-campaign-services";
 import { trackUtmAttribution } from "@/lib/utm-attribution";
+import { initPublicTracking, trackLead, trackPublic } from "@/lib/public-tracking";
 import { identityFromFormValues } from "@/lib/learner-identity";
 import {
   parsePostSubmitConfiguration,
@@ -238,6 +239,38 @@ const AudienceResponseForm = ({
     control: form.control,
   });
 
+  // Analytics: the funnel of a lead form is viewed → started → submitted.
+  // "Started" is the first field the visitor fills, so the gap between the two
+  // is the number of people the form itself lost.
+  useEffect(() => {
+    initPublicTracking({
+      instituteId,
+      pageType: "audience_form",
+      entityId: audienceId,
+      entityName: campaignData.campaign_name,
+    });
+    trackPublic({
+      name: "form_view",
+      params: { form_name: campaignData.campaign_name },
+      meta: {
+        name: "ViewContent",
+        params: { content_name: campaignData.campaign_name, content_category: "audience_form" },
+      },
+    });
+  }, [instituteId, audienceId, campaignData.campaign_name]);
+
+  const formStarted = useRef(false);
+  useEffect(() => {
+    if (formStarted.current || isSubmitted) return;
+    const values = Object.values(
+      (watchedFormValues ?? {}) as Record<string, AudienceFieldValue | undefined>
+    );
+    if (values.some((v) => String(v?.value ?? "").trim())) {
+      formStarted.current = true;
+      trackPublic({ name: "form_start", params: { form_name: campaignData.campaign_name } });
+    }
+  }, [watchedFormValues, isSubmitted, campaignData.campaign_name]);
+
   // Apply branding
   useEffect(() => {
     if (instituteData) {
@@ -414,6 +447,8 @@ const AudienceResponseForm = ({
         sourceType: "AUDIENCE",
         sourceId: audienceId,
       });
+
+      trackLead(campaignData.campaign_name);
 
       // Capture identity BEFORE the reset — the thank-you screen and the
       // redirect URL both interpolate it.
