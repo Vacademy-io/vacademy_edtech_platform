@@ -40,6 +40,7 @@ import {
     Waveform,
     WhatsappLogo,
     ClockCounterClockwise,
+    ChatsCircle,
 } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
@@ -376,6 +377,8 @@ export default function CallLogTab({
     // credits-cost confirmation. Column only shows when the feature is enabled.
     const intelEnabled = useCallIntelligenceEnabled();
     const [intelTarget, setIntelTarget] = useState<CallRow | null>(null);
+    // One click from the row to the AI call's conversation + recording.
+    const [conversationTarget, setConversationTarget] = useState<CallRow | null>(null);
 
     // Per-call technical health (AI calls). Admin-only: the panel speaks in
     // internal failure language ("TTS socket wedge", "answers discarded"), which
@@ -978,10 +981,29 @@ export default function CallLogTab({
                                                     <ActionsCell row={r} />
                                                 </td>
                                                 <td className="py-2.5 pr-3">
-                                                    <RecordingCell
-                                                        instituteId={instituteId}
-                                                        row={r}
-                                                    />
+                                                    <div className="flex items-center gap-1.5">
+                                                        <RecordingCell
+                                                            instituteId={instituteId}
+                                                            row={r}
+                                                        />
+                                                        {r.call_type === 'AI' &&
+                                                            (r.duration_seconds ?? 0) > 0 && (
+                                                                <MyButton
+                                                                    buttonType="secondary"
+                                                                    scale="small"
+                                                                    onClick={() =>
+                                                                        setConversationTarget(r)
+                                                                    }
+                                                                >
+                                                                    <span className="flex items-center gap-1.5">
+                                                                        <ChatsCircle size={14} />
+                                                                        {t('conversation.open', {
+                                                                            defaultValue: 'Transcript',
+                                                                        })}
+                                                                    </span>
+                                                                </MyButton>
+                                                            )}
+                                                    </div>
                                                 </td>
                                                 {intelEnabled && (
                                                     <td className="py-2.5 pr-3">
@@ -1071,6 +1093,28 @@ export default function CallLogTab({
                 />
 
                 {/* Transcript + AI intelligence dialog (credits-gated) */}
+                <MyDialog
+                    heading={t('conversation.title', { defaultValue: 'Conversation' })}
+                    open={!!conversationTarget}
+                    onOpenChange={(o) => {
+                        if (!o) setConversationTarget(null);
+                    }}
+                    dialogWidth="max-w-2xl"
+                >
+                    {conversationTarget && (
+                        <div className="flex flex-col gap-3">
+                            <p className="text-sm text-neutral-600">
+                                {conversationTarget.lead_name || t('common.leadFallback')} ·{' '}
+                                {fmtDuration(conversationTarget.duration_seconds)}
+                            </p>
+                            <CallConversation
+                                instituteId={instituteId}
+                                callLogId={conversationTarget.id}
+                                hasRecording={conversationTarget.has_recording}
+                            />
+                        </div>
+                    )}
+                </MyDialog>
                 <CallIntelligenceDialog
                     call={intelTarget}
                     instituteId={instituteId}

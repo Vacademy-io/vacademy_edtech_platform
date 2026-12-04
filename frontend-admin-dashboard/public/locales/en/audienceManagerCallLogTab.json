@@ -207,6 +207,7 @@
         "untimed": "This call is older than line-by-line playback. Newer calls highlight each line as the recording plays.",
         "noRecording": "No recording for this call.",
         "follow": "Click a line to play from there.",
-        "aligning": "Matching lines to the recording…"
+        "aligning": "Matching lines to the recording…",
+        "open": "Transcript"
     }
 }
