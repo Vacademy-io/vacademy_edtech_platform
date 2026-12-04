@@ -56,7 +56,6 @@ export function TelephonyConfigCard() {
     const [recordCalls, setRecordCalls] = useState(true);
     const [enabled, setEnabled] = useState(true);
     const [defaultSelectorKey, setDefaultSelectorKey] = useState<SelectorKey>('STICKY_PER_LEAD');
-    const [voicemailNumber, setVoicemailNumber] = useState('');
 
     const cfg = configQuery.data;
     const provider = providers.find((p) => p.providerType === providerType);
@@ -80,7 +79,6 @@ export function TelephonyConfigCard() {
         setRecordCalls(cfg.recordCalls !== false);
         setEnabled(cfg.enabled !== false);
         setDefaultSelectorKey((cfg.defaultSelectorKey as SelectorKey) ?? 'STICKY_PER_LEAD');
-        setVoicemailNumber(cfg.inboundVoicemailNumber ?? '');
         setFieldValues(hydrateNonSecret(cfg));
     }, [cfg]);
 
@@ -142,7 +140,6 @@ export function TelephonyConfigCard() {
                 recordCalls,
                 enabled,
                 defaultSelectorKey,
-                inboundVoicemailNumber: voicemailNumber.trim(),
             });
         }
     };
@@ -262,21 +259,7 @@ export function TelephonyConfigCard() {
                         </div>
                     )}
 
-                    {/* Exotel-only: inbound voicemail fallback (synchronous applet routing). */}
-                    {has('SYNC_INBOUND_APPLET') && (
-                        <div className="space-y-1.5">
-                            <Label>Voicemail / fallback number</Label>
-                            <Input
-                                value={voicemailNumber}
-                                onChange={(e) => setVoicemailNumber(e.target.value)}
-                                placeholder="+91xxxxxxxxxx"
-                            />
-                            <p className="text-xs text-neutral-500">
-                                When a lead calls back and no counsellor is available, the call is
-                                forwarded here instead of being dropped.
-                            </p>
-                        </div>
-                    )}
+                    {/* The inbound fallback number lives on the Inbound calls tab. */}
 
                     {has('RECORDING') && (
                         <div className="flex items-center justify-between rounded-md border border-neutral-200 px-3 py-2">

@@ -26,8 +26,22 @@ public class TelephonyNumberController {
             @RequestParam("instituteId") String instituteId) {
         return ResponseEntity.ok(
                 numberRepo.findByInstituteId(instituteId).stream()
-                        .map(TelephonyProviderNumberDTO::from)
+                        .map(this::toDto)
                         .toList());
+    }
+
+    /** DTO plus the shared-number flag, so the Numbers card can warn about it. */
+    private TelephonyProviderNumberDTO toDto(TelephonyProviderNumber n) {
+        TelephonyProviderNumberDTO dto = TelephonyProviderNumberDTO.from(n);
+        dto.setSharedWithOtherInstitutes(isSharedWithOtherInstitute(n));
+        return dto;
+    }
+
+    private boolean isSharedWithOtherInstitute(TelephonyProviderNumber n) {
+        if (n.getPhoneNumber() == null || n.getPhoneNumber().isBlank()) return false;
+        return numberRepo.findEnabledByPhoneNumber(n.getPhoneNumber().trim()).stream()
+                .anyMatch(other -> other.getInstituteId() != null
+                        && !other.getInstituteId().equals(n.getInstituteId()));
     }
 
     @PostMapping
@@ -53,7 +67,7 @@ public class TelephonyNumberController {
         // is reflected in the response.
         flowAttacher.attach(saved);
         TelephonyProviderNumber refreshed = numberRepo.findById(saved.getId()).orElse(saved);
-        return ResponseEntity.ok(TelephonyProviderNumberDTO.from(refreshed));
+        return ResponseEntity.ok(toDto(refreshed));
     }
 
     @PutMapping("/{id}")
@@ -73,7 +87,7 @@ public class TelephonyNumberController {
             flowAttacher.attach(saved);
         }
         TelephonyProviderNumber refreshed = numberRepo.findById(saved.getId()).orElse(saved);
-        return ResponseEntity.ok(TelephonyProviderNumberDTO.from(refreshed));
+        return ResponseEntity.ok(toDto(refreshed));
     }
 
     /** Re-run the attach for a number whose last attempt was PENDING / FAILED. */
