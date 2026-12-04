@@ -210,9 +210,10 @@ export const useCatalogueTracking = (tracking?: TrackingSettings | null) => {
   useEffect(() => {
     if (!ga4 && !pixel && !gtm) return;
     const onLead = (e: Event) => {
-      const { contact: _ignored, ...d } = (e as CustomEvent<LeadCapturedDetail>).detail || {};
+      // emitLeadCaptured never puts the contact on the event, so spreading d below is safe.
+      const d = (e as CustomEvent<LeadCapturedDetail>).detail || {};
+      // Read, not taken: every tracking hook on the page sees it; emitLeadCaptured clears it.
       const contact = d.eventId ? pendingContacts.get(d.eventId) : undefined;
-      if (d.eventId) pendingContacts.delete(d.eventId);
       try {
         window.gtag?.("event", "generate_lead", {
           source_type: d.sourceType,
