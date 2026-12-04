@@ -41,7 +41,8 @@ class CallerAudio:
     def __init__(self, echo_tail_secs: float = 0.6, above_floor_db: float = 18.0,
                  min_abs_db: float = 35.0, min_burst_secs: float = 0.10,
                  max_burst_secs: float = 0.8, min_voiced_windows: int = 2,
-                 echo_margin_db: float = 15.0, echo_onset_slack_secs: float = 0.3):
+                 echo_margin_db: float = 15.0, echo_onset_slack_secs: float = 0.3,
+                 onset_lead_secs: float = 0.35):
         self.echo_tail_secs = echo_tail_secs
         self.above_floor_db = above_floor_db
         self.min_abs_db = min_abs_db
@@ -50,6 +51,10 @@ class CallerAudio:
         self.min_voiced_windows = min_voiced_windows
         self.echo_margin_db = echo_margin_db
         self.echo_onset_slack_secs = echo_onset_slack_secs
+        # A VAD onset is stamped ~0.2-0.3 s AFTER the voice began
+        # (VAD_START_SECS + processing): measured from the onset, a short
+        # "हाँ" is mostly over and only its quiet tail is seen.
+        self.onset_lead_secs = onset_lead_secs
         self._buf = np.zeros(0, dtype=np.float32)
         self._sr: Optional[int] = None
         self.bot_speaking = False
@@ -264,12 +269,22 @@ class CallerAudio:
         level = self.speech_level()
         if level is None:
             return False
-        lo, hi = onset_t - 0.05, onset_t + 0.3
+        # The voice really began up to onset_lead_secs before its VAD onset.
+        # Timing sim ack_over_statement_after_question (2026-12-05): a real
+        # 70 dB "हाँ" over the bot's last sentence, onset stamped 0.29 s after
+        # the voice began; measured from the onset only its tail was seen and
+        # it was dropped as echo.
+        v0 = onset_t - self.onset_lead_secs
+        lo, hi = v0, onset_t + 0.3
         over_bot = any(b for (t, _db, b, _v) in self._ring if lo <= t <= hi)
-        after_stop = 0.0 <= onset_t - self.bot_stopped_t <= self.echo_onset_slack_secs
+        # Began within the slack after the bot stopped (a start before the
+        # stop is over_bot's case): onset after the stop, estimated start no
+        # later than stop + slack.
+        after_stop = (onset_t >= self.bot_stopped_t
+                      and v0 - self.bot_stopped_t <= self.echo_onset_slack_secs)
         if not (over_bot or after_stop):
             return False
-        peak = self.peak_between(onset_t - 0.05, onset_t + span_secs)
+        peak = self.peak_between(v0, onset_t + span_secs)
         return peak is not None and peak <= level - self.echo_margin_db
 
 
