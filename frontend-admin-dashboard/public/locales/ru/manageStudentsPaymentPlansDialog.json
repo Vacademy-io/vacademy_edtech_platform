@@ -1,0 +1,55 @@
+{
+    "dialog": {
+        "title": "Выберите тарифный план",
+        "description": "Выберите тарифный план для этого курса"
+    },
+    "sections": {
+        "freePlans": "Бесплатные планы",
+        "paidPlans": "Платные планы"
+    },
+    "badge": {
+        "default": "По умолчанию",
+        "cpo": "CPO"
+    },
+    "common": {
+        "currency": "Валюта: {{currency}}"
+    },
+    "cpo": {
+        "totalAmount": "Общая сумма: {{amount}}",
+        "installmentsLabel": "Взносы",
+        "installmentsLoading": "загрузка…"
+    },
+    "donation": {
+        "suggestedAmounts": "Рекомендуемые суммы: {{amount}}",
+        "minimumAmount": "Минимальная сумма: {{amount}}"
+    },
+    "freePlan": {
+        "days_one": "Бесплатно {{count}} день",
+        "days_few": "Бесплатно {{count}} дня",
+        "days_many": "Бесплатно {{count}} дней",
+        "days_other": "Бесплатно {{count}} дня"
+    },
+    "upfront": {
+        "fullPrice": "Полная стоимость: {{amount}}"
+    },
+    "actions": {
+        "addNewPaymentPlan": "+ Добавить новый тарифный план"
+    },
+    "search": {
+        "placeholder": "Поиск планов по названию…",
+        "noResults": "Нет планов, соответствующих поиску или фильтру.",
+        "clear": "Очистить"
+    },
+    "filters": {
+        "all": "Все",
+        "FREE": "Бесплатные",
+        "ONE_TIME": "Разовые",
+        "DONATION": "Пожертвование",
+        "SUBSCRIPTION": "Подписка",
+        "CPO": "CPO"
+    },
+    "meta": {
+        "created": "Создан {{date}}",
+        "createdBy": "автор: {{name}}"
+    }
+}

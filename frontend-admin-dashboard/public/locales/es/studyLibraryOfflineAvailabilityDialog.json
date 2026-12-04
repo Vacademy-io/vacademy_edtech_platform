@@ -1,0 +1,32 @@
+{
+    "offlineAvailabilityFor": "Disponibilidad sin conexión - {{name}}",
+    "loadingEllipsis": "Cargando…",
+    "canLearnersDownload": "¿Pueden los alumnos descargar este {{node}} para usarlo sin conexión?",
+    "inheritDefault": "Heredar (predeterminado)",
+    "inheritDescription": "Sigue el valor predeterminado del nivel superior / curso",
+    "allow": "Permitir",
+    "allowDescription": "Descargable, a menos que un nivel superior esté bloqueado",
+    "block": "Bloquear",
+    "blockDescription": "Nunca descargable",
+    "onlineOnlyWarningSlide_one": "{{online}} de {{total}} elemento de esta sección se transmite o es interactivo (YouTube/Vimeo/Drive/contenido incrustado, evaluaciones) y nunca se puede descargar: los alumnos verán \"Requiere internet\" en él sin importar esta configuración.",
+    "onlineOnlyWarningSlide_other": "{{online}} de {{total}} elementos de esta sección se transmiten o son interactivos (YouTube/Vimeo/Drive/contenido incrustado, evaluaciones) y nunca se pueden descargar: los alumnos verán \"Requiere internet\" en ellos sin importar esta configuración.",
+    "onlineOnlyWarningSlide_many": "{{online}} de {{total}} elementos de esta sección se transmiten o son interactivos (YouTube/Vimeo/Drive/contenido incrustado, evaluaciones) y nunca se pueden descargar: los alumnos verán \"Requiere internet\" en ellos sin importar esta configuración.",
+    "onlineOnlyWarningSection_one": "{{online}} de {{total}} elemento de esta sección se transmite o es interactivo (YouTube/Vimeo/Drive/contenido incrustado, evaluaciones) y nunca se puede descargar: los alumnos verán \"Requiere internet\" en él sin importar esta configuración.",
+    "onlineOnlyWarningSection_other": "{{online}} de {{total}} elementos de esta sección se transmiten o son interactivos (YouTube/Vimeo/Drive/contenido incrustado, evaluaciones) y nunca se pueden descargar: los alumnos verán \"Requiere internet\" en ellos sin importar esta configuración.",
+    "onlineOnlyWarningSection_many": "{{online}} de {{total}} elementos de esta sección se transmiten o son interactivos (YouTube/Vimeo/Drive/contenido incrustado, evaluaciones) y nunca se pueden descargar: los alumnos verán \"Requiere internet\" en ellos sin importar esta configuración.",
+    "noPreviewWarning": "No se pudo cargar una vista previa del contenido de este lote: la configuración se guardará de todos modos.",
+    "cancel": "Cancelar",
+    "savingEllipsis": "Guardando…",
+    "save": "Guardar",
+    "loadFailed": "Error al cargar la disponibilidad sin conexión",
+    "saved": "Disponibilidad sin conexión guardada",
+    "saveFailed": "Error al guardar la disponibilidad sin conexión",
+    "nodeLabel": {
+        "package": "curso (todos los lotes)",
+        "packageSession": "lote",
+        "subject": "materia",
+        "module": "módulo",
+        "chapter": "capítulo",
+        "slide": "diapositiva"
+    }
+}

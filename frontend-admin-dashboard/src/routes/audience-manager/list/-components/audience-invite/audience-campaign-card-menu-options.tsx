@@ -59,6 +59,7 @@ import { UtmLinkMenuItem } from '@/components/common/utm/utm-link-menu-item';
 import { UtmBuilderDialog } from '@/components/common/utm/utm-builder-dialog';
 import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
 import { OtherTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { useDataPrivacy } from '@/lib/privacy/data-privacy';
 
 interface AudienceCampaignCardMenuOptionsProps {
     campaign: CampaignItem;
@@ -80,6 +81,7 @@ export const AudienceCampaignCardMenuOptions = ({
     const [openApiDialog, setOpenApiDialog] = useState(false);
     const [openEmbedDialog, setOpenEmbedDialog] = useState(false);
     const [openQrDialog, setOpenQrDialog] = useState(false);
+    const { blockExportImport } = useDataPrivacy();
     const [openBulkImportDialog, setOpenBulkImportDialog] = useState(false);
     const [openSendMessageDialog, setOpenSendMessageDialog] = useState(false);
     const [openLinkedWorkflowsDialog, setOpenLinkedWorkflowsDialog] = useState(false);
@@ -278,7 +280,7 @@ export const AudienceCampaignCardMenuOptions = ({
                             {t('menu.addResponse')}
                         </DropdownMenuItem>
                     )}
-                    {!isOptOut && (
+                    {!isOptOut && !blockExportImport && (
                         <DropdownMenuItem onClick={() => setOpenBulkImportDialog(true)}>
                             <Upload className="mr-2 size-4" />
                             {t('menu.bulkImportCsv')}

@@ -1,0 +1,27 @@
+{
+    "expandGuidesAndSupport": "Нұсқаулықтар мен қолдауды жаю",
+    "minimize": "Кішірейту",
+    "guides": "Нұсқаулықтар",
+    "training": "Оқыту",
+    "webinars": "Вебинарлар",
+    "webinarLive": "Тікелей эфир",
+    "webinarLiveAria": "Вебинар қазір тікелей эфирде. Қосылу үшін ашыңыз",
+    "webinarUpcomingAria": "{{time}} кейін вебинар болады. Толығырақ көру үшін ашыңыз",
+    "countdownDays": "{{d}}к {{h}}сағ",
+    "countdownHours": "{{h}}сағ {{m}}мин",
+    "countdownMinutes": "{{m}}мин",
+    "assist": "Көмек",
+    "issues": "Мәселелер",
+    "whatsNew": "Жаңалықтар",
+    "explore": "Шолу",
+    "adminApp": "Әкімші қолданбасы",
+    "tutorials": "Бейнесабақтар",
+    "closeTutorials": "Бейнесабақтарды жабу",
+    "noTutorialsForThisPage": "Бұл бетке арналған бейнесабақтар әзірге жоқ.",
+    "assistantFab": {
+        "label": "{{chatbotName}} ашу",
+        "tooltip": "{{chatbotName}} көмекшісінен сұрау",
+        "hint": "Көмекшіден сұраңыз",
+        "dismissHint": "Кеңесті жабу"
+    }
+}

@@ -1,0 +1,33 @@
+{
+    "button": {
+        "uploadCsv": "Загрузить CSV",
+        "downloadTemplate": "Скачать шаблон",
+        "preview": "Предпросмотр",
+        "showUploadedFile": "Показать загруженный файл",
+        "upload": "Загрузить"
+    },
+    "dialog": {
+        "title": "Загрузка CSV"
+    },
+    "dropzone": {
+        "instructions": "Перетащите сюда CSV-файл или нажмите, чтобы выбрать",
+        "fileSizeKb": "{{size}} КБ"
+    },
+    "errors": {
+        "csvOnly": "Загружайте только файлы CSV",
+        "headersUnavailable": "Конфигурация заголовков недоступна",
+        "parseCsv": "Ошибка разбора CSV",
+        "fixValidationErrors": "Исправьте ошибки проверки перед загрузкой!",
+        "fixErrors": "Исправьте ошибки",
+        "uploadFailed": "Не удалось загрузить CSV"
+    },
+    "toast": {
+        "uploadCompleted": "Загрузка завершена! Успешно: {{success}}, с ошибкой: {{failed}}"
+    },
+    "notification": {
+        "heading": "Настройка уведомлений",
+        "dontNotify": "Не уведомлять",
+        "notify": "Уведомить: {{term}}",
+        "description": "Отправить письма с уведомлением о зачислении ({{term}})?"
+    }
+}

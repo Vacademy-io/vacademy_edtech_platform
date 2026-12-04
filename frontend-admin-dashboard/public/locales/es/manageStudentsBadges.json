@@ -1,0 +1,107 @@
+{
+    "loadError": {
+        "title": "No se pudieron cargar las insignias",
+        "hint": "Algo salió mal al obtener las insignias de este estudiante."
+    },
+    "disabledBanner": {
+        "text": "Las insignias están desactivadas para este instituto. Los premios se guardan, pero los estudiantes no los verán ni recibirán notificaciones hasta que se activen las insignias en Configuración → Insignias y recompensas (los padres con acceso al portal las ven de inmediato)."
+    },
+    "picker": {
+        "label": "Insignia",
+        "placeholder": "Elige una insignia para otorgar",
+        "empty": "Aún no hay insignias disponibles para otorgar.",
+        "groupManual": "Otorgadas por el personal",
+        "groupAuto": "Insignias de logro",
+        "earned": "Obtenida",
+        "create": "Crear una insignia nueva"
+    },
+    "trigger": {
+        "manual": "Otorgada manualmente por el personal",
+        "course_count": "Cursos inscritos",
+        "slide_count": "Diapositivas disponibles",
+        "streak": "Racha diaria",
+        "xp_total": "XP total obtenido",
+        "course_completion": "% de finalización del curso",
+        "assessment_score": "% de puntuación en evaluaciones",
+        "live_session_count": "Clases en vivo a las que asistió",
+        "live_session_streak": "Racha de clases en vivo (seguidas)"
+    },
+    "unit": {
+        "course_count": "cursos",
+        "slide_count": "diapositivas",
+        "streak": "días",
+        "xp_total": "XP",
+        "course_completion": "%",
+        "assessment_score": "%",
+        "live_session_count": "clases",
+        "live_session_streak": "clases"
+    },
+    "preview": {
+        "autoChip": "{{label}} · {{threshold}} {{unit}}",
+        "hidden": "Oculta",
+        "noDescription": "Sin descripción",
+        "autoHeldHint": "Este estudiante ya desbloqueó esta insignia automáticamente. Otorgarla la registra como un premio del personal con tu nota."
+    },
+    "award": {
+        "heading": "Otorgar una insignia",
+        "empty": "Aún no hay insignias configuradas. Primero agrégalas en Configuración → Insignias y recompensas.",
+        "noteLabel": "Nota para el estudiante (opcional)",
+        "notePlaceholder": "p. ej. Mejor puntuación en el examen de la unidad — el estudiante ve esto junto con la insignia",
+        "submit": "Otorgar insignia",
+        "toastNew": "Insignia otorgada",
+        "toastAlreadyActive": "Ya tiene esta insignia",
+        "toastNotEnrolled": "Este estudiante no es miembro de este instituto, por lo que no se otorgó la insignia.",
+        "toastUpgraded": "Registrada como premio del personal",
+        "toastNotNotified": "No se notifica a los estudiantes mientras las insignias están desactivadas",
+        "errorToast": "Error al otorgar la insignia"
+    },
+    "awarded": {
+        "heading": "Insignias otorgadas",
+        "emptyTitle": "Aún no hay insignias",
+        "emptyHint": "Reconoce a este estudiante con una insignia arriba.",
+        "badgeFallback": "insignia",
+        "hidden": "Oculta",
+        "metaManual": "Otorgada por el personal · {{date}}",
+        "metaManualNoDate": "Otorgada por el personal",
+        "metaAuto": "Desbloqueada automáticamente · registrada el {{date}}",
+        "metaAutoNoDate": "Desbloqueada automáticamente",
+        "revokeAriaLabel": "Revocar {{name}}",
+        "successToast": "Insignia revocada",
+        "errorToast": "Error al revocar la insignia"
+    },
+    "revoke": {
+        "title": "¿Revocar \"{{name}}\"?",
+        "manualBody": "El estudiante pierde esta insignia; el registro se conserva para auditoría.",
+        "autoBody": "Esto la elimina de las clasificaciones, las estadísticas y la vista de los padres. Es posible que la aplicación del propio estudiante aún la muestre como desbloqueada mientras se cumpla la regla.",
+        "cancel": "Cancelar",
+        "confirm": "Revocar"
+    },
+    "create": {
+        "title": "Crear una insignia nueva",
+        "intro": "El personal otorga esta insignia desde el perfil de un estudiante o desde la lista de estudiantes. Cada estudiante solo puede tener una insignia una vez: para un reconocimiento recurrente, crea variantes con fecha o por niveles.",
+        "nameLabel": "Nombre",
+        "namePlaceholder": "p. ej. Mano amiga",
+        "nameRequired": "Ponle un nombre a la insignia.",
+        "nameTooLong": "Mantén el nombre en menos de 120 caracteres.",
+        "duplicateWarning": "Ya existe una insignia activa llamada \"{{name}}\". Aun así puedes crear esta.",
+        "descriptionLabel": "Descripción",
+        "descriptionPlaceholder": "Qué reconoce esta insignia — los estudiantes la ven junto con la insignia.",
+        "descriptionTooLong": "Mantén la descripción en menos de 500 caracteres.",
+        "iconLabel": "Icono",
+        "iconOptionAriaLabel": "Usar el icono {{name}}",
+        "iconLibraryHint": "Usando una insignia de la biblioteca",
+        "iconCustomHint": "Usando una imagen subida",
+        "chooseFromLibrary": "Elegir de la biblioteca",
+        "uploadImage": "Subir imagen",
+        "uploading": "Subiendo…",
+        "imageUploaded": "Imagen subida",
+        "uploadFailed": "Error al subir la imagen",
+        "hiddenLabel": "Oculta hasta obtenerla",
+        "hiddenHelp": "Los estudiantes no ven esta insignia hasta que la obtienen. Se aplica en las aplicaciones de estudiantes actualizadas.",
+        "cancel": "Cancelar",
+        "submit": "Crear insignia",
+        "submitting": "Creando…",
+        "successToast": "Insignia \"{{name}}\" creada y seleccionada",
+        "errorToast": "No se pudo crear la insignia. Inténtalo de nuevo."
+    }
+}

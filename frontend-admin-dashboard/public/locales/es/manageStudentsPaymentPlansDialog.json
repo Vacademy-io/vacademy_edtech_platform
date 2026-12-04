@@ -1,0 +1,54 @@
+{
+    "dialog": {
+        "title": "Selecciona un plan de pago",
+        "description": "Elige un plan de pago para este curso"
+    },
+    "sections": {
+        "freePlans": "Planes gratuitos",
+        "paidPlans": "Planes de pago"
+    },
+    "badge": {
+        "default": "Predeterminado",
+        "cpo": "CPO"
+    },
+    "common": {
+        "currency": "Moneda: {{currency}}"
+    },
+    "cpo": {
+        "totalAmount": "Importe total: {{amount}}",
+        "installmentsLabel": "Cuotas",
+        "installmentsLoading": "cargando…"
+    },
+    "donation": {
+        "suggestedAmounts": "Importes sugeridos: {{amount}}",
+        "minimumAmount": "Importe mínimo: {{amount}}"
+    },
+    "freePlan": {
+        "days_one": "Gratis por {{count}} día",
+        "days_many": "Gratis por {{count}} días",
+        "days_other": "Gratis por {{count}} días"
+    },
+    "upfront": {
+        "fullPrice": "Precio completo: {{amount}}"
+    },
+    "actions": {
+        "addNewPaymentPlan": "+ Añadir nuevo plan de pago"
+    },
+    "search": {
+        "placeholder": "Buscar planes por nombre…",
+        "noResults": "Ningún plan coincide con tu búsqueda o filtro.",
+        "clear": "Borrar"
+    },
+    "filters": {
+        "all": "Todos",
+        "FREE": "Gratis",
+        "ONE_TIME": "Pago único",
+        "DONATION": "Donación",
+        "SUBSCRIPTION": "Suscripción",
+        "CPO": "CPO"
+    },
+    "meta": {
+        "created": "Creado el {{date}}",
+        "createdBy": "por {{name}}"
+    }
+}

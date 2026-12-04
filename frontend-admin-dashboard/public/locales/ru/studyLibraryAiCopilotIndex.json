@@ -1,0 +1,235 @@
+{
+    "helmet": {
+        "title": "Создать с {{aiName}}",
+        "description": "Создавайте курсы с {{aiName}} с помощью запросов на естественном языке."
+    },
+    "header": {
+        "title": "Создать с {{aiName}}",
+        "subtitle": "Опишите идею курса, и {{aiName}} создаст полноценную учебную программу"
+    },
+    "examplePrompts": {
+        "python": "Создайте курс программирования на Python начального уровня для будущих разработчиков",
+        "ml": "Разработайте сквозную программу по машинному обучению с использованием Python и Scikit-Learn",
+        "cloud": "Создайте курс по основам облачных вычислений, охватывающий базовые темы AWS, Azure и GCP",
+        "dataEngineering": "Разработайте курс по инженерии данных с упором на ETL-конвейеры и концепции SQL"
+    },
+    "draftBanner": {
+        "untitled": "Курс без названия",
+        "savedOn": "Черновик сохранён {{date}}",
+        "discard": "Удалить",
+        "resume": "Продолжить"
+    },
+    "form": {
+        "courseGoalPlaceholder": "Опишите цель курса... например: «Создать полный курс программирования на Python для начинающих — от основ до продвинутых тем»",
+        "courseSettings": "Настройки курса",
+        "skillLevelPlaceholder": "Уровень подготовки",
+        "skillLevels": {
+            "beginner": "Начальный",
+            "intermediate": "Средний",
+            "advanced": "Продвинутый"
+        },
+        "aiModelPlaceholder": "Модель ИИ",
+        "autoSmart": "Авто (умный выбор)",
+        "loading": "Загрузка...",
+        "structureFollowsKb": "Структура повторяет базу знаний",
+        "custom": "Свой вариант...",
+        "durationPlaceholder": "Длительность",
+        "durationCustomMinutes": "{{minutes}} мин",
+        "durationOptions": {
+            "min30": "30 мин",
+            "min45": "45 мин",
+            "min60": "60 мин",
+            "min90": "90 мин",
+            "hours2": "2 часа"
+        },
+        "durationInputPlaceholder": "Длительность (в минутах)",
+        "numberOfChapters": "Количество: {{chapters}}",
+        "slidesPerChapterInputPlaceholder": "{{slides}} на {{chapter}}",
+        "additionalOptions": "Дополнительные параметры",
+        "contentOptionsLabel": "Параметры контента",
+        "selectedCount_one": "Выбрано: {{count}}",
+        "selectedCount_few": "Выбрано: {{count}}",
+        "selectedCount_many": "Выбрано: {{count}}",
+        "selectedCount_other": "Выбрано: {{count}}",
+        "structureLabel": "Структура",
+        "configured": "Настроено",
+        "referencesLabel": "Источники",
+        "apiKeysLabel": "API-ключи",
+        "documentContent": {
+            "title": "Содержимое документов",
+            "caption": "Включается в каждый создаваемый слайд-документ.",
+            "customButton": "Своё",
+            "standardFlowButton": "Стандартный ход обучения",
+            "standardFlowTooltip": "Почему это важно → Краткий конспект → Ключевая мысль → Наглядная схема/процесс → Применение → Карточки → Мини-тест → Итоги",
+            "types": {
+                "whyItMatters": "Почему это важно",
+                "notes": "Краткий конспект",
+                "highYield": "Ключевая мысль",
+                "visualProcess": "Схема / процесс",
+                "application": "Применение",
+                "flashcards": "Карточки",
+                "quiz": "Викторина",
+                "summary": "Итоги",
+                "practicalExamples": "Практические примеры",
+                "interactiveGames": "Интерактивные игры"
+            }
+        },
+        "courseStructure": {
+            "title": "Структура курса",
+            "quizzesCaption": "Викторины",
+            "quizPlacement": {
+                "perTopic": "Мини-тест по каждой теме",
+                "chapter": "Один тест на главу",
+                "both": "Оба варианта",
+                "none": "Без тестов"
+            },
+            "chapterDeliverablesCaption": "Материалы главы",
+            "chapterAssignment": {
+                "auto": "Задание: авто",
+                "withSolution": "Задание + решение",
+                "none": "Без задания"
+            },
+            "chapterVideo": "Видео главы",
+            "aiTeacher": "ИИ-преподаватель",
+            "aiTeacherTooltip": "Подготовить все слайды для индивидуального ИИ-преподавателя после создания курса: около 2 кредитов за каждый слайд-документ или видеослайд и около 1 кредита за каждое ИИ-изображение, если изображения включены в разделе Настройки → Настройки курса → Режим репетитора.",
+            "reduceRepetition": "Убрать повторы (2-й проход)",
+            "reduceRepetitionTooltip": "После генерации всех слайдов те, что повторяют материал другого слайда той же главы, один раз переписываются.",
+            "figuresCaption": "Диаграммы и рисунки",
+            "figuresPolicy": {
+                "prefer": "Предпочитать рисунки из источника",
+                "require": "Обязательно рисунки из источника",
+                "generatedOnly": "Только сгенерированные"
+            }
+        },
+        "generateButton": "Создать план курса"
+    },
+    "contentDialog": {
+        "title": "Параметры контента",
+        "description": "Выберите, что включить в курс",
+        "options": {
+            "diagrams": "Диаграммы",
+            "codeSnippets": "Фрагменты кода",
+            "practiceProblems": "Практические задачи",
+            "quizzes": "Викторины",
+            "assignments": "Задания",
+            "solutions": "Решения",
+            "youtubeVideos": "Видео YouTube",
+            "aiVideos": "ИИ-видео",
+            "aiSlides": "ИИ-слайды",
+            "aiStorybook": "ИИ-книга историй"
+        },
+        "programmingLanguage": "Язык программирования",
+        "selectLanguagePlaceholder": "Выберите язык",
+        "done": "Готово"
+    },
+    "structureDialog": {
+        "title": "Структура курса",
+        "description": "Настройте расширенную иерархию курса",
+        "selectPlaceholder": "Выберите: {{term}}",
+        "numberOf": "Количество: {{term}}",
+        "done": "Готово"
+    },
+    "referencesDialog": {
+        "title": "Источники",
+        "description": "Добавьте URL или файлы, на которые будет опираться ИИ",
+        "addUrlLabel": "Добавить URL",
+        "urlPlaceholder": "https://example.com",
+        "clickToView": "Нажмите, чтобы просмотреть содержимое",
+        "noContentFetched": "Содержимое не получено",
+        "uploadFilesLabel": "Загрузить файлы",
+        "dropzoneHint": "Перетащите файлы или нажмите (PDF, DOC, CSV, XLSX)",
+        "done": "Готово"
+    },
+    "referenceContentDialog": {
+        "titleFallback": "Содержимое источника",
+        "close": "Закрыть"
+    },
+    "keysDialog": {
+        "title": "API-ключи",
+        "description": "Добавьте свои API-ключи для генерации с помощью ИИ",
+        "openRouterLabel": "API-ключ OpenRouter",
+        "geminiLabel": "API-ключ Gemini",
+        "added": "Добавлен",
+        "openRouterPlaceholder": "sk-...",
+        "geminiPlaceholder": "AIza...",
+        "infoHow": "Как получить ключи:",
+        "infoVisit": "Перейдите на",
+        "infoOr": "или",
+        "googleAiStudio": "Google AI Studio",
+        "done": "Готово"
+    },
+    "confirmDialog": {
+        "title": "Проверьте данные курса",
+        "description": "Проверьте конфигурацию курса ниже. После продолжения вернуться и изменить эти данные будет нельзя.",
+        "courseGoal": "Цель курса",
+        "notProvided": "Не указано",
+        "sourceMaterial": "Исходные материалы",
+        "sourceKb": "Создаётся на основе выбранной базы знаний — план повторяет её разделы, а каждая страница пишется по её содержимому.",
+        "sourceFiles_one": "Основано на {{count}} загруженном справочном документе.",
+        "sourceFiles_few": "Основано на {{count}} загруженных справочных документах.",
+        "sourceFiles_many": "Основано на {{count}} загруженных справочных документах.",
+        "sourceFiles_other": "Основано на {{count}} загруженных справочных документах.",
+        "sourceNone": "Исходные материалы не выбраны — ИИ напишет курс на основе собственных общих знаний. Чтобы создать его на своих материалах, вернитесь и выберите базу знаний или загрузите справочный документ.",
+        "learningOutcome": "Результат обучения",
+        "skillLevel": "Уровень подготовки",
+        "numberOf": "Количество: {{term}}",
+        "structure": "Структура",
+        "structureFollowsKbDetail": "По базе знаний: одна {{chapter}} на каждую выбранную тему, один или несколько элементов «{{slides}}» на раздел.",
+        "courseLength": "Длительность курса",
+        "minutes_one": "{{count}} минута",
+        "minutes_few": "{{count}} минуты",
+        "minutes_many": "{{count}} минут",
+        "minutes_other": "{{count}} минуты",
+        "slidesPerChapter": "{{slides}} на {{chapter}}",
+        "whatToInclude": "Что включить",
+        "options": {
+            "diagrams": "Диаграммы",
+            "codeSnippets": "Фрагменты кода",
+            "codeSnippetsWithLang": "Фрагменты кода ({{language}})",
+            "practiceProblems": "Практические задачи",
+            "quizzes": "Викторины",
+            "assignments": "Задания",
+            "solutions": "Решения",
+            "youtubeVideo": "Видео YouTube",
+            "aiGeneratedVideo": "Видео, созданное ИИ",
+            "aiSlides": "ИИ-слайды",
+            "aiStorybook": "ИИ-книга историй"
+        },
+        "references": "Источники",
+        "urlsAdded_one": "Добавлен {{count}} URL",
+        "urlsAdded_few": "Добавлено {{count}} URL",
+        "urlsAdded_many": "Добавлено {{count}} URL",
+        "urlsAdded_other": "Добавлено {{count}} URL",
+        "filesUploaded_one": "Загружен {{count}} файл",
+        "filesUploaded_few": "Загружено {{count}} файла",
+        "filesUploaded_many": "Загружено {{count}} файлов",
+        "filesUploaded_other": "Загружено {{count}} файла",
+        "goBack": "Вернуться и изменить",
+        "uploadingReferences": "Загрузка источников…",
+        "continue": "Продолжить"
+    },
+    "toasts": {
+        "keySaved": "Ключ {{keyType}} сохранён!",
+        "keySaveFailed": "Не удалось сохранить ключ",
+        "deleteKeyConfirm": "Вы уверены, что хотите удалить ключ {{keyType}}?",
+        "keyDeleted": "Ключ {{keyType}} удалён",
+        "noKeysFound": "Нет ключей для удаления",
+        "keyDeleteFailed": "Не удалось удалить ключ",
+        "enterCourseGoal": "Введите цель курса",
+        "selectProgrammingLanguage": "Выберите язык программирования, если включены фрагменты кода",
+        "fileTooLarge": "Файл \"{{fileName}}\" превышает максимальный размер 512 МБ",
+        "fileInvalidType": "Файл \"{{fileName}}\" имеет недопустимый тип. Разрешены только файлы PDF, DOC, DOCX, CSV и XLSX.",
+        "fileError": "Ошибка с файлом \"{{fileName}}\": {{message}}",
+        "fileLimitPartial": "Можно загрузить не более 5 файлов. Осталось мест: {{remaining}}. Будут добавлены только первые файлы: {{remaining}}.",
+        "fileLimitReached": "Достигнут лимит в 5 файлов. Удалите часть файлов, прежде чем добавлять новые.",
+        "onlyPdfUsed": "Для создания курса используются только PDF-источники; остальные файлы проигнорированы.",
+        "somePdfUploadFailed": "Некоторые справочные PDF не удалось загрузить, они пропущены.",
+        "pdfUploadMissingUser": "Не удалось загрузить справочные PDF (отсутствует ID пользователя); продолжаем без них.",
+        "urlAddedSuccess": "URL добавлен, содержимое получено",
+        "urlFetchFailed": "Не удалось получить содержимое по URL, но он добавлен как источник"
+    },
+    "keyTypes": {
+        "openai": "OpenRouter",
+        "gemini": "Gemini"
+    }
+}

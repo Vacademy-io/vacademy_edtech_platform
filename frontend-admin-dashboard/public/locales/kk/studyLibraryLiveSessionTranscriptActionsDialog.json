@@ -1,0 +1,71 @@
+{
+    "dialogHeading": "Транскрипт",
+    "statusPill": {
+        "transcriptReady": "Транскрипт дайын",
+        "wordCount_one": "{{formattedCount}} сөз",
+        "wordCount_other": "{{formattedCount}} сөз"
+    },
+    "languages": {
+        "en": "Ағылшын тілі",
+        "hi": "Хинди",
+        "bn": "Бенгал тілі",
+        "ta": "Тамил тілі",
+        "te": "Телугу тілі",
+        "mr": "Маратхи",
+        "gu": "Гуджарати",
+        "kn": "Каннада",
+        "ml": "Малаялам",
+        "pa": "Пенджаб тілі",
+        "ur": "Урду",
+        "source": "Түпнұсқа"
+    },
+    "reader": {
+        "transcriptLabel": "Транскрипт: {{language}}",
+        "emptyTranscript": "Бұл жазбаның транскрипті бос.",
+        "loadingTranscript": "Транскрипт жүктелуде…"
+    },
+    "buttons": {
+        "copy": "Көшіру",
+        "back": "Артқа",
+        "retry": "Қайталау"
+    },
+    "actions": {
+        "createAssessment": {
+            "title": "Бағалау жасау",
+            "description": "Осы дәрістен MCQ бағалауын автоматты түрде жасап, топтарыңызға жариялаңыз.",
+            "cta": "Бағалау жасау"
+        },
+        "generateNotes": {
+            "title": "Дәріс конспектісін жасау",
+            "description": "Бұл транскриптті білім алушылармен бөлісуге болатын ұқыпты, құрылымды конспектіге айналдырыңыз.",
+            "cta": "Конспект жасау"
+        }
+    },
+    "loading": {
+        "generatingNotes": "Дәріс конспектісі жасалуда…",
+        "usuallyTakes": "Әдетте 5–15 секунд алады."
+    },
+    "errors": {
+        "couldNotGenerateNotes": "Конспект жасау мүмкін болмады.",
+        "transcriptTooShort": "Транскрипт бос немесе конспект жасау үшін тым қысқа",
+        "cachingFailed": "Конспект жасалды, бірақ кэштеу сәтсіз болды — қайталау үшін қайта жасаңыз.",
+        "generateFailed": "Конспект жасау сәтсіз аяқталды",
+        "pdfGenerationFailed": "PDF жасау мүмкін болмады",
+        "notesNotReady": "Конспект экспортқа дайын емес."
+    },
+    "toasts": {
+        "copied": "{{label}} көшірілді",
+        "clipboardError": "Алмасу буферіне қол жеткізу мүмкін болмады",
+        "notesGenerated": "Дәріс конспектісі жасалды",
+        "pdfDownloaded": "PDF жүктелді"
+    },
+    "loaded": {
+        "backToActions": "← Әрекеттерге оралу",
+        "generated": "Жасалған уақыты: {{timeAgo}}",
+        "addToCourse": "Курсқа қосу",
+        "lectureNotes": "Дәріс конспектісі",
+        "preparing": "Дайындалуда…",
+        "downloadPdf": "PDF жүктеп алу",
+        "regenerate": "Қайта жасау"
+    }
+}

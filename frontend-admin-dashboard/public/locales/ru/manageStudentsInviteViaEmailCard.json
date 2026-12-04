@@ -1,0 +1,8 @@
+{
+    "title": "{{term}} по эл. почте",
+    "emailInput": {
+        "label": "Введите эл. почту приглашаемого",
+        "placeholder": "you@email.com"
+    },
+    "addButton": "Добавить"
+}

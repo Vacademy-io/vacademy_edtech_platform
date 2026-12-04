@@ -1,0 +1,17 @@
+{
+    "title": "Opciones de la vista lateral del estudiante",
+    "description": "Configura qué pestañas son visibles, su orden y cuál se abre por defecto en la vista lateral del estudiante.",
+    "resendMessage": {
+        "label": "Permitir reenviar un mensaje",
+        "hint": "Añade un botón Reenviar a cada mensaje enviado en la pestaña Notificaciones. Al reenviar, el mensaje se entrega de nuevo al estudiante."
+    },
+    "ariaLabel": {
+        "moveUp": "Subir {{label}}",
+        "moveDown": "Bajar {{label}}"
+    },
+    "defaultTab": {
+        "label": "Pestaña predeterminada",
+        "hint": "La pestaña que se abre al mostrar por primera vez la vista lateral.",
+        "placeholder": "Selecciona una pestaña"
+    }
+}

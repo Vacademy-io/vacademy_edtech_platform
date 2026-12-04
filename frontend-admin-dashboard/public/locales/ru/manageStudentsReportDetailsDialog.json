@@ -1,0 +1,15 @@
+{
+    "dialog": {
+        "defaultTitle": "Аналитический отчёт"
+    },
+    "tabs": {
+        "efforts": "Усилия",
+        "overview": "Обзор",
+        "topics": "Темы",
+        "remedial": "Коррекция"
+    },
+    "sections": {
+        "strengths": "Сильные стороны",
+        "weaknesses": "Слабые стороны"
+    }
+}

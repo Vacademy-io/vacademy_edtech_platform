@@ -1,0 +1,31 @@
+{
+    "menu": {
+        "acceptRequest": "Aceptar solicitud",
+        "changeBatch": "Cambiar lote",
+        "extendCourseAccess": "Ampliar acceso al curso",
+        "reRegisterForNextSession": "Reinscribir para la próxima sesión",
+        "terminateRegistration": "Terminar inscripción",
+        "shareCredentials": "Compartir credenciales",
+        "sendWhatsappMessage": "Enviar mensaje de WhatsApp",
+        "sendEmail": "Enviar correo electrónico",
+        "createCertificate": "Crear certificado",
+        "awardBadge": "Otorgar insignia",
+        "moveToSubOrg": "Mover a {{term}}",
+        "changeJourneyStatus": "Cambiar estado del recorrido"
+    },
+    "actionInfo": {
+        "selectedStudents_one": "{{count}} estudiante",
+        "selectedStudents_many": "{{count}} estudiantes",
+        "selectedStudents_other": "{{count}} estudiantes"
+    },
+    "errors": {
+        "noneEnrolled": "Ninguno de los contactos seleccionados está inscrito en un lote, por lo que esta acción no se puede ejecutar con ellos.",
+        "noneActionable": "Ninguno de los contactos seleccionados tiene aún una cuenta de usuario, por lo que no se les puede enviar nada.",
+        "someNotEnrolled_one": "1 contacto seleccionado quedó fuera: no está inscrito en un lote.",
+        "someNotEnrolled_many": "{{count}} contactos seleccionados quedaron fuera: no están inscritos en un lote.",
+        "someNotEnrolled_other": "{{count}} contactos seleccionados quedaron fuera: no están inscritos en un lote.",
+        "someNoAccount_one": "1 contacto seleccionado quedó fuera: aún no tiene una cuenta de usuario.",
+        "someNoAccount_many": "{{count}} contactos seleccionados quedaron fuera: aún no tienen cuentas de usuario.",
+        "someNoAccount_other": "{{count}} contactos seleccionados quedaron fuera: aún no tienen cuentas de usuario."
+    }
+}

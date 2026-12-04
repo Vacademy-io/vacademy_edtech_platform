@@ -1,0 +1,57 @@
+{
+    "planName": {
+        "label": "Nombre del plan *",
+        "placeholder": "Introduce el nombre del plan",
+        "hint": "Un nombre único para identificar este plan de pago"
+    },
+    "sections": {
+        "freeOptions": "Opciones gratuitas",
+        "paidOptions": "Opciones de pago"
+    },
+    "free": {
+        "title": "Plan gratuito",
+        "description": "Plan gratuito sin pago requerido",
+        "features": {
+            "access": "Acceso gratuito",
+            "noPayment": "Sin pago requerido",
+            "promotional": "Ideal para fines promocionales"
+        },
+        "restriction": "Restricción:"
+    },
+    "donation": {
+        "title": "Donación opcional",
+        "description": "Permite a los estudiantes hacer donaciones voluntarias con importes sugeridos",
+        "features": {
+            "access": "Acceso gratuito al curso",
+            "suggestedAmounts": "Importes de donación sugeridos",
+            "support": "Apoya a tu instituto"
+        }
+    },
+    "subscription": {
+        "title": "Suscripción",
+        "description": "Pagos recurrentes con intervalos flexibles",
+        "features": {
+            "autoRenewal": "Opciones de renovación automática",
+            "billingPeriods": "Varios periodos de facturación",
+            "revenue": "Ingresos recurrentes"
+        }
+    },
+    "upfront": {
+        "title": "Pago único",
+        "description": "Un solo pago por adelantado con planes de cuotas opcionales",
+        "features": {
+            "lifetime": "Acceso de por vida",
+            "installments": "Opciones de cuotas",
+            "noRecurring": "Sin cargos recurrentes"
+        }
+    },
+    "cpo": {
+        "title": "Opción de pago personalizada",
+        "description": "Planes de tarifas por cuotas con varios tipos de tarifa vinculados a lotes específicos",
+        "features": {
+            "feeTypes": "Varios tipos de tarifa (matrícula, examen, residencia…)",
+            "schedules": "Calendarios de cuotas personalizados",
+            "batches": "Vinculado a lotes específicos"
+        }
+    }
+}

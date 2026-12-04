@@ -1,0 +1,65 @@
+{
+    "questionTypes": {
+        "mcqs": "Один вариант",
+        "mcqm": "Несколько вариантов",
+        "trueFalse": "Верно / неверно",
+        "oneWord": "Одно слово",
+        "longAnswer": "Развёрнутый ответ",
+        "numeric": "Числовой",
+        "cmcqs": "К тексту (один ответ)",
+        "cmcqm": "К тексту (несколько ответов)"
+    },
+    "toasts": {
+        "linkCopied": "Ссылка скопирована в буфер обмена",
+        "copyFailed": "Не удалось скопировать ссылку"
+    },
+    "shareAssignment": {
+        "heading": "Поделиться заданием",
+        "copyLinkTitle": "Копировать ссылку"
+    },
+    "taskDescription": {
+        "heading": "Описание задания"
+    },
+    "liveDateRange": {
+        "heading": "Период доступности",
+        "description": "Время указывается в вашем часовом поясе. Отправка до начала заблокирована; работы после окончания принимаются, но помечаются как просроченные.",
+        "startDateLabel": "Дата и время начала",
+        "endDateLabel": "Дата и время окончания"
+    },
+    "reattemptCount": {
+        "label": "Количество повторных попыток"
+    },
+    "allowedFileTypes": {
+        "heading": "Разрешённые типы файлов для отправки",
+        "description": "Выберите, какие типы файлов могут загружать учащиеся, или «Все файлы», чтобы принимать любые (включая форматы вроде проектов .sb3 PictoBlox/Scratch)."
+    },
+    "marks": {
+        "heading": "Баллы",
+        "totalMarksLabel": "Всего баллов",
+        "totalMarksPlaceholder": "например, 100",
+        "passingMarksLabel": "Проходной балл (необязательно)",
+        "passingMarksPlaceholder": "например, 40"
+    },
+    "uploadQuestionPaper": {
+        "heading": "Загрузить вопросный лист",
+        "uploadFromDevice": "Загрузить с устройства",
+        "uploadFromDeviceDialogTitle": "Загрузка вопросного листа с устройства",
+        "createManually": "Создать вручную",
+        "createManuallyDialogTitle": "Создание вопросного листа вручную",
+        "chooseSavedPaper": "Выбрать сохранённый лист",
+        "chooseSavedPaperDialogTitle": "Выбор сохранённого вопросного листа из списка"
+    },
+    "questionsList": {
+        "heading_one": "Вопросы ({{count}})",
+        "heading_few": "Вопросы ({{count}})",
+        "heading_many": "Вопросы ({{count}})",
+        "heading_other": "Вопросы ({{count}})"
+    },
+    "responses": {
+        "heading": "Ответы",
+        "totalParticipants_one": "Всего участников: {{count}}",
+        "totalParticipants_few": "Всего участников: {{count}}",
+        "totalParticipants_many": "Всего участников: {{count}}",
+        "totalParticipants_other": "Всего участников: {{count}}"
+    }
+}

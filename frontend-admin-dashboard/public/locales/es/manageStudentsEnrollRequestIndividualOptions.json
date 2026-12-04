@@ -1,0 +1,9 @@
+{
+    "menu": {
+        "shareCredentials": "Compartir credenciales",
+        "sendWhatsappMessage": "Enviar mensaje de WhatsApp",
+        "sendEmail": "Enviar correo",
+        "acceptRequest": "Aceptar solicitud",
+        "declineRequest": "Rechazar solicitud"
+    }
+}

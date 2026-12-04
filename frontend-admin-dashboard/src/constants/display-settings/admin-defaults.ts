@@ -273,6 +273,8 @@ const ADMIN_DEFAULTS_BASE: Omit<DisplaySettingsData, 'sidebar'> = {
     assessmentPage: { ...DEFAULT_ASSESSMENT_ACTION_SETTINGS },
     liveClassActions: {
         allowDeletePastSessions: true,
+        allowEditSessions: true,
+        allowDeleteSessions: true,
     },
     // Add New Lead is off for every role — an institute opts a role in from
     // Display Settings. Editing form answers is on for admin.

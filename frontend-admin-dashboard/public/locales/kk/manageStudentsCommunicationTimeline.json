@@ -1,0 +1,130 @@
+{
+    "channels": {
+        "EMAIL": "Эл. пошта",
+        "WHATSAPP": "WhatsApp",
+        "PUSH": "Push",
+        "SMS": "SMS",
+        "CALL": "Қоңырау"
+    },
+    "statuses": {
+        "PENDING": "Күтілуде",
+        "SENT": "Жіберілді",
+        "DELIVERED": "Жеткізілді",
+        "READ": "Оқылды",
+        "CLICKED": "Басылды",
+        "FAILED": "Сәтсіз",
+        "BOUNCED": "Қайтарылды",
+        "COMPLAINT": "Шағым",
+        "RECEIVED": "Алынды"
+    },
+    "filters": {
+        "all": "Барлығы"
+    },
+    "headerMedia": {
+        "viewDocument": "Құжатты көру",
+        "attachmentAlt": "тіркеме"
+    },
+    "expandedDetail": {
+        "senderFallback": "Эл. пошта",
+        "toRecipient": "алушы: {{recipient}}",
+        "messageHeading": "Хабарлама",
+        "templateLabel": "Үлгі:",
+        "fromLabel": "Кімнен:",
+        "toLabel": "Кімге:",
+        "sourceLabel": "Дереккөз:",
+        "deliveryTimelineHeading": "Жеткізу хронологиясы",
+        "collapse": "Жию"
+    },
+    "direction": {
+        "received": "{{channel}} арқылы алынды",
+        "sent": "{{channel}} арқылы жіберілді"
+    },
+    "noSubject": "(тақырыпсыз)",
+    "emptyStates": {
+        "noContactTitle": "Байланыс деректері жоқ",
+        "noContactHint": "Байланыс тарихын көру үшін эл. поштасы немесе телефон нөмірі бар оқушыны таңдаңыз.",
+        "loadErrorTitle": "Байланыс тарихын жүктеу мүмкін болмады",
+        "loadErrorHint": "Хабарламаларды алу кезінде қате шықты. Қайталап көріңіз.",
+        "noCommunicationsTitle": "Байланыс тарихы табылмады",
+        "noChannelMessages": "Әзірге {{channel}} хабарламалары жоқ. Басқа арналарды көру үшін \"{{allLabel}}\" таңдап көріңіз.",
+        "noMessagesYet": "Бұл оқушыға әзірге хабарлама жіберілмеген және одан алынбаған.",
+        "sendFirstMessage": "Бірінші хабарламаны жіберу",
+        "noCalls": "Бұл оқушымен әзірге қоңырау болмаған. Қоңырау шалу үшін «Шолу» қойындысындағы қоңырау түймесін пайдаланыңыз."
+    },
+    "sendCard": {
+        "heading": "Хабарландыру жіберу",
+        "subheading": "Эл. хат немесе WhatsApp хабарламасы"
+    },
+    "resend": {
+        "button": "Қайта жіберу",
+        "buttonTooltip": "Бұл хабарламаны қайта жіберу",
+        "blocked": {
+            "noTemplate": "Тек үлгі хабарламаларын қайта жіберуге болады — бұл Кіріс жәшігінде қолмен терілген",
+            "noBody": "Бастапқы хабарлама мәтіні сақталмаған, сондықтан қайта жіберетін ештеңе жоқ",
+            "unsupportedChannel": "Бұл арнаны осы жерден қайта жіберу мүмкін емес"
+        },
+        "title": "Бұл {{channel}} хабарламасын қайта жіберу керек пе?",
+        "confirmQuestion": "Мұны {{recipient}} алушысына қайта жібергіңіз келетініне сенімдісіз бе?",
+        "subjectLabel": "Тақырыбы:",
+        "hasVariables_one": "Бұл үлгіде {{count}} айнымалы бар.",
+        "hasVariables_other": "Бұл үлгіде {{count}} айнымалы бар.",
+        "modeSame": "Өзгеріссіз қайта жіберу",
+        "modeSameHint": "Бірінші рет жіберілген мәндерді қалдыру",
+        "modeSameBlockedHint": "Мүмкін емес — бірінші жіберілім мыналарсыз кеткен: {{names}}",
+        "modeEdit": "Айнымалыларды өзгерту",
+        "modeEditHint": "Жіберер алдында мәндерді өңдеу",
+        "variablePlaceholder": "{{name}} мәні",
+        "variableEmpty": "(бос)",
+        "previewHeading": "Алдын ала қарау",
+        "deliveryCaveat": "Бұл оқушыға нақты хабарлама жібереді.",
+        "variablesRequired": "Барлық айнымалыны толтырыңыз — біреуі бос болса, WhatsApp хабарламаны қабылдамайды.",
+        "cancel": "Бас тарту",
+        "confirmSame": "Қайта жіберу",
+        "confirmEdited": "Жаңа мәндермен жіберу",
+        "emailSent": "Эл. хат қайта жіберілді",
+        "whatsappQueued": "WhatsApp хабарламасы провайдерге берілді",
+        "rejected": "Провайдер қайта жіберуден бас тартты",
+        "rejectedWithReason": "Провайдер қайта жіберуден бас тартты: {{reason}}",
+        "failed": "Хабарламаны қайта жіберу мүмкін болмады",
+        "noInstitute": "Институт таңдалмаған",
+        "noRecipient": "Бұл хабарламаны қайта жіберетін алушы жоқ"
+    },
+    "pagination": {
+        "previous": "Алдыңғы",
+        "next": "Келесі",
+        "pageOf": "{{total}} беттің {{current}}-беті"
+    },
+    "totalCount_one": "барлығы {{count}}",
+    "totalCount_other": "барлығы {{count}}",
+    "call": {
+        "outbound": "Шығыс қоңырау",
+        "inbound": "Кіріс қоңырау",
+        "aiCall": "AI қоңырауы",
+        "status": {
+            "COMPLETED": "Жауап берілді",
+            "NO_ANSWER": "Жауап жоқ",
+            "BUSY": "Бос емес",
+            "FAILED": "Сәтсіз",
+            "CANCELLED": "Бас тартылды",
+            "IN_PROGRESS": "Жүріп жатыр",
+            "QUEUED": "Қоңырау салынды",
+            "INITIATED": "Қоңырау салынды",
+            "COUNSELLOR_RINGING": "Шылдырлап тұр",
+            "COUNSELLOR_ANSWERED": "Қосылуда"
+        },
+        "duration": "{{minutes}} мин {{seconds}} с",
+        "outcome": "Нәтиже",
+        "attempt": "{{n}}-әрекет",
+        "recordingHeading": "Жазба",
+        "noRecording": "Бұл қоңыраудың жазбасы жоқ",
+        "byCounsellor": "орындаған: {{name}}"
+    },
+    "origin": {
+        "workflow": "«{{name}}» жұмыс процесі жіберген",
+        "workflowUnnamed": "Жұмыс процесі жіберген",
+        "chatbotFlow": "«{{name}}» чат-бот ағыны жіберген",
+        "chatbotFlowUnnamed": "Чат-бот ағыны жіберген",
+        "adminResend": "{{name}} қайта жіберген",
+        "adminResendUnnamed": "Әкімші қайта жіберген"
+    }
+}

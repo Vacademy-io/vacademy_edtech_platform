@@ -1,0 +1,22 @@
+{
+    "errors": {
+        "unknownPyodideError": "Se produjo un error desconocido al cargar Pyodide.",
+        "pyodideTimedOut": "Se agotó el tiempo de carga de Pyodide. Puede deberse a una conexión lenta o a problemas del CDN. Actualiza la página e inténtalo de nuevo.",
+        "pyodideDownloadFailed": "No se pudo descargar Pyodide. Comprueba tu conexión a internet e inténtalo de nuevo.",
+        "pyodideError": "Error de Pyodide: {{message}}",
+        "loadingError": "Error de carga: {{message}}",
+        "pyodideLoadingErrorBlock": "Error de carga de Pyodide:\n{{errorMessage}}\n\nPrueba lo siguiente:\n1. Actualiza la página\n2. Comprueba tu conexión a internet\n3. Inténtalo de nuevo en unos momentos",
+        "noCodeToExecute": "No hay código para ejecutar. Escribe primero algo de código.",
+        "judge0Error": "Error de Judge0: {{message}}\n\nNota: ce.judge0.com tiene límite de solicitudes; si obtienes un 429, espera y vuelve a intentarlo.",
+        "genericError": "Error: {{message}}"
+    },
+    "output": {
+        "codeExecutedNoOutput": "Código ejecutado correctamente (sin salida)",
+        "noOutputParen": "(sin salida)",
+        "interactiveInputNotSupported": "\nNota: la entrada interactiva (input()) no es compatible en este entorno.",
+        "errorLabel": "ERROR: {{message}}"
+    },
+    "simulation": {
+        "pythonWelcome": "¡Hola, {{name}}! ¡Te damos la bienvenida a la programación!\nSuma de números: 15\n\nNota: esto es una simulación de Python. Para una ejecución real de Python necesitarías un intérprete de Python."
+    }
+}

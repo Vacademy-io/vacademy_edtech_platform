@@ -27,6 +27,12 @@ import {
 import { getPublicUrlWithoutLogin } from "@/services/upload_file";
 import { useTheme } from "@/providers/theme/theme-provider";
 import { getCurrencySymbol } from "@/utils/currency";
+import {
+  initPublicTracking,
+  trackCheckoutStarted,
+  trackPaymentFailed,
+  trackPublic,
+} from "@/lib/public-tracking";
 import { useMemo } from "react";
 import { loadStripe, type Stripe as StripeJs } from "@stripe/stripe-js";
 import { Elements } from "@stripe/react-stripe-js";
@@ -220,6 +226,30 @@ function InvoicePaymentPage() {
     staleTime: 60_000 * 60 * 24,
   });
 
+  // Analytics: opened → pay clicked → paid. "Paid" is reported by the
+  // payment-result page every invoice payment ends on, once the server
+  // confirms it, so a declined or abandoned card is never counted as revenue.
+  const invoiceViewTracked = useRef(false);
+  useEffect(() => {
+    if (!invoice?.institute_id || invoiceViewTracked.current) return;
+    invoiceViewTracked.current = true;
+    initPublicTracking({
+      instituteId: invoice.institute_id,
+      pageType: "invoice_payment",
+      entityId: invoiceId,
+      entityName: invoice.invoice_number,
+    });
+    trackPublic({
+      name: "invoice_view",
+      params: {
+        value: invoice.total_amount,
+        currency: invoice.currency,
+        invoice_status: invoice.status,
+        overdue: isOverdue(invoice.due_date) && invoice.status !== "PAID",
+      },
+    });
+  }, [invoice, invoiceId]);
+
   // Apply institute theme colour
   useEffect(() => {
     if (branding?.institute_theme_code) {
@@ -276,6 +306,7 @@ function InvoicePaymentPage() {
     }
 
     setIsPaying(true);
+    trackCheckoutStarted(invoice.total_amount, invoice.currency, { payment_vendor: vendor || undefined });
     try {
       const resp = await axios.post<PaymentResponseDTO>(
         INITIATE_INVOICE_PAYMENT(invoiceId),
@@ -295,6 +326,7 @@ function InvoicePaymentPage() {
         return;
       }
       if (paymentStatus === "FAILED") {
+        trackPaymentFailed("declined", { payment_vendor: vendor || undefined });
         setCardError(t("payInvoice.toast.paymentDeclined"));
         return;
       }
@@ -323,6 +355,7 @@ function InvoicePaymentPage() {
       // Fallback redirect — source=invoice skips gateway-specific polling
       window.location.href = `/payment-result?orderId=${data.order_id}&instituteId=${invoice.institute_id}&source=invoice${redirectParam}`;
     } catch {
+      trackPaymentFailed("initiate_failed", { payment_vendor: vendor || undefined });
       toast.error(t("payInvoice.toast.initiateFailed"));
     } finally {
       setIsPaying(false);

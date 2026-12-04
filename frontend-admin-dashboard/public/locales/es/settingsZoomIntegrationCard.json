@@ -1,0 +1,18 @@
+{
+    "title": "Integración con Zoom",
+    "description": "Conecta una o más cuentas de Zoom para que los administradores puedan crear reuniones de Zoom directamente desde el asistente de clases en vivo, y los estudiantes se unan sin problemas mediante el SDK de reuniones integrado.",
+    "connectButton": "Conectar con Zoom",
+    "addManuallyButton": "Añadir manualmente",
+    "retry": "Reintentar",
+    "errors": {
+        "loadAccounts": "No se pudieron cargar las cuentas de Zoom.",
+        "connectionFailed": "Falló la conexión con Zoom ({{reason}}). Inténtalo de nuevo.",
+        "connectionStartFailed": "No se pudo iniciar la conexión con Zoom. Inténtalo de nuevo."
+    },
+    "toasts": {
+        "connected": "Zoom conectado correctamente."
+    },
+    "retentionNotice": {
+        "text": "Las grabaciones en la nube de Zoom caducan por defecto a los <strong>30 días</strong> (después permanecen 30 días en la papelera antes de eliminarse definitivamente). Para conservar las grabaciones más allá de ese plazo, usa \"Sincronizar con Vacademy S3\" en cada grabación desde la vista de la sesión — disponible en una próxima versión. Por ahora se aplica la retención predeterminada de Zoom; puedes ampliarla en la configuración de tu cuenta de Zoom."
+    }
+}

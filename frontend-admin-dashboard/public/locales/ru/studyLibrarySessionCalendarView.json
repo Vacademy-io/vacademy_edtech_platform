@@ -1,0 +1,39 @@
+{
+    "weekday": {
+        "sun": "Вс",
+        "mon": "Пн",
+        "tue": "Вт",
+        "wed": "Ср",
+        "thu": "Чт",
+        "fri": "Пт",
+        "sat": "Сб"
+    },
+    "today": "Сегодня",
+    "moreSessions_one": "+ ещё {{count}}",
+    "moreSessions_few": "+ ещё {{count}}",
+    "moreSessions_many": "+ ещё {{count}}",
+    "moreSessions_other": "+ ещё {{count}}",
+    "legend": {
+        "liveClass": "Онлайн-занятие",
+        "upcomingClass": "Предстоящее занятие",
+        "pastClass": "Прошедшее занятие"
+    },
+    "sessionsFor": "Занятия на {{date}}",
+    "defaultClassInformation": "Информация о занятии по умолчанию",
+    "classNameLabel": "Название занятия:",
+    "linkLabel": "Ссылка:",
+    "customButtonLabel": "Пользовательская кнопка:",
+    "durationMinutes_one": "{{count}} минута",
+    "durationMinutes_few": "{{count}} минуты",
+    "durationMinutes_many": "{{count}} минут",
+    "durationMinutes_other": "{{count}} минуты",
+    "status": {
+        "live": "В эфире",
+        "upcoming": "Предстоит",
+        "past": "Прошло",
+        "scheduled": "Запланировано"
+    },
+    "startAsHost": "Начать как ведущий",
+    "joinSession": "Присоединиться",
+    "noSessionsFound": "Занятия не найдены."
+}

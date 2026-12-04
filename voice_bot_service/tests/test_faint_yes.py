@@ -353,3 +353,13 @@ async def test_an_echo_yes_is_swallowed_when_the_budget_is_spent():
     assert asked == ["हाँ।"]
     assert not _forwarded(frames, "हाँ।"), "echo must never reach the model as yes"
     assert stamped == [True]
+
+
+async def test_a_rescued_yes_is_not_asked_again():
+    """app/stt_rescue.py re-transcribes a turn the VAD heard; its "हाँ" can come
+    back seconds after the voice, but the voice was there."""
+    from app.stt_rescue import rescue_frame
+    tc, frames, asked = _gate()
+    await tc.process_frame(rescue_frame("हाँ।"), D)
+    assert asked == []
+    assert _forwarded(frames, "हाँ।")

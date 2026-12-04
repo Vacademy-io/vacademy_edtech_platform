@@ -1,0 +1,42 @@
+{
+    "title": "Отправленные работы",
+    "loading": "Загрузка работ…",
+    "noSubmissionsYet": "Пока нет отправленных работ.",
+    "learnerFallback": "Учащийся",
+    "submittedAt": "Отправлено {{date}}",
+    "pageOfTotal": "Страница {{page}} из {{total}}",
+    "status": {
+        "evaluated": "Оценено",
+        "evaluating": "Оценивается",
+        "pending": "Ожидает"
+    },
+    "actions": {
+        "reEvaluate": "Переоценить",
+        "quickEvaluate": "Быстрая оценка",
+        "tool": "Инструмент"
+    },
+    "errors": {
+        "couldNotLoadSubmissions": "Не удалось загрузить работы. Откройте «Посмотреть отправленные работы», чтобы увидеть их.",
+        "couldNotLoadQuestion": "Не удалось загрузить вопрос теста. Воспользуйтесь полным инструментом.",
+        "enterMarks": "Введите баллы.",
+        "submitFailed": "Не удалось отправить оценку. Повторите попытку."
+    },
+    "toast": {
+        "evaluationSubmitted": "Оценка отправлена",
+        "evaluationSubmittedDescription": "Работа учащегося {{name}} оценена."
+    },
+    "dialog": {
+        "heading": "Оценить — {{name}}",
+        "marks": "Баллы",
+        "outOfMarks": " (из {{max}})",
+        "remarks": "Комментарии",
+        "optional": "(необязательно)",
+        "remarksPlaceholder": "Добавьте комментарии, которые увидит учащийся…",
+        "evaluatedPdf": "Проверенный PDF",
+        "choosePdf": "Выбрать PDF",
+        "noFileChosen": "Файл не выбран",
+        "cancel": "Отмена",
+        "submitting": "Отправка…",
+        "submitEvaluation": "Отправить оценку"
+    }
+}

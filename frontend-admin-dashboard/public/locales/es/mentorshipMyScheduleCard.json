@@ -1,0 +1,14 @@
+{
+    "heading": "Próximas sesiones",
+    "loading": "Cargando…",
+    "learnerFallback": "Estudiante",
+    "todayBadge": "Hoy",
+    "joinButton": "Unirse",
+    "linkPendingTitle": "El enlace de la reunión aún se está creando. Si no aparece, pide a tu administrador que revise la conexión con Google.",
+    "linkPendingLabel": "Enlace pendiente",
+    "rescheduleAriaLabel": "Reprogramar la sesión con {{name}}",
+    "rescheduleTitle": "Mover esta sesión a otro espacio",
+    "cancelAriaLabel": "Cancelar la sesión con {{name}}",
+    "cancelTitle": "Cancelar esta sesión",
+    "thisLearnerFallback": "este estudiante"
+}

@@ -1,0 +1,15 @@
+{
+    "title": "Ajustes de descuento",
+    "changeButton": "Cambiar ajustes de descuento",
+    "noDiscount": {
+        "label": "Sin descuento aplicado"
+    },
+    "badge": {
+        "active": "Activo"
+    },
+    "value": {
+        "percentOff": "{{value}}% de descuento",
+        "amountOff": "₹{{value}} de descuento"
+    },
+    "expires": "Caduca: {{date}}"
+}

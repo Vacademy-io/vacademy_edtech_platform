@@ -1,0 +1,13 @@
+{
+    "viewDetails": "Ver detalles",
+    "heading": "Informe de detalles del módulo",
+    "exporting": "Exportando…",
+    "exportPdf": "Exportar PDF",
+    "date": "Fecha",
+    "noActivity": "No se encontró actividad para este {{term}}.",
+    "toast": {
+        "noDataToExport": "Aún no hay datos para exportar",
+        "exportSuccess": "Informe exportado",
+        "exportFailed": "No se pudo exportar el PDF"
+    }
+}

@@ -1,0 +1,74 @@
+{
+    "states": {
+        "loading": "Cargando configuración de actividad del estudiante…",
+        "error": "No se pudo cargar la configuración de actividad del estudiante. Actualice la página e inténtelo de nuevo."
+    },
+    "toasts": {
+        "saveSuccess": "Configuración de actividad del estudiante guardada",
+        "saveFailed": "No se pudo guardar la configuración de actividad del estudiante"
+    },
+    "completion": {
+        "title": "Umbral de finalización",
+        "description": "Controla cuándo una {{slide}} o un capítulo se muestra como completado (marca verde) en la aplicación del {{learner}}. Los porcentajes de progreso no se ven afectados: este es el límite de visualización.",
+        "thresholdField": {
+            "label": "Marcar como completado al",
+            "suffix": "% de progreso",
+            "help": "Predeterminado 80%. Los certificados usan su propio umbral en Configuración de certificados."
+        }
+    },
+    "reading": {
+        "title": "Lectura y documentos",
+        "description": "Cuánto tiempo debe dedicar realmente un {{learner}} al contenido de un documento para que cuente como visto.",
+        "pageDwell": {
+            "label": "Tiempo mínimo por página",
+            "suffix": "segundos",
+            "help": "Una página de PDF/documento que se pasa más rápido que esto no cuenta como vista. Predeterminado 10 s."
+        },
+        "actionDwell": {
+            "label": "Tiempo mínimo por acción",
+            "suffix": "segundos",
+            "help": "Se aplica a las diapositivas interactivas (Jupyter, Scratch, editor de código). Predeterminado 5 s."
+        },
+        "readingTimeToggle": {
+            "label": "Tiempo de lectura según el contenido",
+            "help": "Los documentos largos de una sola página requieren un tiempo proporcional a su longitud para contar como leídos: una página de 3000 palabras ya no está \"hecha\" en 10 segundos. Recomendado activado."
+        },
+        "wpm": {
+            "label": "Velocidad de lectura",
+            "suffix": "palabras/min",
+            "help": "Predeterminado 200 ppm."
+        },
+        "minSeconds": {
+            "label": "Mínimo",
+            "suffix": "segundos",
+            "help": "Límite inferior para notas muy cortas. Predeterminado 10 s."
+        },
+        "maxSeconds": {
+            "label": "Máximo",
+            "suffix": "segundos",
+            "help": "Tope para páginas muy largas. Predeterminado 600 s (10 min)."
+        }
+    },
+    "focus": {
+        "title": "Detección de enfoque e inactividad",
+        "description": "La comprobación \"¿sigue ahí?\" y la pausa automática que impiden que el tiempo inactivo cuente como tiempo de estudio en las diapositivas de documentos. La frecuencia de las comprobaciones en los videos se configura en Configuración de pantalla → Concentración.",
+        "idlePopupToggle": {
+            "label": "Mostrar comprobación de atención por inactividad",
+            "help": "Si está desactivado, no se muestra ninguna ventana; el seguimiento sigue pausándose automáticamente tras la pausa forzada de abajo."
+        },
+        "idleDelay": {
+            "label": "Mostrar comprobación después de",
+            "suffix": "segundos de inactividad",
+            "help": "Sin actividad de ratón/teclado/táctil durante este tiempo se activa la comprobación. Predeterminado 60 s."
+        },
+        "hardPause": {
+            "label": "Pausa forzada después de",
+            "suffix": "minutos de inactividad",
+            "help": "El seguimiento siempre se pausa tras esta inactividad, con o sin ventana. Predeterminado 5 min."
+        }
+    },
+    "footer": {
+        "saving": "Guardando…",
+        "save": "Guardar configuración de actividad del estudiante"
+    }
+}

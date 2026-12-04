@@ -1,0 +1,154 @@
+{
+    "dialogTitle": "Enviar {{channelLabel}}",
+    "dialogDescription": {
+        "withStudent": "Enviar {{contentType}} a {{name}}.",
+        "noStudent": "Ningún estudiante seleccionado."
+    },
+    "channelLabel": {
+        "EMAIL": "Correo electrónico",
+        "WHATSAPP": "WhatsApp"
+    },
+    "contentType": {
+        "EMAIL": "un correo con plantilla",
+        "WHATSAPP": "un mensaje de WhatsApp con plantilla"
+    },
+    "steps": {
+        "selectTemplate": "Seleccionar plantilla",
+        "composeContent": "Redactar contenido",
+        "mapVariables": "Asignar variables",
+        "reviewSend": "Revisar y enviar"
+    },
+    "systemFields": {
+        "fullName": "Nombre completo",
+        "firstName": "Nombre",
+        "lastName": "Apellido",
+        "email": "Correo electrónico",
+        "mobileNumber": "Número de móvil",
+        "city": "Ciudad",
+        "region": "Región",
+        "gender": "Género",
+        "enrollmentId": "ID de inscripción",
+        "fathersName": "Nombre del padre",
+        "mothersName": "Nombre de la madre",
+        "username": "Nombre de usuario",
+        "password": "Contraseña"
+    },
+    "toasts": {
+        "loadEmailTemplatesFailed": "No se pudieron cargar las plantillas de correo",
+        "loadWaTemplatesFailed": "No se pudieron cargar las plantillas de WhatsApp",
+        "loadTemplateContentFailed": "No se pudo cargar el contenido de la plantilla",
+        "noEmailAddress": "Este estudiante no tiene dirección de correo electrónico.",
+        "noMobileNumber": "Este estudiante no tiene número de móvil.",
+        "emailSent": "Correo enviado",
+        "selectWaTemplateFirst": "Selecciona primero una plantilla de WhatsApp",
+        "whatsappSent": "Mensaje de WhatsApp enviado",
+        "sendFailed": "No se pudo enviar",
+        "whatsappQueued": "WhatsApp aceptó el mensaje; la entrega se confirma por separado",
+        "whatsappRejected": "WhatsApp rechazó este mensaje; no se envió",
+        "whatsappRejectedWithReason": "WhatsApp rechazó este mensaje: {{reason}}",
+        "emailRejected": "El correo no fue aceptado para su entrega",
+        "emailRejectedWithReason": "El correo no fue aceptado: {{reason}}"
+    },
+    "emailTemplateStep": {
+        "templateLabel": "Plantilla",
+        "loadingTemplates": "Cargando plantillas...",
+        "selectPlaceholder": "Selecciona una plantilla",
+        "emptyText": "Ninguna plantilla coincide con tu búsqueda.",
+        "customOption": "Personalizado: escribir desde cero",
+        "loadingContent": "Cargando contenido de la plantilla..."
+    },
+    "emailComposeStep": {
+        "emailTypeLabel": "Tipo de correo",
+        "emailTypeUtility": "Correo de utilidad",
+        "emailTypePromotional": "Correo promocional",
+        "emailTypeTransactional": "Correo transaccional",
+        "subjectLabel": "Asunto",
+        "subjectPlaceholder": "Introduce el asunto del correo...",
+        "bodyLabel": "Cuerpo",
+        "previewTab": "Vista previa",
+        "editTab": "Editar HTML",
+        "emptyBodyPreview": "Elige una plantilla o cambia a Editar HTML para escribir el contenido.",
+        "bodyPlaceholder": "Introduce el HTML del cuerpo del correo... usa {{varSyntax}} para los marcadores",
+        "bodyHelpPrefix": "Los marcadores como",
+        "bodyHelpSuffix": "se reemplazan con los datos del estudiante al enviar. Asígnalos en el siguiente paso."
+    },
+    "waTemplateStep": {
+        "templateLabel": "Plantilla",
+        "loadingTemplates": "Cargando plantillas...",
+        "selectPlaceholder": "Selecciona una plantilla aprobada",
+        "emptyText": "Ninguna plantilla aprobada coincide con tu búsqueda.",
+        "languageCodeLabel": "Código de idioma",
+        "templatePreviewLabel": "Vista previa de la plantilla",
+        "previewHint": "Las partes resaltadas son marcadores; el siguiente paso los rellena con los datos de este estudiante.",
+        "headerBadge": "Encabezado de {{kind}}"
+    },
+    "mediaKind": {
+        "image": "imagen",
+        "video": "video",
+        "document": "documento"
+    },
+    "headerMediaField": {
+        "label": "URL de {{kind}} del encabezado",
+        "helpText": "Esta plantilla tiene un encabezado de {{kind}}, que WhatsApp exige en cada envío; sin él, el mensaje falla. Se rellena con el contenido aprobado junto con la plantilla.",
+        "previewAlt": "Vista previa del encabezado"
+    },
+    "variableMappingStep": {
+        "noVariables": "No hay variables que asignar. Puedes continuar.",
+        "mapHint": "Asigna cada marcador a un campo del estudiante o introduce un valor literal.",
+        "columnVariable": "Variable",
+        "columnSource": "Origen",
+        "columnResolvedValue": "Valor resuelto",
+        "sourcePlaceholder": "Seleccionar origen...",
+        "literalOption": "Valor literal...",
+        "literalPlaceholder": "Escribe un valor",
+        "unresolved": "(sin resolver)",
+        "livePreviewLabel": "Vista previa del mensaje",
+        "sourceSearchPlaceholder": "Buscar campos...",
+        "sourceNoMatch": "Ningún campo coincide con tu búsqueda.",
+        "serverFilled": "Se rellena automáticamente desde la membresía del estudiante al enviar el correo: {{keys}}"
+    },
+    "reviewStep": {
+        "messageSent": "Mensaje enviado",
+        "sendCompleted": "Envío completado",
+        "statusLabel": "Estado",
+        "acceptedLabel": "Aceptados",
+        "failedLabel": "Fallidos",
+        "close": "Cerrar",
+        "noSubject": "(sin asunto)",
+        "channelHeading": "Canal",
+        "subjectLabel": "Asunto",
+        "templateLabel": "Plantilla",
+        "recipientLabel": "Destinatario",
+        "variablesLabel": "Variables",
+        "empty": "(vacío)",
+        "sending": "Enviando...",
+        "sendTo": "Enviar a {{name}}",
+        "delivered": "Entregado",
+        "notDelivered": "No entregado",
+        "confirmingDelivery": "Confirmando entrega…",
+        "deliveryLabel": "Entrega",
+        "sendFailed": "Mensaje no enviado",
+        "noReason": "El proveedor no indicó ningún motivo.",
+        "deliveryStatus": {
+            "SENT": "Enviado",
+            "DELIVERED": "Entregado",
+            "READ": "Leído",
+            "FAILED": "Fallido"
+        },
+        "messagePreviewLabel": "Mensaje que se enviará"
+    },
+    "footer": {
+        "back": "Atrás",
+        "next": "Siguiente"
+    },
+    "templatePicker": {
+        "showFullMessage": "Mostrar mensaje completo",
+        "showLess": "Mostrar menos"
+    },
+    "waPreview": {
+        "image": "Imagen",
+        "video": "Video",
+        "document": "Documento",
+        "emptyBody": "Esta plantilla no tiene cuerpo de mensaje."
+    }
+}

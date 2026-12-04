@@ -1,0 +1,20 @@
+{
+    "toasts": {
+        "questionDeleted": "Сұрақ жойылды",
+        "questionDeleteFailed": "Сұрақты жою мүмкін болмады"
+    },
+    "labels": {
+        "timestamp": "Уақыт белгісі: {{time}}",
+        "timeStampIndexed": "{{index}}. Уақыт белгісі - {{time}}",
+        "correct": "Дұрыс"
+    },
+    "deleteDialog": {
+        "title": "Сұрақты жою",
+        "confirmMessage": "Бұл сұрақты жойғыңыз келетініне сенімдісіз бе?",
+        "description": "Бұл осы уақыт белгісіндегі сұрақты біржола жояды және оны қайтару мүмкін емес."
+    },
+    "actions": {
+        "cancel": "Бас тарту",
+        "delete": "Жою"
+    }
+}

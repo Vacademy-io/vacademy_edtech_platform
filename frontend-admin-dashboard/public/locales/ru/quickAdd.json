@@ -1,0 +1,52 @@
+{
+    "filesStaged": "Подготовлено файлов: {{count}}",
+    "prompts": {
+        "youtubeUrl": "Введите URL YouTube",
+        "externalLinkUrl": "Введите URL внешней ссылки",
+        "embedUrl": "Введите URL для встраивания"
+    },
+    "defaultTitles": {
+        "youtubeVideo": "Видео YouTube",
+        "link": "Ссылка",
+        "codeEditor": "Редактор кода",
+        "jupyterNotebook": "Jupyter Notebook",
+        "presentation": "Презентация",
+        "untitledDocument": "Документ без названия",
+        "embeddedUrl": "Встроенный URL"
+    },
+    "bubbles": {
+        "uploadFiles": "Загрузить файлы",
+        "emptyDoc": "Пустой документ",
+        "youtube": "YouTube",
+        "externalLink": "Внешняя ссылка",
+        "embedUrl": "Встроить URL",
+        "pdf": "PDF",
+        "doc": "DOC",
+        "ppt": "PPT",
+        "presentation": "Презентация",
+        "code": "Код",
+        "jupyter": "Jupyter",
+        "image": "Изображение",
+        "audio": "Аудио",
+        "html": "HTML",
+        "scorm": "SCORM"
+    },
+    "noItemsToAdd": "Нечего добавлять",
+    "addedSlides": "Добавлено слайдов: {{count}}",
+    "addFailed": "Не удалось добавить слайды",
+    "heading": "Быстрое добавление слайдов",
+    "close": "Закрыть",
+    "publishAll": "Опубликовать все: {{term}}",
+    "stagedItems": "Подготовленные элементы ({{count}})",
+    "emptyState": "Пока ничего не подготовлено. Добавьте элементы с помощью быстрых действий выше.",
+    "adding": "Добавление...",
+    "done": "Готово",
+    "failed": "Ошибка",
+    "failedWithReason": "Ошибка: {{reason}}",
+    "editTitle": "Изменить название",
+    "remove": "Удалить",
+    "scorm": {
+        "notAllowed": "Пакеты SCORM не включены для вашей роли — пропущен {{name}}",
+        "fileTooLarge": "Размер {{name}} — {{size}}, а максимальный размер пакета SCORM — {{max}}. Пропущено."
+    }
+}

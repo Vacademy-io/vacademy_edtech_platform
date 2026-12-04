@@ -1,0 +1,19 @@
+{
+    "title": {
+        "generated": "API-ключ создан",
+        "create": "Создать новый API-ключ"
+    },
+    "description": {
+        "generated": "Скопируйте API-ключ сейчас. Позже вы не сможете его увидеть!",
+        "create": "Дайте API-ключу название, чтобы потом его было легко узнать."
+    },
+    "keyNameLabel": "Название ключа",
+    "keyNamePlaceholder": "например, Production Key, Dev Key",
+    "cancelButton": "Отмена",
+    "generatingButton": "Создание...",
+    "generateButton": "Создать ключ",
+    "saveKeyWarningTitle": "⚠️ Сохраните этот ключ сейчас!",
+    "saveKeyWarningDescription": "Полный ключ показывается только один раз. Храните его в надёжном месте.",
+    "yourApiKeyLabel": "Ваш API-ключ",
+    "doneButton": "Готово"
+}

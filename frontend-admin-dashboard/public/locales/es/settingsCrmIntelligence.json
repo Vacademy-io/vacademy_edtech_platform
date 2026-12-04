@@ -1,0 +1,74 @@
+{
+    "header": {
+        "title": "Inteligencia CRM",
+        "description": "Cuando está activada, las grabaciones de llamadas se transcriben automáticamente (hindi e inglés) y la IA las analiza, generando un resumen, acciones a seguir, un estado de resultado y dos valoraciones de 0 a 10 (qué tan bien avanzó quien llamó hacia su objetivo y cómo le fue la llamada al contacto). Cada llamada analizada descuenta créditos de IA."
+    },
+    "status": {
+        "enabled": "Activada",
+        "disabled": "Desactivada"
+    },
+    "callAnalysis": {
+        "title": "Análisis de llamadas",
+        "description": "Elige qué orígenes de llamadas se analizan y los umbrales que lo condicionan.",
+        "analyzeRecordings": "Analizar grabaciones de llamadas",
+        "sourcesLabel": "Orígenes",
+        "sources": {
+            "manual": {
+                "label": "Cargas manuales",
+                "help": "Grabaciones que un asesor sube de una llamada realizada fuera de la plataforma."
+            },
+            "telephony": {
+                "label": "Llamadas de telefonía",
+                "help": "Llamadas realizadas a través de Exotel / Airtel, etc."
+            },
+            "ai": {
+                "label": "Llamadas de agente de IA",
+                "help": "Llamadas realizadas por un agente de voz de IA, sea cual sea el proveedor que lo ejecute."
+            }
+        },
+        "minDuration": {
+            "label": "Segundos mínimos de llamada",
+            "hint": "Omite las llamadas más cortas que esto, normalmente breves saltos al buzón de voz."
+        },
+        "analyzeNotConnected": "Analizar también las llamadas que no se conectaron"
+    },
+    "rubric": {
+        "title": "Rúbrica de puntuación",
+        "description": "Estas son las habilidades de llamadas de ventas con las que la IA califica a cada representante. El objetivo de la llamada se deduce de la conversación (una pista opcional lo orienta); cada cualidad de abajo se puntúa de 0 a 10 dentro de la valoración de quien llama y alimenta el \"Desglose de habilidades\" en Coaching. Los cambios se aplican a las llamadas analizadas después de guardar; usa \"Reanalizar\" en una llamada pasada para recalificarla con una nueva rúbrica.",
+        "objectiveHint": {
+            "label": "Pista del objetivo (opcional)",
+            "placeholder": "p. ej., agendar una demostración en el campus"
+        },
+        "ratedMetrics": {
+            "label": "Métricas valoradas",
+            "description": "Añade cualquier métrica que le importe a tu equipo de ventas. El <1>significado</1> que escribas se envía a la IA para que califique una métrica personalizada exactamente como la defines."
+        },
+        "metric": {
+            "keyPlaceholder": "Métrica (p. ej., objection_handling)",
+            "descriptionFallbackPlaceholder": "¿Qué significa esta métrica? (la IA lo usa para calificarla)"
+        },
+        "addMetric": "Añadir métrica"
+    },
+    "save": {
+        "saving": "Guardando…",
+        "button": "Guardar la configuración de Inteligencia CRM"
+    },
+    "toasts": {
+        "saveSuccess": "Configuración de Inteligencia CRM guardada",
+        "saveFailed": "No se pudo guardar la configuración de Inteligencia CRM"
+    },
+    "qualityDescriptions": {
+        "rapport": "Generar confianza desde el principio: apertura cálida, usar el nombre del contacto, igualar su tono.",
+        "needs_discovery": "Hacer preguntas para descubrir los objetivos, la situación y los problemas del contacto antes de presentar la oferta.",
+        "objection_handling": "Reconocer y resolver las inquietudes (precio, momento, confianza) en lugar de ignorarlas.",
+        "next_step_secured": "Fijar una acción concreta siguiente: demostración agendada, hora de devolución de llamada acordada, enlace de pago enviado.",
+        "value_articulation": "Explicar el valor de la oferta en términos relevantes para las necesidades de este contacto.",
+        "pitch_clarity": "Presentar el curso o la oferta con claridad y concisión, sin divagar.",
+        "active_listening": "Dejar hablar al contacto, no interrumpir y reflejar lo que dijo.",
+        "urgency_creation": "Dar un motivo real para actuar ahora (plazas limitadas, fecha límite, oferta vigente).",
+        "closing": "Pedir el compromiso y avanzar hacia una decisión clara.",
+        "talk_listen_balance": "Una proporción saludable entre hablar y escuchar, sin dominar la llamada.",
+        "follow_up_commitment": "Lograr que el contacto acepte un seguimiento concreto, no un vago \"quizás\".",
+        "tone_confidence": "Hablar con confianza, energía y profesionalidad durante toda la llamada."
+    }
+}

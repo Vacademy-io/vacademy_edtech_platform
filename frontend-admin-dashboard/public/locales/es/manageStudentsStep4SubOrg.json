@@ -1,0 +1,55 @@
+{
+    "adminList": {
+        "noAdmins": "Esta organización aún no tiene ningún administrador registrado.",
+        "unnamedAdmin": "Administrador sin nombre",
+        "noEmailOnRecord": "sin correo registrado"
+    },
+    "picker": {
+        "label": "Suborganización *",
+        "placeholder": "Selecciona una organización",
+        "memberCount_one": " · {{count}} miembro",
+        "memberCount_many": " · {{count}} miembros",
+        "memberCount_other": " · {{count}} miembros",
+        "createNewOption": "+ Crear nueva organización",
+        "skipOption": "No vincular una organización",
+        "emptyState": "Aún no hay ninguna organización inscrita en este lote: crea la primera.",
+        "searchPlaceholder": "Buscar organizaciones…",
+        "noMatches": "Ninguna organización coincide.",
+        "inBatchHeading": "En este lote",
+        "otherOrgsHeading": "Otras organizaciones (aún no están en este lote)",
+        "searching": "Buscando en todas las organizaciones…",
+        "searchHint": "Escribe al menos {{count}} letras para buscar en todas las organizaciones.",
+        "notInBatchNotice": "Esta organización aún no tiene ningún miembro en este lote. Los estudiantes seleccionados serán los primeros."
+    },
+    "skippedNotice": "Se inscribe como {{learnerTerm}} ordinario sin vínculo con una organización. Ejecuta la automatización de inscripción estándar, no la de miembros de suborganización.",
+    "adminInfo": {
+        "heading": "Administradores de la organización",
+        "contactLine": "Contacto de la organización: {{email}}{{mobile}}"
+    },
+    "newOrgForm": {
+        "heading": "Datos de la nueva organización",
+        "nameLabel": "Nombre de la organización *",
+        "namePlaceholder": "p. ej. Clínica Valle Verde",
+        "emailLabel": "Correo electrónico",
+        "emailPlaceholder": "contacto@organizacion.com",
+        "phoneLabel": "Teléfono",
+        "phonePlaceholder": "Número de contacto"
+    },
+    "role": {
+        "label": "Rol dentro de la organización",
+        "staffOption": "Personal — {{learnerTerm}} (predeterminado)",
+        "adminOption": "Administrador + {{learnerTerm}}",
+        "adminOnlyOption": "Solo administrador",
+        "adminOnlyDescription": "Gestiona la lista de la organización sin acceso a cursos. Las automatizaciones de inscripción de miembros no se ejecutan para miembros que son solo administradores.",
+        "adminDescription": "Obtiene acceso a los cursos Y gestiona la lista de la organización: aparecerá como administrador de la organización.",
+        "staffDescription": "Solo acceso a los cursos. Sin derechos de administración sobre la organización."
+    },
+    "emptyState": {
+        "heading": "No se seleccionó ningún {{batchTerm}} vinculado a una organización"
+    },
+    "warningBanner": {
+        "message_one": "Este lote se vende a organizaciones. Elige la organización a la que se une cada {{learnerSingular}} seleccionado y el rol que tendrá en ella. La misma elección se aplica a todos los {{learnerPlural}} de esta ejecución.",
+        "message_many": "Estos lotes se venden a organizaciones. Elige la organización a la que se une cada {{learnerSingular}} seleccionado y el rol que tendrá en ella. La misma elección se aplica a todos los {{learnerPlural}} de esta ejecución.",
+        "message_other": "Estos lotes se venden a organizaciones. Elige la organización a la que se une cada {{learnerSingular}} seleccionado y el rol que tendrá en ella. La misma elección se aplica a todos los {{learnerPlural}} de esta ejecución."
+    }
+}

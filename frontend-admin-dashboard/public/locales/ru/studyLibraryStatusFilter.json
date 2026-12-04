@@ -1,0 +1,10 @@
+{
+    "label": {
+        "status": "Статус"
+    },
+    "options": {
+        "all": "Все",
+        "resolved": "Решённые",
+        "unresolved": "Нерешённые"
+    }
+}

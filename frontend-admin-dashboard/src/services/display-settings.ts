@@ -989,6 +989,14 @@ export function mergeDisplayWithDefaults(
             incoming?.liveClassActions?.allowDeletePastSessions ??
             defaults.liveClassActions?.allowDeletePastSessions ??
             false,
+        allowEditSessions:
+            incoming?.liveClassActions?.allowEditSessions ??
+            defaults.liveClassActions?.allowEditSessions ??
+            true,
+        allowDeleteSessions:
+            incoming?.liveClassActions?.allowDeleteSessions ??
+            defaults.liveClassActions?.allowDeleteSessions ??
+            true,
     };
 
     // Lead page actions. Add New Lead is off for every role unless the saved blob
@@ -1001,6 +1009,18 @@ export function mergeDisplayWithDefaults(
             defaults.leadActions?.allowEditFormResponses ??
             false,
     };
+
+    merged.dataPrivacy = {
+        maskLeadNames: incoming?.dataPrivacy?.maskLeadNames === true,
+        maskPhoneNumbers: incoming?.dataPrivacy?.maskPhoneNumbers === true,
+        maskEmails: incoming?.dataPrivacy?.maskEmails === true,
+        blockExportImport: incoming?.dataPrivacy?.blockExportImport === true,
+    };
+    // A form that edits masked answers would save the dots over the real ones.
+    const { maskLeadNames, maskPhoneNumbers, maskEmails } = merged.dataPrivacy;
+    if (maskLeadNames || maskPhoneNumbers || maskEmails) {
+        merged.leadActions.allowEditFormResponses = false;
+    }
 
     // Team-tab role visibility + Org Chart tab visibility. Preserve any
     // explicitly-set keys; consumers treat missing visibleRoles keys as

@@ -1,0 +1,90 @@
+{
+    "statusBadge": {
+        "wrapped": "Аяқталды",
+        "halted": "Тоқтап қалды",
+        "inProduction": "Өндірісте"
+    },
+    "actions": {
+        "stopProduction": "Өндірісті тоқтату",
+        "auditTooltip": "Әзірлеуші аудитін ашу — конвейердің толық жолын, модельдерді, конфигурациялар мен URL-дерді көру",
+        "audit": "Аудит"
+    },
+    "haltedBanner": {
+        "title": "Өндіріс тоқтап қалды",
+        "description": "Соңғы монтаж жиналмай тұрып конвейерде қате болды. Қайталау соңғы сақталған бақылау нүктесінен жалғастырады — аяқталған кезеңдер қайта орындалмайды.",
+        "retry": "Өндірісті қайталау"
+    },
+    "stagesList": {
+        "heading": "Өндіріс кестесі",
+        "pipelineLabel": "Конвейер",
+        "shotPlannerFirst": "Алдымен ShotPlanner"
+    },
+    "stats": {
+        "heading": "Өндіріс бюджеті",
+        "tokens": "Токендер",
+        "estCost": "Болжамды құны",
+        "stills": "Кадрлар",
+        "aiVideo": "AI бейне",
+        "aiVideoTooltip": "Veo жасаған кадрлар (fal.ai). Әрқайсысы {{min}}–{{max}} кредит — қатаң шек: бір бейнеге {{cap}}.",
+        "aiVideoShots_one": "{{count}} кадр",
+        "aiVideoShots_other": "{{count}} кадр"
+    },
+    "assets": {
+        "heading": "Өндіріс ресурстары",
+        "screenplay": "Сценарий",
+        "narration": "Дикторлық мәтін",
+        "wordTimings": "Сөз таймингтері",
+        "finalCut": "Соңғы монтаж",
+        "empty": "Ресурстар өндіріс барысында пайда болады…"
+    },
+    "actionsCard": {
+        "heading": "Әрекеттер"
+    },
+    "share": {
+        "label": "Бөлісуге арналған URL",
+        "copyLinkTitle": "Сілтемені көшіру"
+    },
+    "embed": {
+        "getEmbedCode": "Кірістіру кодын алу",
+        "heading": "Кірістіру коды",
+        "copied": "Көшірілді",
+        "copy": "Көшіру"
+    },
+    "edit": {
+        "openInEditor": "Редакторда ашу"
+    },
+    "render": {
+        "downloadMp4": "MP4 жүктеп алу",
+        "clearTitle": "Қайта рендерлеу үшін кэштелген бейнені тазалау",
+        "startingRender": "Рендер басталуда…",
+        "mastering": "Мастерлеу…",
+        "masteringPercent": "Мастерлеу… {{percent}}%",
+        "masterTheCut": "Монтажды шығару (MP4)",
+        "retry": "Қайталау",
+        "timedOut": "Рендер уақыты аяқталды. Қайталап көріңіз.",
+        "readyToast": "Бейне жүктеп алуға дайын!",
+        "failedGeneric": "Рендер сәтсіз аяқталды",
+        "failedToast": "Бейне рендері сәтсіз аяқталды",
+        "startedToast": "Бейне рендері басталды. Бұл бірнеше минут алуы мүмкін.",
+        "failedToStart": "Рендерді бастау мүмкін болмады",
+        "failedToStartToast": "Бейне рендерін бастау мүмкін болмады",
+        "clearedToast": "Кэштелген бейне тазаланды. Қайта рендерлей аласыз.",
+        "failedToClear": "Кэштелген бейнені тазалау мүмкін болмады"
+    },
+    "counters": {
+        "sources_one": "{{count}} дереккөз",
+        "sources_other": "{{count}} дереккөз",
+        "screenshots_one": "{{count}} 📸",
+        "screenshots_other": "{{count}} 📸",
+        "urls_one": "{{count}} URL",
+        "urls_other": "{{count}} URL",
+        "shots_one": "{{count}} кадр",
+        "shots_other": "{{count}} кадр",
+        "intrinsic_one": "{{count}} өз дыб.",
+        "intrinsic_other": "{{count}} өз дыб.",
+        "words_one": "{{count}} сөз",
+        "words_other": "{{count}} сөз",
+        "silent_one": "{{count}} үнсіз",
+        "silent_other": "{{count}} үнсіз"
+    }
+}

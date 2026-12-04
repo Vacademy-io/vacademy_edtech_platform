@@ -1,0 +1,12 @@
+{
+    "options": {
+        "sendWhatsApp": "Отправить сообщение WhatsApp",
+        "sendEmail": "Отправить письмо"
+    },
+    "studentsSelected_one": "Выбран {{count}} учащийся",
+    "studentsSelected_few": "Выбрано {{count}} учащихся",
+    "studentsSelected_many": "Выбрано {{count}} учащихся",
+    "studentsSelected_other": "Выбрано {{count}} учащегося",
+    "clearSelection": "Снять выбор",
+    "bulkActions": "Массовые действия"
+}

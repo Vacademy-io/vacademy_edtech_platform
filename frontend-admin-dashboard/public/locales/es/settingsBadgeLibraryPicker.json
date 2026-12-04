@@ -1,0 +1,13 @@
+{
+    "trigger": {
+        "title": "Elegir de la biblioteca de insignias"
+    },
+    "dialog": {
+        "title": "Biblioteca de insignias",
+        "description": "Elige una insignia prediseñada. Cada logro tiene cinco niveles: el anillo pasa de bronce a plata, oro, platino y, por último, diamante."
+    },
+    "badgeOption": {
+        "title": "{{theme}} · {{tier}}",
+        "alt": "Insignia {{theme}} {{tier}}"
+    }
+}

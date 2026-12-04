@@ -1,0 +1,60 @@
+{
+    "restriction": {
+        "banner": "Редактирование ограничено: статус курса — {{status}}.",
+        "statusPublished": "опубликован",
+        "statusUnderReview": "на проверке",
+        "publishedHint": "Перейдите в «Мои курсы», чтобы создать редактируемую копию.",
+        "reviewHint": "Нельзя редактировать содержимое, пока оно на проверке."
+    },
+    "addedToCatalog": "Добавлено в каталог",
+    "offlineSettings": "Настройки офлайн-режима",
+    "advancedIds": {
+        "moreOptions": "Другие параметры",
+        "title": "Дополнительно",
+        "notAvailable": "{{label}}: недоступно",
+        "copied": "{{label}}: скопировано",
+        "copyFailed": "Не удалось скопировать",
+        "courseId": "{{course}}: ID",
+        "packageSessionId": "ID сессии пакета",
+        "sessionId": "{{session}}: ID",
+        "levelId": "{{level}}: ID"
+    },
+    "viewLess": "Свернуть",
+    "viewMore": "Показать больше",
+    "youtubePlayerTitle": "Видеоплеер YouTube",
+    "videoNotSupported": "Ваш браузер не поддерживает тег video.",
+    "courseBannerAlt": "{{course}}: баннер",
+    "batchSubgroup": "Поток / подгруппа",
+    "selectBatch": "Выберите поток",
+    "errorLoadingSlideCounts": "Ошибка загрузки количества слайдов",
+    "courseHighlights": "{{course}}: основное",
+    "whatYoullLearn": "Чему вы научитесь?",
+    "aboutThis": "{{course}}: описание",
+    "whoShouldJoin": "Кому стоит присоединиться?",
+    "authors": "Авторы",
+    "loadingInstructors": "Загрузка преподавателей...",
+    "dripCondition": {
+        "saveFailed": "Не удалось сохранить условие поэтапного доступа. Повторите попытку.",
+        "updateFailed": "Не удалось обновить условие поэтапного доступа. Повторите попытку.",
+        "deleteFailed": "Не удалось удалить условие поэтапного доступа. Повторите попытку."
+    },
+    "slideType": {
+        "aiContent": "ИИ-контент",
+        "video": "Видео",
+        "codeEditor": "Редактор кода",
+        "pdf": "PDF",
+        "document": "Документ",
+        "presentation": "Презентация",
+        "jupyterNotebook": "Jupyter Notebook",
+        "scratchProject": "Проект Scratch",
+        "discussion": "Обсуждение",
+        "flashcards": "Карточки",
+        "poll": "Опрос",
+        "game": "Игра",
+        "aiSession": "ИИ-занятие",
+        "question": "Вопрос",
+        "quiz": "Тест",
+        "assignment": "Задание",
+        "defaultSlide": "Слайд"
+    }
+}

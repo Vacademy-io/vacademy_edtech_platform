@@ -1,0 +1,154 @@
+{
+    "dialogTitle": "{{channelLabel}} жіберу",
+    "dialogDescription": {
+        "withStudent": "{{name}} алушысына {{contentType}} жіберу.",
+        "noStudent": "Білім алушы таңдалмаған."
+    },
+    "channelLabel": {
+        "EMAIL": "Электрондық хат",
+        "WHATSAPP": "WhatsApp"
+    },
+    "contentType": {
+        "EMAIL": "үлгі бойынша электрондық хат",
+        "WHATSAPP": "үлгі бойынша WhatsApp хабарламасы"
+    },
+    "steps": {
+        "selectTemplate": "Үлгіні таңдау",
+        "composeContent": "Мазмұнды құрастыру",
+        "mapVariables": "Айнымалыларды сәйкестендіру",
+        "reviewSend": "Тексеру және жіберу"
+    },
+    "systemFields": {
+        "fullName": "Толық аты-жөні",
+        "firstName": "Аты",
+        "lastName": "Тегі",
+        "email": "Электрондық пошта",
+        "mobileNumber": "Ұялы телефон нөмірі",
+        "city": "Қала",
+        "region": "Аймақ",
+        "gender": "Жынысы",
+        "enrollmentId": "Тіркеу ID",
+        "fathersName": "Әкесінің аты-жөні",
+        "mothersName": "Анасының аты-жөні",
+        "username": "Пайдаланушы аты",
+        "password": "Құпиясөз"
+    },
+    "toasts": {
+        "loadEmailTemplatesFailed": "Электрондық хат үлгілерін жүктеу сәтсіз аяқталды",
+        "loadWaTemplatesFailed": "WhatsApp үлгілерін жүктеу сәтсіз аяқталды",
+        "loadTemplateContentFailed": "Үлгі мазмұнын жүктеу сәтсіз аяқталды",
+        "noEmailAddress": "Бұл білім алушының электрондық пошта мекенжайы жоқ.",
+        "noMobileNumber": "Бұл білім алушының ұялы телефон нөмірі жоқ.",
+        "emailSent": "Электрондық хат жіберілді",
+        "selectWaTemplateFirst": "Алдымен WhatsApp үлгісін таңдаңыз",
+        "whatsappSent": "WhatsApp хабарламасы жіберілді",
+        "sendFailed": "Жіберу сәтсіз аяқталды",
+        "whatsappQueued": "WhatsApp хабарламаны қабылдады — жеткізілуі бөлек расталады",
+        "whatsappRejected": "WhatsApp бұл хабарламаны қабылдамады — ол жіберілмеді",
+        "whatsappRejectedWithReason": "WhatsApp бұл хабарламаны қабылдамады: {{reason}}",
+        "emailRejected": "Электрондық хат жеткізуге қабылданбады",
+        "emailRejectedWithReason": "Электрондық хат қабылданбады: {{reason}}"
+    },
+    "emailTemplateStep": {
+        "templateLabel": "Үлгі",
+        "loadingTemplates": "Үлгілер жүктелуде...",
+        "selectPlaceholder": "Үлгіні таңдаңыз",
+        "emptyText": "Іздеуіңізге сәйкес үлгі жоқ.",
+        "customOption": "Арнаулы — басынан жазу",
+        "loadingContent": "Үлгі мазмұны жүктелуде..."
+    },
+    "emailComposeStep": {
+        "emailTypeLabel": "Хат түрі",
+        "emailTypeUtility": "Қызметтік хат",
+        "emailTypePromotional": "Жарнамалық хат",
+        "emailTypeTransactional": "Транзакциялық хат",
+        "subjectLabel": "Тақырып",
+        "subjectPlaceholder": "Хат тақырыбын енгізіңіз...",
+        "bodyLabel": "Мәтіні",
+        "previewTab": "Алдын ала қарау",
+        "editTab": "HTML өңдеу",
+        "emptyBodyPreview": "Мазмұн жазу үшін үлгіні таңдаңыз немесе «HTML өңдеу» қойындысына ауысыңыз.",
+        "bodyPlaceholder": "Хат мәтінінің HTML кодын енгізіңіз... толтырғыштар үшін {{varSyntax}} қолданыңыз",
+        "bodyHelpPrefix": "Мынадай толтырғыштар",
+        "bodyHelpSuffix": "жіберу кезінде білім алушы деректерімен ауыстырылады. Оларды келесі қадамда сәйкестендіріңіз."
+    },
+    "waTemplateStep": {
+        "templateLabel": "Үлгі",
+        "loadingTemplates": "Үлгілер жүктелуде...",
+        "selectPlaceholder": "Мақұлданған үлгіні таңдаңыз",
+        "emptyText": "Іздеуіңізге сәйкес мақұлданған үлгі жоқ.",
+        "languageCodeLabel": "Тіл коды",
+        "templatePreviewLabel": "Үлгіні алдын ала қарау",
+        "previewHint": "Бөлектелген бөліктер — толтырғыштар; келесі қадамда олар осы білім алушының мәліметтерімен толтырылады.",
+        "headerBadge": "{{kind}} тақырыпшасы"
+    },
+    "mediaKind": {
+        "image": "сурет",
+        "video": "бейне",
+        "document": "құжат"
+    },
+    "headerMediaField": {
+        "label": "Тақырыпша {{kind}} URL мекенжайы",
+        "helpText": "Бұл үлгіде {{kind}} тақырыпшасы бар, WhatsApp оны әр жіберуде талап етеді — онсыз хабарлама жіберілмейді. Үлгімен бірге мақұлданған медиа алдын ала толтырылған.",
+        "previewAlt": "Тақырыпшаны алдын ала қарау"
+    },
+    "variableMappingStep": {
+        "noVariables": "Сәйкестендіретін айнымалылар жоқ. Жалғастыра аласыз.",
+        "mapHint": "Әр толтырғышты білім алушы өрісіне сәйкестендіріңіз немесе нақты мән енгізіңіз.",
+        "columnVariable": "Айнымалы",
+        "columnSource": "Дереккөз",
+        "columnResolvedValue": "Алынған мән",
+        "sourcePlaceholder": "Дереккөзді таңдаңыз...",
+        "literalOption": "Нақты мән...",
+        "literalPlaceholder": "Мәнді теріңіз",
+        "unresolved": "(анықталмаған)",
+        "livePreviewLabel": "Хабарламаны алдын ала қарау",
+        "sourceSearchPlaceholder": "Өрістерді іздеу...",
+        "sourceNoMatch": "Іздеуіңізге сәйкес өріс жоқ.",
+        "serverFilled": "Хат жіберілген кезде білім алушының мүшелігінен автоматты түрде толтырылады: {{keys}}"
+    },
+    "reviewStep": {
+        "messageSent": "Хабарлама жіберілді",
+        "sendCompleted": "Жіберу аяқталды",
+        "statusLabel": "Күйі",
+        "acceptedLabel": "Қабылданды",
+        "failedLabel": "Сәтсіз",
+        "close": "Жабу",
+        "noSubject": "(тақырыпсыз)",
+        "channelHeading": "Арна",
+        "subjectLabel": "Тақырып",
+        "templateLabel": "Үлгі",
+        "recipientLabel": "Алушы",
+        "variablesLabel": "Айнымалылар",
+        "empty": "(бос)",
+        "sending": "Жіберілуде...",
+        "sendTo": "{{name}} алушысына жіберу",
+        "delivered": "Жеткізілді",
+        "notDelivered": "Жеткізілмеді",
+        "confirmingDelivery": "Жеткізілуі расталуда…",
+        "deliveryLabel": "Жеткізу",
+        "sendFailed": "Хабарлама жіберілмеді",
+        "noReason": "Провайдер себебін хабарламады.",
+        "deliveryStatus": {
+            "SENT": "Жіберілді",
+            "DELIVERED": "Жеткізілді",
+            "READ": "Оқылды",
+            "FAILED": "Сәтсіз"
+        },
+        "messagePreviewLabel": "Жіберілетін хабарлама"
+    },
+    "footer": {
+        "back": "Артқа",
+        "next": "Келесі"
+    },
+    "templatePicker": {
+        "showFullMessage": "Толық хабарламаны көрсету",
+        "showLess": "Азырақ көрсету"
+    },
+    "waPreview": {
+        "image": "Сурет",
+        "video": "Бейне",
+        "document": "Құжат",
+        "emptyBody": "Бұл үлгіде хабарлама мәтіні жоқ."
+    }
+}

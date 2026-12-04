@@ -40,7 +40,9 @@ function mapSidebarToTeacherConfig(menu: SidebarItemsType[]): SidebarTabConfig[]
                 // AI Course/Program Creator ships hidden; admins opt in via Display Settings.
                 item.id !== 'ai-copilot-tab' &&
                 // Learner home builder: institute ADMIN only (its API refuses teachers).
-                item.id !== 'learner-home'
+                item.id !== 'learner-home' &&
+                // Website & forms performance shows revenue: admins opt roles in.
+                item.id !== 'website-forms-performance'
                     ? true
                     : false,
             subTabs:
@@ -271,6 +273,8 @@ const TEACHER_DEFAULTS_BASE: Omit<DisplaySettingsData, 'sidebar'> = {
     // grants it per role from Display Settings.
     liveClassActions: {
         allowDeletePastSessions: false,
+        allowEditSessions: true,
+        allowDeleteSessions: true,
     },
     // Off for every role but admin — an institute opts a role in from Display Settings.
     leadActions: {

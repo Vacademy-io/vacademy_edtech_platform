@@ -1,0 +1,488 @@
+{
+    "retry": "Reintentar",
+    "cancel": "Cancelar",
+    "none": "—",
+    "someone": "Un miembro del personal",
+    "page": {
+        "title": "Controles de cuotas",
+        "off": {
+            "title": "Aún no hay nada que mostrar",
+            "body": "El cierre del día, los reembolsos y las aprobaciones no están activados en tu institución, o no participas en ellos.",
+            "bodyAdmin": "El cierre del día, los reembolsos y la aprobación de descuentos están desactivados. Activa lo que necesites en Configuración → Controles de cuotas."
+        },
+        "noAccess": {
+            "title": "No hay nada para ti aquí",
+            "body": "Los controles de cuotas están activados en tu institución, pero las aprobaciones, los reembolsos y el cierre del día los gestiona otro personal."
+        }
+    },
+    "tabs": {
+        "approvals": "Aprobaciones",
+        "refunds": "Reembolsos",
+        "dayClose": "Cierre del día"
+    },
+    "entry": {
+        "waiting": "{{count}} esperando tu decisión"
+    },
+    "centre": {
+        "institute": "La propia institución",
+        "other": "Otro {{centre}}"
+    },
+    "mode": {
+        "notSet": "Modo no registrado"
+    },
+    "columns": {
+        "learner": "Estudiante",
+        "unknownLearner": "Nombre no disponible",
+        "reason": "Motivo",
+        "requestedBy": "Solicitado por",
+        "actions": "Acciones"
+    },
+    "filters": {
+        "from": "Desde",
+        "to": "Hasta",
+        "kind": "Tipo",
+        "allCentres": "Todos",
+        "allStatuses": "Todos",
+        "allKinds": "Todos",
+        "rangeError": "La fecha de inicio debe ser igual o anterior a la fecha de fin."
+    },
+    "dialogs": {
+        "noteOptional": "Nota (opcional)",
+        "noteRequired": "Indica un motivo.",
+        "noteTooLong": "Máximo 1.000 caracteres."
+    },
+    "refusal": {
+        "title": {
+            "PERIOD_LOCK": "Los libros están bloqueados para esta fecha",
+            "DAY_CLOSED": "Ese día está cerrado",
+            "BACKDATE_LIMIT": "La fecha del pago es demasiado antigua",
+            "FUTURE_DATE": "La fecha del pago es futura",
+            "NEEDS_APPROVAL": "Este descuento necesita aprobación",
+            "OWN_REQUEST": "Tú creaste esta solicitud",
+            "HAS_REFUND": "Este pago tiene un reembolso o una devolución registrados",
+            "NOT_ENABLED": "Esto no está activado",
+            "ACCESS_DENIED": "No puedes hacer esto"
+        },
+        "hint": {
+            "PERIOD_LOCK": "Un administrador de la institución puede quitar el bloqueo en Configuración → Controles de cuotas.",
+            "DAY_CLOSED": "Un administrador de la institución puede reabrir el día en Controles de cuotas → Cierre del día.",
+            "BACKDATE_LIMIT": "Usa una fecha más reciente o pide a un administrador de la institución que cambie el límite en Configuración → Controles de cuotas.",
+            "FUTURE_DATE": "Usa la fecha de hoy o una anterior.",
+            "OWN_REQUEST": "Debe decidirlo otra persona."
+        }
+    },
+    "settings": {
+        "title": "Controles de cuotas",
+        "description": "Comprobaciones opcionales en el cobro de cuotas. Todo está desactivado hasta que lo actives, y nada cambia para tu personal hasta entonces.",
+        "loadFailed": "No se pudo cargar la configuración de controles de cuotas.",
+        "save": "Guardar",
+        "saving": "Guardando…",
+        "saved": "Controles de cuotas guardados.",
+        "saveFailed": "No se pudieron guardar los controles de cuotas.",
+        "sections": {
+            "dayClose": "Cierre del día",
+            "dates": "Fechas de pago",
+            "discounts": "Descuentos",
+            "refunds": "Reembolsos"
+        },
+        "dayClose": {
+            "label": "Cerrar el cobro de cada día",
+            "help": "El personal cuenta el efectivo al final del día y lo cierra; un día cerrado no admite más pagos, anulaciones ni eliminaciones hasta que un administrador lo reabra.",
+            "helpCentres": "Cada {{centre}} cuenta su efectivo al final del día y lo cierra; un día cerrado no admite más pagos, anulaciones ni eliminaciones hasta que un administrador lo reabra."
+        },
+        "limitBackdate": {
+            "label": "Limitar cuánto puede retrasarse la fecha de un pago",
+            "help": "El personal ya no podrá registrar un pago con una fecha anterior al número de días que indiques."
+        },
+        "backdateDays": {
+            "label": "Días permitidos",
+            "help": "0 significa que un pago solo puede tener la fecha de hoy.",
+            "error": "Introduce un número entero de días, 0 o más."
+        },
+        "blockFutureDates": {
+            "label": "No permitir pagos con fecha futura",
+            "help": "El personal ya no podrá registrar un pago con fecha posterior a hoy."
+        },
+        "discountApproval": {
+            "label": "Los descuentos necesitan aprobación",
+            "help": "Un descuento superior al límite libre debe presentarse como solicitud de concesión y ser aprobado por alguien distinto de quien la creó."
+        },
+        "freeLimit": {
+            "label": "Descuento permitido sin aprobación (%)",
+            "help": "El personal puede dar directamente hasta este porcentaje de la cuota de un plan; cualquier cantidad mayor necesita una solicitud de concesión.",
+            "helpOff": "Se usa solo mientras los descuentos necesiten aprobación.",
+            "error": "Introduce un número de 0 a 100."
+        },
+        "reverseLedgerOnRetract": {
+            "label": "Retirar de la cuenta del estudiante una concesión cancelada",
+            "help": "Cuando se cancela una concesión aprobada, su crédito también se elimina del estado de cuenta del estudiante."
+        },
+        "refunds": {
+            "label": "Registrar reembolsos y pagos devueltos",
+            "help": "El personal puede solicitar el reembolso de un pago registrado y marcar un pago como devuelto sin pagar; los reembolsos se muestran por separado de los cobros."
+        },
+        "fullVoidUnwind": {
+            "label": "Cancelar el recibo cuando se anula un pago",
+            "help": "Al anular un pago, también se marca como cancelado el recibo emitido y se borra cualquier importe que haya quedado sin asignar."
+        }
+    },
+    "lock": {
+        "title": "Bloqueo de periodo",
+        "description": "Cierra tus libros hasta una fecha. Los pagos con esa fecha o anterior ya no se podrán registrar, anular ni eliminar hasta que quites el bloqueo.",
+        "loadFailed": "No se pudo cargar el bloqueo de periodo.",
+        "someone": "Un miembro del personal",
+        "closedUpTo": "Libros cerrados hasta el {{date}}",
+        "notLocked": "Ningún periodo está bloqueado",
+        "notLockedHelp": "Se pueden registrar y modificar pagos de cualquier fecha.",
+        "lockedByOn": "Bloqueado por {{name}} el {{when}}",
+        "inForce": "En vigor",
+        "release": "Quitar bloqueo",
+        "history": "Historial de bloqueos",
+        "form": {
+            "lockThrough": "Bloquear hasta e incluyendo",
+            "moveTo": "Adelantar el bloqueo hasta",
+            "dateHelp": "La fecha debe ser anterior a hoy.",
+            "moveHelp": "Un bloqueo solo se puede adelantar. Para bloquear una fecha anterior, quita primero el bloqueo.",
+            "note": "Nota (opcional)",
+            "notePlaceholder": "Por ejemplo: libros de octubre cerrados",
+            "submit": "Bloquear periodo",
+            "submitMove": "Mover bloqueo"
+        },
+        "errors": {
+            "dateRequired": "Elige la fecha hasta la que bloquear.",
+            "beforeToday": "La fecha debe ser anterior a hoy.",
+            "forwardOnly": "Elige una fecha posterior al bloqueo actual.",
+            "noteTooLong": "La nota debe tener menos de 500 caracteres."
+        },
+        "columns": {
+            "lockedThrough": "Bloqueado hasta",
+            "lockedBy": "Bloqueado por",
+            "released": "Desbloqueado por",
+            "note": "Nota"
+        },
+        "confirmLock": {
+            "title": "¿Bloquear los pagos hasta el {{date}}?",
+            "body": "Nadie, ni siquiera los administradores, podrá registrar, anular ni eliminar un pago con fecha igual o anterior a esta hasta que se quite el bloqueo.",
+            "confirm": "Bloquear periodo"
+        },
+        "confirmRelease": {
+            "title": "¿Quitar el bloqueo de periodo?",
+            "body": "Los pagos con fecha igual o anterior al {{date}} se podrán registrar, anular y eliminar de nuevo.",
+            "confirm": "Quitar bloqueo"
+        },
+        "toasts": {
+            "locked": "Libros cerrados hasta el {{date}}.",
+            "lockFailed": "No se pudo establecer el bloqueo.",
+            "released": "El bloqueo de periodo se ha quitado.",
+            "releaseFailed": "No se pudo quitar el bloqueo."
+        }
+    },
+    "actions": {
+        "refund": "Reembolsar",
+        "refundTitle": "Solicitar el reembolso de este pago",
+        "returned": "Marcar como devuelto",
+        "returnedTitle": "El cheque o la transferencia fue devuelto sin pagar"
+    },
+    "refundRequest": {
+        "title": "Solicitar un reembolso",
+        "loadFailed": "No se pudo cargar este pago.",
+        "paid": "Pago",
+        "alreadyRefunded": "Ya reembolsado",
+        "waiting": "En solicitudes de reembolso aún no pagadas",
+        "canRefund": "Aún se puede reembolsar",
+        "earlier": "Reembolsos de este pago",
+        "nothingLeft": "No queda nada por reembolsar en este pago.",
+        "amount": "Importe del reembolso",
+        "amountHelp": "Hasta {{amount}}.",
+        "reason": "Motivo",
+        "stepsNote": "Esto envía la solicitud a un aprobador. Una vez aprobada, registra cómo se pagó el reembolso en Controles de cuotas → Reembolsos.",
+        "billsNote": "Cuando se pague el reembolso, las facturas que cubría este pago volverán a estar pendientes, empezando por la de vencimiento más reciente.",
+        "submit": "Solicitar reembolso",
+        "submitting": "Enviando…",
+        "requested": "Reembolso solicitado. Está esperando aprobación.",
+        "failed": "No se pudo solicitar el reembolso.",
+        "errors": {
+            "required": "Introduce un importe de reembolso mayor que cero.",
+            "decimals": "Usa como máximo dos decimales.",
+            "nothingLeft": "No queda nada por reembolsar en este pago.",
+            "tooMuch": "Todavía se pueden reembolsar como máximo {{amount}}.",
+            "reasonRequired": "Indica el motivo de este reembolso.",
+            "reasonTooLong": "El motivo debe tener menos de 2.000 caracteres."
+        }
+    },
+    "returned": {
+        "title": "Marcar pago como devuelto",
+        "warning": "Las facturas que cubría este pago volverán a estar pendientes y el pago se mostrará como devuelto.",
+        "warningAmount": "Las facturas que cubría este pago de {{amount}} volverán a estar pendientes y el pago se mostrará como devuelto.",
+        "noUndo": "Esto no se puede deshacer. Si el dinero llega más tarde, registra un nuevo pago.",
+        "reason": "Motivo",
+        "reasonPlaceholder": "Por ejemplo: cheque devuelto, fondos insuficientes",
+        "charge": "Cargo por la devolución (opcional)",
+        "chargeHelp": "Añade un cargo único a las deudas del estudiante.",
+        "chargeTitle": "Nombre del cargo",
+        "chargeTitlePlaceholder": "Por ejemplo: Cargo por cheque devuelto",
+        "submit": "Marcar como devuelto",
+        "submitting": "Guardando…",
+        "done": "Pago marcado como devuelto.",
+        "failed": "No se pudo marcar el pago como devuelto.",
+        "errors": {
+            "reasonRequired": "Indica el motivo por el que se devolvió el pago.",
+            "reasonTooLong": "El motivo debe tener menos de 2.000 caracteres.",
+            "charge": "Introduce un importe mayor que cero o déjalo vacío.",
+            "titleTooLong": "El nombre debe tener menos de 200 caracteres."
+        }
+    },
+    "complete": {
+        "title": "Registrar reembolso de {{amount}}",
+        "body": "Registra cómo se devolvió el dinero. Este es el paso que reabre las facturas y cuenta el reembolso en tus informes.",
+        "mode": "Devuelto mediante",
+        "reference": "Referencia (opcional)",
+        "referenceHelp": "Número de transacción o de cheque.",
+        "date": "Fecha del reembolso",
+        "dateHelp": "La fecha sigue los mismos límites de bloqueo, cierre del día y fecha que un pago.",
+        "submit": "Marcar como pagado",
+        "submitting": "Guardando…",
+        "done": "Reembolso registrado.",
+        "failed": "No se pudo registrar el reembolso.",
+        "errors": {
+            "mode": "Elige cómo se pagó el reembolso.",
+            "date": "Elige la fecha del reembolso.",
+            "referenceTooLong": "La referencia debe tener menos de 200 caracteres."
+        }
+    },
+    "approvals": {
+        "approve": "Aprobar",
+        "reject": "Rechazar",
+        "ownRequest": "Tú la creaste; otra persona decide",
+        "ofBill": "de una factura de {{amount}}",
+        "loadFailed": "No se pudieron cargar las solicitudes.",
+        "empty": {
+            "title": "Nada está esperando tu decisión",
+            "body": "Las solicitudes de concesión y reembolso que necesiten tu decisión aparecerán aquí."
+        },
+        "notApprover": {
+            "title": "No decides solicitudes",
+            "body": "Las aprobaciones las gestionan las personas que ha elegido tu institución."
+        },
+        "columns": {
+            "concession": "Concesión",
+            "refund": "Reembolso"
+        },
+        "concessions": {
+            "title": "Solicitudes de concesión ({{count}})",
+            "description": "Descuentos superiores al límite libre que ha solicitado el personal."
+        },
+        "refunds": {
+            "title": "Solicitudes de reembolso ({{count}})",
+            "description": "Aprobar un reembolso aún no mueve dinero; permite al personal pagarlo y registrarlo."
+        },
+        "confirm": {
+            "approveConcession": "¿Aprobar una concesión de {{amount}}?",
+            "approveConcessionBody": "La factura del estudiante se reduce en este importe.",
+            "rejectConcession": "¿Rechazar la concesión de {{amount}}?",
+            "rejectConcessionBody": "La factura se queda como está.",
+            "approveRefund": "¿Aprobar un reembolso de {{amount}}?",
+            "approveRefundBody": "El personal podrá entonces pagar el reembolso y registrar cómo se pagó.",
+            "rejectRefund": "¿Rechazar el reembolso de {{amount}}?",
+            "rejectRefundBody": "El importe vuelve a estar disponible en el pago."
+        },
+        "toasts": {
+            "approved": "Aprobado.",
+            "rejected": "Rechazado.",
+            "failed": "No se pudo guardar tu decisión."
+        }
+    },
+    "refunds": {
+        "asked": "Solicitado",
+        "paidOut": "Pagado",
+        "markPaidOut": "Marcar como pagado",
+        "waitingForApprover": "Esperando a un aprobador",
+        "status": {
+            "REQUESTED": "Esperando aprobación",
+            "APPROVED": "Aprobado, sin pagar",
+            "REJECTED": "Rechazado",
+            "COMPLETED": "Reembolsado",
+            "RETURNED": "Devuelto",
+            "WITHDRAWN": "Retirado"
+        },
+        "kind": {
+            "REFUND": "Reembolsos",
+            "BOUNCE": "Pagos devueltos"
+        },
+        "columns": {
+            "date": "Fecha",
+            "status": "Estado",
+            "amount": "Importe",
+            "paidBy": "Devuelto mediante"
+        },
+        "summary": {
+            "title": "Cobrado, reembolsado y neto",
+            "description": "Pagos registrados a mano, reembolsos y pagos devueltos del periodo, contados igual que en el cierre del día. Los reembolsos se muestran aparte y nunca se restan de la cifra cobrada.",
+            "loadFailed": "No se pudieron cargar los totales de reembolsos.",
+            "collected": "Cobrado",
+            "collectedHint": "{{count}} pagos registrados en este periodo",
+            "refunded": "Reembolsado",
+            "refundedHint": "{{count}} reembolsos pagados en este periodo",
+            "net": "Neto",
+            "netHint": "Cobrado menos reembolsado",
+            "unknown": "No disponible",
+            "rowCount": "{{count}} reembolsos",
+            "collectedHint_one": "{{count}} pago registrado en este periodo",
+            "refundedHint_one": "{{count}} reembolso pagado en este periodo",
+            "returned": "Devuelto sin pagar",
+            "returnedHint": "{{count}} pagos fueron devueltos; no incluidos en cobrado",
+            "returnedHint_one": "{{count}} pago fue devuelto; no incluido en cobrado",
+            "outsideNote": "{{amount}} del importe reembolsado se devolvió en pagos en línea, que no forman parte de Cobrado, por lo que no se resta del Neto.",
+            "rowCount_one": "{{count}} reembolso"
+        },
+        "list": {
+            "title": "Reembolsos y pagos devueltos",
+            "description": "Un reembolso se solicita, se aprueba y luego se paga. Un pago devuelto se registra en un solo paso.",
+            "loadFailed": "No se pudieron cargar los reembolsos.",
+            "capped": "Se muestran los últimos 500. Usa los filtros para acotar la lista.",
+            "empty": {
+                "title": "No hay reembolsos ni pagos devueltos",
+                "body": "Para iniciar uno, abre un pago y elige Reembolsar o Marcar como devuelto."
+            }
+        }
+    },
+    "dayClose": {
+        "title": "Cerrar un día",
+        "description": "Compara lo registrado con el efectivo disponible y luego cierra el día.",
+        "day": "Día",
+        "loadFailed": "No se pudo cargar este día.",
+        "notCounted": "Sin contar",
+        "view": "Ver",
+        "reopen": "Reabrir",
+        "reopenAdminOnly": "Solo un administrador de la institución puede reabrir un día cerrado.",
+        "closedBy": "Cerrado por {{name}} el {{when}}",
+        "reopenedBy": "Reabierto por {{name}} el {{when}}",
+        "closedNote": "Este día está cerrado. No se puede registrar, anular ni eliminar ningún pago para él.",
+        "deposited": "Depositado: {{amount}}",
+        "timeZone": "Los días se cuentan en hora de {{zone}}",
+        "mixedCurrencies": "Este día tiene pagos en más de una moneda; los totales los suman como números.",
+        "status": {
+            "OPEN": "Abierto",
+            "CLOSED": "Cerrado",
+            "REOPENED": "Reabierto"
+        },
+        "variance": {
+            "none": "Sin diferencia",
+            "over": "{{amount}} de más",
+            "short": "{{amount}} de menos"
+        },
+        "figures": {
+            "total": "Registrado a mano",
+            "payments": "{{count}} pagos",
+            "payments_one": "{{count}} pago",
+            "expectedCash": "Efectivo esperado",
+            "expectedCashHint": "Pagos registrados como efectivo",
+            "cashSplit": "{{collected}} cobrados menos {{refunded}} reembolsados en efectivo",
+            "counted": "Efectivo contado",
+            "difference": "Diferencia",
+            "differenceHint": "Efectivo contado menos efectivo esperado"
+        },
+        "columns": {
+            "recorded": "Registrado",
+            "mode": "Modo",
+            "amount": "Importe",
+            "day": "Día",
+            "status": "Estado",
+            "expectedCash": "Efectivo esperado",
+            "countedCash": "Efectivo contado",
+            "variance": "Diferencia",
+            "closedBy": "Cerrado por"
+        },
+        "empty": {
+            "title": "No hay pagos registrados a mano en este día",
+            "body": "Los pagos en línea no forman parte del cierre del día. Aun así, puedes cerrar el día."
+        },
+        "voided": {
+            "title": "Pagos anulados de este día ({{count}})",
+            "note": "No se cuentan en los totales anteriores."
+        },
+        "form": {
+            "counted": "Efectivo contado",
+            "countedHelp": "El efectivo realmente disponible para este día.",
+            "deposit": "Importe depositado (opcional)",
+            "depositHelp": "Lo que se llevó al banco o se entregó.",
+            "depositReference": "Referencia del depósito (opcional)",
+            "note": "Nota (opcional)",
+            "notePlaceholder": "Por ejemplo: por qué falta efectivo",
+            "submit": "Cerrar día"
+        },
+        "errors": {
+            "amount": "Introduce un importe de 0 o más, o déjalo vacío.",
+            "tooLong": "Esto es demasiado largo."
+        },
+        "confirm": {
+            "title": "¿Cerrar el {{date}}?",
+            "body": "Diferencia de efectivo: {{difference}}. Tras el cierre, no se podrá registrar, anular ni eliminar ningún pago de este día hasta que un administrador lo reabra.",
+            "bodyNoCount": "No has introducido el efectivo contado. Tras el cierre, no se podrá registrar, anular ni eliminar ningún pago de este día hasta que un administrador lo reabra."
+        },
+        "reopenDialog": {
+            "title": "¿Reabrir el {{date}}?",
+            "body": "Se podrán registrar, anular y eliminar pagos de este día de nuevo. Después se podrá volver a cerrar el día.",
+            "reason": "Motivo de la reapertura"
+        },
+        "toasts": {
+            "closed": "El {{date}} está cerrado.",
+            "closeFailed": "No se pudo cerrar el día.",
+            "reopened": "El {{date}} está abierto de nuevo.",
+            "reopenFailed": "No se pudo reabrir el día."
+        },
+        "past": {
+            "title": "Últimos 30 días",
+            "description": "Días cerrados y su diferencia de efectivo, y días que recibieron pagos pero no se cerraron.",
+            "loadFailed": "No se pudieron cargar los cierres anteriores.",
+            "empty": {
+                "title": "Aún no se ha cerrado ningún día",
+                "body": "Los días cerrados aparecerán aquí."
+            }
+        },
+        "notClosed": {
+            "title": "Días con pagos que no están cerrados ({{count}})",
+            "row": "{{count}} pagos · {{amount}}",
+            "showAll": "Mostrar los {{count}}",
+            "showLess": "Mostrar menos",
+            "row_one": "{{count}} pago · {{amount}}"
+        },
+        "noCentre": {
+            "title": "No hay día que cerrar",
+            "body": "El cierre del día lo hace un administrador de la institución, o el personal que cobra cuotas, para el lugar donde trabaja."
+        }
+    },
+    "withdraw": {
+        "action": "Retirar",
+        "done": "Solicitud retirada.",
+        "failed": "No se pudo retirar la solicitud.",
+        "reasonOptional": "Motivo (opcional)",
+        "confirm": {
+            "refund": "¿Retirar la solicitud de reembolso de {{amount}}?",
+            "refundBody": "La solicitud se retira y el importe que retenía en el pago vuelve a quedar libre. No se ha pagado nada.",
+            "concession": "¿Retirar la solicitud de concesión de {{amount}}?",
+            "concessionBody": "La solicitud se retira y la cuota queda como estaba."
+        }
+    },
+    "standing": {
+        "state": {
+            "REFUND_PENDING": "Reembolso en espera",
+            "PARTLY_REFUNDED": "Reembolsado parcialmente",
+            "REFUNDED": "Reembolsado",
+            "RETURNED": "Devuelto (rebotado)"
+        },
+        "paid": "{{amount}} pagados",
+        "refunded": "{{amount}} reembolsados",
+        "net": "{{amount}} netos",
+        "pending": "{{amount}} de reembolso en espera",
+        "returned": "{{amount}} devueltos sin pagar"
+    },
+    "history": {
+        "refund": "Reembolso",
+        "returned": "Devuelto (rebotado)"
+    },
+    "learnerPayments": {
+        "title": "Pagos registrados contra cuotas",
+        "description": "Estos pagos no tienen una línea propia en el historial de abajo."
+    }
+}

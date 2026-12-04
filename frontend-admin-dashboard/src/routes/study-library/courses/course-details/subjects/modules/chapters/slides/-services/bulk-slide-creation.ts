@@ -25,6 +25,7 @@ import type {
     AssessmentSlidePayload,
     ScormSlidePayload,
 } from '../-hooks/use-slides';
+import { youTubeDurationOrZero } from '@/lib/video-duration';
 
 export interface BulkSlideContext {
     chapterId: string;
@@ -236,9 +237,10 @@ export const uploadScormPackage = async (file: File): Promise<string> => {
 
 export const createVideoFileSlide = (
     ctx: BulkSlideContext,
-    args: { title: string; fileId: string; slideOrder: number }
+    args: { title: string; fileId: string; slideOrder: number; durationMillis?: number }
 ): Promise<string> => {
     const published = ctx.status === 'PUBLISHED';
+    const durationMillis = args.durationMillis ?? 0;
     return postVideoSlide(ctx, {
         id: crypto.randomUUID(),
         title: args.title,
@@ -250,9 +252,9 @@ export const createVideoFileSlide = (
             description: '',
             url: args.fileId,
             title: args.title,
-            video_length_in_millis: 0,
+            video_length_in_millis: durationMillis,
             published_url: published ? args.fileId : '',
-            published_video_length_in_millis: 0,
+            published_video_length_in_millis: published ? durationMillis : 0,
             source_type: 'FILE_ID',
         },
         status: ctx.status,
@@ -262,11 +264,12 @@ export const createVideoFileSlide = (
 };
 
 /** YouTube link — quick-add uses source_type 'VIDEO' for YouTube URLs. */
-export const createYoutubeSlide = (
+export const createYoutubeSlide = async (
     ctx: BulkSlideContext,
     args: { title: string; url: string; slideOrder: number }
 ): Promise<string> => {
     const published = ctx.status === 'PUBLISHED';
+    const durationMillis = await youTubeDurationOrZero(args.url);
     return postVideoSlide(ctx, {
         id: crypto.randomUUID(),
         title: args.title,
@@ -278,9 +281,9 @@ export const createYoutubeSlide = (
             description: '',
             url: args.url,
             title: args.title,
-            video_length_in_millis: 0,
+            video_length_in_millis: durationMillis,
             published_url: published ? args.url : '',
-            published_video_length_in_millis: 0,
+            published_video_length_in_millis: published ? durationMillis : 0,
             source_type: 'VIDEO',
         },
         status: ctx.status,

@@ -1,0 +1,54 @@
+{
+    "emptyState": "Aún no hay ninguna cuenta de Google Workspace conectada. Haz clic en \"Conectar Google Workspace\" para habilitar Google Meet en este instituto.",
+    "toasts": {
+        "updateFailed": "No se pudo actualizar la cuenta",
+        "connectedAs": "Conectado como {{email}}",
+        "connectionFailed": "Error de conexión",
+        "connectionTestFailed": "Error en la prueba de conexión",
+        "disconnected": "{{email}} desconectado",
+        "disconnectFailed": "No se pudo desconectar",
+        "openJoinEnabled": "Las nuevas reuniones usarán acceso abierto (cualquiera con el enlace)",
+        "setDefault": "{{email}} es ahora la cuenta predeterminada",
+        "autoRecordingDisabled": "Grabación automática desactivada",
+        "autoRecordingEnabled": "Grabación automática activada (requiere una edición de Workspace con capacidad de grabación)",
+        "requireKnockEnabled": "Las nuevas reuniones exigirán a los invitados solicitar acceso"
+    },
+    "badges": {
+        "default": "Predeterminada",
+        "autoRecord": "Grabación automática",
+        "reconnectNeeded": "Requiere reconexión"
+    },
+    "accessLabel": {
+        "open": "Acceso abierto",
+        "restricted": "Restringido",
+        "knock": "Solicitar acceso"
+    },
+    "row": {
+        "lastVerified": "· última verificación {{date}}",
+        "actionsAriaLabel": "Acciones de la cuenta"
+    },
+    "menu": {
+        "testConnection": "Probar conexión",
+        "setAsDefault": "Establecer como predeterminada",
+        "disableAutoRecording": "Desactivar grabación automática",
+        "enableAutoRecording": "Activar grabación automática",
+        "requireKnock": "Exigir solicitud de acceso (Confiable)",
+        "allowOpenJoin": "Permitir acceso abierto…",
+        "disconnect": "Desconectar"
+    },
+    "dialogs": {
+        "disconnect": {
+            "title": "¿Desconectar Google Workspace?",
+            "description": "{{email}} se desconectará y se revocará su acceso. Las sesiones en vivo existentes no se verán afectadas, pero no podrás crear nuevas sesiones de Google Meet hasta que vuelvas a conectar.",
+            "confirm": "Desconectar"
+        },
+        "openAccess": {
+            "title": "¿Permitir acceso abierto?",
+            "description": "Con el acceso abierto, <1>cualquiera que tenga el enlace de la reunión puede unirse sin solicitar acceso</1>: un enlace de Google Meet es una URL simple sin código de acceso. Úsalo solo si estás seguro de que el enlace se comparte únicamente con los estudiantes inscritos a través de Vacademy. Puedes volver a \"exigir solicitud de acceso\" en cualquier momento.",
+            "confirm": "Permitir acceso abierto"
+        }
+    },
+    "actions": {
+        "cancel": "Cancelar"
+    }
+}

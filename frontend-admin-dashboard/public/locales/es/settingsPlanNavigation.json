@@ -1,0 +1,12 @@
+{
+    "buttons": {
+        "saving": "Guardando...",
+        "createPlan": "Crear plan",
+        "next": "Siguiente",
+        "createPaymentPlan": "Crear plan de pago",
+        "back": "Atrás",
+        "hidePreview": "Ocultar vista previa",
+        "previewPlans": "Previsualizar planes",
+        "cancel": "Cancelar"
+    }
+}

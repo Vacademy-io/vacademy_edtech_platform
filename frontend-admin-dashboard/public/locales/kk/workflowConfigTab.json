@@ -1,0 +1,108 @@
+{
+    "errors": {
+        "cannotBeEmpty": "Бос болмауы керек",
+        "mustBeJsonObject": "JSON нысаны болуы керек ({ ... })",
+        "invalidJson": "Жарамсыз JSON",
+        "unknownError": "Белгісіз қате",
+        "failedToSave": "Сақтау мүмкін болмады"
+    },
+    "queryParamsEditor": {
+        "label": "Қадам параметрлері",
+        "hint": "бұл қадам деректерін қалай таңдайды"
+    },
+    "objectListEditor": {
+        "hint": "қажетінше қосыңыз — бос сілтеме сол жазбаны жасырады",
+        "add": "Қосу",
+        "remove": "Жою"
+    },
+    "flatMapEditor": {
+        "add": "Қосу",
+        "removeKey": "{{key}} жою"
+    },
+    "nestedMapGridEditor": {
+        "hint": "бос = әдепкі сілтеме қолданылады",
+        "linksSet_one": "{{count}} сілтеме орнатылған",
+        "linksSet_other": "{{count}} сілтеме орнатылған",
+        "usingDefault": "әдепкі қолданылуда",
+        "defaultLinkPlaceholder": "әдепкі сілтеме"
+    },
+    "outputDataPointsEditor": {
+        "defaultLabelItems": "элементтер",
+        "defaultLabelValues": "мәндер",
+        "defaultLabelSchedule": "кесте",
+        "structuredValueHint": "құрылымды мән — төмендегі config_json ішінде өңдеңіз",
+        "fieldNamePlaceholder": "fieldName",
+        "noEditableSettings": "Бұл түйінде өңделетін мәтін параметрлері жоқ.",
+        "title": "Жұмыс процесінің параметрлері",
+        "hint": "үлгі мәтіні, сілтемелер және аудитория мәндері",
+        "addSetting": "Параметр қосу",
+        "modeSpelTitle": "SpEL өрнегі — қарапайым мәтін ретінде қарау үшін басыңыз",
+        "modeTextTitle": "Қарапайым мәтін — SpEL өрнегі ретінде қарау үшін басыңыз",
+        "modeSpel": "SpEL",
+        "modeText": "Мәтін",
+        "removeSetting": "Параметрді жою",
+        "advancedFormulas": "Кеңейтілген формулалар ({{count}}) — SpEL білсеңіз ғана өңдеңіз"
+    },
+    "templateVarsEditor": {
+        "title": "Хабарлама мазмұны",
+        "hint": "бұл түйін не жібереді — мәтінді еркін өңдеңіз",
+        "template": "Үлгі",
+        "templatePlaceholder": "WhatsApp үлгісін таңдаңыз",
+        "previewUnavailableTitle": "Хабарламаны алдын ала көру қолжетімсіз",
+        "previewUnavailableNoBody": "Бұл WhatsApp үлгісінің негізгі мәтіні мұнда әлі сақталмаған.",
+        "previewUnavailableNotImported": "Бұл WhatsApp үлгісі Meta ішінде жасалған және әлі импортталмаған.",
+        "previewUnavailableSuffix": "Хабарлама әдеттегідей жіберіледі — тек алдын ала көрініс жоқ. Мәндеріңіз толтырылған толық мәтінді көру үшін үлгілерді импорттаңыз.",
+        "importTemplates": "Үлгілерді WhatsApp-тан импорттау",
+        "importing": "Импортталуда…",
+        "missingValuesTitle_one": "Бұл үлгіге тағы {{count}} мән қажет",
+        "missingValuesTitle_other": "Бұл үлгіге тағы {{count}} мән қажет",
+        "missingValuesBody_one": "WhatsApp үлгісі {{list}} пайдаланады, бірақ бұл қадам оны бермейді. Ол толтырылғанша хабарламалар жіберілмейді.",
+        "missingValuesBody_other": "WhatsApp үлгісі {{list}} пайдаланады, бірақ бұл қадам оларды бермейді. Олар толтырылғанша хабарламалар жіберілмейді.",
+        "addMissing_one": "Оны қосу",
+        "addMissing_other": "Оларды қосу",
+        "unusedKeys": "Бұл үлгіде енді қолданылмайды: {{list}} — қалдыруға да, тазалауға да болады.",
+        "fixedWording": "Бұл хабарламаның мәтіні бекітілген WhatsApp үлгісімен белгіленген. Жоғарыда ерекшеленген бөліктер жіберілгенде әр оқушы үшін толтырылады.",
+        "filledAutomatically": "Автоматты түрде толтырылады: {{list}}",
+        "autoFilledVariables": "Автотолтырылатын айнымалылар ({{count}}) — аты, сілтемелер, күндер",
+        "varFallbackLabel": "айнымалы {{key}}"
+    },
+    "nodeCard": {
+        "unsaved": "сақталмаған",
+        "startBadge": "Бастау",
+        "endBadge": "Соңы",
+        "nodeName": "Түйін атауы",
+        "nodeNamePlaceholder": "Түйін атауы",
+        "nodeType": "Түйін түрі",
+        "status": "Күйі",
+        "startNode": "Бастапқы түйін",
+        "endNode": "Соңғы түйін",
+        "configJsonLabel": "config_json",
+        "configJsonHint": "бағыттау және түйін параметрлері осында",
+        "format": "Пішімдеу",
+        "formatTitle": "JSON пішімдеу",
+        "retryConfigLabel": "retry_config",
+        "retryConfigHint": "міндетті емес — мысалы, {{example}}",
+        "retryConfigNonePlaceholder": "(жоқ)",
+        "automaticStep": "Автоматты қадам — мұнда баптайтын ештеңе жоқ.",
+        "saved": "Сақталды",
+        "unsavedChanges": "Сақталмаған өзгерістер",
+        "revert": "Қайтару",
+        "saving": "Сақталуда...",
+        "saveNode": "Түйінді сақтау"
+    },
+    "page": {
+        "loading": "Конфигурация жүктелуде...",
+        "failedToLoad": "Конфигурацияны жүктеу мүмкін болмады",
+        "noNodes": "Бұл жұмыс процесінде баптайтын түйіндер жоқ.",
+        "devTitle": "Әзірлеуші көрінісі — түйіннің толық конфигурациясы",
+        "devDescription": "Әр түйіннің бастапқы <0>config_json</0> мәнін (соның ішінде <1>routing</1>) орнында өңдеңіз. Өзгерістер тексеріліп, тікелей түйін үлгісіне сақталады — іске қосылған жұмыс процесі оларды келесі орындалуында қабылдайды.",
+        "simpleTitle": "Жұмыс процесінің параметрлері",
+        "simpleDescription": "Төменде хабарламаларды, сілтемелерді және параметрлерді өңдеп, әр картаны сақтаңыз. Өзгерістер жұмыс процесінің келесі іске қосылуынан бастап автоматты түрде қолданылады.",
+        "expandAll": "Барлығын жаю",
+        "collapseAll": "Барлығын жию",
+        "expandAllTitle": "Барлық қадамды жаю",
+        "collapseAllTitle": "Барлық қадамды жию",
+        "simpleView": "Қарапайым көрініс",
+        "developerView": "Әзірлеуші көрінісі"
+    }
+}

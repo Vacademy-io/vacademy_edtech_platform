@@ -1,0 +1,43 @@
+{
+    "batchPicker": {
+        "openPortalForLabel": "Открыть портал для"
+    },
+    "credentials": {
+        "title": "Данные учётной записи",
+        "edit": "Изменить",
+        "share": "Поделиться",
+        "usernameLabel": "Имя пользователя:",
+        "passwordLabel": "Пароль:",
+        "usernameFieldName": "Имя пользователя",
+        "passwordFieldName": "Пароль",
+        "usernameNotFound": "Н/Д",
+        "loadingPlaceholder": "Загрузка...",
+        "notFoundPlaceholder": "пароль не найден"
+    },
+    "actions": {
+        "learnerPortal": {
+            "title": "Портал учащегося",
+            "description": "Прямой доступ к порталу учащегося",
+            "button": "Открыть портал учащегося"
+        },
+        "resetPassword": {
+            "title": "Сброс пароля",
+            "description": "Отправить письмо для сброса пароля",
+            "button": "Отправить письмо для сброса пароля"
+        }
+    },
+    "emptyState": {
+        "title": "Функции доступа к порталу не включены",
+        "description": "Обратитесь к администратору, чтобы включить настройки доступа к порталу"
+    },
+    "toast": {
+        "copiedToClipboard": "{{field}}: скопировано в буфер обмена!",
+        "copyFailed": "Не удалось скопировать: {{field}}",
+        "studentUserIdNotFound": "ID пользователя учащегося не найден",
+        "studentPackageIdNotFound": "ID пакета учащегося не найден",
+        "accessingPortal": "Открываем портал учащегося...",
+        "portalOpened": "Портал учащегося открыт в новой вкладке",
+        "noRedirectUrl": "Не получен URL перенаправления",
+        "accessPortalFailed": "Не удалось открыть портал учащегося. Повторите попытку."
+    }
+}

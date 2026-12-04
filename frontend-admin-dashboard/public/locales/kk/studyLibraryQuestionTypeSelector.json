@@ -1,0 +1,17 @@
+{
+    "addQuestion": "Сұрақ қосу",
+    "quickAccess": "Жылдам қолжетімділік",
+    "mcqSingleCorrect": "MCQ (бір дұрыс жауап)",
+    "mcqMultipleCorrect": "MCQ (бірнеше дұрыс жауап)",
+    "numerical": "Сандық",
+    "trueFalse": "Ақиқат Жалған",
+    "writingSkills": "Жазу дағдылары",
+    "longAnswer": "Толық жауап",
+    "singleWord": "Бір сөз",
+    "readingSkills": "Оқу дағдылары",
+    "comprehensionMcqSingleCorrect": "Мәтінді түсіну MCQ (бір дұрыс жауап)",
+    "comprehensionMcqMultipleCorrect": "Мәтінді түсіну MCQ (бірнеше дұрыс жауап)",
+    "comprehensionNumeric": "Мәтінді түсіну (сандық)",
+    "cbeSection": "Компьютерлік емтихан (CBE)",
+    "cbeResponse": "Электрондық кесте және жазбаша жауап"
+}

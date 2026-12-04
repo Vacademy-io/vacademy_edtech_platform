@@ -1,0 +1,44 @@
+{
+    "hero": {
+        "eyebrow": "ИСТОРИЯ УЧАЩЕГОСЯ",
+        "eventCount_one": "{{count}} событие",
+        "eventCount_few": "{{count}} события",
+        "eventCount_many": "{{count}} событий",
+        "eventCount_other": "{{count}} события"
+    },
+    "filters": {
+        "all": "Все",
+        "admission": "Приём",
+        "enrollment": "Зачисление",
+        "payment": "Платежи",
+        "learning": "Обучение",
+        "communication": "Коммуникации",
+        "ariaLabel": "Фильтр событий истории по категориям"
+    },
+    "buckets": {
+        "today": "Сегодня",
+        "yesterday": "Вчера",
+        "thisWeek": "На этой неделе",
+        "earlier": "Ранее"
+    },
+    "error": {
+        "title": "Не удалось загрузить историю действий",
+        "hint": "При получении хронологии произошла ошибка. Повторите попытку."
+    },
+    "empty": {
+        "title": "Истории пока нет",
+        "hint": "Здесь появятся события всех этапов"
+    },
+    "filteredEmpty": {
+        "title": "Нет событий по этому фильтру",
+        "hint": "Попробуйте выбрать другую категорию выше"
+    },
+    "timeline": {
+        "actorPrefix": "Автор: {{name}}"
+    },
+    "pagination": {
+        "pageOf": "Страница {{current}} из {{total}}",
+        "previous": "Назад",
+        "next": "Далее"
+    }
+}

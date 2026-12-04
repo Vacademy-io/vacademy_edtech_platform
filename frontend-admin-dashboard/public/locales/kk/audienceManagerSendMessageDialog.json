@@ -1,0 +1,139 @@
+{
+    "dialogTitle": "Хабарлама жіберу",
+    "dialogDescription": "“{{campaignName}}” ішіндегі лидтерге хабарлама жіберу",
+    "stepTitles": {
+        "selectChannel": "Арнаны таңдау",
+        "composeContent": "Мазмұнды құрастыру",
+        "mapVariables": "Айнымалыларды сәйкестендіру",
+        "reviewSend": "Тексеру және жіберу"
+    },
+    "systemFields": {
+        "fullName": "Толық аты-жөні",
+        "email": "Email",
+        "mobileNumber": "Ұялы телефон нөмірі",
+        "city": "Қала",
+        "region": "Аймақ",
+        "campaignName": "Науқан атауы",
+        "submittedAt": "Жіберілген уақыты",
+        "sourceType": "Дереккөз түрі"
+    },
+    "channels": {
+        "whatsapp": {
+            "label": "WhatsApp",
+            "description": "WhatsApp Business API арқылы үлгі хабарламалар жіберу"
+        },
+        "email": {
+            "label": "Email",
+            "description": "Тақырыбы мен HTML мәтіні бапталатын хаттар жіберу"
+        },
+        "push": {
+            "label": "Push хабарландыру",
+            "description": "Мобильді және веб пайдаланушыларға push хабарландырулар жіберу"
+        },
+        "systemAlert": {
+            "label": "Жүйелік ескерту",
+            "description": "Хабарландыру орталығында көрінетін қолданба ішіндегі ескертулер жіберу"
+        }
+    },
+    "toasts": {
+        "loadWhatsappTemplatesFailed": "WhatsApp үлгілерін жүктеу мүмкін болмады",
+        "loadEmailTemplatesFailed": "Email үлгілерін жүктеу мүмкін болмады",
+        "loadTemplateContentFailed": "Үлгі мазмұнын жүктеу мүмкін болмады",
+        "noneSent": "Бірде-бір хабарлама жіберілмеді. Төмендегі талдауды қараңыз.",
+        "partialSuccess": "{{total}} ішінен {{accepted}} қабылданды — {{failed}} сәтсіз. Төмендегі талдауды қараңыз.",
+        "sendSuccess_one": "Хабарлама {{count}} алушы үшін қабылданды",
+        "sendSuccess_other": "Хабарлама {{count}} алушы үшін қабылданды",
+        "sendFailed": "Хабарлама жіберу мүмкін болмады"
+    },
+    "whatsappStep": {
+        "templateLabel": "Үлгі",
+        "loadingTemplates": "Үлгілер жүктелуде...",
+        "selectPlaceholder": "Мақұлданған үлгіні таңдаңыз",
+        "emptyText": "Іздеуіңізге сай мақұлданған үлгі жоқ.",
+        "languageCodeLabel": "Тіл коды",
+        "templatePreviewLabel": "Үлгіні алдын ала қарау"
+    },
+    "emailStep": {
+        "templateLabel": "Үлгі",
+        "loadingTemplates": "Үлгілер жүктелуде...",
+        "selectPlaceholder": "Үлгіні таңдаңыз",
+        "emptyText": "Іздеуіңізге сай үлгі жоқ.",
+        "customOption": "Өз мәтініңіз — басынан жазу",
+        "loadingTemplateContent": "Үлгі мазмұны жүктелуде...",
+        "emailTypeLabel": "Хат түрі",
+        "utilityEmail": "Қызметтік хат",
+        "promotionalEmail": "Жарнамалық хат",
+        "subjectLabel": "Тақырып",
+        "subjectPlaceholder": "Хат тақырыбын енгізіңіз...",
+        "bodyLabel": "Мәтін",
+        "previewTab": "Алдын ала қарау",
+        "editTab": "HTML өңдеу",
+        "previewEmptyState": "Мазмұн жазу үшін үлгіні таңдаңыз немесе HTML өңдеу режиміне ауысыңыз.",
+        "bodyPlaceholder": "Хаттың HTML мәтінін енгізіңіз... толтырғыштар үшін {{token}} қолданыңыз",
+        "placeholderHintPrefix": "Мынадай толтырғыштар:",
+        "placeholderHintSuffix": "жіберу кезінде әр алушы үшін ауыстырылады. Оларды келесі қадамда сәйкестендіріңіз.",
+        "emailTypeHint": "Осы мекенжайдан жіберіледі. Жіберушілер мен олардың күндік шектерін Баптаулар → Хабарландырулар бөлімінде басқарыңыз."
+    },
+    "pushStep": {
+        "titleLabel": "Тақырып",
+        "titlePlaceholder": "Хабарландыру тақырыбы...",
+        "bodyLabel": "Мәтін",
+        "bodyPlaceholder": "Хабарландыру мәтіні..."
+    },
+    "headerMedia": {
+        "label": "Тақырыпша ({{kind}}) URL мекенжайы",
+        "hint": "Бұл үлгіде тақырыпша бар ({{kind}}), WhatsApp оны әр жіберуде талап етеді — онсыз барлық алушыға жіберу сәтсіз болады. Үлгімен бірге мақұлданған медиа алдын ала толтырылған.",
+        "imagePreviewAlt": "Тақырыпшаны алдын ала қарау",
+        "kindLabels": {
+            "image": "сурет",
+            "video": "бейне",
+            "document": "құжат"
+        }
+    },
+    "variableMapping": {
+        "noVariables": "Сәйкестендіретін айнымалылар жоқ. Жалғастыра беруге болады.",
+        "mapHint": "Үлгінің әр айнымалысын лид өрісімен сәйкестендіріңіз.",
+        "columnVariable": "Айнымалы",
+        "columnMappedField": "Сәйкес өріс",
+        "selectFieldPlaceholder": "Өрісті таңдаңыз...",
+        "staticValueOption": "Тұрақты мән…",
+        "formFieldOption": "{{name}} (форма өрісі)",
+        "staticValuePlaceholder": "мысалы, \"Оқушы\""
+    },
+    "review": {
+        "messageSent": "Хабарлама жіберілді",
+        "sendCompleted": "Жіберу аяқталды",
+        "statusLabel": "Күйі",
+        "recipientsLabel": "Алушылар",
+        "acceptedLabel": "Қабылданды",
+        "skippedLabel": "Өткізіп жіберілді (байланыс жоқ)",
+        "failedLabel": "Сәтсіз",
+        "processingNotice": "Фондық режимде өңделуде (топтама: {{batchId}})",
+        "close": "Жабу",
+        "channelHeading": "Арна",
+        "whatsappContentLabel": "Үлгі",
+        "otherContentLabel": "Тақырып / Атауы",
+        "contentFallback": "-",
+        "recipientsAllKnown_one": "Осы аудиторияның барлық {{count}} мүшесі",
+        "recipientsAllKnown_other": "Осы аудиторияның барлық {{count}} мүшесі",
+        "recipientsAllUnknown": "Осы аудиторияның барлық мүшелері",
+        "variableMappingsLabel": "Айнымалылар сәйкестігі",
+        "staticValueLabel": "Тұрақты: \"{{value}}\"",
+        "sending": "Жіберілуде...",
+        "sendButtonKnown_one": "{{count}} мүшеге жіберу",
+        "sendButtonKnown_other": "{{count}} мүшеге жіберу",
+        "sendButtonUnknown": "Барлық мүшелерге жіберу",
+        "statusValues": {
+            "success": "Сәтті",
+            "failed": "Сәтсіз"
+        },
+        "recipientsSelected_one": "{{count}} таңдалған лид",
+        "recipientsSelected_other": "{{count}} таңдалған лид"
+    },
+    "footer": {
+        "back": "Артқа",
+        "next": "Келесі"
+    },
+    "dialogDescriptionSelected_one": "Таңдалған {{count}} лидке хабарлама жіберу",
+    "dialogDescriptionSelected_other": "Таңдалған {{count}} лидке хабарлама жіберу"
+}

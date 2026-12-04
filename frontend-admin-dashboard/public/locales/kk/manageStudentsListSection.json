@@ -1,0 +1,30 @@
+{
+    "emptyState": {
+        "title": "{{term}} табылмады",
+        "description": "Ағымдағы сүзгілерге сәйкес {{termLower}} деректері жоқ. Іздеу шарттарын өзгертіп көріңіз немесе бастау үшін жаңа {{termLower}} қосыңыз.",
+        "inviteButton": "{{term}} шақыру",
+        "clearFiltersButton": "Сүзгілерді тазалау"
+    },
+    "loadingData": "{{termLower}} деректері жүктелуде...",
+    "bulkActionsBar": {
+        "selecting": "Таңдалуда…",
+        "selectingProgress": "{{total}} ішінен {{loaded}} таңдалуда…",
+        "selectAllCount_one": "Барлық {{count}} таңдау",
+        "selectAllCount_other": "Барлық {{count}} таңдау",
+        "allMatchingFilters": "сүзгілеріңізге сәйкес барлық {{term}}",
+        "selectAllError": "Барлығын таңдау мүмкін болмады — қайталап көріңіз."
+    },
+    "table": {
+        "counsellorHeader": "Кеңесші",
+        "assignButton": "Тағайындау",
+        "reassignTooltip": "Қайта тағайындау үшін басыңыз"
+    },
+    "noCourseDialog": {
+        "enrollStudentsLabel": "Білім алушыларды тіркеу",
+        "defaultContent": "Алдымен курс жасап, оған пән қосуыңыз керек"
+    },
+    "journeyStatus": {
+        "filterTitle": "Оқу жолының күйі",
+        "columnHeader": "Оқу жолының күйі"
+    }
+}

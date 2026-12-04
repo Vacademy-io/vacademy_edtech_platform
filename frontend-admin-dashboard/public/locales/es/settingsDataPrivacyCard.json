@@ -1,0 +1,28 @@
+{
+    "header": {
+        "title": "Privacidad de datos",
+        "description": "Oculta los datos de contacto de los prospectos a este rol. Cambia lo que muestra el panel; no es una restricción del servidor."
+    },
+    "rows": {
+        "maskLeadNames": {
+            "label": "Ocultar nombres de prospectos",
+            "hint": "Solo se muestra la primera letra de cada nombre."
+        },
+        "maskPhoneNumbers": {
+            "label": "Ocultar números de teléfono",
+            "hint": "Solo se muestran los dos últimos dígitos."
+        },
+        "maskEmails": {
+            "label": "Ocultar direcciones de correo",
+            "hint": "Solo se muestra la primera letra de la dirección y del dominio."
+        },
+        "blockExportImport": {
+            "label": "Bloquear exportación e importación",
+            "hint": "Oculta los botones de exportar e importar y detiene las descargas CSV y Excel."
+        }
+    },
+    "toast": {
+        "exportBlocked": "La exportación y la importación están desactivadas para su rol.",
+        "editBlocked": "Su rol no puede guardar ni enviar datos de contacto ocultos."
+    }
+}

@@ -1,0 +1,17 @@
+{
+    "tag": {
+        "shared": "Общий доступ",
+        "onlyThisBatch": "Только этот поток",
+        "onlyBatches_one": "Только {{count}} поток",
+        "onlyBatches_few": "Только {{count}} потока",
+        "onlyBatches_many": "Только {{count}} потоков",
+        "onlyBatches_other": "Только {{count}} потока"
+    },
+    "sharedHint": "Общий {{term}}. Добавьте свой {{term}}, чтобы разместить здесь свои материалы.",
+    "addTo": {
+        "label": "Кто видит этот {{term}}",
+        "thisBatch": "Этот поток",
+        "allMyBatches": "Все мои потоки ({{count}})",
+        "notYourBatch": "Добавить {{term}} можно только в свои потоки. Откройте один из своих потоков и повторите попытку."
+    }
+}

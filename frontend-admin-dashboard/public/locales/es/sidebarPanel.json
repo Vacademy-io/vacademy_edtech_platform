@@ -1,0 +1,23 @@
+{
+    "logoAlt": "Logotipo",
+    "poweredBy": "Desarrollado por",
+    "recentTabs": {
+        "heading": "Visitado recientemente",
+        "emptyTitle": "No hay pestañas recientes",
+        "emptyDescription": "Navega por las páginas y aparecerán aquí"
+    },
+    "support": {
+        "button": "Soporte",
+        "planTooltip": "Plan de soporte {{plan}}",
+        "plan": {
+            "dedicated": "Dedicado",
+            "premium": "Premium",
+            "average": "Medio",
+            "low": "Básico",
+            "none": "Sin plan"
+        }
+    },
+    "settings": {
+        "searchPlaceholder": "Buscar ajustes"
+    }
+}

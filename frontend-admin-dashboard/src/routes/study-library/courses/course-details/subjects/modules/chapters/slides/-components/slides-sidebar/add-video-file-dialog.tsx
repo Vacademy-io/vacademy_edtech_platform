@@ -22,6 +22,7 @@ import {
     buildAppendReorderPayload,
     getNextSlideOrder,
 } from '../../-helper/slide-naming-utils';
+import { readVideoDurationMillis } from '@/lib/video-duration';
 
 const buildFormSchema = (t: TFunction) =>
     z.object({
@@ -34,34 +35,6 @@ type FormValues = z.infer<ReturnType<typeof buildFormSchema>>;
 // Uploads are stored under the institute's own folder, which is how storage is
 // attributed to it; the old placeholder hid every slide video/audio from that.
 const uploadInstituteId = () => getInstituteId() ?? 'your-institute-id';
-
-// Read the video file's intrinsic duration in milliseconds. Without this,
-// the slide is created with length=0 and the learner-side cascade can never
-// compute PERCENTAGE_VIDEO_WATCHED (the `length > 0` guard in
-// LearnerTrackingAsyncService skips the write), so the slide stays at 0%
-// forever for every learner.
-const readVideoDurationMillis = (file: File): Promise<number> => {
-    return new Promise((resolve, reject) => {
-        const video = document.createElement('video');
-        video.preload = 'metadata';
-        const objectUrl = URL.createObjectURL(file);
-        const cleanup = () => URL.revokeObjectURL(objectUrl);
-        video.onloadedmetadata = () => {
-            cleanup();
-            const seconds = video.duration;
-            if (!Number.isFinite(seconds) || seconds <= 0) {
-                reject(new Error('Could not determine video duration'));
-                return;
-            }
-            resolve(Math.round(seconds * 1000));
-        };
-        video.onerror = () => {
-            cleanup();
-            reject(new Error('Failed to read video metadata'));
-        };
-        video.src = objectUrl;
-    });
-};
 
 export const AddVideoFileDialog = ({ openState }: { openState?: (open: boolean) => void }) => {
     const { t } = useTranslation('studyLibraryAddVideoFileDialog');

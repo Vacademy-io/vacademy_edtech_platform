@@ -1,0 +1,49 @@
+{
+    "trigger": {
+        "title": "Добавить исходный видеоклип",
+        "ariaLabel": "Добавить исходное видео"
+    },
+    "heading": {
+        "title": "Исходные видео",
+        "description": "Демонстрационные записи или аудио подкастов, используемые в создаваемом видео."
+    },
+    "processing": {
+        "label": "Обрабатывается"
+    },
+    "available": {
+        "label": "Доступные",
+        "allSelected": "Все доступные видео выбраны.",
+        "durationSeconds": "{{seconds}} с"
+    },
+    "limit": {
+        "message_one": "Максимум {{count}} источник.",
+        "message_few": "Максимум {{count}} источника.",
+        "message_many": "Максимум {{count}} источников.",
+        "message_other": "Максимум {{count}} источника."
+    },
+    "modes": {
+        "demo": "Демо",
+        "podcast": "Подкаст",
+        "photo": "Фото",
+        "screenshot": "Скриншот",
+        "diagram": "Диаграмма"
+    },
+    "upload": {
+        "namePlaceholder": "Название видео",
+        "typeLabel": "Тип:",
+        "confirm": "Загрузить и индексировать",
+        "uploading": "Загрузка…",
+        "cancel": "Отмена",
+        "dropCta": "Загрузите видео (≤500MB) или изображение (≤10MB)"
+    },
+    "errors": {
+        "videoTooLarge": "Видео слишком большое. Максимум 500MB.",
+        "imageTooLarge": "Изображение слишком большое. Максимум 10MB.",
+        "unsupportedFormat": "Неподдерживаемый формат. Используйте MP4/WebM/MOV или PNG/JPEG/WebP.",
+        "uploadFailed": "Ошибка загрузки",
+        "urlFailed": "Не удалось получить URL"
+    },
+    "success": {
+        "uploaded": "«{{name}}» загружено — индексация началась"
+    }
+}

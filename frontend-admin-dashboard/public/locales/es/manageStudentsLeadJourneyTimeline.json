@@ -1,0 +1,98 @@
+{
+    "actionConfig": {
+        "leadSubmitted": "Lead enviado",
+        "counselorAssigned": "Asesor asignado",
+        "statusChanged": "Estado cambiado",
+        "scoreUpdated": "Puntuación actualizada",
+        "manualScoreUpdate": "Puntuación manual",
+        "followup": "Seguimiento",
+        "callbackRequested": "Devolución de llamada solicitada",
+        "reachout": "Contacto",
+        "leadConverted": "Convertido",
+        "leadLost": "Lead perdido",
+        "duplicateMerged": "Duplicado fusionado",
+        "paymentReceived": "Pago recibido",
+        "enrollmentCompleted": "Inscrito",
+        "note": "Nota",
+        "call": "Llamada",
+        "callMade": "Llamada saliente",
+        "walkInNote": "Nota de visita presencial",
+        "followupScheduled": "Seguimiento programado",
+        "statusChange": "Estado cambiado",
+        "fallback": "Evento",
+        "reEnquiry": "Contactó de nuevo",
+        "reattempt": "Reintento"
+    },
+    "statusChangeMeta": {
+        "previous": "Anterior"
+    },
+    "counselorMeta": {
+        "unknown": "Desconocido",
+        "autoPool": "Automático (grupo)",
+        "manual": "Manual"
+    },
+    "callStatus": {
+        "connected": "Conectada",
+        "noAnswer": "Sin respuesta",
+        "busy": "Ocupado",
+        "failed": "Fallida",
+        "cancelled": "Cancelada",
+        "inProgress": "En curso",
+        "ringing": "Sonando",
+        "queued": "En cola"
+    },
+    "callOutcome": {
+        "connected": "Conectada",
+        "noAnswer": "Sin respuesta",
+        "busy": "Ocupado",
+        "leftVoicemail": "Dejó mensaje de voz",
+        "callBackLater": "Llamar más tarde",
+        "notReachable": "No disponible",
+        "switchedOff": "Apagado",
+        "wrongNumber": "Número equivocado",
+        "interested": "Interesado",
+        "notInterested": "No interesado",
+        "followUpScheduled": "Seguimiento programado",
+        "demoScheduled": "Demostración programada",
+        "converted": "Convertido",
+        "doNotCall": "No llamar"
+    },
+    "duration": {
+        "zero": "0 s",
+        "secondsOnly_one": "{{count}} s",
+        "secondsOnly_many": "{{count}} s",
+        "secondsOnly_other": "{{count}} s",
+        "minutesSeconds": "{{minutes}} min {{seconds}} s"
+    },
+    "callRecording": {
+        "from": "· de {{caller}}",
+        "download": "Descargar",
+        "loading": "Cargando…",
+        "playRecording": "Reproducir grabación",
+        "addNote": "Añadir nota"
+    },
+    "emptyState": {
+        "title": "Aún no hay eventos",
+        "description": "Los eventos aparecen aquí a medida que avanza el lead: envíos, puntuaciones, notas y más"
+    },
+    "noProfileLinked": "Ningún perfil de lead vinculado",
+    "errorState": {
+        "title": "No se pudieron cargar los eventos",
+        "retry": "Reintentar"
+    },
+    "eventRow": {
+        "byPrefix": "por",
+        "system": "Sistema",
+        "activity": "Actividad"
+    },
+    "pagination": {
+        "pageOf": "{{current}} / {{total}}",
+        "prev": "Ant.",
+        "next": "Sig."
+    },
+    "header": {
+        "title": "Recorrido del lead",
+        "refresh": "Actualizar",
+        "refreshAria": "Actualizar eventos del recorrido"
+    }
+}

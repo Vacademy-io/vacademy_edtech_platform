@@ -1,0 +1,15 @@
+{
+    "validation": {
+        "subjectNameRequired": "El nombre de la materia es obligatorio"
+    },
+    "nameLabel": "Nombre de {{subject}}",
+    "namePlaceholder": "Introduce el nombre de {{subject}}",
+    "imageLabel": "Imagen de {{subject}} (opcional)",
+    "clickToUpload": "Haz clic para subir una imagen",
+    "uploadHint": "PNG, JPG, GIF de hasta 10 MB · se recomienda 16:9",
+    "previewAlt": "Vista previa",
+    "uploading": "Subiendo...",
+    "saveChanges": "Guardar cambios",
+    "add": "Añadir",
+    "cropTitle": "Recortar miniatura de la materia"
+}

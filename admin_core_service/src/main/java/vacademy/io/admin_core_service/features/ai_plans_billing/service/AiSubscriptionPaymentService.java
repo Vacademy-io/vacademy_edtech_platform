@@ -122,6 +122,41 @@ public class AiSubscriptionPaymentService {
     /** A priced charge: the breakup plus the buyer snapshot it was computed from. */
     public record Priced(TaxBreakup tax, PlatformBillingProfile profile, String sacCode, String description) {}
 
+    /**
+     * The one-time setup and support charge riding on a workspace's first plan payment, as its own
+     * line: {@code baseMinor} is what is charged before GST (after a coupon), {@code listMinor} the
+     * price before it. Not part of the plan charge: the plans service is told the plan's share only.
+     */
+    public record SetupLine(long baseMinor, long listMinor, long discountMinor, String couponCode) {
+        public String description() {
+            String text = vacademy.io.admin_core_service.features.platform_billing.coupon.ProductSetupFeeService.LABEL;
+            if (couponCode != null && discountMinor > 0) {
+                text += ", coupon " + couponCode + ": Rs " + java.math.BigDecimal.valueOf(discountMinor).movePointLeft(2)
+                        .setScale(2, java.math.RoundingMode.HALF_UP).toPlainString() + " off";
+            }
+            return text.length() <= 255 ? text : text.substring(0, 255);
+        }
+    }
+
+    /** A setup line priced for the same buyer as the plan it rides with. */
+    public record PricedSetup(SetupLine line, TaxBreakup tax) {}
+
+    PricedSetup priceSetup(Priced plan, String currency, SetupLine setup) {
+        if (setup == null || setup.baseMinor() <= 0) {
+            return null;
+        }
+        PlatformPaymentConfig config = configService.load();
+        PlatformBillingProfile profile = plan.profile();
+        try {
+            TaxBreakup tax = taxResolver.resolveForBuyer(SaleKind.SUBSCRIPTION,
+                    new BuyerTaxIdentity(profile.getStateCode(), profile.getGstin(), null),
+                    currency, setup.baseMinor(), false, config.getSupplierStateCode(), true);
+            return new PricedSetup(setup, tax);
+        } catch (TaxResolver.TaxException e) {
+            throw new AiPlansBillingException(HttpStatus.UNPROCESSABLE_ENTITY, e.getCode(), e.getMessage());
+        }
+    }
+
     private final AiPlansInternalClient client;
     private final PlatformRazorpayGateway gateway;
     private final PlatformPaymentRepository paymentRepository;
@@ -297,6 +332,11 @@ public class AiSubscriptionPaymentService {
 
     PlatformPayment createPaymentRow(ChargeView charge, Priced p, String buyerUserId, Map<String, Object> audit,
             String vendor) {
+        return createPaymentRow(charge, p, null, buyerUserId, audit, vendor);
+    }
+
+    PlatformPayment createPaymentRow(ChargeView charge, Priced p, PricedSetup setup, String buyerUserId,
+            Map<String, Object> audit, String vendor) {
         BrandMode brand = brandModeService.resolve(charge.instituteId());
         return tx.execute(status -> {
             PlatformPayment pp = new PlatformPayment();
@@ -304,9 +344,12 @@ public class AiSubscriptionPaymentService {
             pp.setBuyerUserId(buyerUserId);
             pp.setVendor(vendor);
             pp.setCurrency(charge.currency());
-            pp.setBaseAmountMinor(p.tax().getBaseAmountMinor());
-            pp.setTaxAmountMinor(p.tax().getTaxAmountMinor());
-            pp.setTotalAmountMinor(p.tax().getTotalAmountMinor());
+            long setupBase = setup == null ? 0 : setup.tax().getBaseAmountMinor();
+            long setupTax = setup == null ? 0 : setup.tax().getTaxAmountMinor();
+            long setupTotal = setup == null ? 0 : setup.tax().getTotalAmountMinor();
+            pp.setBaseAmountMinor(p.tax().getBaseAmountMinor() + setupBase);
+            pp.setTaxAmountMinor(p.tax().getTaxAmountMinor() + setupTax);
+            pp.setTotalAmountMinor(p.tax().getTotalAmountMinor() + setupTotal);
             pp.setStatus(PlatformPaymentStatus.INITIATED);
             pp.setPaymentStatus(PlatformPaymentResult.PAYMENT_PENDING);
             snapshotBuyer(pp, p, brand);
@@ -339,6 +382,23 @@ public class AiSubscriptionPaymentService {
             item.setServicePeriodStart(charge.serviceStart());
             item.setServicePeriodEnd(charge.serviceEnd());
             itemRepository.save(item);
+            if (setup != null) {
+                PlatformPaymentItem fee = new PlatformPaymentItem();
+                fee.setPlatformPaymentId(pp.getId());
+                fee.setItemKind(PlatformPaymentItemKind.SETUP_FEE);
+                fee.setPackId(null);
+                fee.setPackCodeSnapshot("SETUP_FEE");
+                fee.setCredits(BigDecimal.ZERO);
+                fee.setCurrency(charge.currency());
+                fee.setBaseAmountMinor(setupBase);
+                fee.setTaxRateBps(setup.tax().getCgstRateBps() + setup.tax().getSgstRateBps()
+                        + setup.tax().getIgstRateBps());
+                fee.setTaxAmountMinor(setupTax);
+                fee.setTotalAmountMinor(setupTotal);
+                fee.setHsnSacSnapshot(item.getHsnSacSnapshot());
+                fee.setDescriptionSnapshot(setup.line().description());
+                itemRepository.save(fee);
+            }
             return pp;
         });
     }
@@ -398,6 +458,12 @@ public class AiSubscriptionPaymentService {
      */
     public LinkOutcome createLinkForCharge(ChargeView charge, String returnUrl, Instant expireBy, String buyerUserId,
             String buyerEmail, String buyerContact) {
+        return createLinkForCharge(charge, returnUrl, expireBy, buyerUserId, buyerEmail, buyerContact, null);
+    }
+
+    /** As above, with a workspace's one-time setup charge added to the same link as its own line. */
+    public LinkOutcome createLinkForCharge(ChargeView charge, String returnUrl, Instant expireBy, String buyerUserId,
+            String buyerEmail, String buyerContact, SetupLine setup) {
         if (!charge.isOpen()) {
             throw new AiPlansBillingException(HttpStatus.CONFLICT, AiPlansBillingException.CONFLICT,
                     "This charge is " + charge.status() + " and cannot be paid");
@@ -423,7 +489,9 @@ public class AiSubscriptionPaymentService {
         // 3. Price, snapshot onto the charge, then the payment row.
         Priced p = price(charge);
         patchSnapshot(charge, p);
-        PlatformPayment pp = createPaymentRow(charge, p, buyerUserId, Map.of(NOTE_PURPOSE, "LINK"));
+        PricedSetup ps = priceSetup(p, charge.currency(), setup);
+        PlatformPayment pp = createPaymentRow(charge, p, ps, buyerUserId, Map.of(NOTE_PURPOSE, "LINK"), "RAZORPAY");
+        long payable = pp.getTotalAmountMinor();
         Instant expiry = clampExpiry(expireBy, now);
 
         Map<String, String> notes = baseNotes(pp, charge);
@@ -432,7 +500,8 @@ public class AiSubscriptionPaymentService {
         PaymentLink link;
         try {
             link = gateway.createPaymentLink(new PaymentLinkRequest(
-                    pp.getId(), p.tax().getTotalAmountMinor(), charge.currency(), p.description(),
+                    pp.getId(), payable, charge.currency(),
+                    ps == null ? p.description() : trim255(p.description() + " + one-time setup and support"),
                     p.profile().getLegalName(), firstText(buyerEmail, p.profile().getBillingEmail()),
                     buyerContact, expiry.getEpochSecond(), checkoutName(charge.instituteId()), callback, notes));
         } catch (RuntimeException e) {
@@ -452,7 +521,11 @@ public class AiSubscriptionPaymentService {
         patch.put("link_expires_at", expiry.toString());
         patch.put("status", "LINK_SENT");
         client.patchCharge(charge.id(), patch);
-        return new LinkOutcome(ppId, link.shortUrl(), link.id(), expiry, p.tax().getTotalAmountMinor(), false, false);
+        return new LinkOutcome(ppId, link.shortUrl(), link.id(), expiry, payable, false, false);
+    }
+
+    private static String trim255(String s) {
+        return s.length() <= 255 ? s : s.substring(0, 255);
     }
 
     /**

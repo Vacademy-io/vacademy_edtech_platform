@@ -1,0 +1,9 @@
+{
+    "errorFetchingDoubts": "Сауалдарды алу кезінде қате",
+    "doubtResolution": "Сауалдарды шешу",
+    "tabs": {
+        "all": "Барлығы",
+        "resolved": "Шешілген",
+        "unresolved": "Шешілмеген"
+    }
+}

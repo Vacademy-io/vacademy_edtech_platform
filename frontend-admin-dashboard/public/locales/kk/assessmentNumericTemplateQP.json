@@ -1,0 +1,23 @@
+{
+    "errors": {
+        "formNotInitialized": "Форма дұрыс инициализацияланбаған"
+    },
+    "settings": {
+        "title": "Сұрақ параметрлері",
+        "numericalType": "Сандық түрі",
+        "decimalPrecisionPlaceholder": "Ондық дәлдік"
+    },
+    "comprehensionText": "Түсіну мәтіні",
+    "question": {
+        "label": "Сұрақ"
+    },
+    "defaults": {
+        "answer": "Жауап:",
+        "explanation": "Түсіндірме:"
+    },
+    "tolerance": {
+        "label": "± шегіндегі жауаптарды қабылдау",
+        "hint": "Дәл сәйкестік үшін бос қалдырыңыз немесе 0 енгізіңіз.",
+        "badge": "± {{value}}"
+    }
+}

@@ -1,0 +1,21 @@
+{
+    "untitledSlide": "Без названия",
+    "previousChapterTitle": "Назад: {{name}}",
+    "noPreviousChapter": "Нет предыдущего: {{term}}",
+    "nextChapterTitle": "Далее: {{name}}",
+    "noNextChapter": "Нет следующего: {{term}}",
+    "selectChapter": "Выберите: {{term}}",
+    "searchAllPlaceholder": "Поиск по всем: {{term}}...",
+    "loading": "Загрузка…",
+    "couldNotLoadSubject": "Не удалось загрузить: {{term}}",
+    "retry": "Повторить",
+    "noChaptersFound": "Не найдено: {{term}}",
+    "showSlidesTitle": "Показать: {{term}}",
+    "unsavedCount_one": "{{count}} не сохранён",
+    "unsavedCount_few": "{{count}} не сохранено",
+    "unsavedCount_many": "{{count}} не сохранено",
+    "unsavedCount_other": "{{count}} не сохранено",
+    "unsavedChangesTitle": "Несохранённые изменения",
+    "couldNotLoadRetry": "Не удалось загрузить — повторить",
+    "noSlidesYet": "Пока нет: {{term}}"
+}

@@ -1,0 +1,7 @@
+{
+    "selectedCount_one": "[{{count}}] seleccionado",
+    "selectedCount_many": "[{{count}}] seleccionados",
+    "selectedCount_other": "[{{count}}] seleccionados",
+    "reset": "Restablecer",
+    "bulkActions": "Acciones en lote"
+}

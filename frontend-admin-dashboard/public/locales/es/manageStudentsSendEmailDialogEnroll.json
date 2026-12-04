@@ -1,0 +1,84 @@
+{
+    "dialogTitle": "Enviar correo a los estudiantes",
+    "cancel": "Cancelar",
+    "sending": "Enviando...",
+    "sendButton_one": "Enviar a {{count}}",
+    "sendButton_many": "Enviar a {{count}}",
+    "sendButton_other": "Enviar a {{count}}",
+    "composeNotice_one": "Redacta tu correo abajo. Lo recibirá {{count}} estudiante con dirección de correo.",
+    "composeNotice_many": "Redacta tu correo abajo. Lo recibirán {{count}} estudiantes con dirección de correo.",
+    "composeNotice_other": "Redacta tu correo abajo. Lo recibirán {{count}} estudiantes con dirección de correo.",
+    "templateLabel": "Plantilla de correo (opcional)",
+    "selectTemplatePlaceholder": "Selecciona una plantilla",
+    "noTemplateOption": "Sin plantilla: empezar desde cero",
+    "subjectLabel": "Asunto *",
+    "showPreview": "Mostrar vista previa",
+    "subjectPlaceholder": "El asunto de tu correo",
+    "bodyLabel": "Cuerpo *",
+    "clickToInsertVariables": "Haz clic en los botones de abajo para insertar variables:",
+    "bodyPlaceholder": "Escribe aquí tu mensaje de correo... Haz clic en los botones de arriba para insertar variables.",
+    "customMessageLabel": "Texto del mensaje personalizado (para el marcador custom_message_text)",
+    "customMessagePlaceholder": "Introduce tu mensaje personalizado...",
+    "sendingProgress": "Progreso del envío ({{done}}/{{total}}):",
+    "status": {
+        "pending": "Pendiente...",
+        "sent": "Enviado",
+        "failed": "Fallido"
+    },
+    "toasts": {
+        "sendInBackground": "Se está enviando en segundo plano a un ritmo controlado. Continuará aunque cierres esta página, así que no lo vuelvas a enviar.",
+        "templateLoaded": "Plantilla \"{{name}}\" cargada.",
+        "subjectBodyRequired": "El asunto y el cuerpo son obligatorios.",
+        "noValidRecipients": "No hay destinatarios válidos a los que enviar el correo.",
+        "processingEmails": "Procesando correos...",
+        "noPayloadPrepared": "No se pudo preparar el contenido para ningún estudiante.",
+        "sendSuccess_one": "Se envió correctamente {{count}} correo.",
+        "sendSuccess_many": "Se enviaron correctamente {{count}} correos.",
+        "sendSuccess_other": "Se enviaron correctamente {{count}} correos.",
+        "sendPartial": "Enviados {{sent}}, fallidos {{failed}} correo(s).",
+        "sendFailed": "No se pudieron enviar los correos.",
+        "errorPrefix": "Error: {{message}}",
+        "unexpectedError": "Ocurrió un error inesperado."
+    },
+    "templates": {
+        "welcome": {
+            "name": "Correo de bienvenida",
+            "subject": "Te damos la bienvenida a nuestra plataforma de aprendizaje",
+            "content": "Estimado/a {{name}}:\n\n¡Te damos la bienvenida a nuestra plataforma de aprendizaje! Nos alegra que te unas.\n\nTus credenciales de acceso:\nCorreo: {{email}}\nMóvil: {{mobile_number}}\n\nSaludos cordiales,\nEl equipo"
+        },
+        "sessionUpdate": {
+            "name": "Actualización de sesión",
+            "subject": "Actualización de sesión - {{name}}",
+            "content": "Hola {{name}}:\n\nTe escribimos para informarte sobre tu sesión actual.\n\nConsulta tu panel para ver la información más reciente.\n\nSaludos cordiales,\nEl equipo"
+        },
+        "custom": {
+            "name": "Correo personalizado",
+            "subject": "Actualización importante",
+            "content": "Estimado/a {{name}}:\n\n{{custom_message_text}}\n\nSaludos cordiales,\nEl equipo"
+        }
+    },
+    "placeholders": {
+        "studentName": "Nombre del estudiante",
+        "emailAddress": "Dirección de correo",
+        "mobileNumber": "Número de móvil",
+        "customMessage": "Mensaje personalizado",
+        "courseName": "Nombre del curso",
+        "batchName": "Nombre del lote",
+        "loginUsername": "Usuario de acceso",
+        "registrationDate": "Fecha de registro",
+        "currentDate": "Fecha actual"
+    },
+    "previewSampleData": {
+        "name": "Juan Pérez",
+        "courseName": "Curso de Matemáticas",
+        "batchName": "Lote A"
+    },
+    "preview": {
+        "heading": "Vista previa del correo",
+        "close": "Cerrar",
+        "usingFirstStudent": "Vista previa con los datos del primer estudiante seleccionado",
+        "subjectLabel": "Asunto:",
+        "bodyLabel": "Cuerpo del correo:",
+        "emptyState": "No hay contenido para previsualizar. Añade un asunto o un cuerpo para ver la vista previa."
+    }
+}

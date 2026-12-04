@@ -1,0 +1,209 @@
+{
+    "header": {
+        "title": "Төлем шлюздері",
+        "description": "Оқушылар төлей алатын провайдерлерді (Stripe, Razorpay, PhonePe, Cashfree, Eway) баптаңыз. Кілттер әр институт үшін бөлек сақталады.",
+        "refresh": "Жаңарту",
+        "addGateway": "Шлюз қосу"
+    },
+    "list": {
+        "title": "Бапталған шлюздер",
+        "descriptionPre": "Құпия мәндер жасырылған. Кілттерді ауыстыру үшін",
+        "descriptionEdit": "өңдеу",
+        "descriptionPost": "түймесін басыңыз немесе ағымдағы құпияны сақтау үшін жасырылған өрістерді өзгеріссіз қалдырыңыз.",
+        "loading": "Жүктелуде…",
+        "emptyTitle": "Әзірге төлем шлюздері бапталмаған",
+        "emptyDescription": "Оқушылар порталдарыңыз арқылы төлей алуы үшін Stripe, Razorpay, PhonePe, Cashfree немесе Eway деректерін қосыңыз.",
+        "addFirstGateway": "Алғашқы шлюзіңізді қосыңыз"
+    },
+    "status": {
+        "active": "Белсенді",
+        "inactive": "Белсенді емес"
+    },
+    "toast": {
+        "noInstituteSelected": "Институт таңдалмаған",
+        "selectVendor": "Төлем шлюзінің провайдерін таңдаңыз",
+        "missingRequiredFields": "Міндетті өрістер толтырылмаған: {{fields}}",
+        "gatewayConfigured": "{{vendor}} бапталды",
+        "gatewayUpdated": "{{vendor}} жаңартылды",
+        "saveFailed": "Шлюз конфигурациясын сақтау сәтсіз аяқталды",
+        "webhookUrlCopied": "Webhook URL көшірілді",
+        "loadFailed": "Төлем шлюздерін жүктеу сәтсіз аяқталды",
+        "gatewayDeactivated": "{{vendor}} өшірілді",
+        "deactivateFailed": "Шлюзді өшіру сәтсіз аяқталды",
+        "gatewayActivated": "{{vendor}} іске қосылды",
+        "activateFailed": "Шлюзді іске қосу сәтсіз аяқталды"
+    },
+    "dialog": {
+        "createTitle": "Төлем шлюзін қосу",
+        "editTitle": "{{vendor}} өңдеу",
+        "createDescription": "Провайдерді таңдап, оның басқару тақтасындағы API деректерін қойыңыз.",
+        "editDescription": "Деректерді жаңартыңыз. Бар құпияны сақтау үшін жасырылған өрістерге тиіспеңіз.",
+        "vendorLabel": "Провайдер",
+        "vendorPlaceholder": "Төлем шлюзін таңдаңыз",
+        "allConfigured": "Қолдау көрсетілетін барлық шлюз бапталып қойған.",
+        "findValuesPrefix": "Бұл мәндерді мына жерден табыңыз:",
+        "dashboardLinkText": "{{vendor}} басқару тақтасы",
+        "findValuesSuffix": ".",
+        "whereToFind": "Бұл мәндерді қайдан табуға болады",
+        "setupGuidePdf": "{{vendor}} бойынша қадамдық баптау нұсқаулығы (PDF) — кілттер, webhook және тексеру",
+        "openGuide": "Ашу",
+        "webhookUrlLabel": "Webhook URL — {{vendor}} басқару тақтасына қойыңыз",
+        "copyUrl": "URL көшіру",
+        "hide": "Жасыру",
+        "show": "Көрсету",
+        "maskedValueNote": "Жасырылған мән көрсетілуде. Ауыстыру үшін жаңа құпияны теріңіз немесе ағымдағысын сақтау үшін өзгеріссіз қалдырыңыз.",
+        "cancel": "Бас тарту",
+        "saving": "Сақталуда…",
+        "addGatewayButton": "Шлюз қосу",
+        "saveChanges": "Өзгерістерді сақтау",
+        "saveAndActivate": "Сақтау және іске қосу",
+        "inactiveNotice": "{{vendor}} белсенді емес, сондықтан оқушылар ол арқылы төлей алмайды. Сақтағанда ол қайта қосылады."
+    },
+    "mappingCard": {
+        "editCredentials": "Деректерді өңдеу",
+        "deactivateGateway": "Шлюзді өшіру",
+        "unknownVendor": "Белгісіз провайдер — схема жоқ.",
+        "notSet": "Орнатылмаған",
+        "webhookUrlLabel": "Webhook URL",
+        "copyWebhookUrl": "Webhook URL көшіру",
+        "activateGateway": "Іске қосу",
+        "activating": "Іске қосылуда…",
+        "inactiveNotice": "Бұл шлюз белсенді емес кезде оқушылар ол арқылы төлей алмайды. Сақталған кілттермен қайта қосу үшін «Іске қосу» түймесін басыңыз."
+    },
+    "deleteDialog": {
+        "title": "Шлюз өшірілсін бе?",
+        "description": "{{vendor}} белсенді емес деп белгіленеді және оқушылар ол арқылы төлей алмайды. Оны кез келген уақытта осы беттен қайта қоса аласыз.",
+        "cancel": "Бас тарту",
+        "deactivating": "Өшірілуде…",
+        "deactivate": "Өшіру",
+        "usageLoading": "Оны қай шақыру сілтемелері қолданатыны тексерілуде…",
+        "usageSummary": "{{vendor}} бойынша белсенді шақыру сілтемелері: {{active}} ({{paid}} ақылы). Қайта іске қосқанша оқушылар ақылы сілтемелер арқылы төлей алмайды.",
+        "usageNone": "Қазір бірде-бір белсенді шақыру сілтемесі {{vendor}} арқылы төлем қабылдамайды."
+    },
+    "vendors": {
+        "stripe": {
+            "label": "Stripe",
+            "description": "Бүкіл әлем бойынша карта төлемдері мен жазылымдар.",
+            "fields": {
+                "apiKey": {
+                    "label": "Құпия кілт",
+                    "placeholder": "sk_live_…",
+                    "helper": "Stripe Secret API Key. Сақтағаннан кейін қайта көрсетілмейді."
+                },
+                "publishableKey": {
+                    "label": "Жария кілт (Publishable Key)",
+                    "placeholder": "pk_live_…",
+                    "helper": "Оқушының браузердегі төлем бетінде қолданылады."
+                },
+                "webhookSecret": {
+                    "label": "Webhook қол қою құпиясы",
+                    "placeholder": "whsec_…",
+                    "helper": "Міндетті емес. Кіріс webhook сұрауларын тексеру үшін қолданылады."
+                }
+            }
+        },
+        "razorpay": {
+            "label": "Razorpay",
+            "description": "Үндістан бизнестеріне арналған карта / UPI / интернет-банкинг.",
+            "fields": {
+                "keyId": {
+                    "label": "Key ID",
+                    "placeholder": "rzp_live_…",
+                    "helper": "Razorpay Key ID (жария; төлем бетінде көрінеді)."
+                },
+                "keySecret": {
+                    "label": "Key Secret",
+                    "placeholder": "Razorpay key secret мәніңіз"
+                },
+                "webhookSecret": {
+                    "label": "Webhook Secret",
+                    "placeholder": "Webhook қол қою құпиясы",
+                    "helper": "Мұны Razorpay Webhooks бетінде орнатыңыз. Онсыз төлем күйінің сұраулары 404 қатесімен қабылданбайды және асинхронды растау платформаға жетпейді."
+                }
+            }
+        },
+        "phonepe": {
+            "label": "PhonePe",
+            "description": "Үндістан саудагерлеріне арналған PhonePe PG (UPI, карталар, әмияндар). V2 (OAuth) Standard Checkout. Есеп айырысу тек INR валютасында.",
+            "setupSteps": {
+                "step1": "PhonePe for Business саудагер логинімен PhonePe Business басқару тақтасына (business.phonepe.com) кіріңіз.",
+                "step2": "Developer Settings → API Keys бөліміне өтіңіз. Жаңа (V2) саудагерлер Client ID, Client Secret және Client Version көреді — үшеуін де төмендегі өрістерге көшіріңіз.",
+                "step3": "Тек ескі саудагерлер үшін: егер сізге Salt Key + Salt Index берілсе, Merchant ID мәнін “Client ID” өрісіне, Salt Key мәнін (KEY###INDEX түрінде) “Client Secret” өрісіне енгізіп, “Client Version” өрісін БОС ҚАЛДЫРЫҢЫЗ.",
+                "step4": "“API Base URL” орнатыңыз: V2 LIVE = https://api.phonepe.com/apis/pg, V2 UAT/Sandbox = https://api-preprod.phonepe.com/apis/pg-sandbox (ескі V1 = https://api.phonepe.com/apis/hermes).",
+                "step5": "Developer Settings → Webhooks бөлімінде төменде көрсетілген Webhook URL мекенжайын қосып, пайдаланушы аты + құпиясөз орнатыңыз. Кіріс сұрауларды қорғау үшін төменде дәл сол пайдаланушы аты мен құпиясөзді енгізіңіз."
+            },
+            "fields": {
+                "clientId": {
+                    "label": "Client ID",
+                    "placeholder": "V2 Client ID (немесе ескі Merchant ID)",
+                    "helper": "V2: Developer Settings → API Keys бөліміндегі Client ID. Ескі V1 саудагерлері: Merchant ID (MID)."
+                },
+                "clientSecret": {
+                    "label": "Client Secret",
+                    "placeholder": "V2 Client Secret (немесе ескі Salt Key###index)",
+                    "helper": "V2: Client Secret мәніңіз. Ескі V1 саудагерлері: KEY###INDEX түрінде қойылған Salt Key (index әдетте 1). Құпия сақталады."
+                },
+                "clientVersion": {
+                    "label": "Client Version",
+                    "placeholder": "мыс. 1",
+                    "helper": "Тек V2 — басқару тақтасындағы Client Version (әдетте 1). Salt Key қолданатын ескі саудагер болсаңыз, БОС ҚАЛДЫРЫҢЫЗ."
+                },
+                "baseUrl": {
+                    "label": "API Base URL",
+                    "placeholder": "https://api.phonepe.com/apis/pg",
+                    "helper": "V2 LIVE: https://api.phonepe.com/apis/pg • V2 UAT: https://api-preprod.phonepe.com/apis/pg-sandbox • Ескі V1: https://api.phonepe.com/apis/hermes"
+                },
+                "webhookUsername": {
+                    "label": "Webhook пайдаланушы аты (міндетті емес)",
+                    "placeholder": "PhonePe → Webhooks бөлімінде орнатқан пайдаланушы аты",
+                    "helper": "Кіріс сұраулардың қолтаңбасын тексеруді қосады. PhonePe басқару тақтасында бапталған пайдаланушы атымен сәйкес болуы тиіс."
+                },
+                "webhookPassword": {
+                    "label": "Webhook құпиясөзі (міндетті емес)",
+                    "placeholder": "PhonePe → Webhooks бөлімінде орнатқан құпиясөз",
+                    "helper": "PhonePe басқару тақтасында бапталған құпиясөзбен сәйкес болуы тиіс. Тексеруді өткізіп жіберу үшін екі webhook өрісін де бос қалдырыңыз."
+                }
+            }
+        },
+        "cashfree": {
+            "label": "Cashfree",
+            "description": "Үндістанға арналған Cashfree Payments.",
+            "fields": {
+                "clientId": {
+                    "label": "App ID",
+                    "placeholder": "TEST… немесе live app id"
+                },
+                "clientSecret": {
+                    "label": "Құпия кілт"
+                },
+                "baseUrl": {
+                    "label": "API Base URL",
+                    "placeholder": "https://api.cashfree.com/pg"
+                }
+            }
+        },
+        "eway": {
+            "label": "Eway",
+            "description": "Eway Payments (AU / NZ).",
+            "fields": {
+                "apiKey": {
+                    "label": "API кілті"
+                },
+                "password": {
+                    "label": "Құпиясөз"
+                },
+                "publicKey": {
+                    "label": "Жария API кілті",
+                    "helper": "Оқушының браузердегі төлем бетінде қолданылады."
+                },
+                "encryptionKey": {
+                    "label": "Шифрлау кілті"
+                },
+                "baseUrl": {
+                    "label": "API Base URL",
+                    "placeholder": "https://api.ewaypayments.com"
+                }
+            }
+        }
+    }
+}

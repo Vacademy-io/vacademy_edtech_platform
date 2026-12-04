@@ -1,0 +1,150 @@
+{
+    "page": {
+        "title": "Informes programados",
+        "description": "Envía la actividad del instituto a tu equipo según un calendario, en lugar de esperar a que alguien venga a consultarla.",
+        "save": "Guardar",
+        "saving": "Guardando…"
+    },
+    "toggles": {
+        "enable": {
+            "label": "Activar informes programados",
+            "description": "Si está desactivado, no se genera nada y no se cobra nada."
+        },
+        "timezone": {
+            "label": "Zona horaria",
+            "description": "Los días y las ventanas de los informes se calculan en esta zona horaria."
+        },
+        "skip": {
+            "label": "Omitir cuando no haya nada que informar",
+            "description": "Recomendado. De lo contrario, una semana tranquila igualmente envía un informe vacío."
+        }
+    },
+    "defaultNames": {
+        "daily": "Resumen diario",
+        "weekly": "Resumen semanal",
+        "monthly": "Resumen mensual"
+    },
+    "schedule": {
+        "remove": "Quitar",
+        "sectionsLabel": "Secciones",
+        "namesLearnersBadge": "nombra estudiantes",
+        "noDataBadge": "sin datos en los últimos 30 días",
+        "sectionsError": "No se pudieron cargar las secciones disponibles. Actualiza para reintentar: esto no es lo mismo que no tener datos.",
+        "sectionsLoading": "Comprobando qué secciones tienen datos…",
+        "noSectionsAvailable": "Ninguna sección tiene datos para este instituto todavía.",
+        "hourSuffix": "hora ({{timezone}})",
+        "checkReports": "Comprobar cuántos informes",
+        "previewButton": "Vista previa",
+        "building": "Generando…",
+        "sendNow": "Enviar ahora",
+        "sendToLabel": "Enviar a"
+    },
+    "frequency": {
+        "daily": "Diario",
+        "weekly": "Semanal",
+        "monthly": "Mensual"
+    },
+    "days": {
+        "MON": "LUN",
+        "TUE": "MAR",
+        "WED": "MIÉ",
+        "THU": "JUE",
+        "FRI": "VIE",
+        "SAT": "SÁB",
+        "SUN": "DOM"
+    },
+    "scopes": {
+        "INSTITUTE": "Todo el instituto",
+        "BATCH": "Por lote",
+        "SUBJECT": "Por asignatura",
+        "FACULTY": "Por profesor"
+    },
+    "roles": {
+        "ADMIN": "ADMINISTRADOR",
+        "TEACHER": "PROFESOR",
+        "EVALUATOR": "EVALUADOR"
+    },
+    "preview": {
+        "reportsPerRun_one": "informe por ejecución ×",
+        "reportsPerRun_many": "informes por ejecución ×",
+        "reportsPerRun_other": "informes por ejecución ×",
+        "runsEqualsMonth": "ejecuciones =",
+        "aMonth": "al mes.",
+        "exceedsCap": "Eso supera el límite de {{max}} por ejecución y no se ejecutará. Acota el alcance.",
+        "freeNoAi": "Gratis: sin análisis de IA en este calendario.",
+        "creditsPerReport": "créditos por informe",
+        "perRun": "por ejecución,",
+        "aMonthAiAnalysis": "al mes por el análisis de IA. El informe en sí es gratuito; los destinatarios son gratuitos; lo que multiplica es el alcance.",
+        "exampleLabel": "p. ej."
+    },
+    "ai": {
+        "label": "Añadir análisis de IA",
+        "badge": "2 créditos por informe",
+        "description": "Lee las cifras de abajo y escribe qué hacer al respecto: qué corregir, a quién contactar, qué piden los estudiantes. El informe en sí es gratuito; solo se cobra esto, y solo cuando realmente se genera un análisis."
+    },
+    "creditCap": {
+        "prefix": "Rechazar una ejecución que cueste más de",
+        "placeholder": "sin límite",
+        "suffix": "créditos"
+    },
+    "recipients": {
+        "helperText": "Solo pueden recibirlos personas con cuenta: los informes pueden nombrar estudiantes, por lo que no hay opción de correo de texto libre. Los profesores quedan limitados automáticamente a sus propios lotes."
+    },
+    "addSchedule": "Añadir un calendario",
+    "history": {
+        "title": "Informes recientes",
+        "loadError": "No se pudo cargar el historial de envíos.",
+        "empty": "Aún no se ha enviado nada. Los informes aparecen aquí cuando se ejecuta un calendario.",
+        "columns": {
+            "when": "Cuándo",
+            "report": "Informe",
+            "status": "Estado",
+            "recipients": "Destinatarios",
+            "learnersNamed": "Estudiantes nombrados",
+            "whoReceivedIt": "Quién lo recibió"
+        },
+        "statusWithSkipReason": "{{status}} — {{skipReason}}"
+    },
+    "whoReceivedDialog": {
+        "heading": "Quién lo recibió",
+        "instituteReportFallback": "Informe del instituto",
+        "loading": "Cargando…",
+        "emptyState": "Nadie recibió esta ejecución. Si se omitió, el motivo aparece arriba.",
+        "noEmail": "(sin correo registrado)",
+        "unknownRole": "rol desconocido",
+        "delivered": "entregado",
+        "notDelivered": "no entregado",
+        "namedLearners_one": "{{count}} estudiante nombrado",
+        "namedLearners_many": "{{count}} estudiantes nombrados",
+        "namedLearners_other": "{{count}} estudiantes nombrados"
+    },
+    "reportPreviewDialog": {
+        "heading": "Vista previa del informe",
+        "iframeTitle": "Vista previa del informe",
+        "subtitle": "Exactamente lo que recibirías. No se ha enviado nada ni se ha cobrado nada.",
+        "openInNewTab": "Abrir en una pestaña nueva",
+        "downloadHtml": "Descargar HTML",
+        "nothingToSend": "No se enviaría nada para este calendario."
+    },
+    "toasts": {
+        "previewScopeError": "No se pudo calcular cuántos informes crearía esto",
+        "previewBuildError": "No se pudo generar la vista previa",
+        "sendError": "No se pudo enviar el informe",
+        "saveSuccess": "Informes programados guardados",
+        "saveError": "No se pudieron guardar los informes programados",
+        "recipientsLoadError": "No se pudo cargar la lista de destinatarios de esta ejecución.",
+        "popupBlocked": "Permite las ventanas emergentes para abrir la vista previa en una pestaña nueva."
+    },
+    "confirmSend": {
+        "message": "¿Enviar \"{{name}}\" ahora a {{who}}?\n\nEsto envía correos reales, cobra créditos y no se puede revocar. Usa Vista previa si solo quieres verlo.",
+        "roleAudience": "todos los que tengan el rol {{roles}}",
+        "selectedAudience_one": "{{count}} destinatario seleccionado",
+        "selectedAudience_many": "{{count}} destinatarios seleccionados",
+        "selectedAudience_other": "{{count}} destinatarios seleccionados"
+    },
+    "validation": {
+        "exceedsCap": "\"{{name}}\" crearía {{documentsPerRun}} informes por ejecución, por encima del límite de {{max}}. Acota primero el alcance.",
+        "noSections": "\"{{name}}\" no tiene secciones seleccionadas.",
+        "noRecipients": "\"{{name}}\" no tiene destinatarios."
+    }
+}

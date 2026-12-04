@@ -1,0 +1,60 @@
+{
+    "restriction": {
+        "banner": "Өңдеу шектелген: бұл курс {{status}}.",
+        "statusPublished": "жарияланған",
+        "statusUnderReview": "тексерілуде",
+        "publishedHint": "Өңдеуге болатын көшірме жасау үшін «Менің курстарым» бөліміне өтіңіз.",
+        "reviewHint": "Тексеру кезінде мазмұнды өңдей алмайсыз."
+    },
+    "addedToCatalog": "Каталогқа қосылды",
+    "offlineSettings": "Офлайн параметрлері",
+    "advancedIds": {
+        "moreOptions": "Қосымша опциялар",
+        "title": "Кеңейтілген",
+        "notAvailable": "{{label}} қолжетімсіз",
+        "copied": "{{label}} көшірілді",
+        "copyFailed": "Көшіру мүмкін болмады",
+        "courseId": "{{course}} ID",
+        "packageSessionId": "Package Session ID",
+        "sessionId": "{{session}} ID",
+        "levelId": "{{level}} ID"
+    },
+    "viewLess": "Азырақ көрсету",
+    "viewMore": "Көбірек көрсету",
+    "youtubePlayerTitle": "YouTube бейне ойнатқышы",
+    "videoNotSupported": "Браузеріңіз video тегін қолдамайды.",
+    "courseBannerAlt": "{{course}} баннері",
+    "batchSubgroup": "Топ / Ішкі топ",
+    "selectBatch": "Топты таңдаңыз",
+    "errorLoadingSlideCounts": "Слайдтар санын жүктеу қатесі",
+    "courseHighlights": "{{course}}: негізгі ерекшеліктері",
+    "whatYoullLearn": "Не үйренесіз?",
+    "aboutThis": "Осы {{course}} туралы",
+    "whoShouldJoin": "Кімдерге арналған?",
+    "authors": "Авторлар",
+    "loadingInstructors": "Оқытушылар жүктелуде...",
+    "dripCondition": {
+        "saveFailed": "Біртіндеп ашу шартын сақтау мүмкін болмады. Қайталап көріңіз.",
+        "updateFailed": "Біртіндеп ашу шартын жаңарту мүмкін болмады. Қайталап көріңіз.",
+        "deleteFailed": "Біртіндеп ашу шартын жою мүмкін болмады. Қайталап көріңіз."
+    },
+    "slideType": {
+        "aiContent": "AI мазмұны",
+        "video": "Бейне",
+        "codeEditor": "Код редакторы",
+        "pdf": "PDF",
+        "document": "Құжат",
+        "presentation": "Презентация",
+        "jupyterNotebook": "Jupyter Notebook",
+        "scratchProject": "Scratch жобасы",
+        "discussion": "Талқылау",
+        "flashcards": "Флэш-карталар",
+        "poll": "Сауалнама",
+        "game": "Ойын",
+        "aiSession": "AI сессиясы",
+        "question": "Сұрақ",
+        "quiz": "Тест",
+        "assignment": "Тапсырма",
+        "defaultSlide": "Слайд"
+    }
+}

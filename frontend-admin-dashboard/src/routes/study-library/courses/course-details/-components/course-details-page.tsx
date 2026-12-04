@@ -65,6 +65,7 @@ import { ComingSoonButton } from './ComingSoonDialog';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { CourseDetailsFormValues, buildCourseDetailsSchema } from './course-details-schema';
+import { unnamedBatchLabel } from '../-utils/unnamed-batch-label';
 import { useStudyLibraryStore } from '@/stores/study-library/use-study-library-store';
 import { getActiveBatch, setActiveBatch } from '@/stores/study-library/active-batch';
 import { useGetPackageSessionId } from '@/utils/helpers/study-library-helpers.ts/get-list-from-stores/getPackageSessionId';
@@ -185,6 +186,8 @@ export type CourseBatch = PackageSessionDTO & {
      * `package_session_name` field in the API response.
      */
     package_session_name?: string | null;
+    /** When the batch was created. Sent by the course batches API. */
+    created_at?: string | number | null;
 };
 
 const mockCourses: Course[] = [
@@ -841,7 +844,12 @@ export const CourseDetailsPage = () => {
                 const label =
                     (b.package_session_name ?? '').trim() ||
                     (b.name ?? '').trim() ||
-                    `${(b.level?.level_name ?? '').trim() || (b.package_dto?.package_name ?? '').trim()} (${index + 1})`;
+                    unnamedBatchLabel(
+                        (b.level?.level_name ?? '').trim() ||
+                            (b.package_dto?.package_name ?? '').trim(),
+                        index + 1,
+                        b.created_at
+                    );
                 return { id: b.id, label };
             });
         }
@@ -1955,7 +1963,7 @@ export const CourseDetailsPage = () => {
                                                         batchOptions.length === 0
                                                     }
                                                 >
-                                                    <SelectTrigger className="h-8 w-full rounded-md text-sm sm:w-40 lg:w-48">
+                                                    <SelectTrigger className="h-8 w-full rounded-md text-sm sm:w-56 lg:w-60">
                                                         <SelectValue
                                                             placeholder={t(
                                                                 'courseDetails:selectBatch'

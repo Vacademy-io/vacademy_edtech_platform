@@ -1,0 +1,19 @@
+{
+    "badge": {
+        "id": "ID: {{id}}",
+        "appliesTo": "→ Қолданылады: {{target}}"
+    },
+    "rules": {
+        "title": "Ережелер ({{count}})"
+    },
+    "metadata": {
+        "created": "Жасалған: {{date}}",
+        "updatedSuffix": " • Жаңартылған: {{date}}"
+    },
+    "actions": {
+        "enable": "Шартты қосу",
+        "disable": "Шартты өшіру",
+        "edit": "Шартты өңдеу",
+        "delete": "Шартты жою"
+    }
+}

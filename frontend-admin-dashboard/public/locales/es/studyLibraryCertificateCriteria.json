@@ -1,0 +1,128 @@
+{
+    "willReceiveByRule": "Los estudiantes de este curso recibirán certificados cuando cumplan la regla siguiente.",
+    "earnHeading": "¿Cómo obtienen el certificado los estudiantes?",
+    "mode": {
+        "PROGRESS": {
+            "label": "Progreso del curso",
+            "description": "Completar un porcentaje determinado del curso, como hasta ahora."
+        },
+        "SCORE": {
+            "label": "Notas en pruebas",
+            "description": "Aprobar los cuestionarios y evaluaciones que elijas, sea cual sea su progreso en el curso."
+        },
+        "PROGRESS_AND_SCORE": {
+            "label": "Progreso y notas",
+            "description": "Completar el porcentaje del curso y aprobar las pruebas."
+        }
+    },
+    "scopeHeading": "¿Qué pruebas cuentan?",
+    "scope": {
+        "ALL": "Todos los cuestionarios y evaluaciones de este curso",
+        "CUSTOM": "Solo los módulos, capítulos o pruebas que elija"
+    },
+    "typesHeading": "Tipos de prueba que cuentan",
+    "type": {
+        "QUIZ": "Cuestionario",
+        "ASSESSMENT": "Evaluación"
+    },
+    "typePlural": {
+        "QUIZ": "Cuestionarios",
+        "ASSESSMENT": "Evaluaciones"
+    },
+    "typesHint": "Un curso, módulo o capítulo completo cuenta estos tipos de prueba que contiene, incluidas las añadidas más adelante. Una prueba que marques tú siempre cuenta.",
+    "picker": {
+        "loading": "Cargando las pruebas de este curso…",
+        "error": "No se pudieron cargar las pruebas de este curso.",
+        "empty": "Este curso aún no tiene cuestionarios ni evaluaciones. Añade primero una diapositiva de Cuestionario o Evaluación.",
+        "noModule": "Otros capítulos",
+        "noChapter": "Capítulo sin nombre",
+        "untitled": "Prueba sin título",
+        "draft": "Borrador: cuenta una vez publicada",
+        "ownPass": "Aprobar con {{pct}}%"
+    },
+    "ruleHeading": "Para obtener el certificado, el estudiante debe",
+    "rule": {
+        "ALL": "Aprobar todas las pruebas",
+        "AT_LEAST": "Aprobar al menos",
+        "AT_LEAST_SUFFIX": "de las pruebas",
+        "AVERAGE": "Alcanzar una puntuación media en las pruebas"
+    },
+    "passMarkLabel": "Nota de aprobado",
+    "averageLabel": "Media necesaria",
+    "percentSuffix": "% de la puntuación de la prueba",
+    "useOwnPass": "Usar el % de aprobado propio de un cuestionario cuando lo tenga (esta nota cubre el resto)",
+    "summary": {
+        "count_one": "{{count}} prueba publicada cuenta ahora mismo.",
+        "count_many": "{{count}} pruebas publicadas cuentan ahora mismo.",
+        "count_other": "{{count}} pruebas publicadas cuentan ahora mismo.",
+        "none": "Ninguna prueba publicada cumple aún esta regla, por lo que nadie puede obtener el certificado hasta que haya una."
+    },
+    "notes": "Cuenta el mejor intento del estudiante. Las notas de las evaluaciones solo cuentan cuando se publican para el estudiante. Las pruebas no realizadas cuentan como 0 en una media.",
+    "errors": {
+        "pickTests": "Elige al menos un módulo, capítulo o prueba.",
+        "pickType": "Elige cuestionarios, evaluaciones o ambos."
+    },
+    "table": {
+        "testsColumn": "Pruebas",
+        "passedOf": "{{passed}}/{{total}} aprobadas",
+        "average": "Media {{pct}}%",
+        "awaiting_one": "{{count}} pendiente de nota",
+        "awaiting_many": "{{count}} pendientes de nota",
+        "awaiting_other": "{{count}} pendientes de nota",
+        "viewDetails": "Ver resultados de las pruebas",
+        "issueAnywayError": "Puede que los certificados estén desactivados para este curso. Revisa los ajustes de certificado del curso.",
+        "generateErrorRule": "Comprueba que los certificados estén activados para este curso y que el estudiante cumpla su regla de certificado.",
+        "issueAnyway": "Emitir de todos modos",
+        "issueAnywayTitle": "¿Emitir el certificado de todos modos?",
+        "issueAnywayBody": "{{name}} aún no cumple la regla de certificado de este curso. ¿Emitir el certificado de todos modos? Úsalo para exámenes presenciales o casos especiales; recibirá el correo con el certificado.",
+        "issueAnywayConfirm": "Emitir certificado",
+        "thisLearner": "Este estudiante",
+        "cancel": "Cancelar"
+    },
+    "stats": {
+        "awaitingSubtitle": "Cumplen la regla del curso, aún sin emitir",
+        "closeTitle": "Cerca de obtenerlo",
+        "closeSubtitleTests": "A una prueba de cumplir la regla",
+        "closeSubtitleAverage": "Media a menos de 10 puntos del objetivo"
+    },
+    "tab": {
+        "earnedBy": "Se obtiene con:",
+        "rule": {
+            "SCORE": "notas en pruebas ({{n}} contadas en este lote)",
+            "PROGRESS_AND_SCORE": "{{pct}}% de progreso y notas en pruebas ({{n}} contadas en este lote)"
+        },
+        "noTestsTitle": "Ninguna prueba cumple la regla de certificado de este curso",
+        "noTestsBody": "Nadie de este lote puede obtener el certificado hasta que un cuestionario o evaluación publicado cumpla la regla. Revisa la regla en los ajustes.",
+        "awaitingResults_one": "{{count}} estudiante está esperando que se revisen o publiquen las notas de las pruebas.",
+        "awaitingResults_many": "{{count}} estudiantes están esperando que se revisen o publiquen las notas de las pruebas.",
+        "awaitingResults_other": "{{count}} estudiantes están esperando que se revisen o publiquen las notas de las pruebas."
+    },
+    "dialog": {
+        "heading": "Progreso del certificado",
+        "loading": "Cargando…",
+        "error": "No se pudieron cargar los resultados de este estudiante.",
+        "eligible": "Cumple la regla: se puede emitir el certificado.",
+        "notEligible": "Aún no cumple la regla.",
+        "progressLine": "Progreso del curso: {{pct}}% (necesita {{threshold}}%)",
+        "ruleAll": "Debe aprobar todas las pruebas: {{passed}} de {{total}} aprobadas",
+        "ruleAtLeast": "Debe aprobar al menos {{required}}: {{passed}} de {{total}} aprobadas",
+        "ruleAverage": "Media necesaria: {{bar}}%, ahora {{avg}}%",
+        "blocker": {
+            "NO_TESTS_FOUND": "Ninguna prueba publicada de este lote cumple la regla.",
+            "ASSESSMENT_SCORES_UNAVAILABLE": "No se pudieron cargar las notas de las evaluaciones en este momento. Inténtalo de nuevo en breve."
+        },
+        "status": {
+            "PASSED": "Aprobada",
+            "FAILED": "No aprobada",
+            "COMPLETED": "Hecha",
+            "NOT_ATTEMPTED": "No realizada",
+            "AWAITING_RESULT": "Pendiente de nota"
+        },
+        "score": "Mejor {{pct}}%",
+        "passMark": "aprobado {{pct}}%",
+        "attempts_one": "{{count}} intento",
+        "attempts_many": "{{count}} intentos",
+        "attempts_other": "{{count}} intentos",
+        "close": "Cerrar"
+    }
+}

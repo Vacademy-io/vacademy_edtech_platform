@@ -1,0 +1,19 @@
+{
+    "selectAtLeastOneStudent": "Selecciona al menos un estudiante",
+    "mentorFallback": "mentor",
+    "assignHeading": "Asignar estudiantes a {{mentorName}}",
+    "selectedCount": "{{count}} seleccionados",
+    "seatsFreeSuffix": " · {{slots}} de {{max}} plazas libres",
+    "cancel": "Cancelar",
+    "selectAtLeastOneBelow": "Selecciona al menos un estudiante abajo",
+    "assigning": "Asignando…",
+    "assignStudent_one": "Asignar estudiante",
+    "assignStudent_many": "Asignar {{count}} estudiantes",
+    "assignStudent_other": "Asignar {{count}} estudiantes",
+    "assignmentResultFailed": "No se pudieron asignar los estudiantes",
+    "filterHelp": "Filtra por grupo para tomar una clase completa a la vez, o busca por nombre. Todo lo que marques sigue seleccionado al cambiar de grupo.",
+    "atLimit": "Este mentor ya alcanzó su límite de {{max}}. No se asignará a nadie: aumenta su capacidad o reparte el grupo entre mentores con Asignación masiva.",
+    "seatsLeft_one": "A este mentor le queda {{count}} plaza. Se asignará al primero y se omitirá al resto: aumenta su capacidad o reparte el grupo entre mentores con Asignación masiva.",
+    "seatsLeft_many": "A este mentor le quedan {{count}} plazas. Se asignará a los primeros {{count}} y se omitirá al resto: aumenta su capacidad o reparte el grupo entre mentores con Asignación masiva.",
+    "seatsLeft_other": "A este mentor le quedan {{count}} plazas. Se asignará a los primeros {{count}} y se omitirá al resto: aumenta su capacidad o reparte el grupo entre mentores con Asignación masiva."
+}

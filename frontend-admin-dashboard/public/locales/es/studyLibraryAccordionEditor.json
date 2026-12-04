@@ -1,0 +1,13 @@
+{
+    "heading": "Acordeón",
+    "addSection": "Agregar sección",
+    "tabs": {
+        "preview": "Vista previa",
+        "edit": "Editar"
+    },
+    "sectionNumber": "Sección {{number}}",
+    "sectionTitlePlaceholder": "Título de la sección…",
+    "sectionContentPlaceholder": "Contenido de la sección: agrega texto y/o una imagen…",
+    "removeSection": "Quitar sección",
+    "emptySection": "Sección vacía"
+}

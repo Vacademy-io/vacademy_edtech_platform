@@ -78,12 +78,17 @@ interface LiveSessionCardProps {
     isDraft?: boolean;
     /** Resolved once per page by the list, so avatars cost one lookup, not one per card. */
     avatarUrlByFileId?: Record<string, string>;
+    /** Display Settings → Live Class Actions; resolved once by the list for the viewer's role. */
+    canEdit: boolean;
+    canDelete: boolean;
 }
 
 export default function LiveSessionCard({
     session,
     isDraft = false,
     avatarUrlByFileId,
+    canEdit,
+    canDelete,
 }: LiveSessionCardProps) {
     const { t: tCard } = useTranslation('studyLibraryLiveSessionCard');
     const [openDialog, setOpenDialog] = useState<boolean>(false);
@@ -335,21 +340,29 @@ export default function LiveSessionCard({
                                     <ArrowSquareOut size={16} />
                                     {tCard('actions.viewDetails')}
                                 </DropdownMenuItem>
-                                <DropdownMenuItem
-                                    className="cursor-pointer gap-2"
-                                    onClick={handleEditSession}
-                                >
-                                    <PencilSimple size={16} />
-                                    {tCard('actions.editSession', { term: liveSessionTerm })}
-                                </DropdownMenuItem>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem
-                                    className="cursor-pointer gap-2 text-danger-600 focus:text-danger-600"
-                                    onClick={handleOpenDeleteDialog}
-                                >
-                                    <Trash size={16} />
-                                    {tCard('actions.deleteSession', { term: liveSessionTerm })}
-                                </DropdownMenuItem>
+                                {canEdit && (
+                                    <DropdownMenuItem
+                                        className="cursor-pointer gap-2"
+                                        onClick={handleEditSession}
+                                    >
+                                        <PencilSimple size={16} />
+                                        {tCard('actions.editSession', { term: liveSessionTerm })}
+                                    </DropdownMenuItem>
+                                )}
+                                {canDelete && (
+                                    <>
+                                        <DropdownMenuSeparator />
+                                        <DropdownMenuItem
+                                            className="cursor-pointer gap-2 text-danger-600 focus:text-danger-600"
+                                            onClick={handleOpenDeleteDialog}
+                                        >
+                                            <Trash size={16} />
+                                            {tCard('actions.deleteSession', {
+                                                term: liveSessionTerm,
+                                            })}
+                                        </DropdownMenuItem>
+                                    </>
+                                )}
                             </DropdownMenuContent>
                         </DropdownMenu>
                     }

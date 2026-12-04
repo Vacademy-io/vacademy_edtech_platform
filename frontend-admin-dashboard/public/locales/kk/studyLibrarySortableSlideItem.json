@@ -1,0 +1,64 @@
+{
+    "labels": {
+        "videoScript": "Бейне сценарийі",
+        "mermaidDiagramCode": "Mermaid диаграммасының коды",
+        "codeSnippet": "Код үзіндісі",
+        "diagramPreview": "Диаграмманы алдын ала қарау",
+        "mermaidCode": "Mermaid коды",
+        "video": "Бейне",
+        "code": "Код",
+        "output": "Нәтиже",
+        "aiVideo": "AI бейнесі",
+        "aiGeneratedVideo": "AI жасаған бейне",
+        "quizContent": "Тест мазмұны",
+        "content": "Мазмұн",
+        "assignment": "Тапсырма",
+        "aiPrompt": "AI сұрауы"
+    },
+    "actions": {
+        "regenerate": "Қайта жасау",
+        "regenerateVideoScript": "Бейне сценарийін қайта жасау",
+        "regenerateDiagram": "Диаграмманы қайта жасау",
+        "regenerateCode": "Кодты қайта жасау",
+        "regenerateContent": "Мазмұнды қайта жасау",
+        "regenerateQuiz": "Тестті қайта жасау",
+        "regenerateAssignment": "Тапсырманы қайта жасау",
+        "regenerateSection": "{{label}} қайта жасау",
+        "runCode": "Кодты іске қосу",
+        "running": "Орындалуда...",
+        "showOutput": "Нәтижені көрсету",
+        "save": "Сақтау",
+        "cancel": "Бас тарту",
+        "edit": "Өңдеу",
+        "delete": "Жою",
+        "watchOnYoutube": "▶ YouTube-та көру",
+        "hideAiPrompt": "AI сұрауын жасыру",
+        "viewAiPrompt": "AI сұрауын көру",
+        "hideContent": "Мазмұнды жасыру",
+        "viewContent": "Мазмұнды көру"
+    },
+    "status": {
+        "generatingDocument": "Құжат жасалуда...",
+        "generatingQuiz": "Тест жасалуда...",
+        "generatingVideo": "Бейне жасалуда...",
+        "generatingContent": "Мазмұн жасалуда...",
+        "generatingVideoProgress": "Бейне жасалуда... {{progress}}%",
+        "noContentAvailable": "Әзірге мазмұн жоқ",
+        "noVideoAvailable": "Бейне қолжетімсіз",
+        "videoNotAvailableYet": "Бейне әзірге қолжетімсіз",
+        "loadingPythonEnv": "Python ортасы жүктелуде (алғаш іске қосқанда бірнеше секунд алуы мүмкін)...",
+        "noOutputYet": "Әзірге нәтиже жоқ. Орындау үшін «Кодты іске қосу» батырмасын басыңыз.",
+        "failedToLoadScript": "Скриптті жүктеу сәтсіз аяқталды",
+        "mermaidSectionEmpty": "⚠️ Mermaid бөлімінде мазмұн жоқ",
+        "youtubeVideoAvailable": "YouTube бейнесі қолжетімді",
+        "noVideoUrlFound": "Бейне URL мекенжайы табылмады",
+        "checkContentForYoutubeLinks": "Мазмұнда YouTube сілтемелері бар-жоғын тексеріңіз"
+    },
+    "alt": {
+        "videoThumbnail": "Бейне нобайы"
+    },
+    "quizNote": {
+        "label": "Ескертпе:",
+        "body": "Сұрақтарды \"Question 1\", \"Question 2\" және т.б. түрінде пішімдеп, нұсқаларды реттелген тізіммен беріңіз. Дұрыс жауапты нұсқалар тізімінің астына \"Correct Answer: [option text]\" түрінде жазыңыз."
+    }
+}

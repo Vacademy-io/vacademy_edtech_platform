@@ -1,0 +1,26 @@
+{
+    "validation": {
+        "nameRequired": "El nombre es obligatorio",
+        "invalidEmail": "Introduce un correo válido"
+    },
+    "tabs": {
+        "addPerson": "Añadir {{person}}",
+        "linkExistingPerson": "Vincular {{person}} existente"
+    },
+    "form": {
+        "fullNameLabel": "Nombre completo",
+        "fullNamePlaceholder": "Nombre completo de {{person}}",
+        "emailLabel": "Correo electrónico",
+        "emailPlaceholder": "name@example.com",
+        "mobileLabel": "Móvil (opcional)",
+        "mobilePlaceholder": "9876543210"
+    },
+    "existing": {
+        "changeTitle": "Cambiar",
+        "searchPlaceholder": "Buscar {{person}} por nombre o correo…",
+        "searching": "Buscando…",
+        "select": "+ Seleccionar",
+        "noResults": "No se encontró {{person}} que coincida con \"{{query}}\"",
+        "minChars": "Escribe al menos 2 caracteres para buscar"
+    }
+}

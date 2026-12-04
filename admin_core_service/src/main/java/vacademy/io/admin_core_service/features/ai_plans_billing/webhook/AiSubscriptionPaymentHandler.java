@@ -155,7 +155,8 @@ public class AiSubscriptionPaymentHandler implements SubscriptionPaymentHandler 
 
         Map<String, Object> resp;
         try {
-            resp = client.chargePaid(chargeId, payment.getId(), captured.vendorPaymentId(), captured.amountMinor());
+            resp = client.chargePaid(chargeId, payment.getId(), captured.vendorPaymentId(),
+                    chargeShare(captured.amountMinor(), items));
         } catch (AiPlansUpstreamException e) {
             String code = e.getCode() == null ? "" : e.getCode().toUpperCase(Locale.ROOT);
             if (!e.isRetryable() && DUPLICATE_CODES.contains(code)) {
@@ -191,6 +192,22 @@ public class AiSubscriptionPaymentHandler implements SubscriptionPaymentHandler 
         // Unknown answer: do not mark PAID on a guess.
         throw new AiPlansUpstreamException(200, "UNKNOWN_ACTION",
                 "ai_service answered /paid with an unknown action '" + action + "'", true);
+    }
+
+    /**
+     * The part of a captured amount that pays the plan charge: a first payment also carries the
+     * one-time setup charge as its own line, which the plans service knows nothing about.
+     */
+    static long chargeShare(long capturedMinor, List<PlatformPaymentItem> items) {
+        long setup = 0;
+        if (items != null) {
+            for (PlatformPaymentItem i : items) {
+                if (i.getItemKind() == PlatformPaymentItemKind.SETUP_FEE && i.getTotalAmountMinor() != null) {
+                    setup += i.getTotalAmountMinor();
+                }
+            }
+        }
+        return capturedMinor - setup;
     }
 
     private void alertRefused(PlatformPayment payment, CapturedPayment c, String chargeId, String code) {

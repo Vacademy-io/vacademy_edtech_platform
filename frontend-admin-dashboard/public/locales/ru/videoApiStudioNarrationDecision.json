@@ -1,0 +1,24 @@
+{
+    "header": {
+        "title_one": "Озвучка ({{count}} кадр)",
+        "title_few": "Озвучка ({{count}} кадра)",
+        "title_many": "Озвучка ({{count}} кадров)",
+        "title_other": "Озвучка ({{count}} кадра)",
+        "wordsEstimate_one": "{{count}} слово · ≈ {{seconds}} с",
+        "wordsEstimate_few": "{{count}} слова · ≈ {{seconds}} с",
+        "wordsEstimate_many": "{{count}} слов · ≈ {{seconds}} с",
+        "wordsEstimate_other": "{{count}} слова · ≈ {{seconds}} с"
+    },
+    "hooks": {
+        "pickLabel": "Первая фраза — выберите зацепку:",
+        "draft": "Черновик"
+    },
+    "shot": {
+        "placeholder": "Для этого кадра нет озвучки"
+    },
+    "actions": {
+        "letAiDecide": "Пусть решит ИИ",
+        "saveAndContinue": "Сохранить и продолжить",
+        "approveAndContinue": "Одобрить и продолжить"
+    }
+}

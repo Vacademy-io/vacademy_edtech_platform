@@ -7,6 +7,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.UuidGenerator;
 
+import java.math.BigDecimal;
 import java.sql.Timestamp;
 
 /**
@@ -75,6 +76,29 @@ public class CataloguePageEvent {
 
     @Column(name = "device", length = 16)
     private String device;
+
+    /**
+     * Which public page family: catalogue (sites, and every row before V791),
+     * invite, product_page, audience_form, invoice_payment, payment_result.
+     */
+    @Builder.Default
+    @Column(name = "page_type", nullable = false, length = 32)
+    private String pageType = "catalogue";
+
+    /** Invite code, product page code, audience id or order id. */
+    @Column(name = "entity_id", length = 64)
+    private String entityId;
+
+    /** The link or form name when the event was recorded. */
+    @Column(name = "entity_name", length = 255)
+    private String entityName;
+
+    /** Checkout or purchase value as the browser reported it. Reporting only. */
+    @Column(name = "amount", precision = 14, scale = 2)
+    private BigDecimal amount;
+
+    @Column(name = "currency", length = 8)
+    private String currency;
 
     @Column(name = "created_at", insertable = false, updatable = false)
     private Timestamp createdAt;

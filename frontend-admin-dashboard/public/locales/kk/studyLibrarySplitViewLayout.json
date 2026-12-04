@@ -1,0 +1,14 @@
+{
+    "back": "Артқа",
+    "courseDetails": "Курс мәліметтері",
+    "details": "Мәліметтер",
+    "percent": "{{value}}%",
+    "createCourse": "Курс жасау",
+    "createDraftCourse": "Курстың жоба нұсқасын жасау",
+    "generatePageContent": "Бет мазмұнын жасау",
+    "generate": "Жасау",
+    "generatingContent": "Мазмұн жасалуда...",
+    "pagesProgress": "{{total}} беттің {{completed}}",
+    "chapters": "Тараулар",
+    "content": "Мазмұн"
+}

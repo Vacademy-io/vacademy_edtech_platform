@@ -438,6 +438,12 @@ export interface LiveClassActionSettings {
     // (every blob saved before this flag) falls through to the role's default,
     // so read sites must resolve `?? isAdmin`, never `?? true`.
     allowDeletePastSessions?: boolean;
+    // "Edit" on upcoming, live and draft classes (list cards, details page,
+    // dashboard widget). Missing = allowed for every role (default true).
+    allowEditSessions?: boolean;
+    // "Delete" on upcoming, live and draft classes. Missing = allowed for every
+    // role (default true). Past classes follow allowDeletePastSessions.
+    allowDeleteSessions?: boolean;
 }
 
 // Per-role actions on the leads pages (CRM).
@@ -450,6 +456,17 @@ export interface LeadActionSettings {
     // admin, OFF for teacher and custom roles, so read sites must resolve
     // `?? isAdmin`, never `?? true`.
     allowEditFormResponses?: boolean;
+}
+
+// Per-role privacy for lead contact details. Screen-level: the dashboard rewrites what it
+// shows (lib/privacy), the server still sends the real values. Every flag is OFF when
+// absent, and admins are never restricted.
+export interface DataPrivacySettings {
+    maskLeadNames?: boolean;
+    maskPhoneNumbers?: boolean;
+    maskEmails?: boolean;
+    // Hides export / import buttons and stops CSV and Excel files being saved.
+    blockExportImport?: boolean;
 }
 
 // Per-role control over which roles this role can see/select in the Team tab —
@@ -620,6 +637,7 @@ export type ListBuiltInFilterControls = Partial<
 >;
 
 export interface DisplaySettingsData {
+    dataPrivacy?: DataPrivacySettings;
     // 1) Sidebar tabs and sub-tabs configuration and ordering
     sidebar: SidebarTabConfig[];
 

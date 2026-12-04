@@ -1,0 +1,163 @@
+{
+    "loading": "Загрузка реферальных программ...",
+    "toasts": {
+        "programUpdated": "Реферальная программа успешно обновлена!",
+        "programCreated": "Реферальная программа успешно создана!"
+    },
+    "errors": {
+        "loadPrograms": "Не удалось загрузить реферальные программы. Повторите попытку.",
+        "saveProgram": "Не удалось сохранить реферальную программу. Повторите попытку.",
+        "deleteProgram": "Не удалось удалить реферальную программу. Повторите попытку.",
+        "duplicateProgram": "Не удалось дублировать реферальную программу. Повторите попытку."
+    },
+    "program": {
+        "duplicateLabel": "{{label}} (копия)"
+    },
+    "mainDialog": {
+        "titleEdit": "Изменить реферальную программу",
+        "titleCreate": "Создать реферальную программу",
+        "descriptionEdit": "Измените настройки и вознаграждения реферальной программы",
+        "descriptionCreate": "Настройте новую реферальную программу, чтобы учащиеся приглашали друзей",
+        "programLabel": "Название программы",
+        "programLabelPlaceholder": "Введите название реферальной программы",
+        "cancel": "Отмена",
+        "updateProgram": "Обновить программу",
+        "createProgram": "Создать программу"
+    },
+    "refereeSection": {
+        "title": "Бонусы приглашённому (разовое вознаграждение)",
+        "subtitle": "Что получают новые пользователи при использовании реферального кода",
+        "removeBenefit": "Удалить бонус",
+        "emptyState": "Бонусы для приглашённых пока не настроены.",
+        "addBenefit": "Добавить бонус приглашённому",
+        "timingNote": "На тарифе с пробным периодом скидка применяется к первому платному списанию после пробного периода."
+    },
+    "referrerSection": {
+        "title": "Вознаграждения пригласившему (по уровням)",
+        "subtitle": "Вознаграждения в зависимости от числа успешных приглашений",
+        "referralCount_one": "{{count}} приглашение",
+        "referralCount_few": "{{count}} приглашения",
+        "referralCount_many": "{{count}} приглашений",
+        "referralCount_other": "{{count}} приглашения",
+        "daysValue": "({{value}} дн.)",
+        "pointsPerReferralValue": "({{value}} балл./приглашение)",
+        "emptyTitle": "Уровни вознаграждений не настроены",
+        "emptyDescription": "Создайте уровни, чтобы вознаграждать пригласивших в зависимости от числа приглашений",
+        "addFirstTier": "Добавить первый уровень",
+        "addTier": "Добавить ещё уровень",
+        "timingNote": "Скидка применяется к следующему продлению самого пригласившего после первого платежа друга, по одной за каждое приглашение."
+    },
+    "programSettings": {
+        "title": "Настройки программы",
+        "vestingPeriodLabel": "Срок закрепления вознаграждения (дни)",
+        "vestingPeriodPlaceholder": "7",
+        "combineOffersLabel": "Разрешить совмещение с другими предложениями",
+        "setDefaultLabel": "Сделать реферальной программой по умолчанию",
+        "setDefaultHint": "Программы по умолчанию будут автоматически выбираться для новых приглашений"
+    },
+    "validation": {
+        "labelRequired": "Укажите название программы",
+        "atLeastOneReward": "Необходимо настроить бонус приглашённому или хотя бы один уровень вознаграждения пригласившему",
+        "tierNameRequired": "Укажите название уровня",
+        "rewardMissing": "Не настроено вознаграждение"
+    },
+    "rewardTypes": {
+        "percentageDiscount": "Скидка в процентах",
+        "fixedDiscount": "Фиксированная скидка",
+        "bonusContent": "Бонусные материалы",
+        "freeDays": "Бесплатные дни",
+        "pointsSystem": "Балльная система"
+    },
+    "rewardTypeOptions": {
+        "percentageDiscount": "Скидка в процентах",
+        "fixedAmountDiscount": "Скидка на фиксированную сумму",
+        "bonusContent": "Бонусные материалы",
+        "freeMembershipDays": "Бесплатные дни участия",
+        "pointsSystem": "Балльная система"
+    },
+    "refereeEditor": {
+        "rewardTypeLabel": "Тип вознаграждения",
+        "discountPercentageLabel": "Процент скидки",
+        "numberOfDaysLabel": "Количество дней",
+        "pointsEarnedLabel": "Полученные баллы",
+        "valuePlaceholder": "Введите значение",
+        "percentUnit": "%",
+        "daysUnit": "дн.",
+        "pointsUnit": "баллы",
+        "discountAmountLabel": "Сумма скидки",
+        "amountPlaceholder": "Введите сумму"
+    },
+    "contentEditor": {
+        "contentTypeLabel": "Тип материала",
+        "pdfDocument": "PDF-документ",
+        "video": "Видео",
+        "audio": "Аудио",
+        "contentSourceLabel": "Источник материала",
+        "uploadFile": "Загрузить файл",
+        "externalLink": "Внешняя ссылка",
+        "uploadFileLabel": "Загрузить файл",
+        "uploadedSuccess": "Файл успешно загружен",
+        "replaceFile": "Заменить файл",
+        "selectTemplateLabel": "Выберите шаблон",
+        "chooseTemplatePlaceholder": "Выберите шаблон",
+        "template1": "Шаблон 1",
+        "template2": "Шаблон 2",
+        "template3": "Шаблон 3",
+        "contentUrlLabel": "URL материала",
+        "contentUrlPlaceholder": "https://example.com/content",
+        "contentTitleLabel": "Название материала",
+        "contentTitlePlaceholder": "например, бонусное учебное пособие"
+    },
+    "deliveryOptions": {
+        "deliveryMethodsLabel": "Способы доставки",
+        "email": "Email",
+        "whatsapp": "WhatsApp",
+        "selectEmailTemplatePlaceholder": "Выберите шаблон письма",
+        "selectWhatsappTemplatePlaceholder": "Выберите шаблон WhatsApp"
+    },
+    "tierCreator": {
+        "titleEdit": "Изменить уровень вознаграждения",
+        "titleCreate": "Создать уровень вознаграждения",
+        "descriptionEdit": "Измените настройки и бонусы уровня вознаграждения",
+        "descriptionCreate": "Создайте новый уровень вознаграждения с конкретными бонусами и требованиями",
+        "tierNameLabel": "Название уровня",
+        "tierNamePlaceholder": "например, первое приглашение, 10 приглашений",
+        "referralCountLabel": "Необходимое число приглашений",
+        "autoCalculated": "Рассчитано автоматически: {{pointsToReward}} баллов ÷ {{pointsPerReferral}} баллов за приглашение = приглашений: {{referrals}}",
+        "rewardTypeLabel": "Тип вознаграждения",
+        "discountPercentageLabel": "Процент скидки",
+        "numberOfDaysLabel": "Количество дней",
+        "valuePlaceholder": "Введите значение",
+        "percentUnit": "%",
+        "daysUnit": "дн.",
+        "discountAmountLabel": "Сумма скидки",
+        "amountPlaceholder": "Введите сумму",
+        "pointsPerReferralLabel": "Баллы за приглашение",
+        "pointsPerReferralPlaceholder": "например, 100",
+        "pointsPerReferralUnit": "баллов за приглашение",
+        "pointsPerReferralHint": "Сколько баллов получает пригласивший за каждое успешное приглашение",
+        "pointsRequiredLabel": "Баллы, необходимые для вознаграждения",
+        "pointsRequiredPlaceholder": "например, 1000",
+        "pointsRequiredHint": "Общее число баллов для получения вознаграждения",
+        "rewardValueLabel": "Размер вознаграждения",
+        "cancel": "Отмена",
+        "updateTier": "Обновить уровень",
+        "createTier": "Создать уровень"
+    },
+    "pointsSummary": {
+        "title": "Сводка балльной системы",
+        "earnsPrefix": "Пригласивший получает",
+        "pointsUnit": "баллов",
+        "perReferralSuffix": "за каждое успешное приглашение",
+        "needsPrefix": "Нужно",
+        "totalPointsUnit": "баллов всего",
+        "toClaimSuffix": "для получения вознаграждения",
+        "requiresPrefix": "Требуется приблизительно",
+        "referralsUnit": "приглашений",
+        "toEarnSuffix": "для получения вознаграждения",
+        "rewardPrefix": "Вознаграждение:",
+        "percentDiscountSuffix": "% скидки",
+        "freeDaysSuffix": "бесплатных дней",
+        "discountSuffix": "скидка"
+    }
+}

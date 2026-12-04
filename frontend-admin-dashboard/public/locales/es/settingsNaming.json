@@ -1,0 +1,39 @@
+{
+    "loading": "Cargando...",
+    "header": {
+        "title": "Configuración de nomenclatura",
+        "description": "Personalice la nomenclatura utilizada en todo su instituto",
+        "singularHint": "Ingrese la forma singular del término"
+    },
+    "actions": {
+        "resetAll": "Restablecer todo",
+        "saving": "Guardando...",
+        "saveChanges": "Guardar cambios"
+    },
+    "unsavedChangesBanner": "Tiene cambios sin guardar. No olvide guardar sus actualizaciones.",
+    "sections": {
+        "contentStructure": {
+            "title": "Contenido y estructura",
+            "description": "Personalice los términos relacionados con el contenido y la estructura de los cursos"
+        },
+        "userRoles": {
+            "title": "Roles de usuario",
+            "description": "Personalice los términos de los distintos roles de usuario de su instituto"
+        },
+        "other": {
+            "title": "Otros",
+            "description": "Personalice los términos de otras funciones"
+        }
+    },
+    "row": {
+        "singular": "Singular",
+        "plural": "Plural",
+        "reset": "Restablecer"
+    },
+    "toasts": {
+        "syncFailed": "No se pudo sincronizar la configuración con el servidor.",
+        "settingsSaved": "Configuración guardada",
+        "saveFailed": "No se pudo guardar la configuración. Inténtelo de nuevo."
+    },
+    "footerNote": "<0>Nota:</0> Los cambios se aplicarán en todo su instituto una vez guardados. Todos los usuarios verán la terminología actualizada en su interfaz."
+}

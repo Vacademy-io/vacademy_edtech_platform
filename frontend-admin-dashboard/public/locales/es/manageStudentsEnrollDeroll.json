@@ -1,0 +1,60 @@
+{
+    "hero": {
+        "eyebrow": "MEMBRESÍA ACTIVA",
+        "noActiveMembership": "Sin membresía activa",
+        "statusExpiry": "{{status}} · Caduca {{date}}",
+        "statusNeverExpires": "{{status}} · No caduca",
+        "noExpiry": "Sin caducidad",
+        "status": {
+            "active": "Activa",
+            "pending": "Pendiente"
+        }
+    },
+    "newEnrollment": {
+        "heading": "Inscribirse en algo nuevo",
+        "purchaseMembership": "Comprar membresía",
+        "rentBook": "Alquilar libro",
+        "buyBook": "Comprar libro"
+    },
+    "cancelMembership": {
+        "heading": "Cancelar membresía",
+        "dateLabel": "Activa desde",
+        "actionLabel": "Cancelar",
+        "dialogLabel": "Cancelar membresía",
+        "empty": {
+            "title": "Sin membresía activa",
+            "hint": "Este alumno no tiene ninguna suscripción actual."
+        }
+    },
+    "returnBook": {
+        "heading": "Devolver un libro alquilado",
+        "dateLabel": "Alquilado el",
+        "actionLabel": "Devolver",
+        "dialogLabel": "Devolver libro alquilado",
+        "empty": {
+            "title": "Sin libros alquilados",
+            "hint": "Este alumno no ha alquilado ningún libro."
+        }
+    },
+    "planRow": {
+        "activeBadge": "Activo",
+        "defaultPlanName": "Plan activo"
+    },
+    "compliance": {
+        "heading": "Cumplimiento",
+        "note": "Esta acción está protegida por auditoría. Todos los cambios de inscripción se registran con marcas de tiempo y datos del administrador para el seguimiento del cumplimiento."
+    },
+    "dialog": {
+        "aboutToProceed": "Estás a punto de continuar con",
+        "forStudent": "para",
+        "terminationNote": "La baja es inmediata y se revocará el acceso.",
+        "cancel": "Cancelar",
+        "confirmAction": "Confirmar acción",
+        "processing": "Procesando…"
+    },
+    "toasts": {
+        "actionSuccess": "Acción completada correctamente",
+        "cancelFailed": "No se pudo cancelar el plan",
+        "noStudentSelected": "Ningún alumno seleccionado"
+    }
+}

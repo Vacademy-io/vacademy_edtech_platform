@@ -1035,6 +1035,38 @@ def test_new_versions_carry_sac_998315(env):
     assert j["sac_code"] == "998315"
 
 
+def test_checkout_coupon_discounts_the_first_charge_only(env):
+    """A coupon admin_core validated comes off the first charge; the plan price is unchanged."""
+    iid = _inst(env, "Coupon School")
+    _pid, vid = _published(env, price=2500000, allowance=35000, name="Coupon Starter")
+    body = {"institute_id": iid, "plan_version_id": vid, "actor": "buyer-1", "coupon_code": "welcome20",
+            "discount_minor": 500000}
+    r = env.client.post(f"{IN}/subscriptions/checkout", headers=H, json=body)
+    assert r.status_code == 200, r.text
+    out = r.json()
+    assert out["base_minor"] == 2000000                      # Rs 25,000 - Rs 5,000
+    assert "coupon WELCOME20" in out["description"] and "5,000.00 off" in out["description"]
+    q = _q(env, "SELECT quote_json FROM ai_subscription_charge WHERE id = CAST(:c AS UUID)", c=out["charge_id"])[0]
+    quote = q["quote_json"] if isinstance(q["quote_json"], dict) else __import__("json").loads(q["quote_json"])
+    assert quote == {"coupon_code": "WELCOME20", "requested_discount_minor": 500000, "discount_minor": 500000,
+                     "list_minor": 2500000}
+    # the subscription itself keeps the plan price, so renewals are charged in full
+    sub = _q(env, "SELECT price_override_minor FROM institute_ai_subscription WHERE id = CAST(:s AS UUID)",
+             s=out["subscription_id"])[0]
+    assert sub["price_override_minor"] is None
+    # the same checkout again is a replay; another coupon (or none) replaces the pending one
+    again = env.client.post(f"{IN}/subscriptions/checkout", headers=H, json=body).json()
+    assert again["replayed"] is True and again["charge_id"] == out["charge_id"]
+    plain = env.client.post(f"{IN}/subscriptions/checkout", headers=H,
+                            json={"institute_id": iid, "plan_version_id": vid, "actor": "buyer-1"}).json()
+    assert plain["replayed"] is False and plain["base_minor"] == 2500000
+    assert plain["superseded"] and plain["superseded"][0]["charge_id"] == out["charge_id"]
+    # a coupon never takes a charge below Re 1
+    huge = env.client.post(f"{IN}/subscriptions/checkout", headers=H,
+                           json={**body, "coupon_code": "FREE", "discount_minor": 9_999_999}).json()
+    assert huge["base_minor"] == 100
+
+
 def test_product_plans_replace_items_and_include_features(env):
     """The Evalezy page-pool plans: the pool pays for checking, AI reports are included, and an
     old plan moves to the new items even when its price stays the same."""

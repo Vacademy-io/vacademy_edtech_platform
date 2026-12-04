@@ -1,9 +1,9 @@
 {
     "loading": "جارٍ تحميل إعدادات GTM…",
     "card": {
-        "title": "مدير الوسوم من Google (GTM)",
+        "title": "التحليلات والبكسل",
         "description": {
-            "part1": "أدرج حاوية GTM الخاصة بك في صفحات تسجيل المتعلمين. يتيح هذا تتبع التحويلات، وبكسلات إعادة الاستهداف، وأي وسوم تقوم بتكوينها في مساحة عمل GTM الخاصة بك. يتم إرسال حدث ",
+            "part1": "اربط حاوية Google Tag Manager أو موقع Google Analytics 4 أو Meta Pixel الخاص بك. يتم تحميلها على صفحاتك العامة وتُرسل إليها الأحداث القياسية (view_item وbegin_checkout وpurchase وgenerate_lead). يُرسل أيضًا حدث ",
             "part2": " إلى dataLayer عند نجاح التسجيل."
         }
     },
@@ -16,8 +16,22 @@
         "placeholder": "GTM-XXXXXXX",
         "hint": "ابحث عن معرّف الحاوية في GTM ← الإدارة ← إعدادات الحاوية."
     },
+    "ga4Id": {
+        "label": "معرّف القياس في Google Analytics 4",
+        "placeholder": "G-XXXXXXX",
+        "hint": "GA4 ← المشرف ← مصادر البيانات ← الويب. اتركه فارغًا إذا كان GA4 مُعدًّا داخل حاوية GTM، وإلا سيُحتسب كل حدث مرتين."
+    },
+    "pixelId": {
+        "label": "معرّف Meta Pixel",
+        "placeholder": "123456789012345",
+        "hint": "Meta Events Manager ← مصادر البيانات ← البكسل الخاص بك. اتركه فارغًا إذا كان البكسل مُعدًّا داخل حاوية GTM."
+    },
+    "pagesHint": "يُحمَّل على: روابط دعوة التسجيل ونماذج الجمهور وصفحات المنتجات وصفحات دفع الفواتير. املأ معرّفًا واحدًا أو الثلاثة.",
     "errors": {
-        "invalidContainerId": "معرّف حاوية GTM غير صالح. التنسيق المتوقع: GTM-XXXXXXX"
+        "invalidContainerId": "معرّف حاوية GTM غير صالح. التنسيق المتوقع: GTM-XXXXXXX",
+        "noIds": "أضف معرّفًا واحدًا على الأقل (GTM أو GA4 أو Meta Pixel)، أو أوقف التتبع.",
+        "invalidGa4Id": "معرّف قياس GA4 غير صالح. التنسيق المتوقع: G-XXXXXXX",
+        "invalidPixelId": "معرّف Meta Pixel غير صالح. يجب أن يحتوي على أرقام فقط."
     },
     "toasts": {
         "saveSuccess": "تم حفظ إعدادات GTM",
@@ -68,6 +82,60 @@
         },
         "footer": {
             "save": "حفظ إعدادات روابط الحملة"
+        }
+    },
+    "guide": {
+        "trigger": "كيف أجده",
+        "stepsHeading": "أين تجده",
+        "domainsHeading": "النطاقات المطلوب إضافتها",
+        "yourDomain": "تُفتح صفحاتك العامة (روابط الدعوة، نماذج الجمهور، صفحات المنتجات، دفع الفواتير) على هذا النطاق:",
+        "gtm": {
+            "title": "العثور على معرّف حاوية Google Tag Manager",
+            "open": "فتح Google Tag Manager",
+            "steps": [
+                "افتح tagmanager.google.com وسجّل الدخول بحساب Google المالك للحاوية.",
+                "اختر حسابك وحاوية Web الخاصة به. لا توجد حاوية؟ انقر Create account، وأدخل اسم مؤسستك، واختر Web كمنصة، وسمِّ الحاوية باسم موقعك.",
+                "يظهر معرّف الحاوية أعلى مساحة العمل بجوار اسم الحاوية، ويبدأ بـ GTM- (مثل GTM-AB12CD3). انسخه.",
+                "الصقه هنا واحفظ. ثم انقر Submit ثم Publish في Tag Manager لتفعيل العلامات."
+            ],
+            "domains": [
+                "لا يحتاج Tag Manager إلى التحقق من النطاق: تعمل الحاوية على أي نطاق تُحمَّل عليه.",
+                "إذا كانت بعض المشغّلات أو العلامات مقيّدة بـ Page Hostname، فأضف إليها النطاق أعلاه، وإلا فلن تعمل على هذه الصفحات."
+            ],
+            "note": "إذا كانت حاويتك تحتوي بالفعل على علامة Google Analytics (Google tag) أو Meta Pixel، فاترك هذين الحقلين فارغين. ملؤهما أيضًا يحسب كل حدث مرتين."
+        },
+        "ga4": {
+            "title": "العثور على معرّف القياس في Google Analytics 4",
+            "open": "فتح Google Analytics",
+            "steps": [
+                "افتح analytics.google.com وانقر Admin (رمز الترس أسفل اليسار).",
+                "ضمن Property افتح Data collection and modification ثم Data streams. لا توجد خاصية؟ انقر Create ثم Property وأضف Web stream بعنوان موقعك.",
+                "انقر على Web stream. معرّف القياس أعلى اليمين ويبدأ بـ G- (مثل G-AB12CD34EF). انسخه.",
+                "في نفس الـ stream انقر الترس بجوار Enhanced measurement، وافتح Page views ثم Show advanced settings، وأوقف Page changes based on browser history events. هذه الصفحات ترسل مشاهدة صفحة واحدة لكل صفحة، وتركه مفعّلًا يحسب كل زيارة مرتين.",
+                "اختياري: Admin ثم Custom definitions ثم Create custom dimension (النطاق: Event) لـ page_type و entity_id، لتقسيم الزيارات حسب رابط الدعوة والنموذج وصفحة المنتج.",
+                "الصق المعرّف هنا واحفظ. تظهر الزيارات في Reports ثم Realtime خلال دقيقة، وتستغرق التقارير العادية من 24 إلى 48 ساعة."
+            ],
+            "domains": [
+                "لا يوجد تحقق من النطاق في Google Analytics. بدلًا من ذلك افتح Web stream ثم Configure tag settings:",
+                "Configure your domains: أضف النطاق أعلاه وموقعك الخاص، ليبقى الزائر الذي ينتقل من موقعك إلى صفحة التسجيل في جلسة واحدة.",
+                "List unwanted referrals: أضف بوابة الدفع (مثل razorpay.com أو checkout.stripe.com أو paypal.com)، كي لا تُنسب المشتريات إلى البوابة."
+            ],
+            "note": "إذا كان Google Analytics مُعدًّا بالفعل داخل حاوية Tag Manager لنفس المعرّف، فاترك هذا الحقل فارغًا، وإلا يُحسب كل حدث مرتين."
+        },
+        "pixel": {
+            "title": "العثور على معرّف Meta Pixel",
+            "open": "فتح Meta Events Manager",
+            "steps": [
+                "افتح business.facebook.com/events_manager بحساب الأعمال المالك للبكسل.",
+                "انقر Data sources واختر البكسل. لا يوجد بكسل؟ انقر Connect data واختر Web ثم Meta Pixel وسمّه.",
+                "معرّف البكسل هو الرقم الطويل أسفل اسم البكسل (وفي إعداداته أيضًا). انسخه.",
+                "الصقه هنا واحفظ. للتحقق افتح Test events في Events Manager ثم افتح أحد روابط الدعوة: يجب أن يظهر PageView و ViewContent."
+            ],
+            "domains": [
+                "Traffic permissions: في Events Manager افتح البكسل ثم Settings ثم Traffic permissions. إذا كنت تستخدم قائمة سماح فأضف النطاق أعلاه، وإلا تحظر Meta أحداث هذه الصفحات.",
+                "التحقق من النطاق (Business settings ثم Brand safety ثم Domains) ممكن فقط لنطاق تملكه. تحقّق من نطاقك المخصص إذا كانت صفحاتك تستخدمه. تصل الأحداث بدونه."
+            ],
+            "note": "إذا كان Meta Pixel مُعدًّا بالفعل داخل حاوية Tag Manager، فاترك هذا الحقل فارغًا، وإلا يُحسب كل حدث مرتين."
         }
     }
 }

@@ -1,0 +1,41 @@
+{
+    "title": "Интеграция с LMS",
+    "loading": "Загрузка…",
+    "builtInLms": "встроенной Vacademy LMS",
+    "moodleCourseId": "ID курса Moodle",
+    "courseIdInLms": "ID курса в LMS",
+    "enrolSyncNotice": {
+        "prefix": "При зачислении на этот курс учащиеся создаются в",
+        "suffix": "."
+    },
+    "noConnections": {
+        "prefix": "Подключений LMS пока нет. Добавьте подключение в разделе",
+        "settingsPath": "Настройки → Подключить вашу LMS",
+        "suffix": ", затем вернитесь сюда, чтобы применить его."
+    },
+    "setupHeading": "Настройте LMS для этого курса",
+    "lmsConnectionLabel": "Подключение LMS",
+    "chooseConnectionPlaceholder": "Выберите подключение",
+    "moodleCourseIdPlaceholder": "напр., 74",
+    "courseIdPlaceholder": "ID курса в LMS",
+    "courseIdHelp": {
+        "prefix": "ID этого курса в",
+        "suffix": ". Сайт и токен берутся из подключения — для каждого курса меняется только ID курса."
+    },
+    "additionalFieldsLabel": "Дополнительные поля (необязательно)",
+    "fieldKeyPlaceholder": "ключ (напр., roleId)",
+    "fieldValuePlaceholder": "значение",
+    "removeFieldAriaLabel": "Удалить поле",
+    "addFieldButton": "Добавить поле",
+    "additionalFieldsHelp": "Любые дополнительные пары «ключ–значение» сохраняются в JSON настроек LMS этого курса (например, пользовательское поле, которое читает сценарий).",
+    "applyingButton": "Применение…",
+    "applyButton": "Использовать эту LMS для курса",
+    "errors": {
+        "loadFailed": "Не удалось загрузить сведения о LMS",
+        "pickConnection": "Сначала выберите подключение LMS.",
+        "applyFailed": "Не удалось применить подключение LMS"
+    },
+    "toasts": {
+        "applySuccess": "Теперь этот курс синхронизируется с {{lmsName}}."
+    }
+}

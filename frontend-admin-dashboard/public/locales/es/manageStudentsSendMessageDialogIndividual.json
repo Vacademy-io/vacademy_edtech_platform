@@ -1,0 +1,40 @@
+{
+    "dialogTitle": "Enviar mensaje de WhatsApp",
+    "cancel": "Cancelar",
+    "sending": "Enviando...",
+    "sendButton": "Enviar mensaje",
+    "sendMessageNotice": "Enviar un mensaje a",
+    "templateLabel": "Plantilla de mensaje",
+    "selectTemplatePlaceholder": "Selecciona una plantilla",
+    "previewLabel": "Vista previa:",
+    "sendingNotice": "Enviando mensaje a {{name}}...",
+    "sentNotice": "✓ Mensaje enviado correctamente a {{name}}",
+    "failedNotice": "✗ No se pudo enviar el mensaje a {{name}}",
+    "defaultCustomMessage": "Revisa tu panel para ver las novedades.",
+    "toasts": {
+        "noTemplateOrStudent": "No se seleccionó ninguna plantilla o el estudiante no está disponible.",
+        "templateNotFound": "No se encontró la plantilla seleccionada.",
+        "sending": "Enviando mensaje...",
+        "sent": "¡Mensaje enviado correctamente!",
+        "failed": "No se pudo enviar el mensaje: {{error}}",
+        "unknownError": "Ocurrió un error desconocido"
+    },
+    "templates": {
+        "welcome": {
+            "name": "Mensaje de bienvenida",
+            "content": "¡Hola {{name}}! Te damos la bienvenida a nuestra plataforma de aprendizaje."
+        },
+        "sessionReminder": {
+            "name": "Recordatorio de sesión",
+            "content": "Hola {{name}}, este es un recordatorio de tu próxima sesión."
+        },
+        "assignmentDue": {
+            "name": "Tarea por vencer",
+            "content": "Hola {{name}}, tu tarea vence pronto. Por favor, complétala a tiempo."
+        },
+        "custom": {
+            "name": "Mensaje personalizado",
+            "content": "Hola {{name}}, {{custom_message_text}}"
+        }
+    }
+}

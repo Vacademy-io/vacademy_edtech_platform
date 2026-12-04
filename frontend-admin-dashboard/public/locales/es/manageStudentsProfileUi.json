@@ -1,0 +1,15 @@
+{
+    "fieldRow": {
+        "copyAriaLabel": "Copiar {{label}}"
+    },
+    "error": {
+        "defaultTitle": "No se pudo cargar esta sección",
+        "defaultHint": "Algo salió mal. Inténtalo de nuevo.",
+        "retry": "Reintentar"
+    },
+    "quickContact": {
+        "email": "Correo",
+        "call": "Llamar",
+        "whatsapp": "WhatsApp"
+    }
+}

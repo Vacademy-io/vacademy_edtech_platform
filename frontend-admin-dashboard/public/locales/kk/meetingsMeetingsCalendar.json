@@ -1,0 +1,18 @@
+{
+    "untitledMeeting": "Кездесу",
+    "today": "Бүгін",
+    "previousMonth": "Алдыңғы ай",
+    "nextMonth": "Келесі ай",
+    "dayAriaLabel_one": "{{date}} күнгі {{count}} кездесуді қарау",
+    "dayAriaLabel_other": "{{date}} күнгі {{count}} кездесуді қарау",
+    "moreCount": "тағы +{{count}}",
+    "joinMeeting": "Кездесуге қосылу",
+    "status": {
+        "confirmed": "Расталған",
+        "pending": "Күтуде",
+        "completed": "Аяқталған",
+        "noShow": "Келмеді",
+        "cancelled": "Бас тартылған",
+        "rescheduled": "Басқа уақытқа ауыстырылған"
+    }
+}

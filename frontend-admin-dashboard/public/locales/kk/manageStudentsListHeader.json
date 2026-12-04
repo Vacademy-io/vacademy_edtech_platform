@@ -1,0 +1,28 @@
+{
+    "header": {
+        "title": "{{term}} басқару",
+        "counts": {
+            "total": "Барлығы",
+            "active": "Белсенді",
+            "inactive": "Белсенді емес",
+            "invited": "Шақырылған"
+        },
+        "actions": {
+            "invite": "Шақыру",
+            "enroll": "Тіркеу",
+            "enrollType": "{{term}} тіркеу",
+            "noCourseContent": "Алдымен курс жасап, оған пән қосуыңыз керек"
+        }
+    },
+    "inviteLinksDialog": {
+        "invitePage": "Шақыру беті",
+        "unknownSession": "Белгісіз сессия",
+        "dialogTitle": "📨 Шақыру сілтемелері - {{sessionName}}",
+        "unknownLevel": "Белгісіз деңгей",
+        "courseLabel": "Курс:",
+        "levelLabel": "Деңгей:",
+        "sessionLabel": "Сессия:",
+        "inviteLinkLabel": "Шақыру сілтемесі:",
+        "noBatchesFound": "Бұл сессия үшін топтар табылмады"
+    }
+}

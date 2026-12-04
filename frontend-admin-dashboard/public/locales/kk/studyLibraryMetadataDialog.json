@@ -1,0 +1,14 @@
+{
+    "courseDetails": "Курс мәліметтері",
+    "editYourCourseMetadata": "Курс метадеректерін өңдеңіз",
+    "courseThumbnail": "Курс мұқабасы",
+    "courseThumbnailAlt": "Курс мұқабасы",
+    "courseName": "Курс атауы",
+    "enterCourseName": "Курс атауын енгізіңіз",
+    "courseDescription": "Курс сипаттамасы",
+    "enterCourseDescription": "Курс сипаттамасын енгізіңіз",
+    "tags": "Тегтер",
+    "addTags": "Тег қосу...",
+    "cancel": "Бас тарту",
+    "saveChanges": "Өзгерістерді сақтау"
+}

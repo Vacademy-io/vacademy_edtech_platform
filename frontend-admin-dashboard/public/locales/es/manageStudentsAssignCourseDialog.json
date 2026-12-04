@@ -1,0 +1,92 @@
+{
+    "dialogTitle": "Asignar a {{term}}",
+    "selectCourses": {
+        "description": "Asigna a <strong>{{name}}</strong> uno o más cursos.",
+        "searchPlaceholder": "Buscar cursos...",
+        "selectedCount": "{{selected}} de {{total}} seleccionados",
+        "selectAll": "Seleccionar todo",
+        "deselectAll": "Deseleccionar todo",
+        "noCoursesFound": "No se encontraron cursos"
+    },
+    "configure": {
+        "description": "Configura los ajustes de inscripción de cada curso. Puedes dejar todo en <strong>\"Auto (Predeterminado)\"</strong> para una inscripción gratuita rápida, o elegir una invitación específica por curso.",
+        "optionsLabel": "Opciones",
+        "duplicateHandlingLabel": "Si ya está inscrito:",
+        "duplicateOptions": {
+            "skip": "Omitir",
+            "error": "Error",
+            "reEnroll": "Reinscribir"
+        },
+        "notifyLabel": "Notificar al estudiante por correo electrónico"
+    },
+    "preview": {
+        "title": "Vista previa — Resultados de la simulación",
+        "willSucceed_one": "{{count}} se completará",
+        "willSucceed_many": "{{count}} se completarán",
+        "willSucceed_other": "{{count}} se completarán",
+        "skipped_one": "{{count}} omitido",
+        "skipped_many": "{{count}} omitidos",
+        "skipped_other": "{{count}} omitidos",
+        "failed_one": "{{count}} fallido",
+        "failed_many": "{{count}} fallidos",
+        "failed_other": "{{count}} fallidos",
+        "inviteConfigTitle": "Configuración de la invitación",
+        "autoDefault": "Auto (Predeterminado)",
+        "cpoBadge": "CPO",
+        "installments_one": "{{count}} cuota",
+        "installments_many": "{{count}} cuotas",
+        "installments_other": "{{count}} cuotas",
+        "totalAmount": "total ₹{{amount}}",
+        "recordingNow": "registrando ₹{{amount}} ahora",
+        "noInitialPayment": "sin pago inicial",
+        "tableHeaders": {
+            "course": "Curso",
+            "action": "Acción",
+            "status": "Estado"
+        }
+    },
+    "results": {
+        "title": "Asignación completada",
+        "assigned_one": "{{count}} asignado",
+        "assigned_many": "{{count}} asignados",
+        "assigned_other": "{{count}} asignados",
+        "skipped_one": "{{count}} omitido",
+        "skipped_many": "{{count}} omitidos",
+        "skipped_other": "{{count}} omitidos",
+        "failed_one": "{{count}} fallido",
+        "failed_many": "{{count}} fallidos",
+        "failed_other": "{{count}} fallidos",
+        "tableHeaders": {
+            "course": "Curso",
+            "status": "Estado",
+            "message": "Mensaje"
+        }
+    },
+    "stepper": {
+        "select": "Seleccionar",
+        "configure": "Configurar",
+        "preview": "Vista previa",
+        "done": "Listo"
+    },
+    "footer": {
+        "cancel": "Cancelar",
+        "nextConfigure_one": "Siguiente → Configurar ({{count}})",
+        "nextConfigure_many": "Siguiente → Configurar ({{count}})",
+        "nextConfigure_other": "Siguiente → Configurar ({{count}})",
+        "back": "← Atrás",
+        "loading": "Cargando...",
+        "previewButton": "Vista previa →",
+        "assigning": "Asignando...",
+        "confirmAssignment": "✓ Confirmar asignación",
+        "done": "Listo"
+    },
+    "toasts": {
+        "loadCoursesFailed": "Error al cargar los cursos",
+        "previewFailed": "Error en la vista previa",
+        "assignFailed": "Error en la asignación",
+        "assignSuccess_one": "¡{{count}} curso asignado correctamente!",
+        "assignSuccess_many": "¡{{count}} cursos asignados correctamente!",
+        "assignSuccess_other": "¡{{count}} cursos asignados correctamente!",
+        "assignPartial": "{{successful}} asignados, {{failed}} fallidos."
+    }
+}

@@ -1,0 +1,18 @@
+{
+    "label": {
+        "date": "Күні"
+    },
+    "options": {
+        "today": "Бүгін",
+        "thisWeek": "Осы апта",
+        "thisMonth": "Осы ай",
+        "thisYear": "Осы жыл",
+        "custom": "Басқа аралық"
+    },
+    "customRange": {
+        "pickARange": "Аралықты таңдаңыз",
+        "clear": "Тазалау",
+        "cancel": "Бас тарту",
+        "apply": "Қолдану"
+    }
+}

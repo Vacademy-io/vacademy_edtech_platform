@@ -1,0 +1,43 @@
+{
+    "title": "Estado de la aplicación",
+    "description": "El estado de registro y de publicación de su aplicación en las tiendas de Android, iOS, Windows y macOS. Lo configura el equipo de la plataforma; esta vista es de solo lectura.",
+    "refreshStatus": "Actualizar estado",
+    "errors": {
+        "loadStatus": "No se pudo cargar el estado de la aplicación en este momento. Intente actualizar en unos instantes."
+    },
+    "loading": "Cargando estado de la aplicación…",
+    "emptyState": {
+        "title": "Aún no hay ninguna aplicación registrada",
+        "description": "Cuando el equipo de la plataforma registre una aplicación móvil o de escritorio para su instituto, su estado aparecerá aquí."
+    },
+    "untitledApp": "Aplicación sin título",
+    "noPlatforms": "Aún no hay plataformas habilitadas para esta aplicación.",
+    "viewInStore": "Ver en la tienda",
+    "platforms": {
+        "android": "Android",
+        "ios": "iOS",
+        "windows": "Windows",
+        "macos": "macOS",
+        "unknown": "Otra"
+    },
+    "rejection": {
+        "title": "Rechazada por la tienda",
+        "reasonLabel": "Motivo indicado",
+        "noReason": "El motivo de la tienda aún no se ha registrado; el equipo de la plataforma está dándole seguimiento.",
+        "decidedOn": "Rechazada el {{date}}",
+        "submittedOn": "Enviada el {{date}}"
+    },
+    "update": {
+        "title": "Actualización en curso",
+        "submittedOn": "Enviada el {{date}}",
+        "releaseNotes": "Novedades",
+        "availableGeneric": "Hay una versión más reciente lista que aún no está en la tienda."
+    },
+    "ota": {
+        "label": "Contenido de la aplicación (OTA)",
+        "publishedOn": "publicado el {{date}}",
+        "minNativeVersion": "requiere la versión {{version}} de la aplicación o posterior",
+        "sharedBundle": "paquete compartido, no creado para su aplicación"
+    },
+    "lastCheckedOn": "Tienda consultada el {{date}}"
+}

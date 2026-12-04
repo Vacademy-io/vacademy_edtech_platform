@@ -1,0 +1,24 @@
+{
+    "header": {
+        "title": "Mis plantillas",
+        "descriptionPart1": "Guarda tantos diseños como quieras. El marcado como",
+        "descriptionDefault": "Predeterminada",
+        "descriptionPart2": "es el certificado que reciben los estudiantes."
+    },
+    "addTemplate": "Añadir plantilla",
+    "emptyState": {
+        "title": "Aún no hay plantillas guardadas.",
+        "description": "Elige un diseño prediseñado abajo o sube el tuyo: se guardará aquí y se establecerá como predeterminado."
+    },
+    "card": {
+        "openTitle": "Abrir este diseño en el editor",
+        "defaultBadge": "Predeterminada",
+        "editingBadge": "Editando",
+        "renameInputAriaLabel": "Nombre de la plantilla",
+        "renameTitle": "Renombrar",
+        "issuedToLearners": "Emitida a estudiantes",
+        "makeDefault": "Hacer predeterminada",
+        "deleteTitle": "Eliminar esta plantilla",
+        "deleteAriaLabel": "Eliminar {{name}}"
+    }
+}

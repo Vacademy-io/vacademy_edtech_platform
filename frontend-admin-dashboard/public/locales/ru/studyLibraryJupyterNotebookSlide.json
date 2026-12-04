@@ -1,0 +1,23 @@
+{
+    "errors": {
+        "urlRequired": "Введите URL блокнота",
+        "urlInvalid": "Введите корректный URL",
+        "loadFailed": "Не удалось загрузить блокнот. Проверьте URL и повторите попытку."
+    },
+    "toast": {
+        "saveSuccess": "Настройки блокнота успешно сохранены!"
+    },
+    "configureTitle": "Настройка блокнота Jupyter",
+    "configureDescription": "Введите URL блокнота Jupyter, чтобы встроить его в этот слайд.",
+    "projectNameLabel": "Название проекта (необязательно)",
+    "projectNamePlaceholder": "Мой проект Jupyter",
+    "notebookUrlLabel": "URL блокнота *",
+    "previewNotebook": "Предпросмотр блокнота",
+    "notConfiguredTitle": "Блокнот не настроен",
+    "notConfiguredDescription": "Для этого слайда ещё не задан URL блокнота.",
+    "configureNotebook": "Настроить блокнот",
+    "defaultProjectName": "Блокнот Jupyter",
+    "notebookLabel": "Блокнот",
+    "open": "Открыть",
+    "edit": "Изменить"
+}

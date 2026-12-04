@@ -1,0 +1,35 @@
+{
+    "tabs": {
+        "selectBatch": "Выбрать группу",
+        "selectIndividually": "Выбрать по отдельности"
+    },
+    "search": {
+        "placeholder": "Поиск курсов или групп…",
+        "clearAriaLabel": "Очистить поиск"
+    },
+    "emptyStates": {
+        "selectSessionFirst": "Выберите сессию выше, чтобы выбрать участников.",
+        "noSearchMatches": "Нет курсов или групп по вашему запросу.",
+        "noCoursesAvailable": "Для этой сессии нет доступных курсов."
+    },
+    "actions": {
+        "clear": "Очистить",
+        "selectAllInSession": "Выбрать всё в этой сессии"
+    },
+    "summary": {
+        "selectedOfTotalBatches": "Групп: {{selected}} из {{total}}",
+        "courseCount_one": "{{count}} курс",
+        "courseCount_few": "{{count}} курса",
+        "courseCount_many": "{{count}} курсов",
+        "courseCount_other": "{{count}} курса",
+        "withSelections_one": "{{count}} с выбором",
+        "withSelections_few": "{{count}} с выбором",
+        "withSelections_many": "{{count}} с выбором",
+        "withSelections_other": "{{count}} с выбором",
+        "batchCount_one": "{{count}} группа",
+        "batchCount_few": "{{count}} группы",
+        "batchCount_many": "{{count}} групп",
+        "batchCount_other": "{{count}} группы",
+        "footerSelected": "Выбрано: {{batchPart}} в {{coursePart}}"
+    }
+}

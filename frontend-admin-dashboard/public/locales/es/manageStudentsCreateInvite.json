@@ -1,0 +1,27 @@
+{
+    "trigger": {
+        "createLink": "Crear enlace de {{term}}"
+    },
+    "dialog": {
+        "title": "Seleccionar curso y lotes"
+    },
+    "courseSelect": {
+        "label": "Seleccionar {{term}}",
+        "placeholder": "Elige un curso"
+    },
+    "addBatch": {
+        "heading": "Añadir lote",
+        "sessionPlaceholder": "Seleccionar sesión",
+        "levelPlaceholder": "Seleccionar nivel",
+        "button": "Añadir lote"
+    },
+    "selectedBatches": {
+        "heading": "Lotes seleccionados",
+        "parentHint": "(Selecciona el lote principal: sus detalles se usarán como detalles del enlace de invitación)",
+        "parentBadge": "Lote principal"
+    },
+    "actions": {
+        "cancel": "Cancelar",
+        "continue": "Continuar"
+    }
+}

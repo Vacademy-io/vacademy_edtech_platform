@@ -1,0 +1,29 @@
+{
+    "dialog": {
+        "title": "Жолдама бағдарламасын таңдау",
+        "description": "Осы курс үшін жолдама бағдарламасын таңдаңыз"
+    },
+    "badge": {
+        "default": "Әдепкі"
+    },
+    "refereeBenefit": {
+        "label": "Шақырылғанның артықшылығы:",
+        "freeDays_one": "{{count}} тегін күн",
+        "freeDays_other": "{{count}} тегін күн",
+        "bonusContent": "Бонустық контент",
+        "genericOff": "{{value}} жеңілдік"
+    },
+    "referrerTiers": {
+        "label": "Шақырушы деңгейлері:"
+    },
+    "programSettings": {
+        "label": "Бағдарлама параметрлері:",
+        "vestingPeriod": "Күту мерзімі",
+        "combineOffers": "Ұсыныстарды біріктіру",
+        "yes": "Иә",
+        "no": "Жоқ"
+    },
+    "actions": {
+        "addNewReferral": "+ Жаңа жолдама бағдарламасын қосу"
+    }
+}

@@ -24,6 +24,8 @@ public class PublicProductOfferDTO {
     private java.util.List<ProductPlanDTO> plans;
     private Integer planValidityMonths;
     private java.math.BigDecimal extraCreditPriceInr;
+    /** One-time setup and support charge on the first payment, rupees before GST; null = none. */
+    private Integer setupFeeInr;
     /** The website builds its short-link redirects from these. They are public links anyway. */
     private java.util.List<ProductShortLinkDTO> shortLinks;
 }

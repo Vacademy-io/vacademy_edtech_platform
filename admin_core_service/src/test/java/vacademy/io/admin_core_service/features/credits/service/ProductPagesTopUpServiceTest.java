@@ -6,7 +6,25 @@ import vacademy.io.admin_core_service.features.product_config.dto.ProductPlanAcc
 
 import java.math.BigDecimal;
 
+import org.mockito.ArgumentCaptor;
+import vacademy.io.admin_core_service.features.credits.dto.CreditPackPurchaseResponseDTO;
+import vacademy.io.admin_core_service.features.platform_billing.coupon.OrderPricing;
+import vacademy.io.admin_core_service.features.platform_billing.coupon.PlatformCoupon;
+import vacademy.io.admin_core_service.features.platform_billing.coupon.PlatformCouponService;
+import vacademy.io.admin_core_service.features.platform_billing.coupon.ProductSetupFeeService;
+import java.util.List;
+import vacademy.io.admin_core_service.features.platform_billing.enums.PlatformPaymentItemKind;
+import vacademy.io.admin_core_service.features.product_config.service.ProductPlanAccessService;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 class ProductPagesTopUpServiceTest {
 
@@ -59,5 +77,86 @@ class ProductPagesTopUpServiceTest {
         // 501 pages at Rs 0.8214 = Rs 411.5214 -> 41,152 paise
         assertEquals(41_152L, ProductPagesTopUpService.baseAmountMinor(501, new BigDecimal("0.8214")));
         assertEquals("EVALEZY_PAGES", ProductPagesTopUpService.code("evalezy"));
+    }
+
+    @Test
+    void aPagePurchaseIsAProductPagesLineWithoutAPack() {
+        // A pack-less CREDIT_PACK line is refused by the database (ck_ppi_pack_required).
+        ProductPlanAccessService access = mock(ProductPlanAccessService.class);
+        CreditPackService packs = mock(CreditPackService.class);
+        when(access.access("inst")).thenReturn(evalezy(ProductPlanAccessDTO.STATUS_TRIAL).build());
+        PlatformCouponService coupons = mock(PlatformCouponService.class);
+        ProductSetupFeeService setup = mock(ProductSetupFeeService.class);
+        when(coupons.price(any(), any(), any(), any(), any())).thenAnswer(inv -> OrderPricing.price(
+                inv.getArgument(3), null, false, "evalezy", null, 0, false, java.time.Instant.now()));
+        when(packs.createCustomOrder(any(), any(), any(), any(), any(), anyList()))
+                .thenReturn(CreditPackPurchaseResponseDTO.builder().platformPaymentId("pp-1").build());
+        new ProductPagesTopUpService(access, packs, coupons, setup).purchase("inst", 500, null, null, null, "27");
+        List<CreditPackService.PricedLine> lines = captureLines(packs);
+        assertEquals(1, lines.size());
+        assertEquals(50_000L, lines.get(0).baseAmountMinor());
+        assertEquals(PlatformPaymentItemKind.PRODUCT_PAGES, lines.get(0).line().kindOrDefault());
+        assertNull(lines.get(0).line().packId());
+        assertEquals(new BigDecimal(500), lines.get(0).line().credits());
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<CreditPackService.PricedLine> captureLines(CreditPackService packs) {
+        ArgumentCaptor<List<CreditPackService.PricedLine>> c = ArgumentCaptor.forClass(List.class);
+        verify(packs).createCustomOrder(eq("inst"), any(), any(), any(), any(), c.capture());
+        return c.getValue();
+    }
+
+    private static PlatformCoupon couponFor(boolean pages, boolean setup) {
+        java.time.Instant now = java.time.Instant.now();
+        return new PlatformCoupon("c1", "WELCOME", null, null, "PERCENT", new BigDecimal("100"), false, pages, setup,
+                null, null, null, true, now.minusSeconds(3600), now.plusSeconds(3600), true);
+    }
+
+    @Test
+    void aFirstPaymentCarriesTheSetupChargeAsItsOwnLine() {
+        ProductPlanAccessService access = mock(ProductPlanAccessService.class);
+        CreditPackService packs = mock(CreditPackService.class);
+        PlatformCouponService coupons = mock(PlatformCouponService.class);
+        ProductSetupFeeService setup = mock(ProductSetupFeeService.class);
+        when(access.access("inst")).thenReturn(evalezy(ProductPlanAccessDTO.STATUS_TRIAL).build());
+        when(setup.dueMinor("inst")).thenReturn(500_000L);
+        // a coupon that waives the setup charge
+        when(coupons.price(any(), any(), any(), any(), any())).thenAnswer(inv -> {
+            boolean code = "WELCOME".equalsIgnoreCase(inv.getArgument(4));
+            return OrderPricing.price(inv.getArgument(3), code ? couponFor(false, true) : null, code, "evalezy", null,
+                    0, false, java.time.Instant.now());
+        });
+        when(packs.createCustomOrder(any(), any(), any(), any(), any(), anyList()))
+                .thenReturn(CreditPackPurchaseResponseDTO.builder().platformPaymentId("pp-1").build());
+        ProductPagesTopUpService svc = new ProductPagesTopUpService(access, packs, coupons, setup);
+
+        svc.purchase("inst", 500, null, null, null, null, "27");
+        List<CreditPackService.PricedLine> lines = captureLines(packs);
+        assertEquals(2, lines.size());
+        assertEquals(PlatformPaymentItemKind.SETUP_FEE, lines.get(1).line().kindOrDefault());
+        assertEquals(500_000L, lines.get(1).baseAmountMinor());
+        assertEquals(BigDecimal.ZERO, lines.get(1).line().credits());
+
+        // with the waiver the setup line is left off and the use is recorded on the payment
+        org.mockito.Mockito.clearInvocations(packs);
+        svc.purchase("inst", 500, "welcome", null, null, null, "27");
+        assertEquals(1, captureLines(packs).size());
+        verify(coupons).recordPending(org.mockito.ArgumentMatchers.argThat(r -> r != null && r.coupon() != null), eq("inst"), eq("pp-1"), eq(null));
+    }
+
+    @Test
+    void aCodeThatDoesNotApplyStopsThePurchase() {
+        ProductPlanAccessService access = mock(ProductPlanAccessService.class);
+        CreditPackService packs = mock(CreditPackService.class);
+        PlatformCouponService coupons = mock(PlatformCouponService.class);
+        when(access.access("inst")).thenReturn(evalezy(ProductPlanAccessDTO.STATUS_TRIAL).build());
+        when(coupons.price(any(), any(), any(), any(), any())).thenAnswer(inv -> OrderPricing.price(
+                inv.getArgument(3), null, true, "evalezy", null, 0, false, java.time.Instant.now()));
+        ProductPagesTopUpService svc = new ProductPagesTopUpService(access, packs, coupons,
+                mock(ProductSetupFeeService.class));
+        org.junit.jupiter.api.Assertions.assertThrows(vacademy.io.common.exceptions.VacademyException.class,
+                () -> svc.purchase("inst", 500, "NOPE", null, null, null, "27"));
+        org.mockito.Mockito.verifyNoInteractions(packs);
     }
 }

@@ -1,0 +1,16 @@
+{
+    "columns": {
+        "doubt": "Вопрос",
+        "status": "Статус",
+        "category": "Категория",
+        "format": "Формат",
+        "assignedTo": "Назначено",
+        "raised": "Задан",
+        "resolved": "Решён",
+        "actions": "Действия"
+    },
+    "learner": {
+        "unknown": "Неизвестный",
+        "guest": "Гость"
+    }
+}

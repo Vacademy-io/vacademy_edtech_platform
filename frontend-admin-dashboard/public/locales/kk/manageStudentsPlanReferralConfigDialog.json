@@ -1,0 +1,53 @@
+{
+    "dialog": {
+        "titleSelectPlan": "Төлем жоспарын таңдау",
+        "titleConfigureReferral": "{{planName}} үшін жолдаманы баптау",
+        "descriptionSelectPlan": "Жолдама параметрлерін қай төлем жоспары үшін баптайтыныңызды таңдаңыз",
+        "descriptionSelectReferral": "Осы төлем жоспары үшін жолдама бағдарламасын таңдаңыз"
+    },
+    "planList": {
+        "empty": "Төлем жоспарлары жоқ",
+        "noReferralConfigured": "Жолдама бапталмаған"
+    },
+    "currentReferral": {
+        "configuredLabel": "Қазір бапталған: {{name}}",
+        "changeHint": "Өзгерту үшін төменнен басқа жолдаманы басыңыз немесе ағымдағысын алып тастаңыз",
+        "remove": "Алып тастау"
+    },
+    "referralList": {
+        "empty": "Жолдама бағдарламалары жоқ",
+        "currentBadge": "Ағымдағы"
+    },
+    "refereeBenefit": {
+        "label": "Шақырылған адам алады:",
+        "freeDays_one": "{{count}} тегін күн",
+        "freeDays_other": "{{count}} тегін күн",
+        "bonusContentDefaultTitle": "Бонустық контент",
+        "contentTypePrefix": "Түрі:",
+        "contentTypeLink": "Сыртқы сілтеме",
+        "contentTypeFile": "Жүктелген файл",
+        "templatePrefix": "Үлгі:",
+        "discountPercentage": "{{value}}% жеңілдік",
+        "discountFixed": "₹{{value}} жеңілдік",
+        "pointsSystemTitle": "Ұпай жүйесі",
+        "pointsPerReferral_one": "әр жолдамаға {{count}} ұпай",
+        "pointsPerReferral_other": "әр жолдамаға {{count}} ұпай",
+        "genericOff": "{{value}} жеңілдік"
+    },
+    "referrerBenefit": {
+        "label": "Шақырушы алады:",
+        "refCount_one": "{{count}} жолдама",
+        "refCount_other": "{{count}} жолдама",
+        "typePoints": "Ұпайлар",
+        "typeContent": "Контент",
+        "typeReward": "Сыйақы",
+        "noRewards": "Сыйақы жоқ",
+        "moreCount": "тағы +{{count}}"
+    },
+    "vesting": {
+        "label": "{{count}} күн күту мерзімі"
+    },
+    "actions": {
+        "addNewReferral": "+ Жаңа жолдама бағдарламасын қосу"
+    }
+}

@@ -75,12 +75,40 @@ def build_ambience_mixer(settings):
         logger.warning("ambience: soundfile mixer unavailable (%s) — no room tone", e)
         return None
     volume = max(0.0, min(1.0, float(settings.ambience_volume)))
-    return SoundfileMixer(
+    mixer = SoundfileMixer(
         sound_files={AMBIENCE_SOUND: str(AMBIENCE_FILE)},
         default_sound=AMBIENCE_SOUND,
         volume=volume,
         loop=True,
     )
+    _start_at_random_point(mixer)
+    return mixer
+
+
+def ambience_samples(path: Path = AMBIENCE_FILE) -> int:
+    """Length of the room-tone file in samples (header only), 0 if unreadable."""
+    import wave
+    try:
+        with wave.open(str(path), "rb") as w:
+            return int(w.getnframes())
+    except Exception:
+        return 0
+
+
+def _start_at_random_point(mixer) -> None:
+    """Begin this call somewhere random in the recording.
+
+    The bed is one 78 s recording, and every call used to start it at second
+    zero — so every caller heard the same voices and clatter at the same moment
+    of the call, and the listening review of 2026-12-03 heard it as "background
+    loop noticeable" (5 of 24 calls). A random start per call means no two calls
+    share a background. pipecat's SoundfileMixer reads ``_sound_pos`` on every
+    chunk and wraps it to 0 at the end, and ``start()`` does not reset it, so
+    setting it here is all it takes; if a future pipecat renames it, the
+    attribute is simply ignored and the bed starts at zero as before."""
+    n = ambience_samples()
+    if n > 0 and hasattr(mixer, "_sound_pos"):
+        mixer._sound_pos = random.randrange(0, n)
 
 
 class AmbienceDucker(FrameProcessor):

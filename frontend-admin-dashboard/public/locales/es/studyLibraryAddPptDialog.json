@@ -1,0 +1,38 @@
+{
+    "toast": {
+        "reorderFailed": "Diapositiva creada, pero no se pudo reordenar",
+        "fileSelected": "Archivo PPT seleccionado correctamente",
+        "selectFileFirst": "Selecciona un archivo primero",
+        "uploadSuccess": "¡PPT subido correctamente!",
+        "uploadedAsPdf": "Subido como PDF. No se pudieron conservar las animaciones de esta presentación."
+    },
+    "errors": {
+        "onlyPptOrPptx": "Sube solo archivos PPT o PPTX",
+        "uploadFailed": "No se pudo subir la presentación para convertirla.",
+        "resolveUrlFailed": "No se pudo obtener la URL de la presentación subida.",
+        "conversionDidNotStart": "La conversión no se inició.",
+        "lostContact": "Se perdió el contacto con el servicio de conversión.",
+        "serviceNotResponding": "El servicio de conversión no responde.",
+        "conversionFailed": "Falló la conversión de la presentación.",
+        "conversionTimedOut": "La conversión de la presentación agotó el tiempo de espera.",
+        "uploadConvertedPdfFailed": "No se pudo subir el PDF convertido.",
+        "uploadFailedRetry": "Falló la subida. Inténtalo de nuevo."
+    },
+    "status": {
+        "uploadingPresentation": "Subiendo presentación…",
+        "convertingAnimated": "Convirtiendo (se conservan las animaciones)…",
+        "creatingSlide": "Creando diapositiva…",
+        "convertingToPdf": "Convirtiendo PPT a PDF…",
+        "analyzingPdfPages": "Analizando páginas del PDF…",
+        "uploadingConvertedPdf": "Subiendo PDF convertido…",
+        "fallingBackToPdf": "Recurriendo a PDF…",
+        "processing": "Procesando..."
+    },
+    "dropzone": {
+        "title": "Suelta tu archivo PPT aquí o haz clic para explorar",
+        "subtitle": "Admite archivos .ppt y .pptx (hasta 20 MB)"
+    },
+    "actions": {
+        "uploadPpt": "Subir PPT"
+    }
+}
