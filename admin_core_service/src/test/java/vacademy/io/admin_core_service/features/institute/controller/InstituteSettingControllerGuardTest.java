@@ -10,6 +10,7 @@ import vacademy.io.admin_core_service.features.institute.dto.settings.custom_fie
 import vacademy.io.admin_core_service.features.institute.dto.settings.naming.NameSettingRequest;
 import vacademy.io.admin_core_service.features.institute.manager.InstituteSettingManager;
 import vacademy.io.admin_core_service.features.institute.service.setting.InstituteSettingAccessGuard;
+import vacademy.io.admin_core_service.features.institute.service.setting.PlatformOwnedSettingFields;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.exceptions.ForbiddenException;
 
@@ -18,6 +19,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
@@ -28,12 +31,14 @@ class InstituteSettingControllerGuardTest {
 
     private final InstituteSettingManager manager = mock(InstituteSettingManager.class);
     private final InstituteSettingAccessGuard guard = mock(InstituteSettingAccessGuard.class);
+    private final PlatformOwnedSettingFields platformOwned = mock(PlatformOwnedSettingFields.class);
     private final CustomUserDetails caller = new CustomUserDetails();
     private final InstituteSettingController controller = new InstituteSettingController();
 
     InstituteSettingControllerGuardTest() {
         ReflectionTestUtils.setField(controller, "instituteSettingManager", manager);
         ReflectionTestUtils.setField(controller, "instituteSettingAccessGuard", guard);
+        ReflectionTestUtils.setField(controller, "platformOwnedSettingFields", platformOwned);
     }
 
     private static ForbiddenException denied() {
@@ -64,6 +69,19 @@ class InstituteSettingControllerGuardTest {
         controller.saveSetting(caller, INSTITUTE, "COURSE_SETTING", body);
         verify(guard).requireCanWrite(caller, INSTITUTE, "COURSE_SETTING");
         verify(manager).saveGenericSetting(eq(caller), eq(INSTITUTE), eq("COURSE_SETTING"), any());
+    }
+
+    @Test
+    void tenantSavesKeepPlatformOwnedFieldsButSuperAdminSavesDoNot() {
+        GenericSettingRequest body = new GenericSettingRequest();
+        controller.saveSetting(caller, INSTITUTE, "AI_CALLING_SETTING", body);
+        verify(platformOwned).keepStoredValues(INSTITUTE, "AI_CALLING_SETTING", body);
+
+        PlatformOwnedSettingFields untouched = mock(PlatformOwnedSettingFields.class);
+        ReflectionTestUtils.setField(controller, "platformOwnedSettingFields", untouched);
+        when(guard.isSuperAdmin(caller)).thenReturn(true);
+        controller.saveSetting(caller, INSTITUTE, "AI_CALLING_SETTING", body);
+        verify(untouched, never()).keepStoredValues(any(), any(), any());
     }
 
     @Test
