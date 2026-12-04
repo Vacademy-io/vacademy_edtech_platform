@@ -1444,6 +1444,10 @@ export default function AdminDisplaySettings({ onDirtyChange }: RoleDisplayPanel
                     onChange={(next) =>
                         updateSettings((prev) => ({ ...prev, liveClassActions: next }))
                     }
+                    scheduling={settings.liveClassScheduling}
+                    onSchedulingChange={(next) =>
+                        updateSettings((prev) => ({ ...prev, liveClassScheduling: next }))
+                    }
                     defaultAllowDeletePastSessions={true}
                 />
             )}

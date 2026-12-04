@@ -5,6 +5,7 @@ import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { BASE_URL } from '@/constants/urls';
 import { getPublicUrl } from '@/services/upload_file';
 import { useLiveSessionSettings } from '@/hooks/useLiveSessionSettings';
+import { useLiveClassActionVisibility } from '@/lib/display-settings/live-class-actions';
 import { getSessionBySessionId, getLiveSessionReport, getScheduleRecordings, syncRecordingsFromBbb, syncRecordingsToS3, syncGoogleRecordings, processRecording, getTranscriptionStatus, getZoomProvisionStatus, provisionZoomNow, type ZoomProvisionStatus } from '../-services/utils';
 import type { SessionBySessionIdResponse, LiveSessionReport, MeetingRecording, RecordingTranscriptionStatus, TranscriptStatus, AssessmentArtifact } from '../-services/utils';
 import { CreateAssessmentFromRecordingModal } from '../-components/CreateAssessmentFromRecordingModal';
@@ -142,6 +143,7 @@ function ViewLiveSession() {
     // Institute-level "LMS Connection" toggles gate the recording→course and
     // class-materials entry points on this page.
     const { settings: instituteLiveSessionSettings } = useLiveSessionSettings();
+    const { canEditSessions } = useLiveClassActionVisibility();
     const [sessionData, setSessionData] = useState<SessionBySessionIdResponse | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -1005,10 +1007,16 @@ function ViewLiveSession() {
                             )}
                         </div>
                     </div>
-                    <MyButton onClick={handleEditSession} className="shrink-0 shadow-sm" scale="medium">
-                        <Edit className="mr-2 size-4" />
-                        Edit Session
-                    </MyButton>
+                    {canEditSessions && (
+                        <MyButton
+                            onClick={handleEditSession}
+                            className="shrink-0 shadow-sm"
+                            scale="medium"
+                        >
+                            <Edit className="mr-2 size-4" />
+                            Edit Session
+                        </MyButton>
+                    )}
                 </div>
 
                 <div className="flex flex-col gap-6 lg:flex-row">
@@ -2114,14 +2122,16 @@ function ViewLiveSession() {
                                     <CardTitle className="flex min-w-0 items-center gap-2 text-base font-semibold">
                                         <span className="truncate">Session Settings</span>
                                     </CardTitle>
-                                    <button
-                                        type="button"
-                                        onClick={handleEditSession}
-                                        className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-primary-200 bg-primary-50 px-2.5 py-1 text-xs font-medium text-primary-600 transition-colors hover:bg-primary-100"
-                                    >
-                                        <Edit className="size-3" />
-                                        Edit
-                                    </button>
+                                    {canEditSessions && (
+                                        <button
+                                            type="button"
+                                            onClick={handleEditSession}
+                                            className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-primary-200 bg-primary-50 px-2.5 py-1 text-xs font-medium text-primary-600 transition-colors hover:bg-primary-100"
+                                        >
+                                            <Edit className="size-3" />
+                                            Edit
+                                        </button>
+                                    )}
                                 </div>
                             </CardHeader>
                             <Separator />
@@ -2164,14 +2174,16 @@ function ViewLiveSession() {
                                         <CardTitle className="flex min-w-0 items-center gap-2 text-base font-semibold">
                                             <span className="truncate">Notifications</span>
                                         </CardTitle>
-                                        <button
-                                            type="button"
-                                            onClick={handleEditSession}
-                                            className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-primary-200 bg-primary-50 px-2.5 py-1 text-xs font-medium text-primary-600 transition-colors hover:bg-primary-100"
-                                        >
-                                            <Edit className="size-3" />
-                                            Edit
-                                        </button>
+                                        {canEditSessions && (
+                                            <button
+                                                type="button"
+                                                onClick={handleEditSession}
+                                                className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-primary-200 bg-primary-50 px-2.5 py-1 text-xs font-medium text-primary-600 transition-colors hover:bg-primary-100"
+                                            >
+                                                <Edit className="size-3" />
+                                                Edit
+                                            </button>
+                                        )}
                                     </div>
                                 </CardHeader>
                                 <Separator />

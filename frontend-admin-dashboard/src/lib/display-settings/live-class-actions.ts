@@ -11,12 +11,15 @@ import { ADMIN_DISPLAY_SETTINGS_KEY, type LiveClassActionSettings } from '@/type
  * Per-role gating for actions on the live-class list
  * (Display Settings → Live Class Actions).
  *
- * Unlike the assessment actions, these default by ROLE: on for admin, off for
- * teachers and custom roles. A cold cache or an absent flag resolves to that
- * role default, so a teacher never sees the button flash in before settings load.
+ * Deleting PAST classes defaults by ROLE: on for admin, off for teachers and
+ * custom roles; a cold cache or an absent flag resolves to that role default, so
+ * a teacher never sees the button flash in before settings load. Editing and
+ * deleting the other classes is allowed unless a role has it switched off.
  */
 export interface LiveClassActionVisibility {
     canDeletePastSessions: boolean;
+    canEditSessions: boolean;
+    canDeleteSessions: boolean;
 }
 
 export const resolveLiveClassActions = (
@@ -25,6 +28,8 @@ export const resolveLiveClassActions = (
 ): LiveClassActionVisibility => ({
     canDeletePastSessions:
         settings?.allowDeletePastSessions ?? roleKey === ADMIN_DISPLAY_SETTINGS_KEY,
+    canEditSessions: settings?.allowEditSessions ?? true,
+    canDeleteSessions: settings?.allowDeleteSessions ?? true,
 });
 
 const readFromCache = (): LiveClassActionVisibility => {

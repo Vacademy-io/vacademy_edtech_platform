@@ -56,12 +56,18 @@ describe('resolveLiveClassActions', () => {
     it('falls back to the role default when settings are missing', () => {
         expect(resolveLiveClassActions(undefined, ADMIN_DISPLAY_SETTINGS_KEY)).toEqual({
             canDeletePastSessions: true,
+            canEditSessions: true,
+            canDeleteSessions: true,
         });
         expect(resolveLiveClassActions(undefined, TEACHER_DISPLAY_SETTINGS_KEY)).toEqual({
             canDeletePastSessions: false,
+            canEditSessions: true,
+            canDeleteSessions: true,
         });
         expect(resolveLiveClassActions(undefined, CUSTOM_KEY)).toEqual({
             canDeletePastSessions: false,
+            canEditSessions: true,
+            canDeleteSessions: true,
         });
     });
 
@@ -74,5 +80,25 @@ describe('resolveLiveClassActions', () => {
             resolveLiveClassActions({ allowDeletePastSessions: true }, CUSTOM_KEY)
                 .canDeletePastSessions
         ).toBe(true);
+    });
+});
+
+describe('edit and delete of classes that are not past', () => {
+    it('stays allowed for every role until switched off, also for blobs saved before', () => {
+        for (const role of [ADMIN_DISPLAY_SETTINGS_KEY, TEACHER_DISPLAY_SETTINGS_KEY, CUSTOM_KEY]) {
+            const merged = mergeDisplayWithDefaults(savedBeforeTheFlag(), role as never);
+            expect(merged.liveClassActions?.allowEditSessions).toBe(true);
+            expect(merged.liveClassActions?.allowDeleteSessions).toBe(true);
+        }
+    });
+
+    it('keeps a saved "off" through the merge and the resolver', () => {
+        const merged = mergeDisplayWithDefaults(
+            { liveClassActions: { allowEditSessions: false, allowDeleteSessions: false } },
+            TEACHER_DISPLAY_SETTINGS_KEY as never
+        );
+        expect(
+            resolveLiveClassActions(merged.liveClassActions, TEACHER_DISPLAY_SETTINGS_KEY)
+        ).toMatchObject({ canEditSessions: false, canDeleteSessions: false });
     });
 });

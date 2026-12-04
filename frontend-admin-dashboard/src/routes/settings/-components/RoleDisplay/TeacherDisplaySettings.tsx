@@ -1453,6 +1453,10 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                     onChange={(next) =>
                         updateSettings((prev) => ({ ...prev, liveClassActions: next }))
                     }
+                    scheduling={settings.liveClassScheduling}
+                    onSchedulingChange={(next) =>
+                        updateSettings((prev) => ({ ...prev, liveClassScheduling: next }))
+                    }
                     defaultAllowDeletePastSessions={false}
                 />
             )}
