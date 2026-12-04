@@ -141,8 +141,10 @@ public class PlivoCallbackController {
         String token = resolved == null ? null : resolved.getWebhookToken();
 
         // Multi-level IVR: the dialled number's own menu first (managed per number
-        // on the Numbers card), else the DID-specific / default menu.
+        // on the Numbers card), else the DID-specific / default menu. Read the menu
+        // off the ROUTED institute's row: a shared number has one row per institute.
         String preferredMenuId = numberRepo.findEnabledByPhoneNumber(to.trim()).stream()
+                .filter(n -> instituteId.equals(n.getInstituteId()))
                 .findFirst().map(TelephonyProviderNumber::getInboundIvrMenuId).orElse(null);
         IvrMenu menu = ivrMenuService.resolveMenu(instituteId, to, preferredMenuId).orElse(null);
         if (menu != null && menu.getRootNodeId() != null) {

@@ -116,6 +116,8 @@ export interface TelephonyProviderNumber {
     /** Body/message of the most recent attach failure. */
     flowAttachError?: string | null;
     flowAttachedAt?: string | null;
+    /** Response-only: the same number is also enabled in another institute. */
+    sharedWithOtherInstitutes?: boolean | null;
 }
 
 /** One row from Exotel's GET /v2_beta/.../IncomingPhoneNumbers. */

@@ -15,6 +15,7 @@ import vacademy.io.admin_core_service.features.telephony.core.TelephonyConfigCac
 import vacademy.io.admin_core_service.features.telephony.core.TelephonyJson;
 import vacademy.io.admin_core_service.features.telephony.core.TelephonyProviderRegistry;
 import vacademy.io.admin_core_service.features.telephony.enums.ConfigRole;
+import vacademy.io.admin_core_service.features.telephony.enums.ProviderCapability;
 import vacademy.io.admin_core_service.features.telephony.enums.SelectorStrategy;
 import vacademy.io.admin_core_service.features.telephony.persistence.entity.InstituteTelephonyConfig;
 import vacademy.io.admin_core_service.features.telephony.persistence.repository.InstituteTelephonyConfigRepository;
@@ -113,6 +114,19 @@ public class TelephonyConfigController {
         // row's creds across both stores (which would break ExotelHttpClient's reads).
         boolean genericStore = descriptor.map(TelephonyProviderDescriptor::usesGenericCredentialStore).orElse(true);
 
+        // Inbound routing settings only take effect on providers that call our routing
+        // URL while the phone rings (SYNC_INBOUND_APPLET). Reject a non-blank value for
+        // any other provider instead of silently storing a setting that never runs.
+        // Blank is still allowed so a stale value can be cleared after a provider switch.
+        boolean supportsInbound = descriptor
+                .map(d -> d.capabilities().contains(ProviderCapability.SYNC_INBOUND_APPLET))
+                .orElse(false);
+        if (!supportsInbound && (hasText(body.getInboundVoicemailNumber()) || hasText(body.getFlowSid()))) {
+            String name = descriptor.map(TelephonyProviderDescriptor::displayName).orElse(providerType);
+            throw new VacademyException(name + " does not support inbound call routing in Vacademy. "
+                    + "Set up who answers incoming calls in your provider's own portal.");
+        }
+
         if (isCreate) {
             if (genericStore && descriptor.isPresent()) {
                 validateAgainstSchema(descriptor.get(), body);
@@ -191,6 +205,10 @@ public class TelephonyConfigController {
         TelephonyConfigViewDTO dto = TelephonyConfigViewDTO.from(saved);
         dto.setWebhookCallbackBase(webhookCallbackBase);
         return ResponseEntity.ok(dto);
+    }
+
+    private static boolean hasText(String s) {
+        return s != null && !s.isBlank();
     }
 
     private static void requireNonBlank(String s, String msg) {

@@ -85,8 +85,14 @@ export function TelephonyNumbersCard() {
 
     const createMutation = useMutation({
         mutationFn: createTelephonyNumber,
-        onSuccess: () => {
-            toast.success('Number added');
+        onSuccess: (data) => {
+            if (data?.sharedWithOtherInstitutes) {
+                toast.warning(
+                    'Number added. It is also set up in another institute: inbound calls go to whichever institute last called the lead.'
+                );
+            } else {
+                toast.success('Number added');
+            }
             setNewNumber('');
             setNewSid('');
             setNewLabel('');
@@ -402,6 +408,14 @@ function NumberRow({
                         title="This number is currently picked first by the routing strategy when no other rule applies. Counsellors see it pre-selected in the Call picker."
                     >
                         <Star weight="fill" className="size-3" /> Recommended
+                    </span>
+                )}
+                {item.sharedWithOtherInstitutes && (
+                    <span
+                        className="inline-flex items-center rounded-full bg-info-50 px-1.5 py-0.5 text-caption font-medium text-info-700"
+                        title="This number is also set up in another institute. An inbound call goes to whichever institute last called that lead. A caller neither has called goes to the institute with the lower preference number."
+                    >
+                        Shared
                     </span>
                 )}
             </div>

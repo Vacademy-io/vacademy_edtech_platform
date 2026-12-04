@@ -17,6 +17,7 @@ import { TelephonyConfigCard } from './telephony-config-card';
 import { TelephonyCounsellorMapCard } from './telephony-counsellor-map-card';
 import { TelephonyNumbersCard } from './telephony-numbers-card';
 import { InboundSetupGuideCard } from './inbound-setup-guide-card';
+import { InboundCallsCard } from './inbound-calls-card';
 import { TelephonyCreditsCard } from './telephony-credits-card';
 import { IvrBuilderCard } from './ivr-builder-card';
 import { VacademyVoiceConfigCard } from './vacademy-voice-config-card';
@@ -44,6 +45,8 @@ interface TelephonyTab {
  * other tab is gated by the ACTIVE provider's capability flags so each vendor
  * only sees what applies to it, instead of a one-size-fits-all stack:
  *
+ *   • Inbound calls: always shown. Saving is refused on providers without
+ *     `SYNC_INBOUND_APPLET`.
  *   • Exotel — `BALANCE` → wallet, `SYNC_INBOUND_APPLET` → inbound-flow guide,
  *     `NUMBER_POOL` → the ExoPhone number fleet.
  *   • Airtel — no pool (`OUTBOUND_CALL` && !`NUMBER_POOL`) → the per-counsellor
@@ -145,14 +148,20 @@ export function TelephonyProviderCards() {
             content: <TelephonyCounsellorMapCard />,
         });
     }
-    if (showInboundApplet) {
-        tabs.push({
-            key: 'inbound',
-            label: 'Inbound setup',
-            icon: PhoneIncoming,
-            content: <InboundSetupGuideCard />,
-        });
-    }
+    // Inbound is NOT capability-gated: the tab always shows, and the card itself
+    // refuses to save on a provider that can't route inbound calls (e.g. Airtel IQ).
+    // The Exotel App-Bazaar walkthrough is only added where it applies.
+    tabs.push({
+        key: 'inbound',
+        label: 'Inbound calls',
+        icon: PhoneIncoming,
+        content: (
+            <>
+                <InboundCallsCard />
+                {showInboundApplet && <InboundSetupGuideCard />}
+            </>
+        ),
+    });
 
     // A provider switch can drop the open tab — fall back to Provider.
     const currentTab = tabs.some((tab) => tab.key === activeTab) ? activeTab : 'provider';
