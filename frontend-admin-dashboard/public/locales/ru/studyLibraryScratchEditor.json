@@ -1,0 +1,30 @@
+{
+    "heading": "Проект Scratch",
+    "tabs": {
+        "preview": "Предпросмотр",
+        "settings": "Настройки"
+    },
+    "form": {
+        "label": "ID проекта Scratch",
+        "placeholder": "Введите ID проекта Scratch (например, 123456789)",
+        "hint": "ID проекта можно найти в URL проекта Scratch: scratch.mit.edu/projects/[PROJECT_ID]"
+    },
+    "infoPanel": {
+        "title": "Как узнать ID проекта Scratch:",
+        "step1": "Откройте свой проект Scratch на scratch.mit.edu",
+        "step2": "Посмотрите на URL в адресной строке браузера",
+        "step3": "Скопируйте цифры после \"/projects/\" — это ID вашего проекта",
+        "step4": "Вставьте ID в поле выше"
+    },
+    "status": {
+        "ready": "Проект готов:",
+        "readyDetail": "ID проекта Scratch {{id}} — перейдите на вкладку «Предпросмотр», чтобы увидеть проект"
+    },
+    "preview": {
+        "iframeTitle": "Проект Scratch {{id}}",
+        "empty": {
+            "title": "Проект Scratch не настроен",
+            "subtitle": "Перейдите на вкладку «Настройки», чтобы ввести ID проекта Scratch"
+        }
+    }
+}

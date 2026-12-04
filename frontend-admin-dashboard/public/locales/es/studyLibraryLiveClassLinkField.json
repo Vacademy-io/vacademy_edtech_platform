@@ -1,0 +1,34 @@
+{
+    "urlInputPlaceholder": "Introduce la URL de la clase en vivo",
+    "defaultDayName": "este día",
+    "actions": {
+        "apply": "Aplicar",
+        "cancel": "Cancelar",
+        "confirmAndApply": "Confirmar y aplicar"
+    },
+    "dialog": {
+        "heading": "¿Dónde quieres aplicar este nuevo enlace?"
+    },
+    "options": {
+        "onlyThis": {
+            "title": "Solo esta sesión",
+            "description": "Aplicar el nuevo enlace solo a esta sesión",
+            "example": "Ejemplo: solo la sesión de este {{dayName}} tendrá el nuevo enlace"
+        },
+        "currentDayAllSessions": {
+            "title": "Todas las sesiones de este {{dayName}}",
+            "description": "Aplicar el nuevo enlace a todas las sesiones de este {{dayName}}",
+            "example": "Ejemplo: todas las sesiones de este {{dayName}} tendrán el nuevo enlace"
+        },
+        "allFuture": {
+            "title": "Todas las sesiones próximas",
+            "description": "Aplicar el nuevo enlace a hoy y a todas las sesiones futuras en este horario",
+            "example": "Ejemplo: todos los {{dayName}} próximos a la hora de esta sesión tendrán el nuevo enlace"
+        },
+        "allFutureAllSessions": {
+            "title": "Todas las sesiones de los próximos {{dayName}}",
+            "description": "Aplicar el nuevo enlace a todas las sesiones de todos los próximos {{dayName}}",
+            "example": "Ejemplo: todas las sesiones de cada {{dayName}} futuro tendrán el nuevo enlace"
+        }
+    }
+}

@@ -1,0 +1,80 @@
+{
+    "filters": {
+        "everyone": "Все",
+        "attempted": "Проходили",
+        "notAttempted": "Не проходили",
+        "passed": "Сдали",
+        "failed": "Не сдали"
+    },
+    "sorts": {
+        "highestScore": "Высший балл",
+        "lowestScore": "Низший балл",
+        "nameAz": "Имя (А–Я)",
+        "mostRecentAttempt": "Последние попытки",
+        "mostAttempts": "Больше всего попыток"
+    },
+    "csv": {
+        "name": "Имя",
+        "email": "Эл. почта",
+        "mobile": "Мобильный",
+        "status": "Статус",
+        "attempts": "Попытки",
+        "marksObtained": "Набранные баллы",
+        "totalMarks": "Всего баллов",
+        "scorePercent": "Результат, %",
+        "correct": "Верно",
+        "wrong": "Неверно",
+        "skipped": "Пропущено",
+        "unanswered": "Без ответа",
+        "timeSpentSeconds": "Затраченное время (с)",
+        "lastAttempt": "Последняя попытка"
+    },
+    "table": {
+        "learner": "Учащийся",
+        "status": "Статус",
+        "score": "Результат",
+        "responses": "Ответы",
+        "attempts": "Попытки",
+        "timeSpent": "Затраченное время",
+        "lastAttempt": "Последняя попытка"
+    },
+    "breakdown": {
+        "correct_one": "{{count}} верно",
+        "correct_few": "{{count}} верно",
+        "correct_many": "{{count}} верно",
+        "correct_other": "{{count}} верно",
+        "wrong_one": "{{count}} неверно",
+        "wrong_few": "{{count}} неверно",
+        "wrong_many": "{{count}} неверно",
+        "wrong_other": "{{count}} неверно",
+        "skipped_one": "{{count}} пропущено",
+        "skipped_few": "{{count}} пропущено",
+        "skipped_many": "{{count}} пропущено",
+        "skipped_other": "{{count}} пропущено",
+        "unanswered_one": "{{count}} без ответа",
+        "unanswered_few": "{{count}} без ответа",
+        "unanswered_many": "{{count}} без ответа",
+        "unanswered_other": "{{count}} без ответа"
+    },
+    "searchPlaceholder": "Поиск учащихся",
+    "filterLearnersAriaLabel": "Фильтр учащихся",
+    "actions": {
+        "exportCsv": "Экспорт CSV",
+        "clearFilters": "Сбросить фильтры"
+    },
+    "truncatedNotice": "В этой группе больше учащихся, чем отчёт возвращает за один раз: список ниже ограничен, поэтому итоги могут быть неполными.",
+    "empty": {
+        "noMatchTitle": "Нет учащихся, соответствующих фильтрам",
+        "noMatchSubtitle": "Попробуйте другой запрос или вернитесь к фильтру «Все»."
+    },
+    "toast": {
+        "nothingToExport": "С этими фильтрами нечего экспортировать.",
+        "exported_one": "Экспортирована {{count}} строка",
+        "exported_few": "Экспортировано {{count}} строки",
+        "exported_many": "Экспортировано {{count}} строк",
+        "exported_other": "Экспортировано {{count}} строки"
+    },
+    "footer": {
+        "summary": "Показано {{visible}} из {{total}} зачисленных учащихся · тест проходили {{percent}} группы."
+    }
+}

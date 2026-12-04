@@ -1,0 +1,63 @@
+{
+    "form": {
+        "studentRequired": "Оқушыны көрсету міндетті",
+        "startDateRequired": "Басталу күнін көрсету міндетті",
+        "endDateRequired": "Аяқталу күнін көрсету міндетті",
+        "dateRangeTooLong": "Басталу және аяқталу күндерінің айырмасы бір айдан аз болуы керек.",
+        "selectStudent": "Оқушыны таңдау",
+        "searchStudent": "Оқушыны іздеу...",
+        "noStudentsFound": "Оқушылар табылмады",
+        "errorsHeading": "Келесі қателерді түзетіңіз:",
+        "batchRequired": "Кемінде бір топты таңдаңыз",
+        "loadingStudents": "Жүктелуде…",
+        "learnerHint": "{{count}} қолжетімді",
+        "pickBatchFirst": "Алдымен {{batch}} таңдаңыз."
+    },
+    "actions": {
+        "generateReport": "Есеп жасау",
+        "exporting": "Экспортталуда…",
+        "exportPdf": "PDF экспорттау",
+        "exportCsv": "CSV экспорттау"
+    },
+    "toast": {
+        "exportSuccess": "Оқушы есебі экспортталды",
+        "exportFailed": "PDF экспорттау сәтсіз аяқталды",
+        "csvExportSuccess": "CSV экспортталды",
+        "csvExportFailed": "CSV экспорттау сәтсіз аяқталды",
+        "learnerNotInBatches": "Бұл оқушы таңдалған топтардың ешқайсысына тіркелмеген."
+    },
+    "report": {
+        "duration": "Ұзақтығы:",
+        "courseCompletedLabel": "{{term}} аяқталды",
+        "dailyTimeSpentAvg": "Күнделікті жұмсалған уақыт (орташа)",
+        "concentrationScoreAvg": "Зейін көрсеткіші (орташа)",
+        "dailyLearningPerformance": "Күнделікті оқу нәтижелері",
+        "trackDailyProgress": "Күнделікті үлгерім мен белсенділік үрдістерін бақылаңыз",
+        "activitySummary": "Белсенділік қорытындысы",
+        "learningTimeline": "Оқу хронологиясы",
+        "dateLabel": "Күні:",
+        "batchCount": "{{term}} · {{count}} таңдалды",
+        "batchLoadFailed": "{{name}} бойынша есепті жүктеу мүмкін болмады.",
+        "loadFailed": "Есепті жүктеу кезінде қате орын алды. Қайталап көріңіз."
+    },
+    "csv": {
+        "fileStem": "learner-timeline",
+        "summaryTitle": "Қорытынды",
+        "startDate": "Басталу күні",
+        "endDate": "Аяқталу күні",
+        "learnerCourseCompleted": "{{term}} аяқталды (%)",
+        "batchCourseCompleted": "{{batch}}: {{term}} аяқталды (%)",
+        "learnerDailyTimeMin": "Күнделікті жұмсалған орташа уақыт (мин)",
+        "batchDailyTimeMin": "{{batch}}: күнделікті жұмсалған орташа уақыт (мин)",
+        "learnerConcentration": "Зейін көрсеткіші (%)",
+        "batchConcentration": "{{batch}}: зейін көрсеткіші (%)",
+        "dailyTitle": "Күнделікті жұмсалған уақыт",
+        "date": "Күні",
+        "learnerTimeMin": "Жұмсалған уақыт (мин)",
+        "batchAvgTimeMin": "{{batch}}: жұмсалған орташа уақыт (мин)",
+        "slidesTitle": "Оқу хронологиясы",
+        "slide": "Оқу {{term}}",
+        "concentration": "Зейін көрсеткіші (%)",
+        "timeSpentMin": "Жұмсалған уақыт (мин)"
+    }
+}

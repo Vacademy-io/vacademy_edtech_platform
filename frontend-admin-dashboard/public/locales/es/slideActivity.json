@@ -1,0 +1,94 @@
+{
+    "status": {
+        "unsaved": "Cambios sin guardar. Usa Guardar borrador o Publicar arriba.",
+        "live": "Visible para los estudiantes.",
+        "unsync": "Los cambios guardados aún no están publicados. Publícalos para compartirlos.",
+        "draft": "Borrador. Los estudiantes no lo verán hasta que lo publiques."
+    },
+    "tabs": {
+        "setup": "Configuración",
+        "results": "Resultados",
+        "scores": "Puntuaciones"
+    },
+    "flashcards": {
+        "title": "Tarjetas de estudio",
+        "hint": "Los estudiantes voltean cada tarjeta y la marcan como Entendida o Aún aprendiendo. Las tarjetas que siguen aprendiendo vuelven a aparecer hasta que las dominen todas.",
+        "empty": "Añade al menos una tarjeta con anverso y reverso antes de publicar."
+    },
+    "poll": {
+        "title": "Encuesta",
+        "question": "Pregunta",
+        "questionPlaceholder": "¿Qué te gustaría preguntar a la clase?",
+        "options": "Opciones",
+        "optionLabel": "Opción {{n}}",
+        "optionPlaceholder": "Opción {{n}}",
+        "removeOption": "Eliminar la opción {{n}}",
+        "addOption": "Añadir una opción",
+        "optionsHint": "De 2 a 8 opciones. No hay respuesta correcta; los estudiantes ven cómo votó la clase.",
+        "results": "Los estudiantes ven los resultados",
+        "resultsOption": {
+            "AFTER_VOTE": "Después de votar",
+            "ALWAYS": "Siempre, incluso antes de votar",
+            "TEACHER_ONLY": "Nunca (solo tú los ves)"
+        },
+        "allowChange": "Los estudiantes pueden cambiar su voto",
+        "errors": {
+            "question": "Escribe la pregunta.",
+            "options": "Completa al menos 2 opciones.",
+            "duplicate": "Dos opciones dicen lo mismo."
+        }
+    },
+    "game": {
+        "title": "Juego",
+        "page": "Página del juego (HTML)",
+        "upload": "Subir .html",
+        "pagePlaceholder": "Pega aquí una página HTML completa o sube un archivo.",
+        "protocol": "Para guardar una puntuación, la página envía:",
+        "noScore": "Esta página nunca informa de un resultado, así que no se guardará ninguna puntuación. Los estudiantes aún pueden marcarla como completada.",
+        "tooBig": "Ese archivo supera los 2 MB. Usa una página más pequeña.",
+        "maxScore": "Puntuación máxima",
+        "maxScoreHint": "Las puntuaciones superiores se limitan a este valor. Déjalo vacío si la página informa de su propio máximo.",
+        "instructions": "Instrucciones para los estudiantes",
+        "instructionsPlaceholder": "Por ejemplo: Relaciona cada palabra con su significado antes de que se acabe el tiempo.",
+        "preview": "Vista previa"
+    },
+    "results": {
+        "loading": "Cargando…",
+        "error": "No se pudieron cargar los resultados.",
+        "publishFirst": "Publica la encuesta para recoger votos.",
+        "batch": "Lote",
+        "allBatches": "Todos los lotes",
+        "votes_one": "{{count}} voto",
+        "votes_many": "{{count}} votos",
+        "votes_other": "{{count}} votos",
+        "optionCount": "{{count}} · {{pct}}%",
+        "players_one": "{{count}} estudiante jugó",
+        "players_many": "{{count}} estudiantes jugaron",
+        "players_other": "{{count}} estudiantes jugaron",
+        "learner": "Estudiante",
+        "scoreOf": "{{score}} / {{max}}",
+        "attempts_one": "{{count}} intento",
+        "attempts_many": "{{count}} intentos",
+        "attempts_other": "{{count}} intentos"
+    },
+    "engagement": {
+        "button": "Contar como participación",
+        "buttonOn": "Participación · {{points}} pts",
+        "title": "Contar como participación",
+        "body": "Los estudiantes ganan puntos la primera vez que terminan esta diapositiva. No hay fecha límite: permanece en el curso para volver a ella.",
+        "points": "Puntos",
+        "pointsRange": "Los puntos deben estar entre 1 y {{max}}",
+        "hintHtml": "Los estudiantes la terminan con \"Marcar como completada\" (o cuando tu página informa de que ha terminado).",
+        "hintGame": "Terminar una partida la completa. La puntuación del juego se te muestra, pero no cambia los puntos.",
+        "hintPoll": "Votar la completa.",
+        "hintFlashcards": "Recorrer el mazo una vez la completa.",
+        "hintQuestion": "Enviar una respuesta la completa.",
+        "earned_one": "{{count}} estudiante ha ganado estos puntos",
+        "earned_many": "{{count}} estudiantes han ganado estos puntos",
+        "earned_other": "{{count}} estudiantes han ganado estos puntos",
+        "gamificationOff": "Los puntos están desactivados en tu instituto, así que nadie los gana todavía. Activa Ajustes → Insignias y recompensas.",
+        "toastOn": "Los estudiantes ahora ganan {{points}} puntos por terminar esta diapositiva",
+        "toastOff": "Esta diapositiva ya no otorga puntos",
+        "toastFailed": "No se pudo guardar. Inténtalo de nuevo."
+    }
+}

@@ -1,0 +1,30 @@
+{
+    "heading": "Scratch жобасы",
+    "tabs": {
+        "preview": "Алдын ала қарау",
+        "settings": "Параметрлер"
+    },
+    "form": {
+        "label": "Scratch жобасының ID-і",
+        "placeholder": "Scratch жобасының ID-ін енгізіңіз (мысалы, 123456789)",
+        "hint": "Жоба ID-ін Scratch жобасының URL мекенжайынан табуға болады: scratch.mit.edu/projects/[PROJECT_ID]"
+    },
+    "infoPanel": {
+        "title": "Scratch жобасының ID-ін қалай алуға болады:",
+        "step1": "Scratch жобаңызды scratch.mit.edu сайтында ашыңыз",
+        "step2": "Браузердің мекенжай жолағындағы URL-ге қараңыз",
+        "step3": "«/projects/» бөлігінен кейінгі сандарды көшіріңіз - бұл жобаңыздың ID-і",
+        "step4": "ID-ді жоғарыдағы өріске қойыңыз"
+    },
+    "status": {
+        "ready": "Жоба дайын:",
+        "readyDetail": "Scratch жобасының ID-і {{id}} - жобаны көру үшін «Алдын ала қарау» қойындысына ауысыңыз"
+    },
+    "preview": {
+        "iframeTitle": "Scratch жобасы {{id}}",
+        "empty": {
+            "title": "Scratch жобасы бапталмаған",
+            "subtitle": "Scratch жобасының ID-ін енгізу үшін «Параметрлер» қойындысына ауысыңыз"
+        }
+    }
+}

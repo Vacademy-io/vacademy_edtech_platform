@@ -1,0 +1,25 @@
+{
+    "header": {
+        "subtitle": "Тіркелу мәліметтері",
+        "close": "Жабу"
+    },
+    "states": {
+        "loadError": "Тіркелу мәліметтерін жүктеу сәтсіз аяқталды.",
+        "noParticipantSelected": "Тіркелу мәліметтерін көру үшін қатысушыны таңдаңыз."
+    },
+    "contact": {
+        "sectionTitle": "Байланыс ақпараты",
+        "email": "Email",
+        "mobileNumber": "Ұялы телефон нөмірі",
+        "registeredOn": "Тіркелген күні"
+    },
+    "formResponses": {
+        "sectionTitle": "Пішін жауаптары",
+        "fieldFallback": "Өріс",
+        "empty": "Қосымша пішін өрістері жіберілмеген."
+    },
+    "common": {
+        "notProvided": "Көрсетілмеген",
+        "participantFallback": "Қатысушы"
+    }
+}

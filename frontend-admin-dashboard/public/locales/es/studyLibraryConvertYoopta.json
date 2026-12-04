@@ -1,0 +1,10 @@
+{
+    "conversionFailed": "(la conversión falló — no se pudo analizar el documento)",
+    "formatting": {
+        "textColour": "color del texto",
+        "backgroundColour": "color de fondo / resaltado",
+        "textAlignment": "alineación del texto",
+        "customFontSizes": "tamaños de fuente personalizados",
+        "highlightUnderlineStrikethrough": "resaltado / subrayado / tachado"
+    }
+}

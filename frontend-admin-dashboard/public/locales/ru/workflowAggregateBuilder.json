@@ -1,0 +1,16 @@
+{
+    "aggTypes": {
+        "COUNT": "Количество",
+        "SUM": "Сумма",
+        "AVG": "Среднее",
+        "MIN": "Минимум",
+        "MAX": "Максимум"
+    },
+    "operationLabel": "Операция {{index}}",
+    "typeLabel": "Тип",
+    "saveAsLabel": "Сохранить как",
+    "saveAsPlaceholder": "напр. totalCount",
+    "fieldToLabel": "Поле для операции «{{operation}}»",
+    "fieldPlaceholder": "напр. score, amount",
+    "addOperation": "Добавить операцию"
+}

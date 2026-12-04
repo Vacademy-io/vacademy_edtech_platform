@@ -1,0 +1,27 @@
+{
+    "expandGuidesAndSupport": "Развернуть руководства и поддержку",
+    "minimize": "Свернуть",
+    "guides": "Руководства",
+    "training": "Обучение",
+    "webinars": "Вебинары",
+    "webinarLive": "В эфире",
+    "webinarLiveAria": "Вебинар идёт прямо сейчас. Откройте, чтобы присоединиться",
+    "webinarUpcomingAria": "Вебинар начнётся через {{time}}. Откройте, чтобы посмотреть подробности",
+    "countdownDays": "{{d}} д {{h}} ч",
+    "countdownHours": "{{h}} ч {{m}} мин",
+    "countdownMinutes": "{{m}} мин",
+    "assist": "Помощь",
+    "issues": "Проблемы",
+    "whatsNew": "Что нового",
+    "explore": "Обзор",
+    "adminApp": "Приложение администратора",
+    "tutorials": "Уроки",
+    "closeTutorials": "Закрыть уроки",
+    "noTutorialsForThisPage": "Для этой страницы пока нет уроков.",
+    "assistantFab": {
+        "label": "Открыть {{chatbotName}}",
+        "tooltip": "Спросить {{chatbotName}}",
+        "hint": "Спросите ассистента",
+        "dismissHint": "Скрыть подсказку"
+    }
+}

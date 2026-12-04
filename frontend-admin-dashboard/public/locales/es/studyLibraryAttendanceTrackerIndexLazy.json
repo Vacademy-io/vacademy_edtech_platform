@@ -1,0 +1,136 @@
+{
+    "pageTitle": "Asistencia a clases en vivo",
+    "pageDescription": "Haz seguimiento y gestiona la asistencia de los estudiantes a las clases en vivo",
+    "navHeading": "Control de asistencia",
+    "duration": {
+        "minutes": "{{count}} min",
+        "hoursOnly": "{{count}} h",
+        "hoursMinutes": "{{hours}} h {{minutes}} min"
+    },
+    "time": {
+        "am": "AM",
+        "pm": "PM"
+    },
+    "sessionColumns": {
+        "class": "Clase",
+        "date": "Fecha",
+        "time": "Hora",
+        "status": "Estado"
+    },
+    "status": {
+        "present": "Presente",
+        "absent": "Ausente"
+    },
+    "modal": {
+        "loadingAttendance": "Cargando asistencia…",
+        "classAttendanceTitle": "{{name}} - Asistencia a clases",
+        "attendanceLabel": "Asistencia",
+        "totalClasses": "Total de clases",
+        "noSessions": "No se encontraron sesiones para este estudiante",
+        "classCount_one": "{{count}} clase",
+        "classCount_many": "{{count}} clases",
+        "classCount_other": "{{count}} clases"
+    },
+    "exportButton": {
+        "exporting": "Exportando...",
+        "export": "Exportar CSV"
+    },
+    "filters": {
+        "searchLabel": "Buscar",
+        "searchPlaceholder": "Buscar estudiantes...",
+        "clearFilters": "Borrar filtros",
+        "allBatches": "Todos los lotes",
+        "selectLabel": "Seleccionar {{term}}"
+    },
+    "studentsCount": {
+        "loading": "Cargando estudiantes...",
+        "showing": "Mostrando",
+        "of": "de",
+        "students_one": "estudiante",
+        "students_many": "estudiantes",
+        "students_other": "estudiantes"
+    },
+    "errors": {
+        "title": "Error al cargar los datos de asistencia",
+        "description": "Intenta actualizar la página o ajustar los filtros"
+    },
+    "empty": {
+        "title": "No se encontraron estudiantes",
+        "description": "Intenta ajustar los criterios de búsqueda o filtro",
+        "clearAll": "Borrar todos los filtros"
+    },
+    "bulk": {
+        "selected": "Seleccionados",
+        "reset": "Restablecer",
+        "exportAccountDetails": "Exportar datos de cuenta",
+        "exportData": "Exportar datos",
+        "bulkActions": "Acciones masivas"
+    },
+    "exportDialog": {
+        "heading": "Exportar asistencia en CSV",
+        "cancel": "Cancelar",
+        "downloadCsv": "Descargar CSV",
+        "description": "Elige qué registros de asistencia incluir en la exportación.",
+        "scope": {
+            "both": {
+                "label": "Presentes y ausentes",
+                "desc": "Incluir clases asistidas y perdidas (predeterminado)"
+            },
+            "present": {
+                "label": "Solo presentes",
+                "desc": "Solo las clases a las que asistió el estudiante"
+            },
+            "absent": {
+                "label": "Solo ausentes",
+                "desc": "Solo las clases que el estudiante perdió"
+            }
+        }
+    },
+    "table": {
+        "detailsHeader": "Detalles",
+        "viewDetails": "Ver detalles del estudiante",
+        "learnerName": "Nombre del estudiante",
+        "sortLearnerName": "Ordenar por nombre del estudiante",
+        "username": "Nombre de usuario",
+        "mobileNumber": "Número de móvil",
+        "email": "Correo electrónico",
+        "avgDuration": "Duración media",
+        "liveClassesAttendance": "Clases en vivo y asistencia",
+        "attended": "Asistidas",
+        "viewMore": "Ver más"
+    },
+    "toasts": {
+        "accountDetailsSuccess": "Datos de cuenta exportados correctamente",
+        "accountDetailsFailure": "No se pudieron exportar los datos de cuenta",
+        "fullDataSuccess": "Datos de asistencia exportados correctamente",
+        "fullDataFailure": "No se pudieron exportar los datos de asistencia"
+    },
+    "csv": {
+        "name": "Nombre",
+        "email": "Correo electrónico",
+        "mobileNumber": "Número de móvil",
+        "enrollmentNumber": "Número de matrícula",
+        "course": "Curso",
+        "gender": "Género",
+        "enrollmentStatus": "Estado de matrícula",
+        "attendancePercent": "Asistencia %",
+        "classesAttended": "Clases asistidas",
+        "avgDuration": "Duración media"
+    },
+    "dateFilter": {
+        "label": "Rango de fechas",
+        "custom": "Personalizado",
+        "pickCustomRange": "Elige un rango personalizado",
+        "days_one": "{{count}} día",
+        "days_many": "{{count}} días",
+        "days_other": "{{count}} días"
+    },
+    "batchDropdown": {
+        "clearCount": "Borrar ({{count}})",
+        "searchPlaceholder": "Buscar...",
+        "noBatchesFound": "No se encontraron lotes",
+        "batchesSelected_one": "{{count}} lote seleccionado",
+        "batchesSelected_many": "{{count}} lotes seleccionados",
+        "batchesSelected_other": "{{count}} lotes seleccionados"
+    }
+}

@@ -1,0 +1,12 @@
+{
+    "detailsReportTitle": "Informe de detalles de {{term}}",
+    "learner": "Estudiante",
+    "termColonName": "{{term}}: {{name}}",
+    "studySlide": "Diapositiva de estudio",
+    "type": "Tipo",
+    "concentration": "Concentración",
+    "batchConcentrationAvg": "Concentración de {{batchTerm}} (media)",
+    "timeSpent": "Tiempo dedicado",
+    "lastActive": "Última actividad",
+    "notAvailable": "N/D"
+}

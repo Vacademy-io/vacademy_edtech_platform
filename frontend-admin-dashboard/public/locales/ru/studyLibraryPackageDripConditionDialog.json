@@ -1,0 +1,37 @@
+{
+    "dialog": {
+        "editHeading": "Изменить условие постепенного открытия",
+        "addHeading": "Добавить условие постепенного открытия",
+        "course": "Курс: {{packageName}}",
+        "enableTargetCondition": "Включить условие постепенного открытия ({{target}})",
+        "enableTargetConditionHint": "Определяет, активно ли это условие постепенного открытия ({{target}})"
+    },
+    "form": {
+        "targetContent": "Целевой контент",
+        "selectTarget": "Выберите цель",
+        "appliesToAll": "Это условие будет применяться ко всем элементам уровня «{{level}}» в этом пакете",
+        "behavior": "Поведение",
+        "selectBehavior": "Выберите поведение",
+        "unlockRule": "Правило открытия",
+        "noRuleConfigured": "Правило не настроено. Настройте правило открытия ниже.",
+        "releaseDate": "Дата открытия",
+        "metric": "Показатель",
+        "averageOfAll": "Среднее по всем",
+        "averageOfLastN": "Среднее по последним N",
+        "count": "Количество",
+        "thresholdPercent": "Порог, %"
+    },
+    "behaviorOptions": {
+        "lock": "Заблокировать (показывать, но без доступа)",
+        "hide": "Скрыть (полностью)"
+    },
+    "ruleTypes": {
+        "dateBased": "По дате",
+        "completionBased": "По прохождению"
+    },
+    "actions": {
+        "cancel": "Отмена",
+        "updateCondition": "Обновить условие",
+        "addCondition": "Добавить условие"
+    }
+}

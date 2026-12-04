@@ -1,0 +1,60 @@
+{
+    "restriction": {
+        "banner": "Edición restringida: este curso está {{status}}.",
+        "statusPublished": "publicado",
+        "statusUnderReview": "en revisión",
+        "publishedHint": "Ve a Mis cursos para crear una copia editable.",
+        "reviewHint": "No puedes editar el contenido mientras está en revisión."
+    },
+    "addedToCatalog": "Añadido al catálogo",
+    "offlineSettings": "Configuración sin conexión",
+    "advancedIds": {
+        "moreOptions": "Más opciones",
+        "title": "Avanzado",
+        "notAvailable": "{{label}} no está disponible",
+        "copied": "{{label}} copiado",
+        "copyFailed": "No se pudo copiar",
+        "courseId": "ID de {{course}}",
+        "packageSessionId": "ID de sesión del paquete",
+        "sessionId": "ID de {{session}}",
+        "levelId": "ID de {{level}}"
+    },
+    "viewLess": "Ver menos",
+    "viewMore": "Ver más",
+    "youtubePlayerTitle": "Reproductor de video de YouTube",
+    "videoNotSupported": "Tu navegador no admite la etiqueta de video.",
+    "courseBannerAlt": "Banner de {{course}}",
+    "batchSubgroup": "Lote / Subgrupo",
+    "selectBatch": "Seleccionar lote",
+    "errorLoadingSlideCounts": "Error al cargar el número de diapositivas",
+    "courseHighlights": "Aspectos destacados de {{course}}",
+    "whatYoullLearn": "¿Qué aprenderás?",
+    "aboutThis": "Acerca de este {{course}}",
+    "whoShouldJoin": "¿Quién debería unirse?",
+    "authors": "Autores",
+    "loadingInstructors": "Cargando instructores...",
+    "dripCondition": {
+        "saveFailed": "No se pudo guardar la condición de liberación gradual. Inténtalo de nuevo.",
+        "updateFailed": "No se pudo actualizar la condición de liberación gradual. Inténtalo de nuevo.",
+        "deleteFailed": "No se pudo eliminar la condición de liberación gradual. Inténtalo de nuevo."
+    },
+    "slideType": {
+        "aiContent": "Contenido de IA",
+        "video": "Video",
+        "codeEditor": "Editor de código",
+        "pdf": "PDF",
+        "document": "Documento",
+        "presentation": "Presentación",
+        "jupyterNotebook": "Jupyter Notebook",
+        "scratchProject": "Proyecto de Scratch",
+        "discussion": "Debate",
+        "flashcards": "Tarjetas didácticas",
+        "poll": "Encuesta",
+        "game": "Juego",
+        "aiSession": "Sesión de IA",
+        "question": "Pregunta",
+        "quiz": "Cuestionario",
+        "assignment": "Tarea",
+        "defaultSlide": "Diapositiva"
+    }
+}

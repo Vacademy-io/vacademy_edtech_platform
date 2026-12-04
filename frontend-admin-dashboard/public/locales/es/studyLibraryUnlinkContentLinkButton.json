@@ -1,0 +1,19 @@
+{
+    "removedFrom": "Quitado de {{chapterName}}",
+    "couldNotRemove": "No se pudo quitar el enlace. Inténtalo de nuevo.",
+    "addedTo": "Añadido a",
+    "removeFromAriaLabel": "Quitar de {{chapterName}}",
+    "remove": "Quitar",
+    "removeThisSlideTitle": "¿Quitar esta diapositiva?",
+    "removeThisSlideDescription": "Esto también quitará la diapositiva del capítulo.",
+    "cancel": "Cancelar",
+    "removingEllipsis": "Quitando…",
+    "rename": "Renombrar",
+    "renameAriaLabel": "Renombrar diapositiva en {{chapterName}}",
+    "renameTitle": "Renombrar diapositiva",
+    "nameLabel": "Nombre",
+    "save": "Guardar",
+    "savingEllipsis": "Guardando…",
+    "renamed": "Nombre actualizado",
+    "couldNotRename": "No se pudo renombrar. Inténtalo de nuevo."
+}

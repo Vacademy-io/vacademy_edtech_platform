@@ -1,0 +1,76 @@
+{
+    "filterBarSearchPlaceholder": "Сессияларды іздеу...",
+    "chips": {
+        "search": "Іздеу",
+        "date": "Күні",
+        "time": "Уақыты",
+        "meetingType": "Кездесу түрі",
+        "subject": "Пән",
+        "access": "Қолжетімділік",
+        "platform": "Платформа",
+        "clearAria": "{{label}} тазарту",
+        "clearAll": "Барлығын тазарту"
+    },
+    "dateRange": {
+        "from": "Басталуы: {{date}}",
+        "to": "Аяқталуы: {{date}}",
+        "selectRange": "Күндер аралығын таңдаңыз",
+        "quickSelect": "Жылдам таңдау",
+        "today": "Бүгін",
+        "next": "Келесі",
+        "past": "Өткен",
+        "daysPreset_one": "{{direction}} {{count}} күн",
+        "daysPreset_other": "{{direction}} {{count}} күн",
+        "customRange": "Өзгеше аралық",
+        "startDate": "Басталу күні",
+        "endDate": "Аяқталу күні",
+        "clear": "Тазарту",
+        "done": "Дайын"
+    },
+    "filters": {
+        "button": "Сүзгілер",
+        "heading": "Сүзгілер",
+        "reset": "Ысыру",
+        "timeOfDay": "Тәулік уақыты",
+        "startTimeAria": "Басталу уақыты",
+        "endTimeAria": "Аяқталу уақыты",
+        "meetingType": "Кездесу түрі",
+        "all": "Барлығы",
+        "once": "Бір рет",
+        "weekly": "Апта сайын",
+        "custom": "Өзгеше",
+        "accessType": "Қолжетімділік түрі",
+        "platform": "Платформа",
+        "searchBatchesPlaceholder": "{{batches}} іздеу…",
+        "noMatches": "Сәйкестік жоқ",
+        "cancel": "Бас тарту",
+        "apply": "Қолдану",
+        "selectedCount_one": "{{count}} таңдалды",
+        "selectedCount_other": "{{count}} таңдалды"
+    },
+    "platformLabels": {
+        "zoom": "Zoom",
+        "googleMeet": "Google Meet",
+        "youtube": "YouTube",
+        "bbb": "Vacademy Meet",
+        "zoho": "Zoho",
+        "other": "Басқа"
+    },
+    "sessions": {
+        "loading": "Сессиялар жүктелуде...",
+        "error": "Сессияларды жүктеу қатесі: {{message}}",
+        "tabLabels": {
+            "live": "Тікелей",
+            "upcoming": "Алдағы",
+            "past": "Өткен",
+            "draft": "Жоба нұсқа"
+        },
+        "emptyTitle": "{{tab}} сессиялар жоқ",
+        "emptyDraftBody": "Жоба нұсқа сессиялар табылмады. Бастау үшін жаңа сессия жасаңыз.",
+        "emptyDefaultBody": "Білім алушылармен нақты уақытта жұмыс істеу үшін алғашқы тікелей сабағыңызды жоспарлаңыз.",
+        "emptyPage": "Бұл бетте {{tab}} сессиялар жоқ.",
+        "showingRange": "Көрсетілуде: {{from}}–{{to}}, барлығы {{total}} {{term}}"
+    },
+    "settingsButtonLabel": "Тікелей сессия параметрлері",
+    "scheduleButton": "Жоспарлау"
+}

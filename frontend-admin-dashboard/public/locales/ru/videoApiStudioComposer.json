@@ -1,0 +1,72 @@
+{
+    "dropzone": {
+        "hint": "Перетащите сюда изображения или PDF"
+    },
+    "preview": {
+        "empty": "Нечего показывать"
+    },
+    "textarea": {
+        "placeholder": "Опишите, что вы хотите создать…"
+    },
+    "attach": {
+        "title": "Прикрепить референсные изображения или PDF",
+        "ariaLabel": "Прикрепить референсные файлы"
+    },
+    "pdfExtract": {
+        "title": "Извлечь текст из PDF и использовать как запрос (заменит текущий текст)",
+        "ariaLabel": "Извлечь PDF как запрос"
+    },
+    "previewToggle": {
+        "title": "Переключить предпросмотр Markdown/LaTeX",
+        "ariaLabel": "Переключить предпросмотр"
+    },
+    "dialogueChip": {
+        "title": "Сюжетные диалоговые сцены ВКЛЮЧЕНЫ (задаётся в настройках)",
+        "modeDrama": "Драма",
+        "modeStorybook": "Книжка-история",
+        "modelOmni": "Omni",
+        "modelSeedance": "Seedance"
+    },
+    "durationChip": {
+        "title": "Целевая длительность (задаётся в настройках)"
+    },
+    "send": {
+        "titleReady": "Сгенерировать (Enter)",
+        "titleAvatarMissing": "Перед генерацией выберите ведущего в ⚙ Настройки → Ведущий",
+        "ariaReady": "Сгенерировать",
+        "ariaAvatarMissing": "Перед генерацией выберите ведущего"
+    },
+    "footer": {
+        "courseCta": "Хотите создать целый курс с помощью ИИ?",
+        "credits_one": "{{value}} кредит",
+        "credits_few": "{{value}} кредита",
+        "credits_many": "{{value}} кредитов",
+        "credits_other": "{{value}} кредита"
+    },
+    "toasts": {
+        "sampleAudioUnavailable": "Образец аудио пока недоступен",
+        "hostMissingTitle": "Сначала выберите ведущего",
+        "hostMissingDescription": "Откройте вкладку ⚙ Настройки → Ведущий и выберите сохранённый аватар или сохраните его на вкладке «Аватары».",
+        "pdfExtractSuccess": "Содержимое PDF успешно извлечено",
+        "pdfExtractFailed": "Не удалось извлечь содержимое из PDF",
+        "filesSkipped_one": "{{count}} файл пропущен (принимаются только изображения и PDF)",
+        "filesSkipped_few": "{{count}} файла пропущено (принимаются только изображения и PDF)",
+        "filesSkipped_many": "{{count}} файлов пропущено (принимаются только изображения и PDF)",
+        "filesSkipped_other": "{{count}} файла пропущено (принимаются только изображения и PDF)",
+        "maxFilesAllowed_one": "Максимум {{count}} файл",
+        "maxFilesAllowed_few": "Максимум {{count}} файла",
+        "maxFilesAllowed_many": "Максимум {{count}} файлов",
+        "maxFilesAllowed_other": "Максимум {{count}} файла",
+        "fileSizeExceeded": "{{fileName}} превышает лимит {{maxSizeMb}} МБ",
+        "filesAttached_one": "Прикреплён {{count}} файл",
+        "filesAttached_few": "Прикреплено {{count}} файла",
+        "filesAttached_many": "Прикреплено {{count}} файлов",
+        "filesAttached_other": "Прикреплено {{count}} файла",
+        "filesAttachedPartial": "Прикреплено: {{success}}, с ошибкой: {{failed}}",
+        "filesUploadFailed_one": "Не удалось загрузить {{count}} файл",
+        "filesUploadFailed_few": "Не удалось загрузить {{count}} файла",
+        "filesUploadFailed_many": "Не удалось загрузить {{count}} файлов",
+        "filesUploadFailed_other": "Не удалось загрузить {{count}} файла",
+        "attachmentsUploadFailed": "Не удалось загрузить вложения"
+    }
+}

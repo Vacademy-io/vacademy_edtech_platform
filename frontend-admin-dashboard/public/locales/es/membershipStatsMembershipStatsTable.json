@@ -1,0 +1,17 @@
+{
+    "columns": {
+        "user": "Usuario",
+        "userType": "Tipo de usuario",
+        "joinedOn": "Fecha de ingreso",
+        "roles": "Roles"
+    },
+    "newUser": "Usuario nuevo",
+    "retainer": "Recurrente",
+    "noPackages": "Sin paquetes",
+    "errorLoading": "Error al cargar las estadísticas de membresías",
+    "noRecordsFound": "No se encontraron registros",
+    "tryAdjustingFilters": "Prueba a ajustar los filtros para ver más resultados",
+    "showingRange_one": "Mostrando {{start}} - {{end}} de {{count}} registro",
+    "showingRange_many": "Mostrando {{start}} - {{end}} de {{count}} registros",
+    "showingRange_other": "Mostrando {{start}} - {{end}} de {{count}} registros"
+}

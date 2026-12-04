@@ -326,6 +326,30 @@ public interface FacultySubjectPackageSessionMappingRepository
       @Param("statusList") List<String> statusList);
 
   /**
+   * The centres (sub-orgs of the institute) the caller's ENROLL_INVITE access to these invites
+   * was granted for. Empty for staff whose invite access is not tied to a centre.
+   */
+  @Query(value = """
+      SELECT DISTINCT f.suborg_id
+      FROM faculty_subject_package_session_mapping f
+      WHERE f.user_id = :userId
+        AND f.access_type = 'ENROLL_INVITE'
+        AND f.access_id IN (:inviteIds)
+        AND f.status IN (:statusList)
+        AND f.suborg_id IS NOT NULL
+        AND EXISTS (
+            SELECT 1 FROM institute_suborg s
+            WHERE s.suborg_id = f.suborg_id
+              AND s.institute_id = :instituteId
+        )
+      """, nativeQuery = true)
+  List<String> findCentreIdsOfEnrollInviteAccess(
+      @Param("userId") String userId,
+      @Param("instituteId") String instituteId,
+      @Param("inviteIds") List<String> inviteIds,
+      @Param("statusList") List<String> statusList);
+
+  /**
    * Find the sub-org ID for a faculty member on a specific package session.
    * Returns the first active mapping's suborgId (null if no sub-org linkage).
    */

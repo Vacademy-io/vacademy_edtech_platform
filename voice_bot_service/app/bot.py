@@ -95,6 +95,8 @@ from .ambience import AmbienceDucker
 from .voice_eq import build_voice_eq, make_voice_eq_processor
 from .prosody import build_prosody_shaper, make_prosody_processor
 from . import diagnostics as diag_mod
+from .sentence_split import install as _install_sentence_split
+_install_sentence_split()  # "B. Tech" stays one spoken sentence (12-04)
 from .providers import (build_stt_waterfall, build_llm, build_llm_waterfall, build_stt, build_tts, engine_of,
                         normalize_for_rumik, rumik_term_map_version, is_capacity_error,
                         call_sarvam_model)
@@ -158,7 +160,8 @@ HOLD_FIRST_CUE_GENERAL = ("[A person has just come on the line after a recorded 
 # ho?"), so the answer comes first (TranscriptCollector).
 WHO_CUE = ("[They asked who is calling. FIRST sentence: your name and "
            "your institute. SECOND: one short line on why you called. "
-           "Nothing before that — no filler, no question.]")
+           "Nothing before that — no filler, no question. If you then ask your "
+           "question again, say it in fresh, simpler words — never word for word.]")
 # Non-education agents: "your company", and the reason only from the script or
 # their enquiry — "who is calling?" is the moment the AAIBUZZ/IRPL bot (calls
 # c43e9ce7, e6cb5f47, 2026-10-16) has to say who it is and why, with a script
@@ -167,7 +170,9 @@ WHO_CUE_GENERAL = ("[They asked who is calling. FIRST sentence: your name and yo
                    "company, as your instructions name it. SECOND: one short line on why "
                    "you called — only the reason your instructions or their enquiry give; "
                    "if neither gives one, do not make one up, just ask if this is a good "
-                   "time to talk. Nothing before your name — no filler, no question.]")
+                   "time to talk. Nothing before your name — no filler, no question. If "
+                   "you then ask your question again, say it in fresh, simpler words — "
+                   "never word for word.]")
 
 END_MARKER = "<<END_CALL>>"
 TRANSFER_MARKER = "<<TRANSFER>>"
@@ -506,6 +511,7 @@ class TranscriptCollector(FrameProcessor):
         self._voice_evidence = voice_evidence
         self._on_unclear_yes = on_unclear_yes
         self._vad_stopped_t = 0.0
+        self._rescued_final = False
         # echo_guard(onset_t) -> True when the caller audio that produced a bare
         # "हाँ" was the bot's own voice coming back (app/caller_audio.py). None =
         # off, the behaviour before the guard existed.
@@ -840,6 +846,7 @@ class TranscriptCollector(FrameProcessor):
                 and frame.text and frame.text.strip()):
             text = frame.text.strip()
             now = time.time()
+            self._rescued_final = bool(getattr(frame, "_vac_rescue", False))
             # A newer final supersedes an acknowledgement waiting for the reply
             # to end (the absorb branch sets it again if this one is one too).
             self._acked_mid_reply = None
@@ -1916,6 +1923,11 @@ class TranscriptCollector(FrameProcessor):
         if self._voice_evidence is None or self._on_unclear_yes is None:
             return False
         if not is_bare_affirmation(text) or self._vad_heard_near(t):
+            return False
+        if self._rescued_final:
+            # Second-chance transcription (app/stt_rescue.py) of a turn the
+            # VAD heard: the voice is behind it by construction, though it may
+            # be seconds old by the time the words come back.
             return False
         try:
             return self._voice_evidence(t - 2.0, t) == "faint"
@@ -5527,6 +5539,22 @@ _MALE_VOICES |= (_GOOGLE_MALE_VOICES | _SMALLEST_V31_MALE | _SMALLEST_PRO_MALE
 
 
 NUDGE_ENGLISH = "Hello? Are you still there?"
+# The SECOND nudge of a call, so the caller never hears the same "are you
+# there?" twice (2026-12-04: "क्या आप मुझे सुन पा रहे हैं?" was said twice in 54
+# of 2,288 calls in 30 h — a person checking the line twice words it twice).
+NUDGE_SECOND = {
+    "हेलो? क्या आप मुझे सुन पा रहे हैं?": "हेलो? मेरी आवाज़ आपको आ रही है?",
+    NUDGE_ENGLISH: "Hello? Can you hear me okay?",
+}
+
+
+def nudge_for_attempt(line: str, attempt: int) -> str:
+    """The nudge to speak on the call's `attempt`-th nudge (1-based). PURE.
+    Attempt 1 is the line itself; later attempts use its second wording when
+    one is known, so no caller hears the identical check twice."""
+    if attempt >= 2:
+        return NUDGE_SECOND.get(line, line)
+    return line
 
 
 def nudge_line(default: str, last_bot_line: str) -> str:
@@ -7476,6 +7504,7 @@ async def run_bot(transport, corr: str, context: Dict[str, Any],
     _fixed_lines.update(eng_fillers if eng else settings.filler_phrases)
     _fixed_lines.update(NoRepeatGate._HANDBACK_EN if eng else NoRepeatGate._HANDBACK)
     _fixed_lines.add(orphan_text)
+    _fixed_lines.add(nudge_for_attempt(nudge_text, 2))
     _fixed_lines.discard("")
     tts_candidates = ttscache.CallCandidates(ttscache.get_cache())
     tts_watcher = ttscache.install_tts_cache(
@@ -7889,12 +7918,13 @@ async def run_bot(transport, corr: str, context: Dict[str, Any],
 
     # Tasks started off the event loop's hot paths: kept referenced until done
     # (asyncio holds only a weak reference to a running task).
-    _bg_tasks: set = set()
+    # Not _bg_tasks: run_bot binds that name to a list further down.
+    _reask_tasks: set = set()
 
     def _spawn(coro):
         t = asyncio.create_task(coro)
-        _bg_tasks.add(t)
-        t.add_done_callback(_bg_tasks.discard)
+        _reask_tasks.add(t)
+        t.add_done_callback(_reask_tasks.discard)
         return t
 
     async def _on_unclear_yes(text: str) -> bool:
@@ -8131,11 +8161,20 @@ async def run_bot(transport, corr: str, context: Dict[str, Any],
         caller_audio_probe = _make_caller_audio_probe(
             caller_audio, lambda: flags["bot_speaking"], _on_burst)
 
+    # Second-chance transcription for a turn the streaming STT missed (Kashi's
+    # "हाँ" heard as nothing, 12-04): the caller's audio is kept briefly and an
+    # unheard turn is sent to Sarvam's one-shot STT before the orphan re-ask.
+    from . import stt_rescue as _rescue
+    caller_ring = _rescue.make_ring() if settings.stt_rescue_enabled else None
+    rescue_dedup = _rescue.make_dedup() if settings.stt_rescue_enabled else None
+
     pipeline = Pipeline([
         transport.input(),
         gender_probe,
         *([caller_audio_probe] if caller_audio_probe is not None else []),
+        *([caller_ring] if caller_ring is not None else []),
         stt,
+        *([rescue_dedup] if rescue_dedup is not None else []),
         transcript,
         aggregators.user(),
         run_guard,
@@ -8354,9 +8393,10 @@ async def run_bot(transport, corr: str, context: Dict[str, Any],
             # The caller owed this turn (no_repeat.owes_line() was False): the
             # silence the nudge ends is theirs — see set_bot_speaking.
             flags["idle_nudge_t"] = time.time()
-            await task.queue_frames([TTSSpeakFrame(nudge_line(
+            await task.queue_frames([TTSSpeakFrame(nudge_for_attempt(nudge_line(
                 nudge_text, next((t.get("text") or "" for t in reversed(outcome.transcript)
-                                  if t.get("role") == "assistant"), "")))])
+                                  if t.get("role") == "assistant"), "")),
+                flags["nudge_count"]))])
         else:
             diag.idle_hangup = True
             logger.info("idle: hangup corr=%s", corr)
@@ -8616,6 +8656,57 @@ async def run_bot(transport, corr: str, context: Dict[str, Any],
             if not failover:
                 flags["faint_reask_pending"] = False
 
+    _rescue_state = {"for_t": 0.0}
+
+    async def _run_rescue(started: float, pcm: bytes, sr: int):
+        """One rescue: Sarvam REST on the unheard turn; inject the words as the
+        caller's final unless the streaming final (or new speech) got there
+        first. Never raises."""
+        try:
+            t0 = time.time()
+            from .providers import sarvam_keys as _sk
+            text = await _rescue.transcribe(
+                pcm, sr, api_key=(_sk() or [""])[0], model=settings.stt_rescue_model,
+                language=_rescue.rescue_language(stt_lang),
+                timeout=settings.stt_rescue_timeout_secs, session=aiohttp_session)
+            took = time.time() - t0
+            if not text:
+                diag.bump("stt_rescue_empty")
+                logger.info("stt-rescue: no words in the unheard turn (%.2fs of audio, %.2fs) corr=%s",
+                            len(pcm) / 2 / max(sr, 1), took, corr)
+                return
+            if flags["transcript_t"] >= started:
+                logger.info("stt-rescue: streaming final arrived first — %r discarded corr=%s",
+                            text[:40], corr)
+                return
+            if flags["user_started_t"] != started:
+                logger.info("stt-rescue: caller spoke again — %r discarded corr=%s", text[:40], corr)
+                return
+            rescue_dedup.note_rescued(text)
+            flags["transcript_t"] = time.time()
+            diag.bump("stt_rescues")
+            logger.info("stt-rescue: recovered %r (%.2fs) — answering it instead of a re-ask corr=%s",
+                        text[:60], took, corr)
+            await task.queue_frames([_rescue.rescue_frame(text)])
+        except Exception:
+            logger.exception("stt-rescue: failed corr=%s", corr)
+
+    def _maybe_rescue(now: float):
+        """Start a rescue once per unheard turn: voice heard, no transcript, the
+        caller quiet for STT_RESCUE_AFTER_SECS, the bot silent."""
+        started = flags["user_started_t"]
+        stop = (flags["voice_tick_t"] if flags["voice_tick_t"] > started
+                else flags["user_stopped_t"])
+        if (started <= 0 or _rescue_state["for_t"] == started or flags["bot_speaking"]
+                or stop <= started or flags["transcript_t"] >= started
+                or not (settings.stt_rescue_after_secs <= now - stop <= 3.0)
+                or not (0.15 <= stop - started <= 6.0)):
+            return
+        _rescue_state["for_t"] = started
+        pcm, sr = caller_ring.slice(started - 0.35, stop + 0.35)
+        if pcm:
+            asyncio.create_task(_run_rescue(started, pcm, sr))
+
     async def watchdog():
         """1-second tick, SLIMMED for 1.4: spend cap, graceful-stop enforcement,
         end-grace, duck resume and unplayed confirmation. Idle/nudge/orphan/deaf
@@ -8713,6 +8804,11 @@ async def run_bot(transport, corr: str, context: Dict[str, Any],
                 outcome.end_requested = True
                 await _begin_stop()
                 continue
+            if caller_ring is not None:
+                try:
+                    _maybe_rescue(now)
+                except Exception:
+                    logger.exception("stt-rescue: trigger failed corr=%s", corr)
             d = watchdog_decide(flags, now, cfg)
             apply_decision(flags, d, now)
 

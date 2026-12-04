@@ -15,6 +15,7 @@ import { useTrackingStore } from "@/stores/study-library/youtube-video-tracking-
 import { getEpochTimeInMillis, safePlay } from "./utils";
 import { convertTimeToSeconds } from "@/utils/study-library/tracking/convertTimeToSeconds";
 import { formatVideoTime } from "@/utils/study-library/tracking/formatVideoTime";
+import { toReportableDurationMs } from "@/utils/study-library/tracking/toReportableDurationMs";
 import { useVideoSync } from "@/hooks/study-library/useVideoSync";
 import { ConcentrationSettings } from "@/types/student-display-settings";
 import { DEFAULT_STUDENT_DISPLAY_SETTINGS } from "@/constants/display-settings/student-defaults";
@@ -1031,6 +1032,7 @@ const CustomVideoPlayer = forwardRef<any, CustomVideoPlayerProps>(
                 start_time: videoStartTime.current,
                 end_time: endTime,
                 duration: elapsedTime.toString(),
+                video_duration_ms: toReportableDurationMs(duration),
                 timestamps: currentTimestamps.current,
                 percentage_watched: calculatePercentageWatched(duration),
                 sync_status: "STALE" as const,

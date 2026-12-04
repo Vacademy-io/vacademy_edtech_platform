@@ -821,11 +821,23 @@
       ]
     },
     {
+      "id": "website-forms-performance",
+      "label": "Website & Forms Performance",
+      "category": "CRM",
+      "route": "/website-forms-performance",
+      "order": 10,
+      "default_visible": {
+        "ADMIN": true,
+        "TEACHER": false
+      },
+      "sub_tabs": []
+    },
+    {
       "id": "calling",
       "label": "Calling",
       "category": "CRM",
       "route": null,
-      "order": 10,
+      "order": 11,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -904,7 +916,7 @@
       "label": "Meetings",
       "category": "CRM",
       "route": null,
-      "order": 11,
+      "order": 12,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -950,7 +962,7 @@
       "label": "Mentorship",
       "category": "CRM",
       "route": null,
-      "order": 12,
+      "order": 13,
       "default_visible": {
         "ADMIN": false,
         "TEACHER": true
@@ -1018,7 +1030,7 @@
       "label": "Engagement Engines",
       "category": "CRM",
       "route": null,
-      "order": 13,
+      "order": 14,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -1064,7 +1076,7 @@
       "label": "My HR",
       "category": "ERP",
       "route": null,
-      "order": 14,
+      "order": 15,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -1132,7 +1144,7 @@
       "label": "People",
       "category": "ERP",
       "route": null,
-      "order": 15,
+      "order": 16,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -1178,7 +1190,7 @@
       "label": "Leave",
       "category": "ERP",
       "route": null,
-      "order": 16,
+      "order": 17,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -1224,7 +1236,7 @@
       "label": "Attendance",
       "category": "ERP",
       "route": null,
-      "order": 17,
+      "order": 18,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -1270,7 +1282,7 @@
       "label": "Payroll",
       "category": "ERP",
       "route": null,
-      "order": 18,
+      "order": 19,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -1299,10 +1311,21 @@
           }
         },
         {
+          "id": "erp-payroll-claims-loans",
+          "label": "Claims & Loans",
+          "route": "/erp/payroll/claims-loans",
+          "order": 3,
+          "admin_only": true,
+          "default_visible": {
+            "ADMIN": true,
+            "TEACHER": false
+          }
+        },
+        {
           "id": "erp-payroll-salary-setup",
           "label": "Salary Setup",
           "route": "/erp/payroll/salary-setup",
-          "order": 3,
+          "order": 4,
           "admin_only": true,
           "default_visible": {
             "ADMIN": true,
@@ -1316,7 +1339,7 @@
       "label": "Compliance",
       "category": "ERP",
       "route": null,
-      "order": 19,
+      "order": 20,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -1362,7 +1385,7 @@
       "label": "Finance",
       "category": "ERP",
       "route": null,
-      "order": 20,
+      "order": 21,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -1397,7 +1420,7 @@
       "label": "Shop home",
       "category": "COMMERCE",
       "route": "/commerce",
-      "order": 21,
+      "order": 22,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -1409,7 +1432,7 @@
       "label": "Orders",
       "category": "COMMERCE",
       "route": "/commerce/orders",
-      "order": 22,
+      "order": 23,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -1421,7 +1444,7 @@
       "label": "Products",
       "category": "COMMERCE",
       "route": "/commerce/products",
-      "order": 23,
+      "order": 24,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -1433,7 +1456,7 @@
       "label": "Collections",
       "category": "COMMERCE",
       "route": "/commerce/collections",
-      "order": 24,
+      "order": 25,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -1445,7 +1468,7 @@
       "label": "Stock",
       "category": "COMMERCE",
       "route": "/commerce/inventory",
-      "order": 25,
+      "order": 26,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -1457,7 +1480,7 @@
       "label": "POS",
       "category": "COMMERCE",
       "route": "/commerce/pos",
-      "order": 26,
+      "order": 27,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -1469,7 +1492,7 @@
       "label": "Customers",
       "category": "COMMERCE",
       "route": "/commerce/customers",
-      "order": 27,
+      "order": 28,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -1481,7 +1504,7 @@
       "label": "Discounts",
       "category": "COMMERCE",
       "route": "/commerce/discounts",
-      "order": 28,
+      "order": 29,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -1493,7 +1516,7 @@
       "label": "Shop reports",
       "category": "COMMERCE",
       "route": "/commerce/reports",
-      "order": 29,
+      "order": 30,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -1505,7 +1528,7 @@
       "label": "Switch-over days",
       "category": "COMMERCE",
       "route": "/commerce/parallel-run",
-      "order": 30,
+      "order": 31,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -1517,7 +1540,7 @@
       "label": "Shop settings",
       "category": "COMMERCE",
       "route": "/commerce/settings",
-      "order": 31,
+      "order": 32,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -1529,7 +1552,7 @@
       "label": "Settings",
       "category": "CRM",
       "route": "/settings",
-      "order": 32,
+      "order": 33,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": false
@@ -1541,7 +1564,7 @@
       "label": "Admin Activity Logs",
       "category": "CRM",
       "route": "/admin-activity-logs",
-      "order": 33,
+      "order": 34,
       "default_visible": {
         "ADMIN": false,
         "TEACHER": false
@@ -1553,7 +1576,7 @@
       "label": "Live Activity",
       "category": "CRM",
       "route": "/live-activity",
-      "order": 34,
+      "order": 35,
       "default_visible": {
         "ADMIN": false,
         "TEACHER": false
@@ -1565,7 +1588,7 @@
       "label": "LMS Dashboard",
       "category": "LMS",
       "route": "/lms-dashboard",
-      "order": 35,
+      "order": 36,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -1577,7 +1600,7 @@
       "label": "Learner home",
       "category": "LMS",
       "route": "/learner-home",
-      "order": 36,
+      "order": 37,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": false
@@ -1589,7 +1612,7 @@
       "label": "Courses",
       "category": "LMS",
       "route": "/study-library/courses",
-      "order": 37,
+      "order": 38,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -1601,7 +1624,7 @@
       "label": "Course Creation",
       "category": "LMS",
       "route": null,
-      "order": 38,
+      "order": 39,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -1647,7 +1670,7 @@
       "label": "Live Sessions",
       "category": "LMS",
       "route": null,
-      "order": 39,
+      "order": 40,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -1726,7 +1749,7 @@
       "label": "Course Planning and Logbook",
       "category": "LMS",
       "route": null,
-      "order": 40,
+      "order": 41,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -1783,7 +1806,7 @@
       "label": "Institute Pulse",
       "category": "LMS",
       "route": "/institute-pulse",
-      "order": 41,
+      "order": 42,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -1795,7 +1818,7 @@
       "label": "Learning Reports",
       "category": "LMS",
       "route": "/study-library/reports",
-      "order": 42,
+      "order": 43,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -1807,7 +1830,7 @@
       "label": "Gamification and Points",
       "category": "LMS",
       "route": "/study-library/gamification",
-      "order": 43,
+      "order": 44,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -1819,7 +1842,7 @@
       "label": "Learning Engagement",
       "category": "LMS",
       "route": null,
-      "order": 44,
+      "order": 45,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -1865,7 +1888,7 @@
       "label": "Doubt Management",
       "category": "LMS",
       "route": "/study-library/doubt-management",
-      "order": 45,
+      "order": 46,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -1877,7 +1900,7 @@
       "label": "Student AI",
       "category": "LMS",
       "route": "/study-library/student-ai",
-      "order": 46,
+      "order": 47,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -1889,7 +1912,7 @@
       "label": "Assessments and Tests",
       "category": "LMS",
       "route": null,
-      "order": 47,
+      "order": 48,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -1990,7 +2013,7 @@
       "label": "Questions Banks and Papers",
       "category": "LMS",
       "route": "/assessment/question-papers",
-      "order": 48,
+      "order": 49,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -2002,7 +2025,7 @@
       "label": "Content Library",
       "category": "LMS",
       "route": "/assessment/question-library",
-      "order": 49,
+      "order": 50,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -2014,7 +2037,7 @@
       "label": "AI Tools",
       "category": "AI",
       "route": "/ai-center/ai-tools",
-      "order": 50,
+      "order": 51,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -2026,7 +2049,7 @@
       "label": "Knowledge Base",
       "category": "AI",
       "route": "/knowledge-base",
-      "order": 51,
+      "order": 52,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -2038,7 +2061,7 @@
       "label": "Instructor Copilot",
       "category": "AI",
       "route": "/instructor-copilot",
-      "order": 52,
+      "order": 53,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -2050,7 +2073,7 @@
       "label": "AI Course Creator",
       "category": "AI",
       "route": "/study-library/ai-copilot",
-      "order": 53,
+      "order": 54,
       "default_visible": {
         "ADMIN": false,
         "TEACHER": false
@@ -2062,7 +2085,7 @@
       "label": "Vimotion - Content Studio",
       "category": "AI",
       "route": "/video-api-studio/console",
-      "order": 54,
+      "order": 55,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -2074,7 +2097,7 @@
       "label": "Content AI API",
       "category": "AI",
       "route": "/video-api-studio",
-      "order": 55,
+      "order": 56,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true
@@ -2086,7 +2109,7 @@
       "label": "Access Passes",
       "category": "LMS",
       "route": "/access-passes",
-      "order": 56,
+      "order": 57,
       "default_visible": {
         "ADMIN": true,
         "TEACHER": true

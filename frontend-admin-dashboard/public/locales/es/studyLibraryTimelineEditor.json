@@ -1,0 +1,9 @@
+{
+    "blockLabel": "Cronología / Pasos",
+    "preview": "Vista previa",
+    "edit": "Editar",
+    "defaultStepTitle": "Paso {{number}}",
+    "stepTitlePlaceholder": "Título del paso",
+    "stepDescriptionPlaceholder": "Descripción del paso (opcional)",
+    "addStep": "+ Añadir paso"
+}

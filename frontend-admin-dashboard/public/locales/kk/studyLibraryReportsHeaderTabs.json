@@ -1,0 +1,21 @@
+{
+    "tabs": {
+        "batch": "Топ",
+        "liveClasses": "Тікелей сабақтар",
+        "leaderboard": "Көшбасшылар тақтасы"
+    },
+    "reportSettings": "Есеп параметрлері",
+    "reportsSettingsHeading": "Есептер параметрлері",
+    "generateTypeReports": "{{type}} есептерін жасау",
+    "sendReportsToStudentViaMail": "Есептерді оқушыға электрондық пошта арқылы жіберу",
+    "sendReportsToStudentViaWhatsapp": "Есептерді оқушыға whatsapp арқылы жіберу",
+    "sendReportsToParentViaMail": "Есептерді ата-анаға/қамқоршыға электрондық пошта арқылы жіберу",
+    "sendReportsToParentViaWhatsapp": "Есептерді ата-анаға/қамқоршыға whatsapp арқылы жіберу",
+    "studentLearningProgressReport": "Оқушының оқу үлгерімі есебі",
+    "batchLearningProgressReport": "Топтың оқу үлгерімі есебі",
+    "saveChanges": "Өзгерістерді сақтау",
+    "toast": {
+        "settingsUpdated": "Параметрлер жаңартылды!",
+        "updateFailed": "Жаңарту мүмкін болмады"
+    }
+}

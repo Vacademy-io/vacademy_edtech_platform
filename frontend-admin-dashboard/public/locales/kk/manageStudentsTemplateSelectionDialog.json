@@ -1,0 +1,36 @@
+{
+    "dialog": {
+        "heading": "Хатыңыз үшін бар үлгіні таңдаңыз немесе жаңасын құрыңыз",
+        "cancel": "Бас тарту"
+    },
+    "search": {
+        "placeholder": "Үлгілерді іздеу..."
+    },
+    "actions": {
+        "createNewTemplate": "Жаңа үлгі құру"
+    },
+    "loading": {
+        "templates": "Үлгілер жүктелуде..."
+    },
+    "empty": {
+        "noSearchResults": "Іздеуіңізге сәйкес үлгілер табылмады.",
+        "noTemplates": "Email үлгілері табылмады.",
+        "getStarted": "Бастау үшін алғашқы үлгіңізді құрыңыз."
+    },
+    "table": {
+        "templateName": "Үлгі атауы",
+        "subject": "Тақырып",
+        "contentPreview": "Мазмұнды алдын ала қарау",
+        "noSubject": "Тақырыпсыз",
+        "noContent": "Мазмұн жоқ"
+    },
+    "pagination": {
+        "showingRange": "{{total}} үлгінің {{start}}–{{end}} аралығы көрсетілуде",
+        "rowsPerPage": "Беттегі жолдар:",
+        "pageOf": "{{total}} беттің {{current}}-беті"
+    },
+    "errors": {
+        "loadTemplatesFailed": "Email үлгілерін жүктеу сәтсіз аяқталды",
+        "loadTemplateContentFailed": "Үлгі мазмұнын жүктеу сәтсіз аяқталды. Кэштелген нұсқа қолданылуда."
+    }
+}

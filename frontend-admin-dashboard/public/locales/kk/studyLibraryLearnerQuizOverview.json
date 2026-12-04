@@ -1,0 +1,81 @@
+{
+    "filters": {
+        "everyone": "Барлығы",
+        "hasAttempted": "Тапсырып көрген",
+        "notStarted": "Басталмаған",
+        "atRisk": "Қауіп тобында"
+    },
+    "sorts": {
+        "lowestAverage": "Ең төмен орташа",
+        "highestAverage": "Ең жоғары орташа",
+        "nameAz": "Аты (А–Я)",
+        "mostQuizzesDone": "Ең көп тест тапсырған",
+        "fewestQuizzesDone": "Ең аз тест тапсырған",
+        "mostRecentActivity": "Соңғы белсенділік"
+    },
+    "csv": {
+        "name": "Аты",
+        "email": "Эл. пошта",
+        "mobile": "Ұялы телефон",
+        "quizzesAttempted": "Тапсырылған тесттер",
+        "quizzesInCourse": "Курстағы тесттер",
+        "totalAttempts": "Барлық талпыныстар",
+        "marksObtained": "Алынған ұпай",
+        "maxMarksAttempted": "Ең жоғары ұпай (тапсырылған)",
+        "maxMarksCourse": "Ең жоғары ұпай (курс)",
+        "averagePercent": "Орташа %",
+        "bestPercent": "Үздік %",
+        "lowestPercent": "Ең төмен %",
+        "correct": "Дұрыс",
+        "wrong": "Қате",
+        "skipped": "Өткізіп жіберілген",
+        "quizzesPassed": "Өткен тесттер",
+        "lastActivity": "Соңғы белсенділік"
+    },
+    "table": {
+        "learner": "Білім алушы",
+        "quizzesDone": "Тапсырылған тесттер",
+        "averageScore": "Орташа нәтиже",
+        "notStarted": "Басталмаған",
+        "passed": "Өтті",
+        "noPassMark": "Өту ұпайы жоқ",
+        "attempts": "Талпыныстар",
+        "lastActivity": "Соңғы белсенділік"
+    },
+    "stats": {
+        "learners": "Білім алушылар",
+        "quizzesInCourse_one": "Бұл курста {{count}} тест",
+        "quizzesInCourse_other": "Бұл курста {{count}} тест",
+        "haveAttempted": "Тапсырып көргендер",
+        "haveNotStarted_one": "{{count}} адам бастаған жоқ",
+        "haveNotStarted_other": "{{count}} адам бастаған жоқ",
+        "classAverage": "Топтың орташасы",
+        "ofLearnersWhoStarted": "Бастаған білім алушылар арасында",
+        "atRisk": "Қауіп тобында",
+        "averagingUnder50": "Орташасы 50%-дан төмен"
+    },
+    "searchPlaceholder": "Білім алушыларды іздеу",
+    "filterLearnersAriaLabel": "Білім алушыларды сүзу",
+    "actions": {
+        "exportCsv": "CSV экспорттау",
+        "refreshAriaLabel": "Білім алушылар нәтижелерін жаңарту",
+        "clearFilters": "Сүзгілерді тазалау",
+        "retry": "Қайталау"
+    },
+    "truncatedNotice": "Бұл топта есеп бір реттен қайтаратыннан көп білім алушы бар — төмендегі тізім шектелген.",
+    "empty": {
+        "noneEnrolledTitle": "Бұл топқа әзірге білім алушылар тіркелмеген",
+        "noneEnrolledSubtitle": "Білім алушылар тіркелгеннен кейін олардың тест үлгерімі осында көрсетіледі.",
+        "noMatchTitle": "Бұл сүзгілерге сай білім алушылар жоқ",
+        "noMatchSubtitle": "Басқа іздеу сөзін қолданыңыз немесе сүзгілерді тазалаңыз."
+    },
+    "errors": {
+        "couldNotLoad": "Білім алушылар нәтижелерін жүктеу мүмкін болмады",
+        "couldNotLoadSubtitle": "Сұрау сәтсіз аяқталды. Байланысты тексеріп, қайталаңыз."
+    },
+    "toast": {
+        "nothingToExport": "Бұл сүзгілермен экспорттайтын ештеңе жоқ.",
+        "exported_one": "{{count}} білім алушы экспортталды",
+        "exported_other": "{{count}} білім алушы экспортталды"
+    }
+}

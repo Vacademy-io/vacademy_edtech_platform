@@ -227,6 +227,15 @@ public class StudentListManager {
             if (!enrollInvitePsIds.isEmpty()) {
                 filter.setServerEnrollInviteIds(effectiveInviteIds);
                 filter.setEnrollInvitePackageSessionIds(enrollInvitePsIds);
+                // A centre's staff also see, in those batches, every learner whose enrolment
+                // belongs to their centre, whatever invite it was made through: a learner the
+                // centre enrolled on one of the head office's fee plans has a plan on the head
+                // office's invite. Not when the caller picked invites to filter by.
+                if (userSelectedInvites == null || userSelectedInvites.isEmpty()) {
+                    List<String> centreIds = facultyMappingRepository.findCentreIdsOfEnrollInviteAccess(
+                            user.getUserId(), instituteId, effectiveInviteIds, activeStatuses);
+                    filter.setServerCentreIds(centreIds == null || centreIds.isEmpty() ? null : centreIds);
+                }
             }
         }
     }
@@ -861,6 +870,7 @@ public class StudentListManager {
                         filter.getEndDate(),
                         filter.getServerEnrollInviteIds(),
                         filter.getEnrollInvitePackageSessionIds(),
+                        filter.getServerCentreIds(),
                         filter.getCfTypedMatchedUserIds(),
                         filter.getCfTypedExcludedUserIds(),
                         filter.getSortCustomFieldId(),
@@ -907,6 +917,7 @@ public class StudentListManager {
                         filter.getEndDate(),
                         filter.getServerEnrollInviteIds(),
                         filter.getEnrollInvitePackageSessionIds(),
+                        filter.getServerCentreIds(),
                         filter.getCfTypedMatchedUserIds(),
                         filter.getCfTypedExcludedUserIds(),
                         filter.getSortCustomFieldId(),

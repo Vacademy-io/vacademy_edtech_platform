@@ -1,0 +1,35 @@
+{
+    "header": {
+        "title": "Сопоставление шаблона",
+        "templateBody": "Текст шаблона",
+        "noBodyContent": "Нет текста"
+    },
+    "errors": {
+        "loadFields": "Не удалось загрузить доступные поля",
+        "saveMapping": "Не удалось сохранить сопоставление шаблона. Повторите попытку."
+    },
+    "mappings": {
+        "sectionTitle": "Сопоставьте динамические значения",
+        "vacademyDataField": "Поле данных Vacademy",
+        "dataCategory": "Категория данных",
+        "selectCategoryPlaceholder": "Выберите категорию данных...",
+        "field": "Поле",
+        "selectFieldPlaceholder": "Выберите поле...",
+        "mappedTo": "Сопоставлено с:"
+    },
+    "preview": {
+        "title": "Предпросмотр сообщения WhatsApp",
+        "completeAllToSeePreview": "Заполните все сопоставления, чтобы увидеть полный предпросмотр"
+    },
+    "completionStatus": {
+        "title": "Статус заполнения",
+        "mapped": "сопоставлено",
+        "pending": "ожидает",
+        "allComplete": "Все сопоставления заполнены!"
+    },
+    "footer": {
+        "cancel": "Отмена",
+        "saving": "Сохранение...",
+        "saveMapping": "Сохранить сопоставление"
+    }
+}

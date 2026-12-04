@@ -1,0 +1,217 @@
+{
+    "nav": {
+        "title": "Недавние лиды"
+    },
+    "heading": {
+        "loading": "Загрузка лидов…",
+        "leadsCount_one": "{{count}} лид",
+        "leadsCount_few": "{{count}} лида",
+        "leadsCount_many": "{{count}} лидов",
+        "leadsCount_other": "{{count}} лида"
+    },
+    "slaOptions": {
+        "all": "Все статусы действий",
+        "anyOverdueLabel": "Любой пропущенный срок",
+        "anyOverdueHelper": "Первый контакт или повторный — что просрочено",
+        "firstContactMissed": "Первый контакт пропущен",
+        "firstContactComingUp": "Скоро первый контакт",
+        "followUpComingUp": "Скоро повторный контакт",
+        "followUpMissed": "Повторный контакт пропущен"
+    },
+    "dateRangeOptions": {
+        "last24Hours": "Последние 24 часа",
+        "last7Days": "Последние 7 дней",
+        "last15Days": "Последние 15 дней",
+        "last30Days": "Последние 30 дней",
+        "allTime": "За всё время",
+        "customRange": "Свой период"
+    },
+    "filters": {
+        "tier": {
+            "label": "Все уровни",
+            "hot": "Горячие",
+            "warm": "Тёплые",
+            "cold": "Холодные"
+        },
+        "leadStatus": {
+            "label": "Все лиды",
+            "active": "Активные (не зачислены)",
+            "converted": "Зачисленные / конвертированные",
+            "excludeSelected": "Исключить выбранные"
+        },
+        "sla": {
+            "label": "Все состояния SLA"
+        },
+        "audience": {
+            "label": "Все {{term}}",
+            "untitled": "Аудитория без названия"
+        },
+        "campaignType": {
+            "label": "Все {{term}}"
+        },
+        "customDate": {
+            "setDates": "Задать даты",
+            "done": "Готово",
+            "from": "С",
+            "to": "По"
+        },
+        "calledWithin": {
+            "placeholder": "Звонок за период",
+            "any": "Звонок: в любое время"
+        },
+        "workedWithin": {
+            "placeholder": "Обработан за период",
+            "any": "Обработан: в любое время"
+        },
+        "duplicates": {
+            "all": "Дубликаты: все",
+            "only": "Только дубликаты",
+            "exclude": "Скрыть дубликаты"
+        },
+        "statusMarked": {
+            "label": "Отмечен как",
+            "placeholder": "Отмечен за период",
+            "any": "Отмечен: в любое время"
+        }
+    },
+    "toolbar": {
+        "leadSettings": "Настройки лидов",
+        "showDeletedTitle": "Показать удалённые лиды",
+        "backToActiveTitle": "Вернуться к активным лидам",
+        "deletedLeadsButton": "Удалённые лиды",
+        "viewingDeletedButton": "Просмотр удалённых",
+        "exporting": "Экспорт…",
+        "export": "Экспорт",
+        "addLead": "Добавить лид",
+        "filters": "Фильтры",
+        "summaryShow": "Показать сводку",
+        "summaryHide": "Скрыть сводку"
+    },
+    "chips": {
+        "tierUnclassified": "Без категории",
+        "search": "Поиск: {{query}}",
+        "audience": "Аудитория: {{names}}",
+        "campaignType": "{{term}}: {{types}}",
+        "tier": "Уровень: {{tiers}}",
+        "status": "Статус: {{statuses}}",
+        "sla": "SLA: {{states}}",
+        "counsellor": "Консультант: {{names}}",
+        "source": "Источник: {{source}}",
+        "customField": "{{field}}: {{value}}",
+        "dateRangeCustomWithDates": "Дата: {{from}} → {{to}}",
+        "dateRangeCustomFallback": "Дата: свой период",
+        "dateRangeFallback": "Период",
+        "fallbackSelected": "Выбрано",
+        "fallbackField": "Поле",
+        "statusActive": "Активные",
+        "statusConverted": "Конвертированные",
+        "unassigned": "Не назначен",
+        "removeAriaLabel": "Удалить: {{label}}",
+        "clearAll": "Очистить всё",
+        "calledWithin": "Звонок: {{window}}",
+        "workedWithin": "Обработан: {{window}}",
+        "pinnedTitle": "Закреплено этой вкладкой — здесь удалить нельзя",
+        "statusExcluded": "Статус не: {{statuses}}",
+        "duplicatesOnly": "Только дубликаты",
+        "duplicatesExcluded": "Дубликаты скрыты",
+        "statusMarked": "Отмечено {{statuses}}: {{window}}",
+        "statusMarkedAnyStatus": "любой статус",
+        "statusMarkedAnyTime": "в любое время"
+    },
+    "search": {
+        "placeholder": "Поиск лидов",
+        "showing": "Показано",
+        "resultsPending": "из … результатов",
+        "resultsCount_one": "из {{count}} результата",
+        "resultsCount_few": "из {{count}} результатов",
+        "resultsCount_many": "из {{count}} результатов",
+        "resultsCount_other": "из {{count}} результата"
+    },
+    "bulk": {
+        "selectedCount_one": "Выбран {{count}}",
+        "selectedCount_few": "Выбрано {{count}}",
+        "selectedCount_many": "Выбрано {{count}}",
+        "selectedCount_other": "Выбрано {{count}}",
+        "selecting": "Выбираем…",
+        "selectAll_one": "Выбрать все ({{count}})",
+        "selectAll_few": "Выбрать все ({{count}})",
+        "selectAll_many": "Выбрать все ({{count}})",
+        "selectAll_other": "Выбрать все ({{count}})",
+        "clear": "Очистить",
+        "actionsButton": "Массовые действия",
+        "assignLeads": "Назначить лиды",
+        "unassignLeads": "Снять назначение",
+        "restoreLeads": "Восстановить лиды",
+        "deleteLeads": "Удалить лиды",
+        "moveLeads": "Переместить в другой список",
+        "changeStatus": "Изменить статус"
+    },
+    "emptyState": {
+        "errorTitle": "Не удалось загрузить лиды",
+        "errorDescription": "При получении лидов что-то пошло не так. Повторите попытку."
+    },
+    "callReasons": {
+        "noSubmissionId": "У лида нет ID заявки",
+        "noPhone": "У лида не указан телефон",
+        "callInProgress": "Начинается другой звонок…"
+    },
+    "export": {
+        "columns": {
+            "leadId": "ID лида",
+            "submittedAt": "Отправлено",
+            "name": "Имя",
+            "email": "Эл. почта",
+            "mobile": "Мобильный",
+            "audience": "Аудитория",
+            "campaignType": "{{term}}",
+            "leadStatus": "Статус лида",
+            "counsellor": "Консультант",
+            "activityNotes": "Активность и заметки",
+            "notesCount": "Количество заметок",
+            "leadJourney": "Путь лида (статусы и заметки)",
+            "utmCampaign": "UTM-кампания"
+        },
+        "notes": {
+            "defaultTitle": "Заметка",
+            "updatedBy": "обновил - {{name}}",
+            "date": "дата - {{date}}"
+        },
+        "noLeadsToExport": "Нет лидов для экспорта",
+        "exportedLeads_one": "Экспортирован {{count}} лид",
+        "exportedLeads_few": "Экспортировано {{count}} лида",
+        "exportedLeads_many": "Экспортировано {{count}} лидов",
+        "exportedLeads_other": "Экспортировано {{count}} лида",
+        "exportFailed": "Не удалось экспортировать недавние лиды"
+    },
+    "toasts": {
+        "leadRestored_one": "{{count}} лид восстановлен",
+        "leadRestored_few": "{{count}} лида восстановлено",
+        "leadRestored_many": "{{count}} лидов восстановлено",
+        "leadRestored_other": "{{count}} лида восстановлено",
+        "restoreFailed": "Не удалось восстановить. Повторите попытку.",
+        "selectAllFailed": "Не удалось выбрать все лиды",
+        "bulkStatusUpdated_one": "{{count}} лид переведён в статус {{status}}",
+        "bulkStatusUpdated_few": "{{count}} лида переведено в статус {{status}}",
+        "bulkStatusUpdated_many": "{{count}} лидов переведено в статус {{status}}",
+        "bulkStatusUpdated_other": "{{count}} лида переведено в статус {{status}}",
+        "bulkStatusUnchanged_one": "{{count}} лид уже был в этом статусе",
+        "bulkStatusUnchanged_few": "{{count}} лида уже были в этом статусе",
+        "bulkStatusUnchanged_many": "{{count}} лидов уже были в этом статусе",
+        "bulkStatusUnchanged_other": "{{count}} лида уже были в этом статусе",
+        "bulkStatusPartial": "Не удалось обновить: {{failed}}",
+        "bulkStatusFailed": "Не удалось изменить статус. Повторите попытку."
+    },
+    "filtersPanel": {
+        "title": "Фильтры",
+        "active": "Активных: {{count}}",
+        "close": "Закрыть фильтры",
+        "sections": {
+            "pipeline": "Воронка",
+            "owner": "Ответственный и источник",
+            "activity": "Активность",
+            "campaign": "Ссылки кампаний",
+            "custom": "Пользовательские поля",
+            "statusMarked": "Отметка статуса"
+        }
+    }
+}

@@ -193,6 +193,8 @@ class CallDiagnostics:
 
     # ── turn-taking ──
     orphan_reasks: int = 0
+    stt_rescues: int = 0          # unheard turns recovered by one-shot STT (stt_rescue)
+    stt_rescue_empty: int = 0     # rescues that found no words
     orphan_false_reasks: int = 0        # a real final landed right after: we heard it
     orphan_reasks_cancelled: int = 0    # the words arrived while confirming: nothing said
     nudges: int = 0
@@ -1162,6 +1164,8 @@ def to_payload(d: CallDiagnostics) -> Dict[str, Any]:
                 "repeatedLineSamples": d.repeated_line_samples[:3],
                 "maxReplyRestarts": d.max_reply_restarts,
                 "orphanReasks": d.orphan_reasks,
+                "sttRescues": d.stt_rescues,
+                "sttRescueEmpty": d.stt_rescue_empty,
                 "orphanFalseReasks": d.orphan_false_reasks,
                 "orphanReasksCancelled": d.orphan_reasks_cancelled,
                 "nudges": d.nudges,

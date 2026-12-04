@@ -1,0 +1,20 @@
+{
+    "header": {
+        "title": "Selección de participantes",
+        "description": "Elige lotes completos o selecciona alumnos individualmente.",
+        "descriptionOpenTest": "Opcional en una prueba abierta: cualquiera con el enlace puede registrarse. Elige lotes o alumnos solo para registrarlos por adelantado."
+    },
+    "tabs": {
+        "selectBatch": "Seleccionar lote",
+        "selectIndividually": "Seleccionar individualmente"
+    },
+    "batchList": {
+        "sectionPlaceholder": "Seleccionar sección",
+        "searchPlaceholder": "Buscar por curso o nivel",
+        "clearSearchAriaLabel": "Borrar búsqueda",
+        "emptyState": {
+            "message": "Ningún curso o nivel coincide con \"{{query}}\"",
+            "clearSearch": "Borrar búsqueda"
+        }
+    }
+}

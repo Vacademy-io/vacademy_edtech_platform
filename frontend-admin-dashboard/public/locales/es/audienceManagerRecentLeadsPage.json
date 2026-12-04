@@ -1,0 +1,176 @@
+{
+    "nav": {"title": "Leads recientes"},
+    "heading": {
+        "loading": "Cargando leads…",
+        "leadsCount_one": "{{count}} lead",
+        "leadsCount_many": "{{count}} leads",
+        "leadsCount_other": "{{count}} leads"
+    },
+    "slaOptions": {
+        "all": "Todos los estados de acción",
+        "anyOverdueLabel": "Cualquier plazo vencido",
+        "anyOverdueHelper": "Primer contacto o seguimiento: el que esté vencido",
+        "firstContactMissed": "Primer contacto vencido",
+        "firstContactComingUp": "Primer contacto próximo",
+        "followUpComingUp": "Seguimiento próximo",
+        "followUpMissed": "Seguimiento vencido"
+    },
+    "dateRangeOptions": {
+        "last24Hours": "Últimas 24 horas",
+        "last7Days": "Últimos 7 días",
+        "last15Days": "Últimos 15 días",
+        "last30Days": "Últimos 30 días",
+        "allTime": "Todo el tiempo",
+        "customRange": "Rango personalizado"
+    },
+    "filters": {
+        "tier": {"label": "Todos los niveles", "hot": "Caliente", "warm": "Tibio", "cold": "Frío"},
+        "leadStatus": {
+            "label": "Todos los leads",
+            "active": "Activos (sin matricular)",
+            "converted": "Matriculados / Convertidos",
+            "excludeSelected": "Excluir seleccionados"
+        },
+        "sla": {"label": "Todos los estados de SLA"},
+        "audience": {"label": "Todos: {{term}}", "untitled": "Audiencia sin título"},
+        "campaignType": {"label": "Todos: {{term}}"},
+        "customDate": {"setDates": "Definir fechas", "done": "Listo", "from": "Desde", "to": "Hasta"},
+        "calledWithin": {"placeholder": "Llamado en", "any": "Llamado: en cualquier momento"},
+        "workedWithin": {"placeholder": "Trabajado en", "any": "Trabajado: en cualquier momento"},
+        "duplicates": {"all": "Duplicados: todos", "only": "Solo duplicados", "exclude": "Ocultar duplicados"},
+        "statusMarked": {"label": "Marcado como", "placeholder": "Marcado en", "any": "Marcado: en cualquier momento"}
+    },
+    "toolbar": {
+        "leadSettings": "Ajustes de leads",
+        "showDeletedTitle": "Mostrar leads eliminados",
+        "backToActiveTitle": "Volver a los leads activos",
+        "deletedLeadsButton": "Leads eliminados",
+        "viewingDeletedButton": "Viendo eliminados",
+        "exporting": "Exportando…",
+        "export": "Exportar",
+        "addLead": "Añadir lead nuevo",
+        "filters": "Filtros",
+        "summaryShow": "Mostrar resumen",
+        "summaryHide": "Ocultar resumen"
+    },
+    "chips": {
+        "tierUnclassified": "Sin clasificar",
+        "search": "Búsqueda: {{query}}",
+        "audience": "Audiencia: {{names}}",
+        "campaignType": "{{term}}: {{types}}",
+        "tier": "Nivel: {{tiers}}",
+        "status": "Estado: {{statuses}}",
+        "sla": "SLA: {{states}}",
+        "counsellor": "Asesor: {{names}}",
+        "source": "Origen: {{source}}",
+        "customField": "{{field}}: {{value}}",
+        "dateRangeCustomWithDates": "Fecha: {{from}} → {{to}}",
+        "dateRangeCustomFallback": "Fecha: rango personalizado",
+        "dateRangeFallback": "Rango de fechas",
+        "fallbackSelected": "Seleccionado",
+        "fallbackField": "Campo",
+        "statusActive": "Activo",
+        "statusConverted": "Convertido",
+        "unassigned": "Sin asignar",
+        "removeAriaLabel": "Quitar {{label}}",
+        "clearAll": "Borrar todo",
+        "calledWithin": "Llamado: {{window}}",
+        "workedWithin": "Trabajado: {{window}}",
+        "pinnedTitle": "Fijado por esta pestaña: no se puede quitar aquí",
+        "statusExcluded": "El estado no es: {{statuses}}",
+        "duplicatesOnly": "Solo duplicados",
+        "duplicatesExcluded": "Duplicados ocultos",
+        "statusMarked": "Marcado {{statuses}}: {{window}}",
+        "statusMarkedAnyStatus": "cualquier estado",
+        "statusMarkedAnyTime": "en cualquier momento"
+    },
+    "search": {
+        "placeholder": "Buscar leads",
+        "showing": "Mostrando",
+        "resultsPending": "de … resultados",
+        "resultsCount_one": "de {{count}} resultado",
+        "resultsCount_many": "de {{count}} resultados",
+        "resultsCount_other": "de {{count}} resultados"
+    },
+    "bulk": {
+        "selectedCount_one": "{{count}} seleccionado",
+        "selectedCount_many": "{{count}} seleccionados",
+        "selectedCount_other": "{{count}} seleccionados",
+        "selecting": "Seleccionando…",
+        "selectAll_one": "Seleccionar {{count}}",
+        "selectAll_many": "Seleccionar los {{count}}",
+        "selectAll_other": "Seleccionar los {{count}}",
+        "clear": "Borrar",
+        "actionsButton": "Acciones en lote",
+        "assignLeads": "Asignar leads",
+        "unassignLeads": "Desasignar leads",
+        "restoreLeads": "Restaurar leads",
+        "deleteLeads": "Eliminar leads",
+        "moveLeads": "Mover a otra lista",
+        "changeStatus": "Cambiar estado"
+    },
+    "emptyState": {
+        "errorTitle": "No se pudieron cargar los leads",
+        "errorDescription": "Algo salió mal al obtener los leads. Inténtalo de nuevo."
+    },
+    "callReasons": {
+        "noSubmissionId": "El lead no tiene ID de envío",
+        "noPhone": "El lead no tiene teléfono registrado",
+        "callInProgress": "Otra llamada está iniciando…"
+    },
+    "export": {
+        "columns": {
+            "leadId": "ID del lead",
+            "submittedAt": "Enviado el",
+            "name": "Nombre",
+            "email": "Correo electrónico",
+            "mobile": "Móvil",
+            "audience": "Audiencia",
+            "campaignType": "{{term}}",
+            "leadStatus": "Estado del lead",
+            "counsellor": "Asesor",
+            "activityNotes": "Actividad y notas",
+            "notesCount": "Cantidad de notas",
+            "leadJourney": "Recorrido del lead (disposición y notas)",
+            "utmCampaign": "Campaña UTM"
+        },
+        "notes": {
+            "defaultTitle": "Nota",
+            "updatedBy": "actualizado por - {{name}}",
+            "date": "fecha - {{date}}"
+        },
+        "noLeadsToExport": "No hay leads para exportar",
+        "exportedLeads_one": "Se exportó {{count}} lead",
+        "exportedLeads_many": "Se exportaron {{count}} leads",
+        "exportedLeads_other": "Se exportaron {{count}} leads",
+        "exportFailed": "No se pudieron exportar los leads recientes"
+    },
+    "toasts": {
+        "leadRestored_one": "{{count}} lead restaurado",
+        "leadRestored_many": "{{count}} leads restaurados",
+        "leadRestored_other": "{{count}} leads restaurados",
+        "restoreFailed": "No se pudo restaurar. Inténtalo de nuevo.",
+        "selectAllFailed": "No se pudieron seleccionar todos los leads",
+        "bulkStatusUpdated_one": "{{count}} lead movido a {{status}}",
+        "bulkStatusUpdated_many": "{{count}} leads movidos a {{status}}",
+        "bulkStatusUpdated_other": "{{count}} leads movidos a {{status}}",
+        "bulkStatusUnchanged_one": "{{count}} lead ya tenía ese estado",
+        "bulkStatusUnchanged_many": "{{count}} leads ya tenían ese estado",
+        "bulkStatusUnchanged_other": "{{count}} leads ya tenían ese estado",
+        "bulkStatusPartial": "No se pudieron actualizar {{failed}}",
+        "bulkStatusFailed": "No se pudo cambiar el estado. Inténtalo de nuevo."
+    },
+    "filtersPanel": {
+        "title": "Filtros",
+        "active": "{{count}} activos",
+        "close": "Cerrar filtros",
+        "sections": {
+            "pipeline": "Embudo",
+            "owner": "Responsable y origen",
+            "activity": "Actividad",
+            "campaign": "Enlaces de campaña",
+            "custom": "Campos personalizados",
+            "statusMarked": "Disposición marcada"
+        }
+    }
+}

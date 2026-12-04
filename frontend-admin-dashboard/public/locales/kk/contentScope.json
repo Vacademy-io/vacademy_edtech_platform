@@ -1,0 +1,15 @@
+{
+    "tag": {
+        "shared": "Ортақ",
+        "onlyThisBatch": "Тек осы топ",
+        "onlyBatches_one": "Тек {{count}} топ",
+        "onlyBatches_other": "Тек {{count}} топ"
+    },
+    "sharedHint": "Ортақ {{term}}. Материалыңызды мұнда орналастыру үшін өз {{term}} қосыңыз.",
+    "addTo": {
+        "label": "Бұл {{term}} кімге көрінеді",
+        "thisBatch": "Осы топ",
+        "allMyBatches": "Барлық топтарым ({{count}})",
+        "notYourBatch": "{{term}} тек өз топтарыңызда қосуға болады. Өз топтарыңыздың бірін ашып, қайталап көріңіз."
+    }
+}

@@ -1,0 +1,17 @@
+{
+    "header": {
+        "title": "Configuración de cursos",
+        "subtitle": "Configura cómo se crean y gestionan los cursos en tu instituto"
+    },
+    "loading": "Cargando la configuración de cursos...",
+    "success": {
+        "saved": "¡Configuración de cursos guardada correctamente!"
+    },
+    "errors": {
+        "generic": "No se pudo {{operation}}. Inténtalo de nuevo.",
+        "loadFailed": "No se pudo cargar la configuración de cursos. Actualiza la página para volver a intentarlo.",
+        "operations": {
+            "saveCourseSettings": "guardar la configuración de cursos"
+        }
+    }
+}

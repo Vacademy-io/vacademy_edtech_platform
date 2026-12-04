@@ -1,0 +1,47 @@
+{
+    "trigger": {
+        "title": "Бастапқы бейне клипін қосу",
+        "ariaLabel": "Бастапқы бейне қосу"
+    },
+    "heading": {
+        "title": "Бастапқы бейнелер",
+        "description": "Жасалатын бейне ішінде қолданылатын демо түсірілім немесе подкаст аудиосы."
+    },
+    "processing": {
+        "label": "Өңделуде"
+    },
+    "available": {
+        "label": "Қолжетімді",
+        "allSelected": "Барлық қолжетімді бейне таңдалды.",
+        "durationSeconds": "{{seconds}}с"
+    },
+    "limit": {
+        "message_one": "Ең көбі {{count}} дереккөз.",
+        "message_other": "Ең көбі {{count}} дереккөз."
+    },
+    "modes": {
+        "demo": "Демо",
+        "podcast": "Подкаст",
+        "photo": "Фото",
+        "screenshot": "Скриншот",
+        "diagram": "Диаграмма"
+    },
+    "upload": {
+        "namePlaceholder": "Бейне атауы",
+        "typeLabel": "Түрі:",
+        "confirm": "Жүктеп салу және индекстеу",
+        "uploading": "Жүктеп салынуда…",
+        "cancel": "Бас тарту",
+        "dropCta": "Бейне (≤500MB) немесе сурет (≤10MB) жүктеп салыңыз"
+    },
+    "errors": {
+        "videoTooLarge": "Бейне тым үлкен. Ең көбі 500MB.",
+        "imageTooLarge": "Сурет тым үлкен. Ең көбі 10MB.",
+        "unsupportedFormat": "Қолдау көрсетілмейтін формат. MP4/WebM/MOV немесе PNG/JPEG/WebP пайдаланыңыз.",
+        "uploadFailed": "Жүктеп салу сәтсіз аяқталды",
+        "urlFailed": "URL алу мүмкін болмады"
+    },
+    "success": {
+        "uploaded": "\"{{name}}\" жүктеп салынды — индекстеу басталды"
+    }
+}

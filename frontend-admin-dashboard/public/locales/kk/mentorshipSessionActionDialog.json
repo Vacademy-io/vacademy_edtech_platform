@@ -1,0 +1,23 @@
+{
+    "pickNewSlot": "Жаңа уақытты таңдаңыз",
+    "sessionCancelled": "Сессиядан бас тартылды",
+    "sessionMoved": "Сессия ауыстырылды",
+    "cancelFailed": "Сессиядан бас тарту мүмкін болмады.",
+    "rescheduleFailed": "Сессияны ауыстыру мүмкін болмады.",
+    "cancelHeading": "Сессиядан бас тарту",
+    "rescheduleHeading": "Сессия уақытын ауыстыру",
+    "keepAsIs": "Өзгеріссіз қалдыру",
+    "saving": "Сақталуда…",
+    "cancelSession": "Сессиядан бас тарту",
+    "moveSession": "Сессияны ауыстыру",
+    "learnerFallback": "Білім алушы",
+    "mentorFallback": "тәлімгер",
+    "cancelBody": "<bold1>{{studentName}}</bold1> және <bold2>{{mentorName}}</bold2> сессияның болмайтыны туралы хабар алады, ал күнтізбедегі жазба мен еске салғыштар жойылады.",
+    "rescheduleBody": "Ескі уақыт босатылып, <bold1>{{studentName}}</bold1> үшін жаңа брондау жасалады. Егер жаңа уақытты біреу жаңа ғана алып қойса, сізден басқасын таңдау сұралады.",
+    "learnerFallbackLower": "білім алушы",
+    "newDateTime": "Жаңа күн мен уақыт",
+    "reasonCancelPlaceholder": "мыс. Тәлімгер ауырып қалды",
+    "reasonOptionalPlaceholder": "Қосымша ескертпе",
+    "reasonCancelLabel": "Себебі (білім алушыға көрсетіледі)",
+    "reasonOptionalLabel": "Себебі (міндетті емес)"
+}

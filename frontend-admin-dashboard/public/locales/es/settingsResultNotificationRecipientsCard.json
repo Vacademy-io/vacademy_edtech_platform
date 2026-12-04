@@ -1,0 +1,8 @@
+{
+    "title": "Destinatarios de notificaciones de resultados",
+    "description": "Elige qué roles reciben las notificaciones de resultados y reevaluaciones de evaluaciones (correos de publicación de resultados y correos de informe del estudiante). Por defecto solo se notifica a los estudiantes; los administradores y otros roles están desactivados.",
+    "roles": {
+        "admin": "Administrador",
+        "learner": "Estudiante"
+    }
+}

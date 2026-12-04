@@ -1,0 +1,8 @@
+{
+    "anonymous": "Anónimo",
+    "backToList": "Volver a la lista",
+    "guest": "Invitado",
+    "assigned": "Asignada",
+    "nameAsked": "{{name}} · preguntó",
+    "noPermissionToReply": "No tienes permiso para responder a esta duda."
+}

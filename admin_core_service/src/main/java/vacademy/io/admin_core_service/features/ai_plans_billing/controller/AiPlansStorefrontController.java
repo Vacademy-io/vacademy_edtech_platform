@@ -94,8 +94,19 @@ public class AiPlansStorefrontController {
                 Json.str(body, "autopay_method", "autopayMethod", "method"),
                 Json.str(body, "contact"),
                 Json.str(body, "return_url", "returnUrl"),
-                key);
+                key,
+                Json.str(body, "coupon_code", "couponCode"));
         return ResponseEntity.ok(billing.checkout(instituteId, req, user.getUserId(), user.getEmail()));
+    }
+
+    /** {institute_id, plan_version_id, coupon_code?}: the plan, a first payment's setup charge, the coupon, GST. */
+    @PostMapping("/checkout-quote")
+    public ResponseEntity<Map<String, Object>> checkoutQuote(@RequestAttribute("user") CustomUserDetails user,
+            @RequestBody Map<String, Object> body) {
+        String instituteId = institute(body);
+        access.requireInstituteAdmin(user, instituteId);
+        return ResponseEntity.ok(billing.checkoutQuote(instituteId, Json.str(body, "plan_version_id", "planVersionId"),
+                Json.str(body, "coupon_code", "couponCode")));
     }
 
     @PostMapping("/change")

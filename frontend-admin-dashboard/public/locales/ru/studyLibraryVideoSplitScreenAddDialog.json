@@ -1,0 +1,14 @@
+{
+    "jupyterNotebook": "Jupyter Notebook",
+    "jupyterDescription": "Интерактивные блокноты с кодом и видео",
+    "scratchProject": "Проект Scratch",
+    "scratchDescription": "Блоки визуального программирования с видео",
+    "codeEditor": "Редактор кода",
+    "codeDescription": "Интерактивная среда для кода с видео",
+    "videoSlideNotFound": "Видеослайд не найден",
+    "convertSuccess": "Видео успешно преобразовано в разделённый экран: {{type}}!",
+    "convertError": "Не удалось преобразовать в разделённый экран: {{type}}",
+    "convertToSplitScreen": "Преобразовать в разделённый экран",
+    "dialogSubtitle": "Добавьте интерактивную среду к видео",
+    "creatingSlide": "Создание слайда с разделённым экраном..."
+}

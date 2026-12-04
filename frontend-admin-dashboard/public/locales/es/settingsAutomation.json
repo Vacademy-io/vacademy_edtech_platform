@@ -1,0 +1,35 @@
+{
+    "header": {
+        "title": "Automatizaciones generales",
+        "subtitle": "Configura correos y recordatorios automáticos, sin ajustes técnicos. Elige una función a continuación y activa los mensajes que quieras."
+    },
+    "sections": {
+        "general": {
+            "label": "Automatizaciones generales",
+            "tagline": "Correos automáticos para cada parte de tu plataforma."
+        },
+        "parents": {
+            "label": "Padres",
+            "tagline": "Mantén informados a los padres: mismos disparadores, pero los correos van a la dirección del padre o tutor."
+        },
+        "admin": {
+            "label": "Administración y equipo",
+            "tagline": "Alertas operativas y resúmenes de informes dirigidos a tu equipo de administración y docentes."
+        }
+    },
+    "card": {
+        "onCount_one": "{{count}} activada",
+        "onCount_many": "{{count}} activadas",
+        "onCount_other": "{{count}} activadas",
+        "off": "Desactivada",
+        "optionsAvailable_one": "{{count}} opción disponible",
+        "optionsAvailable_many": "{{count}} opciones disponibles",
+        "optionsAvailable_other": "{{count}} opciones disponibles",
+        "open": "Abrir"
+    },
+    "loading": "Cargando tus automatizaciones…",
+    "helpCard": {
+        "title": "¿Necesitas algo personalizado?",
+        "description": "¿Buscas una automatización que no aparece aquí o quieres ajustar con precisión los destinatarios y las condiciones? Puedes usar el <1>creador avanzado de flujos de trabajo</1> para diseñar exactamente lo que necesitas."
+    }
+}

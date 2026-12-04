@@ -1,0 +1,17 @@
+{
+    "dialog": {
+        "heading": "Copiar a",
+        "submitLabel": "Copiar",
+        "busyLabel": "Copiando…"
+    },
+    "toast": {
+        "copiedSuccess": "¡Diapositiva copiada correctamente!",
+        "copiedToLocations_one": "Diapositiva copiada a {{count}} ubicación",
+        "copiedToLocations_many": "Diapositiva copiada a {{count}} ubicaciones",
+        "copiedToLocations_other": "Diapositiva copiada a {{count}} ubicaciones",
+        "copyFailed": "No se pudo copiar la diapositiva",
+        "partialSuccess_one": "Copiada a {{count}} de {{total}} ubicación. Reintenta el resto abajo.",
+        "partialSuccess_many": "Copiada a {{count}} de {{total}} ubicaciones. Reintenta el resto abajo.",
+        "partialSuccess_other": "Copiada a {{count}} de {{total}} ubicaciones. Reintenta el resto abajo."
+    }
+}

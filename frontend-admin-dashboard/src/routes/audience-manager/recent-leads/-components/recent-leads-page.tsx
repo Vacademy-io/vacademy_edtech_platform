@@ -174,6 +174,7 @@ import {
     UTM_SEARCH_PARAM,
 } from './recent-leads-search';
 import { nudgeAssistant } from '@/components/vacademy-assistant/page-ask';
+import { useDataPrivacy } from '@/lib/privacy/data-privacy';
 
 type SlaFilter =
     | 'TAT_BEFORE'
@@ -1334,6 +1335,7 @@ const RecentLeadsContent = ({
         hasUtmSelection(utmFilters);
 
     // CSV export (shared by "Export" + "Export selected")
+    const { blockExportImport } = useDataPrivacy();
     const [isExporting, setIsExporting] = useState(false);
     const [exportPickerOpen, setExportPickerOpen] = useState(false);
     const [selectedExportCols, setSelectedExportCols] = useState<Set<string>>(new Set());
@@ -2065,19 +2067,23 @@ const RecentLeadsContent = ({
                         onReset={handleResetColumns}
                         onReorder={setColumnOrder}
                     />
-                    <Button
-                        size="sm"
-                        variant="outline"
-                        className="h-10"
-                        onClick={() => {
-                            setSelectedExportCols(new Set(exportColumnOptions.map((c) => c.key)));
-                            setExportPickerOpen(true);
-                        }}
-                        disabled={isExporting || !data?.totalElements}
-                    >
-                        <DownloadSimple className="mr-1.5 size-4" />
-                        {isExporting ? t('toolbar.exporting') : t('toolbar.export')}
-                    </Button>
+                    {!blockExportImport && (
+                        <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-10"
+                            onClick={() => {
+                                setSelectedExportCols(
+                                    new Set(exportColumnOptions.map((c) => c.key))
+                                );
+                                setExportPickerOpen(true);
+                            }}
+                            disabled={isExporting || !data?.totalElements}
+                        >
+                            <DownloadSimple className="me-1.5 size-4" />
+                            {isExporting ? t('toolbar.exporting') : t('toolbar.export')}
+                        </Button>
+                    )}
                 </div>
             </div>
 

@@ -1,0 +1,17 @@
+{
+    "addQuestion": "Добавить вопрос",
+    "quickAccess": "Быстрый доступ",
+    "mcqSingleCorrect": "Выбор ответа (один правильный)",
+    "mcqMultipleCorrect": "Выбор ответа (несколько правильных)",
+    "numerical": "Числовой",
+    "trueFalse": "Верно/Неверно",
+    "writingSkills": "Навыки письма",
+    "longAnswer": "Развёрнутый ответ",
+    "singleWord": "Одно слово",
+    "readingSkills": "Навыки чтения",
+    "comprehensionMcqSingleCorrect": "Понимание текста: выбор ответа (один правильный)",
+    "comprehensionMcqMultipleCorrect": "Понимание текста: выбор ответа (несколько правильных)",
+    "comprehensionNumeric": "Понимание текста: числовой",
+    "cbeSection": "Компьютерный экзамен (CBE)",
+    "cbeResponse": "Электронная таблица и письменный ответ"
+}

@@ -1,0 +1,16 @@
+{
+    "playTitle": "Бұл тақтаны оқушы көретіндей ойнату",
+    "play": "Ойнату",
+    "couldNotLoadPlan": "Жоспарды жүктеу мүмкін болмады",
+    "teachingPlan": "Оқыту жоспары",
+    "loadingPlan": "Жоспар жүктелуде…",
+    "objectives": "Мақсаттар",
+    "boardTitle": "{{order}}-тақта: {{title}}",
+    "estimatedMinutes_one": "~{{count}} мин",
+    "estimatedMinutes_other": "~{{count}} мин",
+    "boardAfterConcept": "{{order}}-ұғымнан кейінгі тақта: {{title}}",
+    "teacherSays": "Оқытушы айтады:",
+    "checkLabel": "Тексеру · {{type}}",
+    "expectedLabel": "Күтілетін: {{expected}}",
+    "notesLabel": "Ескертпелер:"
+}

@@ -1,0 +1,68 @@
+{
+    "roleTabs": {
+        "admin": "Administrador",
+        "teacher": "Profesor",
+        "custom": "Rol personalizado"
+    },
+    "tabs": {
+        "ariaLabel": "Selecciona el rol que configurar"
+    },
+    "title": {
+        "admin": "Configuración de visualización del administrador",
+        "teacher": "Configuración de visualización del profesor",
+        "customNamed": "Configuración de visualización de {{name}}",
+        "customDefault": "Configuración de visualización del rol personalizado"
+    },
+    "description": "Controla lo que este rol ve y puede hacer: cursos, barra lateral, panel, permisos y más.",
+    "customRole": {
+        "label": "Rol personalizado que configurar",
+        "newRoleInput": {
+            "placeholder": "Introduce el nombre del rol",
+            "create": "Crear",
+            "cancel": "Cancelar"
+        },
+        "select": {
+            "placeholder": "Elige un rol personalizado…",
+            "empty": "Aún no hay roles personalizados. Crea uno con el botón +.",
+            "addAriaLabel": "Añadir nuevo rol"
+        },
+        "emptyState": "Selecciona arriba un rol personalizado para ver o editar su configuración de visualización."
+    },
+    "toasts": {
+        "roleCreated": "Rol creado correctamente",
+        "roleCreateFailed": "No se pudo crear el rol",
+        "roleNameRequired": "El nombre del rol es obligatorio"
+    },
+    "copyToRoles": {
+        "button": "Copiar a otros roles",
+        "disabled": {
+            "noRoleSelected": "Selecciona primero un rol personalizado",
+            "unsavedChanges": "Guarda tus cambios antes de copiar"
+        },
+        "dialog": {
+            "title": "Copiar configuración de visualización",
+            "description": "Aplica la configuración de visualización de {{role}} a los roles que elijas abajo.",
+            "allRoles": "Todos los roles",
+            "roleCount": "{{count}} rol",
+            "roleCount_many": "{{count}} roles",
+            "roleCount_other": "{{count}} roles",
+            "noTargets": "Todavía no hay otros roles a los que copiar.",
+            "overwriteWarning": "Esto reemplaza la configuración de visualización de {{count}} rol. Se pierde su configuración actual.",
+            "overwriteWarning_many": "Esto reemplaza la configuración de visualización de {{count}} roles. Se pierde su configuración actual.",
+            "overwriteWarning_other": "Esto reemplaza la configuración de visualización de {{count}} roles. Se pierde su configuración actual.",
+            "cancel": "Cancelar",
+            "copying": "Copiando…",
+            "confirm": "Copiar a {{count}} rol",
+            "confirm_many": "Copiar a {{count}} roles",
+            "confirm_other": "Copiar a {{count}} roles"
+        },
+        "toast": {
+            "success": "Configuración de visualización copiada a {{count}} rol",
+            "success_many": "Configuración de visualización copiada a {{count}} roles",
+            "success_other": "Configuración de visualización copiada a {{count}} roles",
+            "partial": "Copiado a {{succeeded}} rol(es). Fallaron: {{failedRoles}}",
+            "allFailed": "No se pudo copiar la configuración de visualización. {{message}}",
+            "readFailed": "No se pudo leer la configuración de visualización actual. {{message}}"
+        }
+    }
+}

@@ -1,0 +1,8 @@
+{
+    "cornerLabel": {
+        "default": "ОҚУ ЕСЕБІ"
+    },
+    "footer": {
+        "pageOf": "{{pageCount}} беттің {{p}}-беті"
+    }
+}

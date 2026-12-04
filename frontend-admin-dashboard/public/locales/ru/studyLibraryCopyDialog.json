@@ -1,0 +1,19 @@
+{
+    "dialog": {
+        "heading": "Копировать в",
+        "submitLabel": "Копировать",
+        "busyLabel": "Копирование…"
+    },
+    "toast": {
+        "copiedSuccess": "Слайд успешно скопирован!",
+        "copiedToLocations_one": "Слайд скопирован в {{count}} место",
+        "copiedToLocations_few": "Слайд скопирован в {{count}} места",
+        "copiedToLocations_many": "Слайд скопирован в {{count}} мест",
+        "copiedToLocations_other": "Слайд скопирован в {{count}} мест",
+        "copyFailed": "Не удалось скопировать слайд",
+        "partialSuccess_one": "Скопировано в {{count}} из {{total}} мест. Повторите для остальных ниже.",
+        "partialSuccess_few": "Скопировано в {{count}} из {{total}} мест. Повторите для остальных ниже.",
+        "partialSuccess_many": "Скопировано в {{count}} из {{total}} мест. Повторите для остальных ниже.",
+        "partialSuccess_other": "Скопировано в {{count}} из {{total}} мест. Повторите для остальных ниже."
+    }
+}

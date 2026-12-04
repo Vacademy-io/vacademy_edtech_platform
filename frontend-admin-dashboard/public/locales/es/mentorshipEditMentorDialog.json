@@ -1,0 +1,22 @@
+{
+    "editMentorHeading": "Editar a {{name}}",
+    "defaultMentorName": "mentor",
+    "description": "Cómo ven los estudiantes a este mentor. Su cuenta y su rol no cambian.",
+    "mentorAlt": "Mentor",
+    "uploading": "Subiendo…",
+    "changePhoto": "Cambiar foto",
+    "uploadPhoto": "Subir foto",
+    "photoHelp": "Se muestra en su tarjeta del directorio y en Mis mentores.",
+    "displayNameLabel": "Nombre visible",
+    "displayNamePlaceholder": "Nombre visible",
+    "titleLabel": "Cargo",
+    "titlePlaceholder": "p. ej., Mentor sénior de carrera",
+    "bioLabel": "Biografía",
+    "bioPlaceholder": "Biografía breve que verán los estudiantes",
+    "cancel": "Cancelar",
+    "saving": "Guardando…",
+    "saveChanges": "Guardar cambios",
+    "mentorUpdated": "Mentor actualizado",
+    "photoUploadFailed": "No se pudo subir la foto",
+    "updateFailed": "No se pudo actualizar el mentor"
+}

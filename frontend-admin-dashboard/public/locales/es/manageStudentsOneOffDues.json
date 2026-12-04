@@ -1,0 +1,65 @@
+{
+    "card": {
+        "title": "Cargos puntuales",
+        "subtitle": "Cargos adicionales que el estudiante paga en línea, como una factura.",
+        "add": "Añadir un cargo puntual",
+        "empty": "No hay cargos pendientes.",
+        "error": "No se pudieron cargar los cargos puntuales.",
+        "retry": "Reintentar",
+        "history": "Pagados y cancelados ({{count}})"
+    },
+    "status": {
+        "DUE": "Pendiente",
+        "PAID": "Pagado",
+        "CANCELLED": "Cancelado"
+    },
+    "row": {
+        "dueOn": "vence el {{date}}",
+        "overdueSince": "vencido desde el {{date}}",
+        "cancel": "Cancelar",
+        "cancelReason": "Motivo: {{reason}}"
+    },
+    "source": {
+        "REENTRY_BRIDGE": "Añadido por reingreso (clase puente)",
+        "OTHER": "Añadido automáticamente"
+    },
+    "form": {
+        "title": "Añadir un cargo puntual",
+        "titleFor": "Añadir un cargo puntual para {{name}}",
+        "howItWorks": "El estudiante ve este cargo en la app y puede pagarlo en línea. No se envía ningún mensaje ni se añade impuesto.",
+        "chargeTitle": "Título",
+        "chargeTitlePlaceholder": "p. ej. Clase puente",
+        "amount": "Importe",
+        "amountWithCurrency": "Importe ({{symbol}})",
+        "dueDate": "Fecha de vencimiento",
+        "batch": "Lote (opcional)",
+        "noBatch": "No vinculado a un lote",
+        "batchSearch": "Buscar lotes",
+        "batchEmpty": "No se encontraron lotes",
+        "note": "Nota (solo para el personal)",
+        "notePlaceholder": "Por qué se añadió este cargo",
+        "cancel": "Cancelar",
+        "submit": "Añadir cargo",
+        "saving": "Añadiendo…"
+    },
+    "errors": {
+        "titleRequired": "Ponle un título al cargo.",
+        "titleTooLong": "El título puede tener como máximo 200 caracteres.",
+        "amountPositive": "Introduce un importe mayor que cero.",
+        "amountDecimals": "Usa como máximo dos decimales.",
+        "dueDateRequired": "Elige una fecha de vencimiento.",
+        "noteTooLong": "La nota puede tener como máximo 2000 caracteres."
+    },
+    "confirm": {
+        "title": "¿Cancelar este cargo?",
+        "description": "“{{title}}” ({{amount}}) se cancelará y el estudiante ya no podrá pagarlo. No se notifica al estudiante.",
+        "reasonPlaceholder": "Motivo (opcional)",
+        "keep": "Conservar cargo",
+        "cancelCharge": "Cancelar cargo"
+    },
+    "toast": {
+        "added": "Cargo añadido.",
+        "cancelled": "Cargo cancelado.",
+        "failed": "Algo salió mal. Inténtalo de nuevo."
+    }
+}

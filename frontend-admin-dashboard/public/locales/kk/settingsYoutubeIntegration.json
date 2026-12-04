@@ -1,0 +1,150 @@
+{
+    "header": {
+        "title": "YouTube интеграциясы",
+        "subtitle": "Жазылған тікелей сабақтарды YouTube арнаңызға автоматты түрде жүктеңіз. Бір рет қосыңыз; осы институттың әр жазбасы арнаңызға түседі."
+    },
+    "toasts": {
+        "channelConnected": "YouTube арнасы қосылды",
+        "connectFailed": "Қосылу сәтсіз: {{reason}}",
+        "unknownReason": "белгісіз",
+        "featureEnabled": "YouTube интеграциясы қосылды",
+        "featureDisabled": "YouTube интеграциясы өшірілді",
+        "toggleFailed": "Ауыстырып-қосқышты жаңарту сәтсіз аяқталды",
+        "oauthStartFailed": "YouTube OAuth іске қосу сәтсіз — консольді тексеріңіз.",
+        "disconnected": "YouTube ажыратылды",
+        "disconnectFailed": "Ажырату сәтсіз аяқталды",
+        "defaultsSaved": "Жүктеудің әдепкі мәндері сақталды",
+        "defaultsSaveFailed": "Әдепкі мәндерді сақтау сәтсіз аяқталды",
+        "requeued": "Жүктеу кезегіне қайта қойылды",
+        "retryFailed": "Қайталау сәтсіз аяқталды"
+    },
+    "featureGate": {
+        "title": "YouTube интеграциясын қосу",
+        "description": "Егер бұл институт жазылған тікелей сабақтарды YouTube-қа жариялағысы келсе, мұны қосыңыз. Өшірулі кезде ешбір жазба жүктелмейді және ешбір сабақта \"YouTube-қа жүктеу\" түймесі көрінбейді.",
+        "hint": "Қосылғаннан кейін YouTube арнасын қосып, жүктеудің әдепкі мәндерін (құпиялылық, атау үлгісі, санат) баптай аласыз және әр жазбаның жүктеу тарихын көре аласыз."
+    },
+    "connection": {
+        "title": "YouTube арнасы",
+        "description": "Жариялағыңыз келетін арнаның иесі болып табылатын Google аккаунтымен кіріңіз. Қажет: сол арнаны өңдеу құқығы.",
+        "loading": "Жүктелуде…",
+        "unnamedChannel": "(атаусыз арна)",
+        "reconnect": "Қайта қосу",
+        "disconnect": "Ажырату",
+        "invalidTitle": "Қосылым жарамсыз",
+        "invalidDefaultReason": "Google жаңарту токенін қабылдамады. Бұл әдетте Google аккаунты баптауларында қолжетімділік кері қайтарылғанын білдіреді.",
+        "reconnectYoutube": "YouTube-ты қайта қосу",
+        "redirecting": "Қайта бағытталуда…",
+        "notConnected": "Әзірге ешбір арна қосылмаған. Қосылғаннан кейін әр BBB жазбасы сол арнаға автоматты түрде жүктеледі.",
+        "connectYoutube": "YouTube қосу"
+    },
+    "status": {
+        "active": "Қосылған",
+        "invalid": "Қайта қосу қажет",
+        "notConnected": "Қосылмаған"
+    },
+    "defaults": {
+        "title": "Жүктеудің әдепкі мәндері",
+        "description": "Автоматты жүктелетін әр жазбаға қолданылады. Қолмен жүктеу кезінде әр жазбаның құпиялылығын өзгертуге болады.",
+        "loading": "Жүктелуде…",
+        "reset": "Қалпына келтіру",
+        "save": "Сақтау",
+        "saving": "Сақталуда…",
+        "autoUpload": {
+            "title": "Жазба дайын болғанда автоматты жүктеу",
+            "description": "Өшірулі кезде жазбалар автоматты жүктелмейді. Кез келген адам тікелей сабақ көрінісінен жүктеуді іске қоса алады."
+        },
+        "privacyLabel": "Құпиялылық",
+        "categoryLabel": "Санат",
+        "licenseLabel": "Лицензия",
+        "licenseStandard": "Стандартты YouTube лицензиясы",
+        "licenseCreativeCommons": "Creative Commons",
+        "defaultLanguageLabel": "Әдепкі тіл",
+        "defaultLanguagePlaceholder": "en, hi, …",
+        "embeddable": {
+            "title": "Ендіруге рұқсат ету",
+            "description": "Бұл бейнелерді Vacademy ішінде ойнату үшін қажет. Тек жүктеп алуға шектелген контент үшін өшіріңіз."
+        },
+        "publicStats": {
+            "title": "Статистика жалпыға көрінеді",
+            "description": "Бейне бетінде қаралым / ұнату саны көріне ме."
+        },
+        "madeForKids": {
+            "title": "Балаларға арналған",
+            "description": "YouTube бұл мәлімдемені талап етеді. Ересек білім алушыларға арналған дәрістердің көбінде өшірулі болуы тиіс."
+        },
+        "notifySubscribers": {
+            "title": "Арна жазылушыларына хабарлау",
+            "description": "Қосулы кезде YouTube әр жүктелген жазба туралы жазылушыларға хабарлама жібереді. Күнделікті жазбалар үшін әдетте өшірулі."
+        },
+        "titleTemplateLabel": "Атау үлгісі",
+        "titleTemplateTokens": "Токендер: {session_title}, {subject}, {date}",
+        "titleTemplatePlaceholder": "{session_title} | {date}",
+        "descriptionTemplateLabel": "Сипаттама үлгісі",
+        "descriptionTemplateTokensHint": "Атаудағымен бірдей токендер",
+        "descriptionTemplatePlaceholder": "{date} күнгі {session_title} сабағының жазбасы. © Сіздің институтыңыз.",
+        "tagsLabel": "Тегтер (үтірмен бөлінген)",
+        "tagsPlaceholder": "дәріс, 12-сынып, jee",
+        "playlistLabel": "Әдепкі ойнату тізімінің ID-і (міндетті емес)",
+        "playlistPlaceholder": "PLxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "playlistHint": "Автоматты жүктелген бейнелер осы ойнату тізіміне қосылады."
+    },
+    "privacyOptions": {
+        "unlisted": {
+            "label": "Тізімде жоқ",
+            "help": "Сілтемесі бар кез келген адам көре алады. Тек ендіру үшін ұсынылады."
+        },
+        "private": {
+            "label": "Жеке",
+            "help": "Тек сіз көре аласыз. Жариялау алдында тексеру үшін қолданыңыз."
+        },
+        "public": {
+            "label": "Ашық",
+            "help": "YouTube пен арнаңызда іздеуге болады."
+        }
+    },
+    "categoryOptions": {
+        "education": "Білім беру",
+        "scienceAndTechnology": "Ғылым және технология",
+        "peopleAndBlogs": "Адамдар және блогтар",
+        "newsAndPolitics": "Жаңалықтар және саясат",
+        "entertainment": "Ойын-сауық",
+        "gaming": "Ойындар",
+        "howToAndStyle": "Нұсқаулар және стиль"
+    },
+    "history": {
+        "title": "Жүктеу тарихы",
+        "description": "Осы институттың соңғы 50 жүктеуі. Сәтсіздерін қайталауға болады; квота қателері тәуліктік лимит жаңарғаннан кейін автоматты қайталанады.",
+        "notConnected": "Жазбаларды жүктей бастау үшін YouTube арнасын қосыңыз.",
+        "loading": "Жүктелуде…",
+        "empty": "Әзірге жүктеулер жоқ. Жазбалар өңделіп болғаннан кейін осында пайда болады.",
+        "columns": {
+            "when": "Уақыты",
+            "title": "Атауы",
+            "status": "Күйі",
+            "trigger": "Іске қосу",
+            "video": "Бейне"
+        },
+        "pendingFile": "(күтілуде — файл {{fileId}})",
+        "triggerAuto": "Авто",
+        "triggerManual": "Қолмен",
+        "open": "Ашу",
+        "retry": "Қайталау"
+    },
+    "jobStatus": {
+        "queued": "Кезекте",
+        "queuedWithAttempt": "Кезекте ({{attempt}}/{{maxAttempts}} әрекет)",
+        "uploading": "Жүктелуде…",
+        "done": "Жүктелді",
+        "failed": "Сәтсіз",
+        "cancelled": "Бас тартылды"
+    },
+    "time": {
+        "justNow": "жаңа ғана",
+        "minutesAgo_one": "{{count}} мин бұрын",
+        "minutesAgo_other": "{{count}} мин бұрын",
+        "hoursAgo_one": "{{count}} сағ бұрын",
+        "hoursAgo_other": "{{count}} сағ бұрын",
+        "unknown": "—"
+    },
+    "channelThumbnailAlt": "арна"
+}

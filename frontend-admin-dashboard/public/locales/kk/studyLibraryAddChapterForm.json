@@ -1,0 +1,41 @@
+{
+    "validation": {
+        "chapterNameRequired": "Тарау атауы міндетті",
+        "descriptionMaxLength": "Сипаттама {{max}} таңбадан аспауы керек"
+    },
+    "toast": {
+        "invalidImageFile": "Жарамды сурет файлын таңдаңыз",
+        "thumbnailUploadSuccess": "Нобай сәтті жүктеп салынды",
+        "thumbnailUploadFailed": "Нобайды жүктеп салу сәтсіз аяқталды",
+        "selectPackageRequired": "Көрінуі үшін кемінде бір пакетті таңдаңыз",
+        "packageSessionNotFound": "Пакет сессиясы табылмады",
+        "chapterAddSuccess": "Тарау сәтті қосылды",
+        "noChapterToUpdate": "Жаңартылатын тарау жоқ",
+        "chapterUpdateSuccess": "Тарау сәтті жаңартылды",
+        "chapterActionFailedCreate": "Тарауды құру сәтсіз аяқталды. Қайталап көріңіз.",
+        "chapterActionFailedEdit": "Тарауды өңдеу сәтсіз аяқталды. Қайталап көріңіз."
+    },
+    "loadingVisibilityData": "Көріну деректері толық жүктелуде...",
+    "nameLabel": "{{term}} атауы",
+    "descriptionLabel": "Сипаттама (міндетті емес)",
+    "descriptionPlaceholder": "{{term}} сипаттамасын енгізіңіз",
+    "descriptionCharCount": "{{term}} карточкасында көрсетіледі — {{current}}/{{max}} таңба",
+    "thumbnailLabel": "{{term}} нобайы",
+    "optional": "(міндетті емес)",
+    "thumbnailHelpText": "Осы тарауға нобай суретін жүктеп салыңыз. Біркелкілік үшін ол 16:9 арақатынасына қиылады (16:9 ұсынылады).",
+    "thumbnailPreviewAlt": "Нобайды алдын ала қарау",
+    "uploading": "Жүктеп салынуда...",
+    "selectThumbnail": "Нобайды таңдау",
+    "visibilityHeading": "{{term}} көрінуі",
+    "visibilityHelpText": "Осы тарауға қол жеткізе алатын деңгейлерді таңдаңыз. Мазмұнды тек таңдалған деңгейлер көре алады. Көрінуді кез келген уақытта жаңарта аласыз.",
+    "academicSession": "Оқу сессиясы:",
+    "defaultSuffix": " (Әдепкі)",
+    "selectAllAriaLabel": "Барлығын таңдау",
+    "loadingCompleteData": "Деректер толық жүктелгенше күте тұрыңыз...",
+    "adding": "Қосылуда...",
+    "updating": "Жаңартылуда...",
+    "addButton": "{{term}} қосу",
+    "editButton": "{{term}} өңдеу",
+    "cropDialogTitle": "Тарау нобайын қию",
+    "saveThumbnail": "Нобайды сақтау"
+}

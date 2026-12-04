@@ -1,0 +1,45 @@
+{
+    "header": {
+        "shotPlan_one": "{{count}} кадрлық жоспар",
+        "shotPlan_other": "{{count}} кадрлық жоспар",
+        "actedScenes_one": "{{count}} сомдалатын көрініс",
+        "actedScenes_other": "{{count}} сомдалатын көрініс"
+    },
+    "row": {
+        "shotTypePlaceholder": "кадр түрі",
+        "secondsPlaceholder": "сек",
+        "narrationBriefPlaceholder": "бұл бөлік не туралы",
+        "transitionInAriaLabel": "кіру ауысуы",
+        "transitionPlaceholder": "ауысу…",
+        "backgroundTreatmentAriaLabel": "фонды өңдеу",
+        "backgroundPlaceholder": "фон…",
+        "actedScene": "Сомдалатын көрініс",
+        "dialogueLineAriaLabel": "{{character}} репликасы",
+        "continuesPreviousScene": "алдыңғы көріністің жалғасы",
+        "newScene": "жаңа көрініс"
+    },
+    "transitions": {
+        "cut": "кесу",
+        "fade": "біртіндеп өшу",
+        "crossfade": "айқас өту",
+        "slide_left": "солға сырғу",
+        "slide_up": "жоғары сырғу",
+        "zoom_in": "жақындату",
+        "whip_pan": "жылдам бұрылу",
+        "circle_iris": "дөңгелек диафрагма",
+        "smash_cut": "күрт кесу",
+        "dip_to_black": "қараға батыру",
+        "dissolve_up": "жоғары еру"
+    },
+    "backgrounds": {
+        "brand_solid": "бренд біртүсті",
+        "brand_textured": "бренд текстуралы",
+        "brand_gradient": "бренд градиенті",
+        "media_hero": "негізгі медиа"
+    },
+    "footer": {
+        "letAiDecide": "AI шешсін",
+        "saveAndContinue": "Сақтап жалғастыру",
+        "approvePlan": "Жоспарды бекіту"
+    }
+}

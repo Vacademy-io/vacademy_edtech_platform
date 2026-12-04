@@ -1,0 +1,280 @@
+{
+    "common": {
+        "cancel": "Отмена",
+        "saving": "Сохранение...",
+        "saveCard": "Сохранить карту"
+    },
+    "changePassword": {
+        "checkingPermissions": "Проверка прав доступа..."
+    },
+    "progressStats": {
+        "title": "Статистика прогресса",
+        "loading": "Загрузка...",
+        "empty": "Статистика недоступна.",
+        "strengths": "Сильные стороны",
+        "weaknesses": "Слабые стороны",
+        "showLess": "Свернуть",
+        "viewMore": "Показать ещё ({{count}})"
+    },
+    "badgesRank": {
+        "title": "Значки и рейтинг",
+        "viewAll": "Показать все",
+        "badgesEarned_one": "Получен {{count}} значок",
+        "badgesEarned_few": "Получено {{count}} значка",
+        "badgesEarned_many": "Получено {{count}} значков",
+        "badgesEarned_other": "Получено {{count}} значка",
+        "bestRank": "лучшее место",
+        "instituteRank": "место в учебном заведении"
+    },
+    "accountDetails": {
+        "validation": {
+            "usernameMin": "Имя пользователя должно содержать не менее 3 символов",
+            "usernameMax": "Имя пользователя должно содержать менее 50 символов",
+            "usernameNoSpaces": "Имя пользователя не может содержать пробелы",
+            "passwordMin": "Новый пароль должен содержать не менее 6 символов",
+            "confirmPasswordRequired": "Подтвердите пароль",
+            "passwordsDontMatch": "Пароли не совпадают"
+        },
+        "toast": {
+            "loadUserError": "Не удалось загрузить данные пользователя",
+            "userIdMissing": "ID пользователя не найден. Повторите попытку.",
+            "updateSuccess": "Данные учётной записи успешно обновлены!",
+            "usernameExists": "Такое имя пользователя уже существует. Выберите другое.",
+            "updateError": "Не удалось обновить данные учётной записи. Повторите попытку."
+        },
+        "header": "Данные учётной записи",
+        "usernameSection": "Имя пользователя",
+        "usernameLabel": "Имя пользователя*",
+        "usernamePlaceholder": "Введите имя пользователя",
+        "currentUsername": "Текущее: {{username}}",
+        "passwordSection": "Смена пароля",
+        "newPasswordLabel": "Новый пароль*",
+        "newPasswordPlaceholder": "Введите новый пароль",
+        "confirmPasswordLabel": "Подтвердите новый пароль*",
+        "confirmPasswordPlaceholder": "Подтвердите новый пароль",
+        "passwordMinCharacters": "Не менее 6 символов",
+        "passwordsMatch": "Пароли совпадают",
+        "updating": "Обновление...",
+        "updateDetails": "Обновить данные"
+    },
+    "sessionExpiry": {
+        "accessDays": "Дни доступа ({{count}})"
+    },
+    "profileEdit": {
+        "header": "Редактирование профиля",
+        "profileImageAlt": "Профиль",
+        "allowedFileTypes": "Допустимы *.jpeg, *.jpg, *.png, *.gif",
+        "uploadNew": "Загрузить новое",
+        "removePhoto": "Удалить фото",
+        "sections": {
+            "generalDetails": "Общие сведения",
+            "contactInformation": "Контактная информация",
+            "locationDetails": "Местоположение",
+            "guardianDetails": "Данные опекуна"
+        },
+        "fields": {
+            "fullName": "Полное имя*",
+            "fullNamePlaceholder": "Введите полное имя",
+            "gender": "Пол*",
+            "genderPlaceholder": "Выберите пол",
+            "genderMale": "Мужской",
+            "genderFemale": "Женский",
+            "genderOther": "Другой",
+            "instituteName": "Название колледжа/школы",
+            "instituteNamePlaceholder": "Введите название учебного заведения",
+            "mobileNumber": "Номер телефона*",
+            "mobileNumberPlaceholder": "Введите номер телефона",
+            "email": "Эл. почта*",
+            "emailPlaceholder": "Введите адрес эл. почты",
+            "country": "Страна",
+            "countryPlaceholder": "Введите страну",
+            "addressLine": "Адрес, строка 1",
+            "addressLinePlaceholder": "Введите адрес",
+            "city": "Город/село",
+            "state": "Регион",
+            "pincode": "Почтовый индекс",
+            "fatherName": "Имя отца",
+            "motherName": "Имя матери",
+            "guardianEmail": "Эл. почта опекуна",
+            "guardianMobile": "Телефон опекуна"
+        },
+        "saveChanges": "Сохранить изменения"
+    },
+    "enrollmentExpiry": {
+        "loading": "Загрузка ваших записей на обучение...",
+        "error": "Не удалось загрузить сведения о сроке действия записи.",
+        "empty": "Вы пока не записаны ни на один {{courses}}.",
+        "enrolledFallbackTitle": "Записан: {{course}}",
+        "expired": "Срок истёк",
+        "expiresToday": "Истекает сегодня",
+        "daysLeft_one": "Остался {{count}} день",
+        "daysLeft_few": "Осталось {{count}} дня",
+        "daysLeft_many": "Осталось {{count}} дней",
+        "daysLeft_other": "Осталось {{count}} дня",
+        "noExpiry": "Бессрочно"
+    },
+    "billingDetailsForm": {
+        "validation": {
+            "nameRequired": "Укажите имя",
+            "invalidEmail": "Введите корректный адрес эл. почты"
+        },
+        "labels": {
+            "billingName": "Имя плательщика",
+            "billingEmail": "Эл. почта для счетов",
+            "address": "Адрес",
+            "city": "Город",
+            "state": "Регион",
+            "postalCode": "Почтовый индекс",
+            "country": "Страна"
+        },
+        "placeholders": {
+            "billingName": "Имя владельца счёта",
+            "billingEmail": "billing@email.com",
+            "address": "Улица, дом",
+            "country": "напр., AU"
+        },
+        "toast": {
+            "success": "Платёжные данные обновлены",
+            "error": "Не удалось обновить платёжные данные. Повторите попытку."
+        },
+        "saveBillingDetails": "Сохранить платёжные данные"
+    },
+    "paymentBillingSection": {
+        "title": "Оплата и счета",
+        "subscriptionsTitle": "Подписки и автоплатёж",
+        "membershipTitle": "Членство и доступ",
+        "loadingPayment": "Загрузка платёжных данных...",
+        "unavailable": "Платёжные данные сейчас недоступны. Повторите попытку позже.",
+        "reason": {
+            "noCustomer": "Сохранённого способа оплаты пока нет. Он появится здесь после вашего первого платежа картой.",
+            "gatewayNotConfigured": "Онлайн-платежи для вашего учебного заведения не настроены.",
+            "managedAtCheckout": "Способ оплаты управляется при оформлении заказа и не может быть изменён здесь."
+        },
+        "noCardOnFile": "Карта не сохранена",
+        "defaultCardBrand": "Карта",
+        "expires": "Действует до {{month}}/{{year}}",
+        "usedForRenewals": "Используется для продления подписки",
+        "updateCard": "Обновить карту",
+        "addCard": "Добавить карту",
+        "billingDetailsLabel": "Платёжные данные"
+    },
+    "subscriptionMandate": {
+        "loading": "Загрузка подписок...",
+        "error": "Подписки сейчас недоступны. Повторите попытку позже.",
+        "empty": "У вас нет активных подписок с автопродлением.",
+        "defaultPlanName": "Подписка",
+        "trial": "Пробный период",
+        "autopayOff": "Автоплатёж отключён",
+        "autoRenewsOn": "Автопродление: {{date}}",
+        "accessUntil": "Доступ до {{date}}",
+        "recurringSubscription": "Регулярная подписка",
+        "cancelAutopay": "Отменить автоплатёж",
+        "toast": {
+            "cancelSuccessTitle": "Автоплатёж отменён",
+            "cancelSuccessDescription": "Доступ сохранится до конца текущего периода.",
+            "cancelErrorTitle": "Не удалось отменить автоплатёж",
+            "cancelErrorDescription": "Повторите попытку через минуту.",
+            "planChangeOrderFailed": "Не удалось создать платёжный заказ.",
+            "planChangeFailedTitle": "Не удалось сменить тариф",
+            "planChangeFailedDescription": "Повторите попытку через минуту.",
+            "planChangePaidTitle": "Платёж получен",
+            "planChangePaidDescription": "Ваш новый тариф скоро будет активирован."
+        },
+        "dialog": {
+            "title": "Отменить автоплатёж?",
+            "descriptionPrefix": "Автопродление для",
+            "descriptionSuffix": "будет остановлено. Доступ сохранится до {{endDate}}, деньги больше списываться не будут.",
+            "defaultPlanName": "этой подписки",
+            "defaultEndDate": "конца текущего периода",
+            "keepAutopay": "Оставить автоплатёж",
+            "cancelling": "Отмена..."
+        },
+        "changePlan": "Сменить тариф",
+        "planChangeScheduled": "Переход на {{plan}} {{date}}.",
+        "planChangeCancelScheduled": "Отменить это изменение",
+        "planChangeAwaitingPayment": "Ваш переход на {{plan}} ожидает оплаты: {{amount}}.",
+        "planChangeAwaitingPaymentNoAmount": "Ваш переход на {{plan}} ожидает оплаты.",
+        "planChangeCompletePayment": "Завершить оплату",
+        "planChangeDiscard": "Отказаться от этого изменения"
+    },
+    "cardUpdate": {
+        "success": "Ваша карта обновлена",
+        "genericError": "Не удалось обновить карту. Повторите попытку.",
+        "stripe": {
+            "formNotReady": "Платёжная форма не готова. Обновите страницу.",
+            "cardFormNotFound": "Форма карты не найдена. Обновите страницу.",
+            "verificationFailed": "Не удалось проверить карту",
+            "verificationRetry": "Карту не удалось проверить. Повторите попытку.",
+            "note": "Новая карта заменит ту, что используется для продления подписки. Сейчас деньги списываться не будут."
+        },
+        "eway": {
+            "incomplete": "Сначала заполните данные карты"
+        }
+    },
+    "onboarding": {
+        "title": "Введение в обучение",
+        "subtitle": "Выполните шаги ниже, чтобы завершить регистрацию.",
+        "loadingStatus": "Загрузка статуса регистрации...",
+        "loadError": "Не удалось загрузить статус регистрации. Повторите попытку.",
+        "retry": "Повторить",
+        "empty": "Сейчас выполнять нечего.",
+        "onboardingFor": "Регистрация для {{name}}",
+        "flowComplete": "Этот процесс регистрации завершён. Больше ничего делать не нужно.",
+        "handledByAdmin": "Шаг «{{stepName}}» выполняет администратор вашей школы {{admin}}",
+        "handledByAdminHint": "Вам ничего не нужно делать — вы получите уведомление, когда всё будет готово.",
+        "noActionNeeded": "На этом шаге от вас сейчас никаких действий не требуется.",
+        "progress": "Прогресс"
+    },
+    "onboardingProgress": {
+        "status": {
+            "pending": "Ожидает",
+            "inProgress": "В процессе",
+            "completed": "Завершено",
+            "skipped": "Пропущено"
+        },
+        "view": "Просмотр"
+    },
+    "onboardingStepForm": {
+        "subtitle": "Заполните данные ниже, чтобы продолжить.",
+        "loadingForm": "Загрузка формы...",
+        "loadError": "Не удалось загрузить форму этого шага. Повторите попытку позже.",
+        "noFieldsConfigured": "Для этого шага поля не настроены.",
+        "markAsComplete": "Отметить как выполненное",
+        "submitting": "Отправка...",
+        "submit": "Отправить",
+        "toast": {
+            "submittedTitle": "Шаг отправлен",
+            "submittedDescription": "{{stepName}} записан.",
+            "errorTitle": "Не удалось отправить",
+            "errorFallback": "При отправке этого шага что-то пошло не так. Повторите попытку."
+        },
+        "defaultFieldLabel": "Поле",
+        "defaultFieldPlaceholder": "значение",
+        "notFilledIn": "Не заполнено",
+        "enterPlaceholder": "Введите: {{field}}",
+        "validation": {
+            "fieldRequired": "Поле «{{field}}» обязательно",
+            "fieldRequiredDefaultField": "Это поле"
+        }
+    },
+    "submittedFormDialog": {
+        "loading": "Загрузка отправленных данных...",
+        "error": "Не удалось загрузить данные, отправленные на этом шаге. Повторите попытку позже.",
+        "empty": "На этом шаге не было полей для заполнения — он был просто отмечен как выполненный.",
+        "emptyValue": "—"
+    },
+    "onboardingDetails": {
+        "title": "Указанные вами данные",
+        "loading": "Загрузка ваших данных..."
+    },
+    "fieldValue": {
+        "yes": "Да",
+        "no": "Нет"
+    },
+    "profileCustomFields": {
+        "title": "Дополнительные сведения",
+        "saveError": "Остальные данные сохранены, но дополнительные сведения сохранить не удалось. Повторите попытку.",
+        "invalidFields": "Проверьте выделенные поля в разделе «Дополнительные сведения».",
+        "lockedHint": "Задано вашим учебным заведением. Чтобы изменить, свяжитесь с ним."
+    }
+}

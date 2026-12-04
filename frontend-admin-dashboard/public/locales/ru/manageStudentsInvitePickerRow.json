@@ -1,0 +1,60 @@
+{
+    "badge": {
+        "auto": "Авто (по умолчанию)",
+        "selectedFallback": "Выбранное приглашение"
+    },
+    "actions": {
+        "change": "Изменить",
+        "close": "Закрыть"
+    },
+    "autoOption": {
+        "title": "Авто (по умолчанию)",
+        "description": "Система автоматически использует или создаст приглашение по умолчанию"
+    },
+    "divider": "или выберите конкретное приглашение",
+    "search": {
+        "placeholder": "Поиск приглашений..."
+    },
+    "codeLabel": "Код: {{code}}",
+    "list": {
+        "empty": "Для этого курса приглашения не найдены",
+        "bundled_one": "Пакет ({{count}} курс)",
+        "bundled_few": "Пакет ({{count}} курса)",
+        "bundled_many": "Пакет ({{count}} курсов)",
+        "bundled_other": "Пакет ({{count}} курса)"
+    },
+    "errors": {
+        "loadInviteDetailsFailed": "Не удалось загрузить данные приглашения. Повторите попытку."
+    },
+    "summary": {
+        "invite": {
+            "label": "Приглашение",
+            "bundled": "Пакетное приглашение (несколько курсов)"
+        },
+        "paymentOption": {
+            "label": "Вариант оплаты",
+            "approvalRequired": "Нужно одобрение",
+            "none": "Вариант оплаты не определён"
+        },
+        "plan": {
+            "label": "Тариф",
+            "priceLabel": "Цена:",
+            "validity_one": "Действует {{count}} день",
+            "validity_few": "Действует {{count}} дня",
+            "validity_many": "Действует {{count}} дней",
+            "validity_other": "Действует {{count}} дня",
+            "none": "Нет тарифа — по этому приглашению никого нельзя записать, пока не задана цена"
+        },
+        "access": {
+            "label": "Доступ",
+            "days_one": "{{count}} день",
+            "days_few": "{{count}} дня",
+            "days_many": "{{count}} дней",
+            "days_other": "{{count}} дня",
+            "unlimited": "Без ограничений",
+            "from": "С {{date}}",
+            "to": "по {{date}}",
+            "overrideLabel": "Изменить число дней доступа:"
+        }
+    }
+}

@@ -1,0 +1,157 @@
+{
+    "ads": {
+        "navTitle": "Жарнама нәтижелілігі",
+        "title": "Барлық жарнама аккаунттары",
+        "subtitle": "Meta және Google жарнамаларына жұмсалған шығын және олар әкелген сұраулар мен қабылдаулар.",
+        "mixedCurrency": "Жарнама аккаунттарыңыз бірнеше валютада есеп айырысады, сондықтан шығын қосындыларында валюталар араласуы мүмкін ({{currency}} түрінде көрсетілген).",
+        "sync": {
+            "now": "Қазір синхрондау",
+            "syncing": "Синхрондалуда…",
+            "lastSynced": "Соңғы синхрондау: {{time}}",
+            "never": "Әлі синхрондалмаған"
+        },
+        "states": {
+            "errorTitle": "Бірдеңе дұрыс болмады",
+            "retry": "Қайталап көру",
+            "accountsError": "Жарнама аккаунттарыңызды жүктей алмадық.",
+            "reportError": "Осы кезеңдегі жарнама нәтижелілігін жүктей алмадық."
+        },
+        "accounts": {
+            "chipAria": "{{name}} — аккаунт опциялары",
+            "reconnectBadge": "Қайта қосу",
+            "syncErrorBadge": "Синхрондау сәтсіз",
+            "firstSync": "Деректер алынуда…",
+            "lastSynced": "Соңғы синхрондау: {{time}}",
+            "neverSynced": "Әлі синхрондалмаған",
+            "reconnect": "Қайта қосу",
+            "syncThis": "Осы аккаунтты синхрондау",
+            "disconnect": "Ажырату",
+            "disconnectTitle": "{{name}} ажыратылсын ба?",
+            "disconnectBody": "Бұл аккаунттан шығындарды алуды тоқтатамыз. Бұрын алынған шығындар тарихыңызда қалады және оны кез келген уақытта қайта қоса аласыз.",
+            "keep": "Қосулы қалдыру"
+        },
+        "range": {
+            "7d": "Соңғы 7 күн",
+            "30d": "Соңғы 30 күн",
+            "season": "Маусым",
+            "custom": "Таңдамалы",
+            "from": "Бастап",
+            "to": "Дейін"
+        },
+        "kpi": {
+            "spend": "Жалпы шығын",
+            "spendCaption_one": "{{count}} жарнама аккаунты бойынша",
+            "spendCaption_other": "{{count}} жарнама аккаунты бойынша",
+            "enquiries": "Сұраулар",
+            "enquiriesCaption": "Admission CRM жүйесіне түсті",
+            "costPerEnquiry": "Бір сұрау құны",
+            "costPerEnquiryCaption": "Орташаланған",
+            "admissions": "Қабылдаулар",
+            "admissionsCaption": "Бір қабылдау құны {{amount}}",
+            "admissionsCaptionEmpty": "Әзірге жарнамадан қабылдау жоқ"
+        },
+        "chart": {
+            "title": {
+                "enquiries": "Күндер бойынша сұраулар",
+                "spend": "Күндер бойынша шығын",
+                "admissions": "Күндер бойынша қабылдаулар"
+            },
+            "titleWeekly": {
+                "enquiries": "Апталар бойынша сұраулар",
+                "spend": "Апталар бойынша шығын",
+                "admissions": "Апталар бойынша қабылдаулар"
+            },
+            "metric": {
+                "enquiries": "Сұраулар",
+                "spend": "Шығын",
+                "admissions": "Қабылдаулар"
+            },
+            "total": "Барлығы",
+            "weekOf": "{{day}} басталатын апта",
+            "emptyTitle": "Бұл кезеңде көрсететін ештеңе жоқ",
+            "emptyHint": "Ұзағырақ кезеңді таңдап көріңіз немесе науқандарыңыз жүріп тұрғанын тексеріңіз.",
+            "syncingTitle": "Жарнама деректеріңіз алынуда",
+            "syncingHint": "Жаңа аккаунтты алғаш синхрондау бірнеше минутқа созылуы мүмкін. Бұл бет өздігінен жаңарады."
+        },
+        "suggestion": {
+            "title": "Агент ұсынысы",
+            "sentence": "Бір қабылдаудың ең төмен құны — {{best}} ({{bestCost}}). Осы аптада {{worst}} бюджетінен {{amount}} соған ауыстыруды қарастырыңыз.",
+            "best": "Ең төмен",
+            "worst": "Ең жоғары",
+            "perAdmission": "{{amount}} / қабылдау",
+            "noAdmissions": "Әзірге қабылдау жоқ",
+            "trackedNote": "Әр сұрау CRM жүйесінде қабылдауға дейін бақыланады.",
+            "openManager": {
+                "META": "Meta Ads Manager ашу",
+                "GOOGLE": "Google Ads ашу",
+                "YOUTUBE": "Google Ads ашу"
+            },
+            "adviceOnly": "Тек кеңес — бюджеттеріңізді ешқашан өзгертпейміз.",
+            "empty": "Арналарды салыстыру үшін әзірге қабылдаулар жеткіліксіз."
+        },
+        "table": {
+            "title": "Платформалар бойынша нәтижелілік",
+            "subtitleHint": "Науқандарын көру үшін жолды басыңыз.",
+            "account": "Жарнама аккаунты",
+            "spend": "Шығын",
+            "clicks": "Басулар",
+            "enquiries": "Сұраулар",
+            "costPerEnquiry": "Құны / сұрау",
+            "admissions": "Қабылдаулар",
+            "empty": "Бұл кезеңде жарнамадан шығын да, сұрау да жоқ.",
+            "subtitle": {
+                "META": "Facebook + Instagram лид формалары",
+                "GOOGLE": "Search, Performance Max және Display",
+                "YOUTUBE": "In-stream · бейне науқандар"
+            },
+            "otherCampaign": "Басқа / сәйкестендірілмеген",
+            "otherCampaignHint": "Науқанмен байланыстыра алмаған сұраулар",
+            "noCampaigns": "Бұл кезеңде науқан белсенділігі жоқ.",
+            "showAll_one": "{{count}} науқанды көрсету",
+            "showAll_other": "Барлық {{count}} науқанды көрсету",
+            "showFewer": "Азырақ көрсету",
+            "expandAria": "{{platform}} науқандарын көрсету",
+            "collapseAria": "{{platform}} науқандарын жасыру",
+            "notFromAds": "Жарнамадан емес: {{enquiries}} сұрау, {{admissions}} қабылдау"
+        },
+        "channel": {
+            "META": "Meta",
+            "SEARCH": "Search",
+            "PERFORMANCE_MAX": "Performance Max",
+            "DISPLAY": "Display",
+            "VIDEO": "Video",
+            "DEMAND_GEN": "Demand Gen",
+            "DISCOVERY": "Discovery",
+            "SHOPPING": "Shopping",
+            "MULTI_CHANNEL": "App",
+            "SMART": "Smart",
+            "LOCAL": "Local",
+            "LOCAL_SERVICES": "Local Services",
+            "HOTEL": "Hotel",
+            "TRAVEL": "Travel"
+        },
+        "empty": {
+            "title": "Жарнама аккаунттарыңызды қосыңыз",
+            "body": "Meta және Google жарнамаларына қанша жұмсайтыныңызды, әрқайсысы қанша сұрау мен қабылдау әкелетінін және келесі рупийіңіз қай жерде тиімдірек жұмыс істейтінін көріңіз. Біз тек шығынды оқимыз; науқандарыңызды ешқашан өзгертпейміз.",
+            "meta": {
+                "hint": "Facebook және Instagram жарнамалары",
+                "point1": "Әр науқан бойынша күнделікті шығын, басулар және лид формасының лидтері",
+                "point2": "Лид формасының сұраулары өз науқанымен сәйкестендіріледі"
+            },
+            "google": {
+                "hint": "Search, Performance Max, Display және YouTube",
+                "point1": "Әр науқан мен арна бойынша күнделікті шығын және басулар",
+                "point2": "YouTube бейне науқандары жеке платформа ретінде көрсетіледі"
+            },
+            "connect": "{{platform}} қосу",
+            "opening": "Кіру беті ашылуда…",
+            "youtubeNote": "YouTube Ads Google Ads құрамына кіреді."
+        },
+        "reconnect": {
+            "title_one": "{{platform}}: {{count}} аккаунтты қайта қосу қажет",
+            "title_other": "{{platform}}: {{count}} аккаунтты қайта қосу қажет",
+            "hint": "Қайта кірмейінше шығындар жаңармайды. Тарихыңыз сақталады.",
+            "button": "Қайта қосу"
+        }
+    }
+}

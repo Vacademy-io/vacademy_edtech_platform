@@ -1,0 +1,29 @@
+{
+    "header": {
+        "title": "Применить скидки к тарифу",
+        "subtitle": "Задайте скидки для каждого интервала тарифа или ценового уровня"
+    },
+    "table": {
+        "headers": {
+            "subscriptionInterval": "Интервал подписки",
+            "planType": "Тип тарифа",
+            "originalPrice": "Исходная цена",
+            "discountType": "Тип скидки",
+            "discountAmount": "Размер скидки",
+            "finalPrice": "Итоговая цена"
+        },
+        "intervalPlanFallback": "Тариф {{value}} {{unit}}",
+        "oneTimePayment": "Разовый платёж",
+        "savePrefix": "Экономия"
+    },
+    "discountOptions": {
+        "none": "Без скидки",
+        "percentage": "Скидка %",
+        "fixed": "Фиксированная скидка"
+    },
+    "placeholders": {
+        "percentage": "10",
+        "fixed": "50"
+    },
+    "emptyState": "Для этого типа тарифа нет информации о ценах."
+}

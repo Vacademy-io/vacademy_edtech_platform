@@ -1,0 +1,12 @@
+{
+    "categoryAiTools": "ИИ-инструменты",
+    "categoryCrm": "CRM",
+    "categoryErp": "ERP",
+    "categoryLms": "LMS",
+    "locked": "Заблокировано",
+    "noResultsFound": "Ничего не найдено",
+    "searchPlaceholder": "Поиск вкладок и функций...",
+    "settingsDomainHeading": "Настройки · {{domain}}",
+    "tryDifferentSearchTerm": "Попробуйте другой запрос",
+    "categoryCommerce": "Торговля"
+}

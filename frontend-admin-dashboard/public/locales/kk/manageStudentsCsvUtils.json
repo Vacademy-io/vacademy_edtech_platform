@@ -1,0 +1,15 @@
+{
+    "validation": {
+        "required": "{{field}} міндетті",
+        "requiredResolution": "{{field}} үшін мән енгізіңіз",
+        "usernameNoSpaces": "Пайдаланушы атында бос орын болмауы керек",
+        "usernameNoSpacesResolution": "Пайдаланушы атынан бос орындарды алып тастаңыз",
+        "usernameNoSpacesFormat": "Бос орынға рұқсат жоқ",
+        "invalidValue": "{{field}} үшін жарамсыз мән",
+        "invalidValueResolution": "Мән мыналардың бірі болуы керек: {{options}}",
+        "invalidDateFormat": "{{field}} үшін күн пішімі жарамсыз",
+        "invalidDateFormatResolution": "Күн мына пішімде болуы керек: {{format}}",
+        "invalidFormat": "{{field}} үшін пішім жарамсыз",
+        "checkFormat": "Пішімді тексеріңіз"
+    }
+}

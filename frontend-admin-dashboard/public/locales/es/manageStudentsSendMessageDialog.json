@@ -1,0 +1,93 @@
+{
+    "dialogTitle": "Enviar mensaje de WhatsApp",
+    "dialogDescription": "Envía una plantilla de WhatsApp aprobada a los estudiantes seleccionados.",
+    "steps": {
+        "selectTemplate": "Seleccionar plantilla",
+        "mapVariables": "Asignar variables",
+        "reviewSend": "Revisar y enviar"
+    },
+    "systemFields": {
+        "fullName": "Nombre completo",
+        "firstName": "Nombre",
+        "lastName": "Apellidos",
+        "email": "Correo electrónico",
+        "mobileNumber": "Número de móvil",
+        "city": "Ciudad",
+        "region": "Región",
+        "gender": "Género",
+        "enrollmentId": "ID de inscripción",
+        "username": "Usuario",
+        "password": "Contraseña"
+    },
+    "toasts": {
+        "loadTemplatesFailed": "No se pudieron cargar las plantillas de WhatsApp",
+        "selectTemplateFirst": "Selecciona primero una plantilla de WhatsApp.",
+        "noValidRecipients": "No hay destinatarios válidos con número de móvil.",
+        "sendFailed": "No se pudieron enviar los mensajes de WhatsApp. Inténtalo de nuevo.",
+        "partialSuccess": "Aceptado para {{accepted}} de {{total}}: {{failed}} fallaron. Consulta la lista de abajo.",
+        "sendSuccess_one": "Mensaje de WhatsApp aceptado para {{count}} destinatario",
+        "sendSuccess_many": "Mensaje de WhatsApp aceptado para {{count}} destinatarios",
+        "sendSuccess_other": "Mensaje de WhatsApp aceptado para {{count}} destinatarios",
+        "unexpectedError": "Ocurrió un error inesperado. Inténtalo de nuevo."
+    },
+    "templateStep": {
+        "templateLabel": "Plantilla",
+        "loadingTemplates": "Cargando plantillas...",
+        "selectPlaceholder": "Selecciona una plantilla aprobada",
+        "emptyText": "Ninguna plantilla aprobada coincide con tu búsqueda.",
+        "noTemplatesFound": "No se encontraron plantillas de WhatsApp aprobadas para este instituto.",
+        "languageCodeLabel": "Código de idioma",
+        "templatePreviewLabel": "Vista previa de la plantilla",
+        "recipientsNotice_one": "{{count}} destinatario recibirá este mensaje.",
+        "recipientsNotice_many": "{{count}} destinatarios recibirán este mensaje.",
+        "recipientsNotice_other": "{{count}} destinatarios recibirán este mensaje.",
+        "skippedNotice_one": "({{count}} omitido: sin número de móvil)",
+        "skippedNotice_many": "({{count}} omitidos: sin número de móvil)",
+        "skippedNotice_other": "({{count}} omitidos: sin número de móvil)"
+    },
+    "variableMappingStep": {
+        "noVariables": "No hay variables que asignar. Puedes continuar.",
+        "mapHint": "Asigna cada variable de la plantilla a un campo del estudiante o define un valor fijo. Los valores se resuelven por estudiante al enviar.",
+        "columnVariable": "Variable",
+        "columnMappedField": "Campo asignado",
+        "selectFieldPlaceholder": "Selecciona un campo...",
+        "staticValueOption": "Valor fijo…",
+        "staticValuePlaceholder": "p. ej., \"Estudiante\"",
+        "searchPlaceholder": "Buscar campos...",
+        "noMatch": "Ningún campo coincide con tu búsqueda.",
+        "credentialsLoading": "Obteniendo datos de acceso... {{done}}/{{total}}",
+        "credentialsFailed": "No se pudieron obtener los datos de acceso. Cierra el diálogo e inténtalo de nuevo.",
+        "credentialsMissing_one": "{{count}} estudiante no tiene usuario/contraseña guardados y se omitirá.",
+        "credentialsMissing_many": "{{count}} estudiantes no tienen usuario/contraseña guardados y se omitirán.",
+        "credentialsMissing_other": "{{count}} estudiantes no tienen usuario/contraseña guardados y se omitirán.",
+        "credentialsReady_one": "Datos de acceso listos para {{count}} estudiante.",
+        "credentialsReady_many": "Datos de acceso listos para {{count}} estudiantes.",
+        "credentialsReady_other": "Datos de acceso listos para {{count}} estudiantes."
+    },
+    "reviewStep": {
+        "messagesSent": "Mensajes enviados",
+        "sendCompleted": "Envío completado",
+        "recipientsLabel": "Destinatarios",
+        "sentLabel": "Enviados",
+        "failedLabel": "Fallidos",
+        "stillProcessing": "Aún se está procesando en segundo plano: los totales finales aparecerán en el historial de comunicaciones.",
+        "close": "Cerrar",
+        "channelLabel": "WhatsApp",
+        "channelHeading": "Canal",
+        "templateLabel": "Plantilla",
+        "selectedStudentsCount_one": "{{count}} estudiante seleccionado",
+        "selectedStudentsCount_many": "{{count}} estudiantes seleccionados",
+        "selectedStudentsCount_other": "{{count}} estudiantes seleccionados",
+        "variableMappingsLabel": "Asignación de variables",
+        "staticValueLabel": "Fijo: \"{{value}}\"",
+        "sending": "Enviando...",
+        "sendButton_one": "Enviar a {{count}} estudiante",
+        "sendButton_many": "Enviar a {{count}} estudiantes",
+        "sendButton_other": "Enviar a {{count}} estudiantes",
+        "sampleFor": "ejemplo para {{name}}"
+    },
+    "footer": {
+        "back": "Atrás",
+        "next": "Siguiente"
+    }
+}

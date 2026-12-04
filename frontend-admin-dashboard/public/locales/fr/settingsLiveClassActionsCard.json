@@ -4,6 +4,22 @@
         "description": "Définissez ce que ce rôle peut faire avec les cours de la page Sessions en direct."
     },
     "rows": {
+        "singleScheduleEnabled": {
+            "label": "Autoriser la planification d’un cours",
+            "hint": "Permet à ce rôle de créer un cours."
+        },
+        "bulkScheduleEnabled": {
+            "label": "Autoriser la planification en masse",
+            "hint": "Permet à ce rôle de créer plusieurs cours à la fois. Si les deux options de planification sont désactivées, les boutons de planification sont masqués."
+        },
+        "allowEditSessions": {
+            "label": "Autoriser la modification des cours",
+            "hint": "Affiche « Modifier » sur les cours à venir, en direct et en brouillon. La modification inclut le changement de date et d’heure."
+        },
+        "allowDeleteSessions": {
+            "label": "Autoriser la suppression des cours à venir et des brouillons",
+            "hint": "Affiche « Supprimer » sur les cours à venir, en direct et en brouillon."
+        },
         "allowDeletePastSessions": {
             "label": "Autoriser la suppression des cours passés",
             "hint": "Affiche « Supprimer » dans le menu « … » de chaque cours de l’onglet Passés. Activé par défaut pour les administrateurs et désactivé pour tous les autres rôles. Chaque suppression est enregistrée dans le journal d’activité avec le nom de la personne qui l’a faite."

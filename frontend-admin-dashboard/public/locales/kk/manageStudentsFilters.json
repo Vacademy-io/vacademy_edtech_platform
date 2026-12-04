@@ -1,0 +1,28 @@
+{
+    "session": {
+        "addButton": "Қосу",
+        "addNewSession": "Жаңа сессия қосу",
+        "addSessionShort": "Сессия қосу",
+        "createCourseFirst": "(Алдымен курс жасаңыз)",
+        "selectPlaceholder": "Сессияны таңдаңыз",
+        "addedSuccess": " {{term}} сәтті қосылды",
+        "addError": "{{term}} қосу сәтсіз аяқталды"
+    },
+    "export": {
+        "exportingLoading": "Экспортталуда...",
+        "accountDetails": {
+            "short": "Тіркелгі мәліметтері",
+            "medium": "Тіркелгі",
+            "full": "Тіркелгі мәліметтерін экспорттау"
+        },
+        "data": {
+            "short": "Экспорт",
+            "medium": "Экспорт",
+            "full": "Деректерді экспорттау"
+        }
+    },
+    "actions": {
+        "applyFilters": "Сүзгілерді қолдану",
+        "resetAll": "Барлығын ысыру"
+    }
+}

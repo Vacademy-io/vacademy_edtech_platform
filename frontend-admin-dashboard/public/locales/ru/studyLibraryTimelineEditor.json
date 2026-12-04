@@ -1,0 +1,9 @@
+{
+    "blockLabel": "Хронология / Шаги",
+    "preview": "Предпросмотр",
+    "edit": "Редактировать",
+    "defaultStepTitle": "Шаг {{number}}",
+    "stepTitlePlaceholder": "Название шага",
+    "stepDescriptionPlaceholder": "Описание шага (необязательно)",
+    "addStep": "+ Добавить шаг"
+}

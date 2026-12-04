@@ -1,0 +1,30 @@
+{
+    "heading": "Сценарии",
+    "statusHeading": "Сценарии: {{status}}",
+    "foundCount_one": "Найден {{count}} сценарий",
+    "foundCount_few": "Найдено {{count}} сценария",
+    "foundCount_many": "Найдено {{count}} сценариев",
+    "foundCount_other": "Найдено {{count}} сценария",
+    "createWorkflow": "Создать сценарий",
+    "searchPlaceholder": "Поиск сценариев...",
+    "status": "Статус:",
+    "all": "Все",
+    "filterByType": "Фильтр по типу:",
+    "loadFailed": {
+        "title": "Не удалось загрузить сценарии",
+        "hint": "Обновите страницу или обратитесь в поддержку, если проблема сохраняется."
+    },
+    "retry": "Повторить",
+    "empty": {
+        "filteredTitle": "Сценарии не найдены",
+        "noneTitle": "Сценариев пока нет",
+        "filteredHint": "Попробуйте изменить поиск или фильтры",
+        "noneHint": "Создайте первый сценарий, чтобы автоматизировать процессы института"
+    },
+    "createFirstWorkflow": "Создать первый сценарий",
+    "statusLabels": {
+        "active": "Активные",
+        "draft": "Черновики",
+        "inactive": "Неактивные"
+    }
+}

@@ -15,13 +15,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 
+// Video lengths the player put on the activities it recorded.
+const { sent, record } = vi.hoisted(() => {
+  const sent: Array<number | undefined> = [];
+  return { sent, record: (a: unknown) => void sent.push((a as { video_duration_ms?: number }).video_duration_ms) };
+});
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (k: string) => k }),
   Trans: ({ children }: { children?: React.ReactNode }) => children ?? null,
 }));
 vi.mock("@/stores/study-library/youtube-video-tracking-store", () => ({
-  useTrackingStore: (sel: (s: { addActivity: () => void }) => unknown) =>
-    sel({ addActivity: () => {} }),
+  useTrackingStore: (sel: (s: { addActivity: (a: unknown) => void }) => unknown) =>
+    sel({ addActivity: record }),
 }));
 vi.mock("@/hooks/study-library/useVideoSync", () => ({
   useVideoSync: () => ({ syncVideoTrackingData: () => {} }),
@@ -32,11 +37,12 @@ vi.mock("@/hooks/useSlideContentProtection", () => ({
 vi.mock("@/stores/study-library/chapter-sidebar-store", () => ({
   useContentStore: () => ({ activeItem: null }),
 }));
-vi.mock("@/stores/mediaRefsStore", () => ({
-  useMediaRefsStore: (
-    sel: (s: { setCurrentYoutubeTime: () => void; setCurrentYoutubeVideoLength: () => void }) => unknown
-  ) => sel({ setCurrentYoutubeTime: () => {}, setCurrentYoutubeVideoLength: () => {} }),
-}));
+vi.mock("@/stores/mediaRefsStore", () => {
+  const state = { setCurrentYoutubeTime: () => {}, setCurrentYoutubeVideoLength: () => {}, setPauseActiveMedia: () => {} };
+  const useMediaRefsStore = (sel: (s: typeof state) => unknown) => sel(state);
+  useMediaRefsStore.getState = () => state;
+  return { useMediaRefsStore };
+});
 vi.mock("@capacitor/preferences", () => ({
   Preferences: { get: async () => ({ value: null }), set: async () => {} },
 }));
@@ -108,7 +114,7 @@ class FakePlayer {
     }
   }
 
-  async getIframe() { return { src: "https://www.youtube.com/embed/x" }; }
+  async getIframe() { return { src: "https://www.youtube.com/embed/x", setAttribute() {}, getAttribute: () => null }; }
   async getDuration() {
     return this.durationHiddenUntilPlay && !this.hasPlayed ? 0 : this.duration;
   }
@@ -424,5 +430,34 @@ describe("live class wall-clock sync", () => {
     await elapse(4000);
     expect(fake.calls.some((c) => c.startsWith("seek@"))).toBe(false);
     expect(document.body.textContent).not.toContain("youtubePlayer.live.");
+  });
+});
+
+describe("video length reporting", () => {
+  beforeEach(() => { sent.length = 0; });
+  it("reports a recorded video's length once known", async () => {
+    fake = new FakePlayer(600, true);
+    mount({ videoId: "abc123", allowPlayPause: true, allowRewind: true, enableConcentrationScore: false });
+    await elapse(2000);
+    expect(sent.every((v) => v === undefined)).toBe(true);
+    await act(async () => { await fake.playVideo(); await vi.advanceTimersByTimeAsync(0); });
+    await elapse(3000);
+    expect(sent.at(-1)).toBe(600000);
+  });
+  it("never reports for a live class", async () => {
+    fake = new FakePlayer(600);
+    mount(liveProps(-100));
+    await elapse(5000);
+    expect(sent.length).toBeGreaterThan(0);
+    expect(sent.every((v) => v === undefined)).toBe(true);
+  });
+  it("never reports for a broadcast that is on air", async () => {
+    fake = new FakePlayer(600);
+    (fake as unknown as { getVideoData: () => unknown }).getVideoData = () => ({ isLive: true });
+    mount({ videoId: "abc123", allowPlayPause: true, allowRewind: true, enableConcentrationScore: false });
+    await elapse(2000);
+    await act(async () => { await fake.playVideo(); await vi.advanceTimersByTimeAsync(0); });
+    await elapse(3000);
+    expect(sent.every((v) => v === undefined)).toBe(true);
   });
 });

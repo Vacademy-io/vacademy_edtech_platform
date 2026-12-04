@@ -1,0 +1,52 @@
+{
+    "filesStaged": "{{count}} файл дайындалды",
+    "prompts": {
+        "youtubeUrl": "YouTube URL мекенжайын енгізіңіз",
+        "externalLinkUrl": "Сыртқы сілтеменің URL мекенжайын енгізіңіз",
+        "embedUrl": "Ендірілетін URL мекенжайын енгізіңіз"
+    },
+    "defaultTitles": {
+        "youtubeVideo": "YouTube бейнесі",
+        "link": "Сілтеме",
+        "codeEditor": "Код редакторы",
+        "jupyterNotebook": "Jupyter Notebook",
+        "presentation": "Презентация",
+        "untitledDocument": "Атаусыз құжат",
+        "embeddedUrl": "Ендірілген URL"
+    },
+    "bubbles": {
+        "uploadFiles": "Файлдарды жүктеп салу",
+        "emptyDoc": "Бос құжат",
+        "youtube": "YouTube",
+        "externalLink": "Сыртқы сілтеме",
+        "embedUrl": "URL ендіру",
+        "pdf": "PDF",
+        "doc": "Doc",
+        "ppt": "PPT",
+        "presentation": "Презентация",
+        "code": "Код",
+        "jupyter": "Jupyter",
+        "image": "Сурет",
+        "audio": "Аудио",
+        "html": "HTML",
+        "scorm": "SCORM"
+    },
+    "noItemsToAdd": "Қосатын элементтер жоқ",
+    "addedSlides": "{{count}} слайд қосылды",
+    "addFailed": "Слайдтарды қосу мүмкін болмады",
+    "heading": "Слайдтарды жылдам қосу",
+    "close": "Жабу",
+    "publishAll": "Барлығын жариялау: {{term}}",
+    "stagedItems": "Дайындалған элементтер ({{count}})",
+    "emptyState": "Әзірге ештеңе дайындалмаған. Қосу үшін жоғарыдағы жылдам әрекеттерді пайдаланыңыз.",
+    "adding": "Қосылуда...",
+    "done": "Дайын",
+    "failed": "Сәтсіз",
+    "failedWithReason": "Сәтсіз: {{reason}}",
+    "editTitle": "Тақырыпты өзгерту",
+    "remove": "Алып тастау",
+    "scorm": {
+        "notAllowed": "SCORM пакеттері сіздің рөліңіз үшін қосылмаған — {{name}} өткізіп жіберілді",
+        "fileTooLarge": "{{name}} көлемі {{size}} — SCORM пакетінің ең үлкен көлемі {{max}}. Өткізіп жіберілді."
+    }
+}

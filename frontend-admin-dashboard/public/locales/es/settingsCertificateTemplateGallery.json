@@ -1,0 +1,23 @@
+{
+    "header": {
+        "title": "Elige una plantilla de certificado",
+        "subtitle": "Elige un diseño prediseñado o sube tu propia imagen / PDF abajo."
+    },
+    "badge": {
+        "customUpload": "Subida personalizada",
+        "builtin": "Integrada"
+    },
+    "card": {
+        "default": "Predeterminada",
+        "selected": "Seleccionada"
+    },
+    "customCard": {
+        "title": "Subida personalizada",
+        "altText": "Subida personalizada",
+        "uploadPlaceholder": "Tu archivo subido",
+        "tooltipUse": "Usar la imagen que subiste",
+        "tooltipEnable": "Sube una imagen o PDF abajo para habilitar este espacio",
+        "descriptionUploaded": "Tu diseño subido",
+        "descriptionEmpty": "Sube un archivo abajo para usarlo"
+    }
+}

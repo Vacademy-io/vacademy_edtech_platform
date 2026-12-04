@@ -1,0 +1,159 @@
+{
+    "page": {
+        "title": "Configuración de facturas",
+        "description": "Configura los impuestos, la moneda y el comportamiento del correo de las facturas generadas, gestiona las plantillas de PDF y correo de las facturas, y define los datos fiscales del país que se insertan en esas plantillas.",
+        "saveLabel": "Guardar configuración de facturas",
+        "loading": "Cargando la configuración de facturas…"
+    },
+    "sections": {
+        "general": "General",
+        "numbering": "Numeración",
+        "tax": "País e impuestos",
+        "templates": "Plantillas"
+    },
+    "toasts": {
+        "saved": "Configuración de facturas guardada",
+        "saveFailed": "No se pudo guardar la configuración de facturas"
+    },
+    "countryCombobox": {
+        "selectPlaceholder": "Seleccionar país…",
+        "searchPlaceholder": "Buscar países…",
+        "noResults": "No se encontró ningún país."
+    },
+    "adminSelect": {
+        "selectedCount_one": "{{count}} administrador seleccionado",
+        "selectedCount_many": "{{count}} administradores seleccionados",
+        "selectedCount_other": "{{count}} administradores seleccionados",
+        "selectPlaceholder": "Seleccionar administradores…",
+        "searchPlaceholder": "Buscar administradores…",
+        "loading": "Cargando administradores…",
+        "noResults": "No se encontraron administradores.",
+        "remove": "Quitar"
+    },
+    "taxComponentEditor": {
+        "emptyDefault": "No hay componentes de impuesto configurados.",
+        "labelPlaceholder": "Etiqueta (p. ej. CGST)",
+        "ratePlaceholder": "Tasa",
+        "removeTitle": "Quitar componente",
+        "addButton": "Añadir componente de impuesto"
+    },
+    "injectablePlaceholders": {
+        "sectionTitle": "Se pueden insertar en las plantillas de factura",
+        "country": "Nombre del país de operación",
+        "countryCode": "Código de país ISO (p. ej. IN)",
+        "taxRegistrationNumber": "Número GSTIN / IVA",
+        "hsnCode": "Código HSN / SAC",
+        "taxComponents": "Tabla de componentes de impuesto (etiqueta, tasa, importe)",
+        "taxLabel": "Etiqueta de la línea de impuesto",
+        "taxRate": "Tasa de impuesto predeterminada %"
+    },
+    "general": {
+        "title": "General",
+        "description": "Valores predeterminados de impuestos y moneda que se aplican al generar una factura.",
+        "currency": {
+            "label": "Moneda"
+        },
+        "taxLabel": {
+            "label": "Etiqueta del impuesto",
+            "placeholder": "p. ej. GST, IVA, Impuesto"
+        },
+        "taxRate": {
+            "label": "Tasa de impuesto predeterminada (%)",
+            "hint": "Se aplica a los totales de la factura cuando no hay un impuesto por plan."
+        },
+        "taxIncluded": {
+            "label": "Los precios incluyen impuestos",
+            "hint": "Si está activado, los precios indicados se consideran con impuestos incluidos."
+        },
+        "sendEmail": {
+            "label": "Enviar el correo de la factura automáticamente",
+            "hint": "Envía por correo el PDF de la factura generada al estudiante cuando se completa un pago."
+        },
+        "pdfPlacement": {
+            "label": "Entrega del PDF de la factura",
+            "hint": "Elige qué correo lleva el PDF de la factura tras un pago correcto. \"Correo de confirmación de pago\" envía un único correo combinado en lugar de un correo de factura aparte.",
+            "optionSeparate": "Correo de factura aparte",
+            "optionAttach": "Adjuntar al correo de confirmación de pago (un solo correo)"
+        },
+        "adminCopy": {
+            "label": "Enviar copia a los administradores",
+            "hint": "Cada vez que se completa un pago, los administradores seleccionados también reciben el correo de factura / confirmación de pago (incluido el PDF de la factura).",
+            "adminsToCopy": "Administradores a los que copiar"
+        },
+        "proforma": {
+            "label": "Emitir las facturas impagadas como proforma",
+            "hint": "Una factura emitida antes del pago se emite como proforma, numerada en una serie aparte. El número de factura real se asigna solo cuando se paga, de modo que una proforma cancelada o nunca pagada no deja huecos en tu serie de facturas.",
+            "warningPrefix": "Las facturas ya emitidas conservan sus números actuales. Las proformas se numeran",
+            "usingProDocType": "usando PRO como tipo de documento",
+            "warningSuffix": "y se renumeran en tu serie de facturas al pagarse."
+        },
+        "manualEnroll": {
+            "label": "Generar factura en la inscripción manual / masiva",
+            "hint": "Cuando un administrador inscribe estudiantes manualmente o de forma masiva (sin pasarela de pago), se genera una factura para ellos."
+        },
+        "receiptDate": {
+            "label": "Fechar los recibos con la fecha de pago",
+            "hint": "Desactivado: un recibo lleva la fecha del día en que se genera.",
+            "fieldLabel": "Fecha de pago en el recibo",
+            "recorded": "Fecha introducida al registrar",
+            "missing": "{{key}} (ya no está en ningún modo de pago)",
+            "fieldHint": "Se imprime como Fecha de pago del recibo (y Fecha del recibo cuando el interruptor de arriba está activado) si el pago tiene este campo; de lo contrario, la fecha introducida al registrar."
+        }
+    },
+    "tax": {
+        "title": "Datos de país e impuestos",
+        "description": "El país de operación, tu número de registro fiscal y sus componentes de impuesto. Se pueden insertar en las plantillas de factura.",
+        "country": {
+            "label": "País"
+        },
+        "taxRegNumber": {
+            "label": "Número de registro fiscal",
+            "placeholder": "p. ej. 22AAAAA0000A1Z5"
+        },
+        "legalName": {
+            "label": "Nombre registrado (razón social)",
+            "placeholder": "p. ej. Example Edtech Pvt. Ltd.",
+            "hint": "Se imprime en las facturas fiscales cuando el nombre registrado de la empresa difiere del nombre de la institución."
+        },
+        "hsnSac": {
+            "label": "Código HSN / SAC",
+            "placeholder": "p. ej. 999293 (servicios de educación)",
+            "hint": "SAC para servicios (p. ej. cursos); HSN para bienes."
+        },
+        "components": {
+            "label": "Componentes de impuesto",
+            "total": "Total: {{total}}%",
+            "empty": "No hay componentes de impuesto configurados. Añade uno (p. ej. CGST 9%, SGST 9%) o elige un país arriba para cargar valores sugeridos.",
+            "labelPlaceholder": "Etiqueta (p. ej. CGST)",
+            "ratePlaceholder": "Tasa",
+            "removeTitle": "Quitar componente",
+            "addButton": "Añadir componente de impuesto"
+        },
+        "byPackageType": {
+            "label": "Componentes de impuesto por tipo de paquete",
+            "description": "Sustituye los componentes predeterminados para un tipo de paquete concreto. Al facturar, cada línea usa los componentes de su tipo de paquete y, si no hay, el conjunto predeterminado de arriba.",
+            "emptyOverride": "No hay personalización para {{packageType}} — se aplicarán los componentes predeterminados de arriba."
+        }
+    },
+    "invoiceLogo": {
+        "title": "Logotipo de la factura",
+        "description": "Se imprime en los PDF de factura cuya plantilla muestra el logotipo de la factura. Déjalo vacío para usar el logotipo de la institución.",
+        "upload": "Subir logotipo",
+        "change": "Cambiar logotipo",
+        "remove": "Quitar",
+        "empty": "No hay logotipo de factura. Se usa el logotipo de la institución.",
+        "previewAlt": "Logotipo de la factura",
+        "loading": "Cargando el logotipo de la factura…",
+        "loadFailed": "No se pudo cargar el logotipo de la factura.",
+        "saved": "Logotipo de la factura guardado",
+        "removed": "Logotipo de la factura eliminado",
+        "saveFailed": "No se pudo guardar el logotipo de la factura",
+        "uploadFailed": "Error al subir el logotipo"
+    },
+    "terms": {
+        "title": "Notas y condiciones",
+        "description": "Se imprime en todas las facturas cuya plantilla muestra las condiciones. Déjalo vacío para ocultar la sección.",
+        "htmlModeHint": "Este texto tiene un formato del que depende el diseño de la factura (por ejemplo, líneas en negrita), por lo que se edita como HTML para conservarlo exactamente como se imprime.",
+        "placeholder": "p. ej. Las tarifas, una vez pagadas, están sujetas a la política de reembolso…"
+    }
+}

@@ -8,6 +8,9 @@ import org.springframework.web.bind.annotation.*;
 import vacademy.io.admin_core_service.features.telephony.core.AiCallLimitsService;
 import vacademy.io.admin_core_service.features.telephony.core.AiCallLimitsService.CallLimitsUpdate;
 import vacademy.io.admin_core_service.features.telephony.core.AiCallLimitsService.CallLimitsView;
+import vacademy.io.admin_core_service.features.telephony.core.AiCallingSettingsAdminService;
+import vacademy.io.admin_core_service.features.telephony.core.AiCallingSettingsAdminService.SettingsUpdate;
+import vacademy.io.admin_core_service.features.telephony.core.AiCallingSettingsAdminService.SettingsView;
 import vacademy.io.admin_core_service.features.telephony.queue.AiCallQueueService;
 import vacademy.io.admin_core_service.features.telephony.queue.AiCallQueueSnapshotService;
 import vacademy.io.admin_core_service.features.telephony.queue.AiVoiceBoxService;
@@ -45,6 +48,7 @@ import java.util.Map;
  *   GET    /admin-core-service/super-admin/v1/ai-queue/lanes
  *   GET|PUT /admin-core-service/super-admin/v1/ai-queue/lanes/{instituteId}
  *   GET|PUT /admin-core-service/super-admin/v1/ai-queue/call-limits/{instituteId}   (daily caps)
+ *   GET|PUT /admin-core-service/super-admin/v1/ai-queue/ai-calling-settings/{instituteId}
  * </pre>
  */
 @RestController
@@ -56,6 +60,7 @@ public class AiCallQueueAdminController {
     private final AiCallQueueService queueService;
     private final AiCallQueueSnapshotService snapshotService;
     private final AiCallLimitsService callLimitsService;
+    private final AiCallingSettingsAdminService aiCallingSettingsAdminService;
 
     /**
      * Everything the internal dashboard's landing view needs, in ONE request: fleet
@@ -275,5 +280,30 @@ public class AiCallQueueAdminController {
             @RequestAttribute("user") CustomUserDetails user) {
         SuperAdminAuthUtil.requireSuperAdmin(user);
         return ResponseEntity.ok(callLimitsService.update(instituteId, body, user.getUserId()));
+    }
+
+    /** The institute's whole AI_CALLING_SETTING as stored, plus the providers this server can dial with. */
+    @GetMapping("/ai-calling-settings/{instituteId}")
+    public ResponseEntity<SettingsView> aiCallingSettings(
+            @PathVariable String instituteId,
+            @RequestAttribute("user") CustomUserDetails user) {
+        SuperAdminAuthUtil.requireSuperAdmin(user);
+        return ResponseEntity.ok(aiCallingSettingsAdminService.view(instituteId));
+    }
+
+    /**
+     * Change some AI calling settings. Send only the fields that changed:
+     * {@code {"changes": {"maxRetries": 2, "timezone": "Asia/Dubai"}}}. Each one replaces
+     * that field only; a null value removes it so its default applies. Refused (and nothing
+     * written) when the result would not be readable or a changed value is out of range.
+     */
+    @PutMapping("/ai-calling-settings/{instituteId}")
+    public ResponseEntity<SettingsView> updateAiCallingSettings(
+            @PathVariable String instituteId,
+            @RequestBody(required = false) SettingsUpdate body,
+            @RequestAttribute("user") CustomUserDetails user) {
+        SuperAdminAuthUtil.requireSuperAdmin(user);
+        return ResponseEntity.ok(aiCallingSettingsAdminService.update(
+                instituteId, body == null ? null : body.getChanges(), user.getUserId()));
     }
 }

@@ -924,6 +924,18 @@ class Settings:
         default_factory=lambda: int(_env("STALL_MAX_RECOVERIES", "3")))
     stop_reissue_every_secs: float = field(
         default_factory=lambda: float(_env("STOP_REISSUE_EVERY_SECS", "3.0")))
+    # Second-chance transcription (app/stt_rescue.py): a caller turn with voice
+    # but no streaming transcript STT_RESCUE_AFTER_SECS after they stopped is
+    # sent to Sarvam's one-shot STT before the orphan re-ask can fire. Kashi's
+    # test call 12-04: a clear "हाँ" got "आवाज़ कट गई" twice. Kill switch:
+    # STT_RESCUE_ENABLED=false.
+    stt_rescue_enabled: bool = field(
+        default_factory=lambda: _env("STT_RESCUE_ENABLED", "true").lower() == "true")
+    stt_rescue_after_secs: float = field(
+        default_factory=lambda: float(_env("STT_RESCUE_AFTER_SECS", "1.0")))
+    stt_rescue_timeout_secs: float = field(
+        default_factory=lambda: float(_env("STT_RESCUE_TIMEOUT_SECS", "2.0")))
+    stt_rescue_model: str = field(default_factory=lambda: _env("STT_RESCUE_MODEL", "saaras:v4"))
     orphan_min_utterance_secs: float = field(
         default_factory=lambda: float(_env("ORPHAN_MIN_UTTERANCE_SECS", "0.4")))
     # The floor right after the bot asked a question: a bare "हाँ" is 0.25-0.3 s

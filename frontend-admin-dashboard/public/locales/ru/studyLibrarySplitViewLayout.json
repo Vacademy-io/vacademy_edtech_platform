@@ -1,0 +1,14 @@
+{
+    "back": "Назад",
+    "courseDetails": "Сведения о курсе",
+    "details": "Сведения",
+    "percent": "{{value}}%",
+    "createCourse": "Создать курс",
+    "createDraftCourse": "Создать черновик курса",
+    "generatePageContent": "Сгенерировать содержимое страницы",
+    "generate": "Сгенерировать",
+    "generatingContent": "Создание содержимого...",
+    "pagesProgress": "{{completed}} из {{total}} страниц",
+    "chapters": "Главы",
+    "content": "Содержимое"
+}

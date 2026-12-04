@@ -1,0 +1,10 @@
+{
+    "invalidTimestamp": "Marca de tiempo no válida. Introduce un tiempo válido en formato MM:SS o en segundos; además, la marca de tiempo debe ser inferior a la duración del vídeo",
+    "timeStampTitle": "Marca de tiempo",
+    "hrsLabel": "h",
+    "minLabel": "min",
+    "secLabel": "s",
+    "useCurrentPosition": "Usar posición actual",
+    "allowSkipLabel": "Permitir a los estudiantes omitir esta pregunta",
+    "editButton": "Editar"
+}

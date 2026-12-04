@@ -1,0 +1,13 @@
+{
+    "tabs": {
+        "problem": "Задача",
+        "testCases_one": "Тест-кейсы ({{count}})",
+        "testCases_few": "Тест-кейсы ({{count}})",
+        "testCases_many": "Тест-кейсы ({{count}})",
+        "testCases_other": "Тест-кейсы ({{count}})",
+        "settings": "Настройки",
+        "starterCode": "Начальный код",
+        "submissions": "Отправки"
+    },
+    "problemPlaceholder": "Опишите задачу. Укажите ограничения, формат ввода и вывода и примеры."
+}

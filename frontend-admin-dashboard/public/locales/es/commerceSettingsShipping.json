@@ -1,0 +1,143 @@
+{
+    "description": "Cuánto cuesta la entrega, cuándo se ofrece el pago contra reembolso y qué se le dice al comprador al pagar.",
+    "readOnly": "Puedes ver esta configuración. La modifica un gerente de tienda.",
+    "reload": "Recargar",
+    "conflict": "Otra persona guardó esta configuración desde que la abriste. Recarga para ver sus valores.",
+    "appliesFromNow": "Se aplica a partir de ahora a los carritos y pedidos nuevos. Los pedidos realizados conservan su cargo de entrega.",
+    "rule": {
+        "title": "Cargo de entrega",
+        "description": "Se cobra en cada pedido en línea. Al guardar, los pedidos ya valorados con la regla anterior la conservan.",
+        "none": "No hay ningún cargo de entrega definido: el carrito no cobra nada por la entrega hasta que guardes uno.",
+        "saved": "Cargo de entrega guardado",
+        "rupees": "₹",
+        "grams": "gramos",
+        "basis": {
+            "label": "Cobrar por",
+            "options": {
+                "FLAT": "Un cargo fijo",
+                "ORDER_VALUE": "Valor del pedido",
+                "WEIGHT": "Peso"
+            },
+            "hints": {
+                "FLAT": "El mismo cargo en cada pedido.",
+                "ORDER_VALUE": "Un cargo por tramo de valor de la mercancía.",
+                "WEIGHT": "Un cargo por tramo de peso del paquete en gramos; los artículos sin peso cuentan como 0."
+            }
+        },
+        "tiers": {
+            "label": "Cargos",
+            "upTo": "Hasta ({{unit}})",
+            "andAbove": "y más",
+            "charge": "Cargo (₹)",
+            "add": "Añadir un tramo",
+            "remove": "Quitar el tramo {{row}}",
+            "unreachable": "Nunca se cobra: estos pedidos ya tienen entrega gratuita.",
+            "unreachableNote": "Algunos tramos empiezan en el importe de entrega gratuita o por encima, por lo que su cargo nunca se usa."
+        },
+        "freeAbove": {
+            "label": "Entrega gratuita desde (₹)",
+            "hint": "Déjalo en blanco para no ofrecer entrega gratuita. Los pedidos de exactamente este valor son gratuitos."
+        },
+        "codCharge": {
+            "label": "Cargo por pago contra reembolso (₹)",
+            "hint": "Se añade a los pedidos contra reembolso. En blanco = ninguno."
+        },
+        "taxClass": {
+            "label": "Clase de impuesto del cargo",
+            "none": "Sin clase de impuesto",
+            "hint": "Solo es necesaria cuando la tienda está registrada en GST.",
+            "hintRegular": "La tienda está registrada en GST: una regla con cargo necesita una clase de impuesto."
+        },
+        "example": {
+            "label": "Ejemplo",
+            "goods": "Valor del carrito (₹)",
+            "weight": "Peso del paquete (g)",
+            "pays": "Un carrito de {{goods}} paga {{charge}} por la entrega.",
+            "free": "Un carrito de {{goods}} tiene entrega gratuita.",
+            "incomplete": "Completa los cargos para ver un ejemplo."
+        }
+    },
+    "cod": {
+        "title": "Pago contra reembolso",
+        "description": "Cuándo pueden los compradores pagar en efectivo al mensajero, y las comprobaciones de esos pedidos.",
+        "saved": "Configuración de pago contra reembolso guardada",
+        "platformOff": "El pago contra reembolso se puede guardar, pero no se ofrece hasta que se active el interruptor de la plataforma.",
+        "enabled": {
+            "label": "Ofrecer pago contra reembolso",
+            "hint": "Los compradores lo ven al pagar en pedidos dentro de los límites siguientes."
+        },
+        "maxOrderValue": {
+            "label": "Pedido COD máximo (₹)",
+            "hint": "Como máximo ₹{{max}}."
+        },
+        "staffConfirm": {
+            "label": "El personal confirma por encima de (₹)",
+            "hint": "Los pedidos por encima de este importe se confirman por teléfono antes de empaquetarse. Como máximo, el pedido COD máximo."
+        },
+        "confirmHours": {
+            "label": "Horas para confirmar",
+            "hint": "Un pedido no confirmado a tiempo se cancela. De 1 a {{max}}."
+        },
+        "perPhone": {
+            "label": "Pedidos COD abiertos por teléfono",
+            "hint": "Un número de teléfono no puede hacer más hasta que se entregue o cancele uno."
+        },
+        "refusals": {
+            "label": "Rechazos permitidos",
+            "hint": "Un teléfono que rechazó esta cantidad de paquetes no puede elegir COD. 0 = tras el primer rechazo."
+        },
+        "pincodes": {
+            "count": "{{count}} de {{max}} códigos postales bloqueados para COD",
+            "download": "Descargar lista",
+            "upload": "Subir CSV",
+            "clear": "Quitar todos",
+            "remove": "Quitar {{pin}}",
+            "pasteLabel": "Añadir códigos postales",
+            "pasteHint": "Pega códigos postales de seis dígitos, uno por línea o separados por comas.",
+            "add": "Añadir a la lista",
+            "nothingAdded": "No se añadió nada. Corrige las filas de arriba e inténtalo de nuevo.",
+            "merged": "Se combinaron {{count}} códigos postales repetidos."
+        },
+        "appliesFromNow": "Se aplica a partir de ahora a los pedidos nuevos. Los pedidos COD abiertos conservan su plazo de confirmación y no se cancelan por un límite más bajo."
+    },
+    "orders": {
+        "refundOnRto": {
+            "label": "Reembolsar el cargo de entrega cuando vuelve un paquete prepagado",
+            "hint": "Desactivado: el comprador recupera el valor de la mercancía, pero no el cargo de entrega."
+        }
+    },
+    "checkout": {
+        "title": "Promesa de entrega y reserva en el pago",
+        "description": "Lo que dice la tienda sobre el envío, y cuánto tiempo se reserva el stock de un carrito mientras el comprador paga.",
+        "saved": "Configuración de pago guardada",
+        "dispatch": {
+            "hi": "Promesa de entrega (hindi)",
+            "en": "Promesa de entrega (inglés)",
+            "counter": "{{count}} / {{max}} caracteres",
+            "placeholder": {
+                "hi": "2 कार्य दिवस में भेजा जाता है",
+                "en": "Ships in 2 working days"
+            }
+        },
+        "hold": {
+            "label": "Reserva en el pago (minutos)",
+            "hint": "De {{min}} a {{max}} minutos. Lo habitual es 15."
+        },
+        "appliesFromNow": "Se aplica a partir de ahora. La tienda muestra la nueva promesa en menos de un minuto."
+    },
+    "errors": {
+        "amount": "Introduce un importe de cero o más, con dos decimales como máximo.",
+        "amountAboveZero": "Introduce un importe superior a cero, con dos decimales como máximo.",
+        "maxOrderValueCeiling": "El pago contra reembolso se permite hasta ₹{{max}}.",
+        "staffConfirmAboveMax": "No puede ser mayor que el pedido COD máximo.",
+        "whole": "Introduce un número entero de {{min}} a {{max}}.",
+        "tierUpTo": "Introduce un límite superior a cero ({{unit}}).",
+        "tierOrder": "Cada límite debe ser mayor que el anterior.",
+        "taxClassRequired": "Elige una clase de impuesto: la tienda está registrada en GST y esta regla cobra por la entrega.",
+        "textTooLong": "Máximo {{max}} caracteres.",
+        "pincodesTooMany": "Se pueden bloquear como máximo {{max}} códigos postales.",
+        "pincodesBad": "{{count}} entradas no son códigos postales de seis dígitos (un código postal no empieza por 0):",
+        "pincodeRow": "Línea {{line}}: {{value}}",
+        "pincodesMore": "y {{count}} más"
+    }
+}

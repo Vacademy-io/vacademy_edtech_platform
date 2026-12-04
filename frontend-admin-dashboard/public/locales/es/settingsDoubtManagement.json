@@ -1,0 +1,187 @@
+{
+    "loading": "Cargando la configuración…",
+    "toast": {
+        "pushUnsupported": "Este navegador no admite notificaciones push.",
+        "pushEnabled": "Notificaciones push habilitadas en este dispositivo.",
+        "pushBlocked": "Notificaciones bloqueadas. Desbloquéalas desde el icono del candado del navegador y vuelve a intentarlo.",
+        "saveSuccess": "Configuración de gestión de dudas guardada",
+        "saveFailed": "No se pudo guardar la configuración de gestión de dudas",
+        "duplicateType": "Clave de tipo de consulta duplicada \"{{key}}\". Cambia el nombre de una de ellas.",
+        "duplicateStatus": "Clave de estado duplicada \"{{key}}\". Cambia el nombre de una de ellas."
+    },
+    "defaultAssignment": {
+        "title": "Asignación automática predeterminada",
+        "description": "Controla quién queda preasignado cuando un estudiante plantea una duda nueva. Solo afecta a las dudas nuevas; las dudas existentes conservan a sus responsables actuales.",
+        "options": {
+            "subjectTeacher": {
+                "title": "Profesor de la asignatura",
+                "description": "Asigna automáticamente al profesorado vinculado a la asignatura de la duda (la coincidencia más específica). Ideal para dudas a nivel de diapositiva, donde la asignatura es inequívoca."
+            },
+            "batchTeacher": {
+                "title": "Profesor del lote",
+                "description": "Asigna automáticamente a todo el profesorado vinculado al lote, sin importar la asignatura. Este es el comportamiento heredado."
+            },
+            "both": {
+                "title": "Ambos",
+                "description": "Unión del profesorado vinculado a la asignatura y al lote."
+            },
+            "none": {
+                "title": "Solo administradores",
+                "description": "Omite por completo a los profesores: asigna cada duda a los administradores de tu instituto, que reciben una notificación y luego la derivan."
+            }
+        }
+    },
+    "fallback": {
+        "title": "Comportamiento alternativo",
+        "description": "Qué hacer cuando la asignatura de una duda no tiene profesorado vinculado.",
+        "label": "Recurrir a los profesores del lote cuando no exista un profesor de la asignatura",
+        "hint": "Si está desactivado, las dudas sin profesorado vinculado a la asignatura quedarán sin asignar y requerirán atención manual."
+    },
+    "subOrg": {
+        "title": "Enrutamiento de {{label}}",
+        "description": "Se aplica solo a las dudas planteadas por un estudiante que pertenece a un {{labelLower}}. Su {{labelLower}} comparte los cursos y lotes de este instituto, por lo que ninguna de las reglas anteriores puede llegar a su personal: la coincidencia de profesores del lote omite las filas de acceso de {{labelLower}} y las búsquedas de roles se ejecutan sobre este instituto. Activa esto para notificarles también.",
+        "notifyLabel": "Notificar también al {{labelLower}} del estudiante",
+        "notifyHint": "Se añaden como responsables además de quienes hayan elegido las reglas anteriores, de modo que reciben el correo, la notificación push y la alerta de la campana, y la duda aparece en su bandeja de entrada.",
+        "whoReceives": "Quién la recibe",
+        "recipients": {
+            "allTeam": {
+                "title": "Administradores y equipo de {{label}}",
+                "description": "Todas las personas con acceso activo al {{labelLower}} del estudiante: sus administradores y todos los miembros del equipo añadidos en él."
+            },
+            "adminsOnly": {
+                "title": "Solo administradores de {{label}}",
+                "description": "Solo los administradores del {{labelLower}} del estudiante. Es más discreto, pero los miembros del equipo no verán la duda a menos que un administrador se la asigne."
+            }
+        },
+        "notifyParentLabel": "Enviar también un correo al propio equipo de este instituto",
+        "notifyParentOn": "Activado: tus profesores y administradores reciben una notificación junto con el {{labelLower}}, exactamente igual que con una duda normal.",
+        "notifyParentOff": "Desactivado: solo se envía correo al {{labelLower}}. Tu propio equipo no recibe correo, push ni alerta de la campana por estas dudas, pero siguen apareciendo en tu bandeja de Gestión de dudas, así que nada queda oculto."
+    },
+    "browserPush": {
+        "title": "Notificaciones push en este dispositivo",
+        "description": "Cada administrador o profesor habilita las notificaciones push en su propio navegador. Sin este paso, los interruptores de push de abajo no hacen nada para este usuario: el backend envía, pero el navegador las descarta en silencio.",
+        "status": {
+            "granted": "Habilitadas",
+            "denied": "Bloqueadas por el navegador",
+            "unsupported": "No compatible",
+            "default": "Aún no habilitadas"
+        },
+        "hint": {
+            "granted": "Este dispositivo recibirá notificaciones push de FCM para los eventos de dudas.",
+            "denied": "Haz clic en el icono del candado de la barra de direcciones → Notificaciones → Permitir, y luego recarga.",
+            "default": "Haz clic en el botón para solicitar el permiso de notificaciones.",
+            "unsupported": "Tu navegador no expone la API de notificaciones."
+        },
+        "alreadyEnabled": "Ya habilitadas",
+        "enableButton": "Habilitar push"
+    },
+    "events": {
+        "raised": {
+            "title": "Cuando se plantea una duda",
+            "description": "Notifica a los profesores asignados. El push se entrega mediante la misma canalización de FCM que ya se usa en otras partes: los navegadores que no han concedido permiso de notificaciones la omitirán en silencio."
+        },
+        "resolved": {
+            "title": "Cuando se resuelve una duda",
+            "description": "Notifica al estudiante que planteó la duda."
+        }
+    },
+    "notificationCard": {
+        "push": {
+            "label": "Notificación push",
+            "hint": "Activada de forma predeterminada. Usa FCM: los destinatarios deben haber concedido el permiso de notificaciones y registrado un token de dispositivo."
+        },
+        "bell": {
+            "label": "Alerta de campana en la app",
+            "hint": "Activada de forma predeterminada. Muestra una entrada persistente en el icono de campana del destinatario; sigue visible cuando el usuario vuelve a la app aunque se haya perdido el push."
+        },
+        "email": {
+            "label": "Notificación por correo",
+            "hint": "Activada de forma predeterminada. Se envía junto con el push; desactívala para suprimirla. Usa la plantilla predeterminada incluida, a menos que elijas una personalizada abajo."
+        },
+        "emailTemplate": {
+            "label": "Plantilla de correo",
+            "defaultOption": "Plantilla predeterminada (automática)",
+            "helpPrefix": "Déjalo en",
+            "helpEm": "Plantilla predeterminada (automática)",
+            "helpSuffix": "para usar la plantilla del instituto incluida: toma automáticamente el color del tema, el nombre y el correo de soporte de tu instituto. Elige aquí una plantilla personalizada solo si quieres un texto distinto.",
+            "placeholdersLabel": "Marcadores disponibles:"
+        }
+    },
+    "queryTypes": {
+        "title": "Tipos de consulta",
+        "description": "Las categorías que un estudiante puede elegir al plantear una consulta (p. ej., Duda, Problema técnico, Problema de pago). Cada tipo se enruta a su propio responsable predeterminado, incluido el tipo Duda integrado, que puedes dirigir a un profesor, un rol o personal específico. El tipo Duda no se puede renombrar ni eliminar.",
+        "namePlaceholder": "Nombre del tipo (p. ej., Problema técnico)",
+        "builtIn": "Integrado",
+        "removeType": "Quitar tipo",
+        "enabled": "Habilitado",
+        "learnerCanPick": "El estudiante puede elegirlo",
+        "routeTo": "Enrutar a",
+        "followsDefault": "sigue la \"Asignación automática predeterminada\" de arriba",
+        "systemRoutingNote": "Esto solo cambia a quién se asigna y notifica automáticamente. La visibilidad en la bandeja del profesor sigue la \"Asignación automática predeterminada\" de arriba.",
+        "staffHandlers": "Personal responsable",
+        "loadingStaff": "Cargando personal…",
+        "noStaff": "No se encontró personal activo. Primero añade miembros del equipo en Equipos y luego elígelos aquí.",
+        "nobodyPicked": "Aún no has elegido a nadie: hasta que añadas a alguien, estas consultas recurren a los administradores del instituto.",
+        "alsoAlwaysAssign": "Asignar siempre también a",
+        "alsoAssignHint": "Se añade a \"Enrutar a\": elige una ruta de profesor y mantén igualmente a estas personas en cada consulta de este tipo.",
+        "rolesPlaceholder": "Roles…",
+        "staffPlaceholder": "Personal…",
+        "addType": "Añadir tipo de consulta",
+        "assigneeSource": {
+            "default": "Asignación automática predeterminada (definida arriba)",
+            "subjectTeacher": "Profesor de la asignatura",
+            "batchTeacher": "Profesor del lote",
+            "role": "Un rol",
+            "specificUsers": "Personal específico",
+            "none": "Nadie (no se envían notificaciones)"
+        },
+        "roles": {
+            "ADMIN": "Administrador",
+            "TEACHER": "Profesor",
+            "EVALUATOR": "Evaluador",
+            "CONTENT CREATOR": "Creador de contenido",
+            "ASSESSMENT CREATOR": "Creador de evaluaciones"
+        }
+    },
+    "learnerQuery": {
+        "title": "Recepción de consultas de estudiantes",
+        "description": "Permite que los estudiantes planteen consultas desde fuera de un curso. Desactivado de forma predeterminada; activarlo no afecta al flujo de dudas dentro del curso. Los estudiantes solo ven los tipos que marcaste como \"El estudiante puede elegirlo\" arriba.",
+        "enableLabel": "Habilitar la recepción de consultas de estudiantes",
+        "enableHint": "Interruptor general de los puntos de entrada de abajo.",
+        "topbarLabel": "Mostrar el icono \"?\" en la barra superior",
+        "topbarHint": "Un botón de signo de interrogación de acceso rápido visible en toda la app del estudiante.",
+        "dashboardLabel": "Mostrar la tarjeta \"Plantear una consulta\" en el panel",
+        "dashboardHint": "Una tarjeta de ayuda en la pantalla de inicio del estudiante.",
+        "guestLabel": "Permitir que visitantes sin sesión planteen consultas",
+        "guestHint": "Añade un botón \"¿Necesitas ayuda?\" a la página de inicio de sesión del estudiante. Los visitantes dejan su nombre y correo; las respuestas del personal se envían a esa dirección."
+    },
+    "saveButton": {
+        "saving": "Guardando…",
+        "save": "Guardar configuración"
+    },
+    "statuses": {
+        "title": "Estados de las dudas",
+        "description": "Las etapas por las que pasa una duda en el lado del personal: Pendiente y Resuelta están integradas; añade las tuyas (En curso, A la espera del estudiante, Escalada…). Cada cambio de estado y observación se registra en el historial de actividad de la duda con quién lo hizo.",
+        "namePlaceholder": "Nombre del estado (p. ej., En curso)",
+        "builtIn": "Integrado",
+        "removeStatus": "Quitar estado",
+        "color": "Color del estado",
+        "kind": "Cuenta como",
+        "kinds": {
+            "OPEN": "Abierta",
+            "IN_PROGRESS": "En curso",
+            "RESOLVED": "Resuelta"
+        },
+        "kindHint": {
+            "OPEN": "Los estudiantes la ven como una duda abierta y sin responder.",
+            "IN_PROGRESS": "Los estudiantes la ven como en trabajo. La duda sigue abierta.",
+            "RESOLVED": "Pasar a este estado resuelve la duda: se notifica al estudiante y sale de las listas de pendientes."
+        },
+        "learnerLabel": "El estudiante ve",
+        "learnerLabelPlaceholder": "Igual que \"{{label}}\"",
+        "thisStatus": "este estado",
+        "enabled": "Habilitado",
+        "addStatus": "Añadir estado",
+        "trailNote": "Las observaciones internas y el historial de asignaciones y estados solo se muestran a administradores y profesores; los estudiantes ven únicamente la etiqueta de estado de arriba."
+    }
+}

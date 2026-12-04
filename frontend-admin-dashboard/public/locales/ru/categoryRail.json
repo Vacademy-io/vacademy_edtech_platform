@@ -1,0 +1,15 @@
+{
+    "categories": {
+        "crm": "CRM",
+        "lms": "LMS",
+        "ai": "ИИ",
+        "erp": "ERP",
+        "commerce": "Коммерция"
+    },
+    "search": "Поиск",
+    "recent": "Недавние",
+    "status": "Статус",
+    "serviceStatus": "Состояние сервисов",
+    "settings": "Настройки",
+    "categoryFeatureLabel": "Категория {{category}}"
+}

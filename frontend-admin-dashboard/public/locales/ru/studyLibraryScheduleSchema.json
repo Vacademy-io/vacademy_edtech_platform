@@ -1,0 +1,41 @@
+{
+    "validation": {
+        "buttonTextRequired": "Укажите текст кнопки",
+        "buttonTextMaxLength": "Текст кнопки не должен превышать 50 символов",
+        "invalidUrl": "Недопустимый URL",
+        "invalidHexColor": "Недопустимый формат hex-цвета",
+        "hoursRange": "Часы должны быть от 0 до 24",
+        "minutesRange": "Минуты должны быть от 0 до 59",
+        "classNameMaxLength": "Название занятия не должно превышать 100 символов",
+        "titleMinLength": "Название должно содержать не менее 1 символа",
+        "startTimeRequired": "Укажите время начала",
+        "invalidDate": "Недопустимая дата",
+        "endDateRequired": "Укажите дату окончания",
+        "timeZoneRequired": "Укажите часовой пояс",
+        "mustBeNumber": "Должно быть числом",
+        "durationRequired": "Укажите длительность",
+        "liveClassLinkRequired": "Укажите ссылку на онлайн-занятие",
+        "durationGreaterThanZero": "Длительность должна быть больше нуля.",
+        "endDateRequiredRecurring": "Для повторяющихся встреч необходимо указать дату окончания.",
+        "endDateAfterStartDate": "Дата окончания должна быть позже даты начала.",
+        "enterValidUrl": "Введите корректный URL",
+        "selectTime": "Выберите время",
+        "fieldLabelRequired": "Укажите название поля",
+        "fieldLabelTooLong": "Слишком длинное название поля",
+        "paidClassPriceRequired": "Укажите цену больше 0 для платного онлайн-занятия.",
+        "paidClassCurrencyRequired": "Выберите валюту для платного онлайн-занятия.",
+        "emailOrPhoneRequired": "Оставьте обязательным Email или номер телефона — для регистрации нужно одно из этих полей, чтобы определить учащегося.",
+        "fieldStaysRequired": "Поле «{{label}}» должно оставаться обязательным {{why}}.",
+        "fieldRequiredGeneric": "В этой форме нужно обязательное поле «{{role}}» {{why}}.",
+        "roleName": {
+            "phone": "Номер телефона",
+            "email": "Email"
+        },
+        "whyReason": {
+            "whatsappOtp": "пока включена проверка по OTP в WhatsApp, либо отключите эту проверку",
+            "emailOtp": "пока включена проверка по OTP по электронной почте, либо отключите эту проверку",
+            "paidClass": "на платном занятии — на него выставляется и отправляется счёт"
+        },
+        "selectAudienceList": "Выберите хотя бы один список аудитории или отключите переключатель."
+    }
+}

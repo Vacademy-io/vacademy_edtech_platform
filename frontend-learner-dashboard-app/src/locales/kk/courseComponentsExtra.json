@@ -1,0 +1,279 @@
+{
+    "common": {
+        "somethingWentWrong": "Бірдеңе дұрыс болмады",
+        "recommendedSteps": "Ұсынылатын қадамдар",
+        "errorDetailsDevOnly": "Қате мәліметтері (тек әзірлеу режимінде)",
+        "returnHome": "Басты бетке оралу",
+        "goBack": "Артқа",
+        "reportIssue": "Мәселе туралы хабарлау",
+        "signOut": "Шығу",
+        "tryAgain": "Қайталап көру",
+        "cancel": "Бас тарту",
+        "refresh": "Жаңарту",
+        "loading": "Жүктелуде...",
+        "loadMore": "Тағы жүктеу",
+        "clearAll": "Барлығын тазалау"
+    },
+    "errorTitle": "Қате",
+    "loading": "{{type}} жүктелуде...",
+    "noFrameContent": "Кадр мазмұны жоқ",
+    "interactHint": "Жоғарыдағы мазмұнмен әрекеттесіңіз",
+    "progressOfTotal": "{{label}} {{current}} / {{total}}",
+    "frameLayerTitle": "AI бейне қабаты {{id}}",
+    "contentType": {
+        "VIDEO": "Бейне",
+        "QUIZ": "Викторина",
+        "STORYBOOK": "Әңгіме кітабы",
+        "INTERACTIVE_GAME": "Ойын",
+        "PUZZLE_BOOK": "Басқатырғыштар",
+        "SIMULATION": "Симуляция",
+        "FLASHCARDS": "Карточкалар",
+        "MAP_EXPLORATION": "Карта",
+        "WORKSHEET": "Жұмыс парағы",
+        "CODE_PLAYGROUND": "Код",
+        "TIMELINE": "Хронология",
+        "CONVERSATION": "Әңгімелесу"
+    },
+    "entryLabel": {
+        "VIDEO": "бөлік",
+        "QUIZ": "сұрақ",
+        "STORYBOOK": "бет",
+        "INTERACTIVE_GAME": "ойын",
+        "PUZZLE_BOOK": "басқатырғыш",
+        "SIMULATION": "симуляция",
+        "FLASHCARDS": "карточка",
+        "MAP_EXPLORATION": "орын",
+        "WORKSHEET": "жаттығу",
+        "CODE_PLAYGROUND": "жаттығу",
+        "TIMELINE": "оқиға",
+        "CONVERSATION": "реплика"
+    },
+    "mcq": {
+        "quickCheck": "Жылдам тексеру",
+        "skip": "Өткізіп жіберу",
+        "explanationLabel": "Түсіндірме: ",
+        "continue": "Жалғастыру"
+    },
+    "controls": {
+        "printWorksheetTitle": "Жұмыс парағын басып шығару",
+        "print": "Басып шығару",
+        "rewind10": "10 секунд артқа",
+        "forward10": "10 секунд алға",
+        "play": "Ойнату",
+        "pause": "Кідірту",
+        "resetToBeginning": "Басына қайтару",
+        "reset": "Қалпына келтіру",
+        "mute": "Дыбысты өшіру",
+        "unmute": "Дыбысты қосу",
+        "playbackSpeed": "Ойнату жылдамдығы",
+        "disableQuiz": "Викторина сұрақтарын өшіру",
+        "enableQuiz": "Викторина сұрақтарын қосу",
+        "quizOn": "Викторина ҚОСУЛЫ",
+        "quizOff": "Викторина ӨШІРУЛІ",
+        "exitFullscreen": "Толық экраннан шығу",
+        "enterFullscreen": "Толық экранға өту",
+        "previous": "Алдыңғы",
+        "next": "Келесі",
+        "sourceVideoAudio": "Бастапқы бейненің дыбысы",
+        "captionsOn": "CC ҚОСУЛЫ",
+        "captionsOff": "CC ӨШІРУЛІ",
+        "showCaptions": "Субтитрлерді көрсету",
+        "hideCaptions": "Субтитрлерді жасыру"
+    },
+    "errors": {
+        "failedToLoadTimeline": "Уақыт шкаласын жүктеу мүмкін болмады",
+        "failedToLoadAudio": "Аудионы жүктеу мүмкін болмады",
+        "audioLoadingAborted": "Аудионы жүктеу тоқтатылды",
+        "audioNetworkError": "Аудионы жүктеу кезінде желі қатесі. CORS баптауларын тексеріңіз.",
+        "audioDecodeError": "Аудионы декодтау қатесі",
+        "audioFormatNotSupported": "Аудио пішіміне қолдау көрсетілмейді",
+        "failedToPlayAudio": "Аудионы ойнату мүмкін болмады"
+    },
+    "dripConditions": {
+        "common": {
+            "locked": "Құлыпталған"
+        },
+        "unlockRequirements": {
+            "title": "Құлыпты ашу талаптары"
+        },
+        "counts": {
+            "accessible": "{{count}} {{term}}",
+            "locked": "{{count}} құлыпталған",
+            "hidden": "{{count}} жасырылған"
+        }
+    },
+    "systemAlertsBar": {
+        "priority": {
+            "high": "Жоғары басымдық",
+            "medium": "Орташа басымдық",
+            "low": "Төмен басымдық",
+            "normal": "Қалыпты басымдық"
+        },
+        "byAuthor": "Авторы: {{name}}",
+        "title": "Жүйелік ескертулер",
+        "clearAllTitle": "Барлық хабарландыруды тазалау",
+        "clearAllDescription_one": "{{count}} хабарландырудың барлығын жапқыңыз келе ме? Бұл әрекетті қайтару мүмкін емес.",
+        "clearAllDescription_other": "{{count}} хабарландырудың барлығын жапқыңыз келе ме? Бұл әрекетті қайтару мүмкін емес.",
+        "loadingAlerts": "Ескертулер жүктелуде...",
+        "noAlerts": "Жүйелік ескертулер жоқ"
+    },
+    "appOverlayHost": {
+        "announcement": "Хабарландыру",
+        "from": "Жіберуші: {{name}}",
+        "gotIt": "Түсіндім",
+        "progressOfTotal": "{{current}} / {{total}}"
+    },
+    "packageSessionMessages": {
+        "discussion": "Талқылау",
+        "close": "Жабу",
+        "writeReplyPlaceholder": "Жауап жазыңыз...",
+        "replyVisibilityNotice": "Жауабыңыз барлық қатысушыларға көрінеді",
+        "posting": "Жариялануда...",
+        "postReply": "Жауапты жариялау",
+        "repliesWillAppearHere": "Жауаптар осында көрсетіледі",
+        "courseDiscussion": "{{course}} талқылауы",
+        "loadingStreamMessages": "Ағын хабарламалары жүктелуде...",
+        "noStreamMessages": "Ағында хабарламалар жоқ",
+        "repliesCount_one": "{{count}} жауап",
+        "repliesCount_other": "{{count}} жауап"
+    },
+    "dashboardPinsPanel": {
+        "priority": {
+            "high": "Жоғары",
+            "medium": "Орташа",
+            "low": "Төмен",
+            "normal": "Қалыпты"
+        },
+        "timeRemaining": {
+            "days_one": "{{count}} күн қалды",
+            "days_other": "{{count}} күн қалды",
+            "hours_one": "{{count}} сағат қалды",
+            "hours_other": "{{count}} сағат қалды",
+            "lessThanHour": "1 сағаттан аз қалды"
+        },
+        "importantUpdates": "Маңызды жаңалықтар",
+        "clearAllTitle": "Барлық бекітілгенді тазалау",
+        "clearAllDescription_one": "{{count}} бекітілген хабардың барлығын жапқыңыз келе ме? Бұл әрекетті қайтару мүмкін емес.",
+        "clearAllDescription_other": "{{count}} бекітілген хабардың барлығын жапқыңыз келе ме? Бұл әрекетті қайтару мүмкін емес.",
+        "loadingPins": "Бекітілген хабарлар жүктелуде...",
+        "viewAll": "Барлығын көру (барлығы {{count}})",
+        "byAuthor": "Авторы: {{name}}",
+        "pinExpires": "Бұл бекітілген хабардың мерзімі: {{time}}"
+    },
+    "genericErrorPage": {
+        "title": "Бірдеңе дұрыс болмады",
+        "description": "Күтпеген қате орын алды. Мәселе қауіпсіз түрде тіркелді, біздің команда оны зерттеп жатыр.",
+        "step1": "Бетті жаңартып немесе басты басқару панеліне оралып көріңіз.",
+        "step2Prefix": "Қате қайталана берсе,",
+        "step2Emphasis": "жүйеден шығып, қайта кіріп",
+        "step2Suffix": "сеансты жаңартыңыз."
+    },
+    "runtimeErrorPage": {
+        "applicationError": "Қолданба қатесі",
+        "systemCrashed": "Жүйе істен шықты",
+        "description": "Қолданбада күтпеген қате орын алды. Инженерлік командамызға хабарланды және олар түзетумен айналысып жатыр.",
+        "step1": "Бетті қайта жүктеп немесе басты басқару панеліне оралып көріңіз.",
+        "reloadPage": "Бетті қайта жүктеу"
+    },
+    "networkErrorPage": {
+        "underMaintenance": "Техникалық жұмыстар жүріп жатыр",
+        "title": "Жақында ораламыз",
+        "description": "Сізге бұдан да жақсы тәжірибе ұсыну үшін команда платформаны жаңартып жатыр. Үзіліс үшін кешірім сұраймыз."
+    },
+    "offlineErrorPage": {
+        "noConnection": "Байланыс жоқ",
+        "youAreOffline": "Сіз желіден тыссыз",
+        "description": "Интернет байланысы үзілген сияқты. Желі баптауларын тексеріп, қайта қосылып көріңіз."
+    },
+    "smartErrorPage": {
+        "updatingApplication": "Қолданба жаңартылуда..."
+    },
+    "defaultNotFound": {
+        "pageTitle": "Бет табылмады (404)",
+        "metaDescription": "Бет табылмады. Сіз іздеген бетті таба алмадық. URL мекенжайын тексеріңіз немесе іздеп көріңіз.",
+        "heading": "Ой! Бет табылмады",
+        "descriptionLine1": "Сіз ашқыңыз келген бетті таба алмадық.",
+        "descriptionLine2": "Бұл теру қатесінен, уақытша ақаудан болуы мүмкін немесе бет жойылған."
+    },
+    "defaultPending": {
+        "pageTitle": "Бет жүктелуде...",
+        "metaDescription": "Бетті дайындап жатқанда сәл күте тұрыңыз. Бәрі дайын болуға жақын!"
+    },
+    "inlineErrorBoundary": {
+        "defaultTitle": "Бұл бөлімді көрсету мүмкін болмады",
+        "defaultDescription": "Оны жүктеу кезінде қате орын алды. Жауаптарыңыз бен таймерге әсер еткен жоқ."
+    },
+    "errorFeedbackDialog": {
+        "description": "Мәліметтер беріп, жақсаруымызға көмектесіңіз. Контекст автоматты түрде қосылады.",
+        "nameLabel": "Аты-жөні (міндетті емес)",
+        "namePlaceholder": "Атыңыз",
+        "emailLabel": "Электрондық пошта (міндетті емес)",
+        "emailPlaceholder": "Кері байланысқа арналған поштаңыз",
+        "whatWentWrongLabel": "Не дұрыс болмады?",
+        "descriptionPlaceholder": "Қате орын алғанда не істеп жатқаныңызды сипаттаңыз...",
+        "attachments": "Тіркемелер",
+        "filesSelected_one": "{{count}} файл таңдалды",
+        "filesSelected_other": "{{count}} файл таңдалды",
+        "sending": "Жіберілуде...",
+        "sendReport": "Есепті жіберу",
+        "submitSuccess": "Рақмет! Есебіңіз жіберілді.",
+        "submitFailure": "Есепті жіберу мүмкін болмады. Қайталап көріңіз."
+    },
+    "dashboardLoader": {
+        "errorBoundaryDescription": "Бұл мазмұнды жүктеу кезінде күтпеген қате орын алды. Бұл уақытша ақаудан немесе рұқсаттың жеткіліксіздігінен болуы мүмкін.",
+        "errorDetailsDev": "Қате мәліметтері (әзірлеу)",
+        "loading": "Жүктелуде",
+        "logoAlt": "Логотип"
+    },
+    "submitModal": {
+        "title": "Бағалауды тапсыру",
+        "description": "Тапсырғаннан кейін жұмысқа орала алмайсыз. Ең жақсы жауаптарыңызды бергеніңізге көз жеткізіңіз.",
+        "descriptionWithUnanswered": "{{total}} сұрақтың {{unanswered}} сұрағына әлі жауап берілмеген. Тапсырғаннан кейін жұмысқа орала алмайсыз.",
+        "answered": "Жауап берілген",
+        "unanswered": "Жауапсыз",
+        "markedForReview": "Қайта қарауға белгіленген",
+        "notVisited": "Ашылмаған",
+        "totalQuestions": "Барлық сұрақ",
+        "submitting": "Тапсырылуда...",
+        "submit": "Тапсыру"
+    },
+    "timesUpModal": {
+        "title": "Уақыт бітті!",
+        "description": "Бағалауға берілген уақыт аяқталды. Жауаптарыңызды тапсыру үшін басыңыз.",
+        "finish": "Аяқтау"
+    },
+    "helpModal": {
+        "report": {
+            "intro": "Бұл сұрақта не дұрыс емес екенін оқу орнына хабарлаңыз, мысалы, сурет жүктелмейді немесе жауап нұсқасы жоқ. Жауаптарыңыз сақталады, таймер жүре береді.",
+            "question": "{{number}}-сұрақ",
+            "questionInSection": "{{number}}-сұрақ · {{section}}",
+            "alreadyReported": "Бұл сұрақ туралы хабарлап қойғансыз",
+            "underReview": "Оқу орны хабарламаңызды алды және қарастырып жатыр.",
+            "placeholder": "Мәселені сипаттаңыз",
+            "send": "Хабарлама жіберу",
+            "repliesTitle": "Оқу орнының жауаптары",
+            "sentConfirmation": "Хабарламаңыз оқу орнына жіберілді. Тестті жалғастыра беруге болады."
+        },
+        "titles": {
+            "report": "Мәселе туралы хабарлау",
+            "instructions": "Бағалау нұсқаулары",
+            "alerts": "Бағалау ескертулері",
+            "reattempt": "Қайта тапсыруды сұрау",
+            "time": "Уақыт қосуды сұрау"
+        },
+        "noActiveAlerts": "Қазір белсенді ескертулер жоқ.",
+        "reasonPromptPrefix": "Әкімшіге жіберу үшін Бағалау бойынша",
+        "reattemptWord": "қайта тапсыру",
+        "timeExtensionWord": "уақытты ұзарту",
+        "reasonPromptSuffix": "сұрауыңыздың себебін көрсетіңіз.",
+        "requestAlreadySent": "Сұрау бұрын жіберілген",
+        "requestUnderReview": "Оқу орны сұрауды алды және қарастырып жатыр. Жауап берілген бойда сізге хабарланады.",
+        "quotedReason": "“{{reason}}”",
+        "reasonPlaceholder": "Себебін осында жазыңыз",
+        "sending": "Жіберілуде...",
+        "submit": "Жіберу",
+        "requestSentConfirmation": "Сұрауыңыз оқу орнына жіберілді. Оларға хабарланды, қарастырған бойда жауап аласыз.",
+        "couldNotIdentifyAssessment": "Бұл бағалауды анықтау мүмкін болмады.",
+        "sendRequestFailed": "Сұрауыңызды жібере алмадық. Қайталап көріңіз."
+    }
+}

@@ -1,0 +1,203 @@
+{
+    "actionMenus": {
+        "ai": {
+            "trigger": "Revisar con IA",
+            "startSection": "Iniciar una revisión",
+            "trackSection": "Seguimiento y revisión",
+            "checkSubmitted": {
+                "title": "Revisar las copias subidas por los alumnos",
+                "description": "La IA revisa todas las hojas de respuestas que los propios alumnos entregaron. No hay nada que subir."
+            },
+            "recheckSubmitted": {
+                "title": "Volver a revisar todas las copias entregadas",
+                "description": "La IA revisa de nuevo todas las copias entregadas, incluidas las ya revisadas. Las nuevas calificaciones reemplazan a las anteriores."
+            },
+            "upload": {
+                "title": "Subir copias escaneadas y revisar",
+                "description": "Sube PDF escaneados. Luego elige: asociarlos a los alumnos, o solo revisarlos y descargar un ZIP."
+            },
+            "progress": {
+                "title": "Mostrar el progreso de la revisión masiva",
+                "hideTitle": "Ocultar el progreso de la revisión masiva",
+                "description": "Revisiones masivas en curso y terminadas, copia por copia."
+            },
+            "results": {
+                "title": "Revisar evaluaciones de IA",
+                "description": "Abre las copias revisadas por IA para ver y editar las calificaciones pregunta por pregunta."
+            }
+        },
+        "export": {
+            "trigger": "Exportar",
+            "csv": {
+                "title": "Hoja de resultados (CSV)",
+                "description": "Calificaciones, posición y datos de todos los listados, como hoja de cálculo."
+            },
+            "csvPending": {
+                "title": "Lista de alumnos (CSV)",
+                "description": "Datos de contacto de los alumnos que aún no han entregado."
+            },
+            "zip": {
+                "title": "Boletines (ZIP)",
+                "description": "Un informe en PDF por alumno, agrupados en un ZIP."
+            },
+            "copies": {
+                "title": "Copias de respuestas (ZIP)",
+                "description": "La hoja de respuestas subida por cada alumno y la copia revisada, en un solo ZIP."
+            },
+            "aiReport": {
+                "title": "Informe de clase con IA",
+                "description": "Un análisis redactado por IA de toda la prueba: temas débiles, errores comunes y un plan."
+            }
+        }
+    },
+    "answerCopies": {
+        "dialog": {
+            "heading": "Descargar copias de respuestas",
+            "description": "Descarga las copias de respuestas de todos los listados en esta pestaña, con los filtros que aplicaste.",
+            "choiceLabel": "¿Qué copias?",
+            "choices": {
+                "both": {
+                    "title": "Original + revisada",
+                    "description": "La hoja que subió el alumno y la copia revisada, una junto a otra."
+                },
+                "original": {
+                    "title": "Copias originales",
+                    "description": "La hoja de respuestas tal como la subió el alumno (o un administrador por él)."
+                },
+                "checked": {
+                    "title": "Copias revisadas",
+                    "description": "La copia tras la revisión manual o con IA, con calificaciones y comentarios."
+                }
+            },
+            "note": "Se omiten los alumnos que respondieron en línea sin subir una hoja. El ZIP incluye un copies-list.csv que indica de quién es cada copia. Hasta 1000 entregas a la vez.",
+            "cancel": "Cancelar",
+            "download": "Descargar",
+            "preparing": "Preparando…"
+        },
+        "toasts": {
+            "progress": "Descargando copias de respuestas… {{done}}/{{total}}",
+            "done_one": "Se descargó {{count}} copia de respuestas.",
+            "done_many": "Se descargaron {{count}} copias de respuestas.",
+            "done_other": "Se descargaron {{count}} copias de respuestas.",
+            "withoutCopy_one": "{{count}} entrega no tenía copia.",
+            "withoutCopy_many": "{{count}} entregas no tenían copia.",
+            "withoutCopy_other": "{{count}} entregas no tenían copia.",
+            "someFailed_one": "No se pudo descargar {{count}} copia.",
+            "someFailed_many": "No se pudieron descargar {{count}} copias.",
+            "someFailed_other": "No se pudieron descargar {{count}} copias.",
+            "noneFound_one": "La entrega listada no tiene una copia de este tipo.",
+            "noneFound_many": "Ninguna de las {{count}} entregas listadas tiene una copia de este tipo.",
+            "noneFound_other": "Ninguna de las {{count}} entregas listadas tiene una copia de este tipo.",
+            "allFailed": "No se pudo descargar ninguna de las copias. Inténtalo de nuevo.",
+            "zipFailed": "No se pudo crear el ZIP. Inténtalo de nuevo.",
+            "listFailed": "No se pudieron obtener las copias de respuestas. Inténtalo de nuevo.",
+            "alreadyRunning": "Ya se están descargando copias de respuestas. Espera a que termine esa descarga."
+        }
+    },
+    "tabs": {
+        "attempted": "Intentados",
+        "ongoing": "En curso",
+        "pending": "Pendientes",
+        "attemptedSubtitle": "Alumnos que han entregado",
+        "pendingSubtitle": "Alumnos que no han entregado",
+        "ongoingSubtitle": "Alumnos que están realizando el intento"
+    },
+    "participantType": {
+        "internal": "Interno",
+        "external": "Externo"
+    },
+    "selectionMode": {
+        "batch": "Selección por grupo",
+        "individual": "Selección individual"
+    },
+    "filters": {
+        "evaluationStatus": {
+            "label": "Estado de evaluación",
+            "options": {
+                "pending": "Pendiente",
+                "evaluating": "Evaluando",
+                "evaluated": "Evaluado"
+            }
+        },
+        "submissionStatus": {
+            "label": "Respuesta",
+            "options": {
+                "submitted": "Entregado",
+                "notSubmitted": "No entregado"
+            }
+        }
+    },
+    "buttons": {
+        "offlineEntry": "Registro sin conexión",
+        "scanStation": "Estación de escaneo",
+        "revaluate": "Reevaluar",
+        "aiEvaluations": "Evaluaciones de IA",
+        "refresh": "Actualizar",
+        "refreshTooltip": "Recargar las entregas y recalcular el resumen",
+        "revaluateTooltip": "Volver a ejecutar la evaluación de las entregas seleccionadas",
+        "aiEvaluationsTooltip": "Abrir la evaluación de IA de esta evaluación",
+        "bulkAiCheck": "Subir y revisar copias",
+        "bulkAiCheckTooltip": "Sube muchos PDF escaneados; se leen los nombres y se asocian, y las revisiones se ejecutan en segundo plano",
+        "bulkAiBatches": "Revisiones masivas",
+        "checkSubmitted": "Revisar copias entregadas",
+        "checkSubmittedTooltip": "Revisa con IA, en segundo plano, todas las hojas de respuestas que los propios alumnos subieron"
+    },
+    "dialogs": {
+        "revaluate": {
+            "title": "Reevaluar resultado"
+        }
+    },
+    "search": {
+        "placeholder": "Buscar alumnos..."
+    },
+    "aiReport": {
+        "title": "Informe de IA de la evaluación",
+        "download": "Informe de IA",
+        "intro": "Un análisis redactado por IA de toda esta evaluación, para el docente que dará esta clase a continuación.",
+        "bulletWeakness": "Debilidades de la clase por sección, tema y pregunta, de la más débil a la más fuerte",
+        "bulletMisconceptions": "Los errores que muchos alumnos cometieron por la misma razón, con cómo volver a enseñar cada uno",
+        "bulletPlan": "Un plan de acción priorizado y la lista completa de participantes",
+        "checking": "Comprobando si ya existe un informe…",
+        "costs_one": "Generar este informe usa {{count}} crédito de IA. Se cobra una sola vez: todas las descargas posteriores son gratuitas.",
+        "costs_many": "Generar este informe usa {{count}} créditos de IA. Se cobra una sola vez: todas las descargas posteriores son gratuitas.",
+        "costs_other": "Generar este informe usa {{count}} créditos de IA. Se cobra una sola vez: todas las descargas posteriores son gratuitas.",
+        "balance_one": "Saldo: {{count}} crédito",
+        "balance_many": "Saldo: {{count}} créditos",
+        "balance_other": "Saldo: {{count}} créditos",
+        "insufficient": "Tu instituto no tiene suficientes créditos de IA para este informe. Recarga para continuar.",
+        "ready": "Informe listo: generado el {{date}}. Volver a descargarlo es gratis.",
+        "stale": "Generado el {{date}}, pero los resultados han cambiado desde entonces. Puedes descargar esta versión gratis o actualizarla por el costo en créditos indicado abajo.",
+        "downloadFree": "Descargar (gratis)",
+        "generate_one": "Generar · {{count}} crédito",
+        "generate_many": "Generar · {{count}} créditos",
+        "generate_other": "Generar · {{count}} créditos",
+        "refresh_one": "Actualizar · {{count}} crédito",
+        "refresh_many": "Actualizar · {{count}} créditos",
+        "refresh_other": "Actualizar · {{count}} créditos",
+        "generating": "Generando…",
+        "preparing": "Preparando…",
+        "cancel": "Cancelar",
+        "failed": "No se pudo crear el informe de IA. Inténtalo de nuevo.",
+        "generateNoPrice": "Generar informe",
+        "refreshNoPrice": "Actualizar informe",
+        "costsUnavailable": "Generar este informe usa créditos de IA. No se pudo cargar el costo exacto: se cobrará una sola vez y todas las descargas posteriores son gratuitas.",
+        "historyTitle": "Generados anteriormente",
+        "historyDownload": "Descargar",
+        "missingAnalyses_one": "{{count}} copia revisada aún no tiene análisis de IA, por lo que este informe la dejaría fuera de los temas débiles y los errores comunes. Analizar una copia usa créditos de IA.",
+        "missingAnalyses_many": "{{count}} copias revisadas aún no tienen análisis de IA, por lo que este informe las dejaría fuera de los temas débiles y los errores comunes. Analizar una copia usa créditos de IA.",
+        "missingAnalyses_other": "{{count}} copias revisadas aún no tienen análisis de IA, por lo que este informe las dejaría fuera de los temas débiles y los errores comunes. Analizar una copia usa créditos de IA.",
+        "analyseCopies_one": "Analizar {{count}} copia",
+        "analyseCopies_many": "Analizar {{count}} copias",
+        "analyseCopies_other": "Analizar {{count}} copias",
+        "analysing_one": "Analizando… queda {{count}} copia",
+        "analysing_many": "Analizando… quedan {{count}} copias",
+        "analysing_other": "Analizando… quedan {{count}} copias",
+        "analysisStarted": "Análisis iniciado. Genera el informe cuando las copias estén analizadas.",
+        "analysesDone": "Todas las copias revisadas están analizadas. El informe las incluirá todas.",
+        "analyseFailed": "No se pudo iniciar el análisis. Inténtalo de nuevo.",
+        "analyseMore": "Se iniciaron las primeras copias. Algunas copias aún se están preparando: vuelve a hacer clic en Analizar en un minuto para el resto."
+    },
+    "selectAll": {
+        "failed": "No se pudo seleccionar a todos los alumnos pendientes. Inténtalo de nuevo."
+    }
+}

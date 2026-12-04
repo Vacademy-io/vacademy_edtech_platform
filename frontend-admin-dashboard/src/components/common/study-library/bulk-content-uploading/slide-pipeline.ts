@@ -23,6 +23,7 @@ import {
     uploadScormPackage,
     type BulkSlideContext,
 } from '@/routes/study-library/courses/course-details/subjects/modules/chapters/slides/-services/bulk-slide-creation';
+import { videoFileDurationOrZero } from '@/lib/video-duration';
 import type { SessionManifest } from './session-manifest';
 import type { BulkItem, ItemStatus } from './types';
 
@@ -113,6 +114,7 @@ export interface PreparedContent {
     totalPages?: number;
     html?: string;
     publicImageUrl?: string;
+    videoLengthMillis?: number;
 }
 
 /** Everything prepareItem closes over — supplied by the caller (commit-engine / csv-commit). */
@@ -206,13 +208,14 @@ export const prepareItem = async (item: BulkItem, ctx: PipelineCtx): Promise<Pre
     // VIDEO_FILE
     if (item.fileId) return { fileId: item.fileId };
     const file = await ctx.extractFile(item.entryPath, item.fileName);
+    const videoLengthMillis = await videoFileDurationOrZero(file);
     ctx.markItem(item.id, 'uploading');
     const upload = () => uploadWithRetry(file, ctx.instituteId, 'ADMIN');
     const fileId =
         item.sizeBytes > BIG_FILE_BYTES ? await ctx.shared.bigFileMutex(upload) : await upload();
     ctx.patchItem(item.id, { fileId });
     ctx.manifest.set(item.key, { fileId });
-    return { fileId };
+    return { fileId, videoLengthMillis };
 };
 
 /** Create the slide for a prepared item against a resolved chapter context. */
@@ -249,6 +252,7 @@ export const createSlideForItem = async (
                 title: item.title,
                 fileId: prepared.fileId!,
                 slideOrder,
+                durationMillis: prepared.videoLengthMillis,
             });
         case 'SCORM':
             return createScormSlide(slideCtx, {

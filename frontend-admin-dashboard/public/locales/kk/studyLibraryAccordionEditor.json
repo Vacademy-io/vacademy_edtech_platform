@@ -1,0 +1,13 @@
+{
+    "heading": "Аккордеон",
+    "addSection": "Бөлім қосу",
+    "tabs": {
+        "preview": "Алдын ала қарау",
+        "edit": "Өңдеу"
+    },
+    "sectionNumber": "{{number}}-бөлім",
+    "sectionTitlePlaceholder": "Бөлім атауы…",
+    "sectionContentPlaceholder": "Бөлім мазмұны — мәтін және/немесе сурет қосыңыз…",
+    "removeSection": "Бөлімді алып тастау",
+    "emptySection": "Бос бөлім"
+}

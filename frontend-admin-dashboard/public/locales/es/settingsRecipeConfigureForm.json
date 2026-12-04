@@ -1,0 +1,73 @@
+{
+    "header": {
+        "configureTitle": "Configurar: {{label}}"
+    },
+    "batchPicker": {
+        "singleLabel": "¿A qué lote debe aplicarse?",
+        "multiLabel": "¿A qué lotes debe aplicarse? (Elige uno o más)",
+        "pickOption": "— Elige un lote —",
+        "loading": "Cargando lotes…",
+        "empty": "Aún no se han encontrado lotes.",
+        "untitled": "Lote sin título"
+    },
+    "templateQuestion": {
+        "label": "¿Qué mensaje enviar?"
+    },
+    "templateDropdown": {
+        "loadFailedTitle": "No se pudieron cargar tus plantillas de correo.",
+        "loadFailedHint": "Puede ser un problema de red o que tu sesión haya caducado.",
+        "tryAgain": "Reintentar",
+        "loading": "Cargando tus mensajes…",
+        "emptyOption": "Aún no hay mensajes: usa el ejemplo de abajo",
+        "pickOption": "— Elige un mensaje —",
+        "emptyHint": "Aún no has creado ningún mensaje de correo; no pasa nada, haz clic abajo para añadir uno ya preparado a tu biblioteca.",
+        "sample": {
+            "adding": "Añadiendo…",
+            "addWhenEmpty": "Añadir mensaje de ejemplo: \"{{name}}\"",
+            "addWhenExists": "¿No tienes uno? Usa nuestro ejemplo: \"{{name}}\"",
+            "hint": "Lo añadiremos a tu biblioteca de plantillas; podrás editarlo más tarde."
+        },
+        "noTemplatesNoSample": "Aún no tienes mensajes de correo guardados. Ve a <1>Configuración → Configuración de plantillas</1> para crear uno y vuelve aquí."
+    },
+    "daysAfter": {
+        "label": "¿Cuántos días después de que alguien rellene el formulario se envía el seguimiento?",
+        "suffix": "día(s) después"
+    },
+    "daysBefore": {
+        "label": "¿Cuántos días antes del vencimiento debemos enviar el recordatorio?",
+        "suffix": "día(s) antes"
+    },
+    "schedule": {
+        "label": "¿Cuándo debe ejecutarse?",
+        "every": "Cada",
+        "day": "día",
+        "week": "semana",
+        "on": "el",
+        "at": "a las",
+        "am": "AM",
+        "pm": "PM",
+        "timezoneNote": "Zona horaria: hora estándar de la India (IST)"
+    },
+    "dayOptions": {
+        "monday": "Lunes",
+        "tuesday": "Martes",
+        "wednesday": "Miércoles",
+        "thursday": "Jueves",
+        "friday": "Viernes",
+        "saturday": "Sábado",
+        "sunday": "Domingo"
+    },
+    "actions": {
+        "cancel": "Cancelar",
+        "turningOn": "Activando…",
+        "turnOn": "Activar automatización"
+    },
+    "toasts": {
+        "noSampleTemplate": "Todavía no hay una plantilla de ejemplo para esta receta.",
+        "sampleAdded": "Se añadió \"{{name}}\" a tu biblioteca de plantillas.",
+        "sampleAddFailed": "No se pudo añadir la plantilla de ejemplo. Inténtalo de nuevo.",
+        "noInstitute": "No se pudo determinar tu instituto. Recarga e inténtalo de nuevo.",
+        "automationOn": "Automatización activada.",
+        "saveFailed": "No se pudo activar la automatización: {{message}}"
+    }
+}

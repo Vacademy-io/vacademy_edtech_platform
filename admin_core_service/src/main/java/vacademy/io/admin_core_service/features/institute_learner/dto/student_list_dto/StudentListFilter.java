@@ -71,6 +71,11 @@ public class StudentListFilter {
     private List<String> serverEnrollInviteIds;
     @JsonIgnore
     private List<String> enrollInvitePackageSessionIds;
+    // Internal field - the centres (sub-orgs) behind the caller's ENROLL_INVITE access. In those
+    // invites' batches a learner whose enrolment belongs to one of these centres is listed even
+    // when enrolled through another invite (e.g. a head-office fee plan). Server-set only.
+    @JsonIgnore
+    private List<String> serverCentreIds;
 
     // Internal fields — the typed custom-field filters above, pre-resolved by
     // CustomFieldListFilterResolver into user-id sets before the repository call.

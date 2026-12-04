@@ -1,0 +1,42 @@
+{
+    "header": {
+        "title": "Configuración de evaluaciones",
+        "subtitle": "Configure las funciones de evaluación de su instituto",
+        "saveChanges": "Guardar cambios",
+        "saving": "Guardando..."
+    },
+    "loading": "Cargando configuración de evaluaciones...",
+    "errors": {
+        "loadSettings": "No se pudo cargar la configuración de evaluaciones",
+        "saveSettings": "No se pudo guardar la configuración de evaluaciones"
+    },
+    "toasts": {
+        "settingsSaved": "Configuración de evaluaciones guardada correctamente"
+    },
+    "offlineEntry": {
+        "title": "Ingreso de datos sin conexión",
+        "description": "Permita que los usuarios de ingreso de datos registren manualmente las respuestas de los estudiantes en pruebas en papel. Esto habilita el análisis tanto de exámenes en línea como presenciales.",
+        "enableLabel": "Habilitar ingreso sin conexión",
+        "enableHint": "Muestra el botón \"Ingreso sin conexión\" en la página de envíos de la evaluación"
+    },
+    "reportBranding": {
+        "title": "Marca de los informes de evaluación",
+        "description": "Personalice el aspecto de los informes en PDF generados para los estudiantes. Esta configuración se aplica a todos los informes de evaluación de su instituto."
+    },
+    "aiCopyCheck": {
+        "title": "Corrección de copias con IA",
+        "description": "Cómo la IA corrige las copias: dónde aparecen las observaciones del docente, las instrucciones que sigue la IA y si se resaltan los errores de ortografía y gramática. Se preselecciona cuando se envían copias a corregir y se puede cambiar en cada lote."
+    },
+    "assessmentFolders": {
+        "title": "Carpetas de evaluaciones",
+        "description": "Agrupe las evaluaciones en carpetas, como Inglés o Matemáticas. Los estudiantes ven primero las carpetas y abren una para ver sus pruebas.",
+        "enableLabel": "Organizar las evaluaciones en carpetas",
+        "enableHint": "Muestra un panel de carpetas en la lista de evaluaciones, un paso de carpeta tras publicar y tarjetas de carpeta en la aplicación del estudiante."
+    },
+    "questionPaperFolders": {
+        "title": "Carpetas de cuestionarios",
+        "description": "Agrupe los cuestionarios en carpetas, como Matemáticas de 10.º o Simulacros JEE, en la página de Bancos de preguntas y cuestionarios.",
+        "enableLabel": "Organizar los cuestionarios en carpetas",
+        "enableHint": "Muestra tarjetas de carpeta en la página de Bancos de preguntas y cuestionarios, Mover a carpeta en cada cuestionario y un paso de carpeta después de agregar uno. Solo el personal ve estas carpetas."
+    }
+}

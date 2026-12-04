@@ -1,0 +1,16 @@
+{
+    "placeholders": {
+        "select": "{{term}} таңдаңыз"
+    },
+    "buttons": {
+        "enroll": "Тіркеу"
+    },
+    "toasts": {
+        "courseCreatedSuccess": "Курс сәтті жасалды",
+        "createBatchFailed": "Топтама жасау сәтсіз аяқталды",
+        "itemAddedSuccess": "{{term}} сәтті қосылды",
+        "addItemFailed": "{{term}} қосу сәтсіз аяқталды",
+        "levelAddedSuccess": "Деңгей сәтті қосылды",
+        "addLevelFailedFallback": "Курс қосу сәтсіз аяқталды"
+    }
+}

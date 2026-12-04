@@ -1,10 +1,10 @@
 {
     "loading": "GTM सेटिंग्स लोड हो रही हैं…",
     "card": {
-        "title": "Google टैग मैनेजर",
+        "title": "एनालिटिक्स और पिक्सेल",
         "description": {
-            "part1": "शिक्षार्थी नामांकन पृष्ठों पर अपना GTM कंटेनर इंजेक्ट करें। यह रूपांतरण ट्रैकिंग, रीमार्केटिंग पिक्सेल, और आपके GTM वर्कस्पेस में कॉन्फ़िगर किए गए किसी भी टैग को सक्षम करता है। सफल पंजीकरण पर dataLayer पर एक ",
-            "part2": " इवेंट भेजा जाता है।"
+            "part1": "अपना Google Tag Manager कंटेनर, Google Analytics 4 प्रॉपर्टी और/या Meta Pixel जोड़ें। ये आपके सार्वजनिक पेजों पर लोड होते हैं और इन्हें मानक इवेंट (view_item, begin_checkout, purchase, generate_lead) भेजे जाते हैं। सफल पंजीकरण पर dataLayer में ",
+            "part2": " इवेंट भी भेजा जाता है।"
         }
     },
     "toggle": {
@@ -16,8 +16,22 @@
         "placeholder": "GTM-XXXXXXX",
         "hint": "अपना कंटेनर आईडी GTM → Admin → Container Settings में खोजें।"
     },
+    "ga4Id": {
+        "label": "Google Analytics 4 मेज़रमेंट ID",
+        "placeholder": "G-XXXXXXX",
+        "hint": "GA4 → Admin → Data streams → Web। अगर GA4 पहले से आपके GTM कंटेनर में सेट है तो इसे खाली छोड़ें, वरना हर इवेंट दो बार गिना जाएगा।"
+    },
+    "pixelId": {
+        "label": "Meta Pixel ID",
+        "placeholder": "123456789012345",
+        "hint": "Meta Events Manager → Data sources → आपका पिक्सेल। अगर पिक्सेल पहले से आपके GTM कंटेनर में सेट है तो इसे खाली छोड़ें।"
+    },
+    "pagesHint": "इन पर लोड होता है: एनरोलमेंट इनवाइट लिंक, ऑडियंस फ़ॉर्म, प्रोडक्ट पेज और इनवॉइस भुगतान पेज। कोई एक या तीनों भरें।",
     "errors": {
-        "invalidContainerId": "अमान्य GTM कंटेनर आईडी। अपेक्षित प्रारूप: GTM-XXXXXXX"
+        "invalidContainerId": "अमान्य GTM कंटेनर आईडी। अपेक्षित प्रारूप: GTM-XXXXXXX",
+        "noIds": "कम से कम एक ID (GTM, GA4 या Meta Pixel) जोड़ें, या ट्रैकिंग बंद करें।",
+        "invalidGa4Id": "अमान्य GA4 मेज़रमेंट ID। अपेक्षित फ़ॉर्मेट: G-XXXXXXX",
+        "invalidPixelId": "अमान्य Meta Pixel ID। इसमें केवल अंक होने चाहिए।"
     },
     "toasts": {
         "saveSuccess": "GTM सेटिंग्स सहेजी गईं",
@@ -68,6 +82,60 @@
         },
         "footer": {
             "save": "कैंपेन लिंक सेटिंग सेव करें"
+        }
+    },
+    "guide": {
+        "trigger": "यह कहाँ मिलेगा",
+        "stepsHeading": "कहाँ मिलेगा",
+        "domainsHeading": "जोड़ने वाले डोमेन",
+        "yourDomain": "आपके सार्वजनिक पेज (इनवाइट लिंक, ऑडियंस फ़ॉर्म, प्रोडक्ट पेज, इनवॉइस भुगतान) इस डोमेन पर खुलते हैं:",
+        "gtm": {
+            "title": "Google Tag Manager कंटेनर ID कैसे पाएँ",
+            "open": "Google Tag Manager खोलें",
+            "steps": [
+                "tagmanager.google.com खोलें और उस Google खाते से साइन इन करें जिसके पास कंटेनर है।",
+                "अपना खाता और उसका Web कंटेनर चुनें। कंटेनर नहीं है? Create account पर क्लिक करें, संस्था का नाम डालें, प्लेटफ़ॉर्म में Web चुनें और कंटेनर का नाम अपनी वेबसाइट पर रखें।",
+                "कंटेनर ID वर्कस्पेस में सबसे ऊपर, कंटेनर के नाम के पास दिखता है। यह GTM- से शुरू होता है (जैसे GTM-AB12CD3)। इसे कॉपी करें।",
+                "इसे यहाँ पेस्ट करके सेव करें। फिर Tag Manager में Submit और Publish करें ताकि आपके टैग लाइव हों।"
+            ],
+            "domains": [
+                "Tag Manager में डोमेन वेरिफ़िकेशन की ज़रूरत नहीं है: कंटेनर जिस भी डोमेन पर लोड हो, वहाँ काम करता है।",
+                "अगर आपके कोई ट्रिगर या टैग Page Hostname से सीमित हैं, तो ऊपर वाला डोमेन उनमें जोड़ें, नहीं तो वे इन पेजों पर नहीं चलेंगे।"
+            ],
+            "note": "अगर आपके कंटेनर में पहले से Google Analytics (Google tag) या Meta Pixel टैग है, तो वे दोनों फ़ील्ड खाली छोड़ें। दोनों भरने पर हर इवेंट दो बार गिना जाएगा।"
+        },
+        "ga4": {
+            "title": "Google Analytics 4 मेज़रमेंट ID कैसे पाएँ",
+            "open": "Google Analytics खोलें",
+            "steps": [
+                "analytics.google.com खोलें और नीचे बाईं ओर Admin (गियर आइकन) पर क्लिक करें।",
+                "Property में Data collection and modification, फिर Data streams खोलें। प्रॉपर्टी नहीं है? Create, फिर Property पर क्लिक करें और अपनी वेबसाइट के पते के साथ Web stream जोड़ें।",
+                "अपने Web stream पर क्लिक करें। मेज़रमेंट ID ऊपर दाईं ओर है और G- से शुरू होता है (जैसे G-AB12CD34EF)। इसे कॉपी करें।",
+                "उसी stream में Enhanced measurement के गियर पर क्लिक करें, Page views खोलें, फिर Show advanced settings, और Page changes based on browser history events बंद करें। ये पेज पहले से एक page view भेजते हैं, इसे चालू रखने पर हर विज़िट दो बार गिनी जाएगी।",
+                "वैकल्पिक: Admin, फिर Custom definitions, फिर page_type और entity_id के लिए Create custom dimension (scope: Event)। इससे रिपोर्ट में इनवाइट लिंक, फ़ॉर्म और प्रोडक्ट पेज के हिसाब से ट्रैफ़िक दिखेगा।",
+                "ID यहाँ पेस्ट करके सेव करें। विज़िट एक मिनट में Reports, फिर Realtime में दिखेंगी। सामान्य रिपोर्ट में 24 से 48 घंटे लगते हैं।"
+            ],
+            "domains": [
+                "Google Analytics में डोमेन वेरिफ़िकेशन नहीं होता। इसके बजाय अपना Web stream खोलें, फिर Configure tag settings:",
+                "Configure your domains: ऊपर वाला डोमेन और अपनी वेबसाइट जोड़ें, ताकि वेबसाइट से एनरोलमेंट पेज पर जाने वाला विज़िटर एक ही सेशन में रहे।",
+                "List unwanted referrals: अपना पेमेंट गेटवे जोड़ें (जैसे razorpay.com, checkout.stripe.com या paypal.com), ताकि खरीदारी का श्रेय गेटवे को न जाए।"
+            ],
+            "note": "अगर इसी ID के लिए Google Analytics आपके Tag Manager कंटेनर में पहले से सेट है, तो यह फ़ील्ड खाली छोड़ें, नहीं तो हर इवेंट दो बार गिना जाएगा।"
+        },
+        "pixel": {
+            "title": "Meta Pixel ID कैसे पाएँ",
+            "open": "Meta Events Manager खोलें",
+            "steps": [
+                "उस बिज़नेस खाते से business.facebook.com/events_manager खोलें जिसके पास पिक्सेल है।",
+                "Data sources पर क्लिक करें और अपना पिक्सेल चुनें। पिक्सेल नहीं है? Connect data पर क्लिक करें, Web चुनें, फिर Meta Pixel, और नाम दें।",
+                "Pixel ID पिक्सेल के नाम के नीचे लंबा नंबर है (Settings में भी)। इसे कॉपी करें।",
+                "इसे यहाँ पेस्ट करके सेव करें। जाँचने के लिए Events Manager में Test events खोलें और अपना कोई इनवाइट लिंक खोलें: PageView और ViewContent दिखने चाहिए।"
+            ],
+            "domains": [
+                "Traffic permissions: Events Manager में अपना पिक्सेल खोलें, फिर Settings, फिर Traffic permissions। अगर आप allow list इस्तेमाल करते हैं, तो ऊपर वाला डोमेन जोड़ें, नहीं तो Meta इन पेजों के इवेंट ब्लॉक कर देगा।",
+                "डोमेन वेरिफ़िकेशन (Business settings, फिर Brand safety, फिर Domains) सिर्फ़ आपके अपने डोमेन के लिए हो सकता है। अगर आपके पेज आपके कस्टम डोमेन पर हैं तो उसे वेरिफ़ाई करें। इसके बिना भी इवेंट आते हैं।"
+            ],
+            "note": "अगर Meta Pixel आपके Tag Manager कंटेनर में पहले से सेट है, तो यह फ़ील्ड खाली छोड़ें, नहीं तो हर इवेंट दो बार गिना जाएगा।"
         }
     }
 }

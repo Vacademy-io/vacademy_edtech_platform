@@ -1,0 +1,51 @@
+{
+    "refs": {
+        "label_one": "Референсы ({{count}})",
+        "label_few": "Референсы ({{count}})",
+        "label_many": "Референсы ({{count}})",
+        "label_other": "Референсы ({{count}})",
+        "removeAria": "Удалить {{fileName}}"
+    },
+    "sources": {
+        "label_one": "Источники ({{count}})",
+        "label_few": "Источники ({{count}})",
+        "label_many": "Источники ({{count}})",
+        "label_other": "Источники ({{count}})",
+        "unknown": "Неизвестно",
+        "removeAria": "Удалить {{name}}"
+    },
+    "audio": {
+        "label": "Аудио",
+        "original": "Оригинал",
+        "originalTitleAvailable": "Использовать оригинальный звук из исходного клипа",
+        "originalTitleUnavailable": "Оригинальный звук доступен только при одном исходном клипе",
+        "aiNarration": "Озвучка ИИ",
+        "muteTtsDuringSourceClips": "Отключать синтез речи во время исходных клипов"
+    },
+    "smartPlan": {
+        "label": "Умный план",
+        "analyzing": "анализ запроса…",
+        "captureWebsite": "Захватить сайт",
+        "skipWebsite": "Пропустить сайт",
+        "webSearch": "Веб-поиск",
+        "skipSearch": "Без поиска",
+        "muteTtsOnClips": "Без синтеза речи на клипах",
+        "ttsOverClips": "Синтез речи поверх клипов",
+        "muteTtsTitle": "Отключить озвучку в кадрах с исходными клипами, чтобы звучал оригинальный звук демо",
+        "overlayInfographics": "Инфографика поверх",
+        "sideInfographics": "Инфографика сбоку",
+        "overlayTitle": "Размещать инфографику поверх демозаписи (вместо карточки рядом)",
+        "manual": "вручную",
+        "auto": "авто",
+        "hideWhy": "Скрыть пояснение ▴",
+        "why": "Почему? ▾"
+    },
+    "webCapture": {
+        "label": "Захват веб-страниц",
+        "ignoredTitle": "{{url}} — игнорируется (остаётся в запросе, но не захватывается)",
+        "activeTitle": "{{url}} — скриншоты и изображения будут захвачены и использованы как референсы",
+        "undo": "отменить",
+        "reEnableAria": "Снова включить захват для {{host}}",
+        "skipAria": "Пропустить захват для {{host}}"
+    }
+}

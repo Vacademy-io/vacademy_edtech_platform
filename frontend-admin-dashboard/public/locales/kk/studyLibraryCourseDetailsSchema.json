@@ -1,0 +1,17 @@
+{
+    "instructorEmailInvalid": "Email мекенжайы жарамсыз.",
+    "instructorNameRequired": "Оқытушының аты міндетті.",
+    "levelNameRequired": "Деңгей атауы міндетті.",
+    "durationNonNegative": "Ұзақтығы теріс емес бүтін сан болуы тиіс.",
+    "sessionNameRequired": "Сессия атауы міндетті.",
+    "statusNameRequired": "Күй атауы міндетті.",
+    "startDateFormat": "Басталу күні YYYY-MM-DD форматында болуы тиіс.",
+    "levelDetailsRequired": "Әр сессияға кемінде бір деңгей мәліметі қажет.",
+    "titleRequired": "Атауы міндетті.",
+    "descriptionMinLength": "Сипаттама кемінде 10 таңбадан тұруы тиіс.",
+    "tagsRequired": "Кемінде бір тег қажет.",
+    "imageUrlInvalid": "Сурет үшін жарамды URL болуы тиіс.",
+    "instructorsRequired": "Кемінде бір оқытушы қажет.",
+    "sessionsRequired": "Кемінде бір сессия қажет.",
+    "mockCourseTitleRequired": "Сынама курс атауы міндетті."
+}

@@ -1,0 +1,8 @@
+{
+    "noBookingPage": "Este mentor aún no tiene página de reservas, por lo que no hay espacios que elegir. Activa primero las reservas para él desde la lista de mentores.",
+    "previousWeek": "Semana anterior",
+    "nextWeek": "Semana siguiente",
+    "couldNotLoadSlots": "No se pudieron cargar los espacios disponibles.",
+    "retry": "Reintentar",
+    "noFreeSlots": "No hay espacios libres esta semana. Prueba con la siguiente o amplía la disponibilidad del mentor."
+}

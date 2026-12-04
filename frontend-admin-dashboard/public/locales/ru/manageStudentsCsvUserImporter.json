@@ -1,0 +1,73 @@
+{
+    "columns": {
+        "email": "Эл. почта",
+        "fullName": "Полное имя",
+        "mobileNumber": "Номер мобильного",
+        "username": "Имя пользователя",
+        "password": "Пароль",
+        "address": "Адрес",
+        "pinCode": "Почтовый индекс",
+        "paymentDate": "Дата платежа (dd/MM/yyyy)",
+        "transactionId": "ID транзакции",
+        "gender": "Пол",
+        "dateOfBirth": "Дата рождения",
+        "city": "Город",
+        "region": "Штат/регион",
+        "linkedInstituteName": "Колледж/школа",
+        "fathersName": "Имя отца",
+        "mothersName": "Имя матери",
+        "fathersMobile": "Мобильный отца",
+        "fathersEmail": "Эл. почта отца",
+        "mothersMobile": "Мобильный матери",
+        "mothersEmail": "Эл. почта матери"
+    },
+    "template": {
+        "downloadTitle": "Скачать шаблон",
+        "instructions": "Заполните шаблон и загрузите его снова. Обязательные столбцы:",
+        "optionalCount": "+ {{count}} необязательных",
+        "customFieldsIncluded_one": "(вкл. {{count}} пользовательское поле)",
+        "customFieldsIncluded_few": "(вкл. {{count}} пользовательских поля)",
+        "customFieldsIncluded_many": "(вкл. {{count}} пользовательских полей)",
+        "customFieldsIncluded_other": "(вкл. {{count}} пользовательских полей)",
+        "templateButton": "Шаблон"
+    },
+    "picker": {
+        "title": "Выберите столбцы шаблона",
+        "description": "Обязательные столбцы всегда включены; при загрузке принимается любой их набор.",
+        "clearOptional": "Снять необязательные",
+        "selectAll": "Выбрать все",
+        "required": "Обязательно",
+        "columnsSelected_one": "{{count}} столбец",
+        "columnsSelected_few": "{{count}} столбца",
+        "columnsSelected_many": "{{count}} столбцов",
+        "columnsSelected_other": "{{count}} столбца",
+        "cancel": "Отмена",
+        "download": "Скачать"
+    },
+    "dropzone": {
+        "dragDrop": "Перетащите сюда CSV-файл",
+        "orBrowse": "или нажмите, чтобы выбрать"
+    },
+    "errors": {
+        "missingRequiredColumn": "Отсутствует обязательный столбец: \"{{column}}\"",
+        "rowFieldRequired": "Строка {{rowNum}}: поле {{field}} обязательно",
+        "rowUsernameSpaces": "Строка {{rowNum}}: имя пользователя не может содержать пробелы",
+        "rowInvalidPaymentDate": "Строка {{rowNum}}: неверный формат payment_date \"{{value}}\"",
+        "notCsvFile": "Загрузите файл .csv"
+    },
+    "preview": {
+        "rowsDetected_one": "Найдена {{count}} корректная строка",
+        "rowsDetected_few": "Найдено {{count}} корректные строки",
+        "rowsDetected_many": "Найдено {{count}} корректных строк",
+        "rowsDetected_other": "Найдено {{count}} корректной строки",
+        "addLearners_one": "Добавить {{count}} учащегося",
+        "addLearners_few": "Добавить {{count}} учащихся",
+        "addLearners_many": "Добавить {{count}} учащихся",
+        "addLearners_other": "Добавить {{count}} учащегося",
+        "customFieldsCount_one": "({{count}} пользовательское поле)",
+        "customFieldsCount_few": "({{count}} пользовательских поля)",
+        "customFieldsCount_many": "({{count}} пользовательских полей)",
+        "customFieldsCount_other": "({{count}} пользовательского поля)",
+        "andMore": "…и ещё {{count}}"
+    }
+}

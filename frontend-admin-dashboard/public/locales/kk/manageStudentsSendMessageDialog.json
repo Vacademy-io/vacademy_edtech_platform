@@ -1,0 +1,86 @@
+{
+    "dialogTitle": "WhatsApp хабарламасын жіберу",
+    "dialogDescription": "Таңдалған студенттерге мақұлданған WhatsApp үлгісін жіберіңіз.",
+    "steps": {
+        "selectTemplate": "Үлгіні таңдау",
+        "mapVariables": "Айнымалыларды сәйкестендіру",
+        "reviewSend": "Тексеру және жіберу"
+    },
+    "systemFields": {
+        "fullName": "Толық аты-жөні",
+        "firstName": "Аты",
+        "lastName": "Тегі",
+        "email": "Email",
+        "mobileNumber": "Ұялы телефон нөмірі",
+        "city": "Қала",
+        "region": "Аймақ",
+        "gender": "Жынысы",
+        "enrollmentId": "Тіркеу ID",
+        "username": "Пайдаланушы аты",
+        "password": "Құпиясөз"
+    },
+    "toasts": {
+        "loadTemplatesFailed": "WhatsApp үлгілерін жүктеу сәтсіз аяқталды",
+        "selectTemplateFirst": "Алдымен WhatsApp үлгісін таңдаңыз.",
+        "noValidRecipients": "Ұялы телефон нөмірі бар жарамды алушылар жоқ.",
+        "sendFailed": "WhatsApp хабарламаларын жіберу сәтсіз аяқталды. Қайталап көріңіз.",
+        "partialSuccess": "{{total}} ішінен {{accepted}} қабылданды — {{failed}} сәтсіз. Төмендегі тізімді қараңыз.",
+        "sendSuccess_one": "WhatsApp хабарламасы {{count}} алушы үшін қабылданды",
+        "sendSuccess_other": "WhatsApp хабарламасы {{count}} алушы үшін қабылданды",
+        "unexpectedError": "Күтпеген қате орын алды. Қайталап көріңіз."
+    },
+    "templateStep": {
+        "templateLabel": "Үлгі",
+        "loadingTemplates": "Үлгілер жүктелуде...",
+        "selectPlaceholder": "Мақұлданған үлгіні таңдаңыз",
+        "emptyText": "Іздеуіңізге сәйкес мақұлданған үлгі жоқ.",
+        "noTemplatesFound": "Бұл институт үшін мақұлданған WhatsApp үлгілері табылмады.",
+        "languageCodeLabel": "Тіл коды",
+        "templatePreviewLabel": "Үлгіні алдын ала қарау",
+        "recipientsNotice_one": "Бұл хабарламаны {{count}} алушы алады.",
+        "recipientsNotice_other": "Бұл хабарламаны {{count}} алушы алады.",
+        "skippedNotice_one": "({{count}} өткізіп жіберілді — ұялы нөмірі жоқ)",
+        "skippedNotice_other": "({{count}} өткізіп жіберілді — ұялы нөмірі жоқ)"
+    },
+    "variableMappingStep": {
+        "noVariables": "Сәйкестендіретін айнымалылар жоқ. Жалғастыра аласыз.",
+        "mapHint": "Үлгінің әр айнымалысын студент өрісімен сәйкестендіріңіз немесе тұрақты мән орнатыңыз. Мәндер жіберу кезінде әр студент үшін жеке толтырылады.",
+        "columnVariable": "Айнымалы",
+        "columnMappedField": "Сәйкес өріс",
+        "selectFieldPlaceholder": "Өрісті таңдаңыз...",
+        "staticValueOption": "Тұрақты мән…",
+        "staticValuePlaceholder": "мысалы, \"Студент\"",
+        "searchPlaceholder": "Өрістерді іздеу...",
+        "noMatch": "Іздеуіңізге сәйкес өріс жоқ.",
+        "credentialsLoading": "Кіру деректері алынуда... {{done}}/{{total}}",
+        "credentialsFailed": "Кіру деректерін алу мүмкін болмады. Терезені жауып, қайталап көріңіз.",
+        "credentialsMissing_one": "{{count}} студенттің пайдаланушы аты/құпиясөзі сақталмаған, ол өткізіп жіберіледі.",
+        "credentialsMissing_other": "{{count}} студенттің пайдаланушы аты/құпиясөзі сақталмаған, олар өткізіп жіберіледі.",
+        "credentialsReady_one": "{{count}} студенттің кіру деректері дайын.",
+        "credentialsReady_other": "{{count}} студенттің кіру деректері дайын."
+    },
+    "reviewStep": {
+        "messagesSent": "Хабарламалар жіберілді",
+        "sendCompleted": "Жіберу аяқталды",
+        "recipientsLabel": "Алушылар",
+        "sentLabel": "Жіберілді",
+        "failedLabel": "Сәтсіз",
+        "stillProcessing": "Фондық режимде әлі өңделуде — соңғы сандар байланыс тарихында көрсетіледі.",
+        "close": "Жабу",
+        "channelLabel": "WhatsApp",
+        "channelHeading": "Арна",
+        "templateLabel": "Үлгі",
+        "selectedStudentsCount_one": "{{count}} студент таңдалды",
+        "selectedStudentsCount_other": "{{count}} студент таңдалды",
+        "variableMappingsLabel": "Айнымалылар сәйкестігі",
+        "staticValueLabel": "Тұрақты: \"{{value}}\"",
+        "sending": "Жіберілуде...",
+        "sendButton_one": "{{count}} студентке жіберу",
+        "sendButton_other": "{{count}} студентке жіберу",
+        "sampleFor": "{{name}} үшін мысал"
+    },
+    "footer": {
+        "back": "Артқа",
+        "next": "Келесі"
+    }
+}

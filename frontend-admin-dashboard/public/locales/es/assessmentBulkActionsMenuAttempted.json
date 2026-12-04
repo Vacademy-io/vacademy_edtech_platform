@@ -1,0 +1,18 @@
+{
+    "menu": {
+        "provideReattempt": "Conceder reintento",
+        "revaluate": "Reevaluar",
+        "questionWise": "Por pregunta",
+        "entireAssessment": "Evaluación completa",
+        "releaseResult": "Publicar resultado",
+        "exportReports": "Exportar informes (ZIP)",
+        "checkWithAi": "Corregir / volver a corregir con IA",
+        "remarkWithKey": "Recalificar con la clave de respuestas",
+        "remarkByQuestion": "Recalificar con la clave de respuestas (por pregunta)"
+    },
+    "actionInfo": {
+        "selectedStudents_one": "{{count}} estudiante",
+        "selectedStudents_many": "{{count}} estudiantes",
+        "selectedStudents_other": "{{count}} estudiantes"
+    }
+}

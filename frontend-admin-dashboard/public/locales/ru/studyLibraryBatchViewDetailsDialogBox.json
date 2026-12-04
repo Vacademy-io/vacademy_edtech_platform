@@ -1,0 +1,13 @@
+{
+    "viewDetails": "Подробнее",
+    "heading": "Подробный отчёт по модулю",
+    "exporting": "Экспорт…",
+    "exportPdf": "Экспорт PDF",
+    "date": "Дата",
+    "noActivity": "Активность не найдена: {{term}}.",
+    "toast": {
+        "noDataToExport": "Пока нет данных для экспорта",
+        "exportSuccess": "Отчёт экспортирован",
+        "exportFailed": "Не удалось экспортировать PDF"
+    }
+}

@@ -1,0 +1,267 @@
+{
+    "tab": "Plan y facturación",
+    "heading": "Plan de IA y facturación",
+    "subheadingCatalog": "Un precio mensual fijo para el uso diario de la IA. Lo que un plan no cubre sigue usando tus créditos.",
+    "subheadingManage": "Tu plan de IA, renovaciones, pago automático y facturas fiscales.",
+    "buyLink": {
+        "current": "Ya estás en el plan {{plan}}.",
+        "notAvailable": "Ese plan todavía no se puede comprar en línea para tu cuenta. Escríbenos y lo configuraremos."
+    },
+    "brand": {
+        "neutral": "tu equipo de la plataforma",
+        "neutralTitle": "Tu equipo de la plataforma",
+        "neutralWord": "Plataforma"
+    },
+    "mode": {
+        "INCLUDED": "Ilimitado",
+        "ALLOWANCE": "Con cargo a la asignación",
+        "CHARGED": "Usa créditos"
+    },
+    "period": {
+        "month": "mes",
+        "quarter": "trimestre",
+        "halfYear": "6 meses",
+        "year": "año",
+        "months": "{{months}} meses"
+    },
+    "price": {
+        "perPeriodPlusGst": "{{price}} / {{period}} + GST",
+        "perPeriod": "{{price}} / {{period}}",
+        "inclusiveRate": "{{total}} con {{rate}}% de GST incluido",
+        "inclusive": "{{total}} con GST incluido",
+        "noTax": "{{total}} en total"
+    },
+    "status": {
+        "pending": "Esperando el pago",
+        "active": "Activo",
+        "trial": "Prueba",
+        "cancels": "Se cancela el {{date}}",
+        "paymentDue": "Pago pendiente",
+        "overdue": "Pago vencido",
+        "ended": "Finalizado"
+    },
+    "actions": {
+        "subscribe": "Suscribirse",
+        "upgrade": "Mejorar ahora",
+        "downgrade": "Cambiar en la renovación",
+        "current": "Plan actual",
+        "contact": "Hablar con {{brand}}",
+        "changePlan": "Cambiar de plan",
+        "choosePlan": "Elegir otro plan",
+        "cancelPlan": "Cancelar plan",
+        "resume": "Mantener mi plan",
+        "keep": "Volver",
+        "editBilling": "Datos de facturación",
+        "payNow": "Pagar ahora",
+        "cancel": "Cancelar",
+        "close": "Cerrar",
+        "save": "Guardar",
+        "done": "Listo",
+        "ok": "Aceptar"
+    },
+    "catalog": {
+        "title": "Elige un plan de IA",
+        "compareTitle": "Comparar planes",
+        "empty": "No hay planes disponibles para tu institución en este momento."
+    },
+    "card": {
+        "yourPlan": "Tu plan",
+        "allowance": "{{credits}} créditos cada {{period}} para funciones con asignación.",
+        "details": "Ver qué incluye"
+    },
+    "detail": {
+        "allowanceNoCarry": "Los créditos no utilizados no se acumulan.",
+        "group": {
+            "INCLUDED": "Ilimitado dentro del uso razonable",
+            "ALLOWANCE": "Se paga con la asignación del plan",
+            "CHARGED": "Usa tus créditos"
+        }
+    },
+    "compare": {
+        "show": "Comparar planes lado a lado",
+        "hide": "Ocultar comparación",
+        "caption": "Qué incluye cada plan",
+        "feature": "Función",
+        "price": "Precio",
+        "allowance": "Asignación",
+        "allowanceValue": "{{credits}} créditos",
+        "none": "Ninguna"
+    },
+    "footnotes": {
+        "fairUse": "Ilimitado significa ilimitado dentro del uso razonable. Por encima del límite de uso razonable, o con un modelo fuera del plan, el uso se cobra de tus créditos.",
+        "uncovered": "Lo que un plan no cubre sigue usando tus créditos. Los precios se muestran sin GST; el total incluye GST."
+    },
+    "checkout": {
+        "title": "Suscribirse a {{plan}}",
+        "upgradeTitle": "Mejorar a {{plan}}",
+        "confirmTitle": "Confirmando tu pago",
+        "startsOnPayment": "Comienza cuando se reciba tu pago y se renueva cada {{period}}.",
+        "anchorNote": "Pagar tarde nunca acorta un periodo: la fecha de renovación se fija cuando se acredita el primer pago.",
+        "upgradeToday": "Paga {{amount}} hoy por el resto de este periodo (hasta el {{date}}). El nuevo plan comienza en cuanto se acredite el pago.",
+        "quoteLoading": "Calculando el importe del resto de este periodo…",
+        "quoteFailed": "No pudimos calcular el importe de la mejora. Inténtalo de nuevo en un momento.",
+        "base": "Precio del plan",
+        "gst": "GST",
+        "gstRate": "GST ({{rate}}%)",
+        "total": "Total",
+        "pay": "Pagar {{amount}}",
+        "payPending": "Pagar",
+        "supplierLine": "Pagarás a {{supplier}} de forma segura a través de Razorpay. Tu factura fiscal será emitida por {{legal}}.",
+        "supplierFallback": "la plataforma",
+        "launching": "Abriendo la página de pago segura…",
+        "confirming": "Confirmando tu pago…",
+        "confirmingHint": "Esto suele tardar unos segundos.",
+        "slow": "Esto está tardando más de lo habitual. Puedes cerrar esta ventana: te enviaremos un correo cuando se confirme el pago y el plan aparecerá aquí.",
+        "successTitle": "Pago recibido",
+        "successBody": "Tu plan de IA está activo. La factura fiscal está abajo y se ha enviado a tu correo de facturación.",
+        "errorTitle": "No se pudo completar el pago"
+    },
+    "autopay": {
+        "title": "Pago automático",
+        "explain": "Renueva automáticamente con UPI Autopay o un mandato de tarjeta. Recibirás un aviso al menos 24 horas antes de cada cargo y puedes desactivar el pago automático en cualquier momento.",
+        "ceilingNote": "El pago automático funciona para renovaciones de hasta {{amount}} por pago. Sin pago automático recibirás un enlace de pago antes de cada renovación.",
+        "aboveCeiling": "Este plan cuesta más de {{amount}} por renovación, por lo que las renovaciones usan un enlace de pago en lugar de pago automático.",
+        "methodLabel": "Método de pago automático",
+        "method": {
+            "UPI": "UPI Autopay",
+            "CARD": "Tarjeta",
+            "EMANDATE": "Mandato bancario"
+        },
+        "mobile": "Número de móvil para el pago automático",
+        "mobileHint": "Tu banco o tu aplicación UPI envía los avisos de pago automático a este número.",
+        "mobileInvalid": "Introduce un número de móvil indio válido de 10 dígitos.",
+        "on": "Activado",
+        "onWithMethod": "Activado · {{method}}",
+        "off": "Desactivado",
+        "pending": "En configuración",
+        "paused": "En pausa",
+        "setUp": "Configurar pago automático",
+        "setUpTitle": "Configurar pago automático",
+        "setUpNote": "Autorizarás un pago reembolsable de ₹1 para registrar el mandato. Las renovaciones futuras se cobrarán automáticamente.",
+        "continue": "Continuar",
+        "turnOff": "Desactivar pago automático",
+        "turnedOff": "El pago automático está desactivado. Recibirás un enlace de pago antes de tu próxima renovación.",
+        "returned": "Gracias. El pago automático puede tardar un minuto en aparecer como activo."
+    },
+    "billing": {
+        "title": "Datos de GST para tu factura fiscal",
+        "description": "Añade tu GSTIN para reclamar el crédito fiscal de entrada. Déjalo en blanco si tu institución no está registrada en GST.",
+        "legalName": "Razón social en la factura",
+        "legalNamePlaceholder": "Nombre registrado de tu institución",
+        "gstin": "GSTIN",
+        "optional": "(opcional)",
+        "state": "Estado",
+        "placeOfSupply": "(lugar de suministro)",
+        "placeOfSupplyRequired": "(lugar de suministro, obligatorio)",
+        "selectState": "Seleccionar estado",
+        "address": "Dirección de facturación",
+        "email": "Correo de facturación",
+        "emailPlaceholder": "contabilidad@tu-institucion.com",
+        "savedHint": "Guardado de tu última compra. Edítalo si ha cambiado.",
+        "editTitle": "Datos de facturación",
+        "futureOnly": "Los cambios se aplican solo a facturas futuras. Las facturas ya emitidas conservan los datos con los que se emitieron.",
+        "saved": "Datos de facturación guardados",
+        "errors": {
+            "gstinInvalid": "Introduce un GSTIN válido de 15 caracteres, p. ej. 27AAAAA0000A1Z5",
+            "stateRequired": "Selecciona tu estado para aplicar el GST correcto (CGST/SGST o IGST)",
+            "legalNameRequired": "Introduce la razón social que se imprimirá en la factura fiscal",
+            "emailInvalid": "Introduce un correo de facturación válido"
+        }
+    },
+    "manage": {
+        "currentPeriod": "Periodo actual",
+        "periodRange": "{{start}} – {{end}}",
+        "renewsOn": "Se renueva el",
+        "endsOn": "Termina el",
+        "pendingBody": "Tu plan comienza en cuanto se reciba el pago.",
+        "dueBody": "Tu renovación de {{amount}} vence el {{date}}.",
+        "overdueBody": "El pago de {{amount}} está vencido. Los beneficios del plan están en pausa y el uso de IA se cobra de tus créditos hasta que pagues. El plan termina el {{date}} si sigue sin pagarse.",
+        "debitScheduled": "Se cobrarán {{amount}} por pago automático el {{date}}.",
+        "pendingSwitch": "Cambio a {{plan}} el {{date}}.",
+        "cancelledNote": "Tu plan no se renovará. Lo conservas hasta el {{date}}; después, el uso de IA se cobra de tus créditos.",
+        "linkRenewalNote": "El pago automático está desactivado, así que te enviaremos por correo un enlace de pago 7 días antes de cada renovación.",
+        "anchorNote": "Pagar una renovación tarde no cambia tu fecha de renovación.",
+        "cancelDone": "Tu plan terminará el {{date}}.",
+        "resumeDone": "Tu plan se renovará como de costumbre.",
+        "alreadyPaid": "Este pago ya está completado."
+    },
+    "confirm": {
+        "cancelTitle": "¿Cancelar tu plan de IA?",
+        "cancelBody": "Conservas {{plan}} hasta el {{date}}. Después, el uso de IA se cobra de tus créditos. No hay reembolsos por el periodo actual.",
+        "resumeTitle": "¿Mantener tu plan de IA?",
+        "resumeBody": "Tu plan se renovará el {{date}} como de costumbre.",
+        "autopayOffTitle": "¿Desactivar el pago automático?",
+        "autopayOffBody": "Las renovaciones dejarán de cobrarse automáticamente. En su lugar, te enviaremos por correo un enlace de pago antes de cada renovación."
+    },
+    "downgrade": {
+        "title": "¿Cambiar a {{plan}} en la renovación?",
+        "body": "Conservas tu plan actual hasta el {{date}}. {{plan}} comienza en tu próxima renovación, a su precio. Ahora no se cobra ni se reembolsa nada.",
+        "confirm": "Cambiar en la renovación",
+        "done": "Cambio a {{plan}} el {{date}}."
+    },
+    "contact": {
+        "title": "Hablar con {{brand}}",
+        "body": "Este cambio de plan debe ser configurado por {{brand}}. Ponte en contacto y lo gestionarán.",
+        "bodyEmail": "Este cambio de plan debe ser configurado por {{brand}}. Escribe a {{email}} y lo gestionarán."
+    },
+    "invoices": {
+        "title": "Facturas fiscales y notas de crédito",
+        "popoverTitle": "Facturas y notas de crédito del plan de IA",
+        "empty": "Las facturas fiscales de tu plan de IA aparecerán aquí.",
+        "loadFailed": "No se pudieron cargar las facturas. Inténtalo más tarde.",
+        "invoice": "Factura fiscal",
+        "creditNote": "Nota de crédito",
+        "creditNoteBadge": "Nota de crédito",
+        "period": "{{start}} – {{end}}",
+        "inclGst": "GST incl. {{tax}}",
+        "downloadInvoice": "Descargar factura fiscal",
+        "downloadAria": "Descargar {{number}} (PDF)",
+        "downloadFailed": "No se pudo descargar el PDF. Inténtalo de nuevo."
+    },
+    "entry": {
+        "seePlans": "Ver planes de IA",
+        "comparePlans": "Comparar planes",
+        "plansLink": "Planes",
+        "manage": "Gestionar plan",
+        "payNow": "Pago pendiente · pagar ahora",
+        "paymentDue": "Pago pendiente",
+        "promoTitle": "¿Usas la IA todos los días?",
+        "promoFrom": "Planes desde {{price}} / {{period}} + GST.",
+        "promoBody": "Un precio mensual fijo para el uso diario de la IA.",
+        "lowCredit": "¿Te quedan pocos créditos? Un plan de IA cubre el uso diario de la IA por un precio mensual fijo."
+    },
+    "errors": {
+        "generic": "Algo salió mal. No se cobró nada. Inténtalo de nuevo.",
+        "paymentFailed": "El pago no se completó. No se cobró nada.",
+        "linkUnavailable": "No pudimos iniciar el pago. No se cobró nada. Inténtalo de nuevo.",
+        "ALREADY_SUBSCRIBED": "Ya tienes un plan de IA. Cámbialo desde los detalles del plan.",
+        "NOT_OFFERED": "Este plan ya no está disponible.",
+        "BUYER_STATE_REQUIRED": "Selecciona tu estado para aplicar el GST correcto.",
+        "INVALID_GSTIN": "Introduce un GSTIN válido de 15 caracteres, p. ej. 27AAAAA0000A1Z5",
+        "CURRENCY_NOT_SUPPORTED": "Por ahora los planes de IA solo se pueden comprar en rupias indias.",
+        "RETURN_URL_NOT_ALLOWED": "No se pueden iniciar pagos desde esta dirección. Abre el panel de administración desde tu dirección habitual e inténtalo de nuevo.",
+        "CONTACT_SALES": "Este cambio debe ser configurado por {{brand}}. Ponte en contacto con ellos.",
+        "PAY_RENEWAL_FIRST": "Paga primero tu renovación y después podrás mejorar el plan.",
+        "OPEN_UPGRADE_EXISTS": "Ya hay un pago de mejora abierto. Complétalo o espera a que caduque.",
+        "STOREFRONT_OFF": "Los planes de IA no están disponibles para tu institución en este momento.",
+        "PAYMENTS_DISABLED": "Los pagos de planes están en pausa en este momento. Inténtalo más tarde.",
+        "AUTOPAY_DISABLED": "El pago automático no está disponible en este momento. Desactívalo para pagar con enlace.",
+        "AUTOPAY_UNAVAILABLE": "El pago automático no está disponible para este pago. Desactívalo para pagar con enlace, o revisa el correo de facturación y el número de móvil.",
+        "NO_SUBSCRIPTION": "No hay ningún plan de IA que cambiar.",
+        "CONFLICT": "Algo cambió mientras tanto. Actualiza la página e inténtalo de nuevo.",
+        "DEBIT_IN_PROGRESS": "Hay un pago automático de esta renovación en curso. Inténtalo de nuevo cuando se complete (normalmente en un día).",
+        "BUYER_ADDRESS_REQUIRED": "Añade el nombre y la dirección de facturación: se imprimen en la factura GST."
+    },
+    "quote": {
+        "setup": "Configuración y soporte (pago único)",
+        "waived": "Gratis con tu cupón",
+        "discount": "Descuento del cupón",
+        "gst": "GST (18 %)",
+        "haveCoupon": "¿Tienes un código de cupón?",
+        "couponLabel": "Código de cupón",
+        "remove": "Quitar",
+        "apply": "Aplicar",
+        "applied": "Cupón aplicado: {{amount}} de descuento",
+        "setupNote": "El cargo único de configuración y soporte solo se cobra en tu primer pago: formación, configuración de la app móvil y una semana de soporte dedicado. Los pagos posteriores y las renovaciones no lo incluyen."
+    }
+}

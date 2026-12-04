@@ -14,11 +14,16 @@ import {
     saveGtmSettings,
     type GtmSettingsData,
 } from '@/services/gtm-settings';
+import { TrackingIdGuide } from './TrackingIdGuide';
 
 const GTM_ID_PATTERN = /^GTM-[A-Z0-9]+$/;
+const GA4_ID_PATTERN = /^G-[A-Z0-9]+$/;
+const PIXEL_ID_PATTERN = /^[0-9]{6,20}$/;
 
 /**
- * Google Tag Manager container injection.
+ * The institute's own analytics on its public pages: a GTM container, a GA4
+ * property and a Meta Pixel. Any one is enough; each loads on invite links,
+ * audience forms, product pages and invoice payment.
  *
  * Campaign-link settings used to live here too. They moved to their own card
  * (UtmSettings) because attribution is first-party and works with no container
@@ -59,9 +64,24 @@ export default function GtmSettings() {
     };
 
     const handleSave = () => {
-        if (settings.enabled && !GTM_ID_PATTERN.test(settings.containerId)) {
-            toast.error(t('errors.invalidContainerId'));
-            return;
+        if (settings.enabled) {
+            const { containerId, ga4MeasurementId, metaPixelId } = settings;
+            if (!containerId && !ga4MeasurementId && !metaPixelId) {
+                toast.error(t('errors.noIds'));
+                return;
+            }
+            if (containerId && !GTM_ID_PATTERN.test(containerId)) {
+                toast.error(t('errors.invalidContainerId'));
+                return;
+            }
+            if (ga4MeasurementId && !GA4_ID_PATTERN.test(ga4MeasurementId)) {
+                toast.error(t('errors.invalidGa4Id'));
+                return;
+            }
+            if (metaPixelId && !PIXEL_ID_PATTERN.test(metaPixelId)) {
+                toast.error(t('errors.invalidPixelId'));
+                return;
+            }
         }
         // `settings.utm` is carried through UNTOUCHED. Institutes configured
         // before UTM became its own setting still keep their toggle in this
@@ -98,7 +118,10 @@ export default function GtmSettings() {
                     </div>
 
                     <div className="space-y-1.5">
-                        <Label htmlFor="gtm-container-id">{t('containerId.label')}</Label>
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                            <Label htmlFor="gtm-container-id">{t('containerId.label')}</Label>
+                            <TrackingIdGuide tool="gtm" />
+                        </div>
                         <Input
                             id="gtm-container-id"
                             placeholder={t('containerId.placeholder')}
@@ -109,6 +132,43 @@ export default function GtmSettings() {
                         />
                         <p className="text-xs text-muted-foreground">{t('containerId.hint')}</p>
                     </div>
+
+                    <div className="space-y-1.5">
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                            <Label htmlFor="ga4-measurement-id">{t('ga4Id.label')}</Label>
+                            <TrackingIdGuide tool="ga4" />
+                        </div>
+                        <Input
+                            id="ga4-measurement-id"
+                            placeholder={t('ga4Id.placeholder')}
+                            value={settings.ga4MeasurementId}
+                            disabled={!settings.enabled}
+                            onChange={(e) =>
+                                update({ ga4MeasurementId: e.target.value.toUpperCase().trim() })
+                            }
+                            className="max-w-xs"
+                        />
+                        <p className="text-xs text-muted-foreground">{t('ga4Id.hint')}</p>
+                    </div>
+
+                    <div className="space-y-1.5">
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                            <Label htmlFor="meta-pixel-id">{t('pixelId.label')}</Label>
+                            <TrackingIdGuide tool="pixel" />
+                        </div>
+                        <Input
+                            id="meta-pixel-id"
+                            placeholder={t('pixelId.placeholder')}
+                            value={settings.metaPixelId}
+                            disabled={!settings.enabled}
+                            inputMode="numeric"
+                            onChange={(e) => update({ metaPixelId: e.target.value.replace(/\D/g, '') })}
+                            className="max-w-xs"
+                        />
+                        <p className="text-xs text-muted-foreground">{t('pixelId.hint')}</p>
+                    </div>
+
+                    <p className="text-xs text-muted-foreground">{t('pagesHint')}</p>
                 </CardContent>
             </Card>
 

@@ -1,0 +1,18 @@
+{
+    "playTitle": "Воспроизвести эту доску так, как её видит учащийся",
+    "play": "Воспроизвести",
+    "couldNotLoadPlan": "Не удалось загрузить план",
+    "teachingPlan": "План обучения",
+    "loadingPlan": "Загрузка плана…",
+    "objectives": "Цели",
+    "boardTitle": "Доска {{order}}: {{title}}",
+    "estimatedMinutes_one": "~{{count}} мин",
+    "estimatedMinutes_few": "~{{count}} мин",
+    "estimatedMinutes_many": "~{{count}} мин",
+    "estimatedMinutes_other": "~{{count}} мин",
+    "boardAfterConcept": "Доска после понятия {{order}}: {{title}}",
+    "teacherSays": "Преподаватель говорит:",
+    "checkLabel": "Проверка · {{type}}",
+    "expectedLabel": "Ожидается: {{expected}}",
+    "notesLabel": "Заметки:"
+}

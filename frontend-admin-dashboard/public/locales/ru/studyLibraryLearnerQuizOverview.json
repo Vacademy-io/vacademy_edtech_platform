@@ -1,0 +1,87 @@
+{
+    "filters": {
+        "everyone": "Все",
+        "hasAttempted": "Пробовали",
+        "notStarted": "Не начинали",
+        "atRisk": "В зоне риска"
+    },
+    "sorts": {
+        "lowestAverage": "Самый низкий средний балл",
+        "highestAverage": "Самый высокий средний балл",
+        "nameAz": "Имя (A–Z)",
+        "mostQuizzesDone": "Больше всего пройденных тестов",
+        "fewestQuizzesDone": "Меньше всего пройденных тестов",
+        "mostRecentActivity": "Самая недавняя активность"
+    },
+    "csv": {
+        "name": "Имя",
+        "email": "Эл. почта",
+        "mobile": "Мобильный",
+        "quizzesAttempted": "Пройдено тестов",
+        "quizzesInCourse": "Тестов в курсе",
+        "totalAttempts": "Всего попыток",
+        "marksObtained": "Получено баллов",
+        "maxMarksAttempted": "Макс. баллы (пройденные)",
+        "maxMarksCourse": "Макс. баллы (курс)",
+        "averagePercent": "Средний %",
+        "bestPercent": "Лучший %",
+        "lowestPercent": "Худший %",
+        "correct": "Верно",
+        "wrong": "Неверно",
+        "skipped": "Пропущено",
+        "quizzesPassed": "Сдано тестов",
+        "lastActivity": "Последняя активность"
+    },
+    "table": {
+        "learner": "Учащийся",
+        "quizzesDone": "Пройдено тестов",
+        "averageScore": "Средний балл",
+        "notStarted": "Не начато",
+        "passed": "Сдано",
+        "noPassMark": "Нет проходного балла",
+        "attempts": "Попытки",
+        "lastActivity": "Последняя активность"
+    },
+    "stats": {
+        "learners": "Учащиеся",
+        "quizzesInCourse_one": "{{count}} тест в этом курсе",
+        "quizzesInCourse_few": "{{count}} теста в этом курсе",
+        "quizzesInCourse_many": "{{count}} тестов в этом курсе",
+        "quizzesInCourse_other": "{{count}} теста в этом курсе",
+        "haveAttempted": "Пробовали",
+        "haveNotStarted_one": "{{count}} не начал",
+        "haveNotStarted_few": "{{count}} не начали",
+        "haveNotStarted_many": "{{count}} не начали",
+        "haveNotStarted_other": "{{count}} не начали",
+        "classAverage": "Средний по группе",
+        "ofLearnersWhoStarted": "Среди начавших",
+        "atRisk": "В зоне риска",
+        "averagingUnder50": "Средний балл ниже 50%"
+    },
+    "searchPlaceholder": "Поиск учащихся",
+    "filterLearnersAriaLabel": "Фильтр учащихся",
+    "actions": {
+        "exportCsv": "Экспорт CSV",
+        "refreshAriaLabel": "Обновить результаты учащихся",
+        "clearFilters": "Сбросить фильтры",
+        "retry": "Повторить"
+    },
+    "truncatedNotice": "В этой группе больше учащихся, чем отчёт возвращает за раз, — список ниже ограничен.",
+    "empty": {
+        "noneEnrolledTitle": "В эту группу пока не зачислено учащихся",
+        "noneEnrolledSubtitle": "После зачисления учащихся здесь появится их прогресс по тестам.",
+        "noMatchTitle": "Нет учащихся, соответствующих фильтрам",
+        "noMatchSubtitle": "Измените поисковый запрос или сбросьте фильтры."
+    },
+    "errors": {
+        "couldNotLoad": "Не удалось загрузить результаты учащихся",
+        "couldNotLoadSubtitle": "Запрос не выполнен. Проверьте подключение и повторите попытку."
+    },
+    "toast": {
+        "nothingToExport": "С этими фильтрами нечего экспортировать.",
+        "exported_one": "Экспортирован {{count}} учащийся",
+        "exported_few": "Экспортировано {{count}} учащихся",
+        "exported_many": "Экспортировано {{count}} учащихся",
+        "exported_other": "Экспортировано {{count}} учащегося"
+    }
+}

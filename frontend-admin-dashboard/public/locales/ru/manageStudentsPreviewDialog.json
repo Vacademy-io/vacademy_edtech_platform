@@ -1,0 +1,15 @@
+{
+    "heading": {
+        "uploadResponse": "Результат загрузки",
+        "previewData": "Предпросмотр данных"
+    },
+    "buttons": {
+        "close": "Закрыть",
+        "done": "Готово"
+    },
+    "error": {
+        "uploadFailed": "Ошибка загрузки",
+        "checkDetails": "Подробности смотрите в описании ошибки",
+        "unknownError": "Неизвестная ошибка"
+    }
+}

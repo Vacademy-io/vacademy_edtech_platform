@@ -1,0 +1,7 @@
+{
+    "validation": {
+        "inviteLinkRequired": "Укажите пригласительную ссылку",
+        "maxCoursesRequired": "Это поле обязательно",
+        "inviteLinkAlreadyPresent": "пригласительная ссылка для этой группы уже существует"
+    }
+}

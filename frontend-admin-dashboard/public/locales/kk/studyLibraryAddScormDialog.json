@@ -1,0 +1,48 @@
+{
+    "validation": {
+        "titleRequired": "Атауы міндетті",
+        "scormFileRequired": "SCORM zip файлы міндетті"
+    },
+    "dropzone": {
+        "title": "SCORM пакетіңізді импорттаңыз",
+        "hint": "Жүктеп салу үшін сүйреңіз немесе басыңыз",
+        "formats": "SCORM 1.2 және SCORM 2004 қолдауы бар (.zip)",
+        "selected": "Таңдалды: {{fileName}}"
+    },
+    "errors": {
+        "imsManifestHintPrefix": "Мынаған көз жеткізіңіз:",
+        "imsManifestHintSuffix": "файлы ішкі қалтада емес, zip түбірінде орналасуы керек — пакетті қамтитын қалтаны емес, оның мазмұнын тікелей қайта архивтеп, қайталап көріңіз."
+    },
+    "fields": {
+        "title": "Атауы",
+        "titlePlaceholder": "SCORM слайдының атауын енгізіңіз",
+        "description": "Сипаттама (міндетті емес)",
+        "descriptionPlaceholder": "Осы SCORM модулінің сипаттамасын енгізіңіз..."
+    },
+    "details": {
+        "title": "Пакет мәліметтері",
+        "versionLabel": "Нұсқа:",
+        "versionValue": "SCORM {{version}}",
+        "launchFileLabel": "Іске қосу файлы:"
+    },
+    "toasts": {
+        "uploadFailed": "SCORM пакетін жүктеп салу сәтсіз аяқталды",
+        "selectZipFile": ".zip файлын таңдаңыз",
+        "fileTooLarge": "SCORM пакеті тым үлкен ({{size}}). Рұқсат етілген ең үлкен көлем — {{max}}.",
+        "uploading": "SCORM пакеті жүктеп салынуда...",
+        "uploadSuccessDetected": "Сәтті жүктеп салынды! SCORM {{version}} пакеті анықталды.",
+        "uploadParseSuccess": "SCORM пакеті сәтті жүктеп салынып, талданды!",
+        "dropZipFile": ".zip файлын тастаңыз",
+        "reorderFailed": "Слайд құрылды, бірақ ретін өзгерту сәтсіз аяқталды",
+        "waitForUpload": "SCORM пакетінің жүктеп салынуы аяқталғанша күтіңіз",
+        "createSuccess": "SCORM слайды сәтті құрылды!",
+        "createFailed": "SCORM слайдын құру сәтсіз аяқталды",
+        "compatibilityFixed": "Білім алушының үлгерімі дұрыс бақылануы үшін бұл пакетті реттедік.",
+        "noCompletionStatus": "Бұл пакет аяқталғанын ешқашан хабарламайды, сондықтан білім алушылар 0%-да қалады. Авторынан оны SCORM аяқталуын бақылаумен қайта экспорттауды сұраңыз.",
+        "completionOnly": "Бұл пакет тек аяқталуды хабарлайды, сондықтан білім алушылар оны аяқтағанша 0% көреді."
+    },
+    "actions": {
+        "creatingSlide": "Слайд құрылуда...",
+        "createSlide": "SCORM слайдын құру"
+    }
+}

@@ -1,0 +1,53 @@
+{
+    "cards": {
+        "total": "Всего"
+    },
+    "status": {
+        "willEnroll": "Будут зачислены",
+        "willSkip": "Будут пропущены",
+        "willFail": "Завершатся ошибкой"
+    },
+    "reenrolledBanner_one": "{{term}}: будет зачислен повторно (ранее доступ истёк или был прекращён).",
+    "reenrolledBanner_few": "{{term}}: будут зачислены повторно (ранее доступ истёк или был прекращён).",
+    "reenrolledBanner_many": "{{term}}: будут зачислены повторно (ранее доступ истёк или был прекращён).",
+    "reenrolledBanner_other": "{{term}}: будут зачислены повторно (ранее доступ истёк или был прекращён).",
+    "subOrg": {
+        "heading": "Назначение дочерней организации",
+        "noLink": "Без привязки к организации",
+        "newSuffix": "{{name}} (новая)",
+        "notSelected": "Не выбрано",
+        "role": {
+            "adminOnly": "Только администратор",
+            "admin": "Администратор + {{term}}",
+            "staff": "Сотрудник — {{term}}"
+        }
+    },
+    "emptyState": "Новых зачислений не будет ({{term}}). Проверьте выбор или измените параметр обработки дубликатов.",
+    "table": {
+        "headers": {
+            "action": "Действие",
+            "status": "Статус",
+            "note": "Примечание"
+        },
+        "emptyValue": "—",
+        "actionTaken": {
+            "created": "Зачислен",
+            "reEnrolled": "Зачислен повторно"
+        },
+        "cpo": {
+            "badge": "CPO",
+            "installments_one": " · {{count}} платёж",
+            "installments_few": " · {{count}} платежа",
+            "installments_many": " · {{count}} платежей",
+            "installments_other": " · платежей: {{count}}",
+            "totalAmount": " · всего ₹{{amount}}",
+            "recordingNow": "Сейчас фиксируется ₹{{amount}}",
+            "noInitialPayment": "Первоначальный платёж не зафиксирован",
+            "schedule_one": "{{count}} платёж, срок {{first}}",
+            "schedule_few": "{{count}} платежа, {{first}} → {{last}}",
+            "schedule_many": "{{count}} платежей, {{first}} → {{last}}",
+            "schedule_other": "Платежей: {{count}}, {{first}} → {{last}}"
+        }
+    },
+    "noPlanConfigured": "Для этого приглашения ещё не задана цена — выберите «Авто (по умолчанию)» для бесплатного зачисления или сначала задайте цену в настройках оплаты."
+}

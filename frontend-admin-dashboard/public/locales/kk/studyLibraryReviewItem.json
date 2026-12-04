@@ -1,0 +1,27 @@
+{
+    "timeAgo": {
+        "secondsAgo_one": "{{count}} с бұрын",
+        "secondsAgo_other": "{{count}} с бұрын",
+        "minutesAgo_one": "{{count}} мин бұрын",
+        "minutesAgo_other": "{{count}} мин бұрын",
+        "hoursAgo_one": "{{count}} сағ бұрын",
+        "hoursAgo_other": "{{count}} сағ бұрын",
+        "daysAgo_one": "{{count}} күн бұрын",
+        "daysAgo_other": "{{count}} күн бұрын"
+    },
+    "toasts": {
+        "updateFailed": "Бағаны жаңарту сәтсіз аяқталды",
+        "unexpectedError": "Күтпеген қате орын алды"
+    },
+    "actions": {
+        "approve": "Мақұлдау",
+        "decline": "Қабылдамау",
+        "delete": "Жою"
+    },
+    "deleteDialog": {
+        "title": "Осы пікірді жойғыңыз келетініне сенімдісіз бе?",
+        "description": "Бұл әрекетті кері қайтару мүмкін емес. Пікір курстан біржола жойылады.",
+        "cancel": "Бас тарту",
+        "confirm": "Растау"
+    }
+}

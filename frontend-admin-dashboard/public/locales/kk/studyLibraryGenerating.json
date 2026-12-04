@@ -1,0 +1,222 @@
+{
+    "toast": {
+        "draftRestored": "Жоба қалпына келтірілді",
+        "courseConfigMissing": "Курс конфигурациясы табылмады. Қайтадан бастаңыз.",
+        "instituteIdMissing": "Мекеме ID-і табылмады. Қайта кіріңіз.",
+        "courseDraftSaved": "Курс жобасы сақталды",
+        "insufficientCredits": "Курс жоспарын жасау үшін мекемеңіздің ЖИ кредиттері жеткіліксіз. Жалғастыру үшін кредит толтырыңыз.",
+        "generateOutlineFailed": "Курс жоспарын жасау сәтсіз аяқталды: {{message}}"
+    },
+    "progress": {
+        "buildingPrompt": "Конфигурация бойынша сұрау құрастырылуда...",
+        "connecting": "ЖИ қызметіне қосылуда...",
+        "generatingOutline": "Курс жоспары жасалуда...",
+        "complete": "Дайын!",
+        "completedOfTotal": "{{total}} ішінен {{completed}}"
+    },
+    "defaultContent": {
+        "homeworkQuestion": "Осы сабақта қарастырылған негізгі ұғым қандай?",
+        "learningObjectivesTitle": "Оқу мақсаттары",
+        "learningObjectiveItem1": "Осы сабақта қарастырылған негізгі ұғымдар мен қағидаларды түсіну",
+        "learningObjectiveItem2": "Практикалық есептерді шешу үшін үйренген әдістерді қолдану",
+        "learningObjectiveItem3": "Талқыланған негізгі тақырыптарды меңгергенін көрсету",
+        "learningObjectivesFooter": "Бұл мақсаттар оқу жолыңызды бағыттап, пәнді толық меңгеруге көмектесуге арналған.",
+        "noPromptAvailable": "Сұрау жоқ",
+        "contentFor": "{{title}} мазмұны"
+    },
+    "common": {
+        "save": "Сақтау",
+        "cancel": "Бас тарту",
+        "edit": "Өңдеу",
+        "upload": "Жүктеп салу",
+        "unknownError": "Белгісіз қате"
+    },
+    "regeneratePrompt": {
+        "base": "{{chapter}} «{{title}}» қайта жасаңыз",
+        "withSlides": ", келесі {{slides}} қоса: {{titles}}.",
+        "noSlides": "."
+    },
+    "page": {
+        "generatingOutlineTitle": "{{course}} жоспары жасалуда...",
+        "generatingContentTitle": "Мазмұн жасалуда...",
+        "editCourseContentTitle": "Курс мазмұнын өңдеу",
+        "editContentMeta": "ЖИ жасаған курс мазмұнын қарап шығып, өңдеңіз.",
+        "reviewOutlineTitle": "{{course}} жоспарын қарап шығу",
+        "reviewOutlineMeta": "ЖИ жасаған курс жоспарын қарап шығып, нақтылаңыз.",
+        "backToCreate": "«{{course}} жасау» бетіне оралу",
+        "back": "Артқа",
+        "generatingButton": "Жасалуда...",
+        "createCourse": "{{course}} жасау",
+        "createDraftCourse": "{{course}} жобасын жасау",
+        "generatePageContent": "Бет мазмұнын жасау",
+        "stepReviewHeading": "1-қадам: {{course}} жоспарын қарап шығыңыз",
+        "stepReviewSubtitle": "Курсыңызға жасалған жоспарды, тақырыптар мен мақсаттарды қарап шығыңыз. Бәрі дұрыс болса, курс материалдарын жасауды бастау үшін «Жасау» түймесін басыңыз.",
+        "contentHeading": "{{course}} мазмұны",
+        "outlineHeading": "{{course}} жоспары",
+        "collapseAll": "Барлығын жию",
+        "expandAll": "Барлығын жаю",
+        "noSessions": "Сессиялар жоқ. Бетті жаңартып көріңіз.",
+        "addPage": "Бет қосу",
+        "addChapter": "{{chapter}} қосу"
+    },
+    "metadata": {
+        "courseName": "Курс атауы",
+        "description": "Сипаттама",
+        "level": "Деңгей",
+        "selectLevel": "Деңгейді таңдаңыз",
+        "levelBeginner": "Бастаушы",
+        "levelBasic": "Базалық",
+        "levelIntermediate": "Орташа",
+        "levelAdvanced": "Жоғары",
+        "courseTags": "Курс тегтері",
+        "tagsPlaceholder": "Тегтерді үтірмен бөліп енгізіңіз",
+        "coursePreviewImage": "Курстың алдын ала қарау суреті",
+        "coursePreviewImageHint": "Курс карточкаларында көрсетілетін нобай",
+        "coursePreviewAlt": "Курсты алдын ала қарау",
+        "removeImage": "Суретті жою",
+        "clickToUploadPreview": "Алдын ала қарау суретін жүктеу үшін басыңыз",
+        "thumbnailForCard": "Курс карточкасына арналған нобай",
+        "courseBannerImage": "Курс баннерінің суреті",
+        "courseBannerHint": "Курс бетіндегі кең тақырып суреті",
+        "courseBannerAlt": "Курс баннері",
+        "clickToUploadBanner": "Баннер суретін жүктеу үшін басыңыз",
+        "wideHeaderHint": "Курс бетіне арналған кең тақырып суреті",
+        "courseMedia": "Курс медиасы",
+        "courseMediaHint": "Курс бетіне арналған таңдаулы сурет немесе бейне",
+        "usingFallbackImage": " - Қосалқы сурет қолданылуда",
+        "courseMediaAlt": "Курс медиасы",
+        "removeMedia": "Медианы жою",
+        "youtubeLink": "YouTube сілтемесі",
+        "pasteYoutubeUrl": "YouTube URL мекенжайын осында қойыңыз",
+        "uploadImageOrVideo": "Сурет немесе бейне жүктеу",
+        "addYoutubeLink": "YouTube сілтемесін қосу",
+        "whatLearnersGain": "Білім алушылар не алады",
+        "whoShouldJoin": "Кімдерге арналған",
+        "aboutCourse": "Курс туралы"
+    },
+    "slideDialog": {
+        "enterDocumentContent": "Құжат мазмұнын енгізіңіз...",
+        "codeEditor": "Код редакторы",
+        "editMode": "Өңдеу режимі",
+        "viewMode": "Қарау режимі",
+        "run": "Іске қосу",
+        "settings": "Параметрлер",
+        "viewEditMode": "Қарау/Өңдеу режимі",
+        "switchToLightTheme": "Ашық тақырыпқа ауысу",
+        "switchToDarkTheme": "Қараңғы тақырыпқа ауысу",
+        "copyCode": "Кодты көшіру",
+        "downloadCode": "Кодты жүктеп алу",
+        "videoPlayer": "Бейнеойнатқыш",
+        "videoWillDisplay": "Бейне осында көрсетіледі",
+        "question": "Сұрақ:",
+        "noQuestionAvailable": "Сұрақ жоқ",
+        "previousQuestion": "Алдыңғы сұрақ",
+        "nextQuestion": "Келесі сұрақ",
+        "noQuestionsYet": "Бұл тестте әзірге сұрақтар жоқ.",
+        "answer": "Жауап:",
+        "enterAssignmentQuestion": "Тапсырма сұрағын енгізіңіз...",
+        "text": "Мәтін",
+        "solutionCode": "Шешім коды"
+    },
+    "courseCreation": {
+        "errors": {
+            "accessTokenNotFound": "Қол жеткізу токені табылмады. Қайта кіріңіз.",
+            "tokenDecodeFailed": "Токен деректерін декодтау сәтсіз аяқталды. Қайта кіріңіз.",
+            "instituteIdNotFound": "Мекеме ID-і табылмады. Жүйеге кіргеніңізге және мекемені таңдағаныңызға көз жеткізіңіз.",
+            "backendError": "Сервер қатесі: {{message}}",
+            "invalidInstituteId": "Мекеме ID-і жарамсыз: {{instituteId}}. Жүйеге кіргеніңізге және мекемені таңдағаныңызға көз жеткізіңіз.",
+            "networkAuthRequired": "Желілік аутентификация қажет. Байланысты тексеріңіз немесе қолдау қызметіне хабарласыңыз. INSTITUTE_ID: {{instituteId}}",
+            "unknownError": "Белгісіз қате",
+            "createCourseFailed": "Курсты жасау сәтсіз аяқталды: {{message}}",
+            "noCourseIdReturned": "Курсты жасау сәтсіз аяқталды: курс ID-і қайтарылмады",
+            "instituteDetailsNotLoaded": "Мекеме мәліметтері жүктелмеді. Бетті жаңартып, қайталап көріңіз.",
+            "packageSessionIdsNotFound": "Жасалған курс үшін пакет сессиясының ID-лері табылмады. Курстың толық жасалуына біраз уақыт қажет болуы мүмкін. Бірнеше секундтан кейін қайталаңыз.",
+            "noSubjectIdReturned": "Пәнді жасау сәтсіз аяқталды: пән ID-і қайтарылмады",
+            "noModuleIdReturned": "Модульді жасау сәтсіз аяқталды: модуль ID-і қайтарылмады"
+        },
+        "progress": {
+            "creatingCourse": "Курс жасалуда...",
+            "fetchingCourseDetails": "Курс мәліметтері алынуда...",
+            "waitingForCourse": "Курстың толық жасалуы күтілуде...",
+            "creatingSubject": "Пән жасалуда...",
+            "creatingModule": "Модуль жасалуда...",
+            "creatingChaptersAndSlides": "Тараулар мен слайдтар жасалуда...",
+            "creatingSlidesInChapter_one": "«{{chapter}}» ішінде {{count}} слайд жасалуда...",
+            "creatingSlidesInChapter_other": "«{{chapter}}» ішінде {{count}} слайд жасалуда..."
+        },
+        "slideKind": {
+            "quiz": "Тест",
+            "video": "Бейне",
+            "aiVideo": "ЖИ бейнесі",
+            "aiSlides": "ЖИ слайдтары",
+            "storybook": "Хикая кітабы",
+            "notes": "Жазбалар"
+        }
+    },
+    "contentGeneration": {
+        "toast": {
+            "noTodosFound": "Тапсырмалар табылмады. Курс жоспарын қайта жасаңыз.",
+            "noContentTodosFound": "Жасалатын мазмұн тапсырмалары табылмады. Курс жоспарын тексеріңіз.",
+            "largePayloadConfirm": "Мазмұн жасауға жіберілетін деректер өте үлкен. Бұл сервер ақауларына әкелуі мүмкін. Сонда да жалғастыру керек пе?",
+            "reducingRepetition_one": "Қайталауды азайту — {{count}} слайд қайта жазылуда...",
+            "reducingRepetition_other": "Қайталауды азайту — {{count}} слайд қайта жазылуда..."
+        },
+        "startingContentGeneration": "Мазмұн жасау басталуда...",
+        "defaultVideoTitle": "Бейне",
+        "youtubeUrlLabel": "YouTube URL:",
+        "noVideoUrlProvided": "Бейне URL мекенжайы берілмеген",
+        "errors": {
+            "prefix": "Мазмұн жасау сәтсіз аяқталды: {{message}}",
+            "serverError500": "Мазмұн жасау кезінде сервер қатесі (500) пайда болды. Слайд санын азайтып көріңіз немесе қолдау қызметіне хабарласыңыз.",
+            "interrupted": "Мазмұн жасау үзілді. Қайталап көріңіз.",
+            "bufferIssue": "Ағын буферінің ақауына байланысты мазмұн жасалмады. Бір уақытта азырақ слайд жасап көріңіз.",
+            "timeout": "Мазмұн жасау уақыты бітті. Кейінірек қайталаңыз.",
+            "networkError": "Мазмұн жасау кезінде желі қатесі. Байланысты тексеріп, қайталаңыз.",
+            "unknownError": "Белгісіз қате",
+            "failedToGenerate": "Мазмұнды жасау сәтсіз аяқталды: {{message}}"
+        },
+        "service": {
+            "connecting": "Мазмұн жасау қызметіне қосылуда...",
+            "generatingContent": "Мазмұн жасалуда...",
+            "reducingRepetition_one": "Қайталауды азайту — {{count}} слайд қайта жазылуда...",
+            "reducingRepetition_other": "Қайталауды азайту — {{count}} слайд қайта жазылуда...",
+            "generatedSlide": "{{path}} үшін {{slideType}} жасалды",
+            "processingUpdates": "Мазмұн жаңартулары өңделуде... ({{count}} аяқталды)",
+            "complete": "Мазмұн жасау аяқталды!",
+            "retrying": "Байланыс үзілді, {{seconds}} секундтан кейін қайталанады...",
+            "errors": {
+                "abortedTimeout": "Уақыт бітуіне байланысты сұрау тоқтатылды",
+                "insufficientCredits": "Бұл жасау үшін мекемеңіздің ЖИ кредиттері жеткіліксіз. Жалғастыру үшін кредит толтырыңыз.",
+                "noResponseBody": "Жауап мазмұны жоқ",
+                "inactivityTimeout": "{{seconds}} секунд әрекетсіздіктен кейін ағын уақыты бітті",
+                "serverErrorWithCode": "Сервер қатесі (коды: {{code}})",
+                "unknownCode": "белгісіз",
+                "unknownStreamError": "Белгісіз ағын қатесі",
+                "streamAborted": "Байланыс тоқтатылды - бұл желі ақауларына немесе сервердің күту уақыты бітуіне байланысты болуы мүмкін",
+                "streamBufferOverflow": "Ағын буфері толып кетті - мазмұн тым үлкен болуы мүмкін",
+                "streamTimeout": "Ағынды өңдеу уақыты бітті - сервер шамадан тыс жүктелген болуы мүмкін",
+                "streamNetworkError": "Мазмұн жасау кезінде желі қатесі",
+                "streamCancelled": "Сұрау тоқтатылды",
+                "streamProcessingFailedPrefix": "Ағынды өңдеу сәтсіз аяқталды: {{message}}",
+                "unknownError": "Белгісіз қате орын алды"
+            }
+        }
+    },
+    "sessionUtils": {
+        "untitledSession": "Атаусыз сессия"
+    },
+    "courseOutline": {
+        "connecting": "ЖИ қызметіне қосылуда...",
+        "generating": "Курс жоспары жасалуда...",
+        "errors": {
+            "insufficientCredits": "Мекемеңіздің ЖИ кредиттері жеткіліксіз. Жалғастыру үшін кредит толтырыңыз.",
+            "httpError": "HTTP {{status}}: {{statusText}}. {{errorText}}",
+            "noResponseBody": "Жауап мазмұны жоқ",
+            "serverErrorWithCode": "Сервер қатесі (коды: {{code}})",
+            "unknownCode": "белгісіз",
+            "invalidResponseStructure": "Жауап құрылымы жарамсыз: ағаш жоқ немесе жарамсыз",
+            "unknownError": "Белгісіз қате",
+            "noResponseData": "API-ден жауап деректері алынбады"
+        }
+    }
+}

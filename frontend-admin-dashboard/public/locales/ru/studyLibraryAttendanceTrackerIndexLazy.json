@@ -1,0 +1,140 @@
+{
+    "pageTitle": "Посещаемость онлайн-занятий",
+    "pageDescription": "Отслеживайте посещаемость учеников на онлайн-занятиях и управляйте ею",
+    "navHeading": "Учёт посещаемости",
+    "duration": {
+        "minutes": "{{count}} мин",
+        "hoursOnly": "{{count}} ч",
+        "hoursMinutes": "{{hours}} ч {{minutes}} мин"
+    },
+    "time": {
+        "am": "AM",
+        "pm": "PM"
+    },
+    "sessionColumns": {
+        "class": "Занятие",
+        "date": "Дата",
+        "time": "Время",
+        "status": "Статус"
+    },
+    "status": {
+        "present": "Присутствовал",
+        "absent": "Отсутствовал"
+    },
+    "modal": {
+        "loadingAttendance": "Загрузка посещаемости…",
+        "classAttendanceTitle": "{{name}} — посещаемость занятий",
+        "attendanceLabel": "Посещаемость",
+        "totalClasses": "Всего занятий",
+        "noSessions": "Для этого ученика занятия не найдены",
+        "classCount_one": "{{count}} занятие",
+        "classCount_few": "{{count}} занятия",
+        "classCount_many": "{{count}} занятий",
+        "classCount_other": "{{count}} занятия"
+    },
+    "exportButton": {
+        "exporting": "Экспорт...",
+        "export": "Экспорт CSV"
+    },
+    "filters": {
+        "searchLabel": "Поиск",
+        "searchPlaceholder": "Поиск учеников...",
+        "clearFilters": "Сбросить фильтры",
+        "allBatches": "Все группы",
+        "selectLabel": "Выберите: {{term}}"
+    },
+    "studentsCount": {
+        "loading": "Загрузка учеников...",
+        "showing": "Показано",
+        "of": "из",
+        "students_one": "ученика",
+        "students_few": "учеников",
+        "students_many": "учеников",
+        "students_other": "учеников"
+    },
+    "errors": {
+        "title": "Ошибка загрузки данных о посещаемости",
+        "description": "Обновите страницу или измените фильтры"
+    },
+    "empty": {
+        "title": "Ученики не найдены",
+        "description": "Измените поисковый запрос или фильтры",
+        "clearAll": "Сбросить все фильтры"
+    },
+    "bulk": {
+        "selected": "Выбрано",
+        "reset": "Сбросить",
+        "exportAccountDetails": "Экспорт данных аккаунтов",
+        "exportData": "Экспорт данных",
+        "bulkActions": "Массовые действия"
+    },
+    "exportDialog": {
+        "heading": "Экспорт посещаемости в CSV",
+        "cancel": "Отмена",
+        "downloadCsv": "Скачать CSV",
+        "description": "Выберите, какие записи о посещаемости включить в экспорт.",
+        "scope": {
+            "both": {
+                "label": "Присутствия и пропуски",
+                "desc": "Включить посещённые и пропущенные занятия (по умолчанию)"
+            },
+            "present": {
+                "label": "Только присутствия",
+                "desc": "Только занятия, которые ученик посетил"
+            },
+            "absent": {
+                "label": "Только пропуски",
+                "desc": "Только занятия, которые ученик пропустил"
+            }
+        }
+    },
+    "table": {
+        "detailsHeader": "Подробности",
+        "viewDetails": "Посмотреть данные ученика",
+        "learnerName": "Имя ученика",
+        "sortLearnerName": "Сортировать по имени ученика",
+        "username": "Имя пользователя",
+        "mobileNumber": "Номер телефона",
+        "email": "Эл. почта",
+        "avgDuration": "Ср. длительность",
+        "liveClassesAttendance": "Онлайн-занятия и посещаемость",
+        "attended": "Посещено",
+        "viewMore": "Показать ещё"
+    },
+    "toasts": {
+        "accountDetailsSuccess": "Данные аккаунтов экспортированы",
+        "accountDetailsFailure": "Не удалось экспортировать данные аккаунтов",
+        "fullDataSuccess": "Данные о посещаемости экспортированы",
+        "fullDataFailure": "Не удалось экспортировать данные о посещаемости"
+    },
+    "csv": {
+        "name": "Имя",
+        "email": "Эл. почта",
+        "mobileNumber": "Номер телефона",
+        "enrollmentNumber": "Номер зачисления",
+        "course": "Курс",
+        "gender": "Пол",
+        "enrollmentStatus": "Статус зачисления",
+        "attendancePercent": "Посещаемость %",
+        "classesAttended": "Посещено занятий",
+        "avgDuration": "Ср. длительность"
+    },
+    "dateFilter": {
+        "label": "Диапазон дат",
+        "custom": "Свой период",
+        "pickCustomRange": "Выберите свой период",
+        "days_one": "{{count}} день",
+        "days_few": "{{count}} дня",
+        "days_many": "{{count}} дней",
+        "days_other": "{{count}} дня"
+    },
+    "batchDropdown": {
+        "clearCount": "Очистить ({{count}})",
+        "searchPlaceholder": "Поиск...",
+        "noBatchesFound": "Группы не найдены",
+        "batchesSelected_one": "Выбрана {{count}} группа",
+        "batchesSelected_few": "Выбраны {{count}} группы",
+        "batchesSelected_many": "Выбрано {{count}} групп",
+        "batchesSelected_other": "Выбрано {{count}} группы"
+    }
+}

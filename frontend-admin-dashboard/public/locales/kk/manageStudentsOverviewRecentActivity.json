@@ -1,0 +1,18 @@
+{
+    "heading": "Соңғы белсенділік",
+    "viewAll": "Барлығы",
+    "loading": "Белсенділік жүктелуде…",
+    "fallbackTitle": "Белсенділік",
+    "empty": {
+        "title": "Соңғы белсенділік жоқ",
+        "hint": "Жазбалар, қоңыраулар және кейінгі байланыстар осында пайда болады."
+    },
+    "relativeTime": {
+        "minutesAgo_one": "{{count}} мин бұрын",
+        "minutesAgo_other": "{{count}} мин бұрын",
+        "hoursAgo_one": "{{count}} сағ бұрын",
+        "hoursAgo_other": "{{count}} сағ бұрын",
+        "daysAgo_one": "{{count}} күн бұрын",
+        "daysAgo_other": "{{count}} күн бұрын"
+    }
+}

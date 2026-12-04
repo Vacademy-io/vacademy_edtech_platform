@@ -14,6 +14,42 @@ import { BASE_URL_LEARNER_DASHBOARD } from "@/constants/urls";
 import { getTerminology, getTerminologyPlural } from "@/components/common/layout-container/sidebar/utils";
 import { ContentTerms, SystemTerms } from "@/types/naming-settings";
 import { settlePendingPurchase } from "@/routes/$tagName/-components/site-cart/pending-purchases";
+import {
+  initPublicTracking,
+  trackPaymentFailed,
+  trackPurchase,
+} from "@/lib/public-tracking";
+
+/** Orders already reported, so a reload of this page never counts a sale twice. */
+const REPORTED_ORDERS_KEY = "vac_reported_orders";
+
+const firstReport = (orderId: string): boolean => {
+  try {
+    const list = JSON.parse(localStorage.getItem(REPORTED_ORDERS_KEY) || "[]") as unknown;
+    const seen = Array.isArray(list) ? list.filter((v): v is string => typeof v === "string") : [];
+    if (seen.includes(orderId)) return false;
+    localStorage.setItem(REPORTED_ORDERS_KEY, JSON.stringify([...seen, orderId].slice(-50)));
+    return true;
+  } catch {
+    // Without storage a reload may repeat the event; GA4 still drops a
+    // purchase whose transaction_id it has seen.
+    return true;
+  }
+};
+
+/** Amount and currency, when the status response carries them. */
+const amountOf = (data: unknown): { value?: number; currency?: string } => {
+  if (!data || typeof data !== "object") return {};
+  const d = data as Record<string, unknown>;
+  const rd = (d.response_data ?? {}) as Record<string, unknown>;
+  const raw = d.amount ?? d.payment_amount ?? rd.amount ?? rd.payment_amount;
+  const value = typeof raw === "string" ? Number(raw) : raw;
+  const currency = d.currency ?? rd.currency;
+  return {
+    value: typeof value === "number" && Number.isFinite(value) ? value : undefined,
+    currency: typeof currency === "string" ? currency : undefined,
+  };
+};
 
 const paymentResultSearchSchema = z.object({
   orderId: z.string().optional(),
@@ -176,6 +212,49 @@ function PaymentResultPage() {
     }, 1500);
     return () => clearTimeout(timer);
   }, [isPaid, isInvoicePayment, safeRedirectPath]);
+
+  // Analytics: the server-confirmed outcome of a payment that left for a
+  // gateway (and of every invoice payment). Declared before the auto-login
+  // effect below so the event is on its way before that one navigates off.
+  useEffect(() => {
+    if (!orderId || (!isPaid && !serverSaysFailed)) return;
+    const d = (paymentStatus ?? {}) as {
+      institute_id?: string;
+      response_data?: { institute_id?: string };
+    };
+    const fromApi = d.institute_id ?? d.response_data?.institute_id;
+    const trackingInstituteId =
+      validInstituteId ?? (typeof fromApi === "string" && fromApi ? fromApi : undefined);
+    if (!trackingInstituteId) return;
+    if (!firstReport(`${orderId}:${isPaid ? "paid" : "failed"}`)) return;
+    initPublicTracking({
+      instituteId: trackingInstituteId,
+      pageType: isInvoicePayment ? "invoice_payment" : "payment_result",
+      entityId: orderId,
+    });
+    const vendor = isPhonePeFlow ? "PHONEPE" : isCashfreeFlow ? "CASHFREE" : undefined;
+    if (isPaid) {
+      const { value, currency } = amountOf(paymentStatus);
+      trackPurchase({
+        value,
+        currency,
+        transactionId: orderId,
+        extra: { payment_source: isInvoicePayment ? "invoice" : "enrolment", ...(vendor ? { payment_vendor: vendor } : {}) },
+      });
+    } else {
+      trackPaymentFailed(paymentStatusValue?.toLowerCase(), vendor ? { payment_vendor: vendor } : {});
+    }
+  }, [
+    orderId,
+    isPaid,
+    serverSaysFailed,
+    paymentStatus,
+    paymentStatusValue,
+    validInstituteId,
+    isInvoicePayment,
+    isPhonePeFlow,
+    isCashfreeFlow,
+  ]);
 
   // When payment is successful: auto-login via tokens from status API, or fallback to stored creds + login API
   useEffect(() => {

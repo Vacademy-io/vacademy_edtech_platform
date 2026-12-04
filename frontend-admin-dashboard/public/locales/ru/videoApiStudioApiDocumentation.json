@@ -1,0 +1,324 @@
+{
+    "common": {
+        "copy": "Копировать",
+        "paramTable": {
+            "field": "Поле",
+            "type": "Тип",
+            "required": "Обязательно",
+            "default": "По умолчанию",
+            "description": "Описание",
+            "yes": "Да",
+            "no": "Нет"
+        },
+        "sectionTitles": {
+            "queryParameters": "Параметры запроса",
+            "codeExamples": "Примеры кода",
+            "response": "Ответ",
+            "requestBody": "Тело запроса",
+            "requestBodyParameters": "Параметры тела запроса"
+        }
+    },
+    "overview": {
+        "cardTitle": "API генерации контента Vacademy",
+        "cardDescription": "Создавайте образовательный контент на базе ИИ — видео, тесты, карточки, игры и многое другое — через единый REST-эндпоинт.",
+        "features": {
+            "sse": {
+                "title": "Потоковая передача SSE",
+                "description": "Получайте прогресс в реальном времени по мере завершения каждого этапа."
+            },
+            "backgroundJobs": {
+                "title": "Фоновые задачи",
+                "description": "Генерация продолжается, даже если вы закроете соединение."
+            },
+            "restPolling": {
+                "title": "REST-опрос",
+                "description": "Простая альтернатива — запустите задачу, затем опрашивайте /urls/{id}."
+            }
+        },
+        "baseUrlLabel": "Базовый URL",
+        "authHeaderLabel": "Заголовок аутентификации",
+        "authHeaderNote": "Каждый запрос должен содержать этот заголовок. Ключи создаются на вкладке «API-ключи» выше."
+    },
+    "contentTypes": {
+        "sectionTitle": "Поддерживаемые типы контента",
+        "video": {
+            "description": "Синхронизированные по времени HTML-слайды с озвучкой и субтитрами."
+        },
+        "slides": {
+            "description": "HTML-презентация с изображениями, таблицами и диаграммами."
+        },
+        "quiz": {
+            "description": "Набор вопросов с выбором ответа и пояснениями."
+        },
+        "storybook": {
+            "description": "Постраничный иллюстрированный рассказ."
+        },
+        "flashcards": {
+            "description": "Колода карточек для интервального повторения."
+        },
+        "interactiveGame": {
+            "description": "Автономная обучающая HTML-игра."
+        },
+        "puzzleBook": {
+            "description": "Кроссворды, поиск слов или логические головоломки."
+        },
+        "simulation": {
+            "description": "Интерактивная песочница по физике, естественным наукам или экономике."
+        },
+        "mapExploration": {
+            "description": "Интерактивная SVG-карта с фактами о регионах."
+        },
+        "worksheet": {
+            "description": "Рабочий лист с домашним заданием для печати или заполнения."
+        },
+        "codePlayground": {
+            "description": "Упражнение по программированию в браузере с инструкциями."
+        },
+        "timeline": {
+            "description": "Визуализация событий в хронологическом порядке."
+        },
+        "conversation": {
+            "description": "Языковое упражнение на основе диалогов."
+        },
+        "navigationModeLabel": "Режим навигации",
+        "navAutoPlays": "автовоспроизведение со звуком",
+        "navUserClicks": "пользователь листает страницы",
+        "navSelfContained": "полностью интерактивное HTML-приложение"
+    },
+    "generationStages": {
+        "sectionTitle": "Этапы генерации",
+        "tableHeaders": {
+            "stage": "Этап",
+            "outputFile": "Выходной файл",
+            "s3UrlsKey": "Ключ s3_urls",
+            "description": "Описание"
+        },
+        "script": {
+            "description": "LLM создаёт сценарий озвучки и план контента."
+        },
+        "tts": {
+            "description": "Синтез речи преобразует сценарий в аудио."
+        },
+        "words": {
+            "description": "Выравнивание временных меток по словам для субтитров."
+        },
+        "html": {
+            "description": "✅ Рекомендуемая точка остановки. HTML-слайды, синхронизированные с временными метками аудио."
+        },
+        "render": {
+            "description": "Полный рендеринг видео (медленно, нужен только для скачивания/экспорта)."
+        },
+        "footer": "Параметр запроса <1>target_stage</1> в <3>POST /generate</3> определяет, на каком этапе остановиться. По умолчанию — <5>HTML</5>."
+    },
+    "tabs": {
+        "generate": "Генерация",
+        "polling": "REST-опрос",
+        "history": "История",
+        "status": "Статус",
+        "urls": "URL",
+        "frames": "Редактирование кадров",
+        "events": "События SSE"
+    },
+    "generateTab": {
+        "streamBadge": "Поток SSE",
+        "cardTitle": "Генерация контента — потоковая передача SSE",
+        "cardDescription": "Запускает задачу генерации и передаёт прогресс в реальном времени через <1>Server-Sent Events</1>. Задача выполняется на сервере в фоне — закрытие соединения НЕ отменит генерацию. Чтобы получить результат позже, используйте <3>GET /urls/{video_id}</3>.",
+        "targetStageDescription": "Остановить генерацию на этом этапе. Рекомендуется: HTML (весь контент без рендеринга). Варианты: SCRIPT · TTS · WORDS · HTML · RENDER.",
+        "responseTitle": "Ответ (поток событий SSE)",
+        "responseNote": "Content-Type: <1>text/event-stream</1>. Каждая строка начинается с <3>data: </3>, за которым следует объект JSON."
+    },
+    "generateParams": {
+        "prompt": {
+            "description": "Описание нужного контента на естественном языке."
+        },
+        "contentType": {
+            "description": "Тип контента. Один из: VIDEO, SLIDES, QUIZ, STORYBOOK, FLASHCARDS, INTERACTIVE_GAME, PUZZLE_BOOK, SIMULATION, MAP_EXPLORATION, WORKSHEET, CODE_PLAYGROUND, TIMELINE, CONVERSATION."
+        },
+        "language": {
+            "description": "Язык озвучки и контента. Например: \"English (India)\", \"Hindi\", \"Spanish\"."
+        },
+        "voiceGender": {
+            "description": "\"female\" или \"male\"."
+        },
+        "ttsProvider": {
+            "description": "\"standard\" (Edge TTS, бесплатно) или \"premium\" (Google Cloud / Sarvam AI, двойной расход кредитов). Premium выбирает провайдера автоматически: индийские языки → Sarvam, остальные → Google."
+        },
+        "voiceId": {
+            "description": "Конкретный голос для премиум-синтеза речи. Голоса Sarvam: \"shubh\", \"priya\" и др. Голоса Google: \"en-US-Journey-F\" и др. Список доступных вариантов — GET /tts/voices."
+        },
+        "captionsEnabled": {
+            "description": "Включать ли в результат данные субтитров с разметкой по словам."
+        },
+        "htmlQuality": {
+            "description": "\"classic\" (быстрее, более простые макеты) или \"advanced\" (богаче и сложнее)."
+        },
+        "targetAudience": {
+            "description": "Описание возраста/уровня для настройки сложности. Например: \"Class 5 (Ages 10-11)\", \"Undergraduate\"."
+        },
+        "targetDuration": {
+            "description": "Примерная длительность результата. Варианты: \"30 seconds\", \"1 minute\", \"2-3 minutes\", \"5 minutes\", \"10 minutes\"."
+        },
+        "model": {
+            "description": "ID модели LLM. Оставьте пустым, чтобы использовать рекомендуемую по умолчанию."
+        },
+        "videoId": {
+            "description": "Собственный постоянный идентификатор этой генерации. Если не указан, создаётся автоматически. Используйте тот же ID для возобновления."
+        }
+    },
+    "pollingTab": {
+        "badge": "REST-опрос",
+        "cardTitle": "Генерация контента — REST-опрос",
+        "cardDescription": "Более простая альтернатива потоковой передаче SSE. Запустите генерацию (HTTP-соединение можно сразу закрыть — сервер продолжит работу), затем периодически вызывайте <1>GET /urls/{video_id}</1>, пока не заполнится <3>html_url</3>.",
+        "whenToUseTitle": "Когда использовать опрос, а когда SSE",
+        "sseBullet": "<0>SSE</0>: лучше всего для интерфейсов с индикатором прогресса в реальном времени (процент этапа, сообщения).",
+        "pollingBullet": "<0>Опрос</0>: лучше всего для серверных скриптов, cron-задач или когда обновления в реальном времени не нужны.",
+        "sameEndpointBullet": "Оба способа используют один эндпоинт — разница лишь в том, читаете ли вы поток ответа.",
+        "flowTitle": "Порядок опроса",
+        "steps": {
+            "1": {
+                "label": "POST /generate",
+                "description": "Запустите задачу. Передайте постоянный video_id, который вы контролируете."
+            },
+            "2": {
+                "label": "Закройте (или игнорируйте) поток SSE",
+                "description": "Генерация на сервере продолжается в любом случае."
+            },
+            "3": {
+                "label": "Опрашивайте GET /urls/{video_id} каждые 10 с",
+                "description": "Повторяйте, пока не появится html_url."
+            },
+            "4": {
+                "label": "Используйте полученные URL",
+                "description": "Передайте html_url и audio_url в ваш плеер."
+            }
+        }
+    },
+    "historyTab": {
+        "cardTitle": "Получение истории генераций",
+        "cardDescription": "Возвращает последние N генераций контента вашего института, начиная с самых новых. Не более 50 за запрос.",
+        "limitParamDescription": "Количество возвращаемых элементов. Не более 50."
+    },
+    "statusTab": {
+        "cardTitle": "Получение статуса видео",
+        "cardDescription": "Возвращает полную запись о статусе генерации, включая все доступные S3 URL. Используйте, чтобы проверить, какие этапы завершены.",
+        "statusValuesLabel": "Значения статуса (поле <1>status</1>)",
+        "values": {
+            "pending": {
+                "description": "В очереди, не запущено"
+            },
+            "inProgress": {
+                "description": "Идёт генерация"
+            },
+            "completed": {
+                "description": "Все этапы выполнены"
+            },
+            "failed": {
+                "description": "Произошла ошибка"
+            }
+        }
+    },
+    "urlsTab": {
+        "cardTitle": "Получение URL для плеера",
+        "cardDescription": "Возвращает URL, необходимые для встраивания контента в плеер. Это самый эффективный эндпоинт для опроса — ответ меньше, чем у <1>/status</1>.",
+        "howToDetectTitle": "Как определить, что генерация завершена",
+        "videoBullet": "<0>VIDEO</0>: дождитесь <2>html_url != null AND audio_url != null</2>",
+        "slidesBullet": "<0>SLIDES / QUIZ / и др.</0>: дождитесь <2>html_url != null</2> (аудио не требуется)",
+        "failedBullet": "<0>Ошибка</0>: <2>status === \"FAILED\"</2>",
+        "urlFileDescriptionsTitle": "Описание файлов по URL",
+        "params": {
+            "htmlUrl": {
+                "description": "time_based_frame.json — массив объектов {timestamp, html}. Передаётся в AIContentPlayer."
+            },
+            "audioUrl": {
+                "description": "narration.mp3 — аудиоозвучка, синтезированная ИИ."
+            },
+            "wordsUrl": {
+                "description": "narration.words.json — массив {word, start, end} для отображения субтитров."
+            },
+            "avatarUrl": {
+                "description": "avatar_video.mp4 — видео с говорящим аватаром (если generate_avatar был true)."
+            }
+        }
+    },
+    "framesTab": {
+        "regenerate": {
+            "cardTitle": "Повторная генерация кадра",
+            "cardDescription": "Попросите ИИ переписать HTML конкретного слайда/кадра по запросу. Новый HTML возвращается <1>только для предпросмотра</1> — таймлайн пока не изменяется. Подтвердите вызовом <3>/frame/update</3>.",
+            "params": {
+                "videoId": {
+                    "description": "ID созданного контента."
+                },
+                "timestamp": {
+                    "description": "Время кадра для редактирования в секундах. Будет выбран ближайший кадр."
+                },
+                "userPrompt": {
+                    "description": "Инструкция, как изменить кадр. Например: \"Change background to dark blue and font to yellow.\""
+                }
+            }
+        },
+        "update": {
+            "cardTitle": "Сохранение изменений кадра",
+            "cardDescription": "Записывает подтверждённое изменение HTML в сохранённый таймлайн (time_based_frame.json). Вызывайте после того, как пользователь одобрит предпросмотр из <1>/frame/regenerate</1>.",
+            "params": {
+                "videoId": {
+                    "description": "ID созданного контента."
+                },
+                "frameIndex": {
+                    "description": "Индекс обновляемого кадра (с нуля). Используйте значение, возвращённое /frame/regenerate."
+                },
+                "newHtml": {
+                    "description": "Полная HTML-строка для сохранения. Обычно это new_html из /frame/regenerate."
+                }
+            }
+        }
+    },
+    "eventsTab": {
+        "cardTitle": "Справочник событий SSE",
+        "cardDescription": "Каждое событие в потоке SSE <1>POST /generate</1> — это объект JSON в строке <3>data: </3>. Есть четыре типа событий.",
+        "progress": {
+            "sectionTitle": "progress — обновление этапа",
+            "note": "Отправляется в начале и в конце каждого этапа. Поле <1>files</1> заполняется по мере завершения этапов."
+        },
+        "completed": {
+            "sectionTitle": "completed — генерация завершена",
+            "note": "Финальное событие. Все запрошенные этапы выполнены."
+        },
+        "info": {
+            "sectionTitle": "info — информационное сообщение",
+            "note": "Некритичные сообщения о состоянии (например, пропущенные при возобновлении этапы)."
+        },
+        "error": {
+            "sectionTitle": "error — ошибка генерации",
+            "note": "Отправляется при сбое конвейера. Поле <1>stage</1> указывает этап, на котором произошла ошибка."
+        },
+        "heartbeatNote": "<0>Heartbeat</0> — после каждых 60 с тишины сервер отправляет строку-комментарий SSE (<2>: heartbeat</2>), чтобы прокси не разрывали соединение. Это не события <4>data:</4>, и парсер должен их игнорировать."
+    },
+    "errors": {
+        "cardTitle": "Справочник ошибок HTTP",
+        "tableHeaders": {
+            "code": "Код",
+            "meaning": "Значение",
+            "cause": "Частая причина"
+        },
+        "unauthorized": {
+            "meaning": "Не авторизован",
+            "cause": "Заголовок X-Institute-Key отсутствует или недействителен."
+        },
+        "forbidden": {
+            "meaning": "Доступ запрещён",
+            "cause": "API-ключ отозван или принадлежит другому институту."
+        },
+        "notFound": {
+            "meaning": "Не найдено",
+            "cause": "video_id отсутствует в базе данных."
+        },
+        "validationError": {
+            "meaning": "Ошибка валидации",
+            "cause": "Отсутствует обязательное поле или задано недопустимое значение параметра."
+        },
+        "internalServerError": {
+            "meaning": "Внутренняя ошибка сервера",
+            "cause": "Сбой конвейера. Подробности — в событии ошибки SSE."
+        }
+    }
+}

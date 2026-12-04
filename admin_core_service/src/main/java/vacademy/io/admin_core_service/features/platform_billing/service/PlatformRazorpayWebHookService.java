@@ -492,7 +492,33 @@ public class PlatformRazorpayWebHookService {
         // Only after the downstream step succeeded.
         markPaid(payment, c);
         paymentRepository.save(payment);
+        // A coupon on this payment now counts against its limits.
+        couponRedeemer().ifPresent(r -> r.markRedeemed(payment.getId(), chargeIdOf(items)));
         return new LockedStep(FulfilResult.FULFILLED, payment, items, subscription, null);
+    }
+
+    private java.util.Optional<vacademy.io.admin_core_service.features.platform_billing.coupon.PlatformCouponService>
+            couponRedeemer() {
+        return java.util.Optional.ofNullable(couponServiceProvider == null ? null : couponServiceProvider.getIfAvailable());
+    }
+
+    private static String chargeIdOf(List<PlatformPaymentItem> items) {
+        if (items == null) return null;
+        for (PlatformPaymentItem i : items) {
+            if (i.getSubscriptionChargeId() != null && !i.getSubscriptionChargeId().isBlank()) {
+                return i.getSubscriptionChargeId();
+            }
+        }
+        return null;
+    }
+
+    private ObjectProvider<vacademy.io.admin_core_service.features.platform_billing.coupon.PlatformCouponService>
+            couponServiceProvider;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setCouponServiceProvider(ObjectProvider<vacademy.io.admin_core_service.features.platform_billing.coupon
+            .PlatformCouponService> couponServiceProvider) {
+        this.couponServiceProvider = couponServiceProvider;
     }
 
     private void afterPaid(LockedStep step) {

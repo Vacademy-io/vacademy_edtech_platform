@@ -1,0 +1,26 @@
+{
+    "header": {
+        "title": "{{term}} профилі",
+        "unknownName": "Белгісіз",
+        "photoAlt": "Профиль фотосы"
+    },
+    "leadTier": {
+        "hot": "Ыстық",
+        "warm": "Жылы",
+        "cold": "Суық",
+        "titleSimple": "Лид деңгейі: {{tier}}",
+        "titleWithScore": "Лид деңгейі: {{tier}} · балл {{score}}"
+    },
+    "nav": {
+        "prevLearner": "Алдыңғы білім алушы (←)",
+        "nextLearner": "Келесі білім алушы (→)",
+        "close": "Жабу (Esc)"
+    },
+    "contextStrip": {
+        "enrollmentNo": "Тіркеу №",
+        "joined": "Қосылған күні",
+        "city": "Қала",
+        "email": "Эл. пошта",
+        "phone": "Телефон"
+    }
+}

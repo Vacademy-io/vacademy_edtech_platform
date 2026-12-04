@@ -1,0 +1,32 @@
+{
+    "toast": {
+        "saveSettingsFailed": "Параметрлерді сақтау мүмкін болмады. Қайталап көріңіз.",
+        "settingsSaved": "Тест параметрлері сақталды!",
+        "questionsAddedSuccess_one": "{{count}} сұрақ сәтті қосылды!",
+        "questionsAddedSuccess_other": "{{count}} сұрақ сәтті қосылды!",
+        "addQuestionsFailed": "Сұрақтарды қосу мүмкін болмады. Қайталап көріңіз.",
+        "questionUpdated": "Сұрақ сәтті жаңартылды!",
+        "updateQuestionFailed": "Сұрақты жаңарту мүмкін болмады. Қайталап көріңіз.",
+        "enterQuestionName": "Сұрақ атауын енгізіңіз",
+        "cbeInvalid": "Электрондық кестенің әр бөлігіне 0-ден жоғары балл қажет. Кемінде бір бөлік қосыңыз.",
+        "questionAdded": "Сұрақ сәтті қосылды!",
+        "addQuestionFailed": "Сұрақты қосу мүмкін болмады. Қайталап көріңіз.",
+        "questionDeleted": "Сұрақ сәтті жойылды!",
+        "deleteQuestionFailed": "Сұрақты жою мүмкін болмады. Қайталап көріңіз."
+    },
+    "header": "Тест сұрақтары",
+    "deletedBadge": "ЖОЙЫЛҒАН",
+    "quizDeletedTitle": "Бұл тест жойылған",
+    "quizDeletedSubtitle": "Тест мазмұны енді қолжетімсіз",
+    "unableToLoadTitle": "Тестті жүктеу мүмкін емес",
+    "unableToLoadSubtitle": "Маршрут параметрлері қолжетімсіз. Бетті жаңартыңыз.",
+    "noQuestionsTitle": "Әзірге сұрақтар жоқ",
+    "noQuestionsSubtitle": "Бастау үшін алғашқы сұрағыңызды қосыңыз",
+    "addNewQuestionTitle": "Жаңа сұрақ қосу",
+    "editQuestionTitle": "{{number}}-сұрақты өңдеу",
+    "cancel": "Бас тарту",
+    "addQuestion": "Сұрақ қосу",
+    "adding": "Қосылуда...",
+    "saveChanges": "Өзгерістерді сақтау",
+    "saving": "Сақталуда..."
+}

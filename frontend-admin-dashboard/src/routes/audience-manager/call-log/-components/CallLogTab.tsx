@@ -115,6 +115,7 @@ import { useLeadStatuses } from '@/hooks/use-lead-statuses';
 import { useLeadCounsellorOptions } from '@/hooks/use-lead-counsellor-options';
 import { BulkAssignCounsellorDialog } from '@/components/shared/leads/bulk-assign-counsellor-dialog';
 import { MigrateLeadsDialog } from '@/components/shared/leads/migrate-leads-dialog';
+import { useDataPrivacy } from '@/lib/privacy/data-privacy';
 
 /** Scope passed in by the page (date window + RBAC narrowing), same shape the Reports tabs used. */
 export interface CallLogTabProps {
@@ -1911,6 +1912,7 @@ function ExportButton({
     filters: CallLogFilters;
     disabled: boolean;
 }) {
+    const { blockExportImport } = useDataPrivacy();
     const { t } = useTranslation('audienceManagerCallLogTab');
     const run = async (format: 'csv' | 'xlsx') => {
         try {
@@ -1920,6 +1922,8 @@ function ExportButton({
             toast.error(t('export.errorToast'));
         }
     };
+    if (blockExportImport) return null;
+
     return (
         <div className="flex items-center gap-2">
             <MyButton

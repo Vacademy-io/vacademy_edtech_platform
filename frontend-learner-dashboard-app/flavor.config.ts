@@ -350,4 +350,11 @@ export const flavorConfig: FlavorConfigs = {
     domain: "ecbspd.com",
     subdomain: "student",
   },
+
+  // Prepper Android app (learner portal lms.preppergurukul.com)
+  "com.prepperlearn.app": {
+    appName: "Prepper",
+    domain: "preppergurukul.com",
+    subdomain: "lms",
+  },
 };

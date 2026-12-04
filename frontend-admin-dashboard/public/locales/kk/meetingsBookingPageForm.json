@@ -1,0 +1,122 @@
+{
+    "schema": {
+        "titleRequired": "Тақырып міндетті",
+        "durationRequired": "Ұзақтық міндетті",
+        "timezoneRequired": "Уақыт белдеуі міндетті",
+        "horizonDaysInvalid": "Күн санын енгізіңіз"
+    },
+    "days": {
+        "monday": "Дүйсенбі",
+        "tuesday": "Сейсенбі",
+        "wednesday": "Сәрсенбі",
+        "thursday": "Бейсенбі",
+        "friday": "Жұма",
+        "saturday": "Сенбі",
+        "sunday": "Жексенбі"
+    },
+    "durationOption_one": "{{count}} минут",
+    "durationOption_other": "{{count}} минут",
+    "noMinimumNotice": "Алдын ала ескертудің ең аз мерзімі жоқ",
+    "hoursOption_one": "{{count}} сағат",
+    "hoursOption_other": "{{count}} сағат",
+    "daysOption_one": "{{count}} күн",
+    "daysOption_other": "{{count}} күн",
+    "noReminder": "Кездесу алдында еске салу жоқ",
+    "minutesBeforeOption_one": "{{count}} минут бұрын",
+    "minutesBeforeOption_other": "{{count}} минут бұрын",
+    "hoursBeforeOption_one": "{{count}} сағат бұрын",
+    "hoursBeforeOption_other": "{{count}} сағат бұрын",
+    "daysBeforeOption_one": "{{count}} күн бұрын",
+    "daysBeforeOption_other": "{{count}} күн бұрын",
+    "fieldOptions": {
+        "inviteeName": "Шақырылушының аты",
+        "meetingDatetime": "Кездесу күні мен уақыты",
+        "meetingDate": "Кездесу күні",
+        "meetingTime": "Кездесу уақыты",
+        "meetLink": "Google Meet / қосылу сілтемесі",
+        "hostName": "Ұйымдастырушының аты",
+        "meetingTitle": "Кездесу тақырыбы",
+        "durationMinutes": "Ұзақтығы (минут)"
+    },
+    "defaultHostSelected": "Таңдалған ұйымдастырушы",
+    "defaultHostMe": "Мен",
+    "toast": {
+        "enableOneDay": "Апталық қолжетімділікте кемінде бір күнді қосыңыз",
+        "updated": "Брондау беті жаңартылды",
+        "created": "Брондау беті жасалды",
+        "updateFailed": "Брондау бетін жаңарту сәтсіз аяқталды",
+        "createFailed": "Брондау бетін жасау сәтсіз аяқталды"
+    },
+    "basics": {
+        "title": "Негізгі мәліметтер",
+        "description": "Адамдар сізбен уақыт брондағанда көретін негізгі мәліметтер.",
+        "titleLabel": "Тақырып",
+        "titlePlaceholder": "мыс. Кеңес беру қоңырауы",
+        "hostLabel": "Ұйымдастырушы",
+        "hostDescription": "Бұл кездесуді кім өткізеді және байланыс тұлғасы ретінде көрсетіледі.",
+        "durationLabel": "Ұзақтығы",
+        "timezoneLabel": "Уақыт белдеуі",
+        "audienceLabel": "Аудитория тізімі (міндетті емес)",
+        "audienceNone": "Жоқ"
+    },
+    "availability": {
+        "title": "Қолжетімділік",
+        "description": "Адамдар қай күндері және сағаттарда брондай алатынын және алдын ала қанша уақыт қажет екенін таңдаңыз.",
+        "weeklyAvailability": "Апталық қолжетімділік",
+        "weeklyAvailabilityDescription": "Бос күндеріңізді белгілеп, әр күннің сағаттарын орнатыңыз.",
+        "to": "—",
+        "minNoticeLabel": "Алдын ала ескертудің ең аз мерзімі",
+        "horizonLabel": "Брондау көкжиегі (күн)",
+        "horizonPlaceholder": "30",
+        "footnote": "Ең аз ескерту мерзімі соңғы сәттегі брондауларға жол бермейді; брондау көкжиегі қанша күн алға брондауға болатынын шектейді."
+    },
+    "location": {
+        "title": "Орны және брондау ережелері",
+        "description": "Кездесу қалай өтетінін және брондауларды алдымен мақұлдау керек пе, соны шешіңіз.",
+        "meetTitle": "Google Meet бөлу",
+        "meetDescription": "Әр брондалған кездесуге Google Meet сілтемесін тіркеу",
+        "approvalTitle": "Мақұлдауды талап ету",
+        "approvalDescription": "Жаңа брондаулар ұйымдастырушы мақұлдағанша күтуде болады"
+    },
+    "reminders": {
+        "title": "Еске салулар",
+        "description": "Шақырылушыларға кездесу алдында email немесе WhatsApp арқылы хабарлаңыз.",
+        "email": "Email",
+        "whatsapp": "WhatsApp",
+        "templateLabel": "WhatsApp үлгісі",
+        "templatePlaceholder": "Мақұлданған үлгіні таңдаңыз",
+        "templateEmptyText": "Іздеуіңізге сәйкес мақұлданған үлгі жоқ.",
+        "noTemplateOption": "Үлгісіз (WhatsApp жіберілмейді)",
+        "loadingTemplates": "Үлгілер жүктелуде…",
+        "noApprovedTemplates": "Әзірге мақұлданған WhatsApp үлгілері жоқ. Алдымен Communication → WhatsApp Templates бөлімінде үлгі жасап, мақұлдатыңыз.",
+        "fillVariables": "Үлгі айнымалыларын толтырыңыз",
+        "mapToPlaceholder": "Сәйкестендіру…",
+        "notSet": "— орнатылмаған —",
+        "noVariables": "Бұл үлгіде айнымалылар жоқ — ол сол күйінде жіберіледі.",
+        "remindBeforeLabel": "Кездесу алдында еске салу",
+        "remindBeforeFootnote": "Брондауды растау хабарламасына қосымша, кездесу басталардан осынша уақыт бұрын еске салу жібереді."
+    },
+    "formQuestions": {
+        "title": "Форма сұрақтары",
+        "description": "Шақырылушы брондау кезінде аты, email және телефоннан бөлек жауап беретін қосымша сұрақтар.",
+        "addQuestion": "Сұрақ қосу",
+        "empty": "Әзірге таңдамалы сұрақтар жоқ.",
+        "questionPlaceholder": "Сұрақ (мыс. Қандай көмек қажет?)",
+        "fieldTypes": {
+            "text": "Қысқа мәтін",
+            "textarea": "Ұзын мәтін",
+            "dropdown": "Ашылмалы тізім",
+            "number": "Сан",
+            "email": "Email",
+            "phone": "Телефон"
+        },
+        "required": "Міндетті",
+        "optionsPlaceholder": "Нұсқалар, үтірмен бөлінген (мыс. Мансап, Сұхбат, Түйіндеме)"
+    },
+    "actions": {
+        "cancel": "Бас тарту",
+        "saving": "Сақталуда...",
+        "saveChanges": "Өзгерістерді сақтау",
+        "createBookingPage": "Брондау бетін жасау"
+    }
+}

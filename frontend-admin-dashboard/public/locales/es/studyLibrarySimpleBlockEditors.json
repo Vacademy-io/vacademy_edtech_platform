@@ -1,0 +1,65 @@
+{
+    "actions": {
+        "save": "Guardar",
+        "cancel": "Cancelar",
+        "uploading": "Subiendo…",
+        "showPreview": "Mostrar vista previa",
+        "hidePreview": "Ocultar vista previa"
+    },
+    "fields": {
+        "titleOptional": "Título (opcional)"
+    },
+    "math": {
+        "title": "Matemáticas (LaTeX)",
+        "clickToAdd": "Haz clic para añadir LaTeX",
+        "displayModeLabel": "Modo de visualización (centrado)"
+    },
+    "mermaid": {
+        "title": "Diagrama de Mermaid",
+        "render": "Renderizar"
+    },
+    "audio": {
+        "title": "Audio",
+        "noAudioUploaded": "No se ha subido ningún audio",
+        "upload": "Subir audio",
+        "replace": "Reemplazar audio",
+        "uploadFailed": "Error al subir el audio"
+    },
+    "pdf": {
+        "title": "PDF",
+        "openInNewTab": "Abrir PDF en una pestaña nueva",
+        "noPdfUploaded": "No se ha subido ningún PDF",
+        "upload": "Subir PDF",
+        "replace": "Reemplazar PDF",
+        "uploadFailed": "Error al subir el PDF"
+    },
+    "fillBlanks": {
+        "title": "Completa los espacios en blanco",
+        "clickToAddSentence": "Haz clic para añadir una frase: marca las respuestas como {blank:respuesta}",
+        "sentencePlaceholder": "El agua hierve a {blank:100} grados Celsius."
+    },
+    "jupyter": {
+        "title": "Cuaderno de Jupyter",
+        "titleWithProject": "Cuaderno de Jupyter: {{projectName}}",
+        "previewTitle": "Vista previa del cuaderno de Jupyter",
+        "notConfigured": "No hay ningún cuaderno configurado: se necesitan el nombre del proyecto y la URL de GitHub.",
+        "fields": {
+            "projectName": "Nombre del proyecto",
+            "repositoryUrl": "URL del repositorio de GitHub",
+            "branch": "Rama (main)",
+            "notebookLocation": "Ubicación del cuaderno (raíz)"
+        }
+    },
+    "scratch": {
+        "title": "Proyecto de Scratch",
+        "previewTitle": "Proyecto de Scratch",
+        "notConfigured": "No hay ningún proyecto de Scratch configurado: se necesita el ID del proyecto.",
+        "fields": {
+            "projectId": "ID del proyecto de Scratch"
+        }
+    },
+    "toc": {
+        "title": "Tabla de contenidos",
+        "description": "El esquema se genera automáticamente a partir de los encabezados del documento para los estudiantes."
+    }
+}

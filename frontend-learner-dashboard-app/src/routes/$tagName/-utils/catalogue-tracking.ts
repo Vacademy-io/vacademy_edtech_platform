@@ -263,13 +263,16 @@ export const sendCatalogueEvent = (input: CatalogueEventInput): void => {
       device: deviceClass(),
     });
     const url = `${BASE_URL}/admin-core-service/open/v1/catalogue-analytics/event`;
+    // text/plain, NOT application/json: a JSON beacon needs a CORS preflight
+    // (sendBeacon always sends cookies) that the backend wildcard origin
+    // fails, so the browser dropped every event. See public-tracking.ts.
     if (navigator.sendBeacon) {
-      navigator.sendBeacon(url, new Blob([body], { type: "application/json" }));
+      navigator.sendBeacon(url, new Blob([body], { type: "text/plain" }));
       return;
     }
     void fetch(url, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "text/plain" },
       body,
       keepalive: true,
     });

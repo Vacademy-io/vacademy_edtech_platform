@@ -1,0 +1,15 @@
+{
+    "dialog": {
+        "defaultTitle": "Informe de análisis"
+    },
+    "tabs": {
+        "efforts": "Esfuerzo",
+        "overview": "Resumen",
+        "topics": "Temas",
+        "remedial": "Refuerzo"
+    },
+    "sections": {
+        "strengths": "Fortalezas",
+        "weaknesses": "Debilidades"
+    }
+}

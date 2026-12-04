@@ -1,0 +1,15 @@
+{
+    "validation": {
+        "required": "Поле {{field}} обязательно",
+        "requiredResolution": "Укажите значение для поля {{field}}",
+        "usernameNoSpaces": "Имя пользователя не может содержать пробелы",
+        "usernameNoSpacesResolution": "Удалите пробелы из имени пользователя",
+        "usernameNoSpacesFormat": "Пробелы не допускаются",
+        "invalidValue": "Недопустимое значение поля {{field}}",
+        "invalidValueResolution": "Значение должно быть одним из: {{options}}",
+        "invalidDateFormat": "Неверный формат даты в поле {{field}}",
+        "invalidDateFormatResolution": "Дата должна быть в формате: {{format}}",
+        "invalidFormat": "Неверный формат поля {{field}}",
+        "checkFormat": "Проверьте формат"
+    }
+}

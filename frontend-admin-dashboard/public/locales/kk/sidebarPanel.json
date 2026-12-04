@@ -1,0 +1,23 @@
+{
+    "logoAlt": "Логотип",
+    "poweredBy": "Платформа:",
+    "recentTabs": {
+        "heading": "Жақында қаралғандар",
+        "emptyTitle": "Соңғы қойындылар жоқ",
+        "emptyDescription": "Беттерге өтіңіз, олар осында көрінеді"
+    },
+    "support": {
+        "button": "Қолдау",
+        "planTooltip": "{{plan}} қолдау жоспары",
+        "plan": {
+            "dedicated": "Арнайы",
+            "premium": "Премиум",
+            "average": "Орташа",
+            "low": "Төмен",
+            "none": "Жоспар жоқ"
+        }
+    },
+    "settings": {
+        "searchPlaceholder": "Баптауларды іздеу"
+    }
+}

@@ -1,0 +1,330 @@
+{
+    "hero": {
+        "eyebrow": "Analítica de clases en vivo",
+        "title": "Panel de {{term}}",
+        "compared": "en comparación con {{range}}"
+    },
+    "presets": {
+        "today": "Hoy",
+        "last5": "Últimos 5 días",
+        "last7": "Últimos 7 días",
+        "last30": "Últimos 30 días",
+        "next7": "Próximos 7 días",
+        "custom": "Personalizado"
+    },
+    "filters": {
+        "rangeLabel": "Rango de fechas",
+        "allOf": "Todos: {{term}}",
+        "noTeachers": "Nadie impartió clases en este rango",
+        "clear": "Borrar",
+        "refresh": "Actualizar",
+        "startDate": "Fecha de inicio",
+        "endDate": "Fecha de fin",
+        "apply": "Aplicar",
+        "invalidRange": "La fecha de fin debe ser igual o posterior a la fecha de inicio",
+        "rangeTooLong": "Elige un rango de {{days}} días como máximo",
+        "updatedAt": "Actualizado {{time}} · se actualiza cada minuto"
+    },
+    "units": {
+        "hourShort": "h",
+        "minuteShort": "m"
+    },
+    "delta": {
+        "points": "{{v}} pts",
+        "percent": "{{v}}%",
+        "plain": "{{v}}",
+        "vs": "vs {{range}}"
+    },
+    "kpis": {
+        "classes": "{{term}}",
+        "classesDetail": "{{completed}} completadas · {{live}} en vivo · {{upcoming}} próximas",
+        "attendance": "Asistencia",
+        "attendanceDetail": "{{present}} presentes de {{expected}} esperados",
+        "noCompleted": "Aún no hay clases completadas en este rango",
+        "avgJoined": "Promedio de asistentes por clase",
+        "avgJoinedDetail": "Total de conexiones: {{joined}}",
+        "avgJoinedDetailGuests": "Total de conexiones: {{joined}} (invitados: {{guests}})",
+        "timeInClass": "Tiempo promedio en clase",
+        "timeInClassDetail": "de {{scheduled}} programados · permaneció {{rate}}",
+        "noDurationData": "No se informa el tiempo en clase de estas clases",
+        "engagement": "Participación",
+        "engagementBreakdown": "Habló {{spoke}} · Chateó {{chatted}}",
+        "engagementNotTracked": "La participación solo se registra en las clases de Vacademy Meet",
+        "rating": "Valoración promedio",
+        "ratingDetail": "{{n}} respuestas · {{rate}} de los asistentes",
+        "noFeedback": "Aún no hay comentarios"
+    },
+    "insights": {
+        "best": "Mayor asistencia",
+        "lowest": "Requiere atención",
+        "topTeacher": "Mejor valorado",
+        "busiestDay": "Día más ocupado",
+        "zeroJoin": "Clases vacías",
+        "classMeta": "{{rate}} de asistencia · {{date}}",
+        "teacherMeta": "★ {{rating}} de {{n}} valoraciones",
+        "busiestMeta": "{{n}} {{term}} programadas",
+        "zeroJoinTitle": "{{n}} {{term}} sin asistentes",
+        "zeroJoinNone": "Todas las clases tuvieron alumnos",
+        "zeroJoinMeta": "Clases completadas a las que nadie se unió"
+    },
+    "trend": {
+        "title": "Tendencia de asistencia",
+        "present": "Presentes",
+        "expected": "Esperados",
+        "rateLine": "Asistencia {{rate}}",
+        "subtitles": {
+            "attendance": "Alumnos esperados vs presentes por día (clases completadas)",
+            "rate": "% de asistencia por día (clases completadas)",
+            "classes": "Clases programadas por día",
+            "rating": "Valoración promedio de comentarios por día"
+        },
+        "metrics": {
+            "attendance": "Presentes vs esperados",
+            "rate": "% de asistencia",
+            "classes": "{{term}}",
+            "rating": "Valoración"
+        }
+    },
+    "heatmap": {
+        "title": "Cuándo se dan las clases",
+        "subtitle": "{{term}} por día de la semana y hora de inicio: pasa el cursor sobre un horario para ver su asistencia",
+        "cellClasses": "{{n}} {{term}}",
+        "cellAttendance": "Asistencia {{rate}}",
+        "fewer": "Menos",
+        "more": "Más"
+    },
+    "empty": {
+        "noClassesInRange": "No hay {{term}} en este rango",
+        "noMatch": "Ningún {{term}} coincide con estos filtros",
+        "noBatches": "No hay datos de {{term}} para este rango"
+    },
+    "donut": {
+        "title": "Desglose de asistencia",
+        "subtitle": "Alumnos esperados de las clases completadas",
+        "present": "Presentes",
+        "belowRule": "Se unió, por debajo de la regla de asistencia",
+        "notJoined": "No se unió",
+        "center": "asistencia",
+        "guestsNote": "También se unieron (invitados o alumnos ajenos a estos lotes): {{n}}"
+    },
+    "ratings": {
+        "title": "Valoraciones de comentarios",
+        "subtitle": "{{n}} respuestas · {{rate}} de los asistentes"
+    },
+    "engagement": {
+        "title": "Participación",
+        "subtitle": "{{rate}} de los asistentes interactuó · Asistentes registrados: {{n}}",
+        "talks": "Habló por el micrófono",
+        "chats": "Chateó",
+        "raiseHands": "Levantó la mano",
+        "pollVotes": "Votó en una encuesta",
+        "emojis": "Reaccionó",
+        "totals": "Mensajes de chat: {{chats}} · Manos levantadas: {{hands}} · Votos en encuestas: {{votes}}"
+    },
+    "platforms": {
+        "title": "Plataformas",
+        "subtitle": "{{term}} por plataforma",
+        "names": {
+            "bbb": "Vacademy Meet",
+            "youtube": "YouTube",
+            "google_meet": "Google Meet",
+            "zoom": "Zoom",
+            "zoho": "Zoho",
+            "recorded": "Video grabado",
+            "other": "Otra"
+        }
+    },
+    "liveNow": {
+        "none": "No hay {{term}} en vivo ahora",
+        "title": "En vivo ahora",
+        "autoRefresh": "El recuento de asistentes se actualiza cada minuto",
+        "joinedOf": "{{joined}} de {{expected}} se unieron",
+        "joinedCount": "{{n}} se unieron",
+        "open": "Abrir clase"
+    },
+    "status": {
+        "LIVE": "En vivo",
+        "UPCOMING": "Próxima",
+        "COMPLETED": "Completada",
+        "ALL": "Todas"
+    },
+    "table": {
+        "title": "Todos: {{term}}",
+        "subtitle": "Mostrando {{n}}",
+        "truncated": "Se muestran las últimas {{limit}}: reduce el rango para ver el resto",
+        "when": "Fecha y hora",
+        "class": "Clase",
+        "status": "Estado",
+        "attendance": "Asistencia",
+        "avgTime": "Tiempo prom.",
+        "engagement": "Participación",
+        "feedback": "Valoración",
+        "untitled": "Clase sin título",
+        "search": "Buscar clase, materia o {{term}}"
+    },
+    "teachers": {
+        "title": "Clasificación de {{term}}",
+        "subtitle": "Ordenado por clases impartidas, con la asistencia de sus {{term}}",
+        "classesCount": "{{n}} {{term}}",
+        "joinsCount": "{{n}} conexiones",
+        "avgTime": "{{time}} de permanencia prom."
+    },
+    "batches": {
+        "title": "Asistencia de {{term}}",
+        "subtitle": "Solo {{term}} completados",
+        "unknown": "Otro lote",
+        "meta": "{{n}} {{term}} · {{present}} presentes de {{expected}} esperados",
+        "sort": {
+            "lowest": "Menor primero",
+            "highest": "Mayor primero",
+            "largest": "Más grande"
+        }
+    },
+    "error": {
+        "title": "No se pudo cargar el panel",
+        "body": "Revisa tu conexión e inténtalo de nuevo.",
+        "retry": "Reintentar"
+    },
+    "share": {
+        "csv": "Exportar CSV",
+        "pdf": "Descargar PDF"
+    },
+    "actions": {
+        "whatsapp": "WhatsApp",
+        "email": "Correo",
+        "csv": "CSV",
+        "learnersCount": "{{n}} alumnos",
+        "nobodyToMessage": "No hay alumnos a quienes enviar mensajes en esta lista"
+    },
+    "drilldown": {
+        "guest": "Invitado",
+        "guestNote": "Invitado / registro público",
+        "notExpected": "No está en estos lotes",
+        "joined": "Se unió",
+        "openFull": "Abrir página de la clase",
+        "search": "Buscar nombre, correo o teléfono",
+        "empty": "No hay alumnos en esta lista",
+        "timeInClass": "Tiempo en clase",
+        "filters": {
+            "ALL": "Todos",
+            "PRESENT": "Presentes",
+            "BELOW_RULE": "Bajo la regla",
+            "NOT_JOINED": "No se unieron"
+        },
+        "status": {
+            "PRESENT": "Presente",
+            "BELOW_RULE": "Bajo la regla",
+            "NOT_JOINED": "No se unió"
+        },
+        "activeness": "Actividad",
+        "activenessOnScreen": "En pantalla {{value}}%",
+        "activenessAttention": "Atención {{value}}%",
+        "activenessTracked": "registrado {{duration}}",
+        "activenessAway": "se ausentó {{count}}×"
+    },
+    "csv": {
+        "name": "Nombre",
+        "email": "Correo",
+        "mobile": "Móvil",
+        "batch": "Lote",
+        "status": "Estado",
+        "minutesInClass": "Minutos en clase",
+        "talks": "Habló (veces)",
+        "chats": "Mensajes de chat",
+        "hands": "Manos levantadas",
+        "pollVotes": "Votos en encuestas",
+        "rating": "Valoración",
+        "feedback": "Comentarios",
+        "expected": "Esperadas",
+        "attended": "Asistidas",
+        "missed": "Faltas",
+        "attendance": "% de asistencia",
+        "missStreak": "Faltas seguidas",
+        "lastAttended": "Última asistencia",
+        "date": "Fecha",
+        "start": "Inicio",
+        "end": "Fin",
+        "class": "Clase",
+        "subject": "Materia",
+        "teachers": "Docentes",
+        "batches": "Lotes",
+        "platform": "Plataforma",
+        "joined": "Se unieron",
+        "present": "Presentes",
+        "avgMinutes": "Minutos promedio de permanencia",
+        "scheduledMinutes": "Minutos programados",
+        "engagement": "% de participación",
+        "feedbackCount": "Respuestas de comentarios",
+        "activeness": "% de actividad",
+        "activenessOnScreen": "% en pantalla",
+        "activenessAttention": "% de atención",
+        "activenessMinutesTracked": "Minutos de cámara registrados",
+        "activenessAwayCount": "Veces que se ausentó",
+        "activenessStatus": "Estado de actividad"
+    },
+    "atRisk": {
+        "title": "Alumnos en riesgo",
+        "none": "Ningún alumno faltó a {{missed}} o más {{term}} finalizadas en este rango",
+        "loading": "Buscando alumnos que faltan con frecuencia…",
+        "threshold": "Faltó al menos a",
+        "missedPlus": "{{n}}+ faltas",
+        "messageAll": "WhatsApp a todos ({{n}})",
+        "showingTop": "Mostrando los primeros {{shown}} de {{total}}",
+        "missedOf": "Faltó {{missed}}/{{expected}}",
+        "streak": "{{n}} seguidas",
+        "lastAttended": "Última asistencia {{date}}",
+        "neverAttended": "No ha asistido en este rango",
+        "rate": "Asistencia {{rate}}",
+        "viewLabel": "Mostrar",
+        "views": {
+            "DROPPED": "Dejaron de asistir",
+            "NEVER": "Nunca asistieron",
+            "ALL": "Todos"
+        },
+        "subtitles": {
+            "DROPPED": "{{n}} alumnos asistieron antes y luego faltaron a {{missed}} o más {{term}} finalizadas",
+            "NEVER": "{{n}} alumnos no se han unido a ninguna de sus {{missed}} o más {{term}} finalizadas",
+            "ALL": "{{n}} alumnos faltaron a {{missed}} o más {{term}} finalizadas en este rango"
+        }
+    },
+    "wall": {
+        "title": "Lo que dicen los alumnos",
+        "subtitle": "Últimos comentarios escritos sobre {{term}} en este rango",
+        "filters": {
+            "all": "Todos",
+            "low": "Mal valorados",
+            "doubts": "Dudas"
+        },
+        "empty": "No hay comentarios escritos en este rango",
+        "showMore": "Mostrar {{n}} más",
+        "showLess": "Mostrar menos",
+        "anonymous": "Alumno"
+    },
+    "page": {
+        "description": "Asistencia, tiempo en clase, participación y comentarios de las clases en vivo, por docente y lote."
+    },
+    "activenessState": {
+        "1": "Medido",
+        "2": "Desactivado por el alumno",
+        "3": "Teléfono/tableta: no medido",
+        "4": "Cámara bloqueada",
+        "5": "Sin cámara",
+        "6": "Cámara en uso por otra aplicación",
+        "7": "Dispositivo demasiado lento",
+        "8": "No se pudo cargar",
+        "9": "Cámara detenida",
+        "10": "Cámara no permitida"
+    },
+    "activenessStateShort": {
+        "1": "Medido",
+        "2": "Desactivado",
+        "3": "Teléfono",
+        "4": "Cámara bloqueada",
+        "5": "Sin cámara",
+        "6": "Cámara ocupada",
+        "7": "Muy lento",
+        "8": "No se pudo cargar",
+        "9": "Cámara detenida",
+        "10": "Sin permiso"
+    }
+}

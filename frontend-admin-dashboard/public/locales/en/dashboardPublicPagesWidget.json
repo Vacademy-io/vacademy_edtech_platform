@@ -1,0 +1,80 @@
+{
+    "heading": "Website & Forms Performance",
+    "subtitle_one": "Invite links, product pages & forms · last {{count}} day",
+    "subtitle_other": "Invite links, product pages & forms · last {{count}} days",
+    "rangeGroup": "Time range",
+    "range_one": "{{count}} day",
+    "range_other": "{{count}} days",
+    "kpi": {
+        "visitors": "Visitors",
+        "views": "{{formatted}} page views",
+        "leads": "Leads",
+        "formStarts": "{{formatted}} started a form",
+        "enrolments": "Enrolments",
+        "paidFree": "{{paid}} paid · {{free}} free",
+        "revenue": "Revenue",
+        "moreCurrencies_one": "+{{count}} more currency",
+        "moreCurrencies_other": "+{{count}} more currencies",
+        "conversion": "Conversion",
+        "conversionSub": "visitors who enrolled"
+    },
+    "trend": {
+        "title": "Daily activity",
+        "visitors": "Visitors",
+        "leads": "Leads",
+        "enrolments": "Enrolments"
+    },
+    "funnel": {
+        "title": "Funnel",
+        "visitors": "Visitors",
+        "formStarts": "Started a form",
+        "leads": "Leads",
+        "checkouts": "Went to payment",
+        "enrolments": "Enrolled"
+    },
+    "links": {
+        "title": "Top links & forms",
+        "name": "Link",
+        "visitors": "Visitors",
+        "leads": "Leads",
+        "enrolments": "Enrolled",
+        "conversion": "Conversion",
+        "empty": "No data yet"
+    },
+    "mix": {
+        "title": "Visitors by page"
+    },
+    "sources": {
+        "title": "Where visitors came from",
+        "direct": "Direct"
+    },
+    "pageTypes": {
+        "invite": "Invite link",
+        "product_page": "Product page",
+        "audience_form": "Form",
+        "invoice_payment": "Invoice payment",
+        "payment_result": "Payment confirmation"
+    },
+    "empty": {
+        "title": "No visits yet",
+        "body": "Visits to your invite links, product pages and forms appear here."
+    },
+    "filter": {
+        "group": "Page type",
+        "pick": "Pick a link or form",
+        "search": "Search by name or code…",
+        "none": "Nothing with activity in this period",
+        "types": {
+            "all": "All pages",
+            "invite": "Invite links",
+            "audience_form": "Forms",
+            "product_page": "Product pages"
+        },
+        "allOf": {
+            "all": "All links & forms",
+            "invite": "All invite links",
+            "audience_form": "All forms",
+            "product_page": "All product pages"
+        }
+    }
+}

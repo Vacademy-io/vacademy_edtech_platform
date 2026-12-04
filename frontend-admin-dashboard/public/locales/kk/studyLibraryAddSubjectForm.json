@@ -1,0 +1,15 @@
+{
+    "validation": {
+        "subjectNameRequired": "Пән атауы міндетті"
+    },
+    "nameLabel": "{{subject}} атауы",
+    "namePlaceholder": "{{subject}} атауын енгізіңіз",
+    "imageLabel": "{{subject}} суреті (міндетті емес)",
+    "clickToUpload": "Суретті жүктеп салу үшін басыңыз",
+    "uploadHint": "PNG, JPG, GIF, 10MB-қа дейін · 16:9 ұсынылады",
+    "previewAlt": "Алдын ала қарау",
+    "uploading": "Жүктеп салынуда...",
+    "saveChanges": "Өзгерістерді сақтау",
+    "add": "Қосу",
+    "cropTitle": "Пән нобайын қию"
+}

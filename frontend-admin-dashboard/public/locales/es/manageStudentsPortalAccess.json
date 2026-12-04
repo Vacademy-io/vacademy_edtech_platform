@@ -1,0 +1,43 @@
+{
+    "batchPicker": {
+        "openPortalForLabel": "Abrir portal para"
+    },
+    "credentials": {
+        "title": "Credenciales de la cuenta",
+        "edit": "Editar",
+        "share": "Compartir",
+        "usernameLabel": "Usuario:",
+        "passwordLabel": "Contraseña:",
+        "usernameFieldName": "Usuario",
+        "passwordFieldName": "Contraseña",
+        "usernameNotFound": "N/D",
+        "loadingPlaceholder": "Cargando...",
+        "notFoundPlaceholder": "contraseña no encontrada"
+    },
+    "actions": {
+        "learnerPortal": {
+            "title": "Portal del estudiante",
+            "description": "Acceder directamente al portal del estudiante",
+            "button": "Acceder al portal del estudiante"
+        },
+        "resetPassword": {
+            "title": "Restablecer contraseña",
+            "description": "Enviar correo de restablecimiento de contraseña",
+            "button": "Enviar correo de restablecimiento de contraseña"
+        }
+    },
+    "emptyState": {
+        "title": "No hay funciones de acceso al portal habilitadas",
+        "description": "Contacta con un administrador para habilitar el acceso al portal"
+    },
+    "toast": {
+        "copiedToClipboard": "¡{{field}} copiado al portapapeles!",
+        "copyFailed": "No se pudo copiar {{field}}",
+        "studentUserIdNotFound": "No se encontró el ID de usuario del estudiante",
+        "studentPackageIdNotFound": "No se encontró el ID de paquete del estudiante",
+        "accessingPortal": "Accediendo al portal del estudiante...",
+        "portalOpened": "Portal del estudiante abierto en una nueva pestaña",
+        "noRedirectUrl": "No se recibió la URL de redirección",
+        "accessPortalFailed": "No se pudo acceder al portal del estudiante. Inténtalo de nuevo."
+    }
+}

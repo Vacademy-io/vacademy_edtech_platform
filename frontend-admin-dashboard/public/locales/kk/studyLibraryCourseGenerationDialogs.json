@@ -1,0 +1,85 @@
+{
+    "regenerateSlideDialog": {
+        "title": "Бетті қайта жасау",
+        "promptPlaceholder": "Бұл бетті қалай қайта жасау керегін сипаттайтын сұраныс енгізіңіз...",
+        "regenerate": "Қайта жасау"
+    },
+    "regenerateSessionDialog": {
+        "title": "{{term}}: қайта жасау",
+        "promptLabel": "Сұраныс",
+        "promptPlaceholder": "Бұл сессияны қалай қайта жасау керегін сипаттайтын сұраныс енгізіңіз...",
+        "lengthLabel": "{{term}} ұзақтығы",
+        "lengthPlaceholder": "Сессия ұзақтығын таңдаңыз",
+        "length45": "45 минут",
+        "length60": "60 минут",
+        "length90": "90 минут",
+        "lengthCustom": "Басқа",
+        "customLengthPlaceholder": "Ұзақтықты минутпен енгізіңіз",
+        "componentsLabel": "Сессия құрамдастары",
+        "includeDiagrams": "Диаграммаларды қосу",
+        "includeCodeSnippets": "Код үзінділерін қосу",
+        "includePracticeProblems": "Жаттығу есептерін қосу",
+        "includeQuizzes": "Тесттерді қосу",
+        "includeAssignments": "Тапсырмаларды қосу",
+        "includeSolutions": "Шешімдерді қосу",
+        "numberOfLabel": "{{term}} саны",
+        "topicsCountPlaceholder": "мысалы, 3, 4, 5 т.б.",
+        "topicsInLabel": "{{term}} ішіндегі {{plural}} (міндетті емес)",
+        "topicsPlaceholder": "Тақырыпты енгізіп, Enter басыңыз",
+        "regenerate": "Қайта жасау"
+    },
+    "addSlideDialog": {
+        "generationTitle": "ЖИ генерациясының сұранысы",
+        "selectTypeTitle": "Бет түрін таңдаңыз",
+        "selectTypeDescription": "Осы сессияға қосқыңыз келетін бет түрін таңдаңыз.",
+        "types": {
+            "document": "Құжат",
+            "pdf": "PDF",
+            "video": "Бейне",
+            "image": "Сурет",
+            "jupyter": "Jupyter",
+            "codeEditor": "Код редакторы",
+            "scratch": "Scratch",
+            "videoJupyter": "Бейне + Jupyter",
+            "videoCode": "Бейне + Код",
+            "videoScratch": "Бейне + Scratch",
+            "quiz": "Тест",
+            "assignment": "Тапсырма"
+        },
+        "promptPlaceholder": "Жасағыңыз келетін бетті сипаттайтын сұраныс енгізіңіз...",
+        "back": "Артқа",
+        "createPage": "Бет жасау"
+    },
+    "addSessionDialog": {
+        "title": "Жаңа {{term}} қосу",
+        "nameLabel": "{{term}} атауы",
+        "namePlaceholder": "{{term}} атауын енгізіңіз",
+        "cancel": "Бас тарту",
+        "add": "{{term}} қосу"
+    },
+    "generateCourseAssetsDialog": {
+        "title": "Соңғы растау",
+        "reviewNotice": "Жалғастырмас бұрын әр беттің мәтіндік мазмұнын мұқият тексеріңіз.",
+        "noComingBack": "Жалғастырсаңыз, ЖИ курстың нақты мазмұнын жасай бастайды және кері қайту мүмкін болмайды.",
+        "estimatedCost": "Болжамды құны: ≈ {{credits}} кредит",
+        "usageBilled_one": "+ {{count}} ЖИ бейне/слайд/storybook слайды нақты пайдалану бойынша есептеледі",
+        "usageBilled_other": "+ {{count}} ЖИ бейне/слайд/storybook слайды нақты пайдалану бойынша есептеледі",
+        "insufficientBalance": "Институтыңыздың кредит балансы жеткіліксіз болуы мүмкін — жалғастырмас бұрын толтырыңыз.",
+        "cancel": "Бас тарту",
+        "proceed": "Жалғастыру"
+    },
+    "leaveDuringGenerationDialog": {
+        "title": "Генерация әлі жүріп жатыр",
+        "progressPrefix": "Тек {{progressLabel}} бет жасалды. ",
+        "warning": "Қазір шықсаңыз, генерация тоқтайды және осы уақытқа дейін жасалғанның бәрі жоғалады. Жұмсалған кредиттер қайтарылмайды.",
+        "leaveAndStop": "Шығу және тоқтату",
+        "stayOnPage": "Бетте қалу"
+    },
+    "backToLibraryDialog": {
+        "title": "Курстар кітапханасына оралу керек пе?",
+        "description": "Курстар кітапханасына оралғыңыз келетініне сенімдісіз бе? Ағымдағы курсты өшіруге немесе жобаларға сақтауға болады.",
+        "cancel": "Бас тарту",
+        "discardCourse": "Курсты өшіру",
+        "saveToDrafts": "Жобаларға сақтау"
+    }
+}

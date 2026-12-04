@@ -1,0 +1,16 @@
+{
+    "defaultButtonText": "Сабақ материалын көру",
+    "addCustomButton": "Арнаулы түйме қосу",
+    "customButtonConfiguration": "Арнаулы түйме конфигурациясы",
+    "addCustomActionButtonNote": "Білім алушыларға арнаулы әрекет түймесін қосу",
+    "remove": "Жою",
+    "buttonText": "Түйме мәтіні",
+    "buttonTextPlaceholder": "мысалы, Сабақ материалын көру",
+    "charactersCount_one": "{{count}}/{{max}} таңба",
+    "charactersCount_other": "{{count}}/{{max}} таңба",
+    "buttonUrl": "Түйме URL мекенжайы",
+    "buttonUrlPlaceholder": "https://example.com/class-link...",
+    "backgroundColor": "Фон түсі",
+    "textColor": "Мәтін түсі",
+    "preview": "Алдын ала қарау"
+}

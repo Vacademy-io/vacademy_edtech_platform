@@ -1,0 +1,7 @@
+{
+    "toast": {
+        "uploadSuccess": "CSV cargado correctamente",
+        "uploadFailed": "No se pudo cargar a los estudiantes",
+        "unexpectedError": "Ocurrió un error inesperado"
+    }
+}

@@ -1,0 +1,12 @@
+{
+    "addToCourse": "Añadir al curso",
+    "titleLabel": "Título",
+    "savingEllipsis": "Guardando…",
+    "saveToLibraryAndAdd": "Guardar en la biblioteca y añadir",
+    "add": "Añadir",
+    "sessionFallback": "Sesión",
+    "defaultTitle": "{{label}} – Grabación ({{formatted}})",
+    "defaultTitleNoDate": "{{label}} – Grabación",
+    "saveRecordingFirst": "Guarda primero la grabación en la biblioteca y vuelve a intentarlo.",
+    "couldNotAdd": "No se pudo añadir esta grabación al curso."
+}

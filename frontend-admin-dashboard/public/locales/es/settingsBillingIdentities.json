@@ -1,0 +1,205 @@
+{
+    "title": "Identidades de facturación",
+    "description": "El nombre, la dirección y el número fiscal que se imprimen en tus facturas y recibos.",
+    "rule": {
+        "withCentres": "Cada factura y recibo usa la identidad propia de {{centre}} si la tiene; si no, tu identidad predeterminada; y si no, los datos de Configuración de facturas.",
+        "withoutCentres": "Cada factura y recibo usa tu identidad predeterminada; si no existe, los datos de Configuración de facturas."
+    },
+    "gatewayNote": "Los pagos en línea se siguen cobrando en la única cuenta de pasarela de pago de tu instituto, sea cual sea la identidad impresa.",
+    "historyNote": "Un cambio aquí se aplica solo a las nuevas facturas y recibos. Los ya emitidos conservan los datos con los que se emitieron.",
+    "add": "Añadir identidad",
+    "loadFailed": "No se pudieron cargar tus identidades de facturación.",
+    "staleNote": "No se pudo actualizar. Es posible que esta lista esté desactualizada.",
+    "retry": "Intentar de nuevo",
+    "empty": {
+        "title": "Aún no hay identidades de facturación",
+        "body": "Tus facturas y recibos usan los datos de Configuración de facturas. Añade una identidad para imprimir datos diferentes."
+    },
+    "columns": {
+        "name": "Nombre",
+        "legalName": "Razón social",
+        "taxId": "Número fiscal",
+        "numberPrefix": "Prefijo de numeración",
+        "centres": "{{centres}} que la usan",
+        "documentsIssued": "Emitidos hasta ahora",
+        "actions": "Acciones"
+    },
+    "badges": {
+        "default": "Predeterminada",
+        "inactive": "Sin uso"
+    },
+    "cells": {
+        "none": "—",
+        "sharedSeries": "Mismos números que el instituto",
+        "noCentres": "Ninguno",
+        "unknownCentre": "1 más",
+        "unknownCentres": "{{count}} más"
+    },
+    "actions": {
+        "edit": "Editar",
+        "more": "Más acciones",
+        "makeDefault": "Hacer predeterminada",
+        "delete": "Eliminar"
+    },
+    "toasts": {
+        "created": "Identidad de facturación añadida.",
+        "updated": "Identidad de facturación guardada.",
+        "deleted": "Identidad de facturación eliminada.",
+        "madeDefault": "“{{name}}” es ahora tu identidad predeterminada.",
+        "makeDefaultFailed": "No se pudo cambiar la identidad predeterminada.",
+        "centresPartlySaved": "La identidad se guardó, pero no se pudieron actualizar algunos {{centres}}. Ábrela e inténtalo de nuevo."
+    },
+    "delete": {
+        "title": "¿Eliminar “{{name}}”?",
+        "body": "Las nuevas facturas y recibos dejarán de usar estos datos. Los ya emitidos los conservan.",
+        "centresFallBack": "Estos {{centres}} usarán en su lugar tu identidad predeterminada: {{names}}.",
+        "centresFallBackNoDefault": "Estos {{centres}} usarán en su lugar los datos de Configuración de facturas: {{names}}.",
+        "isDefault": "Esta es tu identidad predeterminada. Tras eliminarla, todo lo que no tenga identidad propia usará los datos de Configuración de facturas.",
+        "confirm": "Eliminar identidad",
+        "working": "Eliminando…",
+        "failed": "No se pudo eliminar esta identidad. Inténtalo de nuevo."
+    },
+    "form": {
+        "createTitle": "Añadir identidad de facturación",
+        "editTitle": "Editar identidad de facturación",
+        "cancel": "Cancelar",
+        "save": "Guardar",
+        "saving": "Guardando…",
+        "saveFailed": "No se pudo guardar esta identidad. Inténtalo de nuevo.",
+        "fixErrors": "Revisa los campos resaltados.",
+        "sections": {
+            "seller": "Vendedor",
+            "address": "Dirección",
+            "tax": "Impuestos",
+            "numbering": "Numeración",
+            "receiptText": "Texto del recibo",
+            "bank": "Datos bancarios",
+            "offlineModes": "Modos de pago sin conexión aceptados",
+            "usage": "Dónde se usa"
+        },
+        "name": {
+            "label": "Nombre",
+            "help": "Para tu propia referencia. No se imprime.",
+            "placeholder": "p. ej., Sede norte"
+        },
+        "displayName": {
+            "label": "Nombre en facturas y recibos",
+            "help": "Déjalo en blanco para imprimir la razón social."
+        },
+        "legalName": {
+            "label": "Razón social",
+            "help": "El nombre registrado de la empresa que emite la factura."
+        },
+        "contactPhone": {
+            "label": "Teléfono"
+        },
+        "contactEmail": {
+            "label": "Correo electrónico"
+        },
+        "website": {
+            "label": "Sitio web"
+        },
+        "addressLine": {
+            "label": "Dirección"
+        },
+        "city": {
+            "label": "Ciudad"
+        },
+        "state": {
+            "label": "Estado / provincia"
+        },
+        "stateCode": {
+            "label": "Código de estado",
+            "help": "El código fiscal del estado, si tus facturas lo muestran."
+        },
+        "pinCode": {
+            "label": "Código postal (PIN)"
+        },
+        "country": {
+            "label": "País"
+        },
+        "taxIdLabel": {
+            "label": "Nombre del número fiscal",
+            "placeholder": "p. ej., GSTIN, número de IVA"
+        },
+        "taxId": {
+            "label": "Número fiscal"
+        },
+        "numberPrefix": {
+            "label": "Prefijo de numeración",
+            "placeholder": "p. ej., NB-",
+            "help": "Los números de factura y recibo de esta identidad empiezan con este prefijo y se cuentan de forma independiente. Déjalo en blanco para compartir la numeración del instituto.",
+            "newSeries": "Cambiar el prefijo inicia una nueva serie de numeración.",
+            "locked": "Ya se han emitido facturas o recibos con este prefijo, por lo que no se puede cambiar. Añade una nueva identidad para iniciar una nueva serie."
+        },
+        "numberStartFrom": {
+            "label": "Número inicial",
+            "help": "Úsalo para continuar una serie que ya utilizas en otro lugar. Déjalo en blanco para empezar desde el principio."
+        },
+        "footerText": {
+            "label": "Nota al pie",
+            "help": "Se imprime en la parte inferior de la factura o el recibo."
+        },
+        "termsText": {
+            "label": "Términos y condiciones"
+        },
+        "bankDetails": {
+            "label": "Datos bancarios",
+            "help": "Nombre de la cuenta, número, banco y código de sucursal, tal como quieras que se impriman."
+        },
+        "offlineModes": {
+            "label": "Modos de pago",
+            "placeholder": "Todos los modos de pago",
+            "help": "Déjalo vacío para aceptar todos los modos de pago sin conexión de tu instituto.",
+            "loadFailed": "No se pudieron cargar tus modos de pago. Se conserva la selección guardada."
+        },
+        "centres": {
+            "label": "{{centres}} que usan esta identidad",
+            "placeholder": "Seleccionar {{centres}}",
+            "help": "Un {{centre}} puede usar una sola identidad. Si eliges uno que usa otra identidad, pasa a esta.",
+            "usesOther": "{{name}} (ahora usa “{{identity}}”)"
+        },
+        "isDefault": {
+            "label": "Identidad predeterminada",
+            "help": "Se usa para todo lo que no tiene identidad propia. Solo una identidad puede ser la predeterminada."
+        },
+        "active": {
+            "label": "En uso",
+            "help": "Desactívala para dejar de imprimir estos datos en las nuevas facturas y recibos sin eliminarla."
+        },
+        "errors": {
+            "nameRequired": "Introduce un nombre.",
+            "tooLong": "Usa como máximo {{max}} caracteres.",
+            "email": "Introduce una dirección de correo electrónico válida.",
+            "prefix": "Usa hasta 24 letras, dígitos y - / _ . empezando con una letra o un dígito.",
+            "startNumber": "Introduce un número entero, 0 o más."
+        }
+    },
+    "centreRules": {
+        "title": "Personal y tarifas de {{centre}}",
+        "description": "Elige qué puede ver y hacer con las tarifas el personal de un {{centre}}.",
+        "loadFailed": "No se pudo cargar esta configuración.",
+        "scope": {
+            "label": "Mostrar al personal de {{centre}} solo sus propias tarifas",
+            "help": "El personal de un {{centre}} ve únicamente las tarifas y los pagos de sus propios estudiantes."
+        },
+        "collection": {
+            "label": "Permitir que el personal de {{centre}} cobre tarifas",
+            "help": "Pueden registrar un pago sin conexión y aplicar un descuento, solo para sus propios estudiantes."
+        },
+        "maxDiscount": {
+            "label": "Descuento máximo que pueden aplicar (%)",
+            "help": "Un porcentaje de la tarifa. 0 significa que no pueden aplicar descuentos.",
+            "error": "Introduce un número de 0 a 100."
+        },
+        "feePlan": {
+            "label": "Permitir que el personal de {{centre}} matricule en un plan de tarifas",
+            "help": "Al añadir un estudiante, pueden elegir uno de los planes de tarifas de tu instituto para el lote."
+        },
+        "needsCollection": "Activa el cobro de tarifas para usar esto.",
+        "save": "Guardar",
+        "saving": "Guardando…",
+        "saved": "Configuración guardada.",
+        "saveFailed": "No se pudo guardar esta configuración. No se cambió nada."
+    }
+}

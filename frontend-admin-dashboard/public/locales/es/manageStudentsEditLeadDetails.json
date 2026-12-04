@@ -1,0 +1,60 @@
+{
+    "trigger": "Editar detalles",
+    "dialogHeading": "Editar perfil del lead",
+    "cancel": "Cancelar",
+    "saving": "Guardando…",
+    "saveChanges": "Guardar cambios",
+    "toast": {
+        "updateSuccess": "Perfil del lead actualizado",
+        "updateError": "No se pudo actualizar el perfil del lead"
+    },
+    "validation": {
+        "required": "Este campo es obligatorio",
+        "invalidEmail": "Dirección de correo no válida",
+        "invalidEmailShort": "Correo no válido"
+    },
+    "sections": {
+        "identity": {
+            "title": "Identidad",
+            "helper": "Su nombre y datos básicos."
+        },
+        "contact": {
+            "title": "Contacto",
+            "helper": "Canales principales de contacto."
+        },
+        "guardian": {
+            "title": "Tutor",
+            "helper": "Contacto del padre, madre o tutor (opcional)."
+        },
+        "additional": {
+            "title": "Detalles adicionales",
+            "helper": "Respuestas recogidas en el formulario del lead."
+        }
+    },
+    "fields": {
+        "fullName": {
+            "label": "Nombre completo",
+            "placeholder": "Nombre completo"
+        },
+        "email": {
+            "label": "Correo electrónico",
+            "placeholder": "nombre@ejemplo.com"
+        },
+        "mobile": {
+            "label": "Número de móvil",
+            "placeholder": "123 456 7890"
+        },
+        "guardianName": {
+            "label": "Nombre del tutor",
+            "placeholder": "Nombre del tutor"
+        },
+        "guardianMobile": {
+            "label": "Móvil del tutor",
+            "placeholder": "123 456 7890"
+        },
+        "guardianEmail": {
+            "label": "Correo del tutor",
+            "placeholder": "tutor@ejemplo.com"
+        }
+    }
+}

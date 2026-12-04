@@ -1,0 +1,12 @@
+{
+    "heading": "Ұйымыңыздың деректерімен бөлісіңіз",
+    "logoAlt": "логотип",
+    "instituteNameLabel": "Институт атауы",
+    "instituteNamePlaceholder": "Институт атауы",
+    "instituteTypeLabel": "Институт түрі",
+    "continue": "Жалғастыру",
+    "schema": {
+        "instituteNameRequired": "Институт атауы міндетті",
+        "instituteTypeRequired": "Институт түрін таңдаңыз"
+    }
+}

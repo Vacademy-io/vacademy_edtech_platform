@@ -1,0 +1,32 @@
+{
+    "dialogTitle": "Inscribir {{term}}",
+    "stepper": {
+        "learners": "Seleccionar {{term}}",
+        "courses": "Seleccionar {{term}}",
+        "config": "Configuración de inscripción",
+        "suborg": "Suborganización",
+        "preview": "Vista previa y confirmar"
+    },
+    "footer": {
+        "back": "← Atrás",
+        "cancel": "Cancelar",
+        "linkingGuardians": "Vinculando tutores…",
+        "loading": "Cargando…",
+        "previewButton": "Vista previa →",
+        "next": "Siguiente →",
+        "enrolling": "Inscribiendo…",
+        "confirmEnrollment": "✓ Confirmar inscripción"
+    },
+    "toasts": {
+        "previewFailed": "Error al generar la vista previa. Inténtalo de nuevo.",
+        "enrollmentComplete": "¡Inscripción completada! ✅ {{successful}} inscritos, ⏭ {{skipped}} omitidos, ❌ {{failed}} fallidos.",
+        "enrollmentFailed": "Error en la inscripción. Inténtalo de nuevo.",
+        "guardianLinkFailed": "Error al vincular al tutor de {{name}}: {{message}}",
+        "notEnrolled": "No inscrito — {{details}}"
+    },
+    "errors": {
+        "guardianLinkFallback": "Error al vincular al tutor.",
+        "invalidGuardianLinkSelection": "Selección de vínculo de tutor no válida.",
+        "couldNotResolveCreatedUser": "No se pudo determinar el ID del usuario creado para {{name}}."
+    }
+}

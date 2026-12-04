@@ -1,0 +1,33 @@
+{
+    "columns": {
+        "user": "Пайдаланушы",
+        "plan": "Тариф",
+        "status": "Күйі",
+        "autoRenewal": "Автожаңарту",
+        "planEndDate": "Тарифтің аяқталу күні",
+        "finalExpiry": "Соңғы аяқталу мерзімі",
+        "reenrollment": "Қайта тіркелу"
+    },
+    "unknownUser": "Белгісіз пайдаланушы",
+    "unknownPlan": "Белгісіз тариф",
+    "notApplicable": "Қолданылмайды",
+    "autoRenewal": "Автожаңарту",
+    "noAutoRenewal": "Автожаңартусыз",
+    "paymentAttemptOn": "Төлем әрекеті {{date}} күні жасалады",
+    "scheduledDate": "жоспарланған күн",
+    "autoRenewalDisabled": "Бұл мүшелік үшін автожаңарту өшірілген",
+    "gracePeriod_one": "{{count}} күндік жеңілдік кезеңі",
+    "gracePeriod_other": "{{count}} күндік жеңілдік кезеңі",
+    "notAllowed": "Рұқсат етілмейді",
+    "availableNow": "Қазір қолжетімді",
+    "reenrollmentGap_one": "Қайта тіркелу алдында {{count}} күн үзіліс қажет",
+    "reenrollmentGap_other": "Қайта тіркелу алдында {{count}} күн үзіліс қажет",
+    "reenrollImmediately": "Мерзімі аяқталған бойда қайта тіркелуге болады",
+    "errorLoadingData": "Деректерді жүктеу қатесі",
+    "status": {
+        "ended": "Аяқталған",
+        "aboutToEnd": "Аяқталуға жақын",
+        "lifetime": "Мерзімсіз",
+        "active": "Белсенді"
+    }
+}

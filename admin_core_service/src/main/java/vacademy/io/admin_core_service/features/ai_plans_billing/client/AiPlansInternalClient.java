@@ -110,6 +110,22 @@ public class AiPlansInternalClient {
         return post(BASE + "/subscriptions/checkout", body);
     }
 
+    /** A checkout with a coupon admin_core priced: {@code discountMinor} comes off the first charge only. */
+    public Map<String, Object> checkout(String instituteId, String planVersionId, String actor, String idempotencyKey,
+            long discountMinor, String couponCode) {
+        if (discountMinor <= 0 || couponCode == null) {
+            return checkout(instituteId, planVersionId, actor, idempotencyKey);
+        }
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("institute_id", instituteId);
+        body.put("plan_version_id", planVersionId);
+        body.put("actor", actor);
+        body.put("idempotency_key", idempotencyKey);
+        body.put("discount_minor", discountMinor);
+        body.put("coupon_code", couponCode);
+        return post(BASE + "/subscriptions/checkout", body);
+    }
+
     /** {action: UPGRADE|DOWNGRADE|CANCEL|RESUME}; an upgrade answers with its UPGRADE charge. */
     public Map<String, Object> changeSubscription(String subscriptionId, String action, String planVersionId,
             String actor) {

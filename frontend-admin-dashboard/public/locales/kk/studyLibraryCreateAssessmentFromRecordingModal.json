@@ -1,0 +1,120 @@
+{
+    "dialog": {
+        "headingPreview": "Бағалауды алдын ала қарау",
+        "headingCreate": "Жазбадан бағалау жасау",
+        "close": "Жабу",
+        "cancel": "Бас тарту"
+    },
+    "toast": {
+        "generatedQuestions_one": "{{count}} сұрақ жасалды",
+        "generatedQuestions_other": "{{count}} сұрақ жасалды",
+        "generationFailed": "Генерация сәтсіз аяқталды",
+        "createFailed": "Бағалауды жасау мүмкін болмады",
+        "dateTimeRequired": "Басталу және аяқталу күні мен уақыты қажет",
+        "endAfterStart": "Аяқталу уақыты басталу уақытынан кейін болуы керек",
+        "questionCountRange": "Сұрақтар саны 1 мен 50 арасында болуы керек",
+        "pickQuestionType": "Кемінде бір сұрақ түрін таңдаңыз",
+        "publishSuccess": "Бағалау жарияланды",
+        "publishFailed": "Бағалауды жариялау мүмкін болмады"
+    },
+    "loading": {
+        "generating_one": "AI көмегімен {{count}} сұрақ жасалуда",
+        "generating_other": "AI көмегімен {{count}} сұрақ жасалуда",
+        "withIllustrations": " + иллюстрациялар",
+        "hintWithImages": "Әдетте 30–90 секунд алады — LLM диаграмма көмектесетін бірнеше сұрақты таңдайды және біз тек соларды безендіреміз. Бұл терезені жаппаңыз.",
+        "hintPlain": "Әдетте 15–45 секунд алады. Бұл терезені жаппаңыз."
+    },
+    "failure": {
+        "title": "Генерация сәтсіз аяқталды",
+        "unknownError": "Белгісіз қате",
+        "tryAgain": "Қайталап көру"
+    },
+    "generate": "Бағалау жасау",
+    "picker": {
+        "pickTypes": "Сұрақ түрлерін таңдаңыз",
+        "selectedCount_one": "{{count}} таңдалды",
+        "selectedCount_other": "{{count}} таңдалды",
+        "note": "Ескерту: қазіргі уақытта LLM тек MCQ сұрақтарын сенімді жасайды. Басқа түрлер бағалауыңызбен бірге сақталады, бірақ сұраныс қолдауы қосылғанша MCQ түрінде қайтуы мүмкін.",
+        "howMany": "Қанша сұрақ?",
+        "rangeHint": "1 мен 50 арасында. Мұны келесі қадамда да өзгертуге болады.",
+        "includeImages": "Сұрақтар мен нұсқаларға иллюстрациялар жасау"
+    },
+    "form": {
+        "titleGroup": "Атауы",
+        "titleLabel": "Бағалау атауы",
+        "titlePlaceholderLoading": "Транскрипт бойынша ұсынылуда…",
+        "titlePlaceholderEmpty": "Дәрістен автоматты жасау үшін бос қалдырыңыз",
+        "scheduleGroup": "Кесте",
+        "startLabel": "Басталу күні мен уақыты",
+        "endLabel": "Аяқталу күні мен уақыты",
+        "timezoneHint": "Уақыт сіздің жергілікті уақыт белдеуіңізде көрсетілген:",
+        "markingGroup": "Ұпай қою",
+        "marksLabel": "Әр сұраққа ұпай",
+        "durationLabel": "Тесттің толық ұзақтығы",
+        "negativeMarkingLabel": "Теріс ұпай қоюды қосу",
+        "deductLabel": "Шегеру",
+        "perWrongAnswer": "әр қате жауап үшін",
+        "attemptsGroup": "Әрекеттер және алдын ала қарау",
+        "reattemptLabel": "Рұқсат етілген қайта тапсырулар",
+        "reattemptHint": "Алғашқы тапсырудан кейінгі қайталаулар. 0 = бір әрекет.",
+        "previewTimeLabel": "Алдын ала қарау уақыты (минут)",
+        "previewTimeHint": "Таймер басталғанға дейінгі нұсқаулық/мұқаба экранының уақыты.",
+        "contentGroup": "Мазмұн және қолжетімділік",
+        "numQuestionsLabel": "Сұрақтар саны",
+        "fixedAtGeneration": "генерация кезінде бекітілген",
+        "visibilityLabel": "Көріну",
+        "visibilityPrivate": "Жабық",
+        "visibilityPrivateHint": "тек топқа",
+        "visibilityPublic": "Ашық",
+        "visibilityPublicHint": "еркін қолжетімді"
+    },
+    "context": {
+        "hideBatchList": "Топтар тізімін жасыру",
+        "viewBatches": "Тіркелген топтарды көру",
+        "assignedToBatches_one": "{{count}} топқа тағайындалған",
+        "assignedToBatches_other": "{{count}} топқа тағайындалған",
+        "noBatches": "Топтар тіркелмеген — бағалау автоматты тағайындалмайды",
+        "languageHint": "Сұрақтар {{language}} тілінде жасалады."
+    },
+    "duration": {
+        "hoursAria": "Сағат",
+        "hoursUnit": "сағ",
+        "minutesAria": "Минут",
+        "minutesUnit": "мин"
+    },
+    "preview": {
+        "untitled": "Атаусыз",
+        "titleAria": "Бағалау атауы",
+        "questionsCount_one": "{{count}} сұрақ",
+        "questionsCount_other": "{{count}} сұрақ",
+        "batchesCount_one": "{{count}} топ",
+        "batchesCount_other": "{{count}} топ",
+        "assignedBatchesHeader": "Тағайындалған топтар ({{count}})",
+        "publishedBanner_one": "Институттың «Бағалаулар» қойындысына жарияланды — {{count}} топқа тіркелді.",
+        "publishedBanner_other": "Институттың «Бағалаулар» қойындысына жарияланды — {{count}} топқа тіркелді.",
+        "reviewHintPrefix": "Жоғарыдағы сұрақтарды қарап шығыңыз. Атауын, кестесін және ұпайларын орнату үшін",
+        "reviewHintSuffix": "терезесін ашыңыз — сол терезеден жариялай аласыз.",
+        "addToCourse": "Курсқа қосу",
+        "createAssessment": "Бағалау жасау",
+        "addToCourseAsSlide": "Курсқа слайд ретінде қосу",
+        "defaultTitle": "Бағалау"
+    },
+    "config": {
+        "heading": "Бағалау жасау",
+        "description": "Атауын, кестесін, ұпайларын және көрінуін орнатыңыз — олар жариялау сұранысымен бірге жіберіледі, сондықтан мұнда көргеніңіз білім алушыларға дәл солай көрсетіледі.",
+        "cancel": "Бас тарту",
+        "publishing": "Жариялануда…",
+        "publish": "Бағалауды жариялау"
+    },
+    "questions": {
+        "empty": "Алдын ала қарайтын сұрақтар әзірге жоқ.",
+        "multipleChoice": "Бірнеше нұсқадан таңдау",
+        "questionLabel": "{{number}}-сұрақ",
+        "difficultyMedium": "Орташа",
+        "answer": "Жауап",
+        "why": "Неге:"
+    },
+    "timezone": {
+        "fallback": "жергілікті уақыт белдеуіңіз"
+    }
+}

@@ -40,6 +40,7 @@ import { type SelectOption } from '@/components/design-system/SelectChips';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { useTranslation } from 'react-i18next';
 import { useLiveClassActionVisibility } from '@/lib/display-settings/live-class-actions';
+import { useLiveSessionSettings } from '@/hooks/useLiveSessionSettings';
 
 const AllBatchesOption: SelectOption = ALL_BATCHES_OPTION;
 
@@ -93,7 +94,12 @@ export default function SessionListPage() {
 
     const { data: instituteDetails } = useQuery(useInstituteQuery());
     // Read once here rather than per card — one settings fetch for the whole list.
-    const { canDeletePastSessions } = useLiveClassActionVisibility();
+    const { canDeletePastSessions, canEditSessions, canDeleteSessions } =
+        useLiveClassActionVisibility();
+    const { settings: schedulingSettings, isLoading: schedulingLoading } = useLiveSessionSettings();
+    const canSchedule =
+        !schedulingLoading &&
+        (schedulingSettings.singleScheduleEnabled || schedulingSettings.bulkScheduleEnabled);
     const { SubjectFilterData } = useFilterDataForAssesment(instituteDetails!);
     const { instituteDetails: storeInstituteDetails } = useInstituteDetailsStore();
 
@@ -1364,6 +1370,8 @@ export default function SessionListPage() {
                                     <DraftSessionCard
                                         key={session.session_id}
                                         session={draftSession}
+                                        canEdit={canEditSessions}
+                                        canDelete={canDeleteSessions}
                                         avatarUrlByFileId={instructorAvatars}
                                     />
                                 );
@@ -1372,6 +1380,8 @@ export default function SessionListPage() {
                                     <LiveSessionCard
                                         key={`${session.session_id}-${session.schedule_id}`}
                                         session={sessionData}
+                                        canEdit={canEditSessions}
+                                        canDelete={canDeleteSessions}
                                         avatarUrlByFileId={instructorAvatars}
                                     />
                                 );
@@ -1483,13 +1493,17 @@ export default function SessionListPage() {
                             settingsKey={SettingsTabs.LiveSession}
                             label={t('settingsButtonLabel')}
                         />
-                        <MyButton
-                            onClick={() => navigate({ to: '/study-library/live-session/schedule' })}
-                            buttonType="primary"
-                            className="w-full sm:w-auto"
-                        >
-                            {t('scheduleButton')}
-                        </MyButton>
+                        {canSchedule && (
+                            <MyButton
+                                onClick={() =>
+                                    navigate({ to: '/study-library/live-session/schedule' })
+                                }
+                                buttonType="primary"
+                                className="w-full sm:w-auto"
+                            >
+                                {t('scheduleButton')}
+                            </MyButton>
+                        )}
                     </div>
                 </div>
 
