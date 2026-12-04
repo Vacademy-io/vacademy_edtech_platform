@@ -1,9 +1,9 @@
 {
     "loading": "جارٍ تحميل إعدادات GTM…",
     "card": {
-        "title": "مدير الوسوم من Google (GTM)",
+        "title": "التحليلات والبكسل",
         "description": {
-            "part1": "أدرج حاوية GTM الخاصة بك في صفحات تسجيل المتعلمين. يتيح هذا تتبع التحويلات، وبكسلات إعادة الاستهداف، وأي وسوم تقوم بتكوينها في مساحة عمل GTM الخاصة بك. يتم إرسال حدث ",
+            "part1": "اربط حاوية Google Tag Manager أو موقع Google Analytics 4 أو Meta Pixel الخاص بك. يتم تحميلها على صفحاتك العامة وتُرسل إليها الأحداث القياسية (view_item وbegin_checkout وpurchase وgenerate_lead). يُرسل أيضًا حدث ",
             "part2": " إلى dataLayer عند نجاح التسجيل."
         }
     },
@@ -16,8 +16,22 @@
         "placeholder": "GTM-XXXXXXX",
         "hint": "ابحث عن معرّف الحاوية في GTM ← الإدارة ← إعدادات الحاوية."
     },
+    "ga4Id": {
+        "label": "معرّف القياس في Google Analytics 4",
+        "placeholder": "G-XXXXXXX",
+        "hint": "GA4 ← المشرف ← مصادر البيانات ← الويب. اتركه فارغًا إذا كان GA4 مُعدًّا داخل حاوية GTM، وإلا سيُحتسب كل حدث مرتين."
+    },
+    "pixelId": {
+        "label": "معرّف Meta Pixel",
+        "placeholder": "123456789012345",
+        "hint": "Meta Events Manager ← مصادر البيانات ← البكسل الخاص بك. اتركه فارغًا إذا كان البكسل مُعدًّا داخل حاوية GTM."
+    },
+    "pagesHint": "يُحمَّل على: روابط دعوة التسجيل ونماذج الجمهور وصفحات المنتجات وصفحات دفع الفواتير. املأ معرّفًا واحدًا أو الثلاثة.",
     "errors": {
-        "invalidContainerId": "معرّف حاوية GTM غير صالح. التنسيق المتوقع: GTM-XXXXXXX"
+        "invalidContainerId": "معرّف حاوية GTM غير صالح. التنسيق المتوقع: GTM-XXXXXXX",
+        "noIds": "أضف معرّفًا واحدًا على الأقل (GTM أو GA4 أو Meta Pixel)، أو أوقف التتبع.",
+        "invalidGa4Id": "معرّف قياس GA4 غير صالح. التنسيق المتوقع: G-XXXXXXX",
+        "invalidPixelId": "معرّف Meta Pixel غير صالح. يجب أن يحتوي على أرقام فقط."
     },
     "toasts": {
         "saveSuccess": "تم حفظ إعدادات GTM",

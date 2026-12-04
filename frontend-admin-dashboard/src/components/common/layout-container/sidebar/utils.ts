@@ -690,6 +690,16 @@ export const getSidebarItemsData = (): SidebarItemsType[] => [
         ],
     },
     {
+        // Visits, funnel and enrolments of the institute's invite links, product
+        // pages and audience forms (first-party beacon). A tab of its own so Display
+        // Settings can show, hide or lock it per role: it shows revenue.
+        icon: ChartLineUp,
+        title: sidebarT('sidebar:websiteFormsPerformance'),
+        id: 'website-forms-performance',
+        to: '/website-forms-performance',
+        category: 'CRM',
+    },
+    {
         // Everything voice: the call history, the AI personas that make/take calls,
         // and the two settings screens that configure them (deep-linked into the
         // Settings tab shell so there's one source of truth for those forms).

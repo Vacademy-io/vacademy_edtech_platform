@@ -8,6 +8,8 @@ interface ImportMetaEnv {
   /** Admin dashboard origins allowed to drive the editor preview, comma
    *  separated (-utils/preview-bridge.ts). Unset = any parent frame. */
   readonly VITE_PREVIEW_ADMIN_ORIGINS?: string;
+  /** Vacademy's own GA4 property for the public pages (lib/public-tracking.ts). Unset = off. */
+  readonly VITE_GA4_MEASUREMENT_ID?: string;
 }
 
 interface ImportMeta {

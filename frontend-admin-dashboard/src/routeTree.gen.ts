@@ -17,6 +17,7 @@ import { Route as DemoRouteImport } from "./routes/demo"
 import { Route as ChatRouteImport } from "./routes/chat"
 import { Route as AgentChatRouteImport } from "./routes/agent-chat"
 import { Route as EvalezyRouteRouteImport } from "./routes/evalezy/route"
+import { Route as WebsiteFormsPerformanceIndexRouteImport } from "./routes/website-forms-performance/index"
 import { Route as VimIndexRouteImport } from "./routes/vim/index"
 import { Route as VideoApiStudioIndexRouteImport } from "./routes/video-api-studio/index"
 import { Route as TrainingIndexRouteImport } from "./routes/training/index"
@@ -384,6 +385,16 @@ const EvalezyRouteRoute = EvalezyRouteRouteImport.update({
   path: "/evalezy",
   getParentRoute: () => rootRouteImport,
 } as any)
+const WebsiteFormsPerformanceIndexRoute =
+  WebsiteFormsPerformanceIndexRouteImport.update({
+    id: "/website-forms-performance/",
+    path: "/website-forms-performance/",
+    getParentRoute: () => rootRouteImport,
+  } as any).lazy(() =>
+    import("./routes/website-forms-performance/index.lazy").then(
+      (d) => d.Route,
+    ),
+  )
 const VimIndexRoute = VimIndexRouteImport.update({
   id: "/vim/",
   path: "/vim/",
@@ -2901,6 +2912,7 @@ export interface FileRoutesByFullPath {
   "/training/": typeof TrainingIndexRoute
   "/video-api-studio/": typeof VideoApiStudioIndexRoute
   "/vim/": typeof VimIndexRoute
+  "/website-forms-performance/": typeof WebsiteFormsPerformanceIndexRoute
   "/audience-manager/onboarding/$flowId": typeof AudienceManagerOnboardingFlowIdRoute
   "/automation/chatbot-flows/$flowId": typeof AutomationChatbotFlowsFlowIdRoute
   "/knowledge-base/library/$kbId": typeof KnowledgeBaseLibraryKbIdRoute
@@ -3220,6 +3232,7 @@ export interface FileRoutesByTo {
   "/training": typeof TrainingIndexRoute
   "/video-api-studio": typeof VideoApiStudioIndexRoute
   "/vim": typeof VimIndexRoute
+  "/website-forms-performance": typeof WebsiteFormsPerformanceIndexRoute
   "/audience-manager/onboarding/$flowId": typeof AudienceManagerOnboardingFlowIdRoute
   "/automation/chatbot-flows/$flowId": typeof AutomationChatbotFlowsFlowIdRoute
   "/knowledge-base/library/$kbId": typeof KnowledgeBaseLibraryKbIdRoute
@@ -3542,6 +3555,7 @@ export interface FileRoutesById {
   "/training/": typeof TrainingIndexRoute
   "/video-api-studio/": typeof VideoApiStudioIndexRoute
   "/vim/": typeof VimIndexRoute
+  "/website-forms-performance/": typeof WebsiteFormsPerformanceIndexRoute
   "/audience-manager/onboarding/$flowId": typeof AudienceManagerOnboardingFlowIdRoute
   "/automation/chatbot-flows/$flowId": typeof AutomationChatbotFlowsFlowIdRoute
   "/knowledge-base/library/$kbId": typeof KnowledgeBaseLibraryKbIdRoute
@@ -3865,6 +3879,7 @@ export interface FileRouteTypes {
     | "/training/"
     | "/video-api-studio/"
     | "/vim/"
+    | "/website-forms-performance/"
     | "/audience-manager/onboarding/$flowId"
     | "/automation/chatbot-flows/$flowId"
     | "/knowledge-base/library/$kbId"
@@ -4184,6 +4199,7 @@ export interface FileRouteTypes {
     | "/training"
     | "/video-api-studio"
     | "/vim"
+    | "/website-forms-performance"
     | "/audience-manager/onboarding/$flowId"
     | "/automation/chatbot-flows/$flowId"
     | "/knowledge-base/library/$kbId"
@@ -4505,6 +4521,7 @@ export interface FileRouteTypes {
     | "/training/"
     | "/video-api-studio/"
     | "/vim/"
+    | "/website-forms-performance/"
     | "/audience-manager/onboarding/$flowId"
     | "/automation/chatbot-flows/$flowId"
     | "/knowledge-base/library/$kbId"
@@ -4818,6 +4835,7 @@ export interface RootRouteChildren {
   TrainingIndexRoute: typeof TrainingIndexRoute
   VideoApiStudioIndexRoute: typeof VideoApiStudioIndexRoute
   VimIndexRoute: typeof VimIndexRoute
+  WebsiteFormsPerformanceIndexRoute: typeof WebsiteFormsPerformanceIndexRoute
   AudienceManagerOnboardingFlowIdRoute: typeof AudienceManagerOnboardingFlowIdRoute
   AutomationChatbotFlowsFlowIdRoute: typeof AutomationChatbotFlowsFlowIdRoute
   KnowledgeBaseLibraryKbIdRoute: typeof KnowledgeBaseLibraryKbIdRoute
@@ -5132,6 +5150,13 @@ declare module "@tanstack/react-router" {
       path: "/evalezy"
       fullPath: "/evalezy"
       preLoaderRoute: typeof EvalezyRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    "/website-forms-performance/": {
+      id: "/website-forms-performance/"
+      path: "/website-forms-performance"
+      fullPath: "/website-forms-performance/"
+      preLoaderRoute: typeof WebsiteFormsPerformanceIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     "/vim/": {
@@ -7406,6 +7431,7 @@ const rootRouteChildren: RootRouteChildren = {
   TrainingIndexRoute: TrainingIndexRoute,
   VideoApiStudioIndexRoute: VideoApiStudioIndexRoute,
   VimIndexRoute: VimIndexRoute,
+  WebsiteFormsPerformanceIndexRoute: WebsiteFormsPerformanceIndexRoute,
   AudienceManagerOnboardingFlowIdRoute: AudienceManagerOnboardingFlowIdRoute,
   AutomationChatbotFlowsFlowIdRoute: AutomationChatbotFlowsFlowIdRoute,
   KnowledgeBaseLibraryKbIdRoute: KnowledgeBaseLibraryKbIdRoute,
