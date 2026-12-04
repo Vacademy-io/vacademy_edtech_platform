@@ -282,7 +282,8 @@ def test_enquiry_line_without_an_institute_name_says_company_for_general_only():
 def test_who_and_hold_cues_keep_the_education_text_byte_for_byte():
     assert b.WHO_CUE == ("[They asked who is calling. FIRST sentence: your name and "
                          "your institute. SECOND: one short line on why you called. "
-                         "Nothing before that — no filler, no question.]")
+                         "Nothing before that — no filler, no question. If you then ask your "
+                         "question again, say it in fresh, simpler words — never word for word.]")
     assert b.HOLD_FIRST_CUE == ("[A person has just come on the line after a recorded "
                                 "hold/queue message. They have NOT heard anything you said "
                                 "before. Answer what they say first, then introduce yourself "

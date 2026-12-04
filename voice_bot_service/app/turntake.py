@@ -822,10 +822,17 @@ def caller_checking_presence(text: str) -> bool:
 
 def presence_cue(question: str) -> str:
     """The turn-gate's cue when the caller is checking the line: confirm, then
-    put the question they lost back on it. Shared with the text simulator."""
+    put the question they lost back on it. Shared with the text simulator.
+
+    The SAME question, NOT the same words (2026-12-04): "in the same words" made
+    the re-ask a word-for-word copy, and a copy is what a recording does. Of 203
+    calls flagged REPEATED_LINE in 30 h, 107 were the opening question said twice
+    — almost all of them right after the caller's "Hello?" or "किसका?". A person
+    who was not heard says it again shorter and simpler."""
     return ("[The caller is checking whether you are still on the line — they did not "
             "hear or lost your question. Reply in ONE breath: confirm in two or three "
-            "words, then ask this again in the same words: \"" + question + "\" Nothing else.]")
+            "words, then ask this same question again, but shorter and in simpler, "
+            "different words (not word for word): \"" + question + "\" Nothing else.]")
 
 
 # How many words may follow the bot's last "?" for an acknowledgement over them
@@ -852,11 +859,22 @@ def ends_on_question(text: str, tail_words: int = QUESTION_TAIL_WORDS) -> bool:
     return i >= 0 and len(t[i + 1:].split()) <= tail_words
 
 
+# The bot's OWN Devanagari line checks (the nudges in app/bot.py). Not in
+# _PRESENCE_PHRASES: a caller's "हाँ, सुन पा रहे हैं" is an answer, not a check,
+# but a sentence of OURS with these words is never the question to re-ask.
+_OWN_CHECK_PHRASES = ("सुन पा रहे", "सुन पा रही", "आवाज़ आपको आ रही", "आवाज आपको आ रही")
+
+
 def last_question_in(text: str) -> str:
     """The last question sentence in a block of bot speech, skipping the bot's
-    own line checks ("Hello? Are you still there?"), or ''."""
+    own line checks ("Hello? Are you still there?"), or ''.
+
+    The Hindi nudge was not skipped until 2026-12-04, so "…course? हेलो? क्या
+    आप मुझे सुन पा रहे हैं?" followed by the caller's "Hello?" made the nudge
+    itself the question to ask again — 54 calls in 30 h heard it twice."""
     sents = [x.strip() for x in re.split(r"(?<=[.!?।])\s+", text or "") if x.strip()]
-    qs = [x for x in sents if x.endswith(("?", "？")) and not caller_checking_presence(x)]
+    qs = [x for x in sents if x.endswith(("?", "？")) and not caller_checking_presence(x)
+          and not any(p in x for p in _OWN_CHECK_PHRASES)]
     return qs[-1] if qs else ""
 
 

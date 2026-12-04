@@ -1125,7 +1125,8 @@ def chk_hindi_pieces_bare_acks(res):
     f = []
     texts = _assistant_texts(res)
     joined = " ".join(texts)
-    presence = [i for i, t in enumerate(texts) if "सुन पा रहे" in t or "sun paa" in t]
+    presence = [i for i, t in enumerate(texts)
+                if "सुन पा रहे" in t or "sun paa" in t or "आवाज़ आपको आ रही" in t]
     moved_on = [i for i, t in enumerate(texts) if "expectations" in t]
     if not moved_on:
         f.append("the bot never moved on after the pieces — only acknowledgments")
