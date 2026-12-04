@@ -374,6 +374,7 @@
         },
         "section": {
             "adjustFilters": "Try adjusting your filters or clear them to see all {{sessions}}",
+            "checkBackLaterCalendar": "Check back later or open the calendar view",
             "checkBackLater": "Check back later or view upcoming {{sessions}}",
             "classesWillShowUp": "Classes will show up here once they've happened.",
             "foundCount_one": "{{count}} {{liveSessions}} found",

@@ -200,6 +200,7 @@
     "liveClasses": {
         "cardTitle": "Clases en vivo",
         "cardDescription": "Lo que los estudiantes pueden ver de las sesiones en vivo pasadas",
+        "showUpcomingList": "Mostrar la lista de próximas clases en la vista de lista (la vista de calendario siempre las muestra)",
         "showPastSessions": "Mostrar sesiones pasadas",
         "showRecordings": "Mostrar grabaciones",
         "showAttendance": "Mostrar asistencia",

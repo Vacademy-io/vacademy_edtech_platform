@@ -200,6 +200,7 @@
     "liveClasses": {
         "cardTitle": "Live Classes",
         "cardDescription": "What learners can see about past live sessions",
+        "showUpcomingList": "Show the upcoming list under List View (Calendar View always shows upcoming classes)",
         "showPastSessions": "Show Past Sessions",
         "showRecordings": "Show Recordings",
         "showAttendance": "Show Attendance",

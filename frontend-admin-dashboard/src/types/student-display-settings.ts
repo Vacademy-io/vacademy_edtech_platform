@@ -504,6 +504,8 @@ export function getLearnerTourOptions(): LearnerTourOption[] {
 // PUBLIC classes with no batch/learner attached are listed to every enrolled
 // learner. All default false; enforced server-side by the learner endpoints.
 export interface StudentLiveClassesSettings {
+    /** The "Upcoming" section under the learner's list view. Default TRUE. */
+    showUpcomingList: boolean;
     showPastSessions: boolean;
     showRecordings: boolean;
     showAttendance: boolean;

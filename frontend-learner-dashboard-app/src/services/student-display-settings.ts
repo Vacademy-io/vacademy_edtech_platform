@@ -533,6 +533,11 @@ function mergeWithDefaults(
     // and lib/student-layout.ts resolves the defaults at read time.
     ...(incoming?.layout ? { layout: incoming.layout } : {}),
     fees: { visible: incoming?.fees?.visible ?? d.fees?.visible ?? false },
+    // The admin app saves more flags in this block (past sessions…); keep them.
+    liveClasses: {
+      ...incoming?.liveClasses,
+      showUpcomingList: incoming?.liveClasses?.showUpcomingList !== false,
+    },
   };
 
   seedExploreCtaVisibility(out, incoming);
