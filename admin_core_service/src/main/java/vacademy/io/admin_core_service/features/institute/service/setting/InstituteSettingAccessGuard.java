@@ -131,6 +131,11 @@ public class InstituteSettingAccessGuard {
         }
     }
 
+    /** Whether {@code user} is a platform super-admin (Vacademy staff). */
+    public boolean isSuperAdmin(CustomUserDetails user) {
+        return user != null && platformSuperAdmin.test(user);
+    }
+
     /**
      * Whole-blob reads ({@code /all}, {@code /raw}): institute STAFF (or super-admin). The blob
      * holds every key at once, provider credentials included (WHATSAPP_SETTING), and neither
