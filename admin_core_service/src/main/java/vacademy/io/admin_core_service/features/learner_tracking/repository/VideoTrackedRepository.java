@@ -35,4 +35,10 @@ public interface VideoTrackedRepository extends JpaRepository<VideoTracked, Stri
                 @Param("activityId") String activityId,
                 @Param("startTime") Timestamp startTime,
                 @Param("endTime") Timestamp endTime);
+
+    /** Latest video position any learner has recorded on the slide, below the given ceiling. */
+    @Query(value = "SELECT MAX(vt.end_time) FROM video_tracked vt " +
+            "JOIN activity_log al ON al.id = vt.activity_id " +
+            "WHERE al.slide_id = :slideId AND vt.end_time < :ceiling", nativeQuery = true)
+    Timestamp findLatestPosition(@Param("slideId") String slideId, @Param("ceiling") Timestamp ceiling);
 }
