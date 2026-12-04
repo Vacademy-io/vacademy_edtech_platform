@@ -276,9 +276,14 @@ public class EmailService {
             }
             notificationLog.setNotificationDate(Instant.now());
 
-            notificationLogRepository.save(notificationLog);
-            logger.debug("Saved email notification log for: {} with ID: {}", to, notificationLog.getId());
-            return notificationLog.getId();
+            // The id must come from the entity save() returns. NotificationLog.id is @UuidGenerator,
+            // so the id set above is replaced when save() merges the entity, and the row is written
+            // under a new one. Returning the id set above handed the attachment store a log id that
+            // does not exist (notification_log_attachment foreign key violation).
+            NotificationLog saved = notificationLogRepository.save(notificationLog);
+            String savedId = saved != null ? saved.getId() : null;
+            logger.debug("Saved email notification log for: {} with ID: {}", to, savedId);
+            return savedId;
         } catch (Exception e) {
             // Log error but don't fail email sending if log save fails
             logger.error("Failed to save email notification log for: {} - Error: {}", to, e.getMessage(), e);
