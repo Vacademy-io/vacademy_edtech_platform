@@ -45,7 +45,7 @@ class PlatformCouponValidationTest {
                         null, null, null, null, END, START, null), null));
         assertThrows(VacademyException.class, () -> PlatformCouponService.validate(
                 new PlatformCouponService.CouponInput("OK10", null, null, "FLAT", BigDecimal.TEN, null, null, null,
-                        null, null, 0, null, START, END, null), null));
+                        null, null, -1, null, START, END, null), null));
     }
 
     @Test
@@ -60,5 +60,23 @@ class PlatformCouponValidationTest {
         assertEquals(List.of("growth", "pro"), off.planKeys());
         assertEquals(50, off.maxRedemptions());
         assertFalse(off.active());
+    }
+
+    @Test
+    void emptyValuesClearOnAnUpdateButNullKeeps() {
+        PlatformCoupon cur = PlatformCouponService.validate(new PlatformCouponService.CouponInput("CAP10", "Note", "evalezy",
+                "PERCENT", BigDecimal.TEN, true, false, false, List.of("growth"), new BigDecimal("500"), 50, true,
+                START, END, true), null);
+        PlatformCoupon kept = PlatformCouponService.validate(input(null, null, null), cur);
+        assertEquals(50, kept.maxRedemptions());
+        assertEquals("Note", kept.description());
+        PlatformCoupon cleared = PlatformCouponService.validate(new PlatformCouponService.CouponInput(null, "", "",
+                null, null, null, null, null, List.of(), BigDecimal.ZERO, 0, null, null, null, null), cur);
+        assertNull(cleared.maxRedemptions());
+        assertNull(cleared.description());
+        assertNull(cleared.productKey());
+        assertNull(cleared.planKeys());
+        assertNull(cleared.minOrderInr());
+        assertEquals("CAP10", cleared.code());
     }
 }
