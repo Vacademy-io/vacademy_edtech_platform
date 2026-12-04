@@ -884,6 +884,7 @@ async def _run_scenario(scenario: Scenario, ctx: Dict[str, Any], verbose: bool,
         "stt_stalls": getattr(d, "stt_stalls", 0) or 0,
         "runs_superseded": getattr(d, "runs_superseded", 0) or 0,
         "injected": list(line.injected),
+        "vad": list((getattr(outcome, "replay", None) or {}).get("vad", [])),
         "short_answer_forming_waits": getattr(d, "short_answer_forming_waits", 0) or 0,
         "stt_switches": list(line.stt_switches),
         "stt_vendor_finals": list(line.vendor_finals),
@@ -2568,6 +2569,232 @@ SCENARIOS: List[Scenario] = [
              checks=chk_stt_healthy_quiet, max_secs=45,
              note="the stall detector must not fire on a healthy socket that is merely quiet"),
 ]
+
+# ── Kashi Institute "हाँ" incidents (2026-12-04, PR #4033) ──────────────────
+# Kashi's real opening and second line, with the caller sounds of the calls
+# the RCA traced: a faint background "जी" (5d87619d), the bot's own echo read
+# as "हाँ" (d4c02b5b), a "हाँ" too short for the VAD (cc6ab572), "हाँ हाँ" then
+# nothing (22f161f6), "हाँ जी" + a long answer (23a3ffd9 / 8b8533fc), and the
+# plain real "हाँ" that must keep working.
+KASHI_CTX = "kashi_agent_context.json"
+KASHI_OPENING = json.loads((FIXTURE_DIR / KASHI_CTX).read_text(encoding="utf-8"))["agent"]["openingLine"]
+KASHI_Q2 = "बहुत अच्छा। आप कौन सा course करना चाहते हैं — BBA, BCA, Polytechnic या B.Tech?"
+KASHI_Q3 = "बढ़िया, BCA। आप किस शहर से बात कर रहे हैं?"
+KASHI_REASK = "आवाज़ कट गई"
+
+
+def _db_scale(x: np.ndarray, db: float) -> np.ndarray:
+    return np.clip(x.astype(np.float32) * (10 ** (db / 20.0)), -32768, 32767).astype(np.int16)
+
+
+# 5d87619d: a faint sound (59 dB on the call, the caller's voice 74) that the
+# VAD never made an onset of; Sarvam still wrote "जी।". On this clean line
+# Silero fires on any 0.26 s voice however quiet (tried -16 and -24 dB), so the
+# no-onset condition is staged the way the VAD actually misses: shorter than
+# VAD_START_SECS. ~54 dB, 0.18 s. chk_kashi_* flags SHAPE if an onset appears.
+CLIPS["kashi_faint_ji"] = _db_scale(CLIPS["haan"][int(0.08 * SR_LINE):int(0.26 * SR_LINE)], -16.0)
+# cc6ab572: 0.18 s of "हाँ" at full level — under VAD_START_SECS (0.2 s).
+CLIPS["kashi_short_haan"] = CLIPS["haan"][int(0.08 * SR_LINE):int(0.26 * SR_LINE)]
+# d4c02b5b: the bot's own words coming back ~20 dB under the caller's voice.
+CLIPS["kashi_echo"] = _db_scale(CLIPS["long"][int(1.0 * SR_LINE):int(1.7 * SR_LINE)], -20.0)
+# 23a3ffd9: "हाँ जी", a breath, then a ~4.5 s answer — under the 6 s noise cap,
+# so the run can only go early through the bare-yes release this guards.
+CLIPS["kashi_haan_ji_answer"] = CLIPS["haan_pause_long"][:int(5.2 * SR_LINE)]
+# 22f161f6: "हाँ" then "हाँ" again 0.15 s later.
+CLIPS["kashi_haan_haan"] = np.concatenate(
+    [CLIPS["haan"], np.zeros(int(0.15 * SR_LINE), dtype=np.int16), CLIPS["haan"]])
+
+# SimTTS speaks one run at ~2.8 words a second: the opening is one ~8.9 s
+# stretch, its question (the last sentence, 14 words) the final ~5.0 s.
+KASHI_OPEN_SECS = len(KASHI_OPENING.split()) / 2.8
+KASHI_Q_SECS = len(KASHI_OPENING.split("।")[-1].split()) / 2.8
+KASHI_Q_START = KASHI_OPEN_SECS - KASHI_Q_SECS
+
+
+def _kashi_reply(last_user: str) -> str:
+    u = last_user or ""
+    if "BCA" in u and not u.startswith("["):
+        return KASHI_Q3
+    if u.startswith("[While you were asking") or "हाँ" in u or "जी" in u or "लेना है" in u:
+        return KASHI_Q2
+    if u.startswith("["):
+        return "जी, क्या आप मुझे सुन पा रहे हैं?"
+    return "जी, क्या आप college में admission लेना चाहते हैं?"
+
+
+def _played(res):
+    """(role, text) in the order the call carried them."""
+    return [(t["role"], t["text"]) for t in res["transcript"]]
+
+
+def _first_idx(items, pred):
+    for i, it in enumerate(items):
+        if pred(it):
+            return i
+    return None
+
+
+def chk_kashi_not_yes_until_real_answer(real: str):
+    """The course question (= the bot took "yes") only after the caller's REAL
+    answer, never after the phantom; a re-ask may come before it."""
+    def chk(res):
+        f, p = [], _played(res)
+        q2 = _first_idx(p, lambda x: x[0] == "assistant" and "कौन सा course" in x[1])
+        ans = _first_idx(p, lambda x: x[0] == "user" and real in x[1])
+        if q2 is not None and (ans is None or q2 < ans):
+            f.append("took a phantom sound as YES: the course question came before the "
+                     "caller's real answer")
+        if ans is not None and q2 is None:
+            f.append("the caller's real answer was never answered with the next question")
+        return f
+    return chk
+
+
+def _vad_onsets_during(res, k):
+    """VAD onsets inside caller utterance k (0-based), from the replay log —
+    whose clock starts at connect, a few ms after the line's."""
+    if k >= len(res["caller"]):
+        return []
+    s, e = res["caller"][k]
+    return [t for t, on in res.get("vad", []) if on and s - 0.3 <= t <= e + 0.3]
+
+
+def chk_kashi_reask_for_phantom(real: str, phantom_idx: int = 0):
+    base = chk_kashi_not_yes_until_real_answer(real)
+
+    def chk(res):
+        if _vad_onsets_during(res, phantom_idx):
+            return ["SHAPE: the VAD made an onset of the faint sound — the incident "
+                    "(5d87619d) had none; this run did not stage it"]
+        f = base(res)
+        if not any(KASHI_REASK in t for t in res["tts_texts"]):
+            f.append("no re-ask: the phantom was neither answered nor asked about")
+        return f
+    return chk
+
+
+def chk_kashi_short_haan_reasked(res):
+    f = []
+    burst_end = res["caller"][0][1] if res["caller"] else None
+    reask = [t for t in res["tts_texts"] if KASHI_REASK in t]
+    if not reask:
+        f.append("the 0.18 s 'हाँ' got nothing: no re-ask, the caller sat in silence")
+    if any("कौन सा course" in t for t in res["tts_texts"]) and not any(
+            x[0] == "user" for x in _played(res)):
+        f.append("moved on as if the caller had said yes, with nothing heard")
+    if burst_end is not None and res["bot"]:
+        after = [s for s, _ in res["bot"] if s > burst_end]
+        if after and after[0] - burst_end > 8.0:
+            f.append(f"{after[0] - burst_end:.1f}s of silence after the 'हाँ'")
+    return f
+
+
+def chk_kashi_ack_over_question_answered(res):
+    """Answered when the question ends: the next line within 2.5 s of it."""
+    f, p = [], _played(res)
+    if any(KASHI_REASK in t for t in res["tts_texts"]):
+        f.append("a 'हाँ' over the question was asked again")
+    if not any(x[0] == "assistant" and "कौन सा course" in x[1] for x in p):
+        f.append("the 'हाँ' over the question was dropped — no course question")
+    if len(res["bot"]) >= 2 and res["bot"][1][0] - res["bot"][0][1] > 2.5:
+        f.append(f"{res['bot'][1][0] - res['bot'][0][1]:.1f}s of silence after the question")
+    return f
+
+
+def chk_kashi_real_yes_moves_on(res):
+    f, p = [], _played(res)
+    if any(KASHI_REASK in t for t in res["tts_texts"]):
+        f.append("a real 'हाँ' was asked again")
+    if not any(x[0] == "assistant" and "कौन सा course" in x[1] for x in p):
+        f.append("a real 'हाँ' did not move the call on to the course question")
+    lat = res.get("turn_latency") or []
+    if lat and lat[-1] > 3.0:
+        f.append(f"answered {lat[-1]:.1f}s after the 'हाँ' (want <= 3 s)")
+    return f
+
+
+def chk_kashi_haan_then_long_answer(res):
+    """23a3ffd9: never a reply over the caller, one reply to the whole turn."""
+    f = []
+    if not res["caller"]:
+        return ["no caller audio played"]
+    cs, ce = res["caller"][-1]
+    over = [s for s, _ in res["bot"] if cs + 0.2 < s < ce - 0.1]
+    if over:
+        f.append(f"the bot started talking at {over[0]:.1f}s while the caller was still "
+                 f"answering ({cs:.1f}-{ce:.1f}s)")
+    q2 = sum(1 for t in res["tts_texts"] if "कौन सा course" in t)
+    q3 = sum(1 for t in res["tts_texts"] if "किस शहर" in t)
+    if q2:
+        f.append("answered the bare 'हाँ जी' with the course question — the BCA answer was "
+                 "ignored or answered twice")
+    if q3 != 1:
+        f.append(f"the full answer got {q3} replies (want exactly 1)")
+    return f
+
+
+def _kashi(key, caller, checks, note, **kw):
+    return Scenario(key, caller=caller, replies=[], reply_for=_kashi_reply,
+                    context=KASHI_CTX, checks=checks, note=note,
+                    max_secs=kw.pop("max_secs", 30), **kw)
+
+
+KASHI_SCENARIOS: List[Scenario] = [
+    _kashi("kashi_real_haan_after_question",
+           [Say("हाँ।", 0.39, clip="haan", after_bot_stop=1, offset=0.7, stt_latency=0.4)],
+           chk_kashi_real_yes_moves_on,
+           "a plain real 'हाँ' after the question moves the call on — must keep working"),
+    _kashi("kashi_faint_ji_first_sound",
+           [Say("जी।", 0.18, clip="kashi_faint_ji", after_bot_stop=1, offset=1.0, stt_latency=0.5),
+            Say("हाँ जी, लेना है।", 0.39, clip="haan", after_bot_stop=2, offset=0.8,
+                stt_latency=0.4)],
+           chk_kashi_reask_for_phantom("लेना है"),
+           "call 5d87619d: a faint sound (54 dB, the first on the line) came back as 'जी।' "
+           "and 'बहुत अच्छा' took it as yes"),
+    _kashi("kashi_faint_ji_after_caller_spoke",
+           [Say("Hello.", at=0.3, stt_latency=0.3),
+            Say("जी।", 0.18, clip="kashi_faint_ji", after_bot_stop=1, offset=1.0, stt_latency=0.5),
+            Say("हाँ जी, लेना है।", 0.39, clip="haan", after_bot_stop=2, offset=0.8,
+                stt_latency=0.4)],
+           chk_kashi_reask_for_phantom("लेना है", phantom_idx=1),
+           "5d87619d with the caller's level known (their pickup 'Hello' at 74 dB)",
+           max_secs=35),
+    _kashi("kashi_echo_haan_at_question_end",
+           [Say("Hello.", at=0.3, stt_latency=0.3),
+            Say("हाँ।", 0.7, clip="kashi_echo", after_bot_start=1,
+                offset=KASHI_OPEN_SECS - 0.6, stt_latency=0.6),
+            Say("हाँ जी, लेना है।", 0.39, clip="haan", at=16.0, stt_latency=0.4)],
+           chk_kashi_not_yes_until_real_answer("लेना है"),
+           "call d4c02b5b: the tail of the question came back ~20 dB down and was "
+           "transcribed 'हाँ।' — taken as consent", max_secs=35),
+    _kashi("kashi_short_haan_too_short_for_vad",
+           [Say("", 0.18, clip="kashi_short_haan", finals=[""], after_bot_stop=1, offset=0.6)],
+           chk_kashi_short_haan_reasked,
+           "call cc6ab572: a 0.18 s 'हाँ' at full level made no VAD onset and no transcript; "
+           "7 s of silence followed"),
+    _kashi("kashi_haan_haan_then_quiet",
+           [Say("हाँ। हाँ।", 0.93, clip="kashi_haan_haan", finals=["हाँ।", "हाँ।"],
+                after_bot_stop=1, offset=0.6, stt_latency=0.3)],
+           chk_kashi_real_yes_moves_on,
+           "call 22f161f6: 'हाँ' then 'हाँ' again; the wait restarted and the caller hung up "
+           "unanswered"),
+    _kashi("kashi_haan_ji_then_long_answer",
+           [Say("हाँ जी।", 5.2, clip="kashi_haan_ji_answer",
+                finals=["हाँ जी।", "मैं BCA करना चाहता हूँ, मैं Patna से बोल रहा हूँ और मुझे "
+                                   "fees के बारे में भी जानना है।"],
+                final_offsets=[0.75, 5.4], after_bot_stop=1, offset=0.6)],
+           chk_kashi_haan_then_long_answer,
+           "calls 23a3ffd9 / 8b8533fc: 'हाँ जी' and a long answer — the bot must not answer "
+           "the 'हाँ जी' over the rest", max_secs=40),
+    _kashi("kashi_haan_over_question",
+           [Say("हाँ।", 0.39, clip="haan", after_bot_start=1,
+                offset=KASHI_Q_START + 0.6 * KASHI_Q_SECS, stt_latency=0.4)],
+           chk_kashi_ack_over_question_answered,
+           "a 'हाँ' said over the last part of the question is its answer (talked through, "
+           "answered when the question ends)"),
+]
+SCENARIOS += KASHI_SCENARIOS
+
 BY_KEY = {s.key: s for s in SCENARIOS}
 
 

@@ -8631,7 +8631,17 @@ async def run_bot(transport, corr: str, context: Dict[str, Any],
             # forming in the aggregator (the CUE_ONE_DOOR rule): the model is
             # about to answer something, and "आवाज़ कट गई" queued behind it
             # would follow the reply as a second line.
-            if (flags["transcript_t"] >= decided_t - 0.05 or flags["user_speaking"]
+            # The caller speaking again = a NEW VAD onset after the decision,
+            # or their voice live right now. NOT flags["user_speaking"]: with
+            # no transcript the aggregator keeps the turn open (user_speaking)
+            # for its ~5 s timeout — exactly the turns this re-ask is for, so
+            # it cancelled every one of them (timing sim
+            # unheard_turn_gets_a_repeat_request, 2026-12-05; see watchdog_decide
+            # 2c, which keys on the acoustic stop for the same reason).
+            _voice_back = (flags["user_started_t"] > decided_t
+                           or (flags["voice_tick_t"] > 0
+                               and time.time() - flags["voice_tick_t"] < 0.4))
+            if (flags["transcript_t"] >= decided_t - 0.05 or _voice_back
                     or flags["bot_speaking"] or outcome.end_requested or _reply_pending()
                     or _caller_forming()):
                 flags["orphan_asks"] = max(0, flags["orphan_asks"] - 1)

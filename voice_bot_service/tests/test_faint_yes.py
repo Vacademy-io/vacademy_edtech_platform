@@ -400,3 +400,26 @@ def test_unknown_caller_level_counts_as_talking():
     leg = Leg()
     leg.quiet(1.0)
     assert leg.a.caller_talking(leg.t) is True
+
+
+def test_a_short_real_yes_whose_vad_onset_came_late_is_not_echo():
+    """Timing sim ack_over_statement_after_question: the VAD stamps its onset
+    ~0.29 s after the voice began; a 0.26 s "हाँ" is over by then. Measured
+    from the onset, only its tail was seen and a real answer was echo."""
+    leg = Leg()
+    _caller_spoke(leg)
+    leg.quiet(2.0, bot=True)                          # our reply's last sentence…
+    t_voice = leg.t
+    leg.feed(_voice(0.26, 2800) + _noise(0.26), bot=True)   # …and their "हाँ" over it
+    leg.quiet(0.6, bot=True)
+    assert leg.a.echo_suspect(t_voice + 0.29) is False
+
+
+def test_echo_is_still_echo_when_the_onset_came_late():
+    leg = Leg()
+    _caller_spoke(leg)
+    leg.quiet(2.0, bot=True)
+    t_voice = leg.t
+    leg.feed(_voice(0.6, 300, f0=205.0) + _noise(0.6), bot=True)  # our own words, ~20 dB down
+    leg.quiet(0.4)
+    assert leg.a.echo_suspect(t_voice + 0.29) is True
