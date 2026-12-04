@@ -363,3 +363,40 @@ async def test_a_rescued_yes_is_not_asked_again():
     await tc.process_frame(rescue_frame("हाँ।"), D)
     assert asked == []
     assert _forwarded(frames, "हाँ।")
+
+
+# ── caller_talking: what RunGuard asks before answering a bare yes early ────
+
+def _after_haan():
+    leg = Leg()
+    _caller_spoke(leg)
+    leg.feed(_voice(0.35, 3000) + _noise(0.35))      # "हाँ जी"
+    leg.quiet(0.25)
+    return leg
+
+
+def _talking_through(leg, x, step_secs=0.25):
+    step, out = int(step_secs * SR), []
+    for i in range(0, len(x) - step + 1, step):
+        out.append(leg.a.caller_talking(leg.feed(x[i:i + step])))
+    return out
+
+
+def test_a_long_answer_reads_as_talking_all_the_way_through():
+    """The noise floor climbs to the speech level after a few seconds of
+    talking; voice_evidence then read 11 of 24 windows as silent. 94925e8f00:
+    5 of 6 early releases were a caller still TALKING — never again."""
+    out = _talking_through(_after_haan(), _voice(6.0, 2500) + _noise(6.0))
+    assert all(out), out.count(False)
+
+
+def test_noise_a_background_voice_and_silence_are_not_talking():
+    for sig in (_noise(3.0, 3000, seed=3), _voice(3.0, 380) + _noise(3.0), _noise(3.0)):
+        out = _talking_through(_after_haan(), sig)
+        assert not any(out[4:]), out                  # once the "हाँ" is out of the window
+
+
+def test_unknown_caller_level_counts_as_talking():
+    leg = Leg()
+    leg.quiet(1.0)
+    assert leg.a.caller_talking(leg.t) is True

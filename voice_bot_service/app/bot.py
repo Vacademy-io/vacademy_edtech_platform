@@ -865,7 +865,8 @@ class TranscriptCollector(FrameProcessor):
             # answer; if the caller is already answering, the re-ask stands
             # down (_orphan_reask). Budget spent: swallowed as heard.
             _onset = self._vad_started_t
-            if (self._echo_guard is not None and is_bare_affirmation(text)
+            if (self._echo_guard is not None and not self._hold_since
+                    and is_bare_affirmation(text)
                     and _onset and now - _onset < 3.0 and self._echo_guard(_onset)):
                 if self._diag is not None:
                     self._diag.bump("echo_yes_dropped")
@@ -7911,8 +7912,7 @@ async def run_bot(transport, corr: str, context: Dict[str, Any],
     def _caller_voice_now() -> bool:
         # The caller's own voice (not noise, not a voice far behind them) in
         # the last second: RunGuard keeps waiting for the rest of their turn.
-        now = time.time()
-        return caller_audio.voice_evidence(now - 1.0, now, margin_db=15.0) == "loud"
+        return caller_audio.caller_talking(time.time(), secs=1.0, margin_db=15.0)
 
     _caller_voice_recent = _caller_voice_now if caller_audio is not None else None
 
@@ -7938,8 +7938,11 @@ async def run_bot(transport, corr: str, context: Dict[str, Any],
             return True                  # one re-ask already on its way covers this one too
         if flags["orphan_used"] or flags["orphan_asks"] >= 2 or outcome.end_requested:
             return False
-        if _reply_pending():
-            return False                 # a reply is on its way: the final is handled as before
+        if _reply_pending() or _caller_forming():
+            # A reply is on its way, or the caller's turn is still forming —
+            # the same door every bot-initiated line checks (CUE_ONE_DOOR):
+            # the final is handled as before.
+            return False
         flags["orphan_asks"] += 1
         flags["orphan_used"] = flags["orphan_asks"] >= 2
         # The same sound may also be waiting as a short burst: one re-ask, not two.
@@ -8624,11 +8627,13 @@ async def run_bot(transport, corr: str, context: Dict[str, Any],
         be the wrong remedy."""
         try:
             await asyncio.sleep(max(0.0, settings.orphan_recheck_secs))
-            # A reply on its way counts too: the model is already answering
-            # something, and "आवाज़ कट गई" queued behind it would follow the
-            # reply as a second line.
+            # A reply on its way counts too, and so does a caller turn still
+            # forming in the aggregator (the CUE_ONE_DOOR rule): the model is
+            # about to answer something, and "आवाज़ कट गई" queued behind it
+            # would follow the reply as a second line.
             if (flags["transcript_t"] >= decided_t - 0.05 or flags["user_speaking"]
-                    or flags["bot_speaking"] or outcome.end_requested or _reply_pending()):
+                    or flags["bot_speaking"] or outcome.end_requested or _reply_pending()
+                    or _caller_forming()):
                 flags["orphan_asks"] = max(0, flags["orphan_asks"] - 1)
                 flags["orphan_used"] = flags["orphan_asks"] >= 2
                 if failover:
