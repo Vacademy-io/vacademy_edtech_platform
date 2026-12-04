@@ -23,6 +23,7 @@ import {
 } from '@/routes/audience-manager/list/-services/get-recent-leads';
 import { parseHtmlToString } from '@/lib/utils';
 import { ExportCsvButton, type ReportTabProps } from './report-shared';
+import { useDataPrivacy } from '@/lib/privacy/data-privacy';
 
 export type PerLeadExportKind = 'tat' | 'sla' | 'overdue';
 
@@ -301,7 +302,8 @@ export function PerLeadExports({
     ...props
 }: ReportTabProps & { kinds: PerLeadExportKind[] }) {
     const { reportExports } = useFollowUpFeatures();
-    if (!reportExports) return null;
+    const { blockExportImport } = useDataPrivacy();
+    if (!reportExports || blockExportImport) return null;
     return (
         <div className="flex flex-wrap items-center justify-end gap-2">
             {kinds.map((kind) => (

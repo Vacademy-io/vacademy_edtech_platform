@@ -130,6 +130,7 @@ import { ListAutomationsTab } from './ListAutomationsTab';
 import { listCampaignKey, useListCampaign } from '../../-hooks/useListCampaign';
 import { CreateCampaignDialog } from '../create-campaign-dialog/CreateCampaignDialog';
 import { nudgeAssistant } from '@/components/vacademy-assistant/page-ask';
+import { useDataPrivacy } from '@/lib/privacy/data-privacy';
 
 // Every row in this view is from the same audience, so "Lead source" is
 // redundant — hidden by default and not offered in the Manage Column list.
@@ -303,6 +304,7 @@ const CampaignUsersContent = ({
         userName: string;
     } | null>(null);
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+    const { blockExportImport } = useDataPrivacy();
     const [isExporting, setIsExporting] = useState(false);
     const [exportPickerOpen, setExportPickerOpen] = useState(false);
     const [selectedExportCols, setSelectedExportCols] = useState<Set<string>>(new Set());
@@ -1379,7 +1381,7 @@ const CampaignUsersContent = ({
                             <PaperPlaneTilt className="mr-1.5 size-4" />
                             {t('toolbar.sendMessage')}
                         </Button>
-                        {!isOptOut && (
+                        {!isOptOut && !blockExportImport && (
                             <Button
                                 variant="outline"
                                 size="sm"
@@ -1397,21 +1399,23 @@ const CampaignUsersContent = ({
                             onReset={handleResetColumns}
                             onReorder={setColumnOrder}
                         />
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            className="h-10"
-                            onClick={() => {
-                                setSelectedExportCols(
-                                    new Set(exportColumnOptions.map((c) => c.key))
-                                );
-                                setExportPickerOpen(true);
-                            }}
-                            disabled={isExporting || !totalElements}
-                        >
-                            <DownloadSimple className="mr-1.5 size-4" />
-                            {isExporting ? t('toolbar.exporting') : t('toolbar.export')}
-                        </Button>
+                        {!blockExportImport && (
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                className="h-10"
+                                onClick={() => {
+                                    setSelectedExportCols(
+                                        new Set(exportColumnOptions.map((c) => c.key))
+                                    );
+                                    setExportPickerOpen(true);
+                                }}
+                                disabled={isExporting || !totalElements}
+                            >
+                                <DownloadSimple className="me-1.5 size-4" />
+                                {isExporting ? t('toolbar.exporting') : t('toolbar.export')}
+                            </Button>
+                        )}
                         <CallAllWithAiButton
                             audienceId={campaignId}
                             instituteId={instituteId}

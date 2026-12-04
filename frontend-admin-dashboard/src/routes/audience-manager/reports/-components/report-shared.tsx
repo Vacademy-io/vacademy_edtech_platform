@@ -28,6 +28,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
 import { isReportEndpointMissing } from '../-services/get-crm-reports';
 import { type CsvCell, exportCsv } from '../-utils/export-csv';
+import { useDataPrivacy } from '@/lib/privacy/data-privacy';
 
 // ── Tab props contract ─────────────────────────────────────────────────
 
@@ -544,6 +545,8 @@ export function ExportCsvButton({
     label?: string;
 }) {
     const { t } = useTranslation('audienceManagerReportShared');
+    const { blockExportImport } = useDataPrivacy();
+    if (blockExportImport) return null;
     return (
         <Button
             size="sm"
@@ -575,6 +578,7 @@ export function ExportWithColumnPickerButton({
     label?: string;
 }) {
     const { t } = useTranslation('audienceManagerReportShared');
+    const { blockExportImport } = useDataPrivacy();
     const [open, setOpen] = useState(false);
     const [headers, setHeaders] = useState<string[]>([]);
     const [rows, setRows] = useState<CsvCell[][]>([]);
@@ -605,6 +609,8 @@ export function ExportWithColumnPickerButton({
             else next.delete(h);
             return next;
         });
+
+    if (blockExportImport) return null;
 
     return (
         <>
