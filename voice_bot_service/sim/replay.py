@@ -166,7 +166,7 @@ def _sentences(text: str) -> List[str]:
 def _is_presence_check(text: str) -> bool:
     t = (text or "").casefold()
     return any(k in t for k in ("सुन पा रहे", "sun paa rahe", "are you still there",
-                                "can you hear me"))
+                                "can you hear me", "आवाज़ आपको आ रही"))
 
 
 def invariants(res: Dict[str, Any]) -> List[str]:

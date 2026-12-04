@@ -159,7 +159,8 @@ HOLD_FIRST_CUE_GENERAL = ("[A person has just come on the line after a recorded 
 # ho?"), so the answer comes first (TranscriptCollector).
 WHO_CUE = ("[They asked who is calling. FIRST sentence: your name and "
            "your institute. SECOND: one short line on why you called. "
-           "Nothing before that — no filler, no question.]")
+           "Nothing before that — no filler, no question. If you then ask your "
+           "question again, say it in fresh, simpler words — never word for word.]")
 # Non-education agents: "your company", and the reason only from the script or
 # their enquiry — "who is calling?" is the moment the AAIBUZZ/IRPL bot (calls
 # c43e9ce7, e6cb5f47, 2026-10-16) has to say who it is and why, with a script
@@ -168,7 +169,9 @@ WHO_CUE_GENERAL = ("[They asked who is calling. FIRST sentence: your name and yo
                    "company, as your instructions name it. SECOND: one short line on why "
                    "you called — only the reason your instructions or their enquiry give; "
                    "if neither gives one, do not make one up, just ask if this is a good "
-                   "time to talk. Nothing before your name — no filler, no question.]")
+                   "time to talk. Nothing before your name — no filler, no question. If "
+                   "you then ask your question again, say it in fresh, simpler words — "
+                   "never word for word.]")
 
 END_MARKER = "<<END_CALL>>"
 TRANSFER_MARKER = "<<TRANSFER>>"
@@ -5336,6 +5339,22 @@ _MALE_VOICES |= (_GOOGLE_MALE_VOICES | _SMALLEST_V31_MALE | _SMALLEST_PRO_MALE
 
 
 NUDGE_ENGLISH = "Hello? Are you still there?"
+# The SECOND nudge of a call, so the caller never hears the same "are you
+# there?" twice (2026-12-04: "क्या आप मुझे सुन पा रहे हैं?" was said twice in 54
+# of 2,288 calls in 30 h — a person checking the line twice words it twice).
+NUDGE_SECOND = {
+    "हेलो? क्या आप मुझे सुन पा रहे हैं?": "हेलो? मेरी आवाज़ आपको आ रही है?",
+    NUDGE_ENGLISH: "Hello? Can you hear me okay?",
+}
+
+
+def nudge_for_attempt(line: str, attempt: int) -> str:
+    """The nudge to speak on the call's `attempt`-th nudge (1-based). PURE.
+    Attempt 1 is the line itself; later attempts use its second wording when
+    one is known, so no caller hears the identical check twice."""
+    if attempt >= 2:
+        return NUDGE_SECOND.get(line, line)
+    return line
 
 
 def nudge_line(default: str, last_bot_line: str) -> str:
@@ -7285,6 +7304,7 @@ async def run_bot(transport, corr: str, context: Dict[str, Any],
     _fixed_lines.update(eng_fillers if eng else settings.filler_phrases)
     _fixed_lines.update(NoRepeatGate._HANDBACK_EN if eng else NoRepeatGate._HANDBACK)
     _fixed_lines.add(orphan_text)
+    _fixed_lines.add(nudge_for_attempt(nudge_text, 2))
     _fixed_lines.discard("")
     tts_candidates = ttscache.CallCandidates(ttscache.get_cache())
     tts_watcher = ttscache.install_tts_cache(
@@ -8097,9 +8117,10 @@ async def run_bot(transport, corr: str, context: Dict[str, Any],
             # The caller owed this turn (no_repeat.owes_line() was False): the
             # silence the nudge ends is theirs — see set_bot_speaking.
             flags["idle_nudge_t"] = time.time()
-            await task.queue_frames([TTSSpeakFrame(nudge_line(
+            await task.queue_frames([TTSSpeakFrame(nudge_for_attempt(nudge_line(
                 nudge_text, next((t.get("text") or "" for t in reversed(outcome.transcript)
-                                  if t.get("role") == "assistant"), "")))])
+                                  if t.get("role") == "assistant"), "")),
+                flags["nudge_count"]))])
         else:
             diag.idle_hangup = True
             logger.info("idle: hangup corr=%s", corr)
