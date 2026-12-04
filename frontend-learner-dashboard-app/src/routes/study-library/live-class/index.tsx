@@ -52,6 +52,7 @@ import {
   formatDate as formatDateIntl,
   formatDateTime as formatDateTimeIntl,
 } from "@/lib/formatters";
+import { getStudentDisplaySettings } from "@/services/student-display-settings";
 
 /**
  * Calendar labels live in the lazily-loaded `study` catalog, so a render can land
@@ -125,6 +126,23 @@ export function LiveClassView({ embedded = false }: { embedded?: boolean }) {
   const [upcomingPage, setUpcomingPage] = useState<number>(0); // Client-side pagination for upcoming sessions
   const [pastPage, setPastPage] = useState<number>(0); // Server-side pagination for past sessions
   const SESSIONS_PER_PAGE = 5;
+
+  // Institutes can drop the "Upcoming" section from the list view (calendar keeps it).
+  // Unknown until the settings are read, so it never flashes up and disappears.
+  const [showUpcomingList, setShowUpcomingList] = useState<boolean | null>(null);
+  useEffect(() => {
+    let active = true;
+    getStudentDisplaySettings(false)
+      .then((settings) => {
+        if (active) setShowUpcomingList(settings?.liveClasses?.showUpcomingList !== false);
+      })
+      .catch(() => {
+        if (active) setShowUpcomingList(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   /**
    * Called by SessionFilter whenever the user picks or clears a filter.
@@ -1427,7 +1445,9 @@ export function LiveClassView({ embedded = false }: { embedded?: boolean }) {
                         {t("liveClass.section.noneAtTheMoment", { liveSessions: liveSessionsTerm.toLowerCase() })}
                       </p>
                       <p className="text-sm text-neutral-500 dark:text-neutral-400 mt-1">
-                        {t("liveClass.section.checkBackLater", { sessions: sessionsTerm.toLowerCase() })}
+                        {showUpcomingList === false
+                          ? t("liveClass.section.checkBackLaterCalendar")
+                          : t("liveClass.section.checkBackLater", { sessions: sessionsTerm.toLowerCase() })}
                       </p>
                     </div>
                   </div>
@@ -1435,115 +1455,117 @@ export function LiveClassView({ embedded = false }: { embedded?: boolean }) {
               </div>
 
               {/* Upcoming Sessions Section */}
-              <div>
-                {/* Row 1: Title + SessionFilter (reusable component) */}
-                <div className="flex items-center justify-between mb-1">
-                  <h2 className="text-xl font-semibold text-neutral-800 dark:text-neutral-100">
-                    {t("liveClass.dayModal.upcomingSessions", { sessions: sessionsTerm })}
-                  </h2>
+              {showUpcomingList && (
+                <div>
+                  {/* Row 1: Title + SessionFilter (reusable component) */}
+                  <div className="flex items-center justify-between mb-1">
+                    <h2 className="text-xl font-semibold text-neutral-800 dark:text-neutral-100">
+                      {t("liveClass.dayModal.upcomingSessions", { sessions: sessionsTerm })}
+                    </h2>
 
-                  {/* Drop-in SessionFilter — all state, dropdown, and animation live inside it */}
-                  <SessionFilter
-                    onFilterChange={handleFilterChange}
-                    alignment="right"
-                  />
+                    {/* Drop-in SessionFilter — all state, dropdown, and animation live inside it */}
+                    <SessionFilter
+                      onFilterChange={handleFilterChange}
+                      alignment="right"
+                    />
+                  </div>
+
+                  {/* Row 2: Session count subtitle */}
+                  {(() => {
+                    const filteredUpcomingSessions = filterSessions(upcomingSessions);
+                    return (
+                      <p className="text-sm text-neutral-500 dark:text-neutral-400 mb-4">
+                        {filteredUpcomingSessions.length > 0
+                          ? t("liveClass.section.foundCount", {
+                              count: filteredUpcomingSessions.length,
+                              liveSessions:
+                                filteredUpcomingSessions.length === 1
+                                  ? liveSessionTerm.toLowerCase()
+                                  : liveSessionsTerm.toLowerCase(),
+                            })
+                          : t("liveClass.section.noneFound", { liveSessions: liveSessionsTerm.toLowerCase() })}
+                        {activeFilterType !== "none" && (
+                          <span className="ms-1 text-primary-500 font-medium">
+                            · {activeFilterType === "custom" && startDateFilter && endDateFilter
+                              ? `${startDateFilter.split("-").reverse().join("/")} - ${endDateFilter.split("-").reverse().join("/")}`
+                              : activeFilterType === "1day" ? t("liveClass.filter.days", { count: 1 })
+                                : activeFilterType === "3days" ? t("liveClass.filter.days", { count: 3 })
+                                  : activeFilterType === "7days" ? t("liveClass.filter.days", { count: 7 })
+                                    : activeFilterType === "15days" ? t("liveClass.filter.days", { count: 15 })
+                                      : ""}
+                          </span>
+                        )}
+                      </p>
+                    );
+                  })()}
+                  {(() => {
+                    const filteredUpcomingSessions =
+                      filterSessions(upcomingSessions);
+
+                    // Client-side pagination
+                    const startIndex = upcomingPage * SESSIONS_PER_PAGE;
+                    const endIndex = startIndex + SESSIONS_PER_PAGE;
+                    const paginatedSessions = filteredUpcomingSessions.slice(startIndex, endIndex);
+                    const totalPages = Math.ceil(filteredUpcomingSessions.length / SESSIONS_PER_PAGE);
+
+                    return (
+                      <>
+                        {filteredUpcomingSessions.length > 0 ? (
+                          <>
+                            <div className="space-y-4 w-full">
+                              {paginatedSessions.map((session) =>
+                                renderSession(session, false)
+                              )}
+                            </div>
+
+                            {/* Client-side pagination for upcoming sessions */}
+                            <div className="mt-6 flex items-center justify-center gap-4">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => setUpcomingPage(p => Math.max(0, p - 1))}
+                                disabled={upcomingPage === 0}
+                              >
+                                {t("liveClass.button.previous")}
+                              </Button>
+                              <span className="text-sm text-neutral-600 dark:text-neutral-300">
+                                {t("liveClass.pagination.pageOf", { page: upcomingPage + 1, totalPages })}
+                              </span>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => setUpcomingPage(p => Math.min(totalPages - 1, p + 1))}
+                                disabled={upcomingPage >= totalPages - 1}
+                              >
+                                {t("liveClass.button.next")}
+                              </Button>
+                            </div>
+                          </>
+                        ) : (
+                          <div className="text-neutral-600 dark:text-neutral-300 p-4 sm:p-6 bg-gradient-to-br from-neutral-50 to-neutral-100 dark:from-neutral-900 dark:to-neutral-900/60 rounded-lg w-full border border-neutral-200 dark:border-neutral-800">
+                            <div className="text-center">
+                              <Clock
+                                size={48}
+                                className="mx-auto text-neutral-400 dark:text-neutral-500 mb-3"
+                              />
+                              <p className="font-medium">
+                                {startDateFilter || endDateFilter
+                                  ? t("liveClass.section.noUpcomingMatchFilters", { sessions: sessionsTerm.toLowerCase() })
+                                  : t("liveClass.section.noUpcomingScheduled", { sessions: sessionsTerm.toLowerCase() })}
+                              </p>
+                              <p className="text-sm text-neutral-500 dark:text-neutral-400 mt-1">
+                                {startDateFilter || endDateFilter
+                                  ? t("liveClass.section.adjustFilters", { sessions: sessionsTerm.toLowerCase() })
+                                  : t("liveClass.section.newSessionsWillAppear", { sessions: sessionsTerm.toLowerCase() })}
+                              </p>
+                            </div>
+                          </div>
+                        )}
+                      </>
+                    );
+                  })()}
                 </div>
-
-                {/* Row 2: Session count subtitle */}
-                {(() => {
-                  const filteredUpcomingSessions = filterSessions(upcomingSessions);
-                  return (
-                    <p className="text-sm text-neutral-500 dark:text-neutral-400 mb-4">
-                      {filteredUpcomingSessions.length > 0
-                        ? t("liveClass.section.foundCount", {
-                            count: filteredUpcomingSessions.length,
-                            liveSessions:
-                              filteredUpcomingSessions.length === 1
-                                ? liveSessionTerm.toLowerCase()
-                                : liveSessionsTerm.toLowerCase(),
-                          })
-                        : t("liveClass.section.noneFound", { liveSessions: liveSessionsTerm.toLowerCase() })}
-                      {activeFilterType !== "none" && (
-                        <span className="ms-1 text-primary-500 font-medium">
-                          · {activeFilterType === "custom" && startDateFilter && endDateFilter
-                            ? `${startDateFilter.split("-").reverse().join("/")} - ${endDateFilter.split("-").reverse().join("/")}`
-                            : activeFilterType === "1day" ? t("liveClass.filter.days", { count: 1 })
-                              : activeFilterType === "3days" ? t("liveClass.filter.days", { count: 3 })
-                                : activeFilterType === "7days" ? t("liveClass.filter.days", { count: 7 })
-                                  : activeFilterType === "15days" ? t("liveClass.filter.days", { count: 15 })
-                                    : ""}
-                        </span>
-                      )}
-                    </p>
-                  );
-                })()}
-                {(() => {
-                  const filteredUpcomingSessions =
-                    filterSessions(upcomingSessions);
-
-                  // Client-side pagination
-                  const startIndex = upcomingPage * SESSIONS_PER_PAGE;
-                  const endIndex = startIndex + SESSIONS_PER_PAGE;
-                  const paginatedSessions = filteredUpcomingSessions.slice(startIndex, endIndex);
-                  const totalPages = Math.ceil(filteredUpcomingSessions.length / SESSIONS_PER_PAGE);
-
-                  return (
-                    <>
-                      {filteredUpcomingSessions.length > 0 ? (
-                        <>
-                          <div className="space-y-4 w-full">
-                            {paginatedSessions.map((session) =>
-                              renderSession(session, false)
-                            )}
-                          </div>
-
-                          {/* Client-side pagination for upcoming sessions */}
-                          <div className="mt-6 flex items-center justify-center gap-4">
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => setUpcomingPage(p => Math.max(0, p - 1))}
-                              disabled={upcomingPage === 0}
-                            >
-                              {t("liveClass.button.previous")}
-                            </Button>
-                            <span className="text-sm text-neutral-600 dark:text-neutral-300">
-                              {t("liveClass.pagination.pageOf", { page: upcomingPage + 1, totalPages })}
-                            </span>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => setUpcomingPage(p => Math.min(totalPages - 1, p + 1))}
-                              disabled={upcomingPage >= totalPages - 1}
-                            >
-                              {t("liveClass.button.next")}
-                            </Button>
-                          </div>
-                        </>
-                      ) : (
-                        <div className="text-neutral-600 dark:text-neutral-300 p-4 sm:p-6 bg-gradient-to-br from-neutral-50 to-neutral-100 dark:from-neutral-900 dark:to-neutral-900/60 rounded-lg w-full border border-neutral-200 dark:border-neutral-800">
-                          <div className="text-center">
-                            <Clock
-                              size={48}
-                              className="mx-auto text-neutral-400 dark:text-neutral-500 mb-3"
-                            />
-                            <p className="font-medium">
-                              {startDateFilter || endDateFilter
-                                ? t("liveClass.section.noUpcomingMatchFilters", { sessions: sessionsTerm.toLowerCase() })
-                                : t("liveClass.section.noUpcomingScheduled", { sessions: sessionsTerm.toLowerCase() })}
-                            </p>
-                            <p className="text-sm text-neutral-500 dark:text-neutral-400 mt-1">
-                              {startDateFilter || endDateFilter
-                                ? t("liveClass.section.adjustFilters", { sessions: sessionsTerm.toLowerCase() })
-                                : t("liveClass.section.newSessionsWillAppear", { sessions: sessionsTerm.toLowerCase() })}
-                            </p>
-                          </div>
-                        </div>
-                      )}
-                    </>
-                  );
-                })()}
-              </div>
+              )}
 
               {/* Past Sessions Section — admin-governed; rendered only when the
                   institute has turned on "Show past sessions to learners". */}

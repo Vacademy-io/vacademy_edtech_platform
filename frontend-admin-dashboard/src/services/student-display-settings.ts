@@ -445,6 +445,8 @@ function mergeWithDefaults(
                 incoming?.notifications?.allowAppOverlays ?? d.notifications.allowAppOverlays,
         },
         liveClasses: {
+            showUpcomingList:
+                incoming?.liveClasses?.showUpcomingList ?? d.liveClasses.showUpcomingList,
             showPastSessions:
                 incoming?.liveClasses?.showPastSessions ?? d.liveClasses.showPastSessions,
             showRecordings:

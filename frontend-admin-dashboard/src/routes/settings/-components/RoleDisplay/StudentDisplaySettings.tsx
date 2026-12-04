@@ -1814,6 +1814,18 @@ export default function StudentDisplaySettings(): JSX.Element {
                 <div className="space-y-2 p-4 pt-0">
                     <div className="flex items-center gap-2">
                         <Switch
+                            checked={settings.liveClasses.showUpcomingList}
+                            onCheckedChange={(v) =>
+                                update('liveClasses', {
+                                    ...settings.liveClasses,
+                                    showUpcomingList: v,
+                                })
+                            }
+                        />
+                        <Label className="text-xs">{t('liveClasses.showUpcomingList')}</Label>
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <Switch
                             checked={settings.liveClasses.showPastSessions}
                             onCheckedChange={(v) =>
                                 update('liveClasses', {

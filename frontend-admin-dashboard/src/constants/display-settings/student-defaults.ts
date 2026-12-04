@@ -229,6 +229,7 @@ export const DEFAULT_STUDENT_DISPLAY_SETTINGS: StudentDisplaySettingsData = {
         allowAppOverlays: true,
     },
     liveClasses: {
+        showUpcomingList: true,
         showPastSessions: false,
         showRecordings: false,
         showAttendance: false,

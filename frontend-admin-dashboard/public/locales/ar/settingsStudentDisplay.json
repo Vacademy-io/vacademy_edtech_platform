@@ -199,6 +199,7 @@
     "liveClasses": {
         "cardTitle": "الحصص المباشرة",
         "cardDescription": "ما يمكن للمتعلمين رؤيته حول الجلسات المباشرة السابقة",
+        "showUpcomingList": "إظهار قائمة الحصص القادمة في عرض القائمة (يعرضها عرض التقويم دائمًا)",
         "showPastSessions": "إظهار الجلسات السابقة",
         "showRecordings": "إظهار التسجيلات",
         "showAttendance": "إظهار الحضور",
