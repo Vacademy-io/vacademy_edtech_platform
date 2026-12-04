@@ -207,7 +207,7 @@ export interface PerformanceRemarksSettings {
 }
 
 export const MAX_PERFORMANCE_REMARK_BANDS = 20;
-export const MAX_PERFORMANCE_REMARK_LENGTH = 30;
+export const MAX_PERFORMANCE_REMARK_LENGTH = 50;
 /** Ranges this close (60–79 and 80–100) touch: the gap between them takes the lower range's remark. */
 export const PERFORMANCE_REMARK_TOUCHING_GAP = 1;
 
