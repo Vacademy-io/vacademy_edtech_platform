@@ -950,6 +950,13 @@ class Settings:
     # is not yet known.
     echo_yes_guard_enabled: bool = field(
         default_factory=lambda: _env("ECHO_YES_GUARD_ENABLED", "true").lower() == "true")
+    # A bare "हाँ"/"जी" after our question with no voice behind it (no VAD
+    # onset, no voiced sound near the caller's own level) is asked for again
+    # instead of being taken as yes (bot.TranscriptCollector._yes_without_voice).
+    # Sarvam writes faint background, echo and line noise as "हाँ।"; call
+    # 5d87619d took such a "जी।" as consent. Needs CALLER_AUDIO_ENABLED.
+    faint_yes_guard_enabled: bool = field(
+        default_factory=lambda: _env("FAINT_YES_GUARD_ENABLED", "true").lower() == "true")
     # 3.5 s: past the p90 of a Smallest final that needed the finalize retry
     # (2.26 s on 2026-09-15), so a late transcript is not mistaken for a lost one.
     orphan_window_lo_secs: float = field(

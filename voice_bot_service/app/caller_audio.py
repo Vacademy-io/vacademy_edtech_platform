@@ -59,8 +59,11 @@ class CallerAudio:
         # Levels of the caller's clean loud frames over the last minute, for
         # "how loud this caller is" (see speech_level).
         self._speech: deque = deque(maxlen=3000)
-        # (t, dB, bot_speaking) for the last 15 s, for echo checks.
+        # (t, dB, bot_speaking, voiced) for the last 15 s, for echo checks and
+        # voice_evidence. `voiced` is only measured on frames well above the
+        # floor (a pitch check per quiet frame would be wasted work).
         self._ring: deque = deque(maxlen=750)
+        self._prev_x: Optional[np.ndarray] = None
         self._cur: Optional[dict] = None
         self.last_burst: Optional[Tuple[float, float, float]] = None
 
@@ -94,7 +97,13 @@ class CallerAudio:
 
     def _chunk(self, x: np.ndarray, sr: int, t: float, bot_speaking: bool):
         db = _db(float(np.sqrt(np.mean(x * x))) if len(x) else 0.0)
-        self._ring.append((t, db, bot_speaking))
+        prev, self._prev_x = self._prev_x, x
+        floor0 = self.noise_floor()
+        voiced = False
+        if prev is not None and db >= self.min_abs_db and (floor0 is None or db >= floor0 + 12.0):
+            w = np.concatenate([prev, x])            # 40 ms: two pitch periods at 50 Hz
+            voiced = yin_f0(w - float(np.mean(w)), sr) is not None
+        self._ring.append((t, db, bot_speaking, voiced))
         clean = (not bot_speaking) and (t - self.bot_stopped_t >= self.echo_tail_secs)
         if not clean:
             self._cur = None
@@ -105,7 +114,7 @@ class CallerAudio:
             return None
         loud = db >= floor + self.above_floor_db and db >= self.min_abs_db
         if loud:
-            self._speech.append(db)
+            self._speech.append((t, db))
             if self._cur is None:
                 self._cur = {"start": t - FRAME_SECS, "end": t, "peak": db, "quiet": 0, "x": [x]}
             else:
@@ -150,22 +159,56 @@ class CallerAudio:
             return None
         return float(np.percentile(np.asarray(self._floor_hist), 20))
 
-    def speech_level(self) -> Optional[float]:
+    def speech_level(self, before: Optional[float] = None) -> Optional[float]:
         """How loud this caller's own speech is: the median of their 10 loudest
         clean frames (their loudest 0.2 s), once 0.2 s of loud audio has been
         heard. NOT a percentile of every loud frame: on a line whose floor is
         digital silence, background and echo also clear the "loud" bar and
         outnumber the words — on d4c02b5b they dragged a p90 down to 48 dB
         while the caller's own "Hello" peaked at 72. A burst of background
-        cannot move the top ten; one spike cannot either."""
-        if len(self._speech) < 10:
+        cannot move the top ten; one spike cannot either.
+
+        before: only frames heard before this time — so the sound being
+        judged cannot vouch for itself."""
+        vals = [db for (t, db) in self._speech if before is None or t < before]
+        if len(vals) < 10:
             return None
-        top = np.sort(np.asarray(self._speech))[-10:]
+        top = np.sort(np.asarray(vals))[-10:]
         return float(np.median(top))
 
-    def peak_between(self, t0: float, t1: float) -> Optional[float]:
-        vals = [db for (t, db, _b) in self._ring if t0 <= t <= t1]
+    def peak_between(self, t0: float, t1: float, voiced_only: bool = False) -> Optional[float]:
+        vals = [db for (t, db, _b, v) in self._ring if t0 <= t <= t1 and (v or not voiced_only)]
         return max(vals) if vals else None
+
+    def voice_evidence(self, t0: float, t1: float, margin_db: float = 12.0,
+                       first_voice_min_db: float = 62.0) -> str:
+        """Did the caller's line carry THEIR voice between t0 and t1?
+
+        "loud":  a voiced sound within `margin_db` of this caller's own speech
+                 level — them, talking into the phone.
+        "faint": no voiced sound that loud — background talk, a TV, our own
+                 echo, a click or line noise (loud but pitchless is faint).
+
+        Kashi calls, 2026-12-04: 40 bare "हाँ"/"जी" finals with no VAD onset
+        behind them, checked on the recordings. 26 were not the caller: 17
+        faint (13-18 dB under their own speech), 9 unvoiced noise. Every real
+        one peaked within 10 dB of the caller's speech.
+
+        The level is taken from BEFORE t0, so the sound being judged cannot set
+        the bar it is measured against (call 5d87619d: the faint "जी" was the
+        first sound on the line). Before this caller has said anything loud
+        there is no level yet; then a voiced peak under `first_voice_min_db`
+        is faint. On 80 such finals, the first-sound phantoms peaked at 45-60
+        dB and the real first answers at 57-75 dB (all but two at 63+). The bar
+        sits above every phantom: a real answer judged faint is asked for
+        again, never dropped (the caller of this decides) — cheaper than a yes
+        the caller never gave."""
+        peak = self.peak_between(t0, t1, voiced_only=True)
+        if peak is None:
+            return "faint"
+        level = self.speech_level(before=t0)
+        bar = first_voice_min_db if level is None else level - margin_db
+        return "faint" if peak < bar else "loud"
 
     def echo_suspect(self, onset_t: float, span_secs: float = 0.6) -> bool:
         """Was the voice that began at `onset_t` the bot's own coming back?
@@ -181,7 +224,7 @@ class CallerAudio:
         if level is None:
             return False
         lo, hi = onset_t - 0.05, onset_t + 0.3
-        over_bot = any(b for (t, _db, b) in self._ring if lo <= t <= hi)
+        over_bot = any(b for (t, _db, b, _v) in self._ring if lo <= t <= hi)
         after_stop = 0.0 <= onset_t - self.bot_stopped_t <= self.echo_onset_slack_secs
         if not (over_bot or after_stop):
             return False

@@ -1,0 +1,269 @@
+"""A "हाँ" no voice stood behind is asked for again, not taken as consent.
+
+Call 5d87619d (Kashi Institute, 2026-12-04): after "…admission लेना चाहते हैं?"
+a sound 15 dB under the caller's own voice, with no VAD onset, came back from
+Sarvam as "जी।" — and "बहुत अच्छा" took it as yes. 6 h of Kashi calls: 159 of
+549 bare yes finals had no VAD behind them; on the recordings about two in
+three of those were not the caller (faint background, unvoiced noise).
+
+And over a reply, only a bare yes is declared THE answer: "नमस्कार।" or "हम्म।"
+absorbed over the question no longer reach the model as "that is their
+ANSWER… do not ask the question again".
+"""
+import asyncio
+import time
+
+import numpy as np
+import pytest
+from pipecat.frames.frames import (LLMMessagesAppendFrame, TranscriptionFrame,
+                                   VADUserStartedSpeakingFrame, VADUserStoppedSpeakingFrame)
+
+import app.bot as b
+from app.caller_audio import CallerAudio
+
+D = b.FrameDirection.DOWNSTREAM
+UP = b.FrameDirection.UPSTREAM
+QUESTION = "क्या आप Bihar Student Credit Card Scheme से college में admission लेना चाहते हैं?"
+
+SR = 8000
+HOP = 160
+
+
+# ── voice_evidence (pure) ──────────────────────────────────────────────────
+
+def _voice(secs, amp, f0=140.0):
+    t = np.arange(int(secs * SR)) / SR
+    x = sum(np.sin(2 * np.pi * f0 * k * t) / k for k in range(1, 6))
+    return (amp * x / np.max(np.abs(x))).astype(np.float32)
+
+
+def _noise(secs, amp=20.0, seed=0):
+    return np.random.default_rng(seed).normal(0, amp, int(secs * SR)).astype(np.float32)
+
+
+class Leg:
+    def __init__(self):
+        self.a, self.t = CallerAudio(), 1000.0
+
+    def feed(self, x, bot=False):
+        for i in range(0, len(x) - HOP + 1, HOP):
+            self.t += HOP / SR
+            self.a.add(np.clip(x[i:i + HOP], -32768, 32767).astype(np.int16).tobytes(),
+                       SR, self.t, bot)
+        return self.t
+
+    def quiet(self, secs, bot=False):
+        return self.feed(_noise(secs, seed=int(self.t * 10) % 997), bot)
+
+
+def _caller_spoke(leg):
+    leg.quiet(0.6)
+    leg.feed(_voice(0.8, 3000) + _noise(0.8))        # their own speech, ~70 dB
+    leg.quiet(0.8)
+    leg.quiet(3.0, bot=True)                          # our question
+    leg.quiet(1.0)
+
+
+def test_faint_voice_after_the_caller_spoke_is_faint():
+    """5d87619d shape: a voice ~15+ dB under the caller's own."""
+    leg = Leg()
+    _caller_spoke(leg)
+    t0 = leg.t
+    leg.feed(_voice(0.3, 400) + _noise(0.3))
+    t1 = leg.quiet(0.2)
+    assert leg.a.voice_evidence(t0, t1) == "faint"
+
+
+def test_their_own_voice_is_loud():
+    leg = Leg()
+    _caller_spoke(leg)
+    t0 = leg.t
+    leg.feed(_voice(0.25, 3000) + _noise(0.25))
+    t1 = leg.quiet(0.2)
+    assert leg.a.voice_evidence(t0, t1) == "loud"
+
+
+def test_loud_but_pitchless_noise_is_faint():
+    leg = Leg()
+    _caller_spoke(leg)
+    t0 = leg.t
+    leg.feed(_noise(0.3, amp=3000, seed=5))
+    t1 = leg.quiet(0.2)
+    assert leg.a.voice_evidence(t0, t1) == "faint"
+
+
+def test_silence_is_faint():
+    leg = Leg()
+    _caller_spoke(leg)
+    t0 = leg.t
+    t1 = leg.quiet(1.0)
+    assert leg.a.voice_evidence(t0, t1) == "faint"
+
+
+def test_first_sound_cannot_vouch_for_itself():
+    """Nothing heard from the caller yet: a quiet first voice is faint, a
+    normal one is loud — the sound being judged never sets its own bar."""
+    leg = Leg()
+    leg.quiet(1.0)
+    leg.quiet(3.0, bot=True)
+    leg.quiet(1.0)
+    t0 = leg.t
+    leg.feed(_voice(0.3, 500) + _noise(0.3))          # ~53 dB
+    t1 = leg.quiet(0.2)
+    assert leg.a.voice_evidence(t0, t1) == "faint"
+
+    leg2 = Leg()
+    leg2.quiet(1.0)
+    leg2.quiet(3.0, bot=True)
+    leg2.quiet(1.0)
+    t0 = leg2.t
+    leg2.feed(_voice(0.3, 3000) + _noise(0.3))        # ~70 dB
+    t1 = leg2.quiet(0.2)
+    assert leg2.a.voice_evidence(t0, t1) == "loud"
+
+
+# ── the turn-gate ──────────────────────────────────────────────────────────
+
+class _Outcome:
+    def __init__(self):
+        self.corr = "test"
+        self.transcript = []
+        self.transfer_requested = False
+        self.end_requested = False
+        self.transfer_registered = False
+        self.context = {}
+
+
+async def _noop_super(self, frame, direction):
+    return None
+
+
+@pytest.fixture(autouse=True)
+def _bare_processor(monkeypatch):
+    monkeypatch.setattr(b.FrameProcessor, "process_frame", _noop_super)
+
+
+def _gate(evidence="faint", handled=True, speaking=False, last=QUESTION):
+    frames, asked = [], []
+
+    async def on_unclear_yes(text):
+        asked.append(text)
+        return handled
+
+    tc = b.TranscriptCollector(
+        _Outcome(), lambda user=True: None,
+        is_bot_speaking=lambda: speaking,
+        fillers_armed=lambda: False, bot_stopped_t=lambda: 0.0,
+        bot_started_t=lambda: time.time() - 4.0,
+        gate_enabled=lambda: True, filler_phrases=[], in_machine_window=lambda: False,
+        reply_in_flight=lambda: False, bot_spoke_once=lambda: True,
+        ack_answer_window_secs=3.0,
+        voice_evidence=lambda t0, t1: evidence, on_unclear_yes=on_unclear_yes)
+
+    async def _push(frame, direction=None):
+        frames.append(frame)
+
+    tc.push_frame = _push
+    tc.create_task = lambda coro: asyncio.get_event_loop().create_task(coro)
+    tc._outcome.transcript.append({"role": "assistant", "text": last})
+    return tc, frames, asked
+
+
+async def _final(tc, text):
+    await tc.process_frame(TranscriptionFrame(text=text, user_id="u", timestamp="t"), D)
+
+
+def _forwarded(frames, text):
+    return any(isinstance(f, TranscriptionFrame) and f.text == text for f in frames)
+
+
+async def test_yes_with_no_voice_behind_it_is_asked_again():
+    """5d87619d: no VAD onset, nothing near the caller's level -> re-ask."""
+    tc, frames, asked = _gate()
+    await _final(tc, "जी।")
+    assert asked == ["जी।"]
+    assert not _forwarded(frames, "जी।"), "a faint 'जी' reached the model as yes"
+    assert {"role": "user", "text": "जी।"} not in tc._outcome.transcript
+
+
+async def test_yes_the_vad_heard_goes_through():
+    tc, frames, asked = _gate()
+    await tc.process_frame(VADUserStartedSpeakingFrame(), UP)
+    await asyncio.sleep(0.05)
+    await tc.process_frame(VADUserStoppedSpeakingFrame(), UP)
+    await _final(tc, "हाँ।")
+    assert asked == []
+    assert _forwarded(frames, "हाँ।")
+
+
+async def test_yes_in_their_own_voice_goes_through():
+    """A short real "हाँ" the VAD missed (cc6ab572) is still an answer."""
+    tc, frames, asked = _gate(evidence="loud")
+    await _final(tc, "हाँ।")
+    assert asked == []
+    assert _forwarded(frames, "हाँ।")
+
+
+async def test_when_the_reask_budget_is_spent_the_yes_goes_through():
+    """Never lose a real answer to the guard: no re-ask left -> as before."""
+    tc, frames, asked = _gate(handled=False)
+    await _final(tc, "हाँ।")
+    assert asked == ["हाँ।"]
+    assert _forwarded(frames, "हाँ।")
+
+
+async def test_not_after_a_question():
+    tc, frames, asked = _gate(last="ठीक है, मैं आपको details भेज देती हूँ।")
+    await _final(tc, "जी।")
+    assert asked == []
+    assert _forwarded(frames, "जी।")
+
+
+async def test_words_beyond_a_bare_yes_go_through():
+    tc, frames, asked = _gate()
+    await _final(tc, "हाँ BCA")
+    assert asked == []
+    assert _forwarded(frames, "हाँ BCA")
+
+
+async def test_guard_off_without_caller_audio():
+    tc, frames, asked = _gate()
+    tc._voice_evidence = None
+    await _final(tc, "जी।")
+    assert asked == []
+    assert _forwarded(frames, "जी।")
+
+
+# ── over a reply: only a bare yes is THE answer ────────────────────────────
+
+def _cues(frames):
+    return [m["content"] for f in frames if isinstance(f, LLMMessagesAppendFrame)
+            for m in f.messages if m["content"].startswith("[While you were asking")]
+
+
+async def _ack_over_question(tc, text):
+    now = time.time()
+    tc._acked_mid_reply = (text, now - 0.5)
+    await tc._answer_ack_after_reply(text, now - 0.5, now, now - 3.0)
+
+
+async def test_a_greeting_over_the_question_is_not_declared_the_answer():
+    tc, frames, asked = _gate(evidence="loud")
+    await _ack_over_question(tc, "नमस्कार।")
+    cues = _cues(frames)
+    assert len(cues) == 1
+    assert "ANSWER" not in cues[0] and "ask the question again" in cues[0]
+
+
+async def test_a_bare_yes_over_the_question_is_still_the_answer():
+    tc, frames, asked = _gate(evidence="loud")
+    await _ack_over_question(tc, "हाँ जी।")
+    cues = _cues(frames)
+    assert len(cues) == 1 and "that is their ANSWER" in cues[0]
+
+
+async def test_a_faint_yes_over_the_question_is_asked_again():
+    tc, frames, asked = _gate(evidence="faint")
+    await _ack_over_question(tc, "हाँ।")
+    assert asked == ["हाँ।"]
+    assert _cues(frames) == []

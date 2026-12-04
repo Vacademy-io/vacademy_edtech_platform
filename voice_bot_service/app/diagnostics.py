@@ -307,6 +307,8 @@ class CallDiagnostics:
     bare_yes_releases: int = 0
     # A bare "हाँ" that was the bot's own voice coming back on the line, dropped.
     echo_yes_dropped: int = 0
+    # A bare yes with no voice behind it, asked for again (bot._on_unclear_yes).
+    faint_yes_reasks: int = 0
     # Voice-mode barge-in: acknowledgements the bot talked straight through, and
     # stops made because the caller kept talking past barge_in_voice_secs.
     acks_talked_through: int = 0
@@ -1132,6 +1134,7 @@ def to_payload(d: CallDiagnostics) -> Dict[str, Any]:
                 "shortAnswerNoiseReleases": d.short_answer_noise_releases,
                 "bareYesReleases": d.bare_yes_releases,
                 "echoYesDropped": d.echo_yes_dropped,
+                "faintYesReasks": d.faint_yes_reasks,
                 "acksTalkedThrough": d.acks_talked_through,
                 "acksBeforeTheQuestion": d.acks_before_the_question,
                 "placeholdersFilled": d.placeholders_filled,
