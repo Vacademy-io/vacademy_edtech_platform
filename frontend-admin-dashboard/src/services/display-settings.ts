@@ -989,6 +989,14 @@ export function mergeDisplayWithDefaults(
             incoming?.liveClassActions?.allowDeletePastSessions ??
             defaults.liveClassActions?.allowDeletePastSessions ??
             false,
+        allowEditSessions:
+            incoming?.liveClassActions?.allowEditSessions ??
+            defaults.liveClassActions?.allowEditSessions ??
+            true,
+        allowDeleteSessions:
+            incoming?.liveClassActions?.allowDeleteSessions ??
+            defaults.liveClassActions?.allowDeleteSessions ??
+            true,
     };
 
     // Lead page actions. Add New Lead is off for every role unless the saved blob

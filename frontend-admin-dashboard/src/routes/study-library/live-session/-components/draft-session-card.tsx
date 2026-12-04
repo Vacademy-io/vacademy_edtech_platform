@@ -54,9 +54,17 @@ interface DraftSessionCardProps {
     session: DraftSession;
     /** Resolved once per page by the list, so avatars cost one lookup, not one per card. */
     avatarUrlByFileId?: Record<string, string>;
+    /** Display Settings → Live Class Actions; resolved once by the list for the viewer's role. */
+    canEdit: boolean;
+    canDelete: boolean;
 }
 
-export default function DraftSessionCard({ session, avatarUrlByFileId }: DraftSessionCardProps) {
+export default function DraftSessionCard({
+    session,
+    avatarUrlByFileId,
+    canEdit,
+    canDelete,
+}: DraftSessionCardProps) {
     const { t } = useTranslation('studyLibraryLiveSessionDraftSessionCard');
     const { t: tCard } = useTranslation('studyLibraryLiveSessionCard');
     // Local state for fetched session details
@@ -163,21 +171,27 @@ export default function DraftSessionCard({ session, avatarUrlByFileId }: DraftSe
                                 <ArrowSquareOut size={16} />
                                 {t('viewDetails')}
                             </DropdownMenuItem>
-                            <DropdownMenuItem
-                                className="cursor-pointer gap-2"
-                                onClick={handleEditSession}
-                            >
-                                <PencilSimple size={16} />
-                                {t('editLiveSession')}
-                            </DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem
-                                className="cursor-pointer gap-2 text-danger-600 focus:text-danger-600"
-                                onClick={handleDelete}
-                            >
-                                <Trash size={16} />
-                                {t('deleteLiveSession')}
-                            </DropdownMenuItem>
+                            {canEdit && (
+                                <DropdownMenuItem
+                                    className="cursor-pointer gap-2"
+                                    onClick={handleEditSession}
+                                >
+                                    <PencilSimple size={16} />
+                                    {t('editLiveSession')}
+                                </DropdownMenuItem>
+                            )}
+                            {canDelete && (
+                                <>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem
+                                        className="cursor-pointer gap-2 text-danger-600 focus:text-danger-600"
+                                        onClick={handleDelete}
+                                    >
+                                        <Trash size={16} />
+                                        {t('deleteLiveSession')}
+                                    </DropdownMenuItem>
+                                </>
+                            )}
                         </DropdownMenuContent>
                     </DropdownMenu>
                 }
@@ -236,16 +250,18 @@ export default function DraftSessionCard({ session, avatarUrlByFileId }: DraftSe
                     className="flex shrink-0 items-center gap-2"
                     onClick={(e) => e.stopPropagation()}
                 >
-                    <MyButton
-                        type="button"
-                        scale="medium"
-                        buttonType="primary"
-                        className="w-full sm:w-auto sm:!min-w-0 sm:px-5"
-                        onClick={handleEditSession}
-                    >
-                        <PencilSimple size={16} className="mr-2" />
-                        {t('editLiveSession')}
-                    </MyButton>
+                    {canEdit && (
+                        <MyButton
+                            type="button"
+                            scale="medium"
+                            buttonType="primary"
+                            className="w-full sm:w-auto sm:!min-w-0 sm:px-5"
+                            onClick={handleEditSession}
+                        >
+                            <PencilSimple size={16} className="mr-2" />
+                            {t('editLiveSession')}
+                        </MyButton>
+                    )}
                 </div>
             </SessionCardFooter>
             <DeleteSessionDialog
