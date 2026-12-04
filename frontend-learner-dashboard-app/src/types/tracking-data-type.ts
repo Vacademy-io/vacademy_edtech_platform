@@ -29,6 +29,8 @@ export interface TrackingDataType {
     }[]
     | null,
   new_activity: boolean,
+  // Full length of the video; only sent for video activity.
+  video_duration_in_millis?: number,
   // Optional: when absent the backend keeps the activity's previous score
   // instead of overwriting it with fabricated values.
   concentration_score?: {

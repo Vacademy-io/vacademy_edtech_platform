@@ -40,6 +40,8 @@ export const ActivitySchema = z.object({
     current_start_time_in_epoch: z.number(),
     // Reported by players that know the segment in progress; null when paused.
     open_segment: TimestampSchema.nullable().optional(),
+    // Full length of the video, when the player knows it.
+    video_duration_ms: z.number().optional(),
     concentration_score: VideoConcentrationSchema.optional(),
     new_activity: z.boolean()
 });

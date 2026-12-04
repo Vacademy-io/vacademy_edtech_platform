@@ -19,6 +19,7 @@ import { getEpochTimeInMillis } from "./utils";
 import { convertTimeToSeconds } from "@/utils/study-library/tracking/convertTimeToSeconds";
 import { formatVideoTime } from "@/utils/study-library/tracking/formatVideoTime";
 import { calculateNetDuration } from "@/utils/study-library/tracking/calculateNetDuration";
+import { toReportableDurationMs } from "@/utils/study-library/tracking/toReportableDurationMs";
 import { useVideoSync } from "@/hooks/study-library/useVideoSync";
 import { getYouTubeBridgeHost, getYouTubeEmbedOrigin } from "@/utils/youtube-embed";
 import { useSlideContentProtection } from "@/hooks/useSlideContentProtection";
@@ -203,6 +204,8 @@ export const YouTubePlayerComp: React.FC<YouTubePlayerProps> = ({
   const [player, setPlayer] = useState<YouTubePlayer | null>(null);
   const [playerReady, setPlayerReady] = useState(false);
   const [duration, setDuration] = useState(0);
+  // A broadcast still on air reports only the time elapsed so far as its length.
+  const [isOnAir, setIsOnAir] = useState(false);
 
   const [currentTime, setCurrentTime] = useState(0);
   const [minutesInput, setMinutesInput] = useState("");
@@ -1022,6 +1025,12 @@ export const YouTubePlayerComp: React.FC<YouTubePlayerProps> = ({
     const getDuration = async () => {
       try {
         const dur = await safeGetNumber(player.getDuration());
+        const videoData = await Promise.resolve(
+          (player as { getVideoData?: () => unknown }).getVideoData?.(),
+        );
+        // Set before the length, so the length of a broadcast is never reported.
+        setIsOnAir(!!(videoData as { isLive?: boolean } | undefined)?.isLive);
+        if (!(dur > 0)) return;
         setDuration(dur);
         // Set the YouTube video length in the store
         setCurrentYoutubeVideoLength(dur);
@@ -1031,7 +1040,9 @@ export const YouTubePlayerComp: React.FC<YouTubePlayerProps> = ({
     };
 
     getDuration();
-  }, [player, setCurrentYoutubeVideoLength]);
+    // Read again on play and pause: the length can still be 0 when the player
+    // first becomes ready.
+  }, [player, isPlayed, setCurrentYoutubeVideoLength]);
 
   // Update current time periodically
   useEffect(() => {
@@ -1067,6 +1078,8 @@ export const YouTubePlayerComp: React.FC<YouTubePlayerProps> = ({
       start_time: videoStartTime.current,
       end_time: endTime,
       duration: elapsedTime.toString(),
+      video_duration_ms:
+        isLiveStream || isOnAir ? undefined : toReportableDurationMs(duration),
       timestamps: currentTimestamps.current,
       percentage_watched: calculatePercentageWatched(duration),
       sync_status: "STALE" as const,
@@ -1101,6 +1114,8 @@ export const YouTubePlayerComp: React.FC<YouTubePlayerProps> = ({
     activeItem?.id,
     calculatePercentageWatched,
     enableConcentrationScore,
+    isLiveStream,
+    isOnAir,
   ]);
 
   // Prevent right-click on the video
