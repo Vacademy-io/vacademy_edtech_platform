@@ -47,6 +47,8 @@ public class LearnerTrackingAsyncService {
         @Autowired
         private VideoSlideRepository videoSlideRepository;
         @Autowired
+        private MissingVideoLengthService missingVideoLengthService;
+        @Autowired
         private vacademy.io.admin_core_service.features.slide.repository.HtmlVideoSlideRepository htmlVideoSlideRepository;
         @Autowired
         private LLMActivityAnalyticsService llmActivityAnalyticsService;
@@ -332,6 +334,12 @@ public class LearnerTrackingAsyncService {
 
                 // STEP 4: Fetch published video length
                 Long publishedVideoLengthMillis = videoSlideRepository.getPublishedVideoLength(slideId);
+                // A stored 0 means the slide was saved without a length. (No stored
+                // length at all reads as 1 and is left as it is.)
+                if (publishedVideoLengthMillis != null && publishedVideoLengthMillis == 0) {
+                        publishedVideoLengthMillis = missingVideoLengthService.fill(slideId, activityLogDTO)
+                                        .orElse(0L);
+                }
 
                 Double percentageWatched = null;
                 if (publishedVideoLengthMillis != null && publishedVideoLengthMillis > 0) {
