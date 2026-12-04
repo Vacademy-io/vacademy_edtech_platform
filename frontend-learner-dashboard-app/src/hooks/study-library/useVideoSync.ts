@@ -179,6 +179,7 @@ export const useVideoSync = () => {
             })),
             documents: null,
             new_activity: activity.new_activity,
+            video_duration_in_millis: activity.video_duration_ms,
             concentration_score: concentrationPayload(activity),
           };
 
@@ -344,6 +345,7 @@ export const useVideoSync = () => {
           })),
           documents: null,
           new_activity: activity.new_activity,
+          video_duration_in_millis: activity.video_duration_ms,
           concentration_score: concentrationPayload(activity),
         };
 

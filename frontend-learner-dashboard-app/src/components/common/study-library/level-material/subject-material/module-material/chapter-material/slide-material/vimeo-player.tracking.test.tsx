@@ -17,7 +17,7 @@ const mocks = vi.hoisted(() => {
   type Segment = { start: number; end: number };
   const storage = new Map<string, string>();
   const server = new Map<string, Segment>();
-  const api = { delayMs: 0, posts: 0 };
+  const api = { delayMs: 0, posts: 0, videoLengths: [] as Array<number | undefined> };
 
   type Handler = (data: { seconds: number; duration: number }) => void;
   class FakeVimeo {
@@ -92,10 +92,12 @@ vi.mock("@/services/study-library/tracking-api/add-video-activity", () => ({
       requestPayload,
     }: {
       requestPayload: {
+        video_duration_in_millis?: number;
         videos: Array<{ id: string; start_time_in_millis: number; end_time_in_millis: number }>;
       };
     }) => {
       mocks.api.posts += 1;
+      mocks.api.videoLengths.push(requestPayload.video_duration_in_millis);
       const videos = requestPayload.videos.map((v) => ({ ...v }));
       if (mocks.api.delayMs) await new Promise((r) => setTimeout(r, mocks.api.delayMs));
       for (const v of videos) {
@@ -190,6 +192,7 @@ beforeEach(async () => {
   mocks.server.clear();
   mocks.api.delayMs = 0;
   mocks.api.posts = 0;
+  mocks.api.videoLengths = [];
   mocks.FakeVimeo.duration = 200;
   mocks.storage.set("StudentDetails", JSON.stringify({ user_id: "u" }));
   useTrackingStore.setState({ trackingData: { data: [] } });
@@ -300,6 +303,16 @@ describe("Vimeo watch tracking", () => {
       expect(s.end).toBeLessThanOrEqual(200_000);
     }
     expect(serverWatchedSeconds()).toBeLessThanOrEqual(131);
+  });
+
+  // The server uses it for slides that were saved without a length.
+  it("sends the length of the video with the watch data", async () => {
+    await emit("play");
+    await watch(30);
+    await emit("pause");
+    await tick(2000);
+    expect(mocks.api.videoLengths.length).toBeGreaterThan(0);
+    expect(mocks.api.videoLengths.at(-1)).toBe(200_000);
   });
 
   it("does not count a part that was skipped over", async () => {

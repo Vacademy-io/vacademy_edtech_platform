@@ -52,6 +52,7 @@ import { type DisplaySettingsData } from '@/types/display-settings';
 import { getDisplaySettings, getDisplaySettingsFromCache } from '@/services/display-settings';
 import { getTerminologyPlural } from '@/components/common/layout-container/sidebar/utils';
 import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { videoFileDurationOrZero, youTubeDurationOrZero } from '@/lib/video-duration';
 
 pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.min.js`;
 
@@ -647,6 +648,7 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
                         true
                     );
                     const id = crypto.randomUUID();
+                    const durationMillis = await videoFileDurationOrZero(item.file);
                     const resp: string = await addUpdateVideoSlide({
                         id,
                         title: item.title,
@@ -658,9 +660,9 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
                             description: '',
                             url: String(fileId || ''),
                             title: item.title,
-                            video_length_in_millis: 0,
+                            video_length_in_millis: durationMillis,
                             published_url: String(fileId || ''),
-                            published_video_length_in_millis: 0,
+                            published_video_length_in_millis: durationMillis,
                             source_type: 'FILE_ID',
                         },
                         status,
@@ -673,6 +675,7 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
                     );
                 } else if (item.kind === 'YOUTUBE' && item.url) {
                     const id = crypto.randomUUID();
+                    const durationMillis = await youTubeDurationOrZero(item.url);
                     const resp: string = await addUpdateVideoSlide({
                         id,
                         title: item.title,
@@ -684,9 +687,9 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
                             description: '',
                             url: String(item.url || ''),
                             title: item.title,
-                            video_length_in_millis: 0,
+                            video_length_in_millis: durationMillis,
                             published_url: String(item.url || ''),
-                            published_video_length_in_millis: 0,
+                            published_video_length_in_millis: durationMillis,
                             source_type: 'VIDEO',
                         },
                         status,

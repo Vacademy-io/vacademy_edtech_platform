@@ -22,6 +22,9 @@ public class ActivityLogDTO {
     private Long endTimeInMillis;
     private Double percentageWatched;
     private List<VideoActivityLogDTO> videos;
+    // Length of the video as the player sees it. Used only to fill in a video
+    // slide that was saved with length 0; older apps do not send it.
+    private Long videoDurationInMillis;
     private List<AudioActivityLogDTO> audios;
     private List<DocumentActivityLogDTO> documents;
     private List<QuestionSlideActivityLogDTO> questionSlides;
