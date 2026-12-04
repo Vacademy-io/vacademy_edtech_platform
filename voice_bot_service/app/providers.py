@@ -2075,6 +2075,23 @@ def normalize_for_speech(text: str, term_map=None) -> str:
     return text
 
 
+# An outcome tag the model wrote into its reply — "Callback_Booked",
+# "Not_Interested", "Outcome: Bio_Data_Committed" — must never be read aloud.
+# Global Pest Control 12-04 (call 06c1f8be): "…callback करेगी। Callback_Booked"
+# was spoken as "कॉल बैक अंडरस्कोर बुक्ड". Capitalised words joined by
+# underscores never occur in speech, so this cannot eat a real word.
+_OUTCOME_LABEL = re.compile(
+    r"(?:\b(?:Outcome|Disposition|Status)\s*[:：]\s*)?\b[A-Z][a-z]+(?:_[A-Za-z]+)+\b[.।!]?")
+
+
+def strip_outcome_labels(text: str) -> str:
+    """The text without outcome tags. PURE; unchanged when there is none."""
+    if not text or "_" not in text:
+        return text
+    out = _OUTCOME_LABEL.sub("", text)
+    return re.sub(r"[ \t]{2,}", " ", out).strip() if out != text else text
+
+
 def _apply_speech_term_map(svc):
     """Wrap run_tts so the map applies however the engine synthesises.
 
@@ -2084,19 +2101,37 @@ def _apply_speech_term_map(svc):
     it), so a multi-word key still matches — which it would not if this hooked the
     token stream further upstream.
 
-    Inert when the map is empty, which is the default, so no existing agent is
-    touched. Never raises: a wrapper failure must not cost the call its voice.
+    Also strips outcome tags (strip_outcome_labels) for every engine: a sentence
+    that is ONLY a tag is skipped before synthesis starts (no audio context is
+    opened, as the letterless guard does), and a tag inside a sentence is cut.
+    Never raises: a wrapper failure must not cost the call its voice.
     """
     try:
-        if not get_settings().speech_term_map:
-            return svc
+        term_map = bool(get_settings().speech_term_map)
         original = svc.run_tts
 
         async def run_tts(text, *args, **kwargs):
-            async for frame in original(normalize_for_speech(text), *args, **kwargs):
+            t = normalize_for_speech(text) if term_map else text
+            cleaned = strip_outcome_labels(t)
+            if cleaned != t:
+                logger.info("tts: outcome tag removed from speech %r", (t or "")[:60])
+                t = cleaned if any(ch.isalnum() for ch in cleaned) else t
+            async for frame in original(t, *args, **kwargs):
                 yield frame
 
         svc.run_tts = run_tts
+
+        push = getattr(svc, "_push_tts_frames", None)
+        if push is not None:
+            async def _push_tts_frames(src_frame, *args, **kwargs):
+                text = getattr(src_frame, "text", "") or ""
+                if ("_" in text and not any(ch.isalnum() for ch in strip_outcome_labels(text))):
+                    logger.info("tts: sentence %r is only an outcome tag — not spoken",
+                                text.strip()[:40])
+                    return None
+                return await push(src_frame, *args, **kwargs)
+
+            svc._push_tts_frames = _push_tts_frames
     except Exception:
         pass
     return svc
