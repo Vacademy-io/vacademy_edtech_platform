@@ -65,8 +65,22 @@ public class ProductPlanAccessService {
         } catch (Exception e) {
             log.debug("[product-plan] offer unavailable for {}: {}", product, e.getMessage());
         }
-        return decide(product, institute.get(), livePlan(instituteId).orElse(null), plans, months,
+        ProductPlanAccessDTO out = decide(product, institute.get(), livePlan(instituteId).orElse(null), plans, months,
                 settings.get().getExtraCreditPriceInr(), Instant.now());
+        Integer fee = settings.get().getSetupFeeInr();
+        if (fee != null && fee > 0) {
+            out.setSetupFeeInr(fee);
+            out.setSetupFeeDue(setupFees != null && setupFees.dueMinor(instituteId) > 0);
+        }
+        return out;
+    }
+
+    private vacademy.io.admin_core_service.features.platform_billing.coupon.ProductSetupFeeService setupFees;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
+    void setSetupFees(vacademy.io.admin_core_service.features.platform_billing.coupon.ProductSetupFeeService setupFees) {
+        this.setupFees = setupFees;
     }
 
     /** The seat limit alone; null when this workspace is not limited here. */

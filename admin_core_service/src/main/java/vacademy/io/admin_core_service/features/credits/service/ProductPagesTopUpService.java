@@ -15,6 +15,8 @@ import vacademy.io.common.exceptions.VacademyException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.HashMap;
+import java.util.List;
+import vacademy.io.admin_core_service.features.platform_billing.coupon.OrderPricing;
 import java.util.Map;
 
 /**
@@ -43,6 +45,8 @@ public class ProductPagesTopUpService {
 
     private final ProductPlanAccessService planAccessService;
     private final CreditPackService creditPackService;
+    private final vacademy.io.admin_core_service.features.platform_billing.coupon.PlatformCouponService coupons;
+    private final vacademy.io.admin_core_service.features.platform_billing.coupon.ProductSetupFeeService setupFees;
 
     record Price(String basis, BigDecimal perPage, ProductPlanAccessDTO access) {
     }
@@ -77,11 +81,42 @@ public class ProductPagesTopUpService {
                 .maxPages(MAX_PAGES)
                 .topUpMarkupPercent(PagesOfferDTO.BASIS_PLAN_TOP_UP.equals(price.basis()) ? TOP_UP_MARKUP_PERCENT : null)
                 .taxRateBps(taxBps)
+                .setupFeeDueInr((int) (setupFees.dueMinor(instituteId) / 100))
                 .build();
     }
 
-    public CreditPackPurchaseResponseDTO purchase(String instituteId, Integer pages, UserDTO buyer,
-            String returnUrl, String buyerGstin, String buyerStateCode) {
+    /** What a purchase of this many pages costs, line by line, with a coupon (optional). */
+    public Map<String, Object> quote(String instituteId, Integer pages, String couponCode) {
+        Order order = order(instituteId, pages, couponCode);
+        List<Map<String, Object>> lines = new java.util.ArrayList<>();
+        long base = 0, tax = 0;
+        for (OrderPricing.PricedLine l : order.priced().lines()) {
+            if (l.baseMinor() <= 0 && l.kind() == OrderPricing.Kind.SETUP) {
+                lines.add(line(l, 0));
+                continue;
+            }
+            TaxBreakup t = creditPackService.previewTax(instituteId, l.baseMinor());
+            lines.add(line(l, t.getTaxAmountMinor()));
+            base += l.baseMinor();
+            tax += t.getTaxAmountMinor();
+        }
+        Map<String, Object> out = new java.util.LinkedHashMap<>();
+        out.put("pages", order.pages());
+        out.put("price_per_page", order.price().perPage());
+        out.put("basis", order.price().basis());
+        out.put("lines", lines);
+        out.put("coupon", couponOut(order.priced(), couponCode));
+        out.put("base_inr", rupees(base));
+        out.put("tax_inr", rupees(tax));
+        out.put("total_inr", rupees(base + tax));
+        return out;
+    }
+
+    record Order(int pages, Price price, String product, OrderPricing.Result priced) {
+    }
+
+    /** The lines of a page purchase: the pages, and the setup charge on a first payment; a coupon on top. */
+    Order order(String instituteId, Integer pages, String couponCode) {
         if (pages == null || pages < MIN_PAGES || pages > MAX_PAGES) {
             throw new VacademyException("Pages must be between " + MIN_PAGES + " and " + MAX_PAGES);
         }
@@ -90,21 +125,103 @@ public class ProductPagesTopUpService {
             throw new VacademyException("Pages can be bought in a product workspace only");
         }
         Price price = price(access);
-        long baseMinor = baseAmountMinor(pages, price.perPage());
-        String product = access.getProduct();
+        List<OrderPricing.Line> lines = new java.util.ArrayList<>();
+        lines.add(new OrderPricing.Line(OrderPricing.Kind.PAGES, pages + " pages of checking",
+                baseAmountMinor(pages, price.perPage())));
+        long setup = setupFees.dueMinor(instituteId);
+        if (setup > 0) {
+            lines.add(new OrderPricing.Line(OrderPricing.Kind.SETUP,
+                    vacademy.io.admin_core_service.features.platform_billing.coupon.ProductSetupFeeService.LABEL, setup));
+        }
+        OrderPricing.Result priced = coupons.price(instituteId, access.getProduct(), null, lines, couponCode);
+        return new Order(pages, price, access.getProduct(), priced);
+    }
+
+    static Map<String, Object> line(OrderPricing.PricedLine l, long taxMinor) {
+        Map<String, Object> m = new java.util.LinkedHashMap<>();
+        m.put("kind", l.kind().name());
+        m.put("label", l.label());
+        m.put("list_inr", rupees(l.listMinor()));
+        m.put("discount_inr", rupees(l.discountMinor()));
+        m.put("base_inr", rupees(l.baseMinor()));
+        m.put("tax_inr", rupees(taxMinor));
+        m.put("total_inr", rupees(l.baseMinor() + taxMinor));
+        return m;
+    }
+
+    /** {code, applied, message, discount_inr}: what became of the code the buyer typed; null without one. */
+    public static Map<String, Object> couponOut(OrderPricing.Result priced, String couponCode) {
+        String code = OrderPricing.normalize(couponCode);
+        if (code.isEmpty()) return null;
+        Map<String, Object> m = new java.util.LinkedHashMap<>();
+        m.put("code", code);
+        m.put("applied", priced.coupon() != null && priced.discountMinor() > 0);
+        m.put("message", priced.refusal() != null ? priced.refusal().message
+                : priced.discountMinor() > 0 ? "Coupon applied" : OrderPricing.Refusal.NOT_FOR_THIS.message);
+        m.put("discount_inr", rupees(priced.discountMinor()));
+        return m;
+    }
+
+    static BigDecimal rupees(long minor) {
+        return BigDecimal.valueOf(minor).movePointLeft(2);
+    }
+
+    public CreditPackPurchaseResponseDTO purchase(String instituteId, Integer pages, UserDTO buyer,
+            String returnUrl, String buyerGstin, String buyerStateCode) {
+        return purchase(instituteId, pages, null, buyer, returnUrl, buyerGstin, buyerStateCode);
+    }
+
+    /**
+     * Pages (and, on a workspace's first payment, the setup charge) on one payment link. A code the
+     * buyer typed that does not apply is refused, so nobody pays a price they did not expect.
+     */
+    public CreditPackPurchaseResponseDTO purchase(String instituteId, Integer pages, String couponCode, UserDTO buyer,
+            String returnUrl, String buyerGstin, String buyerStateCode) {
+        Order order = order(instituteId, pages, couponCode);
+        if (order.priced().refusal() != null) {
+            throw new VacademyException(org.springframework.http.HttpStatus.BAD_REQUEST, order.priced().refusal().message);
+        }
+        String product = order.product();
         String label = pages + " pages of checking";
-        Map<String, Object> snapshot = new HashMap<>();
-        snapshot.put("snapshotKind", "product_pages");
-        snapshot.put("product", product);
-        snapshot.put("pages", pages);
-        snapshot.put("pricePerPage", price.perPage().toPlainString());
-        snapshot.put("basis", price.basis());
-        snapshot.put("planKey", access.getPlanKey());
-        snapshot.put("priceMinor", baseMinor);
-        return creditPackService.createCustomOrder(instituteId, buyer, returnUrl, buyerGstin, buyerStateCode,
-                baseMinor, new CreditPackService.OrderLine(null, code(product), BigDecimal.valueOf(pages), SAC_CODE,
-                        label + " (" + pages + " AI credits)", label, snapshot,
-                        vacademy.io.admin_core_service.features.platform_billing.enums.PlatformPaymentItemKind.PRODUCT_PAGES));
+        List<CreditPackService.PricedLine> lines = new java.util.ArrayList<>();
+        for (OrderPricing.PricedLine l : order.priced().lines()) {
+            if (l.baseMinor() <= 0) continue;
+            Map<String, Object> snapshot = new HashMap<>();
+            snapshot.put("snapshotKind", l.kind() == OrderPricing.Kind.SETUP ? "setup_fee" : "product_pages");
+            snapshot.put("product", product);
+            snapshot.put("listMinor", l.listMinor());
+            snapshot.put("discountMinor", l.discountMinor());
+            snapshot.put("priceMinor", l.baseMinor());
+            if (order.priced().coupon() != null) snapshot.put("coupon", order.priced().coupon().code());
+            if (l.kind() == OrderPricing.Kind.SETUP) {
+                lines.add(new CreditPackService.PricedLine(l.baseMinor(), new CreditPackService.OrderLine(null,
+                        SETUP_CODE, BigDecimal.ZERO, SAC_CODE, withCoupon(l.label(), l, order.priced()),
+                        "One-time setup and support", snapshot,
+                        vacademy.io.admin_core_service.features.platform_billing.enums.PlatformPaymentItemKind.SETUP_FEE)));
+            } else {
+                snapshot.put("pages", pages);
+                snapshot.put("pricePerPage", order.price().perPage().toPlainString());
+                snapshot.put("basis", order.price().basis());
+                lines.add(new CreditPackService.PricedLine(l.baseMinor(), new CreditPackService.OrderLine(null,
+                        code(product), BigDecimal.valueOf(pages), SAC_CODE,
+                        withCoupon(label + " (" + pages + " AI credits)", l, order.priced()), label, snapshot,
+                        vacademy.io.admin_core_service.features.platform_billing.enums.PlatformPaymentItemKind.PRODUCT_PAGES)));
+            }
+        }
+        CreditPackPurchaseResponseDTO out = creditPackService.createCustomOrder(instituteId, buyer, returnUrl,
+                buyerGstin, buyerStateCode, lines);
+        coupons.recordPending(order.priced(), instituteId, out.getPlatformPaymentId(), null);
+        return out;
+    }
+
+    static final String SETUP_CODE = "SETUP_FEE";
+
+    /** "500 pages of checking (500 AI credits), coupon WELCOME: Rs 100.00 off" when a coupon took something off. */
+    static String withCoupon(String text, OrderPricing.PricedLine l, OrderPricing.Result priced) {
+        if (priced.coupon() == null || l.discountMinor() <= 0) return text;
+        String out = text + ", coupon " + priced.coupon().code() + ": Rs "
+                + rupees(l.discountMinor()).setScale(2, java.math.RoundingMode.HALF_UP).toPlainString() + " off";
+        return out.length() <= 255 ? out : out.substring(0, 255);
     }
 
     static String code(String product) {

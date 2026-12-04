@@ -455,7 +455,38 @@ public class AiSubscriptionBillingService {
 
     /** Request of POST checkout / change / mandate setup (snake_case or camelCase keys). */
     public record PayRequest(String planVersionId, boolean autopay, String autopayMethod, String contact,
-            String returnUrl, String idempotencyKey) {}
+            String returnUrl, String idempotencyKey, String couponCode) {
+        public PayRequest(String planVersionId, boolean autopay, String autopayMethod, String contact,
+                String returnUrl, String idempotencyKey) {
+            this(planVersionId, autopay, autopayMethod, contact, returnUrl, idempotencyKey, null);
+        }
+    }
+
+    private PlanCheckoutPricing checkoutPricing;
+    private vacademy.io.admin_core_service.features.platform_billing.coupon.PlatformCouponService coupons;
+    private vacademy.io.admin_core_service.features.platform_billing.coupon.ProductSetupFeeService setupFees;
+
+    /** Setup charge and coupons (optional: without them a checkout is exactly as before). */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setCheckoutPricing(PlanCheckoutPricing checkoutPricing,
+            vacademy.io.admin_core_service.features.platform_billing.coupon.PlatformCouponService coupons,
+            vacademy.io.admin_core_service.features.platform_billing.coupon.ProductSetupFeeService setupFees) {
+        this.checkoutPricing = checkoutPricing;
+        this.coupons = coupons;
+        this.setupFees = setupFees;
+    }
+
+    /** The checkout dialog's breakdown (plan, setup charge, coupon, GST). */
+    public Map<String, Object> checkoutQuote(String instituteId, String planVersionId, String couponCode) {
+        storefront.requireOpen(instituteId);
+        if (!StringUtils.hasText(planVersionId)) {
+            throw AiPlansBillingException.invalid("plan_version_id is required");
+        }
+        if (checkoutPricing == null) {
+            throw AiPlansBillingException.invalid("Quotes are not available");
+        }
+        return checkoutPricing.quote(instituteId, planVersionId, couponCode);
+    }
 
     public Map<String, Object> checkout(String instituteId, PayRequest req, String actorUserId, String actorEmail) {
         storefront.requireOpen(instituteId);
@@ -467,7 +498,17 @@ public class AiSubscriptionBillingService {
         requireBuyerState(instituteId);
         String key = StringUtils.hasText(req.idempotencyKey()) ? trimTo(req.idempotencyKey(), 64)
                 : UUID.randomUUID().toString();
-        Map<String, Object> resp = client.checkout(instituteId, req.planVersionId(), actorUserId, key);
+        // The setup charge (a first payment) and the coupon: priced before the charge exists.
+        PlanCheckoutPricing.Checkout priced = checkoutPricing == null ? null
+                : checkoutPricing.forPlan(instituteId, req.planVersionId(), req.couponCode());
+        if (priced != null && priced.priced().refusal() != null) {
+            throw AiPlansBillingException.invalid(priced.priced().refusal().message);
+        }
+        AiSubscriptionPaymentService.SetupLine setup = priced == null ? null : priced.setupLine();
+        Map<String, Object> resp = priced == null
+                ? client.checkout(instituteId, req.planVersionId(), actorUserId, key)
+                : client.checkout(instituteId, req.planVersionId(), actorUserId, key, priced.planDiscountMinor(),
+                        priced.couponCode());
         closeVoidedLinks(resp); // an earlier pending checkout for another plan was superseded
         ChargeView charge = chargeFrom(resp, instituteId);
         if (charge == null) {
@@ -482,7 +523,8 @@ public class AiSubscriptionBillingService {
                     charge.linkExpiresAt());
         }
         Instant expireBy = payments.now().plus(AiSubscriptionPaymentService.FIRST_PURCHASE_TTL);
-        if (req.autopay() && settings.autopayEnabled()) {
+        // A first payment with the setup charge goes by link: an autopay registration collects the plan only.
+        if (req.autopay() && settings.autopayEnabled() && setup == null) {
             String contact = contactOrNull(req.contact(), instituteId);
             if (contact != null) {
                 try {
@@ -506,11 +548,31 @@ public class AiSubscriptionBillingService {
                 }
             }
         }
-        LinkOutcome link = payments.createLinkForCharge(charge, returnUrl, expireBy, actorUserId, actorEmail, null);
+        LinkOutcome link = payments.createLinkForCharge(charge, returnUrl, expireBy, actorUserId, actorEmail, null,
+                setup);
+        if (priced != null && coupons != null && !link.alreadyPaid()) {
+            coupons.recordPending(priced.priced(), instituteId, link.platformPaymentId(), charge.id());
+        }
         if (link.alreadyPaid()) {
             return redirect(MODE_APPLIED, null, link.platformPaymentId(), link.totalMinor(), null);
         }
         return redirect(MODE_LINK, link.url(), link.platformPaymentId(), link.totalMinor(), link.expiresAt());
+    }
+
+    /**
+     * The setup line for paying a first-purchase charge again (its link expired): still due if the
+     * workspace has not paid since, less what the coupon on that charge took off it.
+     */
+    AiSubscriptionPaymentService.SetupLine setupForRepay(String instituteId, ChargeView charge) {
+        if (setupFees == null || !charge.isFirstPurchase()) return null;
+        long due = setupFees.dueMinor(instituteId);
+        if (due <= 0) return null;
+        var pending = coupons == null ? java.util.Optional.<vacademy.io.admin_core_service.features.platform_billing
+                .coupon.PlatformCouponService.Pending>empty() : coupons.pendingForCharge(charge.id());
+        long off = Math.min(due, pending.map(p -> p.setupDiscountMinor()).orElse(0L));
+        if (due - off <= 0) return null;
+        return new AiSubscriptionPaymentService.SetupLine(due - off, due, off,
+                pending.map(p -> p.code()).orElse(null));
     }
 
     /** Pay an open charge of this institute now (renewal due, failed debit, expired link). */
@@ -523,7 +585,11 @@ public class AiSubscriptionBillingService {
         // Paying by link now would very likely charge twice (the second is refunded, but still).
         payments.requireNoDebitInFlight(charge);
         Instant expireBy = expiryFor(charge);
-        LinkOutcome link = payments.createLinkForCharge(charge, returnUrl, expireBy, actorUserId, actorEmail, null);
+        LinkOutcome link = payments.createLinkForCharge(charge, returnUrl, expireBy, actorUserId, actorEmail, null,
+                setupForRepay(instituteId, charge));
+        if (coupons != null && !link.alreadyPaid()) {
+            coupons.movePending(charge.id(), link.platformPaymentId());
+        }
         if (link.alreadyPaid()) {
             return redirect(MODE_APPLIED, null, link.platformPaymentId(), link.totalMinor(), null);
         }

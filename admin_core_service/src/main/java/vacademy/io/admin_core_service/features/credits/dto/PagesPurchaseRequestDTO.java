@@ -14,4 +14,6 @@ public class PagesPurchaseRequestDTO {
     private String returnUrl;
     private String buyerGstin;
     private String buyerStateCode;
+    /** A platform coupon (optional). */
+    private String couponCode;
 }

@@ -36,4 +36,6 @@ public class PagesOfferDTO {
     private Integer topUpMarkupPercent;
     /** GST rate in basis points (1800 = 18%), as it will be charged for this buyer. */
     private Integer taxRateBps;
+    /** Rupees before GST added once to this workspace's first payment; 0 = not due (already paid once). */
+    private Integer setupFeeDueInr;
 }
