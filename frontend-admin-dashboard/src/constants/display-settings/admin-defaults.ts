@@ -116,8 +116,6 @@ function defaultDashboardWidgetsAdmin(): DashboardWidgetConfig[] {
         // 4. Operational health (finance)
         'financeSummary',
         'revenueTrends',
-        // Invite links, product pages, forms: visits, funnel, enrolments.
-        'publicPagesAnalytics',
         'recentTransactions',
         'subOrgOverview',
         'subOrgSelfStats',
