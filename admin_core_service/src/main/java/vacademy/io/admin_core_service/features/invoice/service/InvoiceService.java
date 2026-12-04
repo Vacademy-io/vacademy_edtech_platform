@@ -5224,6 +5224,10 @@ public class InvoiceService {
         }
     }
 
+    /** Bounds standing in for an open start / end date in the institute invoice list. */
+    static final LocalDateTime INVOICE_LIST_EARLIEST = LocalDateTime.of(1900, 1, 1, 0, 0);
+    static final LocalDateTime INVOICE_LIST_LATEST = LocalDateTime.of(9999, 12, 31, 0, 0);
+
     /**
      * Get invoices by institute ID with optional filters and pagination.
      */
@@ -5245,14 +5249,15 @@ public class InvoiceService {
         Pageable pageable = PageRequest.of(page, size);
         vacademy.io.admin_core_service.features.centre.service.CentreFilter centres =
                 vacademy.io.admin_core_service.features.centre.service.CentreFilter.of(subOrgIds);
+        // Open date ends become far-past / far-future bounds: Postgres cannot type a null one.
+        LocalDateTime from = startDate != null ? startDate : INVOICE_LIST_EARLIEST;
+        LocalDateTime to = endDate != null ? endDate : INVOICE_LIST_LATEST;
         Page<Invoice> invoicePage = centres.isActive()
                 ? invoiceRepository.findByInstituteIdWithFiltersInCentres(
-                        instituteId, userId, status,
-                        startDate != null ? startDate : LocalDateTime.of(1900, 1, 1, 0, 0),
-                        endDate != null ? endDate : LocalDateTime.of(9999, 12, 31, 0, 0),
+                        instituteId, userId, status, from, to,
                         centres.idsOrNoMatch(), centres.includesNoCentre(), pageable)
                 : invoiceRepository.findByInstituteIdWithFilters(
-                        instituteId, userId, status, startDate, endDate, pageable);
+                        instituteId, userId, status, from, to, pageable);
         Page<InvoiceDTO> dtos = invoicePage.map(this::mapToDTO);
         // Centre names for the page only; no lookup when no invoice on it has a centre.
         if (centreResolver != null) {

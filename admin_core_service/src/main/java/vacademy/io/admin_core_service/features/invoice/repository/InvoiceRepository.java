@@ -131,12 +131,17 @@ public interface InvoiceRepository extends JpaRepository<Invoice, String> {
                      @Param("endDate") LocalDateTime endDate,
                      Pageable pageable);
 
+       /**
+        * The institute's course invoices, newest first. Both date bounds are required (an open
+        * end is passed as a far-past / far-future date, as in {@link #findForBulkExport}): a
+        * {@code :startDate IS NULL} guard leaves Postgres unable to type a null bound and the
+        * query fails with "could not determine data type of parameter".
+        */
        @Query("SELECT i FROM Invoice i WHERE i.instituteId = :instituteId " +
                      "AND i.documentType IS NULL " +
                      "AND (:userId IS NULL OR i.userId = :userId) " +
                      "AND (:status IS NULL OR i.status = :status) " +
-                     "AND (:startDate IS NULL OR i.invoiceDate >= :startDate) " +
-                     "AND (:endDate IS NULL OR i.invoiceDate <= :endDate) " +
+                     "AND i.invoiceDate >= :startDate AND i.invoiceDate <= :endDate " +
                      "ORDER BY i.createdAt DESC")
        Page<Invoice> findByInstituteIdWithFilters(
                      @Param("instituteId") String instituteId,
