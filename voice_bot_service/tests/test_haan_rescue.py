@@ -108,3 +108,43 @@ async def test_transcribe_returns_empty_on_failure_and_without_a_key():
             return _Resp()
     assert await r.transcribe(b"\x00\x00" * 800, 8000, api_key="k", model="saaras:v4",
                               language="hi-IN", timeout=1, session=_Sess()) == ""
+
+
+# ── outcome tags are never spoken (Global Pest Control 12-04) ────────────────
+def test_strip_outcome_labels():
+    from app.providers import strip_outcome_labels as s
+    assert s("शनिवार की शाम को team आपको callback करेगी। Callback_Booked") == \
+        "शनिवार की शाम को team आपको callback करेगी।"
+    assert s("Callback_Booked") == ""
+    assert s("Thank you. Outcome: Bio_Data_Committed") == "Thank you."
+    assert s("Not_Interested.") == ""
+    assert s("Your email is ravi_kumar@gmail.com") == "Your email is ravi_kumar@gmail.com"
+    assert s("B. Tech में interest note कर लिया है।") == "B. Tech में interest note कर लिया है।"
+
+
+@pytest.mark.asyncio
+async def test_a_tag_only_sentence_is_never_synthesized_and_tags_are_cut():
+    from app.providers import _apply_speech_term_map
+
+    class Svc:
+        def __init__(self):
+            self.sent = []
+            self.pushed = []
+
+        async def run_tts(self, text, *a, **k):
+            self.sent.append(text)
+            yield "audio"
+
+        async def _push_tts_frames(self, src_frame, *a, **k):
+            self.pushed.append(src_frame.text)
+            return "ok"
+
+    class F:
+        def __init__(self, text):
+            self.text = text
+    svc = _apply_speech_term_map(Svc())
+    assert await svc._push_tts_frames(F("Callback_Booked")) is None        # skipped entirely
+    assert await svc._push_tts_frames(F("जी, समझ गई।")) == "ok"
+    out = [f async for f in svc.run_tts("कल शाम को call करेंगे। Callback_Booked")]
+    assert out == ["audio"] and svc.sent == ["कल शाम को call करेंगे।"]
+    assert svc.pushed == ["जी, समझ गई।"]
