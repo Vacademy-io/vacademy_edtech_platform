@@ -251,5 +251,17 @@
         "CONFLICT": "Algo cambió mientras tanto. Actualiza la página e inténtalo de nuevo.",
         "DEBIT_IN_PROGRESS": "Hay un pago automático de esta renovación en curso. Inténtalo de nuevo cuando se complete (normalmente en un día).",
         "BUYER_ADDRESS_REQUIRED": "Añade el nombre y la dirección de facturación: se imprimen en la factura GST."
+    },
+    "quote": {
+        "setup": "Configuración y soporte (pago único)",
+        "waived": "Gratis con tu cupón",
+        "discount": "Descuento del cupón",
+        "gst": "GST (18 %)",
+        "haveCoupon": "¿Tienes un código de cupón?",
+        "couponLabel": "Código de cupón",
+        "remove": "Quitar",
+        "apply": "Aplicar",
+        "applied": "Cupón aplicado: {{amount}} de descuento",
+        "setupNote": "El cargo único de configuración y soporte solo se cobra en tu primer pago: formación, configuración de la app móvil y una semana de soporte dedicado. Los pagos posteriores y las renovaciones no lo incluyen."
     }
 }

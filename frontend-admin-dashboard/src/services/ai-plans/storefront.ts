@@ -699,6 +699,47 @@ export interface CheckoutInput {
     contact?: string;
     returnUrl: string;
     idempotencyKey: string;
+    /** A coupon the quote accepted (optional). */
+    couponCode?: string;
+}
+
+/** One line of a purchase quote: a plan or pages, or the one-time setup charge. Rupees. */
+export interface QuoteLine {
+    kind: 'PLAN' | 'PAGES' | 'SETUP';
+    label: string;
+    list_inr: number;
+    discount_inr: number;
+    base_inr: number;
+    tax_inr: number;
+    total_inr: number;
+}
+
+export interface QuoteCoupon {
+    code: string;
+    applied: boolean;
+    message: string;
+    discount_inr: number;
+}
+
+/** What a purchase costs line by line (server-side: the setup charge, a coupon, GST). */
+export interface PurchaseQuote {
+    lines: QuoteLine[];
+    coupon: QuoteCoupon | null;
+    base_inr: number;
+    tax_inr: number;
+    total_inr: number;
+}
+
+export async function fetchCheckoutQuote(
+    instituteId: string,
+    planVersionId: string,
+    couponCode?: string
+): Promise<PurchaseQuote> {
+    const response = await authenticatedAxiosInstance.post<PurchaseQuote>(
+        `${AI_PLANS_API_BASE}/checkout-quote`,
+        { institute_id: instituteId, plan_version_id: planVersionId, coupon_code: couponCode || undefined }
+    );
+    return response.data;
 }
 
 /** "+91 98765 43210" → "9876543210"; null unless it is a valid Indian mobile. */
@@ -718,6 +759,7 @@ export async function startPlanCheckout(input: CheckoutInput): Promise<PaymentRe
             contact: input.autopay ? input.contact : undefined,
             return_url: input.returnUrl,
             idempotency_key: input.idempotencyKey,
+            coupon_code: input.couponCode || undefined,
         },
         { headers: { 'Idempotency-Key': input.idempotencyKey } }
     );

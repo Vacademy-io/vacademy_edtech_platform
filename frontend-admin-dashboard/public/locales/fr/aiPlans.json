@@ -251,5 +251,17 @@
         "CONFLICT": "Quelque chose a changé entre-temps. Actualisez la page et réessayez.",
         "DEBIT_IN_PROGRESS": "Un paiement automatique pour ce renouvellement est en cours. Réessayez une fois qu'il est passé (généralement sous un jour).",
         "BUYER_ADDRESS_REQUIRED": "Ajoutez le nom et l'adresse de facturation : ils figurent sur la facture GST."
+    },
+    "quote": {
+        "setup": "Mise en place et accompagnement (une fois)",
+        "waived": "Offert grâce à votre code promo",
+        "discount": "Remise du code promo",
+        "gst": "TVA (GST 18 %)",
+        "haveCoupon": "Vous avez un code promo ?",
+        "couponLabel": "Code promo",
+        "remove": "Retirer",
+        "apply": "Appliquer",
+        "applied": "Code appliqué : {{amount}} de remise",
+        "setupNote": "Les frais uniques de mise en place et d'accompagnement ne s'appliquent qu'au premier paiement : formation, configuration de l'application mobile et une semaine d'assistance dédiée. Les paiements suivants et les renouvellements ne les incluent pas."
     }
 }
