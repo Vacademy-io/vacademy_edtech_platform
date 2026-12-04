@@ -458,6 +458,17 @@ export interface LeadActionSettings {
     allowEditFormResponses?: boolean;
 }
 
+// Per-role privacy for lead contact details. Screen-level: the dashboard rewrites what it
+// shows (lib/privacy), the server still sends the real values. Every flag is OFF when
+// absent, and admins are never restricted.
+export interface DataPrivacySettings {
+    maskLeadNames?: boolean;
+    maskPhoneNumbers?: boolean;
+    maskEmails?: boolean;
+    // Hides export / import buttons and stops CSV and Excel files being saved.
+    blockExportImport?: boolean;
+}
+
 // Per-role control over which roles this role can see/select in the Team tab —
 // in the role-type filter chips and the "Role Type" dropdown of the Invite
 // User dialog. Keys are role names uppercased (matches backend authorities and
@@ -626,6 +637,7 @@ export type ListBuiltInFilterControls = Partial<
 >;
 
 export interface DisplaySettingsData {
+    dataPrivacy?: DataPrivacySettings;
     // 1) Sidebar tabs and sub-tabs configuration and ordering
     sidebar: SidebarTabConfig[];
 

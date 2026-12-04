@@ -56,6 +56,7 @@ import {
 } from './calling-reports-service';
 import { buildCsv, downloadCsv } from './calling-csv';
 import { fmtDayShort } from '../report-shared';
+import { useDataPrivacy } from '@/lib/privacy/data-privacy';
 
 // ── Formatting helpers ─────────────────────────────────────────────────
 
@@ -129,6 +130,7 @@ export default function CallingTab(props: {
     counsellorUserId?: string;
 }) {
     const { instituteId, fromDate, toDate, teamId, counsellorUserId } = props;
+    const { blockExportImport } = useDataPrivacy();
     const { t } = useTranslation('audienceManagerCallingTab');
     const params: CallingReportParams = { instituteId, fromDate, toDate, teamId, counsellorUserId };
 
@@ -310,17 +312,19 @@ export default function CallingTab(props: {
                                 {t('dailyChart.legendConnected')}
                             </span>
                         </div>
-                        <MyButton
-                            buttonType="secondary"
-                            scale="small"
-                            onClick={exportDailyCsv}
-                            disable={days.length === 0}
-                        >
-                            <span className="flex items-center gap-2">
-                                <DownloadSimple size={14} />
-                                {t('dailyChart.exportCsv')}
-                            </span>
-                        </MyButton>
+                        {!blockExportImport && (
+                            <MyButton
+                                buttonType="secondary"
+                                scale="small"
+                                onClick={exportDailyCsv}
+                                disable={days.length === 0}
+                            >
+                                <span className="flex items-center gap-2">
+                                    <DownloadSimple size={14} />
+                                    {t('dailyChart.exportCsv')}
+                                </span>
+                            </MyButton>
+                        )}
                     </div>
                 </div>
                 {dailyLoading ? (
@@ -348,17 +352,19 @@ export default function CallingTab(props: {
                             </span>
                         )}
                     </div>
-                    <MyButton
-                        buttonType="secondary"
-                        scale="small"
-                        onClick={exportCounsellorCsv}
-                        disable={byCounsellor.length === 0}
-                    >
-                        <span className="flex items-center gap-2">
-                            <DownloadSimple size={14} />
-                            {t('counsellorTable.exportCsv')}
-                        </span>
-                    </MyButton>
+                    {!blockExportImport && (
+                        <MyButton
+                            buttonType="secondary"
+                            scale="small"
+                            onClick={exportCounsellorCsv}
+                            disable={byCounsellor.length === 0}
+                        >
+                            <span className="flex items-center gap-2">
+                                <DownloadSimple size={14} />
+                                {t('counsellorTable.exportCsv')}
+                            </span>
+                        </MyButton>
+                    )}
                 </div>
                 {dailyLoading ? (
                     <LoadingBlock />
