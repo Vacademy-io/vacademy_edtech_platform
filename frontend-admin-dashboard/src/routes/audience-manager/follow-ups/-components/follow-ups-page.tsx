@@ -108,6 +108,7 @@ import { FollowUpsCalendarView } from './follow-ups-calendar-view';
 import { useFollowUpsViewState } from './use-follow-ups-view-state';
 import { parseLockedParams } from '../../recent-leads/-components/pinned-filters';
 import { nudgeAssistant } from '@/components/vacademy-assistant/page-ask';
+import { useDataPrivacy } from '@/lib/privacy/data-privacy';
 
 /**
  * Follow-ups — at-a-glance task list of leads needing counsellor action.
@@ -824,6 +825,7 @@ const FollowUpsContent = () => {
     // Export walks the CURRENT bucket page by page rather than dumping the table, so what
     // lands in the CSV is what the filter says — not the twenty rows on screen. The walk
     // runs in the background and paces itself; see background-export.ts for why.
+    const { blockExportImport } = useDataPrivacy();
     const isExporting = useIsExporting('follow-ups');
     // Every custom field the institute has configured becomes a column, so an
     // institute with a "Courses" field gets Courses without this file naming it.
@@ -973,15 +975,17 @@ const FollowUpsContent = () => {
                     </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                    <MyButton
-                        buttonType="secondary"
-                        scale="medium"
-                        disabled={isExporting || counts[bucket] === 0}
-                        onClick={handleExport}
-                    >
-                        <DownloadSimple className="size-4" />
-                        {isExporting ? t('export.running') : t('export.action')}
-                    </MyButton>
+                    {!blockExportImport && (
+                        <MyButton
+                            buttonType="secondary"
+                            scale="medium"
+                            disabled={isExporting || counts[bucket] === 0}
+                            onClick={handleExport}
+                        >
+                            <DownloadSimple className="size-4" />
+                            {isExporting ? t('export.running') : t('export.action')}
+                        </MyButton>
+                    )}
                 </div>
             </div>
 

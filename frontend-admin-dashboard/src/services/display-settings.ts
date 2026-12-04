@@ -1010,6 +1010,18 @@ export function mergeDisplayWithDefaults(
             false,
     };
 
+    merged.dataPrivacy = {
+        maskLeadNames: incoming?.dataPrivacy?.maskLeadNames === true,
+        maskPhoneNumbers: incoming?.dataPrivacy?.maskPhoneNumbers === true,
+        maskEmails: incoming?.dataPrivacy?.maskEmails === true,
+        blockExportImport: incoming?.dataPrivacy?.blockExportImport === true,
+    };
+    // A form that edits masked answers would save the dots over the real ones.
+    const { maskLeadNames, maskPhoneNumbers, maskEmails } = merged.dataPrivacy;
+    if (maskLeadNames || maskPhoneNumbers || maskEmails) {
+        merged.leadActions.allowEditFormResponses = false;
+    }
+
     // Team-tab role visibility + Org Chart tab visibility. Preserve any
     // explicitly-set keys; consumers treat missing visibleRoles keys as
     // visible (true). orgChartTabVisible defaults to undefined → treated as
