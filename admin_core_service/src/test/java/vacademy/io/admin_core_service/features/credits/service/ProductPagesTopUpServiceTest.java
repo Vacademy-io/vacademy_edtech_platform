@@ -6,7 +6,18 @@ import vacademy.io.admin_core_service.features.product_config.dto.ProductPlanAcc
 
 import java.math.BigDecimal;
 
+import org.mockito.ArgumentCaptor;
+import vacademy.io.admin_core_service.features.platform_billing.enums.PlatformPaymentItemKind;
+import vacademy.io.admin_core_service.features.product_config.service.ProductPlanAccessService;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 class ProductPagesTopUpServiceTest {
 
@@ -59,5 +70,19 @@ class ProductPagesTopUpServiceTest {
         // 501 pages at Rs 0.8214 = Rs 411.5214 -> 41,152 paise
         assertEquals(41_152L, ProductPagesTopUpService.baseAmountMinor(501, new BigDecimal("0.8214")));
         assertEquals("EVALEZY_PAGES", ProductPagesTopUpService.code("evalezy"));
+    }
+
+    @Test
+    void aPagePurchaseIsAProductPagesLineWithoutAPack() {
+        // A pack-less CREDIT_PACK line is refused by the database (ck_ppi_pack_required).
+        ProductPlanAccessService access = mock(ProductPlanAccessService.class);
+        CreditPackService packs = mock(CreditPackService.class);
+        when(access.access("inst")).thenReturn(evalezy(ProductPlanAccessDTO.STATUS_TRIAL).build());
+        new ProductPagesTopUpService(access, packs).purchase("inst", 500, null, null, null, "27");
+        ArgumentCaptor<CreditPackService.OrderLine> line = ArgumentCaptor.forClass(CreditPackService.OrderLine.class);
+        verify(packs).createCustomOrder(eq("inst"), any(), any(), any(), eq("27"), eq(50_000L), line.capture());
+        assertEquals(PlatformPaymentItemKind.PRODUCT_PAGES, line.getValue().kindOrDefault());
+        assertNull(line.getValue().packId());
+        assertEquals(new BigDecimal(500), line.getValue().credits());
     }
 }

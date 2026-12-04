@@ -257,7 +257,7 @@ public class CreditPackService {
                 new OrderLine(pack.getId(), pack.getCode(), pack.getCredits(), pack.getHsnSacCode(),
                         pack.getName() + " — " + pack.getCredits().stripTrailingZeros().toPlainString() + " AI credits",
                         pack.getName() + " — " + pack.getCredits() + " AI credits",
-                        snapshotForAudit(pack, price, tax)));
+                        snapshotForAudit(pack, price, tax), PlatformPaymentItemKind.CREDIT_PACK));
     }
 
     /**
@@ -266,7 +266,13 @@ public class CreditPackService {
      * webhook grants {@code credits} either way.
      */
     public record OrderLine(String packId, String code, BigDecimal credits, String hsnSac,
-            String itemDescription, String paymentDescription, Map<String, Object> snapshot) {
+            String itemDescription, String paymentDescription, Map<String, Object> snapshot,
+            PlatformPaymentItemKind kind) {
+        /** A catalogue pack is CREDIT_PACK (pack required); a line without one says what it is. */
+        public PlatformPaymentItemKind kindOrDefault() {
+            if (kind != null) return kind;
+            return packId != null ? PlatformPaymentItemKind.CREDIT_PACK : PlatformPaymentItemKind.PRODUCT_PAGES;
+        }
     }
 
     /**
@@ -302,7 +308,7 @@ public class CreditPackService {
         snapshot.put("auditCorrelationId", UUID.randomUUID().toString());
         return placeOrder(instituteId, buyerIdentity, buyer, returnUrl, currency, tax,
                 new OrderLine(line.packId(), line.code(), line.credits(), line.hsnSac(), line.itemDescription(),
-                        line.paymentDescription(), snapshot));
+                        line.paymentDescription(), snapshot, line.kindOrDefault()));
     }
 
     /** Tax on a custom order's base amount, for showing the price before the buyer confirms. */
@@ -364,7 +370,7 @@ public class CreditPackService {
             item.setTaxAmountMinor(tax.getTaxAmountMinor());
             item.setTotalAmountMinor(tax.getTotalAmountMinor());
             item.setHsnSacSnapshot(line.hsnSac());
-            item.setItemKind(PlatformPaymentItemKind.CREDIT_PACK);
+            item.setItemKind(line.kindOrDefault());
             item.setDescriptionSnapshot(line.itemDescription());
             platformPaymentItemRepository.save(item);
             return p;
@@ -627,22 +633,17 @@ public class CreditPackService {
                 .orElse(first.getPackCodeSnapshot());
     }
 
-    /** Credit purchases only: catalogue packs and product page top-ups (no pack, their own code). */
+    /** Credit purchases only (packs, product pages, their setup line): no plan subscription item. */
     private static boolean allCreditPack(List<PlatformPaymentItem> items) {
         for (PlatformPaymentItem i : items) {
             if (i.getItemKind() == PlatformPaymentItemKind.AI_SUBSCRIPTION) {
                 return false;
             }
-            if (i.getPackId() == null && !isPagesTopUp(i)) {
+            if (i.getItemKind() == PlatformPaymentItemKind.CREDIT_PACK && i.getPackId() == null) {
                 return false;
             }
         }
         return true;
-    }
-
-    private static boolean isPagesTopUp(PlatformPaymentItem item) {
-        String code = item.getPackCodeSnapshot();
-        return code != null && code.endsWith(ProductPagesTopUpService.CODE_SUFFIX);
     }
 
     private static long nz(Long v) {
