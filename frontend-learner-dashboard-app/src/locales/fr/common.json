@@ -59,6 +59,7 @@
         "savedToDownloads": "Enregistré dans Téléchargements : {{name}}",
         "savedToDocuments": "Enregistré dans Documents : {{name}}",
         "noAppToOpen": "Aucune application de ce téléphone ne peut ouvrir ce fichier.",
+        "openingInBrowser": "Ouverture du fichier dans votre navigateur. Vous pourrez l'y enregistrer.",
         "updateApp": "Mettez à jour l'application pour télécharger des fichiers.",
         "saveFailed": "Impossible d'enregistrer le fichier. Veuillez réessayer."
     }

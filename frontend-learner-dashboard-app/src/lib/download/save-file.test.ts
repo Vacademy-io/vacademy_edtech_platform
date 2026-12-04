@@ -10,8 +10,12 @@ const plugin = vi.hoisted(() => ({
   })),
 }));
 const fs = vi.hoisted(() => ({ writeFile: vi.fn(async (_o: Record<string, unknown>) => ({ uri: "file://x" })) }));
-const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), info: vi.fn() }));
 const openInBrowser = vi.hoisted(() => vi.fn(async (_url: string) => undefined));
+const upload = vi.hoisted(() => ({
+  UploadFileInS3: vi.fn(async (..._a: unknown[]): Promise<string | undefined> => "file-1"),
+  getPublicUrl: vi.fn(async (_id: string) => "https://media.example/r.pdf"),
+}));
 
 vi.mock("@capacitor/core", () => ({
   Capacitor: {
@@ -24,6 +28,8 @@ vi.mock("@capacitor/filesystem", () => ({ Directory: { Documents: "DOCUMENTS" },
 vi.mock("sonner", () => ({ toast }));
 vi.mock("i18next", () => ({ default: { t: (key: string, o?: { name?: string }) => `${key}${o?.name ? `|${o.name}` : ""}` } }));
 vi.mock("@/lib/open-in-browser", () => ({ openInBrowser }));
+vi.mock("@/services/upload_file", () => upload);
+vi.mock("@/constants/getUserId", () => ({ getUserId: async () => "user-1" }));
 
 import { CHUNK_BYTES, downloadLink, safeFileName, saveFile, saveUrl } from "./save-file";
 
@@ -214,18 +220,58 @@ describe("saveFile on app builds from before the native saver", () => {
     expect(toast.success).toHaveBeenCalledWith("common:fileSave.savedToDocuments|r.pdf");
   });
 
-  it("asks for an app update when Documents is not writable (Android 7–10)", async () => {
+  it("retries under a unique name when the name is taken by an earlier install", async () => {
     platform.name = "android";
-    platform.plugins = new Set(["Filesystem"]);
-    fs.writeFile.mockRejectedValueOnce(new Error("Permission denied"));
+    platform.plugins = new Set(["Filesystem", "Browser"]);
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    fs.writeFile.mockRejectedValueOnce(new Error("EACCES"));
+    await expect(saveFile(new Blob(["x"]), "r.pdf")).resolves.toBe(true);
+    const second = fs.writeFile.mock.calls[1]![0] as { path: string };
+    expect(second.path).toMatch(/^r \(\d+\)\.pdf$/);
+    expect(toast.success).toHaveBeenCalledWith(`common:fileSave.savedToDocuments|${second.path}`);
+    expect(upload.UploadFileInS3).not.toHaveBeenCalled();
+  });
+
+  it("opens the file through an upload when Documents is not writable (Android 7–10)", async () => {
+    platform.name = "android";
+    platform.plugins = new Set(["Filesystem", "Browser"]);
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    fs.writeFile.mockRejectedValueOnce(new Error("Permission denied")).mockRejectedValueOnce(new Error("Permission denied"));
+    await expect(saveFile(new Blob(["%PDF"]), "r.pdf")).resolves.toBe(true);
+    expect(fs.writeFile).toHaveBeenCalledTimes(2);
+    const [file, , userId, source] = upload.UploadFileInS3.mock.calls[0]! as [File, unknown, string, string];
+    expect(file.name).toBe("r.pdf");
+    expect(file.type).toBe("application/pdf");
+    expect(userId).toBe("user-1");
+    expect(source).toBe("LEARNER_DOWNLOAD");
+    expect(upload.getPublicUrl).toHaveBeenCalledWith("file-1");
+    expect(openInBrowser).toHaveBeenCalledWith("https://media.example/r.pdf");
+    expect(toast.info).toHaveBeenCalledWith("common:fileSave.openingInBrowser");
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it("opens the file through an upload on iOS", async () => {
+    platform.name = "ios";
+    platform.plugins = new Set(["Browser"]);
+    await expect(saveFile(new Blob(["x"]), "r.pdf")).resolves.toBe(true);
+    expect(fs.writeFile).not.toHaveBeenCalled();
+    expect(openInBrowser).toHaveBeenCalledWith("https://media.example/r.pdf");
+  });
+
+  it("asks for an app update when the upload fails too", async () => {
+    platform.name = "ios";
+    platform.plugins = new Set(["Browser"]);
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    upload.UploadFileInS3.mockRejectedValueOnce(new Error("offline"));
     await expect(saveFile(new Blob(["x"]), "r.pdf")).resolves.toBe(false);
+    expect(openInBrowser).not.toHaveBeenCalled();
     expect(toast.error).toHaveBeenCalledWith("common:fileSave.updateApp");
   });
 
-  it("asks for an app update on iOS", async () => {
+  it("asks for an app update when there is no browser plugin either", async () => {
     platform.name = "ios";
     await expect(saveFile(new Blob(["x"]), "r.pdf")).resolves.toBe(false);
-    expect(fs.writeFile).not.toHaveBeenCalled();
+    expect(upload.UploadFileInS3).not.toHaveBeenCalled();
     expect(toast.error).toHaveBeenCalledWith("common:fileSave.updateApp");
   });
 });

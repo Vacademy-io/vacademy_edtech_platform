@@ -59,6 +59,7 @@
         "savedToDownloads": "Saved to Downloads: {{name}}",
         "savedToDocuments": "Saved to Documents: {{name}}",
         "noAppToOpen": "No app on this phone can open this file.",
+        "openingInBrowser": "Opening the file in your browser. You can save it from there.",
         "updateApp": "Update the app to download files.",
         "saveFailed": "Couldn't save the file. Please try again."
     }
