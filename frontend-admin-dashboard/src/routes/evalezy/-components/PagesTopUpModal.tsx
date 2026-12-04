@@ -1,10 +1,15 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { CheckCircle, CircleNotch, DownloadSimple, Warning } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
 import { MyInput } from '@/components/design-system/input';
+import {
+    CouponField,
+    PurchaseQuoteSummary,
+} from '@/components/common/ai-credits/PurchaseQuoteSummary';
 import {
     EMPTY_GST_BILLING,
     GstBillingFields,
@@ -15,6 +20,7 @@ import { cn } from '@/lib/utils';
 import { isNative } from '@/native/platform';
 import {
     downloadInvoicePdf,
+    fetchPagesQuote,
     isValidGstin,
     useBillingProfileQuery,
     useInvalidateCreditQueriesOnPaid,
@@ -79,6 +85,8 @@ export function PagesTopUpModal({
     const [billingTouched, setBillingTouched] = useState(false);
     const [gstError, setGstError] = useState<string | null>(null);
     const [downloading, setDownloading] = useState(false);
+    // The coupon sent with the quote ('' = none).
+    const [coupon, setCoupon] = useState('');
 
     const status = useOrderStatusQuery(
         pollingFor,
@@ -94,6 +102,7 @@ export function PagesTopUpModal({
         setBillingTouched(false);
         setGstError(null);
         setDownloading(false);
+        setCoupon('');
     }, [open]);
 
     useEffect(() => {
@@ -133,10 +142,33 @@ export function PagesTopUpModal({
     const pagesValid = Number.isFinite(pages) && pages >= minPages && pages <= maxPages;
     const base = pagesValid ? Math.round(pages * pricePerPage * 100) / 100 : 0;
     const tax = Math.round(base * taxBps) / 10_000;
-    const total = base + tax;
+    const localTotal = base + tax;
+
+    // The server prices the order line by line: the pages, the one-time setup charge on a
+    // workspace's first payment, the coupon and GST. Re-asked a moment after typing stops.
+    const [quotedPages, setQuotedPages] = useState<number | null>(null);
+    useEffect(() => {
+        const timer = setTimeout(() => setQuotedPages(pagesValid ? pages : null), 400);
+        return () => clearTimeout(timer);
+    }, [pages, pagesValid]);
+    const serverQuote = useQuery({
+        queryKey: ['PAGES_QUOTE', instituteId, quotedPages, coupon],
+        queryFn: () => fetchPagesQuote(instituteId!, quotedPages!, coupon),
+        enabled: open && phase === 'pick' && !!instituteId && quotedPages !== null,
+        retry: false,
+        staleTime: 30_000,
+    });
+    const quote = serverQuote.data && serverQuote.data.pages === pages ? serverQuote.data : null;
+    const setupDue = (offer.setup_fee_due_inr ?? 0) > 0;
+    const couponRefused = !!coupon && !!quote?.coupon && !quote.coupon.applied;
+    // A setup charge or a coupon is only known from the server: wait for its quote before paying.
+    const needsServerQuote = setupDue || !!coupon;
+    const total = quote ? quote.total_inr : localTotal;
+    const payReady =
+        pagesValid && !couponRefused && (!needsServerQuote || (!!quote && !serverQuote.isFetching));
 
     const pay = async () => {
-        if (!instituteId || !pagesValid) return;
+        if (!instituteId || !payReady) return;
         const cleanGstin = gstin.trim();
         if (cleanGstin && !isValidGstin(cleanGstin)) {
             setGstError(t('pages.gstinInvalid'));
@@ -155,6 +187,7 @@ export function PagesTopUpModal({
             const order = await purchase.mutateAsync({
                 instituteId,
                 pages,
+                couponCode: coupon && quote?.coupon?.applied ? coupon : undefined,
                 // The app's own origin means nothing to the browser the payment opens in.
                 returnUrl: inAppCheckout() ? undefined : url.toString(),
                 ...(billingTouched
@@ -204,7 +237,7 @@ export function PagesTopUpModal({
                     type="button"
                     buttonType="primary"
                     className="w-full sm:w-fit"
-                    disabled={!pagesValid || purchase.isPending}
+                    disabled={!payReady || purchase.isPending}
                     onClick={() => void pay()}
                 >
                     {pagesValid ? t('pages.pay', { amount: inr(total) }) : t('pages.payDisabled')}
@@ -275,7 +308,18 @@ export function PagesTopUpModal({
                             </button>
                         ))}
                     </div>
-                    {pagesValid && (
+                    {pagesValid && quote && (
+                        <div className="flex flex-col gap-2 rounded-md bg-neutral-50 p-3 text-body text-neutral-600">
+                            <p className="font-medium text-neutral-800">
+                                {t('pages.summary', {
+                                    pages: formatCount(pages),
+                                    copies: formatCount(copiesFor(pages)),
+                                })}
+                            </p>
+                            <PurchaseQuoteSummary quote={quote} />
+                        </div>
+                    )}
+                    {pagesValid && !quote && (
                         <div className="flex flex-col gap-1 rounded-md bg-neutral-50 p-3 text-body text-neutral-600">
                             <p className="font-medium text-neutral-800">
                                 {t('pages.summary', {
@@ -293,10 +337,30 @@ export function PagesTopUpModal({
                             </div>
                             <div className="flex items-center justify-between border-t border-neutral-200 pt-1 font-semibold text-neutral-800">
                                 <span>{t('pages.total')}</span>
-                                <span>{inr(total)}</span>
+                                <span>{inr(localTotal)}</span>
                             </div>
+                            {setupDue && (
+                                <div className="flex items-center justify-between text-neutral-500">
+                                    <span>{tPlans('quote.setup', 'One-time setup and support')}</span>
+                                    <span>+ {inr(offer.setup_fee_due_inr ?? 0)}</span>
+                                </div>
+                            )}
                         </div>
                     )}
+                    {setupDue && (
+                        <p className="text-caption text-neutral-500">
+                            {tPlans(
+                                'quote.setupNote',
+                                "The one-time setup and support charge is only on your first payment: training, mobile app setup and a week of dedicated support. Later payments and renewals don't include it."
+                            )}
+                        </p>
+                    )}
+                    <CouponField
+                        applied={coupon}
+                        result={quote?.coupon ?? null}
+                        busy={serverQuote.isFetching}
+                        onApply={setCoupon}
+                    />
                     <GstBillingFields
                         value={{ ...EMPTY_GST_BILLING, gstin, stateCode }}
                         onChange={(patch) => {

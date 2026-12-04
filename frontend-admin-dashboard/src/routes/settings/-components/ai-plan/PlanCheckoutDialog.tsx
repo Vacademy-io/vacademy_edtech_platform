@@ -8,6 +8,11 @@
  * quote). The dialog never computes what anyone pays.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import {
+    CouponField,
+    PurchaseQuoteSummary,
+} from '@/components/common/ai-credits/PurchaseQuoteSummary';
 import { useTranslation } from 'react-i18next';
 import {
     CheckCircle,
@@ -31,6 +36,7 @@ import { fetchOrderStatus } from '@/services/ai-credits/credit-pack-services';
 import {
     apiErrorCode,
     changePlan,
+    fetchCheckoutQuote,
     downloadBillingDocumentPdf,
     isLiveSubscription,
     loadStorefront,
@@ -116,10 +122,25 @@ export function PlanCheckoutDialog({
     const [invoice, setInvoice] = useState<{ id: string; number: string | null } | null>(null);
     const [downloading, setDownloading] = useState(false);
     const idempotencyKey = useRef<string>(newIdempotencyKey());
+    // The coupon sent with the quote ('' = none). The server prices the purchase: the plan, the
+    // one-time setup charge on a first payment, the coupon and GST.
+    const [coupon, setCoupon] = useState('');
+    const purchaseQuote = useQuery({
+        queryKey: ['PLAN_CHECKOUT_QUOTE', instituteId, plan?.plan_version_id, coupon],
+        queryFn: () => fetchCheckoutQuote(instituteId, plan!.plan_version_id, coupon),
+        enabled: open && kind === 'NEW' && !!plan && phase === 'form',
+        retry: false,
+        staleTime: 30_000,
+    });
+    const serverQuote = purchaseQuote.data ?? null;
+    const setupDue = !!serverQuote?.lines.some((l) => l.kind === 'SETUP' && l.base_inr > 0);
+    const couponRefused = !!coupon && !!serverQuote?.coupon && !serverQuote.coupon.applied;
 
     const autopayAvailable =
         kind === 'NEW' &&
         !!plan &&
+        // A first payment with the setup charge is paid by link (the server does not take it by autopay).
+        !setupDue &&
         storefront.autopay.enabled &&
         plan.autopay_eligible !== false &&
         !aboveAutopayCeiling(plan.price.total_minor, storefront.autopay.max_debit_minor);
@@ -143,6 +164,7 @@ export function PlanCheckoutDialog({
         setQuoteFailed(false);
         setSlow(false);
         setInvoice(null);
+        setCoupon('');
         if (resumePaymentId) {
             setPollingFor(resumePaymentId);
             setPhase('awaiting');
@@ -229,7 +251,17 @@ export function PlanCheckoutDialog({
         [plan, t]
     );
     const payTotal =
-        kind === 'UPGRADE' ? quote?.total_minor ?? null : plan ? plan.price.total_minor : null;
+        kind === 'UPGRADE'
+            ? quote?.total_minor ?? null
+            : serverQuote
+              ? Math.round(serverQuote.total_inr * 100)
+              : plan
+                ? plan.price.total_minor
+                : null;
+    // Another coupon is another checkout: never replay the previous one's charge.
+    useEffect(() => {
+        idempotencyKey.current = newIdempotencyKey();
+    }, [coupon]);
     const currency = plan?.price.currency ?? 'INR';
     const supplierName = supplierDisplayName(
         storefront.supplier,
@@ -268,6 +300,7 @@ export function PlanCheckoutDialog({
                           contact: mobile ?? undefined,
                           returnUrl: planReturnUrl(),
                           idempotencyKey: idempotencyKey.current,
+                          couponCode: coupon && serverQuote?.coupon?.applied ? coupon : undefined,
                       })
                     : await changePlan({
                           instituteId,
@@ -322,7 +355,12 @@ export function PlanCheckoutDialog({
                     <MyButton
                         buttonType="primary"
                         scale="medium"
-                        disable={!plan || payTotal === null}
+                        disable={
+                            !plan ||
+                            payTotal === null ||
+                            couponRefused ||
+                            (kind === 'NEW' && purchaseQuote.isFetching)
+                        }
                         onClick={handlePay}
                     >
                         {payTotal !== null
@@ -378,6 +416,11 @@ export function PlanCheckoutDialog({
                                         ? t('checkout.quoteFailed')
                                         : t('checkout.quoteLoading')}
                             </p>
+                            {kind === 'NEW' && serverQuote ? (
+                                <div className="mt-3 border-t border-dashed border-neutral-200 pt-3">
+                                    <PurchaseQuoteSummary quote={serverQuote} />
+                                </div>
+                            ) : (
                             <PriceBreakdown
                                 base={
                                     kind === 'NEW'
@@ -396,6 +439,25 @@ export function PlanCheckoutDialog({
                                         : t('checkout.gst'))
                                 }
                             />
+                            )}
+                            {kind === 'NEW' && setupDue && (
+                                <p className="mt-2 text-2xs text-neutral-500">
+                                    {t(
+                                        'quote.setupNote',
+                                        "The one-time setup and support charge is only on your first payment: training, mobile app setup and a week of dedicated support. Later payments and renewals don't include it."
+                                    )}
+                                </p>
+                            )}
+                            {kind === 'NEW' && (
+                                <div className="mt-3">
+                                    <CouponField
+                                        applied={coupon}
+                                        result={serverQuote?.coupon ?? null}
+                                        busy={purchaseQuote.isFetching}
+                                        onApply={setCoupon}
+                                    />
+                                </div>
+                            )}
                             {kind === 'NEW' && (
                                 <p className="mt-2 text-2xs text-neutral-500">
                                     {t('checkout.anchorNote')}

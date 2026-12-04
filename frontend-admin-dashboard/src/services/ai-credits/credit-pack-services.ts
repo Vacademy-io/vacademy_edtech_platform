@@ -185,6 +185,22 @@ export interface PagesOffer {
     top_up_markup_percent: number | null;
     /** 1800 = 18% GST; null when it could not be worked out yet. */
     tax_rate_bps: number | null;
+    /** Rupees before GST added once to this workspace's first payment; 0 = not due. */
+    setup_fee_due_inr?: number | null;
+}
+
+/** What a page purchase costs line by line (pages, a first payment's setup charge, a coupon). */
+export async function fetchPagesQuote(
+    instituteId: string,
+    pages: number,
+    couponCode?: string
+): Promise<import('@/services/ai-plans/storefront').PurchaseQuote & { pages: number }> {
+    const response = await authenticatedAxiosInstance.post(`${API_BASE}/pages-quote`, {
+        institute_id: instituteId,
+        pages,
+        coupon_code: couponCode || undefined,
+    });
+    return response.data;
 }
 
 export async function fetchPagesOffer(instituteId: string): Promise<PagesOffer> {
@@ -200,6 +216,7 @@ export interface PurchasePagesInput {
     returnUrl?: string;
     buyerGstin?: string;
     buyerStateCode?: string;
+    couponCode?: string;
 }
 
 /** Buy pages at the server's price; pays and resumes exactly like a credit pack (topup_pp). */
@@ -209,12 +226,14 @@ export async function purchasePages({
     returnUrl,
     buyerGstin,
     buyerStateCode,
+    couponCode,
 }: PurchasePagesInput): Promise<CreditPackPurchaseResponse> {
     const response = await authenticatedAxiosInstance.post<CreditPackPurchaseResponse>(
         `${API_BASE}/purchase-pages`,
         {
             institute_id: instituteId,
             pages,
+            coupon_code: couponCode || undefined,
             return_url: returnUrl,
             buyer_gstin: buyerGstin,
             buyer_state_code: buyerStateCode,

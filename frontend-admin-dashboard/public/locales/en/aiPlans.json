@@ -251,5 +251,17 @@
         "CONFLICT": "Something changed in the meantime. Refresh the page and try again.",
         "DEBIT_IN_PROGRESS": "An autopay payment for this renewal is in progress. Try again once it has gone through (usually within a day).",
         "BUYER_ADDRESS_REQUIRED": "Add the billing name and address: they are printed on the GST invoice."
+    },
+    "quote": {
+        "setup": "One-time setup and support",
+        "waived": "Waived with your coupon",
+        "discount": "Coupon discount",
+        "gst": "GST (18%)",
+        "haveCoupon": "Have a coupon code?",
+        "couponLabel": "Coupon code",
+        "remove": "Remove",
+        "apply": "Apply",
+        "applied": "Coupon applied: {{amount}} off",
+        "setupNote": "The one-time setup and support charge is only on your first payment: training, mobile app setup and a week of dedicated support. Later payments and renewals don't include it."
     }
 }
