@@ -1567,6 +1567,20 @@ const GlobalSettingsEditor = ({
                     <Label className="text-xs">{t('global.tracking.metaPixelLabel')}</Label>
                     <Input className="mt-1" placeholder="1234567890" value={gs.tracking?.metaPixelId || ''} onChange={(e) => updateField('tracking.metaPixelId', e.target.value.trim())} />
                 </div>
+                {/* Meta advanced matching: off unless the site turns it on — it sends
+                    what the visitor typed (hashed by the Pixel) with the Lead event. */}
+                {gs.tracking?.metaPixelId && (
+                    <div>
+                        <div className="flex items-center justify-between gap-3">
+                            <Label className="text-xs">{t('global.tracking.metaMatchingLabel')}</Label>
+                            <Switch
+                                checked={gs.tracking?.metaAdvancedMatching === true}
+                                onCheckedChange={(c) => updateField('tracking.metaAdvancedMatching', c)}
+                            />
+                        </div>
+                        <p className="mt-1 text-caption text-gray-400">{t('global.tracking.metaMatchingHint')}</p>
+                    </div>
+                )}
                 <div>
                     <Label className="text-xs">{t('global.tracking.gtmLabel')}</Label>
                     <Input className="mt-1" placeholder="GTM-XXXXXXX" value={gs.tracking?.gtmId || ''} onChange={(e) => updateField('tracking.gtmId', e.target.value.trim())} />

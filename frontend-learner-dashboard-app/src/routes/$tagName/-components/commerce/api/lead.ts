@@ -50,6 +50,8 @@ export const submitPhoneOnlyLead = async (lead: PhoneOnlyLead, fetcher: typeof f
         sourceType: lead.sourceType,
         sourceId: lead.sourceId,
         leadId: leadIdFromResponse(text),
+        // Used only by sites that turned on Meta advanced matching.
+        contact: { phone: lead.mobileNumber, fullName: lead.fullName },
     });
     trackUtmAttribution({
         instituteId: lead.instituteId,

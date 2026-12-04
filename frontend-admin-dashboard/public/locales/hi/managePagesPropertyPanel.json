@@ -104,7 +104,9 @@
       "ga4Label": "Google Analytics 4 — मेज़रमेंट ID",
       "metaPixelLabel": "Meta (Facebook) पिक्सल ID",
       "gtmLabel": "Google Tag Manager — कंटेनर ID",
-      "gtmHint": "सिर्फ GTM इस्तेमाल करें, या सीधे GA4/Pixel — दोनों काम करते हैं।"
+      "gtmHint": "सिर्फ GTM इस्तेमाल करें, या सीधे GA4/Pixel — दोनों काम करते हैं।",
+      "metaMatchingLabel": "फ़ॉर्म की जानकारी Meta Pixel को भेजें",
+      "metaMatchingHint": "विज़िटर ने जो फ़ोन, ईमेल, पहला नाम और शहर भरा, वह Lead इवेंट के साथ जाता है (Meta advanced matching)। Pixel भेजने से पहले इन्हें hash करता है। इसे तभी चालू करें जब आपकी प्राइवेसी पॉलिसी में यह शामिल हो।"
     },
     "leadCollection": {
       "heading": "लीड कलेक्शन",

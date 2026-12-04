@@ -104,7 +104,9 @@
       "ga4Label": "Google Analytics 4 — ID de mesure",
       "metaPixelLabel": "Pixel Meta (Facebook)",
       "gtmLabel": "Google Tag Manager — ID du conteneur",
-      "gtmHint": "Utilisez GTM seul, ou GA4/Pixel directement — les deux fonctionnent."
+      "gtmHint": "Utilisez GTM seul, ou GA4/Pixel directement — les deux fonctionnent.",
+      "metaMatchingLabel": "Envoyer les informations du formulaire au Pixel Meta",
+      "metaMatchingHint": "Ajoute à l'événement Lead le téléphone, l'e-mail, le prénom et la ville saisis par le visiteur (correspondance avancée Meta). Le Pixel les hache avant l'envoi. À activer seulement si votre politique de confidentialité le prévoit."
     },
     "leadCollection": {
       "heading": "Collecte de leads",
