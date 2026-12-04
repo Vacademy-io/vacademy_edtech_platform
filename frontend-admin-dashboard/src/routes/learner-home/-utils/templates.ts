@@ -152,6 +152,7 @@ function coursesOnly(copy: TemplateCopy, settings: LayoutSettings): HomeBlock[] 
 
 function classroom(copy: TemplateCopy): HomeBlock[] {
     return [
+        createBuiltinBlock('PINS', { desktop_placement: 'FULL' }),
         createBuiltinBlock('HERO', { desktop_placement: 'FULL' }),
         createContentBlock(
             'NOTICE',
@@ -187,7 +188,6 @@ function classroom(copy: TemplateCopy): HomeBlock[] {
         createBuiltinBlock('THIS_WEEK_ATTENDANCE', { desktop_placement: 'RAIL' }),
         createBuiltinBlock('STATS_ROW', { desktop_placement: 'MAIN' }),
         createBuiltinBlock('MY_MENTORS', { desktop_placement: 'RAIL' }),
-        createBuiltinBlock('PINS', { desktop_placement: 'RAIL' }),
         createBuiltinBlock('RAISE_QUERY', { desktop_placement: 'FULL' }),
     ];
 }

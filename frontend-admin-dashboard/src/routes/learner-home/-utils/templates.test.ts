@@ -36,6 +36,7 @@ describe('starter templates', () => {
     it('Classroom puts the notice and live classes near the top', () => {
         const { blocks } = buildTemplate('CLASSROOM');
         expect(kinds(blocks)).toEqual([
+            'PINS',
             'HERO',
             'NOTICE',
             'UPCOMING_LIVE_CLASSES',
@@ -47,10 +48,9 @@ describe('starter templates', () => {
             'THIS_WEEK_ATTENDANCE',
             'STATS_ROW',
             'MY_MENTORS',
-            'PINS',
             'RAISE_QUERY',
         ]);
-        const notice = blocks[1]!;
+        const notice = blocks[2]!;
         expect(notice.type === 'NOTICE' && notice.config.require_ack).toBe(true);
     });
 
