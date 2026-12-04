@@ -2,6 +2,7 @@ import { GET_CAMPAIGN_USERS } from '@/constants/urls';
 import { getTokenFromCookie } from '@/lib/auth/sessionUtility';
 import { TokenKey } from '@/constants/auth/tokens';
 import type { LeadCustomFieldFilter } from './get-lead-custom-field-values';
+import { applyDataPrivacy } from '@/lib/privacy/data-privacy';
 
 export interface CampaignLeadUser {
     response_id?: string;
@@ -160,7 +161,8 @@ export const fetchCampaignLeads = async (
             throw new Error(`HTTP error! status: ${response.status}`);
         }
 
-        return await response.json();
+        // `fetch` skips the shared client's hooks, so the role's masking is applied here.
+        return await applyDataPrivacy(await response.json(), GET_CAMPAIGN_USERS);
     } catch (error) {
         console.error('Error fetching campaign leads:', error);
         throw error;

@@ -54,6 +54,8 @@ import { getTokenFromCookie, getTokenDecodedData } from '@/lib/auth/sessionUtili
 import { TokenKey } from '@/constants/auth/tokens';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { installChunkErrorHandler } from '@/lib/chunk-reload';
+import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
+import { installDataPrivacy } from '@/lib/privacy/data-privacy';
 import { rememberComponentStack } from '@/lib/error-component-stack';
 import { initNative, isNative, getPlatform, shouldForceVimShell, getFlavor } from '@/native';
 import { hostProduct } from '@/lib/product-host';
@@ -63,6 +65,7 @@ import { withinSentryBudget } from '@/lib/sentry-budget';
 // Must run before React renders so failures during the first lazy import
 // are intercepted at the window level instead of bubbling to an error boundary.
 installChunkErrorHandler();
+installDataPrivacy(authenticatedAxiosInstance);
 
 // Initialize native bridges (safe area + keyboard CSS vars are also useful on
 // web, so this runs unconditionally; native-only plugins guard internally).

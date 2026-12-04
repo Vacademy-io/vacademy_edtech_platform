@@ -30,6 +30,7 @@ import { StudentManagementActionsCard } from './StudentManagementActionsCard';
 import { AssessmentActionsCard } from './AssessmentActionsCard';
 import { LiveClassActionsCard } from './LiveClassActionsCard';
 import { LeadActionsCard } from './LeadActionsCard';
+import { DataPrivacyCard } from './DataPrivacyCard';
 import { TeamRoleVisibilityCard } from './TeamRoleVisibilityCard';
 import { getDefaultTeacherDisplaySettings } from '@/constants/display-settings/teacher-defaults';
 import {
@@ -1467,6 +1468,14 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                         updateSettings((prev) => ({ ...prev, leadActions: next }))
                     }
                     defaultAllowEditFormResponses={false}
+                />
+            )}
+            {planRows.card('leadActions') && (
+                <DataPrivacyCard
+                    settings={settings.dataPrivacy}
+                    onChange={(next) =>
+                        updateSettings((prev) => ({ ...prev, dataPrivacy: next }))
+                    }
                 />
             )}
             </section>
