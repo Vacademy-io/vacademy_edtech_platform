@@ -1,10 +1,10 @@
 {
     "loading": "Loading GTM settings…",
     "card": {
-        "title": "Google Tag Manager",
+        "title": "Analytics & Pixels",
         "description": {
-            "part1": "Inject your GTM container on learner enrollment pages. This enables conversion tracking, remarketing pixels, and any tags you configure in your GTM workspace. An ",
-            "part2": " event is pushed to the dataLayer on successful registration."
+            "part1": "Connect your own Google Tag Manager container, Google Analytics 4 property and/or Meta Pixel. They load on your public pages, and standard events (view_item, begin_checkout, purchase, generate_lead) are sent to them. A ",
+            "part2": " event is also pushed to the dataLayer on successful registration."
         }
     },
     "toggle": {
@@ -16,8 +16,22 @@
         "placeholder": "GTM-XXXXXXX",
         "hint": "Find your Container ID in GTM → Admin → Container Settings."
     },
+    "ga4Id": {
+        "label": "Google Analytics 4 Measurement ID",
+        "placeholder": "G-XXXXXXX",
+        "hint": "GA4 → Admin → Data streams → Web. Leave empty if GA4 is already set up inside your GTM container, or every event is counted twice."
+    },
+    "pixelId": {
+        "label": "Meta Pixel ID",
+        "placeholder": "123456789012345",
+        "hint": "Meta Events Manager → Data sources → your pixel. Leave empty if the pixel is already set up inside your GTM container."
+    },
+    "pagesHint": "Loads on: enrolment invite links, audience forms, product pages and invoice payment pages. Fill any one, or all three.",
     "errors": {
-        "invalidContainerId": "Invalid GTM Container ID. Expected format: GTM-XXXXXXX"
+        "invalidContainerId": "Invalid GTM Container ID. Expected format: GTM-XXXXXXX",
+        "noIds": "Add at least one ID (GTM, GA4 or Meta Pixel), or switch tracking off.",
+        "invalidGa4Id": "Invalid GA4 Measurement ID. Expected format: G-XXXXXXX",
+        "invalidPixelId": "Invalid Meta Pixel ID. It should be digits only."
     },
     "toasts": {
         "saveSuccess": "GTM settings saved",

@@ -38,6 +38,14 @@ export interface UtmSettingsData {
 export interface GtmSettingsData {
     enabled: boolean;
     containerId: string;
+    /**
+     * The institute's own GA4 property (G-XXXXXXX). Loaded directly on the public
+     * pages (invite links, audience forms, product pages, invoice payment), so an
+     * institute that does not use a tag manager still gets standard GA4 events.
+     */
+    ga4MeasurementId: string;
+    /** The institute's own Meta Pixel (digits only). Same pages, standard Meta events. */
+    metaPixelId: string;
     utm: UtmSettingsData;
 }
 
@@ -53,6 +61,8 @@ export const DEFAULT_UTM_SETTINGS: UtmSettingsData = {
 export const DEFAULT_GTM_SETTINGS: GtmSettingsData = {
     enabled: false,
     containerId: '',
+    ga4MeasurementId: '',
+    metaPixelId: '',
     utm: DEFAULT_UTM_SETTINGS,
 };
 
@@ -74,6 +84,8 @@ const normalize = (raw: unknown): GtmSettingsData => {
     return {
         enabled: data.enabled === true,
         containerId: typeof data.containerId === 'string' ? data.containerId : '',
+        ga4MeasurementId: typeof data.ga4MeasurementId === 'string' ? data.ga4MeasurementId : '',
+        metaPixelId: typeof data.metaPixelId === 'string' ? data.metaPixelId : '',
         utm: {
             enabled: utm.enabled === true,
             defaultSource: typeof utm.defaultSource === 'string' ? utm.defaultSource : '',

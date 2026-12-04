@@ -8,6 +8,7 @@ import {
   injectGtm,
   pushProductPageView,
 } from "@/components/common/enroll-by-invite/-utils/gtm";
+import { initPublicTracking } from "@/lib/public-tracking";
 import { CatalogStep } from "./CatalogStep";
 import { isFinderUsable, parseCourseFinder } from "../-utils/course-finder";
 import { CartStep } from "./CartStep";
@@ -256,23 +257,31 @@ export const ProductPageShell = ({
     }
   }, [pageData]);
 
-  // GTM injection — run once on mount
+  // Analytics — run once on mount. The page's own GTM container (or the
+  // institute's) is injected first so it wins over the institute-level one
+  // public-tracking would otherwise load. The page view goes out whether or
+  // not a container exists: Vacademy's GA4 and the institute's GA4 / Pixel
+  // receive it through public-tracking.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (gtmFired.current) return;
+    gtmFired.current = true;
     const settings = parseSafeJson<ProductPageSettings>(
       pageData.settings_json,
       DEFAULT_SETTINGS,
     );
     const gtmId = settings.gtmContainerId || pageData.gtm_container_id;
-    if (gtmId) {
-      injectGtm(gtmId);
-      gtmFired.current = true;
-      const utmFiltered = Object.fromEntries(
-        Object.entries(utmParams).filter(([, v]) => v !== undefined),
-      ) as Record<string, string>;
-      pushProductPageView(productPageCode, settings.defaultStep, utmFiltered);
-    }
+    if (gtmId) injectGtm(gtmId);
+    initPublicTracking({
+      instituteId: pageData.institute_id || instituteId,
+      pageType: "product_page",
+      entityId: productPageCode,
+      entityName: pageData.name,
+    });
+    const utmFiltered = Object.fromEntries(
+      Object.entries(utmParams).filter(([, v]) => v !== undefined),
+    ) as Record<string, string>;
+    pushProductPageView(productPageCode, settings.defaultStep, utmFiltered);
   }, []);
 
   const settings = parseSafeJson<ProductPageSettings>(

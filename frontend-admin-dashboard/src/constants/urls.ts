@@ -1527,6 +1527,8 @@ export const CATALOGUE_REVISION_GET = (revisionId: string) =>
 // Catalogue site analytics (first-party page views, joined to leads)
 export const CATALOGUE_ANALYTICS_SUMMARY = (instituteId: string, days: number) =>
     `${BASE_URL}/admin-core-service/v1/catalogue-analytics/summary?instituteId=${instituteId}&days=${days}`;
+// Invite links, product pages, audience forms and payment pages (dashboard widget)
+export const PUBLIC_PAGES_ANALYTICS = `${BASE_URL}/admin-core-service/v1/catalogue-analytics/public-pages`;
 // Freebie (resource card) downloads per file and per lead; audienceId narrows to one list's leads.
 export const CATALOGUE_RESOURCE_DOWNLOADS = `${BASE_URL}/admin-core-service/v1/catalogue-resources/downloads`;
 export const CATALOGUE_RESOURCE_LEAD_DOWNLOADS = `${BASE_URL}/admin-core-service/v1/catalogue-resources/downloads/lead`;

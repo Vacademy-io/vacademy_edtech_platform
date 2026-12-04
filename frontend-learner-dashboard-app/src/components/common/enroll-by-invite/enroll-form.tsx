@@ -94,6 +94,7 @@ import {
   getPaymentVendor,
   PaymentVendor,
 } from "./-utils/payment-vendor-helper";
+import { initPublicTracking } from "@/lib/public-tracking";
 import {
   injectGtm,
   pushPageView,
@@ -330,6 +331,19 @@ const EnrollByInvite = ({
     handleGetEnrollInviteData({ instituteId, inviteCode }),
   );
 
+  // Funnel events go out for every invite now, not only when the institute
+  // has a GTM container: Vacademy's GA4 and the institute's own GA4 / Pixel
+  // receive them through public-tracking (see -utils/gtm.ts pushEvent).
+  const trackFunnel = !!inviteData;
+  useEffect(() => {
+    initPublicTracking({
+      instituteId,
+      pageType: "invite",
+      entityId: inviteCode,
+      entityName: inviteData?.name,
+    });
+  }, [instituteId, inviteCode, inviteData?.name]);
+
   const inviteConfig = useMemo(() => {
     try {
       if (inviteData?.setting_json) {
@@ -401,7 +415,7 @@ const EnrollByInvite = ({
   const hasFiredPageView = useRef(false);
   useEffect(() => {
     if (
-      inviteData?.gtm_container_id &&
+      trackFunnel &&
       courseData.course &&
       !hasFiredPageView.current
     ) {
@@ -409,7 +423,7 @@ const EnrollByInvite = ({
       pushPageView(courseData.course, paymentType, utmParams);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [inviteData?.gtm_container_id, courseData.course]);
+  }, [trackFunnel, courseData.course]);
 
   // Fire GTM funnel events on step transitions
   const hasFiredEnrollmentEvent = useRef(false);
@@ -417,7 +431,7 @@ const EnrollByInvite = ({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (
-      !inviteData?.gtm_container_id ||
+      !trackFunnel ||
       currentStep === lastTrackedStep.current
     )
       return;
@@ -956,7 +970,7 @@ const EnrollByInvite = ({
       }
     }
 
-    if (inviteData?.gtm_container_id) {
+    if (trackFunnel) {
       pushRegistrationCompleted(courseData.course || "");
     }
     setCurrentStep(targetStep);
@@ -967,7 +981,7 @@ const EnrollByInvite = ({
       ...prev,
       selectedPayment: payment,
     }));
-    if (inviteData?.gtm_container_id) {
+    if (trackFunnel) {
       pushPlanSelected({
         courseName: courseData.course || "",
         planName: payment.name || "",
@@ -1345,7 +1359,7 @@ const EnrollByInvite = ({
       const vendor = getPaymentVendor(inviteData);
       const currency = inviteData?.currency || "INR";
 
-      if (inviteData?.gtm_container_id) {
+      if (trackFunnel) {
         pushPaymentInitiated({
           courseName: courseData.course || "",
           paymentType,
@@ -1486,7 +1500,7 @@ const EnrollByInvite = ({
             (err instanceof Error ? err.message : null) ||
             t("errors.failedToInitiatePayment");
           setError(msg);
-          if (inviteData?.gtm_container_id)
+          if (trackFunnel)
             pushPaymentFailed({
               courseName: courseData.course || "",
               vendor: "RAZORPAY",
@@ -1550,7 +1564,7 @@ const EnrollByInvite = ({
             (err instanceof Error ? err.message : null) ||
             t("errors.paymentFailed");
           setError(msg);
-          if (inviteData?.gtm_container_id)
+          if (trackFunnel)
             pushPaymentFailed({
               courseName: courseData.course || "",
               vendor: "STRIPE",
@@ -1618,7 +1632,7 @@ const EnrollByInvite = ({
     }
 
     // Fire payment_initiated GTM event (skip for FREE — no payment involved)
-    if (inviteData?.gtm_container_id && paymentType !== "FREE") {
+    if (trackFunnel && paymentType !== "FREE") {
       pushPaymentInitiated({
         courseName: courseData.course || "",
         paymentType,
@@ -1703,7 +1717,7 @@ const EnrollByInvite = ({
           }
         }
         setError(errorData?.ex);
-        if (inviteData?.gtm_container_id) {
+        if (trackFunnel) {
           pushPaymentFailed({
             courseName: courseData.course || "",
             vendor: "NONE",
@@ -1782,7 +1796,7 @@ const EnrollByInvite = ({
           }
         }
         setError(errorData?.ex);
-        if (inviteData?.gtm_container_id) {
+        if (trackFunnel) {
           pushPaymentFailed({
             courseName: courseData.course || "",
             vendor: "EWAY",
@@ -1898,7 +1912,7 @@ const EnrollByInvite = ({
           (err instanceof Error ? err.message : null) ||
           t("errors.failedToInitiatePhonepePayment");
         setError(phonePeErrorMsg);
-        if (inviteData?.gtm_container_id) {
+        if (trackFunnel) {
           pushPaymentFailed({
             courseName: courseData.course || "",
             vendor: "PHONEPE",
@@ -2042,7 +2056,7 @@ const EnrollByInvite = ({
           errorData?.ex ||
           t("errors.failedToInitiateCashfreePayment");
         setError(cashfreeErrorMsg);
-        if (inviteData?.gtm_container_id) {
+        if (trackFunnel) {
           pushPaymentFailed({
             courseName: courseData.course || "",
             vendor: "CASHFREE",
@@ -2139,7 +2153,7 @@ const EnrollByInvite = ({
           }
         }
         setError(errorData?.ex || t("errors.failedToInitiatePayment"));
-        if (inviteData?.gtm_container_id) {
+        if (trackFunnel) {
           pushPaymentFailed({
             courseName: courseData.course || "",
             vendor: "RAZORPAY",
@@ -2229,7 +2243,7 @@ const EnrollByInvite = ({
         }
       }
       setError(errorData?.ex);
-      if (inviteData?.gtm_container_id) {
+      if (trackFunnel) {
         pushPaymentFailed({
           courseName: courseData.course || "",
           vendor: "STRIPE",
@@ -2347,7 +2361,7 @@ const EnrollByInvite = ({
             }
           }
           setError(errorData?.ex || t("errors.failedToCompleteEnrollment"));
-          if (inviteData?.gtm_container_id) {
+          if (trackFunnel) {
             pushPaymentFailed({
               courseName: courseData.course || "",
               vendor: "RAZORPAY",
