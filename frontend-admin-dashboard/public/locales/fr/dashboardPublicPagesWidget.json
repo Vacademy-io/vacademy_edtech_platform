@@ -1,0 +1,80 @@
+{
+    "heading": "Pages publiques",
+    "subtitle_one": "Liens d’invitation, pages produit et formulaires · dernier {{count}} jour",
+    "subtitle_other": "Liens d’invitation, pages produit et formulaires · {{count}} derniers jours",
+    "rangeGroup": "Période",
+    "range_one": "{{count}} jour",
+    "range_other": "{{count}} jours",
+    "kpi": {
+        "visitors": "Visiteurs",
+        "views": "{{formatted}} pages vues",
+        "leads": "Prospects",
+        "formStarts": "{{formatted}} ont commencé un formulaire",
+        "enrolments": "Inscriptions",
+        "paidFree": "{{paid}} payantes · {{free}} gratuites",
+        "revenue": "Revenus",
+        "moreCurrencies_one": "+{{count}} autre devise",
+        "moreCurrencies_other": "+{{count}} autres devises",
+        "conversion": "Conversion",
+        "conversionSub": "visiteurs inscrits"
+    },
+    "trend": {
+        "title": "Activité quotidienne",
+        "visitors": "Visiteurs",
+        "leads": "Prospects",
+        "enrolments": "Inscriptions"
+    },
+    "funnel": {
+        "title": "Entonnoir",
+        "visitors": "Visiteurs",
+        "formStarts": "Formulaire commencé",
+        "leads": "Prospects",
+        "checkouts": "Passés au paiement",
+        "enrolments": "Inscrits"
+    },
+    "links": {
+        "title": "Meilleurs liens et formulaires",
+        "name": "Lien",
+        "visitors": "Visiteurs",
+        "leads": "Prospects",
+        "enrolments": "Inscrits",
+        "conversion": "Conversion",
+        "empty": "Aucune donnée pour l’instant"
+    },
+    "mix": {
+        "title": "Visiteurs par page"
+    },
+    "sources": {
+        "title": "Provenance des visiteurs",
+        "direct": "Direct"
+    },
+    "pageTypes": {
+        "invite": "Lien d’invitation",
+        "product_page": "Page produit",
+        "audience_form": "Formulaire",
+        "invoice_payment": "Paiement de facture",
+        "payment_result": "Confirmation de paiement"
+    },
+    "empty": {
+        "title": "Aucune visite pour l’instant",
+        "body": "Les visites de vos liens d’invitation, pages produit et formulaires apparaissent ici."
+    },
+    "filter": {
+        "group": "Type de page",
+        "pick": "Choisir un lien ou un formulaire",
+        "search": "Rechercher par nom ou code…",
+        "none": "Aucune activité sur cette période",
+        "types": {
+            "all": "Toutes les pages",
+            "invite": "Liens d’invitation",
+            "audience_form": "Formulaires",
+            "product_page": "Pages produit"
+        },
+        "allOf": {
+            "all": "Tous les liens et formulaires",
+            "invite": "Tous les liens d’invitation",
+            "audience_form": "Tous les formulaires",
+            "product_page": "Toutes les pages produit"
+        }
+    }
+}

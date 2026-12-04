@@ -9,6 +9,7 @@ export type CrmDashboardWidgetId =
     | 'sources'
     | 'followups'
     | 'attention'
+    | 'publicPages'
     | 'counsellors'
     | 'calls'
     | 'lists'
@@ -25,6 +26,7 @@ export const CRM_DASHBOARD_WIDGET_IDS: CrmDashboardWidgetId[] = [
     'sources',
     'followups',
     'attention',
+    'publicPages',
     'counsellors',
     'calls',
     'lists',

@@ -375,7 +375,7 @@ describe('answers that already worked keep working exactly as before', () => {
         await pay();
 
         expect(onSuccess).toHaveBeenCalledTimes(1);
-        expect(mocks.succeeded).toHaveBeenCalledWith(1000, 1, {});
+        expect(mocks.succeeded).toHaveBeenCalledWith(1000, 1, {}, 'INR', { paid: true, transactionId: 'log-1' });
         expect(mocks.clearPurchased).toHaveBeenCalledWith(['inst-1', 'inst-1'], ['ps-a']);
         expect(razorpayCheckout()).toBeNull();
     });

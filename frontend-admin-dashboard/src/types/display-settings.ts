@@ -56,6 +56,7 @@ export type DashboardWidgetId =
     | 'subOrgSelfStats'
     | 'subOrgGeography'
     | 'revenueTrends'
+    | 'publicPagesAnalytics'
     | 'subOrgRevenueTrends'
     | 'vleAnalytics'
     | 'topVles'

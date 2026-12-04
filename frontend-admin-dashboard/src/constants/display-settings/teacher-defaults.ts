@@ -106,6 +106,7 @@ function defaultDashboardWidgetsTeacher(): DashboardWidgetConfig[] {
         // 4. Operational health (finance)
         'financeSummary',
         'revenueTrends',
+        'publicPagesAnalytics',
         'recentTransactions',
         'subOrgOverview',
         'subOrgSelfStats',

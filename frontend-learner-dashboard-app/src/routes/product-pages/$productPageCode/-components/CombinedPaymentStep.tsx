@@ -226,7 +226,10 @@ export const CombinedPaymentStep = ({
         }
 
         setLoginCode(result.login_code ?? null);
-        pushCombinedEnrollmentSuccess(amount, selectedPsOptionIds.length, utmParams);
+        pushCombinedEnrollmentSuccess(amount, selectedPsOptionIds.length, utmParams, currency, {
+            paid: outcome.paid,
+            transactionId: result.payment_log_id || undefined,
+        });
         onSuccess();
     };
 
@@ -234,7 +237,7 @@ export const CombinedPaymentStep = ({
         setIsProcessing(true);
         setPaymentError(null);
         try {
-            pushCombinedPaymentInitiated(amount, selectedPsOptionIds.length, vendor, utmParams);
+            pushCombinedPaymentInitiated(amount, selectedPsOptionIds.length, vendor, utmParams, currency);
             const result = await enrollForProductPage({
                 coursePageCode: pageData.code,
                 instituteId: pageData.institute_id,
@@ -289,7 +292,7 @@ export const CombinedPaymentStep = ({
         // its own must not pop up over it.
         pendingRazorpayOrderRef.current = null;
         try {
-            pushCombinedPaymentInitiated(amount, selectedPsOptionIds.length, vendor, utmParams);
+            pushCombinedPaymentInitiated(amount, selectedPsOptionIds.length, vendor, utmParams, currency);
             const result = await enrollForProductPage({
                 coursePageCode: pageData.code,
                 instituteId: pageData.institute_id,

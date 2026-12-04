@@ -1,10 +1,10 @@
 {
     "loading": "GTM सेटिंग्स लोड हो रही हैं…",
     "card": {
-        "title": "Google टैग मैनेजर",
+        "title": "एनालिटिक्स और पिक्सेल",
         "description": {
-            "part1": "शिक्षार्थी नामांकन पृष्ठों पर अपना GTM कंटेनर इंजेक्ट करें। यह रूपांतरण ट्रैकिंग, रीमार्केटिंग पिक्सेल, और आपके GTM वर्कस्पेस में कॉन्फ़िगर किए गए किसी भी टैग को सक्षम करता है। सफल पंजीकरण पर dataLayer पर एक ",
-            "part2": " इवेंट भेजा जाता है।"
+            "part1": "अपना Google Tag Manager कंटेनर, Google Analytics 4 प्रॉपर्टी और/या Meta Pixel जोड़ें। ये आपके सार्वजनिक पेजों पर लोड होते हैं और इन्हें मानक इवेंट (view_item, begin_checkout, purchase, generate_lead) भेजे जाते हैं। सफल पंजीकरण पर dataLayer में ",
+            "part2": " इवेंट भी भेजा जाता है।"
         }
     },
     "toggle": {
@@ -16,8 +16,22 @@
         "placeholder": "GTM-XXXXXXX",
         "hint": "अपना कंटेनर आईडी GTM → Admin → Container Settings में खोजें।"
     },
+    "ga4Id": {
+        "label": "Google Analytics 4 मेज़रमेंट ID",
+        "placeholder": "G-XXXXXXX",
+        "hint": "GA4 → Admin → Data streams → Web। अगर GA4 पहले से आपके GTM कंटेनर में सेट है तो इसे खाली छोड़ें, वरना हर इवेंट दो बार गिना जाएगा।"
+    },
+    "pixelId": {
+        "label": "Meta Pixel ID",
+        "placeholder": "123456789012345",
+        "hint": "Meta Events Manager → Data sources → आपका पिक्सेल। अगर पिक्सेल पहले से आपके GTM कंटेनर में सेट है तो इसे खाली छोड़ें।"
+    },
+    "pagesHint": "इन पर लोड होता है: एनरोलमेंट इनवाइट लिंक, ऑडियंस फ़ॉर्म, प्रोडक्ट पेज और इनवॉइस भुगतान पेज। कोई एक या तीनों भरें।",
     "errors": {
-        "invalidContainerId": "अमान्य GTM कंटेनर आईडी। अपेक्षित प्रारूप: GTM-XXXXXXX"
+        "invalidContainerId": "अमान्य GTM कंटेनर आईडी। अपेक्षित प्रारूप: GTM-XXXXXXX",
+        "noIds": "कम से कम एक ID (GTM, GA4 या Meta Pixel) जोड़ें, या ट्रैकिंग बंद करें।",
+        "invalidGa4Id": "अमान्य GA4 मेज़रमेंट ID। अपेक्षित फ़ॉर्मेट: G-XXXXXXX",
+        "invalidPixelId": "अमान्य Meta Pixel ID। इसमें केवल अंक होने चाहिए।"
     },
     "toasts": {
         "saveSuccess": "GTM सेटिंग्स सहेजी गईं",

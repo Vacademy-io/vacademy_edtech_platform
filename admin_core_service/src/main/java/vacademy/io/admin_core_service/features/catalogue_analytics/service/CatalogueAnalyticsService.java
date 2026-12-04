@@ -8,6 +8,8 @@ import vacademy.io.admin_core_service.features.catalogue_analytics.dto.Catalogue
 import vacademy.io.admin_core_service.features.catalogue_analytics.entity.CataloguePageEvent;
 import vacademy.io.admin_core_service.features.catalogue_analytics.repository.CataloguePageEventRepository;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -21,7 +23,23 @@ public class CatalogueAnalyticsService {
 
     private static final Logger logger = LoggerFactory.getLogger(CatalogueAnalyticsService.class);
 
-    private static final Set<String> ALLOWED_EVENTS = Set.of("VIEW", "CTA", "LEAD");
+    /**
+     * VIEW, CTA and LEAD are the catalogue site events. The rest are the funnel
+     * of the public pages (invite, product page, audience form, payment pages).
+     */
+    private static final Set<String> ALLOWED_EVENTS = Set.of(
+            "VIEW", "CTA", "LEAD",
+            "FORM_START", "CHECKOUT", "PURCHASE", "SIGNUP", "PAYMENT_FAILED");
+
+    private static final String CATALOGUE = "catalogue";
+    private static final Set<String> PAGE_TYPES = Set.of(
+            CATALOGUE, "invite", "product_page", "audience_form", "invoice_payment", "payment_result");
+
+    /** Only these carry a value; a VIEW with an amount is noise or abuse. */
+    private static final Set<String> VALUED_EVENTS = Set.of("CHECKOUT", "PURCHASE");
+
+    /** A beacon is unauthenticated: cap what one event can add to a revenue total. */
+    private static final BigDecimal MAX_AMOUNT = new BigDecimal("100000000");
 
     /**
      * Process-lifetime random salt, mixed with the date. Two consequences,
@@ -46,6 +64,8 @@ public class CatalogueAnalyticsService {
             if (req == null || isBlank(req.getInstituteId())) return;
             String type = req.getEventType() == null ? "VIEW" : req.getEventType().toUpperCase(Locale.ROOT);
             if (!ALLOWED_EVENTS.contains(type)) type = "VIEW";
+            String pageType = pageType(req.getPageType());
+            boolean valued = VALUED_EVENTS.contains(type);
 
             repository.save(CataloguePageEvent.builder()
                     .instituteId(trim(req.getInstituteId(), 36))
@@ -59,6 +79,11 @@ public class CatalogueAnalyticsService {
                     .utmMedium(trim(req.getUtmMedium(), 128))
                     .utmCampaign(trim(req.getUtmCampaign(), 191))
                     .device(device(req.getDevice()))
+                    .pageType(pageType)
+                    .entityId(trim(req.getEntityId(), 64))
+                    .entityName(trim(req.getEntityName(), 255))
+                    .amount(valued ? amount(req.getAmount()) : null)
+                    .currency(valued ? currency(req.getCurrency()) : null)
                     .build());
         } catch (Exception e) {
             logger.warn("[catalogue-analytics] dropped event: {}", e.getMessage());
@@ -92,6 +117,24 @@ public class CatalogueAnalyticsService {
         } catch (Exception e) {
             return null;
         }
+    }
+
+    /** Unknown or absent is a catalogue site: the original sender sends none. */
+    private String pageType(String pageType) {
+        if (pageType == null) return CATALOGUE;
+        String p = pageType.trim().toLowerCase(Locale.ROOT);
+        return PAGE_TYPES.contains(p) ? p : CATALOGUE;
+    }
+
+    private BigDecimal amount(BigDecimal amount) {
+        if (amount == null || amount.signum() < 0 || amount.compareTo(MAX_AMOUNT) > 0) return null;
+        return amount.setScale(2, RoundingMode.HALF_UP);
+    }
+
+    private String currency(String currency) {
+        if (currency == null) return null;
+        String c = currency.trim().toUpperCase(Locale.ROOT);
+        return c.matches("[A-Z]{3}") ? c : null;
     }
 
     private String device(String device) {

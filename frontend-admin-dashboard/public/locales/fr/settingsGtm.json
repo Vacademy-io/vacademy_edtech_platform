@@ -1,10 +1,10 @@
 {
     "loading": "Chargement des paramètres GTM…",
     "card": {
-        "title": "Google Tag Manager",
+        "title": "Analytique et pixels",
         "description": {
-            "part1": "Injectez votre conteneur GTM sur les pages d'inscription des apprenants. Cela active le suivi des conversions, les pixels de remarketing et toutes les balises que vous configurez dans votre espace de travail GTM. Un événement ",
-            "part2": " est envoyé au dataLayer lors d'une inscription réussie."
+            "part1": "Connectez votre propre conteneur Google Tag Manager, propriété Google Analytics 4 et/ou Meta Pixel. Ils se chargent sur vos pages publiques et reçoivent les événements standard (view_item, begin_checkout, purchase, generate_lead). Un événement ",
+            "part2": " est aussi envoyé au dataLayer après une inscription réussie."
         }
     },
     "toggle": {
@@ -16,8 +16,22 @@
         "placeholder": "GTM-XXXXXXX",
         "hint": "Trouvez votre ID de conteneur dans GTM → Admin → Paramètres du conteneur."
     },
+    "ga4Id": {
+        "label": "ID de mesure Google Analytics 4",
+        "placeholder": "G-XXXXXXX",
+        "hint": "GA4 → Admin → Flux de données → Web. Laissez vide si GA4 est déjà configuré dans votre conteneur GTM, sinon chaque événement est compté deux fois."
+    },
+    "pixelId": {
+        "label": "ID du Meta Pixel",
+        "placeholder": "123456789012345",
+        "hint": "Meta Events Manager → Sources de données → votre pixel. Laissez vide si le pixel est déjà configuré dans votre conteneur GTM."
+    },
+    "pagesHint": "Se charge sur : liens d’invitation, formulaires d’audience, pages produit et pages de paiement de facture. Renseignez un ID ou les trois.",
     "errors": {
-        "invalidContainerId": "ID de conteneur GTM invalide. Format attendu : GTM-XXXXXXX"
+        "invalidContainerId": "ID de conteneur GTM invalide. Format attendu : GTM-XXXXXXX",
+        "noIds": "Ajoutez au moins un ID (GTM, GA4 ou Meta Pixel), ou désactivez le suivi.",
+        "invalidGa4Id": "ID de mesure GA4 invalide. Format attendu : G-XXXXXXX",
+        "invalidPixelId": "ID du Meta Pixel invalide. Il ne doit contenir que des chiffres."
     },
     "toasts": {
         "saveSuccess": "Paramètres GTM enregistrés",
