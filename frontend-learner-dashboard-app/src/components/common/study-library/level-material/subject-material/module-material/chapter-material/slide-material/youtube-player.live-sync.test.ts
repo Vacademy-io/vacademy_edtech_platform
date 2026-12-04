@@ -32,11 +32,12 @@ vi.mock("@/hooks/useSlideContentProtection", () => ({
 vi.mock("@/stores/study-library/chapter-sidebar-store", () => ({
   useContentStore: () => ({ activeItem: null }),
 }));
-vi.mock("@/stores/mediaRefsStore", () => ({
-  useMediaRefsStore: (
-    sel: (s: { setCurrentYoutubeTime: () => void; setCurrentYoutubeVideoLength: () => void }) => unknown
-  ) => sel({ setCurrentYoutubeTime: () => {}, setCurrentYoutubeVideoLength: () => {} }),
-}));
+vi.mock("@/stores/mediaRefsStore", () => {
+  const state = { setCurrentYoutubeTime: () => {}, setCurrentYoutubeVideoLength: () => {}, setPauseActiveMedia: () => {} };
+  const useMediaRefsStore = (sel: (s: typeof state) => unknown) => sel(state);
+  useMediaRefsStore.getState = () => state;
+  return { useMediaRefsStore };
+});
 vi.mock("@capacitor/preferences", () => ({
   Preferences: { get: async () => ({ value: null }), set: async () => {} },
 }));
@@ -108,7 +109,7 @@ class FakePlayer {
     }
   }
 
-  async getIframe() { return { src: "https://www.youtube.com/embed/x" }; }
+  async getIframe() { return { src: "https://www.youtube.com/embed/x", setAttribute() {}, getAttribute: () => null }; }
   async getDuration() {
     return this.durationHiddenUntilPlay && !this.hasPlayed ? 0 : this.duration;
   }
