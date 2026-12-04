@@ -611,6 +611,16 @@ export interface StudentDisplaySettingsData {
   layout?: StudentLayoutSettings;
   /** The learner's Fees screen (fee-plan installments, receipts, online payment). */
   fees?: StudentFeesSettings;
+  /** The learner's live class page. */
+  liveClasses?: StudentLiveClassesSettings;
+}
+
+export interface StudentLiveClassesSettings {
+  /**
+   * The "Upcoming" section under the list view. Default TRUE; the calendar view
+   * shows upcoming classes either way.
+   */
+  showUpcomingList?: boolean;
 }
 
 export interface StudentFeesSettings {

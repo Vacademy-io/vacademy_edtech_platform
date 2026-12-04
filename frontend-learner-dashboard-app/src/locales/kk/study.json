@@ -374,6 +374,7 @@
         },
         "section": {
             "adjustFilters": "Барлық {{sessions}} көру үшін сүзгілерді өзгертіп көріңіз немесе тазалаңыз",
+            "checkBackLaterCalendar": "Кейінірек қайта қараңыз немесе күнтізбе көрінісін ашыңыз",
             "checkBackLater": "Кейінірек қайта қараңыз немесе алдағы {{sessions}} көріңіз",
             "classesWillShowUp": "Сабақтар өткеннен кейін осында көрінеді.",
             "foundCount_one": "{{count}} {{liveSessions}} табылды",

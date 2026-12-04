@@ -378,6 +378,7 @@
         },
         "section": {
             "adjustFilters": "Pruebe a ajustar los filtros o bórrelos para ver todas: {{sessions}}",
+            "checkBackLaterCalendar": "Vuelva más tarde o abra la vista de calendario",
             "checkBackLater": "Vuelva más tarde o consulte las próximas: {{sessions}}",
             "classesWillShowUp": "Las clases aparecerán aquí cuando se hayan realizado.",
             "foundCount_one": "{{count}} {{liveSessions}} encontrada",

@@ -374,6 +374,7 @@
         },
         "section": {
             "adjustFilters": "अपने फ़िल्टर समायोजित करें या सभी {{sessions}} देखने के लिए उन्हें हटाएँ",
+            "checkBackLaterCalendar": "बाद में देखें या कैलेंडर व्यू खोलें",
             "checkBackLater": "बाद में देखें या आगामी {{sessions}} देखें",
             "classesWillShowUp": "क्लासेस होने के बाद यहाँ दिखाई देंगी।",
             "foundCount_one": "{{count}} {{liveSessions}} मिला",

@@ -385,6 +385,7 @@
         },
         "section": {
             "adjustFilters": "Измените фильтры или сбросьте их, чтобы увидеть всё: {{sessions}}",
+            "checkBackLaterCalendar": "Зайдите позже или откройте календарь",
             "checkBackLater": "Зайдите позже или посмотрите предстоящие: {{sessions}}",
             "classesWillShowUp": "Занятия появятся здесь после того, как пройдут.",
             "foundCount_one": "Найден {{count}} элемент ({{liveSessions}})",

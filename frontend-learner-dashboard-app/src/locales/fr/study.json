@@ -378,6 +378,7 @@
         },
         "section": {
             "adjustFilters": "Essayez d'ajuster vos filtres ou effacez-les pour voir tous les {{sessions}}",
+            "checkBackLaterCalendar": "Revenez plus tard ou ouvrez la vue calendrier",
             "checkBackLater": "Revenez plus tard ou consultez les {{sessions}} à venir",
             "classesWillShowUp": "Les cours apparaîtront ici une fois terminés.",
             "foundCount_one": "{{count}} {{liveSessions}} trouvé",
