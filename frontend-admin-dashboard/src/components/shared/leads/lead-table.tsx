@@ -489,6 +489,16 @@ export function LeadTable({
             ),
         },
         {
+            // utm_source of the same touch as the UTM campaign column (meta, google...).
+            id: 'utmSource',
+            header: 'UTM source',
+            thClass: 'min-w-32',
+            show: true,
+            render: (vm) => (
+                <LeadSourcePill label={vm.utmSource} className="bg-neutral-50 text-neutral-500" />
+            ),
+        },
+        {
             // The UTM campaign the lead was tagged with. Separate from the audience's
             // campaign type: that is the channel the LIST belongs to, this is the ad
             // campaign the individual lead arrived on.
@@ -498,6 +508,16 @@ export function LeadTable({
             show: true,
             render: (vm) => (
                 <LeadSourcePill label={vm.utmCampaign} className="bg-neutral-50 text-neutral-500" />
+            ),
+        },
+        {
+            // utm_content of the same touch — which ad / creative inside the campaign.
+            id: 'utmContent',
+            header: 'UTM content',
+            thClass: 'min-w-32',
+            show: true,
+            render: (vm) => (
+                <LeadSourcePill label={vm.utmContent} className="bg-neutral-50 text-neutral-500" />
             ),
         },
         {

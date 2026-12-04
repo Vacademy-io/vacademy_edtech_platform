@@ -45,7 +45,9 @@ export function buildLeadColumnToggles(
         { id: 'contact', label: 'Contact' },
         { id: 'source', label: labels?.leadSource || 'Lead source' },
         { id: 'campaignType', label: labels?.campaignType || 'Campaign type' },
+        { id: 'utmSource', label: 'UTM source' },
         { id: 'utmCampaign', label: 'UTM campaign' },
+        { id: 'utmContent', label: 'UTM content' },
     ];
     if (showOps) cols.push({ id: 'status', label: labels?.leadStatus || 'Lead status' });
     if (showScore) cols.push({ id: 'score', label: 'Lead score' });

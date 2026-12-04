@@ -606,6 +606,7 @@ const CampaignUsersContent = ({
                 _audience_campaign_type: lead.campaign_type || campaignType || null,
                 _utm_campaign: lead.utm_campaign || null,
                 _utm_source: lead.utm_source || null,
+                _utm_content: lead.utm_content || null,
                 _tat_due_at: lead.tat_due_at ?? null,
                 _tat_due_overridden: lead.tat_due_overridden ?? null,
                 _is_duplicate: lead.is_duplicate ?? null,

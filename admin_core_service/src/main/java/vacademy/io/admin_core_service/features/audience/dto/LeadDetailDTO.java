@@ -29,6 +29,7 @@ public class LeadDetailDTO {
     /** Latest UTM tagging for this lead, so the list can show where it came from. */
     private String utmSource;
     private String utmCampaign;
+    private String utmContent;
     private String userId;
     private String studentUserId;
     private String sourceType;
