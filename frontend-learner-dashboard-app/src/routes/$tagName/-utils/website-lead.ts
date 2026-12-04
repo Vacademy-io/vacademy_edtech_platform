@@ -1,6 +1,6 @@
 import axios from "axios";
 import { CATALOGUE_LEAD_SUBMIT_URL } from "@/constants/urls";
-import { emitLeadCaptured, getStoredUtm } from "./catalogue-tracking";
+import { emitLeadCaptured, getStoredUtm, leadIdFromResponse } from "./catalogue-tracking";
 import { trackUtmAttribution } from "@/lib/utm-attribution";
 
 /**
@@ -61,6 +61,7 @@ export const submitWebsiteLead = async (
     audienceId: payload.audienceId,
     sourceType: payload.sourceType,
     sourceId: payload.sourceId,
+    leadId: leadIdFromResponse(data),
   });
   // Also record the touch against the person, not just as a custom field on
   // the lead: the custom-field copy is human-readable in the CRM but cannot be

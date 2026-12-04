@@ -15,6 +15,12 @@ import { captureUtmOnce, getStoredUtm } from "@/lib/utm-attribution";
  *
  * Every capture surface dispatches `vacademy:lead-captured` on success; this
  * hook forwards it as a GA4 `generate_lead` and a Meta `Lead` event.
+ *
+ * Each lead carries one `eventId` — the saved lead's id when the server
+ * returned one, else a random id — sent as the Meta Pixel `eventID` and
+ * pushed to the dataLayer as `event_id`. An institute that also sends the
+ * lead to Meta from a server (Conversions API) passes the same id as
+ * `event_id`, and Meta counts the two as one lead instead of two.
  */
 
 export interface TrackingSettings {
@@ -101,12 +107,41 @@ export interface LeadCapturedDetail {
   audienceId?: string;
   sourceType?: string;
   sourceId?: string;
+  /** The saved lead's id, when the submit endpoint returned one. */
+  leadId?: string;
+  /** Deduplication id for this lead's browser + server events (set by emitLeadCaptured). */
+  eventId?: string;
 }
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * The lead id in a submit endpoint's 200 body. The body is the saved lead's id
+ * (a UUID: new lead, or the person's existing lead on a repeat) or a sentence —
+ * "already submitted", an error, or the institute's own duplicate-rejection
+ * text, which may be a single word. Only a UUID counts, so no shared text ever
+ * becomes one event id for many visitors.
+ */
+export const leadIdFromResponse = (body: unknown): string | undefined => {
+  if (typeof body !== "string") return undefined;
+  const id = body.trim().replace(/^"(.*)"$/, "$1");
+  return UUID.test(id) ? id : undefined;
+};
+
+const randomEventId = (): string => {
+  try {
+    if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  } catch {
+    /* fall through */
+  }
+  return `lead-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+};
 
 /** Fired by every capture surface after a successful submission. */
 export const emitLeadCaptured = (detail: LeadCapturedDetail) => {
   try {
-    window.dispatchEvent(new CustomEvent("vacademy:lead-captured", { detail }));
+    const eventId = detail.eventId || detail.leadId || randomEventId();
+    window.dispatchEvent(new CustomEvent("vacademy:lead-captured", { detail: { ...detail, eventId } }));
   } catch {
     /* never let telemetry break a submission */
   }
@@ -134,8 +169,9 @@ export const useCatalogueTracking = (tracking?: TrackingSettings | null) => {
           source_id: d.sourceId,
           audience_id: d.audienceId,
         });
-        window.fbq?.("track", "Lead", { content_name: d.sourceId });
-        window.dataLayer?.push({ event: "lead_submitted", ...d });
+        // eventID lets Meta merge this with the same lead sent from a server.
+        window.fbq?.("track", "Lead", { content_name: d.sourceId }, d.eventId ? { eventID: d.eventId } : undefined);
+        window.dataLayer?.push({ event: "lead_submitted", ...d, lead_id: d.leadId, event_id: d.eventId });
       } catch {
         /* telemetry only */
       }
