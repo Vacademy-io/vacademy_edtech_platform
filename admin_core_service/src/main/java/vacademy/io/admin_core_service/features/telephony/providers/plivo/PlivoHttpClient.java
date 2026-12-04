@@ -75,10 +75,8 @@ public class PlivoHttpClient {
         URI uri = URI.create(baseUrl + "/v1/Account/" + authId + "/Call/");
 
         Map<String, Object> body = new LinkedHashMap<>();
-        // Plivo wants numbers WITHOUT a leading '+' — a "+91..." src makes the
-        // carrier reject the call ("Internal Error From Carrier", never answered).
-        body.put("from", stripPlus(trimOrNull(from)));
-        body.put("to", stripPlus(trimOrNull(to)));
+        body.put("from", PlivoNumbers.dial(from));
+        body.put("to", PlivoNumbers.dial(to));
         body.put("answer_url", answerUrl);
         body.put("answer_method", "POST");
         if (hangupUrl != null) {
@@ -157,13 +155,5 @@ public class PlivoHttpClient {
         return Base64.getEncoder().encodeToString(
                 ((authId == null ? "" : authId.trim()) + ":" + (authToken == null ? "" : authToken.trim()))
                         .getBytes(StandardCharsets.UTF_8));
-    }
-
-    private static String trimOrNull(String s) {
-        return s == null ? null : s.trim();
-    }
-
-    private static String stripPlus(String s) {
-        return s != null && s.startsWith("+") ? s.substring(1) : s;
     }
 }
