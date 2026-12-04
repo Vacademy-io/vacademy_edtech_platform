@@ -28,6 +28,7 @@ import vacademy.io.notification_service.features.send.entity.SendBatch;
 import vacademy.io.notification_service.features.send.repository.SendBatchRepository;
 import vacademy.io.notification_service.service.EmailService;
 import vacademy.io.notification_service.features.notification_log.MessageOriginPayload;
+import vacademy.io.notification_service.features.notification_log.service.NotificationLogAttachmentStore;
 import vacademy.io.notification_service.service.WhatsAppService;
 import vacademy.io.common.logging.SentryLogger;
 
@@ -52,6 +53,18 @@ public class UnifiedSendService implements SendChannelRouter {
     private final AdminCoreServiceClient adminCoreServiceClient;
     private final EmailBillingGate emailBillingGate;
     private final BlockedEmailStore blockedEmailStore;
+
+    /**
+     * Files of already-sent emails, for {@code resendAttachmentsOfLogId}. Setter-injected and
+     * optional, so services built by hand in tests need no change; without it a resend goes
+     * without attachments, as before.
+     */
+    private NotificationLogAttachmentStore notificationLogAttachmentStore;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setNotificationLogAttachmentStore(NotificationLogAttachmentStore store) {
+        this.notificationLogAttachmentStore = store;
+    }
 
     private static final int SYNC_THRESHOLD = 100;
     /** Most learner ids one request may carry; a larger send comes in parts under one sourceId. */
@@ -249,6 +262,34 @@ public class UnifiedSendService implements SendChannelRouter {
     /** Source written on the SMTP notification_log row for a plain send — see {@link #PLAIN_LOG_SOURCE}. */
     static String plainLogSource(String optsSource) {
         return INBOX_REPLY_SOURCE.equals(optsSource) ? INBOX_REPLY_SOURCE : PLAIN_LOG_SOURCE;
+    }
+
+    /** The files kept for the email being resent; null when there is none or no store. */
+    private NotificationLogAttachmentStore.StoredAttachments loadResendAttachments(String logId) {
+        if (logId == null || logId.isBlank() || notificationLogAttachmentStore == null) {
+            return null;
+        }
+        try {
+            return notificationLogAttachmentStore.load(logId);
+        } catch (Exception e) {
+            log.warn("Could not read attachments of email log {} for resend: {}", logId, e.getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * The original email's files when {@code email} is the address it went to, in the same institute;
+     * empty otherwise. The send endpoint is open, so this match is what stops a log id from sending
+     * someone's invoice to a different address.
+     */
+    static Map<String, byte[]> resentAttachmentsFor(NotificationLogAttachmentStore.StoredAttachments stored,
+            String email, String instituteId) {
+        if (stored == null || stored.files() == null || stored.files().isEmpty() || email == null) {
+            return Map.of();
+        }
+        boolean sameRecipient = stored.recipient() != null && stored.recipient().trim().equalsIgnoreCase(email.trim());
+        boolean sameInstitute = stored.instituteId() != null && stored.instituteId().equals(instituteId);
+        return sameRecipient && sameInstitute ? stored.files() : Map.of();
     }
 
     /**
@@ -653,6 +694,10 @@ public class UnifiedSendService implements SendChannelRouter {
             log.info("Email rate limiting enabled: {} emails/sec", opts.getRateLimitPerSecond());
         }
 
+        // A resend from the student timeline: the files the original email carried, read once.
+        final NotificationLogAttachmentStore.StoredAttachments resendAttachments =
+                loadResendAttachments(opts.getResendAttachmentsOfLogId());
+
         for (UnifiedSendRequest.Recipient r : request.getRecipients()) {
             String email = r.getEmail();
             if (email == null || email.isEmpty()) {
@@ -713,8 +758,10 @@ public class UnifiedSendService implements SendChannelRouter {
                     }
                 }
 
-                // Check for attachments
+                // Check for attachments: the recipient's own, else (on a resend) the original email's
                 EmailService.SendOutcome outcome = EmailService.SendOutcome.SENT;
+                Map<String, byte[]> resentFiles = resentAttachmentsFor(resendAttachments, email,
+                        request.getInstituteId());
                 if (r.getAttachments() != null && !r.getAttachments().isEmpty()) {
                     Map<String, byte[]> attachmentMap = new HashMap<>();
                     for (UnifiedSendRequest.Attachment att : r.getAttachments()) {
@@ -727,6 +774,11 @@ public class UnifiedSendService implements SendChannelRouter {
                             attachmentMap, request.getInstituteId(), emailType,
                             finalCopyRecipients, finalCopyMode, billingClass,
                             opts.getFromEmail(), opts.getFromName());
+                } else if (!resentFiles.isEmpty()) {
+                    outcome = emailService.sendAttachmentEmail(email, subject, plainLogSource, body,
+                            resentFiles, request.getInstituteId(), emailType,
+                            finalCopyRecipients, finalCopyMode, billingClass,
+                            opts.getFromEmail(), opts.getFromName(), emailLogMeta);
                 } else if (isEngagementEngineSend(request)) {
                     // Engine sends carry attribution: source → notification_log.source,
                     // sourceId → correlation_id (action id), userId → user attribution

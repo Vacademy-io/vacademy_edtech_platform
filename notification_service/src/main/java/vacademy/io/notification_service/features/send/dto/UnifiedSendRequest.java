@@ -186,5 +186,13 @@ public class UnifiedSendRequest {
          * campaigns, resends) pass the name here.
          */
         private String logTemplateName;
+
+        /**
+         * EMAIL only: the notification_log id of an email being resent. The files that email carried
+         * are attached again, to a recipient with no attachments of its own, and only when that
+         * recipient is the address the original went to, in the same institute. This endpoint is
+         * open, so naming a log id never sends its files anywhere they had not already gone.
+         */
+        private String resendAttachmentsOfLogId;
     }
 }
