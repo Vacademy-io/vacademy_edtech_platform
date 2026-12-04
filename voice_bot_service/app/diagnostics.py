@@ -194,6 +194,7 @@ class CallDiagnostics:
     # ── turn-taking ──
     orphan_reasks: int = 0
     orphan_false_reasks: int = 0        # a real final landed right after: we heard it
+    orphan_reasks_cancelled: int = 0    # the words arrived while confirming: nothing said
     nudges: int = 0
     idle_hangup: bool = False
     cap_farewell: bool = False
@@ -302,6 +303,10 @@ class CallDiagnostics:
     swallowed_turns: int = 0
     # Short-answer holds released because the line never went quiet (noise).
     short_answer_noise_releases: int = 0
+    # A bare "हाँ" answered after the shorter bare-yes wait, no words having followed.
+    bare_yes_releases: int = 0
+    # A bare "हाँ" that was the bot's own voice coming back on the line, dropped.
+    echo_yes_dropped: int = 0
     # Voice-mode barge-in: acknowledgements the bot talked straight through, and
     # stops made because the caller kept talking past barge_in_voice_secs.
     acks_talked_through: int = 0
@@ -1125,6 +1130,8 @@ def to_payload(d: CallDiagnostics) -> Dict[str, Any]:
                 "introCues": d.intro_cues,
                 "swallowedTurns": d.swallowed_turns,
                 "shortAnswerNoiseReleases": d.short_answer_noise_releases,
+                "bareYesReleases": d.bare_yes_releases,
+                "echoYesDropped": d.echo_yes_dropped,
                 "acksTalkedThrough": d.acks_talked_through,
                 "acksBeforeTheQuestion": d.acks_before_the_question,
                 "placeholdersFilled": d.placeholders_filled,
@@ -1153,6 +1160,7 @@ def to_payload(d: CallDiagnostics) -> Dict[str, Any]:
                 "maxReplyRestarts": d.max_reply_restarts,
                 "orphanReasks": d.orphan_reasks,
                 "orphanFalseReasks": d.orphan_false_reasks,
+                "orphanReasksCancelled": d.orphan_reasks_cancelled,
                 "nudges": d.nudges,
                 "idleHangup": d.idle_hangup, "capFarewell": d.cap_farewell,
                 # None here means NOT MEASURED — the UI must not render it as 0.

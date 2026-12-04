@@ -820,6 +820,59 @@ def caller_checking_presence(text: str) -> bool:
             and any(w in HELLO_VARIANTS for w in ws))
 
 
+# A bare "yes": the word that answers a yes/no question, alone or doubled.
+# Kept narrower than _BACKCHANNEL_WORDS on purpose — "अच्छा", "ठीक है", "सर",
+# "hello" acknowledge or check the line, they do not say yes.
+_YES_CORE = frozenset({
+    "हाँ", "हां", "हा", "जी", "हाँजी", "हांजी", "हो", "बिल्कुल", "बिलकुल",
+    "haan", "haa", "han", "ha", "ji", "jee", "haanji", "hanji", "ho",
+    "yes", "yeah", "yep", "yup",
+})
+# Words that may sit next to the yes without changing it ("हाँ जी", "हाँ हाँ सर").
+_YES_FILLER = frozenset({"सर", "मैम", "मैडम", "भैया", "sir", "maam", "madam", "bhaiya", "हम्म", "hmm"})
+
+
+def is_bare_affirmation(text: str, max_words: int = 4) -> bool:
+    """Is this caller line nothing but "yes" ("हाँ।", "हाँ हाँ", "जी सर", "Yes.")?
+    PURE. A question mark, a negation or any content word makes it something
+    else: "हाँ?" checks the line, "हाँ नहीं" objects, "हाँ BCA" is an answer
+    with content in it."""
+    t = (text or "").strip()
+    if not t or t.startswith("[") or "?" in t or "？" in t:
+        return False
+    ws = _words(t)
+    if not ws or len(ws) > max_words:
+        return False
+    if any(w in _NEGATION_WORDS for w in ws):
+        return False
+    return (all(w in _YES_CORE or w in _YES_FILLER for w in ws)
+            and any(w in _YES_CORE for w in ws))
+
+
+# Speaking rate used to turn a question's text into how long it took to say.
+# Live Navana / Sarvam openings measure 19-21 characters a second (Kashi opening:
+# 154 chars in 7.4 s); 16 is deliberately slower, so the estimate errs long.
+ACK_QUESTION_CHARS_PER_SEC = 16.0
+ACK_QUESTION_WINDOW_CAP_SECS = 6.0
+
+
+def ack_answer_window_for(question: str, base_secs: float) -> float:
+    """How close to the end of a reply a "हाँ" said over it must have begun to
+    count as the answer to the reply's closing question. PURE.
+
+    The fixed base alone (3 s) is shorter than many questions: Kashi's opening
+    asks "क्या आप Bihar Student Credit Card Scheme से college में admission लेना
+    चाहते हैं?" in about 3.8 s, so a caller who said "हाँ" as it began was dropped
+    as "just listening" and then waited in silence (2026-12-04 logs: 57 of 176
+    such answers dropped, 19 of those callers never spoke again). The window is
+    now at least as long as the question took to say. The half-heard rule in
+    _answer_ack_after_reply still rejects a "हाँ" that began before the question
+    had properly started."""
+    q = (question or "").strip()
+    est = len(q) / ACK_QUESTION_CHARS_PER_SEC if q else 0.0
+    return max(base_secs, min(ACK_QUESTION_WINDOW_CAP_SECS, est))
+
+
 def presence_cue(question: str) -> str:
     """The turn-gate's cue when the caller is checking the line: confirm, then
     put the question they lost back on it. Shared with the text simulator."""

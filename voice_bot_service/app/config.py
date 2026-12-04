@@ -779,6 +779,12 @@ class Settings:
     # real answer, back to back (calls 23a3ffd9, 8b8533fc).
     short_answer_noise_cap_secs: float = field(
         default_factory=lambda: float(_env("SHORT_ANSWER_NOISE_CAP_SECS", "6.0")))
+    # A BARE yes ("हाँ", "हाँ हाँ", "जी") is answered after this much of that wait
+    # when no new words are forming or have arrived — the "voice" was another
+    # "हाँ" or the line (call 22f161f6: caller hung up waiting). A caller who is
+    # going on keeps the full cap above. Set equal to it to disable.
+    bare_yes_noise_cap_secs: float = field(
+        default_factory=lambda: float(_env("BARE_YES_NOISE_CAP_SECS", "1.5")))
     # Cushion questions in context instead of firing them bare ("Do you take live
     # classes?") — founder 2026-09-08, "it's asking questions as if she is my
     # mother... humanize the prompt, inculcate this into AI calling in general".
@@ -925,6 +931,25 @@ class Settings:
     # above the 0.02 s VAD blips that motivated the 0.4 s floor.
     orphan_min_answer_secs: float = field(
         default_factory=lambda: float(_env("ORPHAN_MIN_ANSWER_SECS", "0.2")))
+    # The orphan re-ask waits this long and checks again before it speaks: a late
+    # final in that gap means there is nothing to re-ask (call 1292121f — the
+    # re-ask and the real reply played back to back). 0 = speak at once.
+    orphan_recheck_secs: float = field(
+        default_factory=lambda: float(_env("ORPHAN_RECHECK_SECS", "0.6")))
+    # Loudness of the caller leg (app/caller_audio.py), the basis of the two
+    # switches below. Off = neither can act, the behaviour before them.
+    caller_audio_enabled: bool = field(
+        default_factory=lambda: _env("CALLER_AUDIO_ENABLED", "true").lower() == "true")
+    # Re-ask a short voiced burst after a question that the VAD never turned into
+    # a turn — a "हाँ" under VAD_START_SECS (call cc6ab572: 0.18 s at 82 dB).
+    short_burst_reask_enabled: bool = field(
+        default_factory=lambda: _env("SHORT_BURST_REASK_ENABLED", "true").lower() == "true")
+    # Drop a bare "हाँ" that is the bot's own voice coming back on the caller's
+    # line: began over the bot's last words and is far quieter than this caller
+    # speaks (call d4c02b5b). Never drops anything when the caller's own level
+    # is not yet known.
+    echo_yes_guard_enabled: bool = field(
+        default_factory=lambda: _env("ECHO_YES_GUARD_ENABLED", "true").lower() == "true")
     # 3.5 s: past the p90 of a Smallest final that needed the finalize retry
     # (2.26 s on 2026-09-15), so a late transcript is not mistaken for a lost one.
     orphan_window_lo_secs: float = field(
