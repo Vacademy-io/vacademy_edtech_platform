@@ -1,5 +1,6 @@
 package vacademy.io.admin_core_service.features.catalogue_analytics.controller;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -30,15 +31,41 @@ public class PublicCatalogueAnalyticsController {
     @Autowired
     private CatalogueAnalyticsRateLimiter rateLimiter;
 
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    /** A real event is well under 2 KB; anything far larger is not one. */
+    private static final int MAX_BODY_CHARS = 16_384;
+
+    /**
+     * The body is read as a String so a text/plain beacon is accepted, not only
+     * application/json. The browsers send it as text/plain on purpose:
+     * sendBeacon always sends cookies, and a JSON body on a cross-origin
+     * credentialed request needs a CORS preflight that the wildcard origin of
+     * this service fails, so Chrome dropped every event before sending it.
+     * text/plain is CORS-safelisted, so there is no preflight. JSON is still
+     * accepted for older cached bundles and non-browser callers.
+     */
     @PostMapping("/event")
-    public ResponseEntity<Void> record(@RequestBody CatalogueEventRequest body,
+    public ResponseEntity<Void> record(@RequestBody(required = false) String raw,
                                        HttpServletRequest request) {
+        CatalogueEventRequest body = parse(raw);
         String ip = clientIp(request);
         if (body != null && rateLimiter.tryAcquire(ip, body.getInstituteId())) {
             service.record(body, ip, request.getHeader("User-Agent"));
         }
         // 204 regardless: never tell a caller whether it was counted.
         return new ResponseEntity<>(HttpStatus.NO_CONTENT);
+    }
+
+    /** Malformed, empty or oversized bodies are dropped silently, like any rejected event. */
+    private CatalogueEventRequest parse(String raw) {
+        if (raw == null || raw.isBlank() || raw.length() > MAX_BODY_CHARS) return null;
+        try {
+            return objectMapper.readValue(raw, CatalogueEventRequest.class);
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     /** Real client IP behind the ingress/CDN — XFF is a chain, take the first. */
