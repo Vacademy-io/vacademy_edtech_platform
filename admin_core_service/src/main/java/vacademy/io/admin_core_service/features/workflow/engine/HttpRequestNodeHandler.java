@@ -163,10 +163,14 @@ public class HttpRequestNodeHandler implements NodeHandler {
                 }
             }
 
-            // Check if the strategy itself returned an error, and if so, log it
-            if (responseResult.containsKey("error")) {
-                log.error("HttpRequestStrategy execution failed: {}", responseResult.get("error"));
-                SentryLogger.SentryEventBuilder.error(new RuntimeException(String.valueOf(responseResult.get("error"))))
+            // The node fails when the strategy returned an error, or when the response matches the
+            // node's failWhen (an API that answers an error with a 2xx).
+            String failure = responseResult.containsKey("error")
+                    ? String.valueOf(responseResult.get("error"))
+                    : failWhenMatch(cfg.getFailWhen(), context, changes, responseResult);
+            if (failure != null) {
+                log.error("HTTP request node failed: {}", failure);
+                SentryLogger.SentryEventBuilder.error(new RuntimeException(failure))
                         .withMessage("HTTP request strategy execution failed")
                         .withTag("workflow.execution.id", workflowExecutionId != null ? workflowExecutionId : "unknown")
                         .withTag("node.id", nodeId != null ? nodeId : "unknown")
@@ -177,7 +181,7 @@ public class HttpRequestNodeHandler implements NodeHandler {
                         .withTag("http.status.code", statusCode != null ? statusCode.toString() : "unknown")
                         .withTag("operation", "executeHttpRequest")
                         .send();
-                changes.put("error", responseResult.get("error"));
+                changes.put("error", responseResult.containsKey("error") ? responseResult.get("error") : failure);
 
                 if (logId != null) {
                     HttpRequestExecutionDetails details = HttpRequestExecutionDetails.builder()
@@ -189,8 +193,7 @@ public class HttpRequestNodeHandler implements NodeHandler {
                             .responseBody(responseBody)
                             .executionTimeMs(System.currentTimeMillis() - startTime)
                             .build();
-                    executionLogger.completeNodeExecution(logId, ExecutionLogStatus.FAILED, details,
-                            String.valueOf(responseResult.get("error")));
+                    executionLogger.completeNodeExecution(logId, ExecutionLogStatus.FAILED, details, failure);
                 }
             } else {
                 log.info("HTTP Request Node Success via strategy: {}", cfg.getRequestType());
@@ -231,5 +234,43 @@ public class HttpRequestNodeHandler implements NodeHandler {
         }
 
         return changes;
+    }
+
+    /**
+     * Evaluates the node's failWhen against the context as the next node will see it (this
+     * node's result included). Returns the reason to log when it matches, otherwise null. An
+     * expression that cannot be evaluated does not fail the node, as before failWhen was read.
+     */
+    String failWhenMatch(String failWhen, Map<String, Object> context, Map<String, Object> changes,
+            Map<String, Object> responseResult) {
+        if (!StringUtils.hasText(failWhen)) {
+            return null;
+        }
+        Map<String, Object> view = new HashMap<>(context);
+        view.putAll(changes);
+        Object matched = httpHelperUtils.evaluateSpel(failWhen, view, Object.class, null);
+        boolean failed = Boolean.TRUE.equals(matched)
+                || (matched instanceof String s && "true".equalsIgnoreCase(s.trim()));
+        if (!failed) {
+            return null;
+        }
+        return "Response matched failWhen: " + describeBody(responseResult != null ? responseResult.get("body") : null);
+    }
+
+    /** The API's own error text when the body carries one (Moodle: debuginfo, message, errorcode). */
+    static String describeBody(Object body) {
+        if (body instanceof Map<?, ?> map) {
+            for (String key : new String[] {"debuginfo", "message", "error", "errorcode"}) {
+                Object value = map.get(key);
+                if (value != null && StringUtils.hasText(String.valueOf(value))) {
+                    return truncate(String.valueOf(value));
+                }
+            }
+        }
+        return truncate(String.valueOf(body));
+    }
+
+    private static String truncate(String s) {
+        return s.length() > 300 ? s.substring(0, 300) + "..." : s;
     }
 }
