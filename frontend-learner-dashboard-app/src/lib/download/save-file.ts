@@ -11,8 +11,10 @@
  *    Android 7–9 opens it straight from the app cache.
  *  - iOS opens the share sheet (Save to Files, Print, WhatsApp…).
  * The JS reaches older app builds by OTA before the plugin does: there, Android 11+ still saves
- * to the public Documents folder through @capacitor/filesystem, and anything else is told to
- * update the app.
+ * to the public Documents folder through @capacitor/filesystem; when that fails (Android 7–10,
+ * which needs a permission those builds lack, or anything else), the file is uploaded to the
+ * learner's own media storage and opened in the system browser, where it can be saved. Only when
+ * that fails too is the learner told to update the app.
  */
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { toast } from "sonner";
@@ -173,22 +175,71 @@ export async function saveFile(blob: Blob, fileName: string, options: SaveFileOp
 
   // An app build from before the native saver.
   if (Capacitor.getPlatform() === "android" && Capacitor.isPluginAvailable("Filesystem")) {
-    try {
-      const { Directory, Filesystem } = await import("@capacitor/filesystem");
-      await Filesystem.writeFile({
-        path: name,
-        data: await blobToBase64(blob),
-        directory: Directory.Documents,
-        recursive: true,
-      });
-      toast.success(t("savedToDocuments", { name }));
+    const savedAs = await saveToDocuments(blob, name);
+    if (savedAs) {
+      toast.success(t("savedToDocuments", { name: savedAs }));
       return true;
-    } catch {
-      // Android 7–10 needs a storage permission these builds do not declare.
     }
   }
+  if (Capacitor.isPluginAvailable("Browser") && (await openViaUpload(blob, name))) return true;
   toast.error(t("updateApp"));
   return false;
+}
+
+/** "report.pdf" → "report (1733140000000).pdf". */
+function uniqueName(name: string): string {
+  const dot = name.lastIndexOf(".");
+  const stamp = ` (${Date.now()})`;
+  return dot > 0 ? `${name.slice(0, dot)}${stamp}${name.slice(dot)}` : `${name}${stamp}`;
+}
+
+/**
+ * Old Android builds: writes into the public Documents folder. A file of the same name left by an
+ * earlier install belongs to that install and cannot be overwritten, so a failure is retried once
+ * under a unique name. Resolves the name it saved under, or null (Android 7–10 always lands here:
+ * these builds do not declare the storage permission).
+ */
+async function saveToDocuments(blob: Blob, name: string): Promise<string | null> {
+  try {
+    const { Directory, Filesystem } = await import("@capacitor/filesystem");
+    const data = await blobToBase64(blob);
+    for (const path of [name, uniqueName(name)]) {
+      try {
+        await Filesystem.writeFile({ path, data, directory: Directory.Documents, recursive: true });
+        return path;
+      } catch (error) {
+        console.error(`Saving ${path} to Documents failed:`, error);
+      }
+    }
+  } catch (error) {
+    console.error("Saving to Documents failed:", error);
+  }
+  return null;
+}
+
+/**
+ * Old app builds, last resort: uploads the file to the learner's own media storage and opens its
+ * link in the system browser, which can show and save it on every Android and iOS version.
+ */
+async function openViaUpload(blob: Blob, name: string): Promise<boolean> {
+  try {
+    // Imported here: upload_file imports this module for its own downloads.
+    const [{ UploadFileInS3, getPublicUrl }, { getUserId }] = await Promise.all([
+      import("@/services/upload_file"),
+      import("@/constants/getUserId"),
+    ]);
+    toast.info(t("openingInBrowser"));
+    const file = new File([blob], name, { type: mimeTypeOf(blob, name) });
+    const fileId = await UploadFileInS3(file, () => false, (await getUserId()) ?? "", "LEARNER_DOWNLOAD", "LEARNER");
+    if (!fileId) return false;
+    const url = await getPublicUrl(fileId);
+    if (!url) return false;
+    await openInBrowser(url);
+    return true;
+  } catch (error) {
+    console.error("Opening the file through an upload failed:", error);
+    return false;
+  }
 }
 
 /**

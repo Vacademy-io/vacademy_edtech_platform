@@ -1586,8 +1586,8 @@ export function DashboardComponent() {
   // Fun: the companions shelf follows the course tiles (see the main column below).
   const funShelfAfterTiles = isFunTheme && mainColumnWidgets.some((w) => w.id === "enrolledCourses");
 
-  // RAIL column (lg:col-span-1): pins panel renders first (always on),
-  // then the configurable rail widgets.
+  // RAIL column (lg:col-span-1): the configurable rail widgets (Fun adds its
+  // Today cards and announcements first).
   const railWidgets = [
     {
       // Fun, lg and up: the Today cards lead the rail (under lg they follow the hero).
@@ -1598,7 +1598,7 @@ export function DashboardComponent() {
     },
     {
       // Fun, lg and up: the announcements follow the Today cards (the classic panel
-      // that leads the rail is not drawn in this skin).
+      // at the top of the page is not drawn in this skin).
       id: "funPins" as const,
       order: Number.MIN_SAFE_INTEGER + 1,
       visible: isFunTheme && isLgScreen && !showForInstitutes([HOLISTIC_INSTITUTE_ID]),
@@ -1653,9 +1653,7 @@ export function DashboardComponent() {
     .sort((a, b) => a.order - b.order);
 
   // With every rail widget switched off there is nothing to reserve a third of
-  // the page for. The pins panel is not a reason to keep the column: it only
-  // renders when the institute has live announcements, so it would strand an
-  // empty rail on most days — it moves to the top of the main column instead.
+  // the page for.
   const hasRail = railWidgets.length > 0;
   const showRail = hasRail && railHasContent;
   // Re-checked whenever a rail widget mounts, loads or empties itself.
@@ -1867,6 +1865,10 @@ export function DashboardComponent() {
 
         {!showForInstitutes([HOLISTIC_INSTITUTE_ID]) && (
           <>
+            {/* Pinned announcements lead the page on every width. In the rail they
+                fell below the whole main column on phones. Fun draws its own. */}
+            {!isFunTheme && builtinFragments.PINS}
+
             {/* Hero — owns the live-class banner and resume / first-run band */}
             {isFunTheme ? (
               <>
@@ -1924,8 +1926,6 @@ export function DashboardComponent() {
                     Renders null (not even a wrapper) unless the learner has a fee plan
                     with something due, so the page is unchanged for everyone else. */}
                 <FeesDueCard />
-                {/* Without a rail, announcements lead the main column (Fun draws its own) */}
-                {!hasRail && !isFunTheme && builtinFragments.PINS}
                 {/* Knowledge-base study companions. Renders null when the learner
                     has none, so the layout is unchanged for everyone else. Fun
                     draws the same shelf as its own tiles, after the course tiles
@@ -1947,8 +1947,6 @@ export function DashboardComponent() {
                   ref={railRef}
                   className={cn("space-y-4 lg:col-span-1 lg:space-y-6", !railHasContent && "hidden")}
                 >
-                  {/* Institute announcements pin to the top of the rail (Fun: after its Today cards) */}
-                  {!isFunTheme && builtinFragments.PINS}
                   {railWidgets.map((w) => (
                     <div key={w.id} className="empty:hidden">
                       {w.render}
