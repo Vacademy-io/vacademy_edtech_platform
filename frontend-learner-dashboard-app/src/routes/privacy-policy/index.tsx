@@ -71,11 +71,20 @@ function PrivacyPolicy() {
   // Redirect to institute-specific privacy policy if configured — unless that
   // URL is this page (a portal pointing privacy_policy_url at its own
   // /privacy-policy) or the caller asked for a specific brand.
+  //
+  // Keyed on the host's institute from domain routing. On a first visit
+  // nothing is stored yet when this page mounts (routing resolves alongside
+  // it and only then saves LEARNER_<id>), so a lookup that ran once on mount
+  // found nothing and every new visitor got the generic page. It runs again
+  // once routing has resolved. The host's institute also beats the signed-in
+  // learner's: the policy shown is the one of the site being visited.
+  const hostInstituteId = domainRouting.instituteId;
   useEffect(() => {
     if (appIdOverride) return;
     (async () => {
       try {
-        const instituteId = (await Preferences.get({ key: "InstituteId" })).value || "";
+        const instituteId =
+          hostInstituteId || (await Preferences.get({ key: "InstituteId" })).value || "";
         if (!instituteId) return;
         const stored = await Preferences.get({ key: `LEARNER_${instituteId}` });
         if (!stored?.value) return;
@@ -87,7 +96,7 @@ function PrivacyPolicy() {
         // Ignore and show internal policy page
       }
     })();
-  }, [appIdOverride]);
+  }, [appIdOverride, hostInstituteId]);
 
   const instituteName = overrideInstituteName ?? domainRouting.instituteName ?? null;
   const appName = identity?.appName ?? instituteName ?? "Vacademy";
