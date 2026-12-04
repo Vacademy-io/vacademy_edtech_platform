@@ -91,6 +91,11 @@ public class CommunicationResendService {
             options.emailBody(request.getEmailBody());
             // The original email template, carried over so the resent row names it too.
             options.logTemplateName(request.getTemplateName());
+            // The original email's attachments (an invoice, a certificate) go out again. The log row
+            // only kept the HTML body, so a resend used to arrive without them.
+            if (StringUtils.hasText(request.getSourceLogId())) {
+                options.resendAttachmentsOfLogId(request.getSourceLogId());
+            }
             // emailType is deliberately left unset: the original send's type is not stored on the
             // log row, and notification-service defaults to UTILITY_EMAIL. Guessing PROMOTIONAL
             // here would change which unsubscribe list the resend is checked against.
