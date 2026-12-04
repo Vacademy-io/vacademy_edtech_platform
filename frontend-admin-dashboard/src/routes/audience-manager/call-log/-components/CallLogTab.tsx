@@ -1873,7 +1873,8 @@ function RecordingCell({ instituteId, row }: { instituteId: string; row: CallRow
     const [failed, setFailed] = useState(false);
 
     if (!row.has_recording) return <span className="text-xs text-neutral-400">—</span>;
-    if (url) return <audio controls src={url} className="h-8 w-44" />;
+    // Browsers shrink the seek bar to a stub on a narrow player, so keep it w-80.
+    if (url) return <audio controls src={url} className="h-8 w-80" />;
 
     const load = async () => {
         setLoading(true);
