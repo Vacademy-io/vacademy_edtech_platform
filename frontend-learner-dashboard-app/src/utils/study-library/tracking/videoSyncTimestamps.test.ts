@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { calculateAndUpdateTimestamps } from "./calculateAndUpdateTimestamps";
 import { mergeAfterSync } from "./mergeAfterSync";
+import { toReportableDurationMs } from "./toReportableDurationMs";
 
 type Activity = Parameters<typeof calculateAndUpdateTimestamps>[0];
 
@@ -99,5 +100,17 @@ describe("mergeAfterSync", () => {
 
     it("does not make a posted activity new again", () => {
         expect(mergeAfterSync(snapshot, [read], [synced])[0]!.new_activity).toBe(false);
+    });
+});
+
+describe("toReportableDurationMs", () => {
+    it("converts the player's seconds to millis", () => {
+        expect(toReportableDurationMs(546.2)).toBe(546_200);
+    });
+
+    it("reports nothing until the length is known, or for an endless stream", () => {
+        for (const seconds of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+            expect(toReportableDurationMs(seconds)).toBeUndefined();
+        }
     });
 });
