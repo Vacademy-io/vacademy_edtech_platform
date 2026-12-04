@@ -10,12 +10,17 @@ import vacademy.io.admin_core_service.features.utm_attribution.dto.UtmCampaignSu
 import vacademy.io.admin_core_service.features.utm_attribution.dto.UtmTrackRequest;
 import vacademy.io.admin_core_service.features.utm_attribution.entity.UtmAttribution;
 import vacademy.io.admin_core_service.features.utm_attribution.repository.UtmAttributionRepository;
+import vacademy.io.common.auth.dto.UserDTO;
 
 import java.net.URI;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -164,6 +169,100 @@ public class UtmAttributionService {
                 .toList();
     }
 
+    /**
+     * Stand-in for an empty email list. The query compares it to LOWER(email), which
+     * never contains an upper-case letter, so this can never match a row.
+     */
+    static final String NO_EMAIL_SENTINEL = "NO-EMAIL";
+
+    /**
+     * Stand-in for an empty mobile list. Longer than the VARCHAR(32) mobile_number
+     * column, so no stored value can ever equal it.
+     */
+    static final String NO_MOBILE_SENTINEL = "no-mobile-number-to-match-against-0";
+
+    /**
+     * Latest touch per lead for one page of the leads table, keyed by user id. One
+     * query for the whole page.
+     *
+     * A touch the lead already owns (same user id) wins. Otherwise the most recent
+     * UNCLAIMED touch that carries the lead email or mobile is used - three of the six
+     * capture surfaces never learn a user id at submit time, so without this the UTM
+     * columns stayed empty for exactly the leads those surfaces produce. Email and
+     * mobile are normalised exactly as {@link #findForUser} does.
+     *
+     * @param userIds    every user id on the page
+     * @param usersById  the page users as already fetched from auth; a missing entry
+     *                   just means that lead is matched on user id only
+     */
+    public Map<String, UtmAttributionResponse> latestForLeads(String instituteId,
+                                                              Collection<String> userIds,
+                                                              Map<String, UserDTO> usersById) {
+        if (isBlank(instituteId) || userIds == null || userIds.isEmpty()) return Map.of();
+
+        Map<String, String> emailByUser = new HashMap<>();
+        Map<String, String> mobileByUser = new HashMap<>();
+        for (String userId : userIds) {
+            UserDTO user = usersById == null ? null : usersById.get(userId);
+            if (user == null) continue;
+            String mail = lower(trim(user.getEmail(), 255));
+            String mobile = mobileMatchKey(matchableMobile(trim(user.getMobileNumber(), 32)));
+            if (mail != null) emailByUser.put(userId, mail);
+            if (mobile != null) mobileByUser.put(userId, mobile);
+        }
+        Set<String> emails = new HashSet<>(emailByUser.values());
+        Set<String> mobiles = new HashSet<>(mobileByUser.values());
+        if (emails.isEmpty()) emails.add(NO_EMAIL_SENTINEL);
+        if (mobiles.isEmpty()) mobiles.add(NO_MOBILE_SENTINEL);
+
+        Map<String, UtmAttributionResponse> byUserId = new HashMap<>();
+        Map<String, UtmAttributionResponse> byEmail = new HashMap<>();
+        Map<String, UtmAttributionResponse> byMobile = new HashMap<>();
+        for (Object[] row : repository.findLatestForLeads(instituteId, userIds, emails, mobiles)) {
+            if (row == null || row.length < 6 || row[0] == null || row[1] == null) continue;
+            UtmAttributionResponse touch = UtmAttributionResponse.builder()
+                    .utmSource((String) row[2])
+                    .utmCampaign((String) row[3])
+                    .utmContent((String) row[4])
+                    .createdAt(toTimestamp(row[5]))
+                    .build();
+            String key = (String) row[1];
+            switch (((Number) row[0]).intValue()) {
+                case 1 -> byUserId.put(key, touch);
+                case 2 -> byEmail.put(key, touch);
+                case 3 -> byMobile.put(key, touch);
+                default -> { }
+            }
+        }
+
+        Map<String, UtmAttributionResponse> out = new HashMap<>();
+        for (String userId : userIds) {
+            UtmAttributionResponse touch = byUserId.get(userId);
+            if (touch == null) {
+                touch = later(byEmail.get(emailByUser.get(userId)), byMobile.get(mobileByUser.get(userId)));
+            }
+            if (touch != null) out.put(userId, touch);
+        }
+        return out;
+    }
+
+    /** The more recent of two touches; a touch with no timestamp loses. */
+    private static UtmAttributionResponse later(UtmAttributionResponse a, UtmAttributionResponse b) {
+        if (a == null) return b;
+        if (b == null) return a;
+        if (a.getCreatedAt() == null) return b;
+        if (b.getCreatedAt() == null) return a;
+        return b.getCreatedAt().after(a.getCreatedAt()) ? b : a;
+    }
+
+    private static Timestamp toTimestamp(Object value) {
+        if (value instanceof Timestamp ts) return ts;
+        if (value instanceof LocalDateTime ldt) return Timestamp.valueOf(ldt);
+        if (value instanceof Instant instant) return Timestamp.from(instant);
+        if (value instanceof java.util.Date date) return new Timestamp(date.getTime());
+        return null;
+    }
+
     public List<UtmCampaignSummaryResponse> summarise(String instituteId, Timestamp from, Timestamp to) {
         if (isBlank(instituteId)) return List.of();
         List<UtmCampaignSummaryResponse> out = new ArrayList<>();
@@ -200,6 +299,17 @@ public class UtmAttributionService {
      * subscriber number. Anything with fewer than 8 digits is a country code, a
      * placeholder, or a typo, and using it would match unrelated learners.
      */
+    /**
+     * The key the leads page matches mobiles on: the last 10 digits. Forms store what the
+     * visitor typed (+91 98765 43210) while auth keeps 919876543210 or 9876543210, so the
+     * same phone was three different strings. Same expression as the query.
+     */
+    public static String mobileMatchKey(String mobile) {
+        if (mobile == null) return null;
+        String digits = mobile.replaceAll("[^0-9]", "");
+        return digits.length() > 10 ? digits.substring(digits.length() - 10) : digits;
+    }
+
     private static String matchableMobile(String mobile) {
         if (mobile == null) return null;
         int digits = 0;

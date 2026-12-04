@@ -13,20 +13,66 @@ import java.util.List;
 public interface UtmAttributionRepository extends JpaRepository<UtmAttribution, String> {
 
     /**
-     * Latest UTM row per user for a page of leads, so the leads table can show where a
-     * lead was tagged from without a query per row. DISTINCT ON keeps the most recent
-     * row when a user was tagged more than once.
+     * Latest UTM row per lead for a page of leads, so the leads table can show where a
+     * lead was tagged from without a query per row. One statement, three branches,
+     * each keeping only the most recent row per key (DISTINCT ON):
+     *
+     * <ol>
+     *   <li>match_kind 1 - rows already claimed by one of the page user ids;</li>
+     *   <li>match_kind 2 - rows with NO user_id, keyed by lowercased email;</li>
+     *   <li>match_kind 3 - rows with NO user_id, keyed by the last 10 digits of the mobile.</li>
+     * </ol>
+     *
+     * The contact branches exist for the same reason as in {@link #findForLearner}: the
+     * audience form, live session and catalogue capture surfaces never learn a user id
+     * at submit time, so keying on user_id alone left the leads table UTM columns empty
+     * for exactly those leads. Same rules as there, too: contact matching applies ONLY
+     * to unclaimed rows (siblings share one parent mobile), and LOWER() is applied to
+     * the column only - callers pass already-lowercased emails.
+     *
+     * Mobiles are compared on their last 10 digits only: the capture form stores what the
+     * visitor typed (plus 91 then the number) while auth often keeps 91 then the number, or
+     * the bare 10 digits, so an exact comparison missed the very lead it was meant to find.
+     *
+     * Every list must be non-empty (an empty IN list is invalid SQL). Callers with no
+     * emails or mobiles pass a sentinel that can never match - see
+     * UtmAttributionService.latestForLeads. The caller decides which row wins per lead.
+     *
+     * Columns - match_kind, match_key, utm_source, utm_campaign, utm_content, created_at.
      */
     @Query(value = """
-                SELECT DISTINCT ON (u.user_id)
-                       u.user_id, u.utm_source, u.utm_campaign
-                  FROM utm_attribution u
-                 WHERE u.institute_id = :instituteId
-                   AND u.user_id IN (:userIds)
-                 ORDER BY u.user_id, u.created_at DESC
+                (SELECT DISTINCT ON (u.user_id)
+                        1 AS match_kind, u.user_id AS match_key,
+                        u.utm_source, u.utm_campaign, u.utm_content, u.created_at
+                   FROM utm_attribution u
+                  WHERE u.institute_id = :instituteId
+                    AND u.user_id IN (:userIds)
+                  ORDER BY u.user_id, u.created_at DESC NULLS LAST)
+                UNION ALL
+                (SELECT DISTINCT ON (LOWER(u.email))
+                        2 AS match_kind, LOWER(u.email) AS match_key,
+                        u.utm_source, u.utm_campaign, u.utm_content, u.created_at
+                   FROM utm_attribution u
+                  WHERE u.institute_id = :instituteId
+                    AND u.user_id IS NULL
+                    AND LOWER(u.email) IN (:emails)
+                  ORDER BY LOWER(u.email), u.created_at DESC NULLS LAST)
+                UNION ALL
+                (SELECT DISTINCT ON (RIGHT(regexp_replace(u.mobile_number, '[^0-9]', '', 'g'), 10))
+                        3 AS match_kind,
+                        RIGHT(regexp_replace(u.mobile_number, '[^0-9]', '', 'g'), 10) AS match_key,
+                        u.utm_source, u.utm_campaign, u.utm_content, u.created_at
+                   FROM utm_attribution u
+                  WHERE u.institute_id = :instituteId
+                    AND u.user_id IS NULL
+                    AND u.mobile_number IS NOT NULL
+                    AND RIGHT(regexp_replace(u.mobile_number, '[^0-9]', '', 'g'), 10) IN (:mobiles)
+                  ORDER BY RIGHT(regexp_replace(u.mobile_number, '[^0-9]', '', 'g'), 10), u.created_at DESC NULLS LAST)
             """, nativeQuery = true)
-    List<Object[]> findLatestForUsers(@Param("instituteId") String instituteId,
-                                      @Param("userIds") java.util.Collection<String> userIds);
+    List<Object[]> findLatestForLeads(@Param("instituteId") String instituteId,
+                                      @Param("userIds") java.util.Collection<String> userIds,
+                                      @Param("emails") java.util.Collection<String> emails,
+                                      @Param("mobiles") java.util.Collection<String> mobiles);
 
 
     /**

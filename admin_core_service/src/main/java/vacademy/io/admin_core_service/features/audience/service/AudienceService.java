@@ -88,6 +88,7 @@ import vacademy.io.common.exceptions.ForbiddenException;
 import vacademy.io.common.exceptions.InvalidRequestException;
 import vacademy.io.common.exceptions.ResourceNotFoundException;
 import vacademy.io.common.exceptions.VacademyException;
+import vacademy.io.admin_core_service.features.utm_attribution.dto.UtmAttributionResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.JsonNode;
 
@@ -4707,19 +4708,19 @@ public class AudienceService {
                         .collect(Collectors.toMap(Audience::getId, a -> a, (a, b) -> a));
 
         // Latest UTM tagging per lead — one query for the whole page, not one per row.
-        // Keyed by user_id because that is what utm_attribution carries.
-        Map<String, String[]> utmByUserId = new HashMap<>();
+        // Matches the lead's own rows by user_id first, else the latest unclaimed row
+        // carrying the lead's email or mobile (audience form / live session / catalogue
+        // capture never learns a user id at submit time).
+        Map<String, UtmAttributionResponse> utmByUserId = Collections.emptyMap();
         if (StringUtils.hasText(instituteId) && !userIds.isEmpty()) {
             try {
-                for (Object[] row : utmAttributionRepository.findLatestForUsers(instituteId, userIds)) {
-                    utmByUserId.put((String) row[0],
-                            new String[] { (String) row[1], (String) row[2] });
-                }
+                utmByUserId = utmAttributionService.latestForLeads(instituteId, userIds, userIdToUser);
             } catch (Exception e) {
                 // UTM is decoration on this screen; never fail the leads list for it.
                 logger.warn("Could not load UTM attribution for the leads page: {}", e.getMessage());
             }
         }
+        final Map<String, UtmAttributionResponse> utmByLead = utmByUserId;
 
         return responses.map(response -> {
             // Build custom field values map from batch-fetched data
@@ -4786,10 +4787,12 @@ public class AudienceService {
                             .map(Audience::getCampaignName).orElse(null))
                     .campaignType(Optional.ofNullable(audienceById.get(response.getAudienceId()))
                             .map(Audience::getCampaignType).orElse(null))
-                    .utmSource(Optional.ofNullable(utmByUserId.get(response.getUserId()))
-                            .map(u -> u[0]).orElse(null))
-                    .utmCampaign(Optional.ofNullable(utmByUserId.get(response.getUserId()))
-                            .map(u -> u[1]).orElse(null))
+                    .utmSource(Optional.ofNullable(utmByLead.get(response.getUserId()))
+                            .map(UtmAttributionResponse::getUtmSource).orElse(null))
+                    .utmCampaign(Optional.ofNullable(utmByLead.get(response.getUserId()))
+                            .map(UtmAttributionResponse::getUtmCampaign).orElse(null))
+                    .utmContent(Optional.ofNullable(utmByLead.get(response.getUserId()))
+                            .map(UtmAttributionResponse::getUtmContent).orElse(null))
                     .userId(response.getUserId())
                     .studentUserId(response.getStudentUserId())
                     .user(StringUtils.hasText(response.getUserId()) ? userIdToUser.get(response.getUserId()) : null)
