@@ -241,6 +241,7 @@ public class PlatformCouponService {
         BigDecimal min = in.minOrderInr() != null ? in.minOrderInr() : cur == null ? null : cur.minOrderInr();
         require(min == null || min.signum() >= 0, "Minimum order cannot be negative");
         Integer max = in.maxRedemptions() != null ? in.maxRedemptions() : cur == null ? null : cur.maxRedemptions();
+        if (max != null && max == 0) max = null; // 0 = remove the cap (null means "keep" on an update)
         require(max == null || max >= 1, "Total uses must be at least 1, or empty for no cap");
         Instant starts = in.startsAt() != null ? in.startsAt() : cur == null ? null : cur.startsAt();
         Instant ends = in.endsAt() != null ? in.endsAt() : cur == null ? null : cur.endsAt();
