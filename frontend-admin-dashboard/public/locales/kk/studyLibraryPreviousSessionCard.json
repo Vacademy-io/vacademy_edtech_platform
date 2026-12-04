@@ -1,0 +1,77 @@
+{
+    "toast": {
+        "attendanceDownloaded": "Қатысу есебі сәтті жүктелді.",
+        "selectAtLeastOneStudent": "Кемінде бір оқушыны таңдаңыз"
+    },
+    "studentsCount_one": "{{count}} оқушы",
+    "studentsCount_other": "{{count}} оқушы",
+    "labels": {
+        "startDateTime": "Басталу күні мен уақыты:",
+        "endTime": "Аяқталу уақыты:",
+        "batches": "Топтар:"
+    },
+    "actions": {
+        "viewDetails": "{{term}} мәліметтерін көру",
+        "viewAttendanceReport": "Қатысу есебін көру",
+        "viewRecordings": "Жазбаларды көру",
+        "exporting": "Экспортталуда...",
+        "csv": "CSV"
+    },
+    "dialog": {
+        "heading": "Қатысу есебі",
+        "basicClassDetails": "Сабақтың негізгі мәліметтері",
+        "session": "Сессия:",
+        "paidMembers": "Ақылы мүшелер",
+        "openSession": "Ашық сессия",
+        "occurrence": "Қайталануы:",
+        "type": "Түрі:",
+        "duration": "Ұзақтығы:",
+        "description": "Сипаттама",
+        "noDescriptionAvailable": "Сипаттама жоқ.",
+        "participantsInsights": "Қатысушылар талдауы",
+        "totalParticipants_one": "Барлық қатысушылар: {{count}}",
+        "totalParticipants_other": "Барлық қатысушылар: {{count}}",
+        "attendees": "Қатысқандар:",
+        "notAttendees": "Қатыспағандар:",
+        "attendancePercentage": "Қатысу пайызы",
+        "attendance": "Қатысу"
+    },
+    "csv": {
+        "number": "#",
+        "name": "Аты",
+        "email": "Электрондық пошта",
+        "batch": "Топ",
+        "course": "Курс",
+        "status": "Күйі",
+        "mode": "Режим",
+        "durationMin": "Ұзақтығы (мин)",
+        "activePoints": "Белсенділік ұпайлары",
+        "talkTimeMin": "Сөйлеу уақыты (мин)",
+        "talkSegments": "Сөйлеу бөліктері",
+        "raiseHands": "Қол көтеру",
+        "emojis": "Эмодзи",
+        "chats": "Чаттар",
+        "pollVotes": "Сауалнама дауыстары",
+        "activeness": "Белсенділік %",
+        "activenessOnScreen": "Экранда %",
+        "activenessAttention": "Зейін %",
+        "activenessStatus": "Белсенділік күйі"
+    },
+    "status": {
+        "present": "Қатысты",
+        "absent": "Қатыспады",
+        "unmarked": "Белгіленбеген"
+    },
+    "activenessState": {
+        "1": "Өлшенді",
+        "2": "Білім алушы өшірген",
+        "3": "Телефон/планшет — өлшенбеді",
+        "4": "Камера бұғатталған",
+        "5": "Камера жоқ",
+        "6": "Камераны басқа қолданба пайдаланып тұр",
+        "7": "Құрылғы тым баяу",
+        "8": "Жүктелмеді",
+        "9": "Камера тоқтады",
+        "10": "Камераға рұқсат жоқ"
+    }
+}

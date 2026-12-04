@@ -1,0 +1,27 @@
+{
+    "tabs": {
+        "instituteWide": {
+            "label": "Весь институт",
+            "description": "Этот купон может применить любой {{learner}} при зачислении в этот институт."
+        },
+        "specificBatches": {
+            "label": "Выборочно: {{batch}}",
+            "description": "Купон действует только при зачислении ({{learner}}) в выбранные группы ({{batch}})."
+        },
+        "specificInvites": {
+            "label": "Выборочно: {{invite}}",
+            "description": "Купон действует только при зачислении ({{learner}}) по указанным ссылкам-приглашениям."
+        }
+    },
+    "sessions": {
+        "pickLabel": "Выберите один или несколько вариантов: {{sessions}}"
+    },
+    "invites": {
+        "pasteLabel": "Вставьте ID ({{invite}})",
+        "placeholder": "ID приглашений через запятую или с новой строки",
+        "captured_one": "Добавлен {{count}} ID",
+        "captured_few": "Добавлено {{count}} ID",
+        "captured_many": "Добавлено {{count}} ID",
+        "captured_other": "Добавлено {{count}} ID"
+    }
+}

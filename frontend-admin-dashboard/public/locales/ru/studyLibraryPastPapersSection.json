@@ -1,0 +1,46 @@
+{
+    "kind": {
+        "assessment": "Оценивание",
+        "notes": "Конспект"
+    },
+    "status": {
+        "generating": "Создаётся",
+        "ready": "Готово",
+        "published": "Опубликовано",
+        "failed": "Ошибка"
+    },
+    "bucket": {
+        "today": "Сегодня",
+        "yesterday": "Вчера",
+        "thisWeek": "Ранее на этой неделе",
+        "older": "Раньше"
+    },
+    "rowTime": {
+        "today": "Сегодня, {{time}}",
+        "yesterday": "Вчера, {{time}}"
+    },
+    "error": {
+        "couldNotLoad": "Не удалось загрузить историю ИИ.",
+        "retry": "Повторить"
+    },
+    "empty": {
+        "heading": "Истории ИИ пока нет",
+        "description": "Создайте ниже оценивание или конспект — каждый запуск появится здесь, чтобы вы могли повторно экспортировать или опубликовать его без новой генерации."
+    },
+    "header": {
+        "title": "История ИИ",
+        "subtitle": "Создано по этой записи",
+        "refresh": "Обновить"
+    },
+    "row": {
+        "lectureNotesChars_one": "Конспект лекции · {{count}} символ",
+        "lectureNotesChars_few": "Конспект лекции · {{count}} символа",
+        "lectureNotesChars_many": "Конспект лекции · {{count}} символов",
+        "lectureNotesChars_other": "Конспект лекции · {{count}} символа",
+        "questionsCount_one": "{{count}} вопрос",
+        "questionsCount_few": "{{count}} вопроса",
+        "questionsCount_many": "{{count}} вопросов",
+        "questionsCount_other": "{{count}} вопроса",
+        "quotedTitle": "«{{title}}»"
+    }
+}

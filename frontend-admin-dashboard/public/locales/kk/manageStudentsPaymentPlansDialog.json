@@ -1,0 +1,53 @@
+{
+    "dialog": {
+        "title": "Төлем жоспарын таңдау",
+        "description": "Осы курс үшін төлем жоспарын таңдаңыз"
+    },
+    "sections": {
+        "freePlans": "Тегін жоспарлар",
+        "paidPlans": "Ақылы жоспарлар"
+    },
+    "badge": {
+        "default": "Әдепкі",
+        "cpo": "CPO"
+    },
+    "common": {
+        "currency": "Валюта: {{currency}}"
+    },
+    "cpo": {
+        "totalAmount": "Жалпы сома: {{amount}}",
+        "installmentsLabel": "Бөліп төлеулер",
+        "installmentsLoading": "жүктелуде…"
+    },
+    "donation": {
+        "suggestedAmounts": "Ұсынылатын сомалар: {{amount}}",
+        "minimumAmount": "Ең төменгі сома: {{amount}}"
+    },
+    "freePlan": {
+        "days_one": "{{count}} күн тегін",
+        "days_other": "{{count}} күн тегін"
+    },
+    "upfront": {
+        "fullPrice": "Толық бағасы: {{amount}}"
+    },
+    "actions": {
+        "addNewPaymentPlan": "+ Жаңа төлем жоспарын қосу"
+    },
+    "search": {
+        "placeholder": "Жоспарларды атауы бойынша іздеу…",
+        "noResults": "Іздеуге немесе сүзгіге сәйкес жоспар жоқ.",
+        "clear": "Тазалау"
+    },
+    "filters": {
+        "all": "Барлығы",
+        "FREE": "Тегін",
+        "ONE_TIME": "Бір реттік",
+        "DONATION": "Қайырымдылық",
+        "SUBSCRIPTION": "Жазылым",
+        "CPO": "CPO"
+    },
+    "meta": {
+        "created": "Жасалған күні: {{date}}",
+        "createdBy": "жасаған: {{name}}"
+    }
+}

@@ -1,0 +1,23 @@
+{
+    "optionsLabel": "Нұсқалар:",
+    "correct": "Дұрыс",
+    "correctAnswerLabel_one": "Дұрыс жауап:",
+    "correctAnswerLabel_other": "Дұрыс жауаптар:",
+    "correctAnswerSingularLabel": "Дұрыс жауап:",
+    "correctAnswersLabel": "Дұрыс жауап(тар):",
+    "noAnswerProvided": "Жауап берілмеген",
+    "optionWithIndex": "{{letter}} нұсқасы (индекс: {{index}})",
+    "optionId": "Нұсқа ID: {{id}}",
+    "explanationLabel": "Түсіндірме:",
+    "passageLabel": "Мәтін үзіндісі",
+    "questionLabel": "Сұрақ",
+    "marksBadge_one": "{{count}} балл",
+    "marksBadge_other": "{{count}} балл",
+    "showLess": "Азырақ көрсету",
+    "showMore": "Көбірек көрсету",
+    "untitledQuestion": "Атаусыз сұрақ",
+    "noteLabel": "Ескертпе:",
+    "noOptionsFound": "Бұл {{type}} сұрағында нұсқалар табылмады",
+    "noTrueFalseOptionsFound": "Бұл сұрақта Ақиқат/Жалған нұсқалары табылмады",
+    "toleranceLabel": "± {{value}} шегінде қабылданады"
+}

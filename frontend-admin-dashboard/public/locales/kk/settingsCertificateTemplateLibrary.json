@@ -1,0 +1,24 @@
+{
+    "header": {
+        "title": "Менің үлгілерім",
+        "descriptionPart1": "Қалағаныңызша дизайн сақтаңыз. Мына белгісі бар үлгі:",
+        "descriptionDefault": "Әдепкі",
+        "descriptionPart2": "— білім алушылар алатын сертификат."
+    },
+    "addTemplate": "Үлгі қосу",
+    "emptyState": {
+        "title": "Әзірге сақталған үлгілер жоқ.",
+        "description": "Төменнен дайын дизайнды таңдаңыз немесе өзіңіздікін жүктеңіз — ол осында сақталып, әдепкі ретінде орнатылады."
+    },
+    "card": {
+        "openTitle": "Бұл дизайнды редакторда ашу",
+        "defaultBadge": "Әдепкі",
+        "editingBadge": "Өңделуде",
+        "renameInputAriaLabel": "Үлгі атауы",
+        "renameTitle": "Атын өзгерту",
+        "issuedToLearners": "Білім алушыларға беріледі",
+        "makeDefault": "Әдепкі ету",
+        "deleteTitle": "Бұл үлгіні жою",
+        "deleteAriaLabel": "{{name}} жою"
+    }
+}

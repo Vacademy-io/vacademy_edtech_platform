@@ -1,0 +1,28 @@
+{
+    "header": {
+        "title_one": "Визуалдарды таңдаңыз ({{count}} кадр)",
+        "title_other": "Визуалдарды таңдаңыз ({{count}} кадр)"
+    },
+    "empty": {
+        "noCandidates": "Қарайтын визуал нұсқалары жоқ.",
+        "continue": "Жалғастыру"
+    },
+    "shot": {
+        "queryFallback": "визуал",
+        "generateWithAi": "AI көмегімен жасау",
+        "searchPlaceholderClips": "Клиптерді іздеу…",
+        "searchPlaceholderPhotos": "Фотоларды іздеу…",
+        "search": "Іздеу",
+        "upload": "Жүктеп салу",
+        "noCandidates": "Нұсқалар жоқ — іздеңіз, жүктеңіз немесе AI-ға жасатыңыз.",
+        "yours": "Сіздікі"
+    },
+    "footer": {
+        "letAiDoAll": "Барлығын AI жасасын",
+        "useThese": "Осыларды пайдалану"
+    },
+    "toast": {
+        "noResults": "Нәтиже жоқ — басқа сөздермен іздеп көріңіз.",
+        "uploadFailed": "Жүктеп салу сәтсіз. Кішірек суретті қолданып көріңіз."
+    }
+}

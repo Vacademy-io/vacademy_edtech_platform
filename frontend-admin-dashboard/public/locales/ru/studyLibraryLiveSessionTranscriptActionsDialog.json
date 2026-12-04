@@ -1,0 +1,73 @@
+{
+    "dialogHeading": "Расшифровка",
+    "statusPill": {
+        "transcriptReady": "Расшифровка готова",
+        "wordCount_one": "{{formattedCount}} слово",
+        "wordCount_few": "{{formattedCount}} слова",
+        "wordCount_many": "{{formattedCount}} слов",
+        "wordCount_other": "{{formattedCount}} слова"
+    },
+    "languages": {
+        "en": "Английский",
+        "hi": "Хинди",
+        "bn": "Бенгальский",
+        "ta": "Тамильский",
+        "te": "Телугу",
+        "mr": "Маратхи",
+        "gu": "Гуджарати",
+        "kn": "Каннада",
+        "ml": "Малаялам",
+        "pa": "Панджаби",
+        "ur": "Урду",
+        "source": "Оригинал"
+    },
+    "reader": {
+        "transcriptLabel": "Расшифровка ({{language}})",
+        "emptyTranscript": "Расшифровка этой записи пуста.",
+        "loadingTranscript": "Загрузка расшифровки…"
+    },
+    "buttons": {
+        "copy": "Копировать",
+        "back": "Назад",
+        "retry": "Повторить"
+    },
+    "actions": {
+        "createAssessment": {
+            "title": "Создать тестирование",
+            "description": "Автоматически создайте тест с выбором ответа по этой лекции и опубликуйте его для своих групп.",
+            "cta": "Создать тестирование"
+        },
+        "generateNotes": {
+            "title": "Создать конспект лекции",
+            "description": "Превратите расшифровку в чистый структурированный конспект, которым можно поделиться с учащимися.",
+            "cta": "Создать конспект"
+        }
+    },
+    "loading": {
+        "generatingNotes": "Создание конспекта лекции…",
+        "usuallyTakes": "Обычно занимает 5–15 секунд."
+    },
+    "errors": {
+        "couldNotGenerateNotes": "Не удалось создать конспект.",
+        "transcriptTooShort": "Расшифровка пуста или слишком коротка для конспекта",
+        "cachingFailed": "Конспект создан, но не сохранён в кэше — создайте заново.",
+        "generateFailed": "Не удалось создать конспект",
+        "pdfGenerationFailed": "Не удалось создать PDF",
+        "notesNotReady": "Конспект ещё не готов к экспорту."
+    },
+    "toasts": {
+        "copied": "Скопировано: {{label}}",
+        "clipboardError": "Нет доступа к буферу обмена",
+        "notesGenerated": "Конспект лекции создан",
+        "pdfDownloaded": "PDF скачан"
+    },
+    "loaded": {
+        "backToActions": "← Назад к действиям",
+        "generated": "Создано {{timeAgo}}",
+        "addToCourse": "Добавить в курс",
+        "lectureNotes": "Конспект лекции",
+        "preparing": "Подготовка…",
+        "downloadPdf": "Скачать PDF",
+        "regenerate": "Создать заново"
+    }
+}

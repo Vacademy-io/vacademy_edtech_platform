@@ -1,0 +1,12 @@
+{
+    "heading": "Расскажите о своей организации",
+    "logoAlt": "логотип",
+    "instituteNameLabel": "Название института",
+    "instituteNamePlaceholder": "Название института",
+    "instituteTypeLabel": "Тип института",
+    "continue": "Продолжить",
+    "schema": {
+        "instituteNameRequired": "Укажите название института",
+        "instituteTypeRequired": "Выберите тип института"
+    }
+}

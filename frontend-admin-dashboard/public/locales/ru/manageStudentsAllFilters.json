@@ -1,0 +1,43 @@
+{
+    "statuses": {
+        "title": "Статус"
+    },
+    "gender": {
+        "title": "Пол"
+    },
+    "city": {
+        "title": "Город"
+    },
+    "region": {
+        "title": "Регион"
+    },
+    "sessionExpiry": {
+        "titleSuffix": "Окончание",
+        "optionLabel": "Истекает в течение {{days}} дн."
+    },
+    "paymentStatus": {
+        "title": "Статус оплаты",
+        "paid": "Оплачено",
+        "failed": "Не прошла",
+        "pending": "Ожидается"
+    },
+    "approvalStatus": {
+        "title": "Статус одобрения",
+        "pendingForApproval": "Ожидает одобрения",
+        "invited": "Приглашён"
+    },
+    "cartStatus": {
+        "title": "Статус корзины",
+        "abandonedCart": "Брошенная корзина",
+        "paymentFailed": "Оплата не прошла"
+    },
+    "role": {
+        "title": "Роль"
+    },
+    "subOrg": {
+        "title": "Подорганизация"
+    },
+    "audience": {
+        "title": "Аудитория"
+    }
+}

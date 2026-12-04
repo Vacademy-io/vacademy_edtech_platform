@@ -1,0 +1,83 @@
+{
+    "dialogTitle": "Курсқа қолжетімділікті басқару",
+    "unlimitedLabel": "Шектеусіз",
+    "modes": {
+        "extend": {
+            "label": "Күндерге ұзарту",
+            "hint": "Ағымдағы аяқталу мерзіміне күндер қосады. Мерзімі өтіп кеткен білім алушыларға толық ұзарту берілуі үшін бүгіннен бастап есептеледі."
+        },
+        "setFromEnrollment": {
+            "label": "Тіркелуден бастап жалпы күн санын орнату",
+            "hint": "Аяқталу мерзімін қазіргі мәніне қарамастан, тіркелу күні + осы күн саны ретінде қайта есептейді."
+        },
+        "setDate": {
+            "label": "Нақты аяқталу күнін орнату",
+            "hint": "Аяқталу мерзімін дәл осы күнге ауыстырады."
+        },
+        "unlimited": {
+            "label": "Шектеусіз қолжетімділік беру",
+            "hint": "Аяқталу мерзімін толық алып тастайды — білім алушының қолжетімділігі мерзімсіз сақталады."
+        }
+    },
+    "config": {
+        "changePrompt": "<strong>{{name}}</strong> таңдалған курстарға қолжетімділікті қанша уақыт сақтайтынын өзгертіңіз.",
+        "noEnrollments": "Басқаратын тіркелулер жоқ",
+        "unnamedCourse": "Атаусыз курс",
+        "expiresExpired": "Мерзімі: {{date}} — өтіп кеткен",
+        "expiresRemaining_one": "Мерзімі: {{date}} — {{count}} күн қалды",
+        "expiresRemaining_other": "Мерзімі: {{date}} — {{count}} күн қалды",
+        "unlimitedAccess": "Шектеусіз қолжетімділік",
+        "whatToChange": "Нені өзгерту керек",
+        "daysToAdd": "Қосылатын күндер",
+        "totalDaysOfAccess": "Қолжетімділіктің жалпы күн саны",
+        "negativeHint": "Қолжетімділікті қысқарту үшін теріс сан пайдаланыңыз.",
+        "newExpiryDate": "Жаңа аяқталу күні",
+        "reasonLabel": "Себеп (міндетті емес)",
+        "reasonPlaceholder": "мысалы, топ кестесінің ауысуын өтеу",
+        "reasonHint": "Тарихты қараған кез келген адам себебін көруі үшін өзгеріспен бірге сақталады."
+    },
+    "resultList": {
+        "enrollmentFallback": "Тіркелу",
+        "daysDelta_one": "({{sign}}{{count}} күн)",
+        "daysDelta_other": "({{sign}}{{count}} күн)"
+    },
+    "preview": {
+        "willChange_one": "{{count}} тіркелу өзгереді",
+        "willChange_other": "{{count}} тіркелу өзгереді",
+        "skippedCount_one": "{{count}} өткізіп жіберілді",
+        "skippedCount_other": "{{count}} өткізіп жіберілді",
+        "notSaved": "Әзірге ештеңе сақталған жоқ."
+    },
+    "results": {
+        "updatedCount_one": "{{count}} жаңартылды",
+        "updatedCount_other": "{{count}} жаңартылды",
+        "skippedCount_one": "{{count}} өткізіп жіберілді",
+        "skippedCount_other": "{{count}} өткізіп жіберілді",
+        "failedCount_one": "{{count}} сәтсіз",
+        "failedCount_other": "{{count}} сәтсіз"
+    },
+    "history": {
+        "loading": "Тарих жүктелуде…",
+        "empty": "Әзірге қолжетімділік өзгерістері тіркелмеген.",
+        "byActor": " · авторы: {{name}}",
+        "reasonQuote": "«{{reason}}»"
+    },
+    "footer": {
+        "backToChanges": "Өзгерістерге оралу",
+        "viewHistory": "Тарихты көру",
+        "checking": "Тексерілуде…",
+        "previewChanges": "Өзгерістерді алдын ала қарау",
+        "back": "Артқа",
+        "applying": "Қолданылуда…",
+        "applyChanges": "Өзгерістерді қолдану",
+        "done": "Дайын"
+    },
+    "toasts": {
+        "previewFailed": "Алдын ала қарау сәтсіз аяқталды",
+        "accessChangeFailed": "Қолжетімділікті өзгерту сәтсіз аяқталды",
+        "accessUpdated_one": "{{count}} тіркелу бойынша қолжетімділік жаңартылды",
+        "accessUpdated_other": "{{count}} тіркелу бойынша қолжетімділік жаңартылды",
+        "partialUpdate": "{{updated}} жаңартылды, {{failed}} сәтсіз.",
+        "noChanges": "Ешбір тіркелу өзгертілмеді."
+    }
+}

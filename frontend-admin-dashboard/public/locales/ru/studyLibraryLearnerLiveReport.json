@@ -1,0 +1,70 @@
+{
+    "table": {
+        "date": "Дата",
+        "class": "Занятие",
+        "status": "Статус",
+        "present": "Присутствовал",
+        "absent": "Отсутствовал",
+        "duration": "Длительность",
+        "talkTime": "Время выступлений",
+        "chats": "Сообщения в чате",
+        "polls": "Опросы",
+        "raiseHand": "Поднятая рука"
+    },
+    "export": {
+        "generatedOn": "Создано {{date}}",
+        "exportSuccess": "Отчёт по учащемуся экспортирован",
+        "exportFailed": "Не удалось экспортировать PDF",
+        "csvExportSuccess": "CSV экспортирован",
+        "csvExportFailed": "Не удалось экспортировать CSV"
+    },
+    "errors": {
+        "loadFailed": "При загрузке отчёта что-то пошло не так. Повторите попытку.",
+        "batchLoadFailed": "Не удалось загрузить отчёт для {{name}}."
+    },
+    "emptyState": {
+        "title": "Онлайн-занятия не найдены",
+        "description": "У этого учащегося не было запланированных онлайн-занятий за выбранный период."
+    },
+    "actions": {
+        "attendanceTracker": "Учёт посещаемости",
+        "exporting": "Экспорт…",
+        "exportPdf": "Экспорт PDF",
+        "exportCsv": "Экспорт CSV"
+    },
+    "metrics": {
+        "attendance": "Посещаемость",
+        "batchPercentage": "Группа {{value}}%",
+        "classesAttended": "Посещённые занятия",
+        "avgDurationPerClass": "Средняя длительность / занятие",
+        "batchDuration": "Группа {{value}}",
+        "engagement": "Вовлечённость",
+        "batchEngagement": "Группа {{value}} · из 100",
+        "engagementInfo": "Оценка вовлечённости (0–100) по участию на занятии — время выступлений, чат, опросы и поднятые руки, измеряется по каждому занятию. 100 = самый активный учащийся в этой группе. Доступно только для занятий, синхронизированных с провайдером (Zoom/BBB)."
+    },
+    "sections": {
+        "classHistoryTitle": "История занятий",
+        "classHistorySubtitle": "Посещаемость и участие на каждом занятии за период"
+    },
+    "batchCount": "{{term}} · выбрано: {{count}}",
+    "csv": {
+        "fileStem": "learner-live-class-report",
+        "summaryTitle": "Сводка",
+        "learner": "Учащийся",
+        "email": "Эл. почта",
+        "startDate": "Дата начала",
+        "endDate": "Дата окончания",
+        "attendancePct": "Посещаемость (%)",
+        "batchAttendancePct": "{{batch}}: посещаемость (%)",
+        "attended": "Посещено занятий",
+        "totalClasses": "Всего занятий",
+        "avgDurationMin": "Средняя длительность (мин)",
+        "batchAvgDurationMin": "{{batch}}: средняя длительность (мин)",
+        "engagementScore": "Оценка вовлечённости (0-100)",
+        "batchEngagementScore": "{{batch}}: оценка вовлечённости (0-100)",
+        "classesTitle": "История занятий",
+        "durationMin": "Длительность (мин)",
+        "talkTimeMin": "Время выступлений (мин)",
+        "emojis": "Эмодзи"
+    }
+}

@@ -1,0 +1,10 @@
+{
+    "apiStatus": {
+        "uploadFailed": "Ошибка загрузки",
+        "errorResolution": "Подробности смотрите в сведениях об ошибке",
+        "unknownError": "Неизвестная ошибка"
+    },
+    "validationErrors": {
+        "errorsButton": "Ошибки ({{count}})"
+    }
+}

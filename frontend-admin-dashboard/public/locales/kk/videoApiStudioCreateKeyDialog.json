@@ -1,0 +1,19 @@
+{
+    "title": {
+        "generated": "API кілті жасалды",
+        "create": "Жаңа API кілтін жасау"
+    },
+    "description": {
+        "generated": "API кілтіңізді қазір көшіріп алыңыз. Оны қайта көре алмайсыз!",
+        "create": "Кейін тану оңай болуы үшін API кілтіне атау беріңіз."
+    },
+    "keyNameLabel": "Кілт атауы",
+    "keyNamePlaceholder": "мысалы, Өндірістік кілт, Әзірлеу кілті",
+    "cancelButton": "Бас тарту",
+    "generatingButton": "Жасалуда...",
+    "generateButton": "Кілт жасау",
+    "saveKeyWarningTitle": "⚠️ Бұл кілтті қазір сақтаңыз!",
+    "saveKeyWarningDescription": "Толық кілтті тек осы жолы ғана көресіз. Оны қауіпсіз жерде сақтаңыз.",
+    "yourApiKeyLabel": "Сіздің API кілтіңіз",
+    "doneButton": "Дайын"
+}

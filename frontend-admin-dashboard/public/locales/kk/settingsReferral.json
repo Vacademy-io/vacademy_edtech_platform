@@ -1,0 +1,161 @@
+{
+    "loading": "Реферал бағдарламалары жүктелуде...",
+    "toasts": {
+        "programUpdated": "Реферал бағдарламасы сәтті жаңартылды!",
+        "programCreated": "Реферал бағдарламасы сәтті құрылды!"
+    },
+    "errors": {
+        "loadPrograms": "Реферал бағдарламаларын жүктеу сәтсіз аяқталды. Қайталап көріңіз.",
+        "saveProgram": "Реферал бағдарламасын сақтау сәтсіз аяқталды. Қайталап көріңіз.",
+        "deleteProgram": "Реферал бағдарламасын жою сәтсіз аяқталды. Қайталап көріңіз.",
+        "duplicateProgram": "Реферал бағдарламасының көшірмесін жасау сәтсіз аяқталды. Қайталап көріңіз."
+    },
+    "program": {
+        "duplicateLabel": "{{label}} (Көшірме)"
+    },
+    "mainDialog": {
+        "titleEdit": "Реферал бағдарламасын өңдеу",
+        "titleCreate": "Реферал бағдарламасын құру",
+        "descriptionEdit": "Реферал бағдарламасының параметрлері мен сыйақыларын өзгертіңіз",
+        "descriptionCreate": "Студенттердің достарын шақыруын ынталандыру үшін жаңа реферал бағдарламасын баптаңыз",
+        "programLabel": "Бағдарлама белгісі",
+        "programLabelPlaceholder": "Реферал бағдарламаңыздың атауын енгізіңіз",
+        "cancel": "Бас тарту",
+        "updateProgram": "Бағдарламаны жаңарту",
+        "createProgram": "Бағдарлама құру"
+    },
+    "refereeSection": {
+        "title": "Шақырылғанның артықшылықтары (бір реттік сыйақы)",
+        "subtitle": "Жаңа пайдаланушылар реферал кодын қолданғанда не алады",
+        "removeBenefit": "Артықшылықты алып тастау",
+        "emptyState": "Шақырылғанға арналған артықшылықтар әлі бапталмаған.",
+        "addBenefit": "Шақырылғанға артықшылық қосу",
+        "timingNote": "Сынақ жоспарында жеңілдік сынақтан кейінгі алғашқы ақылы төлемге қолданылады."
+    },
+    "referrerSection": {
+        "title": "Шақырушы сыйақылары (деңгейлі)",
+        "subtitle": "Сәтті шақырулар санына қарай шақырушыларға берілетін сыйақылар",
+        "referralCount_one": "{{count}} реферал",
+        "referralCount_other": "{{count}} реферал",
+        "daysValue": "({{value}} күн)",
+        "pointsPerReferralValue": "({{value}} ұпай/реферал)",
+        "emptyTitle": "Сыйақы деңгейлері бапталмаған",
+        "emptyDescription": "Шақырушыларды реферал санына қарай марапаттау үшін деңгейлер құрыңыз",
+        "addFirstTier": "Алғашқы деңгейді қосыңыз",
+        "addTier": "Тағы бір деңгей қосу",
+        "timingNote": "Жеңілдік досының алғашқы төлемінен кейін шақырушының өзінің келесі ұзартуына қолданылады, әр рефералға біреуден."
+    },
+    "programSettings": {
+        "title": "Бағдарлама параметрлері",
+        "vestingPeriodLabel": "Сыйақыны бекіту кезеңі (күн)",
+        "vestingPeriodPlaceholder": "7",
+        "combineOffersLabel": "Басқа ұсыныстармен біріктіруге рұқсат беру",
+        "setDefaultLabel": "Әдепкі реферал бағдарламасы ретінде орнату",
+        "setDefaultHint": "Әдепкі бағдарламалар жаңа рефералдар үшін автоматты таңдалады"
+    },
+    "validation": {
+        "labelRequired": "Бағдарлама белгісі міндетті",
+        "atLeastOneReward": "Шақырылған артықшылығын немесе кемінде бір шақырушы сыйақы деңгейін баптауыңыз керек",
+        "tierNameRequired": "Деңгей атауы міндетті",
+        "rewardMissing": "Сыйақы конфигурациясы жоқ"
+    },
+    "rewardTypes": {
+        "percentageDiscount": "Пайыздық жеңілдік",
+        "fixedDiscount": "Тұрақты жеңілдік",
+        "bonusContent": "Бонустық контент",
+        "freeDays": "Тегін күндер",
+        "pointsSystem": "Ұпай жүйесі"
+    },
+    "rewardTypeOptions": {
+        "percentageDiscount": "Пайыздық жеңілдік",
+        "fixedAmountDiscount": "Тұрақты сомадағы жеңілдік",
+        "bonusContent": "Бонустық контент",
+        "freeMembershipDays": "Тегін мүшелік күндері",
+        "pointsSystem": "Ұпай жүйесі"
+    },
+    "refereeEditor": {
+        "rewardTypeLabel": "Сыйақы түрі",
+        "discountPercentageLabel": "Жеңілдік пайызы",
+        "numberOfDaysLabel": "Күндер саны",
+        "pointsEarnedLabel": "Жиналған ұпайлар",
+        "valuePlaceholder": "Мәнді енгізіңіз",
+        "percentUnit": "%",
+        "daysUnit": "күн",
+        "pointsUnit": "ұпай",
+        "discountAmountLabel": "Жеңілдік сомасы",
+        "amountPlaceholder": "Соманы енгізіңіз"
+    },
+    "contentEditor": {
+        "contentTypeLabel": "Контент түрі",
+        "pdfDocument": "PDF құжаты",
+        "video": "Бейне",
+        "audio": "Аудио",
+        "contentSourceLabel": "Контент көзі",
+        "uploadFile": "Файл жүктеп салу",
+        "externalLink": "Сыртқы сілтеме",
+        "uploadFileLabel": "Файл жүктеп салу",
+        "uploadedSuccess": "Файл сәтті жүктелді",
+        "replaceFile": "Файлды ауыстыру",
+        "selectTemplateLabel": "Үлгіні таңдаңыз",
+        "chooseTemplatePlaceholder": "Үлгі таңдаңыз",
+        "template1": "1-үлгі",
+        "template2": "2-үлгі",
+        "template3": "3-үлгі",
+        "contentUrlLabel": "Контент URL мекенжайы",
+        "contentUrlPlaceholder": "https://example.com/content",
+        "contentTitleLabel": "Контент тақырыбы",
+        "contentTitlePlaceholder": "мыс., Қош келдіңіз бонустық оқу нұсқаулығы"
+    },
+    "deliveryOptions": {
+        "deliveryMethodsLabel": "Жеткізу тәсілдері",
+        "email": "Электрондық пошта",
+        "whatsapp": "WhatsApp",
+        "selectEmailTemplatePlaceholder": "Электрондық пошта үлгісін таңдаңыз",
+        "selectWhatsappTemplatePlaceholder": "WhatsApp үлгісін таңдаңыз"
+    },
+    "tierCreator": {
+        "titleEdit": "Сыйақы деңгейін өңдеу",
+        "titleCreate": "Сыйақы деңгейін құру",
+        "descriptionEdit": "Сыйақы деңгейінің параметрлері мен артықшылықтарын өзгертіңіз",
+        "descriptionCreate": "Нақты артықшылықтары мен талаптары бар жаңа сыйақы деңгейін құрыңыз",
+        "tierNameLabel": "Деңгей атауы",
+        "tierNamePlaceholder": "мыс., Алғашқы реферал, 10 реферал",
+        "referralCountLabel": "Қажетті реферал саны",
+        "autoCalculated": "Автоматты есептелді: {{pointsToReward}} ұпай ÷ рефералға {{pointsPerReferral}} ұпай = {{referrals}} реферал",
+        "rewardTypeLabel": "Сыйақы түрі",
+        "discountPercentageLabel": "Жеңілдік пайызы",
+        "numberOfDaysLabel": "Күндер саны",
+        "valuePlaceholder": "Мәнді енгізіңіз",
+        "percentUnit": "%",
+        "daysUnit": "күн",
+        "discountAmountLabel": "Жеңілдік сомасы",
+        "amountPlaceholder": "Соманы енгізіңіз",
+        "pointsPerReferralLabel": "Бір рефералға ұпай",
+        "pointsPerReferralPlaceholder": "мыс., 100",
+        "pointsPerReferralUnit": "ұпай / реферал",
+        "pointsPerReferralHint": "Әр сәтті реферал үшін шақырушы қанша ұпай алады",
+        "pointsRequiredLabel": "Сыйақыға қажетті ұпайлар",
+        "pointsRequiredPlaceholder": "мыс., 1000",
+        "pointsRequiredHint": "Сыйақыны алу үшін қажет жалпы ұпай саны",
+        "rewardValueLabel": "Сыйақы мәні",
+        "cancel": "Бас тарту",
+        "updateTier": "Деңгейді жаңарту",
+        "createTier": "Деңгей құру"
+    },
+    "pointsSummary": {
+        "title": "Ұпай жүйесінің қорытындысы",
+        "earnsPrefix": "Шақырушы алады:",
+        "pointsUnit": "ұпай",
+        "perReferralSuffix": "әр сәтті реферал үшін",
+        "needsPrefix": "Қажет:",
+        "totalPointsUnit": "жалпы ұпай",
+        "toClaimSuffix": "сыйақы алу үшін",
+        "requiresPrefix": "Шамамен қажет:",
+        "referralsUnit": "реферал",
+        "toEarnSuffix": "сыйақы алу үшін",
+        "rewardPrefix": "Сыйақы:",
+        "percentDiscountSuffix": "% жеңілдік",
+        "freeDaysSuffix": "тегін күн",
+        "discountSuffix": "жеңілдік"
+    }
+}

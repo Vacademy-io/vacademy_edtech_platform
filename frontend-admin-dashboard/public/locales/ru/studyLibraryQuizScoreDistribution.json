@@ -1,0 +1,14 @@
+{
+    "noAttemptsYet": "Попыток пока нет — распределение баллов появится, когда учащиеся отправят ответы.",
+    "scoreSpread": "Распределение баллов",
+    "learnersCount_one": "{{count}} учащийся",
+    "learnersCount_few": "{{count}} учащихся",
+    "learnersCount_many": "{{count}} учащихся",
+    "learnersCount_other": "{{count}} учащихся",
+    "bucketTitle_one": "{{from}}–{{to}}%: {{count}} учащийся",
+    "bucketTitle_few": "{{from}}–{{to}}%: {{count}} учащихся",
+    "bucketTitle_many": "{{from}}–{{to}}%: {{count}} учащихся",
+    "bucketTitle_other": "{{from}}–{{to}}%: {{count}} учащихся",
+    "passMark": "проходной {{percentage}}%",
+    "axisCaption": "Результат (%) — каждый столбец охватывает 10 пунктов"
+}

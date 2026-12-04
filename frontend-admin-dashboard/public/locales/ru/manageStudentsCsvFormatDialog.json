@@ -1,0 +1,30 @@
+{
+    "title": "Выберите формат CSV",
+    "sections": {
+        "enrollmentPreferences": "Параметры зачисления",
+        "optionalColumnSelection": "Выбор необязательных столбцов CSV"
+    },
+    "preferences": {
+        "autoGenerateUsername": "Генерировать имя пользователя автоматически",
+        "autoGeneratePassword": "Генерировать пароль автоматически",
+        "autoGenerateEnrollmentId": "Генерировать ID зачисления автоматически",
+        "setCommonExpiryDate": "Задать общую дату окончания",
+        "daysFromToday": "дней с сегодняшнего дня",
+        "addStudentStatus": "Добавить статус учащегося",
+        "selectStatusPlaceholder": "Выберите статус",
+        "statusActive": "Активен",
+        "statusInactive": "Неактивен"
+    },
+    "columns": {
+        "fatherName": "Имя отца / опекуна-мужчины",
+        "collegeName": "Название колледжа/школы",
+        "motherName": "Имя матери / опекуна-женщины",
+        "state": "Штат/регион",
+        "city": "Город",
+        "fatherEmail": "Эл. почта отца / опекуна-мужчины",
+        "motherEmail": "Эл. почта матери / опекуна-женщины",
+        "pincode": "Почтовый индекс",
+        "fatherMobile": "Мобильный номер отца / опекуна-мужчины",
+        "motherMobile": "Мобильный номер матери / опекуна-женщины"
+    }
+}

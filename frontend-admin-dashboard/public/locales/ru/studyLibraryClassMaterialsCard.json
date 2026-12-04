@@ -1,0 +1,19 @@
+{
+    "classMaterials": "Материалы занятия",
+    "uploadPdf": "Загрузить PDF",
+    "addVideo": "Добавить видео",
+    "noMaterialsYet": "Материалы занятия ещё не добавлены. Загрузите PDF или добавьте видео, чтобы привязать его к главе.",
+    "titleLabel": "Название",
+    "uploadFile": "Загрузить файл",
+    "youtubeUrl": "URL YouTube",
+    "invalidYoutubeUrl": "Введите корректный URL YouTube",
+    "uploadingEllipsis": "Загрузка…",
+    "add": "Добавить",
+    "cancel": "Отмена",
+    "couldNotResolveInstitute": "Не удалось определить ваш институт.",
+    "couldNotUploadPdf": "Не удалось загрузить PDF.",
+    "couldNotUploadVideo": "Не удалось загрузить видео.",
+    "couldNotAddMaterial": "Не удалось добавить этот материал.",
+    "sessionFallback": "Занятие",
+    "defaultTitle": "{{label}} – Конспект ({{formatted}})"
+}

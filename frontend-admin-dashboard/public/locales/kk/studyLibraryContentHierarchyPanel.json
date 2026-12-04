@@ -1,0 +1,8 @@
+{
+    "courseStructure": "Курс құрылымы",
+    "completedRatio": "{{completed}}/{{total}} аяқталды",
+    "generatingCount_one": "{{count}} жасалуда",
+    "generatingCount_other": "{{count}} жасалуда",
+    "aiVideoDelay": "ЖИ бейнесі бірнеше минуттан кейін қолжетімді болады",
+    "ratio": "{{completed}}/{{total}}"
+}

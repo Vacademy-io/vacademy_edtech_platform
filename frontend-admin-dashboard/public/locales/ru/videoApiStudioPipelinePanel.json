@@ -1,0 +1,106 @@
+{
+    "statusBadge": {
+        "wrapped": "Завершено",
+        "halted": "Остановлено",
+        "inProduction": "В производстве"
+    },
+    "actions": {
+        "stopProduction": "Остановить производство",
+        "auditTooltip": "Открыть аудит для разработчиков — весь путь конвейера, модели, конфигурации и URL",
+        "audit": "Аудит"
+    },
+    "haltedBanner": {
+        "title": "Производство остановлено",
+        "description": "Конвейер дал сбой до сборки финального монтажа. Повторный запуск продолжит с последней сохранённой контрольной точки — завершённые этапы не выполняются заново.",
+        "retry": "Повторить производство"
+    },
+    "stagesList": {
+        "heading": "График производства",
+        "pipelineLabel": "Конвейер",
+        "shotPlannerFirst": "ShotPlanner-first"
+    },
+    "stats": {
+        "heading": "Бюджет производства",
+        "tokens": "Токены",
+        "estCost": "Оценка стоимости",
+        "stills": "Кадры",
+        "aiVideo": "ИИ-видео",
+        "aiVideoTooltip": "Сцены, созданные Veo (fal.ai). Каждая стоит {{min}}–{{max}} кредитов — жёсткий лимит {{cap}} на видео.",
+        "aiVideoShots_one": "{{count}} сцена",
+        "aiVideoShots_few": "{{count}} сцены",
+        "aiVideoShots_many": "{{count}} сцен",
+        "aiVideoShots_other": "{{count}} сцены"
+    },
+    "assets": {
+        "heading": "Материалы производства",
+        "screenplay": "Сценарий",
+        "narration": "Озвучка",
+        "wordTimings": "Тайминги слов",
+        "finalCut": "Финальный монтаж",
+        "empty": "Материалы появятся по ходу производства…"
+    },
+    "actionsCard": {
+        "heading": "Действия"
+    },
+    "share": {
+        "label": "Ссылка для общего доступа",
+        "copyLinkTitle": "Копировать ссылку"
+    },
+    "embed": {
+        "getEmbedCode": "Получить код для встраивания",
+        "heading": "Код для встраивания",
+        "copied": "Скопировано",
+        "copy": "Копировать"
+    },
+    "edit": {
+        "openInEditor": "Открыть в редакторе"
+    },
+    "render": {
+        "downloadMp4": "Скачать MP4",
+        "clearTitle": "Очистить кэшированное видео для повторного рендеринга",
+        "startingRender": "Запуск рендеринга…",
+        "mastering": "Мастеринг…",
+        "masteringPercent": "Мастеринг… {{percent}}%",
+        "masterTheCut": "Собрать мастер-версию (MP4)",
+        "retry": "Повторить",
+        "timedOut": "Время рендеринга истекло. Попробуйте ещё раз.",
+        "readyToast": "Видео готово к скачиванию!",
+        "failedGeneric": "Ошибка рендеринга",
+        "failedToast": "Не удалось отрендерить видео",
+        "startedToast": "Рендеринг видео начался. Это может занять несколько минут.",
+        "failedToStart": "Не удалось запустить рендеринг",
+        "failedToStartToast": "Не удалось запустить рендеринг видео",
+        "clearedToast": "Кэшированное видео очищено. Можно рендерить снова.",
+        "failedToClear": "Не удалось очистить кэшированное видео"
+    },
+    "counters": {
+        "sources_one": "{{count}} ист.",
+        "sources_few": "{{count}} ист.",
+        "sources_many": "{{count}} ист.",
+        "sources_other": "{{count}} ист.",
+        "screenshots_one": "{{count}} 📸",
+        "screenshots_few": "{{count}} 📸",
+        "screenshots_many": "{{count}} 📸",
+        "screenshots_other": "{{count}} 📸",
+        "urls_one": "{{count}} URL",
+        "urls_few": "{{count}} URL",
+        "urls_many": "{{count}} URL",
+        "urls_other": "{{count}} URL",
+        "shots_one": "{{count}} сцена",
+        "shots_few": "{{count}} сцены",
+        "shots_many": "{{count}} сцен",
+        "shots_other": "{{count}} сцены",
+        "intrinsic_one": "{{count}} внутр.",
+        "intrinsic_few": "{{count}} внутр.",
+        "intrinsic_many": "{{count}} внутр.",
+        "intrinsic_other": "{{count}} внутр.",
+        "words_one": "{{count}} сл.",
+        "words_few": "{{count}} сл.",
+        "words_many": "{{count}} сл.",
+        "words_other": "{{count}} сл.",
+        "silent_one": "{{count}} без звука",
+        "silent_few": "{{count}} без звука",
+        "silent_many": "{{count}} без звука",
+        "silent_other": "{{count}} без звука"
+    }
+}

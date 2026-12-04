@@ -1,0 +1,12 @@
+{
+    "success": "Успешно",
+    "error": "Ошибка",
+    "updateBatchSuccess": "Группа успешно обновлена",
+    "updateBatchError": "Не удалось обновить группу. Повторите попытку.",
+    "extendSessionSuccess": "Сессия успешно продлена",
+    "extendSessionError": "Не удалось продлить сессию. Повторите попытку.",
+    "terminateStudentSuccess": "Регистрация учащегося успешно прекращена",
+    "terminateStudentError": "Не удалось прекратить регистрацию. Повторите попытку.",
+    "deleteStudentSuccess": "Учащийся успешно удалён",
+    "deleteStudentError": "Не удалось удалить учащегося. Повторите попытку."
+}

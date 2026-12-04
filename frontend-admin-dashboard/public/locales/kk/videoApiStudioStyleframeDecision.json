@@ -1,0 +1,47 @@
+{
+    "header": {
+        "title": "Дизайн болмысы"
+    },
+    "emptyState": {
+        "noIdentity": "Бұл шешімге дизайн болмысы тіркелмеген."
+    },
+    "styleframe": {
+        "altText": "Стиль кадры — {{name}}",
+        "caption": "Стиль кадры — барлық кадр ұстанатын көрініс",
+        "notRendered": "Бұл іске қосу үшін стиль кадры рендерленбеген"
+    },
+    "typography": {
+        "label": "Типографика",
+        "lockedByBrand": "Бренд жинағыңыз бекіткен: {{display}} / {{body}}",
+        "pairingCaption": "Тақырыптарға {{display}} · негізгі мәтінге {{body}}"
+    },
+    "motion": {
+        "label": "Қозғалыс сипаты"
+    },
+    "finishing": {
+        "groups": {
+            "grain": "Түйіршік",
+            "vignette": "Виньетка",
+            "light": "Жарық"
+        },
+        "options": {
+            "none": "Жоқ",
+            "soft": "Жұмсақ",
+            "film": "Пленка",
+            "medium": "Орташа",
+            "glow": "Жарқыл"
+        }
+    },
+    "advanced": {
+        "toggle": "Қосымша",
+        "colorArc": "Түс доғасы",
+        "colorArcPlaceholder": "Бейне бойы түс қалай өзгереді",
+        "imageArtDirection": "Суреттердің көркемдік бағыты",
+        "imageArtPlaceholder": "Жасалатын суреттер қалай көрінуі керек"
+    },
+    "actions": {
+        "letAiDecide": "AI шешсін",
+        "saveAndContinue": "Сақтап жалғастыру",
+        "approveAndContinue": "Бекітіп жалғастыру"
+    }
+}

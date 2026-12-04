@@ -1,0 +1,41 @@
+{
+    "validation": {
+        "buttonTextRequired": "Батырма мәтіні міндетті",
+        "buttonTextMaxLength": "Батырма мәтіні 50 таңбадан аспауы керек",
+        "invalidUrl": "URL жарамсыз",
+        "invalidHexColor": "Hex түс пішімі жарамсыз",
+        "hoursRange": "Сағат 0 мен 24 аралығында болуы керек",
+        "minutesRange": "Минут 0 мен 59 аралығында болуы керек",
+        "classNameMaxLength": "Сабақ атауы 100 таңбадан аспауы керек",
+        "titleMinLength": "Тақырып кемінде 1 таңбадан тұруы керек",
+        "startTimeRequired": "Басталу уақыты міндетті",
+        "invalidDate": "Күн жарамсыз",
+        "endDateRequired": "Аяқталу күні міндетті",
+        "timeZoneRequired": "Уақыт белдеуі міндетті",
+        "mustBeNumber": "Сан болуы керек",
+        "durationRequired": "Ұзақтығы міндетті",
+        "liveClassLinkRequired": "Тікелей сабақ сілтемесі міндетті",
+        "durationGreaterThanZero": "Ұзақтығы нөлден үлкен болуы керек.",
+        "endDateRequiredRecurring": "Қайталанатын кездесулер үшін аяқталу күні міндетті.",
+        "endDateAfterStartDate": "Аяқталу күні басталу күнінен кейін болуы керек.",
+        "enterValidUrl": "Жарамды URL енгізіңіз",
+        "selectTime": "Уақытты таңдаңыз",
+        "fieldLabelRequired": "Өріс атауы міндетті",
+        "fieldLabelTooLong": "Өріс атауы тым ұзын",
+        "paidClassPriceRequired": "Ақылы тікелей сабақ үшін 0-ден үлкен баға енгізіңіз.",
+        "paidClassCurrencyRequired": "Ақылы тікелей сабақ үшін валютаны таңдаңыз.",
+        "emailOrPhoneRequired": "Электрондық пошта немесе Телефон нөмірі міндетті болып қалсын — тіркелу кезінде білім алушыны анықтау үшін олардың бірі қажет.",
+        "fieldStaysRequired": "«{{label}}» міндетті болып қалуы керек {{why}}.",
+        "fieldRequiredGeneric": "Бұл формаға міндетті {{role}} өрісі қажет {{why}}.",
+        "roleName": {
+            "phone": "Телефон нөмірі",
+            "email": "Электрондық пошта"
+        },
+        "whyReason": {
+            "whatsappOtp": "WhatsApp OTP тексеруі қосулы кезде, немесе бұл тексеруді өшіріңіз",
+            "emailOtp": "электрондық пошта OTP тексеруі қосулы кезде, немесе бұл тексеруді өшіріңіз",
+            "paidClass": "ақылы сабақта — шот-фактура соған жазылып, жіберіледі"
+        },
+        "selectAudienceList": "Кемінде бір аудитория тізімін таңдаңыз немесе ауыстырып-қосқышты өшіріңіз."
+    }
+}

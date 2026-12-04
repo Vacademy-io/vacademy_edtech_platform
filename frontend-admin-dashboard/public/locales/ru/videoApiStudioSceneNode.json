@@ -1,0 +1,32 @@
+{
+    "ariaLabel": "Сцена {{sceneNumber}} — нажмите, чтобы увидеть подробности",
+    "aiVideoTooltip": "Видео, созданное ИИ (fal.ai Veo)",
+    "aiBadge": "ИИ",
+    "intrinsicTooltip": "{{field}} — основная озвучка в этом интервале отключена; сцена воспроизводит собственный звук (звук Veo / исходный клип).",
+    "intrinsicBadge": "ВНУТР",
+    "regenTooltip_one": "{{count}} попытка перегенерации — нажмите, чтобы открыть журнал вердиктов",
+    "regenTooltip_few": "{{count}} попытки перегенерации — нажмите, чтобы открыть журнал вердиктов",
+    "regenTooltip_many": "{{count}} попыток перегенерации — нажмите, чтобы открыть журнал вердиктов",
+    "regenTooltip_other": "{{count}} попытки перегенерации — нажмите, чтобы открыть журнал вердиктов",
+    "intentRoleTooltip": "Роль по замыслу: {{value}}",
+    "backgroundTreatmentTooltip": "Оформление фона: {{value}}",
+    "transitionInTooltip": "Входной переход: {{value}}",
+    "workingFallback": "Выполняется…",
+    "htmlPreviewTitle": "Предпросмотр HTML сцены {{sceneNumber}}",
+    "htmlSceneLabel": "html-сцена",
+    "textSceneLabel": "текстовая сцена",
+    "substage": {
+        "htmlGen": "Генерация HTML",
+        "density": "Плотность анимации",
+        "bboxLint": "Проверка границ элементов",
+        "brandAsset": "Проверка фирменных материалов",
+        "visionReview": "Визуальная проверка",
+        "screenshot": "Создание скриншота",
+        "tts": "Озвучивание текста",
+        "mediaPolling": "Опрос медиазадачи"
+    },
+    "externalCallState": {
+        "queued": "в очереди",
+        "polling": "опрос"
+    }
+}

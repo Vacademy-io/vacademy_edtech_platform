@@ -1,0 +1,8 @@
+{
+    "cornerLabel": {
+        "default": "ОТЧЁТ ОБ ОБУЧЕНИИ"
+    },
+    "footer": {
+        "pageOf": "Страница {{p}} из {{pageCount}}"
+    }
+}

@@ -1,0 +1,15 @@
+{
+    "heading": {
+        "title": "Тіркелу сұрауларының тізімі"
+    },
+    "search": {
+        "placeholder": "Аты, тіркеу бойынша іздеу..."
+    },
+    "filters": {
+        "gender": "Жынысы",
+        "preferredBatch": "Қалаған топтама",
+        "paymentStatus": "Төлем күйі",
+        "approvalStatus": "Мақұлдау күйі",
+        "paymentOption": "Төлем нұсқасы"
+    }
+}

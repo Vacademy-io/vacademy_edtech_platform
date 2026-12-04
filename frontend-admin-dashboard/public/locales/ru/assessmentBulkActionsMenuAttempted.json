@@ -1,0 +1,19 @@
+{
+    "menu": {
+        "provideReattempt": "Дать повторную попытку",
+        "revaluate": "Перепроверить",
+        "questionWise": "По вопросам",
+        "entireAssessment": "Всю аттестацию",
+        "releaseResult": "Опубликовать результат",
+        "exportReports": "Экспорт отчётов (ZIP)",
+        "checkWithAi": "Проверить / перепроверить с ИИ",
+        "remarkWithKey": "Переоценить по ключу ответов",
+        "remarkByQuestion": "Переоценить по ключу ответов (по вопросам)"
+    },
+    "actionInfo": {
+        "selectedStudents_one": "{{count}} учащийся",
+        "selectedStudents_few": "{{count}} учащихся",
+        "selectedStudents_many": "{{count}} учащихся",
+        "selectedStudents_other": "{{count}} учащегося"
+    }
+}

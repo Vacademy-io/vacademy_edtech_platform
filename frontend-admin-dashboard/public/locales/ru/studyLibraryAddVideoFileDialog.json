@@ -1,0 +1,17 @@
+{
+    "validation": {
+        "fileNameRequired": "Укажите название файла",
+        "videoFileRequired": "Выберите видеофайл"
+    },
+    "toast": {
+        "reorderFailed": "Слайд создан, но изменить порядок не удалось",
+        "durationReadFailed": "Не удалось определить длительность видео. Попробуйте другой файл или перекодируйте этот.",
+        "uploadSuccess": "Видео загружено!",
+        "uploadFailed": "Не удалось загрузить видео"
+    },
+    "importYourFile": "Импортируйте файл",
+    "dragOrClickToUpload": "Перетащите файл или нажмите для загрузки",
+    "selected": "Выбрано: {{name}}",
+    "uploading": "Загрузка...",
+    "uploadVideo": "Загрузить видео"
+}

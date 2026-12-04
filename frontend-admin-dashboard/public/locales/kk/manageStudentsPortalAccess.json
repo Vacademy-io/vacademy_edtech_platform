@@ -1,0 +1,43 @@
+{
+    "batchPicker": {
+        "openPortalForLabel": "Порталды ашу:"
+    },
+    "credentials": {
+        "title": "Тіркелгі деректері",
+        "edit": "Өңдеу",
+        "share": "Бөлісу",
+        "usernameLabel": "Пайдаланушы аты:",
+        "passwordLabel": "Құпиясөз:",
+        "usernameFieldName": "Пайдаланушы аты",
+        "passwordFieldName": "Құпиясөз",
+        "usernameNotFound": "Жоқ",
+        "loadingPlaceholder": "Жүктелуде...",
+        "notFoundPlaceholder": "құпиясөз табылмады"
+    },
+    "actions": {
+        "learnerPortal": {
+            "title": "Білім алушы порталы",
+            "description": "Білім алушы порталына тікелей кіру",
+            "button": "Білім алушы порталына кіру"
+        },
+        "resetPassword": {
+            "title": "Құпиясөзді қалпына келтіру",
+            "description": "Құпиясөзді қалпына келтіру хатын жіберу",
+            "button": "Құпиясөзді қалпына келтіру хатын жіберу"
+        }
+    },
+    "emptyState": {
+        "title": "Порталға кіру мүмкіндіктері қосылмаған",
+        "description": "Портал қолжетімділігі параметрлерін қосу үшін әкімшіге хабарласыңыз"
+    },
+    "toast": {
+        "copiedToClipboard": "{{field}} алмасу буферіне көшірілді!",
+        "copyFailed": "{{field}} көшіру мүмкін болмады",
+        "studentUserIdNotFound": "Оқушының пайдаланушы идентификаторы табылмады",
+        "studentPackageIdNotFound": "Оқушының пакет идентификаторы табылмады",
+        "accessingPortal": "Білім алушы порталына кіру орындалуда...",
+        "portalOpened": "Білім алушы порталы жаңа қойындыда ашылды",
+        "noRedirectUrl": "Қайта бағыттау URL мекенжайы алынбады",
+        "accessPortalFailed": "Білім алушы порталына кіру мүмкін болмады. Қайталап көріңіз."
+    }
+}

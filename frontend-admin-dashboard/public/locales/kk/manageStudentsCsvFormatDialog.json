@@ -1,0 +1,30 @@
+{
+    "title": "CSV пішімін таңдаңыз",
+    "sections": {
+        "enrollmentPreferences": "Тіркеу параметрлері",
+        "optionalColumnSelection": "Қосымша CSV бағандарын таңдау"
+    },
+    "preferences": {
+        "autoGenerateUsername": "Пайдаланушы атын автоматты жасау",
+        "autoGeneratePassword": "Құпиясөзді автоматты жасау",
+        "autoGenerateEnrollmentId": "Тіркеу ID-сін автоматты жасау",
+        "setCommonExpiryDate": "Ортақ аяқталу мерзімін орнату",
+        "daysFromToday": "күн, бүгіннен бастап",
+        "addStudentStatus": "Оқушы күйін қосу",
+        "selectStatusPlaceholder": "Күйді таңдаңыз",
+        "statusActive": "Белсенді",
+        "statusInactive": "Белсенді емес"
+    },
+    "columns": {
+        "fatherName": "Әкесінің/ер қамқоршының аты",
+        "collegeName": "Колледж/мектеп атауы",
+        "motherName": "Анасының/әйел қамқоршының аты",
+        "state": "Штат/облыс",
+        "city": "Қала",
+        "fatherEmail": "Әкесінің/ер қамқоршының эл. поштасы",
+        "motherEmail": "Анасының/әйел қамқоршының эл. поштасы",
+        "pincode": "Пошта индексі",
+        "fatherMobile": "Әкесінің/ер қамқоршының ұялы нөмірі",
+        "motherMobile": "Анасының/әйел қамқоршының ұялы нөмірі"
+    }
+}

@@ -1,0 +1,12 @@
+{
+    "heading": "Отзывы о сессиях — {{mentorName}}",
+    "mentorFallback": "наставник",
+    "outOfFive": "{{count}} из 5",
+    "ratedSessions_one": "по {{count}} оценённой сессии",
+    "ratedSessions_few": "по {{count}} оценённым сессиям",
+    "ratedSessions_many": "по {{count}} оценённым сессиям",
+    "ratedSessions_other": "по {{count}} оценённым сессиям",
+    "noSessionsRated": "Оценённых сессий пока нет. Учащимся предлагают оценить сессию после её проведения.",
+    "couldNotLoadFeedback": "Не удалось загрузить отзывы.",
+    "noFeedbackYet": "Пока нечего показать — оценки появятся здесь, когда учащиеся их отправят."
+}

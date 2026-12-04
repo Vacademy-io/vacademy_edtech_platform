@@ -1,0 +1,10 @@
+{
+    "label": {
+        "status": "Күйі"
+    },
+    "options": {
+        "all": "Барлығы",
+        "resolved": "Шешілген",
+        "unresolved": "Шешілмеген"
+    }
+}

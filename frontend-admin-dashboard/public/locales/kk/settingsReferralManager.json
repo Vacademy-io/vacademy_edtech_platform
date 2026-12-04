@@ -1,0 +1,121 @@
+{
+    "header": {
+        "title": "Реферал бағдарламалары",
+        "subtitle": "Әртүрлі сыйақы құрылымдары бар бірнеше реферал бағдарламасын басқарыңыз",
+        "createNewProgram": "Жаңа бағдарлама құру"
+    },
+    "emptyState": {
+        "title": "Реферал бағдарламалары құрылмаған",
+        "description": "Рефералдарды ынталандыруды бастау үшін алғашқы реферал бағдарламаңызды құрыңыз"
+    },
+    "rewardTypeLabels": {
+        "percentageDiscount": "Пайыздық жеңілдік",
+        "fixedDiscount": "Тұрақты жеңілдік",
+        "bonusContent": "Бонустық контент",
+        "freeDays": "Тегін күндер",
+        "pointsSystem": "Ұпай жүйесі"
+    },
+    "programCard": {
+        "defaultBadge": "Әдепкі",
+        "refereeBenefit": {
+            "title": "Шақырылған артықшылығы",
+            "empty": "Шақырылған артықшылығы бапталмаған",
+            "percentOff": "{{value}}% жеңілдік",
+            "amountOff": "₹{{value}} жеңілдік",
+            "freeDays": "{{value}} тегін күн",
+            "points": "{{value}} ұпай",
+            "bonusContentFallback": "Бонустық контент",
+            "templateLabel": "Үлгі: {{template}}"
+        },
+        "referrerTiers": {
+            "title": "Шақырушы деңгейлері",
+            "empty": "Шақырушы деңгейлері бапталмаған",
+            "referralCount_one": "{{count}} реферал",
+            "referralCount_other": "{{count}} реферал",
+            "pointsValue": "+{{value}}ұпай",
+            "percentUnit": "%",
+            "daysUnit": "к",
+            "currencyUnit": "₹",
+            "moreTiers_one": "+тағы {{count}} деңгей",
+            "moreTiers_other": "+тағы {{count}} деңгей"
+        },
+        "settings": {
+            "title": "Бағдарлама параметрлері",
+            "vestingPeriod": "Бекіту кезеңі",
+            "days_one": "{{count}} күн",
+            "days_other": "{{count}} күн",
+            "combineOffers": "Ұсыныстарды біріктіру",
+            "yes": "Иә",
+            "no": "Жоқ"
+        },
+        "actions": {
+            "view": "Көру"
+        }
+    },
+    "modal": {
+        "subtitle": "Бағдарлама мәліметтері және конфигурациясы",
+        "defaultBadge": "Әдепкі",
+        "editProgram": "Бағдарламаны өңдеу",
+        "close": "Жабу",
+        "refereeBenefits": {
+            "title": "Шақырылған артықшылықтары (бір реттік)",
+            "percentUnit": "%",
+            "daysUnit": " күн",
+            "pointsUnit": " ұпай",
+            "empty": "Бұл бағдарлама үшін шақырылған артықшылығы бапталмаған.",
+            "deliveryLabel": "Жеткізу:",
+            "emailBadge": "📧 Электрондық пошта",
+            "whatsappBadge": "💬 WhatsApp",
+            "contentDetails": {
+                "title": "Контент мәліметтері",
+                "contentType": "Контент түрі:",
+                "titleLabel": "Тақырыбы:",
+                "template": "Үлгі:",
+                "templateValue": "{{number}}-үлгі",
+                "file": "Файл:",
+                "uploadedBadge": "✓ Жүктелді"
+            }
+        },
+        "referrerRewards": {
+            "title": "Шақырушы сыйақылары (деңгейлі)",
+            "referralCount_one": "{{count}} реферал",
+            "referralCount_other": "{{count}} реферал",
+            "deliveryLabel": "Жеткізу:",
+            "emailBadge": "📧 Электрондық пошта",
+            "whatsappBadge": "💬 WhatsApp",
+            "pointsSystemDetails": {
+                "title": "Ұпай жүйесінің мәліметтері",
+                "perReferral": "Бір рефералға:",
+                "pointsEarnedValue": "+{{value}} ұпай",
+                "rewardAt": "Сыйақы берілетін шек:",
+                "pointsValue": "{{value}} ұпай",
+                "referralsNeeded": "Қажетті рефералдар:",
+                "reward": "Сыйақы:",
+                "percentOff": "{{value}}% жеңілдік",
+                "daysOff": "{{value}} күн",
+                "amountOff": "{{value}}₹ жеңілдік"
+            },
+            "contentDetails": {
+                "title": "Контент мәліметтері",
+                "contentType": "Контент түрі:",
+                "titleLabel": "Тақырыбы:",
+                "template": "Үлгі:",
+                "templateValue": "{{number}}-үлгі",
+                "file": "Файл:",
+                "uploadedBadge": "✓ Жүктелді"
+            }
+        },
+        "settings": {
+            "title": "Бағдарлама параметрлері",
+            "vestingPeriod": "Бекіту кезеңі",
+            "days_one": "{{count}} күн",
+            "days_other": "{{count}} күн",
+            "combineWithOtherOffers": "Басқа ұсыныстармен біріктіру",
+            "yes": "Иә",
+            "no": "Жоқ",
+            "programStatus": "Бағдарлама күйі",
+            "default": "Әдепкі",
+            "available": "Қолжетімді"
+        }
+    }
+}

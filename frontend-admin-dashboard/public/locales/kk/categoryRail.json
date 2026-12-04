@@ -1,0 +1,15 @@
+{
+    "categories": {
+        "crm": "CRM",
+        "lms": "LMS",
+        "ai": "AI",
+        "erp": "ERP",
+        "commerce": "Сауда"
+    },
+    "search": "Іздеу",
+    "recent": "Соңғылар",
+    "status": "Күйі",
+    "serviceStatus": "Қызмет күйі",
+    "settings": "Баптаулар",
+    "categoryFeatureLabel": "{{category}} санаты"
+}

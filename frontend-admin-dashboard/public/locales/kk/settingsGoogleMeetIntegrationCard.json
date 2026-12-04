@@ -1,0 +1,18 @@
+{
+    "title": "Google Meet интеграциясы",
+    "description": "Әкімшілер тікелей сабақ шеберінен Google Meet сессияларын тікелей жасай алуы үшін Google Workspace аккаунтын қосыңыз. Білім алушылар Meet сілтемесін ашу арқылы қосылады (Google Meet-тің қолданба ішіне кірістіру мүмкіндігі жоқ).",
+    "connectButton": "Google Workspace қосу",
+    "retry": "Қайталау",
+    "errors": {
+        "loadAccounts": "Google аккаунттарын жүктеу мүмкін болмады.",
+        "connectionFailed": "Google қосылымы сәтсіз аяқталды ({{errorCode}}).",
+        "connectionFailedWithReason": "Google қосылымы сәтсіз аяқталды ({{errorCode}}): {{reason}}.",
+        "connectionStartFailed": "Google қосылымын бастау мүмкін болмады. Қайталап көріңіз."
+    },
+    "toasts": {
+        "connected": "Google Workspace сәтті қосылды."
+    },
+    "recordingNotice": {
+        "text": "Бұл үшін <strong>Google Workspace</strong> аккаунты қажет — қосу, кездесу жасау және білім алушылардың/жүргізушінің қосылуы <strong>кез келген Workspace жоспарында</strong> жұмыс істейді (тегін жеке @gmail.com аккаунты Meet API-ді пайдалана алмайды). <strong>Автоматты жазу</strong> — ақылы деңгейге ғана тән жалғыз мүмкіндік: ол үшін Business Standard+, Enterprise немесе Education Plus және Workspace-ке кірген мұғалімнің қатысуы қажет. Оны жаза алмайтын жоспарда қоссаңыз, біз кездесуді бәрібір (жазусыз) жасап, ауыстырғышты қайта өшіреміз. Жазбалар қосылған аккаунттың Google Drive-ына түседі (әкімшіге арналған)."
+    }
+}

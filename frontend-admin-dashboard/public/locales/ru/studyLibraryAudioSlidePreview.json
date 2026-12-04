@@ -1,0 +1,17 @@
+{
+    "audioDataNotFound": "Данные аудиослайда не найдены",
+    "failedToLoadAudio": "Не удалось загрузить аудио",
+    "failedToPlayAudio": "Не удалось воспроизвести аудио",
+    "playbackError": "Ошибка воспроизведения аудио",
+    "audioLabel": "Аудио",
+    "deletedTag": "УДАЛЕНО",
+    "audioDeletedTitle": "Это аудио удалено",
+    "audioDeletedSubtitle": "Аудиоматериал больше недоступен",
+    "loadingAudio": "Загрузка аудио...",
+    "audioThumbnailAlt": "Обложка аудио",
+    "untitledAudio": "Аудио без названия",
+    "durationLabel": "Длительность: {{time}}",
+    "pauseAriaLabel": "Пауза",
+    "playAriaLabel": "Воспроизвести",
+    "transcriptLabel": "Расшифровка"
+}

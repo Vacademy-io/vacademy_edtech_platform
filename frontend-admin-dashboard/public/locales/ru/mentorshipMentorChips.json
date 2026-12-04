@@ -1,0 +1,17 @@
+{
+    "ratingTooltip_one": "Среднее по {{count}} оценённой сессии — нажмите, чтобы прочитать отзывы",
+    "ratingTooltip_few": "Среднее по {{count}} оценённым сессиям — нажмите, чтобы прочитать отзывы",
+    "ratingTooltip_many": "Среднее по {{count}} оценённым сессиям — нажмите, чтобы прочитать отзывы",
+    "ratingTooltip_other": "Среднее по {{count}} оценённым сессиям — нажмите, чтобы прочитать отзывы",
+    "noCapTooltip": "Учащиеся, назначенные этому наставнику (лимит не задан)",
+    "atCapacityTooltip": "Мест нет — новых учащихся нельзя назначить, пока не увеличен лимит или не снят кто-то из подопечных",
+    "placesOpenTooltip_one": "Свободно: {{count}} из {{cap}} места",
+    "placesOpenTooltip_few": "Свободно: {{count}} из {{cap}} мест",
+    "placesOpenTooltip_many": "Свободно: {{count}} из {{cap}} мест",
+    "placesOpenTooltip_other": "Свободно: {{count}} из {{cap}} мест",
+    "fullSuffix": "заполнен",
+    "studentsSuffix_one": "учащийся",
+    "studentsSuffix_few": "учащихся",
+    "studentsSuffix_many": "учащихся",
+    "studentsSuffix_other": "учащихся"
+}

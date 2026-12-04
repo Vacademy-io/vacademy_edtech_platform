@@ -1,0 +1,47 @@
+{
+    "cards": {
+        "total": "Барлығы"
+    },
+    "status": {
+        "willEnroll": "Тіркеледі",
+        "willSkip": "Өткізіледі",
+        "willFail": "Сәтсіз болады"
+    },
+    "reenrolledBanner_one": "{{term}} қайта тіркеледі (бұрынғы қолжетімділік мерзімі өткен/тоқтатылған).",
+    "reenrolledBanner_other": "{{term}} қайта тіркеледі (бұрынғы қолжетімділік мерзімі өткен/тоқтатылған).",
+    "subOrg": {
+        "heading": "Қосалқы ұйымға тағайындау",
+        "noLink": "Ұйыммен байланыс жоқ",
+        "newSuffix": "{{name}} (жаңа)",
+        "notSelected": "Таңдалмаған",
+        "role": {
+            "adminOnly": "Тек әкімші",
+            "admin": "Әкімші + {{term}}",
+            "staff": "Қызметкер — {{term}}"
+        }
+    },
+    "emptyState": "Жаңадан ешбір {{term}} тіркелмейді. Таңдауларыңызды тексеріңіз немесе қайталануларды өңдеу параметрін өзгертіңіз.",
+    "table": {
+        "headers": {
+            "action": "Әрекет",
+            "status": "Күйі",
+            "note": "Ескертпе"
+        },
+        "emptyValue": "—",
+        "actionTaken": {
+            "created": "Тіркелді",
+            "reEnrolled": "Қайта тіркелді"
+        },
+        "cpo": {
+            "badge": "CPO",
+            "installments_one": " · {{count}} бөліп төлем",
+            "installments_other": " · {{count}} бөліп төлем",
+            "totalAmount": " · барлығы ₹{{amount}}",
+            "recordingNow": "Қазір ₹{{amount}} жазылуда",
+            "noInitialPayment": "Бастапқы төлем жазылмаған",
+            "schedule_one": "{{count}} бөліп төлем, мерзімі {{first}}",
+            "schedule_other": "{{count}} бөліп төлем, {{first}} → {{last}}"
+        }
+    },
+    "noPlanConfigured": "Бұл шақыру үшін баға әлі орнатылмаған — тегін тіркеу үшін Auto (Default) таңдаңыз немесе алдымен «Төлем параметрлері» бөлімінде бағасын орнатыңыз."
+}

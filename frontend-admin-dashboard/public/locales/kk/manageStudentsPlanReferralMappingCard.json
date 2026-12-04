@@ -1,0 +1,22 @@
+{
+    "header": {
+        "title": "Жолдама параметрлері",
+        "description": "Шақыру сілтемесіндегі әр төлем жоспары үшін жолдама бағдарламаларын баптаңыз"
+    },
+    "card": {
+        "title": "Жоспар жолдамаларын баптау",
+        "configuredBadge": "{{configured}}/{{total}} бапталған",
+        "applyToAll": "Барлығына қолдану",
+        "configureReferrals": "Жолдамаларды баптау"
+    },
+    "emptyStates": {
+        "noPlanSelected": "Алдымен төлем жоспарын таңдаңыз",
+        "noPaymentOptions": "Баптауға қолжетімді төлем нұсқалары жоқ"
+    },
+    "planList": {
+        "heading": "Төлем жоспарлары:",
+        "referralLabel": "Жолдама: {{name}}",
+        "noReferralConfigured": "Жолдама бапталмаған",
+        "unknownReferral": "Белгісіз жолдама"
+    }
+}

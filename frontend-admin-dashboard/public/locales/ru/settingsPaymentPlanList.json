@@ -1,0 +1,52 @@
+{
+    "header": {
+        "title": "Варианты оплаты"
+    },
+    "emptyState": {
+        "title": "Варианты оплаты ещё не созданы",
+        "subtitle": "Создайте первый вариант оплаты, чтобы начать принимать платежи"
+    },
+    "badge": {
+        "default": "По умолчанию"
+    },
+    "actions": {
+        "viewDetails": "Подробнее",
+        "hide": "Скрыть",
+        "makeDefault": "Сделать основным"
+    },
+    "currency": "Валюта: {{currency}}",
+    "priceDetails": {
+        "noConfig": "Конфигурация отсутствует",
+        "percentOff": "Скидка {{amount}}%",
+        "amountOff": "Скидка {{symbol}}{{amount}}",
+        "fullPriceLabel": "Полная цена:",
+        "fullPriceValue": "Полная цена: {{symbol}}{{price}}",
+        "suggestedAmounts": "Предлагаемые суммы: {{symbol}}{{amount}}",
+        "minimumAmount": "Минимальная сумма: {{symbol}}{{amount}}",
+        "feeTypeCount_one": "{{count}} вид платы",
+        "feeTypeCount_few": "{{count}} вида платы",
+        "feeTypeCount_many": "{{count}} видов платы",
+        "feeTypeCount_other": "{{count}} вида платы",
+        "total": "Итого: ₹{{total}}",
+        "batchLinked_one": "Привязан {{count}} поток",
+        "batchLinked_few": "Привязано {{count}} потока",
+        "batchLinked_many": "Привязано {{count}} потоков",
+        "batchLinked_other": "Привязано {{count}} потока",
+        "clickViewDetails": "Нажмите «Подробнее», чтобы увидеть структуру оплаты"
+    },
+    "cpo": {
+        "feeTypesTitle": "Виды платы",
+        "loadingDetails": "Загрузка сведений о взносах…",
+        "noFeeTypes": "Виды платы не найдены.",
+        "installmentCount_one": "{{count}} взнос",
+        "installmentCount_few": "{{count}} взноса",
+        "installmentCount_many": "{{count}} взносов",
+        "installmentCount_other": "{{count}} взноса",
+        "refundable": "Возвратный",
+        "penalty": "Пеня {{percent}}%",
+        "columnNumber": "№",
+        "columnAmount": "Сумма",
+        "totalLabel": "Итого",
+        "oneTimePayment": "Разовый платёж ₹{{amount}}"
+    }
+}

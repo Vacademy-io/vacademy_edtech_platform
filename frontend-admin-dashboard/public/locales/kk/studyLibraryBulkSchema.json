@@ -1,0 +1,17 @@
+{
+    "validation": {
+        "titleRequired": "Атауы міндетті",
+        "startDateRequired": "Басталу күні міндетті",
+        "startTimeRequired": "Басталу уақыты міндетті",
+        "durationGreaterThanZero": "Ұзақтығы нөлден үлкен болуы тиіс",
+        "linkRequired": "Сілтеме міндетті",
+        "invalidUrl": "URL жарамсыз",
+        "fieldLabelRequired": "Өріс белгісі міндетті",
+        "fieldLabelTooLong": "Өріс белгісі тым ұзын",
+        "timeZoneRequired": "Уақыт белдеуі міндетті",
+        "addAtLeastOneSession": "Кемінде бір сессия қосыңыз",
+        "selectTime": "Уақытты таңдаңыз",
+        "assignAtLeastOneBatch": "Бұл жабық сабаққа кемінде бір топ тағайындаңыз.",
+        "emailOrPhoneRequired": "Эл. пошта немесе телефон нөмірінің бірін міндетті етіп қалдырыңыз — білім алушыны анықтау үшін тіркелуге солардың бірі қажет."
+    }
+}

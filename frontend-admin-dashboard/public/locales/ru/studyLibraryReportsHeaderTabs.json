@@ -1,0 +1,21 @@
+{
+    "tabs": {
+        "batch": "Группа",
+        "liveClasses": "Онлайн-занятия",
+        "leaderboard": "Таблица лидеров"
+    },
+    "reportSettings": "Настройки отчётов",
+    "reportsSettingsHeading": "Настройки отчётов",
+    "generateTypeReports": "Создавать отчёты: {{type}}",
+    "sendReportsToStudentViaMail": "Отправлять отчёты учащемуся по почте",
+    "sendReportsToStudentViaWhatsapp": "Отправлять отчёты учащемуся в WhatsApp",
+    "sendReportsToParentViaMail": "Отправлять отчёты родителю/опекуну по почте",
+    "sendReportsToParentViaWhatsapp": "Отправлять отчёты родителю/опекуну в WhatsApp",
+    "studentLearningProgressReport": "Отчёт об успеваемости учащегося",
+    "batchLearningProgressReport": "Отчёт об успеваемости группы",
+    "saveChanges": "Сохранить изменения",
+    "toast": {
+        "settingsUpdated": "Настройки обновлены!",
+        "updateFailed": "Не удалось обновить"
+    }
+}

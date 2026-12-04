@@ -1,0 +1,43 @@
+{
+    "validation": {
+        "batchRequired": "Выберите хотя бы одну группу"
+    },
+    "toast": {
+        "noDataToExport": "Пока нет данных для экспорта",
+        "exportSuccess": "Отчёт экспортирован",
+        "exportFailed": "Не удалось экспортировать PDF",
+        "csvExportSuccess": "CSV экспортирован",
+        "csvExportFailed": "Не удалось экспортировать CSV"
+    },
+    "form": {
+        "generateReport": "Сформировать отчёт"
+    },
+    "report": {
+        "exporting": "Экспорт...",
+        "exportPdf": "Экспорт PDF",
+        "subjectWiseOverview": "Обзор в разрезе: {{term}}",
+        "exportCsv": "Экспорт CSV",
+        "multiBatchTitle": "Отчёт: {{term}} · выбрано {{count}}",
+        "batchLoadFailed": "Не удалось загрузить отчёт для {{name}}."
+    },
+    "pdf": {
+        "batchSubjectWiseProgress": "{{batchTerm}}: прогресс в разрезе «{{subjectTerm}}»",
+        "learnerProgressReport": "Отчёт об успеваемости ученика",
+        "learnerLabel": "Ученик",
+        "termCompleted": "{{term}}: пройдено",
+        "termsTracked": "{{term}}: отслеживается",
+        "termWiseProgress": "Прогресс в разрезе: {{term}}",
+        "termColonName": "{{term}}: {{name}}",
+        "completed": "Пройдено",
+        "dailyTimeAvg": "Время в день (среднее)",
+        "termDailyTimeAvg": "{{term}}: время в день (среднее)",
+        "termWiseProgressReport": "Отчёт о прогрессе в разрезе: {{term}}",
+        "learningProgressReport": "Отчёт о прогрессе обучения"
+    },
+    "csv": {
+        "fileStem": "learning-progress",
+        "title": "Прогресс в разрезе: {{term}}",
+        "moduleCompletedByBatch": "{{module}}: пройдено — {{batch}} (%)",
+        "dailyTimeByBatchMin": "Среднее время в день — {{batch}} (мин)"
+    }
+}

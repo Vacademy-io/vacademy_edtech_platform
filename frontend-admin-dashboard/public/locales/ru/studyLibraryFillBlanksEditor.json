@@ -1,0 +1,25 @@
+{
+    "block": {
+        "title": "Заполните пропуски",
+        "preview": "Предпросмотр",
+        "edit": "Изменить"
+    },
+    "editor": {
+        "usageHintPrefix": "Используйте",
+        "usageHintSuffix": "для создания пропусков.",
+        "exampleLabel": "Пример:",
+        "exampleSentence": "Столица Франции — {blank:Париж}",
+        "textareaPlaceholder": "{blank:Солнце} — центр нашей {blank:Солнечной системы}.",
+        "blanksDetected_one": "Обнаружен {{count}} пропуск:",
+        "blanksDetected_few": "Обнаружено {{count}} пропуска:",
+        "blanksDetected_many": "Обнаружено {{count}} пропусков:",
+        "blanksDetected_other": "Обнаружено {{count}} пропуска:"
+    },
+    "preview": {
+        "blankPlaceholder": "пропуск {{index}}",
+        "checkAnswers": "Проверить ответы",
+        "reset": "Сбросить",
+        "correct": "верно",
+        "emptyState": "Нажмите «Изменить», чтобы добавить предложение с пропусками"
+    }
+}

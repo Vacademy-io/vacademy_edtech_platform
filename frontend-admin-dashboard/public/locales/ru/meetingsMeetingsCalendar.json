@@ -1,0 +1,20 @@
+{
+    "untitledMeeting": "Встреча",
+    "today": "Сегодня",
+    "previousMonth": "Предыдущий месяц",
+    "nextMonth": "Следующий месяц",
+    "dayAriaLabel_one": "Посмотреть {{count}} встречу за {{date}}",
+    "dayAriaLabel_few": "Посмотреть {{count}} встречи за {{date}}",
+    "dayAriaLabel_many": "Посмотреть {{count}} встреч за {{date}}",
+    "dayAriaLabel_other": "Посмотреть {{count}} встречи за {{date}}",
+    "moreCount": "+ ещё {{count}}",
+    "joinMeeting": "Присоединиться к встрече",
+    "status": {
+        "confirmed": "Подтверждена",
+        "pending": "Ожидает",
+        "completed": "Завершена",
+        "noShow": "Неявка",
+        "cancelled": "Отменена",
+        "rescheduled": "Перенесена"
+    }
+}

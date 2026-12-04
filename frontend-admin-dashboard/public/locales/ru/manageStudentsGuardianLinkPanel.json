@@ -1,0 +1,26 @@
+{
+    "validation": {
+        "nameRequired": "Укажите имя",
+        "invalidEmail": "Введите действительный адрес эл. почты"
+    },
+    "tabs": {
+        "addPerson": "Добавить: {{person}}",
+        "linkExistingPerson": "Привязать существующего: {{person}}"
+    },
+    "form": {
+        "fullNameLabel": "Полное имя",
+        "fullNamePlaceholder": "{{person}}: полное имя",
+        "emailLabel": "Эл. почта",
+        "emailPlaceholder": "name@example.com",
+        "mobileLabel": "Мобильный (необязательно)",
+        "mobilePlaceholder": "9876543210"
+    },
+    "existing": {
+        "changeTitle": "Изменить",
+        "searchPlaceholder": "Поиск ({{person}}) по имени, эл. почте…",
+        "searching": "Поиск…",
+        "select": "+ Выбрать",
+        "noResults": "{{person}}: по запросу «{{query}}» ничего не найдено",
+        "minChars": "Введите не менее 2 символов для поиска"
+    }
+}

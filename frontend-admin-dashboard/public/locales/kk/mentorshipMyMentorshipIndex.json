@@ -1,0 +1,90 @@
+{
+    "navHeading": "Менің тәлімгерлігім",
+    "pageTitle": "Менің тәлімгерлігім",
+    "pageSubtitle": "Тәлім алушыларыңыз, бос уақытыңыз және брондау сілтемесі",
+    "retry": "Қайталау",
+    "connectGoogleError": "Google қосуды бастау мүмкін болмады. Қайталап көріңіз.",
+    "chatError": "Чатты ашу мүмкін болмады. Қайталап көріңіз.",
+    "notMentor": {
+        "title": "Сіз мұнда тәлімгер ретінде тіркелмегенсіз",
+        "description": "Бұл бет — тәлімгердің жеке жұмыс кеңістігі: оның тәлім алушылары, бос уақыты және брондау сілтемесі. Барлығының тәлімгерлігін басқару үшін Шолу, Тәлімгерлер, Сессиялар немесе Сұраулар бөлімдерін пайдаланыңыз."
+    },
+    "profile": {
+        "youFallback": "Сіз",
+        "mentorFallback": "Тәлімгер",
+        "menteesAssigned_one": "{{count}} тәлім алушы бекітілген",
+        "menteesAssigned_other": "{{count}} тәлім алушы бекітілген",
+        "ratingChip_one": "{{rating}} · {{count}} баға",
+        "ratingChip_other": "{{rating}} · {{count}} баға",
+        "expertise": "Сараптама саласы: {{tags}}"
+    },
+    "googleCalendar": {
+        "title": "Google Calendar",
+        "connected": "Қосылған",
+        "connectedDescription": "Брондаулар автоматты түрде Google Meet жасап, оқиғаны күнтізбеңізге қосады.",
+        "disconnectedDescription": "Брондауларда Meet сілтемесі мен күнтізбе оқиғасы болуы үшін Google аккаунтыңызды қосыңыз.",
+        "redirecting": "Қайта бағытталуда…",
+        "connect": "Google қосу"
+    },
+    "bookingLink": {
+        "title": "Сіздің 1:1 брондау сілтемеңіз",
+        "shareDescription": "Білім алушылар сізбен сессия брондай алуы үшін осы сілтемемен бөлісіңіз.",
+        "notSetUpDescription": "Брондау әлі бапталмаған. Әкімшіден брондау бетіңізді қосуды сұраңыз.",
+        "editAvailability": "Бос уақытты өзгерту",
+        "editAvailabilityTitle": "Апталық сағаттарыңызды, кездесу орнын және сессия түрлерін орнатыңыз",
+        "copyLink": "Сілтемені көшіру",
+        "copyLinkTitle": "Білім алушылармен бөлісу үшін брондау сілтемесін көшіріңіз",
+        "copiedToast": "Брондау сілтемесі көшірілді",
+        "copyFailedToast": "Сілтемені көшіру мүмкін болмады",
+        "open": "Ашу",
+        "openTitle": "Брондау бетін жаңа қойындыда ашу"
+    },
+    "awaitingReview": {
+        "heading_one": "Тіркелетін {{count}} сессия",
+        "heading_other": "Тіркелетін {{count}} сессия",
+        "description": "Сіз тіркемейінше, сессия еш жерде өткізілген деп есептелмейді.",
+        "menteeFallback": "Тәлім алушы",
+        "record": "Тіркеу",
+        "notCounted": "Әлі есептелмеген"
+    },
+    "mentees": {
+        "heading": "Тәлім алушылар",
+        "subtitle": "Тәлімгерлік үшін сізге бекітілген студенттер.",
+        "filteredCount": "{{total}} ішінен {{count}}",
+        "searchPlaceholder": "Аты, email немесе телефон бойынша іздеу",
+        "loadError": "Тәлім алушыларыңызды жүктеу мүмкін болмады.",
+        "emptyTitle": "Әзірге студенттер бекітілмеген",
+        "emptyDescription": "Әкімші студенттерді сізге осы жерде бекітеді.",
+        "noSearchMatch": "«{{query}}» бойынша тәлім алушылар табылмады",
+        "clearSearch": "Іздеуді тазалау"
+    },
+    "table": {
+        "student": "Студент",
+        "phone": "Телефон",
+        "assigned": "Бекітілген",
+        "autoAssigned": "Автоматты бекітілген",
+        "actions": "Әрекеттер",
+        "defaultStudentLabel": "осы студент",
+        "openProfileTitle": "Осы студенттің профилін ашу",
+        "scheduleAriaLabel": "{{name}} үшін 1:1 жоспарлау",
+        "scheduleTitle": "1:1 брондаңыз — студентке ештеңе істеудің қажеті жоқ",
+        "messageAriaLabel": "{{name}} үшін хабарлама жазу",
+        "openAriaLabel": "{{name}} профилін ашу",
+        "openRowTitle": "Оқу үлгерімі, жазбалар және жоспарланған қоңыраулар"
+    },
+    "header": {
+        "schedule": "1:1 жоспарлау"
+    },
+    "kpi": {
+        "mentees": "Менің тәлім алушыларым",
+        "menteesLeft_one": "{{cap}} орыннан {{count}} орын қалды",
+        "menteesLeft_other": "{{cap}} орыннан {{count}} орын қалды",
+        "menteesNoLimit": "Шектеу орнатылмаған",
+        "rating": "Менің орташа бағам",
+        "ratingDetail_one": "{{count}} бағаланған сессия",
+        "ratingDetail_other": "{{count}} бағаланған сессия",
+        "ratingNone": "Әзірге баға жоқ",
+        "toRecord": "Тіркелетін сессиялар",
+        "toRecordDetail": "Тіркелгенше өткізілген деп есептелмейді"
+    }
+}

@@ -1,0 +1,43 @@
+{
+    "statuses": {
+        "title": "Күйі"
+    },
+    "gender": {
+        "title": "Жынысы"
+    },
+    "city": {
+        "title": "Қала"
+    },
+    "region": {
+        "title": "Аймақ"
+    },
+    "sessionExpiry": {
+        "titleSuffix": "мерзімінің аяқталуы",
+        "optionLabel": "{{days}} күнде мерзімі аяқталады"
+    },
+    "paymentStatus": {
+        "title": "Төлем күйі",
+        "paid": "Төленген",
+        "failed": "Сәтсіз",
+        "pending": "Күтуде"
+    },
+    "approvalStatus": {
+        "title": "Мақұлдау күйі",
+        "pendingForApproval": "Мақұлдауды күтуде",
+        "invited": "Шақырылған"
+    },
+    "cartStatus": {
+        "title": "Себет күйі",
+        "abandonedCart": "Тастап кеткен себет",
+        "paymentFailed": "Төлем сәтсіз"
+    },
+    "role": {
+        "title": "Рөл"
+    },
+    "subOrg": {
+        "title": "Қосалқы ұйым"
+    },
+    "audience": {
+        "title": "Аудитория"
+    }
+}

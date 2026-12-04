@@ -1,0 +1,75 @@
+{
+    "dialog": {
+        "titleCreate": "Добавить аккаунт Zoom",
+        "titleEdit": "Изменить аккаунт Zoom",
+        "description": "Вставьте учётные данные приложения Server-to-Server OAuth из Zoom Marketplace. Приложение Meeting SDK для отдельного аккаунта необязательно (см. ниже). Приложения должны находиться в одном аккаунте Zoom.",
+        "editWarning": "Оставьте секретные поля пустыми, чтобы сохранить текущие значения."
+    },
+    "sections": {
+        "s2sCredentials": {
+            "title": "Учётные данные S2S OAuth"
+        },
+        "sdkCredentials": {
+            "title": "Учётные данные Meeting SDK (необязательно)",
+            "description": "Оставьте пустым, чтобы использовать общее приложение Meeting SDK платформы. Для анонимного входа учеников приложение Meeting SDK должно принадлежать этому же аккаунту Zoom — добавьте здесь своё SDK-приложение, если на платформе не настроено общее."
+        },
+        "webhook": {
+            "title": "Webhook (необязательно — позже потребуется для посещаемости и записей)"
+        }
+    },
+    "fields": {
+        "label": {
+            "label": "Название",
+            "placeholder": "например, Основной аккаунт академии"
+        },
+        "zoomAccountId": {
+            "label": "Zoom Account ID"
+        },
+        "s2sClientId": {
+            "label": "S2S Client ID"
+        },
+        "s2sClientSecret": {
+            "label": "S2S Client Secret"
+        },
+        "sdkClientKey": {
+            "label": "SDK Client Key"
+        },
+        "sdkClientSecret": {
+            "label": "SDK Client Secret"
+        },
+        "webhookToken": {
+            "label": "Токен проверки Webhook",
+            "placeholder": "Скопируйте из Zoom Marketplace → ваше S2S-приложение → Feature → Event Subscriptions"
+        },
+        "common": {
+            "leaveBlankToKeepExisting": "Оставьте пустым, чтобы сохранить текущее"
+        }
+    },
+    "setDefault": {
+        "title": "Сделать аккаунтом по умолчанию",
+        "description": "Аккаунт по умолчанию выбран заранее, когда администраторы создают новую встречу Zoom."
+    },
+    "footer": {
+        "testConnection": "Проверить подключение",
+        "cancel": "Отмена",
+        "addAccount": "Добавить аккаунт",
+        "saveChanges": "Сохранить изменения"
+    },
+    "common": {
+        "show": "Показать",
+        "hide": "Скрыть"
+    },
+    "validation": {
+        "required": "Обязательное поле"
+    },
+    "toasts": {
+        "accountAdded": "Аккаунт Zoom добавлен",
+        "accountUpdated": "Аккаунт Zoom обновлён",
+        "saveFailed": "Не удалось сохранить аккаунт Zoom",
+        "connected": "Подключено как {{email}}",
+        "connectedWithPlan": "Подключено как {{email}} ({{planType}})",
+        "unknownAccount": "неизвестно",
+        "connectionFailed": "Ошибка подключения",
+        "connectionTestFailed": "Проверка подключения не удалась"
+    }
+}

@@ -1,0 +1,28 @@
+{
+    "session": {
+        "addButton": "Добавить",
+        "addNewSession": "Добавить новую сессию",
+        "addSessionShort": "Добавить сессию",
+        "createCourseFirst": "(Сначала создайте курс)",
+        "selectPlaceholder": "Выберите сессию",
+        "addedSuccess": " {{term}}: успешно добавлено",
+        "addError": "Не удалось добавить: {{term}}"
+    },
+    "export": {
+        "exportingLoading": "Экспорт...",
+        "accountDetails": {
+            "short": "Данные аккаунтов",
+            "medium": "Аккаунты",
+            "full": "Экспорт данных учётных записей"
+        },
+        "data": {
+            "short": "Экспорт",
+            "medium": "Экспорт",
+            "full": "Экспорт данных"
+        }
+    },
+    "actions": {
+        "applyFilters": "Применить фильтры",
+        "resetAll": "Сбросить всё"
+    }
+}

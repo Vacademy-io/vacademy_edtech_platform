@@ -1,0 +1,30 @@
+{
+    "statusBubble": {
+        "workingOnIt": "Орындалып жатыр…",
+        "shotProgress": "Кадр {{completed}} / {{total}}"
+    },
+    "genericDecision": {
+        "letAiDecide": "ЖИ шешсін",
+        "approve": "Мақұлдау"
+    },
+    "completion": {
+        "videoReady": "Бейнеңіз дайын.",
+        "preparingPreview": "Алдын ала қарау дайындалуда…",
+        "editVideo": "Бейнені өңдеу",
+        "detailsAndDownload": "Мәліметтер және жүктеп алу",
+        "saveCast": "Актерлер құрамын сақтау"
+    },
+    "header": {
+        "title": "Көмекші",
+        "stop": "Тоқтату",
+        "showProgress": "Барысын көрсету"
+    },
+    "postEdit": {
+        "updating": "Кадр жаңартылуда…"
+    },
+    "input": {
+        "placeholderEdit": "Бейнені өңдеңіз — мысалы, «3-кадрды қайта жасаңыз — үлкенірек тақырып, нақты скриншот»",
+        "placeholderSteer": "Бағыт беріңіз — мысалы, «3-кадрды күлкілірек әрі қысқарақ етіңіз»",
+        "placeholderWorking": "Орындалуда…"
+    }
+}

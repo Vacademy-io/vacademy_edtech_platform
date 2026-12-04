@@ -1,0 +1,17 @@
+{
+    "dropzoneHint": "PDF файлын осында тастаңыз немесе шолу үшін басыңыз",
+    "dropzoneFormats": "10MB-қа дейінгі PDF файлдарына қолдау көрсетіледі",
+    "invalidFileType": "Тек PDF файлдарын жүктеп салыңыз",
+    "reorderFailed": "Слайд құрылды, бірақ ретін өзгерту сәтсіз аяқталды",
+    "pdfSelectedWithPages_one": "PDF таңдалды: {{count}} бет анықталды.",
+    "pdfSelectedWithPages_other": "PDF таңдалды: {{count}} бет анықталды.",
+    "pdfSelected": "PDF сәтті таңдалды",
+    "selectFileFirst": "Алдымен файлды таңдаңыз",
+    "pdfUploaded": "PDF сәтті жүктеп салынды!",
+    "uploadFailed": "Жүктеп салу сәтсіз аяқталды. Қайталап көріңіз.",
+    "pageCount_one": "{{count}} бет",
+    "pageCount_other": "{{count}} бет",
+    "uploadingPdf": "PDF жүктеп салынуда...",
+    "uploadingEllipsis": "Жүктеп салынуда...",
+    "uploadPdf": "PDF жүктеп салу"
+}

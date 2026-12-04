@@ -1,0 +1,19 @@
+{
+    "enrolment": {
+        "heading": "Тіркелу мәліметтері",
+        "rows": {
+            "plan": "Жоспар",
+            "enrollmentNo": "Тіркеу нөмірі",
+            "session": "Сессия",
+            "gender": "Жынысы",
+            "school": "Мектеп"
+        }
+    },
+    "contact": {
+        "heading": "Байланыс",
+        "rows": {
+            "mobileNo": "Ұялы телефон",
+            "email": "Email"
+        }
+    }
+}

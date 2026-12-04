@@ -1,0 +1,12 @@
+{
+    "addDefaultLinkForThisDay": "Осы күнге әдепкі сілтеме қосу",
+    "shownToLearnersWhenNotLive": "Сессиялар тікелей эфирде болмағанда білім алушыларға көрсетіледі",
+    "defaultLink": "Әдепкі сілтеме",
+    "shownWhenNotLive": "Сессиялар тікелей эфирде болмағанда көрсетіледі",
+    "copy": "Көшіру",
+    "remove": "Алып тастау",
+    "className": "Сабақ атауы",
+    "classNamePlaceholder": "мысалы, Математика сабағы",
+    "linkUrl": "Сілтеме URL",
+    "linkUrlPlaceholder": "https://example.com"
+}

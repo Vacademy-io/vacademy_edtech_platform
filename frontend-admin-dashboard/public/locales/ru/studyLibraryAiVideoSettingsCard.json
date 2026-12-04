@@ -1,0 +1,31 @@
+{
+    "title": "Настройки ИИ-видео",
+    "appliesTo": "применяется к страницам ИИ-видео, ИИ-слайдов и книг историй",
+    "language": "Язык",
+    "videoModel": "Модель видео",
+    "autoRecommended": "Авто (рекомендуется)",
+    "loading": "Загрузка...",
+    "audioQuality": "Качество звука",
+    "audioQualityStandard": "Стандартное (включено)",
+    "audioQualityPremium": "Премиум (кредиты x2)",
+    "voiceGender": "Пол голоса",
+    "genderFemale": "Женский",
+    "genderMale": "Мужской",
+    "voice": "Голос",
+    "auto": "Авто",
+    "autoBestForLanguage": "Авто (лучший для языка)",
+    "videoDuration": "Длительность видео",
+    "qualityTierLabel": "Уровень качества",
+    "durationLabel": {
+        "oneToTwoMinutes": "1-2 минуты",
+        "twoToThreeMinutes": "2-3 минуты",
+        "threeToFiveMinutes": "3-5 минут",
+        "fiveToEightMinutes": "5-8 минут"
+    },
+    "qualityTier": {
+        "free": "Бесплатный (самый быстрый, базовое качество)",
+        "standard": "Стандартный",
+        "premium": "Премиум",
+        "ultra": "Ультра (лучшее качество)"
+    }
+}

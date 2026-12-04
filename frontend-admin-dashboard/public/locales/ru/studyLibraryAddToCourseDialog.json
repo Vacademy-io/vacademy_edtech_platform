@@ -1,0 +1,114 @@
+{
+    "dialog": {
+        "heading": "Добавить в курс",
+        "cancel": "Отмена",
+        "createSlide": "Создать слайд",
+        "publishAssessment": "Опубликовать тест",
+        "loading": {
+            "publishing": "Публикация…",
+            "renderingPdf": "Формирование PDF…",
+            "adding": "Добавление…"
+        }
+    },
+    "defaultTitle": {
+        "notes": "Конспект лекции",
+        "assessment": "Тест"
+    },
+    "destinationLabel": {
+        "notesPdf": "Конспект лекции → PDF-слайд",
+        "notesDoc": "Конспект лекции → Слайд-документ",
+        "quiz": "Тест → Слайд-викторина",
+        "assessmentOnly": "Тест → Центр тестирования (без слайда)",
+        "assessment": "Тест → Слайд теста (со ссылкой)"
+    },
+    "questionCount_one": "{{count}} вопрос",
+    "questionCount_few": "{{count}} вопроса",
+    "questionCount_many": "{{count}} вопросов",
+    "questionCount_other": "{{count}} вопроса",
+    "withoutMarkedAnswer": " · без отмеченного ответа: {{count}}",
+    "slideTitleLabel": "Название слайда",
+    "slideTitlePlaceholder": "Дайте название слайду",
+    "addAs": "Добавить как",
+    "notesFormat": {
+        "docLabel": "Слайд-документ",
+        "docHint": "Редактируемый форматированный текст",
+        "pdfLabel": "PDF-слайд",
+        "pdfHint": "Фиксированный макет страницы"
+    },
+    "watermark": {
+        "label": "Добавить водяной знак с логотипом института",
+        "noLogo": "(логотип не задан)"
+    },
+    "assessmentMode": {
+        "quizLabel": "Слайд-викторина",
+        "quizHint": "Встраивает вопросы",
+        "assessmentLabel": "Слайд теста",
+        "assessmentHintLinked": "Ссылается на опубликованный тест",
+        "assessmentHintPublishThenLink": "Опубликует и добавит ссылку",
+        "assessmentHintPublishFirst": "Сначала опубликуйте",
+        "onlyLabel": "Только тест",
+        "onlyHint": "Центр тестирования · без слайда"
+    },
+    "publishNote": "Тест будет опубликован (с текущими настройками) и добавлен как слайд запланированного теста.",
+    "assignToBatches": "Назначить потокам",
+    "selectBatchesPlaceholder": "Выберите потоки",
+    "batchInfo_one": "Публикуется в Центре тестирования, доступен {{count}} потоку. Слайд курса не создаётся.",
+    "batchInfo_few": "Публикуется в Центре тестирования, доступен {{count}} потокам. Слайд курса не создаётся.",
+    "batchInfo_many": "Публикуется в Центре тестирования, доступен {{count}} потокам. Слайд курса не создаётся.",
+    "batchInfo_other": "Публикуется в Центре тестирования, доступен {{count}} потокам. Слайд курса не создаётся.",
+    "noBatchSelected": "Поток не выбран — тест будет опубликован без назначения; потоки можно добавить позже в Центре тестирования.",
+    "linkNeedsPublish": "Опубликуйте тест (Создать тест), прежде чем добавлять его как слайд теста.",
+    "scheduleAndMarking": "Расписание и оценивание",
+    "saveAs": "Сохранить как",
+    "status": {
+        "draftLabel": "Черновик",
+        "draftHint": "Скрыто от учащихся",
+        "publishedLabel": "Опубликовано",
+        "publishedHint": "Видно учащимся"
+    },
+    "destination": "Место назначения",
+    "fields": {
+        "course": "Курс",
+        "selectCourse": "Выберите курс",
+        "session": "Сессия",
+        "selectSession": "Выберите сессию",
+        "level": "Уровень",
+        "selectLevel": "Выберите уровень",
+        "subject": "Предмет",
+        "selectSubject": "Выберите предмет",
+        "module": "Модуль",
+        "selectModule": "Выберите модуль",
+        "chapter": "Глава",
+        "selectChapter": "Выберите главу"
+    },
+    "pickChapter": "Выберите главу, в которую нужно добавить этот слайд.",
+    "addingToCourses_one": "Добавление в {{count}} курс",
+    "addingToCourses_few": "Добавление в {{count}} курса",
+    "addingToCourses_many": "Добавление в {{count}} курсов",
+    "addingToCourses_other": "Добавление в {{count}} курса",
+    "selectChapterAbove": "Выберите главу выше",
+    "addAnotherCourse": "Добавить ещё один курс",
+    "fromSelection": "из выбранного",
+    "removeDestination": "Удалить место назначения",
+    "preview": "Предпросмотр",
+    "noNotesContent": "_Конспект пуст._",
+    "noQuestions": "Нет вопросов для добавления.",
+    "untitledQuestion": "Вопрос без названия",
+    "searchPlaceholder": "Поиск: {{field}}…",
+    "noMatches": "Ничего не найдено",
+    "toast": {
+        "publishedToAssessmentCenter_one": "Опубликовано в Центре тестирования ({{count}} поток)",
+        "publishedToAssessmentCenter_few": "Опубликовано в Центре тестирования ({{count}} потока)",
+        "publishedToAssessmentCenter_many": "Опубликовано в Центре тестирования ({{count}} потоков)",
+        "publishedToAssessmentCenter_other": "Опубликовано в Центре тестирования ({{count}} потока)",
+        "publishedUnassigned": "Опубликовано в Центре тестирования (без назначения)",
+        "couldNotPublish": "Не удалось опубликовать тест.",
+        "addedPartial": "Добавлено в {{added}}; не удалось: {{failed}} — повторите для оставшихся ниже.",
+        "addedSuccess": "Добавлено в {{summary}}",
+        "chapterCount_one": "{{count}} главу",
+        "chapterCount_few": "{{count}} главы",
+        "chapterCount_many": "{{count}} глав",
+        "chapterCount_other": "{{count}} главы",
+        "couldNotAdd": "Не удалось добавить в курс"
+    }
+}

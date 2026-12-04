@@ -1,0 +1,11 @@
+{
+    "offlineSettings": "Настройки офлайн-режима",
+    "failedToLoadOfflineSettings": "Не удалось загрузить настройки офлайн-режима",
+    "offlineSettingsSaved": "Настройки офлайн-режима сохранены",
+    "failedToSaveOfflineSettings": "Не удалось сохранить настройки офлайн-режима",
+    "allowOfflineDownloadsByDefault": "Разрешить офлайн-загрузки по умолчанию",
+    "appliesToEverythingDescription": "Применяется ко всему содержимому курса, для которого нет более конкретного правила.",
+    "fineTuneFromMenu": "Точная настройка для предмета, модуля, главы или слайда — в его <strong>меню</strong>",
+    "blockAlwaysWins": "<strong>Блокировка всегда имеет приоритет</strong> — блокировка главы блокирует и её слайды, даже если они разрешены.",
+    "embeddedContentNeedsInternet": "Для YouTube/Vimeo/встроенного содержимого всегда нужен интернет — его нельзя скачать независимо от этих настроек."
+}

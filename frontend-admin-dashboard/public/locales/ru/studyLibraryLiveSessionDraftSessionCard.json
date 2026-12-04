@@ -1,0 +1,10 @@
+{
+    "viewDetails": "Подробнее",
+    "editLiveSession": "Редактировать онлайн-занятие",
+    "deleteLiveSession": "Удалить онлайн-занятие",
+    "startDateTime": "Дата и время начала:",
+    "lastEntry": "Последний вход:",
+    "meetingType": "Тип встречи:",
+    "joinLink": "Ссылка для входа:",
+    "notAvailable": "Н/Д"
+}

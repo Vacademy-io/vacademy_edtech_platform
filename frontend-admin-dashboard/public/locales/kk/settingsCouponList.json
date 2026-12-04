@@ -1,0 +1,50 @@
+{
+    "discount": {
+        "maxCap": ", ең көбі ₹{{amount}}"
+    },
+    "validity": {
+        "noExpiry": "Мерзімсіз",
+        "until": "{{date}} дейін"
+    },
+    "filters": {
+        "searchPlaceholder": "Код бойынша іздеу",
+        "searchAriaLabel": "Купондарды код бойынша іздеу",
+        "statusAriaLabel": "Күйі бойынша сүзу"
+    },
+    "status": {
+        "all": "Барлық күйлер",
+        "active": "Белсенді",
+        "inactive": "Белсенді емес",
+        "deleted": "Жойылған"
+    },
+    "actions": {
+        "createCoupon": "Купон жасау",
+        "tryAgain": "Қайталап көру"
+    },
+    "table": {
+        "code": "Код",
+        "discount": "Жеңілдік",
+        "validity": "Жарамдылық",
+        "usage": "Пайдалану",
+        "status": "Күйі",
+        "actions": "Әрекеттер",
+        "productPageBadge": "өнім беті"
+    },
+    "confirm": {
+        "deleteMessage": "«{{code}}» купонын жою керек пе? Бұрынғы пайдаланулар сақталады; бұл тек жаңадан қолдануға тыйым салады."
+    },
+    "toasts": {
+        "deleted": "«{{code}}» купоны жойылды"
+    },
+    "errors": {
+        "deleteFailed": "Купонды жою мүмкін болмады",
+        "loadFailed": "Купондарды жүктеу мүмкін болмады",
+        "loadTitle": "Купондар жүктелмеді"
+    },
+    "empty": {
+        "filteredTitle": "Бұл сүзгілерге сәйкес купон жоқ",
+        "emptyTitle": "Әзірге купондар жоқ",
+        "filteredSubtitle": "Іздеуді немесе күй сүзгісін тазалап көріңіз.",
+        "emptySubtitle": "Төлем кезінде жеңілдік қолдану мүмкіндігін беру үшін купон жасаңыз ({{learnerPlural}})."
+    }
+}

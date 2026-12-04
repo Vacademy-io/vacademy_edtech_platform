@@ -1,0 +1,15 @@
+{
+    "planDescription": {
+        "complexPaymentOption": "Күрделі төлем нұсқасы (бөліп төлеу).",
+        "donation": "Қайырымдылық жоспарына қолжетімділік.",
+        "free": "Тегін жоспарға қолжетімділік.",
+        "oneTime": "Бір реттік төлем жоспарына қолжетімділік.",
+        "subscription": "Жазылым жоспарына қолжетімділік."
+    },
+    "planOption": {
+        "fallbackTitle": "{{name}} - {{number}}-нұсқа"
+    },
+    "referral": {
+        "defaultBonusContentTitle": "Бонустық мазмұн"
+    }
+}

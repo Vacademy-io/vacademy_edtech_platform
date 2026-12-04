@@ -1,0 +1,29 @@
+{
+    "tabs": {
+        "selectBatch": "Топты таңдау",
+        "selectIndividually": "Жеке таңдау"
+    },
+    "search": {
+        "placeholder": "Курстар мен топтарды іздеу…",
+        "clearAriaLabel": "Іздеуді тазалау"
+    },
+    "emptyStates": {
+        "selectSessionFirst": "Қатысушыларды таңдау үшін жоғарыдан сессияны таңдаңыз.",
+        "noSearchMatches": "Іздеуге сәйкес курс немесе топ жоқ.",
+        "noCoursesAvailable": "Бұл сессия үшін курс жоқ."
+    },
+    "actions": {
+        "clear": "Тазалау",
+        "selectAllInSession": "Осы сессиядағының бәрін таңдау"
+    },
+    "summary": {
+        "selectedOfTotalBatches": "{{total}} топтың {{selected}}",
+        "courseCount_one": "{{count}} курс",
+        "courseCount_other": "{{count}} курс",
+        "withSelections_one": "{{count}} таңдауы бар",
+        "withSelections_other": "{{count}} таңдауы бар",
+        "batchCount_one": "{{count}} топ",
+        "batchCount_other": "{{count}} топ",
+        "footerSelected": "Таңдалды: {{batchPart}}, {{coursePart}} бойынша"
+    }
+}

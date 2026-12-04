@@ -1,0 +1,13 @@
+{
+    "audioPlayer": "Аудиоплеер",
+    "replace": "Заменить",
+    "noAudioUploaded": "Аудио не загружено",
+    "uploadingEllipsis": "Загрузка...",
+    "clickOrDragHint": "Нажмите или перетащите сюда аудиофайл",
+    "supportedFormats": "Поддерживаются MP3, WAV, OGG, M4A",
+    "titlePlaceholder": "Название аудио (необязательно)",
+    "selectAudioFile": "Выберите аудиофайл",
+    "uploadFailedError": "Ошибка загрузки",
+    "failedToGetUrl": "Не удалось получить URL",
+    "uploadFailedAlert": "Не удалось загрузить аудиофайл"
+}

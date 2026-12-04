@@ -1,0 +1,22 @@
+{
+    "status": {
+        "success": "Сәтті",
+        "failed": "Сәтсіз",
+        "created": "Жасалды",
+        "unknownError": "Белгісіз қате"
+    },
+    "errors": {
+        "missingColumns": "Міндетті баған(дар) жоқ: {{columns}}. Жүктеп алынған үлгінің тақырып жолын пайдаланыңыз.",
+        "titleRequired": "Атауы міндетті",
+        "startDateRequired": "start_date міндетті",
+        "invalidStartDate": "start_date жарамсыз (YYYY-MM-DD пішімін пайдаланыңыз)",
+        "startTimeRequired": "start_time міндетті",
+        "invalidStartTime": "start_time жарамсыз (24 сағаттық HH:mm пішімін пайдаланыңыз)",
+        "durationRequired": "Ұзақтығы нөлден үлкен болуы тиіс",
+        "unknownPlatform": "Белгісіз немесе өшірілген платформа \"{{platform}}\". Рұқсат етілгендері: {{allowed}}",
+        "linkRequired": "\"{{platform}}\" платформасы үшін сілтеме міндетті",
+        "invalidLink": "Сілтеме URL мекенжайы жарамсыз",
+        "unknownBatchId": "Белгісіз топ id: {{id}}",
+        "failedToReadCsv": "CSV оқу мүмкін болмады"
+    }
+}

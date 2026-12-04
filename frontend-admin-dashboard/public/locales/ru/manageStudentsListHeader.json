@@ -1,0 +1,28 @@
+{
+    "header": {
+        "title": "{{term}}: управление",
+        "counts": {
+            "total": "Всего",
+            "active": "Активные",
+            "inactive": "Неактивные",
+            "invited": "Приглашённые"
+        },
+        "actions": {
+            "invite": "Пригласить",
+            "enroll": "Зачислить",
+            "enrollType": "Зачислить: {{term}}",
+            "noCourseContent": "Сначала нужно создать курс и добавить в него предмет, прежде чем"
+        }
+    },
+    "inviteLinksDialog": {
+        "invitePage": "Страница приглашения",
+        "unknownSession": "Неизвестный поток",
+        "dialogTitle": "📨 Пригласительные ссылки - {{sessionName}}",
+        "unknownLevel": "Неизвестный уровень",
+        "courseLabel": "Курс:",
+        "levelLabel": "Уровень:",
+        "sessionLabel": "Поток:",
+        "inviteLinkLabel": "Пригласительная ссылка:",
+        "noBatchesFound": "Для этого потока группы не найдены"
+    }
+}

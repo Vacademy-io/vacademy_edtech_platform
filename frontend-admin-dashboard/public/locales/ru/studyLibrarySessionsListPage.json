@@ -1,0 +1,80 @@
+{
+    "filterBarSearchPlaceholder": "Поиск занятий...",
+    "chips": {
+        "search": "Поиск",
+        "date": "Дата",
+        "time": "Время",
+        "meetingType": "Тип встречи",
+        "subject": "Предмет",
+        "access": "Доступ",
+        "platform": "Платформа",
+        "clearAria": "Очистить: {{label}}",
+        "clearAll": "Очистить всё"
+    },
+    "dateRange": {
+        "from": "С {{date}}",
+        "to": "По {{date}}",
+        "selectRange": "Выберите диапазон дат",
+        "quickSelect": "Быстрый выбор",
+        "today": "Сегодня",
+        "next": "Следующие",
+        "past": "Прошедшие",
+        "daysPreset_one": "{{direction}}: {{count}} день",
+        "daysPreset_few": "{{direction}}: {{count}} дня",
+        "daysPreset_many": "{{direction}}: {{count}} дней",
+        "daysPreset_other": "{{direction}}: {{count}} дня",
+        "customRange": "Свой диапазон",
+        "startDate": "Дата начала",
+        "endDate": "Дата окончания",
+        "clear": "Очистить",
+        "done": "Готово"
+    },
+    "filters": {
+        "button": "Фильтры",
+        "heading": "Фильтры",
+        "reset": "Сбросить",
+        "timeOfDay": "Время суток",
+        "startTimeAria": "Время начала",
+        "endTimeAria": "Время окончания",
+        "meetingType": "Тип встречи",
+        "all": "Все",
+        "once": "Разово",
+        "weekly": "Еженедельно",
+        "custom": "Свой вариант",
+        "accessType": "Тип доступа",
+        "platform": "Платформа",
+        "searchBatchesPlaceholder": "Поиск: {{batches}}…",
+        "noMatches": "Нет совпадений",
+        "cancel": "Отмена",
+        "apply": "Применить",
+        "selectedCount_one": "Выбрано: {{count}}",
+        "selectedCount_few": "Выбрано: {{count}}",
+        "selectedCount_many": "Выбрано: {{count}}",
+        "selectedCount_other": "Выбрано: {{count}}"
+    },
+    "platformLabels": {
+        "zoom": "Zoom",
+        "googleMeet": "Google Meet",
+        "youtube": "YouTube",
+        "bbb": "Vacademy Meet",
+        "zoho": "Zoho",
+        "other": "Другое"
+    },
+    "sessions": {
+        "loading": "Загрузка занятий...",
+        "error": "Ошибка загрузки занятий: {{message}}",
+        "tabLabels": {
+            "live": "В эфире",
+            "upcoming": "Предстоящие",
+            "past": "Прошедшие",
+            "draft": "Черновики"
+        },
+        "emptyTitle": "Нет занятий в разделе «{{tab}}»",
+        "emptyDraftBody": "Черновики занятий не найдены. Создайте новое занятие, чтобы начать.",
+        "emptyDefaultBody": "Запланируйте первое онлайн-занятие, чтобы общаться с учащимися в реальном времени.",
+        "emptyPage": "На этой странице нет занятий в разделе «{{tab}}».",
+        "showingRange": "Показано с {{from}} по {{to}} из {{total}} ({{term}})"
+    },
+    "settingsButtonLabel": "Настройки онлайн-занятий",
+    "scheduleButton": "Запланировать"
+}

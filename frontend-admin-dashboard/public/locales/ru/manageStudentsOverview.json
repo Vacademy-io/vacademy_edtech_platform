@@ -1,0 +1,66 @@
+{
+    "toast": {
+        "copiedToClipboard": "{{field}}: скопировано в буфер обмена!",
+        "copyFailed": "Не удалось скопировать: {{field}}"
+    },
+    "password": {
+        "notFound": "пароль не найден"
+    },
+    "empty": {
+        "noOverviewData": "Нет данных для обзора"
+    },
+    "errors": {
+        "fetchStudentDetails": "Ошибка при загрузке данных учащегося"
+    },
+    "fallback": {
+        "notAvailable": "Н/Д"
+    },
+    "sections": {
+        "customFields": "Дополнительные поля",
+        "termsAndConditions": "Условия использования",
+        "accountCredentials": "Учётные данные",
+        "generalDetails": "Общие сведения",
+        "referralDetails": "Сведения о рекомендации",
+        "contactInformation": "Контактная информация",
+        "locationDetails": "Местоположение",
+        "guardianDetails": "Сведения о родителе/опекуне"
+    },
+    "fields": {
+        "status": "Статус",
+        "signedOn": "Подписано",
+        "signedPdf": "Подписанный PDF",
+        "enrollmentNo": "Номер зачисления",
+        "gender": "Пол",
+        "school": "Школа",
+        "country": "Страна",
+        "state": "Штат / регион",
+        "city": "Город",
+        "pincode": "Почтовый индекс",
+        "address": "Адрес",
+        "mobileNo": "Мобильный номер",
+        "emailId": "Эл. почта",
+        "fatherName": "Имя отца/опекуна (муж.)",
+        "fatherMobileNo": "Мобильный отца/опекуна (муж.)",
+        "fatherEmailId": "Эл. почта отца/опекуна (муж.)",
+        "motherName": "Имя матери/опекуна (жен.)",
+        "motherMobileNo": "Мобильный матери/опекуна (жен.)",
+        "motherEmailId": "Эл. почта матери/опекуна (жен.)",
+        "username": "Имя пользователя",
+        "password": "Пароль",
+        "attendance": "Посещаемость",
+        "count": "Количество"
+    },
+    "status": {
+        "signed": "Подписано",
+        "notSigned": "Не подписано"
+    },
+    "actions": {
+        "download": "Скачать"
+    },
+    "otherContacts": {
+        "heading": "Другие контактные данные",
+        "hint": "Номера и адреса эл. почты, указанные этим человеком в других запросах.",
+        "phone": "Телефон",
+        "email": "Эл. почта"
+    }
+}

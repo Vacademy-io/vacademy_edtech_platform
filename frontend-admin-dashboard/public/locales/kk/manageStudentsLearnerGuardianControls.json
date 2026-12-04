@@ -1,0 +1,16 @@
+{
+    "toggle": {
+        "isGuardianLabel": "Бұл қамқоршы ма?",
+        "addGuardianButton": "+ Қамқоршы қосу",
+        "removeGuardianButton": "Қамқоршыны жою"
+    },
+    "hints": {
+        "emailRequired": "Қамқоршыны байланыстыру үшін осы жазбаға email қосыңыз.",
+        "linkStudentPrompt": "Бұл қамқоршы тіркеп жатқан білім алушыны қосыңыз немесе байланыстырыңыз:",
+        "linkGuardianPrompt": "Осы білім алушының қамқоршысын қосыңыз немесе байланыстырыңыз (міндетті емес):"
+    },
+    "personLabels": {
+        "student": "Білім алушы",
+        "guardian": "Қамқоршы"
+    }
+}

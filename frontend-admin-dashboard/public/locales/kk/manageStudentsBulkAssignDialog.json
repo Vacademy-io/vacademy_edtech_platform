@@ -1,0 +1,32 @@
+{
+    "dialogTitle": "{{term}} тіркеу",
+    "stepper": {
+        "learners": "{{term}} таңдау",
+        "courses": "{{term}} таңдау",
+        "config": "Тіркеу баптаулары",
+        "suborg": "Қосалқы ұйым",
+        "preview": "Алдын ала қарау және растау"
+    },
+    "footer": {
+        "back": "← Артқа",
+        "cancel": "Бас тарту",
+        "linkingGuardians": "Қамқоршылар байланыстырылуда…",
+        "loading": "Жүктелуде…",
+        "previewButton": "Алдын ала қарау →",
+        "next": "Келесі →",
+        "enrolling": "Тіркелуде…",
+        "confirmEnrollment": "✓ Тіркеуді растау"
+    },
+    "toasts": {
+        "previewFailed": "Алдын ала қарауды жасау мүмкін болмады. Қайталап көріңіз.",
+        "enrollmentComplete": "Тіркеу аяқталды! ✅ {{successful}} тіркелді, ⏭ {{skipped}} өткізіп жіберілді, ❌ {{failed}} сәтсіз.",
+        "enrollmentFailed": "Тіркеу сәтсіз аяқталды. Қайталап көріңіз.",
+        "guardianLinkFailed": "{{name}} үшін қамқоршыны байланыстыру сәтсіз: {{message}}",
+        "notEnrolled": "Тіркелмеді — {{details}}"
+    },
+    "errors": {
+        "guardianLinkFallback": "Қамқоршыны байланыстыру мүмкін болмады.",
+        "invalidGuardianLinkSelection": "Қамқоршыны байланыстыру таңдауы жарамсыз.",
+        "couldNotResolveCreatedUser": "{{name}} үшін жасалған пайдаланушы ID-сін анықтау мүмкін болмады."
+    }
+}

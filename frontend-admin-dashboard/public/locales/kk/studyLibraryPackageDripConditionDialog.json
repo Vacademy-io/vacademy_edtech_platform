@@ -1,0 +1,37 @@
+{
+    "dialog": {
+        "editHeading": "Кезеңдік ашу шартын өңдеу",
+        "addHeading": "Кезеңдік ашу шартын қосу",
+        "course": "Курс: {{packageName}}",
+        "enableTargetCondition": "{{target}} үшін кезеңдік ашу шартын қосу",
+        "enableTargetConditionHint": "Осы {{target}} кезеңдік ашу шартының белсенді болуын басқарады"
+    },
+    "form": {
+        "targetContent": "Мақсатты контент",
+        "selectTarget": "Мақсатты таңдаңыз",
+        "appliesToAll": "Бұл шарт осы пакеттегі барлық {{level}} үшін қолданылады",
+        "behavior": "Әрекет",
+        "selectBehavior": "Әрекетті таңдаңыз",
+        "unlockRule": "Ашу ережесі",
+        "noRuleConfigured": "Ереже бапталмаған. Төменде ашу ережесін баптаңыз.",
+        "releaseDate": "Шығу күні",
+        "metric": "Көрсеткіш",
+        "averageOfAll": "Барлығының орташасы",
+        "averageOfLastN": "Соңғы N орташасы",
+        "count": "Саны",
+        "thresholdPercent": "Шек %"
+    },
+    "behaviorOptions": {
+        "lock": "Құлыптау (көрсету, бірақ кіруге тыйым салу)",
+        "hide": "Жасыру (толық жасырылған)"
+    },
+    "ruleTypes": {
+        "dateBased": "Күнге негізделген",
+        "completionBased": "Аяқтауға негізделген"
+    },
+    "actions": {
+        "cancel": "Бас тарту",
+        "updateCondition": "Шартты жаңарту",
+        "addCondition": "Шарт қосу"
+    }
+}

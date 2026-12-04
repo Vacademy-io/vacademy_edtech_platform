@@ -1,0 +1,66 @@
+{
+    "notReady": {
+        "title": "Webhook баптау",
+        "description": "Алдымен жоғарыда WhatsApp провайдерін баптап, іске қосыңыз, содан кейін осында webhook орнатыңыз."
+    },
+    "header": {
+        "title": "Webhook баптау — {{provider}}",
+        "subtitle": "Кіріс хабарламаларды алу үшін WhatsApp провайдерін қосыңыз"
+    },
+    "status": {
+        "channelMapping": "Арнаны сәйкестендіру",
+        "channelMappingHint": "Кіріс webhook сұрауларын институтыңызға бағыттайды",
+        "connected": "Қосылған: {{channelId}}",
+        "notConnected": "Қосылмаған"
+    },
+    "setup": {
+        "oneClickTitle": "Бір рет басып баптау",
+        "webhookUrlTitle": "Webhook URL",
+        "autoDescription": "Арна сәйкестігін жасап, webhook-ты {{provider}} жүйесінде автоматты түрде тіркейді.",
+        "manualDescription": "Арна сәйкестігін жасайды. Webhook URL мекенжайын көшіріп, {{provider}} басқару тақтасына қойыңыз.",
+        "button": {
+            "settingUp": "Бапталуда...",
+            "reRegister": "Webhook-ты {{provider}} жүйесінде қайта тіркеу",
+            "setup": "{{provider}} арқылы Webhook баптау",
+            "mappingAlreadyCreated": "Сәйкестік бұрыннан жасалған",
+            "createMapping": "Арна сәйкестігін жасау"
+        }
+    },
+    "webhookUrl": {
+        "title": "Webhook URL",
+        "copyButtonTitle": "Webhook URL мекенжайын көшіру"
+    },
+    "combot": {
+        "manualSetupTitle": "Webhook-ты қолмен баптау",
+        "instructions": "Жоғарыдағы URL мекенжайын Com.bot басқару тақтасы → Settings → Webhooks бөліміне қойыңыз.",
+        "verifyTokenLabel": "Растау токені:"
+    },
+    "verify": {
+        "title": "3-қадам: Қосылымды тексеру",
+        "description": "Webhook соңғы нүктесі қолжетімді екенін тексеріңіз",
+        "verifying": "Тексерілуде...",
+        "verifyEndpoint": "Соңғы нүктені тексеру"
+    },
+    "instructions": {
+        "title": "Қалай жұмыс істейді:",
+        "channelMapping": "<0>Арнаны сәйкестендіру</0> кіріс webhook сұраулары дұрыс бағытталуы үшін WhatsApp Business нөміріңізді осы институтпен байланыстырады",
+        "webhookUrl": "<0>Webhook URL</0> — провайдеріңіз кіріс хабарламалар мен жеткізу күйінің жаңартуларын жіберетін мекенжай",
+        "verify": "<0>Тексеру</0> соңғы нүктенің жалпыға қолжетімді екенін және сынақ сұрауына дұрыс жауап беретінін тексереді"
+    },
+    "toasts": {
+        "copiedUrl": "Webhook URL көшірілді",
+        "configureCredentialsFirst": "Алдымен провайдердің тіркелу деректерін баптаңыз (Phone Number ID / WhatsApp нөмірі қажет)",
+        "mappingCreatedWithRouting": "Арна сәйкестігі жасалды — webhook сұраулары институтыңызға бағытталады",
+        "createMappingFailed": "Сәйкестікті жасау мүмкін болмады",
+        "endpointReachable": "Webhook соңғы нүктесі қолжетімді",
+        "credentialsNotConfigured": "Провайдердің тіркелу деректері бапталмаған",
+        "phoneNumberIdNotFound": "Тіркелу деректерінен Phone Number ID / WhatsApp нөмірі табылмады",
+        "mappingCreated": "Арна сәйкестігі жасалды",
+        "comBotMappingReady": "Арна сәйкестігі дайын. Webhook URL мекенжайын көшіріп, COMBOT басқару тақтасында орнатыңыз.",
+        "webhookRegistered": "Webhook {{provider}} жүйесінде тіркелді",
+        "setupFailed": "Баптау сәтсіз аяқталды"
+    },
+    "errors": {
+        "verificationRequestFailed": "Тексеру сұрауы сәтсіз аяқталды"
+    }
+}

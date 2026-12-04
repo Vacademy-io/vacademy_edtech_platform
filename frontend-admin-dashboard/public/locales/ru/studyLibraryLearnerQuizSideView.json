@@ -1,0 +1,70 @@
+{
+    "errors": {
+        "couldNotLoad": "Не удалось загрузить результаты этого учащегося"
+    },
+    "actions": {
+        "retry": "Повторить"
+    },
+    "unnamedLearner": "Учащийся без имени",
+    "header": {
+        "quizzesDone": "Пройдено тестов",
+        "average": "Среднее",
+        "marksSoFar": "Баллы на данный момент",
+        "outOfAcrossAllQuizzes": "Из {{total}} по всем тестам",
+        "attempts": "Попытки",
+        "passedFraction": "сдано {{passed}}/{{total}}"
+    },
+    "empty": {
+        "noQuizzesTitle": "В этом курсе пока нет тестов",
+        "noQuizzesSubtitle": "Добавьте слайд с тестом в главу, и здесь появятся результаты учащегося."
+    },
+    "untitledQuiz": "Тест без названия",
+    "notMappedToChapter": "Не привязан к главе",
+    "notAttempted": "Не проходил",
+    "tries_one": "{{count}} попытка",
+    "tries_few": "{{count}} попытки",
+    "tries_many": "{{count}} попыток",
+    "tries_other": "{{count}} попытки",
+    "couldNotLoadAnswers": "Не удалось загрузить ответы этого учащегося.",
+    "noRecordedAttempts": "Нет записанных попыток.",
+    "attemptNumber": "Попытка {{number}}",
+    "ofTotal": "из {{total}}",
+    "countsAsScoreTitle": "Оценка учащегося берётся из этой попытки",
+    "countsAsScore": "идёт в зачёт",
+    "correctCount_one": "{{count}} верный",
+    "correctCount_few": "{{count}} верных",
+    "correctCount_many": "{{count}} верных",
+    "correctCount_other": "{{count}} верных",
+    "wrongCount_one": "{{count}} неверный",
+    "wrongCount_few": "{{count}} неверных",
+    "wrongCount_many": "{{count}} неверных",
+    "wrongCount_other": "{{count}} неверных",
+    "skippedCount_one": "{{count}} пропущен",
+    "skippedCount_few": "{{count}} пропущено",
+    "skippedCount_many": "{{count}} пропущено",
+    "skippedCount_other": "{{count}} пропущено",
+    "notAnsweredCount_one": "{{count}} без ответа",
+    "notAnsweredCount_few": "{{count}} без ответа",
+    "notAnsweredCount_many": "{{count}} без ответа",
+    "notAnsweredCount_other": "{{count}} без ответа",
+    "needManualMarkingCount_one": "{{count}} требует ручной проверки",
+    "needManualMarkingCount_few": "{{count}} требуют ручной проверки",
+    "needManualMarkingCount_many": "{{count}} требуют ручной проверки",
+    "needManualMarkingCount_other": "{{count}} требуют ручной проверки",
+    "verdict": {
+        "correct": "Верно",
+        "wrong": "Неверно",
+        "partial": "Частично",
+        "skipped": "Пропущен",
+        "needsMarking": "Нужна проверка",
+        "notAnswered": "Нет ответа"
+    },
+    "questionNumber": "В{{number}}.",
+    "untitledQuestion": "Вопрос без названия",
+    "correctAnswerAriaLabel": "Правильный ответ",
+    "learnerAnswerAriaLabel": "Ответ учащегося",
+    "untitledOption": "Вариант без названия",
+    "theirAnswer": "ответ учащегося",
+    "answeredLabel": "Ответ:",
+    "expectedLabel": "Ожидалось:"
+}
