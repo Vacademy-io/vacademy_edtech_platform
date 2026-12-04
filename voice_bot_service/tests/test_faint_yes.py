@@ -267,3 +267,89 @@ async def test_a_faint_yes_over_the_question_is_asked_again():
     await _ack_over_question(tc, "हाँ।")
     assert asked == ["हाँ।"]
     assert _cues(frames) == []
+
+
+# ── a bare yes on a held line: answered early only when THEY are not talking ──
+
+async def _held_bare_yes(voice_recent, noise_cap=1.6):
+    """A bare "हाँ जी" held for the rest of the turn while the VAD never goes
+    quiet. Returns when the run went out (s after the hold), or None."""
+    from pipecat.frames.frames import LLMContextFrame
+    from pipecat.processors.aggregators.llm_context import LLMContext
+    import app.diagnostics as dg
+    ctx = LLMContext(messages=[{"role": "system", "content": "x"},
+                               {"role": "assistant", "content": QUESTION},
+                               {"role": "user", "content": "हाँ जी।"}])
+    seen = []
+
+    async def _push(frame, direction=None):
+        if isinstance(frame, LLMContextFrame):
+            seen.append(time.time())
+
+    g = b.RunGuard(ctx, enabled=lambda: True, diag=dg.CallDiagnostics(),
+                   short_answer_grace_secs=0.05, short_answer_max_words=3,
+                   quiet_for=lambda: 0.0,                       # the VAD never goes quiet
+                   noise_cap_secs=noise_cap, bare_yes_cap_secs=0.2,
+                   caller_voice_recent=voice_recent)
+    g.push_frame = _push
+    g.create_task = lambda coro: asyncio.get_event_loop().create_task(coro)
+    t0 = time.time()
+    await g.process_frame(LLMContextFrame(ctx), D)
+    await asyncio.sleep(noise_cap + 2.2)
+    return (seen[0] - t0) if seen else None
+
+
+async def test_a_bare_yes_over_line_noise_is_answered_early():
+    """22f161f6: the "voice" after "हाँ" was the line — no voice of theirs."""
+    took = await _held_bare_yes(lambda: False)
+    assert took is not None and took < 1.3, took        # 0.2 s wait + 0.5 s settle
+
+
+async def test_a_caller_going_on_after_yes_keeps_the_full_wait():
+    """23a3ffd9 / 8b8533fc: "हाँ जी, …" and a 4 s answer whose final has not
+    come yet (Sarvam sends it when the speech ends). Their voice is on the
+    line, so the bot must not answer the "हाँ जी" over them."""
+    took = await _held_bare_yes(lambda: True)
+    assert took is not None and took >= 1.6, took       # only the noise cap releases it
+
+
+async def test_no_caller_audio_no_early_answer():
+    took = await _held_bare_yes(None)
+    assert took is not None and took >= 1.6, took
+
+
+async def test_a_failing_voice_check_keeps_the_full_wait():
+    def _boom():
+        raise RuntimeError("x")
+    took = await _held_bare_yes(_boom)
+    assert took is not None and took >= 1.6, took
+
+
+# ── the bot's own echo read as "हाँ": asked again, never the answer ─────────
+
+def _echo_gate(handled):
+    tc, frames, asked = _gate(evidence="loud", handled=handled)
+    tc._echo_guard = lambda onset: True
+    stamped = []
+    tc._on_transcript = lambda backchannel=False, substantive=False: stamped.append(backchannel)
+    return tc, frames, asked, stamped
+
+
+async def test_an_echo_yes_is_asked_again_while_the_budget_lasts():
+    """A soft real "हाँ" at the question's end has the echo's shape: a re-ask
+    (which stands down if they are already answering) instead of a silent drop."""
+    tc, frames, asked, stamped = _echo_gate(handled=True)
+    await tc.process_frame(VADUserStartedSpeakingFrame(), UP)
+    await _final(tc, "हाँ।")
+    assert asked == ["हाँ।"]
+    assert not _forwarded(frames, "हाँ।")
+    assert stamped == [], "stamping a transcript would cancel the re-ask it just asked for"
+
+
+async def test_an_echo_yes_is_swallowed_when_the_budget_is_spent():
+    tc, frames, asked, stamped = _echo_gate(handled=False)
+    await tc.process_frame(VADUserStartedSpeakingFrame(), UP)
+    await _final(tc, "हाँ।")
+    assert asked == ["हाँ।"]
+    assert not _forwarded(frames, "हाँ।"), "echo must never reach the model as yes"
+    assert stamped == [True]

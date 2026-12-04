@@ -851,16 +851,24 @@ class TranscriptCollector(FrameProcessor):
             # 18 dB under the caller's speech at the bot's pitch, Sarvam wrote
             # "हाँ।", and the bot took it as the caller agreeing. Only a bare yes
             # whose voice began over the bot's last words and is far quieter
-            # than this caller's own speech (app/caller_audio.py). Swallowed as
-            # heard, so it neither answers nor triggers a re-ask.
+            # than this caller's own speech (app/caller_audio.py). Never taken
+            # as the answer. Asked for again while the re-ask budget lasts — a
+            # soft real "हाँ" said right at our question's end has the same
+            # shape, and a re-ask costs one line where a silent drop lost the
+            # answer; if the caller is already answering, the re-ask stands
+            # down (_orphan_reask). Budget spent: swallowed as heard.
             _onset = self._vad_started_t
             if (self._echo_guard is not None and is_bare_affirmation(text)
                     and _onset and now - _onset < 3.0 and self._echo_guard(_onset)):
-                logger.info("turn-gate: %r is the bot's own echo — not the caller's answer",
-                            text[:20])
                 if self._diag is not None:
                     self._diag.bump("echo_yes_dropped")
-                self._on_transcript(backchannel=True)
+                if await self._ask_again(text):
+                    logger.info("turn-gate: %r sounds like the bot's own echo — asking again, "
+                                "not taking it as the answer", text[:20])
+                else:
+                    logger.info("turn-gate: %r is the bot's own echo — not the caller's answer",
+                                text[:20])
+                    self._on_transcript(backchannel=True)
                 await self._release_user_turn(frame, direction)
                 return
             # A bare "हाँ" with no voice behind it, after our question: it may be
@@ -871,7 +879,7 @@ class TranscriptCollector(FrameProcessor):
             if (not self._hold_since and not self._is_bot_speaking()
                     and self._bot_spoke_once() and ends_on_question(self._last_bot_line())
                     and self._yes_without_voice(text, now)
-                    and await self._on_unclear_yes(text)):
+                    and await self._ask_again(text)):
                 logger.info("turn-gate: %r with no voice behind it (no VAD onset, nothing near "
                             "the caller's level) — asking again, not taking it as yes", text[:20])
                 if self._diag is not None:
@@ -1915,6 +1923,18 @@ class TranscriptCollector(FrameProcessor):
             logger.exception("turn-gate: voice evidence failed — taking the final as before")
             return False
 
+    async def _ask_again(self, text: str) -> bool:
+        """Hand a bare "हाँ" we will not take as the answer to the re-ask
+        (run_bot._on_unclear_yes). True = a re-ask is on its way; False = off,
+        budget spent, a reply already on its way, or it failed."""
+        if self._on_unclear_yes is None:
+            return False
+        try:
+            return bool(await self._on_unclear_yes(text))
+        except Exception:
+            logger.exception("turn-gate: re-ask hand-off failed")
+            return False
+
     def _last_bot_line(self) -> str:
         for entry in reversed(self._outcome.transcript):
             if entry.get("role") == "assistant":
@@ -2000,11 +2020,13 @@ class TranscriptCollector(FrameProcessor):
             if self._echo_guard is not None and self._echo_guard(ack_t):
                 # The bot's own voice coming back on the caller's line, read as
                 # "हाँ" (call d4c02b5b: 195 Hz, 18 dB under the caller's speech).
-                # Not an answer — and not a reason to re-ask either.
+                # Not an answer; asked again while the budget lasts (see the
+                # final path above).
                 logger.info("turn-gate: %r over the reply is the bot's own echo — not an answer",
                             text[:20])
                 if self._diag is not None:
                     self._diag.bump("echo_yes_dropped")
+                await self._ask_again(text)
                 return
             # NOT "ends with ?": the scripted close puts a short sentence after
             # the question. Call 71d0d5bd (2026-10-02): "…WhatsApp कर दूँ?
@@ -2036,7 +2058,7 @@ class TranscriptCollector(FrameProcessor):
                     self._diag.bump("acks_before_the_question")
                 return
             if (self._yes_without_voice(text, ack_t)
-                    and await self._on_unclear_yes(text)):
+                    and await self._ask_again(text)):
                 logger.info("turn-gate: %r over the reply had no voice behind it — asking "
                             "again, not taking it as the answer", text[:20])
                 if self._diag is not None:
@@ -4081,7 +4103,7 @@ class RunGuard(FrameProcessor):
                  short_answer_grace_secs: float = 0.0, short_answer_max_words: int = 3,
                  quiet_for=None, on_run=None, opening_pending=None,
                  noise_cap_secs: float = 3.0, caller_forming=None,
-                 bare_yes_cap_secs: Optional[float] = None,
+                 bare_yes_cap_secs: Optional[float] = None, caller_voice_recent=None,
                  forming_cap_secs: float = 5.5, bot_run_drop_reason=None, voice_live=None,
                  supersede=None, reply_unheard=None, runs_noted=None, before_run=None,
                  on_hold=None, opening_coming=None, intro_cue=None, audible_since=None,
@@ -4128,6 +4150,12 @@ class RunGuard(FrameProcessor):
         # The same wait for a bare "हाँ" (see _release). None = the full noise
         # cap, i.e. no change.
         self._bare_yes_cap = noise_cap_secs if bare_yes_cap_secs is None else bare_yes_cap_secs
+        # caller_voice_recent() -> True when the caller's line carried THEIR
+        # voice in the last second (app/caller_audio.voice_evidence). The
+        # early bare-yes answer needs it to say no: the VAD alone cannot tell
+        # the caller going on from line noise, and the STT gives no words for
+        # a sentence still being spoken. None = no early answer (the full wait).
+        self._caller_voice_recent = caller_voice_recent
         # While the scripted opening has not been heard, the opening is the
         # reply — a run only goes through if the caller genuinely took over
         # (a question to us, a refusal, or our own cue). Call 4243a436.
@@ -4559,6 +4587,15 @@ class RunGuard(FrameProcessor):
                               FrameDirection.DOWNSTREAM)
         return True
 
+    def _caller_still_talking(self) -> bool:
+        """Their own voice was on the line in the last second (fails safe:
+        unknown or an error counts as talking, so the full wait applies)."""
+        try:
+            return bool(self._caller_voice_recent())
+        except Exception:
+            logger.exception("run-guard: caller-voice check failed — full wait")
+            return True
+
     async def _wait_out_forming(self) -> None:
         """Before a held short answer runs: if the caller's next words are
         already in the user aggregator, the turn is not over. Their own run
@@ -4603,12 +4640,18 @@ class RunGuard(FrameProcessor):
             # wait restarted on the line's noise, the caller hung up at 22 s
             # unanswered. NOT a shorter cap for everyone: the cap went 3 -> 6 s
             # because "हाँ जी" is often followed by a real 4 s answer (calls
-            # 23a3ffd9, 8b8533fc). So the early release needs BOTH: the bare-yes
-            # wait has run out AND no new words are forming or have arrived
-            # (a further "हाँ" is not new words). A caller who is going on keeps
-            # the full wait, exactly as before.
+            # 23a3ffd9, 8b8533fc). So the early release needs ALL of: the
+            # bare-yes wait has run out, no new words are forming or have
+            # arrived (a further "हाँ" is not new words), AND the caller's line
+            # carried no voice of theirs in the last second. The last one is
+            # what tells "going on" from noise: Sarvam sends a final only when
+            # a stretch of speech ENDS, so a caller 1.5 s into a 4 s answer has
+            # no words forming yet — without it the bot answered the "हाँ जी"
+            # over the rest of their sentence. A caller who is going on keeps
+            # the full wait, exactly as before; no caller audio, no early answer.
             try:
-                bare = is_bare_affirmation(self._last_user_text(self._context.get_messages()))
+                bare = (self._caller_voice_recent is not None
+                        and is_bare_affirmation(self._last_user_text(self._context.get_messages())))
             except Exception:
                 logger.exception("run-guard: bare-yes check failed — full wait")
                 bare = False
@@ -4624,7 +4667,7 @@ class RunGuard(FrameProcessor):
                             self._last_user_text(self._context.get_messages()))
                     except Exception:
                         grew = True
-                    if not grew:
+                    if not grew and not self._caller_still_talking():
                         released_bare = True
                         break
             if released_bare:
@@ -7836,9 +7879,28 @@ async def run_bot(transport, corr: str, context: Dict[str, Any],
                        if caller_audio is not None and settings.faint_yes_guard_enabled else None)
     flags["faint_reask_pending"] = False
 
+    def _caller_voice_now() -> bool:
+        # The caller's own voice (not noise, not a voice far behind them) in
+        # the last second: RunGuard keeps waiting for the rest of their turn.
+        now = time.time()
+        return caller_audio.voice_evidence(now - 1.0, now, margin_db=15.0) == "loud"
+
+    _caller_voice_recent = _caller_voice_now if caller_audio is not None else None
+
+    # Tasks started off the event loop's hot paths: kept referenced until done
+    # (asyncio holds only a weak reference to a running task).
+    _bg_tasks: set = set()
+
+    def _spawn(coro):
+        t = asyncio.create_task(coro)
+        _bg_tasks.add(t)
+        t.add_done_callback(_bg_tasks.discard)
+        return t
+
     async def _on_unclear_yes(text: str) -> bool:
-        """A bare "हाँ" with no voice behind it (TranscriptCollector.
-        _yes_without_voice): ask again, on the orphan re-ask's line and budget.
+        """A bare "हाँ" we will not take as the answer — no voice behind it
+        (TranscriptCollector._yes_without_voice) or the bot's own echo
+        (echo_guard): ask again, on the orphan re-ask's line and budget.
         True = handled (the final is dropped). False = budget spent or the call
         is ending: the final goes through as it always did, so a real answer
         is never lost to this."""
@@ -7846,12 +7908,14 @@ async def run_bot(transport, corr: str, context: Dict[str, Any],
             return True                  # one re-ask already on its way covers this one too
         if flags["orphan_used"] or flags["orphan_asks"] >= 2 or outcome.end_requested:
             return False
+        if _reply_pending():
+            return False                 # a reply is on its way: the final is handled as before
         flags["orphan_asks"] += 1
         flags["orphan_used"] = flags["orphan_asks"] >= 2
         # The same sound may also be waiting as a short burst: one re-ask, not two.
         flags["burst_started_t"] = flags["burst_stopped_t"] = 0.0
         flags["faint_reask_pending"] = True
-        asyncio.create_task(_orphan_reask(time.time(), 0.0, failover=False))
+        _spawn(_orphan_reask(time.time(), 0.0, failover=False))
         return True
 
     transcript = TranscriptCollector(outcome, on_activity,
@@ -7877,7 +7941,7 @@ async def run_bot(transport, corr: str, context: Dict[str, Any],
                                      echo_guard=_echo_guard,
                                      voice_evidence=_voice_evidence,
                                      on_unclear_yes=(_on_unclear_yes
-                                                     if _voice_evidence is not None else None),
+                                                     if caller_audio is not None else None),
                                      recently_cut=_recently_cut, diag=diag,
                                      end_pending=lambda: (flags["end_pending_since"] != 0.0
                                                           or outcome.end_requested),
@@ -8012,6 +8076,7 @@ async def run_bot(transport, corr: str, context: Dict[str, Any],
                          opening_pending=lambda: _opening_pending(),
                          noise_cap_secs=settings.short_answer_noise_cap_secs,
                          bare_yes_cap_secs=settings.bare_yes_noise_cap_secs,
+                         caller_voice_recent=_caller_voice_recent,
                          caller_forming=lambda: (settings.run_forming_hold and _caller_forming()),
                          forming_cap_secs=settings.forming_hold_cap_secs,
                          bot_run_drop_reason=lambda for_reply=0.0: _bot_run_drop_reason(for_reply),
@@ -8519,10 +8584,17 @@ async def run_bot(transport, corr: str, context: Dict[str, Any],
         be the wrong remedy."""
         try:
             await asyncio.sleep(max(0.0, settings.orphan_recheck_secs))
+            # A reply on its way counts too: the model is already answering
+            # something, and "आवाज़ कट गई" queued behind it would follow the
+            # reply as a second line.
             if (flags["transcript_t"] >= decided_t - 0.05 or flags["user_speaking"]
-                    or flags["bot_speaking"] or outcome.end_requested):
+                    or flags["bot_speaking"] or outcome.end_requested or _reply_pending()):
                 flags["orphan_asks"] = max(0, flags["orphan_asks"] - 1)
                 flags["orphan_used"] = flags["orphan_asks"] >= 2
+                if failover:
+                    # apply_decision counted this as an unheard utterance; it
+                    # was heard after all (or is moot).
+                    flags["deaf_streak"] = max(0, flags["deaf_streak"] - 1)
                 diag.bump("orphan_reasks_cancelled")
                 logger.info("orphan: the caller's words arrived (or the line moved on) while "
                             "confirming — no re-ask corr=%s", corr)
@@ -8768,7 +8840,7 @@ async def run_bot(transport, corr: str, context: Dict[str, Any],
                 # and the caller heard "माफ़ कीजिए, आवाज़ कट गई…" and the real
                 # reply back to back (REPEATED_LINE). Off the watchdog's loop so
                 # the 1 s tick is never held up.
-                asyncio.create_task(_orphan_reask(time.time(), d.detail))
+                _spawn(_orphan_reask(time.time(), d.detail))
                 continue
             # Retired branches (idle/stall/deaf) are disabled by config;
             # reaching one means the sentinel values above were changed — say so.
