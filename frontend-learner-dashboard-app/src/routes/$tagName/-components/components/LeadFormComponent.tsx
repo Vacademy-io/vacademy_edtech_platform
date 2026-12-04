@@ -30,7 +30,7 @@ import {
 } from "@/routes/audience-response/-utils/post-submit-config";
 import { usePostSubmitRedirect } from "@/routes/audience-response/-utils/use-post-submit-redirect";
 import { isSpamSubmission } from "../../-utils/website-lead";
-import { emitLeadCaptured } from "../../-utils/catalogue-tracking";
+import { emitLeadCaptured, leadIdFromResponse } from "../../-utils/catalogue-tracking";
 import { useSiteT } from "../../-utils/catalogue-locale";
 
 /**
@@ -298,8 +298,13 @@ export const LeadFormComponent: React.FC<LeadFormProps> = ({
         audienceId,
         fields.map((f) => ({ id: f.id, field_key: f.key }))
       );
-      await submitAudienceLead(payload);
-      emitLeadCaptured({ audienceId, sourceType: "AUDIENCE_CAMPAIGN", sourceId: audienceId });
+      const saved = await submitAudienceLead(payload);
+      emitLeadCaptured({
+        audienceId,
+        sourceType: "AUDIENCE_CAMPAIGN",
+        sourceId: audienceId,
+        leadId: leadIdFromResponse(saved),
+      });
       // Identity feeds the {{name}} / {{email}} tokens on the thank-you screen
       // and in the redirect query string.
       setRespondent(extractRespondentIdentity(formValues));

@@ -10,7 +10,7 @@
  */
 import { SUBMIT_AUDIENCE_LEAD } from '@/constants/urls';
 import { trackUtmAttribution } from '@/lib/utm-attribution';
-import { emitLeadCaptured } from '../../../-utils/catalogue-tracking';
+import { emitLeadCaptured, leadIdFromResponse } from '../../../-utils/catalogue-tracking';
 
 export interface PhoneOnlyLead {
     instituteId: string;
@@ -45,7 +45,12 @@ export const submitPhoneOnlyLead = async (lead: PhoneOnlyLead, fetcher: typeof f
     // 200 carries the lead's id, "already submitted" (a success to the visitor), or an error line.
     const text = await response.text().catch(() => '');
     if (/^\s*error\b/i.test(text)) throw new LeadNotSavedError('not saved');
-    emitLeadCaptured({ audienceId: lead.audienceId, sourceType: lead.sourceType, sourceId: lead.sourceId });
+    emitLeadCaptured({
+        audienceId: lead.audienceId,
+        sourceType: lead.sourceType,
+        sourceId: lead.sourceId,
+        leadId: leadIdFromResponse(text),
+    });
     trackUtmAttribution({
         instituteId: lead.instituteId,
         mobileNumber: lead.mobileNumber,
