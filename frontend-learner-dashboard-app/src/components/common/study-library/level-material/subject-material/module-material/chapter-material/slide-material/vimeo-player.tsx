@@ -24,6 +24,7 @@ import {
   type WatchSegment,
 } from "@/utils/study-library/tracking/watchSegment";
 import { calculateNetDuration } from "@/utils/study-library/tracking/calculateNetDuration";
+import { toReportableDurationMs } from "@/utils/study-library/tracking/toReportableDurationMs";
 import { useVideoSync } from "@/hooks/study-library/useVideoSync";
 import Player from "@vimeo/player";
 import {
@@ -842,6 +843,7 @@ export const VimeoPlayerComp: React.FC<VimeoPlayerProps> = ({
       current_start_time: segment ? formatVideoTime(segment.start / 1000) : "",
       current_start_time_in_epoch: segmentStartedAtRef.current,
       open_segment: open,
+      video_duration_ms: toReportableDurationMs(duration),
       ...(enableConcentrationScore && {
         concentration_score: {
           id: concentrationScoreId.current,

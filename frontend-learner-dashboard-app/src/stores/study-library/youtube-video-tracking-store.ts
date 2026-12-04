@@ -57,6 +57,7 @@ export const useTrackingStore = create<TrackingStore>((set) => ({
                     current_start_time: activity.current_start_time,
                     current_start_time_in_epoch: activity.current_start_time_in_epoch,
                     open_segment: activity.open_segment,
+                    video_duration_ms: activity.video_duration_ms ?? existingActivity.video_duration_ms,
                     new_activity: existingActivity.new_activity,
                     timestamps: mergeTimestampsById(existingActivity.timestamps, activity.timestamps)
                 };
