@@ -299,11 +299,19 @@ export const LeadFormComponent: React.FC<LeadFormProps> = ({
         fields.map((f) => ({ id: f.id, field_key: f.key }))
       );
       const saved = await submitAudienceLead(payload);
+      const cityField = fields.find((f) => /(^|[^a-z])city([^a-z]|$)/i.test(`${f.key} ${f.name}`));
       emitLeadCaptured({
         audienceId,
         sourceType: "AUDIENCE_CAMPAIGN",
         sourceId: audienceId,
         leadId: leadIdFromResponse(saved),
+        // Used only by sites that turned on Meta advanced matching.
+        contact: {
+          email: payload.user_dto?.email,
+          phone: payload.user_dto?.mobile_number,
+          fullName: payload.user_dto?.full_name,
+          city: cityField ? values[cityField.key] : undefined,
+        },
       });
       // Identity feeds the {{name}} / {{email}} tokens on the thank-you screen
       // and in the redirect query string.
