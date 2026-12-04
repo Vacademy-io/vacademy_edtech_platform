@@ -153,6 +153,9 @@ class CallState:
     # pending. Cleared once the watchdog has acted on it.
     burst_started_t: float = 0.0
     burst_stopped_t: float = 0.0
+    # A re-ask for a bare "हाँ" with no voice behind it is on its way
+    # (bot._on_unclear_yes): a second such "हाँ" rides on it.
+    faint_reask_pending: bool = False
 
     # ── dict-compat so existing callbacks keep working ──
     def __getitem__(self, key: str):
