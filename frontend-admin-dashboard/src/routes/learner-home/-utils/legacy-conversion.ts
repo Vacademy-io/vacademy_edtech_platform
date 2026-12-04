@@ -6,7 +6,8 @@
  * fetchStudentDisplaySettingsForEdit merges them; they are only read, never
  * changed, so unpublishing returns the institute to exactly its old home.
  *
- * Phone order of the result equals today's: hero, main column, rail, bottom.
+ * Phone order of the result equals today's: announcements, hero, main column,
+ * rail, bottom.
  */
 import type {
     StudentDashboardWidgetConfig,
@@ -356,19 +357,16 @@ function buildLegacyBlocks(
         )
     );
 
-    const pins = createBuiltinBlock('PINS', { desktop_placement: hasRail ? 'RAIL' : 'MAIN' });
-
     return [
+        // Pinned announcements lead the page, as on the classic home.
+        createBuiltinBlock('PINS', { desktop_placement: 'FULL' }),
         createBuiltinBlock('HERO', {
             desktop_placement: 'FULL',
             options: { getting_started: visible('gettingStarted') },
         }),
         createBuiltinBlock('NOTEBOOK_REVIEW', { desktop_placement: 'MAIN' }),
-        // No rail: announcements lead the main column (index.tsx "!hasRail" branch).
-        ...(hasRail ? [] : [pins]),
         createBuiltinBlock('COMPANIONS', { desktop_placement: 'MAIN' }),
         ...sortByOrder(main),
-        ...(hasRail ? [pins] : []),
         ...sortByOrder(rail),
         createBuiltinBlock('GAMIFICATION', {
             desktop_placement: 'FULL',

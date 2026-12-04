@@ -32,30 +32,23 @@ describe('convertLegacyHome', () => {
         );
         expect([droppedCards, clippedCards]).toEqual([0, 0]);
         const order = blocks.map(label);
-        expect(order[0]).toBe('HERO');
-        expect(order[1]).toBe('NOTEBOOK_REVIEW');
-        expect(order[2]).toBe('COMPANIONS');
-        // Main column before the rail, rail starts with PINS, bottom row last.
-        const pins = order.indexOf('PINS');
-        expect(order.indexOf('CONTINUE_LEARNING')).toBeLessThan(pins);
-        expect(order.indexOf('MY_MEMBERSHIP')).toBeLessThan(pins);
-        expect(order.slice(pins)).toEqual([
-            'PINS',
-            ...order.slice(pins + 1, -3),
-            'GAMIFICATION',
-            'RAISE_QUERY',
-            'EXPLORE_BUTTONS',
-        ]);
+        expect(order.slice(0, 4)).toEqual(['PINS', 'HERO', 'NOTEBOOK_REVIEW', 'COMPANIONS']);
+        // Announcements and hero full width, then main column, rail, bottom row.
+        const rail = order.indexOf('TODAY_TASKS');
+        expect(order.indexOf('CONTINUE_LEARNING')).toBeLessThan(rail);
+        expect(order.indexOf('MY_MEMBERSHIP')).toBeLessThan(rail);
+        expect(order.slice(-3)).toEqual(['GAMIFICATION', 'RAISE_QUERY', 'EXPLORE_BUTTONS']);
         // todayTasks leads the rail (its fractional default order), then the saved order.
-        expect(order.slice(pins + 1, -3)).toEqual([
+        expect(order.slice(rail, -3)).toEqual([
             'TODAY_TASKS',
             'UPCOMING_LIVE_CLASSES',
             'MY_MENTORS',
             'THIS_WEEK_ATTENDANCE',
             'GET_APP',
         ]);
-        for (const b of blocks.slice(pins, -3)) expect(b.desktop_placement).toBe('RAIL');
+        for (const b of blocks.slice(rail, -3)) expect(b.desktop_placement).toBe('RAIL');
         expect(blocks[0]!.desktop_placement).toBe('FULL');
+        expect(blocks[1]!.desktop_placement).toBe('FULL');
         // Every built-in once.
         const builtins = blocks.filter((b) => b.type === 'BUILTIN').map(label);
         expect(new Set(builtins).size).toBe(builtins.length);
@@ -130,7 +123,7 @@ describe('convertLegacyHome', () => {
         expect(order.indexOf('NOTICE:Fees due')).toBeLessThan(order.indexOf('CONTINUE_LEARNING'));
     });
 
-    it('with no rail widget visible, PINS leads the main column and Today goes to MAIN', () => {
+    it('with no rail widget visible, PINS still leads and Today goes to MAIN', () => {
         const { blocks } = convertLegacyHome(
             widgetsWith({
                 upcomingLiveClasses: { visible: false },
@@ -140,11 +133,11 @@ describe('convertLegacyHome', () => {
             })
         );
         const order = blocks.map(label);
-        expect(order.slice(0, 4)).toEqual(['HERO', 'NOTEBOOK_REVIEW', 'PINS', 'COMPANIONS']);
+        expect(order.slice(0, 4)).toEqual(['PINS', 'HERO', 'NOTEBOOK_REVIEW', 'COMPANIONS']);
         // The hidden rail widgets are left out.
         expect(order).not.toContain('MY_MENTORS');
         const pins = blocks.find((b) => label(b) === 'PINS')!;
-        expect(pins.desktop_placement).toBe('MAIN');
+        expect(pins.desktop_placement).toBe('FULL');
         const today = blocks.find((b) => label(b) === 'TODAY_TASKS')!;
         expect(today.desktop_placement).toBe('MAIN');
         expect(order.indexOf('TODAY_TASKS')).toBeLessThan(order.indexOf('CONTINUE_LEARNING'));
