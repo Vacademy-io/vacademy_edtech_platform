@@ -199,6 +199,7 @@
     "liveClasses": {
         "cardTitle": "Cours en direct",
         "cardDescription": "Ce que les apprenants peuvent voir des sessions en direct passées",
+        "showUpcomingList": "Afficher la liste des cours à venir dans la vue Liste (la vue Calendrier les affiche toujours)",
         "showPastSessions": "Afficher les sessions passées",
         "showRecordings": "Afficher les enregistrements",
         "showAttendance": "Afficher la présence",

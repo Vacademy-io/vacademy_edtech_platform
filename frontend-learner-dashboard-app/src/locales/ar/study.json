@@ -390,6 +390,7 @@
         },
         "section": {
             "adjustFilters": "حاول تعديل عوامل التصفية أو مسحها لعرض كل {{sessions}}",
+            "checkBackLaterCalendar": "عد لاحقًا أو افتح عرض التقويم",
             "checkBackLater": "عد لاحقًا أو اطّلع على {{sessions}} القادمة",
             "classesWillShowUp": "ستظهر الحصص هنا بعد انتهائها.",
             "foundCount_zero": "تم العثور على {{count}} {{liveSessions}}",
