@@ -50,6 +50,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.regex.Pattern;
 
 @Service
 @RequiredArgsConstructor
@@ -78,6 +79,14 @@ public class AnnouncementDeliveryService {
     /** Per-recipient referral placeholders, resolved from admin-core only when a template uses one. */
     private static final List<String> REFERRAL_TOKENS =
             List.of("{{short_referral_link}}", "{{referral_link}}", "{{referral_code}}");
+
+    /**
+     * A placeholder typed into a link URL in the template editor is saved percent-encoded
+     * (%7B%7Busername%7D%7D), so the literal {{username}} replace below never matched it and
+     * links such as the unsubscribe URL went out with the raw text in them.
+     */
+    private static final Pattern ENCODED_PLACEHOLDER =
+            Pattern.compile("%7B%7B([A-Za-z0-9_.]+)%7D%7D", Pattern.CASE_INSENSITIVE);
     
     // Configuration for batch processing
     @Value("${notification.user.batch.size:100}")
@@ -193,12 +202,14 @@ public class AnnouncementDeliveryService {
         String resolvedEmailType = determineEmailType((String) emailConfig.get("emailType"));
         String templateName = (String) emailConfig.get("template");
         String previewText = (String) emailConfig.get("previewText");
+        // Decoded once up front so the "is this placeholder used" checks below see it too.
+        final String html = decodeEncodedPlaceholders(content.getContent());
         // Same referral placeholders as the WhatsApp path, fetched only when the email uses one.
-        boolean needsReferral = content.getContent() != null
-                && REFERRAL_TOKENS.stream().anyMatch(content.getContent()::contains);
+        boolean needsReferral = html != null
+                && REFERRAL_TOKENS.stream().anyMatch(html::contains);
         String referralInviteId = (String) emailConfig.get("referral_enroll_invite_id");
         // Membership merge tags (practice, plan end date, subscriptions link), likewise only when used.
-        boolean needsMembership = MembershipPlaceholders.usedIn(content.getContent(), subject);
+        boolean needsMembership = MembershipPlaceholders.usedIn(html, subject);
         
         log.info("Delivering announcement {} via email with type: {}, from: {}, subject: {}", 
                  announcement.getId(), resolvedEmailType, fromEmail, subject);
@@ -219,7 +230,7 @@ public class AnnouncementDeliveryService {
         // Email billing: classified from the raw content, before {{password}} is filled in, so a
         // credentials announcement stays free. One the institute cannot pay for is not sent at all.
         final EmailBillingClass billingClass = EmailBillingClassifier.classify(
-                instituteId, null, "announcement-service", subject, content.getContent());
+                instituteId, null, "announcement-service", subject, html);
         if (emailBillingGate.enforcedFor(instituteId, billingClass)) {
             EmailBillingGate.Estimate estimate = emailBillingGate.estimate(instituteId, billingClass,
                     (int) Math.min(totalRecipients, Integer.MAX_VALUE));
@@ -238,12 +249,12 @@ public class AnnouncementDeliveryService {
         RateLimiter rateLimiter = getEmailRateLimiter();
 
         // Credentials are fetched per batch only when the template actually uses {{password}}
-        boolean needsPasswords = content.getContent() != null && content.getContent().contains("{{password}}");
+        boolean needsPasswords = html != null && html.contains("{{password}}");
 
         // Institute details are fetched once for the whole delivery (not per recipient) and only
         // when the template actually uses {{institute_email}}
         String instituteEmail = null;
-        if (content.getContent() != null && content.getContent().contains("{{institute_email}}")) {
+        if (html != null && html.contains("{{institute_email}}")) {
             try {
                 InstituteInfoDTO instituteInfo = instituteInternalService.getInstituteByInstituteId(announcement.getInstituteId());
                 instituteEmail = instituteInfo != null ? instituteInfo.getEmail() : null;
@@ -348,7 +359,7 @@ public class AnnouncementDeliveryService {
                             ? membershipByUser.getOrDefault(message.getUserId(), MembershipPlaceholders.blanks())
                             : null;
                     String processedContent = MembershipPlaceholders.apply(applyReferralTokens(
-                            processHtmlVariables(content.getContent(), message, announcement, userEmailMap, passwordByUserId, resolvedInstituteEmail),
+                            processHtmlVariables(html, message, announcement, userEmailMap, passwordByUserId, resolvedInstituteEmail),
                             referral), membership);
                     String processedSubject = MembershipPlaceholders.apply(subject, membership);
 
@@ -479,7 +490,7 @@ public class AnnouncementDeliveryService {
         String fromName = (String) config.get("fromName");
         String emailType = determineEmailType((String) config.get("emailType"));
         String previewText = (String) config.get("previewText");
-        String html = request.getContent().getContent();
+        String html = decodeEncodedPlaceholders(request.getContent().getContent());
 
         // Transient — only feeds processHtmlVariables, never saved.
         Announcement announcement = new Announcement();
@@ -1104,6 +1115,14 @@ public class AnnouncementDeliveryService {
         }
 
         return values;
+    }
+
+    /** Turns %7B%7Bname%7D%7D back into {{name}} so it is replaced like any other placeholder. */
+    static String decodeEncodedPlaceholders(String html) {
+        if (html == null || html.indexOf('%') < 0) {
+            return html;
+        }
+        return ENCODED_PLACEHOLDER.matcher(html).replaceAll("{{$1}}");
     }
 
     private static String nullToEmpty(String value) {
