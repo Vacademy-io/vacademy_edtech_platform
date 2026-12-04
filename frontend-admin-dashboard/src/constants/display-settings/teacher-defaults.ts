@@ -273,6 +273,8 @@ const TEACHER_DEFAULTS_BASE: Omit<DisplaySettingsData, 'sidebar'> = {
     // grants it per role from Display Settings.
     liveClassActions: {
         allowDeletePastSessions: false,
+        allowEditSessions: true,
+        allowDeleteSessions: true,
     },
     // Off for every role but admin — an institute opts a role in from Display Settings.
     leadActions: {
