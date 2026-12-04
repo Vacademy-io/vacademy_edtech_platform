@@ -19,8 +19,6 @@ import { cn } from '@/lib/utils';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { CRM_DASHBOARD_WIDGET_IDS, type CrmDashboardWidgetId } from '../../-utils/crm-widgets';
 import FinanceSummaryWidget from '../FinanceSummaryWidget';
-import PublicPagesAnalyticsWidget from '../PublicPagesAnalyticsWidget';
-import TrackedWidget from '../TrackedWidget';
 import { useAttentionItems } from './attention-items';
 import { useNavSnapshotStore } from '@/lib/capabilities/use-entitlement';
 import { PlatformNotices, useDashboardWidgetVisibility } from './BusinessWidgets';
@@ -342,13 +340,6 @@ export function CrmDashboard({
         ) : first.isLoading ? (
             <CardSkeleton />
         ) : null,
-        // Invite links, product pages, forms: where leads and enrolments start.
-        publicPages:
-            isAdmin && widgetVisibility.visible('publicPagesAnalytics') ? (
-                <TrackedWidget widgetId="publicPagesAnalytics">
-                    <PublicPagesAnalyticsWidget />
-                </TrackedWidget>
-            ) : null,
         counsellors: counsellors ? (
             <div className="grid gap-4 xl:grid-cols-3">
                 <div className="min-w-0 xl:col-span-2">

@@ -142,7 +142,12 @@ function Funnel({ data, nf }: { data: PublicPagesAnalytics; nf: (n: number) => s
  * links, product pages, audience forms and payment pages. First-party data, so
  * it fills without any GA4 or Pixel setup.
  */
-export default function PublicPagesAnalyticsWidget() {
+export default function PublicPagesAnalyticsWidget({
+    showTitle = true,
+}: {
+    /** Off on the Website & Forms Performance page, whose header already names it. */
+    showTitle?: boolean;
+}) {
     const instituteId = getCurrentInstituteId();
     const { t, i18n } = useTranslation('dashboardPublicPagesWidget');
     const locale = i18n.language || 'en';
@@ -225,7 +230,13 @@ export default function PublicPagesAnalyticsWidget() {
     return (
         <Card className="p-4 shadow-sm">
             {/* Header + range */}
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div
+                className={cn(
+                    'flex flex-col gap-3 sm:flex-row sm:items-center',
+                    showTitle ? 'sm:justify-between' : 'sm:justify-end'
+                )}
+            >
+                {showTitle && (
                 <div className="flex min-w-0 items-center gap-2">
                     <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-500">
                         <Browsers size={14} weight="duotone" />
@@ -237,6 +248,7 @@ export default function PublicPagesAnalyticsWidget() {
                         </p>
                     </div>
                 </div>
+                )}
                 <div
                     role="group"
                     aria-label={t('rangeGroup')}
