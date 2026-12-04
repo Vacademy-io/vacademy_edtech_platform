@@ -189,7 +189,7 @@ public class InstituteStudentRepositoryImpl implements InstituteStudentRepositor
 
     private void appendEnrollInviteFilter(StringBuilder whereClause, Map<String, Object> parameters,
             List<String> enrollInviteIds, List<String> enrollInvitePackageSessionIds,
-            List<String> subOrgIds) {
+            List<String> subOrgIds, List<String> serverCentreIds) {
         if (enrollInviteIds != null && !enrollInviteIds.isEmpty()
                 && enrollInvitePackageSessionIds != null && !enrollInvitePackageSessionIds.isEmpty()) {
             whereClause.append("AND ( ");
@@ -203,6 +203,18 @@ public class InstituteStudentRepositoryImpl implements InstituteStudentRepositor
             // already bound by addListFilter when the FE sends sub_org_ids.
             if (subOrgIds != null && !subOrgIds.isEmpty()) {
                 whereClause.append("  OR ssigm.sub_org_id IN (:subOrgIds) ");
+            }
+            // The caller's own centres (set by the server for a centre's staff, never by the
+            // client): a learner whose enrolment belongs to one of them is listed whatever
+            // invite the plan is on, e.g. a head-office fee plan chosen by the centre. The
+            // centre of an enrolment is the first of the row's centre, its plan's invite's
+            // centre and its plan's centre: the rule of CentreResolver, which the fee lists
+            // and the centre stamps on bills and payments follow.
+            if (serverCentreIds != null && !serverCentreIds.isEmpty()) {
+                whereClause.append("  OR COALESCE(ssigm.sub_org_id, ");
+                whereClause.append("(SELECT ei_c.sub_org_id FROM enroll_invite ei_c WHERE ei_c.id = up.enroll_invite_id), ");
+                whereClause.append("up.sub_org_id) IN (:serverCentreIds) ");
+                parameters.put("serverCentreIds", serverCentreIds);
             }
             whereClause.append(") ");
             parameters.put("enrollInviteIds", enrollInviteIds);
@@ -268,6 +280,7 @@ public class InstituteStudentRepositoryImpl implements InstituteStudentRepositor
             LocalDate endDate,
             List<String> enrollInviteIds,
             List<String> enrollInvitePackageSessionIds,
+            List<String> serverCentreIds,
             List<String> cfTypedMatchedUserIds,
             List<String> cfTypedExcludedUserIds,
             String sortCustomFieldId,
@@ -353,7 +366,8 @@ public class InstituteStudentRepositoryImpl implements InstituteStudentRepositor
         appendTypedCustomFieldFilter(whereClause, parameters, cfTypedMatchedUserIds, cfTypedExcludedUserIds);
 
         // Enroll invite filter
-        appendEnrollInviteFilter(whereClause, parameters, enrollInviteIds, enrollInvitePackageSessionIds, subOrgIds);
+        appendEnrollInviteFilter(whereClause, parameters, enrollInviteIds, enrollInvitePackageSessionIds, subOrgIds,
+                serverCentreIds);
 
         // Build main query
         String mainQuery = BASE_SELECT + whereClause.toString() + GROUP_BY
@@ -401,6 +415,7 @@ public class InstituteStudentRepositoryImpl implements InstituteStudentRepositor
             LocalDate endDate,
             List<String> enrollInviteIds,
             List<String> enrollInvitePackageSessionIds,
+            List<String> serverCentreIds,
             List<String> cfTypedMatchedUserIds,
             List<String> cfTypedExcludedUserIds,
             String sortCustomFieldId,
@@ -479,7 +494,8 @@ public class InstituteStudentRepositoryImpl implements InstituteStudentRepositor
         appendTypedCustomFieldFilter(whereClause, parameters, cfTypedMatchedUserIds, cfTypedExcludedUserIds);
 
         // Enroll invite filter
-        appendEnrollInviteFilter(whereClause, parameters, enrollInviteIds, enrollInvitePackageSessionIds, subOrgIds);
+        appendEnrollInviteFilter(whereClause, parameters, enrollInviteIds, enrollInvitePackageSessionIds, subOrgIds,
+                serverCentreIds);
 
         // Build main query
         String mainQuery = BASE_SELECT + whereClause.toString() + GROUP_BY
