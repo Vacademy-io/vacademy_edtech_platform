@@ -1849,6 +1849,29 @@ export default function StudentDisplaySettings(): JSX.Element {
                         />
                         <Label className="text-xs">{t('liveClasses.showRecordings')}</Label>
                     </div>
+                    <div className="ml-8 flex items-start gap-2">
+                        <Switch
+                            checked={settings.liveClasses.recordingsAttendedOnly}
+                            disabled={
+                                !settings.liveClasses.showPastSessions ||
+                                !settings.liveClasses.showRecordings
+                            }
+                            onCheckedChange={(v) =>
+                                update('liveClasses', {
+                                    ...settings.liveClasses,
+                                    recordingsAttendedOnly: v,
+                                })
+                            }
+                        />
+                        <div className="flex flex-col gap-0.5">
+                            <Label className="text-xs">
+                                {t('liveClasses.recordingsAttendedOnly')}
+                            </Label>
+                            <p className="text-xs text-muted-foreground">
+                                {t('liveClasses.recordingsAttendedOnlyHint')}
+                            </p>
+                        </div>
+                    </div>
                     <div className="flex items-center gap-2">
                         <Switch
                             checked={settings.liveClasses.showAttendance}

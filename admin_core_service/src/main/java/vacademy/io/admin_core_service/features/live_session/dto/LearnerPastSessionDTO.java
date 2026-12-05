@@ -62,6 +62,12 @@ public class LearnerPastSessionDTO {
     /** Only present when display_flags.show_recordings is true. */
     private List<LearnerRecordingDTO> recordings;
 
+    /**
+     * True when the class has a recording that this learner does not get because recordings are
+     * only for learners who attended (display_flags.recordings_attended_only). Omitted otherwise.
+     */
+    private Boolean recordingForAttendeesOnly;
+
     /** PRESENT | ABSENT | UNMARKED — only present when display_flags.show_attendance is true. */
     private String attendanceStatus;
 

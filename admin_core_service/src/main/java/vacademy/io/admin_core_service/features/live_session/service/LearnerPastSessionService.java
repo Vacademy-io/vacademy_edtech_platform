@@ -93,6 +93,48 @@ public class LearnerPastSessionService {
         LearnerPastSessionsResponseDTO out = getPastSessionsUnrestricted(batchId, userId, instituteId, page, size,
                 startDate, endDate);
         restrictToPause(out, batchId, userId, callerUserId);
+        restrictToAttended(out, userId, callerUserId);
+        return out;
+    }
+
+    /**
+     * "Recordings only for learners who attended" (liveClasses.recordingsAttendedOnly): a recording
+     * stays only on classes where the learner's latest attendance mark is PRESENT. Absent, on leave
+     * and unmarked learners keep the class card but not its recording. When the signed-in caller is
+     * a different user than {@code userId}, the caller must have attended too, so asking for another
+     * learner's page never unlocks a recording.
+     */
+    void restrictToAttended(LearnerPastSessionsResponseDTO out, String userId, String callerUserId) {
+        if (out == null || out.getDisplayFlags() == null || !out.getDisplayFlags().isRecordingsAttendedOnly()
+                || out.getContent() == null || out.getContent().isEmpty()) return;
+        List<String> withRecording = out.getContent().stream()
+                .filter(d -> d.getRecordings() != null && !d.getRecordings().isEmpty() && d.getScheduleId() != null)
+                .map(LearnerPastSessionDTO::getScheduleId)
+                .distinct()
+                .collect(Collectors.toList());
+        if (withRecording.isEmpty()) return;
+        java.util.Set<String> attended = attendedSchedules(withRecording, userId);
+        if (StringUtils.hasText(callerUserId) && !callerUserId.equals(userId)) {
+            attended.retainAll(attendedSchedules(withRecording, callerUserId));
+        }
+        for (LearnerPastSessionDTO dto : out.getContent()) {
+            if (dto.getRecordings() != null && !dto.getRecordings().isEmpty() && !attended.contains(dto.getScheduleId())) {
+                dto.setRecordings(Collections.emptyList());
+                dto.setRecordingForAttendeesOnly(Boolean.TRUE);
+            }
+        }
+    }
+
+    /** Schedules among {@code scheduleIds} whose latest attendance mark for {@code userId} is PRESENT. */
+    private java.util.Set<String> attendedSchedules(List<String> scheduleIds, String userId) {
+        java.util.Set<String> out = new java.util.HashSet<>();
+        if (!StringUtils.hasText(userId)) return out;
+        Map<String, List<LiveSessionLogs>> byId = liveSessionLogsRepository
+                .findAttendanceLogsForScheduleIdsAndUser(scheduleIds, userId).stream()
+                .collect(Collectors.groupingBy(LiveSessionLogs::getScheduleId));
+        byId.forEach((scheduleId, logs) -> {
+            if ("PRESENT".equals(resolveAttendanceStatus(logs))) out.add(scheduleId);
+        });
         return out;
     }
 

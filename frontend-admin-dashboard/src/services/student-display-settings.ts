@@ -451,6 +451,8 @@ function mergeWithDefaults(
                 incoming?.liveClasses?.showPastSessions ?? d.liveClasses.showPastSessions,
             showRecordings:
                 incoming?.liveClasses?.showRecordings ?? d.liveClasses.showRecordings,
+            recordingsAttendedOnly:
+                incoming?.liveClasses?.recordingsAttendedOnly ?? d.liveClasses.recordingsAttendedOnly,
             showAttendance:
                 incoming?.liveClasses?.showAttendance ?? d.liveClasses.showAttendance,
             showActivityStats:

@@ -202,6 +202,8 @@
         "showUpcomingList": "إظهار قائمة الحصص القادمة في عرض القائمة (يعرضها عرض التقويم دائمًا)",
         "showPastSessions": "إظهار الجلسات السابقة",
         "showRecordings": "إظهار التسجيلات",
+        "recordingsAttendedOnly": "للمتعلمين الحاضرين فقط",
+        "recordingsAttendedOnlyHint": "يظهر تسجيل الحصة فقط للمتعلمين المسجلين حاضرين فيها. يرى الغائبون والمستأذنون وغير المسجلين الحصة بدون التسجيل.",
         "showAttendance": "إظهار الحضور",
         "showActivityStats": "إظهار إحصاءات النشاط",
         "showClassMaterials": "إظهار مواد الحصة",

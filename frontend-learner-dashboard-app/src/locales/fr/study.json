@@ -357,7 +357,8 @@
             "recording": {
                 "expired": "Enregistrement expiré",
                 "part": "Partie {{number}}",
-                "watch": "Voir l'enregistrement"
+                "watch": "Voir l'enregistrement",
+                "attendeesOnly": "L'enregistrement de ce cours est partagé avec les apprenants présents."
             },
             "toast": {
                 "materialOpenFailed": "Impossible d'ouvrir ce support."
