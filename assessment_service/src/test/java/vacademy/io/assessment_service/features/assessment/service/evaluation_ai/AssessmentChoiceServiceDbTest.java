@@ -195,6 +195,21 @@ class AssessmentChoiceServiceDbTest {
     }
 
     @Test
+    void only_released_results_that_would_score_differently_are_reported() {
+        Map<String, Object> out = service.replace(inst, a,
+                List.of(new DashboardChoiceGroups.GroupInput("IX", List.of(q1, q2, q3), 2, "best")));
+        assertThat(out).containsEntry("released_results_affected", 1);   // answered all three
+
+        sql("UPDATE question_wise_marks SET marks = 0 WHERE attempt_id = ? AND question_id = ?", released, q3);
+        service.replace(inst, a, List.of());
+        em.flush();
+        em.clear();
+        out = service.replace(inst, a,
+                List.of(new DashboardChoiceGroups.GroupInput("IX", List.of(q1, q2, q3), 2, "best")));
+        assertThat(out).containsEntry("released_results_affected", 0);   // the extra one scored nothing
+    }
+
+    @Test
     void an_auto_scored_test_is_refused() {
         sql("UPDATE assessment SET evaluation_type = 'AUTO' WHERE id = ?", a);
         assertThat(service.view(inst, a)).containsEntry("supported", false);
