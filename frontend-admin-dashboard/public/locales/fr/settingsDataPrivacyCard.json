@@ -16,13 +16,18 @@
             "label": "Masquer les adresses e-mail",
             "hint": "Seule la première lettre de l’adresse et du domaine est affichée."
         },
-        "blockExportImport": {
-            "label": "Bloquer l’exportation et l’importation",
-            "hint": "Masque les boutons d’exportation et d’importation et bloque les téléchargements CSV et Excel."
+        "blockExport": {
+            "label": "Bloquer l’exportation",
+            "hint": "Masque les boutons d’exportation et bloque les téléchargements CSV et Excel."
+        },
+        "blockImport": {
+            "label": "Bloquer l’importation",
+            "hint": "Masque les boutons d’importation et bloque les envois groupés."
         }
     },
     "toast": {
-        "exportBlocked": "L’exportation et l’importation sont désactivées pour votre rôle.",
+        "exportBlocked": "L’exportation est désactivée pour votre rôle.",
+        "importBlocked": "L’importation est désactivée pour votre rôle.",
         "editBlocked": "Votre rôle ne peut ni enregistrer ni envoyer les coordonnées masquées."
     }
 }
