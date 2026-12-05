@@ -93,13 +93,15 @@ describe('UTM columns', () => {
         const vm = campaignRowToVM(row);
         expect(vm.utmSource).toBe('meta');
         expect(vm.utmContent).toBe('reel-a');
-        expect(campaignRowToVM({ id: 'r2', _user: user } as unknown as CampaignUserTable).utmContent).toBe('-');
+        expect(
+            campaignRowToVM({ id: 'r2', _user: user } as unknown as CampaignUserTable).utmContent
+        ).toBe('-');
         const student = mapCampaignRowToStudent(row) as unknown as Record<string, unknown>;
         expect(student._utm_content).toBe('reel-a');
-        const fromRecent = mapRecentLeadToStudent({ utm_content: 'reel-a', user }) as unknown as Record<
-            string,
-            unknown
-        >;
+        const fromRecent = mapRecentLeadToStudent({
+            utm_content: 'reel-a',
+            user,
+        }) as unknown as Record<string, unknown>;
         expect(fromRecent._utm_content).toBe('reel-a');
     });
 });
