@@ -53,8 +53,9 @@
                 "past": "Choisissez une heure future.",
                 "tooFar": "Les appels peuvent être planifiés jusqu'à 30 jours à l'avance."
             },
-            "zoneNote": "Les heures sont en {{timeZone}}, le fuseau défini dans les paramètres d'appels IA.",
-            "zoneNoteWithLocal": "Les heures sont en {{timeZone}}, le fuseau défini dans les paramètres d'appels IA. Soit {{local}} à votre heure."
+            "zoneLabel": "Fuseau horaire",
+            "defaultZoneOption": "{{label}} (par défaut des appels IA)",
+            "localEquivalent": "Soit {{local}} à votre heure."
         }
     },
     "toast": {

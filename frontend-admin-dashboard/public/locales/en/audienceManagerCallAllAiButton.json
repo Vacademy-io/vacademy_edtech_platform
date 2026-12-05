@@ -49,8 +49,9 @@
                 "past": "Pick a time in the future.",
                 "tooFar": "Calls can be scheduled at most 30 days ahead."
             },
-            "zoneNote": "Times are in {{timeZone}}, the timezone set in AI Calling settings.",
-            "zoneNoteWithLocal": "Times are in {{timeZone}}, the timezone set in AI Calling settings. That is {{local}} on your clock."
+            "zoneLabel": "Timezone",
+            "defaultZoneOption": "{{label}} (AI Calling default)",
+            "localEquivalent": "That is {{local}} on your clock."
         }
     },
     "toast": {

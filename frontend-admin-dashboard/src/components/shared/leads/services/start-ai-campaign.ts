@@ -15,8 +15,13 @@ export interface StartAiCampaignRequest {
     responseIds?: string[];
     /** Calls in parallel (1..3). 1 = strictly one at a time, next starts when one ends. */
     parallel?: number;
-    /** Optional ISO-8601 instant: queue now, dial none before this time. Absent = call now. */
+    /**
+     * Optional: queue now, dial none before this time. Absent = call now. A wall-clock
+     * "YYYY-MM-DDTHH:mm" is read in {@link scheduledTimeZone}.
+     */
     scheduledAt?: string;
+    /** IANA zone for {@link scheduledAt}; absent = the institute's AI calling timezone. */
+    scheduledTimeZone?: string;
 }
 
 export interface StartAiCampaignResult {
@@ -44,6 +49,7 @@ export const startAiCallCampaign = async (
             responseIds: req.responseIds?.length ? req.responseIds : undefined,
             parallel: req.parallel,
             scheduledAt: req.scheduledAt || undefined,
+            scheduledTimeZone: req.scheduledAt ? req.scheduledTimeZone || undefined : undefined,
         },
         {
             params: {
