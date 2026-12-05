@@ -16,13 +16,18 @@
             "label": "Ocultar direcciones de correo",
             "hint": "Solo se muestra la primera letra de la dirección y del dominio."
         },
-        "blockExportImport": {
-            "label": "Bloquear exportación e importación",
-            "hint": "Oculta los botones de exportar e importar y detiene las descargas CSV y Excel."
+        "blockExport": {
+            "label": "Bloquear exportación",
+            "hint": "Oculta los botones de exportar y detiene las descargas CSV y Excel."
+        },
+        "blockImport": {
+            "label": "Bloquear importación",
+            "hint": "Oculta los botones de importar y detiene las cargas masivas."
         }
     },
     "toast": {
-        "exportBlocked": "La exportación y la importación están desactivadas para su rol.",
+        "exportBlocked": "La exportación está desactivada para su rol.",
+        "importBlocked": "La importación está desactivada para su rol.",
         "editBlocked": "Su rol no puede guardar ni enviar datos de contacto ocultos."
     }
 }

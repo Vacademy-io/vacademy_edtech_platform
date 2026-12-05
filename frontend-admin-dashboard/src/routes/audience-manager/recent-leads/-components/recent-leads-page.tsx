@@ -1335,7 +1335,7 @@ const RecentLeadsContent = ({
         hasUtmSelection(utmFilters);
 
     // CSV export (shared by "Export" + "Export selected")
-    const { blockExportImport } = useDataPrivacy();
+    const { blockExport } = useDataPrivacy();
     const [isExporting, setIsExporting] = useState(false);
     const [exportPickerOpen, setExportPickerOpen] = useState(false);
     const [selectedExportCols, setSelectedExportCols] = useState<Set<string>>(new Set());
@@ -2067,7 +2067,7 @@ const RecentLeadsContent = ({
                         onReset={handleResetColumns}
                         onReorder={setColumnOrder}
                     />
-                    {!blockExportImport && (
+                    {!blockExport && (
                         <Button
                             size="sm"
                             variant="outline"

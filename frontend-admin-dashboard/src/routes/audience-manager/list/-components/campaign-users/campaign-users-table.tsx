@@ -304,7 +304,7 @@ const CampaignUsersContent = ({
         userName: string;
     } | null>(null);
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-    const { blockExportImport } = useDataPrivacy();
+    const { blockExport, blockImport } = useDataPrivacy();
     const [isExporting, setIsExporting] = useState(false);
     const [exportPickerOpen, setExportPickerOpen] = useState(false);
     const [selectedExportCols, setSelectedExportCols] = useState<Set<string>>(new Set());
@@ -1382,7 +1382,7 @@ const CampaignUsersContent = ({
                             <PaperPlaneTilt className="mr-1.5 size-4" />
                             {t('toolbar.sendMessage')}
                         </Button>
-                        {!isOptOut && !blockExportImport && (
+                        {!isOptOut && !blockImport && (
                             <Button
                                 variant="outline"
                                 size="sm"
@@ -1400,7 +1400,7 @@ const CampaignUsersContent = ({
                             onReset={handleResetColumns}
                             onReorder={setColumnOrder}
                         />
-                        {!blockExportImport && (
+                        {!blockExport && (
                             <Button
                                 variant="outline"
                                 size="sm"

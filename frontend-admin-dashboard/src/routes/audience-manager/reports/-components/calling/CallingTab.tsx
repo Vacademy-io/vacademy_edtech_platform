@@ -130,7 +130,7 @@ export default function CallingTab(props: {
     counsellorUserId?: string;
 }) {
     const { instituteId, fromDate, toDate, teamId, counsellorUserId } = props;
-    const { blockExportImport } = useDataPrivacy();
+    const { blockExport } = useDataPrivacy();
     const { t } = useTranslation('audienceManagerCallingTab');
     const params: CallingReportParams = { instituteId, fromDate, toDate, teamId, counsellorUserId };
 
@@ -312,7 +312,7 @@ export default function CallingTab(props: {
                                 {t('dailyChart.legendConnected')}
                             </span>
                         </div>
-                        {!blockExportImport && (
+                        {!blockExport && (
                             <MyButton
                                 buttonType="secondary"
                                 scale="small"
@@ -352,7 +352,7 @@ export default function CallingTab(props: {
                             </span>
                         )}
                     </div>
-                    {!blockExportImport && (
+                    {!blockExport && (
                         <MyButton
                             buttonType="secondary"
                             scale="small"

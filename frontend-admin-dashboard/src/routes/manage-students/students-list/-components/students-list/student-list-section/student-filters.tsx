@@ -64,7 +64,7 @@ export const StudentFilters = ({
     const [disableAddButton, setDisableAddButton] = useState(true);
     const { instituteDetails } = useInstituteDetailsStore();
     const { isCompact } = useCompactMode();
-    const { blockExportImport } = useDataPrivacy();
+    const { blockExport } = useDataPrivacy();
     const { t } = useTranslation('manageStudentsFilters');
     const { t: tUtm } = useTranslation('utmListFilters');
     // Campaign (UTM) filters — rendered only while the institute's UTM setting
@@ -202,7 +202,7 @@ export const StudentFilters = ({
                 </div>
 
                 {/* Export buttons — 2-col grid on mobile with full labels, inline row on sm+ */}
-                {!blockExportImport && (
+                {!blockExport && (
                     <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:shrink-0 sm:items-center">
                         <MyButton
                             scale="medium"
