@@ -22,7 +22,8 @@ import vacademy.io.admin_core_service.features.live_session.dto.LearnerDisplaySe
  *   "showAttendance": false,
  *   "showActivityStats": false,
  *   "showClassMaterials": false,
- *   "showUnassignedPublicSessions": false
+ *   "showUnassignedPublicSessions": false,
+ *   "recordingsAttendedOnly": false
  * }
  * }</pre>
  *
@@ -64,9 +65,10 @@ public class LiveSessionLearnerDisplaySettingsService {
             boolean showClassMaterials = learnerDisplay.path("showClassMaterials").asBoolean(false);
             boolean showUnassignedPublicSessions = learnerDisplay.path("showUnassignedPublicSessions")
                     .asBoolean(false);
+            boolean recordingsAttendedOnly = learnerDisplay.path("recordingsAttendedOnly").asBoolean(false);
 
             return new LearnerDisplaySettingsFlags(showPastSessions, showRecordings, showAttendance,
-                    showActivityStats, showClassMaterials, showUnassignedPublicSessions);
+                    showActivityStats, showClassMaterials, showUnassignedPublicSessions, recordingsAttendedOnly);
         } catch (Exception e) {
             log.warn("Failed to read learnerDisplay flags for institute {}: {}", instituteId, e.getMessage());
             return LearnerDisplaySettingsFlags.allOff();

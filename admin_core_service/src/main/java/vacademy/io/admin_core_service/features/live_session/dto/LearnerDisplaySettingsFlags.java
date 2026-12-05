@@ -12,6 +12,10 @@ package vacademy.io.admin_core_service.features.live_session.dto;
  * past-session data (or the more sensitive recordings/attendance/engagement
  * sub-blocks) by guessing the endpoint URL before an admin has opted in.
  *
+ * {@code recordingsAttendedOnly} narrows {@code showRecordings}: a class's recording is shown only
+ * to a learner whose attendance for that class is PRESENT (absent, on leave or unmarked learners
+ * see the class without it). Off by default.
+ *
  * {@code showUnassignedPublicSessions} is not a Past-tab flag: when on, a
  * PUBLIC class with no batch or learner attached is listed to every enrolled
  * learner of the institute (upcoming + past). See
@@ -23,9 +27,17 @@ public record LearnerDisplaySettingsFlags(
         boolean showAttendance,
         boolean showActivityStats,
         boolean showClassMaterials,
-        boolean showUnassignedPublicSessions) {
+        boolean showUnassignedPublicSessions,
+        boolean recordingsAttendedOnly) {
+
+    /** The six original flags, with recordings shown to every learner of the class. */
+    public LearnerDisplaySettingsFlags(boolean showPastSessions, boolean showRecordings, boolean showAttendance,
+            boolean showActivityStats, boolean showClassMaterials, boolean showUnassignedPublicSessions) {
+        this(showPastSessions, showRecordings, showAttendance, showActivityStats, showClassMaterials,
+                showUnassignedPublicSessions, false);
+    }
 
     public static LearnerDisplaySettingsFlags allOff() {
-        return new LearnerDisplaySettingsFlags(false, false, false, false, false, false);
+        return new LearnerDisplaySettingsFlags(false, false, false, false, false, false, false);
     }
 }

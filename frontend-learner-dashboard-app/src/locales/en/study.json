@@ -353,7 +353,8 @@
             "recording": {
                 "expired": "Recording expired",
                 "part": "Part {{number}}",
-                "watch": "Watch Recording"
+                "watch": "Watch Recording",
+                "attendeesOnly": "The recording of this class is shared with learners who attended it."
             },
             "toast": {
                 "materialOpenFailed": "Could not open this material."

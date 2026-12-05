@@ -232,6 +232,7 @@ export const DEFAULT_STUDENT_DISPLAY_SETTINGS: StudentDisplaySettingsData = {
         showUpcomingList: true,
         showPastSessions: false,
         showRecordings: false,
+        recordingsAttendedOnly: false,
         showAttendance: false,
         showActivityStats: false,
         showClassMaterials: false,

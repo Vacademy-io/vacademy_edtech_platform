@@ -203,6 +203,8 @@
         "showUpcomingList": "Mostrar la lista de próximas clases en la vista de lista (la vista de calendario siempre las muestra)",
         "showPastSessions": "Mostrar sesiones pasadas",
         "showRecordings": "Mostrar grabaciones",
+        "recordingsAttendedOnly": "Solo para quienes asistieron",
+        "recordingsAttendedOnlyHint": "La grabación de una clase solo se muestra a quienes figuran como presentes en esa clase. Ausentes, con permiso o sin marcar ven la clase sin la grabación.",
         "showAttendance": "Mostrar asistencia",
         "showActivityStats": "Mostrar estadísticas de actividad",
         "showClassMaterials": "Mostrar materiales de clase",

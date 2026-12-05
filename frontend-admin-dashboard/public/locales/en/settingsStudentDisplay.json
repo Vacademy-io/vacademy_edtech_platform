@@ -203,6 +203,8 @@
         "showUpcomingList": "Show the upcoming list under List View (Calendar View always shows upcoming classes)",
         "showPastSessions": "Show Past Sessions",
         "showRecordings": "Show Recordings",
+        "recordingsAttendedOnly": "Only for learners who attended",
+        "recordingsAttendedOnlyHint": "A class's recording is shown only to learners marked present for that class. Absent, on-leave and unmarked learners see the class without it.",
         "showAttendance": "Show Attendance",
         "showActivityStats": "Show Activity Stats",
         "showClassMaterials": "Show Class Materials",

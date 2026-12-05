@@ -202,6 +202,8 @@
         "showUpcomingList": "Afficher la liste des cours à venir dans la vue Liste (la vue Calendrier les affiche toujours)",
         "showPastSessions": "Afficher les sessions passées",
         "showRecordings": "Afficher les enregistrements",
+        "recordingsAttendedOnly": "Uniquement pour les présents",
+        "recordingsAttendedOnlyHint": "L'enregistrement d'un cours n'est visible que par les apprenants marqués présents à ce cours. Les absents, excusés ou non pointés voient le cours sans l'enregistrement.",
         "showAttendance": "Afficher la présence",
         "showActivityStats": "Afficher les statistiques d'activité",
         "showClassMaterials": "Afficher le matériel de cours",

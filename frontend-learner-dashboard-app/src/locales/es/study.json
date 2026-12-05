@@ -357,7 +357,8 @@
             "recording": {
                 "expired": "Grabación caducada",
                 "part": "Parte {{number}}",
-                "watch": "Ver grabación"
+                "watch": "Ver grabación",
+                "attendeesOnly": "La grabación de esta clase se comparte con quienes asistieron."
             },
             "toast": {
                 "materialOpenFailed": "No se pudo abrir este material."

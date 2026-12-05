@@ -221,6 +221,12 @@ export const PastSessionCard = ({ session }: PastSessionCardProps) => {
         </div>
       )}
 
+      {recordings.length === 0 && session.recording_for_attendees_only && (
+        <p className="mt-2 text-xs text-muted-foreground">
+          {t("liveClass.pastSession.recording.attendeesOnly")}
+        </p>
+      )}
+
       {materials.length > 0 && (
         <div className="mt-2 space-y-1.5">
           <p className="text-xs font-medium text-neutral-500 dark:text-neutral-400">

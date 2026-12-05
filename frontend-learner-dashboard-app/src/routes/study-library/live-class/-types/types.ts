@@ -206,6 +206,8 @@ export interface PastDisplayFlags {
     show_attendance: boolean;
     show_activity_stats: boolean;
     show_class_materials: boolean;
+    /** Recordings are only on classes the learner attended. Absent on older responses. */
+    recordings_attended_only?: boolean;
 }
 
 /** A class material (PDF / uploaded video / YouTube) the teacher linked from this session. */
@@ -230,6 +232,8 @@ export interface PastSessionDetails {
     thumbnail_file_id?: string | null;
     /** Omitted entirely by the backend when show_recordings=false. */
     recordings?: LearnerRecording[];
+    /** True when the class has a recording kept for learners who attended, and this learner did not. */
+    recording_for_attendees_only?: boolean;
     /** Omitted entirely by the backend when show_attendance=false. */
     attendance_status?: PastAttendanceStatus;
     /** Omitted entirely by the backend when show_activity_stats=false. */

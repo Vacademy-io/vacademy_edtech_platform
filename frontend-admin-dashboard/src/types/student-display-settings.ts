@@ -508,6 +508,8 @@ export interface StudentLiveClassesSettings {
     showUpcomingList: boolean;
     showPastSessions: boolean;
     showRecordings: boolean;
+    /** Recordings only on classes the learner attended (PRESENT). Needs showRecordings. Default false. */
+    recordingsAttendedOnly: boolean;
     showAttendance: boolean;
     showActivityStats: boolean;
     showClassMaterials: boolean;
