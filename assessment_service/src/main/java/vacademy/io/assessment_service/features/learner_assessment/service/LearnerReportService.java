@@ -64,6 +64,9 @@ public class LearnerReportService {
     @Autowired
     private QuestionWiseMarksRepository questionWiseMarksRepository;
 
+    @Autowired(required = false)
+    private vacademy.io.assessment_service.features.assessment.service.evaluation_ai.DashboardChoiceGroups choiceGroups;
+
     @Autowired
     private vacademy.io.assessment_service.features.assessment.repository.CopyCheckLayoutRepository copyCheckLayoutRepository;
 
@@ -482,7 +485,8 @@ public class LearnerReportService {
 
         SmartLeaderboardDto smartLeaderboard = buildSmartLeaderboard(ctx.getFullLeaderboard(), userId);
 
-        List<SectionComparisonDto> sectionComparisons = buildSectionComparisonFromContext(ctx, attemptId);
+        List<SectionComparisonDto> sectionComparisons = buildSectionComparisonFromContext(ctx, attemptId,
+                studentDetail.getAchievedMarks());
 
         Double totalMarks = ctx.getTotalMarks();
 
@@ -708,20 +712,35 @@ public class LearnerReportService {
                 .build();
     }
 
+    private Set<String> notCountedQuestions(String assessmentId, List<QuestionWiseMarks> rows, Double storedTotal) {
+        if (choiceGroups == null) return Set.of();
+        var groups = choiceGroups.groups(assessmentId);
+        if (groups.isEmpty()) return Set.of();
+        Map<String, Double> byQuestion = new HashMap<>();
+        for (QuestionWiseMarks m : rows) {
+            if (m.getQuestion() != null) byQuestion.put(m.getQuestion().getId(), m.getMarks());
+        }
+        return choiceGroups.leftOutOfTotal(groups, byQuestion, storedTotal);
+    }
+
     /**
      * Builds section-wise comparison data from an already-loaded class context
      * (sections + per-section class aggregation). Only the per-student query
      * (findByStudentAttemptId) and the per-section arithmetic run here — the
      * class-wide aggregation is hoisted into loadClassContext (plan C4/C5).
      */
-    private List<SectionComparisonDto> buildSectionComparisonFromContext(ReportClassContext ctx, String attemptId) {
+    private List<SectionComparisonDto> buildSectionComparisonFromContext(ReportClassContext ctx, String attemptId,
+                                                                        Double storedTotal) {
         List<SectionSnapshot> sections = ctx.getSections();
         if (sections == null || sections.isEmpty()) return Collections.emptyList();
 
         // Fetch all student marks once and group by section (avoids N+1)
         List<QuestionWiseMarks> allStudentMarks = questionWiseMarksRepository.findByStudentAttemptId(attemptId);
+        // "Any N of M": the extra answers keep their marks but are in no section's score.
+        Set<String> notCounted = notCountedQuestions(ctx.getAssessmentId(), allStudentMarks, storedTotal);
         Map<String, List<QuestionWiseMarks>> marksBySectionId = allStudentMarks.stream()
                 .filter(qwm -> qwm.getSection() != null)
+                .filter(qwm -> qwm.getQuestion() == null || !notCounted.contains(qwm.getQuestion().getId()))
                 .collect(Collectors.groupingBy(qwm -> qwm.getSection().getId()));
 
         Map<String, SectionAggregateSnapshot> aggMap = ctx.getSectionAggregation() != null
