@@ -28,6 +28,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Setting "answer any 2 of these 3" on an existing dashboard test, against a real
@@ -191,5 +192,15 @@ class AssessmentChoiceServiceDbTest {
         service.replace(inst, a, List.of(new DashboardChoiceGroups.GroupInput("IX", List.of(q1, q2, q3), 2, "best")));
         em.flush();
         assertThat(total(open)).isEqualTo(10.5);
+    }
+
+    @Test
+    void an_auto_scored_test_is_refused() {
+        sql("UPDATE assessment SET evaluation_type = 'AUTO' WHERE id = ?", a);
+        assertThat(service.view(inst, a)).containsEntry("supported", false);
+        assertThatThrownBy(() -> service.replace(inst, a,
+                List.of(new DashboardChoiceGroups.GroupInput("IX", List.of(q1, q2, q3), 2, "best"))))
+                .hasMessageContaining("auto-scored");
+        assertThat(sectionTotal()).isEqualTo(15.0);
     }
 }
