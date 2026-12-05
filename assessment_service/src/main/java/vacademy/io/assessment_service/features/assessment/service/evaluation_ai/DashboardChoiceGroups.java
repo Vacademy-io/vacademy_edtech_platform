@@ -193,6 +193,12 @@ public class DashboardChoiceGroups {
         return paperMax(rows, marksByQuestion);
     }
 
+    /** What a group's questions add up to beyond what the group is out of. */
+    public static double leftOutMax(ChoiceGroupStore.ChoiceGroupRow group, Map<String, Double> marksByQuestion) {
+        return group.questionIds().stream().map(id -> marksByQuestion.getOrDefault(id, 0.0))
+                .sorted(Comparator.reverseOrder()).skip(group.attempt()).mapToDouble(Double::doubleValue).sum();
+    }
+
     /**
      * For a report's breakdown of an attempt: the questions its stored total leaves out.
      * Empty when that total still counts every answer - a result released before the
