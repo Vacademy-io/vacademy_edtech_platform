@@ -1,6 +1,7 @@
 package vacademy.io.assessment_service.features.assessment.service.evaluation_ai;
 
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vacademy.io.assessment_service.core.exception.VacademyException;
@@ -84,6 +85,7 @@ public class AssessmentChoiceService {
     }
 
     @Transactional
+    @CacheEvict(value = "comparisonData", allEntries = true)
     public Map<String, Object> replace(String instituteId, String assessmentId,
             List<DashboardChoiceGroups.GroupInput> groups) {
         Assessment assessment = requireDashboardAssessment(instituteId, assessmentId);
