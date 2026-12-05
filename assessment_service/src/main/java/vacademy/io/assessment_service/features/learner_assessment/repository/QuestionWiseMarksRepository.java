@@ -155,6 +155,22 @@ public interface QuestionWiseMarksRepository extends JpaRepository<QuestionWiseM
             @Param("instituteId") String instituteId,
             @Param("sectionIds") List<String> sectionIds);
 
+    /** attempt_id, section_id, question_id, marks, attempt total of the cohort of {@link #findSectionWiseAggregation}. */
+    @Query(value = """
+            SELECT qwm.attempt_id, qwm.section_id, qwm.question_id, qwm.marks, sa.total_marks
+            FROM question_wise_marks qwm
+            JOIN student_attempt sa ON sa.id = qwm.attempt_id
+            JOIN assessment_user_registration aur ON aur.id = sa.registration_id
+            WHERE aur.assessment_id = :assessmentId
+            AND aur.institute_id = :instituteId
+            AND sa.status IN ('LIVE', 'ENDED')
+            AND qwm.section_id IN (:sectionIds)
+            """, nativeQuery = true)
+    List<Object[]> findSectionAnswerMarks(
+            @Param("assessmentId") String assessmentId,
+            @Param("instituteId") String instituteId,
+            @Param("sectionIds") List<String> sectionIds);
+
     /**
      * Fetch QuestionWiseMarks with eagerly loaded Question and Options to avoid
      * lazy initialization errors

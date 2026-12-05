@@ -24,9 +24,11 @@ import vacademy.io.assessment_service.features.open_evaluation.choice.ChoiceGrou
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Setting "answer any 2 of these 3" on an existing dashboard test, against a real
@@ -146,5 +148,74 @@ class AssessmentChoiceServiceDbTest {
         em.clear();
         assertThat(sectionTotal()).isEqualTo(15.0);
         assertThat(total(open)).isEqualTo(11.5);
+    }
+
+    @Test
+    void saving_the_paper_again_keeps_the_choice() {
+        service.replace(inst, a, List.of(new DashboardChoiceGroups.GroupInput("IX", List.of(q1, q2, q3), 2, "best")));
+        em.flush();
+        // The editor writes the plain sum back on every save.
+        sql("UPDATE section SET total_marks = 15 WHERE id = ?", sec);
+        em.clear();
+
+        service.syncAfterPaperEdit(assessments.findById(a).orElseThrow(), Set.of());
+        em.flush();
+
+        assertThat(sectionTotal()).isEqualTo(12.0);
+    }
+
+    @Test
+    void removing_a_question_shrinks_the_choice_or_drops_it() {
+        service.replace(inst, a, List.of(new DashboardChoiceGroups.GroupInput("IX", List.of(q1, q2, q3), 1, "best")));
+        em.flush();
+        sql("UPDATE question_assessment_section_mapping SET status = 'DELETED' WHERE question_id = ?", q3);
+        sql("UPDATE section SET total_marks = 12 WHERE id = ?", sec);
+        em.clear();
+        service.syncAfterPaperEdit(assessments.findById(a).orElseThrow(), Set.of(q3));
+        em.flush();
+        assertThat(sectionTotal()).isEqualTo(9.0);               // 6 + any one of the two left
+        assertThat(service.view(inst, a).get("choice_groups")).asList().hasSize(1);
+
+        sql("UPDATE question_assessment_section_mapping SET status = 'DELETED' WHERE question_id = ?", q2);
+        sql("UPDATE section SET total_marks = 9 WHERE id = ?", sec);
+        em.clear();
+        service.syncAfterPaperEdit(assessments.findById(a).orElseThrow(), Set.of(q2));
+        em.flush();
+        assertThat(sectionTotal()).isEqualTo(9.0);               // one question left: no choice any more
+        assertThat(service.view(inst, a).get("choice_groups")).asList().isEmpty();
+    }
+
+    @Test
+    void an_older_duplicate_marks_row_is_not_counted_twice() {
+        sql("INSERT INTO question_wise_marks (id, assessment_id, attempt_id, question_id, section_id, marks, status, created_at) VALUES (?, ?, ?, ?, ?, 3, 'CORRECT', now() - interval '1 day')",
+                UUID.randomUUID().toString(), a, open, q1, sec);
+        service.replace(inst, a, List.of(new DashboardChoiceGroups.GroupInput("IX", List.of(q1, q2, q3), 2, "best")));
+        em.flush();
+        assertThat(total(open)).isEqualTo(10.5);
+    }
+
+    @Test
+    void only_released_results_that_would_score_differently_are_reported() {
+        Map<String, Object> out = service.replace(inst, a,
+                List.of(new DashboardChoiceGroups.GroupInput("IX", List.of(q1, q2, q3), 2, "best")));
+        assertThat(out).containsEntry("released_results_affected", 1);   // answered all three
+
+        sql("UPDATE question_wise_marks SET marks = 0 WHERE attempt_id = ? AND question_id = ?", released, q3);
+        service.replace(inst, a, List.of());
+        em.flush();
+        em.clear();
+        out = service.replace(inst, a,
+                List.of(new DashboardChoiceGroups.GroupInput("IX", List.of(q1, q2, q3), 2, "best")));
+        assertThat(out).containsEntry("released_results_affected", 0);   // the extra one scored nothing
+    }
+
+    @Test
+    void an_auto_scored_test_is_refused() {
+        sql("UPDATE assessment SET evaluation_type = 'AUTO' WHERE id = ?", a);
+        assertThat(service.view(inst, a)).containsEntry("supported", false);
+        assertThatThrownBy(() -> service.replace(inst, a,
+                List.of(new DashboardChoiceGroups.GroupInput("IX", List.of(q1, q2, q3), 2, "best"))))
+                .hasMessageContaining("auto-scored");
+        assertThat(sectionTotal()).isEqualTo(15.0);
     }
 }
