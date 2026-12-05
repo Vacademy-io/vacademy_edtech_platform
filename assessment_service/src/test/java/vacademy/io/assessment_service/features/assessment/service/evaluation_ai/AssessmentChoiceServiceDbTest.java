@@ -24,6 +24,7 @@ import vacademy.io.assessment_service.features.open_evaluation.choice.ChoiceGrou
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -146,5 +147,40 @@ class AssessmentChoiceServiceDbTest {
         em.clear();
         assertThat(sectionTotal()).isEqualTo(15.0);
         assertThat(total(open)).isEqualTo(11.5);
+    }
+
+    @Test
+    void saving_the_paper_again_keeps_the_choice() {
+        service.replace(inst, a, List.of(new DashboardChoiceGroups.GroupInput("IX", List.of(q1, q2, q3), 2, "best")));
+        em.flush();
+        // The editor writes the plain sum back on every save.
+        sql("UPDATE section SET total_marks = 15 WHERE id = ?", sec);
+        em.clear();
+
+        service.syncAfterPaperEdit(assessments.findById(a).orElseThrow(), Set.of());
+        em.flush();
+
+        assertThat(sectionTotal()).isEqualTo(12.0);
+    }
+
+    @Test
+    void removing_a_question_shrinks_the_choice_or_drops_it() {
+        service.replace(inst, a, List.of(new DashboardChoiceGroups.GroupInput("IX", List.of(q1, q2, q3), 1, "best")));
+        em.flush();
+        sql("UPDATE question_assessment_section_mapping SET status = 'DELETED' WHERE question_id = ?", q3);
+        sql("UPDATE section SET total_marks = 12 WHERE id = ?", sec);
+        em.clear();
+        service.syncAfterPaperEdit(assessments.findById(a).orElseThrow(), Set.of(q3));
+        em.flush();
+        assertThat(sectionTotal()).isEqualTo(9.0);               // 6 + any one of the two left
+        assertThat(service.view(inst, a).get("choice_groups")).asList().hasSize(1);
+
+        sql("UPDATE question_assessment_section_mapping SET status = 'DELETED' WHERE question_id = ?", q2);
+        sql("UPDATE section SET total_marks = 9 WHERE id = ?", sec);
+        em.clear();
+        service.syncAfterPaperEdit(assessments.findById(a).orElseThrow(), Set.of(q2));
+        em.flush();
+        assertThat(sectionTotal()).isEqualTo(9.0);               // one question left: no choice any more
+        assertThat(service.view(inst, a).get("choice_groups")).asList().isEmpty();
     }
 }

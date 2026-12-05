@@ -113,6 +113,42 @@ public class AssessmentChoiceService {
     }
 
     /**
+     * After the paper's questions were saved from the editor. The editor writes each
+     * section's total as the plain sum of its questions, which would silently undo an
+     * "any N of M": drop what is no longer a choice and put the section totals back.
+     * Does nothing for a paper without groups.
+     *
+     * @param removedQuestionIds questions this save took off the paper
+     */
+    @Transactional
+    public void syncAfterPaperEdit(Assessment assessment, Set<String> removedQuestionIds) {
+        if (ApiCandidatePolicy.isApiExam(assessment)) return;
+        String assessmentId = assessment.getId();
+        List<ChoiceGroupStore.ChoiceGroupRow> before = choiceGroups.groups(assessmentId);
+        if (before.isEmpty()) return;
+        Map<String, Double> marks = new LinkedHashMap<>(choiceGroups.maxMarksByQuestion(assessmentId));
+        marks.keySet().removeAll(removedQuestionIds);
+
+        Set<String> touched = new HashSet<>();
+        List<DashboardChoiceGroups.GroupInput> still = new ArrayList<>();
+        boolean changed = false;
+        for (ChoiceGroupStore.ChoiceGroupRow g : before) {
+            touched.addAll(g.questionIds());
+            List<String> ids = g.questionIds().stream().filter(marks::containsKey).toList();
+            changed |= ids.size() != g.questionIds().size();
+            if (ids.size() > g.attempt()) {
+                still.add(new DashboardChoiceGroups.GroupInput(g.label(), ids, g.attempt(), g.policy()));
+            } else {
+                changed = true;
+                log.info("[choice] assessment {}: \"{}\" is no longer a choice after the paper edit", assessmentId,
+                        g.label());
+            }
+        }
+        if (changed) choiceGroups.replace(assessmentId, still, marks);
+        updateSectionTotals(assessmentId, changed ? choiceGroups.groups(assessmentId) : before, marks, touched);
+    }
+
+    /**
      * Each section holding a grouped question (now or before) totals its questions'
      * marks less what its groups leave out; a group is booked to the section of its
      * first question. Other sections are not touched.
@@ -122,9 +158,12 @@ public class AssessmentChoiceService {
         Map<String, Section> sections = new LinkedHashMap<>();
         Map<String, String> sectionOf = new HashMap<>();
         Map<String, Double> sum = new HashMap<>();
+        Set<String> linked = new HashSet<>();
         for (QuestionAssessmentSectionMapping m : mappingRepository.getQuestionAssessmentSectionMappingByAssessmentId(assessmentId)) {
             if (m.getQuestion() == null || m.getSection() == null
-                    || (m.getStatus() != null && DELETED.equalsIgnoreCase(m.getStatus()))) continue;
+                    || (m.getStatus() != null && DELETED.equalsIgnoreCase(m.getStatus()))
+                    || !marks.containsKey(m.getQuestion().getId())
+                    || !linked.add(m.getSection().getId() + "|" + m.getQuestion().getId())) continue;
             String sid = m.getSection().getId();
             sections.putIfAbsent(sid, m.getSection());
             sectionOf.put(m.getQuestion().getId(), sid);
