@@ -32,8 +32,10 @@ export interface LeadCardVM {
     campaignType: string;
     /** Latest UTM campaign this lead was tagged with ('-' when untagged). */
     utmCampaign: string;
-    /** utm_source for the same row — shown as the campaign cell's tooltip. */
-    utmSource?: string;
+    /** utm_source for the same row ('-' when untagged). */
+    utmSource: string;
+    /** utm_content for the same row ('-' when untagged). */
+    utmContent: string;
     /** Human-readable submitted date, already formatted for display ('-' when unknown). */
     submittedDisplay: string;
     /** Raw ISO submitted timestamp (when available) for relative-time + sorting. */
@@ -104,6 +106,8 @@ export const recentLeadAudience = (lead: RecentLeadDetail) =>
     lead.campaign_name || lead.source_audience_name || '-';
 export const recentLeadCampaignType = (lead: RecentLeadDetail) => lead.campaign_type || '-';
 export const recentLeadUtmCampaign = (lead: RecentLeadDetail) => lead.utm_campaign || '-';
+export const recentLeadUtmSource = (lead: RecentLeadDetail) => lead.utm_source || '-';
+export const recentLeadUtmContent = (lead: RecentLeadDetail) => lead.utm_content || '-';
 
 // Truncate a display name for table/card views (full name is preserved in
 // the `title` tooltip and in CSV exports — only the on-screen label is cut).
@@ -202,6 +206,7 @@ export const mapRecentLeadToStudent = (lead: RecentLeadDetail): StudentTable => 
         lead.campaign_type ?? null;
     (result as unknown as Record<string, unknown>)._utm_campaign = lead.utm_campaign ?? null;
     (result as unknown as Record<string, unknown>)._utm_source = lead.utm_source ?? null;
+    (result as unknown as Record<string, unknown>)._utm_content = lead.utm_content ?? null;
     (result as unknown as Record<string, unknown>)._response_id = lead.response_id ?? null;
     return result;
 };
@@ -270,6 +275,7 @@ export const mapCampaignRowToStudent = (row: CampaignUserTable): StudentTable =>
         row._audience_campaign_type;
     (result as unknown as Record<string, unknown>)._utm_campaign = row._utm_campaign;
     (result as unknown as Record<string, unknown>)._utm_source = row._utm_source;
+    (result as unknown as Record<string, unknown>)._utm_content = row._utm_content;
     (result as unknown as Record<string, unknown>)._response_id = row._response_id ?? null;
     return result;
 };
@@ -293,7 +299,8 @@ export const recentLeadToVM = (lead: RecentLeadDetail): LeadCardVM => {
         audience: recentLeadAudience(lead),
         campaignType: recentLeadCampaignType(lead),
         utmCampaign: recentLeadUtmCampaign(lead),
-        utmSource: lead.utm_source ?? undefined,
+        utmSource: recentLeadUtmSource(lead),
+        utmContent: recentLeadUtmContent(lead),
         submittedDisplay: formatSubmitted(lead.submitted_at_local),
         submittedIso: lead.submitted_at_local,
         responseId: lead.response_id,
@@ -333,7 +340,8 @@ export const campaignRowToVM = (row: CampaignUserTable): LeadCardVM => {
         audience: (row._audience_campaign_name as string) || (row.opted_out_from as string) || '-',
         campaignType: (row._audience_campaign_type as string) || '-',
         utmCampaign: (row._utm_campaign as string) || '-',
-        utmSource: (row._utm_source as string) || undefined,
+        utmSource: (row._utm_source as string) || '-',
+        utmContent: (row._utm_content as string) || '-',
         submittedDisplay: row.submittedAt || '-',
         // `row.submittedAt` is the formatted display string. The raw ISO lives
         // on `_submitted_iso` (set by the campaign-users row transformation);
