@@ -7,11 +7,15 @@ import {
 import { AccessType, RecurringType } from '../-constants/enums';
 import type { RecordingAutoLinkConfig } from '../-services/content-link-service';
 
-export const timeOptions = Array.from({ length: 96 }, (_, i) => {
-    const hours = Math.floor(i / 4)
+/** Minutes between two start times offered for a weekly class. */
+const TIME_STEP_MINUTES = 5;
+
+export const timeOptions = Array.from({ length: (24 * 60) / TIME_STEP_MINUTES }, (_, i) => {
+    const total = i * TIME_STEP_MINUTES;
+    const hours = Math.floor(total / 60)
         .toString()
         .padStart(2, '0');
-    const minutes = ((i % 4) * 15).toString().padStart(2, '0');
+    const minutes = (total % 60).toString().padStart(2, '0');
     return `${hours}:${minutes}`;
 });
 
