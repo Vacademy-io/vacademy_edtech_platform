@@ -17,6 +17,7 @@ import vacademy.io.assessment_service.features.learner_assessment.entity.Questio
 import vacademy.io.assessment_service.features.learner_assessment.repository.QuestionWiseMarksRepository;
 import vacademy.io.assessment_service.features.open_evaluation.choice.ChoiceGroupStore;
 import vacademy.io.assessment_service.features.open_evaluation.policy.ApiCandidatePolicy;
+import vacademy.io.assessment_service.features.question_core.enums.EvaluationTypes;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -40,6 +41,9 @@ import java.util.Set;
  *       stay on each answer, the extra answers leave the total.</li>
  * </ul>
  * A released result is never rewritten here; it is counted and reported back.
+ *
+ * <p>Available for tests marked by a teacher or the AI. The online auto-scoring on
+ * submit does not apply choice groups, so an auto-scored test is refused.
  */
 @Slf4j
 @Service
@@ -66,22 +70,27 @@ public class AssessmentChoiceService {
         this.choiceGroups = choiceGroups;
     }
 
-    /** {groups, paper_max, total_marks} - total_marks is every question added up. */
+    /** {groups, paper_max, total_marks, supported} - total_marks is every question added up. */
     public Map<String, Object> view(String instituteId, String assessmentId) {
-        requireDashboardAssessment(instituteId, assessmentId);
+        Assessment assessment = requireDashboardAssessment(instituteId, assessmentId);
         Map<String, Double> marks = choiceGroups.maxMarksByQuestion(assessmentId);
         List<ChoiceGroupStore.ChoiceGroupRow> rows = choiceGroups.groups(assessmentId);
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("choice_groups", rows.stream().map(AssessmentChoiceService::view).toList());
         out.put("paper_max", DashboardChoiceGroups.paperMax(rows, marks));
         out.put("total_marks", marks.values().stream().mapToDouble(Double::doubleValue).sum());
+        out.put("supported", !isAutoScored(assessment));
         return out;
     }
 
     @Transactional
     public Map<String, Object> replace(String instituteId, String assessmentId,
             List<DashboardChoiceGroups.GroupInput> groups) {
-        requireDashboardAssessment(instituteId, assessmentId);
+        Assessment assessment = requireDashboardAssessment(instituteId, assessmentId);
+        if (groups != null && !groups.isEmpty() && isAutoScored(assessment)) {
+            throw new VacademyException("\"Attempt any N\" works on tests marked by a teacher or the AI. "
+                    + "This test is auto-scored.");
+        }
         Map<String, Double> marks = choiceGroups.maxMarksByQuestion(assessmentId);
         Set<String> touched = new HashSet<>();
         choiceGroups.groups(assessmentId).forEach(g -> touched.addAll(g.questionIds()));
@@ -264,5 +273,9 @@ public class AssessmentChoiceService {
             throw new VacademyException("This exam is managed by the API; set its choice groups through the API.");
         }
         return assessment;
+    }
+
+    private static boolean isAutoScored(Assessment assessment) {
+        return EvaluationTypes.AUTO.name().equals(assessment.getEvaluationType());
     }
 }
