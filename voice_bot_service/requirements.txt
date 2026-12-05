@@ -10,6 +10,12 @@
 pipecat-ai[silero,websocket,sarvam,google,openai,deepgram,aws,soundfile]==1.4.0
 aiohttp>=3.9
 fastapi>=0.115
+# Pulled in transitively, and FastAPI's built-in telemetry calls into it on every
+# request. 1.46.0 changed _logs.get_logger's signature: every request (health
+# included) raised TypeError, the startup probe saw 503, and the deploy of
+# 6152f5ce (2026-12-04) never went live while CI showed green. 1.45.3 is what
+# the serving pods run. Lift the pin only after a probe run on the new version.
+opentelemetry-api<1.46
 uvicorn[standard]>=0.30
 httpx>=0.27
 python-dotenv>=1.0
