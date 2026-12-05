@@ -16,6 +16,7 @@ export interface RecentLeadDetail {
     /** Latest UTM tagging on this lead. */
     utm_source?: string;
     utm_campaign?: string;
+    utm_content?: string;
     user_id?: string;
     source_type?: string;
     source_id?: string;

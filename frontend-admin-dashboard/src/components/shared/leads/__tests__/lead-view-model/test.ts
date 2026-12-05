@@ -62,3 +62,46 @@ describe('lastEnquiryIso', () => {
         expect(recentLeadToVM({ response_id: 'r2' }).lastEnquiryIso).toBeUndefined();
     });
 });
+
+describe('UTM columns', () => {
+    it('carries source, campaign and content from a Recent Leads row', () => {
+        const vm = recentLeadToVM({
+            response_id: 'r1',
+            utm_source: 'meta',
+            utm_campaign: 'diwali-2026',
+            utm_content: 'reel-a',
+        });
+        expect(vm.utmSource).toBe('meta');
+        expect(vm.utmCampaign).toBe('diwali-2026');
+        expect(vm.utmContent).toBe('reel-a');
+    });
+
+    it("shows '-' for each UTM value the lead was not tagged with", () => {
+        const vm = recentLeadToVM({ response_id: 'r1', utm_campaign: 'diwali-2026' });
+        expect(vm.utmSource).toBe('-');
+        expect(vm.utmContent).toBe('-');
+    });
+
+    it('passes utm_content through the campaign Lead List row and the side view', () => {
+        const row = {
+            id: 'r1',
+            _user: user,
+            _utm_source: 'meta',
+            _utm_campaign: 'diwali-2026',
+            _utm_content: 'reel-a',
+        } as unknown as CampaignUserTable;
+        const vm = campaignRowToVM(row);
+        expect(vm.utmSource).toBe('meta');
+        expect(vm.utmContent).toBe('reel-a');
+        expect(
+            campaignRowToVM({ id: 'r2', _user: user } as unknown as CampaignUserTable).utmContent
+        ).toBe('-');
+        const student = mapCampaignRowToStudent(row) as unknown as Record<string, unknown>;
+        expect(student._utm_content).toBe('reel-a');
+        const fromRecent = mapRecentLeadToStudent({
+            utm_content: 'reel-a',
+            user,
+        }) as unknown as Record<string, unknown>;
+        expect(fromRecent._utm_content).toBe('reel-a');
+    });
+});

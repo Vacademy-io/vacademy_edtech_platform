@@ -8,10 +8,12 @@ import vacademy.io.admin_core_service.features.utm_attribution.dto.UtmTrackReque
 import vacademy.io.admin_core_service.features.utm_attribution.entity.UtmAttribution;
 import vacademy.io.admin_core_service.features.utm_attribution.repository.UtmAttributionRepository;
 import vacademy.io.admin_core_service.features.utm_attribution.service.UtmAttributionService;
+import vacademy.io.common.auth.dto.UserDTO;
 
 import java.sql.Timestamp;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -277,5 +279,113 @@ class UtmAttributionServiceTest {
 
         assertEquals(1, result.size());
         assertEquals("instagram", result.get(0).getUtmSource());
+    }
+
+    // ---- latestForLeads: the UTM columns on the leads table ----
+
+    private static UserDTO lead(String id, String email, String mobile) {
+        UserDTO u = new UserDTO();
+        u.setId(id);
+        u.setEmail(email);
+        u.setMobileNumber(mobile);
+        return u;
+    }
+
+    private static Object[] row(int kind, String key, String source, String campaign, String content,
+                                String createdAt) {
+        return new Object[] { kind, key, source, campaign, content, Timestamp.valueOf(createdAt) };
+    }
+
+    /**
+     * The production failure: an audience form row with no user id and no email,
+     * only the mobile the visitor typed. Keyed on user_id alone the lead showed no
+     * campaign even though the row was there.
+     */
+    @Test
+    void leadsPageMatchesAnUnclaimedRowByMobile() {
+        when(repository.findLatestForLeads(eq("inst-1"), any(), any(), any())).thenReturn(List.<Object[]>of(
+                row(3, "9876543210", "meta", "diwali-2026", "reel-a", "2026-12-01 10:00:00")));
+
+        // Auth keeps 91 + number; the form row has +91 + number. Both key to the last 10 digits.
+        var result = service.latestForLeads("inst-1", List.of("user-1"),
+                Map.of("user-1", lead("user-1", null, "919876543210")));
+
+        assertEquals("meta", result.get("user-1").getUtmSource());
+        assertEquals("diwali-2026", result.get("user-1").getUtmCampaign());
+        assertEquals("reel-a", result.get("user-1").getUtmContent());
+        verify(repository).findLatestForLeads(eq("inst-1"), eq(List.of("user-1")), any(),
+                eq(Set.of("9876543210")));
+    }
+
+    @Test
+    void mobileMatchKeyIsTheLastTenDigits() {
+        assertEquals("9876543210", UtmAttributionService.mobileMatchKey("+91 98765-43210"));
+        assertEquals("9876543210", UtmAttributionService.mobileMatchKey("919876543210"));
+        assertEquals("9876543210", UtmAttributionService.mobileMatchKey("9876543210"));
+        assertEquals("12345678", UtmAttributionService.mobileMatchKey("1234-5678"));
+        assertNull(UtmAttributionService.mobileMatchKey(null));
+    }
+
+    /** The email handed to the query is lowercased, and the match uses that key. */
+    @Test
+    void leadsPageMatchesAnUnclaimedRowByLowercasedEmail() {
+        when(repository.findLatestForLeads(eq("inst-1"), any(), any(), any())).thenReturn(List.<Object[]>of(
+                row(2, "learner@example.com", "google", "spring", null, "2026-12-01 10:00:00")));
+
+        var result = service.latestForLeads("inst-1", List.of("user-1"),
+                Map.of("user-1", lead("user-1", " Learner@Example.COM ", null)));
+
+        assertEquals("spring", result.get("user-1").getUtmCampaign());
+        verify(repository).findLatestForLeads(eq("inst-1"), eq(List.of("user-1")),
+                eq(Set.of("learner@example.com")), any());
+    }
+
+    /** A row the lead already owns beats a newer contact-matched one. */
+    @Test
+    void leadsPagePrefersTheRowClaimedByTheUserId() {
+        when(repository.findLatestForLeads(eq("inst-1"), any(), any(), any())).thenReturn(List.<Object[]>of(
+                row(1, "user-1", "whatsapp", "own-row", null, "2026-11-01 10:00:00"),
+                row(3, "9876543210", "meta", "newer-contact-row", null, "2026-12-01 10:00:00")));
+
+        var result = service.latestForLeads("inst-1", List.of("user-1"),
+                Map.of("user-1", lead("user-1", null, "+919876543210")));
+
+        assertEquals("own-row", result.get("user-1").getUtmCampaign());
+    }
+
+    /** With an email match and a mobile match, the more recent touch wins. */
+    @Test
+    void leadsPageTakesTheLatestContactMatch() {
+        when(repository.findLatestForLeads(eq("inst-1"), any(), any(), any())).thenReturn(List.<Object[]>of(
+                row(2, "learner@example.com", "google", "older", null, "2026-11-01 10:00:00"),
+                row(3, "9876543210", "meta", "newer", null, "2026-12-01 10:00:00")));
+
+        var result = service.latestForLeads("inst-1", List.of("user-1"),
+                Map.of("user-1", lead("user-1", "learner@example.com", "+919876543210")));
+
+        assertEquals("newer", result.get("user-1").getUtmCampaign());
+    }
+
+    /**
+     * A bare country code is not an identity, and an empty IN list is invalid SQL:
+     * with nothing matchable the query still runs (for the user ids) but with
+     * sentinels that can never match a row.
+     */
+    @Test
+    void leadsPageSendsSentinelsWhenNoContactIsMatchable() {
+        when(repository.findLatestForLeads(any(), any(), any(), any())).thenReturn(List.of());
+
+        service.latestForLeads("inst-1", List.of("user-1", "user-2"),
+                Map.of("user-1", lead("user-1", null, "+91")));
+
+        verify(repository).findLatestForLeads(eq("inst-1"), eq(List.of("user-1", "user-2")),
+                eq(Set.of("NO-EMAIL")), eq(Set.of("no-mobile-number-to-match-against-0")));
+    }
+
+    @Test
+    void leadsPageAsksNothingWithoutUserIds() {
+        assertTrue(service.latestForLeads("inst-1", List.of(), Map.of()).isEmpty());
+        assertTrue(service.latestForLeads(null, List.of("user-1"), Map.of()).isEmpty());
+        verify(repository, never()).findLatestForLeads(any(), any(), any(), any());
     }
 }
