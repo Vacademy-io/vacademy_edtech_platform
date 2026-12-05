@@ -825,7 +825,7 @@ const FollowUpsContent = () => {
     // Export walks the CURRENT bucket page by page rather than dumping the table, so what
     // lands in the CSV is what the filter says — not the twenty rows on screen. The walk
     // runs in the background and paces itself; see background-export.ts for why.
-    const { blockExportImport } = useDataPrivacy();
+    const { blockExport } = useDataPrivacy();
     const isExporting = useIsExporting('follow-ups');
     // Every custom field the institute has configured becomes a column, so an
     // institute with a "Courses" field gets Courses without this file naming it.
@@ -975,7 +975,7 @@ const FollowUpsContent = () => {
                     </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                    {!blockExportImport && (
+                    {!blockExport && (
                         <MyButton
                             buttonType="secondary"
                             scale="medium"

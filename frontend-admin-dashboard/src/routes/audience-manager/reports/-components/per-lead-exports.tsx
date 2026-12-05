@@ -302,8 +302,8 @@ export function PerLeadExports({
     ...props
 }: ReportTabProps & { kinds: PerLeadExportKind[] }) {
     const { reportExports } = useFollowUpFeatures();
-    const { blockExportImport } = useDataPrivacy();
-    if (!reportExports || blockExportImport) return null;
+    const { blockExport } = useDataPrivacy();
+    if (!reportExports || blockExport) return null;
     return (
         <div className="flex flex-wrap items-center justify-end gap-2">
             {kinds.map((kind) => (

@@ -545,8 +545,8 @@ export function ExportCsvButton({
     label?: string;
 }) {
     const { t } = useTranslation('audienceManagerReportShared');
-    const { blockExportImport } = useDataPrivacy();
-    if (blockExportImport) return null;
+    const { blockExport } = useDataPrivacy();
+    if (blockExport) return null;
     return (
         <Button
             size="sm"
@@ -578,7 +578,7 @@ export function ExportWithColumnPickerButton({
     label?: string;
 }) {
     const { t } = useTranslation('audienceManagerReportShared');
-    const { blockExportImport } = useDataPrivacy();
+    const { blockExport } = useDataPrivacy();
     const [open, setOpen] = useState(false);
     const [headers, setHeaders] = useState<string[]>([]);
     const [rows, setRows] = useState<CsvCell[][]>([]);
@@ -610,7 +610,7 @@ export function ExportWithColumnPickerButton({
             return next;
         });
 
-    if (blockExportImport) return null;
+    if (blockExport) return null;
 
     return (
         <>
