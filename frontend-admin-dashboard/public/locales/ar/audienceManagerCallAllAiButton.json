@@ -67,7 +67,9 @@
             },
             "zoneLabel": "المنطقة الزمنية",
             "defaultZoneOption": "{{label}} (الافتراضي للاتصال بالذكاء الاصطناعي)",
-            "localEquivalent": "أي {{local}} حسب توقيتك."
+            "localEquivalent": "أي {{local}} حسب توقيتك.",
+            "outsideHours": "هذا الوقت خارج ساعات الاتصال ({{hours}}). ستبدأ المكالمات بدلاً من ذلك في {{start}}.",
+            "carryOver": "المكالمات التي لم تنتهِ بحلول {{end}} تستأنف في {{resume}}."
         }
     },
     "toast": {

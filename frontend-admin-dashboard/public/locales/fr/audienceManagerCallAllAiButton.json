@@ -55,7 +55,9 @@
             },
             "zoneLabel": "Fuseau horaire",
             "defaultZoneOption": "{{label}} (par défaut des appels IA)",
-            "localEquivalent": "Soit {{local}} à votre heure."
+            "localEquivalent": "Soit {{local}} à votre heure.",
+            "outsideHours": "Cette heure est en dehors de vos heures d'appel ({{hours}}). Les appels commenceront plutôt le {{start}}.",
+            "carryOver": "Les appels non terminés à {{end}} reprennent le {{resume}}."
         }
     },
     "toast": {

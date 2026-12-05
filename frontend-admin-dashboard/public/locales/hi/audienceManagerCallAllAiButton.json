@@ -51,7 +51,9 @@
             },
             "zoneLabel": "टाइमज़ोन",
             "defaultZoneOption": "{{label}} (AI कॉलिंग डिफ़ॉल्ट)",
-            "localEquivalent": "आपकी घड़ी में यह {{local}} है।"
+            "localEquivalent": "आपकी घड़ी में यह {{local}} है।",
+            "outsideHours": "यह समय आपके कॉलिंग घंटों ({{hours}}) से बाहर है। कॉल इसके बजाय {{start}} पर शुरू होंगी।",
+            "carryOver": "{{end}} तक जो कॉल पूरी नहीं होंगी, वे {{resume}} पर जारी रहेंगी।"
         }
     },
     "toast": {
