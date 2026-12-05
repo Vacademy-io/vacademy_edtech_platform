@@ -85,6 +85,18 @@ describe('the three built-ins default to Required, however the institute worded 
         expect(isBuiltInRegistrationField({ label: 'CUET Marks', type: 'number' })).toBe(false);
     });
 
+    it('lets a field say in its own config that it is not about the registrant', () => {
+        const field = { label: 'Ward Name', type: 'TEXT' };
+        expect(isBuiltInRegistrationField(field)).toBe(true);
+        expect(
+            isBuiltInRegistrationField({ ...field, config: '{"registrantIdentity":false}' })
+        ).toBe(false);
+        // Dropdown option lists and empty or broken configs change nothing.
+        for (const config of ['{}', '[{"id":1,"value":"A"}]', 'A,B', '', null]) {
+            expect(isBuiltInRegistrationField({ ...field, config })).toBe(true);
+        }
+    });
+
     it('does not treat someone else\'s details as the registrant\'s', () => {
         expect(isBuiltInRegistrationField({ label: 'Parent Name', type: 'text' })).toBe(false);
         expect(isBuiltInRegistrationField({ label: 'School Name', type: 'text' })).toBe(false);

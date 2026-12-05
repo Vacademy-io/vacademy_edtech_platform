@@ -162,7 +162,12 @@ export const getCampaignCustomFieldsAsync = async (): Promise<CampaignFormCustom
                 // institute called them — the same rule every other form builder uses. The
                 // admin can switch any of them off, and that choice is stored per form.
                 isRequired:
-                    isBuiltInRegistrationField({ key, label: cf.fieldName, type: fieldType }) ||
+                    isBuiltInRegistrationField({
+                        key,
+                        label: cf.fieldName,
+                        type: fieldType,
+                        config: cf.config,
+                    }) ||
                     cf.isMandatory ||
                     false,
                 key,

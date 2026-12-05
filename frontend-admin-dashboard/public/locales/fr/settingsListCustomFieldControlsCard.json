@@ -22,7 +22,8 @@
     "emptyState": "Aucun champ personnalisé configuré pour cet établissement pour le moment.",
     "columns": {
         "filter": "Filtre",
-        "sort": "Tri"
+        "sort": "Tri",
+        "column": "Colonne"
     },
     "utm": {
         "title": "Filtres de campagne (UTM)",

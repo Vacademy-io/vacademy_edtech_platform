@@ -41,6 +41,8 @@ import { LeadConversionBadge } from './lead-conversion-badge';
 import { LeadEmptyState } from './lead-empty-state';
 import { CallPickerPopover } from './call-picker-popover';
 import { LeadActionsMenu } from './lead-actions-menu';
+import { LeadFieldCell } from './lead-field-cell';
+import type { LeadFieldColumn } from './lead-field-columns';
 
 /**
  * LeadTable — the premium Orbitra-style leads table: light sentence-case headers,
@@ -88,6 +90,8 @@ interface LeadTableProps {
     /** Called after an inline status change so the parent can refetch. */
     onStatusUpdated?: () => void;
     hiddenColumns?: Set<string>;
+    /** Form-field columns, shown after Contact. Hidden ones go in `hiddenColumns`. */
+    fieldColumns?: LeadFieldColumn[];
     /**
      * Column ids in the order the user dragged them (from useColumnOrderPrefs). Ids the
      * table does not have are ignored and ids it has but the order does not mention keep
@@ -261,6 +265,7 @@ export function LeadTable({
     actions,
     onStatusUpdated,
     hiddenColumns,
+    fieldColumns,
     columnOrder,
     emptyState,
     extraColumns,
@@ -273,6 +278,7 @@ export function LeadTable({
     onSortChange,
 }: LeadTableProps) {
     const { t: tPages } = useTranslation('crmPages');
+    const { t: tFieldValue } = useTranslation('audienceManagerFormatCustomFieldValue');
     const profOf = (vm: LeadCardVM) => (vm.userId ? profiles[vm.userId] : undefined);
     const notesOf = (vm: LeadCardVM) => (vm.userId ? notes?.[vm.userId] : undefined);
     // Institute tier catalog (labels, colours, score bands) + the institute's own
@@ -466,6 +472,17 @@ export function LeadTable({
             interactive: true,
             render: (vm) => renderContact(vm),
         },
+        ...(fieldColumns ?? []).map(
+            (field): Col => ({
+                id: field.id,
+                header: field.label,
+                thClass: 'min-w-36',
+                show: true,
+                render: (vm) => (
+                    <LeadFieldCell column={field} values={vm.fieldValues} t={tFieldValue} />
+                ),
+            })
+        ),
         {
             id: 'source',
             header: terminology.leadSource,

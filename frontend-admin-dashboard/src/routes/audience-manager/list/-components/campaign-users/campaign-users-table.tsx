@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from 'react';
+import type { LeadResponseField } from './lead-form-response-card';
 import { useNavigate } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -110,6 +111,7 @@ import {
     orderColumnIds,
     type LeadColumnToggle,
     useLeadColumnPrefs,
+    useLeadFieldColumns,
     buildLeadColumnToggles,
     useUpdateLeadTier,
     campaignRowToVM,
@@ -755,6 +757,7 @@ const CampaignUsersContent = ({
     const handleResetColumns = () => {
         resetColumns();
         resetColumnOrder();
+        resetFieldColumns();
     };
     // "Manage Column" list — source stays hidden and is not offered here.
     const naturalColumnToggles = useMemo(
@@ -774,12 +777,55 @@ const CampaignUsersContent = ({
             terminology.leadSource,
         ]
     );
+    // This form's own questions, plus whatever the loaded rows answered.
+    const formFields = useMemo(
+        () =>
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            (customFields as any[]).flatMap((cf) => {
+                const id = cf.custom_field?.id || cf.id || cf._id || cf.field_id;
+                const meta = cf.custom_field || {};
+                const name = meta.fieldName || meta.field_name || cf.field_name;
+                const type = meta.fieldType || meta.field_type || cf.field_type;
+                return id && name ? [{ id, name, type }] : [];
+            }),
+        [customFields]
+    );
+    const rowFields = useMemo(
+        () =>
+            tableRows.flatMap((row) =>
+                ((row._response_fields ?? []) as LeadResponseField[])
+                    // A name equal to the id means nothing could name it.
+                    .filter((f) => f.name !== f.id)
+                    .map((f) => ({ id: f.id, name: f.name, type: f.type }))
+            ),
+        [tableRows]
+    );
+    const { fieldColumns, hiddenFieldColumns, toggleFieldColumn, resetFieldColumns } =
+        useLeadFieldColumns({
+            storageKey: 'crm-lead-field-columns:audience-leads',
+            instituteId,
+            formFields,
+            rowFields,
+        });
+    const allHiddenColumns = useMemo(
+        () => new Set([...hiddenColumns, ...hiddenFieldColumns]),
+        [hiddenColumns, hiddenFieldColumns]
+    );
+    const handleToggleColumn = (id: string) =>
+        fieldColumns.some((c) => c.id === id) ? toggleFieldColumn(id) : toggleColumn(id);
     const toggleableColumns = useMemo(() => {
-        const byId = new Map(naturalColumnToggles.map((t) => [t.id, t]));
+        // Form-field columns sit after Contact, matching the table.
+        const natural: LeadColumnToggle[] = [...naturalColumnToggles];
+        natural.splice(
+            natural.findIndex((c) => c.id === 'contact') + 1,
+            0,
+            ...fieldColumns.map((c) => ({ id: c.id, label: c.label }))
+        );
+        const byId = new Map(natural.map((t) => [t.id, t]));
         return orderColumnIds([...byId.keys()], columnOrder)
             .map((id) => byId.get(id))
             .filter((t): t is LeadColumnToggle => !!t);
-    }, [naturalColumnToggles, columnOrder]);
+    }, [naturalColumnToggles, fieldColumns, columnOrder]);
 
     // ── Filter handlers ──────────────────────────────────────
     const handleTierChange = (values: string[]) => {
@@ -1395,8 +1441,8 @@ const CampaignUsersContent = ({
                         )}
                         <ManageColumnsPopover
                             columns={toggleableColumns}
-                            hiddenColumns={hiddenColumns}
-                            onToggle={toggleColumn}
+                            hiddenColumns={allHiddenColumns}
+                            onToggle={handleToggleColumn}
                             onReset={handleResetColumns}
                             onReorder={setColumnOrder}
                         />
@@ -1616,7 +1662,8 @@ const CampaignUsersContent = ({
                                 isLoading={isLoading || isCfLoading}
                                 actions={actions}
                                 onStatusUpdated={handleStatusUpdated}
-                                hiddenColumns={hiddenColumns}
+                                hiddenColumns={allHiddenColumns}
+                                fieldColumns={fieldColumns}
                                 columnOrder={columnOrder}
                                 selectable
                                 selectedIds={new Set(selectedLeads.keys())}
