@@ -183,4 +183,13 @@ class AssessmentChoiceServiceDbTest {
         assertThat(sectionTotal()).isEqualTo(9.0);               // one question left: no choice any more
         assertThat(service.view(inst, a).get("choice_groups")).asList().isEmpty();
     }
+
+    @Test
+    void an_older_duplicate_marks_row_is_not_counted_twice() {
+        sql("INSERT INTO question_wise_marks (id, assessment_id, attempt_id, question_id, section_id, marks, status, created_at) VALUES (?, ?, ?, ?, ?, 3, 'CORRECT', now() - interval '1 day')",
+                UUID.randomUUID().toString(), a, open, q1, sec);
+        service.replace(inst, a, List.of(new DashboardChoiceGroups.GroupInput("IX", List.of(q1, q2, q3), 2, "best")));
+        em.flush();
+        assertThat(total(open)).isEqualTo(10.5);
+    }
 }

@@ -99,7 +99,8 @@ public class AssessmentChoiceService {
                 released++;
                 continue;
             }
-            if (recompute(assessmentId, attempt)) updated++;
+            List<QuestionWiseMarks> answers = answersOnPaper(attempt.getId(), marks);
+            if (!answers.isEmpty() && store(attempt, totalUnder(rows, answers))) updated++;
         }
         log.info("[choice] assessment {}: {} group(s), paper max {}, {} section(s) and {} result(s) updated, "
                 + "{} released result(s) left as they are", assessmentId, rows.size(), paperMax, sectionsChanged,
@@ -193,21 +194,42 @@ public class AssessmentChoiceService {
         return changed;
     }
 
-    /** The attempt's total from its per-question marks, extra answers left out. */
-    private boolean recompute(String assessmentId, StudentAttempt attempt) {
-        List<QuestionWiseMarks> rows = questionWiseMarksRepository.findByStudentAttemptId(attempt.getId());
-        if (rows.isEmpty()) return false;
+    /**
+     * The attempt's marks rows that count toward a total: the newest row per question
+     * still on the paper. Older duplicates and rows of removed questions are ignored,
+     * as the review screens ignore them.
+     */
+    private List<QuestionWiseMarks> answersOnPaper(String attemptId, Map<String, Double> paper) {
+        Map<String, QuestionWiseMarks> newest = new LinkedHashMap<>();
+        for (QuestionWiseMarks m : questionWiseMarksRepository.findByStudentAttemptId(attemptId)) {
+            if (m.getQuestion() == null || !paper.containsKey(m.getQuestion().getId())) continue;
+            String key = (m.getSection() == null ? "" : m.getSection().getId()) + "|" + m.getQuestion().getId();
+            newest.merge(key, m, (a, b) -> isNewer(b, a) ? b : a);
+        }
+        return new ArrayList<>(newest.values());
+    }
+
+    private static boolean isNewer(QuestionWiseMarks a, QuestionWiseMarks b) {
+        if (a.getCreatedAt() == null) return false;
+        return b.getCreatedAt() == null || a.getCreatedAt().after(b.getCreatedAt());
+    }
+
+    /** The marks of these answers added up, the extra ones of each choice left out. */
+    private double totalUnder(List<ChoiceGroupStore.ChoiceGroupRow> groups, List<QuestionWiseMarks> answers) {
         Map<String, Double> byQuestion = new HashMap<>();
         double total = 0;
-        for (QuestionWiseMarks m : rows) {
-            if (m.getQuestion() == null) continue;
+        for (QuestionWiseMarks m : answers) {
             byQuestion.put(m.getQuestion().getId(), m.getMarks());
             total += m.getMarks();
         }
-        for (String left : choiceGroups.notCountedByMarks(assessmentId, byQuestion)) {
+        for (String left : choiceGroups.notCountedByMarks(groups, byQuestion)) {
             Double marks = byQuestion.get(left);
             if (marks != null) total -= marks;
         }
+        return total;
+    }
+
+    private boolean store(StudentAttempt attempt, double total) {
         boolean changed = attempt.getTotalMarks() == null || Math.abs(attempt.getTotalMarks() - total) > 1e-9;
         attempt.setTotalMarks(total);
         if ("ENDED".equals(attempt.getStatus())
