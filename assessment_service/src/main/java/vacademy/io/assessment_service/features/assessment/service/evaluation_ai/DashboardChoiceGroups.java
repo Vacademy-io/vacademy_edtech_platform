@@ -192,6 +192,25 @@ public class DashboardChoiceGroups {
         return paperMax(rows, marksByQuestion);
     }
 
+    /**
+     * For a report's breakdown of an attempt: the questions its stored total leaves out.
+     * Empty when that total still counts every answer - a result released before the
+     * choice was set is never rewritten, and its report must keep adding up to it.
+     */
+    public Set<String> leftOutOfTotal(List<ChoiceGroupStore.ChoiceGroupRow> groups, Map<String, Double> marksByQuestion,
+            Double storedTotal) {
+        Set<String> left = notCountedByMarks(groups, marksByQuestion);
+        if (left.isEmpty() || storedTotal == null) return left;
+        double all = 0;
+        double extra = 0;
+        for (Map.Entry<String, Double> e : marksByQuestion.entrySet()) {
+            double marks = e.getValue() == null ? 0.0 : e.getValue();
+            all += marks;
+            if (left.contains(e.getKey())) extra += marks;
+        }
+        return Math.abs(storedTotal - all) < Math.abs(storedTotal - (all - extra)) ? Set.of() : left;
+    }
+
     /** Ungrouped marks plus, per group, its {@code attempt} highest-marked questions. */
     static double paperMax(List<ChoiceGroupStore.ChoiceGroupRow> rows, Map<String, Double> marksByQuestion) {
         Set<String> grouped = new HashSet<>();
