@@ -34,7 +34,7 @@ function deriveFileName(url: string): string {
     return 'video.mp4';
 }
 
-function formatTime(seconds: number): string {
+export function formatTime(seconds: number): string {
     if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
     const total = Math.floor(seconds);
     const h = Math.floor(total / 3600);
@@ -45,7 +45,7 @@ function formatTime(seconds: number): string {
     return `${m}:${ss}`;
 }
 
-function ControlButton({
+export function ControlButton({
     label,
     onClick,
     children,
