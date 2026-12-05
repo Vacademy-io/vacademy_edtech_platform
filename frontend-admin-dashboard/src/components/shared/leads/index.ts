@@ -56,7 +56,12 @@ export { useUpdateLeadTier } from './use-update-lead-tier';
 export { useUpdateLeadStatus } from './use-update-lead-status';
 export { usePlaceCall } from './use-place-call';
 export { usePlaceAiCall } from './use-place-ai-call';
-export { useAiCallButtonEnabled, useAiCallingTimezone } from './use-ai-calling-settings';
+export {
+    useAiCallButtonEnabled,
+    useAiCallingTimezone,
+    useAiCallingShifts,
+    type AiCallingShift,
+} from './use-ai-calling-settings';
 export {
     openPostCallDisposition,
     isPostCallAutoOpenDisabled,

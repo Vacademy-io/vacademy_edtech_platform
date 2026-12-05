@@ -325,7 +325,11 @@ public class AiCallQueueService {
         if (startAt == null || !startAt.isAfter(Instant.now())) return null;
         ZoneId tz = CallingWindowUtil.resolveZone(settings.getTimezone());
         if (CallingWindowUtil.withinAnyShift(startAt, settings.getCallingShifts(), tz)) return startAt;
-        return CallingWindowUtil.nextShiftOpen(startAt, settings.getCallingShifts(), tz);
+        Instant open = CallingWindowUtil.nextShiftOpen(startAt, settings.getCallingShifts(), tz);
+        // No usable shift start (unparseable hours): keep the chosen time. Returning
+        // null here would read as "not scheduled" and dial the batch immediately.
+        // The drainer still re-checks the window when the item comes due.
+        return open != null ? open : startAt;
     }
 
     /**
