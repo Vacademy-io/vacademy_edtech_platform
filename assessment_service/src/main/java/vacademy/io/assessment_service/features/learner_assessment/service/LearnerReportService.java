@@ -426,6 +426,7 @@ public class LearnerReportService {
                 SectionAggregateSnapshot snap = SectionAggregateSnapshot.from(row);
                 sectionAggregation.put(snap.sectionId(), snap);
             }
+            applyChoiceToSectionFigures(assessmentId, instituteId, sectionIds, sectionAggregation);
         }
 
         Map<String, Integer> questionOrderByQuestionAndSection = new HashMap<>();
@@ -443,6 +444,22 @@ public class LearnerReportService {
         }
 
         return new StructuralData(sections, sectionAggregation, questionOrderByQuestionAndSection, optionDistribution);
+    }
+
+    /** Under "any N of M" the class's section figures leave each learner's extra answers out. */
+    private void applyChoiceToSectionFigures(String assessmentId, String instituteId, List<String> sectionIds,
+                                             Map<String, SectionAggregateSnapshot> sectionAggregation) {
+        if (choiceGroups == null) return;
+        var groups = choiceGroups.groups(assessmentId);
+        if (groups.isEmpty()) return;
+        var answers = questionWiseMarksRepository.findSectionAnswerMarks(assessmentId, instituteId, sectionIds).stream()
+                .map(r -> new vacademy.io.assessment_service.features.assessment.service.evaluation_ai.DashboardChoiceGroups.Answer((String) r[0], (String) r[1], (String) r[2],
+                        r[3] == null ? 0.0 : ((Number) r[3]).doubleValue(),
+                        r[4] == null ? null : ((Number) r[4]).doubleValue()))
+                .toList();
+        choiceGroups.sectionFigures(groups, answers).forEach((section, figure) -> sectionAggregation.computeIfPresent(
+                section, (k, s) -> new SectionAggregateSnapshot(s.sectionId(), figure.average(), figure.highest(),
+                        s.totalCorrect(), s.totalQuestions())));
     }
 
     public record StructuralData(List<SectionSnapshot> sections,
