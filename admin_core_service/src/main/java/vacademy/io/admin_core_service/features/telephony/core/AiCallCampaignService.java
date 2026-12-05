@@ -124,26 +124,42 @@ public class AiCallCampaignService {
                                         List<String> responseIds, Integer parallelRequested,
                                         String actorUserId) {
         return startForAudience(instituteId, audienceId, dryRun, campaignIdOverride,
-                preferredNumberId, responseIds, parallelRequested, actorUserId, null);
+                preferredNumberId, responseIds, parallelRequested, actorUserId, null, null);
+    }
+
+    /**
+     * The zone a scheduled time is given in: the one the admin picked in the dialog,
+     * or, when none was sent, the institute's AI calling timezone (the zone its
+     * calling hours use). An unknown zone name is refused rather than silently
+     * replaced, since guessing would dial at the wrong hour.
+     */
+    public java.time.ZoneId resolveScheduleZone(String instituteId, String requestedZone) {
+        if (requestedZone != null && !requestedZone.isBlank()) {
+            try {
+                return java.time.ZoneId.of(requestedZone.trim());
+            } catch (java.time.DateTimeException e) {
+                throw new VacademyException("Unknown timezone: " + requestedZone.trim() + ". Pick it again.");
+            }
+        }
+        return CallingWindowUtil.resolveZone(settingsService.get(instituteId).getTimezone());
     }
 
     /**
      * Reads a campaign's scheduled start. A wall-clock value without an offset
-     * ("2026-12-06T10:00") is read in the institute's AI calling timezone, the same
-     * zone its calling hours use, so "10:00" means 10:00 where the leads are called,
-     * whatever timezone the admin's browser is in. A value carrying an offset or Z
-     * is taken as that exact instant. Blank = not scheduled.
+     * ("2026-12-06T10:00") is read in {@code zone} (see {@link #resolveScheduleZone}),
+     * so "10:00" means 10:00 in the zone the admin chose, whatever timezone their
+     * browser is in. A value carrying an offset or Z is taken as that exact instant.
+     * Blank = not scheduled.
      */
-    public java.time.Instant parseScheduledAt(String instituteId, String raw) {
+    public java.time.Instant parseScheduledAt(String raw, java.time.ZoneId zone) {
         if (raw == null || raw.isBlank()) return null;
         String value = raw.trim();
         try {
             return java.time.OffsetDateTime.parse(value).toInstant();
         } catch (java.time.format.DateTimeParseException ignored) {
-            // No offset: a wall-clock time in the institute's calling zone.
+            // No offset: a wall-clock time in the chosen zone.
         }
         try {
-            java.time.ZoneId zone = CallingWindowUtil.resolveZone(settingsService.get(instituteId).getTimezone());
             // atZone moves a time inside a DST gap forward, never fails on it.
             return java.time.LocalDateTime.parse(value).atZone(zone).toInstant();
         } catch (java.time.format.DateTimeParseException e) {
@@ -158,11 +174,14 @@ public class AiCallCampaignService {
      * @param scheduledAt optional: queue the calls now but dial none before this time
      *        (moved to the next calling-hours opening when it falls outside them).
      *        Null, or a time within the last minute, means call now.
+     * @param scheduleZone the zone the admin scheduled in, used to quote the start
+     *        time back to them. Null = the institute's AI calling timezone.
      */
     public StartResult startForAudience(String instituteId, String audienceId, boolean dryRun,
                                         String campaignIdOverride, String preferredNumberId,
                                         List<String> responseIds, Integer parallelRequested,
-                                        String actorUserId, java.time.Instant scheduledAt) {
+                                        String actorUserId, java.time.Instant scheduledAt,
+                                        java.time.ZoneId scheduleZone) {
         java.time.Instant now = java.time.Instant.now();
         if (scheduledAt != null) {
             if (scheduledAt.isBefore(now.minusSeconds(60))) {
@@ -238,9 +257,11 @@ public class AiCallCampaignService {
                 return new StartResult(leads.size(), 0, false,
                         "Every selected lead already has an AI call waiting, so nothing new was scheduled.");
             }
-            // Say when they really start, in the zone calling hours use: the chosen
-            // time, or the next opening of calling hours when it fell outside them.
-            java.time.ZoneId zone = CallingWindowUtil.resolveZone(settings.getTimezone());
+            // Say when they really start, in the zone the admin scheduled in: the
+            // chosen time, or the next opening of calling hours when it fell outside
+            // them (calling hours themselves are always the institute's).
+            java.time.ZoneId zone = scheduleZone != null ? scheduleZone
+                    : CallingWindowUtil.resolveZone(settings.getTimezone());
             java.time.Instant effectiveStart = queueService.scheduledStart(instituteId, scheduledAt);
             if (effectiveStart == null) effectiveStart = scheduledAt;
             boolean moved = effectiveStart.isAfter(scheduledAt);
