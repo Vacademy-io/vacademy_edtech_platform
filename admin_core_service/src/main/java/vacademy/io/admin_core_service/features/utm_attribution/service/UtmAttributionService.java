@@ -299,6 +299,15 @@ public class UtmAttributionService {
      * subscriber number. Anything with fewer than 8 digits is a country code, a
      * placeholder, or a typo, and using it would match unrelated learners.
      */
+    private static String matchableMobile(String mobile) {
+        if (mobile == null) return null;
+        int digits = 0;
+        for (int i = 0; i < mobile.length(); i++) {
+            if (Character.isDigit(mobile.charAt(i))) digits++;
+        }
+        return digits >= 8 ? mobile : null;
+    }
+
     /**
      * The key the leads page matches mobiles on: the last 10 digits. Forms store what the
      * visitor typed (+91 98765 43210) while auth keeps 919876543210 or 9876543210, so the
@@ -308,15 +317,6 @@ public class UtmAttributionService {
         if (mobile == null) return null;
         String digits = mobile.replaceAll("[^0-9]", "");
         return digits.length() > 10 ? digits.substring(digits.length() - 10) : digits;
-    }
-
-    private static String matchableMobile(String mobile) {
-        if (mobile == null) return null;
-        int digits = 0;
-        for (int i = 0; i < mobile.length(); i++) {
-            if (Character.isDigit(mobile.charAt(i))) digits++;
-        }
-        return digits >= 8 ? mobile : null;
     }
 
     private String normaliseSourceType(String raw) {
