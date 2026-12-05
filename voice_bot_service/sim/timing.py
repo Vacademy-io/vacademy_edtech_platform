@@ -2597,6 +2597,9 @@ CLIPS["kashi_faint_ji"] = _db_scale(CLIPS["haan"][int(0.08 * SR_LINE):int(0.26 *
 CLIPS["kashi_short_haan"] = CLIPS["haan"][int(0.08 * SR_LINE):int(0.26 * SR_LINE)]
 # d4c02b5b: the bot's own words coming back ~20 dB under the caller's voice.
 CLIPS["kashi_echo"] = _db_scale(CLIPS["long"][int(1.0 * SR_LINE):int(1.7 * SR_LINE)], -20.0)
+# 0db133d7: a voice in the room ~20 dB under the caller that the VAD DOES
+# hear (on this clean line Silero onsets on any 0.39 s voice).
+CLIPS["kashi_background_ji"] = _db_scale(CLIPS["haan"], -20.0)
 # 23a3ffd9: "हाँ जी", a breath, then a ~4.5 s answer — under the 6 s noise cap,
 # so the run can only go early through the bare-yes release this guards.
 CLIPS["kashi_haan_ji_answer"] = CLIPS["haan_pause_long"][:int(5.2 * SR_LINE)]
@@ -2671,6 +2674,46 @@ def chk_kashi_reask_for_phantom(real: str, phantom_idx: int = 0):
             f.append("no re-ask: the phantom was neither answered nor asked about")
         return f
     return chk
+
+
+def chk_kashi_reask_for_vad_heard_phantom(real: str, phantom_idx: int = 0):
+    base = chk_kashi_not_yes_until_real_answer(real)
+
+    def chk(res):
+        if not _vad_onsets_during(res, phantom_idx):
+            return ["SHAPE: the VAD made no onset of the background voice — this scenario "
+                    "is the VAD-heard case"]
+        f = base(res)
+        if not any(KASHI_REASK in t for t in res["tts_texts"]):
+            f.append("no re-ask: the background 'जी' was neither answered nor asked about")
+        return f
+    return chk
+
+
+def chk_kashi_opening_not_skipped(res):
+    """1b8bd924: acknowledgements at pickup must not skip the opening."""
+    f = []
+    said = res["tts_texts"]
+    first_open = _first_idx(said, lambda t: "Kashi Institute" in t)
+    first_q2 = _first_idx(said, lambda t: "कौन सा course" in t)
+    if first_open is None:
+        f.append("the opening was never said — skipped for an acknowledgement at pickup")
+    if first_q2 is not None and (first_open is None or first_q2 < first_open):
+        f.append("asked the course question before the opening: took the pickup sound as yes")
+    return f
+
+
+def chk_kashi_pickup_identity_answered(res):
+    """Answered by the model, or — if the words landed after the greet's 2.5 s
+    window — by the opening itself (it introduces us and asks the question;
+    the model is then rightly not run on top of it)."""
+    f = []
+    opened = any("Kashi Institute" in t for t in res["tts_texts"])
+    if (res.get("llm_runs", 0) < 1 and not opened) or not res["bot"]:
+        f.append("the caller's pickup got no reply at all")
+    elif res["caller"] and res["bot"][0][0] - res["caller"][0][1] > 3.0:
+        f.append(f"{res['bot'][0][0] - res['caller'][0][1]:.1f}s before any reply")
+    return f
 
 
 def chk_kashi_short_haan_reasked(res):
@@ -2759,6 +2802,28 @@ KASHI_SCENARIOS: List[Scenario] = [
            chk_kashi_reask_for_phantom("लेना है", phantom_idx=1),
            "5d87619d with the caller's level known (their pickup 'Hello' at 74 dB)",
            max_secs=35),
+    _kashi("kashi_vad_heard_background_ji",
+           [Say("Hello.", at=0.3, stt_latency=0.3),
+            Say("जी।", 0.39, clip="kashi_background_ji", after_bot_stop=1, offset=1.0,
+                stt_latency=0.5),
+            Say("हाँ जी, लेना है।", 0.39, clip="haan", after_bot_stop=2, offset=0.8,
+                stt_latency=0.4)],
+           chk_kashi_reask_for_vad_heard_phantom("लेना है", phantom_idx=1),
+           "0db133d7 (2026-12-05): a voice in the room 20 dB under the caller, which the "
+           "VAD DID hear, came back 'जी।' — the caller's level is known from their 'Hello'",
+           max_secs=35),
+    _kashi("kashi_pickup_ack_keeps_the_opening",
+           [Say("हाँ ठीक है तो।", 1.6, at=0.3, stt_latency=0.3),
+            Say("हाँ जी, लेना है।", 0.39, clip="haan", after_bot_stop=1, offset=0.8,
+                stt_latency=0.4)],
+           chk_kashi_opening_not_skipped,
+           "call 1b8bd924 (2026-12-05): 'हाँ ठीक है तो।' at pickup skipped the opening and the "
+           "bot asked the course question; the caller: 'उसने पूछा ही नहीं'", max_secs=35),
+    _kashi("kashi_pickup_identity_gets_a_reply",
+           [Say("हाँ जी मैं उसका भाई बोल रहा हूँ।", 1.3, at=0.3, stt_latency=0.3)],
+           chk_kashi_pickup_identity_answered,
+           "negative for 1b8bd924: a pickup with content still skips the opening and gets "
+           "the model's reply (never held and dropped)", max_secs=20),
     _kashi("kashi_echo_haan_at_question_end",
            [Say("Hello.", at=0.3, stt_latency=0.3),
             Say("हाँ।", 0.7, clip="kashi_echo", after_bot_start=1,
