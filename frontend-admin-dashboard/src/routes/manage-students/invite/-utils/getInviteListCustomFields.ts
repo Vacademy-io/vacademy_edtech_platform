@@ -175,7 +175,12 @@ export const getInviteListCustomFieldsAsync = async (
             // "E-mail" must get the same default-on Required.
             const seeded =
                 isSeededField({ name: cf.fieldName, id: cf.id }) ||
-                isBuiltInRegistrationField({ key, label: cf.fieldName, type: fieldType });
+                isBuiltInRegistrationField({
+                    key,
+                    label: cf.fieldName,
+                    type: fieldType,
+                    config: cf.config,
+                });
             const transformed: InviteFormCustomField = {
                 id: String(index),
                 type: fieldType,

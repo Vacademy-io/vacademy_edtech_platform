@@ -228,7 +228,12 @@ const Step3AddingParticipants: React.FC<StepContentProps> = ({
                 // Built-in by ROLE, not by a key list — "Name" / "E-mail" count too.
                 const isSeeded =
                     SEEDED_KEYS.includes(key) ||
-                    isBuiltInRegistrationField({ key, label: cf.fieldName, type: cf.fieldType });
+                    isBuiltInRegistrationField({
+                        key,
+                        label: cf.fieldName,
+                        type: cf.fieldType,
+                        config: cf.config,
+                    });
                 const result: any = {
                     id: String(i),
                     type: cf.fieldType === 'dropdown' ? 'dropdown' : 'textfield',

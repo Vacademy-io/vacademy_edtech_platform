@@ -53,7 +53,26 @@ const SOMEONE_ELSE = [
     'referr',
 ];
 
-const isRegistrantsOwnField = (field: { key?: string | null; label?: string | null }) => {
+/**
+ * A custom field can say for itself that it is not about the registrant, with
+ * `{"registrantIdentity": false}` in its config. That covers questions the word list above
+ * cannot know about, one field at a time and without changing any other institute's forms.
+ */
+const isMarkedAsSomeoneElse = (config?: string | null): boolean => {
+    if (!config) return false;
+    try {
+        return JSON.parse(config)?.registrantIdentity === false;
+    } catch {
+        return false;
+    }
+};
+
+const isRegistrantsOwnField = (field: {
+    key?: string | null;
+    label?: string | null;
+    config?: string | null;
+}) => {
+    if (isMarkedAsSomeoneElse(field.config)) return false;
     const haystack = `${field.key ?? ''} ${field.label ?? ''}`.toLowerCase();
     return !SOMEONE_ELSE.some((word) => haystack.includes(word));
 };
@@ -88,6 +107,7 @@ export const isBuiltInRegistrationField = (field: {
     key?: string | null;
     label?: string | null;
     type?: string | null;
+    config?: string | null;
 }): boolean => {
     if (!isRegistrantsOwnField(field)) return false;
     const role = classifyFieldRole({ type: field.type, fieldKey: field.key, label: field.label });

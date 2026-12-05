@@ -838,6 +838,7 @@ export default function ScheduleStep2() {
                         key: cf.fieldKey,
                         label: cf.fieldName,
                         type: resolvedType,
+                        config: cf.config,
                     });
                     return {
                         label: cf.fieldName,
