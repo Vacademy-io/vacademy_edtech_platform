@@ -17,6 +17,7 @@ import vacademy.io.admin_core_service.features.live_session.provider.entity.Live
 import vacademy.io.admin_core_service.features.live_session.provider.dto.ProviderConnectRequestDTO;
 import vacademy.io.admin_core_service.features.live_session.provider.repository.LiveSessionProviderConfigRepository;
 import vacademy.io.admin_core_service.features.live_session.provider.service.BbbActivenessTokenService;
+import vacademy.io.admin_core_service.features.live_session.provider.service.BbbMediaUploadTokenService;
 import vacademy.io.admin_core_service.features.live_session.provider.service.BbbServerRouter;
 import vacademy.io.admin_core_service.features.media_service.service.MediaService;
 import vacademy.io.common.exceptions.VacademyException;
@@ -62,6 +63,7 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
     private final MediaService mediaService;
     private final BbbServerRouter serverRouter;
     private final BbbActivenessTokenService activenessTokenService;
+    private final BbbMediaUploadTokenService mediaUploadTokenService;
 
     @Value("${tool.executor.base-url:http://localhost}")
     private String backendBaseUrl;
@@ -128,6 +130,10 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
     /** Where the activeness plugin POSTs its per-learner report (no JWT; HMAC token in the body). */
     private static final String ACTIVENESS_REPORT_PATH =
             "/admin-core-service/live-sessions/provider/meeting/bbb-activeness";
+
+    /** Base path the media upload plugin calls (/init, /complete; no JWT, HMAC token in the body). */
+    private static final String MEDIA_UPLOAD_PATH =
+            "/admin-core-service/live-sessions/provider/meeting/bbb-media";
 
     private static final List<String> ACTIVE = List.of("ACTIVE");
 
@@ -287,6 +293,8 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
         boolean activenessScore = activenessPluginEnabled
                 && boolOrDefault(bbbCfg, "activeness_score", false)
                 && activenessTokenService.isConfigured();
+        // "Upload video or MP3" in the external video popup, for enabled institutes only.
+        boolean mediaUpload = mediaUploadTokenService.isEnabledFor(instituteId);
 
         Map<String, String> params = new LinkedHashMap<>();
         params.put("name", request.getTopic() != null ? request.getTopic() : instituteName + " Live Class");
@@ -404,7 +412,7 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
         //
         // The activeness plugin (on-device camera attention score) is served from the
         // same /plugins/ tree and joins the same array when the session opted in.
-        if (pipPluginEnabled || activenessScore) {
+        if (pipPluginEnabled || activenessScore || mediaUpload) {
             // The participant's BROWSER fetches this manifest, so it has to be on the
             // host they are actually on. Built from apiUrl it would always be the
             // canonical domain, which still loads (plugin assets send CORS headers)
@@ -422,6 +430,9 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
             }
             if (activenessScore) {
                 manifestUrls.add(bbbBaseUrl + "/plugins/vacademy-activeness/manifest.json");
+            }
+            if (mediaUpload) {
+                manifestUrls.add(bbbBaseUrl + "/plugins/vacademy-media-upload/manifest.json");
             }
             StringJoiner manifests = new StringJoiner(",", "[", "]");
             for (String manifestUrl : manifestUrls) {
@@ -696,6 +707,15 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
         if (activenessToken != null) {
             params.put("userdata-vacademy_activeness", activenessToken);
             params.put("userdata-vacademy_activeness_url", bbbCallbackBaseUrl + ACTIVENESS_REPORT_PATH);
+        }
+
+        // Media upload plugin: moderators only, so learners never see the upload button.
+        if ("MODERATOR".equalsIgnoreCase(role) && mediaUploadTokenService.isEnabledFor(instituteId)) {
+            String uploadToken = mediaUploadTokenService.mintJoinToken(meetingId, userId);
+            if (uploadToken != null) {
+                params.put("userdata-vacademy_media_upload", uploadToken);
+                params.put("userdata-vacademy_media_upload_url", bbbCallbackBaseUrl + MEDIA_UPLOAD_PATH);
+            }
         }
 
         String queryString = buildQueryString(params);

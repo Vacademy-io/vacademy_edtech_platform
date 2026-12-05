@@ -129,6 +129,10 @@ public class ApplicationSecurityConfig {
             // BBB activeness plugin report (from the learner's browser inside BBB, no JWT —
             // authenticated by the per-learner HMAC token in the body)
             "/admin-core-service/live-sessions/provider/meeting/bbb-activeness",
+            // BBB media upload plugin (moderator's browser inside BBB, no JWT —
+            // authenticated by the HMAC token from that moderator's join URL)
+            "/admin-core-service/live-sessions/provider/meeting/bbb-media/init",
+            "/admin-core-service/live-sessions/provider/meeting/bbb-media/complete",
             // BBB recording upload (server-to-server from BBB post-publish script, auth via X-BBB-Secret header)
             "/admin-core-service/live-sessions/provider/meeting/recording/init-upload",
             "/admin-core-service/live-sessions/provider/meeting/recording/complete",

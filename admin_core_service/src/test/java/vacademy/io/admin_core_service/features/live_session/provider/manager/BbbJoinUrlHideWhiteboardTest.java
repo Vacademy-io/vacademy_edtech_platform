@@ -9,6 +9,7 @@ import vacademy.io.admin_core_service.features.institute.repository.InstituteRep
 import vacademy.io.admin_core_service.features.live_session.provider.entity.BbbServerPool;
 import vacademy.io.admin_core_service.features.live_session.provider.repository.LiveSessionProviderConfigRepository;
 import vacademy.io.admin_core_service.features.live_session.provider.service.BbbActivenessTokenService;
+import vacademy.io.admin_core_service.features.live_session.provider.service.BbbMediaUploadTokenService;
 import vacademy.io.admin_core_service.features.live_session.provider.service.BbbServerRouter;
 import vacademy.io.admin_core_service.features.media_service.service.MediaService;
 
@@ -35,7 +36,8 @@ class BbbJoinUrlHideWhiteboardTest {
                 .apiUrl("https://bbb.example.com/bigbluebutton/api").secret("s3cret").build());
         manager = new BbbMeetingManager(new ObjectMapper(), mock(LiveSessionProviderConfigRepository.class),
                 mock(WebClient.Builder.class), mock(InstituteRepository.class), mock(MediaService.class),
-                router, mock(BbbActivenessTokenService.class));
+                router, mock(BbbActivenessTokenService.class),
+                mock(BbbMediaUploadTokenService.class));
     }
 
     private String join(boolean hideWhiteboard) {

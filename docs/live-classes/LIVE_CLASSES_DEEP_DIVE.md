@@ -362,6 +362,14 @@ An **on-device camera attention score** for BBB learners, computed in the browse
 
 ---
 
+## 8c. Upload in the external video popup (BBB, per institute)
+
+- "Upload video or MP3" inside BBB's "Share an external video" popup. BBB plugin `bigbluebutton-server/plugins-src/vacademy-media-upload` (see its README).
+- Off by default. `bbb.plugins.media-upload.institute-ids` (comma list, `*` = all). Manifest added at meeting create; token added to MODERATOR join URLs (`userdata-vacademy_media_upload`, `..._url`).
+- `POST .../live-sessions/provider/meeting/bbb-media/init` then browser PUT to storage then `POST .../bbb-media/complete` (`BbbMediaUploadController`, no JWT, HMAC token + per-upload ticket from `BbbMediaUploadTokenService`).
+- MP3 up to 50 MB, MP4 up to 200 MB, 30 uploads per meeting per hour per pod. Storage source `BBB_SHARED_MEDIA`, source id = BBB meeting id. The link is public.
+- Like any external video, it is not in the class recording.
+
 ## 9. Payments (paid public live classes)
 
 - Guest path: register + pay → `session_guest_registrations` gains `user_id`, `payment_status` (`NULL`/`PENDING`/`PAID`), `payment_amount`, `payment_currency`, `invoice_id`, `payment_log_id` (`V401`). Webhook confirmation resolves invoice → registration; join gating resolves `(session, user)`.
