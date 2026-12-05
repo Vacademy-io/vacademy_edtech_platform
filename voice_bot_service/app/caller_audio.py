@@ -221,6 +221,21 @@ class CallerAudio:
         bar = first_voice_min_db if level is None else level - margin_db
         return "faint" if peak < bar else "loud"
 
+    def far_under_caller(self, t0: float, t1: float, margin_db: float = 15.0) -> bool:
+        """Was everything on the caller's line between t0 and t1 at least
+        `margin_db` under this caller's own speech level (measured before t0)?
+        Loudness only, no pitch test: on 27 VAD-heard bare yes finals
+        (2026-12-05) a real short "Yes."/"जी" often showed under 0.1 s of
+        measurable pitch on the phone line, so voicing cannot judge these —
+        but every real one peaked within 8 dB of its caller, and the two
+        background ones ("जी।", "हाँ।" on 0db133d7) 20 dB under. Unknown level
+        or no audio in the window: False (fail open)."""
+        level = self.speech_level(before=t0)
+        peak = self.peak_between(t0, t1)
+        if level is None or peak is None:
+            return False
+        return peak < level - margin_db
+
     def caller_talking(self, now: float, secs: float = 1.0, margin_db: float = 15.0,
                        min_voiced: int = 2) -> bool:
         """Is the caller talking right now: at least `min_voiced` voiced 40 ms

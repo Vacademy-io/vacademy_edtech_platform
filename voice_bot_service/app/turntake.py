@@ -702,11 +702,32 @@ def suppresses_opening(text: str, min_words: int = 4) -> bool:
 
     A caller who genuinely opens with "who is this, why are you calling me" is
     substantive and still takes over. "Hello?" is not.
+
+    Nor is a run of acknowledgements. Call 1b8bd924 (Kashi, 2026-12-05): a
+    sound at pickup (311 Hz — not the caller's 127 Hz voice) came back as
+    "हाँ ठीक है तो।", four words, so the opening was skipped and the model took
+    it as yes to a question never asked ("बहुत अच्छा। आप कौन सा course…"); the
+    caller said "उसने पूछा ही नहीं". Words that only acknowledge ("हाँ", "जी",
+    "ठीक है", "बोलिए", "तो") say nothing the opening does not answer. Anything
+    with content still takes over ("haan ji main parent bol raha hoon").
     """
     t = (text or "").strip()
     if not t or is_carrier_announcement(t) or is_audio_check(t):
         return False
-    return len(_words(t)) >= min_words
+    ws = _words(t)
+    if len(ws) < min_words:
+        return False
+    if takes_over_opening(t):
+        return True
+    return not all(w in _PICKUP_ACK_WORDS for w in ws)
+
+
+# What a pickup made only of acknowledgements is made of (suppresses_opening).
+_PICKUP_ACK_WORDS = _BACKCHANNEL_WORDS | frozenset({
+    "तो", "to", "toh", "ji", "jee", "haan", "han", "ha", "haa", "ok", "okay", "theek",
+    "thik", "hai", "boliye", "bolo", "bol", "achha", "acha", "hello", "हेलो", "हैलो",
+    "yes", "yeah", "हो", "ho",
+})
 
 
 # ── saying the same thing twice ────────────────────────────────────────────

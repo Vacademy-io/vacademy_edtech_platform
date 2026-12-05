@@ -500,7 +500,7 @@ class TranscriptCollector(FrameProcessor):
                  voice_live=None, resay_opening=None, cut_after_voice_secs: float = 0.0,
                  ack_answer_window_secs: float = 3.0, bot_started_t=None,
                  greet_skipped=None, general_agent: bool = False, echo_guard=None,
-                 voice_evidence=None, on_unclear_yes=None):
+                 voice_evidence=None, on_unclear_yes=None, caller_far_under=None):
         super().__init__()
         self._outcome = outcome
         # voice_evidence(t0, t1) -> "loud" | "faint": did the caller's line
@@ -510,6 +510,9 @@ class TranscriptCollector(FrameProcessor):
         # None = off.
         self._voice_evidence = voice_evidence
         self._on_unclear_yes = on_unclear_yes
+        # caller_far_under(t0, t1) -> True when the line was 15+ dB under the
+        # caller's own voice then (app/caller_audio.far_under_caller).
+        self._caller_far_under = caller_far_under
         self._vad_stopped_t = 0.0
         self._rescued_final = False
         # echo_guard(onset_t) -> True when the caller audio that produced a bare
@@ -1923,13 +1926,26 @@ class TranscriptCollector(FrameProcessor):
         about two in three of those were not the caller."""
         if self._voice_evidence is None or self._on_unclear_yes is None:
             return False
-        if not is_bare_affirmation(text) or self._vad_heard_near(t):
+        if not is_bare_affirmation(text):
             return False
         if self._rescued_final:
             # Second-chance transcription (app/stt_rescue.py) of a turn the
             # VAD heard: the voice is behind it by construction, though it may
             # be seconds old by the time the words come back.
             return False
+        if self._vad_heard_near(t):
+            # The VAD heard SOMETHING: then only loudness can tell a voice in
+            # the room from the caller (a real short yes on the phone line
+            # often shows too little pitch to measure). From just before the
+            # onset (it is stamped ~0.3 s late) to the final.
+            if self._caller_far_under is None or not self._vad_started_t:
+                return False
+            onset = self._vad_started_t
+            try:
+                return bool(self._caller_far_under(onset - 0.35, max(t, onset + 0.6)))
+            except Exception:
+                logger.exception("turn-gate: loudness check failed — taking the final as before")
+                return False
         try:
             return self._voice_evidence(t - 2.0, t) == "faint"
         except Exception:
@@ -4120,6 +4136,7 @@ class RunGuard(FrameProcessor):
                  forming_cap_secs: float = 5.5, bot_run_drop_reason=None, voice_live=None,
                  supersede=None, reply_unheard=None, runs_noted=None, before_run=None,
                  on_hold=None, opening_coming=None, intro_cue=None, audible_since=None,
+                 greet_deciding=None,
                  is_voicemail=None):
         super().__init__()
         # The person has put us on hold (TranscriptCollector.on_hold_for): no run
@@ -4180,6 +4197,9 @@ class RunGuard(FrameProcessor):
         # by a voicemail prompt and four hellos met 18 s of silence, and
         # 5e979e3e's re-say was killed 22 ms in — 14.6 s, no run at all.
         self._opening_coming = opening_coming or (lambda: True)
+        # The greet has not spoken or skipped yet and WILL speak the opening
+        # unless the callee takes over (run_bot._greet_deciding). None = never.
+        self._greet_deciding = greet_deciding or (lambda: False)
         self._opening_wait: Optional[asyncio.Task] = None
         # Has bot audio played at any moment since t (playing now, or started /
         # stopped after t)? How a turn left to the opening is checked against
@@ -4383,8 +4403,8 @@ class RunGuard(FrameProcessor):
         later, and the newer turn's own run supersedes this one anyway."""
         t0 = time.time()
         idle = 0.0
-        while self._opening_pending():
-            idle = 0.0 if self._opening_coming() else idle + 0.1
+        while self._opening_pending() or self._greet_deciding():
+            idle = 0.0 if (self._opening_coming() or self._greet_deciding()) else idle + 0.1
             # A full second, not 0.3 s: a sentence-boundary gap of 0.25 s+ in
             # an opening synthesised sentence by sentence (or an event-loop
             # stall on the 1-vCPU box) read as "not coming" and released a held
@@ -4791,10 +4811,17 @@ class RunGuard(FrameProcessor):
                 msgs = []
             if msgs:
                 role, fp = self._fingerprint(msgs)
-                if role == "user" and self._opening_pending():
+                # Also while the greet is still deciding (the first ~2 s, until
+                # the caller goes quiet): _opening_pending only turns true once
+                # the opening is queued, so a pickup "हाँ जी बोलिए" ran the
+                # model, the opening played, and the reply to the pickup came
+                # after it — "बहुत अच्छा। आप कौन सा course…" before the caller
+                # had answered anything (timing sim kashi_pickup_ack_keeps_the_
+                # opening; call 1b8bd924, 2026-12-05).
+                if role == "user" and (self._opening_pending() or self._greet_deciding()):
                     last = self._last_user_text(msgs)
                     if not takes_over_opening(last):
-                        if self._opening_coming():
+                        if self._opening_coming() or self._greet_deciding():
                             if self._diag is not None:
                                 self._diag.bump("runs_held_for_opening")
                             logger.info("run-guard: the opening has not played yet and %r does "
@@ -7683,6 +7710,18 @@ async def run_bot(transport, corr: str, context: Dict[str, Any],
     # a second); past it, it is not coming and RunGuard stops waiting for it.
     _OPENING_START_GRACE_SECS = 1.5
 
+    def _greet_deciding() -> bool:
+        """The greet is watching the pickup and has neither queued the
+        opening nor skipped it: unless the callee takes over, the opening is
+        about to be the reply. Capped at 5 s from connect (the greet decides
+        within ~2.5 s) so it can never hold a call's turns."""
+        # Not once a substantive pickup is in: the greet WILL skip (it polls
+        # every 0.1 s) and that run is the reply — held here, it would be
+        # dropped with no opening to replace it. Same test as _intro_cue.
+        return bool(_greet_connect_t and not _greet_queued_t and not _greet_skipped
+                    and not flags["substantive_t"] > _greet_connect_t + 0.05
+                    and _opening_for_cache and time.time() - _greet_connect_t < 5.0)
+
     def _opening_coming() -> bool:
         """See callstate.opening_coming — only a scripted greet has one."""
         return (diag.greet_path == "scripted"
@@ -7973,6 +8012,8 @@ async def run_bot(transport, corr: str, context: Dict[str, Any],
                                      ack_answer_window_secs=settings.ack_answer_window_secs,
                                      echo_guard=_echo_guard,
                                      voice_evidence=_voice_evidence,
+                                     caller_far_under=(caller_audio.far_under_caller
+                                                       if _voice_evidence is not None else None),
                                      on_unclear_yes=(_on_unclear_yes
                                                      if caller_audio is not None else None),
                                      recently_cut=_recently_cut, diag=diag,
@@ -8121,6 +8162,7 @@ async def run_bot(transport, corr: str, context: Dict[str, Any],
                          before_run=lambda: _llm_return_frame(),
                          on_hold=lambda: transcript.on_hold(),
                          opening_coming=_opening_coming,
+                         greet_deciding=_greet_deciding,
                          intro_cue=_intro_cue,
                          audible_since=lambda t: (flags["bot_speaking"]
                                                   or flags["bot_started_t"] > t
