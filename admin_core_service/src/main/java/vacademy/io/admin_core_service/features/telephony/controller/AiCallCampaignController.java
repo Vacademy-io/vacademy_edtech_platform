@@ -35,6 +35,13 @@ public class AiCallCampaignController {
         private List<String> responseIds;
         /** Calls in parallel, 1..MAX_PARALLEL; null/absent = 1 (sequential-by-completion). */
         private Integer parallel;
+        /**
+         * Optional: dial none before this time. Absent = call now. A wall-clock value
+         * without an offset ("2026-12-06T10:00") is read in the institute's AI calling
+         * timezone, the zone its calling hours use. A value with an offset or Z is
+         * taken as that exact instant.
+         */
+        private String scheduledAt;
     }
 
     @PostMapping("/{audienceId}")
@@ -51,7 +58,8 @@ public class AiCallCampaignController {
                 instituteId, audienceId, dryRun, campaignId, preferredNumberId,
                 body == null ? null : body.getResponseIds(),
                 body == null ? null : body.getParallel(),
-                user == null ? null : user.getUserId()));
+                user == null ? null : user.getUserId(),
+                body == null ? null : campaignService.parseScheduledAt(instituteId, body.getScheduledAt())));
     }
 
     /** Live per-lead call statuses for the progress dialog (polled every few seconds). */

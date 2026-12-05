@@ -11,7 +11,10 @@
         "starting": "Starting…",
         "callLeads_one": "Call {{count}} lead",
         "callLeads_other": "Call {{count}} leads",
-        "callLeadsGeneric": "Call leads"
+        "callLeadsGeneric": "Call leads",
+        "scheduleLeads_one": "Schedule {{count}} lead for {{time}}",
+        "scheduleLeads_other": "Schedule {{count}} leads for {{time}}",
+        "scheduleLeadsGeneric": "Schedule calls"
     },
     "body": {
         "checkingEligibility": "Checking how many leads can be called…",
@@ -34,12 +37,28 @@
                 "three": "3 in parallel"
             },
             "caption": "The next call starts as soon as one ends, keeping at most this many live at once."
+        },
+        "when": {
+            "label": "When to call",
+            "nowOption": "Now",
+            "laterOption": "Schedule for later",
+            "pickerLabel": "Date and time to start calling ({{timeZone}})",
+            "caption": "Calls start at this time. If it falls outside your calling hours, they wait for the next opening. You can cancel scheduled calls from the Call Queue page before they dial.",
+            "errors": {
+                "missing": "Pick a date and time.",
+                "past": "Pick a time in the future.",
+                "tooFar": "Calls can be scheduled at most 30 days ahead."
+            },
+            "zoneNote": "Times are in {{timeZone}}, the timezone set in AI Calling settings.",
+            "zoneNoteWithLocal": "Times are in {{timeZone}}, the timezone set in AI Calling settings. That is {{local}} on your clock."
         }
     },
     "toast": {
         "noneDispatched": "No AI calls were placed",
         "queued_one": "Queued {{count}} AI call",
-        "queued_other": "Queued {{count}} AI calls"
+        "queued_other": "Queued {{count}} AI calls",
+        "scheduled_one": "Scheduled {{count}} AI call for {{time}}",
+        "scheduled_other": "Scheduled {{count}} AI calls for {{time}}"
     },
     "errors": {
         "startFailed": "Could not start the AI call campaign"
