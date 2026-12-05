@@ -102,6 +102,7 @@ export const ListCustomFieldControlsCard = ({
             return {
                 filterFields: saved.filterFields ?? [],
                 sortableFields: saved.sortableFields ?? [],
+                columnFields: saved.columnFields ?? [],
             };
         }
         if (s === 'LEADS') return { filterFields: legacyLeadsFields, sortableFields: [] };
@@ -122,9 +123,16 @@ export const ListCustomFieldControlsCard = ({
     const current = effectiveFor(surface);
     const filterSet = useMemo(() => new Set(current.filterFields), [current.filterFields]);
     const sortSet = useMemo(() => new Set(current.sortableFields), [current.sortableFields]);
+    // Only the leads tables have form-field columns.
+    const showColumnToggle = surface === 'LEADS';
+    const columnSet = new Set(current.columnFields ?? []);
 
-    const toggle = (kind: 'filterFields' | 'sortableFields', fieldId: string, on: boolean) => {
-        const next = new Set(current[kind]);
+    const toggle = (
+        kind: 'filterFields' | 'sortableFields' | 'columnFields',
+        fieldId: string,
+        on: boolean
+    ) => {
+        const next = new Set(current[kind] ?? []);
         if (on) next.add(fieldId);
         else next.delete(fieldId);
         onChange({
@@ -318,6 +326,7 @@ export const ListCustomFieldControlsCard = ({
                         <div className="flex items-center justify-end gap-8 border-b border-border py-2 pr-1 text-xs font-medium text-muted-foreground">
                             <span>{t('columns.filter')}</span>
                             <span>{t('columns.sort')}</span>
+                            {showColumnToggle && <span>{t('columns.column')}</span>}
                         </div>
                         {sortedFields.map((field) => (
                             <div
@@ -345,6 +354,16 @@ export const ListCustomFieldControlsCard = ({
                                             toggle('sortableFields', field.custom_field_id, v)
                                         }
                                     />
+                                    {showColumnToggle && (
+                                        <Switch
+                                            id={`list-cf-column-${surface}-${field.custom_field_id}`}
+                                            aria-label={`${t('columns.column')}: ${field.field_name}`}
+                                            checked={columnSet.has(field.custom_field_id)}
+                                            onCheckedChange={(v) =>
+                                                toggle('columnFields', field.custom_field_id, v)
+                                            }
+                                        />
+                                    )}
                                 </div>
                             </div>
                         ))}
