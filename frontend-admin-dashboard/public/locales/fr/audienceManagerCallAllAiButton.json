@@ -12,7 +12,10 @@
         "callLeads_one": "Appeler {{count}} prospect",
         "callLeads_many": "Appeler {{count}} de prospects",
         "callLeads_other": "Appeler {{count}} prospects",
-        "callLeadsGeneric": "Appeler les prospects"
+        "callLeadsGeneric": "Appeler les prospects",
+        "scheduleLeads_one": "Planifier {{count}} prospect pour {{time}}",
+        "scheduleLeads_other": "Planifier {{count}} prospects pour {{time}}",
+        "scheduleLeadsGeneric": "Planifier les appels"
     },
     "body": {
         "checkingEligibility": "Vérification du nombre de prospects pouvant être appelés…",
@@ -38,13 +41,29 @@
                 "three": "3 en parallèle"
             },
             "caption": "Le prochain appel démarre dès qu'un appel se termine, en maintenant au plus ce nombre d'appels actifs à la fois."
+        },
+        "when": {
+            "label": "Quand appeler",
+            "nowOption": "Maintenant",
+            "laterOption": "Planifier pour plus tard",
+            "pickerLabel": "Date et heure de début des appels ({{timeZone}})",
+            "caption": "Les appels commencent à cette heure. Si elle tombe en dehors de vos heures d'appel, ils attendent la prochaine ouverture. Vous pouvez annuler les appels planifiés depuis la page File d'appels avant qu'ils ne soient passés.",
+            "errors": {
+                "missing": "Choisissez une date et une heure.",
+                "past": "Choisissez une heure future.",
+                "tooFar": "Les appels peuvent être planifiés jusqu'à 30 jours à l'avance."
+            },
+            "zoneNote": "Les heures sont en {{timeZone}}, le fuseau défini dans les paramètres d'appels IA.",
+            "zoneNoteWithLocal": "Les heures sont en {{timeZone}}, le fuseau défini dans les paramètres d'appels IA. Soit {{local}} à votre heure."
         }
     },
     "toast": {
         "noneDispatched": "Aucun appel IA n'a été passé",
         "queued_one": "{{count}} appel IA mis en file d'attente",
         "queued_many": "{{count}} d'appels IA mis en file d'attente",
-        "queued_other": "{{count}} appels IA mis en file d'attente"
+        "queued_other": "{{count}} appels IA mis en file d'attente",
+        "scheduled_one": "{{count}} appel IA planifié pour {{time}}",
+        "scheduled_other": "{{count}} appels IA planifiés pour {{time}}"
     },
     "errors": {
         "startFailed": "Impossible de démarrer la campagne d'appels IA"
