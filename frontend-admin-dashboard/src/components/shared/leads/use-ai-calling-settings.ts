@@ -9,9 +9,16 @@ const GET_URL = `${BASE_URL}/admin-core-service/institute/setting/v1/get`;
 /** The server's fallback when no timezone is set (CallingWindowUtil.resolveZone). */
 export const DEFAULT_AI_CALLING_TIMEZONE = 'Asia/Kolkata';
 
+/** One calling window: "HH:mm" (24h) in the AI calling timezone. */
+export interface AiCallingShift {
+    start: string;
+    end: string;
+}
+
 interface AiCallingSettingsSlice {
     showInLeadList: boolean;
     timezone: string | null;
+    callingShifts: AiCallingShift[];
 }
 
 /** One cached read of the AI calling setting, shared by the hooks below. */
@@ -30,6 +37,14 @@ function useAiCallingSettingsSlice() {
             return {
                 showInLeadList: Boolean(data?.showInLeadList),
                 timezone: typeof data?.timezone === 'string' ? data.timezone : null,
+                callingShifts: Array.isArray(data?.callingShifts)
+                    ? data.callingShifts.filter(
+                          (s: unknown): s is AiCallingShift =>
+                              !!s &&
+                              typeof (s as AiCallingShift).start === 'string' &&
+                              typeof (s as AiCallingShift).end === 'string'
+                      )
+                    : [],
             };
         },
         staleTime: 5 * 60 * 1000,
@@ -46,6 +61,17 @@ export function useAiCallButtonEnabled(): boolean {
     const { data } = useAiCallingSettingsSlice();
     return data?.showInLeadList ?? false;
 }
+
+/**
+ * The windows AI calls may dial in (Settings → AI Calling), in the AI calling
+ * timezone. Empty = no restriction, which is also how the server reads it.
+ */
+export function useAiCallingShifts(): AiCallingShift[] {
+    const { data } = useAiCallingSettingsSlice();
+    return data?.callingShifts ?? EMPTY_SHIFTS;
+}
+
+const EMPTY_SHIFTS: AiCallingShift[] = [];
 
 /**
  * The timezone AI calls are timed in (Settings → AI Calling). Calling hours and

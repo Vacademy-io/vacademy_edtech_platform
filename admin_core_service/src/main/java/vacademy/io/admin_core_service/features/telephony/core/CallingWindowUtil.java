@@ -46,13 +46,19 @@ public final class CallingWindowUtil {
 
     /**
      * Earliest upcoming shift-open instant in the institute tz: the smallest shift
-     * start that is still ahead of {@code now} today; if none remain today, the
-     * smallest shift start tomorrow. Returns null if no usable shift starts (caller
-     * falls back to its own recheck time).
+     * start that is still ahead of {@code now} on {@code now}'s day; if none remain
+     * that day, the smallest shift start the day after. Returns null if no usable
+     * shift starts (caller falls back to its own recheck time).
+     *
+     * <p>"That day" is {@code now}'s date, not the wall clock's. Callers that pass a
+     * future instant (a scheduled campaign, a lead's requested callback) used to get
+     * the next opening after the CURRENT day instead, which is earlier than the
+     * instant they asked about, so their calls dialled days early. For callers that
+     * pass the current time the two are the same date, so nothing changes for them.
      */
     public static Instant nextShiftOpen(Instant now, List<AiCallingSettingsPojo.Shift> shifts, ZoneId tz) {
         if (shifts == null || shifts.isEmpty()) return null;
-        LocalDate today = LocalDate.now(tz);
+        LocalDate today = LocalDate.ofInstant(now, tz);
         LocalTime nowT = LocalTime.ofInstant(now, tz);
 
         LocalTime earliestToday = null;   // smallest start still ahead today
