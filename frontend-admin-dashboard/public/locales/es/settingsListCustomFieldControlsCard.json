@@ -22,7 +22,8 @@
     "emptyState": "Aún no hay campos personalizados configurados para este instituto.",
     "columns": {
         "filter": "Filtro",
-        "sort": "Ordenar"
+        "sort": "Ordenar",
+        "column": "Columna"
     },
     "utm": {
         "title": "Filtros de campaña (UTM)",
