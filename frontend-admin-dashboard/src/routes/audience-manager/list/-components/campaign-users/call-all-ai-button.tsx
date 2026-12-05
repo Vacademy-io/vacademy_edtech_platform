@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Robot } from '@phosphor-icons/react';
+import { Robot, WarningCircle } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { Trans, useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -17,7 +17,12 @@ import {
 } from '@/components/ui/select';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
-import { useAiCallButtonEnabled, useAiCallingTimezone } from '@/components/shared/leads';
+import {
+    useAiCallButtonEnabled,
+    useAiCallingShifts,
+    useAiCallingTimezone,
+    type AiCallingShift,
+} from '@/components/shared/leads';
 import { AiCallChooserFields } from '@/components/shared/leads/ai-call-chooser';
 import { startAiCallCampaign } from '@/components/shared/leads/services/start-ai-campaign';
 import { CampaignProgressDialog } from './campaign-progress-dialog';
@@ -122,6 +127,45 @@ export function CallAllWithAiButton({
                   minute: '2-digit',
               })
             : null;
+    // Outside calling hours? Calling hours are always the institute's (in its AI
+    // calling timezone), whichever zone the time was picked in. Mirrors the
+    // server's CallingWindowUtil, so the start shown here is the one it will use.
+    const callingShifts = useAiCallingShifts();
+    const { outsideHoursWarning, carryOverNote } = (() => {
+        const none = { outsideHoursWarning: null, carryOverNote: null };
+        if (!scheduledLabel) return none;
+        const epoch = zonedWallClockToEpoch(scheduleAt, timeZone);
+        const inPickedZone = (ms: number) =>
+            formatWallClock(wallClockInZone(new Date(ms), timeZone));
+        let start = epoch;
+        let warning: string | null = null;
+        if (!withinAnyShift(epoch, callingShifts, defaultTimeZone)) {
+            const nextOpen = nextShiftOpen(epoch, callingShifts, defaultTimeZone);
+            if (nextOpen === null) return none;
+            start = nextOpen;
+            const hours = formatShifts(callingShifts);
+            warning = t('body.when.outsideHours', {
+                hours:
+                    timeZone === defaultTimeZone ? hours : `${hours} (${defaultTimeZone})`,
+                start: inPickedZone(nextOpen),
+            });
+        }
+        // A list that outlasts the window it starts in pauses at the window's end and
+        // carries on at the next opening (the drainer defers it).
+        const windowEnd = shiftEndAfter(start, callingShifts, defaultTimeZone);
+        const resume =
+            windowEnd === null
+                ? null
+                : nextShiftOpen(windowEnd + 60_000, callingShifts, defaultTimeZone);
+        const note =
+            windowEnd !== null && resume !== null
+                ? t('body.when.carryOver', {
+                      end: formatWallClockTime(wallClockInZone(new Date(windowEnd), timeZone)),
+                      resume: inPickedZone(resume),
+                  })
+                : null;
+        return { outsideHoursWarning: warning, carryOverNote: note };
+    })();
     // Live progress dialog state for the just-started run.
     const [progress, setProgress] = useState<{
         startedAtMs: number;
@@ -404,6 +448,20 @@ export function CallAllWithAiButton({
                                                     })}
                                                 </p>
                                             )}
+                                            {outsideHoursWarning && (
+                                                <div
+                                                    role="status"
+                                                    className="flex items-start gap-2 rounded-md border border-warning-200 bg-warning-50 px-3 py-2 text-caption text-warning-700"
+                                                >
+                                                    <WarningCircle className="mt-0.5 size-4 shrink-0" />
+                                                    <span>{outsideHoursWarning}</span>
+                                                </div>
+                                            )}
+                                            {carryOverNote && (
+                                                <p className="text-caption text-neutral-600">
+                                                    {carryOverNote}
+                                                </p>
+                                            )}
                                             {scheduleError ? (
                                                 <p className="text-caption text-danger-600">
                                                     {scheduleError}
@@ -530,6 +588,122 @@ function zonedWallClockToEpoch(value: string, timeZone: string): number {
 function sameOffsetNow(a: string, b: string): boolean {
     const now = Date.now();
     return zoneOffsetMs(now, a) === zoneOffsetMs(now, b);
+}
+
+// ── Calling hours (mirror of the server's CallingWindowUtil) ────────────────
+
+/** "HH:mm" (or "HH:mm:ss") → minutes since midnight; null when unreadable, as Java's LocalTime.parse. */
+function shiftMinutes(hhmm: string): number | null {
+    const m = /^(\d{2}):(\d{2})(?::\d{2})?$/.exec(hhmm.trim());
+    if (!m) return null;
+    const h = Number(m[1]);
+    const mi = Number(m[2]);
+    return h <= 23 && mi <= 59 ? h * 60 + mi : null;
+}
+
+/** Inside any shift (in {@code timeZone})? No shifts = no restriction. Handles midnight wrap. */
+function withinAnyShift(epoch: number, shifts: AiCallingShift[], timeZone: string): boolean {
+    if (shifts.length === 0) return true;
+    const f = parseWallClock(wallClockInZone(new Date(epoch), timeZone));
+    if (!f) return true;
+    const t = f[3] * 60 + f[4];
+    return shifts.some((s) => {
+        const start = shiftMinutes(s.start);
+        const end = shiftMinutes(s.end);
+        if (start === null || end === null) return false;
+        if (start === end) return true; // 24h
+        return start < end ? t >= start && t <= end : t >= start || t <= end;
+    });
+}
+
+/**
+ * First shift opening after {@code epoch}: the earliest start still ahead on that
+ * day, else the earliest start the next day. Null when no shift start is readable
+ * (the server then keeps the chosen time).
+ */
+function nextShiftOpen(epoch: number, shifts: AiCallingShift[], timeZone: string): number | null {
+    const f = parseWallClock(wallClockInZone(new Date(epoch), timeZone));
+    if (!f) return null;
+    const nowT = f[3] * 60 + f[4];
+    const starts = shifts
+        .map((s) => shiftMinutes(s.start))
+        .filter((m): m is number => m !== null);
+    if (starts.length === 0) return null;
+    const laterToday = starts.filter((m) => m > nowT);
+    const sameDay = laterToday.length > 0;
+    const start = sameDay ? Math.min(...laterToday) : Math.min(...starts);
+    const wall = buildWallClock(
+        f[0],
+        f[1],
+        f[2] + (sameDay ? 0 : 1),
+        Math.floor(start / 60),
+        start % 60
+    );
+    return zonedWallClockToEpoch(wall, timeZone);
+}
+
+/**
+ * When the calling window containing {@code epoch} closes. Null when there is no
+ * closing to speak of: no shifts, a 24h shift, or {@code epoch} in no window.
+ * A window that wraps midnight ends on the following day when entered before it.
+ */
+function shiftEndAfter(epoch: number, shifts: AiCallingShift[], timeZone: string): number | null {
+    const f = parseWallClock(wallClockInZone(new Date(epoch), timeZone));
+    if (!f) return null;
+    const t = f[3] * 60 + f[4];
+    let best: number | null = null;
+    for (const s of shifts) {
+        const start = shiftMinutes(s.start);
+        const end = shiftMinutes(s.end);
+        if (start === null || end === null) continue;
+        if (start === end) return null; // 24h: never closes
+        let endsNextDay: boolean;
+        if (start < end) {
+            if (t < start || t > end) continue;
+            endsNextDay = false;
+        } else {
+            if (!(t >= start || t <= end)) continue;
+            endsNextDay = t >= start; // evening part of an overnight window
+        }
+        const wall = buildWallClock(
+            f[0],
+            f[1],
+            f[2] + (endsNextDay ? 1 : 0),
+            Math.floor(end / 60),
+            end % 60
+        );
+        const ms = zonedWallClockToEpoch(wall, timeZone);
+        // Overlapping windows: the latest close is when calling actually stops.
+        if (best === null || ms > best) best = ms;
+    }
+    return best;
+}
+
+/** "9:00 PM": the time part of a wall clock, no zone conversion. */
+function formatWallClockTime(value: string): string {
+    const f = parseWallClock(value);
+    if (!f) return value;
+    return new Date(Date.UTC(2000, 0, 1, f[3], f[4])).toLocaleTimeString(undefined, {
+        timeZone: 'UTC',
+        hour: 'numeric',
+        minute: '2-digit',
+    });
+}
+
+/** "9:00 AM–9:00 PM, 10:00 PM–11:30 PM" for the warning. */
+function formatShifts(shifts: AiCallingShift[]): string {
+    const fmt = (hhmm: string) => {
+        const m = shiftMinutes(hhmm);
+        if (m === null) return hhmm;
+        return new Date(Date.UTC(2000, 0, 1, Math.floor(m / 60), m % 60)).toLocaleTimeString(
+            undefined,
+            { timeZone: 'UTC', hour: 'numeric', minute: '2-digit' }
+        );
+    };
+    return shifts
+        .filter((s) => shiftMinutes(s.start) !== null && shiftMinutes(s.end) !== null)
+        .map((s) => `${fmt(s.start)}–${fmt(s.end)}`)
+        .join(', ');
 }
 
 /** Default pick: the top of the next hour in {@code timeZone}, at least 30 minutes away. */

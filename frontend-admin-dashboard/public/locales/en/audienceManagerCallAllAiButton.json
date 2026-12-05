@@ -51,7 +51,9 @@
             },
             "zoneLabel": "Timezone",
             "defaultZoneOption": "{{label}} (AI Calling default)",
-            "localEquivalent": "That is {{local}} on your clock."
+            "localEquivalent": "That is {{local}} on your clock.",
+            "outsideHours": "This time is outside your calling hours ({{hours}}). The calls will start at {{start}} instead.",
+            "carryOver": "Calls not finished by {{end}} continue at {{resume}}."
         }
     },
     "toast": {
