@@ -238,7 +238,7 @@ export default function BatchSubjectForm({ initialBatchId, courseId }: BatchSubj
         <Card className="w-full">
             <CardHeader className="px-2 py-4">
                 <CardTitle>
-                    {t('title', {
+                    {t('header.title', {
                         subjectPlural: getTerminologyPlural(
                             ContentTerms.Subject,
                             SystemTerms.Subject
@@ -252,7 +252,7 @@ export default function BatchSubjectForm({ initialBatchId, courseId }: BatchSubj
                     <MagnifyingGlass className="absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-neutral-400" />
                     <input
                         type="text"
-                        placeholder={t('searchBatchesPlaceholder')}
+                        placeholder={t('search.placeholder')}
                         value={batchSearch}
                         onChange={(e) => setBatchSearch(e.target.value)}
                         className="w-full rounded-md border border-neutral-200 py-2 pl-8 pr-8 text-sm outline-none transition-colors focus:border-primary-400"
@@ -298,7 +298,7 @@ export default function BatchSubjectForm({ initialBatchId, courseId }: BatchSubj
                                             render={() => (
                                                 <FormItem>
                                                     <FormLabel className="text-primary-500">
-                                                        {t('selectSubjectsLabel')}
+                                                        {t('subjects.selectLabel')}
                                                     </FormLabel>
                                                     <FormControl>
                                                         <MultiSelect
@@ -307,16 +307,16 @@ export default function BatchSubjectForm({ initialBatchId, courseId }: BatchSubj
                                                             onChange={(selected) =>
                                                                 handleSubjectChange(batch.id, selected)
                                                             }
-                                                            placeholder={t('selectSubjectsPlaceholder')}
+                                                            placeholder={t('subjects.selectPlaceholder')}
                                                             className="mt-1"
                                                         />
                                                     </FormControl>
                                                     <FormDescription className="mt-1">
-                                                        {t('selectSubjectsDescription')}
+                                                        {t('subjects.description')}
                                                     </FormDescription>
                                                     {subjectSelections[batch.id]?.length === 0 && (
                                                         <FormMessage>
-                                                            {t('subjectRequiredError')}
+                                                            {t('subjects.requiredError')}
                                                         </FormMessage>
                                                     )}
                                                 </FormItem>
@@ -340,7 +340,7 @@ export default function BatchSubjectForm({ initialBatchId, courseId }: BatchSubj
 
                 {sortedBatches.length === 0 && !isLoading && (
                     <div className="py-4 text-center text-muted-foreground">
-                        {debouncedSearch ? t('noMatchingBatches') : t('noBatchesAvailable')}
+                        {debouncedSearch ? t('emptyState.noMatchingBatches') : t('emptyState.noBatchesAvailable')}
                     </div>
                 )}
             </CardContent>
