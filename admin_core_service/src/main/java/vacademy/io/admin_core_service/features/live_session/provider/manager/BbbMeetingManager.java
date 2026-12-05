@@ -334,6 +334,11 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
         // Whitelabeling: metadata for client-side branding
         params.put("meta_bbb-origin-server-name", instituteName);
         params.put("meta_bbb-origin", instituteName);
+        // Lets the BBB health dashboard group classes by institute and serve each
+        // institute's read-only status page (bigbluebutton-server/bbb-health-dashboard.py).
+        if (instituteId != null && !instituteId.isBlank()) {
+            params.put("meta_vacademy-institute-id", instituteId);
+        }
 
         // Redirect students to the feedback page when meeting ends.
         // If feedback is disabled for this session, the page auto-redirects to the listing.
