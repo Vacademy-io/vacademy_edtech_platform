@@ -42,6 +42,11 @@ public class AiCallCampaignController {
          * taken as that exact instant.
          */
         private String scheduledAt;
+        /**
+         * Optional IANA zone (e.g. "Australia/Sydney") the admin picked for
+         * {@link #scheduledAt}. Absent = the institute's AI calling timezone.
+         */
+        private String scheduledTimeZone;
     }
 
     @PostMapping("/{audienceId}")
@@ -54,12 +59,18 @@ public class AiCallCampaignController {
             @RequestBody(required = false) StartBody body,
             @RequestAttribute("user") CustomUserDetails user) {
         instituteAccessValidator.requireInstituteStaff(user, instituteId);
+        // Only a scheduled run needs a zone; a call-now run never fails on one.
+        boolean scheduling = body != null && body.getScheduledAt() != null && !body.getScheduledAt().isBlank();
+        java.time.ZoneId zone = scheduling
+                ? campaignService.resolveScheduleZone(instituteId, body.getScheduledTimeZone())
+                : null;
         return ResponseEntity.ok(campaignService.startForAudience(
                 instituteId, audienceId, dryRun, campaignId, preferredNumberId,
                 body == null ? null : body.getResponseIds(),
                 body == null ? null : body.getParallel(),
                 user == null ? null : user.getUserId(),
-                body == null ? null : campaignService.parseScheduledAt(instituteId, body.getScheduledAt())));
+                scheduling ? campaignService.parseScheduledAt(body.getScheduledAt(), zone) : null,
+                zone));
     }
 
     /** Live per-lead call statuses for the progress dialog (polled every few seconds). */

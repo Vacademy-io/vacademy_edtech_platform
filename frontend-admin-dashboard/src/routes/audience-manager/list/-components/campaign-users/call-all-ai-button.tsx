@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Robot } from '@phosphor-icons/react';
 import { toast } from 'sonner';
@@ -21,6 +21,7 @@ import { useAiCallButtonEnabled, useAiCallingTimezone } from '@/components/share
 import { AiCallChooserFields } from '@/components/shared/leads/ai-call-chooser';
 import { startAiCallCampaign } from '@/components/shared/leads/services/start-ai-campaign';
 import { CampaignProgressDialog } from './campaign-progress-dialog';
+import { buildTimezoneOptions } from '@/routes/study-library/live-session/schedule/-constants/options';
 import { fetchBulkRunSummary } from '@/components/shared/leads/services/start-ai-campaign';
 
 interface CallAllWithAiButtonProps {
@@ -82,10 +83,30 @@ export function CallAllWithAiButton({
     // Calls in parallel (completion-aware window server-side). 1 = one at a time.
     const [parallel, setParallel] = useState('1');
     // When to call: now, or queued for a chosen time. The picker holds a wall-clock
-    // "YYYY-MM-DDTHH:mm" in the institute's AI calling timezone (the zone calling
-    // hours use), NOT the browser's, and is sent as-is for the server to read there.
-    const timeZone = useAiCallingTimezone();
+    // "YYYY-MM-DDTHH:mm" in the selected timezone (default: the institute's AI
+    // calling timezone, the zone calling hours use), NOT the browser's. Both the
+    // time and the zone are sent for the server to read the time in that zone.
+    const defaultTimeZone = useAiCallingTimezone();
+    const [pickedTimeZone, setPickedTimeZone] = useState('');
+    const timeZone = pickedTimeZone || defaultTimeZone;
     const browserTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const { t: tOptions } = useTranslation('studyLibraryOptions');
+    const timeZoneOptions = useMemo(() => {
+        const options = buildTimezoneOptions(tOptions).map((o) => ({
+            value: o.value,
+            label: o.label,
+        }));
+        // The institute's zone must always be pickable, even when the curated list
+        // lacks it, so the default is never a value the dropdown cannot show.
+        if (!options.some((o) => o.value === defaultTimeZone)) {
+            options.unshift({ value: defaultTimeZone, label: defaultTimeZone });
+        }
+        return options.map((o) =>
+            o.value === defaultTimeZone
+                ? { ...o, label: t('body.when.defaultZoneOption', { label: o.label }) }
+                : o
+        );
+    }, [tOptions, t, defaultTimeZone]);
     const [when, setWhen] = useState<'now' | 'later'>('now');
     const [scheduleAt, setScheduleAt] = useState('');
     const scheduleError = when === 'later' ? validateSchedule(scheduleAt, timeZone, t) : null;
@@ -132,8 +153,8 @@ export function CallAllWithAiButton({
                         ? Array.from(selectedLeads.keys())
                         : undefined,
                 parallel: Number(parallel) || 1,
-                scheduledAt:
-                    when === 'later' ? scheduleAt : undefined,
+                scheduledAt: when === 'later' ? scheduleAt : undefined,
+                scheduledTimeZone: when === 'later' ? timeZone : undefined,
             });
         },
         onSuccess: (res) => {
@@ -158,6 +179,7 @@ export function CallAllWithAiButton({
                 setOpen(false);
                 setWhen('now');
                 setScheduleAt('');
+                setPickedTimeZone('');
                 queryClient.invalidateQueries({
                     queryKey: ['ai-bulk-run-summary', audienceId, instituteId],
                 });
@@ -358,14 +380,30 @@ export function CallAllWithAiButton({
                                                 })}
                                                 aria-invalid={!!scheduleError}
                                             />
-                                            <p className="text-caption text-neutral-600">
-                                                {browserEquivalent
-                                                    ? t('body.when.zoneNoteWithLocal', {
-                                                          timeZone,
-                                                          local: browserEquivalent,
-                                                      })
-                                                    : t('body.when.zoneNote', { timeZone })}
-                                            </p>
+                                            <Select
+                                                value={timeZone}
+                                                onValueChange={setPickedTimeZone}
+                                            >
+                                                <SelectTrigger
+                                                    aria-label={t('body.when.zoneLabel')}
+                                                >
+                                                    <SelectValue />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    {timeZoneOptions.map((o) => (
+                                                        <SelectItem key={o.value} value={o.value}>
+                                                            {o.label}
+                                                        </SelectItem>
+                                                    ))}
+                                                </SelectContent>
+                                            </Select>
+                                            {browserEquivalent && (
+                                                <p className="text-caption text-neutral-600">
+                                                    {t('body.when.localEquivalent', {
+                                                        local: browserEquivalent,
+                                                    })}
+                                                </p>
+                                            )}
                                             {scheduleError ? (
                                                 <p className="text-caption text-danger-600">
                                                     {scheduleError}
