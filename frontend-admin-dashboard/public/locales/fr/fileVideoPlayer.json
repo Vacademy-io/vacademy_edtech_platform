@@ -5,6 +5,7 @@
         "pause": "Pause",
         "mute": "Couper le son",
         "unmute": "Rétablir le son",
+        "seek": "Barre de progression",
         "fullScreen": "Plein écran",
         "exitFullScreen": "Quitter le plein écran",
         "moreOptions": "Plus d'options",
