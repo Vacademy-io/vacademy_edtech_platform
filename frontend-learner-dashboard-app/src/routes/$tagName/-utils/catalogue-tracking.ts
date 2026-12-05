@@ -222,8 +222,13 @@ export const useCatalogueTracking = (tracking?: TrackingSettings | null) => {
         });
         // Advanced matching: re-init the site's Pixel with what the visitor
         // typed right before the Lead, so Meta can match the lead to a person.
-        const userData = pixel && advancedMatching ? metaUserData(contact) : undefined;
-        if (userData) window.fbq?.("init", pixel, userData);
+        // Its own try: a bad value here must never cost the Lead event below.
+        try {
+          const userData = pixel && advancedMatching ? metaUserData(contact) : undefined;
+          if (userData) window.fbq?.("init", pixel, userData);
+        } catch {
+          /* send the Lead without matching data */
+        }
         // eventID lets Meta merge this with the same lead sent from a server.
         window.fbq?.("track", "Lead", { content_name: d.sourceId }, d.eventId ? { eventID: d.eventId } : undefined);
         window.dataLayer?.push({ event: "lead_submitted", ...d, lead_id: d.leadId, event_id: d.eventId });

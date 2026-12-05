@@ -1572,13 +1572,19 @@ const GlobalSettingsEditor = ({
                 {gs.tracking?.metaPixelId && (
                     <div>
                         <div className="flex items-center justify-between gap-3">
-                            <Label className="text-xs">{t('global.tracking.metaMatchingLabel')}</Label>
+                            <Label className="text-xs">
+                                {t('global.tracking.metaMatchingLabel')}
+                            </Label>
                             <Switch
                                 checked={gs.tracking?.metaAdvancedMatching === true}
-                                onCheckedChange={(c) => updateField('tracking.metaAdvancedMatching', c)}
+                                onCheckedChange={(c) =>
+                                    updateField('tracking.metaAdvancedMatching', c)
+                                }
                             />
                         </div>
-                        <p className="mt-1 text-caption text-gray-400">{t('global.tracking.metaMatchingHint')}</p>
+                        <p className="mt-1 text-caption text-gray-400">
+                            {t('global.tracking.metaMatchingHint')}
+                        </p>
                     </div>
                 )}
                 <div>
