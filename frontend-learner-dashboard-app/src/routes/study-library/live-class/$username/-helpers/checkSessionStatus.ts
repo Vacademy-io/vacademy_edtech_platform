@@ -36,7 +36,7 @@ export const getSessionStatus = (session: SessionDetails): SessionStatus => {
     );
     // waiting_room_time is in minutes, convert to milliseconds
     waitingRoomStart = new Date(
-      sessionDate.getTime() - session.waiting_room_time * 60000
+      sessionDate.getTime() - (session.waiting_room_time || 0) * 60000
     );
   } else {
     // Fallback to original logic
@@ -46,7 +46,7 @@ export const getSessionStatus = (session: SessionDetails): SessionStatus => {
     );
     // waiting_room_time is in minutes, convert to milliseconds
     waitingRoomStart = new Date(
-      sessionDate.getTime() - session.waiting_room_time * 60000
+      sessionDate.getTime() - (session.waiting_room_time || 0) * 60000
     );
   }
 

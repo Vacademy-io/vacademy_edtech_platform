@@ -326,7 +326,7 @@ export function LiveClassView({ embedded = false }: { embedded?: boolean }) {
 
       waitingRoomStart = new Date(sessionDate);
       waitingRoomStart.setMinutes(
-        waitingRoomStart.getMinutes() - session.waiting_room_time
+        waitingRoomStart.getMinutes() - (session.waiting_room_time || 0)
       );
     } else {
       // Fallback to original logic
@@ -340,7 +340,7 @@ export function LiveClassView({ embedded = false }: { embedded?: boolean }) {
 
       waitingRoomStart = new Date(sessionDate);
       waitingRoomStart.setMinutes(
-        waitingRoomStart.getMinutes() - session.waiting_room_time
+        waitingRoomStart.getMinutes() - (session.waiting_room_time || 0)
       );
     }
 
@@ -499,7 +499,7 @@ export function LiveClassView({ embedded = false }: { embedded?: boolean }) {
 
       waitingRoomStart = new Date(sessionStart);
       waitingRoomStart.setMinutes(
-        waitingRoomStart.getMinutes() - session.waiting_room_time
+        waitingRoomStart.getMinutes() - (session.waiting_room_time || 0)
       );
     } else {
       // Fallback to original logic
@@ -513,7 +513,7 @@ export function LiveClassView({ embedded = false }: { embedded?: boolean }) {
 
       waitingRoomStart = new Date(sessionStart);
       waitingRoomStart.setMinutes(
-        waitingRoomStart.getMinutes() - session.waiting_room_time
+        waitingRoomStart.getMinutes() - (session.waiting_room_time || 0)
       );
     }
 
@@ -536,13 +536,13 @@ export function LiveClassView({ embedded = false }: { embedded?: boolean }) {
       );
       waitingRoomStart = new Date(sessionDate);
       waitingRoomStart.setMinutes(
-        waitingRoomStart.getMinutes() - session.waiting_room_time
+        waitingRoomStart.getMinutes() - (session.waiting_room_time || 0)
       );
     } else {
       sessionDate = new Date(`${session.meeting_date}T${session.start_time}`);
       waitingRoomStart = new Date(sessionDate);
       waitingRoomStart.setMinutes(
-        waitingRoomStart.getMinutes() - session.waiting_room_time
+        waitingRoomStart.getMinutes() - (session.waiting_room_time || 0)
       );
     }
 
