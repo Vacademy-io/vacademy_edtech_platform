@@ -113,6 +113,58 @@ describe('data privacy on the shared client', () => {
     });
 });
 
+describe('export and import are switched off separately', () => {
+    const EXPORT = '/admin-core-service/v1/telephony/calls/export';
+    const IMPORT = '/admin-core-service/v1/audience/lead/bulk-submit';
+
+    const saves = (name: string) => {
+        const link = document.createElement('a');
+        const opened = vi.fn((event: Event) => event.preventDefault());
+        link.addEventListener('click', opened);
+        link.download = name;
+        link.click();
+        return opened.mock.calls.length === 1;
+    };
+
+    it('lets a role import without exporting, template included', async () => {
+        state.privacy = { blockExport: true, blockImport: false };
+        await expect(client.get(EXPORT)).rejects.toThrow();
+        await client.post(IMPORT, {});
+        expect(sent).toHaveLength(1);
+        expect(saves('leads.csv')).toBe(false);
+        expect(saves('bulk_enroll_template.csv')).toBe(true);
+        expect(saves('offline-entry-sample.zip')).toBe(true);
+    });
+
+    it('lets a role export without importing', async () => {
+        state.privacy = { blockExport: false, blockImport: true };
+        await expect(client.post(IMPORT, {})).rejects.toThrow();
+        await client.get(EXPORT);
+        expect(sent).toHaveLength(1);
+        expect(saves('leads.csv')).toBe(true);
+    });
+
+    it('reads the old combined switch as both, until the new ones are saved', async () => {
+        const { resolveTransferBlocks } = await import('./transfer-blocks');
+        expect(resolveTransferBlocks({ blockExportImport: true })).toEqual({
+            blockExport: true,
+            blockImport: true,
+            blockExportImport: true,
+        });
+        expect(
+            resolveTransferBlocks({ blockExportImport: true, blockImport: false })
+        ).toMatchObject({ blockExport: true, blockImport: false });
+        expect(
+            resolveTransferBlocks({
+                blockExportImport: true,
+                blockExport: false,
+                blockImport: false,
+            }).blockExportImport
+        ).toBe(false);
+        expect(saves('bulk_enroll_template.csv')).toBe(false);
+    });
+});
+
 describe('everyone without the restriction keeps the app exactly as it was', () => {
     it('hands responses and request bodies through as the same objects', async () => {
         state.privacy = {};

@@ -2,6 +2,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/com
 import { Switch } from '@/components/ui/switch';
 import { useTranslation } from 'react-i18next';
 import type { DataPrivacySettings } from '@/types/display-settings';
+import { resolveTransferBlocks } from '@/lib/privacy/transfer-blocks';
 
 interface DataPrivacyCardProps {
     settings: DataPrivacySettings | undefined;
@@ -12,11 +13,13 @@ const FLAGS = [
     'maskLeadNames',
     'maskPhoneNumbers',
     'maskEmails',
-    'blockExportImport',
+    'blockExport',
+    'blockImport',
 ] as const satisfies ReadonlyArray<keyof DataPrivacySettings>;
 
 export const DataPrivacyCard = ({ settings, onChange }: DataPrivacyCardProps) => {
     const { t } = useTranslation('settingsDataPrivacyCard');
+    const current = { ...settings, ...resolveTransferBlocks(settings) };
 
     return (
         <Card>
@@ -36,10 +39,14 @@ export const DataPrivacyCard = ({ settings, onChange }: DataPrivacyCardProps) =>
                             </div>
                         </div>
                         <Switch
-                            checked={settings?.[flag] === true}
-                            onCheckedChange={(checked) =>
-                                onChange({ ...settings, [flag]: checked })
-                            }
+                            checked={current[flag] === true}
+                            onCheckedChange={(checked) => {
+                                const next = { ...current, [flag]: checked };
+                                onChange({
+                                    ...next,
+                                    blockExportImport: next.blockExport || next.blockImport,
+                                });
+                            }}
                         />
                     </div>
                 ))}

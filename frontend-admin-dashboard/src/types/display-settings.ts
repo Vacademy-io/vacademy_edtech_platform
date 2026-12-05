@@ -465,7 +465,11 @@ export interface DataPrivacySettings {
     maskLeadNames?: boolean;
     maskPhoneNumbers?: boolean;
     maskEmails?: boolean;
-    // Hides export / import buttons and stops CSV and Excel files being saved.
+    // Hides export buttons and stops CSV and Excel files being saved.
+    blockExport?: boolean;
+    // Hides import buttons and refuses bulk uploads.
+    blockImport?: boolean;
+    // From before the two were split: stands for both. See resolveTransferBlocks.
     blockExportImport?: boolean;
 }
 

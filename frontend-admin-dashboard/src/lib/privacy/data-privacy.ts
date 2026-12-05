@@ -28,16 +28,18 @@ import {
     restoreText,
     type MaskOptions,
 } from './contact-mask';
+import { resolveTransferBlocks } from './transfer-blocks';
 
 const NAMESPACE = 'settingsDataPrivacyCard';
 
-export type DataPrivacy = Required<DataPrivacySettings>;
+export type DataPrivacy = Required<Omit<DataPrivacySettings, 'blockExportImport'>>;
 
 export const NO_RESTRICTION: DataPrivacy = {
     maskLeadNames: false,
     maskPhoneNumbers: false,
     maskEmails: false,
-    blockExportImport: false,
+    blockExport: false,
+    blockImport: false,
 };
 
 /** Sign-in, settings and institute configuration: nothing here is about a lead. */
@@ -51,16 +53,24 @@ const STAFF_DIRECTORY_URL =
     /(lead-counsellor-options|counselor-pool|autosuggest-users|users-by-institute-id-and-roles|user-roles|org-team)/i;
 /** Inbox and report rows call the person simply `name`, next to their phone or email. */
 const PLAIN_NAME_URL = /(inbox|whatsapp|reports?)/i;
-const EXPORT_IMPORT_URL = /(^|[/_-])(export|import|bulk-submit|bulk-upload)(s?([/_.?-]|$))/i;
+const EXPORT_URL = /(^|[/_-])export(s?([/_.?-]|$))/i;
+const IMPORT_URL = /(^|[/_-])(import|bulk-submit|bulk-upload)(s?([/_.?-]|$))/i;
 const BLOCKED_FILE = /\.(csv|tsv|xlsx|xls|vcf|zip|pdf|txt|json)$/i;
+/** The blank file an import screen hands out: needed by a role that may import. */
+const IMPORT_TEMPLATE_FILE = /[_-](template|sample)\.(csv|xlsx|zip)$/i;
 
 const registry = createMaskRegistry();
+
+const pickTransferBlocks = (settings: DataPrivacySettings | undefined) => {
+    const { blockExport, blockImport } = resolveTransferBlocks(settings);
+    return { blockExport, blockImport };
+};
 
 const toPrivacy = (settings: DisplaySettingsData | null | undefined): DataPrivacy => ({
     maskLeadNames: settings?.dataPrivacy?.maskLeadNames === true,
     maskPhoneNumbers: settings?.dataPrivacy?.maskPhoneNumbers === true,
     maskEmails: settings?.dataPrivacy?.maskEmails === true,
-    blockExportImport: settings?.dataPrivacy?.blockExportImport === true,
+    ...pickTransferBlocks(settings?.dataPrivacy),
 });
 
 const activeRoleKey = () => {
@@ -205,14 +215,23 @@ export async function applyDataPrivacy<T>(data: T, url: string): Promise<T> {
     }
 }
 
-const message = (key: 'exportBlocked' | 'editBlocked', fallback: string) =>
+const message = (key: 'exportBlocked' | 'importBlocked' | 'editBlocked', fallback: string) =>
     i18next.t(`${NAMESPACE}:toast.${key}`, { defaultValue: fallback });
 
-/** Shows why, and returns true, when export and import are off for this role. */
-export function refuseExportImport(): boolean {
-    if (!getDataPrivacy().blockExportImport) return false;
-    toast.error(message('exportBlocked', 'Export and import are turned off for your role.'), {
+/** Shows why, and returns true, when export is off for this role. */
+export function refuseExport(): boolean {
+    if (!getDataPrivacy().blockExport) return false;
+    toast.error(message('exportBlocked', 'Export is turned off for your role.'), {
         id: 'data-privacy-export',
+    });
+    return true;
+}
+
+/** Shows why, and returns true, when import is off for this role. */
+export function refuseImport(): boolean {
+    if (!getDataPrivacy().blockImport) return false;
+    toast.error(message('importBlocked', 'Import is turned off for your role.'), {
+        id: 'data-privacy-import',
     });
     return true;
 }
@@ -220,9 +239,12 @@ export function refuseExportImport(): boolean {
 const prepareRequest = (request: InternalAxiosRequestConfig) => {
     const privacy = getDataPrivacy();
     const url = request.url ?? '';
-    if (privacy.blockExportImport && EXPORT_IMPORT_URL.test(url.split('?')[0] ?? '')) {
-        refuseExportImport();
-        throw new Error('Export and import are turned off for this role');
+    const path = url.split('?')[0] ?? '';
+    if (EXPORT_URL.test(path) && refuseExport()) {
+        throw new Error('Export is turned off for this role');
+    }
+    if (IMPORT_URL.test(path) && refuseImport()) {
+        throw new Error('Import is turned off for this role');
     }
     // Nothing has ever been masked in this tab: every other user ends here.
     if (registry.size === 0) return request;
@@ -253,23 +275,24 @@ const prepareResponse = async (response: AxiosResponse) => {
     return response;
 };
 
+const refuseFile = (name: string) => {
+    if (!BLOCKED_FILE.test(name)) return false;
+    if (IMPORT_TEMPLATE_FILE.test(name) && !getDataPrivacy().blockImport) return false;
+    return refuseExport();
+};
+
 /** Stops files built in the browser (CSV, Excel…) from being saved. */
 const guardDownloads = () => {
     if (typeof HTMLAnchorElement === 'undefined') return;
     const proto = HTMLAnchorElement.prototype;
     const click = proto.click;
     proto.click = function (this: HTMLAnchorElement) {
-        if (this.download && BLOCKED_FILE.test(this.download) && refuseExportImport()) return;
+        if (this.download && refuseFile(this.download)) return;
         click.call(this);
     };
     const dispatch = proto.dispatchEvent;
     proto.dispatchEvent = function (this: HTMLAnchorElement, event: Event) {
-        if (
-            event.type === 'click' &&
-            this.download &&
-            BLOCKED_FILE.test(this.download) &&
-            refuseExportImport()
-        ) {
+        if (event.type === 'click' && this.download && refuseFile(this.download)) {
             return false;
         }
         return dispatch.call(this, event);

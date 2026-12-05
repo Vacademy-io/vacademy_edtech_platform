@@ -1,4 +1,5 @@
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
+import { resolveTransferBlocks } from '@/lib/privacy/transfer-blocks';
 import { getInstituteId } from '@/constants/helper';
 import { BASE_URL } from '@/constants/urls';
 import {
@@ -1014,7 +1015,7 @@ export function mergeDisplayWithDefaults(
         maskLeadNames: incoming?.dataPrivacy?.maskLeadNames === true,
         maskPhoneNumbers: incoming?.dataPrivacy?.maskPhoneNumbers === true,
         maskEmails: incoming?.dataPrivacy?.maskEmails === true,
-        blockExportImport: incoming?.dataPrivacy?.blockExportImport === true,
+        ...resolveTransferBlocks(incoming?.dataPrivacy),
     };
     // A form that edits masked answers would save the dots over the real ones.
     const { maskLeadNames, maskPhoneNumbers, maskEmails } = merged.dataPrivacy;

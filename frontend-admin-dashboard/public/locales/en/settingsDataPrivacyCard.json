@@ -16,13 +16,18 @@
             "label": "Mask email addresses",
             "hint": "Shows only the first letter of the address and domain."
         },
-        "blockExportImport": {
-            "label": "Block export and import",
-            "hint": "Hides export and import buttons and stops CSV and Excel downloads."
+        "blockExport": {
+            "label": "Block export",
+            "hint": "Hides export buttons and stops CSV and Excel downloads."
+        },
+        "blockImport": {
+            "label": "Block import",
+            "hint": "Hides import buttons and stops bulk uploads."
         }
     },
     "toast": {
-        "exportBlocked": "Export and import are turned off for your role.",
+        "exportBlocked": "Export is turned off for your role.",
+        "importBlocked": "Import is turned off for your role.",
         "editBlocked": "Hidden contact details cannot be saved or sent by your role."
     }
 }

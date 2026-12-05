@@ -1912,7 +1912,7 @@ function ExportButton({
     filters: CallLogFilters;
     disabled: boolean;
 }) {
-    const { blockExportImport } = useDataPrivacy();
+    const { blockExport } = useDataPrivacy();
     const { t } = useTranslation('audienceManagerCallLogTab');
     const run = async (format: 'csv' | 'xlsx') => {
         try {
@@ -1922,7 +1922,7 @@ function ExportButton({
             toast.error(t('export.errorToast'));
         }
     };
-    if (blockExportImport) return null;
+    if (blockExport) return null;
 
     return (
         <div className="flex items-center gap-2">
