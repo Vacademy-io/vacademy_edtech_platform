@@ -104,7 +104,9 @@
       "ga4Label": "Google Analytics 4 — Measurement ID",
       "metaPixelLabel": "Meta (Facebook) Pixel ID",
       "gtmLabel": "Google Tag Manager — Container ID",
-      "gtmHint": "Use GTM alone, or GA4/Pixel directly — both work."
+      "gtmHint": "Use GTM alone, or GA4/Pixel directly — both work.",
+      "metaMatchingLabel": "Send form details to Meta Pixel",
+      "metaMatchingHint": "Adds the phone, email, first name and city a visitor typed to the Lead event (Meta advanced matching). The Pixel hashes them before sending. Turn on only if your privacy policy covers it."
     },
     "leadCollection": {
       "heading": "Lead Collection",

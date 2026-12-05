@@ -27,6 +27,12 @@ export interface TrackingSettings {
   ga4MeasurementId?: string;
   metaPixelId?: string;
   gtmId?: string;
+  /**
+   * Meta advanced matching, off unless the site turns it on: the Lead event
+   * then carries what the visitor typed (phone, e-mail, first name, city),
+   * which the Pixel hashes before sending.
+   */
+  metaAdvancedMatching?: boolean;
 }
 
 declare global {
@@ -111,7 +117,44 @@ export interface LeadCapturedDetail {
   leadId?: string;
   /** Deduplication id for this lead's browser + server events (set by emitLeadCaptured). */
   eventId?: string;
+  /**
+   * What the visitor typed, for Meta advanced matching. Never put on the
+   * window event (any script on the page can read that) and never sent to GA4
+   * or the dataLayer: only to the site's own Pixel, and only when the site
+   * turned advanced matching on.
+   */
+  contact?: LeadContact;
 }
+
+export interface LeadContact {
+  email?: string;
+  phone?: string;
+  fullName?: string;
+  city?: string;
+}
+
+/**
+ * Meta's advanced-matching keys from a form's values, normalised the way Meta
+ * expects before it hashes them: e-mail trimmed and lower-case, phone digits
+ * only (with whatever country code the form stored), first name and city
+ * lower-case, city without spaces or punctuation. Empty when nothing usable.
+ */
+export const metaUserData = (contact?: LeadContact): Record<string, string> | undefined => {
+  if (!contact) return undefined;
+  const out: Record<string, string> = {};
+  const em = (contact.email || "").trim().toLowerCase();
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) out.em = em;
+  const ph = (contact.phone || "").replace(/\D/g, "");
+  if (ph.length >= 7) out.ph = ph;
+  const fn = (contact.fullName || "").trim().split(/\s+/)[0]?.toLowerCase() || "";
+  if (fn) out.fn = fn;
+  const ct = (contact.city || "").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+  if (ct) out.ct = ct;
+  return Object.keys(out).length ? out : undefined;
+};
+
+/** Contacts waiting for their Lead event, by event id (kept off the window event). */
+const pendingContacts = new Map<string, LeadContact>();
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -140,8 +183,12 @@ const randomEventId = (): string => {
 /** Fired by every capture surface after a successful submission. */
 export const emitLeadCaptured = (detail: LeadCapturedDetail) => {
   try {
-    const eventId = detail.eventId || detail.leadId || randomEventId();
-    window.dispatchEvent(new CustomEvent("vacademy:lead-captured", { detail: { ...detail, eventId } }));
+    const { contact, ...rest } = detail;
+    const eventId = rest.eventId || rest.leadId || randomEventId();
+    if (contact) pendingContacts.set(eventId, contact);
+    window.dispatchEvent(new CustomEvent("vacademy:lead-captured", { detail: { ...rest, eventId } }));
+    // Listeners run during dispatchEvent; nothing is kept after it.
+    pendingContacts.delete(eventId);
   } catch {
     /* never let telemetry break a submission */
   }
@@ -151,6 +198,7 @@ export const useCatalogueTracking = (tracking?: TrackingSettings | null) => {
   const ga4 = tracking?.ga4MeasurementId?.trim();
   const pixel = tracking?.metaPixelId?.trim();
   const gtm = tracking?.gtmId?.trim();
+  const advancedMatching = tracking?.metaAdvancedMatching === true;
 
   useEffect(() => {
     if (isEditorPreview()) return;
@@ -162,13 +210,25 @@ export const useCatalogueTracking = (tracking?: TrackingSettings | null) => {
   useEffect(() => {
     if (!ga4 && !pixel && !gtm) return;
     const onLead = (e: Event) => {
+      // emitLeadCaptured never puts the contact on the event, so spreading d below is safe.
       const d = (e as CustomEvent<LeadCapturedDetail>).detail || {};
+      // Read, not taken: every tracking hook on the page sees it; emitLeadCaptured clears it.
+      const contact = d.eventId ? pendingContacts.get(d.eventId) : undefined;
       try {
         window.gtag?.("event", "generate_lead", {
           source_type: d.sourceType,
           source_id: d.sourceId,
           audience_id: d.audienceId,
         });
+        // Advanced matching: re-init the site's Pixel with what the visitor
+        // typed right before the Lead, so Meta can match the lead to a person.
+        // Its own try: a bad value here must never cost the Lead event below.
+        try {
+          const userData = pixel && advancedMatching ? metaUserData(contact) : undefined;
+          if (userData) window.fbq?.("init", pixel, userData);
+        } catch {
+          /* send the Lead without matching data */
+        }
         // eventID lets Meta merge this with the same lead sent from a server.
         window.fbq?.("track", "Lead", { content_name: d.sourceId }, d.eventId ? { eventID: d.eventId } : undefined);
         window.dataLayer?.push({ event: "lead_submitted", ...d, lead_id: d.leadId, event_id: d.eventId });
@@ -178,7 +238,7 @@ export const useCatalogueTracking = (tracking?: TrackingSettings | null) => {
     };
     window.addEventListener("vacademy:lead-captured", onLead);
     return () => window.removeEventListener("vacademy:lead-captured", onLead);
-  }, [ga4, pixel, gtm]);
+  }, [ga4, pixel, gtm, advancedMatching]);
 };
 
 /**

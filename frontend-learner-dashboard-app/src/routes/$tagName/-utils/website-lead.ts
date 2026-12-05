@@ -62,6 +62,13 @@ export const submitWebsiteLead = async (
     sourceType: payload.sourceType,
     sourceId: payload.sourceId,
     leadId: leadIdFromResponse(data),
+    // Used only by sites that turned on Meta advanced matching.
+    contact: {
+      email: payload.email,
+      phone: payload.mobileNumber,
+      fullName: payload.fullName,
+      city: Object.entries(payload.customFieldValues || {}).find(([label]) => /(^|[^a-z])city([^a-z]|$)/i.test(label))?.[1],
+    },
   });
   // Also record the touch against the person, not just as a custom field on
   // the lead: the custom-field copy is human-readable in the CRM but cannot be
