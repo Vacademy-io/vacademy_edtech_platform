@@ -104,7 +104,9 @@
       "ga4Label": "Google Analytics 4 — معرّف القياس",
       "metaPixelLabel": "بكسل Meta (فيسبوك)",
       "gtmLabel": "Google Tag Manager — معرّف الحاوية",
-      "gtmHint": "استخدم GTM وحده، أو GA4/Pixel مباشرة — كلاهما يعمل."
+      "gtmHint": "استخدم GTM وحده، أو GA4/Pixel مباشرة — كلاهما يعمل.",
+      "metaMatchingLabel": "إرسال بيانات النموذج إلى Meta Pixel",
+      "metaMatchingHint": "يضيف الهاتف والبريد الإلكتروني والاسم الأول والمدينة التي أدخلها الزائر إلى حدث Lead (المطابقة المتقدمة من Meta). يقوم Pixel بتجزئتها قبل الإرسال. فعّله فقط إذا كانت سياسة الخصوصية لديك تغطي ذلك."
     },
     "leadCollection": {
       "heading": "جمع العملاء المحتملين",
