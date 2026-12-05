@@ -92,8 +92,9 @@ public class AssessmentChoiceService {
                     + "This test is auto-scored.");
         }
         Map<String, Double> marks = choiceGroups.maxMarksByQuestion(assessmentId);
+        List<ChoiceGroupStore.ChoiceGroupRow> before = choiceGroups.groups(assessmentId);
         Set<String> touched = new HashSet<>();
-        choiceGroups.groups(assessmentId).forEach(g -> touched.addAll(g.questionIds()));
+        before.forEach(g -> touched.addAll(g.questionIds()));
         double paperMax = choiceGroups.replace(assessmentId, groups, marks);
         List<ChoiceGroupStore.ChoiceGroupRow> rows = choiceGroups.groups(assessmentId);
         rows.forEach(g -> touched.addAll(g.questionIds()));
@@ -102,13 +103,17 @@ public class AssessmentChoiceService {
 
         int updated = 0;
         int released = 0;
+        int releasedAffected = 0;
         for (StudentAttempt attempt : studentAttemptRepository
                 .findAllParticipantsFromAssessmentAndStatusNotIn(assessmentId, List.of(DELETED))) {
+            List<QuestionWiseMarks> answers = answersOnPaper(attempt.getId(), marks);
             if (ReleaseResultStatusEnum.RELEASED.name().equals(attempt.getReportReleaseStatus())) {
                 released++;
+                if (!answers.isEmpty() && Math.abs(totalUnder(rows, answers) - totalUnder(before, answers)) > 1e-9) {
+                    releasedAffected++;
+                }
                 continue;
             }
-            List<QuestionWiseMarks> answers = answersOnPaper(attempt.getId(), marks);
             if (!answers.isEmpty() && store(attempt, totalUnder(rows, answers))) updated++;
         }
         log.info("[choice] assessment {}: {} group(s), paper max {}, {} section(s) and {} result(s) updated, "
@@ -119,6 +124,7 @@ public class AssessmentChoiceService {
         out.put("paper_max", paperMax);
         out.put("results_updated", updated);
         out.put("released_results_unchanged", released);
+        out.put("released_results_affected", releasedAffected);
         return out;
     }
 
