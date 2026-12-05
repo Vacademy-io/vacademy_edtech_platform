@@ -1,0 +1,26 @@
+{
+    "summary": {
+        "learnersSelected_one": "{{count}} білім алушы таңдалды",
+        "learnersSelected_other": "{{count}} білім алушы таңдалды"
+    },
+    "chip": {
+        "editing": "(өңделуде…)",
+        "newUser": "(жаңа пайдаланушы)",
+        "editTitle": "Өңдеу",
+        "removeTitle": "Алып тастау"
+    },
+    "tabs": {
+        "search": "Бар болғандарды іздеу",
+        "fromCourse": "{{term}} ішінен",
+        "csv": "CSV импорттау",
+        "manual": "Қолмен қосу"
+    },
+    "search": {
+        "placeholder": "Аты, email немесе пайдаланушы аты бойынша іздеу…",
+        "searching": "Ізделуде…",
+        "added": "Қосылды",
+        "addAction": "+ Қосу",
+        "noResults": "\"{{query}}\" сұрауы бойынша студенттер табылмады",
+        "minChars": "Іздеу үшін кемінде 2 таңба енгізіңіз"
+    }
+}

@@ -1,0 +1,23 @@
+{
+    "dialogs": {
+        "attentionLabel": "Внимание",
+        "close": "Закрыть",
+        "closeSubmission": {
+            "title": "Закрыть отправку",
+            "confirmMessagePrefix": "Вы уверены, что хотите закрыть отправку теста для"
+        },
+        "increaseTime": {
+            "title": "Увеличить время теста",
+            "increaseByLabel": "Увеличить на",
+            "selectSectionPlaceholder": "Выберите раздел",
+            "entireAssessment": "Весь тест",
+            "section": "Раздел {{number}}",
+            "question": "Вопрос {{number}}"
+        }
+    },
+    "dropdown": {
+        "increaseSubmissionTime": "Увеличить время отправки",
+        "closeSubmission": "Закрыть отправку",
+        "proctoring": "Прокторинг"
+    }
+}

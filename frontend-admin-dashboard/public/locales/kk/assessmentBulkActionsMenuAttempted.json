@@ -1,0 +1,17 @@
+{
+    "menu": {
+        "provideReattempt": "Қайта тапсыруға рұқсат беру",
+        "revaluate": "Қайта бағалау",
+        "questionWise": "Сұрақтар бойынша",
+        "entireAssessment": "Бүкіл бағалау",
+        "releaseResult": "Нәтижені жариялау",
+        "exportReports": "Есептерді экспорттау (ZIP)",
+        "checkWithAi": "AI арқылы тексеру / қайта тексеру",
+        "remarkWithKey": "Жауаптар кілті бойынша қайта бағалау",
+        "remarkByQuestion": "Жауаптар кілті бойынша қайта бағалау (сұрақтар бойынша)"
+    },
+    "actionInfo": {
+        "selectedStudents_one": "{{count}} білім алушы",
+        "selectedStudents_other": "{{count}} білім алушы"
+    }
+}

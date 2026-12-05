@@ -1,0 +1,25 @@
+{
+    "dialogTitle": {
+        "update": "Обновить ссылку: {{term}}",
+        "create": "Создать ссылку: {{term}}"
+    },
+    "inviteLink": {
+        "copyTitle": "Копировать ссылку-приглашение",
+        "copiedToast": "Ссылка-приглашение скопирована в буфер обмена"
+    },
+    "toast": {
+        "updateSuccess": "Ваша ссылка-приглашение успешно обновлена!",
+        "createSuccess": "Ваша ссылка-приглашение успешно создана!",
+        "saveError": "Не удалось сохранить ссылку-приглашение",
+        "unexpectedError": "Произошла непредвиденная ошибка",
+        "validationFailed": "Ошибка проверки в полях: {{fields}}"
+    },
+    "actions": {
+        "close": "Закрыть",
+        "updating": "Обновление...",
+        "creating": "Создание..."
+    },
+    "customField": {
+        "defaultOptionLabel": "вариант {{number}}"
+    }
+}

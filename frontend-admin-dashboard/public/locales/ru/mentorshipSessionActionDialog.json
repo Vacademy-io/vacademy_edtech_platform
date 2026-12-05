@@ -1,0 +1,23 @@
+{
+    "pickNewSlot": "Выберите новый слот",
+    "sessionCancelled": "Сессия отменена",
+    "sessionMoved": "Сессия перенесена",
+    "cancelFailed": "Не удалось отменить сессию.",
+    "rescheduleFailed": "Не удалось перенести сессию.",
+    "cancelHeading": "Отмена сессии",
+    "rescheduleHeading": "Перенос сессии",
+    "keepAsIs": "Оставить как есть",
+    "saving": "Сохранение…",
+    "cancelSession": "Отменить сессию",
+    "moveSession": "Перенести сессию",
+    "learnerFallback": "Учащийся",
+    "mentorFallback": "наставник",
+    "cancelBody": "<bold1>{{studentName}}</bold1> и <bold2>{{mentorName}}</bold2> получат уведомление об отмене, а запись в календаре и напоминания будут удалены.",
+    "rescheduleBody": "Старый слот освободится, и будет создано новое бронирование для: <bold1>{{studentName}}</bold1>. Если новое время только что заняли, вам предложат выбрать другое.",
+    "learnerFallbackLower": "учащийся",
+    "newDateTime": "Новые дата и время",
+    "reasonCancelPlaceholder": "напр. Наставник заболел",
+    "reasonOptionalPlaceholder": "Необязательная заметка",
+    "reasonCancelLabel": "Причина (увидит учащийся)",
+    "reasonOptionalLabel": "Причина (необязательно)"
+}

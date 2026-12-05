@@ -1,0 +1,58 @@
+{
+    "step1": {
+        "planNameLabel": "Nombre del plan *",
+        "planNamePlaceholder": "Ingresa el nombre del plan",
+        "planCurrencyLabel": "Moneda del plan",
+        "setAsDefault": "Establecer como plan predeterminado"
+    },
+    "units": {
+        "days": "Días",
+        "months": "Meses"
+    },
+    "subscription": {
+        "title": "Configuración del plan de suscripción",
+        "durationUnitLabel": "Unidad de duración",
+        "durationUnitHint": "Esta unidad se aplicará a todos los intervalos de precio",
+        "pricingIntervals": "Intervalos de precio",
+        "addInterval": "Agregar intervalo",
+        "intervalTitleLabel": "Título",
+        "durationLabel": "Duración ({{unit}})",
+        "priceLabel": "Precio",
+        "featuresLabel": "Características",
+        "removeInterval": "Quitar intervalo",
+        "intervalPlanFallback": "Plan de {{value}} {{unit}}",
+        "planChangeLabel": "Los miembros pueden cambiarse a este plan",
+        "planChangeHint": "(activa primero el cambio de plan para esta opción)"
+    },
+    "donation": {
+        "title": "Configuración de donación",
+        "suggestedAmountsLabel": "Montos sugeridos ({{currency}})",
+        "suggestedAmountsPlaceholder": "10, 25, 50, 100",
+        "minimumAmountLabel": "Monto mínimo ({{currency}})",
+        "allowCustomAmounts": "Permitir montos personalizados"
+    },
+    "discounts": {
+        "title": "Aplicar descuentos al plan",
+        "subtitle": "Define descuentos para cada intervalo del plan o nivel de precio",
+        "subscriptionIntervalColumn": "Intervalo de suscripción",
+        "originalPriceColumn": "Precio original",
+        "discountTypeColumn": "Tipo de descuento",
+        "discountAmountColumn": "Monto del descuento",
+        "finalPriceColumn": "Precio final",
+        "planTypeColumn": "Tipo de plan",
+        "noDiscount": "Sin descuento",
+        "percentOff": "% de descuento",
+        "flatOff": "Descuento fijo",
+        "oneTimePayment": "Pago único",
+        "save": "Ahorra {{amount}}",
+        "noPricingInfo": "No hay información de precios disponible para este tipo de plan."
+    },
+    "actions": {
+        "back": "Atrás",
+        "cancel": "Cancelar",
+        "saving": "Guardando...",
+        "updatePlan": "Actualizar plan",
+        "next": "Siguiente",
+        "updatePaymentPlan": "Actualizar plan de pago"
+    }
+}

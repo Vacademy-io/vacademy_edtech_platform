@@ -1,0 +1,79 @@
+{
+    "featureDisabled": {
+        "title": "Страница консультантов не включена",
+        "settingsLabel": "Рабочее место консультанта"
+    },
+    "toast": {
+        "markedActive": "Отмечен как активный",
+        "statusChangeError": "Не удалось изменить статус",
+        "loadLeadsError": "Не удалось загрузить открытые лиды",
+        "markedInactive": "Отмечен как неактивный",
+        "markInactiveError": "Не удалось отметить как неактивного"
+    },
+    "header": {
+        "breadcrumbFallback": "Команда консультантов",
+        "titleFallback": "Консультанты",
+        "subtitle": "Нажмите на любую карточку, чтобы увидеть лиды и недавнюю активность сотрудника."
+    },
+    "stats": {
+        "counsellors": "Консультанты",
+        "active": "Активные",
+        "assignedLeads": "Назначенные лиды"
+    },
+    "search": {
+        "placeholder": "Поиск по имени или эл. почте…"
+    },
+    "statusFilter": {
+        "all": "Все",
+        "active": "Активные",
+        "inactive": "Неактивные"
+    },
+    "targets": {
+        "setTargets": "Задать цели"
+    },
+    "viewMode": {
+        "ariaLabel": "Режим просмотра",
+        "cardTitle": "Вид карточек",
+        "cards": "Карточки",
+        "listTitle": "Вид списка",
+        "list": "Список"
+    },
+    "list": {
+        "loading": "Загрузка консультантов…",
+        "emptyTeam": "В этой команде пока нет консультантов. Добавьте их в разделе «Управление учреждением» → «Команды» → «Оргструктура».",
+        "emptyFiltered": "Никто не соответствует вашим фильтрам."
+    },
+    "pagination": {
+        "showing": "Показано {{from}}–{{to}} из {{total}}",
+        "loadingSuffix": " · загрузка…"
+    },
+    "card": {
+        "unnamed": "Без имени",
+        "assignedLeads": "Назначенные лиды",
+        "team": "Команда",
+        "targets": "Цели",
+        "active": "Активен",
+        "inactive": "Неактивен",
+        "reassignLeads": "Переназначить лиды",
+        "markInactive": "Отметить как неактивного",
+        "markActive": "Отметить как активного",
+        "confirmMarkActive": "Снова отметить {{name}} как активного?"
+    },
+    "table": {
+        "colCounsellor": "Консультант",
+        "colTeam": "Команда",
+        "colRating": "Рейтинг",
+        "colAssignedLeads": "Назначенные лиды",
+        "colTargets": "Цели",
+        "colStatus": "Статус",
+        "colActions": "Действия"
+    },
+    "drawer": {
+        "tabLeads": "Лиды ({{count}})",
+        "tabActivity": "Активность",
+        "tabCalls": "Звонки",
+        "tabCoaching": "Коучинг",
+        "tabPerformance": "Результативность",
+        "tabTargets": "Цели"
+    }
+}

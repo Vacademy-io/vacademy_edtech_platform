@@ -12,6 +12,8 @@ import vacademy.io.admin_core_service.features.chapter.repository.ChapterReposit
 import vacademy.io.admin_core_service.features.chapter.repository.ChapterToSlidesRepository;
 import vacademy.io.admin_core_service.features.course.dto.CopyContentLineageResponse;
 import vacademy.io.admin_core_service.features.course.dto.CopyCourseContentResponse;
+import vacademy.io.admin_core_service.features.course_knowledge.service.ContentIndexMarker;
+import vacademy.io.admin_core_service.features.course_knowledge.service.ContentIndexQueueWriter;
 import vacademy.io.admin_core_service.features.module.entity.ModuleChapterMapping;
 import vacademy.io.admin_core_service.features.module.entity.SubjectModuleMapping;
 import vacademy.io.admin_core_service.features.module.repository.ModuleChapterMappingRepository;
@@ -70,6 +72,7 @@ public class CourseContentCopyService {
     private final SlideService slideService;
     private final DripConditionRemapper dripConditionRemapper;
     private final AssessmentSlideBatchRegistrationService assessmentSlideBatchRegistrationService;
+    private final ContentIndexMarker contentIndexMarker;
 
     /**
      * Mode dispatcher.
@@ -521,6 +524,10 @@ public class CourseContentCopyService {
      *
      * Idempotent: if a mapping already exists (e.g. because the user runs the
      * copy a second time), it is skipped rather than duplicated.
+     *
+     * Deliberately not marked for course knowledge re-indexing: sharing rows
+     * changes only who can reach a lesson, never its content, and access is
+     * resolved at query time.
      */
     private void referenceInto(PackageSession sourcePs,
                                PackageSession tgtPs,
@@ -592,7 +599,7 @@ public class CourseContentCopyService {
         }
     }
 
-    private void cloneSlidesOfChapter(Chapter sourceChapter,
+    void cloneSlidesOfChapter(Chapter sourceChapter,
                                       Chapter newChapter,
                                       String userId,
                                       Map<String, String> slideIdMap,
@@ -636,11 +643,14 @@ public class CourseContentCopyService {
         slideRepository.saveAll(persistedSlides);
         chapterToSlidesRepository.saveAll(newLinks);
         response.incrementSlides(newLinks.size());
+        contentIndexMarker.markAll(newLinks.stream()
+                .map(l -> new ContentIndexQueueWriter.Mark(l.getSlide().getId(), newChapter.getId()))
+                .toList(), "COURSE_CONTENT_COPIED");
     }
 
     // ---- entity cloning helpers (private; keep all field copies in one place) ----
 
-    private Subject cloneSubjectEntity(Subject src, String userId) {
+    Subject cloneSubjectEntity(Subject src, String userId) {
         Subject c = new Subject();
         c.setSubjectName(src.getSubjectName());
         c.setSubjectCode(src.getSubjectCode());
@@ -652,7 +662,7 @@ public class CourseContentCopyService {
         return c;
     }
 
-    private Module cloneModuleEntity(Module src, String userId) {
+    Module cloneModuleEntity(Module src, String userId) {
         Module c = new Module();
         c.setModuleName(src.getModuleName());
         c.setStatus(src.getStatus());
@@ -663,7 +673,7 @@ public class CourseContentCopyService {
         return c;
     }
 
-    private Chapter cloneChapterEntity(Chapter src, String userId) {
+    Chapter cloneChapterEntity(Chapter src, String userId) {
         Chapter c = new Chapter();
         c.setChapterName(src.getChapterName());
         c.setStatus(src.getStatus());

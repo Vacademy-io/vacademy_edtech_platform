@@ -1,0 +1,81 @@
+{
+    "batchDialog": {
+        "moreLink_one": "+{{count}} más",
+        "moreLink_many": "+{{count}} más",
+        "moreLink_other": "+{{count}} más",
+        "title": "Lotes de la evaluación"
+    },
+    "info": {
+        "createdOn": "Creada el: {{date}}",
+        "subject": "{{label}}: {{name}}",
+        "startDateTime": "Fecha y hora de inicio: {{date}}",
+        "endDateTime": "Fecha y hora de finalización: {{date}}",
+        "duration": {
+            "label": "Duración: ",
+            "hours_one": "{{count}} h",
+            "hours_many": "{{count}} h",
+            "hours_other": "{{count}} h",
+            "minutes_one": "{{count}} min",
+            "minutes_many": "{{count}} min",
+            "minutes_other": "{{count}} min"
+        },
+        "totalParticipants_one": "Total de participantes: {{count}}",
+        "totalParticipants_many": "Total de participantes: {{count}}",
+        "totalParticipants_other": "Total de participantes: {{count}}"
+    },
+    "joinLink": {
+        "label": "Enlace de acceso:",
+        "privateWarning": "Este enlace solo funciona mientras la evaluación sea pública. Configúrela como pública en el Paso 3 antes de compartirlo."
+    },
+    "types": {
+        "examination": "Examen",
+        "mock": "Examen simulado",
+        "practice": "Práctica",
+        "survey": "Encuesta",
+        "offline": "Examen presencial",
+        "assignment": "Tarea"
+    },
+    "status": {
+        "live": "En vivo",
+        "upcoming": "Próxima",
+        "closed": "Cerrada",
+        "draft": "Borrador"
+    },
+    "meta": {
+        "starts": "Inicia",
+        "ends": "Termina",
+        "duration": "Duración",
+        "participants": "Participantes",
+        "evaluation": "Evaluación",
+        "evaluationAuto": "Automática",
+        "evaluationManual": "Manual",
+        "createdOn": "Creada {{date}}"
+    },
+    "batches": {
+        "less": "Mostrar menos"
+    },
+    "actions": {
+        "viewDetails": "Ver detalles"
+    },
+    "privateLink": {
+        "title": "El enlace de acceso solo funciona con una prueba abierta",
+        "body": "Esta evaluación es privada (una prueba cerrada). Los estudiantes asignados la realizan desde su aplicación de estudiante, por lo que no necesitan un enlace. El enlace de acceso y el código QR solo funcionan cuando es una prueba abierta: edite la evaluación, vaya al Paso 3 \"Agregar participantes\" y elija \"Prueba abierta\".",
+        "ariaLabel": "Por qué no funciona el enlace de acceso"
+    },
+    "share": {
+        "copyLink": "Copiar enlace de acceso",
+        "qrCode": "Mostrar código QR",
+        "copied": "Enlace de acceso copiado",
+        "copiedPrivate": "Enlace copiado, pero solo funcionará después de cambiar esta evaluación a \"Prueba abierta\" (Paso 3, \"Agregar participantes\")."
+    },
+    "qrDialog": {
+        "title": "Enlace de acceso y código QR",
+        "description": "Los estudiantes escanean el código o abren el enlace para registrarse y realizar la evaluación.",
+        "copy": "Copiar",
+        "download": "Descargar código QR"
+    },
+    "source": {
+        "api": "Origen: API",
+        "apiTooltip": "Creada mediante la API de evaluación con IA"
+    }
+}

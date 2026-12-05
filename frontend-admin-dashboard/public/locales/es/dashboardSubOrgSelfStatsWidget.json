@@ -1,0 +1,26 @@
+{
+    "welcomeBack": "Bienvenido de nuevo",
+    "defaultOrgName": "Mi organización",
+    "manage": "Administrar",
+    "stats": {
+        "learners": {
+            "label": "Estudiantes",
+            "subtitle": "Miembros inscritos"
+        },
+        "seats": {
+            "label": "Plazas",
+            "seatsLeft_one": "Queda {{count}} plaza",
+            "seatsLeft_many": "Quedan {{count}} plazas",
+            "seatsLeft_other": "Quedan {{count}} plazas",
+            "noCap": "Sin límite de plazas"
+        },
+        "collected": {
+            "label": "Recaudado",
+            "subtitle": "Cuotas recibidas"
+        },
+        "outstanding": {
+            "label": "Pendiente",
+            "subtitle": "Cuotas por pagar"
+        }
+    }
+}

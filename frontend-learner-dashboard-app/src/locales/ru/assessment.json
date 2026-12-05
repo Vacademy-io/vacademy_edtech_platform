@@ -1,0 +1,202 @@
+{
+    "scheduleTest": {
+        "header": {
+            "title": "Будьте готовы к тестам",
+            "description": "Смотрите все тесты, созданные {{admin}}, а также их расписание и статусы, чтобы ничего не пропустить."
+        },
+        "search": {
+            "placeholder": "Поиск экзаменационного билета"
+        },
+        "tabs": {
+            "live": "Идут сейчас",
+            "upcoming": "Предстоящие",
+            "past": "Прошедшие"
+        },
+        "navHeading": {
+            "assessment": "Тест",
+            "homework": "Домашнее задание"
+        },
+        "empty": {
+            "live": {
+                "title": "Сейчас ничего не идёт",
+                "description": "Когда тест откроется для вашей группы, он появится здесь с кнопкой «Присоединиться».",
+                "action": "Смотреть предстоящие"
+            },
+            "upcoming": {
+                "title": "Пока ничего не запланировано",
+                "description": "Тесты, назначенные вашим институтом, появятся здесь с временем начала."
+            },
+            "past": {
+                "title": "Пока нет пройденных попыток",
+                "description": "Когда тест, который вы проходили, закроется, он появится здесь вместе с отчётом."
+            }
+        },
+        "loadError": {
+            "assessment": "Не удалось загрузить ваши тесты",
+            "homework": "Не удалось загрузить ваше домашнее задание",
+            "more": "Не удалось загрузить ещё"
+        },
+        "loading": {
+            "more": "Загружаем ещё..."
+        },
+        "folders": {
+            "title": "Ваши папки с тестами",
+            "subtitle": "Откройте папку, чтобы увидеть её текущие, предстоящие и прошедшие тесты.",
+            "others": "Другие",
+            "othersDescription": "Тесты, которые не находятся в папке",
+            "count_one": "{{count}} тест",
+            "count_few": "{{count}} теста",
+            "count_many": "{{count}} тестов",
+            "count_other": "{{count}} теста",
+            "back": "Назад к папкам",
+            "fallbackName": "Папка",
+            "otherTests": "Другие тесты",
+            "subfolders": "Вложенные папки",
+            "testsHere": "Тесты в этой папке",
+            "home": "Все папки",
+            "pathLabel": "Путь к папке",
+            "subfolderCount_one": "{{count}} папка",
+            "subfolderCount_few": "{{count}} папки",
+            "subfolderCount_many": "{{count}} папок",
+            "subfolderCount_other": "{{count}} папки"
+        }
+    },
+    "card": {
+        "playMode": {
+            "exam": "Экзамен",
+            "mock": "Пробный тест",
+            "practice": "Практика",
+            "survey": "Опрос",
+            "offlineExam": "Очный экзамен"
+        },
+        "toast": {
+            "surveyStartFailed": "Не удалось начать опрос. Попробуйте ещё раз.",
+            "resumeFailed": "Не удалось продолжить тест. Тест уже завершён.",
+            "resumeError": "Произошла ошибка при возобновлении теста."
+        },
+        "button": {
+            "resume": "Продолжить",
+            "ended": "Завершён",
+            "startSurvey": "Начать опрос",
+            "start": "Начать",
+            "joinNow": "Присоединиться",
+            "showReport": "Показать отчёт",
+            "showAiReport": "Показать ИИ-отчёт"
+        },
+        "meta": {
+            "starts": "Начало: {{date}}",
+            "closes": "Закрытие: {{date}}",
+            "noExpiry": "Без срока действия",
+            "validTill": "Действует до {{date}}",
+            "unlimitedAttempts": "Неограниченное число попыток",
+            "attemptsUsed": "Использовано попыток: {{used}} из {{max}}",
+            "attemptsAllowed_one": "{{count}} попытка",
+            "attemptsAllowed_few": "{{count}} попытки",
+            "attemptsAllowed_many": "{{count}} попыток",
+            "attemptsAllowed_other": "{{count}} попытки",
+            "endedOn": "Завершён: {{date}}",
+            "resultsPending": "Результаты ожидаются",
+            "notAttempted": "Не пройден",
+            "liveNow": "Идёт сейчас",
+            "closesIn": "Закроется через {{time}}",
+            "startsIn": "Начнётся через {{time}}",
+            "surveySubmitted": "Ответ отправлен"
+        },
+        "common": {
+            "cancel": "Отмена"
+        },
+        "dialog": {
+            "unavailable": {
+                "title": "Тест недоступен",
+                "description": "Тест сейчас не проводится. Вы сможете пройти его, когда он станет доступен."
+            },
+            "resume": {
+                "title": "Продолжить тест",
+                "description": "Хотите продолжить тест с последнего сохранённого места?",
+                "resuming": "Возобновляем..."
+            },
+            "survey": {
+                "title": "Начать опрос",
+                "description": "Готовы начать заполнение опроса? После начала вы сможете завершить его в удобном темпе."
+            }
+        }
+    },
+    "util": {
+        "toast": {
+            "missingDetails": "Отсутствуют данные студента или института.",
+            "studentDetailsNotFound": "Данные студента не найдены.",
+            "startFailed": "Не удалось начать тест. Попробуйте ещё раз."
+        }
+    },
+    "reportList": {
+        "sort": {
+            "label": "Сортировка",
+            "latest": "Сначала новые",
+            "oldest": "Сначала старые"
+        },
+        "navHeading": "Отчёты",
+        "toast": {
+            "evaluatedNotAvailable": "Проверенная работа пока недоступна.",
+            "evaluatedOpenFailed": "Не удалось открыть проверенную работу."
+        },
+        "evaluatedFileName": "{{name}} - проверено",
+        "fallback": {
+            "assessmentName": "тест",
+            "evaluatedCopy": "Проверенная работа"
+        },
+        "error": {
+            "loadFailed": "Не удалось загрузить отчёты. Повторите попытку позже.",
+            "loadTitle": "Не удалось загрузить отчёты"
+        },
+        "status": {
+            "manual": "Вручную",
+            "auto": "Авто",
+            "released": "Опубликовано",
+            "pendingEvaluation": "Ожидает проверки"
+        },
+        "button": {
+            "viewAiReport": "Открыть ИИ-отчёт",
+            "report": "Отчёт",
+            "opening": "Открываем…",
+            "viewEvaluated": "Открыть проверенную работу",
+            "viewReport": "Открыть отчёт"
+        },
+        "meta": {
+            "marksLabel": "баллов",
+            "noMore": "Больше отчётов нет",
+            "marksNotOut": "Баллы ожидаются"
+        },
+        "empty": {
+            "title": "Пока нет отчётов",
+            "description": "Отчёты появятся здесь, когда вы завершите тест и результаты будут опубликованы.",
+            "actionHomework": "Перейти к домашним заданиям",
+            "actionAssessment": "Перейти к тестам"
+        }
+    },
+    "aiReport": {
+        "generating": {
+            "title": "Создаём ваш ИИ-отчёт",
+            "description": "Мы анализируем ваш тест. Это может занять до минуты — не закрывайте страницу."
+        },
+        "unavailable": {
+            "title": "Отчёт недоступен",
+            "description": "Сейчас не удалось создать ИИ-отчёт для этого теста.",
+            "checkBack": "Загляните сюда после {{time}}."
+        },
+        "tabs": {
+            "analysis": "ИИ-анализ",
+            "questions": "Вопросы и баллы"
+        }
+    },
+    "comparison": {
+        "navHeading": "Сравнение результатов",
+        "defaultAssessmentName": "Тест",
+        "error": "Не удалось загрузить данные для сравнения. Повторите попытку позже."
+    },
+    "assignment": {
+        "notFound": "Задание не найдено",
+        "notAssignmentSlide": "Это не слайд с заданием",
+        "defaultTitle": "Задание",
+        "uploadFailed": "Не удалось загрузить"
+    }
+}

@@ -1,0 +1,29 @@
+{
+    "never": "Ешқашан",
+    "today": "Бүгін",
+    "yesterday": "Кеше",
+    "daysAgo_one": "{{count}} күн бұрын",
+    "daysAgo_other": "{{count}} күн бұрын",
+    "questionType": {
+        "singleChoice": "Бір таңдау",
+        "multipleChoice": "Бірнеше таңдау",
+        "trueFalse": "Ақиқат / жалған",
+        "numeric": "Сандық",
+        "oneWord": "Бір сөз",
+        "longAnswer": "Толық жауап"
+    },
+    "learnerStatus": {
+        "passed": "Өтті",
+        "failed": "Өтпеді",
+        "completed": "Аяқталды",
+        "partlyDone": "Ішінара орындалды",
+        "notAttempted": "Тапсырылмаған"
+    },
+    "difficulty": {
+        "wellUnderstood": "Жақсы меңгерілген",
+        "mixed": "Аралас",
+        "struggling": "Қиналуда",
+        "needsReteaching": "Қайта түсіндіру қажет"
+    },
+    "noResponses": "Жауаптар жоқ"
+}

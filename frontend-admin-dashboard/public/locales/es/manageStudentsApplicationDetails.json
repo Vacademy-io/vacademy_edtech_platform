@@ -1,0 +1,52 @@
+{
+    "eyebrow": "Solicitud de admisión",
+    "status": {
+        "admitted": "Admitido",
+        "approved": "Aprobada",
+        "rejected": "Rechazada",
+        "pending": "Pendiente",
+        "underReview": "En revisión",
+        "submitted": "Enviada"
+    },
+    "stageSteps": {
+        "submitted": "Enviada",
+        "review": "En revisión",
+        "decision": "Decisión"
+    },
+    "hero": {
+        "trackingId": "ID de seguimiento: {{id}}",
+        "stage": "Etapa: {{stage}}"
+    },
+    "empty": {
+        "title": "No se encontró ninguna solicitud",
+        "hint": "Aún no hay ninguna solicitud vinculada a este estudiante."
+    },
+    "error": {
+        "title": "No se pudieron cargar los detalles de la solicitud",
+        "hint": "Algo salió mal al obtener la solicitud. Inténtelo de nuevo."
+    },
+    "sections": {
+        "studentInformation": "Información del estudiante",
+        "parentInformation": "Información de los padres",
+        "applicationTimeline": "Cronología de la solicitud"
+    },
+    "fields": {
+        "fullName": "Nombre completo",
+        "dateOfBirth": "Fecha de nacimiento",
+        "gender": "Género",
+        "classAppliedFor": "Clase solicitada",
+        "fatherName": "Nombre del padre",
+        "motherName": "Nombre de la madre",
+        "applyingForClass": "Solicita la clase",
+        "academicYear": "Año académico",
+        "email": "Correo electrónico",
+        "mobileNumber": "Número de móvil",
+        "address": "Dirección",
+        "trackingId": "ID de seguimiento",
+        "currentStage": "Etapa actual",
+        "stageStatus": "Estado de la etapa",
+        "createdAt": "Creada el",
+        "lastUpdated": "Última actualización"
+    },
+    "notAvailable": "N/D"
+}

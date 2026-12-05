@@ -1,0 +1,17 @@
+{
+    "previewQuestions_one": "Предпросмотр: {{count}} вопрос",
+    "previewQuestions_few": "Предпросмотр: {{count}} вопроса",
+    "previewQuestions_many": "Предпросмотр: {{count}} вопросов",
+    "previewQuestions_other": "Предпросмотр: {{count}} вопроса",
+    "allQuestionsRemoved": "Все вопросы удалены. Закройте это окно, чтобы вернуться.",
+    "questionsWillBeAdded_one": "{{count}} вопрос будет добавлен в тест",
+    "questionsWillBeAdded_few": "{{count}} вопроса будет добавлено в тест",
+    "questionsWillBeAdded_many": "{{count}} вопросов будет добавлено в тест",
+    "questionsWillBeAdded_other": "{{count}} вопроса будет добавлено в тест",
+    "cancel": "Отмена",
+    "adding": "Добавление…",
+    "addQuestionsToQuiz_one": "Добавить {{count}} вопрос в тест",
+    "addQuestionsToQuiz_few": "Добавить {{count}} вопроса в тест",
+    "addQuestionsToQuiz_many": "Добавить {{count}} вопросов в тест",
+    "addQuestionsToQuiz_other": "Добавить {{count}} вопроса в тест"
+}

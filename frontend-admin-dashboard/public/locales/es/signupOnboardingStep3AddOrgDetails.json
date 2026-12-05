@@ -1,0 +1,23 @@
+{
+    "heading": "Crea tu perfil en la organización",
+    "fullNameLabel": "Nombre completo",
+    "fullNamePlaceholder": "Nombre completo (nombre y apellidos)",
+    "usernameLabel": "Nombre de usuario",
+    "usernamePlaceholder": "Introduce el nombre de usuario",
+    "emailLabel": "Correo electrónico",
+    "emailPlaceholder": "Introduce el correo electrónico",
+    "passwordLabel": "Contraseña",
+    "confirmPasswordLabel": "Confirmar contraseña",
+    "finish": "Finalizar",
+    "schema": {
+        "nameRequired": "El nombre es obligatorio",
+        "usernameRequired": "El nombre de usuario es obligatorio",
+        "usernameNoUppercase": "El nombre de usuario no debe contener mayúsculas",
+        "emailRequired": "El correo electrónico es obligatorio",
+        "emailInvalid": "Formato de correo electrónico no válido",
+        "passwordMinLength": "La contraseña debe tener al menos 6 caracteres",
+        "confirmPasswordRequired": "Confirmar la contraseña es obligatorio",
+        "roleTypeRequired": "Se requiere al menos un tipo de rol",
+        "passwordsMismatch": "Las contraseñas no coinciden"
+    }
+}

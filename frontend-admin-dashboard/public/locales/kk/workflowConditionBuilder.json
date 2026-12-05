@@ -1,0 +1,26 @@
+{
+    "operators": {
+        "equals": "тең",
+        "notEquals": "тең емес",
+        "greaterThan": "үлкен",
+        "lessThan": "кіші",
+        "greaterOrEqual": "үлкен немесе тең",
+        "lessOrEqual": "кіші немесе тең",
+        "contains": "қамтиды",
+        "isEmpty": "бос",
+        "isNotEmpty": "бос емес",
+        "isTrue": "ақиқат",
+        "isFalse": "жалған"
+    },
+    "switchToVisual": "Визуалды құрастырғышқа ауысу",
+    "rawSpelMode": "Таза SpEL өрнегі режимі",
+    "ifLabel": "Егер",
+    "pickVariablePlaceholder": "Айнымалыны таңдаңыз...",
+    "valuePlaceholder": "мән",
+    "addCondition": "Шарт қосу",
+    "switchToRawSpel": "Таза SpEL режиміне ауысу",
+    "advanced": "Кеңейтілген",
+    "spelBadge": "SpEL",
+    "joinerAnd": "ЖӘНЕ",
+    "joinerOr": "НЕМЕСЕ"
+}

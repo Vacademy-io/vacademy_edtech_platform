@@ -1,0 +1,12 @@
+{
+    "header": {
+        "title": "Activos en tiempo real",
+        "subtitle": "Usuarios en línea actualmente"
+    },
+    "stats": {
+        "liveUpdates": "Actualizaciones en vivo"
+    },
+    "error": {
+        "widgetName": "usuarios activos en tiempo real"
+    }
+}

@@ -13,6 +13,7 @@ import vacademy.io.admin_core_service.features.live_session.entity.ScheduleNotif
 import vacademy.io.admin_core_service.features.live_session.enums.LiveClassAction;
 import vacademy.io.admin_core_service.features.live_session.enums.NotificationStatusEnum;
 import vacademy.io.admin_core_service.features.live_session.enums.NotificationTypeEnum;
+import vacademy.io.admin_core_service.features.live_session.constants.AttendanceEmailBody;
 import vacademy.io.admin_core_service.features.live_session.constants.LiveClassEmailBody;
 import vacademy.io.admin_core_service.features.live_session.service.LiveClassTemplateService;
 import vacademy.io.admin_core_service.features.live_session.service.LiveClassTemplateService.ResolvedTemplate;
@@ -35,6 +36,14 @@ import vacademy.io.admin_core_service.features.live_session.entity.LiveSessionNo
 import vacademy.io.admin_core_service.features.live_session.repository.LiveSessionNotificationConfigRepository;
 import vacademy.io.admin_core_service.features.workflow.enums.WorkflowTriggerEvent;
 import vacademy.io.admin_core_service.features.workflow.service.WorkflowTriggerService;
+
+import vacademy.io.admin_core_service.features.live_session.client.LiveSessionUserDirectoryClient;
+import vacademy.io.admin_core_service.features.live_session.service.LiveSessionInstructorService;
+import vacademy.io.admin_core_service.features.live_session.service.LiveSessionAttendanceOnlyModeService;
+import vacademy.io.admin_core_service.features.live_session.service.LiveClassGuestLinkBuilder;
+import vacademy.io.admin_core_service.features.live_session.service.LiveClassGuestRecipientService;
+import vacademy.io.admin_core_service.features.live_session.service.LiveClassGuestRecipientService.GuestRecipient;
+import vacademy.io.admin_core_service.features.live_session.service.LiveClassWhatsAppNotifier;
 
 import java.text.SimpleDateFormat;
 import java.time.LocalDateTime;
@@ -60,12 +69,20 @@ public class LiveSessionNotificationProcessor {
     private final InstituteDomainRoutingRepository domainRoutingRepository;
     private final TimezoneSettingService timezoneSettingService;
     private final GetSessionByIdService getSessionByIdService;
+    private final vacademy.io.admin_core_service.features.enrolment_break.service.EnrolmentBreakGuard enrolmentBreakGuard;
     private final InstituteStudentRepository studentRepository;
     private final LiveSessionNotificationConfigRepository notificationConfigRepository;
     private final LiveClassTemplateService liveClassTemplateService;
     private final WorkflowTriggerService workflowTriggerService;
+    private final LiveSessionInstructorService liveSessionInstructorService;
+    private final LiveSessionUserDirectoryClient userDirectoryClient;
+    private final LiveSessionAttendanceOnlyModeService attendanceOnlyModeService;
+    private final LiveClassGuestRecipientService guestRecipientService;
+    private final LiveClassGuestLinkBuilder guestLinkBuilder;
+    private final LiveClassWhatsAppNotifier whatsAppNotifier;
     @Autowired
     private SessionScheduleRepository scheduleRepository;
+
 
     /**
      * Look-back window for the LIVE_SESSION_END dispatch. MUST equal the
@@ -154,17 +171,26 @@ public class LiveSessionNotificationProcessor {
 
                 // Get all participants (both BATCH and USER types)
                 List<LiveSessionParticipants> participants = liveSessionParticipantRepository.findBySessionId(sn.getSessionId());
-                if (participants == null || participants.isEmpty()) {
-                    scheduleNotificationRepository.updateStatus(sn.getId(), NotificationStatusEnum.SENT.name());
-                    continue;
-                }
 
                 // Fetch schedule details for email template
                 Optional<SessionSchedule> scheduleOpt = sessionScheduleRepository.findById(sn.getScheduleId());
                 SessionSchedule schedule = scheduleOpt.orElse(null);
-                
+
                 // Fetch students from both batch and individual user participants
-                List<Object[]> rows = getStudentsForNotification(participants, session.getInstituteId());
+                List<Object[]> rows = (participants == null || participants.isEmpty())
+                        ? new ArrayList<>()
+                        : getStudentsForNotification(participants, session.getInstituteId(), session.getId());
+
+                // People who registered through the public form get the reminder and the
+                // "class started" message too, each with their personal join link.
+                List<GuestRecipient> guests = isGuestReminder(sn) && reachesGuests(sn.getChannel())
+                        ? getGuestRecipients(session, rows)
+                        : List.of();
+
+                if (rows.isEmpty() && guests.isEmpty()) {
+                    scheduleNotificationRepository.updateStatus(sn.getId(), NotificationStatusEnum.SENT.name());
+                    continue;
+                }
 
                 if (!rows.isEmpty()) {
                     Set<String> channels = parseChannels(sn.getChannel());
@@ -180,6 +206,15 @@ public class LiveSessionNotificationProcessor {
                             NotificationDTO notification = buildOnLiveEmailNotification(session, sn, schedule, rows);
                             notificationService.sendEmailViaUnified(notification, session.getInstituteId());
                         }
+                    }
+
+                    // WhatsApp (institute's template for this message, Settings → Live Sessions)
+                    if (channels.contains("WHATSAPP")) {
+                        whatsAppNotifier.send(session, schedule,
+                                sn.getType().equals(NotificationTypeEnum.ON_LIVE.name())
+                                        ? LiveClassWhatsAppNotifier.Message.ON_LIVE
+                                        : LiveClassWhatsAppNotifier.Message.BEFORE_LIVE,
+                                () -> learnerWhatsAppRecipients(session, rows));
                     }
 
                     // Push notifications
@@ -204,6 +239,12 @@ public class LiveSessionNotificationProcessor {
                         notificationService.sendSystemAlertViaUnified(
                                 session.getInstituteId(), userIds, alertTitle, alertBody);
                     }
+                }
+
+                // After the learners, and isolated: a registrant-side failure must not release
+                // the claim, or the next tick would message every learner a second time.
+                if (!guests.isEmpty()) {
+                    sendGuestReminder(session, sn, schedule, guests);
                 }
 
                 scheduleNotificationRepository.updateStatus(sn.getId(), NotificationStatusEnum.SENT.name());
@@ -232,6 +273,8 @@ public class LiveSessionNotificationProcessor {
                 Optional<LiveSession> sessionOpt = liveSessionRepository.findById(schedule.getSessionId());
                 if (sessionOpt.isEmpty()) continue;
                 LiveSession session = sessionOpt.get();
+                // Re-entry sessions (ReentryService.SESSION_SOURCE) send nothing for now.
+                if ("REENTRY".equals(session.getSource())) continue;
 
                 Map<String, Object> ctx = new HashMap<>();
                 ctx.put("liveSession", session);
@@ -281,6 +324,8 @@ public class LiveSessionNotificationProcessor {
                 Optional<LiveSession> sessionOpt = liveSessionRepository.findById(schedule.getSessionId());
                 if (sessionOpt.isEmpty()) continue;
                 LiveSession session = sessionOpt.get();
+                // Re-entry sessions (ReentryService.SESSION_SOURCE) send nothing for now.
+                if ("REENTRY".equals(session.getSource())) continue;
 
                 Map<String, Object> ctx = new HashMap<>();
                 ctx.put("liveSession", session);
@@ -321,8 +366,17 @@ public class LiveSessionNotificationProcessor {
         return new ArrayList<>(batchIds);
     }
 
-    private List<Object[]> getStudentsForNotification(List<LiveSessionParticipants> participants, String instituteId) {
+    private List<Object[]> getStudentsForNotification(List<LiveSessionParticipants> participants,
+                                                     String instituteId,
+                                                     String sessionId) {
         List<Object[]> allStudents = new ArrayList<>();
+
+        // Attendance-only institute: learners are never told about classes, so
+        // only the instructors' rows go out (on create, reminders, edit, cancel).
+        if (attendanceOnlyModeService.suppressesLearnerNotifications(instituteId, sessionId)) {
+            allStudents.addAll(getInstructorRecipients(sessionId));
+            return allStudents;
+        }
         
         // Separate batch and individual user participants
         List<String> batchIds = new ArrayList<>();
@@ -351,8 +405,66 @@ public class LiveSessionNotificationProcessor {
             List<Object[]> individualStudents = mappingRepository.findStudentContactsByUserIds(individualUserIds);
             allStudents.addAll(individualStudents);
         }
-        
+
+        // Learners on a break with class reminders stopped (docs/ENROLMENT_BREAKS.md) are left out.
+        // Instructors are added after this, so they are never filtered.
+        if (enrolmentBreakGuard.instituteHasActiveBreaks(instituteId)) {
+            allStudents.removeIf(r -> enrolmentBreakGuard.isHeld(instituteId,
+                    r.length >= 7 ? (String) r[1] : (String) r[0],
+                    vacademy.io.admin_core_service.features.enrolment_break.service.EnrolmentBreakGuard.Category.CLASS,
+                    r.length >= 8 ? (String) r[7] : null, null));
+        }
+
+        allStudents.addAll(getInstructorRecipients(sessionId));
+
         return allStudents;
+    }
+
+    /**
+     * The session's instructors, as notification rows (V524), so a teacher is
+     * told about their own class the same way the learners are.
+     *
+     * <p>Their contacts come from auth_service, not from the {@code student}
+     * table the learner rows come from: staff have no row there, so the
+     * existing contact query returns nothing for them.
+     *
+     * <p>Shaped as the 5-element "individual user" row
+     * {@code [user_id, full_name, mobile_number, email, region]} that every
+     * notification builder in this class already understands, which is what
+     * makes instructors work across all of them (on-create, before-live,
+     * on-live, delete, attendance) without touching each builder.
+     *
+     * <p>Never throws: a directory hiccup must not stop the learners' mail.
+     */
+    private List<Object[]> getInstructorRecipients(String sessionId) {
+        if (sessionId == null || sessionId.isBlank()) {
+            return Collections.emptyList();
+        }
+        try {
+            List<String> instructorIds = liveSessionInstructorService
+                    .getExplicitInstructorUserIds(sessionId);
+            if (instructorIds.isEmpty()) {
+                return Collections.emptyList();
+            }
+            Map<String, LiveSessionUserDirectoryClient.DirectoryUser> directory =
+                    userDirectoryClient.findUsersByIds(instructorIds);
+
+            List<Object[]> rows = new ArrayList<>();
+            for (String userId : instructorIds) {
+                LiveSessionUserDirectoryClient.DirectoryUser user = directory.get(userId);
+                // No resolvable email means nothing to send to; skip rather than
+                // emit a row the mailer would reject.
+                if (user == null || user.email() == null || user.email().isBlank()) {
+                    continue;
+                }
+                rows.add(new Object[]{userId, user.fullName(), user.mobileNumber(), user.email(), null});
+            }
+            return rows;
+        } catch (Exception e) {
+            System.out.println("Instructor notification recipients skipped for session "
+                    + sessionId + ": " + e.getMessage());
+            return Collections.emptyList();
+        }
     }
 
     private NotificationDTO buildOnLiveEmailNotification(LiveSession session, ScheduleNotification sn, SessionSchedule schedule, List<Object[]> rows) {
@@ -518,7 +630,7 @@ public class LiveSessionNotificationProcessor {
             SessionSchedule schedule = schedules.isEmpty() ? null : schedules.get(0);
 
             // Fetch students from both batch and individual user participants
-            List<Object[]> rows = getStudentsForNotification(participants, instituteId);
+            List<Object[]> rows = getStudentsForNotification(participants, instituteId, sessionId);
 
             if (!rows.isEmpty()) {
                 NotificationDTO notification = buildDeleteEmailNotification(session, schedule, rows);
@@ -563,7 +675,7 @@ public class LiveSessionNotificationProcessor {
                 scheduleRepository.softDeleteScheduleByIdIn(List.of(scheduleId));
 
                 // Fetch students
-                List<Object[]> rows = getStudentsForNotification(participants, instituteId);
+                List<Object[]> rows = getStudentsForNotification(participants, instituteId, sessionId);
 
                 if (!rows.isEmpty()) {
                     NotificationDTO notification = buildDeleteEmailNotification(session, schedule, rows);
@@ -655,7 +767,7 @@ public class LiveSessionNotificationProcessor {
                 return;
             }
 
-            List<Object[]> rows = getStudentsForNotification(participants, session.getInstituteId());
+            List<Object[]> rows = getStudentsForNotification(participants, session.getInstituteId(), session.getId());
             if (rows.isEmpty()) {
                 System.out.println("No students found for notification for session: " + sessionId);
                 return;
@@ -730,6 +842,14 @@ public class LiveSessionNotificationProcessor {
     }
 
     public void sendOnCreateNotification(String sessionId, List<SessionSchedule> schedules) {
+        sendOnCreateNotification(sessionId, schedules, Set.of("EMAIL"));
+    }
+
+    /**
+     * "Class created" to the class's learners. The email goes out as before; WhatsApp goes out
+     * too when the class has that channel ticked.
+     */
+    public void sendOnCreateNotification(String sessionId, List<SessionSchedule> schedules, Set<String> channels) {
         try {
             // Get session details
             LiveSession session = liveSessionRepository.findById(sessionId)
@@ -750,7 +870,7 @@ public class LiveSessionNotificationProcessor {
             }
 
             // Fetch students from both batch and individual user participants
-            List<Object[]> rows = getStudentsForNotification(participants, session.getInstituteId());
+            List<Object[]> rows = getStudentsForNotification(participants, session.getInstituteId(), session.getId());
             if (rows.isEmpty()) {
                 System.out.println("No students found for notification for session: " + sessionId);
                 return;
@@ -759,6 +879,11 @@ public class LiveSessionNotificationProcessor {
             // Build and send notification
             NotificationDTO notification = buildOnCreateEmailNotification(session, selectedSchedule, rows);
             notificationService.sendEmailViaUnified(notification, session.getInstituteId());
+
+            if (channels != null && channels.contains("WHATSAPP")) {
+                whatsAppNotifier.send(session, selectedSchedule, LiveClassWhatsAppNotifier.Message.ON_CREATE,
+                        () -> learnerWhatsAppRecipients(session, rows));
+            }
 
             System.out.println("ON_CREATE notification sent for session: " + sessionId + " to " + rows.size() + " participants");
 
@@ -984,6 +1109,16 @@ public class LiveSessionNotificationProcessor {
      * Checks LiveSessionNotificationConfig for ATTENDANCE type.
      */
     public void sendAttendanceNotification(String sessionId, String userId, String status) {
+        sendAttendanceNotification(sessionId, userId, status, null);
+    }
+
+    /**
+     * @param reasonDetail plain-language explanation appended to the message, e.g.
+     *                     why a learner fell short of the minimum-attendance rule.
+     *                     Null/blank keeps the original wording.
+     */
+    public void sendAttendanceNotification(String sessionId, String userId, String status,
+                                           String reasonDetail) {
         try {
             Optional<LiveSessionNotificationConfig> configOpt = notificationConfigRepository
                     .findBySessionIdAndNotificationType(sessionId, NotificationTypeEnum.ATTENDANCE.name());
@@ -997,10 +1132,25 @@ public class LiveSessionNotificationProcessor {
             Optional<LiveSession> sessionOpt = liveSessionRepository.findById(sessionId);
             if (sessionOpt.isEmpty()) return;
             LiveSession session = sessionOpt.get();
+            // Attendance-only institute: no learner notifications at all, this one included.
+            if (attendanceOnlyModeService.suppressesLearnerNotifications(session)) {
+                return;
+            }
+            // A learner on a break with class reminders stopped gets no attendance message either.
+            if (enrolmentBreakGuard.isHeld(session.getInstituteId(), userId,
+                    vacademy.io.admin_core_service.features.enrolment_break.service.EnrolmentBreakGuard.Category.CLASS,
+                    null, null)) {
+                return;
+            }
 
             String sessionTitle = session.getTitle() != null ? session.getTitle() : "Live Class";
             String title = "Attendance Marked: " + status;
             String body = "You have been marked as " + status + " for " + sessionTitle;
+            if (reasonDetail != null && !reasonDetail.isBlank()) {
+                // A learner told they are absent for a class they attended part of
+                // deserves the arithmetic, not just the verdict.
+                body = body + ". " + reasonDetail;
+            }
 
             if (channels.contains("PUSH_NOTIFICATION")) {
                 notificationService.sendPushViaUnified(
@@ -1015,8 +1165,15 @@ public class LiveSessionNotificationProcessor {
                 // Build a simple email notification for the student
                 Student student = studentRepository.findTopByUserId(userId).orElse(null);
                 if (student != null && student.getEmail() != null) {
+                    // An attendance record is not an invitation. LiveClassEmailBody is
+                    // the invitation body — it opens "We're excited to invite you to our
+                    // upcoming ...", renders a "Join the Live Class" button and closes
+                    // "We look forward to seeing you there!". Sent for attendance it
+                    // invited a learner to a class that had already finished, pointed the
+                    // button at "#", and left an empty orange card where
+                    // {{ALL_TIMEZONE_TIMES}} would have been.
                     NotificationDTO dto = new NotificationDTO();
-                    dto.setBody(LiveClassEmailBody.Live_Class_Email_Body);
+                    dto.setBody(AttendanceEmailBody.Attendance_Email_Body);
                     dto.setSubject(title + " - " + sessionTitle);
                     dto.setNotificationType("EMAIL");
                     dto.setSource("ADMIN_CORE");
@@ -1026,14 +1183,16 @@ public class LiveSessionNotificationProcessor {
                     Map<String, String> placeholders = new HashMap<>();
                     placeholders.put("NAME", student.getFullName() != null ? student.getFullName() : "Student");
                     placeholders.put("SESSION_TITLE", sessionTitle);
-                    placeholders.put("ACTION", "Attendance: " + status);
+                    placeholders.put("STATUS", status);
+                    placeholders.put("STATUS_COLOR",
+                            "ABSENT".equalsIgnoreCase(status) ? "#dc2626" : "#16a34a");
+                    // A whole sentence belongs in the body, not interpolated into the
+                    // header. Empty note renders nothing at all.
+                    placeholders.put("STATUS_NOTE", AttendanceEmailBody.noteBlock(reasonDetail));
+                    placeholders.put("SESSION_DATE", sessionDateLabel(session));
                     placeholders.put("THEME_COLOR", getThemeColor(session.getInstituteId()));
                     placeholders.put("INSTITUTE_NAME", getInstituteName(session.getInstituteId()));
                     placeholders.put("YEAR", getCurrentYear());
-                    placeholders.put("LINK", "#");
-                    placeholders.put("ALL_TIMEZONE_TIMES", "");
-                    placeholders.put("DATE", "");
-                    placeholders.put("TIME", "");
                     u.setPlaceholders(placeholders);
                     u.setUserId(userId);
                     u.setChannelId(student.getEmail());
@@ -1045,6 +1204,256 @@ public class LiveSessionNotificationProcessor {
         } catch (Exception e) {
             System.out.println("Error sending attendance notification for session " + sessionId + ", user " + userId + ": " + e.getMessage());
         }
+    }
+
+
+    /** "26 August 2026" for the attendance mail, or an empty label if unknown. */
+    private String sessionDateLabel(LiveSession session) {
+        try {
+            var schedules = scheduleRepository.findBySessionId(session.getId());
+            if (schedules != null && !schedules.isEmpty()) {
+                var d = schedules.get(0).getMeetingDate();
+                if (d != null) {
+                    return new SimpleDateFormat("d MMMM yyyy").format(d);
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return "";
+    }
+
+    /**
+     * The registration confirmation for one public-form registrant, with their personal join link,
+     * on the channels the class chose — sent only when the class has it switched on (wizard,
+     * "When someone registers"). On a paid class it is sent once the registration is paid.
+     * Times are those of the class's next upcoming schedule; a class with nothing upcoming
+     * sends nothing. Never throws.
+     */
+    public void sendRegistrationConfirmation(String registrationId) {
+        try {
+            Optional<String> sessionIdOpt = guestRecipientService.findSessionId(registrationId);
+            if (sessionIdOpt.isEmpty()) {
+                return;
+            }
+            String sessionId = sessionIdOpt.get();
+            Optional<LiveSessionNotificationConfig> config = notificationConfigRepository
+                    .findBySessionIdAndNotificationType(sessionId, NotificationTypeEnum.ON_REGISTRATION.name());
+            if (config.isEmpty() || !Boolean.TRUE.equals(config.get().getEnabled())) {
+                return;
+            }
+            Optional<GuestRecipient> guest = guestRecipientService.findRecipient(registrationId);
+            Optional<LiveSession> sessionOpt = liveSessionRepository.findById(sessionId);
+            if (guest.isEmpty() || sessionOpt.isEmpty()) {
+                return;
+            }
+            LiveSession session = sessionOpt.get();
+            if (!isPublic(session)
+                    || attendanceOnlyModeService.suppressesLearnerNotifications(session.getInstituteId(), sessionId)) {
+                return;
+            }
+            SessionSchedule schedule = findEarliestUpcomingSchedule(sessionScheduleRepository.findBySessionId(sessionId));
+            if (schedule == null) {
+                System.out.println("Registration confirmation skipped: no upcoming schedule for session " + sessionId);
+                return;
+            }
+
+            Set<String> channels = parseChannels(config.get().getChannels());
+            if (channels.contains("EMAIL")) {
+                NotificationDTO notification = buildGuestEmailNotification(session, schedule,
+                        NotificationEventType.LIVE_CLASS_ON_REGISTRATION, LiveClassAction.REGISTERED,
+                        List.of(guest.get()));
+                if (!notification.getUsers().isEmpty()) {
+                    notificationService.sendEmailViaUnified(notification, session.getInstituteId());
+                }
+            }
+            if (channels.contains("WHATSAPP")) {
+                whatsAppNotifier.send(session, schedule, LiveClassWhatsAppNotifier.Message.ON_REGISTRATION,
+                        () -> guestWhatsAppRecipients(session, List.of(guest.get())));
+            }
+        } catch (Exception e) {
+            System.out.println("Registration confirmation failed for registration " + registrationId
+                    + ": " + e.getMessage());
+        }
+    }
+
+    /** Learner / instructor rows as WhatsApp recipients, each with their own way into the class. */
+    private List<LiveClassWhatsAppNotifier.Recipient> learnerWhatsAppRecipients(LiveSession session, List<Object[]> rows) {
+        List<LiveClassWhatsAppNotifier.Recipient> recipients = new ArrayList<>();
+        for (Object[] r : rows) {
+            // Batch rows: [mapping_id, user_id, expiry_date, full_name, mobile_number, email, region, package_session_id]
+            // Individual rows: [user_id, full_name, mobile_number, email, region]
+            boolean batchRow = r.length >= 7;
+            String userId = (String) (batchRow ? r[1] : r[0]);
+            String fullName = (String) (batchRow ? r[3] : r[1]);
+            Object phone = batchRow ? r[4] : r[2];
+            if (phone == null || phone.toString().isBlank()) {
+                continue;
+            }
+            recipients.add(new LiveClassWhatsAppNotifier.Recipient(userId, phone.toString(), fullName,
+                    buildLiveClassUrl(session, session.getId(), userId)));
+        }
+        return recipients;
+    }
+
+    /** Public-form registrants as WhatsApp recipients, each with their personal join link. */
+    private List<LiveClassWhatsAppNotifier.Recipient> guestWhatsAppRecipients(LiveSession session,
+                                                                            List<GuestRecipient> guests) {
+        List<LiveClassWhatsAppNotifier.Recipient> recipients = new ArrayList<>();
+        for (GuestRecipient guest : guests) {
+            if (guest.mobileNumber() == null || guest.mobileNumber().isBlank()) {
+                continue;
+            }
+            recipients.add(new LiveClassWhatsAppNotifier.Recipient(null, guest.mobileNumber(), guest.fullName(),
+                    guestLinkBuilder.guestJoinLink(session.getInstituteId(), session.getId(), guest.registrationId())
+                            .orElse(null)));
+        }
+        return recipients;
+    }
+
+    /**
+     * Registrant messages are for public classes only. A private class's registration rows come
+     * from logged-in learners paying in the app, who already get the learner messages.
+     */
+    private static boolean isPublic(LiveSession session) {
+        return "public".equalsIgnoreCase(session.getAccessLevel());
+    }
+
+    /** Registrants have no app account, so only email and WhatsApp can reach them. */
+    private boolean reachesGuests(String channel) {
+        Set<String> channels = parseChannels(channel);
+        return channels.contains("EMAIL") || channels.contains("WHATSAPP");
+    }
+
+    /** Reminders and "class started" are the scheduled messages registrants receive. */
+    private boolean isGuestReminder(ScheduleNotification sn) {
+        return NotificationTypeEnum.BEFORE_LIVE.name().equals(sn.getType())
+                || NotificationTypeEnum.ON_LIVE.name().equals(sn.getType());
+    }
+
+    /**
+     * Public-form registrants to message for this session, minus anyone already messaged as a
+     * learner (same email). Attendance-only institutes never tell learners about classes, so
+     * registrants are left out there too. Never throws.
+     */
+    private List<GuestRecipient> getGuestRecipients(LiveSession session, List<Object[]> learnerRows) {
+        try {
+            if (!isPublic(session)) {
+                return List.of();
+            }
+            if (attendanceOnlyModeService.suppressesLearnerNotifications(session.getInstituteId(), session.getId())) {
+                return List.of();
+            }
+            List<GuestRecipient> guests = guestRecipientService.findRecipients(session.getId());
+            if (guests.isEmpty() || learnerRows.isEmpty()) {
+                return guests;
+            }
+            Set<String> learnerEmails = new HashSet<>();
+            for (Object[] r : learnerRows) {
+                Object email = r.length >= 7 ? r[5] : r[3];
+                if (email != null) {
+                    learnerEmails.add(email.toString().trim().toLowerCase());
+                }
+            }
+            return guests.stream()
+                    .filter(g -> g.email() == null || !learnerEmails.contains(g.email().toLowerCase()))
+                    .collect(Collectors.toList());
+        } catch (Exception e) {
+            System.out.println("Registrant recipients skipped for session " + session.getId() + ": " + e.getMessage());
+            return List.of();
+        }
+    }
+
+    /** Reminder / "class started" to registrants on the channels of this notification. Never throws. */
+    private void sendGuestReminder(LiveSession session, ScheduleNotification sn, SessionSchedule schedule,
+                                   List<GuestRecipient> guests) {
+        try {
+            boolean onLive = NotificationTypeEnum.ON_LIVE.name().equals(sn.getType());
+            Set<String> channels = parseChannels(sn.getChannel());
+            if (channels.contains("EMAIL")) {
+                NotificationDTO notification = buildGuestEmailNotification(session, schedule,
+                        onLive ? NotificationEventType.LIVE_CLASS_ON_LIVE : NotificationEventType.LIVE_CLASS_BEFORE_LIVE,
+                        onLive ? LiveClassAction.STARTED : LiveClassAction.STARTING,
+                        guests);
+                if (!notification.getUsers().isEmpty()) {
+                    notificationService.sendEmailViaUnified(notification, session.getInstituteId());
+                }
+            }
+            if (channels.contains("WHATSAPP")) {
+                whatsAppNotifier.send(session, schedule,
+                        onLive ? LiveClassWhatsAppNotifier.Message.ON_LIVE : LiveClassWhatsAppNotifier.Message.BEFORE_LIVE,
+                        () -> guestWhatsAppRecipients(session, guests));
+            }
+        } catch (Exception e) {
+            System.out.println("Registrant " + sn.getType() + " message failed for session "
+                    + session.getId() + ": " + e.getMessage());
+        }
+    }
+
+    /**
+     * The live-class email for public-form registrants: the same template and placeholders the
+     * learners get, but {{LINK}} is each registrant's personal join link (they have no learner
+     * account to open the class from). Registrants without an email are skipped.
+     */
+    private NotificationDTO buildGuestEmailNotification(LiveSession session, SessionSchedule schedule,
+                                                NotificationEventType eventType, LiveClassAction action,
+                                                List<GuestRecipient> guests) {
+        ResolvedTemplate template = liveClassTemplateService.resolveTemplate(session.getInstituteId(), eventType);
+        NotificationDTO dto = new NotificationDTO();
+        dto.setBody(template.body());
+        dto.setSubject(template.subject());
+        dto.setNotificationType("EMAIL");
+        dto.setSource("ADMIN_CORE");
+        dto.setSourceId(session.getId());
+
+        String themeColor = getThemeColor(session.getInstituteId());
+        String instituteName = getInstituteName(session.getInstituteId());
+        String year = getCurrentYear();
+        Map<String, String> scheduleValues = scheduleTimeValues(session, schedule);
+
+        List<NotificationToUserDTO> users = new ArrayList<>();
+        for (GuestRecipient guest : guests) {
+            if (guest.email() == null || guest.email().isBlank()) {
+                continue;
+            }
+            Map<String, String> placeholders = new HashMap<>(scheduleValues);
+            placeholders.put("NAME", guestDisplayName(guest));
+            placeholders.put("SESSION_TITLE", session.getTitle() != null ? session.getTitle() : "Live Class");
+            placeholders.put("ACTION", action.getDisplayName());
+            placeholders.put("THEME_COLOR", themeColor);
+            placeholders.put("INSTITUTE_NAME", instituteName);
+            placeholders.put("YEAR", year);
+            placeholders.put("LINK", guestLinkBuilder
+                    .guestJoinLink(session.getInstituteId(), session.getId(), guest.registrationId())
+                    .orElse("#"));
+
+            NotificationToUserDTO u = new NotificationToUserDTO();
+            u.setPlaceholders(placeholders);
+            u.setChannelId(guest.email());
+            users.add(u);
+        }
+        dto.setUsers(users);
+        return dto;
+    }
+
+    /** {{ALL_TIMEZONE_TIMES}}, {{DATE}} and {{TIME}} for a schedule, formatted like the learner mails. */
+    private Map<String, String> scheduleTimeValues(LiveSession session, SessionSchedule schedule) {
+        Map<String, String> values = new HashMap<>();
+        if (schedule != null && schedule.getMeetingDate() != null && schedule.getStartTime() != null) {
+            values.put("ALL_TIMEZONE_TIMES", timezoneSettingService.createTimezoneDisplayString(
+                    schedule.getMeetingDate(), schedule.getStartTime(), session.getInstituteId(), session.getTimezone()));
+            values.put("DATE", new SimpleDateFormat("EEEE, MMMM d, yyyy").format(schedule.getMeetingDate()));
+            values.put("TIME", new SimpleDateFormat("h:mm a").format(schedule.getStartTime()));
+        } else {
+            values.put("ALL_TIMEZONE_TIMES", "TBD");
+            values.put("DATE", "TBD");
+            values.put("TIME", "TBD");
+        }
+        return values;
+    }
+
+    /** The name the registrant typed, or a neutral greeting word when the form had no name field. */
+    private static String guestDisplayName(GuestRecipient guest) {
+        return guest.fullName() != null && !guest.fullName().isBlank() ? guest.fullName().trim() : "there";
     }
 
     private String getThemeColor(String instituteId) {

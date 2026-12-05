@@ -1,0 +1,34 @@
+{
+    "title": "Análisis de deserción y abandono",
+    "noData": "No hay datos disponibles para el análisis de abandono",
+    "subtitle": "Identifique los puntos de abandono y optimice la participación",
+    "churnRate": "Tasa de abandono",
+    "retention": "Retención",
+    "funnelHeading": "Embudo de abandono de usuarios",
+    "funnelInsufficientData": "Datos insuficientes para la visualización del embudo",
+    "usersTooltip_one": "{{count}} usuario",
+    "usersTooltip_many": "{{count}} usuarios",
+    "usersTooltip_other": "{{count}} usuarios",
+    "critical": "Crítico",
+    "urgent": "Urgente",
+    "warning": "Advertencia",
+    "noCriticalIssues": "¡No se detectaron problemas críticos! La participación es saludable.",
+    "recommendationsHeading": "Recomendaciones",
+    "alerts": {
+        "noOutgoingMessages": "El día {{dayNumber}} no tiene mensajes salientes",
+        "lowResponseRate": "El día {{dayNumber}} tiene una tasa de respuesta de {{rate}}%",
+        "suddenDrop": "Caída de {{dropPercentage}}% del día {{previousDay}} al día {{dayNumber}}"
+    },
+    "actions": {
+        "scheduleContentImmediately": "Programar contenido de inmediato",
+        "reviewAndOptimizeContent": "Revisar y optimizar el contenido",
+        "investigateContentChange": "Investigar el cambio de contenido"
+    },
+    "recommendations": {
+        "scheduleAutomatedMessages": "Programe mensajes automáticos para los días sin contenido",
+        "reviewContentStrategy": "Revise la estrategia de contenido: se detectaron caídas significativas de participación",
+        "addIncentives": "Considere agregar incentivos o elementos de participación a mitad del desafío",
+        "abTestFormats": "Pruebe A/B distintos formatos de mensaje para mejorar las tasas de respuesta",
+        "healthyEngagement": "¡Buen trabajo! Los niveles de participación son saludables. Considere dirigirse a los usuarios más activos para obtener referidos."
+    }
+}

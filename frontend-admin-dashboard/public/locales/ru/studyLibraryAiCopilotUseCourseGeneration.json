@@ -1,0 +1,6 @@
+{
+    "initializing": "Инициализация...",
+    "complete": "Готово!",
+    "instituteIdNotFound": "ID института не найден",
+    "unknownError": "Неизвестная ошибка"
+}

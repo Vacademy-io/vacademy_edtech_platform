@@ -1,0 +1,15 @@
+{
+    "tag": {
+        "shared": "साझा",
+        "onlyThisBatch": "सिर्फ़ यह बैच",
+        "onlyBatches_one": "सिर्फ़ {{count}} बैच",
+        "onlyBatches_other": "सिर्फ़ {{count}} बैच"
+    },
+    "sharedHint": "यह {{term}} साझा है। अपनी सामग्री जोड़ने के लिए अपना {{term}} बनाएँ।",
+    "addTo": {
+        "label": "यह {{term}} किसे दिखेगा",
+        "thisBatch": "यह बैच",
+        "allMyBatches": "मेरे सभी बैच ({{count}})",
+        "notYourBatch": "आप सिर्फ़ अपने बैच में {{term}} जोड़ सकते हैं। अपना कोई बैच खोलकर फिर कोशिश करें।"
+    }
+}

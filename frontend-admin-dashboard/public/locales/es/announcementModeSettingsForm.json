@@ -1,0 +1,79 @@
+{
+    "field": {
+        "priority": "Prioridad",
+        "expiresAt": "Caduca el",
+        "position": "Posición",
+        "pinStartTime": "Fijado desde",
+        "pinEndTime": "Fijado hasta",
+        "showUntil": "Mostrar hasta",
+        "isDismissible": "Permitir que las personas lo descarten",
+        "messagePriority": "Prioridad del mensaje",
+        "allowReplies": "Permitir respuestas",
+        "packageSessionId": "ID de sesión de paquete",
+        "streamType": "Tipo de flujo",
+        "folderName": "Nombre de la carpeta",
+        "category": "Categoría",
+        "accessLevel": "Nivel de acceso",
+        "communityType": "Tipo de comunidad",
+        "tags": "Etiquetas",
+        "taskTitle": "Título de la tarea",
+        "estimatedMinutes": "Minutos estimados",
+        "taskDescription": "Descripción de la tarea",
+        "slideIds": "ID de diapositivas",
+        "goLive": "Publicación",
+        "deadline": "Fecha límite",
+        "status": "Estado",
+        "reminderBeforeMinutes": "Recordatorio antes (minutos)",
+        "isMandatory": "Obligatorio",
+        "autoStatusUpdate": "Actualizar el estado automáticamente"
+    },
+    "hint": {
+        "expiresAt": "Deje vacío para una alerta que nunca caduca.",
+        "pinPriority": "Los números más altos se fijan por encima de los más bajos.",
+        "showUntil": "La superposición deja de aparecer después de esta hora aunque nunca se haya descartado. Deje vacío para que no caduque.",
+        "overlayPriority": "Entre 1 y 10.",
+        "commaSeparated": "Separados por comas."
+    },
+    "placeholder": {
+        "folderName": "p. ej., Circulares",
+        "optional": "Opcional",
+        "tags": "anuncios, exámenes",
+        "taskDescription": "¿Qué debe hacer el estudiante?",
+        "slideIds": "slide-id-1, slide-id-2"
+    },
+    "option": {
+        "priority": {
+            "high": "Alta",
+            "medium": "Media",
+            "low": "Baja"
+        },
+        "position": {
+            "top": "Arriba",
+            "middle": "Centro",
+            "bottom": "Abajo"
+        },
+        "streamType": {
+            "live": "En vivo",
+            "recorded": "Grabado",
+            "upcoming": "Próximo"
+        },
+        "accessLevel": {
+            "students": "Estudiantes",
+            "teachers": "Docentes",
+            "everyone": "Todos"
+        },
+        "communityType": {
+            "school": "Escuela",
+            "class": "Clase",
+            "club": "Club"
+        },
+        "status": {
+            "draft": "Borrador",
+            "scheduled": "Programada",
+            "live": "En vivo",
+            "completed": "Completada",
+            "overdue": "Vencida",
+            "cancelled": "Cancelada"
+        }
+    }
+}

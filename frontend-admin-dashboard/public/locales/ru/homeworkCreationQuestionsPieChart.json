@@ -1,0 +1,26 @@
+{
+    "labels": {
+        "createdOn": "Создано:",
+        "startDateAndTime": "Дата и время начала:",
+        "endDateAndTime": "Дата и время окончания:",
+        "duration": "Длительность:",
+        "totalParticipants": "Всего участников:"
+    },
+    "stats": {
+        "avgDuration": "Средняя длительность",
+        "avgMarks": "Средний балл",
+        "minutesValue": "{{value}} мин"
+    },
+    "legend": {
+        "ongoing": "В процессе",
+        "ongoingWithCount": "В процессе ({{value}})",
+        "pending": "Ожидают",
+        "pendingWithCount": "Ожидают ({{value}})",
+        "attempted": "Выполнили",
+        "attemptedWithCount": "Выполнили ({{value}})"
+    },
+    "unavailable": {
+        "title": "Обзор недоступен для выбранного учебного заведения",
+        "body": "Это домашнее задание не связано с выбранным сейчас учебным заведением. Переключитесь на то, к которому оно относится, и перезагрузите страницу."
+    }
+}

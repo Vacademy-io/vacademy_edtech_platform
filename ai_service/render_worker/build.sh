@@ -38,6 +38,7 @@ cp "$SCRIPT_DIR/audio_ops.py" "$BUILD_DIR/"
 cp "$SCRIPT_DIR/pptx_anim.py" "$BUILD_DIR/"
 cp "$SCRIPT_DIR/requirements.txt" "$BUILD_DIR/"
 cp "$SCRIPT_DIR/Dockerfile" "$BUILD_DIR/"
+cp "$SCRIPT_DIR/fonts-local.conf" "$BUILD_DIR/"
 
 # Copy the video generation pipeline (generate_video.py + config + assets).
 # render_harness.py is shared between the renderer and the screenshot endpoint

@@ -1,0 +1,27 @@
+{
+    "header": {
+        "title": "\"{{name}}\" теңшеу",
+        "subtitle": "Үлгідегі түстер мен мәтінді өңдеңіз. Кенеп бірден жаңарады.",
+        "resetTooltip": "Бұл үлгінің әдепкі түстері мен мәтінін қалпына келтіру",
+        "resetButton": "Қалпына келтіру"
+    },
+    "groups": {
+        "colors": "Түстер",
+        "text": "Мәтін",
+        "layout": "Орналасу"
+    },
+    "fields": {
+        "primaryColor": "Негізгі түс",
+        "secondaryColor": "Қосымша түс",
+        "backgroundColor": "Фон",
+        "titleText": "Басты тақырып",
+        "subtitleText": "Ішкі тақырып",
+        "presentedText": "Кімге берілгені туралы жол",
+        "forCompletionText": "Аяқтау туралы жол",
+        "borderWidth": {
+            "label": "Жиек / акцент ені",
+            "hint": "Жиек қалыңдығы (немесе Modern Minimal үшін акцент жолағының ені)."
+        },
+        "hexPlaceholder": "#000000"
+    }
+}

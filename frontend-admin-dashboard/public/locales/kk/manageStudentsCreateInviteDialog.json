@@ -1,0 +1,38 @@
+{
+    "dialog": {
+        "heading": "Оқушыны шақыру"
+    },
+    "inviteLink": {
+        "label": "Шақыру сілтемесінің атауы",
+        "placeholder": "Шақыру сілтемесінің атауын енгізіңіз"
+    },
+    "activeStatus": {
+        "label": "Белсенділік күйі"
+    },
+    "batchSelection": {
+        "label": "Топ таңдау",
+        "createBatch": "Топ жасау",
+        "assignBatches": "Топтарды өзім тағайындағым келеді",
+        "learnersChooseBatches": "{{term}} топтарды өзі таңдағанын қалаймын",
+        "maxBatchesLabel": "Оқушы таңдай алатын топтардың ең көп санын енгізіңіз"
+    },
+    "linkExpiration": {
+        "label": "Сілтеменің жарамдылық күндері",
+        "days": "күн"
+    },
+    "inviteeEmail": {
+        "label": "Шақырылушының эл. поштасын енгізіңіз",
+        "placeholder": "you@email.com",
+        "addButton": "Қосу"
+    },
+    "validation": {
+        "invalidEmail": "Жарамды эл. пошта мекенжайын енгізіңіз",
+        "duplicateEmail": "Бұл эл. пошта қосылып қойған"
+    },
+    "toast": {
+        "batchCreateSuccess": "Топ сәтті жасалды",
+        "batchCreateError": "Топ жасау мүмкін болмады",
+        "inviteError": "Шақыруды жаңарту/жасау қатесі",
+        "formErrors": "Жібермес бұрын пішіндегі қателерді түзетіңіз"
+    }
+}

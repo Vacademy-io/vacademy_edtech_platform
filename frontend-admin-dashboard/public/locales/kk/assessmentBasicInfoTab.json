@@ -1,0 +1,28 @@
+{
+    "basicInfo": {
+        "assessmentName": "Бағалау атауы",
+        "untitled": "Атаусыз",
+        "notAvailable": "Жоқ"
+    },
+    "instructions": {
+        "title": "Бағалау нұсқаулары",
+        "description": "Қатысушыларға бағалауды бастамас бұрын көрсетіледі",
+        "empty": "Нұсқаулар берілмеген."
+    },
+    "liveDateRange": {
+        "title": "Тікелей эфир күндерінің аралығы",
+        "startDateTime": "Басталу күні мен уақыты",
+        "endDateTime": "Аяқталу күні мен уақыты"
+    },
+    "attemptSettings": {
+        "title": "Талпыныс параметрлері",
+        "description": "Қатысушылардың бағалауды қалай тапсыра алатынын басқарады",
+        "reattemptCount": "Қайта талпыныс саны",
+        "totalDuration": "Жалпы ұзақтығы",
+        "durationNotSet": "—",
+        "durationMinutes_one": "{{count}} мин",
+        "durationMinutes_other": "{{count}} мин",
+        "assessmentPreview": "Бағалауды алдын ала көру",
+        "allowSwitchingSections": "Бөлімдер арасында ауысуға рұқсат ету"
+    }
+}

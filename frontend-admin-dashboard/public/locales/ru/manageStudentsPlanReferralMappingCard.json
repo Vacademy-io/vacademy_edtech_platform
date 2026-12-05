@@ -1,0 +1,22 @@
+{
+    "header": {
+        "title": "Настройки рефералов",
+        "description": "Настройте реферальные программы для каждого тарифного плана в ссылке-приглашении"
+    },
+    "card": {
+        "title": "Настройка рефералов по планам",
+        "configuredBadge": "Настроено {{configured}}/{{total}}",
+        "applyToAll": "Применить ко всем",
+        "configureReferrals": "Настроить рефералы"
+    },
+    "emptyStates": {
+        "noPlanSelected": "Сначала выберите тарифный план",
+        "noPaymentOptions": "Нет вариантов оплаты для настройки"
+    },
+    "planList": {
+        "heading": "Тарифные планы:",
+        "referralLabel": "Реферальная программа: {{name}}",
+        "noReferralConfigured": "Реферальная программа не настроена",
+        "unknownReferral": "Неизвестная реферальная программа"
+    }
+}

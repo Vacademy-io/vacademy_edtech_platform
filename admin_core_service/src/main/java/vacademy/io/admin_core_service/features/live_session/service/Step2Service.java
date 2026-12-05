@@ -11,6 +11,7 @@ import org.springframework.util.StringUtils;
 import vacademy.io.admin_core_service.features.common.entity.CustomFields;
 import vacademy.io.admin_core_service.features.common.entity.InstituteCustomField;
 import vacademy.io.admin_core_service.features.common.enums.CustomFieldTypeEnum;
+import vacademy.io.admin_core_service.features.common.enums.StatusEnum;
 import vacademy.io.admin_core_service.features.common.repository.InstituteCustomFieldRepository;
 import vacademy.io.admin_core_service.features.common.repository.CustomFieldRepository;
 import vacademy.io.admin_core_service.features.common.service.InstituteCustomFiledService;
@@ -21,6 +22,7 @@ import vacademy.io.admin_core_service.features.live_session.enums.*;
 import vacademy.io.admin_core_service.features.live_session.repository.*;
 import vacademy.io.admin_core_service.features.live_session.constants.LiveClassEmailBody;
 import vacademy.io.admin_core_service.features.institute_learner.repository.StudentSessionInstituteGroupMappingRepository;
+import vacademy.io.admin_core_service.features.live_session.provider.service.google.GoogleMeetCohostSyncService;
 import vacademy.io.admin_core_service.features.live_session.scheduler.LiveSessionNotificationProcessor;
 import vacademy.io.admin_core_service.features.notification.dto.NotificationDTO;
 import vacademy.io.admin_core_service.features.notification.dto.NotificationToUserDTO;
@@ -30,8 +32,10 @@ import vacademy.io.common.exceptions.VacademyException;
 
 import java.util.ArrayList;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 @lombok.extern.slf4j.Slf4j
@@ -82,6 +86,12 @@ public class Step2Service {
     @Autowired
     private LiveSessionPaymentService liveSessionPaymentService;
 
+    @Autowired
+    private LiveSessionInstructorService instructorService;
+
+    @Autowired
+    private GoogleMeetCohostSyncService googleMeetCohostSyncService;
+
     public Boolean step2AddService(LiveSessionStep2RequestDTO request, CustomUserDetails user) {
         LiveSession session = getSessionOrThrow(request.getSessionId());
 
@@ -91,6 +101,16 @@ public class Step2Service {
 
         updateSessionAccessLevel(session, request);
         linkParticipants(request);
+        // Null means "client didn't send instructors" and is a no-op inside the
+        // service, so pre-V524 clients keep the creator seeded at step 1.
+        List<String> instructorUserIds = resolveInstructorUserIds(request, session);
+        instructorService.syncInstructors(session.getId(), instructorUserIds);
+        if (instructorUserIds != null) {
+            // Editing a class whose Meet spaces already exist: make newly assigned teachers co-hosts
+            // now, so their first "Start as host" doesn't join them as a participant. No-op on
+            // create, where the spaces are made after this call and get their co-hosts then.
+            googleMeetCohostSyncService.addCohostsToUpcomingSpaces(session.getId());
+        }
         processNotificationActions(request, session.getId(), isEdit);
         processCustomFields(request, session);
         liveSessionPaymentService.upsertPaymentConfig(session, request.getPaymentConfig());
@@ -102,6 +122,39 @@ public class Step2Service {
         sessionRepository.save(session);
 
         return true;
+    }
+
+    /**
+     * The instructor id list to reconcile to: explicit ids, plus any
+     * human-typed identifiers (email / username) resolved against the institute
+     * directory.
+     *
+     * <p>Returns null — a no-op for the sync — when the client sent neither
+     * field, which is what keeps pre-V524 clients unaffected. Unresolvable
+     * identifiers are dropped with a log line here; the bulk endpoint resolves
+     * them up front instead so it can report them per row.
+     */
+    private List<String> resolveInstructorUserIds(LiveSessionStep2RequestDTO request, LiveSession session) {
+        List<String> explicitIds = request.getInstructorUserIds();
+        List<String> identifiers = request.getInstructorIdentifiers();
+        if (explicitIds == null && identifiers == null) {
+            return null;
+        }
+
+        List<String> merged = new ArrayList<>();
+        if (explicitIds != null) {
+            merged.addAll(explicitIds);
+        }
+        if (identifiers != null && !identifiers.isEmpty()) {
+            LiveSessionInstructorService.ResolvedIdentifiers resolved =
+                    instructorService.resolveIdentifiers(session.getInstituteId(), identifiers);
+            resolved.userIds().stream().filter(id -> !merged.contains(id)).forEach(merged::add);
+            if (!resolved.unresolved().isEmpty()) {
+                log.warn("live_session.instructors.unresolved sessionId={} identifiers={}",
+                        session.getId(), resolved.unresolved());
+            }
+        }
+        return merged;
     }
 
     private LiveSession getSessionOrThrow(String sessionId) {
@@ -139,7 +192,8 @@ public class Step2Service {
             for (LiveSessionStep2RequestDTO.NotificationActionDTO dto : request.getAddedNotificationActions()) {
                 // Handle ON_CREATE notification immediately
                 if (dto.getType() == NotificationTypeEnum.ON_CREATE && dto.getNotify()) {
-                    liveSessionNotificationProcessor.sendOnCreateNotification(sessionId, schedules);
+                    liveSessionNotificationProcessor.sendOnCreateNotification(sessionId, schedules,
+                            new java.util.HashSet<>(List.of(resolveChannel(dto.getNotifyBy()).split(","))));
                     continue;
                 }
                 // Handle ON_EDIT notification immediately — only fire on edit, never on first publish
@@ -155,6 +209,11 @@ public class Step2Service {
                     saveAttendanceNotificationConfig(sessionId, dto);
                     continue;
                 }
+                // Registration confirmation travels in its own field (registrationConfirmation);
+                // never turn it into scheduled rows.
+                if (dto.getType() == NotificationTypeEnum.ON_REGISTRATION) {
+                    continue;
+                }
                 for (SessionSchedule schedule : schedules) {
                     ScheduleNotification notification = mapToNotificationEntity(dto, sessionId);
                     notification.setTriggerTime(computeTriggerTime(dto, schedule));
@@ -162,6 +221,13 @@ public class Step2Service {
                     scheduleNotificationRepository.save(notification);
                 }
             }
+        }
+
+        // Registration confirmation (public classes) — session-level, saved whether on or off: the
+        // wizard sends it on every save of a public class, so an untick must disable it.
+        if (request.getRegistrationConfirmation() != null) {
+            saveSessionNotificationConfig(sessionId, NotificationTypeEnum.ON_REGISTRATION,
+                    request.getRegistrationConfirmation());
         }
 
         // Update only metadata; do not change schedule linkage here
@@ -273,17 +339,23 @@ public class Step2Service {
     }
 
     private void saveAttendanceNotificationConfig(String sessionId, LiveSessionStep2RequestDTO.NotificationActionDTO dto) {
+        saveSessionNotificationConfig(sessionId, NotificationTypeEnum.ATTENDANCE, dto);
+    }
+
+    /** Upserts a session-level (event-driven) notification setting: one row per session and type. */
+    private void saveSessionNotificationConfig(String sessionId, NotificationTypeEnum type,
+                                               LiveSessionStep2RequestDTO.NotificationActionDTO dto) {
         String channels = resolveChannel(dto.getNotifyBy());
         // Upsert: update if exists, create if not
         LiveSessionNotificationConfig config = notificationConfigRepository
-                .findBySessionIdAndNotificationType(sessionId, NotificationTypeEnum.ATTENDANCE.name())
+                .findBySessionIdAndNotificationType(sessionId, type.name())
                 .orElse(LiveSessionNotificationConfig.builder()
                         .id(UUID.randomUUID().toString())
                         .sessionId(sessionId)
-                        .notificationType(NotificationTypeEnum.ATTENDANCE.name())
+                        .notificationType(type.name())
                         .build());
         config.setChannels(channels);
-        config.setEnabled(dto.getNotify());
+        config.setEnabled(Boolean.TRUE.equals(dto.getNotify()));
         notificationConfigRepository.save(config);
     }
 
@@ -399,6 +471,46 @@ public class Step2Service {
                 instituteCustomFieldRepository.deleteByCustomFieldId(id);
             }
         }
+
+        removeSessionFields(request.getSessionId(), request.getRemovedFieldIds(), request.getUpdatedFields());
+    }
+
+    /**
+     * Takes the fields the admin removed in the editor off this session's registration form.
+     *
+     * The add/update arrays above never delete anything, so before this a removed field stayed
+     * ACTIVE and the learner form kept showing it after every save. Only this session's mapping
+     * is soft-deleted: the master row is shared with other forms, and the answers registrants
+     * already gave stay readable. An id the same request still lists as a field wins over its
+     * removal, so a stale or contradictory payload can never drop a field the admin kept.
+     */
+    void removeSessionFields(String sessionId, List<String> removedFieldIds,
+            List<LiveSessionStep2RequestDTO.CustomFieldDTO> keptFields) {
+        if (removedFieldIds == null || removedFieldIds.isEmpty()) {
+            return;
+        }
+        Set<String> keptIds = keptFields == null ? Set.of()
+                : keptFields.stream()
+                        .map(LiveSessionStep2RequestDTO.CustomFieldDTO::getId)
+                        .filter(StringUtils::hasText)
+                        .collect(Collectors.toSet());
+        List<String> toRemove = removedFieldIds.stream()
+                .filter(StringUtils::hasText)
+                .filter(id -> !keptIds.contains(id))
+                .distinct()
+                .collect(Collectors.toList());
+        if (toRemove.isEmpty()) {
+            return;
+        }
+
+        List<InstituteCustomField> mappings = instituteCustomFieldRepository
+                .findByTypeAndTypeIdAndCustomFieldIdInAndStatus(
+                        CustomFieldTypeEnum.SESSION.name(), sessionId, toRemove, StatusEnum.ACTIVE.name());
+        if (mappings.isEmpty()) {
+            return;
+        }
+        mappings.forEach(mapping -> mapping.setStatus(StatusEnum.DELETED.name()));
+        instituteCustomFieldRepository.saveAll(mappings);
     }
 
     /**

@@ -1,0 +1,83 @@
+{
+    "dialogTitle": "{{term}} үшін тағайындау",
+    "selectCourses": {
+        "description": "<strong>{{name}}</strong> оқушысын бір немесе бірнеше курсқа тағайындаңыз.",
+        "searchPlaceholder": "Курстарды іздеу...",
+        "selectedCount": "{{total}} ішінен {{selected}} таңдалды",
+        "selectAll": "Барлығын таңдау",
+        "deselectAll": "Таңдауды алып тастау",
+        "noCoursesFound": "Курстар табылмады"
+    },
+    "configure": {
+        "description": "Әр курс үшін тіркелу параметрлерін баптаңыз. Жылдам тегін тіркелу үшін барлығын <strong>\"Авто (әдепкі)\"</strong> күйінде қалдыра аласыз немесе әр курсқа нақты шақыруды таңдай аласыз.",
+        "optionsLabel": "Опциялар",
+        "duplicateHandlingLabel": "Егер бұрыннан тіркелген болса:",
+        "duplicateOptions": {
+            "skip": "Өткізіп жіберу",
+            "error": "Қате",
+            "reEnroll": "Қайта тіркеу"
+        },
+        "notifyLabel": "Оқушыға электрондық пошта арқылы хабарлау"
+    },
+    "preview": {
+        "title": "Алдын ала қарау — сынақ нәтижелері",
+        "willSucceed_one": "{{count}} сәтті болады",
+        "willSucceed_other": "{{count}} сәтті болады",
+        "skipped_one": "{{count}} өткізілді",
+        "skipped_other": "{{count}} өткізілді",
+        "failed_one": "{{count}} сәтсіз",
+        "failed_other": "{{count}} сәтсіз",
+        "inviteConfigTitle": "Шақыру бапталуы",
+        "autoDefault": "Авто (әдепкі)",
+        "cpoBadge": "CPO",
+        "installments_one": "{{count}} бөлік",
+        "installments_other": "{{count}} бөлік",
+        "totalAmount": "жалпы ₹{{amount}}",
+        "recordingNow": "қазір ₹{{amount}} жазылады",
+        "noInitialPayment": "бастапқы төлем жоқ",
+        "tableHeaders": {
+            "course": "Курс",
+            "action": "Әрекет",
+            "status": "Мәртебе"
+        }
+    },
+    "results": {
+        "title": "Тағайындау аяқталды",
+        "assigned_one": "{{count}} тағайындалды",
+        "assigned_other": "{{count}} тағайындалды",
+        "skipped_one": "{{count}} өткізілді",
+        "skipped_other": "{{count}} өткізілді",
+        "failed_one": "{{count}} сәтсіз",
+        "failed_other": "{{count}} сәтсіз",
+        "tableHeaders": {
+            "course": "Курс",
+            "status": "Мәртебе",
+            "message": "Хабарлама"
+        }
+    },
+    "stepper": {
+        "select": "Таңдау",
+        "configure": "Баптау",
+        "preview": "Алдын ала қарау",
+        "done": "Дайын"
+    },
+    "footer": {
+        "cancel": "Бас тарту",
+        "nextConfigure_one": "Келесі → Баптау ({{count}})",
+        "nextConfigure_other": "Келесі → Баптау ({{count}})",
+        "back": "← Артқа",
+        "loading": "Жүктелуде...",
+        "previewButton": "Алдын ала қарау →",
+        "assigning": "Тағайындалуда...",
+        "confirmAssignment": "✓ Тағайындауды растау",
+        "done": "Дайын"
+    },
+    "toasts": {
+        "loadCoursesFailed": "Курстарды жүктеу мүмкін болмады",
+        "previewFailed": "Алдын ала қарау сәтсіз аяқталды",
+        "assignFailed": "Тағайындау сәтсіз аяқталды",
+        "assignSuccess_one": "{{count}} курс сәтті тағайындалды!",
+        "assignSuccess_other": "{{count}} курс сәтті тағайындалды!",
+        "assignPartial": "{{successful}} тағайындалды, {{failed}} сәтсіз."
+    }
+}

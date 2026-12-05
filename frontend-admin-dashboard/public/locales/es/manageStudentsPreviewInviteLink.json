@@ -1,0 +1,17 @@
+{
+    "previewButton": "Vista previa de la invitación",
+    "instituteLogoAlt": "Logotipo del instituto",
+    "courseBannerAlt": "Banner del curso",
+    "coursePreviewAlt": "Imagen de vista previa del curso",
+    "levelLabel": "Nivel",
+    "learnersGainHeading": "Lo que lograrán los estudiantes",
+    "aboutCourseHeading": "Acerca del curso",
+    "youtubePlayerTitle": "Reproductor de video de YouTube",
+    "videoNotSupported": "Tu navegador no admite la etiqueta de video.",
+    "registrationHeading": "Datos de registro",
+    "registrationSubheading": "Completa tus datos para inscribirte en el curso",
+    "phoneNumberLabel": "Número de teléfono",
+    "phoneNumberPlaceholder": "123 456 7890",
+    "registerButton": "Registrarse",
+    "resetFormButton": "Restablecer formulario"
+}

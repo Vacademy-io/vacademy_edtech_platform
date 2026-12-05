@@ -1,0 +1,16 @@
+{
+    "popover": {
+        "title": "Configuración de preguntas",
+        "questionTypeLabel": "Tipo de pregunta"
+    },
+    "comprehensionText": "Texto de comprensión",
+    "question": {
+        "labelWithNumber": "Pregunta {{number}}"
+    },
+    "answer": {
+        "label": "Respuesta"
+    },
+    "explanation": {
+        "label": "Explicación:"
+    }
+}

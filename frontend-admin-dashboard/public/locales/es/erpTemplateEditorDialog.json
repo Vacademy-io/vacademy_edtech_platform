@@ -1,0 +1,71 @@
+{
+    "dialog": {
+        "headingEdit": "Plantilla salarial",
+        "headingNew": "Nueva plantilla salarial",
+        "close": "Cerrar",
+        "cancel": "Cancelar",
+        "saving": "Guardando…",
+        "saveTemplate": "Guardar plantilla",
+        "createTemplate": "Crear plantilla",
+        "loadError": "No se pudo cargar esta plantilla.",
+        "retrying": "Reintentando…",
+        "retry": "Reintentar"
+    },
+    "toast": {
+        "updated": "Plantilla actualizada",
+        "created": "Plantilla creada",
+        "saveError": "No se pudo guardar la plantilla salarial."
+    },
+    "info": "Estos componentes no tienen que sumar el CTC del empleado: la nómina agrega un <bold1>Special Allowance</bold1> de equilibrio por lo que sobre. Una plantilla cuyos componentes <bold2>superen</bold2> el CTC se rechaza, así que mantenga los montos fijos y los porcentajes dentro de ese límite.",
+    "form": {
+        "nameLabel": "Nombre de la plantilla",
+        "namePlaceholder": "Estructura estándar del personal",
+        "descriptionLabel": "Descripción",
+        "descriptionPlaceholder": "Para quién es esta plantilla.",
+        "defaultLabel": "Usar como plantilla predeterminada para nuevas asignaciones"
+    },
+    "components": {
+        "heading": "Componentes",
+        "rowCount_one": "{{count}} fila",
+        "rowCount_many": "{{count}} de filas",
+        "rowCount_other": "{{count}} filas",
+        "addRow": "Agregar fila de componente",
+        "row": "Fila {{number}}",
+        "removeRow": "Quitar fila {{number}}",
+        "componentLabel": "Componente",
+        "componentLoading": "Cargando componentes…",
+        "componentSelect": "Seleccionar componente",
+        "componentSearchPlaceholder": "Buscar por código o nombre",
+        "componentEmpty": "No se encontraron componentes. Agregue uno en la pestaña Componentes.",
+        "calculationLabel": "Cálculo",
+        "monthlyAmountLabel": "Monto mensual",
+        "monthlyAmountPlaceholder": "25000",
+        "percentageLabel": "Porcentaje",
+        "percentagePlaceholder": "40",
+        "percentageDescription": "Porcentaje de la base que indica este cálculo.",
+        "formulaLabel": "Fórmula",
+        "formulaPlaceholder": "#BASIC * 0.1 + 1500",
+        "formulaHelp": "Variables disponibles: #CTC (anual), #CTC_MONTHLY, #BASIC, #GROSS y #<COMPONENT_CODE> para cualquier componente de esta plantilla. El resultado es el monto MENSUAL.",
+        "minLabel": "Mínimo (opcional)",
+        "minPlaceholder": "Sin mínimo",
+        "maxLabel": "Máximo (opcional)",
+        "maxPlaceholder": "Sin tope",
+        "displayOrderLabel": "Orden de visualización"
+    },
+    "validation": {
+        "nameRequired": "Asigne un nombre a la plantilla",
+        "descriptionMax": "La descripción debe tener menos de 500 caracteres",
+        "componentsMin": "Una plantilla necesita al menos un componente",
+        "componentRequired": "Elija un componente",
+        "amountNumber": "El monto debe ser un número",
+        "percentageNumber": "El porcentaje debe ser un número",
+        "minNumber": "El mínimo debe ser un número",
+        "maxNumber": "El máximo debe ser un número",
+        "wholeNumbers": "Solo números enteros",
+        "enterAmount": "Ingrese el monto mensual",
+        "enterPercentage": "Ingrese un porcentaje",
+        "percentageRange": "Los porcentajes van de 0 a 100",
+        "enterFormula": "Ingrese una fórmula",
+        "maxAtLeastMin": "El máximo debe ser al menos igual al mínimo"
+    }
+}

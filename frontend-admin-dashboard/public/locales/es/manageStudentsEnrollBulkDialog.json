@@ -1,0 +1,16 @@
+{
+    "placeholders": {
+        "select": "Seleccionar {{term}}"
+    },
+    "buttons": {
+        "enroll": "Inscribir"
+    },
+    "toasts": {
+        "courseCreatedSuccess": "Curso creado correctamente",
+        "createBatchFailed": "No se pudo crear el lote",
+        "itemAddedSuccess": "{{term}} añadido correctamente",
+        "addItemFailed": "No se pudo añadir {{term}}",
+        "levelAddedSuccess": "Nivel añadido correctamente",
+        "addLevelFailedFallback": "No se pudo añadir el curso"
+    }
+}

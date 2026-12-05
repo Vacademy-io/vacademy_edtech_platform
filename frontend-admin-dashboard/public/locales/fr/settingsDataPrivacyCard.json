@@ -1,0 +1,33 @@
+{
+    "header": {
+        "title": "Confidentialité des données",
+        "description": "Masquez les coordonnées des prospects pour ce rôle. Cela modifie l’affichage du tableau de bord ; ce n’est pas une restriction côté serveur."
+    },
+    "rows": {
+        "maskLeadNames": {
+            "label": "Masquer les noms des prospects",
+            "hint": "Seule la première lettre de chaque nom est affichée."
+        },
+        "maskPhoneNumbers": {
+            "label": "Masquer les numéros de téléphone",
+            "hint": "Seuls les deux derniers chiffres sont affichés."
+        },
+        "maskEmails": {
+            "label": "Masquer les adresses e-mail",
+            "hint": "Seule la première lettre de l’adresse et du domaine est affichée."
+        },
+        "blockExport": {
+            "label": "Bloquer l’exportation",
+            "hint": "Masque les boutons d’exportation et bloque les téléchargements CSV et Excel."
+        },
+        "blockImport": {
+            "label": "Bloquer l’importation",
+            "hint": "Masque les boutons d’importation et bloque les envois groupés."
+        }
+    },
+    "toast": {
+        "exportBlocked": "L’exportation est désactivée pour votre rôle.",
+        "importBlocked": "L’importation est désactivée pour votre rôle.",
+        "editBlocked": "Votre rôle ne peut ni enregistrer ni envoyer les coordonnées masquées."
+    }
+}

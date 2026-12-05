@@ -23,6 +23,8 @@ import vacademy.io.common.auth.model.CustomUserDetails;
 public class PulseController {
 
     private final PulseService pulseService;
+    /** Course pulse is for institute staff. */
+    private final vacademy.io.admin_core_service.core.security.StaffRouteGuard staffRouteGuard;
 
     /**
      * Live KPI counts + capped, needs-attention-ordered roster for one batch.
@@ -35,6 +37,7 @@ public class PulseController {
             @RequestParam("batchId") String batchId,
             @RequestParam(value = "limit", required = false) Integer limit,
             @RequestAttribute("user") CustomUserDetails user) {
+        staffRouteGuard.staffOfPackageSession("coursePulse.summary", user, batchId);
         return ResponseEntity.ok(pulseService.getSummary(batchId, limit, user));
     }
 
@@ -46,6 +49,7 @@ public class PulseController {
     public ResponseEntity<ContentMapResponse> getContentMap(
             @RequestParam("batchId") String batchId,
             @RequestAttribute("user") CustomUserDetails user) {
+        staffRouteGuard.staffOfPackageSession("coursePulse.contentMap", user, batchId);
         return ResponseEntity.ok(pulseService.getContentMap(batchId, user));
     }
 
@@ -59,6 +63,7 @@ public class PulseController {
             @RequestParam("batchId") String batchId,
             @RequestParam(value = "windowMinutes", required = false) Integer windowMinutes,
             @RequestAttribute("user") CustomUserDetails user) {
+        staffRouteGuard.staffOfPackageSession("coursePulse.feed", user, batchId);
         return ResponseEntity.ok(pulseService.getFeed(batchId, windowMinutes, user));
     }
 }

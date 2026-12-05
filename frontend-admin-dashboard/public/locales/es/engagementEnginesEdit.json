@@ -1,0 +1,24 @@
+{
+    "heading": "Editar motor de interacción",
+    "currentBrief": "Brief actual",
+    "amendLabel": "Agregar al brief (opcional)",
+    "amendHint": "El brief solo crece: lo que escriba aquí se agrega como enmienda, y las enmiendas posteriores reemplazan a las anteriores.",
+    "save": "Guardar cambios",
+    "saving": "Guardando…",
+    "editSettings": "Editar configuración",
+    "deletePermanently": "Eliminar definitivamente",
+    "deleteDialog": {
+        "title": "¿Eliminar este motor definitivamente?",
+        "description": "Se eliminan el motor, su brief, sus plantillas y sus miembros. Esto solo funciona con un motor que nunca envió mensajes a nadie; de lo contrario, archívelo.",
+        "cancel": "Cancelar",
+        "confirm": "Eliminar definitivamente"
+    },
+    "toast": {
+        "saved": "Motor actualizado.",
+        "saveFailed": "No se pudo actualizar el motor.",
+        "deleted": "Motor eliminado.",
+        "archived": "Motor archivado.",
+        "deleteFailed": "No se pudo eliminar el motor."
+    },
+    "subtitle": "Abra cualquier paso a la izquierda, cambie lo que necesite y presione Guardar cambios."
+}

@@ -1,0 +1,7 @@
+{
+    "manageChapter": "Gestionar capítulo",
+    "manageChapterDescription": "Explora y gestiona los capítulos. Haz clic en un capítulo para ver y acceder a libros electrónicos, videoclases y recursos de estudio, o añade nuevos materiales para mejorar tu experiencia de aprendizaje.",
+    "session": "Sesión: {{sessionName}}",
+    "chapterDeletedSuccessfully": "Capítulo eliminado correctamente",
+    "failedToDeleteChapter": "No se pudo eliminar el capítulo"
+}

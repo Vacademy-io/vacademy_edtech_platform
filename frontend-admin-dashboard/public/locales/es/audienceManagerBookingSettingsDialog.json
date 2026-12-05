@@ -1,0 +1,39 @@
+{
+    "dialog": {
+        "heading": "Configuración de reservas"
+    },
+    "states": {
+        "loadError": "No se pudo cargar la configuración de reservas. Inténtelo de nuevo."
+    },
+    "empty": {
+        "description": "Active las reservas para \"{{audienceName}}\": los leads de esta lista tendrán una página pública donde podrán elegir un horario en el calendario del anfitrión.",
+        "defaultTitle": "Reunión de {{audienceName}}"
+    },
+    "active": {
+        "linkLabel": "Enlace público de reserva",
+        "statusActive": "Activo",
+        "statusInactive": "Inactivo",
+        "linkPlaceholder": "El enlace estará disponible cuando la página tenga un slug",
+        "copy": "Copiar",
+        "activate": "Activar",
+        "deactivate": "Desactivar",
+        "delete": "Eliminar"
+    },
+    "deleteDialog": {
+        "title": "Eliminar página de reservas",
+        "description": "¿Está seguro de que desea eliminar la página de reservas de \"{{audienceName}}\"? Su enlace público dejará de funcionar. Esta acción no se puede deshacer.",
+        "cancel": "Cancelar",
+        "deleting": "Eliminando...",
+        "confirm": "Eliminar"
+    },
+    "toast": {
+        "copySuccess": "Enlace de reserva copiado",
+        "copyError": "No se pudo copiar el enlace",
+        "deactivateSuccess": "Página de reservas desactivada",
+        "activateSuccess": "Página de reservas activada",
+        "statusUpdateError": "No se pudo actualizar el estado de la página de reservas",
+        "deleteSuccess": "Página de reservas eliminada",
+        "deleteError": "No se pudo eliminar la página de reservas",
+        "enableSuccess": "Las reservas ya están activadas para esta lista"
+    }
+}

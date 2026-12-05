@@ -1,0 +1,147 @@
+{
+    "feePlan": {
+        "heading": "Plan de tarifas",
+        "planLabelFallback": "Plan de tarifas",
+        "installments_one": "{{count}} cuota",
+        "installments_many": "{{count}} cuotas",
+        "installments_other": "{{count}} cuotas",
+        "netPaid": "Neto {{net}} · Pagado {{paid}}",
+        "outstanding": "Pendiente"
+    },
+    "accountSummary": {
+        "heading": "Resumen de la cuenta",
+        "totalAccrued": "Total devengado",
+        "totalPaid": "Total pagado",
+        "due": "Por pagar",
+        "pastDue": "Vencido"
+    },
+    "markPaidDialog": {
+        "successToast": "Factura {{invoice}} marcada como pagada",
+        "errorToast": "No se pudo marcar como pagada",
+        "title": "Marcar factura como pagada",
+        "descriptionPrefix": "Registra un pago sin conexión contra",
+        "descriptionFallback": "Registra un pago sin conexión contra esta factura.",
+        "transactionReference": "Referencia de la transacción",
+        "transactionReferencePlaceholder": "n.º de cheque, ref. UPI, n.º de recibo",
+        "notes": "Notas",
+        "notesPlaceholder": "Nota opcional",
+        "cancel": "Cancelar",
+        "saving": "Guardando…",
+        "submit": "Marcar como pagada"
+    },
+    "invoicesList": {
+        "cancelSuccessToast": "Factura cancelada",
+        "cancelErrorToast": "No se pudo cancelar la factura",
+        "copyLinkSuccessToast": "Enlace de pago copiado",
+        "copyLinkErrorToast": "No se pudo copiar al portapapeles",
+        "emptyTitle": "Aún no hay facturas",
+        "emptyHint": "Las facturas generadas para este estudiante aparecerán aquí.",
+        "proforma": "PROFORMA",
+        "proformaTitle": "Proforma: se convierte en factura numerada al pagarse",
+        "discountFallback": "Descuento",
+        "sourceAdminInvoice": "Factura de administrador",
+        "sourceSubscription": "Suscripción",
+        "sourceFeePayment": "Pago de tarifa",
+        "previewTitle": "Previsualiza el PDF de la factura sin descargarlo",
+        "preview": "Previsualizar",
+        "downloadTitle": "Descargar PDF de la factura",
+        "download": "Descargar",
+        "copied": "Copiado",
+        "copyPaymentLink": "Copiar enlace de pago",
+        "copyPaymentLinkTitle": "Copia el enlace de pago para compartirlo con el estudiante",
+        "editTitle": "Edita esta factura impagada: conserva el mismo número de factura",
+        "edit": "Editar",
+        "markPaidTitle": "Registrar un pago manual / sin conexión",
+        "markPaid": "Marcar como pagada",
+        "cancelInvoiceTitle": "Anular esta factura: el enlace de pago deja de funcionar",
+        "cancelling": "Cancelando…",
+        "cancelAction": "Cancelar",
+        "paginationRange": "{{from}}–{{to}} de {{total}}",
+        "cancelDialog": {
+            "title": "¿Cancelar la factura {{number}}?",
+            "description": "Esto anula la factura de forma permanente: el enlace de pago deja de funcionar y nunca podrá marcarse como pagada. Esta acción no se puede deshacer. Para corregir un error, emite una factura nueva después.",
+            "keep": "Conservar factura",
+            "confirm": "Cancelar factura"
+        },
+        "left": "{{amount}} pendientes",
+        "paidWithReceipt": "{{amount}} pagados · recibo {{receipt}}",
+        "paidSoFar": "{{amount}} pagados"
+    },
+    "invoiceStatus": {
+        "generated": "Generada",
+        "sent": "Enviada",
+        "viewed": "Vista",
+        "pendingPayment": "Pago pendiente",
+        "paid": "Pagada",
+        "rejected": "Rechazada"
+    },
+    "transactionHistory": {
+        "heading": "Historial de transacciones",
+        "loading": "Cargando transacciones…",
+        "empty": "Aún no hay historial de transacciones.",
+        "pageOf": "Página {{page}} de {{total}}",
+        "event": {
+            "debitAccrual": "Factura emitida",
+            "creditPayment": "Pago recibido",
+            "creditWaiver": "Condonación",
+            "creditAdjustment": "Ajuste",
+            "debitPenalty": "Penalización",
+            "debitReversal": "Factura cancelada",
+            "creditReversal": "Pago anulado"
+        }
+    },
+    "main": {
+        "loadInvoiceError": "No se pudo cargar la factura para editar",
+        "noLearnerTitle": "Ningún estudiante seleccionado",
+        "noLearnerHint": "Selecciona un estudiante para ver su historial de pagos.",
+        "installmentsHeading": "Cuotas",
+        "invoicesHeading": "Facturas",
+        "invoicesHeadingCount": "Facturas ({{count}})",
+        "createInvoice": "Crear factura",
+        "loadingInvoices": "Cargando facturas..."
+    },
+    "voidPayment": {
+        "action": "Anular",
+        "actionTitle": "Anular este pago: úsalo cuando un pago se registró por error",
+        "voidedTag": "Anulado",
+        "dialog": {
+            "title": "¿Anular este pago de {{amount}}?",
+            "description": "Úsalo para un pago registrado por error. El importe vuelve al saldo y a las cuotas del estudiante, su factura se cancela y deja de contar como cobrado. El pago permanece en el historial, marcado como anulado. Esta acción no se puede deshacer.",
+            "splitNote": "Este pago abarca {{count}} entradas de curso registradas juntas, con un solo recibo. Todas se anulan a la vez.",
+            "reasonLabel": "Motivo (opcional)",
+            "reasonPlaceholder": "p. ej. Introducido dos veces",
+            "keep": "Conservar pago",
+            "confirm": "Anular pago"
+        },
+        "successToast": "Pago anulado: {{amount}} vuelven al saldo del estudiante",
+        "successToastSplit": "Pago anulado: {{amount}} en {{count}} entradas de curso vuelven al saldo del estudiante",
+        "errorToast": "No se pudo anular este pago"
+    },
+    "permanentDelete": {
+        "action": "Eliminar permanentemente",
+        "paymentTitle": "¿Eliminar permanentemente el pago {{label}}?",
+        "invoiceTitle": "¿Eliminar permanentemente la factura {{label}}?",
+        "cannotUndo": "Esta acción no se puede deshacer.",
+        "whatHappens": "Qué ocurre",
+        "payment": {
+            "removed": "El registro del pago se elimina definitivamente.",
+            "split": "Este pago abarca {{count}} entradas de curso registradas juntas; todas ellas, y su recibo compartido, se eliminan a la vez.",
+            "balance": "Si aún cuenta, el importe vuelve al saldo y a las cuotas del estudiante.",
+            "invoice": "Se elimina la factura de recibo generada para él. Que su número se reutilice depende de tu configuración de facturas."
+        },
+        "invoice": {
+            "removed": "La factura se elimina definitivamente.",
+            "balance": "Una factura impagada deja de contar para el saldo del estudiante.",
+            "number": "Que su número de factura se reutilice depende de tu configuración de facturas."
+        },
+        "auditLog": "Se conserva un registro de la eliminación en el registro de actividad del administrador.",
+        "typePrefix": "Escribe",
+        "typeSuffix": "para confirmar",
+        "keep": "Conservar",
+        "confirm": "Eliminar permanentemente",
+        "deleting": "Eliminando…",
+        "paymentDeletedToast": "Pago {{label}} eliminado",
+        "invoiceDeletedToast": "Factura {{label}} eliminada",
+        "errorToast": "No se pudo eliminar"
+    }
+}

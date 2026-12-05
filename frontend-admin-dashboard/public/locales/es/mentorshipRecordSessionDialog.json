@@ -1,0 +1,21 @@
+{
+    "heading": "Registrar sesión",
+    "cancel": "Cancelar",
+    "pickOutcomeFirst": "Elige primero un resultado",
+    "saving": "Guardando…",
+    "save": "Guardar",
+    "sessionRecorded": "Sesión registrada",
+    "markedNoShow": "Marcada como ausencia",
+    "saveFailed": "No se pudo guardar esta sesión. Inténtalo de nuevo.",
+    "sessionFallback": "Sesión",
+    "menteeFallback": "tu mentorizado",
+    "withMentee": "con",
+    "whatHappened": "¿Qué ocurrió?",
+    "outcomeWentAhead": "Se realizó",
+    "outcomeNoShow": "No se presentó",
+    "topicLabel": "Tema tratado (opcional)",
+    "topicPlaceholder": "p. ej., Movimiento de rotación",
+    "notesLabel": "Notas (opcional)",
+    "notesPlaceholder": "Progreso, obstáculos, qué hacer antes de la próxima sesión…",
+    "notesHelp": "Visible para ti y tus administradores. Nunca se muestra al estudiante."
+}

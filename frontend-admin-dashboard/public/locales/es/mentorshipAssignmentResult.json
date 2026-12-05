@@ -1,0 +1,17 @@
+{
+    "assigned_one": "{{count}} asignado",
+    "assigned_many": "{{count}} asignados",
+    "assigned_other": "{{count}} asignados",
+    "alreadyAssigned_one": "{{count}} ya asignado",
+    "alreadyAssigned_many": "{{count}} ya asignados",
+    "alreadyAssigned_other": "{{count}} ya asignados",
+    "skipped_one": "{{count}} omitido",
+    "skipped_many": "{{count}} omitidos",
+    "skipped_other": "{{count}} omitidos",
+    "leftOutManual_one": "{{count}} excluido: el mentor alcanzó su límite",
+    "leftOutManual_many": "{{count}} excluidos: el mentor alcanzó su límite",
+    "leftOutManual_other": "{{count}} excluidos: el mentor alcanzó su límite",
+    "leftOutBulk_one": "{{count}} excluido: todos los mentores alcanzaron su límite",
+    "leftOutBulk_many": "{{count}} excluidos: todos los mentores alcanzaron su límite",
+    "leftOutBulk_other": "{{count}} excluidos: todos los mentores alcanzaron su límite"
+}

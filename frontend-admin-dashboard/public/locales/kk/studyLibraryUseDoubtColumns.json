@@ -1,0 +1,16 @@
+{
+    "columns": {
+        "doubt": "Сұрақ",
+        "status": "Күйі",
+        "category": "Санат",
+        "format": "Пішім",
+        "assignedTo": "Тағайындалған",
+        "raised": "Қойылған",
+        "resolved": "Шешілген",
+        "actions": "Әрекеттер"
+    },
+    "learner": {
+        "unknown": "Белгісіз",
+        "guest": "Қонақ"
+    }
+}

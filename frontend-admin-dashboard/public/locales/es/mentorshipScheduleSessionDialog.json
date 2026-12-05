@@ -1,0 +1,18 @@
+{
+    "mentorFallback": "Mentor",
+    "learnerFallback": "el estudiante",
+    "sessionBookedToast": "Sesión reservada con {{name}}",
+    "scheduleFailedFallback": "No se pudo programar esa sesión.",
+    "dialogHeading": "Programar una sesión 1:1",
+    "cancelButton": "Cancelar",
+    "bookingButton": "Reservando…",
+    "bookButton": "Reservar sesión",
+    "introParagraph": "El estudiante recibe la confirmación, el enlace de la reunión y los recordatorios, exactamente como si hubiera reservado él mismo. No se le pide nada.",
+    "mentorLabel": "Mentor",
+    "mentorPlaceholder": "Elige un mentor",
+    "mentorSearchPlaceholder": "Buscar mentores…",
+    "mentorEmptyText": "Ningún mentor coincide",
+    "learnerLabel": "Estudiante",
+    "pickTimeLabel": "Elige una hora",
+    "chooseMentorFirst": "Elige un mentor para ver cuándo está libre."
+}

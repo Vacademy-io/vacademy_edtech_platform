@@ -1,0 +1,9 @@
+{
+    "usersLabelDefault": "Зачислено",
+    "interactionsLabelDefault": "Взаимодействия",
+    "title": "Распределение по центрам",
+    "subtitle": "Пользователи по центрам — наглядный обзор",
+    "barChartHeading": "Пользователи по центрам",
+    "optOuts": "Отказы",
+    "pieChartHeading": "Распределение пользователей"
+}

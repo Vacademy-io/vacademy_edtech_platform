@@ -61,10 +61,22 @@ When Category is set to INVOICE or INVOICE_EMAIL, these merge tags appear in the
 | `{{tax_registration_number}}` | Institute's tax registration number (GSTIN / VAT no.) |
 | `{{hsn_code}}` | HSN/SAC code (SAC for services such as courses) |
 | `{{tax_components}}` | HTML table of tax components (label, rate %, computed amount). Computed **per line item by package type** and summed across the invoice — see "Per-package-type tax" below |
+| `{{tax_component_1_label}}` / `{{tax_component_1_rate}}` / `{{tax_component_1_amount}}` | One tax component on its own (also `_2_` and `_3_`), in configured order — e.g. CGST and SGST in separate columns. Receipts from payment logs use the per-line split; other invoices divide the tax total across the configured components by rate (last one takes the rounding remainder). Blank when there is no tax or no components |
+| `{{invoice_logo_url}}` | URL of the invoice logo: `INVOICE_SETTING.invoiceLogoFileId` (Settings → Invoice → Invoice logo) when set, else the institute logo. Bare URL for `<img src>`, so the template sets the size; empty when neither exists |
+| `{{institute_legal_name}}` | Registered (legal) business name, `INVOICE_SETTING.legalName` (Settings → Invoice → Country & Tax). Empty when not set |
+| `{{institute_website}}` | Institute website (`institutes.website_url`) |
+| `{{institute_pin_code}}` | Institute PIN / postcode (`institutes.pin_code`) |
 | `{{tax_label}}` | Tax line label from settings (e.g. `GST`) |
 | `{{tax_rate}}` | Default tax rate % from settings |
 
 > These country/tax values are configured in **Settings → Invoice Settings → Country & Tax Details** and resolved in `InvoiceService.replaceTemplatePlaceholders`.
+
+**GST tax invoice layout.** Settings → Invoice → PDF templates → **GST tax invoice** creates a ready-made
+HTML template (`gst-tax-invoice-layout.ts`) whose every value is a placeholder: invoice logo
+(Settings → Invoice → *Invoice logo*, else the institute logo), name, registered name, address, PIN,
+contact, website, GSTIN, SAC, one column per tax component, amount in words, and notes & terms
+(Settings → Invoice → *Notes & terms*). Setting up a new client is data entry in those screens plus
+the institute profile — no template edits and no SQL.
 
 **Additional placeholders in the Invoice Email body:**
 
@@ -120,7 +132,9 @@ Payment Confirmed (status = PAID)
 5. Load PDF template:
    ┌──────────────────────────────────────────────────────┐
    │ Query: templates WHERE institute_id = ? AND type = 'INVOICE'  │
-   │        ORDER BY created_at DESC LIMIT 1              │
+   │        ORDER BY created_at DESC                      │
+   │ Pick: INVOICE_SETTING.defaultInvoiceTemplateId if it │
+   │       is in the list, else the newest                │
    │                                                      │
    │ Found? → Use template content (HTML)                 │
    │ Not found? → Use default_invoice.html from resources │
@@ -190,13 +204,18 @@ UserPlan → EnrollInvite → PackageSession → PackageEntity.packageType. When
 components are configured, the legacy single-`taxRate` computation runs unchanged.
 
 This is configured in **Settings → Invoice Settings** (admin dashboard), which also lists
-the INVOICE / INVOICE_EMAIL templates with shortcuts to create one of each type.
+the INVOICE / INVOICE_EMAIL templates with shortcuts to create one of each type. Each list
+marks the template in use with a "Default" badge and lets the admin pick another one with
+"Set as default" (stored as `defaultInvoiceTemplateId` / `defaultInvoiceEmailTemplateId`
+in INVOICE_SETTING). With no default picked, or once the default is deleted, the newest
+template is used, as before.
 
 ### Template Lookup Priority
 
 ```
 1. First: Query templates WHERE type = 'INVOICE_EMAIL' AND institute_id = ?
-         ORDER BY created_at DESC → use most recent
+         ORDER BY created_at DESC → use INVOICE_SETTING.defaultInvoiceEmailTemplateId
+         if it is in the list, else the most recent
          
 2. Fallback: Query templates WHERE type = 'EMAIL' AND name = 'Invoice Email'
              AND institute_id = ? → legacy support

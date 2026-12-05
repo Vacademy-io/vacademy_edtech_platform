@@ -1,0 +1,21 @@
+{
+    "dropdown": {
+        "sendReminder": "Enviar recordatorio",
+        "removeParticipants": "Quitar participantes"
+    },
+    "dialogs": {
+        "attentionLabel": "Atención",
+        "sendReminder": {
+            "title": "Enviar recordatorio",
+            "confirmMessagePrefix": "Se enviará un recordatorio a",
+            "confirmMessageSuffix": "que aún no se ha presentado a la evaluación",
+            "sendButton": "Enviar"
+        },
+        "removeParticipant": {
+            "title": "Quitar participante",
+            "confirmMessagePrefix": "¿Está seguro de que desea quitar a",
+            "confirmMessageSuffix": "de esta evaluación?",
+            "removeButton": "Quitar"
+        }
+    }
+}

@@ -1,0 +1,105 @@
+{
+    "header": {
+        "title": "Configuración de tarifas",
+        "totalLabel": "Total:",
+        "afterDiscountLabel": "Tras el descuento:"
+    },
+    "loading": "Cargando cuotas…",
+    "loadError": "No se pudieron cargar los detalles del CPO.",
+    "table": {
+        "index": "#",
+        "feeType": "Tipo de tarifa",
+        "startDate": "Fecha de inicio",
+        "dueDate": "Fecha de vencimiento",
+        "default": "Predeterminado",
+        "amount": "Importe (₹)",
+        "discount": "Descuento",
+        "amountOverrideTitle": "Importe manual",
+        "effectiveTitle": "Efectivo: {{effective}} (plantilla {{template}} tras descuentos)",
+        "discountOptions": {
+            "none": "ninguno",
+            "percentage": "%",
+            "flat": "₹"
+        }
+    },
+    "cpoDiscount": {
+        "heading": "Descuento (opcional)",
+        "typeLabel": "Tipo",
+        "options": {
+            "none": "ninguno",
+            "percentage": "% del total",
+            "flat": "₹ fijos de descuento"
+        },
+        "valueLabel": "Valor",
+        "reasonLabel": "Motivo",
+        "reasonPlaceholder": "p. ej. descuento por hermanos",
+        "offSuffix": "= {{amount}} de descuento",
+        "splitLabel": "Repartir el descuento",
+        "split": {
+            "EVEN": "Por igual",
+            "FIRST": "Primera cuota",
+            "LAST": "Última cuota",
+            "CUSTOM": "Personalizado"
+        },
+        "splitHint": {
+            "EVEN": "Se descuenta el mismo importe de cada cuota.",
+            "FIRST": "Todo se descuenta de la primera cuota (el resto de la siguiente).",
+            "LAST": "Todo se descuenta de la última cuota (el resto de la anterior).",
+            "CUSTOM": "Escribe el descuento de cada cuota en la tabla de abajo."
+        },
+        "cappedToInstallments": "Solo se pueden descontar {{amount}} de las cuotas; las tarifas pagadas por adelantado no tienen descuento."
+    },
+    "payment": {
+        "heading": "Pago inicial (opcional)",
+        "skipLabelBold": "No registrar ningún pago ahora.",
+        "skipLabelRest": "El alumno paga cada cuota en línea más adelante.",
+        "offlineLabelBold": "Registrar un pago sin conexión.",
+        "offlineLabelRest": "Se aplica a las cuotas empezando por la más antigua.",
+        "amountLabel": "Importe (₹)",
+        "firstDue": "Primera cuota: {{amount}}",
+        "netDues": "Deuda neta: {{amount}}",
+        "referenceLabel": "Referencia (opcional)",
+        "referencePlaceholder": "p. ej. cheque n.º 1234"
+    },
+    "schedule": {
+        "modeLabel": "Calendario de cuotas",
+        "usePlan": "Usar el calendario del plan",
+        "useCustom": "Elegir un calendario para esta inscripción",
+        "flexibleIntro": "Este plan de tarifas no tiene fechas fijas. Elige cuántas cuotas y con qué separación.",
+        "oneTimeIntro": "El precio del curso se divide en cuotas para los alumnos de esta inscripción.",
+        "courseFee": "Tarifa del curso",
+        "countLabel": "Cuotas",
+        "everyLabel": "Cada",
+        "firstDueLabel": "Primera fecha de vencimiento",
+        "units": {
+            "days": "días",
+            "months": "meses"
+        },
+        "reset": "Restablecer reparto equitativo",
+        "rebalance": "Repartir los cambios entre las demás cuotas",
+        "monthsHint": "Mismo día cada mes; los meses cortos usan su último día.",
+        "afterDiscount": "Tras el descuento",
+        "multiFeeHint": "Este plan divide más de una tarifa, por lo que aquí solo se pueden cambiar las fechas. Edita cada cuota desde el plan de tarifas del alumno después de inscribirlo.",
+        "upfront": "Se paga por adelantado en la primera fecha de vencimiento: {{fees}}",
+        "errors": {
+            "nothingToSplit": "Este plan de tarifas no tiene ninguna tarifa que se pueda pagar en cuotas.",
+            "countRange": "Elige entre 1 y {{max}} cuotas.",
+            "missingDueDate": "La cuota {{n}} no tiene fecha de vencimiento.",
+            "datesOutOfOrder": "La cuota {{n}} vence antes que la cuota {{prev}}.",
+            "mixedAmounts": "Indica un importe para cada cuota o restablece el reparto equitativo.",
+            "negativeAmount": "Cada cuota necesita un importe mayor que cero.",
+            "amountMismatch": "Las cuotas suman {{given}} pero la tarifa es {{total}}. Usa el descuento de abajo para cambiar el precio.",
+            "gapRange": "La separación debe estar entre 1 y {{max}}.",
+            "tooSmall": "{{fee}} es demasiado pequeño para dividirse en {{count}} cuotas.",
+            "decimals": "Los importes pueden tener como máximo 2 decimales.",
+            "negativeDiscount": "La cuota {{n}} tiene un descuento negativo.",
+            "discountTooBig": "La cuota {{n}} tiene más descuento que su importe."
+        },
+        "discountColumn": "Descuento",
+        "toPay": "A pagar",
+        "discountFor": "Descuento de la cuota {{n}}",
+        "toPayFor": "A pagar de la cuota {{n}}",
+        "toPayHint": "{{gross}} − {{off}} de descuento = {{net}} a pagar. Escribe en A pagar lo que paga el alumno; el importe se ajusta y el descuento se mantiene.",
+        "sameDayWarning": "Las cuotas {{a}} y {{b}} vencen el mismo día. Un pago se aplica primero a la cuota {{a}}."
+    }
+}

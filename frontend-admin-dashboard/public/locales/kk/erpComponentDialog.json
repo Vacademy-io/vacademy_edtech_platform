@@ -1,0 +1,44 @@
+{
+    "dialog": {
+        "headingEdit": "Жалақы компонентін өңдеу",
+        "headingNew": "Жалақы компонентін қосу",
+        "cancel": "Бас тарту",
+        "saving": "Сақталуда…",
+        "saveChanges": "Өзгерістерді сақтау",
+        "createComponent": "Компонент жасау"
+    },
+    "toast": {
+        "updated": "Компонент жаңартылды",
+        "created": "Компонент жасалды",
+        "saveError": "Жалақы компонентін сақтау мүмкін болмады."
+    },
+    "info": "TDS, PF, ESI және PT — жүйелік компоненттер, жалақы есептеуі оларды өзі жасайды. Оларды мұнда қоспаңыз, әйтпесе қызметкерде ұстап қалу екі есе болады.",
+    "form": {
+        "nameLabel": "Атауы",
+        "namePlaceholder": "Үй жалдау жәрдемақысы",
+        "codeLabel": "Код",
+        "codePlaceholder": "HRA",
+        "codeDescription": "Жалақы жүйесі осы бойынша сәйкестендіреді — мысалы, BASIC, HRA.",
+        "typeLabel": "Түрі",
+        "categoryLabel": "Санат",
+        "displayOrderLabel": "Көрсету реті",
+        "displayOrderPlaceholder": "10",
+        "displayOrderDescription": "Кіші сандар жалақы парағында жоғарырақ көрсетіледі.",
+        "glAccountLabel": "GL шот коды",
+        "glAccountPlaceholder": "5100",
+        "glAccountDescription": "Бұл компонент бухгалтерлік журналда қайда жазылады. Бос болса, түрі бойынша әдепкі қолданылады.",
+        "taxableLabel": "Салық салынады",
+        "statutoryLabel": "Заңды",
+        "descriptionLabel": "Сипаттама",
+        "descriptionPlaceholder": "Бұл компонент не үшін, келесі әкімші болжамауы үшін."
+    },
+    "validation": {
+        "nameRequired": "Компонентке атау беріңіз",
+        "codeMin": "Код кемінде 2 таңбадан тұруы керек",
+        "codePattern": "Тек бас әріптер, цифрлар және астын сызу — бос орынсыз (мысалы, BASIC, HRA, SPECIAL_ALLOWANCE)",
+        "descriptionMax": "Сипаттама 500 таңбадан аспауы керек",
+        "wholeNumbers": "Тек бүтін сандар",
+        "glAccountMax": "Шот коды үшін тым ұзын көрінеді",
+        "codeDuplicate": "Бұл кодты басқа компонент қолданып тұр"
+    }
+}

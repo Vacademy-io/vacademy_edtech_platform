@@ -1,0 +1,17 @@
+{
+    "emptyState": "Добавьте вопрос, чтобы увидеть его сведения",
+    "settings": {
+        "title": "Настройки вопросов",
+        "questionType": "Тип вопроса",
+        "marks": "Баллы",
+        "negativeMarking": "Отрицательные баллы",
+        "timeLimit": "Ограничение по времени",
+        "hrs": "ч",
+        "min": "мин"
+    },
+    "question": "Вопрос {{number}}",
+    "answer": "Ответ:",
+    "addOption": "Добавить вариант",
+    "removeOption": "Удалить вариант",
+    "explanation": "Пояснение:"
+}

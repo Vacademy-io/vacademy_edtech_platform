@@ -1,0 +1,23 @@
+{
+    "errors": {
+        "urlRequired": "Жазу кітапшасының URL мекенжайын енгізіңіз",
+        "urlInvalid": "Жарамды URL мекенжайын енгізіңіз",
+        "loadFailed": "Жазу кітапшасын жүктеу сәтсіз аяқталды. URL мекенжайын тексеріп, қайталаңыз."
+    },
+    "toast": {
+        "saveSuccess": "Жазу кітапшасының конфигурациясы сәтті сақталды!"
+    },
+    "configureTitle": "Jupyter Notebook баптау",
+    "configureDescription": "Осы слайдқа ендіру үшін Jupyter жазу кітапшасының URL мекенжайын енгізіңіз.",
+    "projectNameLabel": "Жоба атауы (міндетті емес)",
+    "projectNamePlaceholder": "Менің Jupyter жобам",
+    "notebookUrlLabel": "Жазу кітапшасының URL мекенжайы *",
+    "previewNotebook": "Жазу кітапшасын алдын ала қарау",
+    "notConfiguredTitle": "Жазу кітапшасы бапталмаған",
+    "notConfiguredDescription": "Бұл слайдта жазу кітапшасының URL мекенжайы әлі бапталмаған.",
+    "configureNotebook": "Жазу кітапшасын баптау",
+    "defaultProjectName": "Jupyter Notebook",
+    "notebookLabel": "Жазу кітапшасы",
+    "open": "Ашу",
+    "edit": "Өңдеу"
+}

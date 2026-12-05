@@ -1,0 +1,10 @@
+{
+    "free": "Тегін",
+    "planStatus": "Жоспар күйі",
+    "planLabel": "{{plan}} жоспары",
+    "awaitingAdmin": "Әкімшіні күтуде",
+    "noPlan": "Жоспар жоқ",
+    "totalLearners": "Барлық білім алушылар",
+    "totalSeats": "Барлық орындар",
+    "adminOutstanding": "Әкімші қарызы"
+}

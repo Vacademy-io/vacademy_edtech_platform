@@ -1,0 +1,11 @@
+{
+    "trigger": {
+        "ariaLabelSelected": "{{label}}: {{selection}}",
+        "ariaLabelEmpty": "Фильтр по: {{label}}",
+        "clearAriaLabel": "Сбросить фильтр «{{label}}»"
+    },
+    "search": {
+        "placeholder": "Поиск: {{label}}...",
+        "noResults": "Ничего не найдено."
+    }
+}

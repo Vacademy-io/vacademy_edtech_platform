@@ -1,0 +1,38 @@
+{
+    "title": "Centre-wise collection",
+    "subtitle": "Fees collected and pending, centre by centre.",
+    "loading": "Loading collections…",
+    "error": "Couldn't load collections.",
+    "retry": "Try again",
+    "empty": "No fee records yet.",
+    "noCentre": "Head office / no centre",
+    "royaltyLabel": "Royalty %",
+    "royaltyNote": "Estimate on amount collected. Per-centre royalty rules and monthly settlement statements are set up separately.",
+    "exportCsv": "Export CSV",
+    "totalRow": "Total",
+    "kpi": {
+        "total": "Total fee",
+        "collected": "Collected",
+        "outstanding": "Outstanding",
+        "overdue": "Overdue"
+    },
+    "col": {
+        "centre": "Centre",
+        "students": "Students",
+        "total": "Total fee",
+        "collected": "Collected",
+        "outstanding": "Outstanding",
+        "overdue": "Overdue",
+        "percent": "Collection %",
+        "royalty": "Royalty"
+    },
+    "student": {
+        "name": "Student",
+        "phone": "Phone",
+        "plan": "Plan",
+        "total": "Total",
+        "paid": "Paid",
+        "due": "Due",
+        "status": "Status"
+    }
+}

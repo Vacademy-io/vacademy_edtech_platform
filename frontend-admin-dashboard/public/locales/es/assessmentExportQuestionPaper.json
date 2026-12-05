@@ -1,0 +1,12 @@
+{
+    "trigger": {
+        "label": "Exportar"
+    },
+    "settingsButton": "Configuración de exportación",
+    "close": "Cerrar",
+    "letterhead": {
+        "upload": "Membrete",
+        "delete": "Eliminar membrete"
+    },
+    "answerKeyToggle": "Con clave de respuestas"
+}

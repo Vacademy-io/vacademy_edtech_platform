@@ -1,0 +1,29 @@
+{
+    "trigger": {
+        "label": "Generar preguntas"
+    },
+    "dialog": {
+        "title": "Generar preguntas a partir de audio",
+        "fields": {
+            "topics": {
+                "label": "Temas",
+                "placeholder": "Por ejemplo: Genere un conjunto de preguntas sobre los principios clave de la fotosíntesis, incluyendo el proceso, los factores que la afectan y su importancia en el ecosistema. Enfóquese en la comprensión conceptual y la aplicación"
+            },
+            "numQuestions": {
+                "label": "Número de preguntas",
+                "placeholder": "Por ejemplo: 10"
+            },
+            "difficulty": {
+                "label": "Ingresar nivel de dificultad",
+                "placeholder": "por ejemplo: fácil, medio y difícil"
+            },
+            "language": {
+                "label": "Idioma de las preguntas"
+            }
+        },
+        "submitButton": "Enviar"
+    },
+    "tasksList": {
+        "heading": "Vsmart Audio"
+    }
+}

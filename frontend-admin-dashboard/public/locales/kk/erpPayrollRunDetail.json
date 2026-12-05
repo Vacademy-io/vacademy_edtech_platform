@@ -1,0 +1,15 @@
+{
+    "backToRuns": "Барлық жалақы есептеулері",
+    "fallbackHeading": "Жалақы есептеуі",
+    "fallbackRunType": "Қалыпты",
+    "errors": {
+        "loadFailed": "Бұл жалақы есептеуін жүктеу мүмкін болмады."
+    },
+    "tabs": {
+        "entries_one": "Жазба ({{count}})",
+        "entries_other": "Жазбалар ({{count}})",
+        "errors": "Қателер",
+        "payslips": "Жалақы парақтары",
+        "bankFile": "Банк файлы"
+    }
+}

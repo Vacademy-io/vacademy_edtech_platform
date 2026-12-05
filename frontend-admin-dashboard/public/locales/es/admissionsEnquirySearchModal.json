@@ -1,0 +1,43 @@
+{
+    "title": "Buscar consulta",
+    "filters": {
+        "nameLabel": "Nombre del estudiante / padre/madre",
+        "namePlaceholder": "p. ej., John Doe",
+        "phoneLabel": "Número de teléfono",
+        "phonePlaceholder": "p. ej., 9876543210",
+        "trackingIdLabel": "ID de seguimiento",
+        "trackingIdPlaceholder": "p. ej., A9KQ2"
+    },
+    "actions": {
+        "searching": "Buscando...",
+        "searchEnquiries": "Buscar consultas",
+        "apply": "Solicitar",
+        "applied": "Solicitado",
+        "admit": "Admitir",
+        "admitted": "Admitido"
+    },
+    "table": {
+        "headers": {
+            "trackingId": "ID de seguimiento",
+            "studentName": "Nombre del estudiante",
+            "parentName": "Nombre del padre/madre",
+            "phone": "Teléfono",
+            "status": "Estado",
+            "application": "Solicitud",
+            "admission": "Admisión"
+        },
+        "empty": {
+            "noResults": "No se encontraron consultas que coincidan con la búsqueda.",
+            "prompt": "Ingrese los criterios de búsqueda y haga clic en Buscar para encontrar consultas."
+        }
+    },
+    "statusBadge": {
+        "enquiry": "Consulta",
+        "applied": "Solicitado",
+        "admitted": "Admitido"
+    },
+    "toast": {
+        "enterAtLeastOneCriteria": "Ingrese al menos un criterio de búsqueda",
+        "searchFailed": "No se pudieron buscar las consultas. Inténtelo de nuevo."
+    }
+}

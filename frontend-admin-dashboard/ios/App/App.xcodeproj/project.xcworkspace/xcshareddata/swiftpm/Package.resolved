@@ -1,5 +1,5 @@
 {
-  "originHash" : "3dfec3ad2d165adb5e1daeb3fb867da2b40ff6bbef9c8c3d23113e0171dba9c3",
+  "originHash" : "2177ee4c086195a79e565816b43a49cd51a03f5ac16d3455d39960aefdcdd7d1",
   "pins" : [
     {
       "identity" : "abseil-cpp-binary",
@@ -119,6 +119,15 @@
       }
     },
     {
+      "identity" : "ion-ios-filesystem",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/ionic-team/ion-ios-filesystem.git",
+      "state" : {
+        "revision" : "549c18ad9d9bb70d05df37cc3f6f7aa7f5d0ee52",
+        "version" : "2.0.1"
+      }
+    },
+    {
       "identity" : "leveldb",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/firebase/leveldb.git",
@@ -152,6 +161,15 @@
       "state" : {
         "revision" : "fd4b0eb5756aa7f1c33977fb626cf37d2140a3a0",
         "version" : "0.8.0"
+      }
+    },
+    {
+      "identity" : "webrtc",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/stasel/WebRTC.git",
+      "state" : {
+        "revision" : "3b7fca3bf68209386d7c9818235bd178281f90af",
+        "version" : "158.0.0"
       }
     },
     {

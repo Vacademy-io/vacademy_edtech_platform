@@ -1,0 +1,11 @@
+{
+    "errors": {
+        "generic": "Ошибка при выполнении: {{operation}}",
+        "operations": {
+            "savePaymentPlan": "сохранение платёжного плана"
+        }
+    },
+    "success": {
+        "feePlanCreated": "План оплаты создан — выберите его в списке планов"
+    }
+}

@@ -1,0 +1,9 @@
+{
+    "card": {
+        "title": "HTML personalizado",
+        "helperText": "Añade contenido HTML personalizado a la página de invitación"
+    },
+    "textarea": {
+        "placeholder": "Introduce aquí el código HTML personalizado..."
+    }
+}

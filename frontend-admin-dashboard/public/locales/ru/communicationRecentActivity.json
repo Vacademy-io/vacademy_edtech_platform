@@ -1,0 +1,23 @@
+{
+    "title": "Недавняя активность учащихся",
+    "subtitle": "Последние сообщения WhatsApp и ответы по эл. почте от вашей аудитории",
+    "emptyState": "Входящей активности учащихся пока нет.",
+    "loadingMore": "Загрузка…",
+    "loadMore": "Загрузить ещё",
+    "noMoreActivity": "Больше активности нет",
+    "time": {
+        "now": "сейчас",
+        "minutes_one": "{{count}} мин",
+        "minutes_few": "{{count}} мин",
+        "minutes_many": "{{count}} мин",
+        "minutes_other": "{{count}} мин",
+        "hours_one": "{{count}} ч",
+        "hours_few": "{{count}} ч",
+        "hours_many": "{{count}} ч",
+        "hours_other": "{{count}} ч",
+        "days_one": "{{count}} д",
+        "days_few": "{{count}} д",
+        "days_many": "{{count}} д",
+        "days_other": "{{count}} д"
+    }
+}

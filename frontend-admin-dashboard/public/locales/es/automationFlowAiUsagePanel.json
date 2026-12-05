@@ -1,0 +1,40 @@
+{
+    "windows": {
+        "days_one": "{{count}} día",
+        "days_many": "{{count}} días",
+        "days_other": "{{count}} días"
+    },
+    "loading": "Cargando uso de IA…",
+    "loadFailed": "No se pudo cargar el uso de IA en este momento.",
+    "retry": "Reintentar",
+    "heading": "Uso de créditos de IA",
+    "refresh": "Actualizar",
+    "aiPaused": {
+        "title": "Las respuestas de IA están en pausa: no quedan créditos de IA.",
+        "body": "Los flujos siguen ejecutándose, pero los pasos de Respuesta de IA dejan de llamar al modelo y derivan esas conversaciones a una persona en la bandeja de WhatsApp. Recargue créditos de IA para reactivarlos."
+    },
+    "stats": {
+        "creditsUsed": "Créditos usados",
+        "aiReplies": "Respuestas de IA",
+        "peopleRepliedTo": "Personas atendidas",
+        "balance": "Saldo"
+    },
+    "table": {
+        "flow": "Flujo",
+        "credits": "Créditos",
+        "replies": "Respuestas",
+        "people": "Personas",
+        "lastUsed": "Último uso",
+        "unattributed": "Sin atribuir"
+    },
+    "recentReplies": {
+        "heading": "Respuestas de IA recientes",
+        "empty": "No hay respuestas de IA cobradas en este período.",
+        "when": "Cuándo",
+        "repliedTo": "Respondido a",
+        "model": "Modelo",
+        "credits": "Créditos",
+        "unidentifiedContact": "Contacto no identificado"
+    },
+    "notAvailable": "—"
+}

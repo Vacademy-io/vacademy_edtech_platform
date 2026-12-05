@@ -1,0 +1,61 @@
+{
+    "toast": {
+        "batchDeletedSuccess": "Группа успешно удалена",
+        "batchDeleteFailed": "Не удалось удалить группу",
+        "inviteLinkCopied": "Ссылка-приглашение скопирована в буфер обмена",
+        "noInviteForBatch": "У этой группы пока нет ссылки-приглашения, поэтому план оплаты настроить нельзя"
+    },
+    "batchCard": {
+        "studentCount_one": "{{count}} {{term}}",
+        "studentCount_few": "{{count}} {{term}}",
+        "studentCount_many": "{{count}} {{term}}",
+        "studentCount_other": "{{count}} {{term}}",
+        "inviteCodeLabel": "Код приглашения:",
+        "enrollButton": "Записать: {{term}}",
+        "viewBatchButton": "Открыть группу",
+        "enrollShort": "Записать",
+        "viewShort": "Открыть",
+        "startsOn": "Начало: {{date}}",
+        "startedOn": "Начато: {{date}}"
+    },
+    "deleteDialog": {
+        "heading": "Удалить группу",
+        "cancel": "Отмена",
+        "confirm": "Да, удалить",
+        "confirmMessage": "Вы уверены, что хотите удалить группу «{{batchName}}»? Это действие нельзя отменить.",
+        "learnerWarning_one": "В этой группе записан {{count}} {{learner}}.",
+        "learnerWarning_few": "В этой группе записаны {{count}} {{learners}}.",
+        "learnerWarning_many": "В этой группе записаны {{count}} {{learners}}.",
+        "learnerWarning_other": "В этой группе записаны {{count}} {{learners}}."
+    },
+    "section": {
+        "noBatches": "Для этого пакета группы не найдены.",
+        "noBatchesInSession": "Для этого пакета в выбранной сессии группы не найдены.",
+        "showAll": "Показать все: {{count}}"
+    },
+    "status": {
+        "active": "Активна",
+        "upcoming": "Предстоящая",
+        "inactive": "Неактивна"
+    },
+    "menu": {
+        "label": "Другие действия",
+        "view": "Открыть группу",
+        "copyInvite": "Скопировать ссылку-приглашение",
+        "paymentConfiguration": "Настройка оплаты",
+        "delete": "Удалить группу"
+    },
+    "course": {
+        "totalBatches": "Всего ({{term}}): {{count}}",
+        "totalLearners": "Всего ({{term}}): {{count}}",
+        "createBatch": "Создать здесь: {{term}}",
+        "openCourse": "Открыть: {{term}}",
+        "addBatch": "Добавить: {{term}}"
+    },
+    "list": {
+        "name": "Название",
+        "status": "Статус",
+        "inviteCode": "Код приглашения",
+        "startDate": "Начало"
+    }
+}

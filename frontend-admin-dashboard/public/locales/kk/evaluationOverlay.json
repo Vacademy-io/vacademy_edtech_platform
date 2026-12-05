@@ -1,0 +1,7 @@
+{
+    "generatingPdf": "PDF жасалуда",
+    "mayTakeAMoment": "Бұл біраз уақыт алуы мүмкін...",
+    "donePages": "Дайын ({{total}} ішінен {{current}})",
+    "savingFile": "Файл сақталуда, бұл біраз уақыт алуы мүмкін",
+    "percentComplete": "{{percent}}% орындалды"
+}

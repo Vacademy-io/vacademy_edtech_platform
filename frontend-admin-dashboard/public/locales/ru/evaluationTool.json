@@ -1,0 +1,19 @@
+{
+    "totalAwarded": "Всего выставлено",
+    "marksAwarded": "Выставленные баллы",
+    "viewTask": "Посмотреть задание",
+    "outOf": "из {{max}}",
+    "enterOverallScoreHint": "Введите общий балл за эту работу. 0 — допустимая оценка: введите его, чтобы отправить ноль.",
+    "sectionNumber": "Раздел {{number}}",
+    "questionNo": "№ вопроса",
+    "scoredMarks": "Набрано баллов",
+    "maxMarks": "Макс. баллов",
+    "remarks": "Замечания",
+    "addRemarksPlaceholder": "Добавьте замечания…",
+    "pagesReviewed": "Просмотрено страниц",
+    "notVisited": "Не посещено",
+    "timeOnEvaluation": "Время на проверку",
+    "timeFormat": "{{mins}} мин {{secs}} с",
+    "previewQuestionHeading": "Предпросмотр вопроса",
+    "questionLabel": "Вопрос:"
+}

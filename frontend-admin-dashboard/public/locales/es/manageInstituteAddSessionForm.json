@@ -1,0 +1,16 @@
+{
+    "form": {
+        "sessionNameLabel": "Nombre de {{term}}",
+        "sessionNamePlaceholder": "Ej. 2024-2025",
+        "startDateLabel": "Fecha de inicio",
+        "startDatePlaceholder": "AAAA-MM-DD",
+        "selectLevelsHeading": "Seleccionar niveles de los cursos"
+    },
+    "toast": {
+        "courseAddedSuccess": "{{term}} agregado correctamente",
+        "courseAddFailed": "No se pudo agregar {{term}}"
+    },
+    "button": {
+        "addCourse": "Agregar {{term}}"
+    }
+}

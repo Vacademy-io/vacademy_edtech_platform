@@ -1,0 +1,196 @@
+{
+    "kpi": {
+        "totalCalls": "Всего звонков",
+        "connected": "Дозвонились",
+        "talkTime": "Время разговоров",
+        "talkTimeUnit": "ч : мм",
+        "uniqueLeads": "Уникальные лиды",
+        "aiVsHuman": "ИИ и человек",
+        "aiVsHumanUnit": "ИИ / человек"
+    },
+    "chips": {
+        "allCalls": "Все звонки",
+        "missedInbound": "Пропущенные входящие",
+        "callbacksDue": "Пора перезвонить"
+    },
+    "filters": {
+        "leadName": "Имя лида",
+        "leadNamePlaceholder": "Поиск по имени",
+        "number": "Номер",
+        "numberPlaceholder": "Цифры номера",
+        "direction": "Направление",
+        "directionOutbound": "Исходящий",
+        "directionInbound": "Входящий",
+        "type": "Тип",
+        "typeHuman": "Человек",
+        "typeAi": "ИИ",
+        "provider": "Провайдер",
+        "status": "Статус",
+        "disposition": "Итог звонка",
+        "all": "Все",
+        "searchPlaceholder": "Поиск: {{label}}…"
+    },
+    "providers": {
+        "exotel": "Exotel",
+        "aavtaarAi": "ИИ (Aavtaar)",
+        "airtel": "Airtel",
+        "vacademyAi": "ИИ (агент Vacademy)",
+        "plivo": "Vacademy Voice",
+        "manual": "Ручная загрузка",
+        "mock": "ИИ (тест)"
+    },
+    "table": {
+        "heading": "Звонки",
+        "empty": "Нет звонков, соответствующих этим фильтрам.",
+        "columns": {
+            "time": "Время",
+            "lead": "Лид",
+            "direction": "Напр.",
+            "type": "Тип",
+            "status": "Статус",
+            "health": "Состояние",
+            "healthTooltip": "Технический вердикт ИИ-голосового агента",
+            "duration": "Длительность",
+            "counsellor": "Консультант",
+            "disposition": "Итог звонка",
+            "recording": "Запись",
+            "ai": "ИИ",
+            "leadStatus": "Статус лида",
+            "scores": "Оценки ИИ",
+            "scoresTooltip": "Оценка звонящего · Оценка результата · настрой лида, из Call Intelligence",
+            "update": "Обновление",
+            "actions": "Действия во время звонка",
+            "actionsTooltip": "Отправки в WhatsApp, обратные звонки и переводы, сделанные агентом"
+        },
+        "openLeadProfile": "Открыть профиль лида",
+        "viewLead": "Открыть лида",
+        "ivrOptionChosen": "Выбран пункт IVR"
+    },
+    "directionBadge": {
+        "in": "Вх.",
+        "out": "Исх."
+    },
+    "typeBadge": {
+        "ai": "ИИ",
+        "human": "Человек"
+    },
+    "statusDetail": {
+        "whyEnded": "Почему звонок завершился так?",
+        "loading": "Загрузка подробностей…",
+        "reasonPrefix": "Причина: {{reason}}",
+        "noDetail": "Дополнительных подробностей нет.",
+        "reason": "Причина",
+        "provider": "Провайдер",
+        "attempted": "Попытка",
+        "answered": "Ответ",
+        "duration": "Длительность",
+        "cost": "Стоимость",
+        "viewRawResponse": "Показать исходный ответ провайдера"
+    },
+    "disposition": {
+        "edit": "Изменить",
+        "set": "Задать"
+    },
+    "followUp": {
+        "titleCall": "Стоит позвонить вручную",
+        "titleCallLater": "Перезвонить в удобное для лида время",
+        "titleSkip": "Ручной звонок не нужен"
+    },
+    "recording": {
+        "loading": "Загрузка…",
+        "play": "Воспроизвести"
+    },
+    "export": {
+        "csv": "CSV",
+        "excel": "Excel",
+        "successToast": "Экспортировано: {{format}}",
+        "errorToast": "Не удалось экспортировать. Повторите попытку."
+    },
+    "dispositionDialog": {
+        "heading": "Задать итог звонка",
+        "save": "Сохранить",
+        "outcome": "Результат",
+        "noOutcomes": "Результаты не настроены.",
+        "mapsToStatus": "→ статус",
+        "callbackAt": "Перезвонить в",
+        "notes": "Заметки (необязательно)",
+        "notesPlaceholder": "Добавьте заметку",
+        "savedStatusUpdated": "Сохранено — статус лида обновлён",
+        "saved": "Итог звонка сохранён",
+        "saveError": "Не удалось сохранить итог звонка."
+    },
+    "intelligenceDialog": {
+        "heading": "Транскрипт и аналитика ИИ",
+        "analyzeHeading": "Проанализировать этот звонок?",
+        "analyzeConfirm": "Анализировать"
+    },
+    "empty": {
+        "pickInstitute": "Выберите учреждение, чтобы просмотреть журнал звонков."
+    },
+    "deployPending": {
+        "title": "Панель звонков на этом сервере пока недоступна",
+        "description": "Конечные точки панели телефонии ещё не развёрнуты в этой среде. Загляните после следующего релиза бэкенда."
+    },
+    "error": {
+        "loadFailed": "Не удалось загрузить журнал звонков."
+    },
+    "common": {
+        "retry": "Повторить",
+        "leadFallback": "Лид"
+    },
+    "dispositionStrip": {
+        "label": "Результаты",
+        "notSet": "Не задано",
+        "clear": "Очистить"
+    },
+    "scores": {
+        "caller": "Звонящий",
+        "outcome": "Результат",
+        "callerTooltip": "Насколько успешно звонящий продвинул свою цель (0–10)",
+        "outcomeTooltip": "Насколько сильным был результат с точки зрения лида (0–10)",
+        "sentiment": {
+            "positive": "Положительный",
+            "neutral": "Нейтральный",
+            "negative": "Отрицательный"
+        }
+    },
+    "update": {
+        "openFull": "Открыть полный анализ",
+        "viewAnalysis": "Смотреть анализ",
+        "inProgress": "Анализ…",
+        "failed": "Анализ не удался",
+        "skipped": "Не анализировался"
+    },
+    "actions": {
+        "sent": "WhatsApp отправлено ({{count}})",
+        "sentOf": "WhatsApp отправлено {{sent}}/{{total}}",
+        "callback": "Обратный звонок",
+        "transferred": "Переведён"
+    },
+    "bulk": {
+        "selected": "Выбрано: {{count}}",
+        "clear": "Очистить",
+        "selectPage": "Выбрать все на этой странице",
+        "selectRow": "Выбрать звонок",
+        "leadStatus": "Статус лида",
+        "disposition": "Итог звонка",
+        "assignCounsellor": "Назначить консультанта",
+        "addToCampaign": "Добавить в кампанию",
+        "reanalyze": "Запустить анализ заново",
+        "done": "{{updated}} {{verb}}",
+        "partial": "{{updated}} {{verb}}, ошибок: {{failed}}",
+        "error": "Массовое обновление не удалось. Повторите попытку.",
+        "verbStatus": "статусов лидов обновлено",
+        "verbDisposition": "итогов задано",
+        "verbAnalyze": "звонков поставлено в очередь на анализ"
+    },
+    "bulkStatusDialog": {
+        "heading": "Задать статус лида для выбранных лидов: {{count}}",
+        "status": "Статус",
+        "apply": "Применить",
+        "none": "Статусы лидов не настроены."
+    },
+    "bulkDispositionDialog": {
+        "heading": "Задать итог для выбранных звонков: {{count}}"
+    }
+}

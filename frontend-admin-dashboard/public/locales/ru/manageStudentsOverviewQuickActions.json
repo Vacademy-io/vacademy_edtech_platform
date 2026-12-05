@@ -1,0 +1,16 @@
+{
+    "buttons": {
+        "email": "Эл. почта",
+        "whatsapp": "WhatsApp",
+        "copyCredentials": "Копировать данные входа"
+    },
+    "toasts": {
+        "noCredentials": "Для этого учащегося нет данных для входа",
+        "copySuccess": "Имя пользователя и пароль скопированы",
+        "copyFailure": "Не удалось скопировать в буфер обмена"
+    },
+    "credentialsText": {
+        "username": "Имя пользователя",
+        "password": "Пароль"
+    }
+}

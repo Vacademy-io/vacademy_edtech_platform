@@ -1,0 +1,31 @@
+{
+    "heading": "Generar preguntas a partir de temas",
+    "fields": {
+        "topics": {
+            "label": "Temas",
+            "placeholder": "Ingrese el tema para el que desea generar la pregunta"
+        },
+        "detailsOfTopics": {
+            "label": "Detalles de los temas",
+            "placeholder": "Por ejemplo: Genere un conjunto de preguntas sobre los principios clave de la fotosíntesis, incluyendo el proceso, los factores que la afectan y su importancia en el ecosistema. Enfóquese en la comprensión conceptual y la aplicación"
+        },
+        "numQuestions": {
+            "label": "Número de preguntas",
+            "placeholder": "Por ejemplo: 10"
+        },
+        "classLevel": {
+            "placeholder": "Por ejemplo: 8.º grado"
+        },
+        "questionType": {
+            "label": "Tipo de pregunta",
+            "placeholder": "Ej.: numéricas, opción múltiple, verdadero/falso, etc."
+        },
+        "questionLanguage": {
+            "label": "Idioma de las preguntas"
+        }
+    },
+    "languages": {
+        "english": "Inglés",
+        "hindi": "Hindi"
+    }
+}

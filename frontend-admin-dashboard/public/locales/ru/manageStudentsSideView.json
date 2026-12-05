@@ -1,0 +1,20 @@
+{
+    "profile": {
+        "avatarAlt": "Профиль",
+        "unknownName": "Неизвестно"
+    },
+    "status": {
+        "cancelledMember": "Участие отменено",
+        "cancelledMemberTooltip": "Участие отменено — доступ сохраняется до окончания тарифа"
+    },
+    "actions": {
+        "deleteLead": "Удалить лид",
+        "openFullProfile": "Открыть полный профиль",
+        "closePanel": "Закрыть панель"
+    },
+    "tabBar": {
+        "ariaLabel": "Разделы профиля",
+        "scrollLeft": "Прокрутить вкладки влево",
+        "scrollRight": "Прокрутить вкладки вправо"
+    }
+}

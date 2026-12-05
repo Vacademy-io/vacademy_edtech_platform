@@ -1,0 +1,83 @@
+{
+    "dialog": {
+        "title": "Importación masiva de admisiones",
+        "description": "Suba un CSV, elija opcionalmente la clase, previsualice y confirme la importación"
+    },
+    "steps": {
+        "label": "Paso {{number}}"
+    },
+    "upload": {
+        "templateHint": "Descargue la plantilla CSV y suba las respuestas completadas de los estudiantes",
+        "downloadTemplateButton": "Descargar plantilla",
+        "clickToUpload": "Haga clic para subir un archivo `.csv`",
+        "rowsSummary": "Filas válidas: {{validCount}} | Filas omitidas: {{skippedCount}}"
+    },
+    "classStep": {
+        "description": "Seleccione la clase/lote necesario para enviar las admisiones. Si lo omite, se usará la primera opción disponible.",
+        "noClassOption": "Ninguna clase seleccionada"
+    },
+    "preview": {
+        "summary_one": "Previsualizando {{count}} fila válida",
+        "summary_many": "Previsualizando {{count}} filas válidas",
+        "summary_other": "Previsualizando {{count}} filas válidas",
+        "columns": {
+            "studentName": "Nombre del estudiante",
+            "gender": "Género",
+            "dateOfBirth": "Fecha de nacimiento",
+            "fatherName": "Nombre del padre",
+            "fatherEmail": "Correo del padre",
+            "fatherMobile": "Móvil del padre",
+            "motherName": "Nombre de la madre",
+            "motherEmail": "Correo de la madre",
+            "motherMobile": "Móvil de la madre",
+            "guardianName": "Nombre del tutor",
+            "guardianMobile": "Móvil del tutor",
+            "status": "Estado",
+            "source": "Origen"
+        }
+    },
+    "actions": {
+        "back": "Atrás",
+        "cancel": "Cancelar",
+        "next": "Siguiente",
+        "confirmImport": "Confirmar importación",
+        "importing": "Importando..."
+    },
+    "errors": {
+        "onlyCsvSupported": "Solo se admiten archivos .csv",
+        "missingColumns": "Faltan columnas obligatorias: {{columns}}",
+        "failedToParseCsv": "No se pudo analizar el CSV",
+        "instituteNotLoaded": "No se cargaron los datos del instituto",
+        "sessionRequired": "La sesión es obligatoria",
+        "selectClassRequired": "Seleccione una clase/lote"
+    },
+    "toast": {
+        "importSuccess_one": "Se importó {{count}} admisión ({{failedCount}} con error)",
+        "importSuccess_many": "Se importaron {{count}} admisiones ({{failedCount}} con error)",
+        "importSuccess_other": "Se importaron {{count}} admisiones ({{failedCount}} con error)",
+        "importError": "No se pudieron importar las admisiones"
+    },
+    "genderLabel": {
+        "MALE": "Masculino",
+        "FEMALE": "Femenino",
+        "OTHER": "Otro"
+    },
+    "statusLabel": {
+        "NEW": "Nuevo",
+        "CONTACTED": "Contactado",
+        "QUALIFIED": "Calificado",
+        "NOT_ELIGIBLE": "No elegible",
+        "FOLLOW_UP": "Seguimiento",
+        "CLOSED": "Cerrado",
+        "CONVERTED": "Convertido",
+        "ADMITTED": "Admitido"
+    },
+    "sourceLabel": {
+        "WEBSITE": "Sitio web",
+        "GOOGLE_ADS": "Google Ads",
+        "FACEBOOK": "Facebook",
+        "INSTAGRAM": "Instagram",
+        "REFERRAL": "Recomendación",
+        "OTHER": "Otro"
+    }
+}

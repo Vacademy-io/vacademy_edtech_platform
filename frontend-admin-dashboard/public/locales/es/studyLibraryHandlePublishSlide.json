@@ -1,0 +1,18 @@
+{
+    "errorSavingSlide": "Error al guardar la diapositiva",
+    "couldNotReadContent": "No se pudo leer el contenido del editor. Inténtalo de nuevo.",
+    "slidePublished": "¡Diapositiva publicada correctamente!",
+    "confirmForcePublish": "Para evitar la pérdida accidental de datos, confirma.\n\n{{serverMessage}}\n\n¿Seguro que quieres publicar esta versión?",
+    "slidePublishedForced": "Diapositiva publicada (sobrescritura forzada).",
+    "errorPublishingSlide": "Error al publicar la diapositiva",
+    "videoSlideMissing": "Faltan los datos de la diapositiva de vídeo.",
+    "quizPublished": "¡Cuestionario publicado correctamente!",
+    "quizPublishFailed": "No se pudo publicar el cuestionario",
+    "audioSlideMissing": "Faltan los datos de la diapositiva de audio.",
+    "scormSlideMissing": "Faltan los datos de la diapositiva SCORM.",
+    "scormSlidePublished": "¡Diapositiva SCORM publicada correctamente!",
+    "errorPublishingScormSlide": "Error al publicar la diapositiva SCORM",
+    "assessmentSlideMissing": "Faltan los datos de la diapositiva de evaluación.",
+    "assessmentSlidePublished": "¡Diapositiva de evaluación publicada correctamente!",
+    "errorPublishingAssessmentSlide": "Error al publicar la diapositiva de evaluación"
+}

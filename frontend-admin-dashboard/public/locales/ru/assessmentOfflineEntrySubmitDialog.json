@@ -1,0 +1,20 @@
+{
+    "title": "Подтвердите отправку",
+    "studentLabel": "Ученик:",
+    "scoringModeLabel": "Режим оценивания:",
+    "scoringModeAutoCalculate": "Автоподсчёт",
+    "scoringModeDirectMarks": "Прямые баллы",
+    "answeredCount_one": "{{count}} ответ",
+    "answeredCount_few": "{{count}} ответа",
+    "answeredCount_many": "{{count}} ответов",
+    "answeredCount_other": "{{count}} ответов",
+    "unansweredCount_one": "{{count}} без ответа",
+    "unansweredCount_few": "{{count}} без ответа",
+    "unansweredCount_many": "{{count}} без ответа",
+    "unansweredCount_other": "{{count}} без ответа",
+    "unansweredWarning": "Вопросы без ответа будут оценены в 0 баллов.",
+    "attachmentsHeading": "Вложения ({{count}})",
+    "cancel": "Отмена",
+    "submitting": "Отправка...",
+    "submit": "Отправить"
+}

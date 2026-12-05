@@ -1,0 +1,60 @@
+{
+    "backToInstallments": "Бөліп төлемдерге оралу",
+    "selectedInstallments_one": "Таңдалған бөліп төлем ({{count}})",
+    "selectedInstallments_other": "Таңдалған бөліп төлемдер ({{count}})",
+    "paymentDetails": "Төлем мәліметтері",
+    "paymentModeLabel": "Төлем тәсілі",
+    "transactionId": "Транзакция ID",
+    "optional": "міндетті емес",
+    "amount": "Сома",
+    "amountExceedsDue": "Сома жалпы төлеуге тиісті сомадан асады. Артығы бөлінбей қалады.",
+    "remarksLabel": "Ескертпелер",
+    "processing": "Өңделуде...",
+    "submitPayment": "Төлемді жіберу",
+    "paymentMode": {
+        "cash": "Қолма-қол",
+        "online": "Онлайн",
+        "upi": "UPI",
+        "card": "Карта",
+        "cheque": "Чек"
+    },
+    "placeholders": {
+        "transactionId": "мысалы, TXN123456",
+        "remarks": "мысалы, Қолма-қол ақша кассада алынды"
+    },
+    "table": {
+        "feeType": "Төлем түрі",
+        "cpoPlan": "CPO / Жоспар",
+        "expected": "Күтілетін",
+        "adjustment": "Түзету",
+        "paid": "Төленген",
+        "outstanding": "Қалдық",
+        "dueDate": "Төлеу мерзімі",
+        "status": "Күйі"
+    },
+    "adjustmentType": {
+        "concession": "Жеңілдік",
+        "penalty": "Айыппұл"
+    },
+    "status": {
+        "overdue": "Мерзімі өткен",
+        "partial": "Ішінара",
+        "pending": "Күтілуде"
+    },
+    "totals": {
+        "totalConcession": "Жалпы жеңілдік",
+        "totalPenalty": "Жалпы айыппұл",
+        "totalOutstanding": "Жалпы қалдық:"
+    },
+    "remarks": {
+        "modePrefix": "Тәсіл",
+        "txnIdPrefix": "Транз. ID"
+    },
+    "errors": {
+        "instituteIdNotFound": "Институт ID табылмады"
+    },
+    "toast": {
+        "paymentSubmitted": "Төлем сәтті жіберілді",
+        "paymentFailed": "Төлем сәтсіз аяқталды"
+    }
+}

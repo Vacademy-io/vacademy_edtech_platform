@@ -1,0 +1,37 @@
+{
+    "dialog": {
+        "intro": "Sube el documento que leen los estudiantes mientras responden. Luego añade las preguntas a la derecha, igual que en un cuestionario.",
+        "replaceHeading": "Reemplazar documento",
+        "fileSize": "{{size}} MB"
+    },
+    "dropzone": {
+        "title": "Suelta aquí un archivo PDF o PowerPoint, o haz clic para elegirlo",
+        "subtitle": "PDF, PPT o PPTX. Los archivos de PowerPoint se convierten en PDF."
+    },
+    "status": {
+        "working": "Trabajando…",
+        "converting": "Convirtiendo la presentación a PDF…",
+        "uploading": "Subiendo el documento…",
+        "creating": "Creando la diapositiva…"
+    },
+    "actions": {
+        "create": "Crear diapositiva",
+        "replace": "Usar este documento"
+    },
+    "errors": {
+        "unsupportedType": "Elige un archivo PDF, PPT o PPTX.",
+        "uploadFailed": "No se pudo subir el documento. Inténtalo de nuevo.",
+        "createFailed": "No se pudo crear la diapositiva. Inténtalo de nuevo."
+    },
+    "toast": {
+        "created": "Diapositiva de documento + cuestionario creada. Añade tus preguntas a la derecha.",
+        "replaced": "Documento reemplazado. Guarda o publica la diapositiva para conservar el cambio."
+    },
+    "preview": {
+        "documentHeading": "Documento",
+        "hint": "Los estudiantes lo ven junto a las preguntas",
+        "replace": "Reemplazar",
+        "loading": "Cargando documento…",
+        "loadFailed": "No se pudo cargar el documento."
+    }
+}

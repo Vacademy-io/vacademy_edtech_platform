@@ -1,0 +1,23 @@
+{
+    "trigger": {
+        "extracting": "Извлечение…",
+        "extractCopiedQuestions": "Извлечь скопированные вопросы"
+    },
+    "header": {
+        "instituteLogoAlt": "Логотип учреждения"
+    },
+    "generateMore": {
+        "triggerLabel": "Создать ещё",
+        "dialogTitle": "Создать ещё вопросы",
+        "inputPlaceholder": "Введите темы для создания вопросов",
+        "submitLabel": "Создать вопросы"
+    },
+    "closeButton": "Закрыть",
+    "pageActions": {
+        "duplicate": "Дублировать",
+        "delete": "Удалить"
+    },
+    "emptyState": {
+        "noQuestions": "Вопросов нет."
+    }
+}

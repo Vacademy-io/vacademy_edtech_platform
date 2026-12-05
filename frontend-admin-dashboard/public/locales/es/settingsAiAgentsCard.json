@@ -1,0 +1,118 @@
+{
+    "header": {
+        "title": "Agentes de IA (Vacademy AI)",
+        "description": "Crea los personajes con los que habla nuestro propio llamador de IA: el prompt, la frase de apertura, el idioma, la voz y lo que debe averiguar. Al guardar un agente se registra automáticamente en Campañas / Agentes más arriba, para que los flujos de trabajo y el IVR puedan elegirlo por nombre."
+    },
+    "loading": "Cargando agentes…",
+    "empty": "Aún no hay agentes. Crea uno, p. ej. un “Calificador de admisiones” que salude a los nuevos leads y averigüe el curso del estudiante y su interés en los cursos.",
+    "list": {
+        "disabled": "(desactivado)",
+        "summary": "{{direction}} · {{language}} · voz {{voice}}",
+        "maxMinutesSuffix": " · máx. {{count}} min"
+    },
+    "direction": {
+        "outbound": "Saliente",
+        "inbound": "Entrante",
+        "both": "Ambas"
+    },
+    "expressiveness": {
+        "default": "Predeterminado del modelo",
+        "calm": "Calmada y estable",
+        "natural": "Natural",
+        "expressive": "Expresiva"
+    },
+    "form": {
+        "agentName": {
+            "label": "Nombre del agente",
+            "placeholder": "p. ej. Calificador de admisiones"
+        },
+        "direction": {
+            "label": "Dirección"
+        },
+        "maxCallMinutes": {
+            "label": "Minutos máximos de llamada"
+        },
+        "enabled": {
+            "label": "Activado"
+        },
+        "language": {
+            "label": "Idioma",
+            "placeholder": "hinglish | hi | en"
+        },
+        "voiceEngine": {
+            "label": "Motor de voz"
+        },
+        "voice": {
+            "label": "Voz",
+            "placeholder": "Elige una voz…",
+            "genderMale": "Masculina",
+            "genderFemale": "Femenina",
+            "genderHint": "El bot adapta automáticamente su gramática en hindi (kar rahi/raha hoon) al género de la voz."
+        },
+        "speakingPace": {
+            "label": "Ritmo de habla",
+            "placeholder": "Predeterminado de la plataforma · 1.0 natural, 1.1 ágil",
+            "hint": "0.5–2.0. 1.0–1.1 es adecuado para llamadas de ventas; por encima de 1.2 empieza a sonar apresurado.",
+            "rumikHint": " Rumik no tiene control numérico de velocidad, así que esto orienta su locución con palabras: el ritmo medio se acerca al que fijes, pero cada frase varía un poco."
+        },
+        "expressivenessField": {
+            "label": "Expresividad",
+            "hint": "Cuánto varía la voz su entonación y emoción."
+        },
+        "voiceModulation": {
+            "label": "Modulación de voz",
+            "hint": "Cuánto sube y baja el tono. Se aplica al propio audio, así que funciona con cualquier voz y motor: un tono plano, como de lectura, se vuelve conversacional.",
+            "options": {
+                "default": "Predeterminado de la plataforma",
+                "off": "Desactivada",
+                "subtle": "Sutil",
+                "conversational": "Conversacional",
+                "lively": "Animada"
+            }
+        },
+        "voiceTester": {
+            "label": "Probar esta voz",
+            "stop": "Detener",
+            "play": "Reproducir",
+            "hint": "Reproduce la muestra con la voz, el ritmo y la expresividad seleccionados: cambia la voz de arriba y reproduce de nuevo para comparar. Las llamadas telefónicas suenan algo más cálidas y estrechas que esto (la telefonía usa audio de 8 kHz)."
+        },
+        "openingLine": {
+            "label": "Frase de apertura",
+            "placeholder": "Lo que dice el agente en cuanto se conecta la llamada…"
+        },
+        "systemPrompt": {
+            "label": "Prompt del sistema",
+            "placeholder": "Quién es el agente, su objetivo, tono y reglas…"
+        },
+        "extractionQuestions": {
+            "label": "Preguntas por averiguar (una por línea)",
+            "placeholder": "¿En qué curso está el estudiante?\n¿Qué curso le interesa?"
+        },
+        "handoffNumbers": {
+            "label": "Números de transferencia (separados por comas)",
+            "placeholder": "+9198xxxxxxxx — quién recibe la llamada cuando quien llama pide hablar con una persona",
+            "hint": "En blanco = el número de buzón de voz/respaldo de la configuración de llamadas."
+        },
+        "bookingPage": {
+            "label": "Reservar reuniones automáticamente en",
+            "placeholder": "Sin página de reservas",
+            "none": "No reservar reuniones automáticamente",
+            "audienceSuffix": " · añade el lead a su lista de audiencia",
+            "noAudienceSuffix": " · sin vincular a una lista",
+            "hint": "Cuando una llamada acuerda una hora de demostración/visita, se reserva una reunión en esta página (enlace de Google Meet + recordatorios enviados). Si la página está vinculada a una lista de audiencia, el lead también se añade allí.",
+            "hintNoPages": " Primero crea una página de reservas en CRM → Reuniones → Compartir enlace de reservas."
+        },
+        "cancel": "Cancelar",
+        "save": "Guardar agente",
+        "saving": "Guardando…",
+        "newAgent": "Nuevo agente"
+    },
+    "toast": {
+        "previewSynthesisFailed": "No se pudo sintetizar la muestra: inténtalo de nuevo en un momento",
+        "previewPlaybackFailed": "No se pudo reproducir la muestra",
+        "agentSaved": "Agente guardado",
+        "agentSaveFailed": "No se pudo guardar el agente",
+        "agentDeleted": "Agente eliminado",
+        "agentDeleteFailed": "No se pudo eliminar el agente"
+    }
+}

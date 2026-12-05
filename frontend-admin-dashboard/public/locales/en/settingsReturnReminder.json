@@ -1,0 +1,26 @@
+{
+    "title": "Return reminder",
+    "hint": "A few days before a learner comes back from a break, remind them and tell staff. The return date is the day after a pause or hold ends, or the next action date of a break or re-entry status.",
+    "toggle": "Send return reminders",
+    "daysBefore": "Days before the return date",
+    "daysBeforeHint": "1 to 30. Each learner is reminded once per return date.",
+    "notifyLearner": "Remind the learner",
+    "notifyLearnerHint": "Fires the Learner Return Reminder workflow, so your workflow decides the channel and wording. With no active workflow, learners get nothing.",
+    "notifyStaff": "Alert admins (one bell notification listing who returns)",
+    "preview": "Preview",
+    "previewLoading": "Checking…",
+    "previewHint": "See who would be reminded today. Nothing is sent.",
+    "previewFailed": "Could not load the preview.",
+    "previewSummary": "{{count}} learner(s) return between {{from}} and {{to}}; {{send}} not reminded yet.",
+    "noWorkflow": "No active Learner Return Reminder workflow: only the admin alert would go out.",
+    "unknownLearner": "Learner",
+    "allCourses": "All courses",
+    "source": {
+        "PAUSE": "Pause ends",
+        "HOLD": "Hold ends",
+        "STATUS": "{{status}} (next action date)"
+    },
+    "returnsOn": "Returns {{date}}",
+    "alreadySent": "already reminded",
+    "more": "and {{count}} more"
+}

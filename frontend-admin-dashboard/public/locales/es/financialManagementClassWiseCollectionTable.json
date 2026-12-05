@@ -1,0 +1,10 @@
+{
+    "heading": "Rendimiento por clase",
+    "columns": {
+        "className": "Nombre de la clase",
+        "projected": "Proyectado",
+        "expected": "Esperado",
+        "collected": "Cobrado",
+        "collectionRate": "Tasa de cobro"
+    }
+}

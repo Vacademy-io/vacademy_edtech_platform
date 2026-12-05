@@ -1,0 +1,12 @@
+{
+    "steps": {
+        "draft": "Borrador",
+        "processing": "Procesando",
+        "processed": "Procesada",
+        "approved": "Aprobada",
+        "paid": "Pagada",
+        "cancelled": "Cancelada"
+    },
+    "processing": "Procesando…",
+    "cancelledMessage": "Cancelada: sus deducciones de préstamos y reembolsos fueron liberados. Cree una nueva ejecución para este mes cuando esté listo."
+}

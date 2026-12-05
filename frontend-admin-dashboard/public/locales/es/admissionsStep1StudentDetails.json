@@ -1,0 +1,66 @@
+{
+    "heading": "Datos del estudiante",
+    "studentFirstName": {
+        "label": "Nombre del estudiante",
+        "placeholder": "Ingrese el nombre"
+    },
+    "middleName": {
+        "label": "Segundo nombre",
+        "placeholder": "Ingrese el segundo nombre"
+    },
+    "lastName": {
+        "label": "Apellido",
+        "placeholder": "Ingrese el apellido"
+    },
+    "gender": {
+        "label": "Género",
+        "select": "Seleccionar género",
+        "male": "Masculino",
+        "female": "Femenino",
+        "other": "Otro"
+    },
+    "applicationNumber": {
+        "label": "Número de solicitud",
+        "placeholder": "Generado automáticamente / Editable"
+    },
+    "class": {
+        "label": "Clase",
+        "select": "Seleccionar clase"
+    },
+    "section": {
+        "label": "Sección",
+        "select": "Seleccionar sección"
+    },
+    "dateOfAdmission": {
+        "label": "Fecha de admisión"
+    },
+    "dateOfBirth": {
+        "label": "Fecha de nacimiento"
+    },
+    "residentialPhone": {
+        "label": "Teléfono residencial"
+    },
+    "studentType": {
+        "label": "Tipo de estudiante",
+        "select": "Seleccionar tipo",
+        "regular": "Regular",
+        "transfer": "Traslado"
+    },
+    "admissionType": {
+        "label": "Tipo de admisión",
+        "select": "Seleccionar tipo",
+        "dayScholar": "Externo",
+        "hostel": "Internado"
+    },
+    "transport": {
+        "label": "Requiere transporte",
+        "no": "No",
+        "yes": "Sí"
+    },
+    "aadhaarType": {
+        "label": "Tipo de Aadhaar del estudiante",
+        "select": "Seleccionar tipo",
+        "standard": "Estándar",
+        "temporary": "Temporal"
+    }
+}

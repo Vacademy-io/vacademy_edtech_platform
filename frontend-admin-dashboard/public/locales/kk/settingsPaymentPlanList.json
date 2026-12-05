@@ -1,0 +1,46 @@
+{
+    "header": {
+        "title": "Төлем нұсқалары"
+    },
+    "emptyState": {
+        "title": "Әзірге төлем нұсқалары жасалмаған",
+        "subtitle": "Төлем қабылдауды бастау үшін алғашқы төлем нұсқаңызды жасаңыз"
+    },
+    "badge": {
+        "default": "Әдепкі"
+    },
+    "actions": {
+        "viewDetails": "Толығырақ",
+        "hide": "Жасыру",
+        "makeDefault": "Әдепкі ету"
+    },
+    "currency": "Валюта: {{currency}}",
+    "priceDetails": {
+        "noConfig": "Конфигурация жоқ",
+        "percentOff": "{{amount}}% жеңілдік",
+        "amountOff": "{{symbol}}{{amount}} жеңілдік",
+        "fullPriceLabel": "Толық баға:",
+        "fullPriceValue": "Толық баға: {{symbol}}{{price}}",
+        "suggestedAmounts": "Ұсынылатын сомалар: {{symbol}}{{amount}}",
+        "minimumAmount": "Ең аз сома: {{symbol}}{{amount}}",
+        "feeTypeCount_one": "{{count}} ақы түрі",
+        "feeTypeCount_other": "{{count}} ақы түрі",
+        "total": "Барлығы: ₹{{total}}",
+        "batchLinked_one": "{{count}} топ байланыстырылған",
+        "batchLinked_other": "{{count}} топ байланыстырылған",
+        "clickViewDetails": "Ақы құрылымын көру үшін \"Толығырақ\" түймесін басыңыз"
+    },
+    "cpo": {
+        "feeTypesTitle": "Ақы түрлері",
+        "loadingDetails": "Бөліп төлеу мәліметтері жүктелуде…",
+        "noFeeTypes": "Ақы түрлері табылмады.",
+        "installmentCount_one": "{{count}} бөліп төлеу",
+        "installmentCount_other": "{{count}} бөліп төлеу",
+        "refundable": "Қайтарылады",
+        "penalty": "Айыппұл {{percent}}%",
+        "columnNumber": "#",
+        "columnAmount": "Сома",
+        "totalLabel": "Барлығы",
+        "oneTimePayment": "₹{{amount}} бір реттік төлем"
+    }
+}

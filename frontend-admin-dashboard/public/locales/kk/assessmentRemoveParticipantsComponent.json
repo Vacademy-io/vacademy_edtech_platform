@@ -1,0 +1,8 @@
+{
+    "dialog": {
+        "heading": "Қатысушыларды алып тастау",
+        "confirmMessagePrefix": "Қатысушыларды алып тастағыңыз келетініне сенімдісіз бе:",
+        "confirmMessageSuffix": "?",
+        "done": "Дайын"
+    }
+}

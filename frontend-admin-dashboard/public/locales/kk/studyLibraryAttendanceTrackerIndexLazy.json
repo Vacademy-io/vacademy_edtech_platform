@@ -1,0 +1,132 @@
+{
+    "pageTitle": "Тікелей сабаққа қатысу",
+    "pageDescription": "Білім алушылардың тікелей сабақтарға қатысуын бақылаңыз және басқарыңыз",
+    "navHeading": "Қатысуды бақылау",
+    "duration": {
+        "minutes": "{{count}} мин",
+        "hoursOnly": "{{count}} сағ",
+        "hoursMinutes": "{{hours}} сағ {{minutes}} мин"
+    },
+    "time": {
+        "am": "AM",
+        "pm": "PM"
+    },
+    "sessionColumns": {
+        "class": "Сабақ",
+        "date": "Күні",
+        "time": "Уақыты",
+        "status": "Күйі"
+    },
+    "status": {
+        "present": "Қатысты",
+        "absent": "Қатыспады"
+    },
+    "modal": {
+        "loadingAttendance": "Қатысу деректері жүктелуде…",
+        "classAttendanceTitle": "{{name}} - Сабаққа қатысу",
+        "attendanceLabel": "Қатысу",
+        "totalClasses": "Барлық сабақ",
+        "noSessions": "Бұл білім алушы үшін сессиялар табылмады",
+        "classCount_one": "{{count}} сабақ",
+        "classCount_other": "{{count}} сабақ"
+    },
+    "exportButton": {
+        "exporting": "Экспортталуда...",
+        "export": "CSV экспорттау"
+    },
+    "filters": {
+        "searchLabel": "Іздеу",
+        "searchPlaceholder": "Білім алушыларды іздеу...",
+        "clearFilters": "Сүзгілерді тазалау",
+        "allBatches": "Барлық топтар",
+        "selectLabel": "{{term}} таңдау"
+    },
+    "studentsCount": {
+        "loading": "Білім алушылар жүктелуде...",
+        "showing": "Көрсетілуде",
+        "of": "/",
+        "students_one": "білім алушы",
+        "students_other": "білім алушы"
+    },
+    "errors": {
+        "title": "Қатысу деректерін жүктеу қатесі",
+        "description": "Бетті жаңартып көріңіз немесе сүзгілерді өзгертіңіз"
+    },
+    "empty": {
+        "title": "Білім алушылар табылмады",
+        "description": "Іздеу немесе сүзгі шарттарын өзгертіп көріңіз",
+        "clearAll": "Барлық сүзгіні тазалау"
+    },
+    "bulk": {
+        "selected": "Таңдалды",
+        "reset": "Қалпына келтіру",
+        "exportAccountDetails": "Аккаунт мәліметтерін экспорттау",
+        "exportData": "Деректерді экспорттау",
+        "bulkActions": "Жаппай әрекеттер"
+    },
+    "exportDialog": {
+        "heading": "Қатысу CSV файлын экспорттау",
+        "cancel": "Бас тарту",
+        "downloadCsv": "CSV жүктеп алу",
+        "description": "Экспортқа қандай қатысу жазбалары кіретінін таңдаңыз.",
+        "scope": {
+            "both": {
+                "label": "Қатысқан және қатыспаған",
+                "desc": "Қатысқан да, жіберіп алған да сабақтарды қосу (әдепкі)"
+            },
+            "present": {
+                "label": "Тек қатысқан",
+                "desc": "Білім алушы қатысқан сабақтар ғана"
+            },
+            "absent": {
+                "label": "Тек қатыспаған",
+                "desc": "Білім алушы жіберіп алған сабақтар ғана"
+            }
+        }
+    },
+    "table": {
+        "detailsHeader": "Мәліметтер",
+        "viewDetails": "Білім алушы мәліметтерін көру",
+        "learnerName": "Білім алушының аты",
+        "sortLearnerName": "Білім алушы аты бойынша сұрыптау",
+        "username": "Пайдаланушы аты",
+        "mobileNumber": "Ұялы телефон нөмірі",
+        "email": "Эл. пошта",
+        "avgDuration": "Орташа ұзақтық",
+        "liveClassesAttendance": "Тікелей сабақтар және қатысу",
+        "attended": "Қатысты",
+        "viewMore": "Толығырақ"
+    },
+    "toasts": {
+        "accountDetailsSuccess": "Аккаунт мәліметтері сәтті экспортталды",
+        "accountDetailsFailure": "Аккаунт мәліметтерін экспорттау сәтсіз аяқталды",
+        "fullDataSuccess": "Қатысу деректері сәтті экспортталды",
+        "fullDataFailure": "Қатысу деректерін экспорттау сәтсіз аяқталды"
+    },
+    "csv": {
+        "name": "Аты",
+        "email": "Эл. пошта",
+        "mobileNumber": "Ұялы телефон нөмірі",
+        "enrollmentNumber": "Тіркеу нөмірі",
+        "course": "Курс",
+        "gender": "Жынысы",
+        "enrollmentStatus": "Тіркелу күйі",
+        "attendancePercent": "Қатысу %",
+        "classesAttended": "Қатысқан сабақтар",
+        "avgDuration": "Орташа ұзақтық"
+    },
+    "dateFilter": {
+        "label": "Күндер аралығы",
+        "custom": "Еркін",
+        "pickCustomRange": "Өз аралығыңызды таңдаңыз",
+        "days_one": "{{count}} күн",
+        "days_other": "{{count}} күн"
+    },
+    "batchDropdown": {
+        "clearCount": "Тазалау ({{count}})",
+        "searchPlaceholder": "Іздеу...",
+        "noBatchesFound": "Топтар табылмады",
+        "batchesSelected_one": "{{count}} топ таңдалды",
+        "batchesSelected_other": "{{count}} топ таңдалды"
+    }
+}

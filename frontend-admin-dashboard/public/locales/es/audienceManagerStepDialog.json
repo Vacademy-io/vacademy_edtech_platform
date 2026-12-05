@@ -1,0 +1,52 @@
+{
+    "heading": {
+        "add": "Agregar paso",
+        "edit": "Editar paso"
+    },
+    "fields": {
+        "stepName": {
+            "label": "Nombre del paso",
+            "placeholder": "p. ej., Completar formulario de inscripción"
+        },
+        "coursePool": {
+            "label": "Curso(s) en los que este paso puede inscribir",
+            "loadingPlaceholder": "Cargando cursos…",
+            "emptyPlaceholder": "Deje vacío para que el administrador elija cualquier curso…",
+            "helperText": "Si lo deja vacío, el administrador que complete el paso elige cualquier curso durante la incorporación; el flujo nunca necesita reconstruirse al agregar un curso nuevo. Seleccione cursos específicos para restringir la elección solo a ellos."
+        }
+    },
+    "switches": {
+        "optional": "Paso opcional (se puede omitir)",
+        "grantsStudentRole": "Otorgar el rol STUDENT al completar",
+        "sendsLoginCredentials": "Enviar credenciales de acceso al completar",
+        "createStudent": "Crear un estudiante a partir de este formulario al completar",
+        "skipIfAlreadyEnrolled": "Completar automáticamente este paso si el estudiante ya está inscrito en un curso"
+    },
+    "sections": {
+        "stepAccess": "Acceso al paso (quién puede ver/editar este paso)",
+        "formFields": "Campos del formulario",
+        "loadingFields": "Cargando campos existentes…",
+        "step": "Paso",
+        "formFieldsHint": "Adjunte campos personalizados existentes o cree nuevos."
+    },
+    "actions": {
+        "cancel": "Cancelar",
+        "saving": "Guardando…",
+        "saveStep": "Guardar paso",
+        "addStep": "Agregar paso"
+    },
+    "toasts": {
+        "stepUpdated": "Paso actualizado",
+        "stepAdded": "Paso agregado",
+        "saveError": "No se pudo guardar el paso. Inténtelo de nuevo.",
+        "pendingFieldSelection": "Eligió un campo pero aún no hizo clic en \"Adjuntar\": adjúntelo (o borre la selección) antes de guardar, o se perderá."
+    },
+    "schema": {
+        "stepNameRequired": "El nombre del paso es obligatorio",
+        "stepNameMaxLength": "Debe tener menos de 150 caracteres"
+    },
+    "switchHints": {
+        "optional": "Los administradores pueden omitirlo indicando un motivo.",
+        "createStudent": "Muestra la elección de {{course}} y la opción de completado automático."
+    }
+}

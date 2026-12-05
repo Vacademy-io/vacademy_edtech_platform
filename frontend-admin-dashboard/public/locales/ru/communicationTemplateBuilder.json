@@ -1,0 +1,130 @@
+{
+    "languages": {
+        "en": "Английский",
+        "en_US": "Английский (США)",
+        "hi": "Хинди",
+        "es": "Испанский",
+        "pt_BR": "Португальский (Бразилия)",
+        "ar": "Арабский",
+        "fr": "Французский",
+        "de": "Немецкий",
+        "id": "Индонезийский",
+        "it": "Итальянский",
+        "ja": "Японский",
+        "ko": "Корейский",
+        "zh_CN": "Китайский (упрощённый)"
+    },
+    "toast": {
+        "maxButtons": "Не более 3 кнопок",
+        "multipleProblems_one": "Нужно исправить {{count}} пункт, чтобы сохранить шаблон — см. список выше.",
+        "multipleProblems_few": "Нужно исправить {{count}} пункта, чтобы сохранить шаблон — см. список выше.",
+        "multipleProblems_many": "Нужно исправить {{count}} пунктов, чтобы сохранить шаблон — см. список выше.",
+        "multipleProblems_other": "Нужно исправить {{count}} пункта, чтобы сохранить шаблон — см. список выше.",
+        "draftSaved": "Черновик сохранён",
+        "saveDraftFailed": "Не удалось сохранить черновик.",
+        "saveTemplateFailed": "Не удалось сохранить шаблон.",
+        "approvedByMeta": "Шаблон одобрен Meta и готов к использованию.",
+        "submittedToMeta": "Шаблон отправлен в Meta на одобрение.",
+        "metaRejected": "Meta отклонила шаблон. Ваш черновик сохранён.",
+        "draftSavedRetry": "Ваш черновик сохранён — исправьте проблему выше и отправьте снова.",
+        "sampleUploaded": "Пример ({{kind}}) загружен — публичный URL заполнен.",
+        "sampleUploadFailed": "Не удалось загрузить пример ({{kind}}).",
+        "sampleWrongType": "Этот файл не поддерживается ({{kind}}). Используйте {{formats}}.",
+        "sampleTooLarge": "Файл слишком большой. Используйте {{formats}}."
+    },
+    "problemsBanner": {
+        "single": "Шаблон нужно исправить",
+        "multiple_one": "Нужно исправить {{count}} пункт",
+        "multiple_few": "Нужно исправить {{count}} пункта",
+        "multiple_many": "Нужно исправить {{count}} пунктов",
+        "multiple_other": "Нужно исправить {{count}} пункта"
+    },
+    "header": {
+        "edit": "Редактирование шаблона",
+        "create": "Создание шаблона",
+        "saveDraft": "Сохранить черновик",
+        "submitting": "Отправка...",
+        "submitForApproval": "Отправить на одобрение",
+        "back": "Назад к шаблонам",
+        "subtitleCreate": "Создайте шаблон и отправьте его в Meta. Одобрение обычно занимает несколько минут, максимум 24 часа.",
+        "subtitleEdit": "{{name}} · исправьте отмеченное и отправьте снова."
+    },
+    "fields": {
+        "templateName": "Название шаблона",
+        "templateNameHint": "Только строчные буквы и подчёркивания",
+        "category": "Категория",
+        "categoryMarketing": "Маркетинг",
+        "categoryUtility": "Служебные",
+        "categoryAuthentication": "Аутентификация",
+        "language": "Язык",
+        "header": "Заголовок",
+        "headerNone": "Нет",
+        "headerText": "Текст",
+        "headerImage": "Изображение",
+        "headerVideo": "Видео",
+        "headerDocument": "Документ",
+        "headerTextPlaceholder": "Текст заголовка (макс. 60 символов)",
+        "headerSampleValuePlaceholder": "Пример значения для переменной заголовка (напр., Октябрь)",
+        "headerSampleUrlPlaceholder": "URL примера ({{kind}}) (для одобрения Meta)",
+        "bodyText": "Текст сообщения",
+        "addVariable": "Добавить переменную",
+        "charCount": "{{count}}/1024 символов",
+        "variableConfiguration": "Настройка переменных:",
+        "variableNamePlaceholder": "Имя переменной (напр., name, course)",
+        "sampleValuePlaceholder": "Пример значения (напр., Иван)",
+        "apiNamedParamsHint": "Имена переменных позволяют использовать именованные параметры в API: {\"name\": \"John\"} вместо {\"1\": \"John\"}",
+        "footer": "Нижний колонтитул (необязательно)",
+        "footerPlaceholder": "Спасибо, что выбрали нас!",
+        "buttons": "Кнопки (макс. 3)",
+        "buttonTextPlaceholder": "Текст кнопки",
+        "buttonUrlSamplePlaceholder": "Пример полного URL (напр., https://example.com/track/A123)",
+        "buttonPhonePlaceholder": "+919876543210",
+        "addQuickReply": "+ Быстрый ответ",
+        "addUrlButton": "+ Кнопка со ссылкой",
+        "addPhone": "+ Телефон",
+        "headerSampleUpload": "Загрузить",
+        "headerSampleUploading": "Загрузка…",
+        "headerSampleUrlHint": "Загрузите файл или вставьте публичный URL — Meta скачает его для проверки. {{formats}}.",
+        "headerSampleFormats": {
+            "image": "JPG или PNG, до 5 МБ",
+            "video": "MP4, до 16 МБ",
+            "document": "PDF, до 100 МБ"
+        }
+    },
+    "headerKind": {
+        "image": "изображение",
+        "video": "видео",
+        "document": "документ"
+    },
+    "preview": {
+        "title": "Предпросмотр WhatsApp",
+        "headerTextFallback": "Текст заголовка",
+        "imageFallback": "📷 Изображение",
+        "videoFallback": "🎬 Видео",
+        "documentFallback": "📄 Документ",
+        "bodyFallback": "Здесь появится текст вашего сообщения...",
+        "buttonFallback": "Кнопка {{n}}",
+        "category": "Категория:",
+        "language": "Язык:",
+        "placeholders": "Плейсхолдеры:",
+        "buttonsCount": "Кнопки:"
+    },
+    "sections": {
+        "basics": {
+            "title": "Основное",
+            "description": "Название, категория и язык определяют, как Meta проверяет шаблон и назначает его цену."
+        },
+        "header": {
+            "description": "Необязательно. Выделенная строка либо изображение, видео или документ над сообщением."
+        },
+        "body": {
+            "description": "Текст, который прочитает получатель. Переменные нумеруются по порядку: {{first}}, {{second}} и так далее."
+        },
+        "footer": {
+            "description": "Необязательная небольшая серая строка под сообщением. Без переменных."
+        },
+        "buttons": {
+            "description": "Необязательно, до 3. Использовано: {{used}}/3."
+        }
+    }
+}

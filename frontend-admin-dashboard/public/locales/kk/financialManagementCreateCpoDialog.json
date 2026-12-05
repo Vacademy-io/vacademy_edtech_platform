@@ -1,0 +1,89 @@
+{
+    "dialog": {
+        "eyebrow": "Жоспар жасау",
+        "title": "Жаңа төлем жоспары"
+    },
+    "summary": {
+        "feeTypes": "Төлем түрлері",
+        "totalAmount": "Жалпы сома",
+        "paymentDates": "Төлем күндері"
+    },
+    "classSelect": {
+        "label": "Сыныпты таңдау",
+        "placeholder": "Сыныптарды таңдау...",
+        "searchPlaceholder": "Сыныптарды іздеу...",
+        "noClasses": "Қолжетімді сыныптар жоқ",
+        "noMatch": "Іздеуге сәйкес сыныптар жоқ",
+        "selectedBadge_one": "{{count}} сынып таңдалды",
+        "selectedBadge_other": "{{count}} сынып таңдалды",
+        "selectedSummary_one": "{{count}} сынып таңдалды",
+        "selectedSummary_other": "{{count}} сынып таңдалды"
+    },
+    "packageName": {
+        "label": "Пакет атауы",
+        "placeholder": "мысалы, 2026 Элиталық төлем жоспары"
+    },
+    "status": {
+        "label": "Күйі",
+        "active": "Белсенді",
+        "draft": "Жоба"
+    },
+    "approval": {
+        "label": "Оқушыларды бекіту арқылы тіркеу",
+        "description": "Қосулы болғанда, осы жоспар арқылы тіркелген оқушылар курсқа қол жеткізбес бұрын әкімшінің бекітуін күтеді."
+    },
+    "feeType": {
+        "remove": "Жою",
+        "defaultName": "Төлем түрі {{index}}",
+        "installmentCount_one": "{{count}} бөліп төлем",
+        "installmentCount_other": "{{count}} бөліп төлем",
+        "nameLabel": "Төлем атауы",
+        "namePlaceholder": "мысалы, Оқу ақысы",
+        "descriptionLabel": "Сипаттама",
+        "descriptionPlaceholder": "Қысқаша сипаттама",
+        "totalAmountLabel": "Жалпы сома (₹)",
+        "amountPlaceholder": "мысалы, 50000",
+        "hasInstallments": "Бөліп төлемі бар",
+        "refundable": "Қайтарылатын",
+        "latePenalty": "Кешіккені үшін айыппұл",
+        "penaltyPlaceholder": "%",
+        "paymentFrequency": "Төлем жиілігі",
+        "presetMultiplier": "({{count}}x)",
+        "installmentCountPlaceholder": "Бөліп төлемдер саны",
+        "columnIndex": "#",
+        "columnAmount": "Сома (₹)",
+        "columnStartDate": "Басталу күні",
+        "columnEndDate": "Аяқталу күні",
+        "columnDueDate": "Төлем мерзімі",
+        "remainingToAllocate": "Бөлуге ₹{{amount}} қалды",
+        "exceedsTotal": "Жалпы сомадан ₹{{amount}} асады",
+        "total": "Жиыны"
+    },
+    "presets": {
+        "installment": {
+            "annual": "Жылдық",
+            "halfYearly": "Жарты жылдық",
+            "quarterly": "Тоқсандық",
+            "monthly": "Айлық",
+            "custom": "Теңшелетін"
+        },
+        "feeType": {
+            "tuitionLabel": "Оқу ақысы",
+            "tuitionDescription": "Оқу жылына арналған тұрақты оқу ақысы",
+            "examLabel": "Емтихан ақысы",
+            "examDescription": "Емтихан және бағалау төлемдері",
+            "libraryLabel": "Кітапхана ақысы",
+            "libraryDescription": "Кітапханаға кіру және ресурстар төлемдері",
+            "transportLabel": "Көлік ақысы",
+            "transportDescription": "Мектеп көлігінің төлемдері",
+            "hostelLabel": "Жатақхана ақысы",
+            "hostelDescription": "Жатақханада тұру төлемдері",
+            "labLabel": "Зертхана ақысы",
+            "labDescription": "Зертхананы пайдалану және материалдар төлемдері"
+        }
+    },
+    "addFeeType": "Төлем түрін қосу",
+    "cancel": "Бас тарту",
+    "saving": "Сақталуда...",
+    "savePackage": "Пакетті сақтау"
+}

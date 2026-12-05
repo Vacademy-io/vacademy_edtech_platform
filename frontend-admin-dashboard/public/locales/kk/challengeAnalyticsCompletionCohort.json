@@ -1,0 +1,47 @@
+{
+    "title": "Аяқтағандар және түлектер когорттары",
+    "subtitle": "Челлендж бағдарламасын аяқтаған пайдаланушылар",
+    "emptyState": {
+        "message": "Аяқтау деректері жоқ",
+        "hint": "Когорт деректерін көру үшін аяқтау үлгілерін таңдаңыз"
+    },
+    "createCampaign": "Кампания жасау",
+    "export": "Экспорттау",
+    "summary": {
+        "totalCompleted": "Барлық аяқтағандар",
+        "templatesTracked": "Бақыланатын үлгілер",
+        "currentPage": "Ағымдағы бет",
+        "dateRange": "Күн ауқымы"
+    },
+    "timeline": {
+        "title": "Аяқтау хронологиясы",
+        "completionsCount_one": "{{count}} аяқтау",
+        "completionsCount_other": "{{count}} аяқтау"
+    },
+    "completionTemplates": "Аяқтау үлгілері",
+    "table": {
+        "user": "Пайдаланушы",
+        "contact": "Байланыс",
+        "center": "Орталық",
+        "completed": "Аяқталған",
+        "actions": "Әрекеттер"
+    },
+    "anonymous": "Анонимді",
+    "parentLabel": "Ата-ана: {{name}}",
+    "unknown": "Белгісіз",
+    "notAvailable": "Жоқ",
+    "send": "Жіберу",
+    "pagination": {
+        "showing_one": "{{count}} пайдаланушының {{shown}} көрсетілді",
+        "showing_other": "{{count}} пайдаланушының {{shown}} көрсетілді",
+        "previous": "Алдыңғы",
+        "next": "Келесі"
+    },
+    "csv": {
+        "name": "Аты",
+        "email": "Электрондық пошта",
+        "phone": "Телефон",
+        "completionDate": "Аяқтау күні",
+        "center": "Орталық"
+    }
+}

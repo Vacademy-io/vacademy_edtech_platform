@@ -1,0 +1,17 @@
+{
+    "heading": "Продолжить обучение",
+    "action": {
+        "viewProgress": "Посмотреть прогресс"
+    },
+    "course": {
+        "fallbackName": "Активный курс",
+        "session": "Поток {{session}}"
+    },
+    "behindBadge_one": "Отставание по {{count}} курсу",
+    "behindBadge_few": "Отставание по {{count}} курсам",
+    "behindBadge_many": "Отставание по {{count}} курсам",
+    "behindBadge_other": "Отставание по {{count}} курса",
+    "ring": {
+        "complete": "Пройдено"
+    }
+}

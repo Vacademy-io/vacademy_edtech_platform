@@ -1,0 +1,13 @@
+{
+    "noProblemStatement": "(Sin enunciado del problema)",
+    "languagesLabel": "Lenguajes: {{languages}}",
+    "maxPointsLabel": "Puntos máximos: {{points}}",
+    "testsLabel": "Pruebas: {{count}}",
+    "sampleTestCasesHeading": "Casos de prueba de ejemplo",
+    "sampleLabel": "Ejemplo {{number}}",
+    "inputLabel": "Entrada",
+    "expectedLabel": "Esperado",
+    "moreAccepted_one": "+{{count}} más aceptado",
+    "moreAccepted_many": "+{{count}} más aceptados",
+    "moreAccepted_other": "+{{count}} más aceptados"
+}

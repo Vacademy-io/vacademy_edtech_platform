@@ -1,0 +1,245 @@
+{
+    "common": {
+        "sourceList": "Исходный список",
+        "resultKey": "Ключ результата",
+        "templateVariables": "Переменные шаблона",
+        "selectANode": "Выберите узел для настройки",
+        "nodeName": "Название узла",
+        "nodeNamePlaceholder": "Введите название узла",
+        "requiredParameters": "Обязательные параметры",
+        "autoFilled": "Заполняется автоматически из контекста рабочего процесса",
+        "pickOrTypeValueFor": "Выберите или введите значение для {{param}}...",
+        "enterParam": "Введите {{param}}...",
+        "deleteNode": "Удалить узел",
+        "configurationJson": "Конфигурация (JSON)"
+    },
+    "triggerScope": {
+        "noScope": "Это событие срабатывает для всего учебного заведения — ограничивать его нечем."
+    },
+    "trigger": {
+        "triggerEvent": "Событие-триггер",
+        "selectEvent": "Выберите событие..."
+    },
+    "email": {
+        "sendEmailsTo": "Отправить письма",
+        "selectDataSource": "Выберите источник данных...",
+        "eventPerson": "Учащийся, вызвавший событие",
+        "eventPersonDesc": "Человек, которого касается событие, например только что зачисленный учащийся",
+        "eventMember": "Участник, вызвавший событие",
+        "eventMemberDesc": "Участник подорганизации, которого касается событие",
+        "respondentEmails": "Письма респондентам (из триггера)",
+        "respondentEmailsDesc": "Готовое письмо с получателем, темой и текстом из отправленной формы",
+        "adminEmails": "Письма администраторам (из триггера)",
+        "adminEmailsDesc": "Email-уведомления для администраторов",
+        "audienceLeads": "Лиды аудитории (из запроса)",
+        "audienceLeadsDesc": "Список лидов с данными пользовательских полей",
+        "students": "Учащиеся (из запроса)",
+        "studentsDesc": "Список учащихся с именем, эл. почтой и телефоном",
+        "enrolledStudents": "Зачисленные учащиеся (из запроса)",
+        "enrolledStudentsDesc": "Список зачисленных учащихся с именем, эл. почтой и мобильным номером",
+        "queryResults": "Результаты запроса ({{queryKey}})",
+        "queryResultsDesc": "Результаты узла запроса",
+        "connectUpstreamData": "Подключите выше узел «Триггер» или «Запрос», чтобы источники данных определялись автоматически.",
+        "pickRecipients": "Выберите список получателей...",
+        "emailTemplate": "Шаблон письма",
+        "emailTemplateOptional": "(необязательно — пропустите, чтобы использовать готовое письмо из источника данных)",
+        "noTemplatePlaceholder": "Без шаблона (тема и текст из источника данных)",
+        "noTemplateSearchEmpty": "Нет шаблонов писем, соответствующих поиску.",
+        "sendToField": "Поле получателя",
+        "sendToFieldHint": "(какое поле эл. почты брать из каждого элемента)",
+        "autoDetectToEmail": "Определять автоматически (to, email)",
+        "studentEmail": "Эл. почта учащегося",
+        "fatherParentEmail": "Эл. почта отца/родителя",
+        "guardianEmail": "Эл. почта опекуна",
+        "motherEmail": "Эл. почта матери",
+        "toPrebuiltRecipient": "To (готовый получатель)",
+        "templateVariablesHint": "Сопоставьте каждый плейсхолдер шаблона с полем данных. Выберите из списка или введите название своего поля.",
+        "selectAField": "Выберите поле...",
+        "itemFieldsGroup": "Поля элемента (из списка)",
+        "contextFieldsGroup": "Поля контекста / триггера",
+        "customFieldsGroup": "Пользовательские поля (введите название вручную)",
+        "typeCustomFieldBelow": "Введите название пользовательского поля ниже",
+        "customValue": "Своё: {{value}}",
+        "customFieldPlaceholder": "Или введите название своего поля (например, Full Name, Phone Number)",
+        "field": {
+            "recipientEmail": "Эл. почта получателя",
+            "emailSubject": "Тема письма",
+            "email": "Эл. почта",
+            "parentEmail": "Эл. почта родителя",
+            "parentName": "Имя родителя",
+            "mobileNumber": "Мобильный номер",
+            "userId": "ID пользователя",
+            "studentName": "Имя учащегося",
+            "studentEmail": "Эл. почта учащегося",
+            "enrollmentNumber": "Номер зачисления",
+            "attendancePercentage": "Посещаемость, %",
+            "totalDuration": "Общая длительность (мин)",
+            "chatCount": "Количество сообщений в чате",
+            "handRaiseCount": "Количество поднятий руки",
+            "sessionsAttended": "Посещено занятий",
+            "reportStartDate": "Дата начала отчёта",
+            "reportEndDate": "Дата окончания отчёта",
+            "fullName": "Полное имя",
+            "username": "Имя пользователя",
+            "batchId": "ID группы"
+        },
+        "context": {
+            "instituteName": "Название учебного заведения (авто)",
+            "instituteId": "ID учебного заведения (авто)",
+            "learnerUsername": "Имя пользователя учащегося (из триггера)",
+            "learnerPassword": "Пароль учащегося (из триггера)",
+            "learnerFullName": "Полное имя учащегося (из триггера)",
+            "learnerEmail": "Эл. почта учащегося (из триггера)",
+            "learnerMobile": "Мобильный номер учащегося (из триггера)",
+            "liveSessionTitle": "Название онлайн-занятия (из триггера)",
+            "sessionStartTime": "Время начала занятия (из триггера)",
+            "sessionMeetLink": "Ссылка на занятие (из триггера)",
+            "campaignName": "Название кампании (из триггера)",
+            "submissionTime": "Время отправки (из триггера)"
+        }
+    },
+    "whatsapp": {
+        "template": "Шаблон WhatsApp",
+        "selectTemplate": "Выберите шаблон...",
+        "noTemplateSearchEmpty": "Нет шаблонов WhatsApp, соответствующих поиску.",
+        "sendTo": "Отправить WhatsApp",
+        "selectRecipients": "Выберите получателей...",
+        "connectUpstreamRecipients": "Подключите выше узел «Триггер» или «Запрос», чтобы получатели определялись автоматически.",
+        "leadSubmitter": "Отправитель заявки (из триггера)",
+        "leadSubmitterDesc": "Пользователь, отправивший форму, — используется его mobileNumber",
+        "audienceLeads": "Лиды аудитории (из запроса)",
+        "audienceLeadsDesc": "Лиды с телефоном в пользовательских полях",
+        "students": "Учащиеся (из запроса)",
+        "studentsDesc": "Учащиеся с mobileNumber",
+        "enrolledStudents": "Зачисленные учащиеся (из запроса)",
+        "enrolledStudentsDesc": "Зачисленные учащиеся с mobileNumber",
+        "queryResults": "Результаты запроса ({{queryKey}})",
+        "queryResultsDesc": "Результаты узла запроса",
+        "valueForField": "Значение для {{field}}..."
+    },
+    "http": {
+        "requestType": "Тип запроса",
+        "externalApi": "Внешний API",
+        "internalService": "Внутренний сервис",
+        "url": "URL",
+        "internalUrlPlaceholder": "/admin-core-service/v1/...",
+        "externalUrlPlaceholder": "https://api.example.com/endpoint",
+        "method": "Метод",
+        "headers": "Заголовки",
+        "optional": "(необязательно)",
+        "queryParameters": "Параметры запроса",
+        "requestBody": "Тело запроса",
+        "requestBodyJson": "(JSON)",
+        "resultKeyHint": "Ответ будет доступен как #ctx['{{resultKey}}']['body']",
+        "condition": "Условие",
+        "conditionHint": "(необязательно — запрос пропускается, если условие ложно)",
+        "conditionPlaceholder": "Оставьте пустым, чтобы выполнять всегда"
+    },
+    "query": {
+        "query": "Запрос",
+        "selectQuery": "Выберите запрос...",
+        "optionalFilters": "Дополнительные фильтры",
+        "optional": "(необязательно)"
+    },
+    "delay": {
+        "waitMode": "Режим ожидания",
+        "fixedDuration": "Фиксированная длительность",
+        "untilNextWeekday": "До следующего дня недели",
+        "waitFor": "Ждать",
+        "pauseResumeAfter_one": "Рабочий процесс приостановится и автоматически возобновится через {{count}} день.",
+        "pauseResumeAfter_few": "Рабочий процесс приостановится и автоматически возобновится через {{count}} дня.",
+        "pauseResumeAfter_many": "Рабочий процесс приостановится и автоматически возобновится через {{count}} дней.",
+        "pauseResumeAfter_other": "Рабочий процесс приостановится и автоматически возобновится через {{count}} дня.",
+        "waitUntilNext": "Ждать до следующего",
+        "timezone": "Часовой пояс",
+        "pausesUntil": "Пауза до следующего дня: {{day}}, {{time}}. Если событие произошло в этот же день недели, ожидание составит целую неделю.",
+        "day": {
+            "monday": "Понедельник",
+            "tuesday": "Вторник",
+            "wednesday": "Среда",
+            "thursday": "Четверг",
+            "friday": "Пятница",
+            "saturday": "Суббота",
+            "sunday": "Воскресенье"
+        },
+        "unit": {
+            "seconds": "Секунды",
+            "minutes": "Минуты",
+            "hours": "Часы",
+            "days": "Дни"
+        }
+    },
+    "filter": {
+        "pickListToFilter": "Выберите список для фильтрации...",
+        "keepItemsWhere": "Оставить элементы, где",
+        "saveFilteredListAs": "Сохранить отфильтрованный список как"
+    },
+    "aggregate": {
+        "pickListToAggregate": "Выберите список для агрегации...",
+        "operations": "Операции"
+    },
+    "condition": {
+        "trueLabel": "Подпись для «истина»",
+        "falseLabel": "Подпись для «ложь»"
+    },
+    "loop": {
+        "sourceExpression": "Исходное выражение",
+        "pickListVariable": "Выберите переменную списка...",
+        "itemVariableName": "Имя переменной элемента",
+        "itemVariableHint": "Обращайтесь к каждому элементу в следующих узлах как #ctx['{variableName}']",
+        "outputKey": "Ключ результата"
+    },
+    "merge": {
+        "waitForNodeIds": "ID ожидаемых узлов (через запятую)",
+        "waitForHint": "ID предыдущих узлов, результат которых должен быть получен перед продолжением.",
+        "strategy": "Стратегия",
+        "waitAll": "Ждать ВСЕ предыдущие узлы",
+        "waitAny": "Продолжить, когда завершится ЛЮБОЙ предыдущий узел"
+    },
+    "scheduleTask": {
+        "delayDuration": "Длительность задержки (ISO-8601)",
+        "delayDurationHint": "PT1H = 1 час, P3D = 3 дня, PT30M = 30 минут",
+        "targetWorkflowId": "ID целевого рабочего процесса (необязательно)",
+        "targetWorkflowIdPlaceholder": "Оставьте пустым для текущего процесса",
+        "contextKeysToForward": "Передаваемые ключи контекста (через запятую)"
+    },
+    "updateRecord": {
+        "table": "Таблица",
+        "selectTable": "Выберите таблицу...",
+        "findRecordsWhere": "Найти записи, где",
+        "setValuesTo": "Установить значения",
+        "columnPlaceholder": "столбец",
+        "matchValuePlaceholder": "искомое значение",
+        "newValuePlaceholder": "новое значение"
+    },
+    "pushNotification": {
+        "title": "Заголовок",
+        "titlePlaceholder": "Опубликовано новое задание!",
+        "body": "Текст",
+        "bodyPlaceholder": "Посмотрите новое задание в своём курсе",
+        "recipientTokens": "Токены получателей",
+        "recipientTokensPlaceholder": "Выберите список FCM-токенов...",
+        "dataPayload": "Данные (JSON, необязательно)"
+    },
+    "leadStatus": {
+        "label": "Статус лида",
+        "selectStatus": "Выберите статус..."
+    },
+    "leadTier": {
+        "label": "Уровень лида",
+        "selectTier": "Выберите уровень..."
+    },
+    "callAi": {
+        "agent": "Агент",
+        "selectAgent": "Выберите агента...",
+        "infoPrefix": "Агенты регистрируются в разделе «Настройки → AI Calling (кампании / AI-агенты)». Результат звонка возвращается как",
+        "infoOutcomeSuffix": "(ASSIGN | STOP | RETRY),",
+        "infoAnd": "и",
+        "provider": "Провайдер (необязательно)",
+        "instituteDefault": "По умолчанию для учебного заведения",
+        "instituteDefaultWithProvider": "По умолчанию для учебного заведения ({{provider}})",
+        "ignoreAssignedGuardLabel": "Звонить и лидам, у которых уже есть консультант",
+        "ignoreAssignedGuardHint": "По умолчанию выключено: бот пропускает лиды, уже закреплённые за консультантом. Включите для процессов, намеренно нацеленных на такие лиды (например, повторный звонок лиду, которого консультант только что отметил как DNP), иначе узел остановится без звонка. Дневные лимиты звонков по-прежнему действуют.",
+        "extraMetadata": "Дополнительные метаданные для агента (JSON, необязательно)"
+    }
+}

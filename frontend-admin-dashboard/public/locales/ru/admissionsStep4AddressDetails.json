@@ -1,0 +1,20 @@
+{
+    "current": {
+        "heading": "Текущий адрес"
+    },
+    "address": {
+        "label": "Адрес",
+        "placeholder": "Введите полный адрес"
+    },
+    "locality": {
+        "label": "Ближайший населённый пункт",
+        "placeholder": "Введите район/ориентир"
+    },
+    "sameAsPermanent": {
+        "label": "Текущий адрес совпадает с постоянным"
+    },
+    "permanent": {
+        "heading": "Постоянный адрес",
+        "addressPlaceholder": "Введите полный постоянный адрес"
+    }
+}

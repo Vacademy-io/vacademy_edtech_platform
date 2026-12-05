@@ -1,0 +1,20 @@
+{
+    "coachingDrillIn": {
+        "loading": "Cargando orientación…",
+        "noAnalyzedCalls": "Aún no hay llamadas analizadas: no hay orientación para este representante.",
+        "weakestLabel": "Punto más débil:",
+        "scoreOutOfTen": "{{score}}/10"
+    },
+    "workPatterns": {
+        "sectionTitle": "Patrones de trabajo de los asesores",
+        "emptyMessage": "No hay actividad de asesores en este período.",
+        "columns": {
+            "counsellor": "Asesor",
+            "leadsDispositioned": "Leads con disposición",
+            "calls": "Llamadas",
+            "connected": "Conectadas",
+            "reach": "Alcance"
+        },
+        "improveHeading": "Qué pueden mejorar"
+    }
+}

@@ -1,0 +1,11 @@
+{
+    "menu": {
+        "increaseAssessmentTime": "Aumentar el tiempo de la evaluación",
+        "closeSubmission": "Cerrar entrega"
+    },
+    "actionInfo": {
+        "selectedStudents_one": "{{count}} estudiante",
+        "selectedStudents_many": "{{count}} de estudiantes",
+        "selectedStudents_other": "{{count}} estudiantes"
+    }
+}

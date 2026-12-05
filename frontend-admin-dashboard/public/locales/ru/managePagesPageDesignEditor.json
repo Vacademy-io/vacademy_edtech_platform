@@ -1,0 +1,229 @@
+{
+    "palette": {
+        "header": { "label": "Шапка", "description": "Логотип и панель навигации" },
+        "heroSection": { "label": "Главный баннер", "description": "Разделённый макет с коллажем фото" },
+        "footer": { "label": "Подвал", "description": "Ссылки и строка авторских прав" },
+        "productCourseGrid": { "label": "Сетка курсов", "description": "Список курсов с фильтрами" },
+        "textBlock": { "label": "Текстовый блок", "description": "Абзац с форматированием" },
+        "imageBlock": { "label": "Изображение", "description": "Кликабельное изображение на всю ширину" },
+        "videoEmbed": { "label": "Встроенное видео", "description": "Встраивание YouTube / Vimeo" },
+        "htmlBlock": { "label": "HTML-блок", "description": "Собственный HTML / CSS (изолированный, без скриптов)" },
+        "statsHighlights": { "label": "Показатели", "description": "Ключевые цифры" },
+        "testimonialSection": { "label": "Отзывы", "description": "Отзывы учеников" },
+        "faqSection": { "label": "Вопросы и ответы", "description": "Часто задаваемые вопросы" },
+        "ctaBanner": { "label": "Баннер с призывом", "description": "Раздел с призывом к действию" },
+        "featureGrid": { "label": "Сетка преимуществ", "description": "Основные особенности программы" },
+        "stepsProcess": { "label": "Шаги / Процесс", "description": "Как это работает" },
+        "marquee": { "label": "Бегущая строка", "description": "Прокручивающаяся лента" }
+    },
+    "groups": {
+        "layout": "Макет",
+        "course": "Курс",
+        "content": "Содержимое",
+        "marketing": "Маркетинг"
+    },
+    "heroLayouts": {
+        "split": { "label": "Разделённый", "description": "Текст слева, изображение справа" },
+        "centered": { "label": "По центру", "description": "Текст по центру, на всю ширину" }
+    },
+    "colorField": {
+        "reset": "сбросить"
+    },
+    "common": {
+        "sectionColors": "Цвета раздела",
+        "background": "Фон",
+        "backgroundColor": "Цвет фона",
+        "textColor": "Цвет текста",
+        "heading": "Заголовок",
+        "subheading": "Подзаголовок",
+        "description": "Описание",
+        "content": "Содержимое",
+        "title": "Название",
+        "image": "Изображение",
+        "alignment": "Выравнивание",
+        "alignLeft": "По левому краю",
+        "alignCenter": "По центру",
+        "alignRight": "По правому краю",
+        "ctaButton": "Кнопка призыва",
+        "buttonBackground": "Фон кнопки",
+        "buttonTextColor": "Цвет текста кнопки",
+        "add": "Добавить",
+        "labelPlaceholder": "Подпись",
+        "urlPlaceholder": "URL",
+        "urlOrSectionPlaceholder": "URL или #раздел",
+        "enrollNowPlaceholder": "Записаться",
+        "descriptionEllipsisPlaceholder": "Описание…",
+        "noEditorFor": "Нет редактора для «{{type}}»"
+    },
+    "heroEditor": {
+        "layoutLabel": "Макет",
+        "tags": "Теги",
+        "addTag": "Добавить тег",
+        "tagPlaceholder": "Тег",
+        "headingPlaceholder": "Строим прочный фундамент…",
+        "subheadingPlaceholder": "Короткий поясняющий заголовок…",
+        "descriptionPlaceholder": "Добавьте поясняющее описание…",
+        "ctaTextPlaceholder": "Смотреть курсы",
+        "ctaUrlPlaceholder": "URL или #courses",
+        "rightSideImage": "Изображение справа",
+        "singleImage": "Одно изображение",
+        "photoCollage": "Коллаж из фото (до 5)",
+        "collageHint": "Отображается справа в виде мозаики.",
+        "photoLabel": "Фото {{number}}",
+        "backgroundImageOptional": "Фоновое изображение (необязательно)",
+        "backgroundImageHint": "Показывается как фон на всю ширину за текстом по центру."
+    },
+    "headerEditor": {
+        "navLinkColor": "Цвет ссылок навигации",
+        "siteTitle": "Название сайта",
+        "siteTitlePlaceholder": "Моя академия",
+        "logo": "Логотип",
+        "navLinks": "Ссылки навигации",
+        "addLink": "Добавить ссылку"
+    },
+    "footerEditor": {
+        "brandName": "Название бренда",
+        "brandTagline": "Слоган бренда",
+        "brandTaglinePlaceholder": "Учитесь без границ.",
+        "linkSections": "Разделы ссылок",
+        "sectionTitlePlaceholder": "Название раздела",
+        "addLink": "Добавить ссылку",
+        "copyrightNote": "Примечание об авторских правах",
+        "copyrightPlaceholder": "© {{year}} Моя академия"
+    },
+    "courseGridEditor": {
+        "sectionTitle": "Название раздела",
+        "sectionTitlePlaceholder": "Наши курсы",
+        "layoutPreset": "Шаблон макета",
+        "layoutGrid3": "Сетка 3",
+        "layoutGrid4": "Сетка 4",
+        "layoutList": "Список",
+        "showFilters": "Показывать фильтры",
+        "showPrice": "Показывать цену",
+        "showBadge": "Показывать значок"
+    },
+    "textBlockEditor": {
+        "contentPlaceholder": "Напишите текст здесь…"
+    },
+    "imageBlockEditor": {
+        "altText": "Альтернативный текст",
+        "altTextPlaceholder": "Описательный альтернативный текст",
+        "linkUrlOptional": "URL ссылки (необязательно)"
+    },
+    "htmlBlockEditor": {
+        "html": "HTML",
+        "cssScoped": "CSS (только для этого раздела)"
+    },
+    "statsEditor": {
+        "headingPlaceholder": "Наши цифры",
+        "stats": "Показатели",
+        "valuePlaceholder": "10 000+",
+        "labelPlaceholder": "Учеников"
+    },
+    "testimonialEditor": {
+        "headingPlaceholder": "Что говорят наши ученики",
+        "testimonials": "Отзывы",
+        "namePlaceholder": "Имя",
+        "rolePlaceholder": "Роль",
+        "feedbackPlaceholder": "Отзыв…"
+    },
+    "faqEditor": {
+        "headingPlaceholder": "Вопросы и ответы",
+        "questions": "Вопросы",
+        "questionPlaceholder": "Вопрос?",
+        "answerPlaceholder": "Ответ…"
+    },
+    "videoEmbedEditor": {
+        "videoUrl": "URL видео",
+        "caption": "Подпись",
+        "aspectRatio": "Соотношение сторон"
+    },
+    "ctaBannerEditor": {
+        "showButton": "Показывать кнопку"
+    },
+    "featureGridEditor": {
+        "headingPlaceholder": "Почему выбирают нас",
+        "columns": "Колонки",
+        "features": "Преимущества",
+        "iconEmojiPlaceholder": "Значок/эмодзи"
+    },
+    "stepsEditor": {
+        "headingPlaceholder": "Как это работает",
+        "layout": "Макет",
+        "horizontal": "Горизонтально",
+        "vertical": "Вертикально",
+        "steps": "Шаги",
+        "stepTitlePlaceholder": "Название шага"
+    },
+    "marqueeEditor": {
+        "icons": {
+            "none": "Нет",
+            "star": "Звезда",
+            "check": "Галочка",
+            "graduate": "Выпускник",
+            "trophy": "Кубок",
+            "rocket": "Ракета",
+            "bulb": "Лампочка",
+            "books": "Книги",
+            "fire": "Огонь",
+            "sparkle": "Искры",
+            "diamond": "Ромб",
+            "circle": "Круг",
+            "pipe": "Вертикальная черта"
+        },
+        "appearance": "Внешний вид",
+        "iconColor": "Цвет значка",
+        "fontSize": "Размер шрифта",
+        "motion": "Движение",
+        "speed": "Скорость",
+        "speedSlow": "Медленно",
+        "speedMedium": "Средне",
+        "speedFast": "Быстро",
+        "direction": "Направление",
+        "directionLeft": "Влево",
+        "directionRight": "Вправо",
+        "pauseOnHover": "Пауза при наведении",
+        "defaultSeparatorIcon": "Разделитель по умолчанию",
+        "defaultItem1": "Элемент 1",
+        "defaultItem2": "Элемент 2",
+        "newItem": "Новый элемент",
+        "items": "Элементы",
+        "addItem": "Добавить элемент",
+        "itemTextPlaceholder": "Текст элемента",
+        "noItemsYet": "Элементов пока нет. Добавьте их выше."
+    },
+    "layersPanel": {
+        "noComponentsYet": "Компонентов пока нет"
+    },
+    "canvas": {
+        "moveUp": "Переместить вверх",
+        "moveDown": "Переместить вниз",
+        "hideComponent": "Скрыть компонент",
+        "showComponent": "Показать компонент",
+        "removeComponent": "Удалить компонент",
+        "hiddenBadge": "скрыт",
+        "viewportDesktop": "компьютер",
+        "viewportTablet": "планшет",
+        "viewportMobile": "телефон",
+        "emptyHint": "Перетащите компоненты сюда или нажмите +, чтобы добавить",
+        "componentCountHint_one": "{{count}} компонент · нажмите, чтобы выбрать",
+        "componentCountHint_few": "{{count}} компонента · нажмите, чтобы выбрать",
+        "componentCountHint_many": "{{count}} компонентов · нажмите, чтобы выбрать",
+        "componentCountHint_other": "{{count}} компонента · нажмите, чтобы выбрать",
+        "pageEmptyTitle": "Эта страница пуста",
+        "pageEmptyHint": "Перетащите компоненты с левой панели или нажмите +, чтобы добавить"
+    },
+    "rightPanel": {
+        "pageSettings": "Настройки страницы",
+        "brandColor": "Цвет бренда",
+        "selectComponentHint": "Нажмите на любой компонент на холсте, чтобы изменить его свойства.",
+        "hide": "Скрыть",
+        "show": "Показать",
+        "remove": "Удалить",
+        "design": "Дизайн"
+    },
+    "sidebar": {
+        "addTab": "Добавить",
+        "layersTab": "Слои"
+    }
+}

@@ -39,6 +39,16 @@ public class StudentFeePaymentGenerationService {
     @Autowired
     private vacademy.io.admin_core_service.features.user_account.service.UserAccountLedgerService userAccountLedgerService;
 
+    @Autowired
+    private vacademy.io.admin_core_service.features.fee_management.repository.ComplexPaymentOptionRepository complexPaymentOptionRepository;
+
+    @Autowired
+    private InstallmentScheduleService installmentScheduleService;
+
+    /** Field-injected and null in tests that build this service by hand; every use checks. */
+    @org.springframework.beans.factory.annotation.Autowired
+    private vacademy.io.admin_core_service.features.centre.service.CentreStampService centreStampService;
+
     /**
      * Generates StudentFeePayment rows from the CPO template chain:
      * CPO -> FeeType -> AssignedFeeValue -> AftInstallment
@@ -54,6 +64,19 @@ public class StudentFeePaymentGenerationService {
     public List<String> generateFeeBills(String userPlanId, String cpoId, String userId, String instituteId) {
         log.info("Generating fee bills for UserPlan: {}, CPO: {}, User: {}, Institute: {}", userPlanId, cpoId, userId, instituteId);
 
+        // A FLEXIBLE plan has no fixed template: use its default schedule (count and gap
+        // from metadata_json.flexible_defaults, first installment due today). Admin
+        // enrollments that choose a schedule call InstallmentScheduleService directly.
+        vacademy.io.admin_core_service.features.fee_management.entity.ComplexPaymentOption cpo =
+                complexPaymentOptionRepository.findById(cpoId).orElse(null);
+        if (cpo != null && vacademy.io.admin_core_service.features.fee_management.enums.CpoScheduleMode
+                .isFlexible(cpo.getScheduleMode())) {
+            log.info("CPO {} is FLEXIBLE; generating bills from its default schedule", cpoId);
+            return installmentScheduleService.generateFromSchedule(
+                    userPlanId, cpoId, userId, instituteId, null,
+                    installmentScheduleService.defaultScheduleFor(cpo, LocalDate.now()));
+        }
+
         // Step 1: Fetch all FeeTypes for this CPO
         List<FeeType> feeTypes = feeTypeRepository.findByCpoId(cpoId);
         if (feeTypes.isEmpty()) {
@@ -61,6 +84,9 @@ public class StudentFeePaymentGenerationService {
         }
 
         List<String> createdPaymentIds = new ArrayList<>();
+
+        // The centre every bill of this plan is filed under (null = head office).
+        String centreId = centreStampService != null ? centreStampService.centreForNewBills(userPlanId) : null;
 
         for (FeeType feeType : feeTypes) {
             // Step 2: Fetch AssignedFeeValues for each FeeType
@@ -96,6 +122,7 @@ public class StudentFeePaymentGenerationService {
                     payment.setDueDate(Date.valueOf(LocalDate.now()));
                     payment.setStatus("PENDING");
                     payment.setInstituteId(instituteId);
+                    payment.setSubOrgId(centreId);
 
                     StudentFeePayment saved = studentFeePaymentRepository.save(payment);
                     createdPaymentIds.add(saved.getId());
@@ -125,6 +152,7 @@ public class StudentFeePaymentGenerationService {
                         }
                         payment.setStatus("PENDING");
                         payment.setInstituteId(instituteId);
+                    payment.setSubOrgId(centreId);
 
                         StudentFeePayment saved = studentFeePaymentRepository.save(payment);
                         createdPaymentIds.add(saved.getId());

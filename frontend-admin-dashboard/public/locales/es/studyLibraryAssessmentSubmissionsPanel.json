@@ -1,0 +1,42 @@
+{
+    "title": "Entregas",
+    "loading": "Cargando entregas…",
+    "noSubmissionsYet": "Aún no hay entregas.",
+    "learnerFallback": "Estudiante",
+    "submittedAt": "Entregado {{date}}",
+    "pageOfTotal": "Página {{page}} de {{total}}",
+    "status": {
+        "evaluated": "Evaluada",
+        "evaluating": "Evaluando",
+        "pending": "Pendiente"
+    },
+    "actions": {
+        "reEvaluate": "Reevaluar",
+        "quickEvaluate": "Evaluación rápida",
+        "tool": "Herramienta"
+    },
+    "errors": {
+        "couldNotLoadSubmissions": "No se pudieron cargar las entregas. Abre “Ver entregas” para verlas.",
+        "couldNotLoadQuestion": "No se pudo cargar la pregunta de la evaluación. Prueba con la herramienta completa.",
+        "enterMarks": "Introduce la puntuación.",
+        "submitFailed": "No se pudo enviar la evaluación. Inténtalo de nuevo."
+    },
+    "toast": {
+        "evaluationSubmitted": "Evaluación enviada",
+        "evaluationSubmittedDescription": "La entrega de {{name}} ha sido evaluada."
+    },
+    "dialog": {
+        "heading": "Evaluar — {{name}}",
+        "marks": "Puntuación",
+        "outOfMarks": " (sobre {{max}})",
+        "remarks": "Observaciones",
+        "optional": "(opcional)",
+        "remarksPlaceholder": "Añade observaciones que verá el estudiante…",
+        "evaluatedPdf": "PDF evaluado",
+        "choosePdf": "Elegir PDF",
+        "noFileChosen": "Ningún archivo seleccionado",
+        "cancel": "Cancelar",
+        "submitting": "Enviando…",
+        "submitEvaluation": "Enviar evaluación"
+    }
+}

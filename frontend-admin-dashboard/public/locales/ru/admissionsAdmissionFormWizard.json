@@ -1,0 +1,36 @@
+{
+    "pageTitle": "Форма зачисления",
+    "backToAdmissionList": "Назад к списку зачислений",
+    "downloadPdf": "Скачать PDF",
+    "downloadingPdf": "Создание...",
+    "print": "Печать",
+    "previous": "Назад",
+    "saveNext": "Сохранить и продолжить",
+    "submitAdmission": "Отправить зачисление",
+    "submitting": "Отправка...",
+    "printDocumentTitle": "Форма зачисления - {{studentName}}",
+    "steps": {
+        "studentDetails": "{{learnerLabel}}: данные",
+        "previousSchoolPersonalDetails": "Предыдущая школа и личные данные",
+        "parentDetails": "{{learnerLabel}}: данные родителей",
+        "addressDetails": "Данные об адресе",
+        "finish": "Завершение",
+        "feeAssignment": "Назначение платы"
+    },
+    "trackingLabel": {
+        "application": "ID отслеживания заявления",
+        "enquiry": "ID отслеживания запроса",
+        "admission": "ID отслеживания зачисления"
+    },
+    "toast": {
+        "pdfTemplateNotReady": "Шаблон PDF не готов. Повторите попытку.",
+        "generatingPdf": "Создание PDF...",
+        "pdfDownloaded": "PDF скачан!",
+        "pdfGenerationFailed": "Не удалось создать PDF. Повторите попытку.",
+        "popupBlocked": "Всплывающее окно заблокировано. Разрешите всплывающие окна для печати.",
+        "instituteDetailsUnavailable": "Данные учебного заведения недоступны. Повторите попытку.",
+        "admissionSubmitted": "Зачисление успешно отправлено! ID: {{admissionId}}",
+        "admissionSubmitFailed": "Не удалось отправить форму зачисления. Повторите попытку.",
+        "submissionError": "Произошла ошибка. Проверьте подключение к сети и повторите попытку."
+    }
+}

@@ -1,0 +1,24 @@
+{
+    "title": "Құжат жүктеу",
+    "errors": {
+        "noFileSelected": "Алдымен файл таңдаңыз.",
+        "noQuestionsFound": "Сұрақтар табылмады. Құжатыңыз жоғарыда көрсетілген міндетті пішімді қолданатынына көз жеткізіңіз.",
+        "parseFailed": "Құжатты талдау мүмкін болмады. Қайталап көріңіз."
+    },
+    "requiredFormat": {
+        "heading": "Міндетті құжат пішімі",
+        "sectionHeader": "бөлім тақырыбы",
+        "questionSample": "(1.) Сұрақ мәтіні…",
+        "optionSample": "(a.) Нұсқа мәтіні…",
+        "correctAnswer": "дұрыс жауап",
+        "explanation": "түсіндірме"
+    },
+    "dropZone": {
+        "clickToSelect": "Файл таңдау үшін басыңыз",
+        "supportedFormats": ".docx және .html файлдарын қолдайды"
+    },
+    "parsingProgress": "Құжат талдануда… {{progress}}%",
+    "cancel": "Бас тарту",
+    "processing": "Өңделуде…",
+    "parseAndPreview": "Талдау және алдын ала қарау"
+}

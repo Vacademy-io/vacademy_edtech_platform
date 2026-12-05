@@ -1,0 +1,33 @@
+{
+    "heading": "Vsmart Audio",
+    "fields": {
+        "text": {
+            "label": "Texto",
+            "placeholder": "Ingrese el texto"
+        },
+        "numQuestions": {
+            "label": "Número de preguntas",
+            "placeholder": "Ingrese el número de preguntas"
+        },
+        "classLevel": {
+            "label": "Nivel de grado",
+            "placeholder": "Ingrese el nivel de grado"
+        },
+        "topics": {
+            "label": "Temas",
+            "placeholder": "Ingrese los temas"
+        },
+        "questionType": {
+            "label": "Tipo de pregunta",
+            "placeholder": "Ingrese el tipo de pregunta"
+        },
+        "questionLanguage": {
+            "label": "Idioma de las preguntas",
+            "placeholder": "Ingrese el idioma de las preguntas"
+        }
+    },
+    "actions": {
+        "cancel": "Cancelar",
+        "regenerate": "Regenerar"
+    }
+}

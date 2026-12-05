@@ -1,0 +1,14 @@
+{
+    "chatHeading": "Чат",
+    "chatWith": "Чат с {{name}}",
+    "started": "Начат {{time}}",
+    "loadingTranscript": "Загрузка переписки…",
+    "loadFailed": "Не удалось загрузить переписку. Повторите попытку.",
+    "noMessages": "В этом чате нет сообщений.",
+    "practiceQuiz": "Тренировочный тест",
+    "quizResult": "Результат теста",
+    "usedTool": "Использован инструмент: {{tool}}",
+    "aiUsedTool": "ИИ использовал инструмент",
+    "toolResultNamed": "Результат: {{tool}}",
+    "toolResult": "Результат инструмента"
+}

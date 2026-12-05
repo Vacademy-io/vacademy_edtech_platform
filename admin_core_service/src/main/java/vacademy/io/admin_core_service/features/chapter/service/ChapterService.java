@@ -1,5 +1,6 @@
 package vacademy.io.admin_core_service.features.chapter.service;
 
+import vacademy.io.admin_core_service.features.content_scope.service.ContentScopeGuard;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -40,10 +41,13 @@ public class ChapterService {
     private final SubjectService subjectService;
     private final LearnerTrackingAsyncService learnerTrackingAsyncService;
     private final AssessmentSlideBatchRegistrationService assessmentSlideBatchRegistrationService;
+    private final ContentScopeGuard contentScopeGuard;
 
     public ChapterDTO addChapter(ChapterDTO chapterDTO, String moduleId, String subjectId,
             String commaSeparatedPackageSessionIds, CustomUserDetails user) {
         validateRequest(chapterDTO, moduleId, commaSeparatedPackageSessionIds);
+        // Branch lectures: a branch-scoped caller may link a new chapter only to their own batches.
+        contentScopeGuard.requireChapterCreate(user, commaSeparatedPackageSessionIds);
 
         // Chapter-hidden courses (course_depth < 3: depth 2) must carry EXACTLY
         // ONE chapter per module. Reuse it instead of creating a second one — a
@@ -70,8 +74,13 @@ public class ChapterService {
                 subjectModuleMapping.getSubject(), subjectModuleMapping.getModule());
         processPackageSessionMappings(chapter, commaSeparatedPackageSessionIds, chapterDTO.getChapterOrder());
         List<ModuleChapterMapping> moduleChapterMappings = new ArrayList<>();
+        // Batches that share one module resolve to the same module more than once;
+        // link the chapter to each distinct module a single time.
+        Set<String> linkedModuleIds = new HashSet<>();
         for (Module module : modules) {
-            moduleChapterMappings.add(new ModuleChapterMapping(chapter, module));
+            if (module != null && linkedModuleIds.add(module.getId())) {
+                moduleChapterMappings.add(new ModuleChapterMapping(chapter, module));
+            }
         }
         moduleChapterMappingRepository.saveAll(moduleChapterMappings);
         String[] packageSessionIds = getPackageSessionIds(commaSeparatedPackageSessionIds);
@@ -219,6 +228,8 @@ public class ChapterService {
         if (chapterId == null) {
             throw new VacademyException("Chapter ID cannot be null");
         }
+        // Branch lectures: only an own chapter, and only onto the caller's own batches.
+        contentScopeGuard.requireChapterWrite(user, chapterId, commaSeparatedPackageSessionIds);
 
         // Find the chapter by ID
         Optional<Chapter> optionalChapter = chapterRepository.findById(chapterId);
@@ -365,6 +376,9 @@ public class ChapterService {
                 .distinct()
                 .collect(Collectors.toList());
 
+        // Branch lectures: only own chapters, in the caller's own batches.
+        contentScopeGuard.requireChapterWrite(user, chapterIds, packageSessionIds);
+
         // Fetch all mappings in a single query (batch query)
         List<ChapterPackageSessionMapping> existingMappings = chapterPackageSessionMappingRepository
                 .findByChapterIdInAndPackageSessionIdIn(chapterIds, packageSessionIds);
@@ -425,6 +439,9 @@ public class ChapterService {
 
     public String deleteChapter(List<String> chapterIds, String moduleId, String subjectId, String packageSessionIds,
             CustomUserDetails user) {
+        // Branch lectures: only own chapters, in the caller's own batches.
+        contentScopeGuard.requireChapterWrite(user, chapterIds,
+                Arrays.asList(getPackageSessionIds(packageSessionIds)));
         List<ChapterPackageSessionMapping> chapterPackageSessionMappings = chapterPackageSessionMappingRepository
                 .findByChapterIdInAndPackageSessionIdIn(chapterIds,
                         Arrays.stream(getPackageSessionIds(packageSessionIds)).toList());
@@ -445,6 +462,9 @@ public class ChapterService {
     }
 
     public String copyChapter(String packageSessionId, String moduleId, String chapterId, CustomUserDetails user) {
+        // Branch lectures: copying links the SAME chapter to another batch, so it must be an own
+        // chapter and the target batch one of the caller's.
+        contentScopeGuard.requireChapterWrite(user, List.of(chapterId), List.of(packageSessionId));
         PackageSession packageSession = packageSessionRepository.findById(packageSessionId)
                 .orElseThrow(() -> new VacademyException("Package Session not found"));
         Chapter chapter = chapterRepository.findById(chapterId)
@@ -476,6 +496,9 @@ public class ChapterService {
             String subjectId,
             String chapterId,
             CustomUserDetails user) {
+        // Branch lectures: checked for both halves up front, so a refused move unlinks nothing.
+        contentScopeGuard.requireChapterWrite(user, List.of(chapterId),
+                Arrays.asList(existingPackageSessionId, newPackageSessionId));
         deleteChapter(List.of(chapterId), oldModuleId, oldSubjectId, existingPackageSessionId, user);
         copyChapter(newPackageSessionId, moduleId, chapterId, user);
         learnerTrackingAsyncService.updateLearnerOperationsForBatch("CHAPTER", null, null, chapterId, moduleId,
@@ -487,6 +510,7 @@ public class ChapterService {
     public String addRequestChapter(ChapterDTO chapterDTO, String moduleId, String commaSeparatedPackageSessionIds,
             CustomUserDetails user) {
         validateRequest(chapterDTO, moduleId, commaSeparatedPackageSessionIds);
+        contentScopeGuard.requireChapterCreate(user, commaSeparatedPackageSessionIds);
         chapterDTO.setStatus(ChapterStatus.PENDING_APPROVAL.name());
         Chapter chapter = saveChapter(chapterDTO);
         Optional<SubjectModuleMapping> subjectModuleMapping = subjectModuleMappingRepository.findByModuleId(moduleId);

@@ -1,0 +1,38 @@
+{
+    "defaults": {
+        "title": "Сценарийді тексеру",
+        "subtitle": "Төмендегі сценарийді өңдеп, аудио мен визуалдарды жасауға өтіңіз.",
+        "ctaLabel": "Бейнеге өту",
+        "discardLabel": "Басынан бастау"
+    },
+    "counts": {
+        "words_one": "{{count}} сөз",
+        "words_other": "{{count}} сөз",
+        "sentences_one": "{{count}} сөйлем",
+        "sentences_other": "{{count}} сөйлем"
+    },
+    "approxDuration": "≈ {{time}}",
+    "prompt": {
+        "toggleLabel": "Бастапқы сұрау"
+    },
+    "viewToggle": {
+        "timeline": "Уақыт шкаласы",
+        "editRaw": "Мәтінді өңдеу",
+        "estimatesNote": "Уақыттар болжамды (≈{{wpm}} сөз/мин). Нақты таймингтер келесі кезеңде TTS-тен алынады."
+    },
+    "timeline": {
+        "empty": "Сөйлемдер табылмады. Дикторлық мәтін қосу үшін <strong>Мәтінді өңдеу</strong> режиміне ауысыңыз."
+    },
+    "sentenceRow": {
+        "shortFragment": "қысқа үзінді",
+        "longSentence": "ұзын сөйлем — бөлуді қарастырыңыз",
+        "editTitle": "Өңдеу",
+        "insertTitle": "Төменге сөйлем қою",
+        "deleteTitle": "Сөйлемді жою",
+        "newSentencePlaceholder": "Жаңа сөйлем."
+    },
+    "rawView": {
+        "placeholder": "Сценарий осында пайда болады..."
+    },
+    "resuming": "Жалғастырылуда..."
+}

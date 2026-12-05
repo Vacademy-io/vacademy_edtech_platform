@@ -1,0 +1,170 @@
+{
+    "dialog": {
+        "heading": "Массовый ввод офлайн-данных"
+    },
+    "footer": {
+        "close": "Закрыть",
+        "cancel": "Отмена",
+        "chooseAnotherFile": "Выбрать другой файл",
+        "retryingText": "Повторная попытка...",
+        "importingText": "Импорт...",
+        "retryImport": "Повторить импорт",
+        "importStudents_one": "Импортировать {{count}} ученика",
+        "importStudents_few": "Импортировать {{count}} учеников",
+        "importStudents_many": "Импортировать {{count}} учеников",
+        "importStudents_other": "Импортировать {{count}} учеников"
+    },
+    "pick": {
+        "errors": {
+            "studentsLoadFailed": {
+                "title": "Не удалось загрузить список учеников",
+                "detail": "Имена пользователей нельзя сопоставить, пока список не загружен. Закройте и снова откройте это окно, чтобы повторить."
+            },
+            "noBatchLearners": {
+                "title": "В этом тесте нет учеников из групп",
+                "detail": "Массовый импорт сопоставляет учеников по имени пользователя из групп теста. Добавьте группы в тест или вводите этих учеников по одному."
+            },
+            "zipInvalid": {
+                "title": "Этот zip-архив нельзя использовать"
+            }
+        },
+        "template": {
+            "title": "1. Начните с шаблона",
+            "loadingStudents": "Загрузка списка учеников…",
+            "description_one": "Оба файла уже заполнены данными {{count}} ученика из групп этого теста, поэтому вам остаётся указать только баллы и имена файлов.",
+            "description_few": "Оба файла уже заполнены данными {{count}} учеников из групп этого теста, поэтому вам остаётся указать только баллы и имена файлов.",
+            "description_many": "Оба файла уже заполнены данными {{count}} учеников из групп этого теста, поэтому вам остаётся указать только баллы и имена файлов.",
+            "description_other": "Оба файла уже заполнены данными {{count}} учеников из групп этого теста, поэтому вам остаётся указать только баллы и имена файлов.",
+            "downloadCsv": "Скачать CSV",
+            "building": "Подготовка...",
+            "downloadSampleZip": "Скачать пример zip"
+        },
+        "upload": {
+            "title": "2. Загрузите заполненный zip",
+            "description": "Zip должен содержать <manifest>manifest.csv</manifest> и ваши отсканированные PDF. PDF в папках <answers>answers/</answers>, <checked>checked/</checked> или <reports>reports/</reports>, названные по имени пользователя, подхватываются автоматически. Ни один столбец не обязателен — файл с именем ученика определяет его сам. Ничего не сохраняется, пока вы не проверите предпросмотр.",
+            "readingZip": "Чтение zip...",
+            "clickOrDrag": "Нажмите для загрузки или перетащите файл",
+            "zipOnly": "Только .zip"
+        }
+    },
+    "preview": {
+        "readyCount": "Готово: {{count}}",
+        "pdfsToUpload_one": "{{count}} PDF к загрузке",
+        "pdfsToUpload_few": "{{count}} PDF к загрузке",
+        "pdfsToUpload_many": "{{count}} PDF к загрузке",
+        "pdfsToUpload_other": "{{count}} PDF к загрузке",
+        "problemsCount": "С ошибками: {{count}}",
+        "downloadProblemsCsv": "Скачать CSV с ошибками",
+        "errors": {
+            "manifestInvalid": {
+                "title": "Этот манифест нельзя импортировать"
+            },
+            "importFailed": {
+                "title": "Не удалось выполнить импорт",
+                "retryNote": "Ваши файлы уже загружены — «Повторить импорт» отправит их снова без повторной загрузки."
+            },
+            "noRowsReady": {
+                "title": "Нет строк, готовых к импорту",
+                "detail": "В каждой строке manifest.csv есть ошибка. Исправьте перечисленные ниже проблемы (или скачайте CSV с ошибками) и загрузите zip снова."
+            }
+        },
+        "uploadFailures": {
+            "header_one": "{{count}} строка пропущена, так как её файл не удалось загрузить",
+            "header_few": "{{count}} строки пропущены, так как их файлы не удалось загрузить",
+            "header_many": "{{count}} строк пропущено, так как их файлы не удалось загрузить",
+            "header_other": "{{count}} строк пропущено, так как их файлы не удалось загрузить",
+            "lineDetail": "Строка {{line}} ({{username}}): {{errors}}",
+            "andMore_one": "…и ещё {{count}} — см. CSV с ошибками.",
+            "andMore_few": "…и ещё {{count}} — см. CSV с ошибками.",
+            "andMore_many": "…и ещё {{count}} — см. CSV с ошибками.",
+            "andMore_other": "…и ещё {{count}} — см. CSV с ошибками."
+        },
+        "warnings": {
+            "marksReleased": "Для строк со значением total_marks результат будет опубликован для ученика.",
+            "newAttempt": "Импорт добавляет новую попытку каждому ученику. Чтобы исправить ошибки, загрузите заново только затронутые строки, а не весь файл."
+        },
+        "ignoredColumns": {
+            "header": "Игнорируемые столбцы: {{columns}}",
+            "hint": "Проверьте опечатки, если вы ожидали, что они будут прочитаны. Известные столбцы: {{columns}}."
+        },
+        "unreferencedFiles": {
+            "header_one": "{{count}} файл в zip будет проигнорирован",
+            "header_few": "{{count}} файла в zip будут проигнорированы",
+            "header_many": "{{count}} файлов в zip будут проигнорированы",
+            "header_other": "{{count}} файлов в zip будут проигнорированы",
+            "noFileAttachedSuffix": " — ни к одной строке не прикреплён файл, поэтому будут импортированы только баллы",
+            "hint": "Укажите их в manifest.csv или поместите в <answers>answers/</answers>, <checked>checked/</checked> или <reports>reports/</reports>, назвав по имени пользователя ученика."
+        },
+        "progress": {
+            "uploading": "Загрузка файлов: {{done}} из {{total}}…"
+        }
+    },
+    "table": {
+        "headers": {
+            "line": "Строка",
+            "student": "Ученик",
+            "marks": "Баллы",
+            "answer": "Ответ",
+            "checked": "Проверено",
+            "report": "Отчёт",
+            "status": "Статус"
+        },
+        "status": {
+            "ready": "Готово"
+        },
+        "footerNote_one": "Показано {{visible}} из {{total}} строк — ещё {{hidden}} будет импортировано без ошибок.",
+        "footerNote_few": "Показано {{visible}} из {{total}} строк — ещё {{hidden}} будет импортировано без ошибок.",
+        "footerNote_many": "Показано {{visible}} из {{total}} строк — ещё {{hidden}} будет импортировано без ошибок.",
+        "footerNote_other": "Показано {{visible}} из {{total}} строк — ещё {{hidden}} будет импортировано без ошибок."
+    },
+    "done": {
+        "errors": {
+            "somethingWrong": {
+                "title": "Что-то пошло не так"
+            }
+        },
+        "importedCount": "Импортировано: {{count}}",
+        "notImportedCount": "Не импортировано: {{count}}",
+        "resultLine": "{{rowLabel}} ({{username}}): {{message}}"
+    },
+    "slotCell": {
+        "auto": "авто"
+    },
+    "common": {
+        "emptyValue": "—"
+    },
+    "toasts": {
+        "importedWithFailures_one": "Импортировано {{success}} из {{count}} ученика — ошибок: {{failed}}.",
+        "importedWithFailures_few": "Импортировано {{success}} из {{count}} учеников — ошибок: {{failed}}.",
+        "importedWithFailures_many": "Импортировано {{success}} из {{count}} учеников — ошибок: {{failed}}.",
+        "importedWithFailures_other": "Импортировано {{success}} из {{count}} учеников — ошибок: {{failed}}.",
+        "importedSuccess_one": "Импортирован {{count}} ученик.",
+        "importedSuccess_few": "Импортировано {{count}} ученика.",
+        "importedSuccess_many": "Импортировано {{count}} учеников.",
+        "importedSuccess_other": "Импортировано {{count}} учеников.",
+        "noProblemsToDownload": "Нет ошибок для скачивания."
+    },
+    "errors": {
+        "couldNotBuildCsvTemplate": "Не удалось создать шаблон CSV.",
+        "couldNotBuildSampleZip": "Не удалось создать пример zip.",
+        "couldNotReadZip": "Не удалось прочитать этот zip-файл.",
+        "noRowsUploaded": "Ни одну из строк не удалось загрузить, поэтому ничего не импортировано. См. ошибки ниже.",
+        "bulkImportFailed": "Не удалось выполнить массовый импорт. Попробуйте ещё раз.",
+        "couldNotBuildProblemsCsv": "Не удалось создать CSV с ошибками.",
+        "uploadNoFileId": "при загрузке \"{{name}}\" не получен идентификатор файла",
+        "fileUploadFailed": "не удалось загрузить файл",
+        "importFailedGeneric": "Не удалось выполнить импорт"
+    },
+    "validation": {
+        "notZip": "\"{{fileName}}\" не является файлом .zip. Поместите manifest.csv и ваши PDF в zip-архив и загрузите его.",
+        "emptyZip": "\"{{fileName}}\" пуст (0 байт). Создайте zip заново и повторите попытку.",
+        "studentsNotLoaded": "Не удалось загрузить список учеников, поэтому имена пользователей нельзя сопоставить. Закройте и снова откройте это окно, чтобы повторить.",
+        "noBatchLearners": "В этом тесте нет учеников из групп для сопоставления. Массовый импорт сопоставляет учеников по имени пользователя из групп теста.",
+        "noManifestFound": "В этом zip не найден manifest.csv. Скачайте пример zip выше, чтобы увидеть ожидаемую структуру.",
+        "manifestEmpty": "{{manifestPath}} пуст. Заполните хотя бы одну строку и заново упакуйте в zip.",
+        "manifestNoDataRows": "В {{manifestPath}} есть заголовок, но нет строк с данными. Добавьте строку для каждого ученика и заново упакуйте в zip."
+    },
+    "network": {
+        "unreachable": "Не удалось связаться с сервером. Проверьте подключение и повторите попытку."
+    }
+}

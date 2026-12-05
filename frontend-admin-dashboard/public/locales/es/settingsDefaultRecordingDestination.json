@@ -1,0 +1,30 @@
+{
+    "summary": {
+        "prefix": "Destino predeterminado:",
+        "fallback": "Destino seleccionado"
+    },
+    "button": {
+        "change": "Cambiar"
+    },
+    "cascadeField": {
+        "labels": {
+            "course": "Curso",
+            "session": "Sesión",
+            "level": "Nivel",
+            "subject": "Asignatura",
+            "module": "Módulo",
+            "chapter": "Capítulo"
+        },
+        "placeholders": {
+            "course": "Selecciona un curso",
+            "session": "Selecciona una sesión",
+            "level": "Selecciona un nivel",
+            "subject": "Selecciona una asignatura",
+            "module": "Selecciona un módulo",
+            "chapter": "Selecciona un capítulo"
+        },
+        "searchPlaceholder": "Buscar {{label}}…",
+        "emptyText": "Sin coincidencias"
+    },
+    "noDefaultSet": "No hay un destino predeterminado: solo las sesiones con su propio destino se subirán automáticamente."
+}

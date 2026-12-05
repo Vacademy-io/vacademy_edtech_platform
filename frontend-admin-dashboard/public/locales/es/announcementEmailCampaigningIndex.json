@@ -1,0 +1,296 @@
+{
+    "page": {
+        "titleCreate": "Crear campaña de correo",
+        "titleEdit": "Editar campaña de correo programada",
+        "navHeadingCreate": "Campañas de correo",
+        "navHeadingEdit": "Editar campaña programada",
+        "subtitle": "Envíe correos segmentados a sus {{learners}}, {{teachers}} o grupos específicos.",
+        "editingBadge": "Editando campaña programada"
+    },
+    "actions": {
+        "cancel": "Cancelar",
+        "review": "Revisar y enviar",
+        "keepEditing": "Seguir editando",
+        "sendCampaign": "Enviar campaña de correo",
+        "scheduleCampaign": "Programar campaña de correo",
+        "updateCampaign": "Actualizar campaña programada",
+        "sending": "Enviando…",
+        "updating": "Actualizando…",
+        "backToSchedule": "Volver a las campañas programadas"
+    },
+    "fixIssues_one": "Corrija {{count}} problema antes de enviar esta campaña.",
+    "fixIssues_many": "Corrija {{count}} de problemas antes de enviar esta campaña.",
+    "fixIssues_other": "Corrija {{count}} problemas antes de enviar esta campaña.",
+    "footer": {
+        "blocked_one": "Aún hay {{count}} cosa por corregir.",
+        "blocked_many": "Aún hay {{count}} de cosas por corregir.",
+        "blocked_other": "Aún hay {{count}} cosas por corregir.",
+        "ready_one": "Listo para continuar: {{count}} audiencia seleccionada.",
+        "ready_many": "Listo para continuar: {{count}} de audiencias seleccionadas.",
+        "ready_other": "Listo para continuar: {{count}} audiencias seleccionadas.",
+        "noAudience": "Agregue al menos una audiencia antes de enviar."
+    },
+    "locked": {
+        "banner": "Esta campaña está en estado {{status}} y ya no se puede editar. Cree una campaña nueva.",
+        "toast": "Una campaña en estado {{status}} no se puede modificar."
+    },
+    "prefill": {
+        "loading": "Cargando la campaña programada…",
+        "notFound": "No se encontró esta campaña. Es posible que se haya eliminado.",
+        "failed": "No se pudo cargar la campaña para editarla."
+    },
+    "toast": {
+        "updated": "Campaña programada actualizada.",
+        "sent": "Campaña de correo creada y en cola para su entrega.",
+        "scheduled": "Campaña de correo programada.",
+        "pendingApproval": "Campaña de correo enviada para aprobación.",
+        "templateApplied": "Plantilla “{{name}}” aplicada: se reemplazaron el asunto y el contenido."
+    },
+    "errors": {
+        "loadTemplates": "No se pudieron cargar las plantillas de correo.",
+        "loadTemplate": "No se pudo cargar esa plantilla. Inténtelo de nuevo.",
+        "loadSenders": "No se pudieron cargar sus direcciones de remitente.",
+        "loadTags": "No se pudieron cargar las etiquetas.",
+        "loadCustomFields": "No se pudieron cargar los campos personalizados: los filtros por campo no estarán disponibles hasta que se solucione.",
+        "loadCampaigns": "No se pudieron cargar las campañas."
+    },
+    "apiError": {
+        "fixHighlighted_one": "El servidor rechazó {{count}} campo: vea la sección resaltada.",
+        "fixHighlighted_many": "El servidor rechazó {{count}} de campos: vea las secciones resaltadas.",
+        "fixHighlighted_other": "El servidor rechazó {{count}} campos: vea las secciones resaltadas.",
+        "noPermission": "No tiene permiso para enviar campañas de correo en este instituto.",
+        "notFound": "Esta campaña ya no existe.",
+        "tooLarge": "El contenido del correo es demasiado grande. Redúzcalo o aloje las imágenes grandes externamente.",
+        "serverError": "Algo salió mal de nuestro lado. No se envió nada: inténtelo de nuevo en un momento.",
+        "network": "No se puede conectar con el servidor. Revise su conexión e inténtelo de nuevo: no se envió nada.",
+        "generic": "No se pudo guardar la campaña. Inténtelo de nuevo."
+    },
+    "validation": {
+        "title": {
+            "required": "Póngale un nombre a la campaña.",
+            "tooLong": "Mantenga el nombre de la campaña por debajo de 500 caracteres."
+        },
+        "subject": {
+            "required": "Escriba un asunto para el correo: los destinatarios lo ven en su bandeja de entrada.",
+            "tooLong": "Mantenga el asunto por debajo de 255 caracteres.",
+            "truncatedWarning": "Los asuntos de más de ~78 caracteres se cortan en la mayoría de las bandejas de entrada."
+        },
+        "previewText": {
+            "missingWarning": "Sin texto de vista previa: las bandejas de entrada mostrarán la primera línea de su contenido.",
+            "truncatedWarning": "El texto de vista previa de más de ~150 caracteres se corta en la mayoría de las bandejas de entrada."
+        },
+        "content": {
+            "required": "Escriba el contenido del correo."
+        },
+        "sender": {
+            "noneConfigured": "No hay ninguna dirección de remitente configurada. Configure una en Configuración → Notificaciones antes de enviar.",
+            "required": "Elija desde qué dirección enviar.",
+            "noLongerAvailable": "El remitente que usó esta campaña ya no está configurado: elija otro."
+        },
+        "priority": {
+            "required": "Elija una prioridad."
+        },
+        "expiresAt": {
+            "invalid": "Ingrese una fecha y hora de caducidad válidas.",
+            "mustBeFuture": "La hora de caducidad debe estar en el futuro.",
+            "beforeSend": "La hora de caducidad debe ser posterior a la hora de envío programada."
+        },
+        "schedule": {
+            "pickTime": "Elija cuándo debe enviarse esta campaña.",
+            "invalidTime": "Ingrese una fecha y hora de envío válidas.",
+            "mustBeFuture": "La hora de envío ya pasó: elija una hora futura o seleccione “Enviar ahora”.",
+            "cronRequired": "Ingrese una expresión cron o elija uno de los valores predefinidos.",
+            "cronInvalid": "Esa no es una programación válida. Use 6 campos (seg min hora día mes díaSemana) con “?” en exactamente uno de día o día de la semana, p. ej., 0 0 9 * * ?."
+        }
+    },
+    "details": {
+        "title": "Detalles de la campaña",
+        "description": "Información básica de su campaña.",
+        "campaignName": {
+            "label": "Nombre de la campaña",
+            "hint": "Nombre interno para identificar esta campaña en su panel.",
+            "placeholder": "p. ej., Incorporación primavera 2026 — lote A"
+        },
+        "subject": {
+            "label": "Asunto del correo",
+            "hint": "Esto es lo que los destinatarios ven en su bandeja de entrada.",
+            "placeholder": "Línea de asunto del correo"
+        },
+        "previewText": {
+            "label": "Texto de vista previa",
+            "hint": "Se muestra junto al asunto en la bandeja de entrada, antes de abrir el correo.",
+            "placeholder": "Un breve adelanto para la bandeja de entrada…"
+        }
+    },
+    "content": {
+        "title": "Contenido del correo",
+        "description": "Escriba el mensaje o comience desde una plantilla guardada.",
+        "previewEmail": "Vista previa del correo",
+        "template": {
+            "label": "Comenzar desde una plantilla",
+            "hint": "Opcional. Al aplicar una plantilla se reemplazan el asunto, el texto de vista previa y el contenido de abajo.",
+            "appliedHint": "Plantilla “{{name}}” aplicada. Los cambios que haga aquí no modificarán la plantilla guardada.",
+            "manage": "Administrar plantillas",
+            "applying": "Aplicando plantilla…",
+            "placeholder": "Elija una plantilla de correo guardada",
+            "searchPlaceholder": "Buscar plantillas…",
+            "empty": "No se encontraron plantillas.",
+            "addNew": "Agregar plantilla nueva",
+            "clear": "Quitar plantilla"
+        },
+        "tabs": {
+            "editor": "Editor enriquecido",
+            "source": "Código HTML"
+        },
+        "variables": {
+            "insert": "Insertar variable",
+            "name": "Nombre del destinatario",
+            "firstName": "Nombre de pila",
+            "email": "Correo del destinatario",
+            "username": "Nombre de usuario",
+            "password": "Contraseña de acceso",
+            "mobile": "Número de móvil",
+            "instituteEmail": "Correo del instituto",
+            "currentDate": "Fecha de hoy",
+            "currentTime": "Hora actual"
+        },
+        "editorPlaceholder": "Escriba el contenido del correo…",
+        "sourcePlaceholder": "<p>Pegue o escriba HTML aquí…</p>",
+        "wordCount_one": "{{count}} palabra",
+        "wordCount_many": "{{count}} de palabras",
+        "wordCount_other": "{{count}} palabras"
+    },
+    "settings": {
+        "title": "Configuración de remitente y entrega",
+        "description": "De quién proviene el correo y cuándo se envía.",
+        "sender": {
+            "verified": "Remitente verificado",
+            "label": "Correo de origen",
+            "hint": "Los destinatarios verán este nombre y esta dirección como remitente.",
+            "fromHint": "De: {{email}}",
+            "noneTitle": "No hay dirección de remitente configurada",
+            "noneDescription": "Agregue y verifique una dirección de remitente antes de enviar campañas de correo.",
+            "configure": "Configurar envío",
+            "placeholder": "Elija un remitente"
+        },
+        "priority": {
+            "label": "Prioridad",
+            "hint": "También se muestra en la alerta del sistema dentro de la app.",
+            "placeholder": "Elija una prioridad",
+            "options": {
+                "HIGH": "Alta",
+                "MEDIUM": "Media",
+                "LOW": "Baja"
+            }
+        },
+        "expiresAt": {
+            "label": "Caduca el (opcional)",
+            "hint": "Después de esta hora, la alerta dentro de la app se oculta. Los correos ya entregados no se ven afectados."
+        },
+        "schedule": {
+            "label": "Programar envío",
+            "immediate": {
+                "label": "Enviar ahora",
+                "hint": "Se envía en cuanto confirme."
+            },
+            "oneTime": {
+                "label": "Enviar más tarde",
+                "hint": "Elija una fecha y hora.",
+                "sendAt": "Enviar el"
+            },
+            "recurring": {
+                "label": "Repetir",
+                "hint": "Enviar con una programación recurrente.",
+                "cron": "Expresión cron",
+                "cronHint": "6 campos: segundo minuto hora día mes díaSemana; p. ej., 0 0 9 * * ? es todos los días a las 9:00.",
+                "presets": "Valores predefinidos:",
+                "note": "La campaña sigue enviándose con esta programación hasta que se cancele desde la lista de programadas."
+            },
+            "timezone": {
+                "label": "Zona horaria",
+                "hint": "Las horas de envío se interpretan en esta zona horaria."
+            },
+            "quickPicks": "Atajos:",
+            "quick": {
+                "in1h": "En 1 hora",
+                "today5pm": "Hoy 17:00",
+                "tomorrow9am": "Mañana 9:00",
+                "nextMonday9am": "Lun 9:00"
+            }
+        }
+    },
+    "preview": {
+        "from": "De:",
+        "to": "Para:",
+        "recipients": "{{ Recipients }}",
+        "yourInstitute": "Su instituto",
+        "noSubject": "(Sin asunto)",
+        "frameTitle": "Vista previa del correo",
+        "emptyTitle": "Aún no hay nada que previsualizar",
+        "emptyDescription": "Su correo aparecerá aquí a medida que lo escriba.",
+        "dialogTitle": "Vista previa del correo",
+        "dialogDescription": "Así se muestra el correo. La apariencia real puede variar ligeramente entre clientes de correo.",
+        "device": {
+            "mobile": "Móvil",
+            "tablet": "Tableta",
+            "desktop": "Escritorio"
+        }
+    },
+    "rail": {
+        "previewTitle": "Vista previa del correo",
+        "previewNote": "Vista previa en vivo. La apariencia real puede variar ligeramente según el cliente de correo.",
+        "summaryTitle": "Resumen de la campaña",
+        "tipTitle": "Consejo:",
+        "tipBody": "Combine varias audiencias, exclusiones y filtros por campo para llegar exactamente a las personas indicadas: las coincidencias se deduplican."
+    },
+    "review": {
+        "heading": "Revisar y enviar",
+        "howItWillLook": "Cómo se verá"
+    },
+    "summary": {
+        "campaignName": "Campaña",
+        "subject": "Asunto",
+        "audience": {
+            "label": "Audiencia",
+            "none": "Aún no hay audiencia",
+            "count_one": "{{count}} audiencia",
+            "count_many": "{{count}} de audiencias",
+            "count_other": "{{count}} audiencias",
+            "breakdown": "Desglose de la audiencia"
+        },
+        "tagReach": "Alcance por etiqueta",
+        "estimating": "Estimando…",
+        "unavailable": "Estimación no disponible",
+        "people_one": "~{{count}} persona",
+        "people_many": "~{{count}} de personas",
+        "people_other": "~{{count}} personas",
+        "from": "De",
+        "priority": "Prioridad",
+        "schedule": {
+            "label": "Programación",
+            "immediate": "Enviar de inmediato",
+            "oneTime": "{{when}}",
+            "oneTimeUnset": "Enviar más tarde: hora sin definir",
+            "recurring": "Se repite: {{cron}}",
+            "recurringUnset": "Se repite: programación sin definir"
+        },
+        "expires": "Caduca",
+        "exclusions": "Exclusiones",
+        "filters": "Filtros por campo",
+        "none": "Ninguno",
+        "notSet": "Sin definir",
+        "edit": "Editar",
+        "roles": {
+            "all": "Todos: {{noun}}",
+            "ADMIN": "Todos los administradores"
+        },
+        "ruleType": {
+            "ROLE": "Rol",
+            "PACKAGE_SESSION": "Lote",
+            "USER": "Usuario",
+            "TAG": "Etiqueta",
+            "AUDIENCE": "Campaña",
+            "CUSTOM_FIELD_FILTER": "Filtro"
+        }
+    }
+}

@@ -1,0 +1,17 @@
+{
+    "backToRuns": "Все расчёты зарплаты",
+    "fallbackHeading": "Расчёт зарплаты",
+    "fallbackRunType": "Обычный",
+    "errors": {
+        "loadFailed": "Не удалось загрузить этот расчёт зарплаты."
+    },
+    "tabs": {
+        "entries_one": "Запись ({{count}})",
+        "entries_few": "Записи ({{count}})",
+        "entries_many": "Записи ({{count}})",
+        "entries_other": "Записи ({{count}})",
+        "errors": "Ошибки",
+        "payslips": "Расчётные листки",
+        "bankFile": "Банковский файл"
+    }
+}

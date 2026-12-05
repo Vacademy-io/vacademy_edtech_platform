@@ -1,0 +1,13 @@
+{
+    "validation": {
+        "endMustBeAfterStart": "Аяқталуы басталуынан кейін болуы керек"
+    },
+    "fileType": {
+        "allFiles": "Барлық файлдар",
+        "pdf": "PDF",
+        "image": "Сурет (PNG, JPG, GIF)",
+        "document": "Құжат (DOC, DOCX)",
+        "video": "Бейне (MP4, MOV, WEBM)",
+        "audio": "Аудио (MP3, WAV, M4A)"
+    }
+}

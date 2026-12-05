@@ -1,0 +1,12 @@
+{
+    "requiredDocuments": "Documentos requeridos",
+    "supportedFormats": "Formatos admitidos: JPG, PNG, PDF (máx. 2 MB)",
+    "upload": "Subir",
+    "documents": {
+        "photo": "Foto tamaño pasaporte",
+        "birthCert": "Acta de nacimiento",
+        "aadhar": "Tarjeta Aadhaar",
+        "tc": "Certificado de traslado",
+        "reportCard": "Boletín de calificaciones anterior"
+    }
+}

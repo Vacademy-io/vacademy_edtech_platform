@@ -1,0 +1,82 @@
+{
+    "toast": {
+        "loadTemplatesFailed": "No se pudieron cargar las plantillas",
+        "fileTooLarge": "{{fileName}} pesa {{fileSize}}. WhatsApp permite {{limit}} para {{kindLabel}}.",
+        "uploadFailed": "La carga falló. Inténtelo de nuevo.",
+        "noPublicLink": "No se pudo obtener un enlace público para el archivo cargado.",
+        "downgradedToDocument": "WhatsApp no puede mostrar {{fileType}} como {{asLabel}}, por lo que se enviará como documento.",
+        "voiceNotesUnavailable": "Las notas de voz requieren el servicio de notificaciones actualizado. La función está creada, pero aún no se ha desplegado.",
+        "unsupportedRecordingFormat": "Este navegador solo puede grabar audio WebM, que WhatsApp rechaza. Pruebe con Chrome 126+, Safari o Firefox.",
+        "micAccessDenied": "No se pudo acceder al micrófono. Revise el permiso del navegador.",
+        "attachmentsUnavailable": "Los archivos adjuntos requieren el servicio de notificaciones actualizado. La función está creada, pero aún no se ha desplegado.",
+        "messageNotSent": "Mensaje no enviado",
+        "notDeliveredNote": "Está marcado como no entregado en el chat.",
+        "templateSent": "Plantilla \"{{name}}\" enviada",
+        "templateNotSent": "La plantilla \"{{name}}\" no se envió",
+        "providerRejectedNoReason": "El proveedor rechazó el envío sin indicar un motivo.",
+        "couldNotSendTemplate": "No se pudo enviar la plantilla \"{{name}}\"",
+        "templateHeaderFileMissing": "La plantilla \"{{name}}\" necesita {{kind}} en su encabezado, pero no hay ninguno guardado en ella. Abra Plantillas de WhatsApp y cargue primero {{kind}}."
+    },
+    "mediaKindPlural": {
+        "document": "documentos",
+        "image": "imágenes",
+        "video": "videos",
+        "audio": "audios"
+    },
+    "mediaKindLabel": {
+        "document": "documento",
+        "image": "imagen",
+        "video": "video",
+        "audio": "audio"
+    },
+    "downgradeAsLabel": {
+        "image": "una foto",
+        "video": "un video",
+        "audio": "audio"
+    },
+    "thisFormat": "este formato",
+    "sentAsDocument": "enviado como documento",
+    "audioNoCaption": "WhatsApp envía el audio sin texto descriptivo",
+    "windowClosed": {
+        "title": "La ventana de respuesta de 24 horas se cerró.",
+        "body": "WhatsApp rechazará los mensajes simples y los archivos adjuntos hasta que vuelvan a escribirle: envíe en su lugar una",
+        "linkText": "plantilla",
+        "suffix": "aprobada."
+    },
+    "templateLabel": "[Plantilla: {{name}}]",
+    "templateShortLabel": "[Plantilla] {{name}}",
+    "removeAttachment": "Quitar archivo adjunto",
+    "recordingInProgress": "Grabando nota de voz · {{duration}}",
+    "cancel": "Cancelar",
+    "sendTemplateTooltip": "Enviar plantilla (para mensajes fuera de la ventana de 24 h)",
+    "sendTemplateHeader": "Enviar plantilla (fuera de la ventana de 24 h)",
+    "searchTemplatesPlaceholder": "Buscar plantillas...",
+    "noApprovedTemplates": "No se encontraron plantillas aprobadas",
+    "captionPlaceholder": "Agregar un texto descriptivo...",
+    "messagePlaceholder": "Escriba un mensaje...",
+    "attachTooltip": "Adjuntar una foto, un video o un documento",
+    "attachmentsUnavailableTooltip": "Los archivos adjuntos requieren el servicio de notificaciones actualizado: aún no se ha desplegado",
+    "stopRecordingTooltip": "Detener y adjuntar la grabación",
+    "recordVoiceNoteTooltip": "Grabar una nota de voz",
+    "templateDialog": {
+        "heading": "Enviar plantilla",
+        "to": "Para {{phone}}",
+        "valuesLabel": "Complete los valores",
+        "valueFallback": "Valor {{n}}",
+        "valuePlaceholder": "p. ej., {{value}}",
+        "missingValues_one": "Aún falta {{count}} valor",
+        "missingValues_many": "Aún faltan {{count}} de valores",
+        "missingValues_other": "Aún faltan {{count}} valores",
+        "headerMissing": "Esta plantilla necesita {{kind}} en su encabezado, pero no hay ninguno guardado en ella. Abra Plantillas de WhatsApp y cargue primero {{kind}}.",
+        "note": "Este es el mensaje exacto que recibirá el contacto. Las plantillas no se pueden editar al momento del envío.",
+        "emptyBody": "Esta plantilla no tiene cuerpo de mensaje.",
+        "media": {
+            "image": "Imagen",
+            "video": "Video",
+            "document": "Documento"
+        },
+        "cancel": "Cancelar",
+        "send": "Enviar plantilla",
+        "sending": "Enviando…"
+    }
+}

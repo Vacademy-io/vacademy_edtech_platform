@@ -1,0 +1,17 @@
+{
+    "tabsAriaLabel": "Қойындылар",
+    "tabFatherDetails": "Әке мәліметтері",
+    "tabMotherDetails": "Ана мәліметтері",
+    "tabGuardianDetails": "Қамқоршы мәліметтері",
+    "roleFather": "Әке",
+    "roleMother": "Ана",
+    "roleGuardian": "Қамқоршы",
+    "selectPlaceholder": "Таңдаңыз",
+    "fullNameLabel": "Толық аты-жөні",
+    "fullNamePlaceholder": "{{title}} толық аты-жөні",
+    "mobileNumberLabel": "Телефон нөмірі",
+    "mobileNumberPlaceholder": "Телефон нөмірін енгізіңіз",
+    "emailAddressLabel": "Электрондық пошта мекенжайы",
+    "emailPlaceholderExample": "example@email.com",
+    "emailValidationError": "Жарамды электрондық пошта мекенжайын енгізіңіз"
+}

@@ -1,0 +1,15 @@
+{
+    "title": "Seleccionar ajustes de descuento",
+    "description": "Elige un cupón de descuento o crea uno nuevo",
+    "badge": {
+        "active": "Activo"
+    },
+    "discount": {
+        "percentOff": "{{value}}% de descuento",
+        "rupeesOff": "₹{{value}} de descuento",
+        "expires": "Caduca: {{date}}"
+    },
+    "actions": {
+        "addNew": "+ Añadir nuevo descuento"
+    }
+}

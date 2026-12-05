@@ -1,0 +1,30 @@
+{
+    "header": {
+        "title": "Бағалау қатысушылары"
+    },
+    "internalParticipants": {
+        "count_one": "{{count}} қатысушы (ішкі)",
+        "count_other": "{{count}} қатысушы (ішкі)"
+    },
+    "joinLink": {
+        "title": "Қосылу сілтемесі",
+        "privateWarning": "Бұл сілтеме бағалау «Жалпыға ашық» болғанда ғана жұмыс істейді. Бөліспес бұрын 3-қадамда оны «Жалпыға ашық» етіп орнатыңыз."
+    },
+    "qrCode": {
+        "title": "QR коды"
+    },
+    "notifications": {
+        "title": "Қатысушыларды email арқылы хабардар ету:",
+        "whenCreated": "Бағалау жасалғанда:",
+        "beforeLive": "Бағалау басталар алдында:",
+        "minutesBeforeLive_one": "{{count}} мин",
+        "minutesBeforeLive_other": "{{count}} мин",
+        "whenLive": "Бағалау басталғанда:",
+        "whenReportsGenerated": "Бағалау есептері жасалғанда:"
+    },
+    "externalParticipants": {
+        "count_one": "{{count}} қатысушы (сыртқы – ашық тіркеу)",
+        "count_other": "{{count}} қатысушы (сыртқы – ашық тіркеу)"
+    },
+    "empty": "Әзірге қатысушылар жоқ. Төмендегі қосылу сілтемесі арқылы тіркелген білім алушылар осында көрсетіледі."
+}

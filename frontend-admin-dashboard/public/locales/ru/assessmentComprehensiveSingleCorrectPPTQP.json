@@ -1,0 +1,6 @@
+{
+    "comprehensionText": "Текст для понимания",
+    "optionLabelFallback": "({{letter}}.)",
+    "duplicateSlide": "Дублировать слайд",
+    "deleteSlide": "Удалить слайд"
+}

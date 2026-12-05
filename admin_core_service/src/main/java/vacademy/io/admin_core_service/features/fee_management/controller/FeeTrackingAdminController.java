@@ -27,6 +27,8 @@ import vacademy.io.admin_core_service.features.fee_management.entity.InstituteFe
 import vacademy.io.admin_core_service.features.fee_management.entity.StudentFeePayment;
 import vacademy.io.admin_core_service.features.fee_management.enums.AllocationScope;
 import vacademy.io.admin_core_service.features.fee_management.repository.InstituteFeeTypePriorityRepository;
+import vacademy.io.admin_core_service.features.fee_management.repository.StudentFeePaymentRepository;
+import vacademy.io.admin_core_service.features.fee_management.service.FeeAccessGuard;
 import vacademy.io.admin_core_service.features.fee_management.service.FeeLedgerAllocationService;
 import vacademy.io.admin_core_service.features.fee_management.service.FeeTrackingService;
 import vacademy.io.admin_core_service.features.fee_management.service.StudentFeeAdjustmentService;
@@ -77,11 +79,70 @@ public class FeeTrackingAdminController {
     @Autowired
     private vacademy.io.admin_core_service.features.fee_management.service.AdjustmentHistoryQueryService adjustmentHistoryQueryService;
 
+    // Every route checks the caller first (see FeeAccessGuard for the rule): staff of the
+    // institute that owns the data; the three parent-portal reads also admit the learner
+    // and a linked guardian. Entity-only routes resolve the institute from the entity.
+    @Autowired
+    private FeeAccessGuard feeAccessGuard;
+
+    @Autowired
+    private StudentFeePaymentRepository studentFeePaymentRepository;
+
+    // Centre scoping (CENTRE_SETTING.scopeFinanceToCentre), applied after the access checks
+    // above and never instead of them. Null only in tests that build this controller by hand.
+    @Autowired(required = false)
+    private vacademy.io.admin_core_service.features.centre.service.CentreScopeGuard centreScopeGuard;
+
+    // Who may record a payment or give a discount (CENTRE_SETTING.centreCollection). On the
+    // routes of this controller the rule is only watched: it is evaluated and a line is logged
+    // when it would refuse; nobody is refused by it here. Null in tests that build this by hand.
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private vacademy.io.admin_core_service.features.centre.service.CollectionRights collectionRights;
+
+    private void watchCollection(String route, CustomUserDetails user, vacademy.io.admin_core_service.features.centre.service.CollectionRights.Action action, vacademy.io.admin_core_service.features.centre.service.CollectionRights.Target target,
+            java.util.function.Supplier<java.math.BigDecimal> discountPercent) {
+        if (collectionRights != null) {
+            collectionRights.watch(route, user, action, target, discountPercent);
+        }
+    }
+
+    /** A concession on one bill as a percent of what the bill expects; null for anything else. */
+    private java.math.BigDecimal concessionPercent(String billId, String adjustmentType, java.math.BigDecimal amount) {
+        if (amount == null || !"CONCESSION".equalsIgnoreCase(adjustmentType)) {
+            return null;
+        }
+        return studentFeePaymentRepository.findById(billId)
+                .map(bill -> bill.getAmountExpected() != null && bill.getAmountExpected().signum() > 0
+                        ? amount.multiply(java.math.BigDecimal.valueOf(100))
+                                .divide(bill.getAmountExpected(), 4, java.math.RoundingMode.UP)
+                        : java.math.BigDecimal.valueOf(100))
+                .orElse(null);
+    }
+
+    private void centreLearner(CustomUserDetails user, String instituteId, String learnerUserId) {
+        if (centreScopeGuard != null) {
+            centreScopeGuard.requireLearner(user, instituteId, learnerUserId);
+        }
+    }
+
+    private void centreBills(CustomUserDetails user, String instituteId, java.util.Collection<String> billIds) {
+        if (centreScopeGuard != null) {
+            centreScopeGuard.requireBills(user, instituteId, billIds);
+        }
+    }
+
+    private List<String> centreIds(CustomUserDetails user, String instituteId, List<String> requested) {
+        return centreScopeGuard != null ? centreScopeGuard.scopedSubOrgIds(user, instituteId, requested) : requested;
+    }
+
     @PostMapping("/{userId}/dues")
     public ResponseEntity<StudentDuesPageResponse> getStudentDues(
             @PathVariable("userId") String userId,
             @RequestParam("instituteId") String instituteId,
-            @RequestBody(required = false) DuesFilterRequest filter) {
+            @RequestBody(required = false) DuesFilterRequest filter,
+            @RequestAttribute("user") CustomUserDetails user) {
+        feeAccessGuard.requireStaffOrLearnerSide(user, userId, instituteId);
+        centreLearner(user, instituteId, userId);
 
         List<StudentFeePaymentDTO> dues = feeTrackingService.getStudentDues(userId, instituteId);
 
@@ -175,14 +236,20 @@ public class FeeTrackingAdminController {
     @GetMapping("/{userId}/receipts")
     public ResponseEntity<List<StudentFeeAllocationLedgerDTO>> getStudentReceipts(
             @PathVariable("userId") String userId,
-            @RequestParam("instituteId") String instituteId) {
+            @RequestParam("instituteId") String instituteId,
+            @RequestAttribute("user") CustomUserDetails user) {
+        feeAccessGuard.requireStaff(user, instituteId);
+        centreLearner(user, instituteId, userId);
         return ResponseEntity.ok(feeTrackingService.getStudentReceipts(userId, instituteId));
     }
 
     @GetMapping("/{userId}/invoice-receipts")
     public ResponseEntity<List<InvoiceReceiptDTO>> getStudentInvoiceReceipts(
             @PathVariable("userId") String userId,
-            @RequestParam("instituteId") String instituteId) {
+            @RequestParam("instituteId") String instituteId,
+            @RequestAttribute("user") CustomUserDetails user) {
+        feeAccessGuard.requireStaffOrLearnerSide(user, userId, instituteId);
+        centreLearner(user, instituteId, userId);
         return ResponseEntity.ok(feeTrackingService.getStudentInvoiceReceipts(userId, instituteId));
     }
 
@@ -196,6 +263,12 @@ public class FeeTrackingAdminController {
      * @param scope       OVERDUE_ONLY or ALL_DUES (defaults to ALL_DUES)
      */
     @PostMapping("/{userId}/allocate")
+    @vacademy.io.admin_core_service.features.admin_activity_logs.annotation.Auditable(
+            entityType = "PAYMENT",
+            action = "CREATE",
+            entityIdExpr = "#userId",
+            conditionExpr = "#result?.statusCode?.is2xxSuccessful()",
+            descriptionExpr = "'allocated a payment of ' + #amount + ' to the dues of learner ' + #userId")
     public ResponseEntity<Void> allocatePaymentForUser(
             @PathVariable("userId") String userId,
             @RequestParam("amount") java.math.BigDecimal amount,
@@ -210,8 +283,58 @@ public class FeeTrackingAdminController {
             return ResponseEntity.badRequest().build();
         }
 
-        feeLedgerAllocationService.allocatePaymentForUser(userId, amount, instituteId, allocationScope);
+        // The allocation touches every unpaid bill of the user, so the caller must be staff
+        // of the institute that owns all of them (and of the named institute, if any).
+        feeAccessGuard.requireStaffOfBillsInstitute(user,
+                studentFeePaymentRepository.findByUserIdAndStatusNot(userId, "PAID"), instituteId);
+        centreLearner(user, instituteId, userId);
+        watchCollection("feeTracking.allocate", user, vacademy.io.admin_core_service.features.centre.service.CollectionRights.Action.RECORD_PAYMENT,
+                vacademy.io.admin_core_service.features.centre.service.CollectionRights.Target.learner(instituteId, userId), null);
+
+        feeLedgerAllocationService.allocatePaymentForUser(userId, amount, instituteId, allocationScope,
+                paymentDetailsOfRequestBody(), user != null ? user.getUserId() : null);
         return ResponseEntity.noContent().build();
+    }
+
+    private static final com.fasterxml.jackson.databind.ObjectMapper BODY_JSON =
+            com.fasterxml.jackson.databind.json.JsonMapper.builder().findAndAddModules().build();
+
+    /**
+     * The optional JSON body of the current request, {@code {"payment_details": {...}}} as on
+     * allocate-selected: how the payment was made. Null when the request has no JSON body or
+     * the body names no details, which is every request made before the body existed. Read
+     * here so the route's Java signature stays as it was.
+     */
+    private vacademy.io.admin_core_service.features.offline_payment.dto.OfflinePaymentDetailsDTO paymentDetailsOfRequestBody() {
+        if (!(org.springframework.web.context.request.RequestContextHolder.getRequestAttributes()
+                instanceof org.springframework.web.context.request.ServletRequestAttributes attributes)) {
+            return null;
+        }
+        jakarta.servlet.http.HttpServletRequest request = attributes.getRequest();
+        String contentType = request.getContentType();
+        if (contentType == null || !contentType.toLowerCase(java.util.Locale.ROOT).contains("json")) {
+            return null;
+        }
+        com.fasterxml.jackson.databind.JsonNode details;
+        try {
+            byte[] body = request.getInputStream().readAllBytes();
+            if (body.length == 0) {
+                return null;
+            }
+            details = BODY_JSON.readTree(body).path("payment_details");
+        } catch (java.io.IOException | RuntimeException e) {
+            return null; // not a body this route understands: handled as a request without one
+        }
+        if (!details.isObject()) {
+            return null;
+        }
+        try {
+            return BODY_JSON.treeToValue(details,
+                    vacademy.io.admin_core_service.features.offline_payment.dto.OfflinePaymentDetailsDTO.class);
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+            throw new vacademy.io.common.exceptions.VacademyException(
+                    org.springframework.http.HttpStatus.BAD_REQUEST, "payment_details could not be read");
+        }
     }
 
     /**
@@ -233,10 +356,16 @@ public class FeeTrackingAdminController {
         if (request.getAmount() == null || request.getAmount().compareTo(java.math.BigDecimal.ZERO) <= 0) {
             return ResponseEntity.badRequest().build();
         }
+        feeAccessGuard.requireStaffForBills(user, request.getInstituteId(),
+                studentFeePaymentRepository.findAllById(request.getStudentFeePaymentIds()));
+        centreBills(user, request.getInstituteId(), request.getStudentFeePaymentIds());
+        watchCollection("feeTracking.allocateSelected", user, vacademy.io.admin_core_service.features.centre.service.CollectionRights.Action.RECORD_PAYMENT,
+                vacademy.io.admin_core_service.features.centre.service.CollectionRights.Target.bills(request.getStudentFeePaymentIds()), null);
 
         String invoiceId = feeLedgerAllocationService.allocatePaymentForSelectedInstallments(
                 userId, request.getInstituteId(), request.getStudentFeePaymentIds(),
-                request.getAmount(), request.getRemarks());
+                request.getAmount(), request.getRemarks(),
+                request.getPaymentDetails(), user != null ? user.getUserId() : null);
 
         if (invoiceId == null) {
             return ResponseEntity.ok(new java.util.HashMap<>());
@@ -257,12 +386,24 @@ public class FeeTrackingAdminController {
      * Penalty is auto-approved. Concession goes to PENDING_FOR_APPROVAL.
      */
     @PatchMapping("/adjustment/submit")
+    @vacademy.io.admin_core_service.features.admin_activity_logs.annotation.Auditable(
+            entityType = "FEE_PLAN",
+            action = "UPDATE",
+            entityIdExpr = "#request?.studentFeePaymentId",
+            conditionExpr = "#result?.statusCode?.is2xxSuccessful()",
+            descriptionExpr = "'submitted a ' + #request?.adjustmentType + ' adjustment of ' + #request?.adjustmentAmount"
+                    + " + ' on installment ' + #request?.studentFeePaymentId")
     public ResponseEntity<?> submitAdjustment(
             @RequestBody AdjustmentSubmitRequest request,
             @RequestParam("instituteId") String instituteId,
             @RequestAttribute("user") CustomUserDetails adminUser
     ) {
+        requireStaffForBill(adminUser, instituteId, request.getStudentFeePaymentId());
         AdjustmentType type = AdjustmentType.valueOf(request.getAdjustmentType().toUpperCase());
+        watchCollection("feeTracking.adjustmentSubmit", adminUser, vacademy.io.admin_core_service.features.centre.service.CollectionRights.Action.PLAN_DISCOUNT,
+                vacademy.io.admin_core_service.features.centre.service.CollectionRights.Target.bills(java.util.List.of(request.getStudentFeePaymentId())),
+                () -> concessionPercent(request.getStudentFeePaymentId(), request.getAdjustmentType(),
+                        request.getAdjustmentAmount()));
 
         StudentFeeAdjustmentService.AdjustmentResult result = studentFeeAdjustmentService.submitAdjustment(
                 request.getStudentFeePaymentId(),
@@ -282,12 +423,24 @@ public class FeeTrackingAdminController {
      * Only users with configured approval roles can call this.
      */
     @PatchMapping("/adjustment/review")
+    @vacademy.io.admin_core_service.features.admin_activity_logs.annotation.Auditable(
+            entityType = "FEE_PLAN",
+            action = "UPDATE",
+            entityIdExpr = "#request?.studentFeePaymentId",
+            conditionExpr = "#result?.statusCode?.is2xxSuccessful()",
+            descriptionExpr = "'reviewed the adjustment on installment ' + #request?.studentFeePaymentId"
+                    + " + ': ' + #request?.action")
     public ResponseEntity<?> reviewAdjustment(
             @RequestBody AdjustmentReviewRequest request,
             @RequestParam("instituteId") String instituteId,
             @RequestAttribute("user") CustomUserDetails adminUser
     ) {
+        // Staff here; the service then requires one of the institute's configured
+        // FEE_ADJUSTMENT_SETTINGS.approvalRoles (which may name non-admin roles).
+        requireStaffForBill(adminUser, instituteId, request.getStudentFeePaymentId());
         AdjustmentStatus action = AdjustmentStatus.valueOf(request.getAction().toUpperCase());
+        watchCollection("feeTracking.adjustmentReview", adminUser, vacademy.io.admin_core_service.features.centre.service.CollectionRights.Action.PLAN_DISCOUNT,
+                vacademy.io.admin_core_service.features.centre.service.CollectionRights.Target.bills(java.util.List.of(request.getStudentFeePaymentId())), null);
 
         StudentFeeAdjustmentService.AdjustmentResult result = studentFeeAdjustmentService.reviewAdjustment(
                 request.getStudentFeePaymentId(),
@@ -305,11 +458,18 @@ public class FeeTrackingAdminController {
      * points to the RETRACTED row so the audit trail remains intact.
      */
     @PatchMapping("/adjustment/retract")
+    @vacademy.io.admin_core_service.features.admin_activity_logs.annotation.Auditable(
+            entityType = "FEE_PLAN",
+            action = "UPDATE",
+            entityIdExpr = "#request?.studentFeePaymentId",
+            conditionExpr = "#result?.statusCode?.is2xxSuccessful()",
+            descriptionExpr = "'retracted the adjustment on installment ' + #request?.studentFeePaymentId")
     public ResponseEntity<?> retractAdjustment(
             @RequestBody AdjustmentRetractRequest request,
             @RequestParam("instituteId") String instituteId,
             @RequestAttribute("user") CustomUserDetails adminUser
     ) {
+        requireStaffForBill(adminUser, instituteId, request.getStudentFeePaymentId());
         StudentFeeAdjustmentService.AdjustmentResult result = studentFeeAdjustmentService.retractAdjustment(
                 request.getStudentFeePaymentId(),
                 instituteId,
@@ -330,6 +490,12 @@ public class FeeTrackingAdminController {
             @RequestParam(value = "page", defaultValue = "0") int page,
             @RequestParam(value = "size", defaultValue = "20") int size,
             @RequestAttribute("user") CustomUserDetails user) {
+        StudentFeePayment bill = studentFeePaymentRepository.findById(installmentId).orElse(null);
+        if (bill == null) {
+            return ResponseEntity.notFound().build();
+        }
+        feeAccessGuard.requireStaffOfBillsInstitute(user, List.of(bill), null);
+        centreBills(user, null, List.of(installmentId));
         if (size <= 0 || size > 100) size = 20;
         if (page < 0) page = 0;
         return ResponseEntity.ok(
@@ -349,6 +515,14 @@ public class FeeTrackingAdminController {
             @RequestBody(required = false) vacademy.io.admin_core_service.features.fee_management.dto.InstituteAdjustmentHistoryFilterDTO filter,
             @RequestParam("instituteId") String instituteId,
             @RequestAttribute("user") CustomUserDetails user) {
+        feeAccessGuard.requireStaff(user, instituteId);
+        List<String> scoped = centreIds(user, instituteId, filter != null ? filter.getSubOrgIds() : null);
+        if (scoped != null && !scoped.isEmpty()) {
+            if (filter == null) {
+                filter = new vacademy.io.admin_core_service.features.fee_management.dto.InstituteAdjustmentHistoryFilterDTO();
+            }
+            filter.setSubOrgIds(scoped);
+        }
         return ResponseEntity.ok(
                 adjustmentHistoryQueryService.getInstituteHistory(instituteId, filter));
     }
@@ -361,8 +535,25 @@ public class FeeTrackingAdminController {
             @RequestParam("instituteId") String instituteId,
             @RequestAttribute("user") CustomUserDetails adminUser
     ) {
-        List<StudentFeePaymentDTO> pending = feeTrackingService.getPendingAdjustments(instituteId);
+        feeAccessGuard.requireStaff(adminUser, instituteId);
+        // Optional ?sub_org_ids=... centre filter (CentreFilter), then the caller's centre scope.
+        List<StudentFeePaymentDTO> pending = feeTrackingService.getPendingAdjustments(instituteId,
+                centreIds(adminUser, instituteId, vacademy.io.admin_core_service.features.centre.service.CentreFilter.requestParam()));
         return ResponseEntity.ok(pending);
+    }
+
+    /**
+     * Staff of {@code instituteId}, and the bill (when it exists) belongs to that institute. A
+     * missing bill is left to the service, which reports it as not found.
+     */
+    private void requireStaffForBill(CustomUserDetails user, String instituteId, String studentFeePaymentId) {
+        List<StudentFeePayment> bills = StringUtils.hasText(studentFeePaymentId)
+                ? studentFeePaymentRepository.findById(studentFeePaymentId).map(List::of).orElse(List.of())
+                : List.of();
+        feeAccessGuard.requireStaffForBills(user, instituteId, bills);
+        if (!bills.isEmpty()) {
+            centreBills(user, instituteId, List.of(studentFeePaymentId));
+        }
     }
 
     private Map<String, Object> buildAdjustmentResponse(
@@ -417,6 +608,15 @@ public class FeeTrackingAdminController {
             @RequestParam("instituteId") String instituteId,
             @RequestBody FeeSearchFilterDTO filter,
             @RequestAttribute("user") CustomUserDetails user) {
+        feeAccessGuard.requireStaff(user, instituteId);
+        List<String> scoped = centreIds(user, instituteId,
+                filter.getFilters() != null ? filter.getFilters().getSubOrgIds() : null);
+        if (scoped != null && !scoped.isEmpty()) {
+            if (filter.getFilters() == null) {
+                filter.setFilters(new FeeSearchFilterDTO.Filters());
+            }
+            filter.getFilters().setSubOrgIds(scoped);
+        }
         Page<StudentFeePaymentRowDTO> results = feeTrackingService.searchFeePayments(instituteId, filter);
         return ResponseEntity.ok(results);
     }
@@ -425,6 +625,8 @@ public class FeeTrackingAdminController {
     public ResponseEntity<CollectionDashboardResponseDTO> getCollectionDashboard(
             @RequestBody CollectionDashboardRequestDTO request,
             @RequestAttribute("user") CustomUserDetails user) {
+        feeAccessGuard.requireStaff(user, request.getInstituteId());
+        request.setSubOrgIds(centreIds(user, request.getInstituteId(), request.getSubOrgIds()));
         return ResponseEntity.ok(feeTrackingService.getCollectionDashboard(request));
     }
 
@@ -433,23 +635,32 @@ public class FeeTrackingAdminController {
             @RequestParam("studentId") String studentId,
             @RequestParam("cpoId") String cpoId,
             @RequestAttribute("user") CustomUserDetails user) {
+        feeAccessGuard.requireStaffOfPaymentOption(user, cpoId);
+        centreLearner(user, null, studentId);
         return ResponseEntity.ok(feeTrackingService.getPaymentDetails(studentId, cpoId));
     }
     @GetMapping("/fee-types")
     public ResponseEntity<List<Map<String, String>>> getFeeTypesForInstitute(
             @RequestParam("instituteId") String instituteId,
             @RequestAttribute("user") CustomUserDetails user) {
+        feeAccessGuard.requireStaff(user, instituteId);
         return ResponseEntity.ok(feeTrackingService.getFeeTypesForInstitute(instituteId));
     }
 
     // ---- Fee-type priority configuration endpoints ----
 
     @PutMapping("/priority")
+    @vacademy.io.admin_core_service.features.admin_activity_logs.annotation.Auditable(
+            entityType = "FEE_PLAN",
+            action = "UPDATE",
+            conditionExpr = "#result?.statusCode?.is2xxSuccessful()",
+            descriptionExpr = "'changed the fee allocation order for ' + #request?.scope")
     @Transactional
     public ResponseEntity<Void> setFeeTypePriority(
             @RequestParam("instituteId") String instituteId,
             @RequestBody SetPriorityRequest request,
             @RequestAttribute("user") CustomUserDetails user) {
+        feeAccessGuard.requireStaff(user, instituteId);
 
         if (request.getScope() == null || request.getPriorities() == null) {
             return ResponseEntity.badRequest().build();
@@ -479,7 +690,9 @@ public class FeeTrackingAdminController {
     @GetMapping("/priority")
     public ResponseEntity<List<InstituteFeeTypePriorityDTO>> getFeeTypePriority(
             @RequestParam("instituteId") String instituteId,
-            @RequestParam("scope") String scope) {
+            @RequestParam("scope") String scope,
+            @RequestAttribute("user") CustomUserDetails user) {
+        feeAccessGuard.requireStaff(user, instituteId);
 
         String scopeStr;
         try {
@@ -510,10 +723,15 @@ public class FeeTrackingAdminController {
      * @return JSON with download_url, invoice_number, file_name
      */
     @GetMapping("/receipt/{invoiceId}/download-url")
-    public ResponseEntity<?> downloadReceiptPdf(@PathVariable("invoiceId") String invoiceId) {
+    public ResponseEntity<?> downloadReceiptPdf(@PathVariable("invoiceId") String invoiceId,
+                                                @RequestAttribute("user") CustomUserDetails user) {
         Invoice invoice = invoiceRepository.findById(invoiceId).orElse(null);
         if (invoice == null) {
             return ResponseEntity.notFound().build();
+        }
+        feeAccessGuard.requireStaffOrLearnerSide(user, invoice.getUserId(), invoice.getInstituteId());
+        if (centreScopeGuard != null) {
+            centreScopeGuard.requireRecord(user, invoice.getInstituteId(), invoice.getSubOrgId(), invoice.getUserId());
         }
 
         String pdfFileId = invoice.getPdfFileId();
@@ -542,13 +760,18 @@ public class FeeTrackingAdminController {
      */
     @GetMapping("/installment/{installmentId}/receipt-url")
     public ResponseEntity<?> getReceiptUrlForInstallment(
-            @PathVariable("installmentId") String installmentId) {
+            @PathVariable("installmentId") String installmentId,
+            @RequestAttribute("user") CustomUserDetails user) {
         List<InvoiceLineItem> lineItems = invoiceLineItemRepository.findBySourceId(installmentId);
         if (lineItems.isEmpty()) {
             return ResponseEntity.notFound().build();
         }
 
         Invoice invoice = lineItems.get(0).getInvoice();
+        if (invoice != null) {
+            feeAccessGuard.requireStaff(user, invoice.getInstituteId());
+            centreBills(user, invoice.getInstituteId(), List.of(installmentId));
+        }
         if (invoice == null || !StringUtils.hasText(invoice.getPdfFileId())) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .body(Map.of("error", "No receipt PDF found for this installment"));
@@ -576,13 +799,17 @@ public class FeeTrackingAdminController {
     public ResponseEntity<?> generateInvoiceForInstallments(
             @PathVariable("userId") String userId,
             @RequestParam("instituteId") String instituteId,
-            @RequestBody Map<String, Object> request) {
+            @RequestBody Map<String, Object> request,
+            @RequestAttribute("user") CustomUserDetails user) {
 
         @SuppressWarnings("unchecked")
         List<String> installmentIds = (List<String>) request.get("installment_ids");
         if (installmentIds == null || installmentIds.isEmpty()) {
             return ResponseEntity.badRequest().body(Map.of("error", "installment_ids is required"));
         }
+        feeAccessGuard.requireStaffForBills(user, instituteId,
+                studentFeePaymentRepository.findAllById(installmentIds));
+        centreBills(user, instituteId, installmentIds);
 
         String pdfFileId = schoolFeeReceiptService.generateInvoiceForInstallments(
                 userId, instituteId, installmentIds);

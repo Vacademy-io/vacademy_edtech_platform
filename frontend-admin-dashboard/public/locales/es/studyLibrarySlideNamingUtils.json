@@ -1,0 +1,21 @@
+{
+    "types": {
+        "document": "Documento",
+        "presentation": "Presentación",
+        "jupyterNotebook": "Cuaderno de Jupyter",
+        "scratchProject": "Proyecto de Scratch",
+        "discussion": "Debate",
+        "codeEditor": "Editor de código",
+        "video": "Video",
+        "audio": "Audio",
+        "question": "Pregunta",
+        "assignment": "Tarea",
+        "pdfDocument": "Documento PDF",
+        "slide": "Diapositiva",
+        "quiz": "Cuestionario",
+        "flashcards": "Tarjetas de estudio",
+        "poll": "Encuesta",
+        "game": "Juego",
+        "aiSession": "Sesión de IA"
+    }
+}

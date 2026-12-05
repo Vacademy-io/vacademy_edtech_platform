@@ -1,0 +1,25 @@
+{
+    "dialogTitle": {
+        "update": "Actualizar enlace de {{term}}",
+        "create": "Crear enlace de {{term}}"
+    },
+    "inviteLink": {
+        "copyTitle": "Copiar enlace de invitación",
+        "copiedToast": "Enlace de invitación copiado al portapapeles"
+    },
+    "toast": {
+        "updateSuccess": "¡Tu enlace de invitación se actualizó correctamente!",
+        "createSuccess": "¡Tu enlace de invitación se creó correctamente!",
+        "saveError": "No se pudo guardar el enlace de invitación",
+        "unexpectedError": "Se produjo un error inesperado",
+        "validationFailed": "Falló la validación en: {{fields}}"
+    },
+    "actions": {
+        "close": "Cerrar",
+        "updating": "Actualizando...",
+        "creating": "Creando..."
+    },
+    "customField": {
+        "defaultOptionLabel": "opción {{number}}"
+    }
+}

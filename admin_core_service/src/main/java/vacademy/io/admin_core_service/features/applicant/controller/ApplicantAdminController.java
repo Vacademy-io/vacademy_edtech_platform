@@ -28,13 +28,21 @@ public class ApplicantAdminController {
 
     private final ApplicantService applicantService;
 
+    /** Applicant administration is for institute staff. */
+    @Autowired
+    private vacademy.io.admin_core_service.core.security.StaffRouteGuard staffRouteGuard;
+
     @Autowired
     public ApplicantAdminController(ApplicantService applicantService) {
         this.applicantService = applicantService;
     }
 
     @PostMapping("/onboard")
-    public ResponseEntity<String> onboardApplicant(@RequestBody ApplicantDTO applicantDTO) {
+    public ResponseEntity<String> onboardApplicant(
+            @RequestBody ApplicantDTO applicantDTO,
+            @RequestAttribute(name = "user", required = false) CustomUserDetails userDetails) {
+        staffRouteGuard.staffOf("applicants.onboard", userDetails,
+                () -> staffRouteGuard.records().ofApplicationStage(applicantDTO.getApplicationStageId()));
         logger.info("Request to onboard Applicant for stage: {}", applicantDTO.getApplicationStageId());
         String applicantId = applicantService.onboardApplicant(applicantDTO);
         return ResponseEntity.ok(applicantId);
@@ -48,7 +56,10 @@ public class ApplicantAdminController {
     public ResponseEntity<Page<ApplicantListResponseDTO>> getApplicantsEnhanced(
             @RequestBody ApplicantListRequestDTO request,
             @RequestParam(name = "pageNo", defaultValue = PageConstants.DEFAULT_PAGE_NUMBER) int pageNo,
-            @RequestParam(name = "pageSize", defaultValue = PageConstants.DEFAULT_PAGE_SIZE) int pageSize) {
+            @RequestParam(name = "pageSize", defaultValue = PageConstants.DEFAULT_PAGE_SIZE) int pageSize,
+            @RequestAttribute(name = "user", required = false) CustomUserDetails userDetails) {
+
+        staffRouteGuard.staffOfInstitute("applicants.list", userDetails, request.getInstituteId());
 
         logger.info("Request to list Applicants. Institute: {}, Source: {}, SourceId: {}, Search: {}",
                 request.getInstituteId(), request.getSource(), request.getSourceId(), request.getSearch());
@@ -72,7 +83,10 @@ public class ApplicantAdminController {
             @RequestParam(name = "applicationStageId", required = false) String applicationStageId,
             @RequestParam(name = "packageSessionId", required = false) String packageSessionId,
             @RequestParam(name = "pageNo", defaultValue = PageConstants.DEFAULT_PAGE_NUMBER) int pageNo,
-            @RequestParam(name = "pageSize", defaultValue = PageConstants.DEFAULT_PAGE_SIZE) int pageSize) {
+            @RequestParam(name = "pageSize", defaultValue = PageConstants.DEFAULT_PAGE_SIZE) int pageSize,
+            @RequestAttribute(name = "user", required = false) CustomUserDetails userDetails) {
+
+        staffRouteGuard.staffOfInstitute("applicants.listLegacy", userDetails, instituteId);
 
         logger.info("Request to list Applicants. Institute: {}, Source: {}, SourceId: {}", instituteId, source,
                 sourceId);
@@ -97,7 +111,10 @@ public class ApplicantAdminController {
      * audience_response if workflow type completed
      */
     @PostMapping("/{applicantId}/move-stage")
-    public ResponseEntity<String> moveApplicantToNextStage(@PathVariable String applicantId) {
+    public ResponseEntity<String> moveApplicantToNextStage(
+            @PathVariable String applicantId,
+            @RequestAttribute(name = "user", required = false) CustomUserDetails userDetails) {
+        staffRouteGuard.staffOfApplicant("applicants.moveStage", userDetails, applicantId);
         logger.info("Request to move applicant {} to next stage", applicantId);
         try {
             applicantService.moveApplicantToNextStage(applicantId);

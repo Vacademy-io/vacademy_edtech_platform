@@ -1,0 +1,10 @@
+{
+    "apiStatus": {
+        "uploadFailed": "Жүктеп салу сәтсіз",
+        "errorResolution": "Толығырақ ақпарат алу үшін қате мәліметтерін қараңыз",
+        "unknownError": "Белгісіз қате"
+    },
+    "validationErrors": {
+        "errorsButton": "Қателер ({{count}})"
+    }
+}

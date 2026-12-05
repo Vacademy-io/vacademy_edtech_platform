@@ -1,0 +1,30 @@
+{
+    "whatsappLabel": "Número de WhatsApp",
+    "sendingOtp": "Enviando OTP...",
+    "sendOtpWhatsapp": "Enviar OTP (WhatsApp)",
+    "toast": {
+        "otpSent": "OTP enviado a WhatsApp correctamente",
+        "accountNotFound": "Cuenta no encontrada. Regístrese para continuar.",
+        "sendOtpFailedFallback": "No se pudo enviar el OTP por WhatsApp",
+        "sendOtpFailedGeneric": "No se pudo enviar el OTP. Inténtelo de nuevo.",
+        "loginMissingCredentials": "Inicio de sesión correcto, pero faltan las credenciales de la sesión.",
+        "loginProcessingError": "Error al procesar los datos de inicio de sesión",
+        "invalidOtpFallback": "OTP no válido",
+        "invalidOtpDescription": "Revise su OTP e inténtelo de nuevo.",
+        "invalidOtpGenericDescription": "Inténtelo de nuevo",
+        "fillAllOtpFields": "Complete todos los campos del OTP"
+    },
+    "checkWhatsapp": "Revise su WhatsApp",
+    "codeSentTo": "Hemos enviado un código de 6 dígitos a",
+    "backToPhoneEntry": "Volver a ingresar el teléfono",
+    "resendIn_one": "Reenviar en {{count}} s",
+    "resendIn_many": "Reenviar en {{count}} s",
+    "resendIn_other": "Reenviar en {{count}} s",
+    "resendCode": "Reenviar código",
+    "verifying": "Verificando...",
+    "verifyAndSignIn": "Verificar e iniciar sesión",
+    "useEmailOtp": "Usar OTP por correo electrónico",
+    "useUsernamePassword": "Usar nombre de usuario y contraseña",
+    "noAccount": "¿No tiene una cuenta?",
+    "signUpHere": "Regístrese aquí"
+}

@@ -8,6 +8,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Repository;
 import org.springframework.util.StringUtils;
+import vacademy.io.admin_core_service.features.live_session.dto.LiveSessionVisibilityScope;
 import vacademy.io.admin_core_service.features.live_session.dto.SessionSearchRequest;
 
 import java.time.LocalDate;
@@ -19,12 +20,40 @@ import java.util.Map;
 @Repository
 public class LiveSessionRepositoryCustomImpl implements LiveSessionRepositoryCustom {
 
+    /** Now, as wall-clock time in the session's own timezone. */
+    private static final String SESSION_NOW =
+            "CAST((CURRENT_TIMESTAMP AT TIME ZONE COALESCE(NULLIF(s.timezone, ''), 'Asia/Kolkata')) AS TIMESTAMP)";
+
+    /** Today, in the session's own timezone. */
+    private static final String SESSION_TODAY =
+            "CAST((CURRENT_TIMESTAMP AT TIME ZONE COALESCE(NULLIF(s.timezone, ''), 'Asia/Kolkata')) AS date)";
+
+    private static final String SCHEDULE_START = "CAST((ss.meeting_date + ss.start_time) AS TIMESTAMP)";
+
+    /**
+     * Schedule end. start_time and last_entry_time are both times of day on one meeting_date, so a
+     * last entry before the start is a class that runs past midnight and ends on the next day
+     * (same rule as {@code ScheduleWindow}).
+     */
+    private static final String SCHEDULE_END = "(CAST((ss.meeting_date + ss.last_entry_time) AS TIMESTAMP)"
+            + " + CASE WHEN ss.last_entry_time < ss.start_time THEN INTERVAL '1 day' ELSE INTERVAL '0 day' END)";
+
     @PersistenceContext
     private EntityManager entityManager;
 
+    /**
+     * start <= now <= end. The date bound includes yesterday because a class that started
+     * yesterday and runs past midnight is still live today.
+     */
+    private static void addLiveNowConditions(List<String> conditions) {
+        conditions.add("ss.meeting_date BETWEEN " + SESSION_TODAY + " - 1 AND " + SESSION_TODAY);
+        conditions.add(SCHEDULE_START + " <= " + SESSION_NOW);
+        conditions.add(SCHEDULE_END + " >= " + SESSION_NOW);
+    }
+
     @Override
     public Page<LiveSessionRepository.LiveSessionListProjection> searchSessions(
-            SessionSearchRequest request, Pageable pageable) {
+            SessionSearchRequest request, Pageable pageable, LiveSessionVisibilityScope scope) {
 
         // Build dynamic query
         StringBuilder queryBuilder = new StringBuilder();
@@ -89,6 +118,61 @@ public class LiveSessionRepositoryCustomImpl implements LiveSessionRepositoryCus
 
         conditions.add("ss.status != 'DELETED'");
 
+        // Role-based visibility (V524). Applied here rather than by post-filtering
+        // the page, so the paging counts stay truthful -- a filtered page would
+        // report totals for sessions the caller can't see.
+        if (scope != null && scope.restricted()) {
+            conditions.add("""
+                    (
+                        s.created_by_user_id = :visibilityCallerId
+                        OR EXISTS (
+                            SELECT 1 FROM live_session_instructors lsi
+                            WHERE lsi.session_id = s.id
+                              AND lsi.status = 'ACTIVE'
+                              AND lsi.user_id IN :visibilityAllowedUserIds
+                        )
+                        OR (
+                            NOT EXISTS (
+                                SELECT 1 FROM live_session_instructors lsi2
+                                WHERE lsi2.session_id = s.id
+                                  AND lsi2.status = 'ACTIVE'
+                            )
+                            AND s.created_by_user_id IN :visibilityAllowedUserIds
+                        )
+                    )""");
+            parameters.put("visibilityCallerId", scope.callerUserId());
+            parameters.put("visibilityAllowedUserIds", scope.bindableUserIds());
+        }
+
+        // Teaches-this-class filter: the same effective rule as
+        // LiveSessionInstructorService, an ACTIVE instructor, else the creator.
+        List<String> instructorUserIds = request.getInstructorUserIds();
+        if (instructorUserIds != null) {
+            if (instructorUserIds.isEmpty()) {
+                // An empty IN list is a syntax error, and "nobody" must not read as "everybody".
+                conditions.add("1 = 0");
+            } else {
+                conditions.add("""
+                        (
+                            EXISTS (
+                                SELECT 1 FROM live_session_instructors i
+                                WHERE i.session_id = s.id
+                                  AND i.status = 'ACTIVE'
+                                  AND i.user_id IN :instructorUserIds
+                            )
+                            OR (
+                                s.created_by_user_id IN :instructorUserIds
+                                AND NOT EXISTS (
+                                    SELECT 1 FROM live_session_instructors i2
+                                    WHERE i2.session_id = s.id
+                                      AND i2.status = 'ACTIVE'
+                                )
+                            )
+                        )""");
+                parameters.put("instructorUserIds", instructorUserIds);
+            }
+        }
+
         // Status filter (default: exclude DELETED from live_session)
         if (request.getStatuses() != null && !request.getStatuses().isEmpty()) {
             conditions.add("s.status IN :statuses");
@@ -113,23 +197,17 @@ public class LiveSessionRepositoryCustomImpl implements LiveSessionRepositoryCus
         boolean isLiveOnly = statuses != null && statuses.size() == 1 &&
                 statuses.stream().anyMatch(s -> s.equalsIgnoreCase("LIVE"));
 
-        // Apply smart date defaults if not provided
-        if (startDate == null && endDate == null) {
+        if (Boolean.TRUE.equals(request.getTodayInSessionTimezone())) {
+            // The whole of today in the session's timezone, past and upcoming alike. Comes first
+            // because statuses=[LIVE] with no dates means "live right now" in the branch below.
+            conditions.add(
+                    "ss.meeting_date = CAST((CURRENT_TIMESTAMP AT TIME ZONE COALESCE(NULLIF(s.timezone, ''), 'Asia/Kolkata')) AS date)");
+        } else if (startDate == null && endDate == null) {
+            // Apply smart date defaults if not provided
             if (isLiveOnly) {
-                // For LIVE status only: get sessions that are ACTUALLY LIVE RIGHT NOW
-                // This means:
-                // 1. meeting_date = TODAY in session's timezone
-                // 2. current_time >= start_time (session has started)
-                // 3. current_time <= last_entry_time (still accepting entries)
-                // Uses timezone-aware comparison
-                conditions.add(
-                        "ss.meeting_date = CAST((CURRENT_TIMESTAMP AT TIME ZONE COALESCE(NULLIF(s.timezone, ''), 'Asia/Kolkata')) AS date)");
-
-                // Check if current time is between start_time and last_entry_time
-                conditions.add(
-                        "CAST((CURRENT_TIMESTAMP AT TIME ZONE COALESCE(NULLIF(s.timezone, ''), 'Asia/Kolkata')) AS time) >= ss.start_time");
-                conditions.add(
-                        "CAST((CURRENT_TIMESTAMP AT TIME ZONE COALESCE(NULLIF(s.timezone, ''), 'Asia/Kolkata')) AS time) <= ss.last_entry_time");
+                // For LIVE status only: sessions that are ACTUALLY LIVE RIGHT NOW, i.e.
+                // start <= now <= end in the session's own timezone.
+                addLiveNowConditions(conditions);
             } else {
                 // For upcoming/draft sessions: show next month using timezone-aware logic
                 // meeting_date >= CURRENT_DATE in session's timezone
@@ -163,9 +241,7 @@ public class LiveSessionRepositoryCustomImpl implements LiveSessionRepositoryCus
             String currentTimeExp = "CAST(" + nowExp + " AS time)";
 
             if ("LIVE".equals(status)) {
-                conditions.add("ss.meeting_date = " + todayExp);
-                conditions.add("ss.start_time <= " + currentTimeExp);
-                conditions.add("ss.last_entry_time >= " + currentTimeExp);
+                addLiveNowConditions(conditions);
 
                 // Also enforce session status is LIVE
                 conditions.add("s.status = 'LIVE'");
@@ -174,9 +250,8 @@ public class LiveSessionRepositoryCustomImpl implements LiveSessionRepositoryCus
                 conditions.add("(ss.meeting_date > " + todayExp +
                         " OR (ss.meeting_date = " + todayExp + " AND ss.start_time > " + currentTimeExp + "))");
             } else if ("PAST".equals(status)) {
-                // Past dates OR today but past last entry time
-                conditions.add("(ss.meeting_date < " + todayExp +
-                        " OR (ss.meeting_date = " + todayExp + " AND ss.last_entry_time < " + currentTimeExp + "))");
+                // Over once its end has passed; with no last entry time, once its day has.
+                conditions.add(SESSION_NOW + " > COALESCE(" + SCHEDULE_END + ", CAST(ss.meeting_date + 1 AS TIMESTAMP))");
             }
         }
 
@@ -292,7 +367,7 @@ public class LiveSessionRepositoryCustomImpl implements LiveSessionRepositoryCus
 
     private String buildOrderByClause(SessionSearchRequest request) {
         String sortBy = request.getSortBy() != null ? request.getSortBy() : "meetingDate";
-        String sortDirection = request.getSortDirection() != null ? request.getSortDirection() : "ASC";
+        String sortDirection = normalizeSortDirection(request.getSortDirection());
 
         // Map sortBy to actual column names
         String column = switch (sortBy.toLowerCase()) {
@@ -309,6 +384,11 @@ public class LiveSessionRepositoryCustomImpl implements LiveSessionRepositoryCus
         } else {
             return String.format(" ORDER BY %s %s", column, sortDirection);
         }
+    }
+
+    /** Only ASC or DESC (any case) is honoured; anything else falls back to ASC. */
+    static String normalizeSortDirection(String sortDirection) {
+        return sortDirection != null && "DESC".equalsIgnoreCase(sortDirection.trim()) ? "DESC" : "ASC";
     }
 
     private void setQueryParameters(Query query, Map<String, Object> parameters) {

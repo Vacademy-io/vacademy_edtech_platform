@@ -1,0 +1,13 @@
+{
+    "button": {
+        "exporting": "Экспортталуда...",
+        "export": "{{format}} экспорттау",
+        "setSuffix": " ({{letter}} нұсқасы)"
+    },
+    "dialog": {
+        "generatingPdf": "PDF жасалуда",
+        "pleaseWait": "Біраз уақыт кетуі мүмкін",
+        "cancelAriaLabel": "PDF жасауды тоқтату",
+        "progressComplete": "{{progress}}% аяқталды"
+    }
+}

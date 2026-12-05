@@ -1,0 +1,13 @@
+{
+    "validation": {
+        "endMustBeAfterStart": "El fin debe ser posterior al inicio"
+    },
+    "fileType": {
+        "allFiles": "Todos los archivos",
+        "pdf": "PDF",
+        "image": "Imagen (PNG, JPG, GIF)",
+        "document": "Documento (DOC, DOCX)",
+        "video": "Vídeo (MP4, MOV, WEBM)",
+        "audio": "Audio (MP3, WAV, M4A)"
+    }
+}

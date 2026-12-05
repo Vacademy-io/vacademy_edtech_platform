@@ -1,0 +1,64 @@
+{
+    "title": "Campañas (UTM)",
+    "disabled": {
+        "body": "Los enlaces de campaña (UTM) están desactivados para esta institución. Actívelos para etiquetar sus enlaces y ver qué campañas atraen personas.",
+        "cta": "Abrir configuración de enlaces de campaña"
+    },
+    "kpis": {
+        "people": {
+            "label": "Personas de campañas",
+            "sub": "{{touches}} contactos registrados"
+        },
+        "enrolled": {
+            "label": "Inscritos hoy",
+            "sub": "{{rate}} de las personas de campañas",
+            "subNone": "Aún no hay personas de campañas"
+        },
+        "campaigns": {
+            "label": "Campañas",
+            "sub": "en {{sources}} fuentes"
+        },
+        "coverage": {
+            "label": "Cobertura de atribución",
+            "sub": "{{attributed}} de {{total}} prospectos etiquetados"
+        },
+        "topCampaign": {
+            "label": "Campaña principal",
+            "sub": "{{people}} personas",
+            "subNone": "Aún no hay campañas etiquetadas"
+        }
+    },
+    "empty": {
+        "title": "No hay contactos de campañas en este período",
+        "body": "Comparta un enlace generado con \"Generar enlace UTM\" (formularios de audiencia, clases en vivo, evaluaciones, invitaciones de inscripción, páginas de productos, sitios de catálogo) y las personas que lleguen por él aparecerán aquí."
+    },
+    "trend": {
+        "title": "Llegadas diarias por campaña",
+        "peopleLegend": "Personas",
+        "touchesLegend": "Contactos",
+        "noData": "No hay datos para este período",
+        "ariaLabel": "Llegadas diarias por campaña"
+    },
+    "breakdown": {
+        "empty": "Nada registrado",
+        "none": "(sin valor)"
+    },
+    "table": {
+        "title": "Rendimiento de campañas",
+        "empty": "No hay filas de campañas en este período",
+        "noValue": "sin campaña",
+        "touchesInline": "({{touches}} contactos)",
+        "columns": {
+            "campaign": "Campaña",
+            "source": "Fuente",
+            "medium": "Medio",
+            "channel": "Canal",
+            "people": "Personas",
+            "touches": "Contactos",
+            "enrolled": "Inscritos",
+            "rate": "% Inscripción",
+            "firstSeen": "Primera vez visto",
+            "lastSeen": "Última vez visto"
+        }
+    }
+}

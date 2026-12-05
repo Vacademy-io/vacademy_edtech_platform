@@ -1,0 +1,7 @@
+{
+    "editDialogHeading": "Editar {{term}}",
+    "deleteDialogHeading": "Eliminar {{term}}",
+    "cancel": "Cancelar",
+    "confirmDelete": "Sí, estoy seguro",
+    "deleteConfirmMessage": "¿Seguro que quieres eliminar el capítulo {{chapterName}}?"
+}

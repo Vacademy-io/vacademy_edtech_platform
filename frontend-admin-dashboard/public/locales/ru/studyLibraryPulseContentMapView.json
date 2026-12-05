@@ -1,0 +1,23 @@
+{
+    "untitledSlide": "Слайд без названия",
+    "untitledChapter": "Глава без названия",
+    "untitledModule": "Модуль без названия",
+    "untitledSubject": "Предмет без названия",
+    "frictionUsually": "затруднения · обычно {{duration}}",
+    "avgDuration": "в среднем {{duration}}",
+    "loadError": "Не удалось загрузить карту контента.",
+    "retry": "Повторить",
+    "emptyTitle": "Сейчас нет активного контента",
+    "emptySubtitle": "Слайды подсвечиваются здесь, когда учащиеся открывают их в курсе.",
+    "summary": {
+        "learners_one": "{{count}} учащийся",
+        "learners_few": "{{count}} учащихся",
+        "learners_many": "{{count}} учащихся",
+        "learners_other": "{{count}} учащихся",
+        "subjects_one": "{{count}} предмет",
+        "subjects_few": "{{count}} предмета",
+        "subjects_many": "{{count}} предметов",
+        "subjects_other": "{{count}} предмета",
+        "across": "{{learners}} · {{subjects}}"
+    }
+}

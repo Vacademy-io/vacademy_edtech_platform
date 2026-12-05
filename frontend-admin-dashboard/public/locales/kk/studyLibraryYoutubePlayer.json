@@ -1,0 +1,22 @@
+{
+    "timestampLabel": "Уақыт белгісі: {{time}}",
+    "correctBadge": "Дұрыс",
+    "questionsList": {
+        "timeStampLine": "{{index}}. Уақыт белгісі - {{time}}"
+    },
+    "deleteDialog": {
+        "title": "Сұрақты жою",
+        "confirmMessage": "Бұл сұрақты жойғыңыз келетініне сенімдісіз бе?",
+        "description": "Бұл осы уақыт белгісіндегі сұрақты біржола жояды және оны қайтару мүмкін емес.",
+        "cancel": "Бас тарту",
+        "delete": "Жою"
+    },
+    "toasts": {
+        "questionDeleted": "Сұрақ жойылды",
+        "videoJumpedTo": "Бейне {{time}} уақытына өтті"
+    },
+    "errors": {
+        "deleteQuestionFailed": "Сұрақты жою сәтсіз аяқталды",
+        "seekFailed": "Бейнені айналдыру сәтсіз аяқталды"
+    }
+}

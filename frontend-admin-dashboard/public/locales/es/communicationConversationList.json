@@ -1,0 +1,57 @@
+{
+    "searchPlaceholder": "Buscar por teléfono o nombre...",
+    "retrying": "Reintentando…",
+    "tryAgain": "Reintentar",
+    "loading": "Cargando...",
+    "botHandedOver": "Transferido por el bot",
+    "notDelivered": "No entregado",
+    "notDeliveredCount_one": "{{count}} mensaje no fue entregado",
+    "notDeliveredCount_many": "{{count}} de mensajes no fueron entregados",
+    "notDeliveredCount_other": "{{count}} mensajes no fueron entregados",
+    "notDeliveredCountShort_one": "{{count}} no entregado",
+    "notDeliveredCountShort_many": "{{count}} de no entregados",
+    "notDeliveredCountShort_other": "{{count}} no entregados",
+    "filters": {
+        "all": {
+            "label": "Todas",
+            "title": "Todas las conversaciones"
+        },
+        "unanswered": {
+            "label": "Sin responder",
+            "title": "El chatbot las transfirió y nadie ha respondido aún"
+        },
+        "failed": {
+            "label": "No entregados",
+            "title": "Conversaciones en las que WhatsApp rechazó un mensaje"
+        }
+    },
+    "empty": {
+        "unanswered": "Todas las conversaciones han sido respondidas",
+        "failed": "Todos los mensajes fueron entregados",
+        "all": "Aún no hay conversaciones"
+    },
+    "escalation": {
+        "maxTurns": "La conversación alcanzó su límite de respuestas automáticas",
+        "aiError": "El asistente no pudo generar una respuesta",
+        "manual": "Transferida por un administrador",
+        "noInfo": "El asistente no tenía la información para responder",
+        "withMessage": "{{why}}\n\nPreguntó: {{message}}",
+        "existingLead": "Un lead existente volvió a escribir",
+        "crmSaveFailed": "El chatbot no pudo guardar este lead en el CRM",
+        "withLeadMessage": "{{why}}\n\nSu mensaje: {{message}}",
+        "withAnswers": "{{why}}\n\nSus respuestas:\n{{message}}"
+    },
+    "lastKind": {
+        "image": "Foto",
+        "video": "Video",
+        "audio": "Audio",
+        "voice": "Mensaje de voz",
+        "sticker": "Sticker",
+        "document": "Documento",
+        "location": "Ubicación",
+        "contacts": "Tarjeta de contacto",
+        "other": "Archivo adjunto",
+        "reaction": "Reaccionó con {{emoji}}",
+        "reactionRemoved": "Quitó una reacción"
+    }
+}

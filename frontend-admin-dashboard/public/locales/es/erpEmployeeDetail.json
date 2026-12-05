@@ -1,0 +1,13 @@
+{
+    "navHeading": "Personal",
+    "backButton": "Todos los empleados",
+    "errorMessage": "No se pudo cargar este empleado.",
+    "emptyTitle": "Este empleado ya no existe",
+    "emptyDescription": "Es posible que haya sido eliminado. Vuelva a la lista para encontrar el registro correcto.",
+    "fallbackName": "Empleado",
+    "tabs": {
+        "profile": "Perfil",
+        "salary": "Salario",
+        "employment": "Empleo"
+    }
+}

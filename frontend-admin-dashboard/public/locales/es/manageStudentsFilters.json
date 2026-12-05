@@ -1,0 +1,28 @@
+{
+    "session": {
+        "addButton": "Añadir",
+        "addNewSession": "Añadir nueva sesión",
+        "addSessionShort": "Añadir sesión",
+        "createCourseFirst": "(Crea primero un curso)",
+        "selectPlaceholder": "Seleccionar sesión",
+        "addedSuccess": " {{term}} añadido correctamente",
+        "addError": "No se pudo añadir {{term}}"
+    },
+    "export": {
+        "exportingLoading": "Exportando...",
+        "accountDetails": {
+            "short": "Datos de cuenta",
+            "medium": "Cuenta",
+            "full": "Exportar datos de cuenta"
+        },
+        "data": {
+            "short": "Exportar",
+            "medium": "Exportar",
+            "full": "Exportar datos"
+        }
+    },
+    "actions": {
+        "applyFilters": "Aplicar filtros",
+        "resetAll": "Restablecer todo"
+    }
+}

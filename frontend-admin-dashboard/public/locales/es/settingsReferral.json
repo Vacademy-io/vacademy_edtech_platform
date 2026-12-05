@@ -1,0 +1,162 @@
+{
+    "loading": "Cargando programas de referidos...",
+    "toasts": {
+        "programUpdated": "¡Programa de referidos actualizado correctamente!",
+        "programCreated": "¡Programa de referidos creado correctamente!"
+    },
+    "errors": {
+        "loadPrograms": "No se pudieron cargar los programas de referidos. Inténtalo de nuevo.",
+        "saveProgram": "No se pudo guardar el programa de referidos. Inténtalo de nuevo.",
+        "deleteProgram": "No se pudo eliminar el programa de referidos. Inténtalo de nuevo.",
+        "duplicateProgram": "No se pudo duplicar el programa de referidos. Inténtalo de nuevo."
+    },
+    "program": {
+        "duplicateLabel": "{{label}} (Copia)"
+    },
+    "mainDialog": {
+        "titleEdit": "Editar programa de referidos",
+        "titleCreate": "Crear programa de referidos",
+        "descriptionEdit": "Modifica la configuración y las recompensas de tu programa de referidos",
+        "descriptionCreate": "Configura un nuevo programa de referidos para fomentar las recomendaciones entre estudiantes",
+        "programLabel": "Nombre del programa",
+        "programLabelPlaceholder": "Introduce un nombre para tu programa de referidos",
+        "cancel": "Cancelar",
+        "updateProgram": "Actualizar programa",
+        "createProgram": "Crear programa"
+    },
+    "refereeSection": {
+        "title": "Beneficios para el referido (recompensa única)",
+        "subtitle": "Lo que reciben los nuevos usuarios al usar un código de referido",
+        "removeBenefit": "Quitar beneficio",
+        "emptyState": "Aún no hay beneficios para el referido configurados.",
+        "addBenefit": "Añadir beneficio para el referido",
+        "timingNote": "En un plan de prueba, el descuento se aplica al primer cobro de pago posterior a la prueba."
+    },
+    "referrerSection": {
+        "title": "Recompensas para el referidor (por niveles)",
+        "subtitle": "Recompensas para los referidores según el número de referidos exitosos",
+        "referralCount_one": "{{count}} referido",
+        "referralCount_many": "{{count}} referidos",
+        "referralCount_other": "{{count}} referidos",
+        "daysValue": "({{value}} días)",
+        "pointsPerReferralValue": "({{value}} pts/referido)",
+        "emptyTitle": "No hay niveles de recompensa configurados",
+        "emptyDescription": "Crea niveles para recompensar a los referidores según su número de referidos",
+        "addFirstTier": "Añade tu primer nivel",
+        "addTier": "Añadir otro nivel",
+        "timingNote": "El descuento se aplica a la siguiente renovación del propio referidor tras el primer pago del amigo, uno por referido."
+    },
+    "programSettings": {
+        "title": "Configuración del programa",
+        "vestingPeriodLabel": "Periodo de consolidación de la recompensa (días)",
+        "vestingPeriodPlaceholder": "7",
+        "combineOffersLabel": "Permitir combinar con otras ofertas",
+        "setDefaultLabel": "Establecer como programa de referidos predeterminado",
+        "setDefaultHint": "Los programas predeterminados se seleccionarán automáticamente para nuevos referidos"
+    },
+    "validation": {
+        "labelRequired": "El nombre del programa es obligatorio",
+        "atLeastOneReward": "Debes configurar un beneficio para el referido o al menos un nivel de recompensa para el referidor",
+        "tierNameRequired": "El nombre del nivel es obligatorio",
+        "rewardMissing": "Falta la configuración de la recompensa"
+    },
+    "rewardTypes": {
+        "percentageDiscount": "Descuento porcentual",
+        "fixedDiscount": "Descuento fijo",
+        "bonusContent": "Contenido extra",
+        "freeDays": "Días gratis",
+        "pointsSystem": "Sistema de puntos"
+    },
+    "rewardTypeOptions": {
+        "percentageDiscount": "Descuento porcentual",
+        "fixedAmountDiscount": "Descuento de importe fijo",
+        "bonusContent": "Contenido extra",
+        "freeMembershipDays": "Días de membresía gratis",
+        "pointsSystem": "Sistema de puntos"
+    },
+    "refereeEditor": {
+        "rewardTypeLabel": "Tipo de recompensa",
+        "discountPercentageLabel": "Porcentaje de descuento",
+        "numberOfDaysLabel": "Número de días",
+        "pointsEarnedLabel": "Puntos ganados",
+        "valuePlaceholder": "Introduce el valor",
+        "percentUnit": "%",
+        "daysUnit": "días",
+        "pointsUnit": "puntos",
+        "discountAmountLabel": "Importe del descuento",
+        "amountPlaceholder": "Introduce el importe"
+    },
+    "contentEditor": {
+        "contentTypeLabel": "Tipo de contenido",
+        "pdfDocument": "Documento PDF",
+        "video": "Vídeo",
+        "audio": "Audio",
+        "contentSourceLabel": "Origen del contenido",
+        "uploadFile": "Subir archivo",
+        "externalLink": "Enlace externo",
+        "uploadFileLabel": "Subir archivo",
+        "uploadedSuccess": "Archivo subido correctamente",
+        "replaceFile": "Reemplazar archivo",
+        "selectTemplateLabel": "Seleccionar plantilla",
+        "chooseTemplatePlaceholder": "Elige una plantilla",
+        "template1": "Plantilla 1",
+        "template2": "Plantilla 2",
+        "template3": "Plantilla 3",
+        "contentUrlLabel": "URL del contenido",
+        "contentUrlPlaceholder": "https://example.com/content",
+        "contentTitleLabel": "Título del contenido",
+        "contentTitlePlaceholder": "p. ej., Guía de estudio de bienvenida"
+    },
+    "deliveryOptions": {
+        "deliveryMethodsLabel": "Métodos de entrega",
+        "email": "Correo electrónico",
+        "whatsapp": "WhatsApp",
+        "selectEmailTemplatePlaceholder": "Selecciona una plantilla de correo",
+        "selectWhatsappTemplatePlaceholder": "Selecciona una plantilla de WhatsApp"
+    },
+    "tierCreator": {
+        "titleEdit": "Editar nivel de recompensa",
+        "titleCreate": "Crear nivel de recompensa",
+        "descriptionEdit": "Modifica la configuración y los beneficios del nivel de recompensa",
+        "descriptionCreate": "Crea un nuevo nivel de recompensa con beneficios y requisitos específicos",
+        "tierNameLabel": "Nombre del nivel",
+        "tierNamePlaceholder": "p. ej., Primer referido, 10 referidos",
+        "referralCountLabel": "Número de referidos requerido",
+        "autoCalculated": "Calculado automáticamente: {{pointsToReward}} puntos ÷ {{pointsPerReferral}} puntos por referido = {{referrals}} referidos",
+        "rewardTypeLabel": "Tipo de recompensa",
+        "discountPercentageLabel": "Porcentaje de descuento",
+        "numberOfDaysLabel": "Número de días",
+        "valuePlaceholder": "Introduce el valor",
+        "percentUnit": "%",
+        "daysUnit": "días",
+        "discountAmountLabel": "Importe del descuento",
+        "amountPlaceholder": "Introduce el importe",
+        "pointsPerReferralLabel": "Puntos por referido",
+        "pointsPerReferralPlaceholder": "p. ej., 100",
+        "pointsPerReferralUnit": "puntos por referido",
+        "pointsPerReferralHint": "Cuántos puntos gana el referidor por cada referido exitoso",
+        "pointsRequiredLabel": "Puntos necesarios para la recompensa",
+        "pointsRequiredPlaceholder": "p. ej., 1000",
+        "pointsRequiredHint": "Total de puntos necesarios para canjear la recompensa",
+        "rewardValueLabel": "Valor de la recompensa",
+        "cancel": "Cancelar",
+        "updateTier": "Actualizar nivel",
+        "createTier": "Crear nivel"
+    },
+    "pointsSummary": {
+        "title": "Resumen del sistema de puntos",
+        "earnsPrefix": "El referidor gana",
+        "pointsUnit": "puntos",
+        "perReferralSuffix": "por cada referido exitoso",
+        "needsPrefix": "Necesita",
+        "totalPointsUnit": "puntos en total",
+        "toClaimSuffix": "para canjear la recompensa",
+        "requiresPrefix": "Requiere aproximadamente",
+        "referralsUnit": "referidos",
+        "toEarnSuffix": "para ganar la recompensa",
+        "rewardPrefix": "Recompensa:",
+        "percentDiscountSuffix": "% de descuento",
+        "freeDaysSuffix": "días gratis",
+        "discountSuffix": "de descuento"
+    }
+}

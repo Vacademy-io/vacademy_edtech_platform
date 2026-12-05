@@ -1,0 +1,25 @@
+{
+    "toasts": {
+        "createdAndAutoPublished": "Слайд жасалып, тексеруге автоматты түрде жарияланды",
+        "assignmentPublished": "Тапсырма слайды сәтті жарияланды",
+        "questionPublished": "Сұрақ слайды сәтті жарияланды",
+        "quizPublished": "Тест слайды сәтті жарияланды",
+        "videoPublished": "Бейне слайды сәтті жарияланды",
+        "videoDataMissing": "Бейне слайдының деректері жоқ",
+        "audioPublished": "Аудио слайды сәтті жарияланды",
+        "audioDataMissing": "Аудио слайдының деректері жоқ",
+        "presentationPublished": "Презентация сәтті жарияланды",
+        "slidePublished": "Слайд сәтті жарияланды",
+        "saveFailed": "Слайдты сақтау сәтсіз болды",
+        "alreadyUpToDate": "{{slideType}} бұрыннан жаңартылған!"
+    },
+    "slideTypes": {
+        "codeEditor": "Код редакторы",
+        "jupyterNotebook": "Jupyter Notebook",
+        "scratchProject": "Scratch жобасы",
+        "interactiveSlide": "Интерактивті слайд"
+    },
+    "confirm": {
+        "unsavedChanges": "«{{slideTitle}}» ішінде сақталмаған өзгерістер бар. Оларды сақтағыңыз келе ме?"
+    }
+}

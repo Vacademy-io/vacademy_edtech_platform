@@ -1,0 +1,34 @@
+{
+    "toast": {
+        "approved": "Корректировка одобрена",
+        "rejected": "Корректировка отклонена",
+        "reviewFailed": "Не удалось рассмотреть корректировку"
+    },
+    "errors": {
+        "unableToLoad": "Не удалось загрузить ожидающие согласования",
+        "tryAgain": "Попробуйте ещё раз."
+    },
+    "empty": {
+        "noPendingApprovals": "Нет ожидающих согласования",
+        "allReviewed": "Все запросы на корректировку рассмотрены."
+    },
+    "table": {
+        "student": "Студент",
+        "feeType": "Вид платежа",
+        "cpoPlan": "CPO / План",
+        "type": "Тип",
+        "expected": "Ожидается",
+        "amount": "Сумма",
+        "reason": "Причина",
+        "dueDate": "Срок оплаты",
+        "actions": "Действия"
+    },
+    "adjustmentType": {
+        "concession": "Скидка",
+        "penalty": "Штраф"
+    },
+    "actions": {
+        "approve": "Одобрить",
+        "reject": "Отклонить"
+    }
+}

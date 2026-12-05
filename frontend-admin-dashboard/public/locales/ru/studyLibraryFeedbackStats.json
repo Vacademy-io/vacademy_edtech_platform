@@ -1,0 +1,16 @@
+{
+    "learnerFeedbackStats": "Статистика отзывов учащихся",
+    "totalResponsesCollected_one": "Всего собран {{count}} ответ",
+    "totalResponsesCollected_few": "Всего собрано {{count}} ответа",
+    "totalResponsesCollected_many": "Всего собрано {{count}} ответов",
+    "totalResponsesCollected_other": "Всего собрано {{count}} ответа",
+    "ratingsCount_one": "{{count}} оценка",
+    "ratingsCount_few": "{{count}} оценки",
+    "ratingsCount_many": "{{count}} оценок",
+    "ratingsCount_other": "{{count}} оценки",
+    "lowRatingsCount_one": "{{count}} низкая (< 3)",
+    "lowRatingsCount_few": "{{count}} низкие (< 3)",
+    "lowRatingsCount_many": "{{count}} низких (< 3)",
+    "lowRatingsCount_other": "{{count}} низкой (< 3)",
+    "noWrittenResponsesYet": "Письменных ответов пока нет."
+}

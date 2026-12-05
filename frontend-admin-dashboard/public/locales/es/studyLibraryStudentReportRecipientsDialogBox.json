@@ -1,0 +1,19 @@
+{
+    "reportRecipients": "Destinatarios del informe",
+    "generateTypeReports": "Generar informes de {{type}}",
+    "sendReportsToStudentViaMail": "Enviar informes al estudiante por correo",
+    "sendReportsToStudentViaWhatsapp": "Enviar informes al estudiante por WhatsApp",
+    "sendReportsToParentViaMail": "Enviar informes al padre/tutor por correo",
+    "sendReportsToParentViaWhatsapp": "Enviar informes al padre/tutor por WhatsApp",
+    "studentsEmail": "Correo del estudiante",
+    "learnerMobileNumberLabel": "Número de móvil ({{term}})",
+    "parentGuardianEmail": "Correo del padre/tutor",
+    "parentGuardianMobileNumber": "Número de móvil del padre/tutor",
+    "studentLearningProgressReport": "Informe de progreso de aprendizaje del estudiante",
+    "batchLearningProgressReport": "Informe de progreso de aprendizaje del lote",
+    "saveChanges": "Guardar cambios",
+    "toast": {
+        "settingsUpdated": "¡Configuración actualizada!",
+        "updateFailed": "Error al actualizar"
+    }
+}

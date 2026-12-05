@@ -3,19 +3,32 @@ import { LayoutContainer } from '@/components/common/layout-container/layout-con
 import { Helmet } from 'react-helmet';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, ArrowsClockwise, PencilSimple } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
+import { ArrowLeft, ArrowsClockwise, Buildings, PencilSimple, Power } from '@phosphor-icons/react';
+import {
+    ScreenHeader,
+    StatusPill,
+    type PillTone,
+} from '@/components/shared/crm-enhance/screen-header';
 import { toast } from 'sonner';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import { MyButton } from '@/components/design-system/button';
-import { getSubOrgs, resyncSubOrgInvites } from '../-services/custom-team-services';
+import {
+    getSubOrgs,
+    resyncSubOrgInvites,
+    type SubOrgListPage,
+} from '../-services/custom-team-services';
+import { humanizeStatus, subOrgDisplayStatus } from '../-utils/status-display';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { SubOrgAnalyticsPanel } from '@/routes/manage-suborg-teams/-components/sub-org-analytics-panel';
+import { SubOrgStatCards } from '@/routes/manage-suborg-teams/-components/sub-org-stat-cards';
 import {
     buildSubOrgSlug,
     resolveSubOrgBySlug,
 } from '@/routes/manage-suborg-teams/-utils/sub-org-slug';
 import { InviteLinkSection } from './-components/invite-link-section';
 import { EditSubOrgModal } from './-components/edit-sub-org-modal';
+import { SubOrgStatusDialog, isSubOrgActive } from './-components/sub-org-status-dialog';
 import { SubOrgModuleGate } from '../-components/sub-org-module-gate';
 import {
     getTerminology,
@@ -31,6 +44,8 @@ export const Route = createLazyFileRoute('/manage-custom-teams/sub-orgs/$subOrgS
 interface SubOrgItem {
     id: string;
     name: string;
+    /** The sub-org's own status (institute_suborg.status), e.g. ACTIVE / INACTIVE. */
+    status: string | null;
 }
 
 function normaliseSubOrg(org: any, fallbackLabel: string): SubOrgItem | null {
@@ -39,7 +54,7 @@ function normaliseSubOrg(org: any, fallbackLabel: string): SubOrgItem | null {
     const name =
         org?.name || org?.institute_name || org?.instituteName || org?.subOrgName;
     if (!id) return null;
-    return { id, name: name || fallbackLabel };
+    return { id, name: name || fallbackLabel, status: org?.status ?? null };
 }
 
 /**
@@ -60,6 +75,8 @@ function normaliseSubOrg(org: any, fallbackLabel: string): SubOrgItem | null {
  * the caller's single accessible sub-org.
  */
 function InstituteAdminSubOrgPage() {
+    const { t } = useTranslation('manageCustomTeamsSubOrgSlug');
+    const { t: tStatus } = useTranslation('manageCustomTeamsSubOrgStatusDialog');
     const { subOrgSlug } = useParams({
         from: '/manage-custom-teams/sub-orgs/$subOrgSlug',
     });
@@ -67,6 +84,7 @@ function InstituteAdminSubOrgPage() {
     const queryClient = useQueryClient();
     const instituteId = getCurrentInstituteId();
     const [editOpen, setEditOpen] = useState(false);
+    const [statusOpen, setStatusOpen] = useState(false);
     // A user who reaches this page through the Display Settings grant (rather than
     // the ADMIN role) is here to VIEW an assigned channel partner. The analytics
     // panel already renders read-only for them (canEditLedger is false once the
@@ -91,7 +109,7 @@ function InstituteAdminSubOrgPage() {
             ? rawSubOrgs
             : (rawSubOrgs as any)?.content || [];
         return list
-            .map((o: unknown) => normaliseSubOrg(o, `Untitled ${term}`))
+            .map((o: unknown) => normaliseSubOrg(o, t('untitled', { term })))
             .filter(Boolean) as SubOrgItem[];
     }, [rawSubOrgs, term]);
 
@@ -115,6 +133,22 @@ function InstituteAdminSubOrgPage() {
         }
     }, [isLoading, subOrgs.length, selectedSubOrg, navigate]);
 
+    // Status for the header badge: the admin's plan status from the Sub-Orgs list cache
+    // (never fetched here — no extra request on this page), unless the sub-org itself is
+    // not ACTIVE, which always wins (see subOrgDisplayStatus).
+    const cachedList = queryClient.getQueryData<SubOrgListPage>([
+        'sub-orgs-with-details',
+        instituteId,
+    ]);
+    const planStatus = selectedSubOrg
+        ? subOrgDisplayStatus({
+              plan_status: cachedList?.content?.find((o) => o.suborg_id === selectedSubOrg.id)
+                  ?.plan_status,
+              status: selectedSubOrg.status,
+          })
+        : null;
+    const subOrgActive = isSubOrgActive(selectedSubOrg?.status);
+
     const resyncMutation = useMutation({
         mutationFn: (subOrgId: string) => resyncSubOrgInvites(subOrgId),
         onSuccess: (data) => {
@@ -124,13 +158,18 @@ function InstituteAdminSubOrgPage() {
             const parts: string[] = [];
             if (data.created_count > 0) {
                 parts.push(
-                    `Re-synced ${data.created_count} invite(s) across ${data.package_session_count} course(s)`
+                    t('resync.createdSummary', {
+                        invites: t('resync.inviteCount', { count: data.created_count }),
+                        courses: t('resync.courseCount', {
+                            count: data.package_session_count,
+                        }),
+                    })
                 );
             }
             if (data.renamed_count > 0) {
-                parts.push(`renamed ${data.renamed_count} to match your naming settings`);
+                parts.push(t('resync.renamedSummary', { count: data.renamed_count }));
             }
-            toast.success(parts.length > 0 ? parts.join(' · ') : 'Already in sync — no changes needed');
+            toast.success(parts.length > 0 ? parts.join(' · ') : t('resync.alreadyInSync'));
             if (selectedSubOrg) {
                 queryClient.invalidateQueries({
                     queryKey: ['sub-org-scoped-invites', selectedSubOrg.id],
@@ -141,7 +180,7 @@ function InstituteAdminSubOrgPage() {
             }
         },
         onError: (err: any) => {
-            toast.error(err?.response?.data?.message || 'Failed to re-sync invites');
+            toast.error(err?.response?.data?.message || t('resync.failed'));
         },
     });
 
@@ -150,67 +189,96 @@ function InstituteAdminSubOrgPage() {
             <Helmet>
                 <title>
                     {selectedSubOrg
-                        ? `${selectedSubOrg.name} — Manage ${termPlural}`
-                        : `Manage ${termPlural}`}
+                        ? t('helmet.titleWithName', {
+                              name: selectedSubOrg.name,
+                              termPlural,
+                          })
+                        : t('helmet.title', { termPlural })}
                 </title>
             </Helmet>
-            <div className="p-6">
+            <div className="p-5">
                 <SubOrgModuleGate>
-                <div className="mb-6 flex flex-col gap-3">
-                    <Link
-                        to="/manage-custom-teams"
-                        className="inline-flex w-fit items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
-                    >
-                        <ArrowLeft className="h-3 w-3" />
-                        Back to {termPlural.toLowerCase()}
-                    </Link>
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                        <div>
-                            <h1 className="text-h2 font-bold text-neutral-900">
-                                {selectedSubOrg?.name || term}
-                            </h1>
-                            <p className="text-caption text-neutral-500">
-                                {canEditConfig
-                                    ? `Manage this ${term.toLowerCase()}'s admin payment, learners, invoices, and team members.`
-                                    : `View this ${term.toLowerCase()}'s admin payment, learners, invoices, and team members.`}
-                            </p>
-                        </div>
-                        {selectedSubOrg && canEditConfig && (
-                            <div className="flex shrink-0 items-center gap-2">
-                                <MyButton
-                                    type="button"
-                                    buttonType="secondary"
-                                    scale="small"
-                                    onClick={() => setEditOpen(true)}
+                    {/* Same header shape as the Manage <SubOrgs> list this page drills down
+                        from: back link, icon + name (+ plan status when the list is already in
+                        the cache) and the mutating actions on the right; the headline figures
+                        get their own row below. */}
+                    <div className="mb-5 flex flex-col gap-4">
+                        <ScreenHeader
+                            back={
+                                <Link
+                                    to="/manage-custom-teams"
+                                    className="inline-flex w-fit items-center gap-1 text-xs text-neutral-500 hover:text-primary-500"
                                 >
-                                    <PencilSimple className="size-4" />
-                                    Edit {term.toLowerCase()}
-                                </MyButton>
-                                <MyButton
-                                    type="button"
-                                    buttonType="secondary"
-                                    scale="small"
-                                    disable={resyncMutation.isPending}
-                                    onClick={() => resyncMutation.mutate(selectedSubOrg.id)}
-                                >
-                                    <ArrowsClockwise
-                                        className={`size-4 ${resyncMutation.isPending ? 'animate-spin' : ''}`}
-                                    />
-                                    {resyncMutation.isPending ? 'Re-syncing…' : 'Re-sync invites'}
-                                </MyButton>
-                            </div>
-                        )}
+                                    <ArrowLeft className="size-3" />
+                                    {t('backToList', { termPlural: termPlural.toLowerCase() })}
+                                </Link>
+                            }
+                            icon={Buildings}
+                            title={selectedSubOrg?.name || term}
+                            badge={
+                                planStatus ? (
+                                    <StatusPill tone={planTone(planStatus)}>
+                                        {humanizeStatus(planStatus)}
+                                    </StatusPill>
+                                ) : null
+                            }
+                            subtitle={
+                                canEditConfig
+                                    ? t('subtitle.manage', { term: term.toLowerCase() })
+                                    : t('subtitle.view', { term: term.toLowerCase() })
+                            }
+                            actions={
+                                selectedSubOrg && canEditConfig ? (
+                                    <>
+                                        <MyButton
+                                            type="button"
+                                            buttonType="secondary"
+                                            scale="small"
+                                            disable={resyncMutation.isPending}
+                                            onClick={() => resyncMutation.mutate(selectedSubOrg.id)}
+                                        >
+                                            <ArrowsClockwise
+                                                className={`size-4 ${resyncMutation.isPending ? 'animate-spin' : ''}`}
+                                            />
+                                            {resyncMutation.isPending
+                                                ? t('resync.inProgress')
+                                                : t('resync.action')}
+                                        </MyButton>
+                                        <MyButton
+                                            type="button"
+                                            buttonType="secondary"
+                                            scale="small"
+                                            onClick={() => setStatusOpen(true)}
+                                        >
+                                            <Power className="size-4" />
+                                            {subOrgActive
+                                                ? tStatus('action.deactivate')
+                                                : tStatus('action.activate')}
+                                        </MyButton>
+                                        <MyButton
+                                            type="button"
+                                            buttonType="primary"
+                                            scale="small"
+                                            onClick={() => setEditOpen(true)}
+                                        >
+                                            <PencilSimple className="size-4" />
+                                            {t('editTerm', { term: term.toLowerCase() })}
+                                        </MyButton>
+                                    </>
+                                ) : null
+                            }
+                        />
+                        {selectedSubOrg && <SubOrgStatCards subOrgId={selectedSubOrg.id} full />}
                     </div>
-                </div>
 
                 {isLoading ? (
                     <DashboardLoader />
                 ) : !selectedSubOrg ? (
                     <div className="rounded-lg border border-amber-200 bg-amber-50 p-6 text-amber-800">
                         <p className="font-medium">
-                            Couldn&apos;t find a {term.toLowerCase()} matching this link.
+                            {t('notFound.message', { term: term.toLowerCase() })}
                         </p>
-                        <p className="text-sm">Going back to the list…</p>
+                        <p className="text-sm">{t('notFound.goingBack')}</p>
                     </div>
                 ) : (
                     <div className="space-y-6">
@@ -224,6 +292,7 @@ function InstituteAdminSubOrgPage() {
                         <SubOrgAnalyticsPanel
                             subOrgId={selectedSubOrg.id}
                             subOrgName={selectedSubOrg.name}
+                            variant="page"
                         />
                     </div>
                 )}
@@ -237,8 +306,26 @@ function InstituteAdminSubOrgPage() {
                     subOrgName={selectedSubOrg.name}
                 />
             )}
+            {selectedSubOrg && canEditConfig && (
+                <SubOrgStatusDialog
+                    open={statusOpen}
+                    onOpenChange={setStatusOpen}
+                    subOrgId={selectedSubOrg.id}
+                    subOrgName={selectedSubOrg.name}
+                    status={selectedSubOrg.status}
+                />
+            )}
         </LayoutContainer>
     );
+}
+
+/** Pill colour for a plan status — negatives first ("INACTIVE" contains "ACTIVE"). */
+function planTone(status: string): PillTone {
+    const v = status.toUpperCase();
+    if (/FAIL|EXPIR|CANCEL|TERMINAT|DENIED|REJECT|INACTIVE|DISABLED|ERROR/.test(v)) return 'danger';
+    if (/COMPLETED|ACTIVE|VERIFIED|SUCCESS|APPROVED|PAID|ENABLED/.test(v)) return 'success';
+    if (/PENDING|PROCESS|REVIEW|WAIT|PARTIAL|AWAIT/.test(v)) return 'warning';
+    return 'neutral';
 }
 
 /** Re-export so callers in this folder (SubOrgList) can build the same slug. */

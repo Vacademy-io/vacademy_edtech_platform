@@ -1,0 +1,16 @@
+{
+    "steps": {
+        "before": {
+            "title": "Antes de la clase",
+            "description": "Planifique, programe y prepare los materiales."
+        },
+        "in": {
+            "title": "Durante la clase",
+            "description": "Grabe, cargue o presente de forma interactiva."
+        },
+        "after": {
+            "title": "Después de la clase",
+            "description": "Analice el desempeño y revise los registros."
+        }
+    }
+}

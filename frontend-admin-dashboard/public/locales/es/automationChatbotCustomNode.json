@@ -1,0 +1,18 @@
+{
+    "fallback": {
+        "textMessage": "Mensaje de texto",
+        "anyMessage": "Cualquier mensaje",
+        "ai": "IA",
+        "noField": "Ningún campo elegido"
+    },
+    "branch": {
+        "default": "Predeterminado",
+        "numbered": "Rama {{number}}",
+        "newLead": "Prospecto nuevo",
+        "existingLead": "Prospecto existente"
+    },
+    "saveToCrm": {
+        "setsStatus": "Estado → {{status}}",
+        "keepsStatus": "Estado sin cambios"
+    }
+}

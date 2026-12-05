@@ -1,0 +1,46 @@
+{
+    "filters": {
+        "noPlanOption": "Жоспарсыз",
+        "searchAriaLabel": "Іздеу",
+        "searchPlaceholder": "Аты, электрондық пошта немесе телефон бойынша іздеу",
+        "clearSearchAriaLabel": "Іздеуді тазалау",
+        "search": "Іздеу",
+        "status": "Күйі",
+        "statusSearchPlaceholder": "Күйді іздеу…",
+        "city": "Қала",
+        "citySearchPlaceholder": "Қаланы іздеу…",
+        "state": "Штат",
+        "stateSearchPlaceholder": "Штатты іздеу…",
+        "pincodeAriaLabel": "Пошта индексі",
+        "pincodePlaceholder": "Пошта индексі",
+        "clearAll": "Барлығын тазалау"
+    },
+    "actions": {
+        "export": "Экспорттау",
+        "create": "{{term}} жасау"
+    },
+    "toasts": {
+        "inviteLinkCopied": "Шақыру сілтемесі көшірілді",
+        "nothingToExport": "Экспорттайтын ештеңе жоқ.",
+        "exported_one": "{{count}} {{term}} экспортталды.",
+        "exported_other": "{{count}} {{term}} экспортталды."
+    },
+    "summary": {
+        "filteredCount": "{{total}} {{term}} ішінен {{filtered}}"
+    },
+    "error": {
+        "title": "{{term}} жүктеу мүмкін болмады",
+        "forbidden": "Сіздің рөліңізде бұл деректерге қолжетімділік жоқ. Институт әкімшісінен рөліңіздің Көрсету баптауларын тексеруді сұраңыз.",
+        "generic": "Тізімді алу кезінде қате орын алды. Біраздан кейін қайталап көріңіз."
+    },
+    "empty": {
+        "filtered": "Сүзгілерге сәйкес {{term}} жоқ.",
+        "none": "{{term}} табылмады."
+    },
+    "table": {
+        "sortBy": "{{label}} бойынша сұрыптау"
+    },
+    "planCounts": {
+        "all": "Барлығы"
+    }
+}

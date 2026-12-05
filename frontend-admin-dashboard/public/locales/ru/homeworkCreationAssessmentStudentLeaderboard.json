@@ -1,0 +1,12 @@
+{
+    "heading": "Рейтинг",
+    "table": {
+        "duration": "{{minutes}} мин {{seconds}} сек",
+        "percentileLabel": "Процентиль",
+        "marksLabel": "Баллы"
+    },
+    "export": {
+        "pdfSuccess": "Данные рейтинга успешно экспортированы в PDF",
+        "csvSuccess": "Данные рейтинга успешно экспортированы в CSV"
+    }
+}

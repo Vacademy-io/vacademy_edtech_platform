@@ -1,0 +1,97 @@
+{
+    "title": "Fees",
+    "subtitle": "What you have paid, what is still to pay, and your receipts.",
+    "summary": {
+        "total": "Total fee",
+        "paid": "Paid so far",
+        "outstanding": "Still to pay",
+        "overdue": "{{amount}} is overdue.",
+        "overdueHint": "Please pay it as soon as you can.",
+        "nextDue": "Next payment: {{amount}} by {{date}}.",
+        "allPaid": "Everything is paid. Nothing is due."
+    },
+    "plan": {
+        "untitled": "Fee plan",
+        "paidOf": "Paid {{paid}} of {{total}}",
+        "allPaid": "Fully paid — {{total}}"
+    },
+    "installment": {
+        "fee": "Fee",
+        "numberOf": "Installment {{number}} of {{total}}",
+        "dueOn": "Due {{date}}",
+        "amount": "Fee",
+        "concession": "Concession",
+        "lateFee": "Late fee",
+        "paid": "Paid",
+        "toPay": "To pay",
+        "select": "Select {{name}}"
+    },
+    "status": {
+        "paid": "Paid",
+        "partly_paid": "Partly paid",
+        "due": "Due",
+        "overdue": "Overdue",
+        "overdueDays_one": "Overdue by {{count}} day",
+        "overdueDays_other": "Overdue by {{count}} days",
+        "waived": "Waived",
+        "cancelled": "Cancelled"
+    },
+    "pay": {
+        "selectedTotal_one": "{{count}} installment selected: {{amount}}",
+        "selectedTotal_other": "{{count}} installments selected: {{amount}}",
+        "oldestFirst": "A payment always clears the oldest installments first, so earlier ones are selected with it.",
+        "payAmount": "Pay {{amount}}",
+        "working": "Please wait…",
+        "gatewayDescription_one": "{{count}} fee installment",
+        "gatewayDescription_other": "{{count}} fee installments",
+        "nothingSelected": "Select the installments you want to pay.",
+        "pay": "Pay"
+    },
+    "centre": {
+        "title": "Pay at your centre",
+        "body": "Online payment is not available for this fee plan. Please pay at your centre's fee counter, or ask your institute how to pay."
+    },
+    "result": {
+        "paidTitle": "Payment received",
+        "paidBody": "We received {{amount}}. Your receipt will appear below shortly.",
+        "failedTitle": "Payment did not go through",
+        "failedBody": {
+            "start": "We could not start the payment. Nothing was charged. Please try again, or pay at your centre.",
+            "declined": "The payment was not completed. If money left your account, it will be returned by your bank. Please try again.",
+            "gateway": "The payment window could not open. Nothing was charged. Please check your connection and try again."
+        },
+        "confirmingTitle": "Confirming your payment…",
+        "confirmingBody": "This takes a few seconds. Please keep this page open.",
+        "pendingTitle": "We are still confirming your payment",
+        "pendingBody": "Please do not pay again. It can take a few minutes for the bank to confirm. Check again in a moment.",
+        "checkAgain": "Check again",
+        "cancelledTitle": "Payment not made",
+        "cancelledBody": "You closed the payment window. Nothing was charged.",
+        "dismiss": "OK"
+    },
+    "receipts": {
+        "title": "Receipts",
+        "loading": "Loading receipts…",
+        "none": "No receipts yet. A receipt appears here after each payment.",
+        "number": "Receipt {{number}}",
+        "download": "Download",
+        "downloadNamed": "Download receipt {{number}}",
+        "downloadFailed": "Could not download the receipt. Please try again.",
+        "noPdf": "Ask your institute for a copy",
+        "mode": {
+            "online": "Paid online",
+            "cash": "Cash",
+            "cheque": "Cheque",
+            "bank": "Bank transfer",
+            "upi": "UPI",
+            "card": "Card",
+            "other": "Paid at the centre"
+        }
+    },
+    "card": {
+        "title": "Fees due",
+        "overdue": "{{amount}} is overdue",
+        "dueBy": "{{amount}} is due by {{date}}",
+        "view": "View fees"
+    }
+}

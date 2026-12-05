@@ -1,0 +1,84 @@
+{
+    "filters": {
+        "all": "Todas",
+        "upcoming": "Próximas",
+        "awaitingReview": "Pendientes de revisión",
+        "completed": "Completadas",
+        "noShows": "Ausencias",
+        "cancelled": "Canceladas"
+    },
+    "fallback": {
+        "mentor": "Mentor",
+        "learner": "Estudiante",
+        "mentorLower": "el mentor",
+        "learnerLower": "el estudiante"
+    },
+    "columns": {
+        "mentor": "Mentor",
+        "mentee": "Mentorizado",
+        "when": "Cuándo",
+        "duration": "Duración",
+        "topic": "Tema",
+        "status": "Estado",
+        "rating": "Valoración",
+        "actions": "Acciones"
+    },
+    "openSessionDetails": "Abrir detalles de la sesión",
+    "durationMinutes_one": "{{count}} minuto",
+    "durationMinutes_many": "{{count}} minutos",
+    "durationMinutes_other": "{{count}} minutos",
+    "durationMinutesShort_one": "{{count}} min",
+    "durationMinutesShort_many": "{{count}} min",
+    "durationMinutesShort_other": "{{count}} min",
+    "whoAndTemplate": "{{mentor}} con {{student}}",
+    "viewSessionAria": "Ver detalles de la sesión de {{who}}",
+    "viewSessionDetailsTitle": "Ver detalles de la sesión",
+    "joinSessionAria": "Unirse a la sesión con {{who}}",
+    "noMeetingLinkAria": "Aún no hay enlace de reunión para {{who}}",
+    "joinMeetingTitle": "Unirse a la reunión",
+    "noMeetingLinkTitle": "Aún no hay enlace de reunión",
+    "rescheduleAria": "Reprogramar esta sesión",
+    "rescheduleTitle": "Reprogramar",
+    "cancelAria": "Cancelar esta sesión",
+    "cancelTitle": "Cancelar",
+    "mentorsFilterLabel": "Mentor",
+    "mentorsSearchPlaceholder": "Buscar mentores",
+    "loadError": "No se pudieron cargar las sesiones.",
+    "retry": "Reintentar",
+    "emptyStateFiltered": "Ninguna sesión coincide con este filtro",
+    "emptyStateAll": "Aún no hay sesiones",
+    "emptyStateHint": "Las sesiones reservadas a través de las páginas de reservas de los mentores aparecerán aquí.",
+    "lifecycle": {
+        "completed": "Completada",
+        "noShow": "Ausencia",
+        "cancelled": "Cancelada",
+        "rescheduled": "Reprogramada",
+        "upcoming": "Próxima",
+        "awaitingReview": "Pendiente de revisión"
+    },
+    "detailDialog": {
+        "heading": "Detalles de la sesión",
+        "defaultTitle": "Sesión de mentoría",
+        "openMeetingLink": "Abrir enlace de la reunión",
+        "mentorNotesLabel": "Notas del mentor",
+        "learnerFeedbackLabel": "Comentarios del estudiante",
+        "ratingOutOfFive": "{{rating}}/5"
+    },
+    "fieldLabels": {
+        "mentor": "Mentor",
+        "learner": "Estudiante",
+        "when": "Cuándo",
+        "duration": "Duración",
+        "topic": "Tema",
+        "bookingStatus": "Estado de la reserva"
+    },
+    "searchPlaceholder": "Buscar por mentor, {{learner}} o tema",
+    "shownCount_one": "{{count}} sesión mostrada",
+    "shownCount_many": "{{count}} sesiones mostradas",
+    "shownCount_other": "{{count}} sesiones mostradas",
+    "week": {
+        "title": "Esta semana",
+        "subtitle": "Hoy y los próximos seis días · haz clic en una sesión para ver los detalles",
+        "more": "+{{count}} más"
+    }
+}

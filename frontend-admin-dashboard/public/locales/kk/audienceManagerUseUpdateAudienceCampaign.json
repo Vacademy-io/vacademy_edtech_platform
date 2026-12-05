@@ -1,0 +1,8 @@
+{
+    "success": {
+        "updateCampaign": "Сәтті жаңартылды"
+    },
+    "errors": {
+        "updateCampaign": "Кампанияны жаңарту сәтсіз аяқталды"
+    }
+}

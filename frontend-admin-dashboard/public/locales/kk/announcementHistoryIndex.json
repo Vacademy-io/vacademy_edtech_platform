@@ -1,0 +1,252 @@
+{
+    "heading": "Хабарландырулар тарихы",
+    "tabs": {
+        "all": "Барлығы",
+        "planned": "Жоспарланған",
+        "past": "Өткен"
+    },
+    "toolbar": {
+        "searchLabel": "Атауы бойынша іздеу",
+        "searchPlaceholder": "Іздеу…",
+        "statusLabel": "Күйі",
+        "statusAll": "Барлығы",
+        "fromLabel": "Бастап",
+        "toLabel": "Дейін"
+    },
+    "status": {
+        "DRAFT": "Жоба",
+        "PENDING_APPROVAL": "Бекітуді күтуде",
+        "REJECTED": "Қабылданбаған",
+        "SCHEDULED": "Жоспарланған",
+        "ACTIVE": "Белсенді",
+        "INACTIVE": "Белсенді емес",
+        "DELIVERED": "Жеткізілді",
+        "CANCELLED": "Бас тартылған"
+    },
+    "results_one": "{{count}} нәтиже",
+    "results_other": "{{count}} нәтиже",
+    "sizeLabel": "Өлшемі",
+    "prev": "Алдыңғы",
+    "next": "Келесі",
+    "page": "{{page}}-бет",
+    "table": {
+        "title": "Атауы",
+        "status": "Күйі",
+        "modes": "Режимдер",
+        "mediums": "Арналар",
+        "schedule": "Кесте",
+        "createdBy": "Жасаған",
+        "createdAt": "Жасалған уақыты",
+        "actions": "Әрекеттер",
+        "loading": "Жүктелуде…",
+        "empty": "Хабарландырулар жоқ",
+        "recipientsPrefix": "Кімге:",
+        "recipientsMore": "+{{count}} тағы",
+        "channels": "Жіберу арнасы",
+        "loadFailed": "Хабарландыруларды жүктеу мүмкін болмады.",
+        "noMatch": "Бұл бетте осы іздеуге сәйкес хабарландырулар жоқ.",
+        "announcement": "Хабарландыру",
+        "appearsIn": "Көрінетін орны · арна",
+        "inProductOnly": "Тек өнім ішінде"
+    },
+    "actions": {
+        "view": "Қарау",
+        "stats": "Статистика",
+        "approve": "Бекіту",
+        "reject": "Қабылдамау",
+        "deliverNow": "Қазір жеткізу",
+        "delete": "Жою",
+        "more": "Қосымша әрекеттер"
+    },
+    "toasts": {
+        "statsLoadFailed": "Статистиканы жүктеу сәтсіз болды",
+        "approved": "Бекітілді",
+        "approveFailed": "Бекіту сәтсіз болды",
+        "rejected": "Қабылданбады",
+        "rejectFailed": "Қабылдамау сәтсіз болды",
+        "deliveryTriggered": "Жеткізу іске қосылды",
+        "triggerFailed": "Іске қосу сәтсіз болды",
+        "deleted": "Жойылды",
+        "deleteFailed": "Жою сәтсіз болды"
+    },
+    "detailsDialog": {
+        "title": "Хабарландыру мәліметтері",
+        "content": "Мазмұны",
+        "modes": "Режимдер",
+        "mediums": "Арналар",
+        "recipients": "Алушылар",
+        "close": "Жабу",
+        "viewStats": "Жеткізу статистикасын қарау",
+        "createdLine": "Жасаған: {{name}} · {{when}}",
+        "system": "Жүйе",
+        "createdBy": "Жасаған",
+        "createdAt": "Жасалған уақыты",
+        "schedule": "Кесте",
+        "noContent": "Хабарлама мазмұны жоқ.",
+        "recipientsCount_one": "Алушылар ({{count}})",
+        "recipientsCount_other": "Алушылар ({{count}})",
+        "noRecipients": "Алушылар жоқ."
+    },
+    "statsDialog": {
+        "title": "Жеткізу статистикасы",
+        "loading": "Статистика жүктелуде...",
+        "overviewTitle": "Жеткізу шолуы",
+        "tiles": {
+            "recipients": "Алушылар",
+            "delivered": "Жеткізілді",
+            "read": "Оқылды",
+            "failed": "Сәтсіз",
+            "dismissed": "Жабылды",
+            "dismissRate": "Жабу үлесі",
+            "deliveriesSub_one": "Арналар бойынша {{count}} жеткізу",
+            "deliveriesSub_other": "Арналар бойынша {{count}} жеткізу",
+            "pending": "Күтілуде"
+        },
+        "emailEventsTitle": "Хат оқиғалары",
+        "viaSes": "SES арқылы",
+        "emailTiles": {
+            "emailsSent": "Жіберілген хаттар",
+            "delivered": "Жеткізілді",
+            "opened": "Ашылды",
+            "clicked": "Басылды",
+            "bounced": "Қайтарылды",
+            "rejected": "Қабылданбады",
+            "complained": "Шағым түсті",
+            "awaitingEvents": "Оқиғалар күтілуде",
+            "failedToSend": "Жіберу сәтсіз",
+            "accepted": "SES қабылдады"
+        },
+        "pendingNote": "Хаттар жіберілді, бірақ SES оқиғалары әлі келмеді. Егер жергілікті іске қосылса, SES → SNS → notification_service вебхугы бапталғанын тексеріңіз.",
+        "noEmails": "Бұл хабарландыру үшін хаттар жіберілмеді.",
+        "recipientsSection": {
+            "title": "Алушылар",
+            "loadFailed": "Алушыларды жүктеу сәтсіз болды",
+            "loading": "Алушылар жүктелуде...",
+            "empty": "Бұл хабарландыру үшін алушылар табылмады.",
+            "table": {
+                "name": "Алушы",
+                "mode": "Режим",
+                "status": "Күйі",
+                "seenAt": "Көрген уақыты",
+                "dismissedAt": "Жапқан уақыты",
+                "deliveredAt": "Жеткізілген уақыты",
+                "channel": "Арна",
+                "emailActivity": "Хат белсенділігі",
+                "reason": "Себебі"
+            },
+            "pagePagination": "{{page}} / {{totalPages}} бет",
+            "titleCount_one": "Алушылар ({{count}})",
+            "titleCount_other": "Алушылар ({{count}})"
+        },
+        "nav": {
+            "recipients": "Алушылар",
+            "overview": "Жеткізу шолуы",
+            "email": "Электрондық пошта"
+        },
+        "rates": {
+            "delivery": "Жеткізу үлесі",
+            "read": "Оқу үлесі",
+            "dismiss": "Жабу үлесі"
+        },
+        "channels": {
+            "title": "Арналар бойынша жеткізу",
+            "delivered": "Жеткізілді",
+            "failed": "Сәтсіз",
+            "pending": "Күтілуде",
+            "summary": "{{total}} ішінен {{delivered}}"
+        },
+        "funnelTitle": "Хат воронкасы",
+        "emailStatus": {
+            "SENT": "Жіберілді",
+            "DELIVERED": "Жеткізілді",
+            "OPENED": "Ашылды",
+            "CLICKED": "Басылды",
+            "BOUNCED": "Қайтарылды",
+            "COMPLAINED": "Спам деп белгіленді",
+            "REJECTED": "Қабылданбады",
+            "FAILED": "Жіберілмеді"
+        },
+        "filters": {
+            "allChannels": "Барлық арналар",
+            "allStatuses": "Барлық күйлер"
+        },
+        "csv": {
+            "export": "CSV экспорттау",
+            "exporting": "Экспортталуда...",
+            "failed": "Есепті экспорттау мүмкін болмады",
+            "name": "Аты",
+            "email": "Электрондық пошта",
+            "channel": "Арна",
+            "status": "Күйі",
+            "emailActivity": "Хат белсенділігі",
+            "deliveredAt": "Жеткізілген уақыты",
+            "openedAt": "Ашылған уақыты",
+            "clickedAt": "Басылған уақыты",
+            "seenAt": "Көрген уақыты",
+            "dismissedAt": "Жапқан уақыты",
+            "reason": "Себебі"
+        }
+    },
+    "rejectDialog": {
+        "title": "Хабарландыруды қабылдамау",
+        "reasonPlaceholder": "Себебі",
+        "cancel": "Бас тарту",
+        "reject": "Қабылдамау"
+    },
+    "schedule": {
+        "none": "-",
+        "immediate": "Дереу",
+        "oneTime": "Бір реттік",
+        "recurring": "Қайталанатын",
+        "cron": "CRON: {{expr}}",
+        "nextRun": "Келесі: {{when}}"
+    },
+    "subheading": "Осы мекемеден жіберілген барлық хабарландырулар мен жүйелік ескертулер, кім алғанымен бірге.",
+    "createAnnouncement": "Хабарландыру жасау",
+    "retry": "Қайталау",
+    "recipients": {
+        "unknownUser": "Белгісіз пайдаланушы",
+        "unknownBatch": "Топ"
+    },
+    "recipientTypes": {
+        "USER": "Пайдаланушы",
+        "ROLE": "Рөл",
+        "PACKAGE_SESSION": "Топ",
+        "PACKAGE_SESSION_COMMA_SEPARATED_ORG_ROLES": "Топ рөлдері",
+        "TAG": "Тег",
+        "CUSTOM_FIELD_FILTER": "Реттелетін өріс сүзгісі",
+        "AUDIENCE": "Аудитория"
+    },
+    "roles": {
+        "ADMIN": "Әкімші",
+        "TEACHER": "Мұғалім",
+        "STUDENT": "Оқушы",
+        "SYSTEM": "Жүйе"
+    },
+    "modes": {
+        "SYSTEM_ALERT": "Жүйелік ескерту",
+        "DASHBOARD_PIN": "Бақылау тақтасына бекіту",
+        "DM": "Тікелей хабарлама",
+        "STREAM": "Лента",
+        "RESOURCES": "Ресурстар",
+        "COMMUNITY": "Қауымдастық",
+        "TASKS": "Тапсырмалар",
+        "APP_OVERLAY": "Қолданба үстіндегі хабарлама"
+    },
+    "mediums": {
+        "WHATSAPP": "WhatsApp",
+        "PUSH_NOTIFICATION": "Push хабарландыру",
+        "EMAIL": "Электрондық пошта"
+    },
+    "messageStatus": {
+        "PENDING": "Күтілуде",
+        "SENT": "Жіберілді",
+        "DELIVERED": "Жеткізілді",
+        "FAILED": "Сәтсіз",
+        "READ": "Оқылды"
+    },
+    "deleteDialog": {
+        "title": "Хабарландыруды жою керек пе?",
+        "description": "\"{{title}}\" тарихтан жойылады. Мұны қайтару мүмкін емес."
+    }
+}

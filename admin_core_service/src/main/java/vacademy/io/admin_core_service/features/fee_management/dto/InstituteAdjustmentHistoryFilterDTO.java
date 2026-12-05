@@ -36,4 +36,9 @@ public class InstituteAdjustmentHistoryFilterDTO {
     private LocalDate endDate;    // filter created_at <= endDate
 
     private String studentSearch; // partial name/phone/username — matched against student roster
+    /**
+     * Optional centre filter (CentreFilter): centre ids, and/or "NONE" for bills with no centre.
+     * Absent or empty = every centre, as before.
+     */
+    private List<String> subOrgIds;
 }

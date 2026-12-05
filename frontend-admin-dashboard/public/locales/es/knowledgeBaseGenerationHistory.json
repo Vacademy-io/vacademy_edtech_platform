@@ -1,0 +1,51 @@
+{
+    "artifactType": {
+        "questionPaper": "Examen",
+        "course": "Curso",
+        "presentation": "Presentación",
+        "quiz": "Cuestionario",
+        "assessment": "Evaluación",
+        "notes": "Notas",
+        "summary": "Resumen",
+        "lessonPlan": "Plan de clase",
+        "worksheet": "Hoja de trabajo"
+    },
+    "status": {
+        "draft": "Borrador",
+        "generating": "Generando",
+        "notSavedYet": "Aún sin guardar",
+        "saved": "Guardado",
+        "failed": "Con error"
+    },
+    "time": {
+        "justNow": "justo ahora",
+        "minutesAgo_one": "hace {{count}} min",
+        "minutesAgo_many": "hace {{count}} min",
+        "minutesAgo_other": "hace {{count}} min",
+        "hoursAgo_one": "hace {{count}} h",
+        "hoursAgo_many": "hace {{count}} h",
+        "hoursAgo_other": "hace {{count}} h"
+    },
+    "progress": {
+        "questions_one": "{{delivered}} de {{planned}} pregunta",
+        "questions_many": "{{delivered}} de {{planned}} preguntas",
+        "questions_other": "{{delivered}} de {{planned}} preguntas",
+        "credits_one": "{{count}} crédito",
+        "credits_many": "{{count}} créditos",
+        "credits_other": "{{count}} créditos"
+    },
+    "emptyState": {
+        "title": "Aún no se ha creado nada con esta base de conocimiento.",
+        "description": "Los exámenes y cursos que cree aparecerán aquí para que pueda volver a ellos."
+    },
+    "actions": {
+        "tryAgain": "Reintentar",
+        "open": "Abrir",
+        "inQuestionBank": "En el banco de preguntas",
+        "remove": "Quitar"
+    },
+    "toast": {
+        "removed": "Quitado del historial",
+        "removeFailed": "No se pudo quitar esa entrada"
+    }
+}

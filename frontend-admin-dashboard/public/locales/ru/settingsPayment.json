@@ -1,0 +1,41 @@
+{
+    "cardTitle": "Конфигурация платежей",
+    "addPaymentPlan": "Добавить тарифный план",
+    "defaultCurrency": "Валюта по умолчанию",
+    "selectCurrencyPlaceholder": "Выберите валюту",
+    "defaultCurrencyHint": "Используется для счетов, истории платежей и ручных продлений там, где у тарифного плана нет своей валюты. Сохраняется сразу после выбора.",
+    "defaultCurrencySaved": "Валюта по умолчанию: {{currency}}",
+    "defaultCurrencySaveError": "Не удалось сохранить валюту по умолчанию",
+    "sections": {
+        "freeOptions": "Бесплатные варианты",
+        "paidOptions": "Платные варианты"
+    },
+    "planCount_one": "{{count}} тариф",
+    "planCount_few": "{{count}} тарифа",
+    "planCount_many": "{{count}} тарифов",
+    "planCount_other": "{{count}} тарифа",
+    "planPreviewTitle": "Предпросмотр тарифа — {{name}}",
+    "intervalPlanFallback": "Тариф {{value}} {{unit}}",
+    "discounts": {
+        "percentageOff": "Скидка {{amount}}%",
+        "fixedOff": "Скидка {{symbol}}{{amount}}",
+        "nameWithInterval": "{{discountLabel}} - {{intervalTitle}}"
+    },
+    "toasts": {
+        "noPaymentOptions": "Варианты оплаты не найдены. Создайте свой первый тарифный план!",
+        "loadFailed": "Не удалось загрузить варианты оплаты",
+        "defaultUpdated": "Тарифный план по умолчанию обновлён",
+        "feePlanCreated": "План оплаты обучения создан",
+        "planUpdated": "Тарифный план обновлён",
+        "planCreated": "Тарифный план создан"
+    },
+    "errors": {
+        "generic": "Ошибка при операции: {{operation}}"
+    },
+    "operations": {
+        "setDefaultPlan": "назначение тарифа по умолчанию",
+        "editPlan": "редактирование тарифа",
+        "savePaymentPlan": "сохранение тарифного плана",
+        "previewPlan": "предпросмотр тарифа"
+    }
+}

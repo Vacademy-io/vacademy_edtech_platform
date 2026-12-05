@@ -1,0 +1,84 @@
+{
+    "grid": {
+        "title": "Carpetas",
+        "newFolder": "Nueva carpeta",
+        "dropHint": "Suelta el examen sobre una carpeta para moverlo allí",
+        "empty": "Aún no hay carpetas. Crea una y arrastra exámenes a ella o usa ⋯ → Mover a carpeta.",
+        "count_one": "{{count}} examen",
+        "count_many": "{{count}} exámenes",
+        "count_other": "{{count}} exámenes",
+        "reorder": "Arrastra para reordenar {{name}}",
+        "loading": "Cargando carpetas…",
+        "loadError": "No se pudieron cargar las carpetas.",
+        "retry": "Intentar de nuevo",
+        "unfiledTitle": "Sin carpeta",
+        "unfiledHint": "Arrastra un examen a una carpeta de arriba para moverlo, o usa ⋯ → Mover a carpeta.",
+        "allFolders": "Todas las carpetas"
+    },
+    "menu": {
+        "moveToFolder": "Mover a carpeta",
+        "folderActions": "Acciones para {{name}}",
+        "edit": "Editar",
+        "copyLink": "Copiar enlace",
+        "delete": "Eliminar carpeta"
+    },
+    "form": {
+        "createTitle": "Nueva carpeta",
+        "editTitle": "Editar carpeta",
+        "nameRequired": "Introduce un nombre de carpeta",
+        "cancel": "Cancelar",
+        "saving": "Guardando…",
+        "save": "Guardar",
+        "create": "Crear carpeta"
+    },
+    "move": {
+        "title": "Mover a carpeta",
+        "afterAddTitle": "Añadir a una carpeta",
+        "afterAddHint": "Elige una carpeta para “{{name}}”. Puedes cambiarla después desde ⋯ → Mover a carpeta.",
+        "hint": "Elige la carpeta para “{{name}}”.",
+        "back": "Atrás",
+        "skip": "Omitir",
+        "createAndAdd": "Crear y añadir",
+        "add": "Añadir a la carpeta",
+        "move": "Mover",
+        "current": "Actual",
+        "noFolder": "Sin carpeta",
+        "noFolderHint": "Sacarlo de su carpeta",
+        "createNew": "Crear nueva carpeta"
+    },
+    "toast": {
+        "updated": "Carpeta guardada",
+        "created": "Carpeta “{{name}}” creada",
+        "createdAndMoved": "Carpeta “{{name}}” creada y examen añadido",
+        "moved": "Movido a {{name}}",
+        "removed": "Sacado de la carpeta",
+        "error": "Algo salió mal. Inténtalo de nuevo.",
+        "linkCopied": "Enlace de la carpeta copiado",
+        "deleted": "Carpeta eliminada. Sus exámenes ya no están en ninguna carpeta."
+    },
+    "delete": {
+        "title": "¿Eliminar carpeta?",
+        "body_one": "Se eliminará “{{name}}”. Su {{count}} examen se conserva y pasa a Sin carpeta.",
+        "body_many": "Se eliminará “{{name}}”. Sus {{count}} exámenes se conservan y pasan a Sin carpeta.",
+        "body_other": "Se eliminará “{{name}}”. Sus {{count}} exámenes se conservan y pasan a Sin carpeta.",
+        "confirm": "Eliminar carpeta"
+    },
+    "banner": {
+        "emptyHint": "Aún no hay exámenes aquí. Vuelve a Todas las carpetas y arrastra un examen a esta carpeta, o usa ⋯ → Mover a carpeta.",
+        "unfiledHint": "Exámenes que no están en ninguna carpeta.",
+        "folderEmptyTitle": "Aún no hay exámenes en esta carpeta",
+        "folderEmptyHint": "Vuelve a Todas las carpetas y mueve exámenes aquí con ⋯ → Mover a carpeta, o añade un nuevo examen y elige esta carpeta.",
+        "unfiledEmptyTitle": "Todos los exámenes están en una carpeta",
+        "unfiledEmptyHint": "Los exámenes nuevos y los sacados de una carpeta aparecen aquí."
+    },
+    "view": {
+        "label": "Cómo mostrar los exámenes",
+        "folders": "Carpetas",
+        "list": "Todos los exámenes",
+        "listHint": "Todos los exámenes en una lista. Cada tarjeta muestra su carpeta."
+    },
+    "picker": {
+        "listHint": "Todos los exámenes en una lista.",
+        "folderEmptyHint": "Elige un examen de otra carpeta, o añade exámenes a esta carpeta en la página de Bancos de preguntas y exámenes."
+    }
+}

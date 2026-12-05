@@ -1,0 +1,31 @@
+{
+    "never": "Никогда",
+    "today": "Сегодня",
+    "yesterday": "Вчера",
+    "daysAgo_one": "{{count}} день назад",
+    "daysAgo_few": "{{count}} дня назад",
+    "daysAgo_many": "{{count}} дней назад",
+    "daysAgo_other": "{{count}} дня назад",
+    "questionType": {
+        "singleChoice": "Один вариант",
+        "multipleChoice": "Несколько вариантов",
+        "trueFalse": "Верно / неверно",
+        "numeric": "Числовой",
+        "oneWord": "Одно слово",
+        "longAnswer": "Развёрнутый ответ"
+    },
+    "learnerStatus": {
+        "passed": "Сдал",
+        "failed": "Не сдал",
+        "completed": "Завершено",
+        "partlyDone": "Выполнено частично",
+        "notAttempted": "Не проходил"
+    },
+    "difficulty": {
+        "wellUnderstood": "Хорошо усвоено",
+        "mixed": "Неоднозначно",
+        "struggling": "Вызывает затруднения",
+        "needsReteaching": "Нужно объяснить повторно"
+    },
+    "noResponses": "Нет ответов"
+}

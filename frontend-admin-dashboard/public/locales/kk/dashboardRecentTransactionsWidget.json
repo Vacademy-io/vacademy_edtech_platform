@@ -1,0 +1,16 @@
+{
+    "heading": "Соңғы транзакциялар",
+    "viewAll": "Барлығын көру",
+    "description": "Институт бойынша соңғы төлем белсенділігі",
+    "emptyState": "Әлі транзакциялар жоқ.",
+    "status": {
+        "success": "Сәтті",
+        "pending": "Күтілуде",
+        "failed": "Сәтсіз",
+        "cancelled": "Бас тартылған"
+    },
+    "fallback": {
+        "unknownUser": "Белгісіз",
+        "manualVendor": "Қолмен"
+    }
+}

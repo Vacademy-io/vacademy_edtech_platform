@@ -1,0 +1,97 @@
+{
+    "actionConfig": {
+        "leadSubmitted": "Лид жіберілді",
+        "counselorAssigned": "Кеңесші тағайындалды",
+        "statusChanged": "Күй өзгертілді",
+        "scoreUpdated": "Балл жаңартылды",
+        "manualScoreUpdate": "Қолмен қойылған балл",
+        "followup": "Кейінгі байланыс",
+        "callbackRequested": "Кері қоңырау сұралды",
+        "reachout": "Хабарласу",
+        "leadConverted": "Конверсияланды",
+        "leadLost": "Лид жоғалтылды",
+        "duplicateMerged": "Көшірме біріктірілді",
+        "paymentReceived": "Төлем қабылданды",
+        "enrollmentCompleted": "Тіркелді",
+        "note": "Жазба",
+        "call": "Қоңырау",
+        "callMade": "Шығыс қоңырау",
+        "walkInNote": "Келу туралы жазба",
+        "followupScheduled": "Кейінгі байланыс жоспарланды",
+        "statusChange": "Күй өзгертілді",
+        "fallback": "Оқиға",
+        "reEnquiry": "Қайта хабарласты",
+        "reattempt": "Қайта әрекет"
+    },
+    "statusChangeMeta": {
+        "previous": "Алдыңғы"
+    },
+    "counselorMeta": {
+        "unknown": "Белгісіз",
+        "autoPool": "Авто (пул)",
+        "manual": "Қолмен"
+    },
+    "callStatus": {
+        "connected": "Қосылды",
+        "noAnswer": "Жауап жоқ",
+        "busy": "Бос емес",
+        "failed": "Сәтсіз",
+        "cancelled": "Бас тартылды",
+        "inProgress": "Жүріп жатыр",
+        "ringing": "Шылдырлап тұр",
+        "queued": "Кезекте"
+    },
+    "callOutcome": {
+        "connected": "Қосылды",
+        "noAnswer": "Жауап жоқ",
+        "busy": "Бос емес",
+        "leftVoicemail": "Дауыстық хабарлама қалдырылды",
+        "callBackLater": "Кейін қайта қоңырау шалу",
+        "notReachable": "Байланыс жоқ",
+        "switchedOff": "Өшірулі",
+        "wrongNumber": "Қате нөмір",
+        "interested": "Қызығушылық бар",
+        "notInterested": "Қызығушылық жоқ",
+        "followUpScheduled": "Кейінгі байланыс жоспарланды",
+        "demoScheduled": "Демо жоспарланды",
+        "converted": "Конверсияланды",
+        "doNotCall": "Қоңырау шалмау"
+    },
+    "duration": {
+        "zero": "0 с",
+        "secondsOnly_one": "{{count}} с",
+        "secondsOnly_other": "{{count}} с",
+        "minutesSeconds": "{{minutes}} мин {{seconds}} с"
+    },
+    "callRecording": {
+        "from": "· {{caller}} нөмірінен",
+        "download": "Жүктеп алу",
+        "loading": "Жүктелуде…",
+        "playRecording": "Жазбаны ойнату",
+        "addNote": "Жазба қосу"
+    },
+    "emptyState": {
+        "title": "Әзірге оқиғалар жоқ",
+        "description": "Лид алға жылжыған сайын оқиғалар осында пайда болады: өтінімдер, балдар, жазбалар және т.б."
+    },
+    "noProfileLinked": "Байланыстырылған лид профилі жоқ",
+    "errorState": {
+        "title": "Оқиғаларды жүктеу сәтсіз аяқталды",
+        "retry": "Қайталау"
+    },
+    "eventRow": {
+        "byPrefix": "авторы:",
+        "system": "Жүйе",
+        "activity": "Белсенділік"
+    },
+    "pagination": {
+        "pageOf": "{{current}} / {{total}}",
+        "prev": "Алдыңғы",
+        "next": "Келесі"
+    },
+    "header": {
+        "title": "Лид жолы",
+        "refresh": "Жаңарту",
+        "refreshAria": "Жол оқиғаларын жаңарту"
+    }
+}

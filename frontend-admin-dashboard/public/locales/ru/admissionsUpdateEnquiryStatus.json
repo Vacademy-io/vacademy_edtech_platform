@@ -1,0 +1,16 @@
+{
+    "status": {
+        "new": "Новое",
+        "contacted": "Связались",
+        "qualified": "Подходит",
+        "notEligible": "Не подходит",
+        "followUp": "Повторный контакт",
+        "closed": "Закрыто",
+        "converted": "Преобразовано",
+        "admitted": "Зачислен"
+    },
+    "conversion": {
+        "hot": "Горячий",
+        "cold": "Холодный"
+    }
+}

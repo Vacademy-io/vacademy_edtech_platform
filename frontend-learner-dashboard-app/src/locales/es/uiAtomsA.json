@@ -1,0 +1,34 @@
+{
+    "markBadge": {
+        "marks": "{{marks}} puntos"
+    },
+    "comboboxField": {
+        "selectLabel": "Seleccionar {{label}}",
+        "searchLabel": "Buscar {{label}}...",
+        "noResults": "No se encontraron resultados."
+    },
+    "selectField": {
+        "selectLabel": "Seleccionar {{label}}"
+    },
+    "dropdown": {
+        "placeholder": "Seleccionar una opción"
+    },
+    "dropdownSchema": {
+        "required": "Este campo es obligatorio"
+    },
+    "modernButton": {
+        "loading": "Cargando..."
+    },
+    "pagination": {
+        "goTo": "Ir a"
+    },
+    "errorState": {
+        "defaultTitle": "Algo salió mal",
+        "retry": "Reintentar",
+        "tryAgain": "Intentar de nuevo"
+    },
+    "table": {
+        "loading": "Cargando...",
+        "errorLoadingData": "Error al cargar los datos"
+    }
+}

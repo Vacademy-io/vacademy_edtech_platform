@@ -1,0 +1,27 @@
+{
+    "fields": {
+        "homeworkName": {
+            "label": "Үй тапсырмасының атауы:"
+        },
+        "subject": {
+            "label": "Пән:"
+        },
+        "assessmentInstructions": {
+            "sectionTitle": "Бағалау нұсқаулары:"
+        },
+        "liveDateRange": {
+            "sectionTitle": "Өткізу мерзімі",
+            "startDateLabel": "Басталу күні мен уақыты:",
+            "endDateLabel": "Аяқталу күні мен уақыты:"
+        },
+        "attemptSettings": {
+            "sectionTitle": "Талпыныс параметрлері",
+            "reattemptCountLabel": "Үй тапсырмасын қайта орындау саны:",
+            "durationSettingsLabel": "Үй тапсырмасының ұзақтығы параметрлері:",
+            "entireDurationLabel": "Үй тапсырмасының толық ұзақтығы",
+            "minuteValue": "{{count}} мин",
+            "previewLabel": "Үй тапсырмасын алдын ала қарау:",
+            "switchSectionsLabel": "Қатысушыларға бөлімдер арасында ауысуға рұқсат ету"
+        }
+    }
+}

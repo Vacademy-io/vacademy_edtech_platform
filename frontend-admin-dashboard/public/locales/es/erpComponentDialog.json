@@ -1,0 +1,44 @@
+{
+    "dialog": {
+        "headingEdit": "Editar componente salarial",
+        "headingNew": "Agregar componente salarial",
+        "cancel": "Cancelar",
+        "saving": "Guardando…",
+        "saveChanges": "Guardar cambios",
+        "createComponent": "Crear componente"
+    },
+    "toast": {
+        "updated": "Componente actualizado",
+        "created": "Componente creado",
+        "saveError": "No se pudo guardar el componente salarial."
+    },
+    "info": "TDS, PF, ESI y PT son componentes del sistema: la nómina los crea por usted al ejecutarse. No los agregue aquí, o el empleado terminará con la deducción duplicada.",
+    "form": {
+        "nameLabel": "Nombre",
+        "namePlaceholder": "Asignación de vivienda",
+        "codeLabel": "Código",
+        "codePlaceholder": "HRA",
+        "codeDescription": "El motor de nómina se guía por esto, p. ej. BASIC, HRA.",
+        "typeLabel": "Tipo",
+        "categoryLabel": "Categoría",
+        "displayOrderLabel": "Orden de visualización",
+        "displayOrderPlaceholder": "10",
+        "displayOrderDescription": "Los números más bajos aparecen más arriba en el recibo de nómina.",
+        "glAccountLabel": "Código de cuenta contable",
+        "glAccountPlaceholder": "5100",
+        "glAccountDescription": "Dónde se registra este componente en el diario contable. En blanco usa el valor predeterminado de su tipo.",
+        "taxableLabel": "Gravable",
+        "statutoryLabel": "Legal",
+        "descriptionLabel": "Descripción",
+        "descriptionPlaceholder": "Para qué sirve este componente, para que el siguiente administrador no tenga que adivinar."
+    },
+    "validation": {
+        "nameRequired": "Asigne un nombre al componente",
+        "codeMin": "Los códigos deben tener al menos 2 caracteres",
+        "codePattern": "Solo letras mayúsculas, dígitos y guiones bajos, sin espacios (p. ej. BASIC, HRA, SPECIAL_ALLOWANCE)",
+        "descriptionMax": "Mantenga la descripción por debajo de 500 caracteres",
+        "wholeNumbers": "Solo números enteros",
+        "glAccountMax": "Parece demasiado largo para un código de cuenta",
+        "codeDuplicate": "Otro componente ya usa este código"
+    }
+}

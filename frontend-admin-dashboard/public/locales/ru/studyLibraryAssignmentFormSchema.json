@@ -1,0 +1,13 @@
+{
+    "validation": {
+        "endMustBeAfterStart": "Окончание должно быть позже начала"
+    },
+    "fileType": {
+        "allFiles": "Все файлы",
+        "pdf": "PDF",
+        "image": "Изображение (PNG, JPG, GIF)",
+        "document": "Документ (DOC, DOCX)",
+        "video": "Видео (MP4, MOV, WEBM)",
+        "audio": "Аудио (MP3, WAV, M4A)"
+    }
+}

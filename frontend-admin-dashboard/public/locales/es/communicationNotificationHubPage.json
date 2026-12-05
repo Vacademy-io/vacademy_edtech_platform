@@ -1,0 +1,9 @@
+{
+    "title": "Centro de notificaciones",
+    "subtitle": "Estadísticas, actividad reciente de estudiantes y conversaciones de la bandeja",
+    "tabs": {
+        "overview": "Resumen",
+        "whatsapp": "Bandeja de WhatsApp",
+        "email": "Bandeja de correo"
+    }
+}

@@ -1,0 +1,44 @@
+{
+    "dialog": {
+        "headingEdit": "Изменить компонент зарплаты",
+        "headingNew": "Добавить компонент зарплаты",
+        "cancel": "Отмена",
+        "saving": "Сохранение…",
+        "saveChanges": "Сохранить изменения",
+        "createComponent": "Создать компонент"
+    },
+    "toast": {
+        "updated": "Компонент обновлён",
+        "created": "Компонент создан",
+        "saveError": "Не удалось сохранить компонент зарплаты."
+    },
+    "info": "TDS, PF, ESI и PT — системные компоненты: расчёт зарплаты создаёт их сам. Не добавляйте их здесь, иначе у сотрудника удержание будет дважды.",
+    "form": {
+        "nameLabel": "Название",
+        "namePlaceholder": "Надбавка на аренду жилья",
+        "codeLabel": "Код",
+        "codePlaceholder": "HRA",
+        "codeDescription": "Расчёт зарплаты сопоставляет по этому коду — напр. BASIC, HRA.",
+        "typeLabel": "Тип",
+        "categoryLabel": "Категория",
+        "displayOrderLabel": "Порядок отображения",
+        "displayOrderPlaceholder": "10",
+        "displayOrderDescription": "Чем меньше число, тем выше в расчётном листке.",
+        "glAccountLabel": "Код счёта главной книги",
+        "glAccountPlaceholder": "5100",
+        "glAccountDescription": "Куда этот компонент проводится в бухгалтерском журнале. Если пусто, используется значение по умолчанию для его типа.",
+        "taxableLabel": "Облагается налогом",
+        "statutoryLabel": "Обязательный",
+        "descriptionLabel": "Описание",
+        "descriptionPlaceholder": "Для чего этот компонент, чтобы следующему администратору не пришлось гадать."
+    },
+    "validation": {
+        "nameRequired": "Дайте компоненту название",
+        "codeMin": "Код должен содержать не менее 2 символов",
+        "codePattern": "Только заглавные буквы, цифры и подчёркивания, без пробелов (напр. BASIC, HRA, SPECIAL_ALLOWANCE)",
+        "descriptionMax": "Описание не должно превышать 500 символов",
+        "wholeNumbers": "Только целые числа",
+        "glAccountMax": "Слишком длинно для кода счёта",
+        "codeDuplicate": "Другой компонент уже использует этот код"
+    }
+}

@@ -1,0 +1,7 @@
+{
+    "title": "Duración del acceso del estudiante",
+    "durationLabel": "Duración del acceso (días)",
+    "durationPlaceholder": "Déjalo en blanco para acceso ilimitado",
+    "planControlledHelpText": "Este plan define su propia duración de acceso, que tiene prioridad sobre este campo. Cámbiala en el plan de pago.",
+    "freeFormHelpText": "Cuánto tiempo conservan el acceso los estudiantes tras inscribirse. Déjalo en blanco para acceso ilimitado. Los administradores pueden ampliarlo después desde el perfil del estudiante."
+}

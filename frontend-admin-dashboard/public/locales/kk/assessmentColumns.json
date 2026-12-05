@@ -1,0 +1,12 @@
+{
+    "columns": {
+        "name": "Аты",
+        "enrollmentNumber": "Тіркелу нөмірі",
+        "collegeSchool": "Колледж/Мектеп",
+        "gender": "Жынысы",
+        "mobileNumber": "Мобильді нөмір",
+        "emailId": "Электрондық пошта",
+        "city": "Қала",
+        "state": "Штат"
+    }
+}

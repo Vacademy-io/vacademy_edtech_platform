@@ -1,0 +1,46 @@
+{
+    "validation": {
+        "notApplicable": "Н/Д",
+        "fieldRequired": {
+            "message": "Поле {{field}} обязательно",
+            "resolution": "Укажите значение для {{field}}"
+        },
+        "invalidValue": {
+            "message": "Недопустимое значение для {{field}}",
+            "resolution": "Значение должно быть одним из: {{options}}"
+        },
+        "invalidDate": {
+            "message": "Неверный формат даты для {{field}}",
+            "resolution": "Дата должна быть в формате: {{format}}"
+        },
+        "invalidFormat": {
+            "message": "Неверный формат для {{field}}",
+            "resolution": "Проверьте формат"
+        }
+    },
+    "errors": {
+        "unknownError": "Неизвестная ошибка"
+    },
+    "emptyState": {
+        "noData": "Загруженные данные не найдены!"
+    },
+    "editingMode": {
+        "label": "Включить режим редактирования",
+        "hint": "Нажмите на ячейку для редактирования"
+    },
+    "summary": {
+        "foundIssuesInRows": "Найдено: {{issues}} в {{rows}}",
+        "issuesCount_one": "{{count}} ошибка проверки",
+        "issuesCount_few": "{{count}} ошибки проверки",
+        "issuesCount_many": "{{count}} ошибок проверки",
+        "issuesCount_other": "{{count}} ошибки проверки",
+        "rowsCount_one": "{{count}} строке",
+        "rowsCount_few": "{{count}} строках",
+        "rowsCount_many": "{{count}} строках",
+        "rowsCount_other": "{{count}} строки"
+    },
+    "buttons": {
+        "downloadErrorCases": "Скачать строки с ошибками",
+        "downloadValidData": "Скачать корректные данные"
+    }
+}

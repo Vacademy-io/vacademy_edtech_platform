@@ -1,0 +1,78 @@
+{
+    "validation": {
+        "joinDateRequired": "Жұмысқа қабылдану күнін таңдаңыз",
+        "noticePeriodWholeNumber": "Күн санын бүтін сан етіп енгізіңіз",
+        "userIdRequired": "Профильді адаммен байланыстыру үшін пайдаланушы идентификаторы қажет"
+    },
+    "noDepartment": "Бөлім жоқ",
+    "noDesignation": "Лауазым жоқ",
+    "noReportingManager": "Тікелей басшы жоқ",
+    "notSet": "Орнатылмаған",
+    "toast": {
+        "updated": "Қызметкер профилі жаңартылды",
+        "added": "Қызметкер қосылды"
+    },
+    "errors": {
+        "updateFailed": "Қызметкер профилін жаңарту мүмкін болмады",
+        "createFailed": "Қызметкерді қосу мүмкін болмады"
+    },
+    "editEmployee": "Қызметкерді өңдеу",
+    "addEmployee": "Қызметкер қосу",
+    "cancel": "Бас тарту",
+    "saving": "Сақталуда…",
+    "adding": "Қосылуда…",
+    "saveChanges": "Өзгерістерді сақтау",
+    "sections": {
+        "whoThisIsFor": "Бұл профиль кімге арналған",
+        "roleInOrganisation": "Ұйымдағы рөлі",
+        "emergencyContact": "Шұғыл байланыс",
+        "statutoryIdentifiers": "Заңды идентификаторлар"
+    },
+    "fields": {
+        "userId": {
+            "label": "Пайдаланушы идентификаторы",
+            "placeholder": "Платформа пайдаланушысының идентификаторы",
+            "description": "Оңай жол: Қызметкерлер қамтуын ашып, HR профилін командаңыздағы адамнан тікелей жасаңыз — пайдаланушы идентификаторы автоматты түрде толтырылады."
+        },
+        "employeeCode": {
+            "label": "Қызметкер коды",
+            "placeholder": "мысалы, EMP-014"
+        },
+        "joinDate": {
+            "label": "Жұмысқа қабылдану күні"
+        },
+        "department": "Бөлім",
+        "designation": "Лауазым",
+        "reportingManager": "Тікелей басшы",
+        "employmentType": "Жұмыс түрі",
+        "noticePeriod": {
+            "label": "Ескерту мерзімі (күн)",
+            "placeholder": "мысалы, 30"
+        },
+        "nationality": {
+            "label": "Азаматтығы",
+            "placeholder": "мысалы, Қазақстандық"
+        },
+        "contactName": {
+            "label": "Аты-жөні",
+            "placeholder": "Байланыс тұлғасының аты"
+        },
+        "contactPhone": {
+            "label": "Телефон",
+            "placeholder": "Байланыс нөмірі"
+        },
+        "contactRelation": {
+            "label": "Туыстық қатынасы",
+            "placeholder": "мысалы, Жұбайы"
+        },
+        "pan": {
+            "label": "PAN",
+            "placeholder": "мысалы, ABCDE1234F"
+        },
+        "uan": {
+            "label": "UAN",
+            "placeholder": "Жинақтаушы қор UAN"
+        }
+    },
+    "maskedHint": "Сақталған нөмір жасырылған. Сақтау үшін бұл өрісті бос қалдырыңыз."
+}

@@ -1,0 +1,100 @@
+{
+    "schema": {
+        "codeMinLength": "Код должен содержать не менее 3 символов",
+        "codeMaxLength": "Код должен содержать не более 32 символов",
+        "codeFormat": "Используйте заглавные буквы, цифры, _ или -",
+        "discountValueRequired": "Укажите размер скидки",
+        "discountValuePositive": "Размер скидки должен быть больше 0",
+        "usageLimitInvalid": "Введите число или оставьте поле пустым",
+        "percentageMax": "Процент не может превышать 100",
+        "endDateAfterStart": "Дата окончания должна быть позже даты начала",
+        "scopeSessionsEmpty": "Выберите хотя бы один вариант: {{sessions}}",
+        "scopeInvitesEmpty": "Вставьте хотя бы один ID ({{invite}})"
+    },
+    "priceLine": {
+        "percentOff": "Скидка {{value}}%",
+        "percentOffWithMax": "Скидка {{value}}%, не более {{max}}",
+        "flatOff": "Скидка {{amount}}",
+        "withExpiry": "{{discount}} · действует до {{date}}"
+    },
+    "dialog": {
+        "editHeading": "Изменить купон {{code}}",
+        "newHeading": "Новый купон"
+    },
+    "footer": {
+        "cancel": "Отмена",
+        "saving": "Сохранение…",
+        "saveChanges": "Сохранить изменения",
+        "createCoupon": "Создать купон"
+    },
+    "toasts": {
+        "updated": "Купон обновлён",
+        "created": "Купон \"{{code}}\" создан",
+        "saveFailed": "Не удалось сохранить купон"
+    },
+    "basics": {
+        "title": "Основное",
+        "code": {
+            "label": "Код купона",
+            "placeholder": "SAVE20"
+        },
+        "discountType": {
+            "label": "Тип скидки",
+            "percentage": "Процент (%)",
+            "flat": "Фиксированная сумма"
+        },
+        "value": {
+            "labelPercentage": "Значение (%)",
+            "labelFlat": "Значение (₹)",
+            "placeholderPercentage": "20",
+            "placeholderFlat": "500"
+        },
+        "maxCap": {
+            "label": "Макс. лимит (₹)",
+            "placeholder": "Без лимита",
+            "noCapHint": "(пусто = без лимита)"
+        }
+    },
+    "validity": {
+        "title": "Срок действия",
+        "startDate": {
+            "label": "Дата начала",
+            "optional": "(необязательно)"
+        },
+        "endDate": {
+            "label": "Дата окончания",
+            "noExpiryHint": "(пусто = бессрочно)"
+        },
+        "usageLimit": {
+            "label": "Лимит использований",
+            "unlimitedHint": "(пусто = без ограничений)",
+            "placeholder": "Без ограничений"
+        }
+    },
+    "emailRestriction": {
+        "restrictLabel": "Ограничить определёнными email",
+        "restrictHint": "Применить этот купон смогут только указанные email ({{term}})",
+        "allowedEmailsLabel": "Разрешённые email",
+        "allowedEmailsPlaceholder": "alice@example.com, bob@example.com",
+        "emailsCaptured_one": "Добавлен {{count}} email",
+        "emailsCaptured_few": "Добавлено {{count}} email",
+        "emailsCaptured_many": "Добавлено {{count}} email",
+        "emailsCaptured_other": "Добавлено {{count}} email"
+    },
+    "scope": {
+        "title": "Где действует",
+        "locked": "(заблокировано — купон уже использован)"
+    },
+    "livePreview": {
+        "heading": "Предпросмотр: {{term}}",
+        "codePlaceholder": "ВАШКОД",
+        "status": "Статус",
+        "usage": "Использование",
+        "scope": "Область действия",
+        "instituteWide": "Весь институт",
+        "scopeCount": "{{count}} {{unit}}",
+        "emailRestricted": "Ограничен по email",
+        "allowedCount": "Разрешено: {{count}}"
+    },
+    "frozenNotice": "Этот купон уже использован. Скидка и область действия заблокированы; вы можете продлить дату окончания, увеличить лимит использований или изменить статус."
+}

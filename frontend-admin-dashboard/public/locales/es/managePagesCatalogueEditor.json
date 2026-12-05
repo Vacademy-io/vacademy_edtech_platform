@@ -1,0 +1,30 @@
+{
+    "draft": {
+        "staleStarted": "Este borrador se inició el {{date}}.",
+        "staleLiveChangedAt": "El sitio en vivo cambió después ({{when}}).",
+        "staleLiveChanged": "El sitio en vivo cambió después.",
+        "staleUndoWarning": "Publicarlo deshará esos cambios.",
+        "staleSinceOpenedAt": "El sitio en vivo cambió después de abrir el editor ({{when}}).",
+        "staleSinceOpened": "El sitio en vivo cambió después de abrir el editor.",
+        "version": "v{{n}}",
+        "useLive": "Usar el sitio en vivo (descartar este borrador)",
+        "keepDraft": "Conservar mi borrador",
+        "discard": "Descartar borrador",
+        "discardHint": "Eliminar los cambios no publicados y volver al sitio en vivo",
+        "discardTitle": "¿Descartar este borrador?",
+        "discardBody": "Se eliminarán sus cambios no publicados y el editor volverá a mostrar el sitio en vivo. Esta acción no se puede deshacer.",
+        "discardedTitle": "Borrador descartado",
+        "discardedBody": "El editor ahora muestra el sitio en vivo.",
+        "discardedReloadBody": "Se eliminó el borrador, pero no se pudo cargar la versión más reciente del sitio en vivo. Recargue la página para verla.",
+        "discardFailedTitle": "No se pudo descartar el borrador",
+        "tryAgain": "Inténtelo de nuevo.",
+        "stalePublishTitle": "¿Publicar un borrador antiguo?",
+        "stalePublishBody": "El sitio en vivo cambió después de iniciar este borrador. Al publicarlo, esos cambios más recientes se reemplazarán por este borrador.",
+        "stalePublishConfirm": "Publicar de todos modos",
+        "cancel": "Cancelar"
+    },
+    "history": {
+        "liveNow": "En vivo ahora",
+        "draftStarted": "Iniciado el {{date}}"
+    }
+}

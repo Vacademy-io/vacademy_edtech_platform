@@ -1,0 +1,29 @@
+{
+    "invalidEmail": "Dirección de correo electrónico no válida",
+    "emailPlaceholder": "Ingrese su correo electrónico",
+    "emailLabel": "Correo electrónico",
+    "sendingCode": "Enviando código...",
+    "sendVerificationCode": "Enviar código de verificación",
+    "checkYourEmail": "Revise su correo electrónico",
+    "codeSentTo": "Hemos enviado un código de 6 dígitos a",
+    "validOtpRequired": "Ingrese un código de verificación válido de 6 dígitos",
+    "verifying": "Verificando...",
+    "verifyAndSignIn": "Verificar e iniciar sesión",
+    "backToEmail": "Volver al correo electrónico",
+    "resendIn_one": "Reenviar en {{count}} s",
+    "resendIn_many": "Reenviar en {{count}} s",
+    "resendIn_other": "Reenviar en {{count}} s",
+    "resendCode": "Reenviar código",
+    "preferUsernameLogin": "¿Prefiere iniciar sesión con nombre de usuario?",
+    "usePhoneOtpInstead": "¿Usar OTP por teléfono?",
+    "noAccount": "¿No tiene una cuenta?",
+    "createOne": "Crear una",
+    "toast": {
+        "otpSent": "OTP enviado correctamente",
+        "emailNotRegistered": "Este correo electrónico no está registrado",
+        "emailNotRegisteredDescription": "Inténtelo de nuevo con un correo electrónico registrado",
+        "invalidOtp": "OTP no válido",
+        "invalidOtpDescription": "Revise su OTP e inténtelo de nuevo",
+        "fillAllOtpFields": "Complete todos los campos del OTP"
+    }
+}

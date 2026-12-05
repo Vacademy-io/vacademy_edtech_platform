@@ -149,13 +149,24 @@ public class StudentFeeAdjustmentService {
             throw new VacademyException("action must be APPROVED or REJECTED");
         }
 
-        if (!canApproveAdjustment(reviewer, instituteId)) {
+        boolean approvalOn = feeApprovals != null && feeApprovals.discountApprovalOn(instituteId);
+        if (!approvalOn && !canApproveAdjustment(reviewer, instituteId)) {
             throw new VacademyException(
                     "You do not have permission to approve/reject adjustments for this institute");
         }
 
         StudentFeePayment bill = findBillOrThrow(studentFeePaymentId);
         StudentFeeAdjustmentHistory currentEvent = loadCurrentEvent(bill);
+        if (approvalOn) {
+            // One approval path: the institute's approvers (or its admin) decide, within their
+            // own centres, and never a request they raised themselves.
+            feeApprovals.requireMayDecideFor(reviewer, instituteId, bill.getSubOrgId(), bill.getUserId());
+            if (currentEvent != null
+                    && AdjustmentStatus.PENDING_FOR_APPROVAL.name().equals(currentEvent.getResultingStatus())) {
+                vacademy.io.admin_core_service.features.fee_control.service.FeeApprovals
+                        .requireNotOwnRequest(reviewer, currentEvent.getActorUserId());
+            }
+        }
         if (currentEvent == null
                 || !AdjustmentStatus.PENDING_FOR_APPROVAL.name()
                         .equals(currentEvent.getResultingStatus())) {
@@ -233,14 +244,41 @@ public class StudentFeeAdjustmentService {
         bill.setCurrentAdjustmentHistoryId(event.getId());
         StudentFeePayment savedBill = studentFeePaymentRepository.save(bill);
 
+        // Ledger: an approved concession booked a credit; where the institute has asked for it,
+        // retracting the concession takes that credit back out.
+        if (feeControlGuard != null
+                && AdjustmentStatus.APPROVED.name().equals(currentEvent.getResultingStatus())
+                && AdjustmentType.CONCESSION.name().equals(currentEvent.getAdjustmentType())
+                && feeControlGuard.settingsOf(currentEvent.getInstituteId()).reverseLedgerOnRetract()) {
+            userAccountLedgerService.reverseCreditsBookedFor(currentEvent.getId(), "CREDIT_ADJUSTMENT",
+                    "Concession retracted");
+        }
+
         log.info("Adjustment retracted: billId={}, previousStatus={}",
                 studentFeePaymentId, currentEvent.getResultingStatus());
         return new AdjustmentResult(savedBill, event);
     }
 
+    /** Field-injected and null in tests that build this service by hand; every use checks. */
+    @Autowired(required = false)
+    private vacademy.io.admin_core_service.features.fee_control.service.FeeApprovals feeApprovals;
+
+    @Autowired(required = false)
+    private vacademy.io.admin_core_service.features.fee_control.service.FeeControlGuard feeControlGuard;
+
+    /**
+     * Who may approve or reject while the institute has not turned discount approval on. With
+     * it on, {@code FeeApprovals} decides instead (see {@link #reviewAdjustment}).
+     */
     public boolean canApproveAdjustment(CustomUserDetails user, String instituteId) {
         List<String> approvalRoles = getApprovalRoles(instituteId);
         if (approvalRoles.isEmpty()) {
+            boolean admin = vacademy.io.admin_core_service.core.security.InstituteAccessValidator.hasAnyAuthority(user, "ADMIN");
+            if (user.isRootUser() != admin) {
+                vacademy.io.admin_core_service.core.security.InstituteAccessValidator.logWouldDiffer("feeAdjustments.canApprove", user,
+                        admin ? "admin_authority_would_allow" : "root_flag_only",
+                        user.isRootUser() ? "allow" : "refuse");
+            }
             return user.isRootUser();
         }
         return approvalRoles.stream()

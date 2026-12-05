@@ -1,0 +1,5 @@
+{
+    "loginError": "Ошибка входа",
+    "invalidCredentials": "Неверные учётные данные",
+    "loadingDemoAccount": "Загрузка вашего демо-аккаунта"
+}

@@ -1,0 +1,31 @@
+{
+    "edit": "Өңдеу",
+    "sections": {
+        "profile": "Профиль",
+        "emergencyContact": "Шұғыл байланыс",
+        "statutoryIdentifiers": "Заңды идентификаторлар"
+    },
+    "fields": {
+        "employeeCode": "Қызметкер коды",
+        "name": "Аты-жөні",
+        "employmentStatus": "Жұмыс күйі",
+        "email": "Электрондық пошта",
+        "mobile": "Мобильді телефон",
+        "employmentType": "Жұмыс түрі",
+        "department": "Бөлім",
+        "designation": "Лауазым",
+        "reportingManager": "Тікелей басшы",
+        "joinDate": "Жұмысқа қабылдану күні",
+        "noticePeriod": "Ескерту мерзімі",
+        "nationality": "Азаматтығы",
+        "phone": "Телефон",
+        "relation": "Туыстық қатынасы",
+        "bloodGroup": "Қан тобы",
+        "maritalStatus": "Отбасылық жағдайы",
+        "pan": "PAN",
+        "uan": "UAN"
+    },
+    "noticePeriodDays_one": "{{count}} күн",
+    "noticePeriodDays_other": "{{count}} күн",
+    "maskedNumbersHint": "Сақталған нөмірлер ішінара жасырылып көрсетіледі. Өңдеу нөмірді тек жаңасын енгізгенде ғана ауыстырады."
+}

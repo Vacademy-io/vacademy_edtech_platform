@@ -1,0 +1,22 @@
+{
+    "editMentorHeading": "Редактировать: {{name}}",
+    "defaultMentorName": "наставник",
+    "description": "Как этот наставник отображается учащимся. Его аккаунт и роль не меняются.",
+    "mentorAlt": "Наставник",
+    "uploading": "Загрузка…",
+    "changePhoto": "Сменить фото",
+    "uploadPhoto": "Загрузить фото",
+    "photoHelp": "Отображается на карточке в каталоге и в разделе «Мои наставники».",
+    "displayNameLabel": "Отображаемое имя",
+    "displayNamePlaceholder": "Отображаемое имя",
+    "titleLabel": "Должность",
+    "titlePlaceholder": "например, Старший карьерный наставник",
+    "bioLabel": "О себе",
+    "bioPlaceholder": "Краткая информация, видимая учащимся",
+    "cancel": "Отмена",
+    "saving": "Сохранение…",
+    "saveChanges": "Сохранить изменения",
+    "mentorUpdated": "Наставник обновлён",
+    "photoUploadFailed": "Не удалось загрузить фото",
+    "updateFailed": "Не удалось обновить наставника"
+}

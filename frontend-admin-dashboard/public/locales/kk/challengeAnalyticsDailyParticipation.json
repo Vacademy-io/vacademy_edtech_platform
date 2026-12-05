@@ -1,0 +1,51 @@
+{
+    "title": "Күнделікті қатысу көрсеткіштері",
+    "subtitle": "Күн бойынша хабарлама белсенділігі және жауап деңгейі",
+    "emptyState": "Таңдалған кезең үшін қатысу деректері жоқ",
+    "kpi": {
+        "days": "Күндер",
+        "sent": "Жіберілген",
+        "received": "Алынған",
+        "response": "Жауап"
+    },
+    "tabs": {
+        "chart": "Диаграммалар",
+        "table": "Күн мәліметтері"
+    },
+    "charts": {
+        "responseRateTrend": "Жауап деңгейінің трендi",
+        "messagesByDay": "Күн бойынша хабарламалар",
+        "completeOverview": "Толық шолу",
+        "outgoingLabel": "Шығыс",
+        "incomingLabel": "Кіріс",
+        "outgoingMessagesLabel": "Шығыс хабарламалар",
+        "incomingMessagesLabel": "Кіріс хабарламалар",
+        "responseRateLabel": "Жауап деңгейі",
+        "responseRateValue": "Жауап деңгейі: {{value}}%",
+        "responseValue": "Жауап: {{value}}%",
+        "messagesCount_one": "{{count}} хабарл.",
+        "messagesCount_other": "{{count}} хабарл.",
+        "usersCount_one": "{{count}} пайдаланушы",
+        "usersCount_other": "{{count}} пайдаланушы"
+    },
+    "table": {
+        "day": "Күн",
+        "label": "Белгі",
+        "outgoing": "Шығыс",
+        "incoming": "Кіріс",
+        "responseRate": "Жауап деңгейі",
+        "trend": "Тренд",
+        "status": "Күйі"
+    },
+    "status": {
+        "noMessages": "Хабарламалар жоқ",
+        "lowEngagement": "Төмен белсенділік",
+        "good": "Жақсы"
+    },
+    "templates": {
+        "breakdown": "Үлгілер бойынша бөлу",
+        "dayHeading": "{{day}}-күн - {{label}}",
+        "outgoing": "Шығыс үлгілер:",
+        "incoming": "Кіріс үлгілер:"
+    }
+}

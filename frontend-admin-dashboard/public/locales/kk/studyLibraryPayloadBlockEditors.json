@@ -1,0 +1,62 @@
+{
+    "flashcard": {
+        "title": "Флэш-карта",
+        "flip": "Аудару",
+        "front": "АЛДЫ",
+        "back": "АРТЫ",
+        "frontPlaceholder": "Картаның алдыңғы жағы…",
+        "backPlaceholder": "Картаның артқы жағы…",
+        "aspectRatio": "Арақатынасы:"
+    },
+    "tabs": {
+        "title": "Қойындылы контент",
+        "addTab": "Қойынды қосу",
+        "tabDefaultLabel": "{{number}}-қойынды",
+        "tabLabelPlaceholder": "Қойынды атауы",
+        "contentPlaceholder": "Қойынды мазмұны…"
+    },
+    "quiz": {
+        "title": "Тест",
+        "mcq": "MCQ",
+        "trueFalse": "Ақиқат/Жалған",
+        "true": "Ақиқат",
+        "false": "Жалған",
+        "questionPlaceholder": "Сұрақ…",
+        "optionPlaceholder": "{{letter}} нұсқасы…",
+        "addOption": "Нұсқа қосу",
+        "explanationLabel": "Түсіндірме (жауаптан кейін көрсетіледі)",
+        "explanationPlaceholder": "Неге бұл дұрыс жауап?"
+    },
+    "timeline": {
+        "title": "Уақыт шкаласы",
+        "addStep": "Қадам қосу",
+        "stepDefaultTitle": "{{number}}-қадам",
+        "stepTitlePlaceholder": "Қадам атауы",
+        "descriptionPlaceholder": "Сипаттама (міндетті емес)",
+        "stepColorAriaLabel": "Қадам түсі"
+    },
+    "columns": {
+        "title": "Бағандар ({{count}})",
+        "addColumn": "Баған қосу",
+        "removeLast": "Соңғысын алып тастау",
+        "columnPlaceholder": "{{number}}-баған…"
+    },
+    "accordion": {
+        "title": "Аккордеон",
+        "addSection": "Бөлім қосу",
+        "sectionDefaultHeading": "{{number}}-бөлім",
+        "toggleSectionAriaLabel": "Бөлімді ашу/жабу",
+        "sectionHeadingPlaceholder": "Бөлім тақырыбы",
+        "sectionContentPlaceholder": "Бөлім мазмұны…"
+    },
+    "code": {
+        "languageAriaLabel": "Код тілі",
+        "placeholder": "// код"
+    },
+    "multiLangCode": {
+        "title": "{{language}} код редакторы",
+        "languageAriaLabel": "Тіл",
+        "placeholder": "# {{language}} коды — білім алушыларға интерактивті іске қосу құралы беріледі",
+        "output": "Нәтиже:"
+    }
+}

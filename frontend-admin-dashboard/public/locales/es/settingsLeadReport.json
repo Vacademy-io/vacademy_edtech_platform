@@ -1,0 +1,42 @@
+{
+    "title": "Informes",
+    "description": "Cómo el Centro de informes agrupa y cuenta la actividad. Los cambios se aplican a todas las pestañas de informes (Fuentes, Llamadas, Embudo, Seguimientos, Orientadores).",
+    "loading": "Cargando configuración de informes…",
+    "timezone": {
+        "label": "Zona horaria de los informes",
+        "hint": "Toda la agrupación diaria y por hora de los informes usa esta zona horaria.",
+        "placeholder": "Seleccione la zona horaria"
+    },
+    "connectedStatuses": {
+        "label": "Estados de llamada conectada",
+        "hint": "Resultados de llamada que cuentan como llamada conectada en los informes de tasa de conexión y de fuentes. Predeterminado: Completada.",
+        "placeholder": "Seleccione estados de llamada"
+    },
+    "interestedStatuses": {
+        "label": "Estados de interesado",
+        "hint": "Estados de lead que cuentan como \"interesado\" en los informes de fuentes y de embudo. Predeterminado: Interesado.",
+        "placeholder": "Seleccione estados de lead",
+        "placeholderLoading": "Cargando estados…"
+    },
+    "courseGroupOrder": {
+        "label": "Orden de grupos de cursos (informe de Admisiones)",
+        "hint": "Elija etiquetas de curso por orden de prioridad. Un estudiante que se unió a cursos de varios grupos a la vez se cuenta una sola vez, en el grupo que aparece primero.",
+        "placeholder": "Seleccione etiquetas de curso en orden",
+        "current": "Orden: {{order}}"
+    },
+    "admissionField": {
+        "label": "Campo de admisiones",
+        "hint": "Campo personalizado (por ejemplo Sede) por el que el informe de Admisiones desglosa las admisiones.",
+        "none": "Ninguno"
+    },
+    "save": {
+        "button": "Guardar configuración de informes",
+        "saving": "Guardando…"
+    },
+    "toasts": {
+        "saved": "Configuración de informes guardada",
+        "saveFailed": "No se pudo guardar la configuración de informes",
+        "connectedRequired": "Elija al menos un estado de llamada conectada",
+        "interestedRequired": "Elija al menos un estado de interesado"
+    }
+}

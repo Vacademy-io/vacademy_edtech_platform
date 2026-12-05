@@ -1,0 +1,63 @@
+{
+    "columns": {
+        "email": "Эл. пошта",
+        "fullName": "Толық аты-жөні",
+        "mobileNumber": "Ұялы нөмірі",
+        "username": "Пайдаланушы аты",
+        "password": "Құпиясөз",
+        "address": "Мекенжай",
+        "pinCode": "Пошта индексі",
+        "paymentDate": "Төлем күні (dd/MM/yyyy)",
+        "transactionId": "Транзакция ID",
+        "gender": "Жынысы",
+        "dateOfBirth": "Туған күні",
+        "city": "Қала",
+        "region": "Штат/аймақ",
+        "linkedInstituteName": "Колледж/мектеп",
+        "fathersName": "Әкесінің аты",
+        "mothersName": "Анасының аты",
+        "fathersMobile": "Әкесінің ұялы нөмірі",
+        "fathersEmail": "Әкесінің эл. поштасы",
+        "mothersMobile": "Анасының ұялы нөмірі",
+        "mothersEmail": "Анасының эл. поштасы"
+    },
+    "template": {
+        "downloadTitle": "Үлгіні жүктеп алу",
+        "instructions": "Үлгіні толтырып, қайта жүктеңіз. Міндетті бағандар:",
+        "optionalCount": "+ {{count}} қосымша",
+        "customFieldsIncluded_one": "({{count}} арнаулы өрісті қоса)",
+        "customFieldsIncluded_other": "({{count}} арнаулы өрісті қоса)",
+        "templateButton": "Үлгі"
+    },
+    "picker": {
+        "title": "Үлгі бағандарын таңдаңыз",
+        "description": "Міндетті бағандар әрқашан қосылады; жүктеу кез келген ішкі жиынды қабылдайды.",
+        "clearOptional": "Қосымшаларды тазалау",
+        "selectAll": "Барлығын таңдау",
+        "required": "Міндетті",
+        "columnsSelected_one": "{{count}} баған",
+        "columnsSelected_other": "{{count}} баған",
+        "cancel": "Бас тарту",
+        "download": "Жүктеп алу"
+    },
+    "dropzone": {
+        "dragDrop": "CSV файлын осында сүйреп әкеліңіз",
+        "orBrowse": "немесе таңдау үшін басыңыз"
+    },
+    "errors": {
+        "missingRequiredColumn": "Міндетті баған жоқ: \"{{column}}\"",
+        "rowFieldRequired": "{{rowNum}}-жол: {{field}} міндетті",
+        "rowUsernameSpaces": "{{rowNum}}-жол: пайдаланушы атында бос орын болмауы керек",
+        "rowInvalidPaymentDate": "{{rowNum}}-жол: payment_date пішімі жарамсыз \"{{value}}\"",
+        "notCsvFile": ".csv файлын жүктеңіз"
+    },
+    "preview": {
+        "rowsDetected_one": "{{count}} жарамды жол анықталды",
+        "rowsDetected_other": "{{count}} жарамды жол анықталды",
+        "addLearners_one": "{{count}} оқушы қосу",
+        "addLearners_other": "{{count}} оқушы қосу",
+        "customFieldsCount_one": "({{count}} арнаулы өріс)",
+        "customFieldsCount_other": "({{count}} арнаулы өріс)",
+        "andMore": "…және тағы {{count}}"
+    }
+}

@@ -1,0 +1,92 @@
+{
+    "ruleTypes": {
+        "role": "Все с определённой ролью",
+        "packageSession": "Выбранные потоки",
+        "packageSessionSpecific": "Выбранные: {{batchNounPlural}}",
+        "user": "Конкретные люди",
+        "tag": "Люди с тегами",
+        "audience": "Аудитория кампании",
+        "customFieldFilter": "Люди с подходящими значениями полей"
+    },
+    "removeAudience": "Удалить аудиторию {{index}}",
+    "role": {
+        "label": "Роль",
+        "placeholder": "Выберите роль",
+        "admins": "Администраторы"
+    },
+    "packageSession": {
+        "orgRoleLabel": "Кто внутри дочерней организации?",
+        "orgRolePlaceholder": "Выберите «Администратор» или «Учащийся»",
+        "orgRoleLearners": "Учащиеся",
+        "orgRoleAdmins": "Администраторы",
+        "orgRoleHint": "Один или несколько выбранных элементов ({{batchNounPlural}}) относятся к дочерней организации, для которой нужно явно указать роль."
+    },
+    "user": {
+        "label": "ID пользователей или адреса эл. почты",
+        "placeholder": "Вставьте ID или адреса через запятую",
+        "add": "Добавить",
+        "remove": "Удалить: {{id}}"
+    },
+    "tag": {
+        "label": "Теги",
+        "scopeAll": "Все теги",
+        "scopeDefault": "Теги по умолчанию",
+        "scopeInstitute": "Теги учреждения",
+        "loading": "Загрузка тегов…",
+        "placeholder": "Выберите один или несколько тегов",
+        "hintPrefix": "Это получит любой, у кого есть",
+        "hintAny": "любой",
+        "hintSuffix": "из выбранных тегов."
+    },
+    "audience": {
+        "label": "Кампании",
+        "loading": "Загрузка кампаний…",
+        "placeholder": "Выберите одну или несколько кампаний",
+        "searchPlaceholder": "Поиск кампаний…",
+        "emptyText": "Кампании не найдены.",
+        "hint": "Это получит любой участник любой из выбранных кампаний."
+    },
+    "customFieldFilter": {
+        "hintPrefix": "Это получат все, чей профиль соответствует фильтрам ниже. Добавьте их в разделе",
+        "hintRefine": "Уточнить"
+    },
+    "refine": {
+        "toggle": "Уточнить — фильтры по полям и исключения",
+        "fieldFiltersLabel": "Фильтры по полям",
+        "addFilter": "Добавить фильтр",
+        "noCustomFields": "Для этого учреждения не настроены пользовательские поля.",
+        "noFilters": "Фильтров нет — включены все перечисленные выше.",
+        "chooseField": "Выберите поле",
+        "removeFilter": "Удалить фильтр",
+        "selectValues": "Выберите значения",
+        "enterNumber": "Введите число",
+        "operatorEquals": "Равно",
+        "operatorContains": "Содержит",
+        "operatorStartsWith": "Начинается с",
+        "operatorEndsWith": "Заканчивается на",
+        "valueToMatch": "Значение для сравнения",
+        "exclusionsLabel": "Исключения",
+        "addExclusion": "Добавить исключение",
+        "noExclusions": "Из этой аудитории никто не исключён.",
+        "exclusionRole": "Роль",
+        "exclusionTag": "Тег",
+        "exclusionUser": "Пользователь",
+        "selectRole": "Выберите роль",
+        "removeExclusion": "Удалить исключение",
+        "selectBatch": "Выберите: {{batchNoun}}",
+        "searchBatches": "Поиск: {{batchNounPlural}}…",
+        "noBatchesFound": "Не найдено: {{batchNounPlural}}.",
+        "selectTag": "Выберите тег",
+        "searchTags": "Поиск тегов…",
+        "noTagsFound": "Теги не найдены.",
+        "userIdOrEmail": "ID пользователя или эл. почта"
+    },
+    "reach": {
+        "estimating": "Оценка охвата…",
+        "unavailable": "Оценка охвата недоступна.",
+        "summary_one": "Примерно {{formattedCount}} человек имеет выбранные теги в рамках этого объявления.",
+        "summary_few": "Примерно {{formattedCount}} человека имеют выбранные теги в рамках этого объявления.",
+        "summary_many": "Примерно {{formattedCount}} человек имеют выбранные теги в рамках этого объявления.",
+        "summary_other": "Примерно {{formattedCount}} человека имеют выбранные теги в рамках этого объявления."
+    }
+}

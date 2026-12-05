@@ -1,0 +1,26 @@
+{
+    "title": "Recordatorio de regreso",
+    "hint": "Unos días antes de que un estudiante vuelva de una pausa, se lo recordamos y avisamos al personal. La fecha de regreso es el día siguiente al fin de una pausa o suspensión, o la próxima fecha de acción de un estado de descanso o de reincorporación.",
+    "toggle": "Enviar recordatorios de regreso",
+    "daysBefore": "Días antes de la fecha de regreso",
+    "daysBeforeHint": "De 1 a 30. Cada estudiante recibe un solo recordatorio por fecha de regreso.",
+    "notifyLearner": "Recordar al estudiante",
+    "notifyLearnerHint": "Activa el flujo de trabajo Recordatorio de regreso del estudiante, así que tu flujo decide el canal y el texto. Sin un flujo de trabajo activo, los estudiantes no reciben nada.",
+    "notifyStaff": "Avisar a los administradores (una notificación con la lista de quién regresa)",
+    "preview": "Vista previa",
+    "previewLoading": "Comprobando…",
+    "previewHint": "Mira a quién se le recordaría hoy. No se envía nada.",
+    "previewFailed": "No se pudo cargar la vista previa.",
+    "previewSummary": "{{count}} estudiante(s) regresan entre {{from}} y {{to}}; {{send}} aún sin recordatorio.",
+    "noWorkflow": "No hay un flujo de trabajo activo de Recordatorio de regreso del estudiante: solo se enviaría el aviso a los administradores.",
+    "unknownLearner": "Estudiante",
+    "allCourses": "Todos los cursos",
+    "source": {
+        "PAUSE": "Termina la pausa",
+        "HOLD": "Termina la suspensión",
+        "STATUS": "{{status}} (próxima fecha de acción)"
+    },
+    "returnsOn": "Regresa el {{date}}",
+    "alreadySent": "ya recordado",
+    "more": "y {{count}} más"
+}

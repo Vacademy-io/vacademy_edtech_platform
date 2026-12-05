@@ -1,0 +1,15 @@
+{
+    "emptyState": "Бұл мекемеде әлі {{nounPlural}} жоқ. Алдымен біреуін жасаңыз, содан кейін оралыңыз.",
+    "selectNoun": "{{noun}} таңдау",
+    "countSelected": "{{count}} {{noun}} таңдалды",
+    "searchPlaceholder": "{{nounPlural}}, деңгейлер немесе сессиялар бойынша іздеу…",
+    "noMatch": "“{{query}}” сұрауына сәйкес {{nounPlural}} жоқ.",
+    "selectAll": "Барлығын таңдау",
+    "clearGroup": "Тазалау",
+    "orgSuffix": " · еншілес ұйым",
+    "footerSelectedCount_one": "{{count}} таңдалды",
+    "footerSelectedCount_other": "{{count}} таңдалды",
+    "clearAll": "Барлығын тазалау",
+    "done": "Дайын",
+    "removeAria": "{{label}} жою"
+}

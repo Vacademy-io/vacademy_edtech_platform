@@ -1,0 +1,367 @@
+package vacademy.io.admin_core_service.core.security;
+
+import com.zaxxer.hikari.HikariDataSource;
+import jakarta.annotation.PreDestroy;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.jdbc.DataSourceProperties;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Resolves the institute a record belongs to from the server's own data, for the record
+ * checks of {@link InstituteAccessValidator#guardRecord}. Each method is one statement on a
+ * primary or indexed key and returns the distinct institute ids it found (empty when the record
+ * does not exist or carries no institute).
+ *
+ * <p>The lookups run on a small pool of their own against the primary database, so they never
+ * wait behind, or take a connection from, the application's pools. A lookup gives up when no
+ * connection is free within {@code security.institute-guards.lookup.wait-ms} (default 400) or
+ * the statement runs longer than {@value #QUERY_TIMEOUT_SECONDS} second; the caller of
+ * {@code guardRecord} then sees an exception.
+ */
+@Component
+public class RecordInstituteResolver {
+
+    private static final int QUERY_TIMEOUT_SECONDS = 1;
+
+    /** A plan's institute: its fee bills', else its enrolment invite's (same order as the fee side view). */
+    private static final String PLAN_INSTITUTE = "COALESCE("
+            + "(SELECT sfp.institute_id FROM student_fee_payment sfp WHERE sfp.user_plan_id = up.id "
+            + "AND sfp.institute_id IS NOT NULL AND sfp.institute_id <> '' LIMIT 1), "
+            + "(SELECT ei.institute_id FROM enroll_invite ei WHERE ei.id = up.enroll_invite_id))";
+
+    private final HikariDataSource pool;
+    private final NamedParameterJdbcTemplate jdbc;
+
+    @Autowired
+    public RecordInstituteResolver(
+            @Qualifier("masterDataSourceProperties") DataSourceProperties primary,
+            @Value("${security.institute-guards.lookup.pool-size:2}") int poolSize,
+            @Value("${security.institute-guards.lookup.wait-ms:400}") long waitMs) {
+        // Created on first use; nothing here opens a connection.
+        pool = new HikariDataSource();
+        pool.setPoolName("institute-guard-lookups");
+        pool.setJdbcUrl(primary.determineUrl());
+        pool.setUsername(primary.determineUsername());
+        pool.setPassword(primary.determinePassword());
+        if (primary.getDriverClassName() != null) {
+            pool.setDriverClassName(primary.getDriverClassName());
+        }
+        pool.setMaximumPoolSize(Math.max(1, poolSize));
+        pool.setMinimumIdle(1);
+        pool.setConnectionTimeout(Math.max(300, waitMs));
+        pool.setValidationTimeout(250);
+        pool.setIdleTimeout(120_000);
+        pool.setMaxLifetime(600_000);
+        pool.setInitializationFailTimeout(-1);
+        JdbcTemplate own = new JdbcTemplate(pool);
+        own.setQueryTimeout(QUERY_TIMEOUT_SECONDS);
+        this.jdbc = new NamedParameterJdbcTemplate(own);
+    }
+
+    @PreDestroy
+    void close() {
+        pool.close();
+    }
+
+    /** A user plan's owner and institute. */
+    public record PlanOwner(String userId, String instituteId) {
+    }
+
+    public List<String> ofUserPlan(String userPlanId) {
+        return ofUserPlans(userPlanId == null ? null : List.of(userPlanId));
+    }
+
+    public List<String> ofUserPlans(Collection<String> userPlanIds) {
+        List<String> ids = clean(userPlanIds);
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        return institutes("SELECT DISTINCT " + PLAN_INSTITUTE + " FROM user_plan up WHERE up.id IN (:ids)", ids);
+    }
+
+    /** Institute by user plan id, for the plans that exist and carry one. */
+    public Map<String, String> institutesByUserPlan(Collection<String> userPlanIds) {
+        List<String> ids = clean(userPlanIds);
+        Map<String, String> out = new java.util.LinkedHashMap<>();
+        if (ids.isEmpty()) {
+            return out;
+        }
+        jdbc.query("SELECT up.id, " + PLAN_INSTITUTE + " AS institute_id FROM user_plan up WHERE up.id IN (:ids)",
+                Map.of("ids", ids), rs -> {
+                    if (StringUtils.hasText(rs.getString(2))) {
+                        out.put(rs.getString(1), rs.getString(2));
+                    }
+                });
+        return out;
+    }
+
+    /** Null when the plan does not exist. */
+    public PlanOwner planOwner(String userPlanId) {
+        if (!StringUtils.hasText(userPlanId)) {
+            return null;
+        }
+        List<PlanOwner> rows = jdbc.query(
+                "SELECT up.user_id, " + PLAN_INSTITUTE + " AS institute_id FROM user_plan up WHERE up.id = :id",
+                Map.of("id", userPlanId),
+                (rs, i) -> new PlanOwner(rs.getString(1), rs.getString(2)));
+        return rows.isEmpty() ? null : rows.get(0);
+    }
+
+    public List<String> ofPaymentLog(String paymentLogId) {
+        if (!StringUtils.hasText(paymentLogId)) {
+            return List.of();
+        }
+        return institutes("SELECT DISTINCT " + PLAN_INSTITUTE + " FROM payment_log pl "
+                + "JOIN user_plan up ON up.id = pl.user_plan_id WHERE pl.id IN (:ids)", List.of(paymentLogId));
+    }
+
+    /** A fee bill's own institute, else its payment option's. */
+    public List<String> ofBill(String studentFeePaymentId) {
+        if (!StringUtils.hasText(studentFeePaymentId)) {
+            return List.of();
+        }
+        return institutes("SELECT DISTINCT COALESCE(NULLIF(sfp.institute_id, ''), cpo.institute_id) "
+                + "FROM student_fee_payment sfp LEFT JOIN complex_payment_option cpo ON cpo.id = sfp.cpo_id "
+                + "WHERE sfp.id IN (:ids)", List.of(studentFeePaymentId));
+    }
+
+    public List<String> ofPaymentOption(String cpoId) {
+        if (!StringUtils.hasText(cpoId)) {
+            return List.of();
+        }
+        return institutes("SELECT cpo.institute_id FROM complex_payment_option cpo WHERE cpo.id IN (:ids)",
+                List.of(cpoId));
+    }
+
+    public List<String> ofFeeType(String feeTypeId) {
+        if (!StringUtils.hasText(feeTypeId)) {
+            return List.of();
+        }
+        return institutes("SELECT cpo.institute_id FROM fee_type ft "
+                + "JOIN complex_payment_option cpo ON cpo.id = ft.cpo_id WHERE ft.id IN (:ids)", List.of(feeTypeId));
+    }
+
+    /** Every institute the packages of these batches are linked to. */
+    public List<String> ofPackageSessions(Collection<String> packageSessionIds) {
+        List<String> ids = clean(packageSessionIds);
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        return institutes("SELECT DISTINCT pi.institute_id FROM package_session ps "
+                + "JOIN package_institute pi ON pi.package_id = ps.package_id WHERE ps.id IN (:ids)", ids);
+    }
+
+    /**
+     * The institutes each batch is linked to, one set per batch that exists. A batch whose
+     * package is linked to several institutes belongs to each of them.
+     */
+    public List<Set<String>> ofEachPackageSession(Collection<String> packageSessionIds) {
+        List<String> ids = clean(packageSessionIds);
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        Map<String, Set<String>> byBatch = new java.util.LinkedHashMap<>();
+        jdbc.query("SELECT ps.id, pi.institute_id FROM package_session ps "
+                        + "JOIN package_institute pi ON pi.package_id = ps.package_id WHERE ps.id IN (:ids)",
+                Map.of("ids", ids), rs -> {
+                    String institute = rs.getString(2);
+                    if (StringUtils.hasText(institute)) {
+                        byBatch.computeIfAbsent(rs.getString(1), k -> new LinkedHashSet<>()).add(institute);
+                    }
+                });
+        return new ArrayList<>(byBatch.values());
+    }
+
+    public List<String> ofLiveSession(String sessionId) {
+        if (!StringUtils.hasText(sessionId)) {
+            return List.of();
+        }
+        return institutes("SELECT ls.institute_id FROM live_session ls WHERE ls.id IN (:ids)", List.of(sessionId));
+    }
+
+    /** The institute(s) of a class named by its session id, its schedule id, or both. One statement. */
+    public List<String> ofLiveClass(String sessionId, String scheduleId) {
+        if (!StringUtils.hasText(scheduleId)) {
+            return ofLiveSession(sessionId);
+        }
+        if (!StringUtils.hasText(sessionId)) {
+            return ofLiveSessionSchedule(scheduleId);
+        }
+        return jdbcStrings("SELECT ls.institute_id FROM live_session ls WHERE ls.id = :sessionId "
+                + "UNION SELECT ls.institute_id FROM session_schedules ss "
+                + "JOIN live_session ls ON ls.id = ss.session_id WHERE ss.id = :scheduleId",
+                Map.of("sessionId", sessionId, "scheduleId", scheduleId));
+    }
+
+    public List<String> ofLiveSessionSchedule(String scheduleId) {
+        if (!StringUtils.hasText(scheduleId)) {
+            return List.of();
+        }
+        return institutes("SELECT ls.institute_id FROM session_schedules ss "
+                + "JOIN live_session ls ON ls.id = ss.session_id WHERE ss.id IN (:ids)", List.of(scheduleId));
+    }
+
+    /** An admission / enquiry response row: the institute of its campaign. */
+    public List<String> ofAudienceResponse(String audienceResponseId) {
+        if (!StringUtils.hasText(audienceResponseId)) {
+            return List.of();
+        }
+        return institutes("SELECT a.institute_id FROM audience_response ar "
+                + "JOIN audience a ON a.id = ar.audience_id WHERE ar.id IN (:ids)", List.of(audienceResponseId));
+    }
+
+    /** An applicant: the institute of its application stage. */
+    public List<String> ofApplicant(String applicantId) {
+        UUID id = uuid(applicantId);
+        if (id == null) {
+            return List.of();
+        }
+        return jdbcStrings("SELECT st.institute_id FROM applicant ap "
+                + "JOIN application_stage st ON CAST(st.id AS varchar) = ap.application_stage_id "
+                + "WHERE ap.id = :id", Map.of("id", id));
+    }
+
+    public List<String> ofApplicationStage(String applicationStageId) {
+        UUID id = uuid(applicationStageId);
+        if (id == null) {
+            return List.of();
+        }
+        return jdbcStrings("SELECT st.institute_id FROM application_stage st WHERE st.id = :id", Map.of("id", id));
+    }
+
+    /** Every institute a learner holds an enrolment row in. */
+    public List<String> ofLearner(String learnerUserId) {
+        if (!StringUtils.hasText(learnerUserId)) {
+            return List.of();
+        }
+        return institutes("SELECT DISTINCT m.institute_id FROM student_session_institute_group_mapping m "
+                + "WHERE m.user_id IN (:ids)", List.of(learnerUserId));
+    }
+
+    /** Every institute any of these learners holds an enrolment row in. */
+    public List<String> ofLearners(Collection<String> learnerUserIds) {
+        List<String> ids = clean(learnerUserIds);
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        return institutes("SELECT DISTINCT m.institute_id FROM student_session_institute_group_mapping m "
+                + "WHERE m.user_id IN (:ids)", ids);
+    }
+
+    /** The sub-organizations a user is assigned to through an ACTIVE sub-organization team row. */
+    public List<String> subOrgsAssignedTo(String userId) {
+        if (!StringUtils.hasText(userId)) {
+            return List.of();
+        }
+        return institutes("SELECT DISTINCT f.suborg_id FROM faculty_subject_package_session_mapping f "
+                + "WHERE f.user_id IN (:ids) AND f.linkage_type = 'SUB_ORG' AND f.suborg_id IS NOT NULL "
+                + "AND f.status = 'ACTIVE'", List.of(userId));
+    }
+
+    /** The parent institute(s) a sub-organization is linked under. */
+    public List<String> ofSubOrg(String subOrgId) {
+        if (!StringUtils.hasText(subOrgId)) {
+            return List.of();
+        }
+        return institutes("SELECT DISTINCT so.institute_id FROM institute_suborg so WHERE so.suborg_id IN (:ids)",
+                List.of(subOrgId));
+    }
+
+    /**
+     * True when {@code userId} holds an ACTIVE enrolment row carrying the sub-organization
+     * ADMIN role - in {@code subOrgId}, in {@code packageSessionId} and under
+     * {@code instituteId}, each when given.
+     */
+    public boolean isActiveSubOrgAdmin(String userId, String subOrgId, String packageSessionId,
+                                       String instituteId) {
+        if (!StringUtils.hasText(userId)) {
+            return false;
+        }
+        StringBuilder sql = new StringBuilder("SELECT 1 FROM student_session_institute_group_mapping m "
+                + "WHERE m.user_id = :userId AND m.status = 'ACTIVE' AND m.sub_org_id IS NOT NULL "
+                + "AND m.comma_separated_org_roles LIKE '%ADMIN%'");
+        Map<String, Object> params = new java.util.HashMap<>();
+        params.put("userId", userId);
+        if (StringUtils.hasText(subOrgId)) {
+            sql.append(" AND m.sub_org_id = :subOrgId");
+            params.put("subOrgId", subOrgId);
+        }
+        if (StringUtils.hasText(packageSessionId)) {
+            sql.append(" AND m.package_session_id = :packageSessionId");
+            params.put("packageSessionId", packageSessionId);
+        }
+        if (StringUtils.hasText(instituteId)) {
+            sql.append(" AND m.institute_id = :instituteId");
+            params.put("instituteId", instituteId);
+        }
+        sql.append(" LIMIT 1");
+        return !jdbc.queryForList(sql.toString(), params).isEmpty();
+    }
+
+    /**
+     * True when {@code adminUserId} is an ACTIVE sub-organization ADMIN of a sub-organization
+     * in which {@code memberUserId} holds an enrolment row.
+     */
+    public boolean isSubOrgAdminOfMember(String adminUserId, String memberUserId) {
+        if (!StringUtils.hasText(adminUserId) || !StringUtils.hasText(memberUserId)) {
+            return false;
+        }
+        return !jdbc.queryForList("SELECT 1 FROM student_session_institute_group_mapping a "
+                + "WHERE a.user_id = :admin AND a.status = 'ACTIVE' AND a.sub_org_id IS NOT NULL "
+                + "AND a.comma_separated_org_roles LIKE '%ADMIN%' AND EXISTS ("
+                + "SELECT 1 FROM student_session_institute_group_mapping m "
+                + "WHERE m.user_id = :member AND m.sub_org_id = a.sub_org_id) LIMIT 1",
+                Map.of("admin", adminUserId, "member", memberUserId)).isEmpty();
+    }
+
+    private List<String> institutes(String sql, List<String> ids) {
+        return jdbcStrings(sql, Map.of("ids", ids));
+    }
+
+    private List<String> jdbcStrings(String sql, Map<String, ?> params) {
+        List<String> out = new ArrayList<>();
+        for (String id : jdbc.queryForList(sql, params, String.class)) {
+            if (StringUtils.hasText(id) && !out.contains(id)) {
+                out.add(id);
+            }
+        }
+        return out;
+    }
+
+    private static List<String> clean(Collection<String> ids) {
+        if (ids == null) {
+            return List.of();
+        }
+        Set<String> out = new LinkedHashSet<>();
+        for (String id : ids) {
+            if (StringUtils.hasText(id)) {
+                out.add(id.trim());
+            }
+        }
+        return new ArrayList<>(out);
+    }
+
+    private static UUID uuid(String id) {
+        if (!StringUtils.hasText(id)) {
+            return null;
+        }
+        try {
+            return UUID.fromString(id.trim());
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+}

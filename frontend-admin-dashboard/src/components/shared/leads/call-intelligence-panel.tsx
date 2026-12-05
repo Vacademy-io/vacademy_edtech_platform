@@ -325,6 +325,7 @@ export function CallIntelligencePanel({
     className,
     defaultExpanded = false,
     confirmBeforeAnalyze,
+    hideTranscript = false,
 }: {
     callLogId: string;
     className?: string;
@@ -336,6 +337,9 @@ export function CallIntelligencePanel({
      * analysis triggers immediately (unchanged behaviour for existing callers).
      */
     confirmBeforeAnalyze?: () => Promise<boolean>;
+    /** Hide the Transcript tab — the AI call log shows the two-sided
+     *  conversation instead of this single-block recording transcript. */
+    hideTranscript?: boolean;
 }) {
     const featureEnabled = useCallIntelligenceEnabled();
     const [expanded, setExpanded] = useState(defaultExpanded);
@@ -434,6 +438,11 @@ export function CallIntelligencePanel({
                         This call hasn’t been analyzed yet.
                     </p>
                     <AnalyzeButton label="Analyze this call" />
+                </>
+            ) : ci.status === 'COMPLETED' && hideTranscript ? (
+                <>
+                    <CompletedView ci={ci} />
+                    <AnalyzeButton label="Re-analyze" />
                 </>
             ) : ci.status === 'COMPLETED' ? (
                 <Tabs defaultValue="analysis">

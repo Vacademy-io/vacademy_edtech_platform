@@ -1,0 +1,63 @@
+{
+    "form": {
+        "studentRequired": "Выберите учащегося",
+        "startDateRequired": "Укажите дату начала",
+        "endDateRequired": "Укажите дату окончания",
+        "dateRangeTooLong": "Разница между датой начала и датой окончания должна быть меньше одного месяца.",
+        "selectStudent": "Выберите учащегося",
+        "searchStudent": "Поиск учащегося...",
+        "noStudentsFound": "Учащиеся не найдены",
+        "errorsHeading": "Исправьте следующие ошибки:",
+        "batchRequired": "Выберите хотя бы одну группу",
+        "loadingStudents": "Загрузка…",
+        "learnerHint": "Доступно: {{count}}",
+        "pickBatchFirst": "Сначала выберите: {{batch}}."
+    },
+    "actions": {
+        "generateReport": "Сформировать отчёт",
+        "exporting": "Экспорт…",
+        "exportPdf": "Экспорт в PDF",
+        "exportCsv": "Экспорт в CSV"
+    },
+    "toast": {
+        "exportSuccess": "Отчёт по учащемуся экспортирован",
+        "exportFailed": "Не удалось экспортировать PDF",
+        "csvExportSuccess": "CSV экспортирован",
+        "csvExportFailed": "Не удалось экспортировать CSV",
+        "learnerNotInBatches": "Этот учащийся не зачислен ни в одну из выбранных групп."
+    },
+    "report": {
+        "duration": "Период:",
+        "courseCompletedLabel": "{{term}}: пройдено",
+        "dailyTimeSpentAvg": "Время в день (в среднем)",
+        "concentrationScoreAvg": "Оценка концентрации (в среднем)",
+        "dailyLearningPerformance": "Ежедневные результаты обучения",
+        "trackDailyProgress": "Отслеживайте ежедневный прогресс и активность",
+        "activitySummary": "Сводка активности",
+        "learningTimeline": "Хронология обучения",
+        "dateLabel": "Дата:",
+        "batchCount": "{{term}} · выбрано: {{count}}",
+        "batchLoadFailed": "Не удалось загрузить отчёт для {{name}}.",
+        "loadFailed": "При загрузке отчёта произошла ошибка. Повторите попытку."
+    },
+    "csv": {
+        "fileStem": "learner-timeline",
+        "summaryTitle": "Сводка",
+        "startDate": "Дата начала",
+        "endDate": "Дата окончания",
+        "learnerCourseCompleted": "{{term}}: пройдено (%)",
+        "batchCourseCompleted": "{{batch}}: {{term}}, пройдено (%)",
+        "learnerDailyTimeMin": "Среднее время в день (мин)",
+        "batchDailyTimeMin": "{{batch}}: среднее время в день (мин)",
+        "learnerConcentration": "Оценка концентрации (%)",
+        "batchConcentration": "{{batch}}: оценка концентрации (%)",
+        "dailyTitle": "Время по дням",
+        "date": "Дата",
+        "learnerTimeMin": "Затраченное время (мин)",
+        "batchAvgTimeMin": "{{batch}}: среднее затраченное время (мин)",
+        "slidesTitle": "Хронология обучения",
+        "slide": "Учебный {{term}}",
+        "concentration": "Оценка концентрации (%)",
+        "timeSpentMin": "Затраченное время (мин)"
+    }
+}

@@ -1,0 +1,78 @@
+{
+    "navHeading": {
+        "fallback": "Flujo de incorporación"
+    },
+    "actions": {
+        "backToFlows": "Volver a los flujos de incorporación",
+        "retry": "Reintentar",
+        "activating": "Activando…",
+        "activateFlow": "Activar flujo",
+        "addStep": "Agregar paso",
+        "edit": "Editar",
+        "cancel": "Cancelar",
+        "removing": "Quitando…",
+        "remove": "Quitar"
+    },
+    "states": {
+        "loadingFlow": "Cargando flujo…",
+        "loadFlowError": "No se pudo cargar este flujo de incorporación.",
+        "addStepBeforeActivating": "Agregue al menos un paso antes de activar este flujo.",
+        "loadingSteps": "Cargando pasos…",
+        "noStepsTitle": "Aún no hay pasos",
+        "noStepsDescription": "Agregue el primer paso (p. ej., un formulario de inscripción) para comenzar a construir este flujo."
+    },
+    "tags": {
+        "optional": "Opcional",
+        "grantsStudentRole": "Otorga el rol STUDENT",
+        "sendsCredentials": "Envía credenciales"
+    },
+    "statusLabels": {
+        "draft": "Borrador",
+        "active": "Activo",
+        "archived": "Archivado"
+    },
+    "stepTypeLabels": {
+        "FORM": "Formulario"
+    },
+    "deleteDialog": {
+        "title": "¿Quitar este paso?",
+        "description": "\"{{stepName}}\" se archivará. Los estudiantes que ya están en este paso conservan su progreso, pero el paso no aparecerá para quienes inicien el flujo después."
+    },
+    "toasts": {
+        "reorderError": "No se pudo guardar el nuevo orden. Revirtiendo.",
+        "stepRemoved": "Paso quitado",
+        "removeError": "No se pudo quitar el paso.",
+        "flowActivated": "Flujo activado",
+        "activateError": "No se pudo activar el flujo."
+    },
+    "sections": {
+        "steps": "Pasos",
+        "stepsDragHint": "Arrastre el control para reordenar",
+        "howItRuns": "Cómo funciona",
+        "people": "Personas en este flujo"
+    },
+    "meta": {
+        "fields_one": "{{count}} campo",
+        "fields_many": "{{count}} campos",
+        "fields_other": "{{count}} campos",
+        "roleEdit": "{{role}} edita",
+        "roleView": "{{role}} ve"
+    },
+    "flow": {
+        "startTitle": "Iniciado desde un perfil",
+        "startText": "Alguien elige este flujo en el perfil de un prospecto o {{learner}}",
+        "optional": "Opcional: se puede omitir",
+        "required": "Obligatorio",
+        "doneTitle": "Incorporación completada",
+        "doneText": "La instancia se marca como Completada"
+    },
+    "people": {
+        "unavailable": "Los recuentos no están disponibles en este momento.",
+        "status": {
+            "IN_PROGRESS": "En curso",
+            "COMPLETED": "Completado",
+            "ABANDONED": "Abandonado",
+            "CANCELLED": "Cancelado"
+        }
+    }
+}

@@ -1,0 +1,18 @@
+{
+    "deletedSuccess": "Курс успешно удалён",
+    "deleteFailed": "Не удалось удалить курс",
+    "exploreTerm": "Обзор: {{term}}",
+    "tabs": {
+        "authoredTerm": "Авторские: {{term}}",
+        "allTerm": "Все: {{term}}",
+        "termInReview": "На проверке: {{term}}",
+        "termApproval": "Утверждение: {{term}}"
+    },
+    "noTermFound": "Ничего не найдено: {{term}}",
+    "tryAddingNewTerm": "Попробуйте добавить новое: {{term}}.",
+    "courseSettings": "Настройки курса",
+    "createTermWithAI": "Создать с помощью ИИ: {{term}}",
+    "exploreSubtitle": "Легко организуйте, загружайте и отслеживайте учебные материалы в одном месте.",
+    "noTermFoundForTab": "На этой вкладке ничего не найдено: {{term}}.",
+    "noTermFoundForFilters": "По заданным фильтрам ничего не найдено: {{term}}."
+}

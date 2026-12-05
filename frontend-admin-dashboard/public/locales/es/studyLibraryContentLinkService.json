@@ -1,0 +1,12 @@
+{
+    "addedToChapters_one": "Añadido a {{count}} capítulo",
+    "addedToChapters_many": "Añadido a {{count}} capítulos",
+    "addedToChapters_other": "Añadido a {{count}} capítulos",
+    "sharedChapterDeduped_one": "{{count}} capítulo compartido (sin duplicar)",
+    "sharedChapterDeduped_many": "{{count}} capítulos compartidos (sin duplicar)",
+    "sharedChapterDeduped_other": "{{count}} capítulos compartidos (sin duplicar)",
+    "alreadyLinked_one": "{{count}} ya vinculado",
+    "alreadyLinked_many": "{{count}} ya vinculados",
+    "alreadyLinked_other": "{{count}} ya vinculados",
+    "noChangesMade": "No se hicieron cambios"
+}

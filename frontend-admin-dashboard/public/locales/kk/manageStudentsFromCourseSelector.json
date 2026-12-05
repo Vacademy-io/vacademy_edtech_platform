@@ -1,0 +1,30 @@
+{
+    "toasts": {
+        "selectLevelFirst": "Алдымен курс деңгейін таңдаңыз",
+        "loadFailed": "Курстан білім алушыларды жүктеу сәтсіз аяқталды",
+        "alreadyInList": "Таңдалған барлық білім алушылар тізіміңізде бар",
+        "added_one": "{{count}} білім алушы қосылды",
+        "added_other": "{{count}} білім алушы қосылды"
+    },
+    "labels": {
+        "sourceCourse": "Бастапқы {{courseTerm}}",
+        "statusFilter": "Күй сүзгісі"
+    },
+    "placeholders": {
+        "select": "{{term}} таңдаңыз"
+    },
+    "status": {
+        "active": "Белсенді",
+        "inactive": "Белсенді емес",
+        "invited": "Шақырылған"
+    },
+    "actions": {
+        "loading": "Жүктелуде…",
+        "load": "{{learnersTerm}} жүктеу",
+        "add": "{{count}} {{term}} қосу"
+    },
+    "list": {
+        "selectedCount": "{{total}} ішінен {{checked}} таңдалды",
+        "empty": "{{learnersTerm}} табылмады. Іздеу үшін «{{loadLabel}}» түймесін басыңыз."
+    }
+}

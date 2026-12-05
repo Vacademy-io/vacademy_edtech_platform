@@ -1,0 +1,25 @@
+{
+    "errors": {
+        "loadTitle": "Тегтерді жүктеу мүмкін болмады",
+        "loadHint": "Осы білім алушының тегтерін алу кезінде қате орын алды."
+    },
+    "toast": {
+        "addSuccess": "Тег сәтті қосылды",
+        "addError": "Тег қосу сәтсіз аяқталды",
+        "removeSuccess": "Тег сәтті алып тасталды",
+        "removeError": "Тегті алып тастау сәтсіз аяқталды"
+    },
+    "activeSection": {
+        "heading": "Тегтер",
+        "activeCount_one": "{{count}} белсенді",
+        "activeCount_other": "{{count}} белсенді",
+        "inputPlaceholder": "Тег қосыңыз (мысалы, VIP, Үздік нәтиже)",
+        "addButton": "Қосу",
+        "defaultLabel": "(әдепкі)",
+        "removeAriaLabel": "{{tagName}} тегін алып тастау",
+        "emptyState": "Әзірге тег жоқ — осы білім алушыны сегменттеуді бастау үшін жоғарыда тег қосыңыз."
+    },
+    "inactiveSection": {
+        "heading": "Белсенді емес тегтер"
+    }
+}

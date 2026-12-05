@@ -1,0 +1,14 @@
+{
+    "noQuestionsAvailable": "Вопросов теста нет.",
+    "questionNotFound": "Вопрос не найден.",
+    "questionsCount_one": "{{count}} вопрос",
+    "questionsCount_few": "{{count}} вопроса",
+    "questionsCount_many": "{{count}} вопросов",
+    "questionsCount_other": "{{count}} вопроса",
+    "questionOf": "Вопрос {{current}} из {{total}}",
+    "options": "Варианты:",
+    "explanation": "Пояснение",
+    "tags": "Теги:",
+    "previous": "Назад",
+    "next": "Далее"
+}

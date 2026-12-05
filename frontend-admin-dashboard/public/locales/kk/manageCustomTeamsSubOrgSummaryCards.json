@@ -1,0 +1,8 @@
+{
+    "cards": {
+        "totalTerm": "Барлығы {{term}}",
+        "active": "Белсенді",
+        "totalLearners": "Барлық білім алушылар",
+        "totalSeats": "Барлық орындар"
+    }
+}

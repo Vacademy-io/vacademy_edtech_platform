@@ -1,0 +1,97 @@
+{
+    "title": "Frais",
+    "subtitle": "Ce que vous avez payé, ce qu'il reste à payer, et vos reçus.",
+    "summary": {
+        "total": "Total des frais",
+        "paid": "Déjà payé",
+        "outstanding": "Reste à payer",
+        "overdue": "{{amount}} sont en retard.",
+        "overdueHint": "Merci de régler dès que possible.",
+        "nextDue": "Prochain paiement : {{amount}} avant le {{date}}.",
+        "allPaid": "Tout est payé. Rien n'est dû."
+    },
+    "plan": {
+        "untitled": "Plan de frais",
+        "paidOf": "{{paid}} payés sur {{total}}",
+        "allPaid": "Entièrement payé — {{total}}"
+    },
+    "installment": {
+        "fee": "Frais",
+        "numberOf": "Versement {{number}} sur {{total}}",
+        "dueOn": "À payer avant le {{date}}",
+        "amount": "Montant",
+        "concession": "Réduction",
+        "lateFee": "Frais de retard",
+        "paid": "Payé",
+        "toPay": "À payer",
+        "select": "Sélectionner {{name}}"
+    },
+    "status": {
+        "paid": "Payé",
+        "partly_paid": "Payé en partie",
+        "due": "À payer",
+        "overdue": "En retard",
+        "overdueDays_one": "En retard de {{count}} jour",
+        "overdueDays_other": "En retard de {{count}} jours",
+        "waived": "Annulé par l'établissement",
+        "cancelled": "Annulé"
+    },
+    "pay": {
+        "selectedTotal_one": "{{count}} versement sélectionné : {{amount}}",
+        "selectedTotal_other": "{{count}} versements sélectionnés : {{amount}}",
+        "oldestFirst": "Un paiement règle toujours les versements les plus anciens en premier ; ils sont donc sélectionnés avec.",
+        "payAmount": "Payer {{amount}}",
+        "working": "Veuillez patienter…",
+        "gatewayDescription_one": "{{count}} versement de frais",
+        "gatewayDescription_other": "{{count}} versements de frais",
+        "nothingSelected": "Sélectionnez les versements que vous voulez payer.",
+        "pay": "Payer"
+    },
+    "centre": {
+        "title": "Payez dans votre centre",
+        "body": "Le paiement en ligne n'est pas disponible pour ce plan de frais. Merci de payer au guichet de votre centre, ou de demander à votre établissement comment payer."
+    },
+    "result": {
+        "paidTitle": "Paiement reçu",
+        "paidBody": "Nous avons reçu {{amount}}. Votre reçu apparaîtra ci-dessous dans un instant.",
+        "failedTitle": "Le paiement n'a pas abouti",
+        "failedBody": {
+            "start": "Nous n'avons pas pu lancer le paiement. Rien n'a été débité. Réessayez, ou payez dans votre centre.",
+            "declined": "Le paiement n'a pas été finalisé. Si de l'argent a quitté votre compte, votre banque le restituera. Merci de réessayer.",
+            "gateway": "La fenêtre de paiement n'a pas pu s'ouvrir. Rien n'a été débité. Vérifiez votre connexion et réessayez."
+        },
+        "confirmingTitle": "Confirmation de votre paiement…",
+        "confirmingBody": "Cela prend quelques secondes. Gardez cette page ouverte.",
+        "pendingTitle": "Nous confirmons encore votre paiement",
+        "pendingBody": "Ne payez pas une seconde fois. La confirmation de la banque peut prendre quelques minutes. Vérifiez à nouveau dans un instant.",
+        "checkAgain": "Vérifier à nouveau",
+        "cancelledTitle": "Paiement non effectué",
+        "cancelledBody": "Vous avez fermé la fenêtre de paiement. Rien n'a été débité.",
+        "dismiss": "OK"
+    },
+    "receipts": {
+        "title": "Reçus",
+        "loading": "Chargement des reçus…",
+        "none": "Pas encore de reçu. Un reçu apparaît ici après chaque paiement.",
+        "number": "Reçu {{number}}",
+        "download": "Télécharger",
+        "downloadNamed": "Télécharger le reçu {{number}}",
+        "downloadFailed": "Impossible de télécharger le reçu. Merci de réessayer.",
+        "noPdf": "Demandez une copie à votre établissement",
+        "mode": {
+            "online": "Payé en ligne",
+            "cash": "Espèces",
+            "cheque": "Chèque",
+            "bank": "Virement bancaire",
+            "upi": "UPI",
+            "card": "Carte",
+            "other": "Payé au centre"
+        }
+    },
+    "card": {
+        "title": "Frais à payer",
+        "overdue": "{{amount}} en retard",
+        "dueBy": "{{amount}} à payer avant le {{date}}",
+        "view": "Voir les frais"
+    }
+}

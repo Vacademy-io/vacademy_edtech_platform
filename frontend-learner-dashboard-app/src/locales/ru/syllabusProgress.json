@@ -1,0 +1,68 @@
+{
+    "page": {
+        "title": "Моя программа",
+        "subtitle": "Программа вашего класса по неделям — так, как её отмечает преподаватель."
+    },
+    "nav": {
+        "mySyllabus": "Моя программа"
+    },
+    "course": {
+        "progressLabel": "Прогресс по программе",
+        "blocksDone": "Выполнено {{done}} из {{total}}",
+        "onWeeks": "Вы на неделях {{from}}–{{to}}",
+        "onWeek": "Вы на неделе {{week}}",
+        "onBlock": "Вы на этапе: {{label}}",
+        "allDone": "Вы прошли всю программу",
+        "notStarted": "Преподаватель пока не отметил ни одной недели",
+        "noBlocks": "В эту программу ещё не добавлено ни одной недели."
+    },
+    "trimester": {
+        "label": "Триместр {{number}}",
+        "other": "Другие недели",
+        "summary": "{{done}}/{{total}} выполнено"
+    },
+    "block": {
+        "weeks": "Недели {{from}}–{{to}}",
+        "week": "Неделя {{week}}",
+        "month": "Месяц {{month}}",
+        "fallback": "Блок {{order}}",
+        "current": "Вы здесь",
+        "pointsProgress": "Пройдено {{done}} из {{total}} тем",
+        "pointDone": "Пройдено",
+        "pointPending": "Ещё не пройдено",
+        "noPoints": "Для этого блока темы не указаны."
+    },
+    "status": {
+        "completed": "Завершено",
+        "completedOn": "Завершено {{date}}",
+        "inProgress": "В процессе",
+        "skipped": "Пропущено",
+        "notStarted": "Не начато"
+    },
+    "note": {
+        "from": "Заметка от {{name}}",
+        "fallback": "Заметка преподавателя"
+    },
+    "empty": {
+        "title": "Пока нет программы для показа",
+        "description": "Когда преподаватель начнёт отслеживать программу вашего класса, здесь появится ваш прогресс."
+    },
+    "error": {
+        "title": "Не удалось загрузить вашу программу"
+    },
+    "card": {
+        "title": "Моя программа",
+        "open": "Открыть программу",
+        "stagesLabel": "Этапы вашего курса",
+        "currentStage": "(ваш этап)",
+        "thisWeek": "Эта неделя · {{label}}",
+        "blocksDone_one": "Пройден {{done}} из {{count}} недельного блока · {{percent}}%",
+        "blocksDone_few": "Пройдено {{done}} из {{count}} недельных блоков · {{percent}}%",
+        "blocksDone_many": "Пройдено {{done}} из {{count}} недельных блоков · {{percent}}%",
+        "blocksDone_other": "Пройдено {{done}} из {{count}} недельных блоков · {{percent}}%",
+        "morePoints_one": "+ ещё {{count}} тема",
+        "morePoints_few": "+ ещё {{count}} темы",
+        "morePoints_many": "+ ещё {{count}} тем",
+        "morePoints_other": "+ ещё {{count}} темы"
+    }
+}

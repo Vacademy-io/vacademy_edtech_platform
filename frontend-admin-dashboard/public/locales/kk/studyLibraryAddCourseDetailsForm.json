@@ -1,0 +1,7 @@
+{
+    "enterName": "{{label}} атауын енгізіңіз",
+    "durationDays": "Ұзақтығы (күн)",
+    "enterDurationInDays": "Ұзақтығын күнмен енгізіңіз",
+    "sessions": "Сессиялар",
+    "startDate": "Басталу күні: {{date}}"
+}

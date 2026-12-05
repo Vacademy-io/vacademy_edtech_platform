@@ -1,0 +1,27 @@
+{
+    "intro": "Una plantilla indica cómo se deriva cada componente del CTC de un empleado. Asigne un empleado a una plantilla y sus montos mensuales se calculan, no se escriben.",
+    "columns": {
+        "template": "Plantilla",
+        "default": "Predeterminada",
+        "components": "Componentes",
+        "status": "Estado"
+    },
+    "status": {
+        "active": "Activa",
+        "inactive": "Inactiva"
+    },
+    "actions": {
+        "edit": "Editar",
+        "view": "Ver",
+        "newTemplate": "Nueva plantilla",
+        "retry": "Reintentar",
+        "retrying": "Reintentando…"
+    },
+    "errors": {
+        "loadFailed": "No se pudieron cargar las plantillas salariales."
+    },
+    "empty": {
+        "title": "Aún no hay plantillas",
+        "description": "Cree una para cada estructura de pago que utilice: normalmente una estructura estándar del personal y otra para los puestos docentes."
+    }
+}

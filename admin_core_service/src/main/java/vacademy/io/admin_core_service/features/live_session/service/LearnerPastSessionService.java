@@ -14,6 +14,7 @@ import vacademy.io.admin_core_service.features.live_session.dto.LearnerDisplaySe
 import vacademy.io.admin_core_service.features.live_session.dto.LearnerPastSessionDTO;
 import vacademy.io.admin_core_service.features.live_session.dto.LearnerPastSessionsResponseDTO;
 import vacademy.io.admin_core_service.features.live_session.dto.LearnerRecordingDTO;
+import vacademy.io.admin_core_service.features.live_session.dto.LiveSessionInstructorDTO;
 import vacademy.io.admin_core_service.features.live_session.entity.LiveSessionContentLink;
 import vacademy.io.admin_core_service.features.live_session.entity.LiveSessionLogs;
 import vacademy.io.admin_core_service.features.live_session.repository.LiveSessionContentLinkRepository;
@@ -32,10 +33,12 @@ import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -67,15 +70,118 @@ public class LearnerPastSessionService {
     private final LiveSessionLearnerDisplaySettingsService displaySettingsService;
     private final PackageSessionRepository packageSessionRepository;
     private final StudentSessionInstituteGroupMappingRepository studentSessionInstituteGroupMappingRepository;
+    private final LiveSessionInstructorService instructorService;
+    private final LearnerPublicSessionVisibilityService publicSessionVisibilityService;
+    private final LiveSessionAttendanceOnlyModeService attendanceOnlyModeService;
     private final ObjectMapper objectMapper;
+    /** Recordings / class materials a learner on a pause keeps (Breaks and holds, journey status rules). */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private vacademy.io.admin_core_service.features.enrolment_break.service.EnrolmentBreakGuard breakGuard;
 
     public LearnerPastSessionsResponseDTO getPastSessions(String batchId, String userId, String instituteId,
+            int page, Integer size, String startDate, String endDate) {
+        return getPastSessions(batchId, userId, instituteId, page, size, startDate, endDate, null);
+    }
+
+    /**
+     * As above; {@code callerUserId} is the signed-in user. A running pause on {@code batchId} for
+     * the learner (the userId asked for, or the caller) strips the recordings and class materials it
+     * takes away: all of them, or those of classes on or after the pause's first day.
+     */
+    public LearnerPastSessionsResponseDTO getPastSessions(String batchId, String userId, String instituteId,
+            int page, Integer size, String startDate, String endDate, String callerUserId) {
+        LearnerPastSessionsResponseDTO out = getPastSessionsUnrestricted(batchId, userId, instituteId, page, size,
+                startDate, endDate);
+        restrictToPause(out, batchId, userId, callerUserId);
+        restrictToAttended(out, userId, callerUserId);
+        return out;
+    }
+
+    /**
+     * "Recordings only for learners who attended" (liveClasses.recordingsAttendedOnly): a recording
+     * stays only on classes where the learner's latest attendance mark is PRESENT. Absent, on leave
+     * and unmarked learners keep the class card but not its recording. When the signed-in caller is
+     * a different user than {@code userId}, the caller must have attended too, so asking for another
+     * learner's page never unlocks a recording.
+     */
+    void restrictToAttended(LearnerPastSessionsResponseDTO out, String userId, String callerUserId) {
+        if (out == null || out.getDisplayFlags() == null || !out.getDisplayFlags().isRecordingsAttendedOnly()
+                || out.getContent() == null || out.getContent().isEmpty()) return;
+        List<String> withRecording = out.getContent().stream()
+                .filter(d -> d.getRecordings() != null && !d.getRecordings().isEmpty() && d.getScheduleId() != null)
+                .map(LearnerPastSessionDTO::getScheduleId)
+                .distinct()
+                .collect(Collectors.toList());
+        if (withRecording.isEmpty()) return;
+        java.util.Set<String> attended = attendedSchedules(withRecording, userId);
+        if (StringUtils.hasText(callerUserId) && !callerUserId.equals(userId)) {
+            attended.retainAll(attendedSchedules(withRecording, callerUserId));
+        }
+        for (LearnerPastSessionDTO dto : out.getContent()) {
+            if (dto.getRecordings() != null && !dto.getRecordings().isEmpty() && !attended.contains(dto.getScheduleId())) {
+                dto.setRecordings(Collections.emptyList());
+                dto.setRecordingForAttendeesOnly(Boolean.TRUE);
+            }
+        }
+    }
+
+    /** Schedules among {@code scheduleIds} whose latest attendance mark for {@code userId} is PRESENT. */
+    private java.util.Set<String> attendedSchedules(List<String> scheduleIds, String userId) {
+        java.util.Set<String> out = new java.util.HashSet<>();
+        if (!StringUtils.hasText(userId)) return out;
+        Map<String, List<LiveSessionLogs>> byId = liveSessionLogsRepository
+                .findAttendanceLogsForScheduleIdsAndUser(scheduleIds, userId).stream()
+                .collect(Collectors.groupingBy(LiveSessionLogs::getScheduleId));
+        byId.forEach((scheduleId, logs) -> {
+            if ("PRESENT".equals(resolveAttendanceStatus(logs))) out.add(scheduleId);
+        });
+        return out;
+    }
+
+    private void restrictToPause(LearnerPastSessionsResponseDTO out, String batchId, String userId, String callerUserId) {
+        if (breakGuard == null || out == null || out.getContent() == null || out.getContent().isEmpty()
+                || !StringUtils.hasText(batchId) || !breakGuard.anyLive()) return;
+        java.time.LocalDate rec = stricter(
+                breakGuard.contentCutoff(userId, batchId, vacademy.io.admin_core_service.features.enrolment_break.service.EnrolmentBreakGuard.Content.RECORDINGS),
+                breakGuard.contentCutoff(callerUserId, batchId, vacademy.io.admin_core_service.features.enrolment_break.service.EnrolmentBreakGuard.Content.RECORDINGS));
+        java.time.LocalDate mat = stricter(
+                breakGuard.contentCutoff(userId, batchId, vacademy.io.admin_core_service.features.enrolment_break.service.EnrolmentBreakGuard.Content.MATERIALS),
+                breakGuard.contentCutoff(callerUserId, batchId, vacademy.io.admin_core_service.features.enrolment_break.service.EnrolmentBreakGuard.Content.MATERIALS));
+        if (rec == null && mat == null) return;
+        for (LearnerPastSessionDTO dto : out.getContent()) {
+            if (rec != null && dto.getRecordings() != null && !keeps(dto.getMeetingDate(), rec)) {
+                dto.setRecordings(Collections.emptyList());
+            }
+            if (mat != null && dto.getMaterials() != null && !keeps(dto.getMeetingDate(), mat)) {
+                dto.setMaterials(Collections.emptyList());
+            }
+        }
+    }
+
+    /** True when a class on {@code meetingDate} was before the cut-off (NOTHING keeps none). */
+    static boolean keeps(java.util.Date meetingDate, java.time.LocalDate cutoff) {
+        if (vacademy.io.admin_core_service.features.enrolment_break.service.EnrolmentBreakGuard.NOTHING.equals(cutoff)) return false;
+        if (meetingDate == null) return false;
+        java.time.LocalDate day = meetingDate instanceof java.sql.Date d ? d.toLocalDate()
+                : meetingDate.toInstant().atZone(java.time.ZoneOffset.UTC).toLocalDate();
+        return day.isBefore(cutoff);
+    }
+
+    private static java.time.LocalDate stricter(java.time.LocalDate a, java.time.LocalDate b) {
+        if (a == null) return b;
+        if (b == null) return a;
+        return a.isBefore(b) ? a : b;
+    }
+
+    private LearnerPastSessionsResponseDTO getPastSessionsUnrestricted(String batchId, String userId, String instituteId,
             int page, Integer size, String startDate, String endDate) {
 
         int pageSize = (size == null || size <= 0) ? DEFAULT_PAGE_SIZE : size;
         int pageNumber = Math.max(page, 0);
 
         String resolvedInstituteId = resolveInstituteId(batchId, userId, instituteId);
+        // Attendance-only institute: only classes marked show_to_learners are listed.
+        boolean learnerVisibleOnly = attendanceOnlyModeService.isEnabled(resolvedInstituteId);
         LearnerDisplaySettingsFlags flags = displaySettingsService.getFlags(resolvedInstituteId);
         LearnerPastSessionsResponseDTO.DisplayFlagsDTO flagsDTO = LearnerPastSessionsResponseDTO.DisplayFlagsDTO
                 .from(flags);
@@ -87,8 +193,24 @@ public class LearnerPastSessionService {
         }
 
         Pageable pageable = PageRequest.of(pageNumber, pageSize);
-        Page<LiveSessionRepository.LearnerPastSessionProjection> pageResult = liveSessionRepository
-                .findPastSessionsForUserAndBatch(batchId, userId, startDate, endDate, pageable);
+        // Opted-in institutes also list their unassigned public classes to enrolled learners.
+        boolean includeUnassignedPublic = flags.showUnassignedPublicSessions()
+                && publicSessionVisibilityService.isEnrolledLearner(resolvedInstituteId, userId);
+        Page<LiveSessionRepository.LearnerPastSessionProjection> pageResult = includeUnassignedPublic
+                ? liveSessionRepository.findPastSessionsForUserAndBatchIncludingUnassignedPublic(
+                        batchId, userId, resolvedInstituteId, startDate, endDate, learnerVisibleOnly, pageable)
+                : liveSessionRepository.findPastSessionsForUserAndBatch(
+                        batchId, userId, startDate, endDate, learnerVisibleOnly, pageable);
+
+        if (learnerVisibleOnly && pageResult.getTotalElements() == 0
+                && !StringUtils.hasText(startDate) && !StringUtils.hasText(endDate)) {
+            // Attendance-only institute with no class shown to learners: all
+            // flags off so the FE hides the Past section, as before the
+            // per-class choice existed, rather than showing it empty.
+            return LearnerPastSessionsResponseDTO.empty(
+                    LearnerPastSessionsResponseDTO.DisplayFlagsDTO.from(LearnerDisplaySettingsFlags.allOff()),
+                    pageNumber, pageSize);
+        }
 
         List<LiveSessionRepository.LearnerPastSessionProjection> projections = pageResult.getContent();
 
@@ -110,9 +232,14 @@ public class LearnerPastSessionService {
             materialsByScheduleId = loadMaterials(scheduleIds, batchId);
         }
 
+        // One batched instructor+directory resolution for the page, not per card.
+        Map<String, List<LiveSessionInstructorDTO>> instructorsBySessionId =
+                loadInstructors(projections);
+
         List<LearnerPastSessionDTO> content = new ArrayList<>();
         for (LiveSessionRepository.LearnerPastSessionProjection projection : projections) {
-            content.add(buildDto(projection, flags, logsByScheduleId, materialsByScheduleId));
+            content.add(buildDto(projection, flags, logsByScheduleId, materialsByScheduleId,
+                    instructorsBySessionId));
         }
 
         return LearnerPastSessionsResponseDTO.builder()
@@ -152,9 +279,55 @@ public class LearnerPastSessionService {
         return null;
     }
 
+    /**
+     * Instructors for every session on this page, keyed by session id (V524).
+     *
+     * <p>Not gated behind a display flag: unlike recordings or attendance,
+     * knowing who taught the class isn't sensitive learner data, and the
+     * existing flags each govern a specific block the plan named.
+     *
+     * <p>Never throws — a page of past classes must not fail over a missing name.
+     */
+    private Map<String, List<LiveSessionInstructorDTO>> loadInstructors(
+            List<LiveSessionRepository.LearnerPastSessionProjection> projections) {
+        try {
+            List<String> sessionIds = projections.stream()
+                    .map(LiveSessionRepository.LearnerPastSessionProjection::getSessionId)
+                    .filter(StringUtils::hasText)
+                    .distinct()
+                    .toList();
+            if (sessionIds.isEmpty()) {
+                return Collections.emptyMap();
+            }
+            Map<String, List<String>> idsBySession = instructorService
+                    .getEffectiveInstructorUserIdsBySession(liveSessionRepository.findAllById(sessionIds));
+
+            List<String> allUserIds = idsBySession.values().stream()
+                    .flatMap(List::stream)
+                    .distinct()
+                    .toList();
+            if (allUserIds.isEmpty()) {
+                return Collections.emptyMap();
+            }
+            Map<String, LiveSessionInstructorDTO> detailsByUserId = instructorService
+                    .toInstructorDetails(allUserIds).stream()
+                    .collect(Collectors.toMap(LiveSessionInstructorDTO::getUserId, d -> d, (a, b) -> a));
+
+            Map<String, List<LiveSessionInstructorDTO>> result = new HashMap<>();
+            idsBySession.forEach((sessionId, userIds) -> result.put(sessionId, userIds.stream()
+                    .map(detailsByUserId::get)
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.toList())));
+            return result;
+        } catch (Exception e) {
+            return Collections.emptyMap();
+        }
+    }
+
     private LearnerPastSessionDTO buildDto(LiveSessionRepository.LearnerPastSessionProjection projection,
             LearnerDisplaySettingsFlags flags, Map<String, List<LiveSessionLogs>> logsByScheduleId,
-            Map<String, List<LearnerPastSessionDTO.MaterialDTO>> materialsByScheduleId) {
+            Map<String, List<LearnerPastSessionDTO.MaterialDTO>> materialsByScheduleId,
+            Map<String, List<LiveSessionInstructorDTO>> instructorsBySessionId) {
 
         LearnerPastSessionDTO.LearnerPastSessionDTOBuilder builder = LearnerPastSessionDTO.builder()
                 .sessionId(projection.getSessionId())
@@ -167,6 +340,11 @@ public class LearnerPastSessionService {
                 .timezone(projection.getTimezone())
                 .linkType(projection.getLinkType())
                 .thumbnailFileId(projection.getThumbnailFileId());
+
+        List<LiveSessionInstructorDTO> instructors = instructorsBySessionId.get(projection.getSessionId());
+        if (instructors != null && !instructors.isEmpty()) {
+            builder.instructors(instructors);
+        }
 
         if (flags.showRecordings()) {
             builder.recordings(sanitizeRecordings(projection.getProviderRecordingsJson()));

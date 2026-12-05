@@ -1,0 +1,15 @@
+{
+    "title": "Embudo de mensajes diarios — Leads de Facebook",
+    "subtitle": "Envíos y respuestas por día a lo largo de la secuencia de leads",
+    "kpis": {
+        "days": "Días",
+        "sent": "Enviados",
+        "replied": "Respondieron",
+        "response": "Respuesta"
+    },
+    "loading": "Cargando…",
+    "emptyTitle": "Aún no hay mensajes de la secuencia",
+    "emptyDescription": "No se enviaron mensajes de WhatsApp del recorrido de leads a leads de Facebook en este período.",
+    "messagesByDayHeading": "Mensajes por día",
+    "responseRateTrendHeading": "Tendencia de la tasa de respuesta"
+}

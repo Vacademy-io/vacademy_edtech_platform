@@ -5,6 +5,7 @@
  * Reads/writes the per-institute status catalog via the lead-status CRUD endpoints so
  * statuses are queryable/reportable, and exposes a reconcile helper for the settings UI.
  */
+import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
@@ -25,6 +26,8 @@ export interface LeadStatus {
     display_order: number;
     is_default: boolean;
     is_active: boolean;
+    /** Offered in the Lead Status filter dropdowns. Independent of is_active. Absent = shown. */
+    show_in_filter?: boolean;
     /** System default (New/Converted/Lost) — editable but not deletable. */
     is_system: boolean;
 }
@@ -37,6 +40,7 @@ export interface LeadStatusDraft {
     color: string;
     display_order: number;
     is_default: boolean;
+    show_in_filter?: boolean;
     is_system?: boolean;
 }
 
@@ -61,8 +65,11 @@ export async function fetchLeadStatuses(): Promise<LeadStatus[]> {
     }
 }
 
+const NO_STATUSES: LeadStatus[] = [];
+
 export function useLeadStatuses(options?: { skip?: boolean }): {
     statuses: LeadStatus[];
+    filterStatuses: LeadStatus[];
     isLoading: boolean;
 } {
     const { data, isLoading } = useQuery({
@@ -72,7 +79,17 @@ export function useLeadStatuses(options?: { skip?: boolean }): {
         gcTime: 10 * 60 * 1000,
         enabled: !options?.skip,
     });
-    return { statuses: data ?? [], isLoading };
+    // Same array on every render until the data changes: callers sync state from these in
+    // effects, and a fresh `[]` each render while loading made Lead Settings loop and freeze.
+    const statuses = data ?? NO_STATUSES;
+    // Statuses an institute chose to offer in the Lead Status FILTER. A status kept
+    // out of here is still assignable and still renders on the leads carrying it —
+    // only the filter list drops it. Undefined (pre-migration payloads) means shown.
+    const filterStatuses = useMemo(
+        () => statuses.filter((s) => s.show_in_filter !== false),
+        [statuses]
+    );
+    return { statuses, filterStatuses, isLoading };
 }
 
 async function createLeadStatus(payload: LeadStatusDraft): Promise<void> {

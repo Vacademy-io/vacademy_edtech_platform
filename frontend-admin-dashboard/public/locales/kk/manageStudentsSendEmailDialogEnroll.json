@@ -1,0 +1,81 @@
+{
+    "dialogTitle": "Оқушыларға хат жіберу",
+    "cancel": "Бас тарту",
+    "sending": "Жіберілуде...",
+    "sendButton_one": "{{count}} алушыға жіберу",
+    "sendButton_other": "{{count}} алушыға жіберу",
+    "composeNotice_one": "Хатыңызды төменде жазыңыз. Оны эл. пошта мекенжайы бар {{count}} оқушы алады.",
+    "composeNotice_other": "Хатыңызды төменде жазыңыз. Оны эл. пошта мекенжайы бар {{count}} оқушы алады.",
+    "templateLabel": "Хат үлгісі (міндетті емес)",
+    "selectTemplatePlaceholder": "Үлгіні таңдаңыз",
+    "noTemplateOption": "Үлгісіз - Басынан бастау",
+    "subjectLabel": "Тақырыбы *",
+    "showPreview": "Алдын ала қарауды көрсету",
+    "subjectPlaceholder": "Хатыңыздың тақырыбы",
+    "bodyLabel": "Мәтіні *",
+    "clickToInsertVariables": "Айнымалыларды кірістіру үшін төмендегі батырмаларды басыңыз:",
+    "bodyPlaceholder": "Хат мәтінін осында теріңіз... Айнымалыларды кірістіру үшін жоғарыдағы батырмаларды басыңыз.",
+    "customMessageLabel": "Реттелетін хабарлама мәтіні (custom_message_text толтырғышы үшін)",
+    "customMessagePlaceholder": "Өз хабарламаңызды енгізіңіз...",
+    "sendingProgress": "Жіберу барысы ({{done}}/{{total}}):",
+    "status": {
+        "pending": "Күтілуде...",
+        "sent": "Жіберілді",
+        "failed": "Сәтсіз"
+    },
+    "toasts": {
+        "sendInBackground": "Фондық режимде біртіндеп жіберілуде. Бұл бетті жапсаңыз да жалғасады, сондықтан қайта жібермеңіз.",
+        "templateLoaded": "\"{{name}}\" үлгісі жүктелді.",
+        "subjectBodyRequired": "Тақырыбы мен мәтіні міндетті.",
+        "noValidRecipients": "Хат жіберуге жарамды алушылар жоқ.",
+        "processingEmails": "Хаттар өңделуде...",
+        "noPayloadPrepared": "Бірде-бір оқушы үшін деректерді дайындау мүмкін болмады.",
+        "sendSuccess_one": "{{count}} хат сәтті жіберілді.",
+        "sendSuccess_other": "{{count}} хат сәтті жіберілді.",
+        "sendPartial": "{{sent}} жіберілді, {{failed}} хат жіберілмеді.",
+        "sendFailed": "Хаттарды жіберу мүмкін болмады.",
+        "errorPrefix": "Қате: {{message}}",
+        "unexpectedError": "Күтпеген қате орын алды."
+    },
+    "templates": {
+        "welcome": {
+            "name": "Қош келдіңіз хаты",
+            "subject": "Оқу платформамызға қош келдіңіз",
+            "content": "Құрметті {{name}},\n\nОқу платформамызға қош келдіңіз! Бізге қосылғаныңызға қуаныштымыз.\n\nКіру деректеріңіз:\nЭл. пошта: {{email}}\nҰялы телефон: {{mobile_number}}\n\nІзгі тілекпен,\nКоманда"
+        },
+        "sessionUpdate": {
+            "name": "Сессия жаңартуы",
+            "subject": "Сессия жаңартуы - {{name}}",
+            "content": "Сәлеметсіз бе, {{name}},\n\nБұл — ағымдағы сессияңыз бойынша жаңарту.\n\nСоңғы ақпаратты басқару тақтаңыздан қараңыз.\n\nІзгі тілекпен,\nКоманда"
+        },
+        "custom": {
+            "name": "Реттелетін хат",
+            "subject": "Маңызды жаңарту",
+            "content": "Құрметті {{name}},\n\n{{custom_message_text}}\n\nІзгі тілекпен,\nКоманда"
+        }
+    },
+    "placeholders": {
+        "studentName": "Оқушының аты",
+        "emailAddress": "Эл. пошта мекенжайы",
+        "mobileNumber": "Ұялы телефон нөмірі",
+        "customMessage": "Реттелетін хабарлама",
+        "courseName": "Курс атауы",
+        "batchName": "Топ атауы",
+        "loginUsername": "Кіру пайдаланушы аты",
+        "registrationDate": "Тіркелген күні",
+        "currentDate": "Бүгінгі күн"
+    },
+    "previewSampleData": {
+        "name": "John Doe",
+        "courseName": "Математика курсы",
+        "batchName": "А тобы"
+    },
+    "preview": {
+        "heading": "Хатты алдын ала қарау",
+        "close": "Жабу",
+        "usingFirstStudent": "Бірінші таңдалған оқушының деректерімен алдын ала қарау",
+        "subjectLabel": "Тақырыбы:",
+        "bodyLabel": "Хат мәтіні:",
+        "emptyState": "Алдын ала қарайтын мазмұн жоқ. Алдын ала қарауды көру үшін тақырып немесе мәтін қосыңыз."
+    }
+}

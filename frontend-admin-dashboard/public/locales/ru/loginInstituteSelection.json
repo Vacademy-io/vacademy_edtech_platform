@@ -1,0 +1,17 @@
+{
+    "noAccessTokenFound": "Токен доступа не найден",
+    "invalidTokenData": "Недопустимые данные токена",
+    "instituteFallbackName": "Учреждение {{idPrefix}}...",
+    "noInstituteAccess": "У вас нет доступа ни к одному учреждению",
+    "pleaseSelectAnInstitute": "Выберите учреждение",
+    "selectedInstituteNotFound": "Выбранное учреждение не найдено",
+    "loadingInstitutes": "Загрузка учреждений...",
+    "selectYourInstitute": "Выберите учреждение",
+    "chooseInstituteToAccess": "Выберите учреждение, к которому нужен доступ",
+    "loadingInstituteDetails": "Загрузка данных учреждения...",
+    "selectInstituteLabel": "Выберите учреждение",
+    "selectAnInstitute": "Выберите учреждение",
+    "pleaseSelectAnInstituteToContinue": "Выберите учреждение, чтобы продолжить",
+    "continueToDashboard": "Перейти на панель",
+    "backToLogin": "Назад ко входу"
+}

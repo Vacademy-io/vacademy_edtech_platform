@@ -1,0 +1,89 @@
+{
+    "dialogTitle": "API-интеграция - {{campaignName}}",
+    "dialogDescription": "Используйте эти данные для интеграции с инструментами автоматизации, такими как Zapier, Make, или с собственными приложениями.",
+    "tabs": {
+        "curl": "Команда cURL",
+        "docs": "Документация"
+    },
+    "copyButton": {
+        "copy": "Копировать",
+        "copied": "Скопировано",
+        "copyMarkdown": "Копировать Markdown"
+    },
+    "toasts": {
+        "copiedToClipboard": "Скопировано в буфер обмена!",
+        "copyFailed": "Не удалось скопировать"
+    },
+    "curlTab": {
+        "replaceHintPrefix": "Замените значения-заполнители (например,",
+        "replaceHintSuffix": ") реальными данными перед отправкой запроса."
+    },
+    "common": {
+        "yes": "Да",
+        "no": "Нет"
+    },
+    "docsPanel": {
+        "heading": "Руководство по API-интеграции",
+        "endpointHeading": "Конечная точка",
+        "headersHeading": "Заголовки",
+        "headersTable": {
+            "header": "Заголовок",
+            "value": "Значение"
+        },
+        "customFieldsHeading": "Пользовательские поля",
+        "customFieldsTable": {
+            "fieldId": "ID поля",
+            "name": "Название",
+            "type": "Тип",
+            "required": "Обязательное"
+        },
+        "integrationExamplesHeading": "Примеры интеграции",
+        "zapierHeading": "Интеграция с Zapier",
+        "zapierSteps": {
+            "createZap": "Создайте новый Zap",
+            "chooseTrigger": "Выберите приложение-триггер",
+            "addWebhooks": "Добавьте Webhooks by Zapier в качестве действия",
+            "selectPostMethod": "Выберите метод \"POST\"",
+            "pasteUrl": "Вставьте URL конечной точки",
+            "mapFields": "Сопоставьте ваши поля с телом запроса"
+        }
+    },
+    "markdown": {
+        "guideHeading": "Руководство по API-интеграции",
+        "endpointHeading": "Конечная точка",
+        "headersHeading": "Заголовки",
+        "headersTable": {
+            "header": "Заголовок",
+            "value": "Значение"
+        },
+        "requestBodyHeading": "Структура тела запроса",
+        "customFieldsHeading": "Справочник пользовательских полей",
+        "customFieldsTable": {
+            "fieldId": "ID поля",
+            "fieldName": "Название поля",
+            "type": "Тип",
+            "required": "Обязательное"
+        },
+        "responseHeading": "Ответ",
+        "successLabel": "Успех",
+        "errorLabel": "Ошибка",
+        "integrationExamplesHeading": "Примеры интеграции",
+        "zapierHeading": "Интеграция с Zapier",
+        "zapierSteps": {
+            "createZap": "Создайте новый Zap",
+            "chooseTrigger": "Выберите приложение-триггер (например, Google Forms, Typeform)",
+            "addWebhooks": "Добавьте Webhooks by Zapier в качестве действия",
+            "selectPostMethod": "Выберите метод \"POST\"",
+            "pasteUrl": "Вставьте URL конечной точки",
+            "setContentType": "Установите Content-Type в application/json",
+            "mapFields": "Сопоставьте поля триггера с телом запроса"
+        },
+        "makeHeading": "Make (Integromat)",
+        "makeSteps": {
+            "createScenario": "Создайте новый сценарий",
+            "addTrigger": "Добавьте модуль-триггер",
+            "addHttpModule": "Добавьте модуль HTTP > Make a request",
+            "configure": "Настройте его с конечной точкой и структурой данных выше"
+        }
+    }
+}

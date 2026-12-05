@@ -1,0 +1,49 @@
+{
+    "common": {
+        "open": "Открыть",
+        "attention": "Внимание",
+        "dateText": "Дата",
+        "timeText": "Время",
+        "reminderBodyPrefix": "Напоминание о домашнем задании будет отправлено всем:",
+        "participants_one": "{{count}} участнику",
+        "participants_few": "{{count}} участникам",
+        "participants_many": "{{count}} участникам",
+        "participants_other": "{{count}} участника",
+        "reminderBodySuffix": "из назначенных групп, которые ещё не приступали к заданию."
+    },
+    "menu": {
+        "viewHomeworkDetails": "Просмотреть сведения о задании",
+        "deleteHomework": "Удалить домашнее задание"
+    },
+    "reminderDialog": {
+        "title": "Отправить напоминание",
+        "send": "Отправить"
+    },
+    "deleteDialog": {
+        "title": "Удалить домашнее задание",
+        "confirmPrefix": "Вы уверены, что хотите удалить",
+        "confirmSuffix": "?",
+        "slidesDeleteFailedToast": "Тест удалён, но слайды курса удалить не удалось.",
+        "successToast": "Тест успешно удалён!",
+        "delete": "Удалить"
+    },
+    "pauseDialog": {
+        "title": "Приостановить проведение",
+        "pauseUntilLabel": "Приостановить до",
+        "pause": "Приостановить"
+    },
+    "resumeDialog": {
+        "title": "Возобновить проведение",
+        "confirmPrefix": "Хотите возобновить текущее домашнее задание",
+        "testName": "The Human Eye and The Colourful World",
+        "confirmSuffix": "?",
+        "resume": "Возобновить"
+    },
+    "reopenDialog": {
+        "title": "Открыть домашнее задание повторно",
+        "selectDateTime": "Выберите дату и время повторного открытия задания",
+        "startDateTimeLabel": "Дата и время начала",
+        "endDateTimeLabel": "Дата и время окончания",
+        "reopen": "Открыть повторно"
+    }
+}

@@ -41,6 +41,8 @@ public class GetSessionByIdResponseDTO {
     private String coverFileId;
     private Boolean allowRewind;
     private Boolean allowPlayPause;
+    // Attendance-only institutes: true when this class is shown to learners.
+    private Boolean showToLearners;
     private String sessionStreamingServiceType;
     private String timezone;
     private Map<String, Object> bbbConfig;
@@ -86,6 +88,11 @@ public class GetSessionByIdResponseDTO {
     public static class NotifyBy {
         private boolean mail;
         private boolean whatsapp;
+        // Snake-case names: the class wizard reads these two as push_notification / system_notification.
+        @com.fasterxml.jackson.annotation.JsonProperty("push_notification")
+        private boolean pushNotification;
+        @com.fasterxml.jackson.annotation.JsonProperty("system_notification")
+        private boolean systemNotification;
     }
 
     @Getter

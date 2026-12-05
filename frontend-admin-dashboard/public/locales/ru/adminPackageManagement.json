@@ -1,0 +1,19 @@
+{
+    "title": "Управление: {{package}}",
+    "badge_one": "{{count}} {{packages}}",
+    "badge_few": "{{count}} {{packages}}",
+    "badge_many": "{{count}} {{packages}}",
+    "badge_other": "{{count}} {{packages}}",
+    "subtitle": "Всё, что вы продаёте ({{batch}}): цены, предложения, приглашения, контент и преподаватели в одной таблице.",
+    "actions": {
+        "offers": "Применить цену по акции",
+        "bulkCreate": "Массовое создание"
+    },
+    "empty": {
+        "title": "Не найдено: {{packages}}",
+        "text": "Нет элементов ({{packages}}), соответствующих текущим фильтрам. Попробуйте изменить условия поиска.",
+        "clear": "Сбросить фильтры"
+    },
+    "loading": "Загрузка: {{packages}}…",
+    "showing": "Показано {{from}} – {{to}} из {{total}} ({{packages}})"
+}

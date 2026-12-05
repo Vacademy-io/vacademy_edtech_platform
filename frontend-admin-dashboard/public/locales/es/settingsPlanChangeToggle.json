@@ -1,0 +1,7 @@
+{
+    "label": "Permitir que {{learners}} cambien a esta opción de pago",
+    "message": {
+        "on": "Elige a qué planes de abajo pueden cambiar {{learners}}. Pagan la diferencia prorrateada para mejorar; las reducciones se aplican al final de su ciclo pagado.",
+        "off": "Actívalo para que los miembros actuales puedan pasar a los planes de esta opción."
+    }
+}

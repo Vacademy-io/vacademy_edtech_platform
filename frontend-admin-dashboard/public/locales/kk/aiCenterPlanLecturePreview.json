@@ -1,0 +1,19 @@
+{
+    "header": {
+        "title": "VSmart дәрісін алдын ала қарау"
+    },
+    "labels": {
+        "lectureTitle": "📘 Дәріс атауы: {{title}}",
+        "level": "Деңгей:",
+        "modeOfTeaching": "Оқыту тәсілі:",
+        "lectureLanguage": "Дәріс тілі:",
+        "lectureDuration": "Дәріс ұзақтығы:",
+        "topicCovered": "Қамтылған тақырып:",
+        "content": "Мазмұны:",
+        "inLectureQuestion": "Дәрістегі сұрақ:",
+        "activity": "Жаттығу:",
+        "assignment": "Тапсырма",
+        "notApplicable": "Қолданылмайды",
+        "task": "Тапсырма:"
+    }
+}

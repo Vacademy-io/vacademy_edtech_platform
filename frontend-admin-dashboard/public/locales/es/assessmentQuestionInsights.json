@@ -1,0 +1,33 @@
+{
+    "toasts": {
+        "pdfExportSuccess": "Los datos de análisis de preguntas por estudiante se exportaron a PDF correctamente"
+    },
+    "questionCard": {
+        "heading": "Pregunta ({{number}}.)",
+        "correctAnswerLabel": "Respuesta correcta:",
+        "explanationLabel": "Explicación:",
+        "topResponsesTitle": "Las 3 respuestas correctas más rápidas",
+        "secondsSuffix_one": "{{count}} s",
+        "secondsSuffix_many": "{{count}} s",
+        "secondsSuffix_other": "{{count}} s"
+    },
+    "summary": {
+        "totalAttempts_one": "Total de intentos: {{count}} estudiante",
+        "totalAttempts_many": "Total de intentos: {{count}} de estudiantes",
+        "totalAttempts_other": "Total de intentos: {{count}} estudiantes"
+    },
+    "respondents": {
+        "correctLabel": "Respondieron correctamente: ",
+        "partialLabel": "Respondieron parcialmente bien: ",
+        "wrongLabel": "Respondieron incorrectamente: ",
+        "skippedLabel": "Omitieron: ",
+        "viewList": "Ver lista",
+        "notAvailable": "N/D"
+    },
+    "dialogs": {
+        "correctTitle": "Respondieron correctamente",
+        "partialTitle": "Respondieron parcialmente bien",
+        "wrongTitle": "Respondieron incorrectamente",
+        "skippedTitle": "Omitieron la pregunta"
+    }
+}

@@ -1,0 +1,15 @@
+{
+    "unpublishSuccess": "¡Diapositiva despublicada correctamente!",
+    "errorUnpublishQuestion": "Error al despublicar la diapositiva de pregunta",
+    "errorUnpublishGeneric": "Error al despublicar la diapositiva",
+    "errorVideoDataMissing": "Faltan los datos de la diapositiva de vídeo.",
+    "quizUnpublishSuccess": "¡Cuestionario despublicado correctamente!",
+    "errorUnpublishQuiz": "No se pudo despublicar el cuestionario",
+    "errorAudioDataMissing": "Faltan los datos de la diapositiva de audio.",
+    "errorScormDataMissing": "Faltan los datos de la diapositiva SCORM.",
+    "scormUnpublishSuccess": "¡Diapositiva SCORM despublicada correctamente!",
+    "errorUnpublishScorm": "Error al despublicar la diapositiva SCORM",
+    "errorAssessmentDataMissing": "Faltan los datos de la diapositiva de evaluación.",
+    "assessmentUnpublishSuccess": "¡Diapositiva de evaluación despublicada correctamente!",
+    "errorUnpublishAssessment": "Error al despublicar la diapositiva de evaluación"
+}

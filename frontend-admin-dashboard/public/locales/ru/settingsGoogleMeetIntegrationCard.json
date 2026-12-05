@@ -1,0 +1,18 @@
+{
+    "title": "Интеграция с Google Meet",
+    "description": "Подключите аккаунт Google Workspace, чтобы администраторы могли создавать занятия Google Meet прямо из мастера онлайн-занятий. Учащиеся присоединяются, открывая ссылку Meet (в Google Meet нет встраивания в приложение).",
+    "connectButton": "Подключить Google Workspace",
+    "retry": "Повторить",
+    "errors": {
+        "loadAccounts": "Не удалось загрузить аккаунты Google.",
+        "connectionFailed": "Не удалось подключиться к Google ({{errorCode}}).",
+        "connectionFailedWithReason": "Не удалось подключиться к Google ({{errorCode}}): {{reason}}.",
+        "connectionStartFailed": "Не удалось начать подключение к Google. Повторите попытку."
+    },
+    "toasts": {
+        "connected": "Google Workspace успешно подключён."
+    },
+    "recordingNotice": {
+        "text": "Для этого нужен аккаунт <strong>Google Workspace</strong> — подключение, создание встреч и вход учащихся и ведущего работают на <strong>любом тарифе Workspace</strong> (бесплатный личный аккаунт @gmail.com не может использовать Meet API). <strong>Автозапись</strong> — единственная функция платного уровня: для неё нужен Business Standard+, Enterprise или Education Plus, а также присутствие преподавателя, вошедшего в Workspace. Если включить её на тарифе без возможности записи, мы всё равно создадим встречу (без записи) и снова выключим переключатель. Записи сохраняются на Google Диске подключённого аккаунта (доступны администратору)."
+    }
+}

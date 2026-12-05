@@ -1,0 +1,29 @@
+{
+    "header": {
+        "title": "App Evalezy",
+        "description": "Una app sencilla para corregir hojas de respuestas: elige una evaluación, escanea o sube las hojas, la IA las corrige y descargas las hojas corregidas en un zip. Se abre en evalezy.vacademy.io y en la app móvil de Evalezy, con el mismo inicio de sesión.",
+        "open": "Abrir Evalezy"
+    },
+    "enabled": {
+        "label": "Permitir Evalezy",
+        "description": "Tus administradores pueden iniciar sesión en Evalezy. Si está desactivado, Evalezy muestra que está desactivado para tu instituto."
+    },
+    "camera": {
+        "label": "Escanear con la cámara",
+        "description": "Las hojas se pueden escanear página por página con la cámara del teléfono o del portátil."
+    },
+    "upload": {
+        "label": "Subir archivos",
+        "description": "Las hojas se pueden subir como PDF o fotos desde el dispositivo."
+    },
+    "notifyEmail": {
+        "label": "Correo al terminar la corrección",
+        "description": "La persona que envió las hojas recibe un correo cuando el lote está corregido."
+    },
+    "quality": {
+        "label": "Calidad de escaneo",
+        "description": "Una calidad mayor lee mejor la letra pequeña o tenue, pero las subidas tardan más.",
+        "standard": "Estándar (recomendado)",
+        "high": "Alta"
+    }
+}

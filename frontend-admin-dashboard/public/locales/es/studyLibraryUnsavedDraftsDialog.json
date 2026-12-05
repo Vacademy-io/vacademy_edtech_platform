@@ -1,0 +1,22 @@
+{
+    "heading": "Cambios sin guardar",
+    "keptOnDeviceHint": "Se conservan solo en este dispositivo: cerrar sesión o borrar los datos del navegador los perderá. Abre un/a {{slideTerm}} para guardarlo.",
+    "keepInBrowser": "Conservar en el navegador",
+    "discardChanges": "Descartar cambios",
+    "close": "Cerrar",
+    "unsavedEditsHintLeave": "Estos/as {{slidesTermPlural}} tienen ediciones que no se han guardado en la base de datos. Haz clic en uno para abrirlo, o elige qué hacer antes de salir.",
+    "unsavedEditsHintReview": "Estos/as {{slidesTermPlural}} tienen ediciones que no se han guardado en la base de datos. Haz clic en uno para abrirlo y guardar.",
+    "untitled": "Sin título",
+    "editedAgo": "editado {{timeAgo}}",
+    "noUnsavedChanges": "No hay cambios sin guardar en este curso.",
+    "justNow": "ahora mismo",
+    "minAgo_one": "hace {{count}} min",
+    "minAgo_other": "hace {{count}} min",
+    "minAgo_many": "hace {{count}} min",
+    "hrAgo_one": "hace {{count}} h",
+    "hrAgo_other": "hace {{count}} h",
+    "hrAgo_many": "hace {{count}} h",
+    "dayAgo_one": "hace {{count}} día",
+    "dayAgo_other": "hace {{count}} días",
+    "dayAgo_many": "hace {{count}} días"
+}

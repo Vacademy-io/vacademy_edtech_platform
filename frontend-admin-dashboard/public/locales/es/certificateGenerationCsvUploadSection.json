@@ -1,0 +1,28 @@
+{
+    "errors": {
+        "fileSizeExceeded": "El archivo supera el límite de 1 MB",
+        "invalidFileType": "Cargue un archivo CSV",
+        "missingRows": "El archivo CSV debe contener al menos una fila de encabezado y una fila de datos",
+        "emptyFile": "El archivo CSV está vacío o tiene un formato incorrecto",
+        "parseFailed": "No se pudo analizar el archivo CSV. Verifique el formato del archivo."
+    },
+    "heading": "Carga de datos dinámicos",
+    "clearUpload": "Borrar carga",
+    "processing": "Procesando CSV...",
+    "uploadPrompt": "Cargar CSV de datos dinámicos",
+    "dropHint": "Arrastre y suelte o haga clic para seleccionar • Máx. 1 MB • Solo formato CSV",
+    "selectFile": "Seleccionar archivo CSV",
+    "issuesFound": "Se encontraron problemas en la carga del CSV",
+    "uploadSuccessful": "CSV cargado correctamente",
+    "rowsProcessed_one": "{{count}} fila procesada",
+    "rowsProcessed_many": "{{count}} filas procesadas",
+    "rowsProcessed_other": "{{count}} filas procesadas",
+    "columnsCount_one": "{{count}} columna",
+    "columnsCount_many": "{{count}} columnas",
+    "columnsCount_other": "{{count}} columnas",
+    "dynamicFieldsCount_one": "{{count}} campo dinámico",
+    "dynamicFieldsCount_many": "{{count}} campos dinámicos",
+    "dynamicFieldsCount_other": "{{count}} campos dinámicos",
+    "detectedColumns": "Columnas detectadas",
+    "required": "(obligatorio)"
+}

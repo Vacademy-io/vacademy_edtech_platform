@@ -1,0 +1,55 @@
+{
+    "dialog": {
+        "heading": "Llamadas de IA en curso"
+    },
+    "status": {
+        "completed": "Completada",
+        "noAnswer": "Sin respuesta",
+        "busy": "Ocupado",
+        "failed": "Fallida",
+        "cancelled": "Cancelada",
+        "onCall": "En llamada",
+        "ringing": "Sonando",
+        "dialing": "Marcando",
+        "waitingAt": "N.º {{position}} en la cola",
+        "nextUp": "Siguiente",
+        "cancelled_queue": "Cancelada",
+        "expired": "Caducada"
+    },
+    "header": {
+        "allFinished_one": "Terminó {{count}} llamada",
+        "allFinished_many": "Terminaron las {{count}} llamadas",
+        "allFinished_other": "Terminaron las {{count}} llamadas",
+        "progress": "{{done}} de {{total}} completadas",
+        "liveSuffix_one": " · {{count}} en vivo",
+        "liveSuffix_many": " · {{count}} en vivo",
+        "liveSuffix_other": " · {{count}} en vivo",
+        "waiting_one": "{{count}} en espera",
+        "waiting_many": "{{count}} en espera",
+        "waiting_other": "{{count}} en espera",
+        "waitingWithEta_one": "{{count}} en espera · faltan unos {{eta}}",
+        "waitingWithEta_many": "{{count}} en espera · faltan unos {{eta}}",
+        "waitingWithEta_other": "{{count}} en espera · faltan unos {{eta}}"
+    },
+    "list": {
+        "dialingFirst": "Marcando al primer lead…",
+        "defaultLeadName": "Lead",
+        "duration": "{{minutes}} min {{seconds}} s",
+        "droppedNotice_one": "{{count}} lead no será llamado (cancelado o caducado).",
+        "droppedNotice_many": "{{count}} leads no serán llamados (cancelados o caducados).",
+        "droppedNotice_other": "{{count}} leads no serán llamados (cancelados o caducados)."
+    },
+    "error": {
+        "pollPaused": "Actualizaciones en vivo en pausa (reintentando): las llamadas siguen ejecutándose en el servidor."
+    },
+    "footer": {
+        "backgroundNotice": "Se ejecuta en segundo plano: cerrar esta ventana no detiene las llamadas y puedes seguir el resto en Llamadas → Cola de llamadas. Los resultados y la asignación de asesor se registran automáticamente tras cada llamada.",
+        "cancelRemaining": "Cancelar las restantes",
+        "confirmTitle": "¿Cancelar las llamadas que aún esperan?",
+        "confirmBody_one": "{{count}} llamada sigue en espera en esta campaña. Las llamadas ya en curso no se ven afectadas.",
+        "confirmBody_many": "{{count}} llamadas siguen en espera en esta campaña. Las llamadas ya en curso no se ven afectadas.",
+        "confirmBody_other": "{{count}} llamadas siguen en espera en esta campaña. Las llamadas ya en curso no se ven afectadas.",
+        "confirmKeep": "Seguir llamando",
+        "confirmCancel": "Cancelar llamadas"
+    }
+}

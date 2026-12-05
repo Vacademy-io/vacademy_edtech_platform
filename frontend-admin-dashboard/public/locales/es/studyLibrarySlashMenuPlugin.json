@@ -1,0 +1,44 @@
+{
+    "options": {
+        "text": {
+            "title": "Texto",
+            "description": "Empieza a escribir texto sin formato."
+        },
+        "heading1": {
+            "title": "Encabezado 1",
+            "description": "Encabezado de sección grande"
+        },
+        "heading2": {
+            "title": "Encabezado 2",
+            "description": "Encabezado de sección mediano"
+        },
+        "heading3": {
+            "title": "Encabezado 3",
+            "description": "Encabezado de sección pequeño"
+        },
+        "quote": {
+            "title": "Cita",
+            "description": "Captura una cita"
+        },
+        "bulletedList": {
+            "title": "Lista con viñetas",
+            "description": "Lista simple con viñetas"
+        },
+        "numberedList": {
+            "title": "Lista numerada",
+            "description": "Lista numerada"
+        },
+        "todoList": {
+            "title": "Lista de tareas",
+            "description": "Lista con casillas de verificación"
+        },
+        "table": {
+            "title": "Tabla",
+            "description": "Añade una tabla sencilla"
+        },
+        "divider": {
+            "title": "Separador",
+            "description": "Separa tus bloques"
+        }
+    }
+}

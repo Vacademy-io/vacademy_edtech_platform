@@ -1,0 +1,27 @@
+{
+    "sections": {
+        "overview": "Resumen",
+        "courses": "Cursos",
+        "learningProgress": "Progreso",
+        "testRecord": "Pruebas",
+        "paymentHistory": "Historial de pagos",
+        "enrollDeroll": "Inscribir / Dar de baja",
+        "membership": "Membresía",
+        "lead": "Perfil de lead",
+        "enquiry": "Consulta",
+        "application": "Solicitud",
+        "notifications": "Comunicación",
+        "portalAccess": "Acceso al portal",
+        "userTagging": "Etiquetado de usuarios",
+        "badges": "Insignias",
+        "files": "Archivos",
+        "parent": "Tutor legal",
+        "onboarding": "Incorporación",
+        "subOrg": "Suborganización",
+        "reports": "Informes",
+        "fullHistory": "Historial completo",
+        "workflows": "Flujos de trabajo",
+        "liveSession": "Sesiones en vivo",
+        "academicActivity": "Actividad académica"
+    }
+}

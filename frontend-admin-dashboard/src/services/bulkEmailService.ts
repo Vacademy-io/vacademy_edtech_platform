@@ -5,6 +5,7 @@
  * and template variable mapping for all pages
  */
 
+import axios from 'axios';
 import {
     studentDataEnrichmentService,
     type EnrichedStudentData,
@@ -15,11 +16,25 @@ import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { getTokenFromCookie } from '@/lib/auth/sessionUtility';
 import { TokenKey } from '@/constants/auth/tokens';
 import {
+    BLOCKED_NO_CREDITS_LABEL,
+    insufficientCreditsMessage,
     sendNotification,
     waitForBatchCompletion,
     type UnifiedSendResponse,
 } from './unified-send-service';
 import { validateTemplateVariables, type ValidationResult } from '@/utils/template-validation';
+import {
+    SEND_PART_SIZE,
+    dedupeRecipients,
+    isBlastSource,
+    LEARNER_PART_SIZE,
+    localDatePattern,
+    queueInParts,
+    queueLearnersInParts,
+    sendIdFor,
+    sharedVariablesFrom,
+} from './bulk-email-parts';
+import { watchBulkSend } from '@/components/shared/bulk-send/bulk-send-watch';
 import { VariableContext } from './template-variables/types';
 import type { PageContext } from './page-context-resolver';
 import { detectCurrentPageContext } from '@/utils/page-context-detector';
@@ -48,6 +63,13 @@ export interface BulkEmailOptions {
     source: string;
     sourceId: string;
     enrichmentOptions?: DataEnrichmentOptions;
+    /** Large sends go out in parts; called as each part is queued. */
+    onQueueProgress?: (queued: number, total: number) => void;
+    /**
+     * The students are institute learners (rows of the learner list). A send larger than one part
+     * then names them by id and the server builds each recipient while it sends.
+     */
+    studentsAreLearners?: boolean;
 }
 
 export interface BulkEmailResult {
@@ -61,6 +83,15 @@ export interface BulkEmailResult {
         error: string;
     }>;
     payload?: BulkEmailPayload;
+    /** Still sending in the background. Counts are not final yet. */
+    inProgress?: boolean;
+    batchId?: string;
+    /** Id the send is followed by in the progress panel. */
+    sendId?: string;
+    /** Recipients that could not be queued because queuing stopped part way. */
+    notQueued?: number;
+    /** Refused whole: not enough free emails or credits. Nothing went out. */
+    insufficientCredits?: boolean;
 }
 
 export class BulkEmailService {
@@ -367,6 +398,8 @@ export class BulkEmailService {
             source,
             sourceId,
             enrichmentOptions = {},
+            onQueueProgress,
+            studentsAreLearners = false,
         } = options;
 
         // Auto-detect page context if not provided
@@ -495,123 +528,115 @@ export class BulkEmailService {
                 variables: u.placeholders,
             }));
 
+            // A blast is followed as one send (progress panel, time left) by its own id.
+            const sendId = sendIdFor(source, sourceId);
+            const inParts = recipients.length > SEND_PART_SIZE;
+            const toSend = inParts ? dedupeRecipients(recipients) : recipients;
+
+            // A large send to institute learners names them by id: the server reads each learner's
+            // row and fills their variables as it sends. A few small requests queue it instead of
+            // every recipient's variables, and the tab can be closed as soon as they are in.
+            const learnerIds = toSend.map((recipient) => recipient.userId);
+            const byLearnerId =
+                inParts &&
+                studentsAreLearners &&
+                isBlastSource(source) &&
+                learnerIds.every((id) => !!id && !id.includes('@'));
+            const uniqueLearnerIds = byLearnerId ? [...new Set(learnerIds as string[])] : [];
+            const plannedTotal = byLearnerId ? uniqueLearnerIds.length : toSend.length;
+
             // Multi-recipient sends go through the durable batch queue (forceAsync):
             // the sync path sends each email inside the HTTP request and times out
             // on larger selections even though delivery continues server-side.
-            let unifiedResponse: UnifiedSendResponse = await sendNotification({
+            // A multi-recipient mail is a commercial blast, so it asks for the unsubscribe footer.
+            // The server adds it only when that keeps the same sender.
+            const request = {
                 instituteId: instituteId || '',
-                channel: 'EMAIL',
-                recipients,
-                forceAsync: recipients.length > 1,
+                channel: 'EMAIL' as const,
+                recipients: toSend,
+                forceAsync: toSend.length > 1,
                 options: {
                     emailSubject: subject,
                     emailBody: template,
-                    emailType: 'UTILITY_EMAIL',
+                    emailType: 'UTILITY_EMAIL' as const,
+                    commercialBulk: toSend.length > 1,
                     source: source,
-                    sourceId: sourceId,
+                    sourceId: sendId,
                 },
-            });
-
-            // Async batch: poll until it finishes so the caller gets real counts.
-            if (unifiedResponse.batchId && unifiedResponse.status === 'PROCESSING') {
-                try {
-                    unifiedResponse = await waitForBatchCompletion(unifiedResponse.batchId);
-                } catch {
-                    // Polling timed out — the batch is still running server-side.
-                    // Report what we know instead of failing the whole send.
+            };
+            const follow = () => {
+                if (isBlastSource(source) && instituteId) {
+                    watchBulkSend(instituteId, sendId, plannedTotal);
                 }
-            }
-
-            const result: BulkEmailResult = {
-                success: unifiedResponse.status !== 'FAILED',
-                totalStudents: students.length,
-                processedStudents: unifiedResponse.accepted + unifiedResponse.failed,
-                failedStudents: unifiedResponse.failed + errors.length,
-                errors,
-                payload,
             };
 
-            return result;
-        } catch (error) {
-            // If API fails, try individual email sending as fallback
-
-            try {
-                // Re-create users array for fallback
-                const fallbackUsers: Array<{
-                    user_id: string;
-                    channel_id: string;
-                    placeholders: Record<string, string>;
-                }> = [];
-
-                for (const student of enrichedStudents) {
-                    try {
-                        // Create placeholders object for API
-                        let placeholders: Record<string, string> = {};
-
-                        if (usedVariables.length > 0) {
-                            // Map template variables for this student only if template has variables
-                            const mappedSubject = mapTemplateVariables(subject, {
-                                context,
-                                student: student,
-                            });
-
-                            const mappedBody = mapTemplateVariables(template, {
-                                context,
-                                student: student,
-                            });
-
-                            // Add all mapped variables as placeholders
-                            Object.keys(student).forEach((key) => {
-                                const value = student[key];
-                                if (value !== undefined && value !== null) {
-                                    // Convert camelCase to snake_case for API
-                                    const apiKey = key.replace(/([A-Z])/g, '_$1').toLowerCase();
-                                    placeholders[apiKey] = String(value);
-                                }
-                            });
-
-                            // Add specific mappings for common variables
-                            const fallbackFullName = student.full_name || '';
-                            const [fallbackFirstName, ...fallbackRest] = fallbackFullName.split(' ');
-                            placeholders.name = fallbackFullName;
-                            placeholders.first_name = fallbackFirstName || '';
-                            placeholders.last_name = fallbackRest.join(' ');
-                            placeholders.email = student.email || '';
-                            placeholders.mobile_number = student.mobile_number || '';
-                            placeholders.current_date = new Date().toLocaleDateString();
-                            placeholders.custom_message_text = '';
-                        } else {
-                            // No variables, create minimal placeholders
-                            placeholders = {
-                                name: student.full_name || student.name || 'Student',
-                                student_name: student.full_name || student.name || 'Student',
-                                email: student.email || '',
-                                student_email: student.email || '',
-                            };
-                        }
-
-                        fallbackUsers.push({
-                            user_id: student.user_id,
-                            channel_id:
-                                notificationType === 'EMAIL'
-                                    ? student.email
-                                    : student.mobile_number,
-                            placeholders,
-                        });
-                    } catch (studentError) {
-                        // Ignore individual student errors in fallback
-                    }
+            let unifiedResponse: UnifiedSendResponse;
+            let notQueued = 0;
+            const queueErrors: typeof errors = [];
+            if (inParts) {
+                // Thousands of recipients: queued in parts under one send id.
+                const firstPart = byLearnerId ? LEARNER_PART_SIZE : SEND_PART_SIZE;
+                const onPartQueued = (queued: number, total: number) => {
+                    if (queued <= firstPart) follow();
+                    onQueueProgress?.(queued, total);
+                };
+                const outcome = byLearnerId
+                    ? await queueLearnersInParts(
+                          {
+                              instituteId: request.instituteId,
+                              channel: 'EMAIL',
+                              options: request.options,
+                              learners: {
+                                  userIds: uniqueLearnerIds,
+                                  sharedVariables:
+                                      usedVariables.length > 0
+                                          ? sharedVariablesFrom(toSend[0]?.variables ?? {})
+                                          : {},
+                                  minimalVariables: usedVariables.length === 0,
+                                  studentLinkBase: window.location.origin,
+                                  datePattern: localDatePattern(),
+                                  timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+                              },
+                          },
+                          onPartQueued
+                      )
+                    : await queueInParts(request, onPartQueued);
+                notQueued = outcome.total - outcome.queued;
+                if (outcome.stoppedBecause) {
+                    queueErrors.push({
+                        studentId: 'all',
+                        studentName: 'Not queued',
+                        error: `${notQueued} of ${outcome.total} could not be queued (${outcome.stoppedBecause}). The ${outcome.queued} already queued are going out — do not send to everyone again.`,
+                    });
                 }
+                unifiedResponse = outcome.refused ?? {
+                    total: outcome.total,
+                    accepted: outcome.queued,
+                    failed: 0,
+                    status: 'PROCESSING',
+                };
+            } else {
+                unifiedResponse = await sendNotification(request);
+            }
 
-                const fallbackResult = await this.sendIndividualEmails(
-                    fallbackUsers,
-                    template,
-                    subject,
-                    context,
-                    usedVariables
-                );
-                return fallbackResult;
-            } catch (fallbackError) {
+            // Async batch: a small send is polled so it gets real counts. Larger sends are paced and
+            // run far longer than any poll; the progress panel follows them instead.
+            let inProgress = false;
+            if (unifiedResponse.status === 'PROCESSING') {
+                if (unifiedResponse.batchId && toSend.length <= 100) {
+                    try {
+                        unifiedResponse = await waitForBatchCompletion(unifiedResponse.batchId);
+                    } catch {
+                        inProgress = true;
+                    }
+                } else {
+                    inProgress = true;
+                }
+                if (inProgress && !inParts) follow();
+            }
+
+            // Refused whole for lack of free emails or credits: say so once, not per student.
+            if (unifiedResponse.status === 'INSUFFICIENT_CREDITS') {
                 return {
                     success: false,
                     totalStudents: students.length,
@@ -619,79 +644,79 @@ export class BulkEmailService {
                     failedStudents: students.length,
                     errors: [
                         {
-                            studentId: 'all',
+                            studentId: 'credits',
                             studentName: 'All Students',
-                            error: error instanceof Error ? error.message : 'Unknown error',
+                            error: insufficientCreditsMessage(unifiedResponse),
                         },
                     ],
+                    payload,
+                    insufficientCredits: true,
                 };
             }
-        }
-    }
 
-    /**
-     * Fallback: Send individual emails when bulk API fails
-     */
-    private async sendIndividualEmails(
-        users: Array<{ user_id: string; channel_id: string; placeholders: Record<string, string> }>,
-        template: string,
-        subject: string,
-        context: string,
-        usedVariables: string[] = []
-    ): Promise<BulkEmailResult> {
-        const instituteId = this.getInstituteId();
+            // Single emails held back for lack of credits (kept to resend from Email usage). Listed
+            // for the admin only — `failed` already counts them.
+            const nameByEmail = new Map<string, string>(
+                students.map((s) => [String(s.email ?? '').toLowerCase(), s.full_name || s.name || ''])
+            );
+            const heldBack = (unifiedResponse.results ?? [])
+                .filter((r) => r.status === 'BLOCKED_NO_CREDITS')
+                .map((r) => ({
+                    studentId: r.email ?? 'unknown',
+                    studentName: nameByEmail.get((r.email ?? '').toLowerCase()) || r.email || '',
+                    error: BLOCKED_NO_CREDITS_LABEL,
+                }));
 
-        let successCount = 0;
-        let failureCount = 0;
-        const errors: Array<{ studentId: string; studentName: string; error: string }> = [];
-
-        // Send one-by-one via unified send as fallback
-        for (const user of users) {
-            try {
-                const response = await sendNotification({
-                    instituteId: instituteId || '',
-                    channel: 'EMAIL',
-                    recipients: [{
-                        email: user.channel_id,
-                        userId: user.user_id,
-                        variables: user.placeholders,
-                    }],
-                    options: {
-                        emailSubject: subject,
-                        emailBody: template,
-                        emailType: 'UTILITY_EMAIL',
-                        source: 'STUDENT_MANAGEMENT_BULK_EMAIL',
-                        sourceId: `fallback-${Date.now()}`,
-                    },
-                });
-
-                if (response.accepted > 0) {
-                    successCount++;
-                } else {
-                    failureCount++;
-                    errors.push({
-                        studentId: user.user_id,
-                        studentName: user.placeholders.name || 'Unknown',
-                        error: response.results?.[0]?.error || 'Send failed',
-                    });
-                }
-            } catch (error) {
-                failureCount++;
+            if (unifiedResponse.status === 'STOPPED') {
                 errors.push({
-                    studentId: user.user_id,
-                    studentName: user.placeholders.name || 'Unknown',
-                    error: error instanceof Error ? error.message : 'Unknown error',
+                    studentId: 'all',
+                    studentName: 'All Students',
+                    error: `Sending stopped automatically because too many recent emails bounced. ${unifiedResponse.accepted} were sent before it stopped.`,
                 });
             }
-        }
 
-        return {
-            success: successCount > 0,
-            totalStudents: users.length,
-            processedStudents: successCount,
-            failedStudents: failureCount,
-            errors,
-        };
+            const result: BulkEmailResult = {
+                success: unifiedResponse.status !== 'FAILED' && unifiedResponse.status !== 'STOPPED',
+                totalStudents: students.length,
+                processedStudents: inProgress
+                    ? plannedTotal - notQueued
+                    : unifiedResponse.accepted + unifiedResponse.failed,
+                failedStudents: inProgress
+                    ? errors.length + notQueued
+                    : unifiedResponse.failed + errors.length,
+                errors: [...queueErrors, ...errors, ...heldBack],
+                payload,
+                inProgress,
+                batchId: unifiedResponse.batchId,
+                sendId,
+                notQueued,
+            };
+
+            return result;
+        } catch (error) {
+            // Never resend from here. A lost response does not mean the batch was not queued, so
+            // sending again one by one could email everyone twice.
+            const rejected =
+                axios.isAxiosError(error) &&
+                (error.response?.status ?? 500) >= 400 &&
+                (error.response?.status ?? 500) < 500;
+            const reason = error instanceof Error ? error.message : 'Unknown error';
+            return {
+                success: false,
+                totalStudents: students.length,
+                processedStudents: 0,
+                failedStudents: students.length,
+                errors: [
+                    {
+                        studentId: 'all',
+                        studentName: 'All Students',
+                        error: rejected
+                            ? reason
+                            : `We could not confirm this send, so it may still be going out. Check before sending again. (${reason})`,
+                    },
+                ],
+            };
+        }
     }
 
     /**

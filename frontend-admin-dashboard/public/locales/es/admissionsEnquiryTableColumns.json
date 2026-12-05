@@ -1,0 +1,45 @@
+{
+    "aria": {
+        "selectAll": "Seleccionar todo",
+        "selectRow": "Seleccionar fila",
+        "openMenu": "Abrir menú"
+    },
+    "columns": {
+        "serialNumber": "N.º",
+        "class": "Clase",
+        "studentName": "Nombre de {{learnerLabel}}",
+        "gender": "Género",
+        "dateOfBirth": "Fecha de nacimiento",
+        "parentName": "Nombre del padre/madre",
+        "parentEmail": "Correo del padre/madre",
+        "parentMobile": "Móvil del padre/madre",
+        "trackingId": "ID de seguimiento",
+        "status": "Estado",
+        "source": "Origen",
+        "counsellor": "Orientador",
+        "leadInterestScore": "Puntuación de interés del lead",
+        "actions": "Acciones"
+    },
+    "status": {
+        "new": "Nuevo",
+        "contacted": "Contactado",
+        "qualified": "Calificado",
+        "notEligible": "No elegible",
+        "followUp": "Seguimiento",
+        "closed": "Cerrado",
+        "converted": "Convertido",
+        "admitted": "Admitido"
+    },
+    "source": {
+        "website": "Sitio web",
+        "googleAds": "Google Ads",
+        "facebook": "Facebook",
+        "instagram": "Instagram",
+        "referral": "Recomendación",
+        "other": "Otro"
+    },
+    "actionsMenu": {
+        "viewDetails": "Ver detalles",
+        "activityLog": "Registro de actividad"
+    }
+}

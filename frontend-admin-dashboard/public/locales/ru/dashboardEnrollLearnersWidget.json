@@ -1,0 +1,15 @@
+{
+    "header": {
+        "title": "Зачисление: {{term}}",
+        "description": "Управление зачислением и приглашениями: {{term}}"
+    },
+    "badges": {
+        "learnerCount": "{{term}}: {{count}}",
+        "batchCount": "{{term}}: {{count}}"
+    },
+    "actions": {
+        "inviteNew": "Пригласить: {{term}}",
+        "manageList": "Список: {{term}}",
+        "enrollmentRequests": "Заявки на зачисление"
+    }
+}

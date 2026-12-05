@@ -1,0 +1,57 @@
+{
+    "emptyState": {
+        "title": "Үлгілер аналитикасы",
+        "message": "Үлгі деректері жоқ"
+    },
+    "header": {
+        "title": "Күн бойынша үлгілер аналитикасы",
+        "subtitle": "Күн мен үлгі бойынша хабарламалар және белсенділік"
+    },
+    "viewToggle": {
+        "chart": "Диаграмма көрінісі",
+        "table": "Кесте көрінісі"
+    },
+    "summary": {
+        "totalDays": "Барлық күндер",
+        "messagesSent": "Жіберілген хабарламалар",
+        "responses": "Жауаптар",
+        "usersReached": "Қол жеткізілген пайдаланушылар",
+        "responseRate": "Жауап беру үлесі"
+    },
+    "tabs": {
+        "messagesByDay": "Күн бойынша хабарламалар",
+        "usersByDay": "Күн бойынша пайдаланушылар",
+        "combinedView": "Біріктірілген көрініс"
+    },
+    "tooltip": {
+        "outgoing": "Шығыс: {{value}}",
+        "incoming": "Кіріс: {{value}}",
+        "uniqueUsersOut": "Бірегей пайдаланушылар (шығыс): {{value}}",
+        "uniqueUsersIn": "Бірегей пайдаланушылар (кіріс): {{value}}"
+    },
+    "series": {
+        "outgoingMessages": "Шығыс хабарламалар",
+        "incomingMessages": "Кіріс хабарламалар",
+        "uniqueUsersOutgoing": "Бірегей пайдаланушылар (шығыс)",
+        "uniqueUsersIncoming": "Бірегей пайдаланушылар (кіріс)",
+        "messagesSent": "Жіберілген хабарламалар",
+        "responses": "Жауаптар",
+        "responseRatePercent": "Жауап беру үлесі (%)"
+    },
+    "table": {
+        "day": "Күн",
+        "outgoingUsers": "Шығыс пайдаланушылар",
+        "outgoingMessages": "Шығыс хабарламалар",
+        "incomingUsers": "Кіріс пайдаланушылар",
+        "incomingMessages": "Кіріс хабарламалар",
+        "responseRate": "Жауап беру үлесі",
+        "templates": "Үлгілер"
+    },
+    "dayLabel": "{{number}}-күн",
+    "outgoingTemplates": "Шығыс үлгілер",
+    "incomingTemplatesResponses": "Кіріс үлгілер (жауаптар)",
+    "usersCount_one": "{{count}} пайдаланушы",
+    "usersCount_other": "{{count}} пайдаланушы",
+    "messagesCount_one": "{{count}} хабарлама",
+    "messagesCount_other": "{{count}} хабарлама"
+}

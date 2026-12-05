@@ -1,0 +1,9 @@
+{
+    "blockLabel": "Хронология / Қадамдар",
+    "preview": "Алдын ала қарау",
+    "edit": "Өңдеу",
+    "defaultStepTitle": "{{number}}-қадам",
+    "stepTitlePlaceholder": "Қадам атауы",
+    "stepDescriptionPlaceholder": "Қадам сипаттамасы (міндетті емес)",
+    "addStep": "+ Қадам қосу"
+}

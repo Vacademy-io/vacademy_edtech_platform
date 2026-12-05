@@ -23,6 +23,9 @@ export const initializeAnalytics = () => {
     amplitude.init(AMPLITUDE_API_KEY, {
       autocapture: true,
     });
+    // Without this every trackEvent / identifyUser call returned early, so
+    // only autocapture ever reached Amplitude.
+    analyticsReady = true;
   } catch (error) {
     console.error('Failed to initialize Amplitude analytics:', error);
     analyticsReady = false;

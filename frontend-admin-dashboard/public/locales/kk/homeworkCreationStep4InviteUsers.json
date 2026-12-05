@@ -1,0 +1,20 @@
+{
+    "trigger": {
+        "inviteUsers": "Пайдаланушыларды шақыру"
+    },
+    "dialog": {
+        "title": "Пайдаланушыны шақыру",
+        "fullNamePlaceholder": "Толық аты-жөні (аты және тегі)",
+        "fullNameLabel": "Толық аты-жөні",
+        "emailPlaceholder": "Электрондық поштаны енгізіңіз",
+        "emailLabel": "Электрондық пошта",
+        "roleTypeLabel": "Рөл түрі",
+        "submitButton": "Пайдаланушыны шақыру"
+    },
+    "validation": {
+        "nameRequired": "Толық аты-жөні міндетті",
+        "emailRequired": "Электрондық пошта міндетті",
+        "invalidEmail": "Электрондық пошта пішімі жарамсыз",
+        "roleTypeRequired": "Кемінде бір рөл түрі қажет"
+    }
+}

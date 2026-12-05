@@ -1,0 +1,152 @@
+{
+    "header": {
+        "title": "Integración con YouTube",
+        "subtitle": "Sube automáticamente las sesiones en vivo grabadas a tu canal de YouTube. Conéctalo una vez; todas las grabaciones de este instituto llegarán a tu canal."
+    },
+    "toasts": {
+        "channelConnected": "Canal de YouTube conectado",
+        "connectFailed": "Error al conectar: {{reason}}",
+        "unknownReason": "desconocido",
+        "featureEnabled": "Integración con YouTube activada",
+        "featureDisabled": "Integración con YouTube desactivada",
+        "toggleFailed": "No se pudo actualizar el interruptor",
+        "oauthStartFailed": "No se pudo iniciar OAuth de YouTube: revisa la consola.",
+        "disconnected": "YouTube desconectado",
+        "disconnectFailed": "No se pudo desconectar",
+        "defaultsSaved": "Valores predeterminados de subida guardados",
+        "defaultsSaveFailed": "No se pudieron guardar los valores predeterminados",
+        "requeued": "Puesto de nuevo en la cola de subida",
+        "retryFailed": "No se pudo reintentar"
+    },
+    "featureGate": {
+        "title": "Activar la integración con YouTube",
+        "description": "Actívala si este instituto quiere publicar las sesiones en vivo grabadas en YouTube. Si está desactivada, no se sube ninguna grabación y no aparece el botón \"Subir a YouTube\" en ninguna sesión.",
+        "hint": "Una vez activada, podrás conectar un canal de YouTube, configurar los valores predeterminados de subida (privacidad, plantilla de título, categoría) y ver el historial de subidas de cada grabación."
+    },
+    "connection": {
+        "title": "Canal de YouTube",
+        "description": "Inicia sesión con la cuenta de Google propietaria del canal en el que quieres publicar. Requisito: acceso de edición a ese canal.",
+        "loading": "Cargando…",
+        "unnamedChannel": "(canal sin nombre)",
+        "reconnect": "Reconectar",
+        "disconnect": "Desconectar",
+        "invalidTitle": "Conexión no válida",
+        "invalidDefaultReason": "Google rechazó el token de actualización. Normalmente significa que se revocó el acceso en la configuración de la cuenta de Google.",
+        "reconnectYoutube": "Reconectar YouTube",
+        "redirecting": "Redirigiendo…",
+        "notConnected": "Aún no hay ningún canal conectado. Una vez conectado, todas las grabaciones de BBB se subirán automáticamente a ese canal.",
+        "connectYoutube": "Conectar YouTube"
+    },
+    "status": {
+        "active": "Conectado",
+        "invalid": "Requiere reconexión",
+        "notConnected": "No conectado"
+    },
+    "defaults": {
+        "title": "Valores predeterminados de subida",
+        "description": "Se aplican a todas las grabaciones que se suben automáticamente. La subida manual puede cambiar la privacidad de cada grabación.",
+        "loading": "Cargando…",
+        "reset": "Restablecer",
+        "save": "Guardar",
+        "saving": "Guardando…",
+        "autoUpload": {
+            "title": "Subir automáticamente cuando la grabación esté lista",
+            "description": "Si está desactivado, las grabaciones no se subirán automáticamente. Cualquier persona puede iniciar una subida desde la vista de la sesión en vivo."
+        },
+        "privacyLabel": "Privacidad",
+        "categoryLabel": "Categoría",
+        "licenseLabel": "Licencia",
+        "licenseStandard": "Licencia estándar de YouTube",
+        "licenseCreativeCommons": "Creative Commons",
+        "defaultLanguageLabel": "Idioma predeterminado",
+        "defaultLanguagePlaceholder": "es, en, hi, …",
+        "embeddable": {
+            "title": "Permitir incrustación",
+            "description": "Necesario si quieres reproducir estos vídeos dentro de Vacademy. Desactívalo solo para contenido con descarga restringida."
+        },
+        "publicStats": {
+            "title": "Estadísticas públicas visibles",
+            "description": "Indica si el número de reproducciones y de me gusta es visible en la página del vídeo."
+        },
+        "madeForKids": {
+            "title": "Contenido para niños",
+            "description": "YouTube exige esta declaración. La mayoría de las clases para estudiantes adultos deben dejarla desactivada."
+        },
+        "notifySubscribers": {
+            "title": "Notificar a los suscriptores del canal",
+            "description": "Si está activado, YouTube envía una notificación a los suscriptores por cada grabación subida. Normalmente se desactiva para grabaciones rutinarias."
+        },
+        "titleTemplateLabel": "Plantilla de título",
+        "titleTemplateTokens": "Variables: {session_title}, {subject}, {date}",
+        "titleTemplatePlaceholder": "{session_title} | {date}",
+        "descriptionTemplateLabel": "Plantilla de descripción",
+        "descriptionTemplateTokensHint": "Mismas variables que el título",
+        "descriptionTemplatePlaceholder": "Sesión grabada de {session_title} el {date}. © Tu instituto.",
+        "tagsLabel": "Etiquetas (separadas por comas)",
+        "tagsPlaceholder": "clase, bachillerato, examen",
+        "playlistLabel": "ID de la lista de reproducción predeterminada (opcional)",
+        "playlistPlaceholder": "PLxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "playlistHint": "Los vídeos subidos automáticamente se añadirán a esta lista de reproducción."
+    },
+    "privacyOptions": {
+        "unlisted": {
+            "label": "No listado",
+            "help": "Cualquier persona con el enlace puede verlo. Recomendado solo para incrustar."
+        },
+        "private": {
+            "label": "Privado",
+            "help": "Solo tú puedes verlo. Úsalo para revisar antes de publicar."
+        },
+        "public": {
+            "label": "Público",
+            "help": "Se puede encontrar en YouTube y en tu canal."
+        }
+    },
+    "categoryOptions": {
+        "education": "Educación",
+        "scienceAndTechnology": "Ciencia y tecnología",
+        "peopleAndBlogs": "Gente y blogs",
+        "newsAndPolitics": "Noticias y política",
+        "entertainment": "Entretenimiento",
+        "gaming": "Videojuegos",
+        "howToAndStyle": "Consejos y estilo"
+    },
+    "history": {
+        "title": "Historial de subidas",
+        "description": "Las 50 subidas más recientes de este instituto. Las que fallen se pueden reintentar; los errores de cuota se reintentan automáticamente cuando se reinicia la ventana diaria.",
+        "notConnected": "Conecta un canal de YouTube para empezar a subir grabaciones.",
+        "loading": "Cargando…",
+        "empty": "Aún no hay subidas. Las grabaciones aparecerán aquí cuando terminen de procesarse.",
+        "columns": {
+            "when": "Cuándo",
+            "title": "Título",
+            "status": "Estado",
+            "trigger": "Origen",
+            "video": "Vídeo"
+        },
+        "pendingFile": "(pendiente — archivo {{fileId}})",
+        "triggerAuto": "Automático",
+        "triggerManual": "Manual",
+        "open": "Abrir",
+        "retry": "Reintentar"
+    },
+    "jobStatus": {
+        "queued": "En cola",
+        "queuedWithAttempt": "En cola (intento {{attempt}}/{{maxAttempts}})",
+        "uploading": "Subiendo…",
+        "done": "Subido",
+        "failed": "Fallido",
+        "cancelled": "Cancelado"
+    },
+    "time": {
+        "justNow": "justo ahora",
+        "minutesAgo_one": "hace {{count}} min",
+        "minutesAgo_many": "hace {{count}} min",
+        "minutesAgo_other": "hace {{count}} min",
+        "hoursAgo_one": "hace {{count}} h",
+        "hoursAgo_many": "hace {{count}} h",
+        "hoursAgo_other": "hace {{count}} h",
+        "unknown": "—"
+    },
+    "channelThumbnailAlt": "canal"
+}

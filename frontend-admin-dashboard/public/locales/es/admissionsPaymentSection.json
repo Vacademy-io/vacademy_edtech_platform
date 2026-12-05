@@ -1,0 +1,130 @@
+{
+    "common": {
+        "notAvailable": "N/D",
+        "remove": "Quitar",
+        "generateButton": "Generar",
+        "confirmPaymentButton": "Confirmar pago",
+        "recordingEllipsis": "Registrando…",
+        "optionalLabel": "(opcional)"
+    },
+    "defaults": {
+        "feeName": "Tarifa de solicitud / inscripción",
+        "recipientName": "Padre/Madre"
+    },
+    "paymentMethodLabel": {
+        "online": "Pago en línea",
+        "upi": "Pago por UPI"
+    },
+    "paymentModeLabels": {
+        "upi": "UPI",
+        "cash": "Efectivo",
+        "card": "Tarjeta",
+        "cheque": "Cheque",
+        "online": "En línea",
+        "sendLink": "Enlace de pago",
+        "manual": "Manual"
+    },
+    "upiDeepLink": {
+        "paymentNote": "Pago de {{feeName}}"
+    },
+    "toast": {
+        "linkRequiresApplication": "Envíe primero la solicitud para generar un enlace de pago.",
+        "paymentOptionNotConfigured": "Opción de pago no configurada.",
+        "linkCopied": "¡Enlace de {{method}} copiado al portapapeles!",
+        "upiNotConfigured": "ID de UPI no configurado para esta etapa de pago.",
+        "upiLinkCopied": "¡Enlace directo de UPI copiado! Envíelo al padre o madre para abrirlo en cualquier app de UPI.",
+        "linkEmailSent": "Enlace de pago enviado por correo correctamente",
+        "linkEmailFailed": "Error al enviar el correo. Inténtelo de nuevo.",
+        "proofUploaded": "Comprobante subido",
+        "proofUploadFailed": "Error al subir el comprobante",
+        "applicationNotSubmitted": "La solicitud aún no se ha enviado. Envíe primero el formulario.",
+        "enterTransactionId": "Ingrese o genere un ID de transacción",
+        "paymentRecorded": "¡Pago registrado correctamente!",
+        "paymentRecordFailed": "Error al registrar el pago. Inténtelo de nuevo."
+    },
+    "paid": {
+        "title": "Pago recibido",
+        "summaryLine": "{{amount}} • Modo: {{mode}} • Fecha: {{date}}",
+        "todayFallback": "Hoy",
+        "refLabel": "Ref.: {{transactionId}}",
+        "undoButton": "↩ Deshacer — Marcar como no pagado"
+    },
+    "receipt": {
+        "receiptNoLabel": "N.º de recibo",
+        "dateLabel": "Fecha",
+        "studentLabel": "Estudiante",
+        "feeDescriptionLabel": "Descripción de la tarifa",
+        "paymentModeLabel": "Modo de pago",
+        "transactionIdLabel": "ID de transacción",
+        "amountPaidLabel": "Monto pagado",
+        "downloadButton": "Descargar recibo"
+    },
+    "header": {
+        "title": "Complete su pago",
+        "subtitle": "Tarifa única para enviar la solicitud"
+    },
+    "invoice": {
+        "title": "Pago de tarifa",
+        "gstLabel": "GST / Impuestos",
+        "processingChargeLabel": "Cargo por procesamiento",
+        "waivedLabel": "Exento",
+        "totalDueLabel": "Total a pagar"
+    },
+    "tabs": {
+        "payNow": "Pagar ahora",
+        "generateLink": "Generar enlace"
+    },
+    "methods": {
+        "sectionTitle": "Pagar ahora",
+        "upi": {
+            "label": "UPI / Código QR",
+            "desc": "Escanee y pague al instante"
+        },
+        "cash": {
+            "label": "Efectivo recibido",
+            "desc": "Registrar pago en efectivo"
+        }
+    },
+    "cashPanel": {
+        "title": "Pago en efectivo",
+        "amountToReceiveLabel": "Monto a recibir",
+        "proofLabel": "Comprobante de pago",
+        "proofHintCheque": "imagen del cheque",
+        "proofHintReceipt": "recibo / captura de pantalla",
+        "uploadProofButton": "📎 Subir recibo / captura de pantalla",
+        "txnLabelCheque": "Número de cheque / giro",
+        "txnLabelReceipt": "ID de transacción / recibo",
+        "placeholderCheque": "Número de cheque / giro",
+        "placeholderCash": "Generar automáticamente o ingresar un ID de recibo",
+        "placeholderDefault": "Ingrese el ID de transacción"
+    },
+    "upiPanel": {
+        "title": "Pago por UPI",
+        "clickToEnlargeTitle": "Clic para ampliar",
+        "openHoverLabel": "Abrir",
+        "openLargeQrTitle": "Abrir QR grande",
+        "qrCodeLabel": "Código QR",
+        "notConfiguredLabel": "No configurado",
+        "proofLabel": "Imagen del pago",
+        "uploadImageButton": "Subir imagen",
+        "transactionIdLabel": "ID de transacción",
+        "transactionIdPlaceholder": "p. ej. 312345678901"
+    },
+    "linkTab": {
+        "title": "Generar enlace de pago",
+        "subtitle": "Comparta un enlace con los padres para completar el pago desde su dispositivo",
+        "onlineLinkButton": "Enlace en línea",
+        "upiAppLinkButton": "Enlace de app UPI",
+        "configureUpiTitle": "Configure el ID de UPI en los ajustes de la etapa",
+        "scanQrLabel": "Escanee el QR para abrir el enlace de pago",
+        "sendViaEmailButton": "Enviar enlace por correo",
+        "emailPlaceholder": "parent@example.com",
+        "sendingEllipsis": "Enviando...",
+        "sendButton": "Enviar"
+    },
+    "qrDialog": {
+        "scanToPayLabel": "Escanee para pagar — {{amount}}",
+        "upiIdLabel": "ID de UPI: {{upiId}}",
+        "closeHint": "Haga clic fuera o presione Escape para cerrar"
+    }
+}

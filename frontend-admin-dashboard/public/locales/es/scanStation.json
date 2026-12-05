@@ -1,0 +1,556 @@
+{
+    "title": "Estación de escaneo",
+    "subtitle": "Convierte una pila escaneada en una copia por estudiante y revísalas con IA.",
+    "back": "Volver a las entregas",
+    "backToList": "Volver a las evaluaciones",
+    "loading": "Cargando…",
+    "retry": "Intentar de nuevo",
+    "loadFailed": "No se pudo abrir la estación de escaneo. Inténtalo de nuevo.",
+    "readOnly": "Las copias ya están hechas. Pulsa Cambiar algo para editarlas.",
+    "off": {
+        "title": "La estación de escaneo no está activada para este instituto",
+        "body": "Mientras tanto, sube un PDF por estudiante desde Revisar con IA → Subir copias."
+    },
+    "steps": {
+        "title": "Cómo funciona",
+        "one": {
+            "title": "Escanea la pila",
+            "body": "Coloca las hojas de respuestas en el escáner y escanéalas en una carpeta, como JPEG o PDF."
+        },
+        "two": {
+            "title": "Da la vuelta a la pila",
+            "body": "Da la vuelta a toda la pila, de modo que la página que estaba arriba quede abajo, boca abajo, y escanéala de nuevo en una segunda carpeta."
+        },
+        "three": {
+            "title": "Añade ambos escaneos aquí",
+            "body": "Añade las dos carpetas como una sola carga. Escanea la siguiente pila como la siguiente carga."
+        },
+        "modes": "También sirven ambas pasadas en una sola carpeta, o un escáner que lea ambas caras: elige cómo escaneaste al añadir una carga."
+    },
+    "sessions": {
+        "title": "Sesiones de escaneo de este examen",
+        "empty": "Aún no hay sesiones de escaneo.",
+        "new": "Iniciar una nueva sesión de escaneo",
+        "creating": "Iniciando…",
+        "createFailed": "No se pudo iniciar una sesión de escaneo.",
+        "resume": "Reanudar",
+        "open": "Abrir",
+        "summary": "{{loads}} cargas · {{copies}} copias",
+        "notFound": "No se pudo abrir esta sesión de escaneo.",
+        "backToList": "Volver a las sesiones"
+    },
+    "status": {
+        "OPEN": "Abierta",
+        "BUILDING": "Creando copias",
+        "BUILT": "Copias creadas",
+        "STARTING": "Iniciando revisiones",
+        "STARTED": "Revisión iniciada",
+        "FAILED": "Falló la creación de copias"
+    },
+    "addLoad": {
+        "first": "Añadir la primera carga",
+        "next": "Añadir la siguiente carga",
+        "hint": "Puedes añadir la siguiente carga mientras se leen las anteriores.",
+        "full": "Esta sesión tiene el máximo de cargas permitido ({{max}}).",
+        "title": "Añadir carga {{load}}"
+    },
+    "guided": {
+        "title": "Escanear con el escáner",
+        "useFolders": "Usar carpetas en su lugar",
+        "useScanner": "Usar el escáner en su lugar",
+        "device": {
+            "feeder": "alimentador",
+            "oneSide": "escanea una cara",
+            "bothSides": "escanea ambas caras",
+            "printsTwoSided": "imprime a doble cara",
+            "printsOneSided": "imprime a una cara"
+        },
+        "detect": {
+            "checking": "Buscando Vacademy Scan Helper…",
+            "install": {
+                "title": "Instalar Vacademy Scan Helper",
+                "body": "Una pequeña app para este Mac que permite a esta página usar tu escáner: haces clic en Iniciar y las páginas entran directamente, en orden. Solo para Mac por ahora.",
+                "download": "Descargar para Mac",
+                "hint": "¿Ya está instalada? Ábrela desde Aplicaciones. Esta página la encuentra en unos segundos."
+            },
+            "lost": "Se perdió el contacto con Vacademy Scan Helper. Comprueba que sigue en ejecución.",
+            "noScanner": "Enciende o conecta el escáner.",
+            "otherApp": "Cierra Captura de Imagen (o la app propia del escáner) e inténtalo de nuevo.",
+            "busy": "El escáner está ocupado con otro escaneo. Espera a que termine.",
+            "glassOnly": "Este escáner no tiene alimentador; usa el método de carpetas."
+        },
+        "side": {
+            "first": "primera cara",
+            "second": "segunda cara",
+            "both": "ambas caras",
+            "written": "cara escrita"
+        },
+        "loadSide": "Carga {{load}} · {{side}}",
+        "stepA": "Coloca hasta {{max}} hojas en el alimentador, con la escritura hacia arriba y el borde superior primero.",
+        "stepB1": "Toma toda la pila y mira la página de arriba.",
+        "stepB2": "Da la vuelta a toda la pila, de lado a lado, de modo que esa página quede abajo, boca abajo. Mantén las hojas en el mismo orden.",
+        "stepB3": "Vuelve a colocar la pila en el alimentador, con el mismo borde entrando primero, y haz clic en Iniciar escaneo.",
+        "start": "Iniciar escaneo",
+        "cancel": "Cancelar",
+        "cancelled": "Escaneo cancelado. Esas páginas se descartaron.",
+        "scanning_one": "Escaneando… {{count}} página hasta ahora",
+        "scanning_many": "Escaneando… {{count}} páginas hasta ahora",
+        "scanning_other": "Escaneando… {{count}} páginas hasta ahora",
+        "sideDone_one": "{{count}} página escaneada.",
+        "sideDone_many": "{{count}} páginas escaneadas.",
+        "sideDone_other": "{{count}} páginas escaneadas.",
+        "pageAlt": "Página escaneada {{n}}",
+        "mismatch": "La primera cara tiene {{a}} páginas y la segunda tiene {{b}}. Una hoja entró dos veces o se saltó. Vuelve a colocar esta pila y escanea esta cara de nuevo.",
+        "mismatchDuplex": "Pasaron {{count}} páginas, un número impar, así que una hoja entró dos veces o se saltó. Vuelve a colocar toda la pila y escanea esta carga de nuevo.",
+        "rescanSide": "Escanear esta cara de nuevo",
+        "restartLoad": "Reiniciar esta carga",
+        "downloading": "Obteniendo las páginas del escáner… {{done}} de {{total}}",
+        "retry": "Intentar de nuevo",
+        "sent": "Carga {{load}} enviada. Coloca la siguiente pila o pulsa Finalizar.",
+        "finish": "Finalizar",
+        "finished": "Escaneo terminado. Se están leyendo las cargas.",
+        "scanAnother": "Escanear otra carga",
+        "errors": {
+            "SCANNER_BUSY": "El escáner está ocupado. Cierra Captura de Imagen o espera al otro escaneo e inténtalo de nuevo.",
+            "SCANNER_NOT_FOUND": "El escáner desapareció. Enciéndelo o conéctalo e inténtalo de nuevo.",
+            "NO_PAPER": "No hay papel en el alimentador. Coloca la pila e inténtalo de nuevo.",
+            "UNSUPPORTED": "Este escáner no puede hacer eso. Usa el método de carpetas.",
+            "PAPER_JAM": "Atasco de papel. Despéjalo, vuelve a colocar toda la pila de esta cara y escanea esta cara de nuevo.",
+            "DEVICE_GONE": "El escáner se desconectó. Vuelve a conectarlo, coloca de nuevo la pila de esta cara e inténtalo otra vez.",
+            "UNREACHABLE": "Vacademy Scan Helper no responde. Comprueba que está en ejecución e inténtalo de nuevo.",
+            "ORIGIN_NOT_ALLOWED": "Vacademy Scan Helper no permitió esta página. Haz clic en Permitir en el mensaje del helper en el Mac e inténtalo de nuevo.",
+            "NOTHING_SCANNED": "No pasó ninguna página. Comprueba que la pila está en el alimentador e inténtalo de nuevo.",
+            "DOWNLOAD": "No se pudieron obtener las páginas escaneadas de Vacademy Scan Helper, así que no se envió nada. Inténtalo de nuevo.",
+            "UNKNOWN": "El escaneo no terminó. Vuelve a colocar la pila de esta cara e inténtalo de nuevo."
+        },
+        "stepOneUp": "Coloca hasta {{max}} hojas en el alimentador, con la escritura hacia arriba, en orden (primer estudiante arriba).",
+        "stepOneDown": "Coloca hasta {{max}} hojas en el alimentador, con la escritura hacia ABAJO: este escáner lee la cara inferior.",
+        "lookingAtPages": "Mirando las páginas…",
+        "wrongSide": {
+            "body_one": "Esta página salió vacía: el escáner leyó la cara en blanco. Da la vuelta a toda la pila y escanea de nuevo.",
+            "body_many": "Estas {{count}} páginas salieron vacías: el escáner leyó la cara en blanco de cada hoja. Da la vuelta a toda la pila y escanea de nuevo.",
+            "body_other": "Estas {{count}} páginas salieron vacías: el escáner leyó la cara en blanco de cada hoja. Da la vuelta a toda la pila y escanea de nuevo.",
+            "again": "Escanear de nuevo",
+            "useAnyway": "Las páginas son correctas, usarlas"
+        }
+    },
+    "loads": {
+        "title": "Cargas"
+    },
+    "intake": {
+        "mode": {
+            "label": "¿Cómo escaneaste?",
+            "TWO_PASSES": {
+                "title": "Dos pasadas",
+                "body": "Anversos y reversos en dos carpetas (recomendado)."
+            },
+            "ONE_FOLDER": {
+                "title": "Ambas pasadas en una carpeta",
+                "body": "Escaneadas una tras otra en la misma carpeta."
+            },
+            "DUPLEX": {
+                "title": "Mi escáner lee ambas caras",
+                "body": "Cada hoja guardada como anverso, reverso, anverso, reverso."
+            }
+        },
+        "first": "Primera pasada",
+        "second": "Segunda pasada",
+        "one": "Carpeta escaneada",
+        "drop": "Suelta una carpeta o archivos aquí",
+        "chooseFolder": "Elegir carpeta",
+        "chooseFiles": "Elegir archivos",
+        "clear": "Borrar",
+        "pickFailed": "No se pudo leer esa carpeta. Prueba a elegir los archivos en su lugar.",
+        "files_one": "{{count}} archivo",
+        "files_many": "{{count}} archivos",
+        "files_other": "{{count}} archivos",
+        "summary_one": "{{count}} página, ordenada por {{source}}",
+        "summary_many": "{{count}} páginas, ordenadas por {{source}}",
+        "summary_other": "{{count}} páginas, ordenadas por {{source}}",
+        "source": {
+            "IMAGE_CAPTURE_SUFFIX": "número de escaneo",
+            "NUMERIC_SUFFIX": "el número en el nombre del archivo",
+            "MODIFIED_TIME": "la hora en que se guardó cada archivo",
+            "NAME": "nombre de archivo"
+        },
+        "checking": "Comprobando los archivos…",
+        "ready": "{{a}} + {{b}} páginas, no falta nada. Listo para subir.",
+        "splitAsk": "{{first}} + {{second}} páginas, divididas después de {{name}}. ¿Es correcto?",
+        "splitConfirm": "Sí, dividir aquí",
+        "splitConfirmed": "División confirmada",
+        "duplexUntested": "Los escáneres de doble cara aún no se han probado. Revisa las copias con cuidado.",
+        "errors": {
+            "COUNT_MISMATCH": "La primera pasada tiene {{a}} páginas y la segunda {{b}}. Una hoja entró dos veces o se saltó. Vuelve a escanear esta carga.",
+            "INDEX_GAP": "{{pass}}: falta una página después de {{name}} (número {{index}}).",
+            "DUPLICATE_INDEX": "{{pass}}: {{names}} tiene el mismo número que otra página.",
+            "MIXED_STEMS": "{{pass}}: los archivos provienen de dos escaneos distintos. Mantén un escaneo por carpeta.",
+            "UNSUPPORTED_FILE": "No se puede usar {{names}}. Guarda los escaneos como JPEG, PNG o PDF (no HEIC ni TIFF).",
+            "PDF_UNREADABLE": "{{names}} no se pudo abrir como PDF.",
+            "EMPTY_PASS": "Añade ambas pasadas.",
+            "TOO_MANY_PAGES": "Una pasada puede tener como máximo {{max}} páginas. Escanea la pila en cargas más pequeñas.",
+            "DUPLICATE_FILE": "{{names}} es el mismo archivo que otro.",
+            "MIXED_KINDS": "Una pasada mezcla PDF e imágenes. Escanea cada pasada en un solo formato.",
+            "NO_CLEAR_GAP": "No se pudo saber dónde empieza la segunda pasada. Elige Dos pasadas y añade cada pasada por separado.",
+            "ODD_COUNT": "La carpeta tiene {{count}} páginas, un número impar, por lo que no pueden ser dos pasadas iguales.",
+            "EMPTY": "Añade la carpeta escaneada."
+        },
+        "warnings": {
+            "MTIME_DISAGREES": "{{pass}}: las horas en que se guardaron los archivos no siguen los números de página. Comprueba el orden; esta carga se marcará para revisión."
+        },
+        "submit": "Subir y leer",
+        "submitReplace": "Subir y reemplazar la carga {{load}}",
+        "uploading": "Subiendo {{done}} de {{total}}…",
+        "sending": "Enviando…",
+        "uploadFailed": "{{name}} no se subió, así que no se envió nada. Inténtalo de nuevo.",
+        "addFailed": "No se pudo añadir la carga.",
+        "added": "Carga {{load}} añadida. Leyendo nombres y emparejando caras…",
+        "replaced": "Carga {{load}} reemplazada. Leyéndola de nuevo…",
+        "cancel": "Cancelar",
+        "replaceTitle": "Volver a escanear la carga {{load}}"
+    },
+    "load": {
+        "title": "Carga {{load}}",
+        "status": {
+            "PENDING": "En espera",
+            "ANALYSING": "Leyendo",
+            "DONE": "Lista",
+            "FAILED": "Requiere nuevo escaneo"
+        },
+        "files": "{{first}} + {{second}} páginas",
+        "reading": "Leyendo nombres y emparejando caras…",
+        "failed": "No se pudo leer esta carga. {{message}}",
+        "sheets_one": "{{count}} hoja",
+        "sheets_many": "{{count}} hojas",
+        "sheets_other": "{{count}} hojas",
+        "blankLeftOut_one": "{{count}} reverso en blanco omitido",
+        "blankLeftOut_many": "{{count}} reversos en blanco omitidos",
+        "blankLeftOut_other": "{{count}} reversos en blanco omitidos",
+        "checkThem": "Revisarlos",
+        "layout": {
+            "frontsPass": "La pasada {{pass}} fue la cara frontal",
+            "frontsTurned": "los anversos estaban al revés (corregido)",
+            "backsReversed": "los reversos llegaron en orden inverso (corregido)",
+            "backsTurned": "los reversos estaban al revés (corregido)"
+        },
+        "rescan": "Volver a escanear esta carga",
+        "remove": "Quitar",
+        "removeConfirm": "¿Quitar la carga {{load}}? Sus copias salen de esta sesión.",
+        "removed": "Carga {{load}} quitada."
+    },
+    "blanks": {
+        "title": "Reversos en blanco omitidos de la carga {{load}}",
+        "help": "Estos reversos parecen vacíos y no estarán en las copias. Haz clic en una página para conservarla.",
+        "allBlank": "Todos están en blanco",
+        "confirmed": "Confirmado en blanco",
+        "none": "No se omite ninguna página.",
+        "keep": "Conservar",
+        "keepPage": "Conservar la página {{ref}}"
+    },
+    "copies": {
+        "title_one": "{{count}} copia",
+        "title_many": "{{count}} copias",
+        "title_other": "{{count}} copias",
+        "empty": "Las copias aparecen aquí cuando se ha leído una carga.",
+        "onlyReview": "Solo copias que requieren revisión",
+        "noneToReview": "Ninguna copia requiere revisión."
+    },
+    "copy": {
+        "title": "Copia {{n}}",
+        "loadSheets_one": "Carga {{load}} · {{count}} hoja",
+        "loadSheets_many": "Carga {{load}} · {{count}} hojas",
+        "loadSheets_other": "Carga {{load}} · {{count}} hojas",
+        "pages_one": "{{count}} página",
+        "pages_many": "{{count}} páginas",
+        "pages_other": "{{count}} páginas",
+        "noName": "Nombre ilegible: se asignará manualmente",
+        "accept": "Es correcto",
+        "accepted": "Revisada",
+        "exclude": "Omitir",
+        "include": "Volver a incluir",
+        "excluded": "Omitida: esta copia no se revisará.",
+        "merge": "Unir a la copia anterior",
+        "split": "Empezar una nueva copia aquí",
+        "startHere": "Aquí empieza una copia",
+        "clearSheet": "Deshacer cambio",
+        "dropPage": "Omitir",
+        "keepPage": "Conservar",
+        "leftOutPage": "Omitida por estar en blanco",
+        "sheet": "Carga {{load}} · hoja {{n}}",
+        "side": {
+            "FRONT": "Anverso",
+            "BACK": "Reverso"
+        },
+        "firstSheetHelp": "La primera hoja no tiene casilla de nombre. Si la pila se escaneó al revés, prueba los anversos en el otro orden. Si no, marca dónde empieza la copia u omítela.",
+        "tryDirection": {
+            "FORWARD": "Probar los anversos en orden de escaneo",
+            "REVERSED": "Probar los anversos en orden inverso"
+        }
+    },
+    "actions": {
+        "accept": "Es correcto",
+        "openBlanks": "Revisar las páginas en blanco",
+        "openPair": "Revisar el par"
+    },
+    "pair": {
+        "title": "Revisar el par",
+        "help": "¿Es este reverso la otra cara de este anverso? Compara la letra, los bordes del papel y la tinta que se transparenta.",
+        "sheet": "Hoja {{n}} de la carga {{load}}",
+        "front": "Anverso",
+        "back": "Reverso",
+        "right": "Este es el reverso correcto",
+        "rescan": "Volver a escanear esta carga"
+    },
+    "direction": {
+        "title": "¿En qué orden están los anversos?",
+        "help": "No pudimos saber si los anversos salieron del primero al último o del último al primero. Elige el orden en el que la copia empieza con la casilla de nombre.",
+        "FORWARD": "Anversos en orden de escaneo",
+        "REVERSED": "Anversos en orden inverso",
+        "choose": "Este es el correcto",
+        "none": "Ninguna copia tiene aún más de una hoja, así que el orden no cambia nada."
+    },
+    "verdict": {
+        "EMPTY": "Añade la primera carga para empezar.",
+        "ANALYSING": "Leyendo nombres y emparejando caras…",
+        "BLOCKED_one": "{{count}} problema requiere un nuevo escaneo o una corrección",
+        "BLOCKED_many": "{{count}} problemas requieren un nuevo escaneo o una corrección",
+        "BLOCKED_other": "{{count}} problemas requieren un nuevo escaneo o una corrección",
+        "NEEDS_REVIEW_one": "Revisa {{count}} elemento",
+        "NEEDS_REVIEW_many": "Revisa {{count}} elementos",
+        "NEEDS_REVIEW_other": "Revisa {{count}} elementos",
+        "READY": "Listo: {{copies}} copias, {{pages}} páginas"
+    },
+    "bar": {
+        "totals": "{{loads}} cargas · {{sheets}} hojas · {{copies}} copias",
+        "next": "Siguiente problema",
+        "build": "Crear copias e iniciar la revisión",
+        "building_one": "Creando {{count}} copia…",
+        "building_many": "Creando {{count}} copias…",
+        "building_other": "Creando {{count}} copias…",
+        "built_one": "{{count}} copia creada",
+        "built_many": "{{count}} copias creadas",
+        "built_other": "{{count}} copias creadas",
+        "start": "Iniciar revisión",
+        "change": "Cambiar algo",
+        "retry": "Intentar de nuevo",
+        "failed": "Falló la creación de las copias. {{message}}",
+        "starting": "Iniciando las revisiones…",
+        "openChecks": "Abrir revisiones masivas",
+        "buildFailed": "No se pudieron crear las copias.",
+        "reopenFailed": "No se pudo reabrir la sesión.",
+        "buildingProgress": "Creando las copias… {{done}} de {{total}} creadas",
+        "aiBusy": "El servicio de IA está ocupado. Las copias se crearán en cuanto esté libre; puedes mantener esta página abierta o volver más tarde."
+    },
+    "start": {
+        "title": "Iniciar revisión",
+        "intro_one": "{{count}} copia ({{pages}} páginas) va a la revisión con IA. Se asigna a un estudiante por el nombre que lleva; si no se puede asignar, espera en Revisiones masivas.",
+        "intro_many": "{{count}} copias ({{pages}} páginas) van a la revisión con IA. Cada una se asigna a un estudiante por el nombre que lleva; las que no se puedan asignar esperan en Revisiones masivas.",
+        "intro_other": "{{count}} copias ({{pages}} páginas) van a la revisión con IA. Cada una se asigna a un estudiante por el nombre que lleva; las que no se puedan asignar esperan en Revisiones masivas.",
+        "cost_one": "{{count}} copia · {{pages}} páginas · {{credits}} créditos",
+        "cost_many": "{{count}} copias · {{pages}} páginas · {{credits}} créditos",
+        "cost_other": "{{count}} copias · {{pages}} páginas · {{credits}} créditos",
+        "counting": "Calculando el costo…",
+        "balance_one": "Saldo: {{count}}",
+        "balance_many": "Saldo: {{count}}",
+        "balance_other": "Saldo: {{count}}",
+        "insufficient": "No hay créditos suficientes para todas estas copias. Añade créditos al instituto.",
+        "notifyEmail": "Avisarme por correo cuando terminen las revisiones",
+        "cancel": "Cancelar",
+        "confirm_one": "Revisar {{count}} copia",
+        "confirm_many": "Revisar {{count}} copias",
+        "confirm_other": "Revisar {{count}} copias",
+        "starting": "Iniciando…",
+        "started_one": "Revisión iniciada para {{count}} copia.",
+        "started_many": "Revisión iniciada para {{count}} copias.",
+        "started_other": "Revisión iniciada para {{count}} copias.",
+        "failed": "No se pudieron iniciar las revisiones.",
+        "planChanged": "Las copias cambiaron después de crearse, así que la revisión no se inició. Crea las copias de nuevo y luego inicia la revisión.",
+        "noRoute": "La revisión ha comenzado. Abre la pestaña Entregas del examen para seguirla."
+    },
+    "started": {
+        "title": "La revisión ha comenzado",
+        "body": "Las copias están en Revisiones masivas. Los nombres que no se pudieron asignar esperan allí.",
+        "show": "Mostrar revisiones masivas"
+    },
+    "thumb": {
+        "failed": "Sin vista previa"
+    },
+    "errors": {
+        "decision": "No se pudo guardar ese cambio.",
+        "locked": "La sesión cambió mientras tanto. Se ha actualizado; inténtalo de nuevo.",
+        "copyChanged": "Esta copia cambió mientras la mirabas. Se ha actualizado; revísala de nuevo antes de aceptarla.",
+        "flagChanged": "Esto cambió mientras lo mirabas. Se ha actualizado; revísalo de nuevo antes de aceptarlo.",
+        "blanksChanged": "Las páginas omitidas por estar en blanco cambiaron. Se han actualizado; revísalas de nuevo."
+    },
+    "flags": {
+        "COUNT_MISMATCH": {
+            "title": "El número de páginas difiere",
+            "help": "Las dos pasadas tienen distinto número de páginas. Vuelve a escanear esta carga."
+        },
+        "FILE_UNREADABLE": {
+            "title": "No se pudo leer un archivo",
+            "help": "Uno de los archivos escaneados no se pudo abrir. Vuelve a escanear esta carga."
+        },
+        "NO_NAME_BOX_FOUND": {
+            "title": "No se encontró la casilla de nombre",
+            "help": "Ninguna página de esta carga tiene la casilla de nombre impresa. Comprueba que se escanearon las hojas correctas y vuelve a escanear."
+        },
+        "LOAD_TOO_LARGE": {
+            "title": "Carga demasiado grande",
+            "help": "Esta carga tiene demasiadas páginas. Escanea la pila en cargas más pequeñas."
+        },
+        "PAIR_SHIFT_DETECTED": {
+            "title": "Las páginas están desplazadas",
+            "help": "A partir de una hoja, cada reverso coincide con el siguiente anverso: una hoja entró dos veces o se saltó. Vuelve a escanear esta carga."
+        },
+        "BACK_HAS_LABEL": {
+            "title": "Se dio la vuelta a una hoja",
+            "help": "Un reverso tiene la casilla de nombre impresa, así que una hoja entró al revés. Vuelve a escanear esta carga."
+        },
+        "LABEL_NO_VALUE": {
+            "title": "La casilla de nombre está vacía",
+            "help": "Se encontró la casilla de nombre pero no se pudo leer nada en ella. La copia se asignará manualmente."
+        },
+        "LABEL_UNUSUAL": {
+            "title": "La casilla de nombre se ve distinta",
+            "help": "Esta casilla de nombre no se parece a las demás. Comprueba que inicia una nueva copia."
+        },
+        "PAIR_NOT_ROW_MAX": {
+            "title": "El reverso puede ser incorrecto",
+            "help": "Este reverso no coincide claramente con su anverso. Revisa el par."
+        },
+        "ORDER_UNCERTAIN": {
+            "title": "Orden de reversos poco claro",
+            "help": "No pudimos determinar con certeza en qué orden salieron los reversos. Revisa un par."
+        },
+        "FRONT_BLANK": {
+            "title": "El anverso parece en blanco",
+            "help": "Un anverso parece vacío. Comprueba que es la página correcta."
+        },
+        "DPI_LOW": {
+            "title": "Baja calidad de escaneo",
+            "help": "La resolución del escaneo es baja; puede que la letra no se lea bien. Vuelve a escanear a mayor resolución si puedes."
+        },
+        "BLANK_RULE_SUSPECT": {
+            "title": "Reversos en blanco conservados",
+            "help": "Demasiadas páginas parecían en blanco, así que no se omitió ningún reverso de esta carga."
+        },
+        "DPI_ASSUMED": {
+            "title": "Resolución de escaneo supuesta",
+            "help": "Los archivos no indicaban su resolución, así que se asumió una estándar."
+        },
+        "UNSURE_KEPT": {
+            "title": "Páginas tenues conservadas",
+            "help": "Algunos reversos podrían estar en blanco, pero se conservaron por seguridad."
+        },
+        "ANALYSIS_FAILED": {
+            "title": "No se pudo leer esta carga",
+            "help": "Falló la lectura de esta carga. Vuelve a escanearla o quítala."
+        },
+        "FIRST_SHEET_NO_LABEL": {
+            "title": "La primera hoja no tiene casilla de nombre",
+            "help": "La primera hoja debería iniciar una copia. Si la pila se escaneó al revés, prueba los anversos en el otro orden; si no, márcala como inicio de copia, omítela o vuelve a escanear."
+        },
+        "TOO_MANY_COPIES": {
+            "title": "Demasiadas copias",
+            "help": "Esta sesión tiene más copias de las que admite. Quita una carga y escanéala en una nueva sesión."
+        },
+        "FRONT_ORDER_UNCERTAIN": {
+            "title": "Orden de anversos poco claro",
+            "help": "Elige en qué orden salieron los anversos del escáner."
+        },
+        "LOAD_STARTS_MID_COPY": {
+            "title": "La carga empieza a mitad de una copia",
+            "help": "La primera hoja de esta carga no tiene casilla de nombre, así que se unió a la última copia de la carga anterior. Revísala."
+        },
+        "SAME_NAME": {
+            "title": "Mismo nombre dos veces",
+            "help": "Otra copia tiene el mismo nombre. Comprueba que dos copias no se unieron o dividieron por error."
+        },
+        "COPY_UNUSUALLY_LONG": {
+            "title": "La copia es inusualmente larga",
+            "help": "Esta copia tiene muchas más hojas que las demás. Puede que se haya omitido una casilla de nombre."
+        },
+        "TOO_MANY_PAGES": {
+            "title": "Muchas páginas",
+            "help": "Esta copia tiene más de 40 páginas. Comprueba que es la copia de un solo estudiante."
+        },
+        "BLANKS_TO_CONFIRM": {
+            "title": "Revisa las páginas en blanco",
+            "help": "Algunos reversos se omitirán por estar en blanco. Échales un vistazo antes de crear las copias."
+        },
+        "MTIME_DISAGREES": {
+            "title": "Horas de archivo desordenadas",
+            "help": "Las horas en que se guardaron los archivos no siguen los números de página. Comprueba el orden de escaneo."
+        },
+        "NO_COPIES": {
+            "title": "No hay copias que crear",
+            "help": "Todas las copias están omitidas. Incluye al menos una copia para continuar."
+        },
+        "UNKNOWN": {
+            "title": "Requiere revisión",
+            "help": "Revisa este elemento."
+        }
+    },
+    "handsFree": {
+        "title": "Cómo funciona este puesto",
+        "change": "Cambiar cómo funciona este puesto",
+        "sides": {
+            "label": "Las respuestas están escritas en",
+            "ONE": "Una cara de cada hoja",
+            "BOTH": "Ambas caras de cada hoja",
+            "oneHint": "Un escaneo por pila: coloca la pila y pulsa Iniciar.",
+            "bothHint": "Este escáner lee una cara a la vez, así que cada pila se escanea dos veces: una, y luego volteada."
+        },
+        "auto": {
+            "label": "Iniciar la revisión automáticamente",
+            "hint": "Cuando las copias están ordenadas y nada requiere revisión, la revisión con IA se inicia con los ajustes habituales de este examen. Usa créditos de IA."
+        },
+        "print": {
+            "label": "Imprimir cada copia revisada en {{printer}}",
+            "noPrinter": "Imprimir cada copia revisada",
+            "noPrinterHint": "No se encontró ninguna impresora en este equipo.",
+            "needsAuto": "Activa “Iniciar la revisión automáticamente” para imprimir a medida que se revisan las copias.",
+            "twoSided": "Imprime a doble cara, en cuanto se revisa cada copia.",
+            "oneSided": "Imprime en cuanto se revisa cada copia."
+        },
+        "match": {
+            "label": "Asignar copias a los estudiantes de este examen",
+            "onHint": "Las notas van al estudiante cuyo nombre aparece en la copia.",
+            "offHint": "Cada copia se revisa con el nombre escrito en ella y no se añade a los resultados de ningún estudiante. Ideal para demostraciones."
+        }
+    },
+    "board": {
+        "title": "Revisando las copias",
+        "doneTitle": "Todas las copias revisadas",
+        "counts": "{{checked}} de {{total}} revisadas",
+        "printedCount_one": "{{count}} impresa",
+        "printedCount_many": "{{count}} impresas",
+        "printedCount_other": "{{count}} impresas",
+        "nextPile": "Escanear la siguiente pila",
+        "noPrinter": "No se puede acceder a la impresora. Comprueba que está encendida y que Vacademy Scan Helper está en ejecución; la impresión se reanuda sola.",
+        "needsYou_one": "1 copia te necesita: el nombre que lleva no coincidió con ningún estudiante. Elige al estudiante abajo.",
+        "needsYou_many": "{{count}} copias te necesitan: los nombres que llevan no coincidieron con ningún estudiante. Elige a los estudiantes abajo.",
+        "needsYou_other": "{{count}} copias te necesitan: los nombres que llevan no coincidieron con ningún estudiante. Elige a los estudiantes abajo.",
+        "loading": "Obteniendo las copias…",
+        "copyN": "Copia {{n}}",
+        "stage": {
+            "reading": "Leyendo el nombre",
+            "waiting": "Esperando revisión",
+            "checking": "Revisando las respuestas",
+            "checkingQ": "Revisando la pregunta {{done}} de {{total}}",
+            "checked": "Revisada",
+            "needsYou": "¿Quién escribió esto? Elige al estudiante abajo",
+            "failed": "No se pudo revisar",
+            "skipped": "Omitida"
+        },
+        "print": {
+            "waiting": "Esperando a la impresora",
+            "sending": "Enviando a la impresora",
+            "queued": "En la cola de la impresora",
+            "printing": "Imprimiendo",
+            "done": "Impresa",
+            "failed": "No se imprimió",
+            "retry": "Imprimir de nuevo"
+        }
+    }
+}

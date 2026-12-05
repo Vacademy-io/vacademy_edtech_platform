@@ -1,0 +1,62 @@
+{
+    "installmentStatus": {
+        "paid": "Оплачено",
+        "partial": "Частично",
+        "overdue": "Просрочено",
+        "pending": "Ожидает",
+        "waived": "Отменено"
+    },
+    "legend": {
+        "installmentStatus": "Статус взноса:"
+    },
+    "expandedRow": {
+        "loadFailed": "Не удалось загрузить сведения о взносах.",
+        "noInstallments": "Взносы не найдены.",
+        "columns": {
+            "feeType": "Вид платежа",
+            "expected": "Ожидается",
+            "paid": "Оплачено",
+            "due": "К оплате",
+            "overdue": "Просрочено",
+            "installments": "Взносы"
+        }
+    },
+    "installmentTooltip": "№{{number}}: {{label}}",
+    "columns": {
+        "package": "Курс / Пакет",
+        "cpoName": "CPO / План",
+        "expected": "Ожидается",
+        "paid": "Оплачено",
+        "due": "К оплате",
+        "overdue": "Просрочено",
+        "status": "Статус",
+        "progress": "Прогресс"
+    },
+    "actions": {
+        "viewInstallments": "Показать взносы"
+    },
+    "error": {
+        "title": "Не удалось загрузить данные об оплате",
+        "genericMessage": "Попробуйте ещё раз."
+    },
+    "empty": {
+        "title": "Записи об оплате не найдены.",
+        "subtitle": "Измените фильтры, чтобы увидеть больше результатов."
+    },
+    "pagination": {
+        "showingRange_one": "Показано <b>{{start}}</b> – <b>{{end}}</b> из <b>{{count}}</b> записи",
+        "showingRange_few": "Показано <b>{{start}}</b> – <b>{{end}}</b> из <b>{{count}}</b> записей",
+        "showingRange_many": "Показано <b>{{start}}</b> – <b>{{end}}</b> из <b>{{count}}</b> записей",
+        "showingRange_other": "Показано <b>{{start}}</b> – <b>{{end}}</b> из <b>{{count}}</b> записи"
+    },
+    "progressBar": {
+        "paidTooltip": "Оплачено: {{percent}}%",
+        "overdueTooltip": "Просрочено: {{percent}}%",
+        "dueTooltip": "К оплате: {{percent}}%",
+        "paidLabel": "Оплачено {{percent}}%"
+    },
+    "redesign": {
+        "rosterTitle": "Реестр платежей",
+        "rosterHint": "· нажмите на строку, чтобы увидеть разбивку по видам платежей, или на значок глаза, чтобы увидеть все взносы"
+    }
+}

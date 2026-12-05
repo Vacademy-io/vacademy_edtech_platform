@@ -53,8 +53,20 @@ public class LearnerPastSessionDTO {
     private String linkType;
     private String thumbnailFileId;
 
+    /**
+     * Instructors / presenters of the class (V524). Omitted (not null) when it
+     * can't be resolved, per the class-level NON_NULL include.
+     */
+    private List<LiveSessionInstructorDTO> instructors;
+
     /** Only present when display_flags.show_recordings is true. */
     private List<LearnerRecordingDTO> recordings;
+
+    /**
+     * True when the class has a recording that this learner does not get because recordings are
+     * only for learners who attended (display_flags.recordings_attended_only). Omitted otherwise.
+     */
+    private Boolean recordingForAttendeesOnly;
 
     /** PRESENT | ABSENT | UNMARKED — only present when display_flags.show_attendance is true. */
     private String attendanceStatus;

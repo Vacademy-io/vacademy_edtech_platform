@@ -1,0 +1,15 @@
+{
+    "filters": {
+        "yearClass": "Год/класс",
+        "tags": "Теги"
+    },
+    "actions": {
+        "filter": "Фильтр",
+        "reset": "Сбросить",
+        "tryAgain": "Повторить"
+    },
+    "emptyStates": {
+        "noQuestionPapers": "Нет доступных наборов вопросов",
+        "noFavouriteQuestionPapers": "Ни один набор вопросов пока не добавлен в избранное"
+    }
+}

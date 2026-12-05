@@ -1,0 +1,34 @@
+{
+    "title": "Actividad",
+    "empty": "Aún no hay actividad",
+    "failedToLoad": "No se pudo cargar la actividad",
+    "someone": "Alguien",
+    "rule": "Regla de asignación automática",
+    "system": "Sistema",
+    "ruleBadge": "Regla",
+    "defaultRouting": "Enrutamiento predeterminado: {{source}}",
+    "sources": {
+        "SUBJECT_TEACHER": "Profesor de la asignatura",
+        "BATCH_TEACHER": "Profesores del lote",
+        "BOTH": "Profesores de la asignatura + del lote",
+        "ROLE": "Rol",
+        "SPECIFIC_USERS": "Personal específico",
+        "NONE": "Nadie",
+        "SUB_ORG": "Personal de la suborganización",
+        "ADMIN_FALLBACK": "Administrador como respaldo"
+    },
+    "lines": {
+        "created": "{{actor}} planteó esta duda",
+        "assigned": "{{actor}} asignó a {{target}}",
+        "autoAssigned": "{{target}} asignado automáticamente por regla: {{rule}}",
+        "unassigned": "{{actor}} quitó a {{target}}",
+        "removedDefault": "{{actor}} quitó al responsable predeterminado {{target}}",
+        "statusChanged": "{{actor}} cambió el estado {{from}} → {{to}}",
+        "remark": "{{actor}} dejó una observación en {{status}}"
+    },
+    "remarkPlaceholder": "Añade una observación para el personal (los estudiantes nunca la ven)",
+    "addRemark": "Añadir observación",
+    "saving": "Guardando…",
+    "remarkAdded": "Observación añadida",
+    "remarkFailed": "No se pudo añadir la observación"
+}

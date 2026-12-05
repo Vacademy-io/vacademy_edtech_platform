@@ -1,0 +1,24 @@
+{
+    "tiles": {
+        "overdue": {
+            "label": "Ожидают",
+            "caption": "Просрочено"
+        },
+        "today": {
+            "label": "Сегодня",
+            "caption": "Срок сегодня"
+        },
+        "upcoming": {
+            "label": "Предстоящие",
+            "caption": "Следующие 7 дней"
+        },
+        "all": {
+            "label": "Все",
+            "caption": "Все ожидающие"
+        },
+        "completed": {
+            "label": "Выполнены",
+            "caption": "Уже сделано"
+        }
+    }
+}

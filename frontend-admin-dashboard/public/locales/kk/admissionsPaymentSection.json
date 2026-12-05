@@ -1,0 +1,130 @@
+{
+    "common": {
+        "notAvailable": "Қолжетімсіз",
+        "remove": "Жою",
+        "generateButton": "Жасау",
+        "confirmPaymentButton": "Төлемді растау",
+        "recordingEllipsis": "Жазылуда…",
+        "optionalLabel": "(міндетті емес)"
+    },
+    "defaults": {
+        "feeName": "Өтініш / Тіркеу жарнасы",
+        "recipientName": "Ата-ана"
+    },
+    "paymentMethodLabel": {
+        "online": "Онлайн төлем",
+        "upi": "UPI төлемі"
+    },
+    "paymentModeLabels": {
+        "upi": "UPI",
+        "cash": "Қолма-қол ақша",
+        "card": "Карта",
+        "cheque": "Чек",
+        "online": "Онлайн",
+        "sendLink": "Төлем сілтемесі",
+        "manual": "Қолмен"
+    },
+    "upiDeepLink": {
+        "paymentNote": "{{feeName}} төлемі"
+    },
+    "toast": {
+        "linkRequiresApplication": "Төлем сілтемесін жасау үшін алдымен өтінішті жіберіңіз.",
+        "paymentOptionNotConfigured": "Төлем опциясы бапталмаған.",
+        "linkCopied": "{{method}} сілтемесі буферге көшірілді!",
+        "upiNotConfigured": "Осы төлем кезеңі үшін UPI ID бапталмаған.",
+        "upiLinkCopied": "UPI сілтемесі көшірілді! Кез келген UPI қолданбасында ашу үшін ата-анаға жіберіңіз.",
+        "linkEmailSent": "Төлем сілтемесі электрондық поштаға сәтті жіберілді",
+        "linkEmailFailed": "Хатты жіберу мүмкін болмады. Қайталап көріңіз.",
+        "proofUploaded": "Растау жүктелді",
+        "proofUploadFailed": "Растауды жүктеу мүмкін болмады",
+        "applicationNotSubmitted": "Өтініш әлі жіберілмеген. Алдымен форманы жіберіңіз.",
+        "enterTransactionId": "Транзакция ID енгізіңіз немесе жасаңыз",
+        "paymentRecorded": "Төлем сәтті тіркелді!",
+        "paymentRecordFailed": "Төлемді тіркеу мүмкін болмады. Қайталап көріңіз."
+    },
+    "paid": {
+        "title": "Төлем алынды",
+        "summaryLine": "{{amount}} • Тәсіл: {{mode}} • Күні: {{date}}",
+        "todayFallback": "Бүгін",
+        "refLabel": "Анықтама: {{transactionId}}",
+        "undoButton": "↩ Қайтару — Төленбеген деп белгілеу"
+    },
+    "receipt": {
+        "receiptNoLabel": "Түбіртек №",
+        "dateLabel": "Күні",
+        "studentLabel": "Оқушы",
+        "feeDescriptionLabel": "Төлем сипаттамасы",
+        "paymentModeLabel": "Төлем тәсілі",
+        "transactionIdLabel": "Транзакция ID",
+        "amountPaidLabel": "Төленген сома",
+        "downloadButton": "Түбіртекті жүктеу"
+    },
+    "header": {
+        "title": "Төлемді аяқтаңыз",
+        "subtitle": "Өтінішті жіберуге арналған бір реттік төлем"
+    },
+    "invoice": {
+        "title": "Төлемақы",
+        "gstLabel": "GST / Салықтар",
+        "processingChargeLabel": "Өңдеу алымы",
+        "waivedLabel": "Босатылған",
+        "totalDueLabel": "Төленетін жалпы сома"
+    },
+    "tabs": {
+        "payNow": "Қазір төлеу",
+        "generateLink": "Сілтеме жасау"
+    },
+    "methods": {
+        "sectionTitle": "Қазір төлеу",
+        "upi": {
+            "label": "UPI / QR коды",
+            "desc": "Сканерлеп, бірден төлеңіз"
+        },
+        "cash": {
+            "label": "Қолма-қол ақша алынды",
+            "desc": "Қолма-қол төлемді тіркеу"
+        }
+    },
+    "cashPanel": {
+        "title": "Қолма-қол төлем",
+        "amountToReceiveLabel": "Алынатын сома",
+        "proofLabel": "Төлем растамасы",
+        "proofHintCheque": "чек суреті",
+        "proofHintReceipt": "түбіртек / скриншот",
+        "uploadProofButton": "📎 Түбіртек / скриншот жүктеу",
+        "txnLabelCheque": "Чек / DD нөмірі",
+        "txnLabelReceipt": "Транзакция / Түбіртек ID",
+        "placeholderCheque": "Чек / DD нөмірі",
+        "placeholderCash": "Автоматты жасаңыз немесе түбіртек ID енгізіңіз",
+        "placeholderDefault": "Транзакция ID енгізіңіз"
+    },
+    "upiPanel": {
+        "title": "UPI төлемі",
+        "clickToEnlargeTitle": "Үлкейту үшін басыңыз",
+        "openHoverLabel": "Ашу",
+        "openLargeQrTitle": "Үлкен QR ашу",
+        "qrCodeLabel": "QR коды",
+        "notConfiguredLabel": "Бапталмаған",
+        "proofLabel": "Төлем суреті",
+        "uploadImageButton": "Сурет жүктеу",
+        "transactionIdLabel": "Транзакция ID",
+        "transactionIdPlaceholder": "мысалы, 312345678901"
+    },
+    "linkTab": {
+        "title": "Төлем үшін төлем сілтемесін жасау",
+        "subtitle": "Ата-аналарға төлемді өз құрылғысында аяқтау үшін сілтеме бөлісіңіз",
+        "onlineLinkButton": "Онлайн сілтеме",
+        "upiAppLinkButton": "UPI қолданба сілтемесі",
+        "configureUpiTitle": "UPI ID-ді кезең параметрлерінде бапта",
+        "scanQrLabel": "Төлем сілтемесін ашу үшін QR сканерлеңіз",
+        "sendViaEmailButton": "Сілтемені электрондық поштамен жіберу",
+        "emailPlaceholder": "parent@example.com",
+        "sendingEllipsis": "Жіберілуде...",
+        "sendButton": "Жіберу"
+    },
+    "qrDialog": {
+        "scanToPayLabel": "Төлеу үшін сканерлеңіз — {{amount}}",
+        "upiIdLabel": "UPI ID: {{upiId}}",
+        "closeHint": "Жабу үшін сыртқа басыңыз немесе Escape басыңыз"
+    }
+}

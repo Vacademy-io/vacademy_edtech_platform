@@ -5,6 +5,7 @@ import { useInstituteQuery } from '@/services/student-list-section/getInstituteD
 import { getAssessmentDetails } from '@/routes/assessment/create-assessment/$assessmentId/$examtype/-services/assessment-services';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import AssessmentQuestionsSection from './AssessmentQuestionsSection';
+import { AttemptAnyNCard } from './choice/AttemptAnyNCard';
 
 export const AssessmentQuestionsTab = () => {
     const { assessmentId, examType } = Route.useParams();
@@ -17,11 +18,17 @@ export const AssessmentQuestionsTab = () => {
         })
     );
     if (isLoading) return <DashboardLoader />;
+    const sections = assessmentDetails[1]?.saved_data?.sections ?? [];
     return (
-        <Accordion type="single" collapsible>
-            {assessmentDetails[1]?.saved_data?.sections?.map((section, index) => (
-                <AssessmentQuestionsSection key={index} section={section} index={index} />
-            ))}
-        </Accordion>
+        <>
+            {examType !== 'SURVEY' && sections.length > 0 && (
+                <AttemptAnyNCard assessmentId={assessmentId} sections={sections} />
+            )}
+            <Accordion type="single" collapsible>
+                {sections.map((section, index) => (
+                    <AssessmentQuestionsSection key={index} section={section} index={index} />
+                ))}
+            </Accordion>
+        </>
     );
 };

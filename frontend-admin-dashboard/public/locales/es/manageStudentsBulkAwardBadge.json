@@ -1,0 +1,55 @@
+{
+    "dialogTitle": "Otorgar insignia",
+    "intro_one": "Otorgar una insignia a {{count}} estudiante seleccionado.",
+    "intro_many": "Otorgar una insignia a {{count}} estudiantes seleccionados.",
+    "intro_other": "Otorgar una insignia a {{count}} estudiantes seleccionados.",
+    "duplicateRowsHint_one": "1 estudiante aparece en más de una fila de la selección y se cuenta una sola vez.",
+    "duplicateRowsHint_many": "{{count}} estudiantes aparecen en más de una fila de la selección y se cuentan una sola vez.",
+    "duplicateRowsHint_other": "{{count}} estudiantes aparecen en más de una fila de la selección y se cuentan una sola vez.",
+    "disabledBanner": "Las insignias están desactivadas para esta institución. Los reconocimientos se guardan, pero los estudiantes no los verán ni recibirán notificaciones hasta que se activen las insignias en Configuración → Insignias y recompensas (los padres con acceso al portal las ven de inmediato).",
+    "noteLabel": "Nota para los estudiantes (opcional)",
+    "notePlaceholder": "p. ej., Esfuerzo sobresaliente en el proyecto de esta semana: todos los estudiantes ven esto junto con la insignia",
+    "noteHint": "La misma nota se adjunta a todos los estudiantes de esta selección.",
+    "running": {
+        "title": "Otorgando insignia…",
+        "progress": "{{done}} de {{total}} estudiantes procesados",
+        "keepOpen": "Mantenga esta ventana abierta hasta que termine."
+    },
+    "results": {
+        "awarded_one": "{{count}} estudiante recibió la insignia por primera vez",
+        "awarded_many": "{{count}} estudiantes recibieron la insignia por primera vez",
+        "awarded_other": "{{count}} estudiantes recibieron la insignia por primera vez",
+        "upgraded_one": "{{count}} estudiante la había desbloqueado automáticamente; ahora figura como otorgada por el personal",
+        "upgraded_many": "{{count}} estudiantes la habían desbloqueado automáticamente; ahora figuran como otorgadas por el personal",
+        "upgraded_other": "{{count}} estudiantes la habían desbloqueado automáticamente; ahora figuran como otorgadas por el personal",
+        "alreadyHad_one": "{{count}} estudiante ya tenía esta insignia (sin cambios)",
+        "alreadyHad_many": "{{count}} estudiantes ya tenían esta insignia (sin cambios)",
+        "alreadyHad_other": "{{count}} estudiantes ya tenían esta insignia (sin cambios)",
+        "failed_one": "No se pudo otorgar la insignia a {{count}} estudiante; inténtelo de nuevo",
+        "failed_many": "No se pudo otorgar la insignia a {{count}} estudiantes; inténtelo de nuevo",
+        "failed_other": "No se pudo otorgar la insignia a {{count}} estudiantes; inténtelo de nuevo",
+        "notEnrolled_one": "{{count}} estudiante no es miembro de esta institución (omitido)",
+        "notEnrolled_many": "{{count}} estudiantes no son miembros de esta institución (omitidos)",
+        "notEnrolled_other": "{{count}} estudiantes no son miembros de esta institución (omitidos)",
+        "notified": "Se notificó a los estudiantes.",
+        "notNotified": "No se notificó a los estudiantes porque las insignias están desactivadas para esta institución."
+    },
+    "footer": {
+        "cancel": "Cancelar",
+        "award_one": "Otorgar a {{count}} estudiante",
+        "award_many": "Otorgar a {{count}} estudiantes",
+        "award_other": "Otorgar a {{count}} estudiantes",
+        "awarding": "Otorgando…",
+        "done": "Listo"
+    },
+    "toasts": {
+        "success_one": "Insignia otorgada a {{count}} estudiante",
+        "success_many": "Insignia otorgada a {{count}} estudiantes",
+        "success_other": "Insignia otorgada a {{count}} estudiantes",
+        "nothingNew": "Todos los seleccionados ya tenían esta insignia",
+        "partialFailure_one": "No se pudo otorgar la insignia a {{count}} estudiante",
+        "partialFailure_many": "No se pudo otorgar la insignia a {{count}} estudiantes",
+        "partialFailure_other": "No se pudo otorgar la insignia a {{count}} estudiantes",
+        "notNotified": "No se notifica a los estudiantes mientras las insignias estén desactivadas"
+    }
+}

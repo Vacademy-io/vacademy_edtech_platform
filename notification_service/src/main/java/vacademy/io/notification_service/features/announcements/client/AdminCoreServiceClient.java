@@ -258,6 +258,91 @@ public class AdminCoreServiceClient {
     }
 
     /**
+     * Members' personal referral links, {@code userId -> {referral_code, short_referral_link,
+     * referral_link}}, for filling referral placeholders per recipient. With an enroll invite
+     * the links open that invite (e.g. the trial). Empty map on any failure: the caller fails
+     * those recipients rather than send a message with a blank link.
+     */
+    public Map<String, Map<String, String>> getReferralLinks(String instituteId, List<String> userIds,
+                                                             String enrollInviteId) {
+        if (instituteId == null || userIds == null || userIds.isEmpty()) {
+            return Map.of();
+        }
+        try {
+            Map<String, Object> body = new HashMap<>();
+            body.put("instituteId", instituteId);
+            body.put("userIds", userIds);
+            body.put("enrollInviteId", enrollInviteId);
+            ResponseEntity<String> response = internalClientUtils.makeHmacRequest(clientName, "POST",
+                    adminCoreServiceBaseUrl, "/admin-core-service/internal/referral/links", body);
+            if (response == null || response.getBody() == null || response.getBody().isBlank()) {
+                return Map.of();
+            }
+            return new ObjectMapper().readValue(response.getBody(),
+                    new TypeReference<Map<String, Map<String, String>>>() {});
+        } catch (Exception e) {
+            log.warn("Failed to fetch referral links for {} users at institute {}: {}",
+                    userIds.size(), instituteId, e.getMessage());
+            return Map.of();
+        }
+    }
+
+    /**
+     * Members' membership merge tags, {@code userId -> {practice_name, expiry_date_long,
+     * subscription_link, ...}} (see {@link vacademy.io.notification_service.features.send.service.MembershipPlaceholders#KEYS}). Empty map on any
+     * failure: the caller then leaves those tokens to the usual unresolved-placeholder handling.
+     */
+    public Map<String, Map<String, String>> getMembershipPlaceholders(String instituteId, List<String> userIds) {
+        if (instituteId == null || userIds == null || userIds.isEmpty()) {
+            return Map.of();
+        }
+        try {
+            Map<String, Object> body = new HashMap<>();
+            body.put("instituteId", instituteId);
+            body.put("userIds", userIds);
+            ResponseEntity<String> response = internalClientUtils.makeHmacRequest(clientName, "POST",
+                    adminCoreServiceBaseUrl, "/admin-core-service/internal/membership/placeholders", body);
+            if (response == null || response.getBody() == null || response.getBody().isBlank()) {
+                return Map.of();
+            }
+            return new ObjectMapper().readValue(response.getBody(),
+                    new TypeReference<Map<String, Map<String, String>>>() {});
+        } catch (Exception e) {
+            log.warn("Failed to fetch membership placeholders for {} users at institute {}: {}",
+                    userIds.size(), instituteId, e.getMessage());
+            return Map.of();
+        }
+    }
+
+    /**
+     * The learner list's rows (JSON objects, snake_case, as the admin app gets them) for up to 500
+     * learners of the institute, in the order given; learners outside the institute are left out.
+     * Throws when admin-core does not answer, so the caller can retry instead of mailing nobody.
+     */
+    public List<com.fasterxml.jackson.databind.JsonNode> getLearnerRows(String instituteId, List<String> userIds)
+            throws Exception {
+        if (instituteId == null || userIds == null || userIds.isEmpty()) {
+            return List.of();
+        }
+        Map<String, Object> body = new HashMap<>();
+        body.put("filter", Map.of("institute_ids", List.of(instituteId)));
+        body.put("user_ids", userIds);
+        ResponseEntity<String> response = internalClientUtils.makeHmacRequest(clientName, "POST",
+                adminCoreServiceBaseUrl, "/admin-core-service/internal/institute_learner/v1/rows-by-user-ids", body);
+        if (response == null || !response.getStatusCode().is2xxSuccessful() || response.getBody() == null) {
+            throw new IllegalStateException("admin-core returned "
+                    + (response == null ? "no response" : response.getStatusCode()) + " for learner rows");
+        }
+        com.fasterxml.jackson.databind.JsonNode rows = new ObjectMapper().readTree(response.getBody());
+        if (!rows.isArray()) {
+            throw new IllegalStateException("admin-core returned learner rows that are not a list");
+        }
+        List<com.fasterxml.jackson.databind.JsonNode> list = new ArrayList<>(rows.size());
+        rows.forEach(list::add);
+        return list;
+    }
+
+    /**
      * Get user IDs by tags for a given institute
      */
     @Retryable(value = {RestClientException.class}, maxAttempts = 3, backoff = @Backoff(delay = 1000))

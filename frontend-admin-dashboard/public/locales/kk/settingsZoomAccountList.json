@@ -1,0 +1,38 @@
+{
+    "emptyState": "Әзірге Zoom аккаунттары тіркелмеген. Осы институт үшін Zoom кездесулерін қосу үшін біреуін қосыңыз.",
+    "badges": {
+        "default": "Әдепкі",
+        "webhookNotSet": "Webhook орнатылмаған"
+    },
+    "row": {
+        "accountLabel": "Аккаунт",
+        "s2sLabel": "S2S",
+        "sdkLabel": "SDK",
+        "sdkPlatform": "Платформа",
+        "lastVerified": "соңғы тексеру"
+    },
+    "menu": {
+        "ariaLabel": "Аккаунт әрекеттері",
+        "testConnection": "Қосылымды тексеру",
+        "setAsDefault": "Әдепкі ету",
+        "edit": "Өңдеу",
+        "delete": "Жою"
+    },
+    "toasts": {
+        "defaultSet": "\"{{label}}\" енді әдепкі Zoom аккаунты",
+        "defaultSetFailed": "Әдепкі етіп орнату мүмкін болмады",
+        "connected": "{{email}} ретінде қосылды",
+        "connectedWithPlan": "{{email}} ретінде қосылды ({{planType}})",
+        "unknownEmail": "белгісіз",
+        "connectionFailed": "Қосылу сәтсіз аяқталды",
+        "connectionTestFailed": "Қосылымды тексеру сәтсіз аяқталды",
+        "removed": "\"{{label}}\" алып тасталды",
+        "deleteFailed": "Аккаунтты жою сәтсіз аяқталды"
+    },
+    "dialog": {
+        "title": "Бұл Zoom аккаунтын жою керек пе?",
+        "description": "\"{{label}}\" алып тасталады. Осы аккаунтпен жасалған тікелей сабақтарға әсер етпейді, бірақ тіркелгі деректерін қайта қоспайынша, ол арқылы жаңа кездесулер жасай алмайсыз.",
+        "cancel": "Бас тарту",
+        "confirmDelete": "Жою"
+    }
+}

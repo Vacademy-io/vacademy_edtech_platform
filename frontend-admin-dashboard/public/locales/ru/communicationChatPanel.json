@@ -1,0 +1,81 @@
+{
+    "emptyState": {
+        "title": "Выберите диалог",
+        "subtitle": "Выберите контакт слева, чтобы посмотреть сообщения"
+    },
+    "backToConversations": "Назад к диалогам",
+    "idLabel": "ID: {{id}}",
+    "escalation": {
+        "title": "Ожидает вашего ответа",
+        "reason": {
+            "maxTurns": "В диалоге достигнут лимит автоматических ответов.",
+            "aiError": "Ассистент не смог сформировать ответ.",
+            "manual": "Передано администратором.",
+            "default": "У ассистента не было информации для ответа, поэтому он сообщил, что уточнит у команды.",
+            "existingLead": "Существующий лид снова написал через чат-бота. Новый лид не создан — обращение записано в его существующую карточку.",
+            "crmSaveFailed": "Чат-бот не смог сохранить этого лида в CRM. Ответы приведены ниже — добавьте их в CRM вручную."
+        },
+        "askedQuote": "Вопрос: «{{message}}»",
+        "messageQuote": "Сообщение: «{{message}}»",
+        "answersQuote": "Ответы:\n{{message}}"
+    },
+    "loadError": {
+        "retrying": "Повторная попытка…",
+        "tryAgain": "Повторить"
+    },
+    "loadOlder": {
+        "loading": "Загрузка...",
+        "cta": "Загрузить более ранние сообщения"
+    },
+    "noMessages": "В этом диалоге пока нет сообщений",
+    "bot": "Бот",
+    "team": "Команда",
+    "viaTemplate": "по шаблону «{{name}}»",
+    "notDelivered": "Не доставлено",
+    "accountLevelFailure": "Это затрагивает все сообщения WhatsApp с этого номера, а не только этот чат.",
+    "errorCode": "Код ошибки WhatsApp {{code}}",
+    "viewDocument": "Открыть документ",
+    "attachmentAlt": "вложение",
+    "origin": {
+        "workflow": "Отправлено сценарием «{{name}}»",
+        "workflowUnnamed": "Отправлено сценарием",
+        "chatbotFlow": "Отправлено потоком чат-бота «{{name}}»",
+        "chatbotFlowUnnamed": "Отправлено потоком чат-бота",
+        "adminResend": "Отправлено повторно: {{name}}",
+        "adminResendUnnamed": "Отправлено повторно администратором"
+    },
+    "templateCategory": {
+        "MARKETING": "Маркетинг",
+        "UTILITY": "Служебные",
+        "AUTHENTICATION": "Аутентификация"
+    },
+    "noFailureReason": "WhatsApp не сообщил причину для этого сообщения.",
+    "inbound": {
+        "kind": {
+            "image": "Фото",
+            "video": "Видео",
+            "audio": "Аудио",
+            "voice": "Голосовое сообщение",
+            "sticker": "Стикер",
+            "document": "Документ",
+            "location": "Местоположение",
+            "contacts": "Карточка контакта",
+            "reaction": "Реакция",
+            "unsupported": "Тип сообщения, который WhatsApp не передаёт бизнес-приложениям",
+            "form_response": "Ответ на форму",
+            "other": "Вложение"
+        },
+        "mediaError": {
+            "expired": "У WhatsApp больше нет этого файла — медиафайлы хранятся около 30 дней.",
+            "tooLarge": "Этот файл слишком большой для предпросмотра здесь.",
+            "notConfigured": "WhatsApp не настроен для этого института, поэтому файл нельзя получить.",
+            "failed": "Не удалось загрузить этот файл из WhatsApp."
+        },
+        "loading": "Загрузка: {{kind}}…",
+        "openInMaps": "Открыть в Google Maps",
+        "unnamedContact": "Контакт без имени",
+        "reactedTo": "Реакция {{emoji}} на «{{preview}}»",
+        "reactedToMessage": "Реакция {{emoji}} на сообщение",
+        "reactionRemoved": "Реакция удалена"
+    }
+}

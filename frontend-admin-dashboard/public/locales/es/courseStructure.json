@@ -1,0 +1,74 @@
+{
+    "chapterHeader": {
+        "updating": "Actualizando...",
+        "saveChanges": "Guardar cambios"
+    },
+    "thumbnailAlt": "Miniatura",
+    "importContent": {
+        "noBatchSelected": "Ningún lote seleccionado: elija primero una sesión/nivel.",
+        "sameBatch": "El lote de origen y el de destino son el mismo: elija un lote diferente.",
+        "targetHasContent": "Este lote ya tiene su propio contenido. Vincularlo mezclaría lecciones vinculadas y existentes. Elija \"Crear una copia independiente\" en su lugar.",
+        "summary": "{{subjects}} materia(s), {{modules}} módulo(s), {{chapters}} capítulo(s), {{slides}} diapositiva(s)",
+        "modeLinked": "vinculado desde el origen",
+        "modeCopied": "copiado",
+        "warningSuffix": "{{summary}}. {{count}} advertencia(s) de condiciones de liberación gradual.",
+        "successMessage": "Contenido {{mode}} ({{summary}}).",
+        "failed": "No se pudo importar el contenido a este lote.",
+        "importing": "Importando…",
+        "importButton": "Importar contenido"
+    },
+    "dripConditions": {
+        "saveFailed": "No se pudieron guardar las condiciones de liberación gradual. Inténtelo de nuevo.",
+        "reorderSubjectsFailed": "No se pudo reordenar las materias. Los cambios se han revertido.",
+        "reorderModulesFailed": "No se pudo reordenar los módulos. Los cambios se han revertido.",
+        "reorderChaptersFailed": "No se pudo reordenar los capítulos. Los cambios se han revertido."
+    },
+    "untitledSlide": "Diapositiva sin título",
+    "courseStructureHeading": "Estructura del curso",
+    "scheduleUnlock": "Programar desbloqueo",
+    "collapseAll": "Contraer todo",
+    "expandAll": "Expandir todo",
+    "actions": {
+        "edit": "Editar",
+        "delete": "Eliminar",
+        "unlockRule": "Regla de desbloqueo",
+        "offlineAvailability": "Disponibilidad sin conexión"
+    },
+    "add": "Agregar",
+    "noSlidesInChapter": "No hay {{term}} en este capítulo.",
+    "manageTeachers": "Administrar {{teacher}}",
+    "viewAndManageTeachers": "Ver y administrar {{teacher}} asignados a este lote.",
+    "selectBatchFor": {
+        "liveSessions": "Seleccione un lote para ver sus sesiones en vivo.",
+        "reports": "Seleccione un lote para ver sus informes.",
+        "offlineDownloads": "Seleccione un lote para ver sus descargas sin conexión.",
+        "discussion": "Seleccione un lote para ver su debate."
+    },
+    "contentStructureHeading": "Estructura del contenido",
+    "navigateFolders": "Navegue por el contenido de su curso mediante carpetas",
+    "numbering": {
+        "subject": "Materia {{number}}",
+        "module": "Módulo {{number}}",
+        "chapter": "Capítulo {{number}}",
+        "slide": "Diapositiva {{number}}"
+    },
+    "restriction": {
+        "banner": "Edición restringida: este curso está {{status}}.",
+        "statusPublished": "publicado",
+        "statusUnderReview": "en revisión",
+        "statusRestricted": "restringido",
+        "publishedHint": "Vaya a Mis cursos para crear una copia editable.",
+        "reviewHint": "No se puede editar el contenido mientras está en revisión.",
+        "restrictedHint": "No se puede editar este contenido."
+    },
+    "updatingStructure": "Actualizando la estructura del curso...",
+    "editSubjectHeading": "Editar materia",
+    "editModuleHeading": "Editar módulo",
+    "editChapterHeading": "Editar capítulo",
+    "confirmDeletion": {
+        "title": "Confirmar eliminación",
+        "body": "¿Seguro que desea eliminar \"{{name}}\"? Esta acción no se puede deshacer.",
+        "cancel": "Cancelar"
+    },
+    "defaultNodeName": "Este contenido"
+}

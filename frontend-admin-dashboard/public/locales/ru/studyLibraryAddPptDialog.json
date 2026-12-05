@@ -1,0 +1,38 @@
+{
+    "toast": {
+        "reorderFailed": "Слайд создан, но изменить порядок не удалось",
+        "fileSelected": "Файл PPT успешно выбран",
+        "selectFileFirst": "Сначала выберите файл",
+        "uploadSuccess": "PPT успешно загружен!",
+        "uploadedAsPdf": "Загружено в формате PDF. Сохранить анимацию этой презентации не удалось."
+    },
+    "errors": {
+        "onlyPptOrPptx": "Загружайте только файлы PPT или PPTX",
+        "uploadFailed": "Не удалось загрузить презентацию для преобразования.",
+        "resolveUrlFailed": "Не удалось получить URL загруженной презентации.",
+        "conversionDidNotStart": "Преобразование не началось.",
+        "lostContact": "Потеряна связь со службой преобразования.",
+        "serviceNotResponding": "Служба преобразования не отвечает.",
+        "conversionFailed": "Не удалось преобразовать презентацию.",
+        "conversionTimedOut": "Превышено время ожидания преобразования презентации.",
+        "uploadConvertedPdfFailed": "Не удалось загрузить преобразованный PDF.",
+        "uploadFailedRetry": "Не удалось загрузить. Повторите попытку."
+    },
+    "status": {
+        "uploadingPresentation": "Загрузка презентации…",
+        "convertingAnimated": "Преобразование (с сохранением анимации)…",
+        "creatingSlide": "Создание слайда…",
+        "convertingToPdf": "Преобразование PPT в PDF…",
+        "analyzingPdfPages": "Анализ страниц PDF…",
+        "uploadingConvertedPdf": "Загрузка преобразованного PDF…",
+        "fallingBackToPdf": "Переход на вариант с PDF…",
+        "processing": "Обработка..."
+    },
+    "dropzone": {
+        "title": "Перетащите файл PPT сюда или нажмите, чтобы выбрать",
+        "subtitle": "Поддерживаются файлы .ppt и .pptx (до 20 МБ)"
+    },
+    "actions": {
+        "uploadPpt": "Загрузить PPT"
+    }
+}

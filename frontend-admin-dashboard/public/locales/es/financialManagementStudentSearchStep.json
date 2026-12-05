@@ -1,0 +1,25 @@
+{
+    "searchPlaceholder": "Buscar por nombre o teléfono del estudiante...",
+    "table": {
+        "coursePackage": "Curso / Paquete",
+        "due": "Pendiente",
+        "overdue": "Vencido",
+        "status": "Estado"
+    },
+    "errors": {
+        "unableToLoad": "No se pudieron cargar los estudiantes",
+        "tryAgain": "Inténtelo de nuevo."
+    },
+    "empty": {
+        "noStudentsFound": "No se encontraron estudiantes.",
+        "trySearching": "Intente buscar por nombre o número de teléfono."
+    },
+    "pagination": {
+        "showing": "Mostrando",
+        "of": "de"
+    },
+    "redesign": {
+        "findTitle": "Buscar al {{learner}}",
+        "findHint": "haga clic en un {{learner}} para ver sus cuotas"
+    }
+}

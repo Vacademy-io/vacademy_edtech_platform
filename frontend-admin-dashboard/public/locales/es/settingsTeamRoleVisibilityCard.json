@@ -1,0 +1,10 @@
+{
+    "title": "Pestaña Equipo — Visibilidad de roles",
+    "description": "Elige qué roles aparecen en el filtro de roles de la pestaña Equipo y en el menú desplegable \"Tipo de rol\" de Invitar usuario para este rol. Los roles ocultos no se pueden seleccionar al invitar ni al filtrar miembros del equipo.",
+    "loading": "Cargando roles…",
+    "empty": "No hay roles disponibles.",
+    "selfLocked": "Activado y bloqueado: no puedes ocultar tu propio rol.",
+    "error": {
+        "loadRoles": "Error al cargar los roles"
+    }
+}

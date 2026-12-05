@@ -1,0 +1,8 @@
+{
+    "helmetTitle": "Administrar {{termPlural}}",
+    "heading": "Administrar {{termPlural}}",
+    "subtitle": "Administre y supervise todos sus portales de {{termPlural}} en un solo lugar.",
+    "tabs": {
+        "registrationLinks": "Enlaces de registro"
+    }
+}

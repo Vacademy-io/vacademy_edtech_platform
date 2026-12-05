@@ -1,0 +1,104 @@
+{
+    "dialog": {
+        "heading": "Курсқа қосу",
+        "cancel": "Бас тарту",
+        "createSlide": "Слайд жасау",
+        "publishAssessment": "Бағалауды жариялау",
+        "loading": {
+            "publishing": "Жариялануда…",
+            "renderingPdf": "PDF жасалуда…",
+            "adding": "Қосылуда…"
+        }
+    },
+    "defaultTitle": {
+        "notes": "Дәріс жазбалары",
+        "assessment": "Бағалау"
+    },
+    "destinationLabel": {
+        "notesPdf": "Дәріс жазбалары → PDF слайды",
+        "notesDoc": "Дәріс жазбалары → Құжат слайды",
+        "quiz": "Бағалау → Викторина слайды",
+        "assessmentOnly": "Бағалау → Бағалау орталығы (слайдсыз)",
+        "assessment": "Бағалау → Бағалау слайды (байланыстырылған)"
+    },
+    "questionCount_one": "{{count}} сұрақ",
+    "questionCount_other": "{{count}} сұрақ",
+    "withoutMarkedAnswer": " · {{count}} сұрақта дұрыс жауап белгіленбеген",
+    "slideTitleLabel": "Слайд атауы",
+    "slideTitlePlaceholder": "Слайдқа атау беріңіз",
+    "addAs": "Қосу түрі",
+    "notesFormat": {
+        "docLabel": "Құжат слайды",
+        "docHint": "Өңделетін пішімделген мәтін",
+        "pdfLabel": "PDF слайды",
+        "pdfHint": "Тұрақты бет макеті"
+    },
+    "watermark": {
+        "label": "Институт логотипінің су таңбасын қосу",
+        "noLogo": "(логотип орнатылмаған)"
+    },
+    "assessmentMode": {
+        "quizLabel": "Викторина слайды",
+        "quizHint": "Сұрақтарды кірістіреді",
+        "assessmentLabel": "Бағалау слайды",
+        "assessmentHintLinked": "Жарияланған бағалауды байланыстырады",
+        "assessmentHintPublishThenLink": "Жариялап, содан кейін байланыстырады",
+        "assessmentHintPublishFirst": "Алдымен жариялаңыз",
+        "onlyLabel": "Тек бағалау",
+        "onlyHint": "Бағалау орталығы · слайдсыз"
+    },
+    "publishNote": "Бағалау (ағымдағы баптауларымен) жарияланып, жоспарланған бағалау слайды ретінде байланыстырылады.",
+    "assignToBatches": "Топтарға тағайындау",
+    "selectBatchesPlaceholder": "Топтарды таңдаңыз",
+    "batchInfo_one": "Бағалау орталығына жарияланады, оны {{count}} топ тапсыра алады. Курс слайды жасалмайды.",
+    "batchInfo_other": "Бағалау орталығына жарияланады, оны {{count}} топ тапсыра алады. Курс слайды жасалмайды.",
+    "noBatchSelected": "Топ таңдалмаған — тағайындалмай жарияланады; топтарды кейін Бағалау орталығынан қосуға болады.",
+    "linkNeedsPublish": "Бағалау слайды ретінде байланыстырмас бұрын бағалауды жариялаңыз (Бағалау жасау).",
+    "scheduleAndMarking": "Кесте және бағалау тәртібі",
+    "saveAs": "Сақтау күйі",
+    "status": {
+        "draftLabel": "Жоба",
+        "draftHint": "Білім алушылардан жасырын",
+        "publishedLabel": "Жарияланған",
+        "publishedHint": "Білім алушыларға көрінеді"
+    },
+    "destination": "Баратын орны",
+    "fields": {
+        "course": "Курс",
+        "selectCourse": "Курсты таңдаңыз",
+        "session": "Сессия",
+        "selectSession": "Сессияны таңдаңыз",
+        "level": "Деңгей",
+        "selectLevel": "Деңгейді таңдаңыз",
+        "subject": "Пән",
+        "selectSubject": "Пәнді таңдаңыз",
+        "module": "Модуль",
+        "selectModule": "Модульді таңдаңыз",
+        "chapter": "Тарау",
+        "selectChapter": "Тарауды таңдаңыз"
+    },
+    "pickChapter": "Бұл слайд қосылатын тарауды таңдаңыз.",
+    "addingToCourses_one": "{{count}} курсқа қосылуда",
+    "addingToCourses_other": "{{count}} курсқа қосылуда",
+    "selectChapterAbove": "Жоғарыдан тарауды таңдаңыз",
+    "addAnotherCourse": "Тағы бір курс қосу",
+    "fromSelection": "таңдаудан",
+    "removeDestination": "Баратын орынды жою",
+    "preview": "Алдын ала қарау",
+    "noNotesContent": "_Жазбалардың мазмұны жоқ._",
+    "noQuestions": "Қосатын сұрақтар жоқ.",
+    "untitledQuestion": "Атаусыз сұрақ",
+    "searchPlaceholder": "{{field}} іздеу…",
+    "noMatches": "Сәйкестік жоқ",
+    "toast": {
+        "publishedToAssessmentCenter_one": "Бағалау орталығына жарияланды ({{count}} топ)",
+        "publishedToAssessmentCenter_other": "Бағалау орталығына жарияланды ({{count}} топ)",
+        "publishedUnassigned": "Бағалау орталығына (тағайындалмай) жарияланды",
+        "couldNotPublish": "Бағалауды жариялау мүмкін болмады.",
+        "addedPartial": "{{added}} қосылды; {{failed}} сәтсіз аяқталды — қалғандарын төменнен қайталаңыз.",
+        "addedSuccess": "{{summary}} қосылды",
+        "chapterCount_one": "{{count}} тарау",
+        "chapterCount_other": "{{count}} тарау",
+        "couldNotAdd": "Курсқа қосу мүмкін болмады"
+    }
+}

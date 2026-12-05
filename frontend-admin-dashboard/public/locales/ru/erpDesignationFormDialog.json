@@ -1,0 +1,29 @@
+{
+    "editHeading": "Редактировать должность",
+    "addHeading": "Добавить должность",
+    "cancel": "Отмена",
+    "saveChanges": "Сохранить изменения",
+    "saving": "Сохранение…",
+    "fields": {
+        "nameLabel": "Название",
+        "namePlaceholder": "напр., Старший преподаватель",
+        "codeLabel": "Код",
+        "codePlaceholder": "напр., SR-TCH",
+        "levelLabel": "Уровень",
+        "levelPlaceholder": "напр., 3",
+        "levelHelp": "Чем выше, тем старше должность.",
+        "gradeLabel": "Грейд",
+        "gradePlaceholder": "напр., L3",
+        "descriptionLabel": "Описание",
+        "descriptionPlaceholder": "Что охватывает эта должность"
+    },
+    "toasts": {
+        "updated": "Должность обновлена",
+        "added": "Должность добавлена"
+    },
+    "errors": {
+        "nameRequired": "Укажите название должности",
+        "levelWholeNumber": "Используйте целое число",
+        "saveFailed": "Не удалось сохранить должность"
+    }
+}

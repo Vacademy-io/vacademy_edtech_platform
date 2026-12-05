@@ -1,0 +1,23 @@
+{
+    "autoTitle": "{{type}} сұрағы {{index}}",
+    "questionWord": "Сұрақ",
+    "addSuccess": "Сұрақ сәтті қосылды!",
+    "addError": "Сұрақты қосу сәтсіз аяқталды",
+    "quickAccess": "Жылдам қол жеткізу",
+    "mcqSingleCorrect": "Таңдау сұрақтары (бір дұрыс жауап)",
+    "mcqMultipleCorrect": "Таңдау сұрақтары (бірнеше дұрыс жауап)",
+    "numerical": "Сандық",
+    "trueFalse": "Дұрыс / Бұрыс",
+    "writingSkills": "Жазу дағдылары",
+    "longAnswer": "Толық жауап",
+    "singleWord": "Бір сөз",
+    "readingSkills": "Оқу дағдылары",
+    "comprehensionSingleCorrect": "Мәтінді түсіну MCQ (бір дұрыс жауап)",
+    "comprehensionMultipleCorrect": "Мәтінді түсіну MCQ (бірнеше дұрыс жауап)",
+    "comprehensionNumeric": "Мәтінді түсіну: сандық",
+    "cbeSection": "Компьютерлік емтихан (CBE)",
+    "cbeResponse": "Электрондық кесте және жазбаша жауап",
+    "cbeTitleType": "Кесте және жазбаша",
+    "showAnswerAfterSubmit": "Жібергеннен кейін дұрыс жауапты көрсету",
+    "showAnswerAfterSubmitHint": "Білім алушылар жібергеннен кейін бірден жауабының дұрыс не бұрыс екенін және дұрыс жауапты көреді. Өшірулі болса, тек түсіндірмені көреді."
+}

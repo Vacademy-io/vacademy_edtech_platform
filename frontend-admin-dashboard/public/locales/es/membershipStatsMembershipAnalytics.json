@@ -1,0 +1,14 @@
+{
+    "newUsers": "Usuarios nuevos",
+    "retainers": "Recurrentes",
+    "totalUsers_one": "Usuario total",
+    "totalUsers_many": "Usuarios totales",
+    "totalUsers_other": "Usuarios totales",
+    "new": "Nuevos",
+    "retainer": "Recurrentes",
+    "last24Hours": "Últimas 24 horas",
+    "last7Days": "Últimos 7 días",
+    "last30Days": "Últimos 30 días",
+    "weeklyUserTrends": "Tendencias semanales de usuarios",
+    "userRegistrationsLast7Days": "Registros de usuarios en los últimos 7 días"
+}

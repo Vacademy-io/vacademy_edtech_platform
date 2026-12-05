@@ -1,0 +1,53 @@
+{
+    "header": {
+        "mcqSingleCorrect": "MCQ (один правильный ответ):",
+        "mcqMultipleCorrect": "MCQ (несколько правильных ответов):",
+        "total": "Всего:"
+    },
+    "sectionDescription": {
+        "title": "Описание раздела"
+    },
+    "duration": {
+        "sectionDuration": "Длительность раздела:",
+        "minutes_one": "{{count}} минута",
+        "minutes_few": "{{count}} минуты",
+        "minutes_many": "{{count}} минут",
+        "minutes_other": "{{count}} минуты"
+    },
+    "markingScheme": {
+        "marksPerQuestionDefault": "Баллов за вопрос (по умолчанию):",
+        "negativeMarking": "Отрицательные баллы:",
+        "partialMarking": "Частичные баллы:",
+        "cutoffMarking": "Проходной балл:"
+    },
+    "randomization": {
+        "problemRandomization": "Случайный порядок заданий:"
+    },
+    "table": {
+        "surveyQuestionsTitle": "Вопросы опроса",
+        "adaptiveMarkingRulesTitle": "Правила адаптивной оценки",
+        "headers": {
+            "qno": "№ вопроса",
+            "question": "Вопрос",
+            "questionType": "Тип вопроса",
+            "marks": "Баллы",
+            "penalty": "Штраф",
+            "time": "Время"
+        },
+        "questionTypeLabels": {
+            "MCQS": "MCQ (один правильный ответ)",
+            "MCQM": "MCQ (несколько правильных ответов)",
+            "NUMERIC": "Числовой",
+            "CMCQS": "MCQ к тексту (один правильный ответ)",
+            "CMCQM": "MCQ к тексту (несколько правильных ответов)",
+            "CNUMERIC": "Числовой к тексту",
+            "ONE_WORD": "Одно слово",
+            "LONG_ANSWER": "Развёрнутый ответ",
+            "TRUE_FALSE": "Верно/Неверно",
+            "CODING": "Программирование"
+        }
+    },
+    "totalMarks": {
+        "label": "Всего баллов"
+    }
+}

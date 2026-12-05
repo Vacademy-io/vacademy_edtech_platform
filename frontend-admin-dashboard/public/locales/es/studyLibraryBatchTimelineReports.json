@@ -1,0 +1,61 @@
+{
+    "form": {
+        "startDateRequired": "La fecha de inicio es obligatoria",
+        "endDateRequired": "La fecha de fin es obligatoria",
+        "dateRangeTooLong": "La diferencia entre la fecha de inicio y la de fin debe ser inferior a un mes.",
+        "errorsHeading": "Corrige los siguientes errores:",
+        "batchRequired": "Selecciona al menos un lote"
+    },
+    "range": {
+        "label": "Rango:",
+        "last7Days": "Últimos 7 días",
+        "hide": "Ocultar",
+        "change": "Cambiar"
+    },
+    "actions": {
+        "generateReport": "Generar informe",
+        "exporting": "Exportando…",
+        "exportPdf": "Exportar PDF",
+        "exportCsv": "Exportar CSV"
+    },
+    "toast": {
+        "exportSuccess": "Informe del lote exportado",
+        "exportFailed": "No se pudo exportar el PDF",
+        "csvExportSuccess": "CSV exportado",
+        "csvExportFailed": "No se pudo exportar el CSV"
+    },
+    "report": {
+        "duration": "Duración:",
+        "courseCompletedLabel": "{{term}} completado",
+        "acrossBatch": "en todo el lote",
+        "dailyTimeSpentAvg": "Tiempo diario dedicado (media)",
+        "concentrationScoreAvg": "Puntuación de concentración (media)",
+        "dailyLearningPerformance": "Rendimiento diario de aprendizaje",
+        "trackDailyProgress": "Sigue el progreso diario y los patrones de actividad",
+        "activitySummary": "Resumen de actividad",
+        "leaderboard": "Clasificación",
+        "topPerformingStudents": "Estudiantes con mejor rendimiento del lote",
+        "multiBatchTitle": "Informe de {{term}} · {{count}} seleccionados",
+        "comparisonTitle": "Comparación de {{term}}",
+        "comparisonSubtitle": "Métricas clave de cada lote seleccionado, lado a lado",
+        "batchLoadFailed": "No se pudo cargar el informe de {{name}}.",
+        "loadFailed": "Algo salió mal al cargar el informe. Inténtalo de nuevo."
+    },
+    "csv": {
+        "fileStem": "learning-timeline",
+        "summaryTitle": "Resumen",
+        "startDate": "Fecha de inicio",
+        "endDate": "Fecha de fin",
+        "courseCompleted": "{{term}} completado (%)",
+        "dailyTimeMin": "Tiempo diario dedicado, media (min)",
+        "concentration": "Puntuación de concentración (%)",
+        "dailyTitle": "Tiempo diario dedicado",
+        "date": "Fecha",
+        "avgDailyTimeMin": "Tiempo medio dedicado (min)",
+        "leaderboardTitle": "Clasificación",
+        "rank": "Posición",
+        "name": "Nombre",
+        "email": "Correo electrónico",
+        "totalTimeMin": "Tiempo total (min)"
+    }
+}

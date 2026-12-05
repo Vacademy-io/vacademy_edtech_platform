@@ -1,0 +1,155 @@
+{
+  "header": {
+    "welcome": "Добро пожаловать, {{name}}",
+    "welcomePlain": "Добро пожаловать",
+    "profile": "Профиль",
+    "streakUnit_one": "день подряд",
+    "streakUnit_few": "дня подряд",
+    "streakUnit_many": "дней подряд",
+    "streakUnit_other": "дня подряд"
+  },
+  "hero": {
+    "continueLabel": "Продолжить обучение",
+    "continue": "Продолжить",
+    "count": "{{done}} из {{total}} {{slides}} пройдено",
+    "percent": "{{percent}}%",
+    "percentOfCourse": "{{percent}}% от {{course}}",
+    "progressLabel": "Прогресс: {{course}}",
+    "startLabel": "Начните свой первый {{course}}",
+    "startHere": "Начать здесь",
+    "start": "Начать: {{name}}",
+    "coursesTitle": "Продолжите с того места, где остановились",
+    "coursesBody": "Ваши {{courses}} готовы, когда вы будете готовы.",
+    "coursesCta": "Перейти: {{courses}}",
+    "nearlyThere": "Почти готово · {{percent}}%",
+    "loading": "Загрузка",
+    "errorTitle": "Часть вашей главной страницы не загрузилась",
+    "errorBody": "Проверьте подключение и попробуйте снова.",
+    "retry": "Попробовать снова",
+    "type": {
+      "VIDEO": "Видео",
+      "DOCUMENT": "Чтение",
+      "PDF": "PDF",
+      "QUIZ": "Викторина",
+      "ASSESSMENT": "Тест",
+      "ASSIGNMENT": "Задание",
+      "AUDIO": "Аудио",
+      "QUESTION": "Вопрос",
+      "PRESENTATION": "Слайды"
+    },
+    "coursesTitleNew": "Готовы начать?",
+    "coursesBodyNew": "Выберите один из ваших {{courses}}, чтобы начать."
+  },
+  "empty": {
+    "title": "Найдите свой первый {{course}}",
+    "body": "Когда вы присоединитесь к {{course}}, он появится здесь в своём цвете, готовый к началу.",
+    "browse": "Просмотреть {{courses}}",
+    "waitTitle": "Пока вы ждёте",
+    "tests": "Проверьте свои тесты",
+    "testsBody": "Возможно, вас ждёт тест",
+    "profile": "Завершите свой профиль",
+    "profileBody": "Добавьте фото и данные",
+    "ask": "Ждёте {{course}}? Попросите {{institute}} добавить вас. Он появится здесь.",
+    "askPlain": "Ждёте {{course}}? Попросите ваше учреждение добавить вас. Он появится здесь."
+  },
+  "done": {
+    "title": "Вы прошли все: {{course}}!",
+    "body": "{{done}} из {{total}} {{courses}} пройдено. Отличная работа.",
+    "caughtUpTitle": "Всё выполнено",
+    "caughtUpBody": "Там, где вы остановились, ничего не ждёт. Откройте {{course}}, чтобы выбрать, что дальше.",
+    "next": "Что дальше",
+    "testsTitle_one": "Открыт {{count}} тест",
+    "testsTitle_few": "Открыто {{count}} теста",
+    "testsTitle_many": "Открыто {{count}} тестов",
+    "testsTitle_other": "Открыто {{count}} теста",
+    "testsBody": "Попробуйте один, пока всё свежо в памяти",
+    "goTests": "Перейти к тестам"
+  },
+  "live": {
+    "joinBy": "Присоединитесь до {{time}}",
+    "startedAt": "Началось в {{time}}",
+    "join": "Присоединиться",
+    "joinShort": "Войти",
+    "startsIn_one": "Начнётся через {{count}} мин",
+    "startsIn_few": "Начнётся через {{count}} мин",
+    "startsIn_many": "Начнётся через {{count}} мин",
+    "startsIn_other": "Начнётся через {{count}} мин",
+    "dotLabel": ", сейчас идёт занятие"
+  },
+  "today": {
+    "label": "Сегодня",
+    "tasks": "{{done}} из {{total}}",
+    "tasksToday": "заданий на сегодня",
+    "tasksLong": "{{done}} из {{total}} заданий",
+    "tasksLeft_one": "Осталось ещё одно, чтобы выполнить план на сегодня",
+    "tasksLeft_few": "Осталось ещё {{count}}, чтобы выполнить план на сегодня",
+    "tasksLeft_many": "Осталось ещё {{count}}, чтобы выполнить план на сегодня",
+    "tasksLeft_other": "Осталось ещё {{count}}, чтобы выполнить план на сегодня",
+    "tasksDone": "План на сегодня выполнен",
+    "ringLabel": "{{done}} из {{total}} заданий выполнено сегодня",
+    "nextTask": "Следующее задание",
+    "tests_one": "{{count}} тест",
+    "tests_few": "{{count}} теста",
+    "tests_many": "{{count}} тестов",
+    "tests_other": "{{count}} теста",
+    "openNow": "открыто сейчас",
+    "testsLong_one": "{{count}} тест открыт сейчас",
+    "testsLong_few": "{{count}} теста открыто сейчас",
+    "testsLong_many": "{{count}} тестов открыто сейчас",
+    "testsLong_other": "{{count}} теста открыто сейчас",
+    "testsEyebrow": "Тесты",
+    "testsSee": "Посмотреть в разделе «Тесты»",
+    "chipToday": "Сегодня {{time}}",
+    "chipTomorrow": "Завтра {{time}}",
+    "openTask": "Открыть следующее задание",
+    "openPlan": "Открыть план на сегодня",
+    "seePlan": "Посмотреть план на сегодня"
+  },
+  "tiles": {
+    "title": "Ваши {{courses}}",
+    "otherTitle": "Ваши другие {{courses}}",
+    "lookBack": "Оглянуться назад",
+    "seeAll": "Показать все",
+    "seeAllCount": "Показать все {{count}}",
+    "open": "Открыть {{course}}"
+  },
+  "fold": {
+    "more_one": "Ещё {{count}} в процессе",
+    "more_few": "Ещё {{count}} в процессе",
+    "more_many": "Ещё {{count}} в процессе",
+    "more_other": "Ещё {{count}} в процессе",
+    "inProgress_one": "{{count}} в процессе",
+    "inProgress_few": "{{count}} в процессе",
+    "inProgress_many": "{{count}} в процессе",
+    "inProgress_other": "{{count}} в процессе",
+    "seeAll": "Показать все"
+  },
+  "pins": {
+    "unread": "Новое",
+    "dismiss": "Скрыть: {{title}}",
+    "dismissShort": "Скрыть",
+    "showAll": "Показать все {{count}}",
+    "showFewer": "Показать меньше"
+  },
+  "nav": {
+    "allPages": "Все страницы"
+  },
+  "neon": {
+    "nextMission": "Следующая миссия",
+    "firstMission": "Первая миссия"
+  },
+  "variants": {
+    "stage": {
+      "next": "Продолжите с того места, где остановились",
+      "first": "Ваше первое занятие"
+    },
+    "calm": {
+      "next": "Практика на сегодня",
+      "first": "Ваша первая практика"
+    },
+    "pulse": {
+      "next": "Следующее",
+      "first": "Первая тренировка"
+    }
+  }
+}

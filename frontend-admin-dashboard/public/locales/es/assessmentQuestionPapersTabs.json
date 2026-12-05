@@ -1,0 +1,15 @@
+{
+    "filters": {
+        "yearClass": "Año/Clase",
+        "tags": "Etiquetas"
+    },
+    "actions": {
+        "filter": "Filtrar",
+        "reset": "Restablecer",
+        "tryAgain": "Intentar de nuevo"
+    },
+    "emptyStates": {
+        "noQuestionPapers": "No hay cuestionarios disponibles",
+        "noFavouriteQuestionPapers": "Aún no se ha marcado ningún cuestionario como favorito"
+    }
+}

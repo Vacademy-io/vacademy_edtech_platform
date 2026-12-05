@@ -1,0 +1,15 @@
+{
+    "fieldRow": {
+        "copyAriaLabel": "Копировать: {{label}}"
+    },
+    "error": {
+        "defaultTitle": "Не удалось загрузить раздел",
+        "defaultHint": "Что-то пошло не так. Повторите попытку.",
+        "retry": "Повторить"
+    },
+    "quickContact": {
+        "email": "Эл. почта",
+        "call": "Позвонить",
+        "whatsapp": "WhatsApp"
+    }
+}

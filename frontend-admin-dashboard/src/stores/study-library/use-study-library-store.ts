@@ -1,6 +1,7 @@
 // stores/study-library/useStudyLibraryStore.ts
 import { SessionType } from '@/schemas/student/student-list/institute-schema';
 import { create } from 'zustand';
+import { pickBatch } from './active-batch';
 
 export interface CourseType {
     id: string;
@@ -20,6 +21,8 @@ export interface CourseType {
     tags?: string | null;
     course_depth?: number | null;
     course_html_description?: string | null;
+    /** Public course-page extras: {"v":1,"mode":…,"faqs":[{q,a}]} as a string, or null. */
+    course_page_json?: string | null;
 }
 
 export type StudyLibrarySessionType = SessionType;
@@ -83,6 +86,8 @@ export interface CourseWithSessionsType {
     course: CourseType;
     sessions: SessionWithLevelsType[];
     package_sessions?: PackageSessionType[];
+    /** Admin course-init only: each batch's own subjects, keyed by package_session id. */
+    subjects_by_package_session?: Record<string, SubjectType[]>;
 }
 
 interface StudyLibraryStore {
@@ -142,9 +147,15 @@ export const useStudyLibraryStore = create<StudyLibraryStore>((set, get) => ({
         const course = studyLibraryData.find((c) => c.course.id === params.courseId);
         if (!course || !course.package_sessions) return null;
 
-        // Find matching package session by level and session
-        const matchingPackageSession = course.package_sessions.find(
-            (ps) => ps.level.id === params.levelId && ps.session.id === params.sessionId
+        // Matching package sessions by level and session; when there are several, the batch
+        // picked on the course page wins (see active-batch.ts), else the first as before.
+        const matchingPackageSession = pickBatch(
+            course.package_sessions.filter(
+                (ps) => ps.level.id === params.levelId && ps.session.id === params.sessionId
+            ),
+            params.courseId,
+            params.sessionId,
+            params.levelId
         );
 
         return matchingPackageSession?.id || null;

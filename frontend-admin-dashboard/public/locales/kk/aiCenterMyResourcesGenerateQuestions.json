@@ -1,0 +1,14 @@
+{
+    "trigger": {
+        "label": "Сұрақтар жасау"
+    },
+    "dialog": {
+        "title": "Сұрақтар жасау",
+        "promptLabel": "Сұраныс",
+        "promptPlaceholder": "Сұранысыңызды осында енгізіңіз",
+        "generateButton": "Жасау"
+    },
+    "tasksList": {
+        "heading": "Vsmart Upload"
+    }
+}

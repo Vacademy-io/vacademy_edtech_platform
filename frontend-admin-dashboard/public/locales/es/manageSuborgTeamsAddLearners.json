@@ -1,0 +1,29 @@
+{
+    "heading": "Añadir {{learners}} a {{name}}",
+    "fields": {
+        "batch": "{{term}}",
+        "batchPlaceholder": "Selecciona un {{term}}",
+        "search": "Buscar…",
+        "noMatch": "Sin coincidencias"
+    },
+    "noBatches": "No hay ningún {{term}} disponible para añadir estudiantes.",
+    "allBatchesHint": "Este {{term}} aún no tiene cursos propios, así que se listan todos los lotes del instituto.",
+    "hint": "Los estudiantes que ya están inscritos en el lote elegido se mueven a este {{term}} en lugar de inscribirse dos veces. Los estudiantes nuevos reciben una cuenta y se inscriben a través de este {{term}}, dentro de su límite de plazas.",
+    "running": "Añadiendo… {{done}} de {{total}}",
+    "buttons": {
+        "cancel": "Cancelar",
+        "add_one": "Añadir 1 estudiante",
+        "add_many": "Añadir {{count}} estudiantes",
+        "add_other": "Añadir {{count}} estudiantes",
+        "addMore": "Añadir más",
+        "done": "Listo"
+    },
+    "errors": {
+        "requestFailed": "La solicitud falló. Inténtalo de nuevo."
+    },
+    "toasts": {
+        "done_one": "1 estudiante ya está en {{name}}",
+        "done_many": "{{count}} estudiantes ya están en {{name}}",
+        "done_other": "{{count}} estudiantes ya están en {{name}}"
+    }
+}

@@ -1,0 +1,15 @@
+{
+    "newUsers": "Новые пользователи",
+    "retainers": "Постоянные",
+    "totalUsers_one": "Всего пользователей",
+    "totalUsers_few": "Всего пользователей",
+    "totalUsers_many": "Всего пользователей",
+    "totalUsers_other": "Всего пользователей",
+    "new": "Новые",
+    "retainer": "Постоянные",
+    "last24Hours": "Последние 24 часа",
+    "last7Days": "Последние 7 дней",
+    "last30Days": "Последние 30 дней",
+    "weeklyUserTrends": "Недельная динамика пользователей",
+    "userRegistrationsLast7Days": "Регистрации пользователей за последние 7 дней"
+}
