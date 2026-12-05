@@ -44,6 +44,9 @@ public class CopyCheckClassContextService {
               AND sa.total_marks IS NOT NULL
             """;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private vacademy.io.assessment_service.features.assessment.service.evaluation_ai.DashboardChoiceGroups choiceGroups;
+
     private final JdbcTemplate jdbc;
     private final LearnerReportService learnerReportService;
 
@@ -170,6 +173,8 @@ public class CopyCheckClassContextService {
             }
         }
 
+        applyChoiceToSectionFigures(assessmentId, instituteId, sectionAggregation);
+
         Double totalMarks = base.getTotalMarks();
         if (totalMarks == null || totalMarks <= 0) {
             double fromSections = base.getSections() == null ? 0 : base.getSections().stream()
@@ -215,5 +220,27 @@ public class CopyCheckClassContextService {
 
     private static double round2(double v) {
         return Math.round(v * 100.0) / 100.0;
+    }
+
+    /** Under "any N of M" the section figures leave each copy's extra answers out. */
+    private void applyChoiceToSectionFigures(String assessmentId, String instituteId,
+                                             Map<String, SectionAggregateSnapshot> sectionAggregation) {
+        if (choiceGroups == null) return;
+        var groups = choiceGroups.groups(assessmentId);
+        if (groups.isEmpty()) return;
+        var answers = jdbc.queryForList("""
+                SELECT qwm.attempt_id, qwm.section_id, qwm.question_id, qwm.marks, s.total_marks
+                FROM question_wise_marks qwm
+                JOIN student_attempt s ON s.id = qwm.attempt_id
+                WHERE qwm.attempt_id IN (SELECT sa.id\s""" + COPIES + """
+                )
+                """, assessmentId, instituteId).stream()
+                .map(r -> new vacademy.io.assessment_service.features.assessment.service.evaluation_ai.DashboardChoiceGroups.Answer((String) r.get("attempt_id"), (String) r.get("section_id"),
+                        (String) r.get("question_id"), r.get("marks") instanceof Number n ? n.doubleValue() : 0.0,
+                        r.get("total_marks") instanceof Number t ? t.doubleValue() : null))
+                .toList();
+        choiceGroups.sectionFigures(groups, answers).forEach((section, figure) -> sectionAggregation.computeIfPresent(
+                section, (k, v) -> new SectionAggregateSnapshot(v.sectionId(), figure.average(), figure.highest(),
+                        v.totalCorrect(), v.totalQuestions())));
     }
 }
