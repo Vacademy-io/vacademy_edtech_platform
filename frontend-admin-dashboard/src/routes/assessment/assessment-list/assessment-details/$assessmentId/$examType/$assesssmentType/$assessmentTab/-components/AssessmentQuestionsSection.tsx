@@ -31,6 +31,8 @@ import {
 } from '@/services/copy-check-criteria';
 import { useSaveCopyCheckCriteria } from '@/components/common/ai-copy-check/CopyCheckCriteriaPanel';
 import { Route } from '..';
+import { choiceGroupsQuery } from '@/services/assessment-choice-groups';
+import { sectionTotalWithChoices } from './choice/choice-utils';
 import {
     getAssessmentDetails,
     getQuestionDataForSection,
@@ -182,8 +184,24 @@ const SectionInfo = ({
     assessmentDetails: any;
 }) => {
     const { t } = useTranslation('assessmentQuestionsSection');
+    const { assessmentId } = Route.useParams();
+    const choices = useQuery({
+        ...choiceGroupsQuery(assessmentId),
+        enabled: examType !== 'SURVEY',
+    });
     const avgMarks = calculateAverageMarks(adaptiveMarking);
-    const totalMarks = calculateTotalMarks(adaptiveMarking);
+    // With "attempt any N" a section is out of less than its questions add up to.
+    const choiceGroups = choices.data?.choice_groups ?? [];
+    const totalMarks =
+        choiceGroups.length > 0
+            ? sectionTotalWithChoices(
+                  adaptiveMarking.map((q) => ({
+                      id: q.questionId,
+                      marks: parseFloat(q.questionMark) || 0,
+                  })),
+                  choiceGroups
+              )
+            : calculateTotalMarks(adaptiveMarking);
     const avgPenalty = calculateAveragePenalty(adaptiveMarking);
     const showSectionDuration =
         assessmentDetails[1]?.saved_data?.duration_distribution === 'SECTION' && section.duration;
@@ -340,7 +358,9 @@ const QuestionsTable = ({
 
         const target = localAdaptiveMarking[selectedQuestionIndex];
         const aiCheckRow =
-            target && !target.evaluation_criteria_json ? aiCheckRowFor(target.questionId) : undefined;
+            target && !target.evaluation_criteria_json
+                ? aiCheckRowFor(target.questionId)
+                : undefined;
         if (aiCheckRow && criteria) {
             // The question has no criteria of its own: what was edited is the AI check's,
             // so it is saved there and used for every copy checked from now on.
@@ -539,10 +559,12 @@ const QuestionsTable = ({
                     }}
                     existingCriteria={
                         selectedQuestion.evaluation_criteria_json
-                            ? (parseCriteria(selectedQuestion.evaluation_criteria_json) ?? undefined)
+                            ? parseCriteria(selectedQuestion.evaluation_criteria_json) ?? undefined
                             : (() => {
                                   const row = aiCheckRowFor(selectedQuestion.questionId);
-                                  return row ? toEditableCriteria(row.rubric, row.max_marks) : undefined;
+                                  return row
+                                      ? toEditableCriteria(row.rubric, row.max_marks)
+                                      : undefined;
                               })()
                     }
                     open={criteriaDialogOpen}

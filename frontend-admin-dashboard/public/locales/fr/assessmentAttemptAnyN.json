@@ -1,0 +1,37 @@
+{
+    "title": "N questions au choix",
+    "subtitle": "Pour les sujets où l'on ne répond qu'à certaines questions, par exemple Q1 obligatoire et 2 au choix parmi Q2 à Q4.",
+    "setUp": "Configurer",
+    "edit": "Modifier",
+    "summary": "{{attempt}} au choix parmi {{questions}}",
+    "total": "Total du sujet : {{paper}} points. L'ensemble des questions totalise {{all}}.",
+    "releasedAffected": "Résultats publiés que cette règle noterait autrement : {{count}}. Ils n'ont pas été modifiés.",
+    "policy": {
+        "best": "Les meilleures notes comptent",
+        "first": "Les premières réponses comptent"
+    },
+    "dialog": {
+        "intro": "Choisissez les questions parmi lesquelles on peut choisir. Les autres restent obligatoires. Toutes les réponses sont corrigées ; les réponses en trop sont exclues du total.",
+        "empty": "Aucun choix défini. Toutes les questions sont obligatoires.",
+        "group": "Choix {{number}}",
+        "remove": "Retirer",
+        "pick": "Questions parmi lesquelles choisir",
+        "marks": "{{marks}} points",
+        "attempt": "Combien faut-il en traiter ?",
+        "policy": "Si plus de réponses sont données",
+        "add": "Ajouter un autre choix",
+        "total": "Total du sujet : {{paper}} sur {{all}} points",
+        "cancel": "Annuler",
+        "save": "Enregistrer",
+        "saving": "Enregistrement…",
+        "note": "Les résultats publiés ne sont jamais modifiés. Les copies corrigées et rapports antérieurs peuvent afficher l'ancien total."
+    },
+    "errors": {
+        "pickTwo": "Sélectionnez au moins deux questions.",
+        "attemptRange": "Saisissez un nombre entier entre 1 et {{max}}."
+    },
+    "toast": {
+        "saved": "Enregistré. Le sujet est noté sur {{paper}}. Résultats mis à jour : {{updated}}.",
+        "failed": "Échec de l'enregistrement. Réessayez."
+    }
+}

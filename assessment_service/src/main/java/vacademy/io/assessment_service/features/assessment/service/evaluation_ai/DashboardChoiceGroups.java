@@ -13,6 +13,7 @@ import vacademy.io.assessment_service.features.assessment.repository.QuestionAss
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -190,6 +191,60 @@ public class DashboardChoiceGroups {
         }
         store.replace(assessmentId, rows);
         return paperMax(rows, marksByQuestion);
+    }
+
+    /** What a group's questions add up to beyond what the group is out of. */
+    public static double leftOutMax(ChoiceGroupStore.ChoiceGroupRow group, Map<String, Double> marksByQuestion) {
+        return group.questionIds().stream().map(id -> marksByQuestion.getOrDefault(id, 0.0))
+                .sorted(Comparator.reverseOrder()).skip(group.attempt()).mapToDouble(Double::doubleValue).sum();
+    }
+
+    /**
+     * For a report's breakdown of an attempt: the questions its stored total leaves out.
+     * Empty when that total still counts every answer - a result released before the
+     * choice was set is never rewritten, and its report must keep adding up to it.
+     */
+    public Set<String> leftOutOfTotal(List<ChoiceGroupStore.ChoiceGroupRow> groups, Map<String, Double> marksByQuestion,
+            Double storedTotal) {
+        Set<String> left = notCountedByMarks(groups, marksByQuestion);
+        if (left.isEmpty() || storedTotal == null) return left;
+        double all = 0;
+        double extra = 0;
+        for (Map.Entry<String, Double> e : marksByQuestion.entrySet()) {
+            double marks = e.getValue() == null ? 0.0 : e.getValue();
+            all += marks;
+            if (left.contains(e.getKey())) extra += marks;
+        }
+        return Math.abs(storedTotal - all) < Math.abs(storedTotal - (all - extra)) ? Set.of() : left;
+    }
+
+    /** One answer's marks, for the section figures of a report; {@code total} is the attempt's stored total. */
+    public record Answer(String attemptId, String sectionId, String questionId, double marks, Double total) {
+    }
+
+    /** The class's average and highest mark in one section. */
+    public record SectionFigure(double average, double highest) {
+    }
+
+    /** Per section, the class's figures with each attempt's extra answers left out. */
+    public Map<String, SectionFigure> sectionFigures(List<ChoiceGroupStore.ChoiceGroupRow> groups,
+            Collection<Answer> cohort) {
+        Map<String, List<Answer>> byAttempt = new LinkedHashMap<>();
+        for (Answer a : cohort) byAttempt.computeIfAbsent(a.attemptId(), k -> new ArrayList<>()).add(a);
+        Map<String, List<Double>> perSection = new LinkedHashMap<>();
+        for (List<Answer> answers : byAttempt.values()) {
+            Map<String, Double> byQuestion = new HashMap<>();
+            for (Answer a : answers) byQuestion.put(a.questionId(), a.marks());
+            Set<String> left = leftOutOfTotal(groups, byQuestion, answers.get(0).total());
+            Map<String, Double> sums = new LinkedHashMap<>();
+            for (Answer a : answers) sums.merge(a.sectionId(), left.contains(a.questionId()) ? 0.0 : a.marks(), Double::sum);
+            sums.forEach((section, sum) -> perSection.computeIfAbsent(section, k -> new ArrayList<>()).add(sum));
+        }
+        Map<String, SectionFigure> out = new LinkedHashMap<>();
+        perSection.forEach((section, sums) -> out.put(section, new SectionFigure(
+                sums.stream().mapToDouble(Double::doubleValue).average().orElse(0),
+                sums.stream().mapToDouble(Double::doubleValue).max().orElse(0))));
+        return out;
     }
 
     /** Ungrouped marks plus, per group, its {@code attempt} highest-marked questions. */

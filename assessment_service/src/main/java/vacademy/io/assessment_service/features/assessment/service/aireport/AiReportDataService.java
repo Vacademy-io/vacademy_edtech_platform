@@ -16,6 +16,7 @@ import vacademy.io.assessment_service.features.assessment.service.aireport.AiRep
 import vacademy.io.assessment_service.features.assessment.service.aireport.AiReportModel.Potential;
 import vacademy.io.assessment_service.features.assessment.service.aireport.AiReportModel.QuestionDetail;
 import vacademy.io.assessment_service.features.assessment.service.evaluation_ai.DashboardChoiceGroups;
+import vacademy.io.assessment_service.features.open_evaluation.choice.ChoiceGroupStore;
 import vacademy.io.assessment_service.features.assessment.service.aireport.AiReportModel.HistoryPoint;
 import vacademy.io.assessment_service.features.assessment.service.aireport.AiReportModel.Outcome;
 import vacademy.io.assessment_service.features.assessment.service.aireport.AiReportModel.QuestionRow;
@@ -138,7 +139,8 @@ public class AiReportDataService {
                 cohortFor(attemptId, assessmentId, instituteId));
 
         List<QuestionRow> questions = buildQuestionRows(structure, answers, klass);
-        List<SectionRow> sections = buildSectionRows(structure, questions, klass);
+        List<SectionRow> sections = applyChoice(assessmentId, buildSectionRows(structure, questions, klass), questions,
+                attempt.totalMarks());
         double score = attempt.totalMarks() != null ? attempt.totalMarks()
                 : questions.stream().mapToDouble(QuestionRow::marks).sum();
         // "Answer any N of M" papers are out of fewer marks than their questions add up to.
@@ -449,6 +451,8 @@ public class AiReportDataService {
                     """, rs -> {
                 sStats.put(rs.getString("section_id"), new SectionStat(rs.getDouble("avg_m"), rs.getDouble("avg_t"), rs.getDouble("top_m")));
             }, assessmentId, instituteId);
+
+            applyChoiceToSectionStats(assessmentId, instituteId, cohort, sStats);
         } catch (Exception e) {
             log.warn("[ai-report] class figures unavailable for assessment {}: {}", assessmentId, e.getMessage());
         }
@@ -468,6 +472,24 @@ public class AiReportDataService {
         double highest = all.stream().mapToDouble(Double::doubleValue).max().orElse(own);
         Long avgTime = times.isEmpty() ? null : Math.round(times.stream().mapToLong(Long::longValue).average().orElse(0));
         return new ClassData(all, rank, percentile, avg, highest, avgTime, qStats, sStats, others);
+    }
+
+    /** Under "any N of M" the class's section figures leave each learner's extra answers out. */
+    private void applyChoiceToSectionStats(String assessmentId, String instituteId, String cohort,
+                                           Map<String, SectionStat> stats) {
+        List<ChoiceGroupStore.ChoiceGroupRow> groups = choiceGroups == null ? List.of() : choiceGroups.groups(assessmentId);
+        if (groups == null || groups.isEmpty()) return;
+        List<DashboardChoiceGroups.Answer> answers = new ArrayList<>();
+        jdbcTemplate.query(cohort + """
+                SELECT w.attempt_id, w.section_id, w.question_id, w.marks, l.total_marks
+                FROM question_wise_marks w JOIN latest l ON l.attempt_id = w.attempt_id
+                """, rs -> {
+            answers.add(new DashboardChoiceGroups.Answer(rs.getString("attempt_id"), rs.getString("section_id"),
+                    rs.getString("question_id"), rs.getDouble("marks"),
+                    (Double) rs.getObject("total_marks", Double.class)));
+        }, assessmentId, instituteId);
+        choiceGroups.sectionFigures(groups, answers).forEach((section, figure) -> stats.computeIfPresent(section,
+                (k, s) -> new SectionStat(figure.average(), s.avgTimeSeconds(), figure.highest())));
     }
 
     // ── Rows ──
@@ -512,6 +534,36 @@ public class AiReportDataService {
                     stat == null ? null : stat.topMarks()));
         }
         return out;
+    }
+
+    /**
+     * A section's marks and maximum under the paper's "any N of M" choices, so the
+     * section rows agree with the headline score. Unchanged for a paper without groups.
+     */
+    List<SectionRow> applyChoice(String assessmentId, List<SectionRow> sections, List<QuestionRow> questions,
+                                 Double storedTotal) {
+        List<ChoiceGroupStore.ChoiceGroupRow> groups = safe(() -> choiceGroups.groups(assessmentId));
+        if (groups == null || groups.isEmpty()) return sections;
+        Map<String, Double> max = new HashMap<>();
+        Map<String, Double> awarded = new HashMap<>();
+        Map<String, String> sectionOf = new HashMap<>();
+        for (QuestionRow q : questions) {
+            max.put(q.questionId(), q.max());
+            awarded.put(q.questionId(), q.marks());
+            sectionOf.put(q.questionId(), q.sectionId());
+        }
+        Map<String, Double> lessMax = new HashMap<>();
+        for (ChoiceGroupStore.ChoiceGroupRow g : groups) {
+            String sid = sectionOf.get(g.questionIds().get(0));
+            if (sid != null) lessMax.merge(sid, DashboardChoiceGroups.leftOutMax(g, max), Double::sum);
+        }
+        Map<String, Double> lessScore = new HashMap<>();
+        for (String left : choiceGroups.leftOutOfTotal(groups, awarded, storedTotal)) {
+            lessScore.merge(sectionOf.get(left), awarded.getOrDefault(left, 0.0), Double::sum);
+        }
+        return sections.stream().map(s -> new SectionRow(s.id(), s.name(), s.index(),
+                s.max() - lessMax.getOrDefault(s.id(), 0.0), s.score() - lessScore.getOrDefault(s.id(), 0.0),
+                s.classAverage(), s.timeSeconds(), s.classAverageTimeSeconds(), s.classTop())).toList();
     }
 
     /**

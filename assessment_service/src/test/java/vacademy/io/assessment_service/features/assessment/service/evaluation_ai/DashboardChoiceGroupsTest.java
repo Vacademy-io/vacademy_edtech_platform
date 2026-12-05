@@ -156,4 +156,28 @@ class DashboardChoiceGroupsTest {
         assertThat(copy.getChoiceGroups().get(0)).containsEntry("attempt", 1).containsEntry("policy", "best");
         assertThat(Set.copyOf((List<?>) copy.getChoiceGroups().get(0).get("question_ids"))).isEqualTo(Set.of("q1", "q2"));
     }
+
+    @Test
+    void a_total_that_still_counts_every_answer_keeps_every_answer_in_its_breakdown() {
+        List<ChoiceGroupStore.ChoiceGroupRow> groups = List.of(group(2, "best", "q2", "q3", "q4"));
+        Map<String, Double> marks = Map.of("q1", 10.0, "q2", 5.0, "q3", 6.0, "q4", 18.0);
+        assertThat(choice.leftOutOfTotal(groups, marks, 34.0)).containsExactly("q2");   // recomputed total
+        assertThat(choice.leftOutOfTotal(groups, marks, 39.0)).isEmpty();               // released before the rule
+        // Nothing scored on the extra one: it is still out of the breakdown.
+        Map<String, Double> unattempted = Map.of("q1", 10.0, "q2", 5.0, "q3", 6.0, "q4", 0.0);
+        assertThat(choice.leftOutOfTotal(groups, unattempted, 21.0)).containsExactly("q4");
+    }
+
+    @Test
+    void class_section_figures_leave_each_attempts_extra_answers_out() {
+        List<ChoiceGroupStore.ChoiceGroupRow> groups = List.of(group(1, "best", "q1", "q2"));
+        List<DashboardChoiceGroups.Answer> cohort = List.of(
+                new DashboardChoiceGroups.Answer("a", "s", "q1", 8, 8.0),
+                new DashboardChoiceGroups.Answer("a", "s", "q2", 5, 8.0),
+                new DashboardChoiceGroups.Answer("b", "s", "q1", 4, 4.0),
+                new DashboardChoiceGroups.Answer("b", "s", "q2", 0, 4.0));
+        DashboardChoiceGroups.SectionFigure figure = choice.sectionFigures(groups, cohort).get("s");
+        assertThat(figure.average()).isEqualTo(6.0);
+        assertThat(figure.highest()).isEqualTo(8.0);
+    }
 }

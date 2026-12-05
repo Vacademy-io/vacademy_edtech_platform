@@ -67,6 +67,9 @@ import static vacademy.io.common.auth.enums.CompanyStatus.ACTIVE;
 @Component
 public class AssessmentParticipantsManager {
 
+    @Autowired(required = false)
+    private vacademy.io.assessment_service.features.assessment.service.evaluation_ai.DashboardChoiceGroups choiceGroups;
+
     // Soft-delete marker for a registration field, as the rest of this service writes it.
     private static final String DELETED_STATUS = "DELETED";
 
@@ -950,10 +953,11 @@ public class AssessmentParticipantsManager {
 
         // The paper's max for old rows comes from these same mappings: no further query.
         Map<String, Map<String, String>> markingJsonBySection = newestMarkingJsonBySection(mappings);
+        Map<String, List<StudentReportAnswerReviewDto>> allSections = generateStudentReport(mappings, attemptId,
+                buildQuestionOrderMap(mappings), sid -> markingJsonBySection.getOrDefault(sid, Collections.emptyMap()));
         return StudentReportOverallDetailDto.builder()
-                .allSections(generateStudentReport(mappings, attemptId, buildQuestionOrderMap(mappings),
-                        sid -> markingJsonBySection.getOrDefault(sid, Collections.emptyMap())))
-                .questionOverallDetailDto(questionOverallDetailDto)
+                .allSections(allSections)
+                .questionOverallDetailDto(countedOnly(assessmentId, attemptId, allSections, questionOverallDetailDto))
                 .evaluatedFileId(studentAttempt.get().getEvaluatedFileId())
                 .responseFileId(extractAttemptDataFileId(studentAttempt.get().getAttemptData(), "fileId"))
                 .reportFileId(extractAttemptDataFileId(studentAttempt.get().getAttemptData(), "reportFileId"))
@@ -984,13 +988,79 @@ public class AssessmentParticipantsManager {
         ParticipantsQuestionOverallDetailDto questionOverallDetailDto = studentAttemptRepository
                 .findParticipantsQuestionOverallDetails(ctx.getAssessmentId(), instituteId, attemptId);
 
+        Map<String, List<StudentReportAnswerReviewDto>> allSections = generateStudentReportFromContext(ctx, attemptId);
         return StudentReportOverallDetailDto.builder()
-                .allSections(generateStudentReportFromContext(ctx, attemptId))
-                .questionOverallDetailDto(questionOverallDetailDto)
+                .allSections(allSections)
+                .questionOverallDetailDto(countedOnly(ctx.getAssessmentId(), attemptId, allSections,
+                        questionOverallDetailDto))
                 .evaluatedFileId(studentAttempt.get().getEvaluatedFileId())
                 .responseFileId(extractAttemptDataFileId(studentAttempt.get().getAttemptData(), "fileId"))
                 .resultRevisedAt(revisedAtWhenReleased(studentAttempt.get()))
                 .build();
+    }
+
+    /**
+     * Under "any N of M" the correct / wrong / partial / skipped counts and marks describe
+     * the answers in the score, so the extra ones are taken out of them. Unchanged for a
+     * paper without a choice.
+     */
+    ParticipantsQuestionOverallDetailDto countedOnly(String assessmentId, String attemptId,
+            Map<String, List<StudentReportAnswerReviewDto>> sections, ParticipantsQuestionOverallDetailDto detail) {
+        if (detail == null || choiceGroups == null) return detail;
+        var groups = choiceGroups.groups(assessmentId);
+        if (groups.isEmpty()) return detail;
+        Map<String, Double> byQuestion = new HashMap<>();
+        for (var row : questionWiseMarksService.getAllQuestionWiseMarksForAttemptId(attemptId, assessmentId)) {
+            if (row.getQuestion() != null) byQuestion.put(row.getQuestion().getId(), row.getMarks());
+        }
+        Set<String> left = choiceGroups.leftOutOfTotal(groups, byQuestion, detail.getAchievedMarks());
+        if (left.isEmpty()) return detail;
+        int correct = 0, wrong = 0, partial = 0, skipped = 0;
+        double correctMarks = 0, wrongMarks = 0, partialMarks = 0;
+        for (List<StudentReportAnswerReviewDto> rows : sections.values()) {
+            for (StudentReportAnswerReviewDto row : rows) {
+                if (!left.contains(row.getQuestionId())) continue;
+                String status = row.getAnswerStatus();
+                if (QuestionResponseEnum.CORRECT.name().equals(status)) {
+                    correct++;
+                    correctMarks += row.getMark();
+                } else if (QuestionResponseEnum.INCORRECT.name().equals(status)) {
+                    wrong++;
+                    wrongMarks += row.getMark();
+                } else if (QuestionResponseEnum.PARTIAL_CORRECT.name().equals(status)) {
+                    partial++;
+                    partialMarks += row.getMark();
+                } else {
+                    skipped++;
+                }
+            }
+        }
+        return CountedQuestionOverallDetail.builder()
+                .attemptId(detail.getAttemptId())
+                .userId(detail.getUserId())
+                .completionTimeInSeconds(detail.getCompletionTimeInSeconds())
+                .achievedMarks(detail.getAchievedMarks())
+                .startTime(detail.getStartTime())
+                .submitTime(detail.getSubmitTime())
+                .subjectId(detail.getSubjectId())
+                .percentile(detail.getPercentile())
+                .rank(detail.getRank())
+                .correctAttempt(less(detail.getCorrectAttempt(), correct))
+                .wrongAttempt(less(detail.getWrongAttempt(), wrong))
+                .partialCorrectAttempt(less(detail.getPartialCorrectAttempt(), partial))
+                .skippedCount(less(detail.getSkippedCount(), skipped))
+                .totalCorrectMarks(less(detail.getTotalCorrectMarks(), correctMarks))
+                .totalIncorrectMarks(less(detail.getTotalIncorrectMarks(), wrongMarks))
+                .totalPartialMarks(less(detail.getTotalPartialMarks(), partialMarks))
+                .build();
+    }
+
+    private static Integer less(Integer value, int by) {
+        return value == null ? null : Math.max(0, value - by);
+    }
+
+    private static Double less(Double value, double by) {
+        return value == null ? null : value - by;
     }
 
     /** The "Revised" date the learner sees: only on a released result. */

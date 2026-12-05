@@ -65,6 +65,9 @@ public class AssessmentLinkQuestionsManager {
     @Autowired
     vacademy.io.assessment_service.features.assessment.service.evaluation_ai.CopyCheckCriteriaService copyCheckCriteriaService;
 
+    @Autowired(required = false)
+    vacademy.io.assessment_service.features.assessment.service.evaluation_ai.AssessmentChoiceService assessmentChoiceService;
+
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(AssessmentLinkQuestionsManager.class);
 
     @Transactional
@@ -97,9 +100,32 @@ public class AssessmentLinkQuestionsManager {
 
         saveQuestionCriteria(addQuestionsAssessmentDetailsDTO, assessmentId, instituteId);
 
+        // The section totals just saved are plain sums: re-apply any "attempt any N of M".
+        if (assessmentChoiceService != null) {
+            assessmentChoiceService.syncAfterPaperEdit(assessmentOptional.get(),
+                    removedQuestionIds(addQuestionsAssessmentDetailsDTO));
+        }
+
 
         AssessmentSaveResponseDto assessmentSaveResponseDto = new AssessmentSaveResponseDto(assessmentId, assessmentOptional.get().getStatus());
         return ResponseEntity.ok(assessmentSaveResponseDto);
+    }
+
+    /** Questions this save takes off the paper; one moved to another section is not removed. */
+    static Set<String> removedQuestionIds(AddQuestionsAssessmentDetailsDTO dto) {
+        Set<String> removed = new HashSet<>();
+        Set<String> kept = new HashSet<>();
+        for (List<SectionAddEditRequestDto> sections : Arrays.asList(dto.getAddedSections(), dto.getUpdatedSections())) {
+            if (sections == null) continue;
+            for (SectionAddEditRequestDto section : sections) {
+                if (section.getQuestionAndMarking() == null) continue;
+                for (SectionAddEditRequestDto.QuestionAndMarking qm : section.getQuestionAndMarking()) {
+                    (Boolean.TRUE.equals(qm.getIsDeleted()) ? removed : kept).add(qm.getQuestionId());
+                }
+            }
+        }
+        removed.removeAll(kept);
+        return removed;
     }
 
     /**
