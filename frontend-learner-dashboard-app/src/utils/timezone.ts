@@ -62,7 +62,7 @@ export const isSessionLiveTimezoneAware = (
     }
 
     const waitingRoomStart = new Date(
-      sessionStart.getTime() - session.waiting_room_time * 60000
+      sessionStart.getTime() - (session.waiting_room_time || 0) * 60000
     );
     return now >= waitingRoomStart && now <= sessionEnd;
   }
@@ -85,7 +85,7 @@ export const isSessionLiveTimezoneAware = (
   }
 
   const waitingRoomStart = new Date(
-    sessionStart.getTime() - session.waiting_room_time * 60000
+    sessionStart.getTime() - (session.waiting_room_time || 0) * 60000
   );
 
   return now >= waitingRoomStart && now <= sessionEnd;
@@ -101,7 +101,7 @@ export const isSessionUpcomingTimezoneAware = (
       `${session.meeting_date}T${session.start_time}`
     );
     const waitingRoomStart = new Date(
-      sessionStart.getTime() - session.waiting_room_time * 60000
+      sessionStart.getTime() - (session.waiting_room_time || 0) * 60000
     );
     return now < waitingRoomStart;
   }
@@ -114,7 +114,7 @@ export const isSessionUpcomingTimezoneAware = (
   );
 
   const waitingRoomStart = new Date(
-    sessionStart.getTime() - session.waiting_room_time * 60000
+    sessionStart.getTime() - (session.waiting_room_time || 0) * 60000
   );
 
   return now < waitingRoomStart;

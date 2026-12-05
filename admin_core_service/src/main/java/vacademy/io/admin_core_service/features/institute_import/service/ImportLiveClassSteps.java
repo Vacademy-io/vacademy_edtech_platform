@@ -36,6 +36,12 @@ public class ImportLiveClassSteps {
     private static final int DEFAULT_WEEKS_AHEAD = 26;
 
     /**
+     * Learners can enter this many minutes before the class starts. Must be set: the learner app
+     * computes "upcoming" from it, and a class without it was listed nowhere (Nrithya, 5 Dec).
+     */
+    static final int WAITING_ROOM_MINUTES = 10;
+
+    /**
      * Body: [ { external_id, name, teacher_external_id, days[Mon..Sun], start_time_ist "HH:mm",
      *           duration_min, start_date, active, cancelled_dates[], weeks_ahead } ]
      * One class per batch; future weekly dates from tomorrow for weeks_ahead weeks (default 26),
@@ -154,10 +160,11 @@ public class ImportLiveClassSteps {
         c.getJdbc().update("""
                 INSERT INTO live_session (id, created_by_user_id, institute_id, title, status, access_level, link_type,
                                           session_streaming_service_type, timezone, start_time, last_entry_time, bbb_config_json,
-                                          allow_rewind, allow_play_pause)
-                VALUES (?, ?, ?, ?, 'LIVE', 'private', 'bbb', 'embed', 'Asia/Kolkata', ?, ?, ?, false, false)
+                                          allow_rewind, allow_play_pause, waiting_room_time)
+                VALUES (?, ?, ?, ?, 'LIVE', 'private', 'bbb', 'embed', 'Asia/Kolkata', ?, ?, ?, false, false, ?)
                 """, sessionId, c.getRunByUserId(), c.getInstituteId(), name,
-                Timestamp.valueOf(first), Timestamp.valueOf(first.plusMinutes(minutes)), BBB_CONFIG);
+                Timestamp.valueOf(first), Timestamp.valueOf(first.plusMinutes(minutes)), BBB_CONFIG,
+                WAITING_ROOM_MINUTES);
         c.getJdbc().update("INSERT INTO live_session_participants (id, session_id, source_type, source_id) VALUES (?, ?, 'BATCH', ?)",
                 newId(), sessionId, psId);
         if (teacherExt != null) {

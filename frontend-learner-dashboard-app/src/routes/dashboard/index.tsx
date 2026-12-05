@@ -1042,7 +1042,7 @@ export function DashboardComponent() {
     );
     const waitingRoomStart = new Date(sessionDate);
     waitingRoomStart.setMinutes(
-      waitingRoomStart.getMinutes() - session.waiting_room_time
+      waitingRoomStart.getMinutes() - (session.waiting_room_time || 0)
     );
 
     let convertedSessionDate = sessionDate;
