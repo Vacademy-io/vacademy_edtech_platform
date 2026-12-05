@@ -75,6 +75,7 @@ import { MultiSelectFilter } from '@/components/shared/leads/multi-select-filter
 import {
     ManageColumnsPopover,
     useLeadColumnPrefs,
+    useLeadFieldColumns,
     useColumnOrderPrefs,
     orderColumnIds,
     buildLeadColumnToggles,
@@ -745,6 +746,7 @@ const RecentLeadsContent = ({
     const handleResetColumns = () => {
         resetColumns();
         resetColumnOrder();
+        resetFieldColumns();
     };
 
     const [noteTarget, setNoteTarget] = useState<{
@@ -777,12 +779,6 @@ const RecentLeadsContent = ({
             terminology.leadSource,
         ]
     );
-    const toggleableColumns = useMemo(() => {
-        const byId = new Map(naturalColumnToggles.map((t) => [t.id, t]));
-        return orderColumnIds([...byId.keys()], columnOrder)
-            .map((id) => byId.get(id))
-            .filter((t): t is LeadColumnToggle => !!t);
-    }, [naturalColumnToggles, columnOrder]);
 
     const audiencesQuery = useQuery(
         handleFetchCampaignsList({ institute_id: instituteId ?? '', page: 0, size: 200 })
@@ -1008,6 +1004,43 @@ const RecentLeadsContent = ({
     const totalElements = data?.totalElements ?? 0;
 
     const vms = useMemo(() => (data?.content ?? []).map(recentLeadToVM), [data]);
+    // Answers on the loaded rows, so a field outside the catalog can still be picked.
+    const rowFields = useMemo(
+        () =>
+            (data?.content ?? []).flatMap((lead) =>
+                Object.keys(lead.custom_field_values ?? {}).flatMap((id) => {
+                    const meta = lead.custom_field_metadata?.[id] ?? {};
+                    const name = meta.fieldName ?? meta.field_name;
+                    return name ? [{ id, name, type: meta.fieldType ?? meta.field_type }] : [];
+                })
+            ),
+        [data]
+    );
+    const { fieldColumns, hiddenFieldColumns, toggleFieldColumn, resetFieldColumns } =
+        useLeadFieldColumns({
+            storageKey: 'crm-lead-field-columns:recent-leads',
+            instituteId,
+            rowFields,
+        });
+    const allHiddenColumns = useMemo(
+        () => new Set([...hiddenColumns, ...hiddenFieldColumns]),
+        [hiddenColumns, hiddenFieldColumns]
+    );
+    const handleToggleColumn = (id: string) =>
+        fieldColumns.some((c) => c.id === id) ? toggleFieldColumn(id) : toggleColumn(id);
+    const toggleableColumns = useMemo(() => {
+        // Form-field columns sit after Contact, matching the table.
+        const natural: LeadColumnToggle[] = [...naturalColumnToggles];
+        natural.splice(
+            natural.findIndex((c) => c.id === 'contact') + 1,
+            0,
+            ...fieldColumns.map((c) => ({ id: c.id, label: c.label }))
+        );
+        const byId = new Map(natural.map((t) => [t.id, t]));
+        return orderColumnIds([...byId.keys()], columnOrder)
+            .map((id) => byId.get(id))
+            .filter((t): t is LeadColumnToggle => !!t);
+    }, [naturalColumnToggles, fieldColumns, columnOrder]);
     const userIds = useMemo(
         () =>
             (data?.content ?? [])
@@ -2062,8 +2095,8 @@ const RecentLeadsContent = ({
                     )}
                     <ManageColumnsPopover
                         columns={toggleableColumns}
-                        hiddenColumns={hiddenColumns}
-                        onToggle={toggleColumn}
+                        hiddenColumns={allHiddenColumns}
+                        onToggle={handleToggleColumn}
                         onReset={handleResetColumns}
                         onReorder={setColumnOrder}
                     />
@@ -2564,7 +2597,8 @@ const RecentLeadsContent = ({
                             isLoading={isLoading}
                             actions={actions}
                             onStatusUpdated={handleStatusUpdated}
-                            hiddenColumns={hiddenColumns}
+                            hiddenColumns={allHiddenColumns}
+                            fieldColumns={fieldColumns}
                             columnOrder={columnOrder}
                             selectable
                             selectedIds={new Set(selectedLeads.keys())}
