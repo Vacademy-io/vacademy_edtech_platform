@@ -33,6 +33,7 @@ import { CustomFieldRangeFilter } from '@/components/shared/leads/custom-field-r
 import { DateRangeFilter } from '@/components/design-system/date-range-filter';
 import { sentinelLabel } from '@/components/shared/leads/custom-field-filter-encoding';
 import { useTranslation } from 'react-i18next';
+import { useDataPrivacy } from '@/lib/privacy/data-privacy';
 
 export const StudentFilters = ({
     currentSession,
@@ -63,6 +64,7 @@ export const StudentFilters = ({
     const [disableAddButton, setDisableAddButton] = useState(true);
     const { instituteDetails } = useInstituteDetailsStore();
     const { isCompact } = useCompactMode();
+    const { blockExportImport } = useDataPrivacy();
     const { t } = useTranslation('manageStudentsFilters');
     const { t: tUtm } = useTranslation('utmListFilters');
     // Campaign (UTM) filters — rendered only while the institute's UTM setting
@@ -200,40 +202,42 @@ export const StudentFilters = ({
                 </div>
 
                 {/* Export buttons — 2-col grid on mobile with full labels, inline row on sm+ */}
-                <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:shrink-0 sm:items-center">
-                    <MyButton
-                        scale="medium"
-                        buttonType="secondary"
-                        layoutVariant="default"
-                        onAsyncClick={handleExportAccountDetails}
-                        loadingText={t('export.exportingLoading')}
-                        className={cn(
-                            "hover:scale-102 group flex items-center justify-center gap-1.5 bg-gradient-to-r from-neutral-50 to-neutral-100 transition-all duration-200 hover:from-neutral-100 hover:to-neutral-200",
-                            isCompact ? "px-2 py-1 text-xs" : "px-2.5 py-1.5 text-xs sm:gap-2 sm:px-4 sm:py-2 sm:text-sm"
-                        )}
-                    >
-                        <Export className={cn("shrink-0 transition-transform duration-200 group-hover:scale-110", isCompact ? "size-3" : "size-3.5 sm:size-4")} />
-                        <span className="truncate sm:hidden">{t('export.accountDetails.short')}</span>
-                        <span className="hidden truncate sm:inline md:hidden">{t('export.accountDetails.medium')}</span>
-                        <span className="hidden truncate md:inline">{t('export.accountDetails.full')}</span>
-                    </MyButton>
-                    <MyButton
-                        scale="medium"
-                        buttonType="secondary"
-                        layoutVariant="default"
-                        id="export-data"
-                        onClick={handleExportClick}
-                        className={cn(
-                            "hover:scale-102 group flex items-center justify-center gap-1.5 border-emerald-200 bg-gradient-to-r from-emerald-50 to-emerald-100 text-emerald-700 transition-all duration-200 hover:from-emerald-100 hover:to-emerald-200",
-                            isCompact ? "px-2 py-1 text-xs" : "px-2.5 py-1.5 text-xs sm:gap-2 sm:px-4 sm:py-2 sm:text-sm"
-                        )}
-                    >
-                        <Export className={cn("shrink-0 transition-transform duration-200 group-hover:scale-110", isCompact ? "size-3" : "size-3.5 sm:size-4")} />
-                        <span className="truncate sm:hidden">{t('export.data.short')}</span>
-                        <span className="hidden truncate sm:inline md:hidden">{t('export.data.medium')}</span>
-                        <span className="hidden truncate md:inline">{t('export.data.full')}</span>
-                    </MyButton>
-                </div>
+                {!blockExportImport && (
+                    <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:shrink-0 sm:items-center">
+                        <MyButton
+                            scale="medium"
+                            buttonType="secondary"
+                            layoutVariant="default"
+                            onAsyncClick={handleExportAccountDetails}
+                            loadingText={t('export.exportingLoading')}
+                            className={cn(
+                                "hover:scale-102 group flex items-center justify-center gap-1.5 bg-gradient-to-r from-neutral-50 to-neutral-100 transition-all duration-200 hover:from-neutral-100 hover:to-neutral-200",
+                                isCompact ? "px-2 py-1 text-xs" : "px-2.5 py-1.5 text-xs sm:gap-2 sm:px-4 sm:py-2 sm:text-sm"
+                            )}
+                        >
+                            <Export className={cn("shrink-0 transition-transform duration-200 group-hover:scale-110", isCompact ? "size-3" : "size-3.5 sm:size-4")} />
+                            <span className="truncate sm:hidden">{t('export.accountDetails.short')}</span>
+                            <span className="hidden truncate sm:inline md:hidden">{t('export.accountDetails.medium')}</span>
+                            <span className="hidden truncate md:inline">{t('export.accountDetails.full')}</span>
+                        </MyButton>
+                        <MyButton
+                            scale="medium"
+                            buttonType="secondary"
+                            layoutVariant="default"
+                            id="export-data"
+                            onClick={handleExportClick}
+                            className={cn(
+                                "hover:scale-102 group flex items-center justify-center gap-1.5 border-emerald-200 bg-gradient-to-r from-emerald-50 to-emerald-100 text-emerald-700 transition-all duration-200 hover:from-emerald-100 hover:to-emerald-200",
+                                isCompact ? "px-2 py-1 text-xs" : "px-2.5 py-1.5 text-xs sm:gap-2 sm:px-4 sm:py-2 sm:text-sm"
+                            )}
+                        >
+                            <Export className={cn("shrink-0 transition-transform duration-200 group-hover:scale-110", isCompact ? "size-3" : "size-3.5 sm:size-4")} />
+                            <span className="truncate sm:hidden">{t('export.data.short')}</span>
+                            <span className="hidden truncate sm:inline md:hidden">{t('export.data.medium')}</span>
+                            <span className="hidden truncate md:inline">{t('export.data.full')}</span>
+                        </MyButton>
+                    </div>
+                )}
             </div>
 
             {/* Filters and search section */}
