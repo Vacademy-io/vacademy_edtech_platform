@@ -44,6 +44,7 @@ import {
 import { StudyLibraryQuestionsPreview } from './questions-preview';
 import StudyLibraryAssignmentPreview from './assignment-preview';
 import VideoSlidePreview from './video-slide-preview';
+import type { YTPlayer } from './youtube-player';
 import { TeachingDescriptionCard } from './teaching-description-card';
 import { MyDialog } from '@/components/design-system/dialog';
 import { AddVimeoDialog } from './slides-sidebar/add-vimeo-dialog';
@@ -2279,14 +2280,6 @@ export const SlideMaterial = ({
             toast.error(t('slideEditor:doc.autoSaveFailed'));
         }
     }
-    interface YTPlayer {
-        destroy(): void;
-        getCurrentTime(): number;
-        getDuration(): number;
-        seekTo(seconds: number, allowSeekAhead: boolean): void;
-        getPlayerState(): number;
-    }
-
     const playerRef = useRef<YTPlayer | null>(null);
 
     const loadContent = async () => {
