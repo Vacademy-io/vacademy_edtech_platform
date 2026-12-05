@@ -570,6 +570,9 @@ export interface ListCustomFieldSurfaceControls {
     filterFields: string[];
     // custom_field_ids sortable from this surface's column headers.
     sortableFields: string[];
+    // custom_field_ids shown as table columns until a user picks their own set
+    // in "Manage Column". LEADS only; absent = no form-field column by default.
+    columnFields?: string[];
 }
 
 export type ListCustomFieldControls = Partial<

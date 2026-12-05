@@ -73,7 +73,9 @@ function ColumnRowBody({
                     disabled={column.locked}
                     onCheckedChange={() => !column.locked && onToggle(column.id)}
                 />
-                <span className="truncate">{column.label}</span>
+                <span className="truncate" title={column.label}>
+                    {column.label}
+                </span>
             </label>
             {column.locked && <span className="shrink-0 text-2xs text-neutral-400">Always</span>}
         </>
@@ -183,7 +185,9 @@ export function ManageColumnsPopover({
                 disabled={c.locked}
                 onCheckedChange={() => !c.locked && onToggle(c.id)}
             />
-            {c.label}
+            <span className="min-w-0 truncate" title={c.label}>
+                {c.label}
+            </span>
         </label>
     );
 
@@ -204,7 +208,7 @@ export function ManageColumnsPopover({
             ))}
         </div>
     ) : (
-        <div className="space-y-1">
+        <div className="max-h-96 space-y-1 overflow-y-auto pe-1">
             {columns.map((c) =>
                 onReorder ? (
                     <SortableColumnRow

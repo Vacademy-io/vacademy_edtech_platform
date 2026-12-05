@@ -26,6 +26,8 @@ export {
     orderColumnIds,
     type LeadColumnToggle,
 } from './use-lead-column-prefs';
+export { useLeadFieldColumns } from './use-lead-field-columns';
+export type { LeadFieldDef } from './lead-field-columns';
 export {
     LeadInlineSelect,
     LEAD_STATUS_OPTIONS,
