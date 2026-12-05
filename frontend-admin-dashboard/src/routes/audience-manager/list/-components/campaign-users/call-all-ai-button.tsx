@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { Trans, useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import {
@@ -16,7 +17,7 @@ import {
 } from '@/components/ui/select';
 import { MyButton } from '@/components/design-system/button';
 import { MyDialog } from '@/components/design-system/dialog';
-import { useAiCallButtonEnabled } from '@/components/shared/leads';
+import { useAiCallButtonEnabled, useAiCallingTimezone } from '@/components/shared/leads';
 import { AiCallChooserFields } from '@/components/shared/leads/ai-call-chooser';
 import { startAiCallCampaign } from '@/components/shared/leads/services/start-ai-campaign';
 import { CampaignProgressDialog } from './campaign-progress-dialog';
@@ -80,6 +81,26 @@ export function CallAllWithAiButton({
     const effectiveScope = selectedCount > 0 ? scope : 'all';
     // Calls in parallel (completion-aware window server-side). 1 = one at a time.
     const [parallel, setParallel] = useState('1');
+    // When to call: now, or queued for a chosen time. The picker holds a wall-clock
+    // "YYYY-MM-DDTHH:mm" in the institute's AI calling timezone (the zone calling
+    // hours use), NOT the browser's, and is sent as-is for the server to read there.
+    const timeZone = useAiCallingTimezone();
+    const browserTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const [when, setWhen] = useState<'now' | 'later'>('now');
+    const [scheduleAt, setScheduleAt] = useState('');
+    const scheduleError = when === 'later' ? validateSchedule(scheduleAt, timeZone, t) : null;
+    const scheduledLabel =
+        when === 'later' && !scheduleError ? formatWallClock(scheduleAt) : null;
+    // Same moment on the admin's own clock, shown only when the zones differ.
+    const browserEquivalent =
+        scheduledLabel && !sameOffsetNow(timeZone, browserTimeZone)
+            ? new Date(zonedWallClockToEpoch(scheduleAt, timeZone)).toLocaleString(undefined, {
+                  day: 'numeric',
+                  month: 'short',
+                  hour: 'numeric',
+                  minute: '2-digit',
+              })
+            : null;
     // Live progress dialog state for the just-started run.
     const [progress, setProgress] = useState<{
         startedAtMs: number;
@@ -111,6 +132,8 @@ export function CallAllWithAiButton({
                         ? Array.from(selectedLeads.keys())
                         : undefined,
                 parallel: Number(parallel) || 1,
+                scheduledAt:
+                    when === 'later' ? scheduleAt : undefined,
             });
         },
         onSuccess: (res) => {
@@ -120,6 +143,24 @@ export function CallAllWithAiButton({
             if (!res.dispatched) {
                 toast.warning(res.message || t('toast.noneDispatched'));
                 setOpen(false);
+                return;
+            }
+            if (when === 'later') {
+                // Nothing dials yet, so there is no live progress to show. The calls
+                // sit in the Call Queue until their time and can be cancelled there.
+                toast.success(
+                    res.message ||
+                        t('toast.scheduled', {
+                            count: res.eligible,
+                            time: formatWallClock(scheduleAt),
+                        })
+                );
+                setOpen(false);
+                setWhen('now');
+                setScheduleAt('');
+                queryClient.invalidateQueries({
+                    queryKey: ['ai-bulk-run-summary', audienceId, instituteId],
+                });
                 return;
             }
             toast.success(res.message || t('toast.queued', { count: res.eligible }));
@@ -157,14 +198,24 @@ export function CallAllWithAiButton({
             <MyButton
                 buttonType="primary"
                 scale="small"
-                disable={preview.isLoading || !!previewError || eligible === 0 || start.isPending}
+                disable={
+                    preview.isLoading ||
+                    !!previewError ||
+                    eligible === 0 ||
+                    start.isPending ||
+                    !!scheduleError
+                }
                 onClick={() => start.mutate()}
             >
                 {start.isPending
                     ? t('footer.starting')
-                    : callCount > 0
-                      ? t('footer.callLeads', { count: callCount })
-                      : t('footer.callLeadsGeneric')}
+                    : scheduledLabel
+                      ? callCount > 0
+                          ? t('footer.scheduleLeads', { count: callCount, time: scheduledLabel })
+                          : t('footer.scheduleLeadsGeneric')
+                      : callCount > 0
+                        ? t('footer.callLeads', { count: callCount })
+                        : t('footer.callLeadsGeneric')}
             </MyButton>
         </div>
     );
@@ -265,6 +316,71 @@ export function CallAllWithAiButton({
                             )}
                             {eligible > 0 && (
                                 <div className="space-y-1.5">
+                                    <Label>{t('body.when.label')}</Label>
+                                    <RadioGroup
+                                        value={when}
+                                        onValueChange={(v) => {
+                                            setWhen(v as 'now' | 'later');
+                                            // Default picked here, once the institute's
+                                            // timezone has loaded, not at first render.
+                                            if (v === 'later' && !scheduleAt) {
+                                                setScheduleAt(defaultScheduleValue(timeZone));
+                                            }
+                                        }}
+                                        className="gap-1.5"
+                                    >
+                                        <div className="flex items-center gap-2">
+                                            <RadioGroupItem value="now" id="ai-when-now" />
+                                            <Label htmlFor="ai-when-now" className="font-normal">
+                                                {t('body.when.nowOption')}
+                                            </Label>
+                                        </div>
+                                        <div className="flex items-center gap-2">
+                                            <RadioGroupItem value="later" id="ai-when-later" />
+                                            <Label htmlFor="ai-when-later" className="font-normal">
+                                                {t('body.when.laterOption')}
+                                            </Label>
+                                        </div>
+                                    </RadioGroup>
+                                    {when === 'later' && (
+                                        <div className="space-y-1">
+                                            <Input
+                                                type="datetime-local"
+                                                value={scheduleAt}
+                                                min={wallClockInZone(new Date(), timeZone)}
+                                                max={wallClockInZone(
+                                                    new Date(Date.now() + MAX_SCHEDULE_AHEAD_MS),
+                                                    timeZone
+                                                )}
+                                                onChange={(e) => setScheduleAt(e.target.value)}
+                                                aria-label={t('body.when.pickerLabel', {
+                                                    timeZone,
+                                                })}
+                                                aria-invalid={!!scheduleError}
+                                            />
+                                            <p className="text-caption text-neutral-600">
+                                                {browserEquivalent
+                                                    ? t('body.when.zoneNoteWithLocal', {
+                                                          timeZone,
+                                                          local: browserEquivalent,
+                                                      })
+                                                    : t('body.when.zoneNote', { timeZone })}
+                                            </p>
+                                            {scheduleError ? (
+                                                <p className="text-caption text-danger-600">
+                                                    {scheduleError}
+                                                </p>
+                                            ) : (
+                                                <p className="text-caption text-neutral-500">
+                                                    {t('body.when.caption')}
+                                                </p>
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+                            {eligible > 0 && (
+                                <div className="space-y-1.5">
                                     <Label>{t('body.parallel.label')}</Label>
                                     <Select value={parallel} onValueChange={setParallel}>
                                         <SelectTrigger>
@@ -312,6 +428,98 @@ export function CallAllWithAiButton({
             )}
         </>
     );
+}
+
+/** Matches the server's cap (AiCallCampaignService.MAX_SCHEDULE_AHEAD). */
+const MAX_SCHEDULE_AHEAD_MS = 30 * 24 * 60 * 60 * 1000;
+
+// ── Wall-clock helpers ──────────────────────────────────────────────────────
+// The picker's "YYYY-MM-DDTHH:mm" is a wall-clock time in the institute's AI
+// calling timezone, which may differ from the browser's. These convert between
+// that and real instants with Intl, so no date library is needed.
+
+const pad2 = (n: number) => String(n).padStart(2, '0');
+
+/** "YYYY-MM-DDTHH:mm" → its fields, or null when it is not one. */
+function parseWallClock(value: string): [number, number, number, number, number] | null {
+    const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(value);
+    if (!m) return null;
+    return [Number(m[1]), Number(m[2]), Number(m[3]), Number(m[4]), Number(m[5])];
+}
+
+/** Fields → "YYYY-MM-DDTHH:mm", normalising overflow (hour 24 → next day) via UTC. */
+function buildWallClock(y: number, mo: number, d: number, h: number, mi: number): string {
+    const u = new Date(Date.UTC(y, mo - 1, d, h, mi));
+    return `${u.getUTCFullYear()}-${pad2(u.getUTCMonth() + 1)}-${pad2(u.getUTCDate())}T${pad2(
+        u.getUTCHours()
+    )}:${pad2(u.getUTCMinutes())}`;
+}
+
+/** The wall clock in {@code timeZone} at instant {@code d}, as "YYYY-MM-DDTHH:mm". */
+function wallClockInZone(d: Date, timeZone: string): string {
+    const parts = new Intl.DateTimeFormat('en-US', {
+        timeZone,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+    }).formatToParts(d);
+    const get = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
+    return buildWallClock(get('year'), get('month'), get('day'), get('hour'), get('minute'));
+}
+
+/** How far {@code timeZone} is ahead of UTC at instant {@code ms}, in ms. */
+function zoneOffsetMs(ms: number, timeZone: string): number {
+    const f = parseWallClock(wallClockInZone(new Date(ms), timeZone));
+    if (!f) return 0;
+    const asUtc = Date.UTC(f[0], f[1] - 1, f[2], f[3], f[4]);
+    return asUtc - Math.floor(ms / 60000) * 60000;
+}
+
+/** A wall-clock time in {@code timeZone} → epoch ms (NaN when unreadable). */
+function zonedWallClockToEpoch(value: string, timeZone: string): number {
+    const f = parseWallClock(value);
+    if (!f) return NaN;
+    const guess = Date.UTC(f[0], f[1] - 1, f[2], f[3], f[4]);
+    // Second pass settles times near a DST change, where the offset differs.
+    const first = guess - zoneOffsetMs(guess, timeZone);
+    return guess - zoneOffsetMs(first, timeZone);
+}
+
+/** Do the two zones currently share a UTC offset (so no "your time" hint is needed)? */
+function sameOffsetNow(a: string, b: string): boolean {
+    const now = Date.now();
+    return zoneOffsetMs(now, a) === zoneOffsetMs(now, b);
+}
+
+/** Default pick: the top of the next hour in {@code timeZone}, at least 30 minutes away. */
+function defaultScheduleValue(timeZone: string): string {
+    const f = parseWallClock(wallClockInZone(new Date(Date.now() + 30 * 60 * 1000), timeZone));
+    if (!f) return '';
+    return buildWallClock(f[0], f[1], f[2], f[3] + 1, 0);
+}
+
+function validateSchedule(value: string, timeZone: string, t: TFunction): string | null {
+    const ms = zonedWallClockToEpoch(value, timeZone);
+    if (Number.isNaN(ms)) return t('body.when.errors.missing');
+    if (ms <= Date.now()) return t('body.when.errors.past');
+    if (ms > Date.now() + MAX_SCHEDULE_AHEAD_MS) return t('body.when.errors.tooFar');
+    return null;
+}
+
+/** "6 Dec, 10:00 AM": the wall clock exactly as picked, with no zone conversion. */
+function formatWallClock(value: string): string {
+    const f = parseWallClock(value);
+    if (!f) return value;
+    return new Date(Date.UTC(f[0], f[1] - 1, f[2], f[3], f[4])).toLocaleString(undefined, {
+        timeZone: 'UTC',
+        day: 'numeric',
+        month: 'short',
+        hour: 'numeric',
+        minute: '2-digit',
+    });
 }
 
 function errMsg(err: unknown, t: TFunction): string {
