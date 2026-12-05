@@ -265,6 +265,9 @@ export const getTerminologyPlural = (key: string, defaultValue: string): string 
 
     // Fallback: naive pluralization of the singular custom value (or default)
     const singular = setting?.customValue || defaultValue;
+    // Many institutes have the plural system word saved as the term itself ("Subjects" for
+    // Subject). Pluralising that again read "Subjectses".
+    if (singular === naivePluralize(defaultValue)) return singular;
     return naivePluralize(singular);
 };
 
