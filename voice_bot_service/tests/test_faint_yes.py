@@ -423,3 +423,69 @@ def test_echo_is_still_echo_when_the_onset_came_late():
     leg.feed(_voice(0.6, 300, f0=205.0) + _noise(0.6), bot=True)  # our own words, ~20 dB down
     leg.quiet(0.4)
     assert leg.a.echo_suspect(t_voice + 0.29) is True
+
+
+# ── the opening is skipped only when the callee took over ──────────────────
+
+def test_acknowledgements_at_pickup_do_not_skip_the_opening():
+    """1b8bd924: "हाँ ठीक है तो।" (4 words) at pickup skipped the opening and
+    the model took it as yes to a question never asked."""
+    from app.turntake import suppresses_opening
+    for t in ("हाँ ठीक है तो।", "हाँ जी बोलिए जी।", "जी हाँ जी हाँ।", "Hello hello हाँ जी।"):
+        assert not suppresses_opening(t), t
+
+
+def test_a_real_takeover_at_pickup_still_skips_the_opening():
+    from app.turntake import suppresses_opening
+    for t in ("हाँ जी बोलिए, कौन बोल रहा है?", "कौन बोल रहा है भाई आप?",
+              "अभी time नहीं है मेरे पास।", "मुझे नहीं चाहिए call मत करो।"):
+        assert suppresses_opening(t), t
+
+
+# ── a yes the VAD DID hear: only loudness can say it was not the caller ─────
+
+def test_far_under_caller_is_loudness_only():
+    leg = Leg()
+    _caller_spoke(leg)                                # their voice ~70 dB
+    t0 = leg.t
+    leg.feed(_voice(0.3, 280) + _noise(0.3))          # ~20 dB under: a voice in the room
+    t1 = leg.quiet(0.2)
+    assert leg.a.far_under_caller(t0, t1) is True
+    leg2 = Leg()
+    _caller_spoke(leg2)
+    t0 = leg2.t
+    leg2.feed(_noise(0.3, amp=2500, seed=9))          # loud but pitchless: a real short "Yes."
+    t1 = leg2.quiet(0.2)                              # on the line can look like this
+    assert leg2.a.far_under_caller(t0, t1) is False
+
+
+def test_far_under_caller_needs_a_known_level():
+    leg = Leg()
+    leg.quiet(1.0)
+    t0 = leg.t
+    leg.feed(_voice(0.3, 280) + _noise(0.3))
+    assert leg.a.far_under_caller(t0, leg.quiet(0.2)) is False
+
+
+async def test_a_vad_heard_yes_far_under_the_caller_is_asked_again():
+    """0db133d7 (2026-12-05): "जी।" and "हाँ।" the VAD heard, 20 dB under
+    that caller's voice — a voice in the room, not them."""
+    tc, frames, asked = _gate(evidence="loud")
+    tc._caller_far_under = lambda t0, t1: True
+    await tc.process_frame(VADUserStartedSpeakingFrame(), UP)
+    await asyncio.sleep(0.05)
+    await tc.process_frame(VADUserStoppedSpeakingFrame(), UP)
+    await _final(tc, "जी।")
+    assert asked == ["जी।"]
+    assert not _forwarded(frames, "जी।")
+
+
+async def test_a_vad_heard_yes_at_the_callers_level_goes_through():
+    tc, frames, asked = _gate(evidence="faint")       # pitch says faint — not trusted here
+    tc._caller_far_under = lambda t0, t1: False
+    await tc.process_frame(VADUserStartedSpeakingFrame(), UP)
+    await asyncio.sleep(0.05)
+    await tc.process_frame(VADUserStoppedSpeakingFrame(), UP)
+    await _final(tc, "Yes.")
+    assert asked == []
+    assert _forwarded(frames, "Yes.")
