@@ -679,7 +679,10 @@ export const MySidebar = ({
           : undefined
       }
     >
-      <SidebarContent className={`sidebar-content flex flex-col bg-nav-surface dark:bg-neutral-900 py-1 transition-all  duration-200 ${isIOS ? 'mt-10' : ''} ease-in-out max-w-full w-full overflow-x-hidden${isFunTheme && !sidebarComponent ? " fun-sidebar" : ""}`}>
+      {isIOS && (
+        <div aria-hidden className={cn("h-10 shrink-0", !isFunTheme && "bg-nav-surface dark:bg-neutral-900")} />
+      )}
+      <SidebarContent className={`sidebar-content flex flex-col bg-nav-surface dark:bg-neutral-900 py-1 transition-all  duration-200 ease-in-out max-w-full w-full overflow-x-hidden${isFunTheme && !sidebarComponent ? " fun-sidebar" : ""}`}>
         {/* A custom sidebar that carries its own identity block (the slides
             viewer puts institute and course on one compact line) suppresses
             this one — two stacked headers, each with its own copy of the
@@ -715,6 +718,7 @@ export const MySidebar = ({
                 size="default"
                 className={cn(
                   "h-auto min-h-10 gap-3 rounded-lg data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground",
+                  !isFunTheme && "text-nav-text hover:bg-nav-surface-hover/60 hover:text-nav-text",
                   "group-data-[collapsible=icon]:!size-10 group-data-[collapsible=icon]:!p-1",
                   "[.ui-play_&]:rounded-xl",
                   // When the institute name is hidden and we're not in
@@ -865,11 +869,15 @@ export const MySidebar = ({
         </SidebarMenu>
       </SidebarContent>
       {(hasAppLinks || studentData) && (
-          <SidebarFooter className="border-t border-border">
+          <SidebarFooter
+            // Same surface as the panel above: without it the footer keeps the
+            // plain sidebar background (white) under a themed navigation.
+            className={cn("border-t border-border", !isFunTheme && "bg-nav-surface text-nav-text dark:bg-neutral-900")}
+          >
             {hasAppLinks &&
             ((state === "expanded" || isMobile) ? (
               <div className="flex flex-col gap-2 px-2">
-                <span className="text-caption font-semibold uppercase text-muted-foreground tracking-wider ps-1 [.ui-play_&]:font-black [.ui-play_&]:text-primary-500">
+                <span className="text-caption font-semibold uppercase text-nav-text opacity-70 tracking-wider ps-1 [.ui-play_&]:font-black [.ui-play_&]:text-primary-500">
                   {t("sidebar.appsAndPortals")}
                 </span>
                 <div className="flex flex-wrap gap-1">
@@ -878,7 +886,7 @@ export const MySidebar = ({
                       href={learnerPortalUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex h-8 w-8 items-center justify-center rounded-md text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground transition-colors [.ui-play_&]:rounded-full [.ui-play_&]:bg-primary-100 [.ui-play_&]:hover:bg-primary-200 [.ui-play_&]:border-2 [.ui-play_&]:border-primary-200 [.ui-play_&]:shadow-play-press"
+                      className="flex h-8 w-8 items-center justify-center rounded-md text-nav-text hover:bg-nav-surface-hover transition-colors [.ui-play_&]:rounded-full [.ui-play_&]:bg-primary-100 [.ui-play_&]:hover:bg-primary-200 [.ui-play_&]:border-2 [.ui-play_&]:border-primary-200 [.ui-play_&]:shadow-play-press"
                       title={t("sidebar.webPortal")}
                     >
                       <Globe className="h-5 w-5" weight="duotone" />
@@ -889,7 +897,7 @@ export const MySidebar = ({
                       href={playStoreAppLink}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex h-8 w-8 items-center justify-center rounded-md text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground transition-colors [.ui-play_&]:rounded-full [.ui-play_&]:bg-primary-100 [.ui-play_&]:hover:bg-primary-200 [.ui-play_&]:border-2 [.ui-play_&]:border-primary-200 [.ui-play_&]:shadow-play-press"
+                      className="flex h-8 w-8 items-center justify-center rounded-md text-nav-text hover:bg-nav-surface-hover transition-colors [.ui-play_&]:rounded-full [.ui-play_&]:bg-primary-100 [.ui-play_&]:hover:bg-primary-200 [.ui-play_&]:border-2 [.ui-play_&]:border-primary-200 [.ui-play_&]:shadow-play-press"
                       title={t("sidebar.androidApp")}
                     >
                       <GooglePlayLogo className="h-5 w-5 text-green-600" weight="fill" />
@@ -900,7 +908,7 @@ export const MySidebar = ({
                       href={appStoreAppLink}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex h-8 w-8 items-center justify-center rounded-md text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground transition-colors [.ui-play_&]:rounded-full [.ui-play_&]:bg-primary-100 [.ui-play_&]:hover:bg-primary-200 [.ui-play_&]:border-2 [.ui-play_&]:border-primary-200 [.ui-play_&]:shadow-play-press"
+                      className="flex h-8 w-8 items-center justify-center rounded-md text-nav-text hover:bg-nav-surface-hover transition-colors [.ui-play_&]:rounded-full [.ui-play_&]:bg-primary-100 [.ui-play_&]:hover:bg-primary-200 [.ui-play_&]:border-2 [.ui-play_&]:border-primary-200 [.ui-play_&]:shadow-play-press"
                       title={t("sidebar.iosApp")}
                     >
                       <AppStoreLogo className="h-5 w-5 text-sky-600" weight="fill" />
@@ -911,7 +919,7 @@ export const MySidebar = ({
                       href={windowsAppLink}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex h-8 w-8 items-center justify-center rounded-md text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground transition-colors [.ui-play_&]:rounded-full [.ui-play_&]:bg-primary-100 [.ui-play_&]:hover:bg-primary-200 [.ui-play_&]:border-2 [.ui-play_&]:border-primary-200 [.ui-play_&]:shadow-play-press"
+                      className="flex h-8 w-8 items-center justify-center rounded-md text-nav-text hover:bg-nav-surface-hover transition-colors [.ui-play_&]:rounded-full [.ui-play_&]:bg-primary-100 [.ui-play_&]:hover:bg-primary-200 [.ui-play_&]:border-2 [.ui-play_&]:border-primary-200 [.ui-play_&]:shadow-play-press"
                       title={t("sidebar.windowsApp")}
                     >
                       <WindowsLogo className="h-5 w-5 text-blue-600" weight="fill" />
@@ -922,10 +930,10 @@ export const MySidebar = ({
                       href={macAppLink}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex h-8 w-8 items-center justify-center rounded-md text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground transition-colors [.ui-play_&]:rounded-full [.ui-play_&]:bg-primary-100 [.ui-play_&]:hover:bg-primary-200 [.ui-play_&]:border-2 [.ui-play_&]:border-primary-200 [.ui-play_&]:shadow-play-press"
+                      className="flex h-8 w-8 items-center justify-center rounded-md text-nav-text hover:bg-nav-surface-hover transition-colors [.ui-play_&]:rounded-full [.ui-play_&]:bg-primary-100 [.ui-play_&]:hover:bg-primary-200 [.ui-play_&]:border-2 [.ui-play_&]:border-primary-200 [.ui-play_&]:shadow-play-press"
                       title={t("sidebar.macApp")}
                     >
-                      <AppleLogo className="h-5 w-5 text-neutral-800 dark:text-neutral-200" weight="fill" />
+                      <AppleLogo className="h-5 w-5" weight="fill" />
                     </a>
                   )}
                 </div>
@@ -937,7 +945,7 @@ export const MySidebar = ({
                     <PopoverTrigger asChild>
                       <SidebarMenuButton
                         size="lg"
-                        className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground justify-center"
+                        className="justify-center text-nav-text hover:bg-nav-surface-hover hover:text-nav-text data-[state=open]:bg-nav-surface-hover data-[state=open]:text-nav-text"
                         tooltip={t("sidebar.appsAndPortals")}
                       >
                         <SquaresFour weight="duotone" className="h-5 w-5" />
@@ -1012,7 +1020,7 @@ export const MySidebar = ({
                   <button
                     type="button"
                     onClick={() => navigate({ to: "/user-profile" })}
-                    className="flex h-11 min-w-0 flex-1 items-center gap-3 rounded-lg px-2 text-start hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [.ui-play_&]:rounded-xl"
+                    className="flex h-11 min-w-0 flex-1 items-center gap-3 rounded-lg px-2 text-start hover:bg-nav-surface-hover/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [.ui-play_&]:rounded-xl"
                   >
                     <span
                       aria-hidden
@@ -1029,7 +1037,7 @@ export const MySidebar = ({
                     onClick={() => navigate({ to: "/logout" })}
                     aria-label={t("common.logOut")}
                     title={t("common.logOut")}
-                    className="flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [.ui-play_&]:rounded-xl"
+                    className="flex size-11 shrink-0 items-center justify-center rounded-lg text-nav-text hover:bg-nav-surface-hover/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [.ui-play_&]:rounded-xl"
                   >
                     <SignOut className="size-5" weight="duotone" />
                   </button>
@@ -1041,7 +1049,7 @@ export const MySidebar = ({
                     onClick={() => navigate({ to: "/user-profile" })}
                     aria-label={t("sidebar.openProfile")}
                     title={learnerDisplayName}
-                    className="flex size-10 items-center justify-center rounded-lg hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [.ui-play_&]:rounded-xl"
+                    className="flex size-10 items-center justify-center rounded-lg hover:bg-nav-surface-hover/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [.ui-play_&]:rounded-xl"
                   >
                     <span
                       aria-hidden
@@ -1055,7 +1063,7 @@ export const MySidebar = ({
                     onClick={() => navigate({ to: "/logout" })}
                     aria-label={t("common.logOut")}
                     title={t("common.logOut")}
-                    className="flex size-10 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [.ui-play_&]:rounded-xl"
+                    className="flex size-10 items-center justify-center rounded-lg text-nav-text hover:bg-nav-surface-hover/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [.ui-play_&]:rounded-xl"
                   >
                     <SignOut className="size-5" weight="duotone" />
                   </button>
