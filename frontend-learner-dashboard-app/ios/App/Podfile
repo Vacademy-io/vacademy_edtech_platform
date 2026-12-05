@@ -119,6 +119,10 @@ target 'Nrithya Gurukulam' do
   capacitor_pods
 end
 
+target 'e-CBSPD' do
+  capacitor_pods
+end
+
 post_install do |installer|
   assertDeploymentTarget(installer)
 end
