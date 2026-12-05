@@ -2426,11 +2426,16 @@ export const SlideMaterial = ({
                 // Key on the URL too so editing the external link remounts the
                 // player (YouTube/Vimeo) and the new link renders immediately.
                 setContent(
-                    <div className="flex h-full flex-col">
-                        <VideoSlidePreview
-                            key={`${activeItem.id}-${activeItem.video_slide?.url ?? ''}`}
-                            activeItem={activeItem}
-                        />
+                    // No fixed height: the player, its controls and the question
+                    // list are taller than the pane, and h-full made the card
+                    // below them draw on top of the seek bar.
+                    <div className="flex flex-col">
+                        <div>
+                            <VideoSlidePreview
+                                key={`${activeItem.id}-${activeItem.video_slide?.url ?? ''}`}
+                                activeItem={activeItem}
+                            />
+                        </div>
                         {/* Live AI Tutor: the only way a video slide can be taught. */}
                         {!viewOnly && <TeachingDescriptionCard slideId={activeItem.id} kind="video" />}
                     </div>
