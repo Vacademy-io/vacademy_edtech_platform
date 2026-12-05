@@ -123,6 +123,57 @@ public class AiCallCampaignService {
                                         String campaignIdOverride, String preferredNumberId,
                                         List<String> responseIds, Integer parallelRequested,
                                         String actorUserId) {
+        return startForAudience(instituteId, audienceId, dryRun, campaignIdOverride,
+                preferredNumberId, responseIds, parallelRequested, actorUserId, null);
+    }
+
+    /**
+     * Reads a campaign's scheduled start. A wall-clock value without an offset
+     * ("2026-12-06T10:00") is read in the institute's AI calling timezone, the same
+     * zone its calling hours use, so "10:00" means 10:00 where the leads are called,
+     * whatever timezone the admin's browser is in. A value carrying an offset or Z
+     * is taken as that exact instant. Blank = not scheduled.
+     */
+    public java.time.Instant parseScheduledAt(String instituteId, String raw) {
+        if (raw == null || raw.isBlank()) return null;
+        String value = raw.trim();
+        try {
+            return java.time.OffsetDateTime.parse(value).toInstant();
+        } catch (java.time.format.DateTimeParseException ignored) {
+            // No offset: a wall-clock time in the institute's calling zone.
+        }
+        try {
+            java.time.ZoneId zone = CallingWindowUtil.resolveZone(settingsService.get(instituteId).getTimezone());
+            // atZone moves a time inside a DST gap forward, never fails on it.
+            return java.time.LocalDateTime.parse(value).atZone(zone).toInstant();
+        } catch (java.time.format.DateTimeParseException e) {
+            throw new VacademyException("Could not read the scheduled time. Pick the date and time again.");
+        }
+    }
+
+    /** How far ahead a campaign may be scheduled. Guards against a mistyped year. */
+    private static final java.time.Duration MAX_SCHEDULE_AHEAD = java.time.Duration.ofDays(30);
+
+    /**
+     * @param scheduledAt optional: queue the calls now but dial none before this time
+     *        (moved to the next calling-hours opening when it falls outside them).
+     *        Null, or a time within the last minute, means call now.
+     */
+    public StartResult startForAudience(String instituteId, String audienceId, boolean dryRun,
+                                        String campaignIdOverride, String preferredNumberId,
+                                        List<String> responseIds, Integer parallelRequested,
+                                        String actorUserId, java.time.Instant scheduledAt) {
+        java.time.Instant now = java.time.Instant.now();
+        if (scheduledAt != null) {
+            if (scheduledAt.isBefore(now.minusSeconds(60))) {
+                throw new VacademyException("The scheduled time has already passed. Pick a time in the future.");
+            }
+            if (scheduledAt.isAfter(now.plus(MAX_SCHEDULE_AHEAD))) {
+                throw new VacademyException("AI calls can be scheduled at most 30 days ahead.");
+            }
+            if (!scheduledAt.isAfter(now)) scheduledAt = null;   // a few seconds late = call now
+        }
+        boolean scheduled = scheduledAt != null;
         AiCallingSettingsPojo settings = settingsService.get(instituteId);
         if (!settings.isEnabled()) {
             throw new VacademyException("AI calling is disabled for this institute.");
@@ -165,6 +216,43 @@ public class AiCallCampaignService {
         if (dryRun) {
             return new StartResult(leads.size(), refs.size(), false,
                     refs.size() + " eligible lead(s) will be called.");
+        }
+
+        // Scheduled run: queue it with a start time. The recently-called filter and the
+        // whole-list claim below guard against a re-fire dialling the same lead twice
+        // within minutes. Neither fits a call that runs later: a lead called a moment
+        // ago may rightly be scheduled for tomorrow. The queue still allows only one
+        // waiting call per lead, so scheduling the same list twice queues nothing new.
+        if (scheduled) {
+            if (!queueEnabled) {
+                throw new VacademyException("Scheduling AI calls is not available right now. Call now instead.");
+            }
+            int queued = queueService.enqueueBatch(instituteId,
+                    toRequests(instituteId, refs, campaignId, preferredNumberId),
+                    CallTrigger.BULK_MANUAL, AiCallQueueService.SOURCE_BULK, audienceId,
+                    actorUserId, scheduledAt);
+            int alreadyWaiting = refs.size() - queued;
+            log.info("ai-call bulk SCHEDULED: audience={} total={} eligible={} queued={} at={}",
+                    audienceId, leads.size(), refs.size(), queued, scheduledAt);
+            if (queued == 0) {
+                return new StartResult(leads.size(), 0, false,
+                        "Every selected lead already has an AI call waiting, so nothing new was scheduled.");
+            }
+            // Say when they really start, in the zone calling hours use: the chosen
+            // time, or the next opening of calling hours when it fell outside them.
+            java.time.ZoneId zone = CallingWindowUtil.resolveZone(settings.getTimezone());
+            java.time.Instant effectiveStart = queueService.scheduledStart(instituteId, scheduledAt);
+            if (effectiveStart == null) effectiveStart = scheduledAt;
+            boolean moved = effectiveStart.isAfter(scheduledAt);
+            return new StartResult(leads.size(), queued, true,
+                    "Scheduled " + queued + " AI call" + (queued == 1 ? "" : "s")
+                    + " for " + formatInZone(effectiveStart, zone)
+                    + (moved ? " (the chosen " + formatInZone(scheduledAt, zone)
+                            + " is outside calling hours)" : "")
+                    + (alreadyWaiting > 0
+                            ? ". " + alreadyWaiting + " skipped — already have an AI call waiting"
+                            : "")
+                    + ". You can cancel them from the Call Queue page before they dial.");
         }
 
         // Cooldown, applied PER LEAD. The real guarantee we owe is "no lead is dialled
@@ -264,6 +352,12 @@ public class AiCallCampaignService {
             out.add(req);
         }
         return out;
+    }
+
+    /** "6 Dec, 10:00 AM (Asia/Kolkata)": the wall clock where calls are made, with its zone named. */
+    private static String formatInZone(java.time.Instant at, java.time.ZoneId zone) {
+        return java.time.format.DateTimeFormatter.ofPattern("d MMM, h:mm a", java.util.Locale.ENGLISH)
+                .withZone(zone).format(at) + " (" + zone.getId() + ")";
     }
 
     /** "2 h 40 min" reads better than "160 minutes" on a campaign confirmation. */

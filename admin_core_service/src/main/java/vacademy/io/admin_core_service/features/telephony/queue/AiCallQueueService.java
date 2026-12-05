@@ -222,8 +222,21 @@ public class AiCallQueueService {
     public int enqueueBatch(String instituteId, List<AiCallRequestDTO> requests,
                             CallTrigger trigger, String source, String sourceRef,
                             String actorUserId) {
+        return enqueueBatch(instituteId, requests, trigger, source, sourceRef, actorUserId, null);
+    }
+
+    /**
+     * Same as {@link #enqueueBatch(String, List, CallTrigger, String, String, String)}, but
+     * when {@code startAt} is set no item is dialled before it (an admin-scheduled campaign).
+     * A time outside the institute's calling hours waits for the next shift, and the
+     * expiry counts from the start time so a far-off schedule does not expire undialled.
+     */
+    public int enqueueBatch(String instituteId, List<AiCallRequestDTO> requests,
+                            CallTrigger trigger, String source, String sourceRef,
+                            String actorUserId, Instant startAt) {
         if (requests == null || requests.isEmpty()) return 0;
         AiCallingSettingsPojo settings = settingsService.get(instituteId);
+        Instant scheduledStart = scheduledStart(settings, startAt);
         Set<String> alreadyPending = new HashSet<>(repository.findPendingDedupeKeys(instituteId));
 
         List<AiCallQueueItem> toInsert = new ArrayList<>(requests.size());
@@ -234,8 +247,14 @@ public class AiCallQueueService {
             String provider = resolveProvider(req, settings);
             String dedupeKey = dedupeKey(instituteId, provider, subjectKey(req));
             if (alreadyPending.contains(dedupeKey) || !seen.add(dedupeKey)) continue;
-            toInsert.add(buildItem(req, settings, provider, trigger, source, sourceRef,
-                    actorUserId, dedupeKey));
+            AiCallQueueItem item = buildItem(req, settings, provider, trigger, source, sourceRef,
+                    actorUserId, dedupeKey);
+            if (scheduledStart != null) {
+                item.setNotBefore(scheduledStart);
+                item.setStatusReason("Scheduled for the time chosen when the campaign was started.");
+                item.setExpiresAt(scheduledStart.plus(Duration.ofHours(capacityService.queueTtlHours())));
+            }
+            toInsert.add(item);
         }
         if (toInsert.isEmpty()) return 0;
 
@@ -291,6 +310,22 @@ public class AiCallQueueService {
                 .expiresAt(now.plus(Duration.ofHours(capacityService.queueTtlHours())))
                 .createdAt(now)
                 .build();
+    }
+
+    /**
+     * The first moment a scheduled batch may dial: the chosen time, moved to the next
+     * shift opening when it falls outside calling hours. Null when nothing was scheduled
+     * or the time has already passed, so the batch follows the normal immediate rules.
+     */
+    public Instant scheduledStart(String instituteId, Instant startAt) {
+        return scheduledStart(settingsService.get(instituteId), startAt);
+    }
+
+    private Instant scheduledStart(AiCallingSettingsPojo settings, Instant startAt) {
+        if (startAt == null || !startAt.isAfter(Instant.now())) return null;
+        ZoneId tz = CallingWindowUtil.resolveZone(settings.getTimezone());
+        if (CallingWindowUtil.withinAnyShift(startAt, settings.getCallingShifts(), tz)) return startAt;
+        return CallingWindowUtil.nextShiftOpen(startAt, settings.getCallingShifts(), tz);
     }
 
     /**
