@@ -40,6 +40,8 @@ export interface LeadCardVM {
     submittedDisplay: string;
     /** Raw ISO submitted timestamp (when available) for relative-time + sorting. */
     submittedIso?: string;
+    /** Answers to the form's questions, keyed by custom field id (form-field columns). */
+    fieldValues?: Record<string, unknown>;
     /** Audience response id — the key the custom-status mutation writes against. */
     responseId?: string;
     /** Current custom pipeline status (key or label); drives the editable status chip. */
@@ -303,6 +305,7 @@ export const recentLeadToVM = (lead: RecentLeadDetail): LeadCardVM => {
         utmContent: recentLeadUtmContent(lead),
         submittedDisplay: formatSubmitted(lead.submitted_at_local),
         submittedIso: lead.submitted_at_local,
+        fieldValues: lead.custom_field_values,
         responseId: lead.response_id,
         leadStatus: lead.lead_status,
         isDuplicate: lead.is_duplicate,
@@ -347,6 +350,7 @@ export const campaignRowToVM = (row: CampaignUserTable): LeadCardVM => {
         // on `_submitted_iso` (set by the campaign-users row transformation);
         // pass that so `new Date(...)` + date-fns `format` work correctly.
         submittedIso: typeof row._submitted_iso === 'string' ? row._submitted_iso : undefined,
+        fieldValues: row._custom_field_values,
         responseId: row._response_id ?? undefined,
         leadStatus: row._lead_status,
         isDuplicate: row._is_duplicate,

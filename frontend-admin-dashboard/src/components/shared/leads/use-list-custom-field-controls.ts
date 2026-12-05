@@ -23,6 +23,8 @@ export interface ListCustomFieldControlsResult {
     /** Raw sortable field ids for this surface (consumed once custom-field
      *  sorting ships on the surface). */
     sortableFieldIds: string[];
+    /** Field ids shown as table columns until a user chooses otherwise. */
+    columnFieldIds: string[];
     isLoading: boolean;
 }
 
@@ -73,6 +75,8 @@ export function useListCustomFieldControls(
         [surfaceControls]
     );
 
+    const columnFieldIds = useMemo(() => surfaceControls?.columnFields ?? [], [surfaceControls]);
+
     const hasEnabled = enabledIds.length > 0;
     const autoExposeOptionFields = surface === 'LEADS';
 
@@ -103,6 +107,7 @@ export function useListCustomFieldControls(
         configured,
         fields,
         sortableFieldIds,
+        columnFieldIds,
         isLoading: settingLoading || ((hasEnabled || autoExposeOptionFields) && setupLoading),
     };
 }
