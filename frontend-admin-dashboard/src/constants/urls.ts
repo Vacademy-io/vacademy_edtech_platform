@@ -1051,6 +1051,7 @@ export const LIVE_CLASS_DASHBOARD_FEEDBACK = `${BASE_URL}/admin-core-service/liv
 export const ASSESSMENT_DASHBOARD_INSIGHTS = `${BASE_URL}/assessment-service/assessment/admin/dashboard/insights`;
 export const ADMIN_MARK_ATTENDANCE = `${BASE_URL}/admin-core-service/live-session/admin-mark-attendance`;
 export const CREATE_PROVIDER_MEETING = `${BASE_URL}/admin-core-service/live-sessions/provider/meeting/create`;
+export const BBB_CAMERA_BACKGROUND = `${BASE_URL}/admin-core-service/live-sessions/provider/camera-background`;
 export const CREATE_PROVIDER_MEETINGS_FOR_SESSION = `${BASE_URL}/admin-core-service/live-sessions/provider/meeting/create-for-session`;
 export const PROVIDER_MEETING_AVAILABILITY_FOR_SESSION = `${BASE_URL}/admin-core-service/live-sessions/provider/meeting/availability-for-session`;
 export const GET_SCHEDULE_RECORDINGS = `${BASE_URL}/admin-core-service/live-sessions/provider/meeting/recordings`;

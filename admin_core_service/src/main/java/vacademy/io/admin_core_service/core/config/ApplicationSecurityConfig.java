@@ -133,6 +133,9 @@ public class ApplicationSecurityConfig {
             // authenticated by the HMAC token from that moderator's join URL)
             "/admin-core-service/live-sessions/provider/meeting/bbb-media/init",
             "/admin-core-service/live-sessions/provider/meeting/bbb-media/complete",
+            // BBB server fetches this when a class is created (no JWT): the public address of the
+            // institute's camera background image and nothing else.
+            "/admin-core-service/live-sessions/provider/meeting/bbb-client-settings",
             // BBB recording upload (server-to-server from BBB post-publish script, auth via X-BBB-Secret header)
             "/admin-core-service/live-sessions/provider/meeting/recording/init-upload",
             "/admin-core-service/live-sessions/provider/meeting/recording/complete",

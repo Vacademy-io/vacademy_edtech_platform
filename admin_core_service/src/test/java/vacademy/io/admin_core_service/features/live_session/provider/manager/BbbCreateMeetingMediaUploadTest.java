@@ -12,6 +12,7 @@ import vacademy.io.admin_core_service.features.institute.repository.InstituteRep
 import vacademy.io.admin_core_service.features.live_session.provider.entity.BbbServerPool;
 import vacademy.io.admin_core_service.features.live_session.provider.repository.LiveSessionProviderConfigRepository;
 import vacademy.io.admin_core_service.features.live_session.provider.service.BbbActivenessTokenService;
+import vacademy.io.admin_core_service.features.live_session.provider.service.BbbCameraBackgroundService;
 import vacademy.io.admin_core_service.features.live_session.provider.service.BbbMediaUploadTokenService;
 import vacademy.io.admin_core_service.features.live_session.provider.service.BbbServerRouter;
 import vacademy.io.admin_core_service.features.media_service.service.MediaService;
@@ -56,7 +57,7 @@ class BbbCreateMeetingMediaUploadTest {
         BbbMeetingManager manager = new BbbMeetingManager(new ObjectMapper(),
                 mock(LiveSessionProviderConfigRepository.class), web, mock(InstituteRepository.class),
                 mock(MediaService.class), router, mock(BbbActivenessTokenService.class),
-                new BbbMediaUploadTokenService("test-secret", enabledInstitutes, Clock.systemUTC()));
+                new BbbMediaUploadTokenService("test-secret", enabledInstitutes, Clock.systemUTC()), mock(BbbCameraBackgroundService.class));
         set(manager, "bbbCallbackBaseUrl", "https://api.example.com");
         set(manager, "pipPluginEnabled", pip);
 
