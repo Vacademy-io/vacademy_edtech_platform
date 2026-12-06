@@ -1,0 +1,19 @@
+{
+    "filters": "Сүзгілер",
+    "quick": "Жылдам:",
+    "last1Hour": "Соңғы 1 сағат",
+    "today": "Бүгін",
+    "last7Days": "Соңғы 7 күн",
+    "last30Days": "Соңғы 30 күн",
+    "allTime": "Барлық уақыт",
+    "clearAll": "Барлығын тазалау",
+    "filterByCourseSession": "Курс/Сессия бойынша сүзу",
+    "startDate": "Басталу күні",
+    "endDate": "Аяқталу күні",
+    "userTypeLabel": "Пайдаланушы түрі",
+    "selectUserTypes": "Пайдаланушы түрлерін таңдаңыз",
+    "userType": {
+        "newUser": "Жаңа пайдаланушы",
+        "retainer": "Тұрақты"
+    }
+}

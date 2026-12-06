@@ -1,0 +1,36 @@
+{
+    "chart": {
+        "ongoing": "В процессе",
+        "pending": "Ожидают",
+        "attempted": "Прошли"
+    },
+    "info": {
+        "createdOn": "Создан",
+        "startDateTime": "Дата и время начала",
+        "endDateTime": "Дата и время окончания",
+        "duration": "Длительность",
+        "totalParticipants": "Всего участников",
+        "subjectFallback": "Н/Д"
+    },
+    "durationLabel": {
+        "hoursMinutes": "{{hours}} ч {{minutes}} мин",
+        "hoursOnly": "{{hours}} ч",
+        "minutesOnly": "{{minutes}} мин"
+    },
+    "stats": {
+        "avgDuration": "Сред. длительность",
+        "avgDurationUnit": "мин",
+        "avgMarks": "Сред. баллы"
+    },
+    "breakdown": {
+        "title": "Распределение участия",
+        "total_one": "всего {{count}}",
+        "total_few": "всего {{count}}",
+        "total_many": "всего {{count}}",
+        "total_other": "всего {{count}}"
+    },
+    "unavailable": {
+        "title": "Обзор недоступен для выбранного института",
+        "body": "Этот тест не связан с выбранным сейчас институтом. Переключитесь на институт, которому он принадлежит, и перезагрузите страницу."
+    }
+}

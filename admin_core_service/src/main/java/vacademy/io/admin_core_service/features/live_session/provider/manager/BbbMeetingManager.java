@@ -16,6 +16,9 @@ import vacademy.io.admin_core_service.features.live_session.provider.entity.BbbS
 import vacademy.io.admin_core_service.features.live_session.provider.entity.LiveSessionProviderConfig;
 import vacademy.io.admin_core_service.features.live_session.provider.dto.ProviderConnectRequestDTO;
 import vacademy.io.admin_core_service.features.live_session.provider.repository.LiveSessionProviderConfigRepository;
+import vacademy.io.admin_core_service.features.live_session.provider.service.BbbActivenessTokenService;
+import vacademy.io.admin_core_service.features.live_session.provider.service.BbbCameraBackgroundService;
+import vacademy.io.admin_core_service.features.live_session.provider.service.BbbMediaUploadTokenService;
 import vacademy.io.admin_core_service.features.live_session.provider.service.BbbServerRouter;
 import vacademy.io.admin_core_service.features.media_service.service.MediaService;
 import vacademy.io.common.exceptions.VacademyException;
@@ -31,6 +34,7 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.*;
+import vacademy.io.admin_core_service.features.student_analysis.service.aggregation.ThemeColorResolver;
 
 /**
  * BigBlueButton implementation of LiveSessionProviderStrategy.
@@ -59,6 +63,9 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
     private final InstituteRepository instituteRepository;
     private final MediaService mediaService;
     private final BbbServerRouter serverRouter;
+    private final BbbActivenessTokenService activenessTokenService;
+    private final BbbMediaUploadTokenService mediaUploadTokenService;
+    private final BbbCameraBackgroundService cameraBackgroundService;
 
     @Value("${tool.executor.base-url:http://localhost}")
     private String backendBaseUrl;
@@ -76,6 +83,71 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
      */
     @Value("${bbb.plugins.pip.enabled:true}")
     private boolean pipPluginEnabled;
+
+    /**
+     * Kill-switch for the opt-in camera activeness plugin (per-session setting
+     * bbb_config.activeness_score). Hosted alongside PiP at
+     * https://<host>/plugins/vacademy-activeness/manifest.json. Set
+     * bbb.plugins.activeness.enabled=false to stop loading it platform-wide.
+     */
+    @Value("${bbb.plugins.activeness.enabled:true}")
+    private boolean activenessPluginEnabled;
+
+    /**
+     * Kill-switch for the institute camera background (Settings -> Live Class). Only institutes
+     * that uploaded an image are affected either way; false stops it platform-wide for classes
+     * started afterwards.
+     */
+    @Value("${bbb.plugins.camera-background.enabled:true}")
+    private boolean cameraBackgroundEnabled;
+
+    /**
+     * Lets a meeting run inside a frame on another site (the learner app on
+     * Android/iOS/desktop, white-label learner domains). bbb-web otherwise requires
+     * its JSESSIONID cookie on audio/video/chat/slides requests, and browsers drop
+     * that cookie (no SameSite=None) when the class sits in a cross-site frame, so
+     * the join fails. With this on, the client's sessionToken alone authorises those
+     * requests. Trade-off: a leaked /html5client/?sessionToken= link then works on
+     * any device until the class ends (without it, the link is useless outside the
+     * learner's own browser), so it is OFF by default and enabled per institute.
+     * Comma-separated institute ids, or "*" for all; empty = off. Applies only to
+     * meetings created after it is set (needs an admin_core restart to change). The
+     * meeting is tagged meta_vacademy-inapp=1 so the join path can tell
+     * frame-capable meetings from older ones. NOTE: BBB does not copy this flag to
+     * breakout rooms (it does copy meta_*), so never trust the tag for breakouts.
+     */
+    @Value("${bbb.inapp.institute-ids:}")
+    private String inAppInstituteIds;
+
+    /**
+     * Which learner-app clients may show a class in-app (comma list of
+     * web, android, ios, electron). Only "web" by default: Android needs a native
+     * release first (keep-awake, lock-screen audio, PiP), iOS/desktop follow after
+     * device tests. See resolveOpenMode.
+     */
+    @Value("${bbb.inapp.clients:web}")
+    private String inAppClients;
+
+    boolean isInAppEnabled(String instituteId) {
+        if (inAppInstituteIds == null || inAppInstituteIds.isBlank()) return false;
+        for (String id : inAppInstituteIds.split(",")) {
+            String t = id.trim();
+            if (t.equals("*") || (instituteId != null && t.equals(instituteId))) return true;
+        }
+        return false;
+    }
+
+    /** Where the activeness plugin POSTs its per-learner report (no JWT; HMAC token in the body). */
+    private static final String ACTIVENESS_REPORT_PATH =
+            "/admin-core-service/live-sessions/provider/meeting/bbb-activeness";
+
+    /** Base path the media upload plugin calls (/init, /complete; no JWT, HMAC token in the body). */
+    private static final String MEDIA_UPLOAD_PATH =
+            "/admin-core-service/live-sessions/provider/meeting/bbb-media";
+
+    /** Where BBB fetches an institute's client-settings override (public, no JWT). */
+    private static final String CLIENT_SETTINGS_PATH =
+            "/admin-core-service/live-sessions/provider/meeting/bbb-client-settings";
 
     private static final List<String> ACTIVE = List.of("ACTIVE");
 
@@ -177,8 +249,11 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
                     if (institute.getInstituteName() != null && !institute.getInstituteName().isBlank()) {
                         instituteName = institute.getInstituteName();
                     }
-                    if (institute.getInstituteThemeCode() != null && !institute.getInstituteThemeCode().isBlank()) {
-                        themeColor = institute.getInstituteThemeCode();
+                    // A preset NAME ("primary", "blue", ...) is not a colour BBB can paint;
+                    // unresolvable codes leave BBB's default banner colour.
+                    String resolved = ThemeColorResolver.resolve(institute.getInstituteThemeCode());
+                    if (resolved != null) {
+                        themeColor = bbbBrandColor(resolved);
                     }
                     if (institute.getLogoFileId() != null && !institute.getLogoFileId().isBlank()) {
                         logoUrl = mediaService.getFilePublicUrlByIdWithoutExpiry(institute.getLogoFileId());
@@ -226,6 +301,18 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
         boolean disableSharedNotes = boolOrDefault(bbbCfg, "disable_shared_notes", false);
         boolean hideUserList = boolOrDefault(bbbCfg, "hide_user_list", false);
         boolean endWhenNoModerator = boolOrDefault(bbbCfg, "end_when_no_moderator", false);
+        // Opt-in camera attention score. Only loaded when the platform kill-switch is
+        // on and a token secret exists — without a secret no learner gets a token, so
+        // the plugin would have nowhere to report.
+        boolean activenessScore = activenessPluginEnabled
+                && boolOrDefault(bbbCfg, "activeness_score", false)
+                && activenessTokenService.isConfigured();
+        // "Upload video or MP3" in the external video popup, for enabled institutes only.
+        boolean mediaUpload = mediaUploadTokenService.isEnabledFor(instituteId);
+        // The institute's fixed camera background. BBB fetches the settings file itself, so it
+        // needs a public callback address; without one the class simply has no background.
+        boolean cameraBackground = cameraBackgroundEnabled && !bbbCallbackBaseUrl.contains("localhost")
+                && cameraBackgroundService.activeConfig(instituteId).isPresent();
 
         Map<String, String> params = new LinkedHashMap<>();
         params.put("name", request.getTopic() != null ? request.getTopic() : instituteName + " Live Class");
@@ -273,16 +360,27 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
         // Whitelabeling: metadata for client-side branding
         params.put("meta_bbb-origin-server-name", instituteName);
         params.put("meta_bbb-origin", instituteName);
+        // Lets the BBB health dashboard group classes by institute and serve each
+        // institute's read-only status page (bigbluebutton-server/bbb-health-dashboard.py).
+        if (instituteId != null && !instituteId.isBlank()) {
+            params.put("meta_vacademy-institute-id", instituteId);
+        }
 
         // Redirect students to the feedback page when meeting ends.
         // If feedback is disabled for this session, the page auto-redirects to the listing.
+        // In-app meetings add vxBbbExit=1: when the class runs inside the learner app's
+        // frame, that page tells the app (index.html) to close the class view instead of
+        // loading the whole portal inside the frame. In a normal tab the marker is ignored.
+        boolean inAppMeeting = isInAppEnabled(instituteId);
         if (learnerBaseUrl != null && request.getScheduleId() != null) {
-            String feedbackUrl = learnerBaseUrl + "/study-library/live-class/feedback?scheduleId=" + request.getScheduleId();
+            String feedbackUrl = learnerBaseUrl + "/study-library/live-class/feedback?scheduleId=" + request.getScheduleId()
+                    + (inAppMeeting ? "&vxBbbExit=1" : "");
             params.put("logoutURL", feedbackUrl);
             params.put("meetingEndedURL", feedbackUrl);
         } else if (learnerBaseUrl != null) {
-            params.put("logoutURL", learnerBaseUrl + "/study-library/live-class");
-            params.put("meetingEndedURL", learnerBaseUrl + "/study-library/live-class");
+            String listUrl = learnerBaseUrl + "/study-library/live-class" + (inAppMeeting ? "?vxBbbExit=1" : "");
+            params.put("logoutURL", listUrl);
+            params.put("meetingEndedURL", listUrl);
         }
 
         // BBB hard-stops a meeting after `duration` minutes (BBB shows "X minutes left"
@@ -318,15 +416,55 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
         // Retain event data so BBB can send analytics callback after meeting ends
         params.put("keepEvents", "true");
 
+        // In-app classes: no session cookie needed inside a cross-site frame (see field doc).
+        if (isInAppEnabled(instituteId)) {
+            params.put("allowRequestsWithoutSession", "true");
+            params.put("meta_vacademy-inapp", "1");
+        }
+
         // HTML5 Picture-in-Picture plugin (webcams + screen-share in a floating window).
         // The bundle is self-hosted on the routed BBB server, so derive the manifest URL
         // from that server's apiUrl (strip "/bigbluebutton/api"). Relative entrypoints in
         // the manifest keep it domain-agnostic across the pool. buildQueryString() URL-encodes
         // the JSON value. Toggle off via bbb.plugins.pip.enabled=false.
-        if (pipPluginEnabled) {
-            String bbbBaseUrl = apiUrl.replaceAll("/bigbluebutton/api/?$", "");
-            String pipManifestUrl = bbbBaseUrl + "/plugins/picture-in-picture/manifest.json";
-            params.put("pluginManifests", "[{\"url\":\"" + pipManifestUrl + "\"}]");
+        //
+        // The activeness plugin (on-device camera attention score) is served from the
+        // same /plugins/ tree and joins the same array when the session opted in.
+        if (pipPluginEnabled || activenessScore || mediaUpload || cameraBackground) {
+            // The participant's BROWSER fetches this manifest, so it has to be on the
+            // host they are actually on. Built from apiUrl it would always be the
+            // canonical domain, which still loads (plugin assets send CORS headers)
+            // but shows meet.vacademy.io in an institute's devtools.
+            String bbbBaseUrl = applyInstituteLiveSessionDomain(apiUrl, instituteId, selectedServer)
+                    .replaceAll("/bigbluebutton/api/?$", "");
+            List<String> manifestUrls = new ArrayList<>();
+            if (pipPluginEnabled) {
+                // The stock plugin uses Document Picture-in-Picture, which only works in a
+                // top-level page; in-app classes run in a frame, so they get Vacademy's PiP
+                // (plugins-src/vacademy-pip: composited video PiP, or the Android app's PiP).
+                manifestUrls.add(bbbBaseUrl + (inAppMeeting
+                        ? "/plugins/vacademy-pip/manifest.json"
+                        : "/plugins/picture-in-picture/manifest.json"));
+            }
+            if (activenessScore) {
+                manifestUrls.add(bbbBaseUrl + "/plugins/vacademy-activeness/manifest.json");
+            }
+            if (mediaUpload) {
+                manifestUrls.add(bbbBaseUrl + "/plugins/vacademy-media-upload/manifest.json");
+            }
+            if (cameraBackground) {
+                manifestUrls.add(bbbBaseUrl + "/plugins/vacademy-camera-background/manifest.json");
+            }
+            StringJoiner manifests = new StringJoiner(",", "[", "]");
+            for (String manifestUrl : manifestUrls) {
+                manifests.add("{\"url\":\"" + manifestUrl + "\"}");
+            }
+            params.put("pluginManifests", manifests.toString());
+        }
+
+        if (cameraBackground) {
+            params.put("clientSettingsOverrideJsonUrl",
+                    bbbCallbackBaseUrl + CLIENT_SETTINGS_PATH + "?instituteId=" + instituteId);
         }
 
         String queryString = buildQueryString(params);
@@ -389,8 +527,13 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
         // leaks into a real join, BBB assigns each joiner a unique internal id and they
         // don't eject one another via maxUserConcurrentAccesses. The name stays generic
         // because a stored, shared URL cannot know who is joining.
-        String moderatorJoinUrl = buildJoinUrl(apiUrl, secret, bbbMeetingId, "Moderator", null, "MODERATOR");
-        String attendeeJoinUrl = buildJoinUrl(apiUrl, secret, bbbMeetingId, "Attendee", null, "VIEWER");
+        // These are participant-facing, so they get the institute's custom host when
+        // one is set. Note this is a SEPARATE variable — `apiUrl` itself must stay
+        // canonical, because it is what the create/end/query calls above and below
+        // talk to.
+        String joinApiUrl = applyInstituteLiveSessionDomain(apiUrl, instituteId, selectedServer);
+        String moderatorJoinUrl = buildJoinUrl(joinApiUrl, secret, bbbMeetingId, "Moderator", null, "MODERATOR");
+        String attendeeJoinUrl = buildJoinUrl(joinApiUrl, secret, bbbMeetingId, "Attendee", null, "VIEWER");
 
         Map<String, Object> raw = new HashMap<>();
         raw.put("meetingID", bbbMeetingId);
@@ -467,15 +610,48 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
     public String buildJoinUrlForUser(String meetingId, String fullName,
             String userId, String role, String instituteId, String bbbServerId,
             Boolean viewerMicLocked) {
+        return buildJoinUrlForUser(meetingId, fullName, userId, role, instituteId, bbbServerId,
+                viewerMicLocked, null);
+    }
+
+    /**
+     * Build a personalized join URL.
+     *
+     * @param activenessToken signed per-learner token for the vacademy-activeness
+     *        plugin (see BbbActivenessTokenService), or null when the session did not
+     *        opt in / the joiner is not a viewer. Passed as BBB user metadata so the
+     *        plugin can read it together with the report URL.
+     */
+    public String buildJoinUrlForUser(String meetingId, String fullName,
+            String userId, String role, String instituteId, String bbbServerId,
+            Boolean viewerMicLocked, String activenessToken) {
+        return buildJoinUrlForUser(meetingId, fullName, userId, role, instituteId, bbbServerId,
+                viewerMicLocked, activenessToken, false);
+    }
+
+    /**
+     * Build a personalized join URL.
+     *
+     * @param hideWhiteboardOnJoin the session's bbb_config.hide_whiteboard_on_join:
+     *        the joiner starts with the whiteboard/presentation area minimized. BBB
+     *        still opens it when the presenter draws, changes slide or shares a screen.
+     */
+    public String buildJoinUrlForUser(String meetingId, String fullName,
+            String userId, String role, String instituteId, String bbbServerId,
+            Boolean viewerMicLocked, String activenessToken, boolean hideWhiteboardOnJoin) {
         String apiUrl;
         String secret;
+        // Kept in scope so the custom-domain rewrite below can tell whether this
+        // meeting is on the primary pool server.
+        BbbServerPool server = null;
         if (bbbServerId != null) {
             try {
-                BbbServerPool server = serverRouter.getServer(bbbServerId);
+                server = serverRouter.getServer(bbbServerId);
                 apiUrl = server.getApiUrl();
                 secret = server.getSecret();
             } catch (Exception e) {
                 log.warn("[BBB] Failed to resolve server {}, falling back to legacy config", bbbServerId);
+                server = null;
                 Map<String, Object> cfg = getConfigMap(instituteId);
                 apiUrl = (String) cfg.get("apiUrl");
                 secret = (String) cfg.get("secret");
@@ -486,6 +662,12 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
             secret = (String) cfg.get("secret");
         }
 
+        // This URL is opened by the participant, so it carries the institute's own
+        // live-class host when one is configured. The checksum below is computed
+        // over the query string and secret only — BBB does not sign the hostname —
+        // so swapping the origin here keeps the link valid.
+        apiUrl = applyInstituteLiveSessionDomain(apiUrl, instituteId, server);
+
         // Build base join params
         Map<String, String> params = new LinkedHashMap<>();
         params.put("meetingID", meetingId);
@@ -495,21 +677,21 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
         params.put("redirect", "true");
 
         // Per-institute theming via userdata params
+        Institute joinInstitute = null;
         if (instituteId != null) {
             try {
                 Institute institute = instituteRepository.findById(instituteId).orElse(null);
+                joinInstitute = institute;
                 if (institute != null && institute.getInstituteThemeCode() != null
                         && !institute.getInstituteThemeCode().isBlank()) {
-                    String color = institute.getInstituteThemeCode();
-                    // Inject institute theme color as CSS custom properties.
-                    // BBB 3.0 uses --color-primary as the main accent (palette.js).
-                    // We also override button states for a complete theme.
-                    String css = ":root{"
-                            + "--color-primary:" + color + ";"
-                            + "--color-link:" + color + ";"
-                            + "--btn-primary-bg:" + color + ";"
-                            + "}";
-                    params.put("userdata-bbb_custom_style", css);
+                    // The theme code is a preset NAME ("primary" = the default orange, "blue", ...)
+                    // or a hex. Only a real colour may reach CSS: "--color-primary:primary" is
+                    // invalid, which turned every BBB primary button transparent (white text on
+                    // the white dialogs) for preset-themed institutes.
+                    String color = ThemeColorResolver.resolve(institute.getInstituteThemeCode());
+                    if (color != null) {
+                        params.put("userdata-bbb_custom_style", bbbThemeStyle(color));
+                    }
 
                     // Skip the "Microphone / Listen only" chooser and echo test
                     params.put("userdata-bbb_auto_join_audio", "true");
@@ -538,6 +720,35 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
                 }
             } catch (Exception e) {
                 log.warn("[BBB] Failed to fetch institute theme for join URL: {}", e.getMessage());
+            }
+        }
+
+        // Outside the theme branch above, which only runs for institutes with a theme
+        // colour. Applies to every joiner, host included (BBB 3.0 has no presenter check).
+        if (hideWhiteboardOnJoin) {
+            params.put("userdata-bbb_hide_presentation_on_join", "true");
+        }
+
+        // Activeness plugin metadata — deliberately outside the theme branch above, which
+        // only runs for institutes with a theme colour. BBB exposes userdata-* to plugins
+        // as user metadata; the plugin POSTs its report to the URL with this token.
+        if (activenessToken != null) {
+            params.put("userdata-vacademy_activeness", activenessToken);
+            params.put("userdata-vacademy_activeness_url", bbbCallbackBaseUrl + ACTIVENESS_REPORT_PATH);
+        }
+
+        // Camera background plugin: tells the plugin to select and lock the institute's image.
+        if (cameraBackgroundEnabled && joinInstitute != null
+                && cameraBackgroundService.activeConfig(joinInstitute).isPresent()) {
+            params.put("userdata-vacademy_camera_bg", "1");
+        }
+
+        // Media upload plugin: moderators only, so learners never see the upload button.
+        if ("MODERATOR".equalsIgnoreCase(role) && mediaUploadTokenService.isEnabledFor(instituteId)) {
+            String uploadToken = mediaUploadTokenService.mintJoinToken(meetingId, userId);
+            if (uploadToken != null) {
+                params.put("userdata-vacademy_media_upload", uploadToken);
+                params.put("userdata-vacademy_media_upload_url", bbbCallbackBaseUrl + MEDIA_UPLOAD_PATH);
             }
         }
 
@@ -810,6 +1021,66 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
         }
     }
 
+    /**
+     * Where the learner app should show this class: "IN_APP" (inside the app, in a
+     * frame) or "EXTERNAL" (a new tab / Chrome / Safari — the behaviour every app
+     * had before in-app classes). IN_APP needs all of:
+     * <ul>
+     *   <li>the app said which client it is (old apps send nothing → EXTERNAL),</li>
+     *   <li>that client is allowed ({@code bbb.inapp.clients}, default "web"),</li>
+     *   <li>the institute is switched on ({@code bbb.inapp.institute-ids}),</li>
+     *   <li>the meeting itself was created frame-capable (meta vacademy-inapp=1) —
+     *       meetings created before the switch, or by an older backend, still need
+     *       bbb-web's cookie and would fail inside a frame.</li>
+     * </ul>
+     * Fails closed: any doubt or lookup error means EXTERNAL.
+     */
+    public String resolveOpenMode(String instituteId, String client, String providerMeetingId, String bbbServerId) {
+        if (client == null || client.isBlank() || !isInAppEnabled(instituteId)) {
+            return "EXTERNAL";
+        }
+        boolean clientAllowed = false;
+        for (String c : (inAppClients == null ? "" : inAppClients).split(",")) {
+            if (c.trim().equalsIgnoreCase(client.trim())) {
+                clientAllowed = true;
+                break;
+            }
+        }
+        if (!clientAllowed) {
+            return "EXTERNAL";
+        }
+        return isMeetingInAppCapable(providerMeetingId, bbbServerId) ? "IN_APP" : "EXTERNAL";
+    }
+
+    /** True only when BBB confirms the meeting carries meta vacademy-inapp=1. */
+    private boolean isMeetingInAppCapable(String providerMeetingId, String bbbServerId) {
+        if (providerMeetingId == null || providerMeetingId.isBlank()) {
+            return false;
+        }
+        try {
+            BbbServerPool server = serverRouter.getServer(bbbServerId);
+            Map<String, String> params = new LinkedHashMap<>();
+            params.put("meetingID", providerMeetingId);
+            String queryString = buildQueryString(params);
+            String checksum = sha256("getMeetingInfo" + queryString + server.getSecret());
+            String url = server.getApiUrl() + "/getMeetingInfo?" + queryString + "&checksum=" + checksum;
+            String xmlResponse = webClientBuilder.build()
+                    .get().uri(URI.create(url))
+                    .retrieve()
+                    .bodyToMono(String.class)
+                    .block();
+            Document doc = parseXml(xmlResponse);
+            if (!"SUCCESS".equals(getXmlText(doc, "returncode"))) {
+                return false;
+            }
+            String tag = getXmlText(doc, "vacademy-inapp");
+            return tag != null && "1".equals(tag.trim());
+        } catch (Exception e) {
+            log.warn("[BBB] in-app capability lookup failed for meetingId={}: {}", providerMeetingId, e.getMessage());
+            return false;
+        }
+    }
+
     // -----------------------------------------------------------------------
     // Get attendance (via getMeetingInfo)
     // -----------------------------------------------------------------------
@@ -1070,6 +1341,154 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
             return Integer.parseInt(String.valueOf(val).trim());
         } catch (NumberFormatException e) {
             return defaultValue;
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // Per-institute live-class domain (white-labelling)
+    // -----------------------------------------------------------------------
+
+    /** Plain hostname: dot-separated labels ending in a 2+ letter TLD. */
+    private static final java.util.regex.Pattern LIVE_SESSION_HOST = java.util.regex.Pattern
+            .compile("^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,}$");
+
+    /**
+     * Normalise a custom live-class host to a bare hostname, or null when it is
+     * absent or is not a plain hostname.
+     *
+     * This value ends up as the origin of a URL we redirect learners to, so it is
+     * validated rather than trusted: scheme, path and userinfo are stripped, and
+     * anything left carrying a port or not matching a hostname shape is rejected
+     * outright (null) instead of being silently patched into something plausible.
+     *
+     * Accepts "meet.zoeedtech.com", "https://meet.zoeedtech.com" and
+     * "https://meet.zoeedtech.com/" alike; all normalise to the bare host.
+     */
+    public static String normalizeLiveSessionHost(String raw) {
+        if (raw == null) {
+            return null;
+        }
+        String host = raw.trim().toLowerCase();
+        if (host.isEmpty()) {
+            return null;
+        }
+        host = host.replaceFirst("^[a-z][a-z0-9+.\\-]*://", ""); // scheme
+        host = host.replaceFirst("/.*$", ""); // path
+        host = host.replaceFirst("^[^@]*@", ""); // userinfo
+        if (host.isEmpty() || host.indexOf(':') >= 0) { // no ports
+            return null;
+        }
+        return LIVE_SESSION_HOST.matcher(host).matches() ? host : null;
+    }
+
+    /**
+     * Swap the origin of a BBB API URL for the institute's own live-class host,
+     * leaving the path intact. Returns {@code apiUrl} unchanged whenever the
+     * rewrite does not apply — this method never throws.
+     *
+     * Call this ONLY for URLs a participant will open. Control-plane calls
+     * (create / isMeetingRunning / getRecordings / getAttendance) must keep using
+     * the pool server's own api_url, so that a broken custom domain costs
+     * branding on a link and never a class.
+     *
+     * @param server the pool server the meeting was placed on, or null when the
+     *        legacy single-server config path was used. The rewrite is skipped for
+     *        any non-primary server: the institute's A record points at the
+     *        primary box, so branding a URL that resolves elsewhere would send the
+     *        learner to a server without their meeting.
+     */
+    /** Below this, BBB's white text and icons on the brand colour are hard to read (amber #FFB300 is 1.8:1). */
+    private static final double MIN_WHITE_TEXT_CONTRAST = 2.5;
+
+    /**
+     * The institute colour as BBB 3.0's CSS custom properties. --color-primary is BBB's main
+     * accent (palette.js); the button hover/active backgrounds would otherwise fall back to BBB's
+     * blue, so a tapped button flipped colour.
+     */
+    static String bbbThemeStyle(String color) {
+        String c = bbbBrandColor(color);
+        return ":root{"
+                + "--color-primary:" + c + ";"
+                + "--color-link:" + c + ";"
+                + "--btn-primary-bg:" + c + ";"
+                + "--btn-primary-hover-bg:" + c + ";"
+                + "--btn-primary-active-bg:" + c + ";"
+                + "}";
+    }
+
+    /**
+     * BBB draws white text and icons on its accent (buttons, the banner, the + menu). A brand
+     * colour too light for that (amber, light yellows) is darkened in 10% steps until white
+     * reads on it; every other colour is used exactly as the institute chose it.
+     */
+    static String bbbBrandColor(String color) {
+        if (contrastWithWhite(color) >= MIN_WHITE_TEXT_CONTRAST) return color;
+        int[] rgb = rgb(color);
+        for (int step = 0; step < 10 && contrastWithWhite(hex(rgb)) < MIN_WHITE_TEXT_CONTRAST; step++) {
+            for (int i = 0; i < 3; i++) rgb[i] = (int) Math.round(rgb[i] * 0.9);
+        }
+        return hex(rgb);
+    }
+
+    private static int[] rgb(String color) {
+        String h = color.startsWith("#") ? color.substring(1) : color;
+        if (h.length() == 3) {
+            h = "" + h.charAt(0) + h.charAt(0) + h.charAt(1) + h.charAt(1) + h.charAt(2) + h.charAt(2);
+        }
+        return new int[] {
+            Integer.parseInt(h.substring(0, 2), 16),
+            Integer.parseInt(h.substring(2, 4), 16),
+            Integer.parseInt(h.substring(4, 6), 16),
+        };
+    }
+
+    private static String hex(int[] rgb) {
+        return String.format("#%02X%02X%02X", rgb[0], rgb[1], rgb[2]);
+    }
+
+    /** WCAG contrast ratio of white against a "#RGB" / "#RRGGBB" / "#RRGGBBAA" colour. */
+    static double contrastWithWhite(String hex) {
+        int[] rgb = rgb(hex);
+        double r = channel(rgb[0]);
+        double g = channel(rgb[1]);
+        double b = channel(rgb[2]);
+        double luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        return 1.05 / (luminance + 0.05);
+    }
+
+    private static double channel(int value) {
+        double c = value / 255.0;
+        return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    }
+
+    private String applyInstituteLiveSessionDomain(String apiUrl, String instituteId,
+            BbbServerPool server) {
+        if (apiUrl == null || instituteId == null) {
+            return apiUrl;
+        }
+        if (server != null && !serverRouter.isPrimary(server)) {
+            log.debug("[BBB] Meeting is on non-primary server {} — keeping canonical join host",
+                    server.getSlug());
+            return apiUrl;
+        }
+        try {
+            Institute institute = instituteRepository.findById(instituteId).orElse(null);
+            if (institute == null) {
+                return apiUrl;
+            }
+            String host = normalizeLiveSessionHost(institute.getLiveSessionBaseUrl());
+            if (host == null) {
+                return apiUrl;
+            }
+            URI uri = URI.create(apiUrl);
+            String path = uri.getRawPath() == null ? "" : uri.getRawPath();
+            String rewritten = "https://" + host + path;
+            log.info("[BBB] Join host for institute {}: {} -> {}", instituteId, uri.getHost(), host);
+            return rewritten;
+        } catch (Exception e) {
+            log.warn("[BBB] Could not apply custom live-class domain for institute {}: {}",
+                    instituteId, e.getMessage());
+            return apiUrl;
         }
     }
 

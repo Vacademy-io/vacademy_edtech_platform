@@ -1,0 +1,5 @@
+{
+    "oauthFailed": "Ошибка OAuth. Перенаправление на вход...",
+    "oauthProcessingFailed": "Ошибка обработки OAuth. Перенаправление на вход...",
+    "handlingOauthRedirect": "Обработка перенаправления OAuth..."
+}

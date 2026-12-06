@@ -1,0 +1,19 @@
+{
+    "header": {
+        "title": "Поля формы ({{count}})",
+        "subtitle": "Перетащите, чтобы изменить порядок полей"
+    },
+    "quickAddButtons": {
+        "gender": "Добавить пол",
+        "state": "Добавить штат",
+        "city": "Добавить город",
+        "schoolCollege": "Добавить школу/колледж",
+        "address": "Добавить адрес",
+        "pincode": "Почтовый индекс",
+        "fatherName": "Имя отца",
+        "motherName": "Имя матери",
+        "parentPhoneNumber": "Телефон родителя",
+        "parentEmail": "Эл. почта родителя"
+    },
+    "addCustomFieldButton": "Добавить пользовательское поле"
+}

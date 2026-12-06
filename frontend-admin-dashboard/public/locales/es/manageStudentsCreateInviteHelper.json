@@ -1,0 +1,15 @@
+{
+    "planDescription": {
+        "complexPaymentOption": "Opción de pago compleja (cuotas).",
+        "donation": "Acceso al plan de donación.",
+        "free": "Acceso al plan gratuito.",
+        "oneTime": "Acceso al plan de pago único.",
+        "subscription": "Acceso al plan de suscripción."
+    },
+    "planOption": {
+        "fallbackTitle": "{{name}} - Opción {{number}}"
+    },
+    "referral": {
+        "defaultBonusContentTitle": "Contenido adicional"
+    }
+}

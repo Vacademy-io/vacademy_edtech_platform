@@ -1,0 +1,316 @@
+{
+    "header": {
+        "title": "Mi plataforma",
+        "navHome": "Inicio",
+        "navCourses": "Cursos",
+        "authLogin": "Iniciar sesión"
+    },
+    "heroSection": {
+        "eyebrow": "Inscripciones abiertas para el nuevo lote",
+        "title": "Bienvenido a nuestra plataforma",
+        "subheading": "Su camino hacia la maestría comienza aquí",
+        "description": "<p>Comience hoy su camino de aprendizaje con cursos dirigidos por expertos y diseñados para el éxito en el mundo real.</p>",
+        "tagOnline": "En línea",
+        "tagSelfPaced": "A su ritmo",
+        "tagCertified": "Certificado",
+        "exploreCoursesButton": "Explorar cursos",
+        "talkToUsButton": "Hablar con nosotros",
+        "statLearnersLabel": "Estudiantes",
+        "statRatingLabel": "Calificación promedio",
+        "heroImageAlt": "Imagen principal"
+    },
+    "courseCatalog": {
+        "title": "Nuestros cursos",
+        "filterLevelLabel": "Nivel"
+    },
+    "footer": {
+        "leftTitle": "Mi plataforma",
+        "leftText": "Bienvenido a nuestra plataforma.",
+        "rightTitle": "Enlaces"
+    },
+    "mediaShowcase": {
+        "headerText": "Historias de éxito",
+        "description": "Escuche directamente a nuestros estudiantes."
+    },
+    "statsHighlights": {
+        "headerText": "Nuestros logros",
+        "description": "Cifras que hablan de nuestro crecimiento.",
+        "statStudentsLabel": "Estudiantes"
+    },
+    "testimonialSection": {
+        "headerText": "Lo que dicen nuestros estudiantes",
+        "description": "Opiniones reales de nuestros estudiantes."
+    },
+    "bookCatalogue": {
+        "title": "Colección de libros"
+    },
+    "buyRentSection": {
+        "heading": "Elija su camino",
+        "buyButtonLabel": "Comprar",
+        "rentButtonLabel": "Alquilar"
+    },
+    "policyRenderer": {
+        "shippingTitle": "Política",
+        "shippingContent": "<p>Contenido aquí</p>"
+    },
+    "faqSection": {
+        "headerText": "Preguntas frecuentes",
+        "subheading": "Todo lo que necesita saber.",
+        "faq1Question": "¿Qué cursos ofrecen?",
+        "faq1Answer": "Ofrecemos una amplia gama de cursos en múltiples disciplinas.",
+        "faq2Question": "¿Cómo me inscribo?",
+        "faq2Answer": "Simplemente regístrese, explore nuestro catálogo y haga clic en inscribirse en cualquier curso.",
+        "faq3Question": "¿Hay una prueba gratuita?",
+        "faq3Answer": "¡Sí! Muchos de nuestros cursos ofrecen una vista previa gratuita."
+    },
+    "videoEmbed": {
+        "title": "Conozca nuestra historia"
+    },
+    "ctaBanner": {
+        "heading": "¿Listo para comenzar?",
+        "subheading": "Únase a miles de estudiantes y comience su camino hoy.",
+        "buttonText": "Comenzar a aprender"
+    },
+    "pricingTable": {
+        "headerText": "Elija su plan",
+        "subheading": "Precios simples y transparentes para todos.",
+        "basicName": "Básico",
+        "basicPrice": "Gratis",
+        "basicDescription": "Perfecto para comenzar",
+        "basicFeature1": "5 cursos",
+        "basicFeature2": "Acceso a la comunidad",
+        "basicFeature3": "Soporte por correo electrónico",
+        "basicButtonText": "Comenzar",
+        "proName": "Pro",
+        "proPeriod": "/mes",
+        "proDescription": "Para estudiantes comprometidos",
+        "proFeature1": "Cursos ilimitados",
+        "proFeature2": "Soporte prioritario",
+        "proFeature3": "Certificados",
+        "proFeature4": "Sesiones en vivo",
+        "proButtonText": "Obtener Pro"
+    },
+    "leadForm": {
+        "title": "Registre su interés",
+        "subtitle": "Complete sus datos y nos pondremos en contacto con usted.",
+        "submitLabel": "Enviar",
+        "successMessage": "¡Gracias! Hemos recibido sus datos."
+    },
+    "contactForm": {
+        "heading": "Póngase en contacto",
+        "subheading": "Nos encantaría saber de usted. ¡Envíenos un mensaje!",
+        "nameLabel": "Nombre completo",
+        "emailLabel": "Correo electrónico",
+        "phoneLabel": "Número de teléfono",
+        "messageLabel": "Mensaje",
+        "submitLabel": "Enviar mensaje",
+        "successMessage": "¡Gracias! Nos pondremos en contacto pronto."
+    },
+    "teamSection": {
+        "headerText": "Conozca a nuestro equipo",
+        "subheading": "Las personas apasionadas detrás de nuestra plataforma.",
+        "member1Name": "Miembro del equipo",
+        "member1Role": "Cofundador y director ejecutivo",
+        "member1Bio": "Apasionado por la educación y la tecnología.",
+        "member2Name": "Miembro del equipo",
+        "member2Role": "Responsable de aprendizaje",
+        "member2Bio": "Dedicado a crear la mejor experiencia de aprendizaje."
+    },
+    "announcementFeed": {
+        "headerText": "Últimas novedades",
+        "subheading": "Manténgase al día con nuestras últimas noticias.",
+        "item1Title": "Lanzamiento de un nuevo curso",
+        "item1Summary": "Nos complace anunciar nuestra nueva serie de cursos avanzados.",
+        "item1Tag": "Noticias",
+        "item2Title": "Actualización de la plataforma",
+        "item2Summary": "Hemos mejorado nuestra plataforma para ofrecer una mejor experiencia de aprendizaje.",
+        "item2Tag": "Actualización"
+    },
+    "imageGallery": {
+        "headerText": "Galería",
+        "image1Alt": "Imagen de galería 1",
+        "image2Alt": "Imagen de galería 2",
+        "image3Alt": "Imagen de galería 3"
+    },
+    "tabsAccordion": {
+        "tab1Title": "Pestaña 1",
+        "tab1Content": "<p>Contenido de la pestaña 1</p>",
+        "tab2Title": "Pestaña 2",
+        "tab2Content": "<p>Contenido de la pestaña 2</p>",
+        "tab3Title": "Pestaña 3",
+        "tab3Content": "<p>Contenido de la pestaña 3</p>"
+    },
+    "logoCloud": {
+        "headerText": "Confían en nosotros"
+    },
+    "trustChip": {
+        "text": "Con la confianza de más de 10 000 estudiantes"
+    },
+    "sectionHeading": {
+        "eyebrow": "Por qué elegirnos",
+        "title": "Aprendizaje que realmente perdura",
+        "highlight": "realmente perdura",
+        "lead": "Programas diseñados en torno a resultados, no solo a contenido."
+    },
+    "mapEmbed": {
+        "title": "Nuestra ubicación"
+    },
+    "countdownTimer": {
+        "heading": "El evento comienza en",
+        "expiredMessage": "¡El evento ha comenzado!"
+    },
+    "textBlock": {
+        "content": "<h2>Su encabezado aquí</h2><p>Escriba su contenido aquí. Este es un bloque de texto enriquecido: puede agregar encabezados, párrafos, listas, enlaces y más.</p>"
+    },
+    "detailBlocks": {
+        "block1Tag": "Programa insignia",
+        "block1Title": "Programa insignia",
+        "block1Description": "Una o dos oraciones sobre a quién va dirigido y qué cubre.",
+        "block1Item1Title": "Qué se cubre",
+        "block1Item1Description": "Un detalle concreto sobre el temario, los materiales o la enseñanza.",
+        "block1Item2Title": "Cómo se enseña",
+        "block1Item2Description": "Clases en vivo, grabaciones, sesiones de dudas: lo que corresponda.",
+        "block1Item3Title": "Práctica y evaluación",
+        "block1Item3Description": "Series de exámenes, exámenes anteriores, analíticas.",
+        "block1Spec1Label": "Requisitos",
+        "block1Spec1Value": "Quién puede unirse",
+        "block1Spec2Label": "Modalidad",
+        "block1Spec2Value": "Presencial + en línea",
+        "block1Spec3Label": "Duración",
+        "block1Spec3Value": "12 meses",
+        "block1Spec4Label": "Nivel",
+        "block1Spec4Value": "De principiante a avanzado",
+        "block1Note": "Nota opcional: descuentos, pagos en cuotas o cualquier cosa que deba destacarse.",
+        "block2Tag": "Categoría",
+        "block2Title": "Segundo programa",
+        "block2Description": "Duplique este bloque por cada programa que ofrezca.",
+        "block2Item1Title": "Detalle uno",
+        "block2Item1Description": "Reemplace con un detalle real.",
+        "block2Item2Title": "Detalle dos",
+        "block2Item2Description": "Reemplace con un detalle real.",
+        "block2Spec1Label": "Requisitos",
+        "block2Spec1Value": "Quién puede unirse",
+        "block2Spec2Label": "Modalidad",
+        "block2Spec2Value": "En línea"
+    },
+    "featureGrid": {
+        "headerText": "Por qué elegirnos",
+        "subheading": "Todo lo que necesita para tener éxito",
+        "feature1Title": "Instructores expertos",
+        "feature1Description": "Aprenda de profesionales de la industria con años de experiencia.",
+        "feature1Chip1": "Docentes de IIT/NIT",
+        "feature2Title": "Contenido enriquecido",
+        "feature2Description": "Acceda a materiales y recursos de curso completos.",
+        "feature3Title": "Cursos certificados",
+        "feature3Description": "Obtenga certificados reconocidos al finalizar.",
+        "feature4Badge": "División de capacitación",
+        "feature4Title": "Rutas profesionales CGP",
+        "feature4Description": "Preparación integral en todas las ramas de la ingeniería.",
+        "feature4Bullet1": "GATE — CS, ECE, EEE, ME, CE, CH",
+        "feature4Bullet2": "Lotes posteriores a GATE para ISRO/BARC/DRDO",
+        "feature4Bullet3": "Kerala PSC y colocación en campus"
+    },
+    "imageBlock": {
+        "alt": "Imagen"
+    },
+    "buttonBlock": {
+        "text": "Comenzar"
+    },
+    "newsletterSignup": {
+        "heading": "Manténgase al día",
+        "subheading": "Suscríbase a nuestro boletín para recibir las últimas novedades.",
+        "placeholder": "Ingrese su correo electrónico",
+        "buttonText": "Suscribirse",
+        "successMessage": "¡Gracias por suscribirse!"
+    },
+    "stepsProcess": {
+        "headerText": "Cómo funciona",
+        "subheading": "Comience en solo unos pasos",
+        "step1Title": "Registrarse",
+        "step1Description": "Cree su cuenta gratuita en segundos.",
+        "step2Title": "Elegir un curso",
+        "step2Description": "Explore nuestro catálogo y elija lo que le interese.",
+        "step3Title": "Comenzar a aprender",
+        "step3Description": "Acceda a los materiales de su curso y comience."
+    },
+    "marquee": {
+        "item1Text": "Cursos mejor valorados",
+        "item2Text": "Más de 10 000 estudiantes inscritos",
+        "item3Text": "Plan de estudios dirigido por expertos",
+        "item4Text": "Aprenda a su propio ritmo",
+        "item5Text": "Habilidades relevantes para la industria"
+    },
+    "productPageOffer": {
+        "title": "Nuestros programas",
+        "subtitle": "Elija un programa e inscríbase en minutos.",
+        "viewAllLabel": "Ver todo",
+        "ctaLabel": "Inscribirse ahora",
+        "cartCtaLabel": "Agregar al carrito",
+        "checkoutCtaLabel": "Proceder al pago",
+        "viewCourseLabel": "Ver curso"
+    },
+    "documentViewer": {
+        "heading": "Explore nuestro catálogo",
+        "subheading": "Hojee cada página aquí mismo.",
+        "buttonText": "Abrir el catálogo"
+    },
+    "scormViewer": {
+        "heading": "Eche un vistazo por dentro",
+        "subheading": "Pase las páginas de una breve vista previa."
+    },
+    "blog": {
+        "heading": "Desde el blog",
+        "subheading": "Consejos de estudio, novedades de exámenes e historias de nuestras aulas.",
+        "readMoreLabel": "Leer más",
+        "backLabel": "Todas las publicaciones",
+        "emptyMessage": "Aún no hay publicaciones: vuelva pronto."
+    },
+    "jobOpenings": {
+        "headerText": "Vacantes actuales",
+        "subheading": "Únase a nuestro equipo. Abra un puesto para leer la descripción completa y postularse.",
+        "viewButtonLabel": "Ver descripción del puesto",
+        "applyButtonLabel": "Postularse ahora",
+        "backLabel": "Todas las vacantes",
+        "emptyMessage": "No hay puestos abiertos en este momento: vuelva pronto.",
+        "job1Title": "Docente",
+        "job1Summary": "Enseñe su materia a grupos pequeños, en el aula y en línea.",
+        "job1Location": "Su ciudad",
+        "job1JobType": "Tiempo completo",
+        "job1Compensation": "Según la experiencia",
+        "job1DetailLabel": "Materia",
+        "job1DetailValue": "Su materia",
+        "job1Description": "<h2>Sobre el puesto</h2><p>Describa lo que hará esta persona día a día y con quién trabajará.</p><h3>Responsabilidades</h3><ul><li>Planificar e impartir clases</li><li>Dar seguimiento y apoyo al progreso de los estudiantes</li></ul><h3>Requisitos</h3><ul><li>Un título en la materia</li><li>Se prefiere experiencia docente</li></ul>",
+        "job2Title": "Asesor académico",
+        "job2Summary": "Oriente a estudiantes y padres hacia el curso adecuado.",
+        "job2Location": "Su ciudad",
+        "job2JobType": "Tiempo completo",
+        "job2Description": "<h2>Sobre el puesto</h2><p>Describa el puesto, el equipo y cómo luce un buen primer mes.</p><h3>Requisitos</h3><ul><li>Comunicación clara</li><li>Experiencia en educación o asesoría</li></ul>"
+    },
+    "folderBrowser": {
+        "title": "Explore nuestros cursos",
+        "subtitle": "Elija su grado y materia para ver los cursos."
+    },
+    "learningPath": {
+        "addAllLabel": "Agregar toda la ruta al carrito",
+        "emptyText": "Las nuevas rutas de aprendizaje aparecerán aquí.",
+        "enrolLabel": "Inscribirse en esta ruta",
+        "subtitle": "Cursos en el orden en que recomendamos tomarlos.",
+        "title": "Rutas de aprendizaje",
+        "viewPathLabel": "Ver ruta"
+    },
+    "accessPassGrid": {
+        "title": "Membresías",
+        "subtitle": "Una compra, varios cursos.",
+        "buyLabel": "Obtener el pase"
+    },
+    "promoPopup": {
+        "badge": "Tiempo limitado",
+        "heading": "Oferta relámpago en todos los cursos",
+        "highlight": "50% DE DESCUENTO",
+        "body": "Inscríbase hoy y ahorre en cada curso. Esta oferta estará disponible solo por poco tiempo.",
+        "couponCode": "SAVE50",
+        "buttonText": "Aprovechar la oferta",
+        "dismissText": "No, gracias, quizás más tarde",
+        "footnote": "*Se aplican términos y condiciones"
+    }
+}

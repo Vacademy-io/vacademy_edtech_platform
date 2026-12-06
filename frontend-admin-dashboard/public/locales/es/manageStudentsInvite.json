@@ -1,0 +1,21 @@
+{
+    "heading": {
+        "linkList": "Lista de enlaces de {{term}}"
+    },
+    "search": {
+        "placeholder": "Buscar por nombre"
+    },
+    "filters": {
+        "apply": "Aplicar filtros",
+        "resetAll": "Restablecer todo"
+    },
+    "state": {
+        "error": "Error al obtener los enlaces de invitación",
+        "empty": "¡Aún no se ha creado ningún enlace de invitación!"
+    },
+    "card": {
+        "createdOn": "Creado el: {{date}}",
+        "acceptedBy": "Invitaciones aceptadas por: {{count}}",
+        "inviteLink": "Enlace de invitación: "
+    }
+}

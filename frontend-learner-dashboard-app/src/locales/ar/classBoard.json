@@ -1,0 +1,85 @@
+{
+    "entry": {
+        "title": "لوحات الحصة",
+        "subtitle": "ما كتبه وعرضه معلمك في الحصة.",
+        "updated": "آخر تحديث {{date}}",
+        "open": "فتح {{name}}",
+        "untitled": "لوحة بلا عنوان"
+    },
+    "viewer": {
+        "back": "رجوع",
+        "loading": "جارٍ فتح اللوحة…",
+        "inkFailed": "تعذر عرض بعض الرسومات."
+    },
+    "unavailable": {
+        "title": "هذه اللوحة غير متاحة",
+        "description": "ربما لم تعد مشاركة مع صفك."
+    },
+    "empty": {
+        "title": "لا يوجد شيء على هذه اللوحة بعد",
+        "description": "لم يضف معلمك أي شيء هنا بعد."
+    },
+    "offline": {
+        "title": "أنت غير متصل",
+        "description": "اتصل بالإنترنت لفتح هذه اللوحة."
+    },
+    "error": {
+        "title": "تعذر فتح اللوحة",
+        "description": "يرجى المحاولة مرة أخرى بعد قليل."
+    },
+    "toolbar": {
+        "zoomIn": "تكبير",
+        "zoomOut": "تصغير",
+        "zoomLevel": "{{percent}}%",
+        "fitAll": "عرض اللوحة كاملة",
+        "fullscreen": "ملء الشاشة",
+        "exitFullscreen": "الخروج من ملء الشاشة"
+    },
+    "sections": {
+        "title": "في هذه اللوحة",
+        "open": "الأقسام",
+        "close": "إغلاق",
+        "previous": "القسم السابق",
+        "next": "القسم التالي",
+        "count_zero": "لا أقسام",
+        "count_one": "قسم واحد",
+        "count_two": "قسمان",
+        "count_few": "{{count}} أقسام",
+        "count_many": "{{count}} قسمًا",
+        "count_other": "{{count}} قسم",
+        "kind": {
+            "frame": "إطار",
+            "deck": "شرائح",
+            "pdf": "PDF",
+            "video": "فيديو",
+            "item": "عنصر",
+            "html": "صفحة ويب",
+            "doc": "مستند",
+            "youtube": "فيديو",
+            "ai_video": "فيديو بالذكاء الاصطناعي",
+            "audio": "صوت",
+            "question": "سؤال",
+            "quiz": "اختبار قصير",
+            "card": "شريحة"
+        }
+    },
+    "embed": {
+        "unavailable": "هذا العنصر غير متاح",
+        "loading": "جارٍ التحميل…",
+        "previousStep": "الخطوة السابقة",
+        "nextStep": "الخطوة التالية",
+        "previousPage": "الصفحة السابقة",
+        "nextPage": "الصفحة التالية",
+        "position": "{{current}} / {{total}}",
+        "play": "تشغيل",
+        "pause": "إيقاف مؤقت",
+        "seek": "تقديم أو ترجيع",
+        "scrollUp": "تمرير لأعلى",
+        "scrollDown": "تمرير لأسفل",
+        "previousQuestion": "السؤال السابق",
+        "nextQuestion": "السؤال التالي",
+        "use": "استخدام: اضغط داخل العنصر",
+        "useDone": "تم: العودة إلى السبورة",
+        "cardHint": "عرض معلمك هذا في الحصة."
+    }
+}

@@ -1,0 +1,37 @@
+{
+    "searchPlaceholder": "Поиск по имени ученика или телефону…",
+    "clear": "Очистить",
+    "filters": {
+        "allTypes": "Все типы",
+        "from": "С:",
+        "to": "По:"
+    },
+    "adjustmentType": {
+        "concession": "Скидка",
+        "penalty": "Штраф"
+    },
+    "errors": {
+        "unableToLoad": "Не удалось загрузить историю",
+        "tryAgain": "Попробуйте ещё раз."
+    },
+    "empty": {
+        "noActivity": "Нет действий",
+        "tryClearingFilters": "Попробуйте сбросить фильтры.",
+        "noActivityYet": "Для этого представления корректировок пока нет."
+    },
+    "table": {
+        "date": "Дата",
+        "student": "Ученик",
+        "feeType": "Тип платы",
+        "type": "Тип",
+        "amount": "Сумма",
+        "event": "Событие",
+        "by": "Кем",
+        "reason": "Причина"
+    },
+    "pagination": {
+        "pageOf": "Страница {{page}} из {{totalPages}}",
+        "total": "всего",
+        "updating": "обновление…"
+    }
+}

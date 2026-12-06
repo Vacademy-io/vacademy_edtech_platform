@@ -1,0 +1,53 @@
+{
+    "navHeading": "Помощник преподавателя",
+    "pageTitle": "Помощник преподавателя",
+    "pageDescription": "Управляйте лекциями, записывайте занятия и анализируйте результаты с помощью Помощника преподавателя.",
+    "toast": {
+        "generationStarted": "Создание материалов успешно началось!",
+        "generationStartFailed": "Не удалось начать создание материалов.",
+        "logDeleted": "Запись журнала удалена",
+        "logDeleteFailed": "Не удалось удалить запись журнала",
+        "regenerationStarted": "Повторное создание материалов началось!",
+        "regenerationFailed": "Не удалось создать материалы повторно",
+        "uploadingAudio": "Загрузка аудиофайла...",
+        "processingTranscription": "Обработка расшифровки...",
+        "transcriptionCompleted": "Расшифровка завершена!",
+        "audioProcessFailed": "Не удалось обработать аудиофайл"
+    },
+    "status": {
+        "uploadingAudio": "Загрузка аудиофайла...",
+        "creatingTranscriptionJob": "Создание задачи расшифровки...",
+        "transcribingAudio": "Расшифровка аудио...",
+        "transcriptionStatus": "Статус расшифровки: {{status}}"
+    },
+    "confirmDeleteLog": "Вы уверены, что хотите удалить эту запись журнала?",
+    "back": "Назад",
+    "untitledSession": "Занятие без названия",
+    "generatedOn": "Создано {{date}}",
+    "regenerating": "Повторное создание...",
+    "waitCountdown": "Подождите {{minutes}}:{{seconds}}",
+    "regenerateContent": "Создать материалы заново",
+    "backToSelection": "Назад к выбору",
+    "recordAudio": "Записать аудио",
+    "uploadAudio": "Загрузить аудио",
+    "recordLectureDescription": "Запишите живую лекцию напрямую.",
+    "uploadLectureDescription": "Загрузите готовый аудиофайл лекции.",
+    "generatingContent": "Создание материалов...",
+    "cancel": "Отмена",
+    "backToMenu": "Назад в меню",
+    "previousLectureLogs": "Журналы прошлых лекций",
+    "logStatus": {
+        "ready": "Готово",
+        "processing": "Обработка"
+    },
+    "contentGenerationInProgress": "Идёт создание материалов...",
+    "viewDetails": "Подробнее",
+    "noSessionsYet": "Занятий пока нет",
+    "startSessionToSeeLogs": "Начните новое занятие, чтобы увидеть здесь журналы.",
+    "tabs": {
+        "lecture": "Лекция",
+        "assessment": "Задание"
+    },
+    "assessmentTools": "Инструменты заданий",
+    "comingSoon": "Скоро."
+}

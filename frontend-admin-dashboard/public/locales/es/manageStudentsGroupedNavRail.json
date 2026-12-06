@@ -1,0 +1,11 @@
+{
+    "ariaLabelProfileSections": "Secciones del perfil",
+    "group": {
+        "Snapshot": "Resumen",
+        "Learning": "Aprendizaje",
+        "Finance": "Finanzas",
+        "CRM": "CRM",
+        "Account": "Cuenta",
+        "Records": "Registros"
+    }
+}

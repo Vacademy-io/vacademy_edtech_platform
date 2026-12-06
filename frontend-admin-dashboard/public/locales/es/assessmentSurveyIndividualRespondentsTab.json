@@ -1,0 +1,38 @@
+{
+    "loading": {
+        "respondents": "Cargando participantes de la encuesta...",
+        "questions": "Cargando datos de las preguntas..."
+    },
+    "error": {
+        "title": "Error al cargar los participantes",
+        "tryAgain": "Reintentar"
+    },
+    "empty": {
+        "title": "No se encontraron participantes",
+        "description": "No se encontraron respuestas de encuesta para esta evaluación."
+    },
+    "navigation": {
+        "previous": "Anterior",
+        "next": "Siguiente",
+        "respondentLabel": "Participante",
+        "ofTotal": "de {{count}}"
+    },
+    "respondent": {
+        "unknownName": "Desconocido",
+        "noEmail": "Sin correo electrónico",
+        "batch": "Lote: {{name}}"
+    },
+    "response": {
+        "noResponse": "Sin respuesta",
+        "unknownType": "Tipo de respuesta desconocido",
+        "unknownQuestionId": "Desconocido",
+        "unknownQuestionType": "Desconocido",
+        "defaultQuestionContent": "Pregunta de la encuesta",
+        "parseError": "Error al procesar los datos de la respuesta",
+        "questionPrefix": "P{{number}}.",
+        "label": "Respuesta:",
+        "visited": "Visitada",
+        "markedForReview": "Marcada para revisión",
+        "noneAvailable": "No hay respuestas disponibles para este participante."
+    }
+}

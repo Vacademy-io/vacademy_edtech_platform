@@ -1,0 +1,11 @@
+{
+    "headerRefs_one": "{{count}} референс",
+    "headerRefs_few": "{{count}} референса",
+    "headerRefs_many": "{{count}} референсов",
+    "headerRefs_other": "{{count}} референса",
+    "briefLabel": "Бриф",
+    "referencesAttached_one": "Прикреплён {{count}} референс",
+    "referencesAttached_few": "Прикреплено {{count}} референса",
+    "referencesAttached_many": "Прикреплено {{count}} референсов",
+    "referencesAttached_other": "Прикреплено {{count}} референса"
+}

@@ -1,0 +1,14 @@
+{
+    "questionNameRequired": "Сұрақ атауы міндетті",
+    "optionRequired": "{{number}}-нұсқа міндетті",
+    "mcqs": {
+        "optionsRequired": "MCQS сұрақтарында singleChoiceOptions болуы керек",
+        "atLeastTwoOptions": "MCQS сұрағында кемінде 2 нұсқа болуы керек",
+        "exactlyOneSelected": "MCQS сұрағында дәл бір нұсқа таңдалуы керек"
+    },
+    "mcqm": {
+        "optionsRequired": "MCQM сұрақтарында multipleChoiceOptions болуы керек",
+        "atLeastTwoOptions": "MCQM сұрағында кемінде 2 нұсқа болуы керек",
+        "atLeastOneSelected": "MCQM сұрағында кемінде бір нұсқа таңдалуы керек"
+    }
+}

@@ -1,0 +1,183 @@
+{
+  "guestHome": {
+    "placeholder": "¡Hola \"/live-class-guest/\"!"
+  },
+  "common": {
+    "errorLoadingSession": "Error al cargar los detalles de la sesión: {{message}}",
+    "markAttendanceFailed": "Error al registrar la asistencia",
+    "liveBadge": "En vivo",
+    "phoneExamplePlaceholder": "123 456 7890",
+    "hostedBy": "Organizado por",
+    "timezoneLabel": "Zona horaria: {{tz}}",
+    "joinMeetingLink": "Enlace para unirse a la reunión"
+  },
+  "waitingRoom": {
+    "getReady": "¡Prepárese! La sesión comenzará en:",
+    "thumbnailAlt": "Miniatura de la sesión",
+    "toast": {
+      "notOpenYetTitle": "La sala de espera aún no está abierta.",
+      "notOpenYetDescription": "Se abrirá {{minutes}} minutos antes del inicio de la sesión."
+    }
+  },
+  "embed": {
+    "bbb": {
+      "joining": "Uniéndose...",
+      "joinButton": "Unirse a {{liveSession}}",
+      "joinHint": "Haga clic para unirse a {{liveSession}} en una ventana nueva"
+    },
+    "errors": {
+      "videoUrlUnavailable": "No se pudo obtener la URL de la clase por video",
+      "notStartedOrEnded": "Esta clase aún no ha comenzado o ya finalizó.",
+      "joinFailed": "Error al unirse a la clase por video. Inténtelo de nuevo."
+    },
+    "youtube": {
+      "invalidUrl": "Formato de URL de YouTube no válido",
+      "viewLiveLink": "Haga clic aquí para ver la transmisión en vivo"
+    },
+    "openingNewTab": "Abriendo el enlace de la reunión en una pestaña nueva...",
+    "noMeetingLink": "No hay un enlace de reunión disponible para esta sesión."
+  },
+  "audienceResponse": {
+    "form": {
+      "toast": {
+        "submitFailed": "Error al enviar la respuesta. Inténtelo de nuevo."
+      },
+      "success": {
+        "defaultTitle": "¡Registro exitoso!",
+        "defaultMessage": "Gracias por su respuesta. Su formulario se envió correctamente.",
+        "confirmationEmailNotice": "En breve recibirá un correo de confirmación.",
+        "redirecting_one": "Redirigiendo en {{count}} segundo…",
+        "redirecting_many": "Redirigiendo en {{count}} segundos…",
+        "redirecting_other": "Redirigiendo en {{count}} segundos…",
+        "submitAnotherDefault": "Enviar otra respuesta"
+      },
+      "campaign": {
+        "objectiveLabel": "Objetivo:"
+      },
+      "details": {
+        "title": "Complete sus datos",
+        "subtitle": "Esta información se usará para contactarlo sobre la campaña.",
+        "requiredLegend": "Campo obligatorio",
+        "progress": "{{completed}} de {{total}} campos obligatorios completados"
+      },
+      "noFields": {
+        "title": "No hay campos de formulario disponibles",
+        "description": "Esta campaña no tiene campos personalizados configurados.",
+        "debugCount": "Campos personalizados de la API: {{count}}"
+      },
+      "selectParentFirst": "Seleccione primero {{name}}",
+      "submitButton": {
+        "submitting": "Enviando...",
+        "default": "Enviar respuesta"
+      },
+      "errors": {
+        "title": "Complete los campos resaltados"
+      }
+    }
+  },
+  "bookingResponse": {
+    "errorPage": {
+      "incompleteTitle": "Este enlace de reserva parece incompleto",
+      "incompleteDescription": "Revise el enlace recibido y ábralo exactamente como se lo compartieron.",
+      "notFoundTitle": "Página de reserva no encontrada",
+      "notFoundDescription": "Es posible que este enlace de reserva no sea válido o ya no esté activo. Revise el enlace o comuníquese con quien se lo compartió."
+    },
+    "slotPicker": {
+      "prevDaysAria": "Días anteriores",
+      "nextDaysAria": "Días siguientes",
+      "loading": "Cargando horarios disponibles…",
+      "loadError": "No se pudieron cargar los horarios disponibles. Inténtelo de nuevo.",
+      "noSlots": "No hay horarios disponibles el {{day}}. Pruebe con otro día."
+    },
+    "confirmation": {
+      "pendingTitle": "Solicitud de reserva recibida",
+      "confirmedTitle": "Reserva confirmada",
+      "pendingWithHost": "Su solicitud para {{title}} está pendiente de confirmación por parte de {{host}}. Le avisaremos en cuanto sea aprobada.",
+      "pendingNoHost": "Su solicitud para {{title}} está pendiente de confirmación. Le avisaremos en cuanto sea aprobada.",
+      "confirmedWithHost": "Tiene programada la sesión {{title}} con {{host}}.",
+      "confirmedNoHost": "Tiene programada la sesión {{title}}.",
+      "emailSentWithAddress": "Se envió un correo de confirmación con estos detalles a {{email}}.",
+      "emailSentGeneric": "Se le envió una confirmación con estos detalles.",
+      "manageLink": "Administrar reserva (cancelar o reprogramar)"
+    },
+    "page": {
+      "bookingFailed": "No se pudo completar su reserva. Inténtelo de nuevo.",
+      "minutesShort": "min",
+      "bookingInProgress": "Reservando su sesión…",
+      "chooseSession": "Elija una sesión",
+      "pickATime": "Elija un horario",
+      "backToTimeAria": "Volver a la selección de horario",
+      "questionsTitle": "Unas preguntas",
+      "detailsTitle": "Sus datos",
+      "form": {
+        "nameLabel": "Nombre",
+        "namePlaceholder": "Su nombre completo",
+        "emailLabel": "Correo electrónico",
+        "emailPlaceholder": "usted@ejemplo.com",
+        "phoneLabel": "Teléfono",
+        "phonePlaceholder": "Su número de teléfono",
+        "identityHint": "Proporcione al menos un correo electrónico o un número de teléfono para que podamos enviarle los detalles de su reserva.",
+        "authedHint": "Usaremos el nombre y los datos de contacto de su cuenta; solo responda las preguntas a continuación."
+      },
+      "submit": {
+        "booking": "Reservando…",
+        "requestBooking": "Solicitar reserva",
+        "confirmBooking": "Confirmar reserva"
+      },
+      "validation": {
+        "nameRequired": "Ingrese su nombre",
+        "emailInvalid": "Ingrese un correo electrónico válido",
+        "identityRequired": "Proporcione un correo electrónico o un número de teléfono",
+        "phoneInvalid": "Ingrese un número de teléfono válido"
+      }
+    }
+  },
+  "bookingManage": {
+    "errorPage": {
+      "incompleteTitle": "Este enlace de reserva parece incompleto",
+      "incompleteDescription": "Abra el enlace de administración exactamente como aparece en su correo de confirmación."
+    },
+    "status": {
+      "confirmed": "Confirmada",
+      "pending": "Pendiente de confirmación",
+      "cancelled": "Cancelada",
+      "rescheduled": "Reprogramada"
+    },
+    "notFound": {
+      "title": "Reserva no encontrada",
+      "description": "Es posible que este enlace de administración no sea válido o haya expirado. Use el enlace de su correo de confirmación."
+    },
+    "toast": {
+      "cancelSuccess": "Su reserva ha sido cancelada.",
+      "cancelError": "No se pudo cancelar la reserva. Inténtelo de nuevo.",
+      "rescheduleSuccess": "Su reserva ha sido reprogramada.",
+      "rescheduleError": "No se pudo reprogramar la reserva. Inténtelo de nuevo."
+    },
+    "viewDetails": "Ver detalles de la reserva",
+    "backToDetailsAria": "Volver a los detalles de la reserva",
+    "pickNewTime": "Elija un nuevo horario",
+    "loadingAvailability": "Cargando disponibilidad…",
+    "confirmReschedule": {
+      "confirming": "Reprogramando…",
+      "default": "Confirmar reprogramación"
+    },
+    "bookedFor": "Reservado para",
+    "statusNotes": {
+      "pending": "Esta reserva está pendiente de confirmación por parte del anfitrión. Se le notificará cuando sea aprobada.",
+      "cancelled": "Esta reserva ha sido cancelada.",
+      "rescheduled": "Esta reserva fue reprogramada. Use el enlace de administración de su confirmación más reciente para ver el nuevo horario.",
+      "past": "Esta reserva ya pasó."
+    },
+    "reschedule": "Reprogramar",
+    "cancelBooking": "Cancelar reserva",
+    "cancelDialog": {
+      "heading": "¿Cancelar esta reserva?",
+      "keepBooking": "Mantener reserva",
+      "confirmCancel": "Sí, cancelar",
+      "cancelling": "Cancelando…",
+      "releaseNotice": "Su horario del <bold>{{slot}}</bold> será liberado. Esta acción no se puede deshacer.",
+      "reasonLabel": "Motivo (opcional)",
+      "reasonPlaceholder": "Indique al anfitrión por qué cancela"
+    }
+  }
+}

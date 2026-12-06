@@ -1,0 +1,12 @@
+{
+    "adjustmentType": {
+        "earning": "Есептеу",
+        "deduction": "Ұстап қалу"
+    },
+    "runScope": {
+        "regular": "Тұрақты",
+        "offCycle": "Циклден тыс",
+        "fnf": "Түпкілікті есеп айырысу",
+        "bonus": "Сыйлықақы"
+    }
+}

@@ -1,0 +1,71 @@
+{
+    "header": {
+        "title": "Preguntas a partir de audio",
+        "subtitle": "Suelte una grabación. La transcribiremos y luego le preguntaremos qué tipo de preguntas desea."
+    },
+    "sections": {
+        "dropRecording": "Suelte su grabación",
+        "questionKind": "¿Qué tipo de preguntas desea?"
+    },
+    "upload": {
+        "dropzoneTitle": "Suelte aquí su grabación o haga clic para elegirla",
+        "dropzoneHint": "MP3, WAV, FLAC, AAC o M4A.",
+        "removeFile": "Quitar archivo",
+        "uploading": "Subiendo su grabación…",
+        "transcribing": "Transcribiendo: suele tardar ~30 segundos."
+    },
+    "fileStatus": {
+        "uploading": "Subiendo…",
+        "transcribing": "Transcribiendo…",
+        "readyToConfigure": "Listo para configurar",
+        "drafting": "Redactando preguntas",
+        "done": "Listo"
+    },
+    "fields": {
+        "focusAreas": {
+            "label": "Áreas de enfoque",
+            "placeholder": "p. ej., centrarse en los conceptos clave de la fotosíntesis, incluido el proceso y los factores que la afectan"
+        },
+        "numQuestions": {
+            "label": "¿Cuántas?",
+            "placeholder": "10"
+        },
+        "difficulty": {
+            "label": "Dificultad"
+        },
+        "language": {
+            "label": "Idioma"
+        }
+    },
+    "difficulties": {
+        "easy": "Fácil",
+        "medium": "Media",
+        "hard": "Difícil"
+    },
+    "languages": {
+        "english": "Inglés",
+        "hindi": "Hindi"
+    },
+    "errors": {
+        "taskFailed": "No pudimos terminar este borrador. ¿Desea intentarlo de nuevo?",
+        "generateFailed": "No pudimos redactar preguntas a partir de esta grabación. ¿Intentar de nuevo?",
+        "unsupportedFormat": "No podemos leer archivos .{{ext}}. Pruebe con MP3, WAV, FLAC, AAC o M4A.",
+        "uploadIncomplete": "La carga no se completó. ¿Desea intentarlo de nuevo?",
+        "readError": "Ocurrió un error al leer su grabación. ¿Intentar de nuevo?",
+        "missingFocus": "Indique en qué deben centrarse las preguntas.",
+        "missingCount": "¿Cuántas preguntas desea?"
+    },
+    "progress": {
+        "title": "Redactando sus preguntas",
+        "subtitle": "Escuchando la grabación y elaborando preguntas. Suele tardar ~30 segundos."
+    },
+    "actions": {
+        "draftQuestions": "Redactar mis preguntas"
+    },
+    "taskListHeading": "Vsmart Audio",
+    "recentDrafts": {
+        "title": "Sus borradores recientes",
+        "fallbackLabel": "Borrador basado en audio",
+        "emptyHint": "Sus borradores basados en audio aparecerán aquí. Suelte una grabación arriba para comenzar."
+    }
+}

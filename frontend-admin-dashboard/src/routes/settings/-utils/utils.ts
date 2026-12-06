@@ -13,14 +13,27 @@ import CertificatesSettings from '../-components/Certificates/CertificatesSettin
 import { TemplateSettings } from '@/components/templates';
 import AiSettings from '../-components/AiSettings';
 import ScheduledReportsSettings from '../-components/ScheduledReportsSettings';
+import BatchReportSettings from '../-components/BatchReportSettings';
 import SchoolSettings from '../-components/School/SchoolSettings';
 import WhiteLabelSettings from '../-components/WhiteLabelSettings';
+import AppStatusSettings from '../-components/AppStatusSettings';
+import StorageUsageSettings from '../-components/StorageUsageSettings';
+import EmailUsageSettings from '../-components/EmailUsageSettings';
+import LiveClassUsageSettings from '../-components/LiveClassUsageSettings';
 import AssessmentSettings from '../-components/AssessmentSettings';
 import WhatsAppSettings from '../-components/WhatsAppSettings/WhatsAppSettings';
 import LeadSettings from '../-components/LeadSettings';
 import GuardianSettings from '../-components/GuardianSettings';
+import EnrolmentBreakSettings from '../-components/EnrolmentBreakSettings';
+import OneOffDueSettings from '../-components/OneOffDueSettings';
+import JourneyStatusSettings from '../-components/JourneyStatusSettings';
+import SyllabusProgressSettings from '../-components/SyllabusProgressSettings';
+import TeacherScopeSettings from '../-components/TeacherScopeSettings';
+import PaymentReminderSettings from '../-components/PaymentReminderSettings';
 import OnboardingSettings from '../-components/OnboardingSettings';
 import GtmSettings from '../-components/GtmSettings';
+import UtmSettings from '../-components/UtmSettings';
+import SecuritySettings from '../-components/SecuritySettings';
 import TncSettings from '../-components/Tnc/TncSettings';
 import IntegrationSettings from '../-components/IntegrationSettings';
 import DoubtManagementSettings from '../-components/DoubtManagementSettings';
@@ -29,6 +42,8 @@ import MentorshipSettings from '../-components/MentorshipSettings';
 import YoutubeIntegrationSettings from '../-components/YoutubeIntegrationSettings';
 import { AutomationSettings } from '../-components/Automations';
 import InvoiceSettings from '../-components/Invoice/InvoiceSettings';
+import BillingIdentitySettings from '../-components/BillingIdentity/BillingIdentitySettings';
+import FeeControlsSettings from '../-components/FeeControls/FeeControlsSettings';
 import CouponSettings from '../-components/Coupons/CouponSettings';
 import TelephonySettings from '../-components/TelephonySettings';
 import { TelephonyProviderCards } from '@/routes/settings/telephony/-components/telephony-provider-cards';
@@ -36,12 +51,16 @@ import PaymentGatewaySettings from '../-components/PaymentGatewaySettings';
 import LmsSettings from '../-components/Lms/LmsSettings';
 import AiCallingSettings from '../-components/AiCallingSettings';
 import CrmIntelligenceSettings from '../-components/CrmIntelligenceSettings';
-import AssistantToolsSettings from '../-components/AssistantToolsSettings';
+import AiAccessSettings from '../-components/AiAccess/AiAccessSettings';
 import BadgesRewardsSettings from '../-components/BadgesRewards/BadgesRewardsSettings';
+import EngagementSettings from '../-components/EngagementSettings';
 import LanguageSettings from '../-components/LanguageSettings';
 import AppearanceSettings from '../-components/Appearance/AppearanceSettings';
 import LearnerActivitySettings from '../-components/LearnerActivitySettings';
 import LearnerCredentialSettings from '../-components/LearnerCredentialSettings';
+import ClassroomPanelsSettings from '../-components/ClassroomPanels/ClassroomPanelsSettings';
+import { getInstituteId } from '@/constants/helper';
+import { isAdminForInstitute } from '@/lib/auth/roleUtils';
 
 /** Top-level settings navigation categories — order here is display order. */
 export type SettingsDomain =
@@ -65,7 +84,13 @@ export const SETTINGS_DOMAIN_ORDER: SettingsDomain[] = [
 
 /** Sub-group display order within each domain. */
 export const SETTINGS_GROUP_ORDER: Record<SettingsDomain, string[]> = {
-    General: ['Branding & Identity', 'Roles & Access', 'Data & Fields', 'Platform Configuration'],
+    General: [
+        'Branding & Identity',
+        'Roles & Access',
+        'Security',
+        'Data & Fields',
+        'Platform Configuration',
+    ],
     LMS: [
         'Course & Curriculum',
         'Assessment & Certification',
@@ -85,6 +110,8 @@ export interface SettingsTabEntry {
     component: ComponentType<Record<string, unknown>>;
     domain: SettingsDomain;
     group: string;
+    /** Other words the settings search should find this screen by (e.g. an older name). */
+    keywords?: string[];
     /**
      * Chrome-free variant to render when this setting is shown inside the
      * quick-access popup instead of the full /settings page. Falls back to
@@ -114,6 +141,13 @@ export const getAvailableSettingsTabs = (): SettingsTabEntry[] => {
             group: 'Branding & Identity',
         },
         {
+            tab: SettingsTabs.AppStatus,
+            value: 'App Status',
+            component: AppStatusSettings,
+            domain: 'General',
+            group: 'Branding & Identity',
+        },
+        {
             tab: SettingsTabs.Naming,
             value: 'Naming Settings',
             component: NamingSettings,
@@ -134,6 +168,32 @@ export const getAvailableSettingsTabs = (): SettingsTabEntry[] => {
             component: TncSettings,
             domain: 'General',
             group: 'Roles & Access',
+        },
+        // Saving it needs the institute ADMIN role, so only admins are offered it.
+        ...(isAdminForInstitute(getInstituteId())
+            ? [
+                  {
+                      tab: SettingsTabs.TeacherScope,
+                      value: 'Teacher Access',
+                      component: TeacherScopeSettings,
+                      domain: 'General' as const,
+                      group: 'Roles & Access',
+                      keywords: [
+                          'assigned batches',
+                          'teacher batches',
+                          'faculty assignment',
+                          'restrict teachers',
+                      ],
+                  },
+              ]
+            : []),
+        // ── General — Security ───────────────────────────────────────────────
+        {
+            tab: SettingsTabs.Security,
+            value: 'Security Settings',
+            component: SecuritySettings,
+            domain: 'General',
+            group: 'Security',
         },
         // ── General — Data & Fields ──────────────────────────────────────────
         {
@@ -166,11 +226,42 @@ export const getAvailableSettingsTabs = (): SettingsTabEntry[] => {
             group: 'Platform Configuration',
         },
         {
-            tab: SettingsTabs.AssistantTools,
-            value: 'Vacademy Assistant',
-            component: AssistantToolsSettings,
+            tab: SettingsTabs.BatchReports,
+            value: 'Batch Reports',
+            component: BatchReportSettings,
             domain: 'General',
             group: 'Platform Configuration',
+        },
+        {
+            tab: SettingsTabs.AiAccess,
+            value: 'AI access',
+            component: AiAccessSettings,
+            domain: 'General',
+            group: 'Platform Configuration',
+            // The screen that replaced "Vacademy Assistant" and "MCP Server".
+            keywords: ['Vacademy Assistant', 'MCP Server', 'AI apps', 'Claude', 'ChatGPT'],
+        },
+        {
+            tab: SettingsTabs.StorageUsage,
+            value: 'Storage & Bandwidth',
+            component: StorageUsageSettings,
+            domain: 'General',
+            group: 'Platform Configuration',
+        },
+        {
+            tab: SettingsTabs.EmailUsage,
+            value: 'Email Usage',
+            component: EmailUsageSettings,
+            domain: 'General',
+            group: 'Platform Configuration',
+        },
+        {
+            tab: SettingsTabs.LiveClassUsage,
+            value: 'Live Class Usage',
+            component: LiveClassUsageSettings,
+            domain: 'General',
+            group: 'Platform Configuration',
+            keywords: ['live class hours', 'server hours', 'live session usage'],
         },
         // ── LMS — Course & Curriculum ────────────────────────────────────────
         {
@@ -209,6 +300,13 @@ export const getAvailableSettingsTabs = (): SettingsTabEntry[] => {
             domain: 'LMS',
             group: 'Assessment & Certification',
         },
+        {
+            tab: SettingsTabs.Engagement,
+            value: 'Daily Engagement',
+            component: EngagementSettings,
+            domain: 'LMS',
+            group: 'Assessment & Certification',
+        },
         // ── LMS — Content & Delivery ─────────────────────────────────────────
         {
             tab: SettingsTabs.LiveSession,
@@ -231,6 +329,19 @@ export const getAvailableSettingsTabs = (): SettingsTabEntry[] => {
             domain: 'LMS',
             group: 'Content & Delivery',
         },
+        // A role opted in to the settings page is not necessarily an admin of the institute, and
+        // every call behind this screen needs one, so only admins are offered it.
+        ...(isAdminForInstitute(getInstituteId())
+            ? [
+                  {
+                      tab: SettingsTabs.ClassroomPanels,
+                      value: 'Classroom Panels',
+                      component: ClassroomPanelsSettings,
+                      domain: 'LMS' as const,
+                      group: 'Content & Delivery',
+                  },
+              ]
+            : []),
         // ── LMS — Learner Experience ─────────────────────────────────────────
         {
             tab: SettingsTabs.StudentDisplay,
@@ -250,6 +361,13 @@ export const getAvailableSettingsTabs = (): SettingsTabEntry[] => {
             tab: SettingsTabs.LearnerCredentials,
             value: 'Learner Credentials',
             component: LearnerCredentialSettings,
+            domain: 'LMS',
+            group: 'Learner Experience',
+        },
+        {
+            tab: SettingsTabs.SyllabusProgress,
+            value: 'Syllabus Progress',
+            component: SyllabusProgressSettings,
             domain: 'LMS',
             group: 'Learner Experience',
         },
@@ -298,6 +416,34 @@ export const getAvailableSettingsTabs = (): SettingsTabEntry[] => {
             group: 'Billing & Payments',
         },
         {
+            tab: SettingsTabs.PaymentReminders,
+            value: 'Payment Reminders',
+            component: PaymentReminderSettings,
+            domain: 'Finances',
+            group: 'Billing & Payments',
+        },
+        {
+            tab: SettingsTabs.EnrolmentBreaks,
+            value: 'Breaks and Holds',
+            component: EnrolmentBreakSettings,
+            domain: 'Finances',
+            group: 'Billing & Payments',
+        },
+        {
+            tab: SettingsTabs.OneOffDues,
+            value: 'One-off Charges',
+            component: OneOffDueSettings,
+            domain: 'Finances',
+            group: 'Billing & Payments',
+        },
+        {
+            tab: SettingsTabs.JourneyStatus,
+            value: 'Journey Status',
+            component: JourneyStatusSettings,
+            domain: 'Finances',
+            group: 'Billing & Payments',
+        },
+        {
             tab: SettingsTabs.PaymentGateways,
             value: 'Payment Gateways',
             component: PaymentGatewaySettings,
@@ -311,6 +457,46 @@ export const getAvailableSettingsTabs = (): SettingsTabEntry[] => {
             domain: 'Finances',
             group: 'Billing & Payments',
         },
+        // Every call behind this screen needs the institute ADMIN role, so only admins are offered it.
+        ...(isAdminForInstitute(getInstituteId())
+            ? [
+                  {
+                      tab: SettingsTabs.BillingIdentities,
+                      value: 'Billing Identities',
+                      component: BillingIdentitySettings,
+                      domain: 'Finances' as const,
+                      group: 'Billing & Payments',
+                      keywords: [
+                          'billing profile',
+                          'seller',
+                          'tax number',
+                          'GSTIN',
+                          'receipt',
+                          'invoice number',
+                          'centre',
+                          'branch',
+                      ],
+                  },
+                  {
+                      tab: SettingsTabs.FeeControls,
+                      value: 'Fee Controls',
+                      component: FeeControlsSettings,
+                      domain: 'Finances' as const,
+                      group: 'Billing & Payments',
+                      keywords: [
+                          'day close',
+                          'period lock',
+                          'books closed',
+                          'backdate',
+                          'refund',
+                          'returned payment',
+                          'bounce',
+                          'discount approval',
+                          'concession',
+                      ],
+                  },
+              ]
+            : []),
         {
             tab: SettingsTabs.Coupons,
             value: 'Coupon Settings',
@@ -396,6 +582,16 @@ export const getAvailableSettingsTabs = (): SettingsTabEntry[] => {
             tab: SettingsTabs.GtmSettings,
             value: 'GTM Settings',
             component: GtmSettings,
+            domain: 'Integrations',
+            group: 'Third-Party Connections',
+        },
+        {
+            // Its own entry, not a section of GTM: attribution is first-party
+            // and needs no tag manager, so an institute that has never used
+            // one would never think to look under "GTM" for campaign links.
+            tab: SettingsTabs.UtmSettings,
+            value: 'Campaign Links (UTM)',
+            component: UtmSettings,
             domain: 'Integrations',
             group: 'Third-Party Connections',
         },

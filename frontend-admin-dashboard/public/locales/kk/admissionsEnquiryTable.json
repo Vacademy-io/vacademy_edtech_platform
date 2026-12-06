@@ -1,0 +1,64 @@
+{
+    "toast": {
+        "bulkUpdateSuccess_one": "{{count}} сұрау сәтті жаңартылды",
+        "bulkUpdateSuccess_other": "{{count}} сұрау сәтті жаңартылды",
+        "bulkUpdateError": "Сұрау күйлерін жаңарту сәтсіз аяқталды",
+        "selectAtLeastOneStatus": "Жаңарту үшін кемінде бір күйді таңдаңыз",
+        "downloadStarting": "Жүктеу басталуда...",
+        "noDataToDownload": "Жүктейтін деректер жоқ",
+        "downloadSuccess": "Жүктеу сәтті аяқталды",
+        "downloadError": "Деректерді жүктеу сәтсіз аяқталды"
+    },
+    "loading": {
+        "enquiryResponses": "Сұрау жауаптары жүктелуде..."
+    },
+    "error": {
+        "loadingEnquiryResponses": "Сұрау жауаптарын жүктеу қатесі"
+    },
+    "empty": {
+        "noResponses": "Бұл сұрауға әлі жауап жоқ!",
+        "addNewEnquiryResponse": "Жаңа сұрау жауабын қосу"
+    },
+    "header": {
+        "totalResponses": "Барлық жауаптар:",
+        "rowsSelected_one": "{{count}} жол таңдалды",
+        "rowsSelected_other": "{{count}} жол таңдалды",
+        "bulkImport": "Жаппай импорт",
+        "downloadCsv": "CSV жүктеп алу",
+        "downloading": "Жүктелуде..."
+    },
+    "pagination": {
+        "previous": "Алдыңғы",
+        "next": "Келесі",
+        "pageOf": "{{page}} / {{total}} бет"
+    },
+    "bulkActionBar": {
+        "selectedLabel": "таңдалды",
+        "enquiryStatusLabel": "Сұрау күйі",
+        "conversionLabel": "Түрлендіру",
+        "selectPlaceholder": "Таңдаңыз…",
+        "apply": "Қолдану",
+        "applying": "Қолданылуда…",
+        "clear": "Тазалау"
+    },
+    "csv": {
+        "headers": {
+            "enquiryId": "Сұрау ID",
+            "class": "Сынып",
+            "studentName": "Оқушының аты",
+            "gender": "Жынысы",
+            "dateOfBirth": "Туған күні",
+            "parentName": "Ата-ананың аты",
+            "parentEmail": "Ата-ананың электрондық поштасы",
+            "parentMobile": "Ата-ананың телефоны",
+            "trackingId": "Бақылау ID",
+            "status": "Күйі",
+            "source": "Дереккөз",
+            "counsellor": "Кеңесші",
+            "submittedAt": "Жіберілген уақыты"
+        },
+        "assigned": "Тағайындалған",
+        "notAssigned": "Тағайындалмаған",
+        "filenameFallback": "enquiries"
+    }
+}

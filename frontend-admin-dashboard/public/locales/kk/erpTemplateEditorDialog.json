@@ -1,0 +1,70 @@
+{
+    "dialog": {
+        "headingEdit": "Жалақы үлгісі",
+        "headingNew": "Жаңа жалақы үлгісі",
+        "close": "Жабу",
+        "cancel": "Бас тарту",
+        "saving": "Сақталуда…",
+        "saveTemplate": "Үлгіні сақтау",
+        "createTemplate": "Үлгі жасау",
+        "loadError": "Бұл үлгіні жүктеу мүмкін болмады.",
+        "retrying": "Қайталануда…",
+        "retry": "Қайталау"
+    },
+    "toast": {
+        "updated": "Үлгі жаңартылды",
+        "created": "Үлгі жасалды",
+        "saveError": "Жалақы үлгісін сақтау мүмкін болмады."
+    },
+    "info": "Бұл компоненттердің қосындысы қызметкердің CTC көрсеткішіне тең болуы шарт емес — қалған соманы есеп айырысу <bold1>Арнайы үстеме ақы</bold1> ретінде қосады. Компоненттері CTC көрсеткішінен <bold2>асатын</bold2> үлгі қабылданбайды, сондықтан тұрақты сомалар мен пайыздарды оның шегінде ұстаңыз.",
+    "form": {
+        "nameLabel": "Үлгі атауы",
+        "namePlaceholder": "Стандартты қызметкерлер құрылымы",
+        "descriptionLabel": "Сипаттама",
+        "descriptionPlaceholder": "Бұл үлгі кімге арналған.",
+        "defaultLabel": "Жаңа тағайындаулар үшін әдепкі үлгі ретінде пайдалану"
+    },
+    "components": {
+        "heading": "Компоненттер",
+        "rowCount_one": "{{count}} жол",
+        "rowCount_other": "{{count}} жол",
+        "addRow": "Компонент жолын қосу",
+        "row": "{{number}}-жол",
+        "removeRow": "{{number}}-жолды жою",
+        "componentLabel": "Компонент",
+        "componentLoading": "Компоненттер жүктелуде…",
+        "componentSelect": "Компонентті таңдау",
+        "componentSearchPlaceholder": "Код немесе атау бойынша іздеу",
+        "componentEmpty": "Компоненттер табылмады. Оны «Компоненттер» қойындысында қосыңыз.",
+        "calculationLabel": "Есептеу",
+        "monthlyAmountLabel": "Айлық сома",
+        "monthlyAmountPlaceholder": "25000",
+        "percentageLabel": "Пайыз",
+        "percentagePlaceholder": "40",
+        "percentageDescription": "Осы есептеу көрсететін базаның пайызы.",
+        "formulaLabel": "Формула",
+        "formulaPlaceholder": "#BASIC * 0.1 + 1500",
+        "formulaHelp": "Қолжетімді айнымалылар: #CTC (жылдық), #CTC_MONTHLY, #BASIC, #GROSS және осы үлгідегі кез келген компонент үшін #<COMPONENT_CODE>. Нәтиже — АЙЛЫҚ сома.",
+        "minLabel": "Ең аз мән (міндетті емес)",
+        "minPlaceholder": "Төменгі шек жоқ",
+        "maxLabel": "Ең көп мән (міндетті емес)",
+        "maxPlaceholder": "Шектеу жоқ",
+        "displayOrderLabel": "Көрсету реті"
+    },
+    "validation": {
+        "nameRequired": "Үлгіге атау беріңіз",
+        "descriptionMax": "Сипаттама 500 таңбадан аспауы керек",
+        "componentsMin": "Үлгіде кемінде бір компонент болуы керек",
+        "componentRequired": "Компонентті таңдаңыз",
+        "amountNumber": "Сома сан болуы керек",
+        "percentageNumber": "Пайыз сан болуы керек",
+        "minNumber": "Ең аз мән сан болуы керек",
+        "maxNumber": "Ең көп мән сан болуы керек",
+        "wholeNumbers": "Тек бүтін сандар",
+        "enterAmount": "Айлық соманы енгізіңіз",
+        "enterPercentage": "Пайызды енгізіңіз",
+        "percentageRange": "Пайыз 0-ден 100-ге дейін болады",
+        "enterFormula": "Формуланы енгізіңіз",
+        "maxAtLeastMin": "Ең көп мән ең аз мәннен кем болмауы керек"
+    }
+}

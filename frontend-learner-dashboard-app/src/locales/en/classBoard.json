@@ -1,0 +1,81 @@
+{
+    "entry": {
+        "title": "Class boards",
+        "subtitle": "What your teacher wrote and showed in class.",
+        "updated": "Updated {{date}}",
+        "open": "Open {{name}}",
+        "untitled": "Untitled board"
+    },
+    "viewer": {
+        "back": "Back",
+        "loading": "Opening the board…",
+        "inkFailed": "Some drawings couldn't be shown."
+    },
+    "unavailable": {
+        "title": "This board isn't available",
+        "description": "It may no longer be shared with your class."
+    },
+    "empty": {
+        "title": "Nothing on this board yet",
+        "description": "Your teacher hasn't added anything here."
+    },
+    "offline": {
+        "title": "You're offline",
+        "description": "Connect to the internet to open this board."
+    },
+    "error": {
+        "title": "Couldn't open the board",
+        "description": "Please try again in a moment."
+    },
+    "toolbar": {
+        "zoomIn": "Zoom in",
+        "zoomOut": "Zoom out",
+        "zoomLevel": "{{percent}}%",
+        "fitAll": "Show the whole board",
+        "fullscreen": "Full screen",
+        "exitFullscreen": "Exit full screen"
+    },
+    "sections": {
+        "title": "On this board",
+        "open": "Sections",
+        "close": "Close",
+        "previous": "Previous section",
+        "next": "Next section",
+        "count_one": "{{count}} section",
+        "count_other": "{{count}} sections",
+        "kind": {
+            "frame": "Frame",
+            "deck": "Slides",
+            "pdf": "PDF",
+            "video": "Video",
+            "item": "Item",
+            "html": "Web page",
+            "doc": "Document",
+            "youtube": "Video",
+            "ai_video": "AI video",
+            "audio": "Audio",
+            "question": "Question",
+            "quiz": "Quiz",
+            "card": "Slide"
+        }
+    },
+    "embed": {
+        "unavailable": "This item isn't available",
+        "loading": "Loading…",
+        "previousStep": "Previous step",
+        "nextStep": "Next step",
+        "previousPage": "Previous page",
+        "nextPage": "Next page",
+        "position": "{{current}} / {{total}}",
+        "play": "Play",
+        "pause": "Pause",
+        "seek": "Seek",
+        "scrollUp": "Scroll up",
+        "scrollDown": "Scroll down",
+        "previousQuestion": "Previous question",
+        "nextQuestion": "Next question",
+        "use": "Use it: tap inside the item",
+        "useDone": "Done: back to the board",
+        "cardHint": "Your teacher showed this in class."
+    }
+}

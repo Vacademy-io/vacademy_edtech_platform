@@ -1,0 +1,19 @@
+{
+    "header": {
+        "title": "Vista previa de clase de VSmart"
+    },
+    "labels": {
+        "lectureTitle": "📘 Título de la clase: {{title}}",
+        "level": "Nivel:",
+        "modeOfTeaching": "Modalidad de enseñanza:",
+        "lectureLanguage": "Idioma de la clase:",
+        "lectureDuration": "Duración de la clase:",
+        "topicCovered": "Tema tratado:",
+        "content": "Contenido:",
+        "inLectureQuestion": "Pregunta durante la clase:",
+        "activity": "Actividad:",
+        "assignment": "Tarea",
+        "notApplicable": "N/D",
+        "task": "Actividad:"
+    }
+}

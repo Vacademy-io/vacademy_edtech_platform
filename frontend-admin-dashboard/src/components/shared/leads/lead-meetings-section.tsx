@@ -107,7 +107,8 @@ export const LeadMeetingsSection = ({ className }: { className?: string }) => {
 
     // Upcoming first, then past — both chronological within their half.
     const bookings = useMemo(() => {
-        const items = [...(query.data ?? [])];
+        // Guard the shape: a non-array answer must not crash the whole app.
+        const items = Array.isArray(query.data) ? [...query.data] : [];
         return items.sort(
             (a, b) => parseUtc(a.scheduled_start_utc).getTime() - parseUtc(b.scheduled_start_utc).getTime()
         );

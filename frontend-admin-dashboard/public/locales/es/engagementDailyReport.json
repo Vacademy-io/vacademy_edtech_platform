@@ -1,0 +1,1247 @@
+{
+    "subtitle": "Un informe diario de cada motor: qué hizo, cuánto costó y qué resultados obtuvo.",
+    "subtitle_range": "Un informe de cada motor: qué hizo, cuánto costó y qué resultados obtuvo en este período.",
+    "viewSwitch": {
+        "label": "Vista del panel",
+        "daily": "Diario",
+        "weekly": "Semanal",
+        "overview": "Resumen"
+    },
+    "noActivity": "Sin actividad en este día",
+    "noActivity_range": "Sin actividad en este período",
+    "notTracked": "Sin seguimiento",
+    "estimated": "Estimado",
+    "estimatedSuffix": " (estimado)",
+    "retry": "Reintentar",
+    "sectionError": "No se pudo cargar esta sección. El resto del informe no se ve afectado.",
+    "partialNote": "No se pudo cargar: {{sections}}. Las partes que dependen de ello se marcan abajo; el resto de las cifras no se ve afectado.",
+    "tooManyNote": "Este período tiene demasiados mensajes para cargar su entrega y respuestas. Seleccione un período más corto para ver esas cifras.",
+    "recentNote": "Las respuestas pueden llegar hasta 72 horas después de un mensaje, por lo que los últimos días seguirán cambiando.",
+    "error": {
+        "generic": {
+            "title": "No se pudo cargar el informe",
+            "text": "Algo salió mal al cargar este informe. Inténtelo de nuevo en un momento."
+        },
+        "badDate": {
+            "title": "Esa fecha no está disponible",
+            "text": "Seleccione un día de los últimos 90 días, hasta hoy.",
+            "text_range": "Seleccione días de los últimos 90 días, hasta hoy."
+        },
+        "noEngine": {
+            "title": "No se encontró ese motor",
+            "text": "Puede que se haya eliminado o que pertenezca a otra cuenta. Seleccione otro motor."
+        },
+        "noAccess": {
+            "title": "No tiene acceso a este informe",
+            "text": "Abarca todo lo que hicieron los motores, por lo que está limitado a quienes los administran."
+        },
+        "resetDate": "Ir a hoy",
+        "resetEngine": "Mostrar todos los motores"
+    },
+    "emptyDay": {
+        "title": "Sin actividad en este día",
+        "title_range": "Sin actividad en este período",
+        "text": "No se agregó, envió, llamó ni gastó nada. Pruebe con otro día o verifique que el motor estuviera activo.",
+        "text_range": "No se agregó, envió, llamó ni gastó nada. Pruebe con otro período o verifique que el motor estuviera activo.",
+        "previous": "Ir al día anterior",
+        "previous_range": "Ir al período anterior"
+    },
+    "empty": {
+        "calls": "No se realizaron llamadas en este día",
+        "calls_range": "No se realizaron llamadas en este período",
+        "email": "No se enviaron correos en este día",
+        "email_range": "No se enviaron correos en este período",
+        "newTemplates": "No se crearon plantillas nuevas de WhatsApp en este día",
+        "newTemplates_range": "No se crearon plantillas nuevas de WhatsApp en este período",
+        "templates": "No se enviaron plantillas ni asuntos en este día",
+        "templates_range": "No se enviaron plantillas ni asuntos en este período",
+        "costs": "Sin gasto en este día",
+        "costs_range": "Sin gasto en este período"
+    },
+    "foot": {
+        "withTime": "Los días siguen la hora de {{timezone}}. Actualizado a las {{time}}.",
+        "timezoneOnly": "Los días siguen la hora de {{timezone}}."
+    },
+    "table": {
+        "showAll": "Mostrar las {{count}} filas",
+        "showFewer": "Mostrar menos",
+        "sortBy": "Ordenar por {{column}}",
+        "scrollHint": "Desplácese hacia los lados para ver todas las columnas"
+    },
+    "filter": {
+        "allEngines": "Todos los motores",
+        "systemEngine": "Seguimientos de llamadas con IA (sistema)",
+        "selectedEngine": "Motor seleccionado",
+        "searchEngines": "Buscar motores…",
+        "noEngines": "No se encontraron motores.",
+        "refresh": "Actualizar",
+        "refreshing": "Actualizando…",
+        "refreshHint": "El informe se conserva durante 3 minutos. Actualice para ver un pago o cargo de los últimos minutos.",
+        "refreshFailed": "No se pudo actualizar el informe. Inténtelo de nuevo.",
+        "export": "Exportar",
+        "exporting": "Preparando…",
+        "exportExcel": "Excel (.xlsx)",
+        "exportPdf": "PDF",
+        "exportDone": "Informe descargado",
+        "exportFailed": "No se pudo crear el archivo del informe. Inténtelo de nuevo."
+    },
+    "period": {
+        "change": "Cambiar período: {{label}}",
+        "previous_one": "Día anterior",
+        "previous_many": "{{count}} días anteriores",
+        "previous_other": "{{count}} días anteriores",
+        "next_one": "Día siguiente",
+        "next_many": "{{count}} días siguientes",
+        "next_other": "{{count}} días siguientes",
+        "presetsLabel": "Accesos rápidos",
+        "preset": {
+            "today": "Hoy",
+            "yesterday": "Ayer",
+            "last_one": "Último {{count}} día",
+            "last_many": "Últimos {{count}} días",
+            "last_other": "Últimos {{count}} días"
+        },
+        "modeLabel": "Tipo de período",
+        "mode": {
+            "day": "Un solo día",
+            "range": "Rango personalizado"
+        },
+        "pickStart": "Haga clic en el primer día y luego en el último.",
+        "pickEnd": "Ahora haga clic en el último día, o aplique para usar solo este día.",
+        "days_one": "{{count}} día",
+        "days_many": "{{count}} días",
+        "days_other": "{{count}} días",
+        "apply": "Aplicar",
+        "limit": "Los informes abarcan los últimos {{count}} días, hasta hoy."
+    },
+    "groups": {
+        "did": {
+            "title": "Qué hizo",
+            "subtitle": "A quién se agregó, qué decidió el motor y qué se envió."
+        },
+        "back": {
+            "title": "Qué resultados obtuvo",
+            "subtitle": "Respuestas, reservas y cambios de estado, y qué mensajes reescribir."
+        },
+        "cost": {
+            "title": "Cuánto costó",
+            "subtitle": "Créditos y cargos de WhatsApp."
+        }
+    },
+    "health": {
+        "ariaLabel": "Advertencias sobre este informe",
+        "EMAIL_BOUNCE_HIGH": {
+            "title": "{{rate}} de los correos rebotó: depure la lista antes de la próxima ejecución",
+            "text": "Las direcciones no válidas o sin uso dañan la reputación de su remitente. Elimínelas para que los próximos correos sigan llegando a la bandeja de entrada.",
+            "critical": {
+                "text": "Es un valor muy alto y puede provocar el bloqueo de sus envíos. Elimine las direcciones no válidas antes de enviar nada más."
+            }
+        },
+        "EMAIL_COMPLAINTS": {
+            "title_one": "1 persona marcó un correo como spam",
+            "title_many": "{{count}} personas marcaron un correo como spam",
+            "title_other": "{{count}} personas marcaron un correo como spam",
+            "text": "Deje de enviarles correos y revise la redacción y el origen de la lista. Las quejas dañan rápidamente la reputación de su remitente."
+        },
+        "WHATSAPP_FAILED_HIGH": {
+            "title": "{{rate}} de los mensajes de WhatsApp no se entregó",
+            "text": "Verifique que los números de teléfono sean válidos y que la plantilla siga aprobada."
+        },
+        "OPT_OUTS": {
+            "title_one": "1 persona pidió que se detuvieran los mensajes",
+            "title_many": "{{count}} personas pidieron que se detuvieran los mensajes",
+            "title_other": "{{count}} personas pidieron que se detuvieran los mensajes",
+            "text": "Revise los mensajes que lo provocaron. Varias bajas en un día suelen indicar que hay que replantear la redacción o el momento del envío."
+        },
+        "CREDITS_LOW": {
+            "title": "Los créditos se agotan en {{runway}}",
+            "text": "Según su gasto de los últimos 7 días. Recargue pronto para que los mensajes sigan saliendo.",
+            "critical": {
+                "text": "Según su gasto de los últimos 7 días. Recargue ahora para evitar interrupciones."
+            }
+        },
+        "TRACKING_OFF": {
+            "email": {
+                "title": "No se hace seguimiento de aperturas ni rebotes de correo para su remitente",
+                "text": "Sus correos salen mediante un remitente que no informa eventos de entrega, por lo que las aperturas, los rebotes y las quejas aparecen como “Sin seguimiento”."
+            },
+            "whatsapp": {
+                "title": "No se hace seguimiento de la entrega de WhatsApp para su proveedor",
+                "text": "Su proveedor de WhatsApp no informa la entrega ni los acuses de lectura, por lo que esas cifras aparecen como “Sin seguimiento”."
+            },
+            "generic": {
+                "title": "No se hace seguimiento de algunos detalles de entrega",
+                "text": "Las aperturas, los rebotes o los acuses de lectura no se informan para su remitente actual, por lo que aparecen como “Sin seguimiento”."
+            }
+        },
+        "unknown": {
+            "title": "{{name}}",
+            "text": "El informe marcó esto. Revise las cifras de abajo."
+        }
+    },
+    "runway": {
+        "soon": "pronto",
+        "lessThanDay": "menos de un día",
+        "about_one": "aproximadamente {{count}} día",
+        "about_many": "aproximadamente {{count}} días",
+        "about_other": "aproximadamente {{count}} días"
+    },
+    "kpi": {
+        "delta": {
+            "label_one": "frente al día anterior",
+            "label_many": "frente a los {{count}} días anteriores",
+            "label_other": "frente a los {{count}} días anteriores",
+            "title_one": "En comparación con el día anterior ({{range}})",
+            "title_many": "En comparación con los {{count}} días anteriores ({{range}})",
+            "title_other": "En comparación con los {{count}} días anteriores ({{range}})"
+        },
+        "peopleAdded": {
+            "label": "Leads agregados",
+            "detail": "{{created}} nuevos · {{existing}} ya en el sistema",
+            "hint": "Leads que se incorporaron al motor en este día. “Nuevo” significa que el lead se creó ese mismo día; el resto ya estaba en su CRM.",
+            "hint_range": "Leads que se incorporaron al motor en este período. “Nuevo” significa que el lead se creó dentro del período; el resto ya estaba en su CRM."
+        },
+        "messagesSent": {
+            "label": "Mensajes enviados",
+            "none": "No se envió nada en este día",
+            "none_range": "No se envió nada en este período",
+            "hint": "Correos, mensajes de WhatsApp y mensajes dentro de la aplicación enviados en este día, tanto automáticos como aprobados por su equipo. Las llamadas se cuentan por separado.",
+            "hint_range": "Correos, mensajes de WhatsApp y mensajes dentro de la aplicación enviados en este período, tanto automáticos como aprobados por su equipo. Las llamadas se cuentan por separado."
+        },
+        "replies": {
+            "label": "Respuestas",
+            "emailNotTracked": "No se hace seguimiento de las respuestas por correo, por lo que solo se cuentan las respuestas de WhatsApp.",
+            "hint": "Respuestas recibidas en este día. Las columnas de respuestas de las tablas de abajo cuentan las respuestas a los mensajes enviados en este día, por lo que ambas cifras pueden diferir.",
+            "hint_range": "Respuestas recibidas en este período. Las columnas de respuestas de las tablas de abajo cuentan las respuestas a los mensajes enviados en este período, por lo que ambas cifras pueden diferir."
+        },
+        "callsConnected": {
+            "label": "Llamadas conectadas",
+            "detail_one": "{{placed}} llamada realizada",
+            "detail_many": "{{placed}} llamadas realizadas",
+            "detail_other": "{{placed}} llamadas realizadas",
+            "none": "Sin llamadas realizadas",
+            "hint": "Llamadas que fueron contestadas, según la definición de su configuración de llamadas."
+        },
+        "demosBooked": {
+            "label": "Demostraciones reservadas",
+            "scheduled_one": "{{count}} programada para este día",
+            "scheduled_many": "{{count}} programadas para este día",
+            "scheduled_other": "{{count}} programadas para este día",
+            "scheduled_range_one": "{{count}} programada para este período",
+            "scheduled_range_many": "{{count}} programadas para este período",
+            "scheduled_range_other": "{{count}} programadas para este período",
+            "hint": "Demostraciones reservadas en este día. No se cuentan las reservas canceladas ni reprogramadas.",
+            "hint_range": "Demostraciones reservadas en este período. No se cuentan las reservas canceladas ni reprogramadas."
+        },
+        "conversions": {
+            "label": "Conversiones",
+            "statusChanges_one": "{{count}} cambio de estado",
+            "statusChanges_many": "{{count}} cambios de estado",
+            "statusChanges_other": "{{count}} cambios de estado",
+            "hint": "Personas que pasaron a un estado de convertido en este día.",
+            "hint_range": "Personas que pasaron a un estado de convertido en este período."
+        },
+        "creditsSpent": {
+            "label": "Créditos gastados",
+            "balance": "Saldo {{value}}",
+            "whatsapp": "WhatsApp {{value}}{{estimated}}",
+            "hint": "Créditos usados en mensajes redactados con IA, llamadas con IA y el Lead Agent. Los cargos de WhatsApp están en otra moneda, por lo que se muestran al lado y no se suman."
+        },
+        "costPerDemo": {
+            "label": "Costo por demostración",
+            "unit": "créditos por demostración reservada",
+            "noDemos": "No hay demostraciones reservadas, por lo que no hay costo por demostración",
+            "perReply": "{{value}} por respuesta",
+            "perConversion": "{{value}} por conversión",
+            "hint": "Créditos gastados divididos entre las demostraciones reservadas. Vacío cuando no se reservó ninguna demostración."
+        },
+        "unavailable": "No se pudo cargar"
+    },
+    "links": {
+        "open": "{{value}} {{what}}. Ver la lista.",
+        "openKpi": "{{label}}: {{value}}. Ver la lista."
+    },
+    "funnel": {
+        "title": "Embudo",
+        "subtitle": "Cuántas personas avanzaron en cada paso en este día.",
+        "subtitle_range": "Cuántas personas avanzaron en cada paso en este período.",
+        "note": "Cada paso sigue los mensajes enviados en este día. Contactados incluye las llamadas realizadas; Respondieron cuenta las respuestas a esos mensajes, que pueden seguir llegando durante 72 horas.",
+        "note_range": "Cada paso sigue los mensajes enviados en este período. Contactados incluye las llamadas realizadas; Respondieron cuenta las respuestas a esos mensajes, que pueden seguir llegando durante 72 horas.",
+        "aria": "Embudo: {{summary}}",
+        "dropOff": "{{value}}% de caída respecto del paso anterior",
+        "rise": "{{value}}% más que el paso anterior",
+        "stage": {
+            "CONTACTED": "Contactados",
+            "DELIVERED": "Entregados",
+            "REPLIED": "Respondieron",
+            "DEMO_BOOKED": "Demostración reservada",
+            "CONVERTED": "Convertidos"
+        },
+        "partialCaption": "{{value}} · parcial",
+        "partialTooltip": "Aquí solo se cuentan los canales que informan la entrega, por lo que es un límite inferior y no se compara con los pasos contiguos.",
+        "deliveredNote": "No se informa la entrega de todos los canales usados, por lo que Entregados es parcial y no se muestra caída para ese paso.",
+        "linksLabel": "Abrir la lista de cada paso:"
+    },
+    "trend": {
+        "title": "Últimos 7 días",
+        "title_range": "Día por día",
+        "subtitle": "El día seleccionado y los seis días anteriores. Cada gráfico tiene su propia escala.",
+        "subtitle_range": "Una barra por día. Los días de este período son sólidos; los días anteriores mostrados como contexto son más claros. Cada gráfico tiene su propia escala.",
+        "empty": "No se envió nada en los últimos 7 días",
+        "empty_range": "No se envió nada en este período",
+        "weekTotal": "{{value}} en 7 días",
+        "dailyAverage": "{{value}} al día en promedio",
+        "miniAria": "{{name}}, últimos 7 días: {{days}}",
+        "miniAria_range": "{{name}}: {{total}} en {{numDays}} días, {{average}} al día en promedio",
+        "series": {
+            "sent": "Mensajes enviados",
+            "replies": "Respuestas",
+            "demosBooked": "Demostraciones reservadas",
+            "credits": "Créditos gastados"
+        }
+    },
+    "channelsChart": {
+        "title": "Enviados frente a respondidos",
+        "subtitle": "Por canal. Respondidos cuenta las respuestas a los mensajes enviados en este día.",
+        "subtitle_range": "Por canal. Respondidos cuenta las respuestas a los mensajes enviados en este período.",
+        "sent": "Enviados",
+        "replied": "Respondidos",
+        "aria": "Gráfico de barras que compara los mensajes enviados y las respuestas de cada canal",
+        "emailRepliesNote": "No se hace seguimiento de las respuestas por correo, por lo que la barra de correo no muestra ninguna.",
+        "inAppRepliesNote": "No se hace seguimiento de las respuestas a mensajes dentro de la aplicación, por lo que no se muestra barra de respuestas para ellos."
+    },
+    "costChart": {
+        "title": "Adónde fueron los créditos",
+        "subtitle": "Decisiones de IA, mensajes, llamadas y el Lead Agent.",
+        "centerLabel": "créditos",
+        "empty": "Sin créditos ni cargos de WhatsApp en este día",
+        "empty_range": "Sin créditos ni cargos de WhatsApp en este período",
+        "aria": "Gráfico de anillo de {{total}} créditos gastados",
+        "whatsapp": "WhatsApp: {{amount}}{{estimated}}. Se cobra en otra moneda, por lo que no está incluido en los créditos de arriba."
+    },
+    "perEngine": {
+        "title": "Cómo le fue a cada motor",
+        "subtitle": "Compare los motores lado a lado para este día. Las respuestas son las recibidas en este día; la tasa de respuesta son las respuestas a los mensajes enviados en este día.",
+        "subtitle_range": "Compare los motores lado a lado para este período. Las respuestas son las recibidas en este período; la tasa de respuesta son las respuestas a los mensajes enviados en este período.",
+        "col": {
+            "engine": "Motor",
+            "added": "Leads agregados",
+            "sent": "Enviados",
+            "replies": "Respuestas",
+            "replyRate": "Tasa de respuesta",
+            "demos": "Demostraciones",
+            "conversions": "Conversiones",
+            "credits": "Créditos",
+            "costPerReply": "Créditos por respuesta",
+            "spend": "Gasto",
+            "revenue": "Ingresos influenciados",
+            "roi": "ROI"
+        }
+    },
+    "lists": {
+        "title": "Leads agregados, por {{list}}",
+        "subtitle": "Quién se incorporó al motor en este día. Bajo cada fila, lo que el Lead Agent encontró para ese {{list}}.",
+        "subtitle_range": "Quién se incorporó al motor en este período. Bajo cada fila, lo que el Lead Agent encontró para ese {{list}}.",
+        "batchMembers": "Miembros de {{batch}}",
+        "individuals": "Personas individuales",
+        "agentLine": "Lead Agent: {{name}}",
+        "col": {
+            "name": "{{list}}",
+            "added": "Leads agregados",
+            "new": "Nuevos",
+            "existing": "Ya existían",
+            "agentDelivered": "Lead Agent: entregados",
+            "agentName": "Lead Agent",
+            "discovered": "Encontrados",
+            "researched": "Investigados",
+            "review": "Requieren revisión",
+            "rejected": "Rechazados",
+            "alreadyInCrm": "Ya en contactos",
+            "searches": "Búsquedas",
+            "pages": "Páginas leídas",
+            "agentCredits": "Créditos del Lead Agent"
+        },
+        "deleted": "{{list}} eliminado"
+    },
+    "runs": {
+        "title": "Ejecuciones del motor",
+        "subtitle": "Qué decidió el motor en este día.",
+        "subtitle_range": "Qué decidió el motor en este período.",
+        "decisions": "Decisiones",
+        "decisionsHint": "Cada decisión es una revisión de una persona: enviar un mensaje, crear una tarea, esperar o responder.",
+        "evaluated": "Personas revisadas",
+        "failed": "Fallidas",
+        "expired": "Vencidas",
+        "expiredHint": "Tareas en las que nadie actuó antes de que se les acabara el tiempo.",
+        "byKindTitle": "Decisiones por tipo",
+        "errorsTitle": "Errores principales",
+        "noErrors": "Sin fallas en este día.",
+        "noErrors_range": "Sin fallas en este período.",
+        "col": {
+            "kind": "Tipo",
+            "count": "Decisiones",
+            "share": "Proporción",
+            "error": "Error"
+        },
+        "kind": {
+            "SEND": "Enviar un mensaje",
+            "TASK": "Tarea para su equipo",
+            "NO_OP": "Decidió esperar",
+            "REPLY": "Responder a una persona"
+        }
+    },
+    "channels": {
+        "title": "Por canal",
+        "subtitle": "Entregados, leídos y fallidos provienen de los acuses de cada canal. Respondidos y tasa de respuesta cuentan las respuestas a los mensajes enviados en este día y siguen creciendo durante 72 horas, por lo que pueden diferir de la cifra de Respuestas de arriba.",
+        "subtitle_range": "Entregados, leídos y fallidos provienen de los acuses de cada canal. Respondidos y tasa de respuesta cuentan las respuestas a los mensajes enviados en este período y siguen creciendo durante 72 horas, por lo que pueden diferir de la cifra de Respuestas de arriba.",
+        "col": {
+            "channel": "Canal",
+            "sent": "Enviados",
+            "delivered": "Entregados",
+            "read": "Leídos",
+            "replied": "Respondidos",
+            "replyRate": "Tasa de respuesta",
+            "failed": "Fallidos",
+            "credits": "Créditos"
+        }
+    },
+    "calls": {
+        "title": "Llamadas",
+        "subtitle": "Llamadas con IA realizadas por el motor en este día.",
+        "subtitle_range": "Llamadas con IA realizadas por el motor en este período.",
+        "placed": "Realizadas",
+        "notDialled": "No marcadas",
+        "notDialledHint": "Canceladas, vencidas o fallidas antes de marcar la llamada.",
+        "connected": "Conectadas",
+        "connectedHint": "Llamadas que fueron contestadas, según la definición de su configuración de llamadas.",
+        "noAnswer": "Sin respuesta",
+        "busy": "Rechazadas (ocupado)",
+        "busyHint": "La línea estaba ocupada o se rechazó la llamada.",
+        "failed": "Fallidas",
+        "inProgress": "En curso",
+        "talkTime": "Tiempo de conversación",
+        "avgDuration": "Llamada promedio",
+        "credits": "Créditos"
+    },
+    "email": {
+        "title": "Correo",
+        "subtitle": "Entrega e interacción de los correos enviados en este día. Las cifras se asocian a los correos por destinatario y hora, por lo que pueden tener una leve diferencia.",
+        "subtitle_range": "Entrega e interacción de los correos enviados en este período. Las cifras se asocian a los correos por destinatario y hora, por lo que pueden tener una leve diferencia.",
+        "sent": "Enviados",
+        "delivered": "Entregados",
+        "opened": "Abiertos",
+        "openedHint": "Las aperturas se cuentan cuando el correo carga imágenes, por lo que la cifra real suele ser mayor.",
+        "clicked": "Con clic",
+        "bounced": "Rebotados",
+        "bouncedHint": "Direcciones que no pudieron recibir el correo.",
+        "complained": "Quejas de spam",
+        "complainedHint": "Personas que marcaron el correo como spam.",
+        "bounceRate": "Tasa de rebote",
+        "bounceRateHint": "Rebotados divididos entre enviados. Por encima del 5% conviene depurar la lista.",
+        "repliesNote": "Aún no se hace seguimiento de las respuestas por correo, por lo que las cifras de respuestas solo abarcan WhatsApp.",
+        "trackingOffNote": "Sus correos salen mediante un remitente que no informa eventos de entrega, por lo que solo se conoce “Enviados”."
+    },
+    "templates": {
+        "title": "Qué mensajes reciben respuestas",
+        "subtitle": "Plantillas de WhatsApp y asuntos de correo, primero los más enviados. Ordene por tasa de respuesta para encontrar los que conviene reescribir. Los correos redactados con IA suelen tener un asunto nuevo cada vez, por lo que muestran un envío cada uno.",
+        "col": {
+            "channel": "Canal",
+            "name": "Plantilla o asunto",
+            "sent": "Enviados",
+            "delivered": "Entregados",
+            "read": "Leídos",
+            "replied": "Respondidos",
+            "replyRate": "Tasa de respuesta",
+            "bounced": "Rebotados",
+            "cost": "Costo"
+        },
+        "capped": "Se muestran los {{count}} principales.",
+        "noTemplate": "Sin nombre de plantilla",
+        "noSubject": "Sin asunto",
+        "other": "Otros mensajes"
+    },
+    "templateStatus": {
+        "in_review": "En revisión",
+        "approved_by_you": "Aprobada por usted",
+        "with_meta": "En Meta",
+        "live": "Activa",
+        "rejected": "Rechazada",
+        "withdrawn": "Retirada"
+    },
+    "newTemplates": {
+        "title": "Plantillas nuevas de WhatsApp",
+        "subtitle": "Plantillas que el motor redactó en este día y en qué estado se encuentra cada una con su equipo y con Meta.",
+        "subtitle_range": "Plantillas que el motor redactó en este período y en qué estado se encuentra cada una con su equipo y con Meta.",
+        "created": "Creadas",
+        "categoryHeading": "Creadas en este día, por la categoría que propuso el motor",
+        "categoryHeading_range": "Creadas en este período, por la categoría que propuso el motor",
+        "statusHeading": "En qué estado están",
+        "hint": {
+            "in_review": "Esperando su revisión.",
+            "approved_by_you": "Usted las aprobó; aún no se han enviado a Meta.",
+            "with_meta": "Enviadas a Meta y a la espera de su decisión.",
+            "live": "Aprobadas por Meta y listas para usar.",
+            "rejected": "Rechazadas o deshabilitadas por Meta.",
+            "withdrawn": "Retiradas o reemplazadas por una versión más reciente."
+        },
+        "moved": "Movidas de utilidad a marketing",
+        "movedNote_one": "Meta movió <open>{{count}} plantilla</open> de utilidad a marketing: cuesta más por mensaje.",
+        "movedNote_many": "Meta movió <open>{{count}} plantillas</open> de utilidad a marketing: cuestan más por mensaje.",
+        "movedNote_other": "Meta movió <open>{{count}} plantillas</open> de utilidad a marketing: cuestan más por mensaje.",
+        "export": {
+            "category": "Creada como {{name}}",
+            "status": "Estado: {{name}}"
+        }
+    },
+    "outcomes": {
+        "title": "Resultados",
+        "subtitle": "A qué llevaron los mensajes.",
+        "demosBooked": "Demostraciones reservadas",
+        "demosBookedHint": "Reservadas en este día. No se cuentan las reservas canceladas ni reprogramadas.",
+        "demosBookedHint_range": "Reservadas en este período. No se cuentan las reservas canceladas ni reprogramadas.",
+        "demosScheduled": "Demostraciones programadas para este día",
+        "demosScheduled_range": "Demostraciones programadas para este período",
+        "demosScheduledHint": "Demostraciones que se realizan en este día, sin importar cuándo se reservaron.",
+        "demosScheduledHint_range": "Demostraciones que se realizan en este período, sin importar cuándo se reservaron.",
+        "demosDone": "Realizadas",
+        "demosNoShow": "Ausencias",
+        "demosNotMarked": "Sin marcar",
+        "demosNotMarkedHint": "Demostraciones programadas en las que nadie ha registrado si se realizaron.",
+        "conversions": "Conversiones",
+        "conversionsHint": "Personas que pasaron a un estado de convertido en este día.",
+        "conversionsHint_range": "Personas que pasaron a un estado de convertido en este período."
+    },
+    "statusChanges": {
+        "title": "Cambios de estado",
+        "subtitle": "Movimientos entre etapas del embudo en este día: por el motor, por su equipo y por otras automatizaciones, como llamadas con IA y flujos de trabajo.",
+        "subtitle_range": "Movimientos entre etapas del embudo en este período: por el motor, por su equipo y por otras automatizaciones, como llamadas con IA y flujos de trabajo.",
+        "col": {
+            "from": "De",
+            "to": "A",
+            "byEngine": "Por el motor",
+            "byTeam": "Por su equipo",
+            "total": "Total",
+            "byAutomation": "Por automatización"
+        },
+        "noStatus": "Sin estado"
+    },
+    "costs": {
+        "title": "Costos",
+        "subtitle": "Todo lo que gastó el motor en este día.",
+        "subtitle_range": "Todo lo que gastó el motor en este período.",
+        "credits": {
+            "title": "Créditos",
+            "subtitle": "Gastados en decisiones de IA, mensajes redactados con IA, llamadas con IA y el Lead Agent.",
+            "decisions": "Decisiones de IA",
+            "messages": "Mensajes",
+            "calls": "Llamadas",
+            "leadAgent": "Lead Agent",
+            "total": "Total",
+            "col": {
+                "where": "Gastado en",
+                "credits": "Créditos",
+                "share": "Proporción"
+            }
+        },
+        "whatsapp": {
+            "title": "Cargos de WhatsApp",
+            "subtitle": "Facturados por WhatsApp en otra moneda, por lo que se mantienen separados de los créditos.",
+            "amount": "Cargos",
+            "estimatedHint": "WhatsApp no informó algunos precios, por lo que se estiman a partir de su tarifario.",
+            "billable": "Mensajes facturables",
+            "billableHint": "Mensajes por los que WhatsApp cobra. Las respuestas dentro de la ventana de servicio de 24 horas son gratuitas.",
+            "estimated": "Mensajes estimados",
+            "missingRate": "Mensajes sin tarifa definida",
+            "missingRateHint": "No hay tarifa definida para estos mensajes, por lo que no están en el total ni en la tabla de abajo.",
+            "byCategoryTitle": "Por categoría de mensaje",
+            "basisEstimated": "Estimado",
+            "basisReported": "Informado",
+            "col": {
+                "category": "Categoría",
+                "messages": "Mensajes",
+                "rate": "Tarifa",
+                "cost": "Costo",
+                "basis": "Base"
+            },
+            "partialHint": "Algunos mensajes facturables no tienen tarifa definida, por lo que este es un mínimo y el cargo real es mayor."
+        }
+    },
+    "whatsappCategory": {
+        "marketing": "Marketing",
+        "utility": "Utilidad",
+        "authentication": "Autenticación",
+        "service": "Servicio",
+        "free": "Gratis (sin cargo de WhatsApp)"
+    },
+    "realCost": {
+        "title": "Costo real (USD)",
+        "subtitle": "Lo que realmente costaron los proveedores de IA y las búsquedas del Lead Agent. Visible solo para los operadores de la plataforma.",
+        "ai": "Uso de IA",
+        "aiHint": "Lo que costaron los modelos de IA por las decisiones y respuestas de este día.",
+        "aiHint_range": "Lo que costaron los modelos de IA por las decisiones y respuestas de este período.",
+        "leadAgent": "Lead Agent",
+        "leadAgentHint": "Gasto en búsquedas y en IA del Lead Agent en este día.",
+        "leadAgentHint_range": "Gasto en búsquedas y en IA del Lead Agent en este período.",
+        "calls": "Llamadas",
+        "callsHint": "Aún no se registran los costos de las llamadas.",
+        "total": "Total",
+        "notRecorded": "Sin registrar"
+    },
+    "export": {
+        "titleWithPeriod": "Informe de interacción · {{period}}",
+        "engine": "Motor",
+        "date": "Fecha",
+        "period": "Período",
+        "periodDays_one": "Período · {{count}} día",
+        "periodDays_many": "Período · {{count}} días",
+        "periodDays_other": "Período · {{count}} días",
+        "timezone": "Zona horaria",
+        "generatedAt": "Generado el",
+        "metric": "Métrica",
+        "value": "Valor",
+        "detail": "Detalle",
+        "health": "Advertencias",
+        "warning": "Advertencia",
+        "stage": "Paso",
+        "people": "Personas",
+        "changeFromPrevious": "Cambio respecto del paso anterior",
+        "failedSections": "Secciones que no se pudieron cargar",
+        "cornerLabel": "INFORME DE INTERACCIÓN",
+        "severity": {
+            "title": "Gravedad",
+            "critical": "Crítica",
+            "warning": "Advertencia",
+            "info": "Información"
+        }
+    },
+    "sheet": {
+        "summary": "Resumen",
+        "trend": "Tendencia",
+        "engines": "Motores",
+        "lists": "{{lists}}",
+        "runs": "Ejecuciones",
+        "decisions": "Decisiones",
+        "errors": "Errores principales",
+        "channels": "Canales",
+        "calls": "Llamadas",
+        "email": "Correo",
+        "newTemplates": "Plantillas nuevas",
+        "templates": "Plantillas",
+        "outcomes": "Resultados",
+        "statusChanges": "Cambios de estado",
+        "costCredits": "Costos - créditos",
+        "costWhatsapp": "Costos - WhatsApp",
+        "costWhatsappCategories": "WhatsApp por categoría",
+        "realCost": "Costo real (USD)",
+        "roi": "ROI"
+    },
+    "errorSection": {
+        "lists": "leads agregados",
+        "runs": "ejecuciones del motor",
+        "outreach": "mensajes enviados",
+        "calls": "llamadas",
+        "costs": "costos",
+        "creditBalance": "saldo de créditos",
+        "statusChanges": "cambios de estado",
+        "conversions": "conversiones",
+        "demos": "demostraciones",
+        "delivery": "detalles de entrega",
+        "replies": "respuestas",
+        "whatsappCost": "cargos de WhatsApp",
+        "newTemplates": "plantillas nuevas de WhatsApp",
+        "creditRate": "precio del crédito",
+        "revenue": "ingresos influenciados"
+    },
+    "roi": {
+        "title": "Retorno del gasto",
+        "subtitle": "Lo que costaron los motores en este día y los ingresos de las personas a las que llegaron.",
+        "subtitle_range": "Lo que costaron los motores en este período y los ingresos de las personas a las que llegaron.",
+        "spend": "Gastado",
+        "spendHint": "Créditos usados por los motores (decisiones de IA, mensajes, llamadas con IA, Lead Agent) al precio de su crédito, más los cargos de WhatsApp de Meta en la misma moneda. Antes de impuestos.",
+        "revenue": "Ingresos influenciados",
+        "revenueHint": "Pagos recibidos en este día de leads convertidos que recibieron un mensaje o una llamada con IA de un motor antes de pagar.",
+        "revenueHint_range": "Pagos recibidos en este período de leads convertidos que recibieron un mensaje o una llamada con IA de un motor antes de pagar.",
+        "multiple": "ROI",
+        "net": "Retorno neto",
+        "payingLeads": "Leads que pagaron",
+        "payments": "Pagos",
+        "costPerPayingLead": "Gasto por lead que pagó",
+        "credits": "Créditos usados",
+        "creditSpend": "Créditos en dinero",
+        "whatsappSpend": "Cargos de WhatsApp",
+        "creditRate": "Precio del crédito",
+        "rateSource": {
+            "purchase": "De su compra más reciente de un paquete de créditos",
+            "catalog": "Precio de lista de un paquete de créditos (no se encontró ninguna compra)"
+        },
+        "rate": {
+            "purchase": "{{credits}} créditos al precio de su paquete de créditos de {{rate}} por crédito",
+            "catalog": "{{credits}} créditos al precio de lista de {{rate}} por crédito"
+        },
+        "attribution": "Influenciado, no causado: un pago cuenta cuando el motor llegó a la persona antes de que pagara. Una persona a la que llegaron dos motores cuenta para cada motor en la tabla de motores y una sola vez en este total.",
+        "failed": "No pudimos calcular el retorno del gasto. El resto del informe está bien.",
+        "state": {
+            "ok": "Ingresos influenciados divididos entre lo que costaron los motores. Un valor superior a 1× significa que volvió más de lo que se gastó.",
+            "noRate": "Aún no conocemos el precio de su crédito, por lo que el gasto no se puede mostrar en dinero. Compre un paquete de créditos o pida a soporte que defina uno.",
+            "mismatch": "Sus pagos están en una moneda distinta a la de sus créditos, por lo que no se pueden comparar.",
+            "failed": "No pudimos calcular el retorno del gasto."
+        },
+        "breakdown": {
+            "title": "Adónde fue el gasto",
+            "decisions": "Decisiones de IA",
+            "messages": "Mensajes",
+            "calls": "Llamadas con IA",
+            "leadAgent": "Lead Agent",
+            "whatsapp": "WhatsApp (Meta)",
+            "item": "{{label}}: {{credits}} créditos · {{money}}",
+            "moneyOnly": "{{label}}: {{money}}"
+        },
+        "note": {
+            "payingVsConversions": "{{paying}} leads que pagaron, pero {{conversions}} conversiones: un lead que se convirtió antes de este período y pagó en él cuenta como pagador, no como conversión.",
+            "otherCurrency_one": "Se excluye {{count}} pago en una moneda distinta de {{currency}}.",
+            "otherCurrency_many": "Se excluyen {{count}} pagos en monedas distintas de {{currency}}.",
+            "otherCurrency_other": "Se excluyen {{count}} pagos en monedas distintas de {{currency}}.",
+            "whatsappExcluded": "Los cargos de WhatsApp están en otra moneda, por lo que se muestran pero no se suman al gasto."
+        }
+    },
+    "atLeast": "al menos {{value}}",
+    "retrying": "Reintentando…",
+    "refreshFailed": "No pudimos actualizar este informe, por lo que las cifras de abajo pueden estar desactualizadas.",
+    "outcomesPage": {
+        "title": "Leads y resultados",
+        "subtitle": "Las personas y plantillas detrás del informe: quién se agregó, reservó una demostración, cambió de estado o se convirtió, y qué plantillas de WhatsApp se crearon en este día.",
+        "subtitle_range": "Las personas y plantillas detrás del informe: quién se agregó, reservó una demostración, cambió de estado o se convirtió, y qué plantillas de WhatsApp se crearon en este período.",
+        "back": "Volver al informe diario",
+        "tabsLabel": "Listas",
+        "tab": {
+            "leads": "Leads agregados",
+            "demos": "Demostraciones",
+            "status": "Cambios de estado",
+            "conversions": "Conversiones",
+            "templates": "Plantillas"
+        },
+        "search": {
+            "placeholder": "Buscar por nombre, correo o teléfono",
+            "label": "Buscar en esta lista"
+        },
+        "results_one": "{{total}} resultado",
+        "results_many": "{{total}} resultados",
+        "results_other": "{{total}} resultados",
+        "filterLabel": "Filtro",
+        "filter": {
+            "all": "Todos",
+            "new": "Nuevos",
+            "existing": "Ya en el CRM",
+            "allLists": "Todos: {{lists}}",
+            "byList": "Por {{list}}",
+            "searchLists": "Buscar en {{lists}}…",
+            "noLists": "No se encontró {{lists}}.",
+            "selectedList": "{{list}} seleccionado",
+            "booked": "Reservadas en este día",
+            "booked_range": "Reservadas en este período",
+            "scheduled": "Programadas para este día",
+            "scheduled_range": "Programadas para este período",
+            "allScheduled": "Todas las programadas",
+            "done": "Realizadas",
+            "no_show": "Ausencias",
+            "not_marked": "Sin marcar",
+            "engine": "Por el motor",
+            "team": "Por su equipo",
+            "automation": "Por automatización",
+            "demosMode": "Qué demostraciones",
+            "demosOutcome": "Qué ocurrió",
+            "moved_to_marketing": "Movidas a marketing",
+            "templatesCategory": "Categoría de la plantilla",
+            "templatesStatus": "Estado de la plantilla"
+        },
+        "col": {
+            "lead": "Lead",
+            "email": "Correo",
+            "phone": "Teléfono",
+            "list": "{{list}}",
+            "type": "Tipo",
+            "added": "Agregado el",
+            "scheduledFor": "Programada para",
+            "bookedAt": "Reservada el",
+            "host": "Anfitrión",
+            "bookingStatus": "Reserva",
+            "demoOutcome": "Qué ocurrió",
+            "from": "De",
+            "to": "A",
+            "changedBy": "Cambiado por",
+            "source": "Origen",
+            "when": "Cuándo",
+            "engine": "Motor",
+            "templateName": "Plantilla",
+            "proposedCategory": "Categoría propuesta",
+            "metaCategory": "Categoría de Meta",
+            "status": "Estado",
+            "createdAt": "Creada el",
+            "submittedAt": "Enviada el",
+            "language": "Idioma",
+            "statusDetail": "Estado en detalle",
+            "rejectionReason": "Motivo del rechazo"
+        },
+        "value": {
+            "new": "Nuevo",
+            "existing": "Ya en el CRM",
+            "unknownLead": "Lead desconocido",
+            "noValue": "—",
+            "actor": {
+                "ENGINE": "Motor",
+                "TEAM": "Su equipo",
+                "AUTOMATION": "Automatización"
+            },
+            "demoOutcome": {
+                "COMPLETED": "Realizada",
+                "NO_SHOW": "Ausencia",
+                "NOT_MARKED": "Sin marcar"
+            },
+            "bookingStatus": {
+                "CONFIRMED": "Confirmada",
+                "COMPLETED": "Completada",
+                "CANCELLED": "Cancelada",
+                "PENDING": "Pendiente",
+                "RESCHEDULED": "Reprogramada"
+            },
+            "categoryChanged": "cambiada por Meta"
+        },
+        "openProfile": "Abrir el perfil de {{name}}",
+        "empty": {
+            "title": "Nada que mostrar",
+            "leads": "No se agregaron leads en este día.",
+            "leads_range": "No se agregaron leads en este período.",
+            "demos": "Ninguna demostración coincide en este día.",
+            "demos_range": "Ninguna demostración coincide en este período.",
+            "status": "Sin cambios de estado en este día.",
+            "status_range": "Sin cambios de estado en este período.",
+            "conversions": "Nadie se convirtió en este día.",
+            "conversions_range": "Nadie se convirtió en este período.",
+            "templates": "No se crearon plantillas nuevas en este día.",
+            "templates_range": "No se crearon plantillas nuevas en este período.",
+            "filtered": "Nada coincide con estos filtros.",
+            "searched": "Nada coincide con “{{query}}”.",
+            "clear": "Borrar búsqueda y filtros"
+        },
+        "export": {
+            "done": "Lista descargada",
+            "capped": "Se descargaron las primeras {{shown}} de {{total}} filas."
+        },
+        "openFailed": "No se pudo abrir el perfil de este lead."
+    },
+    "diagnosis": {
+        "title": "Qué requiere atención",
+        "subtitle": "Solo lo que está claramente roto y qué cambiar. El informe completo está en “Todas las cifras”.",
+        "problemsLabel": "Problemas",
+        "stagesLabel": "Estado de cada paso",
+        "gapsLabel": "Lo que el informe no puede ver",
+        "severity": {
+            "critical": "Crítico",
+            "warning": "Advertencia"
+        },
+        "stage": {
+            "LEADS": "Leads",
+            "CALLING": "Llamadas",
+            "WHATSAPP": "WhatsApp",
+            "EMAIL": "Correo",
+            "ENGINE": "Motor"
+        },
+        "stageStatus": {
+            "PROBLEM": "Requiere atención",
+            "PROBLEM_count_one": "1 problema",
+            "PROBLEM_count_many": "{{count}} problemas",
+            "PROBLEM_count_other": "{{count}} problemas",
+            "UNAVAILABLE": "No se pudo cargar",
+            "NO_ACTIVITY": "No se envió nada",
+            "NO_ACTIVITY_LEADS": "No se agregaron leads",
+            "NO_ACTIVITY_CALLING": "No se realizaron llamadas",
+            "NO_ACTIVITY_WHATSAPP": "No se envió nada",
+            "NO_ACTIVITY_EMAIL": "No se envió nada",
+            "NO_ACTIVITY_ENGINE": "Sin actividad",
+            "NOT_ENOUGH_DATA": "Aún no hay suficientes datos",
+            "OK": "Normal",
+            "UNKNOWN": "Estado desconocido"
+        },
+        "noProblems": {
+            "calm": {
+                "title": "Sin problemas en este día",
+                "title_today": "Sin problemas hoy",
+                "title_day": "Sin problemas en este día",
+                "title_week": "Sin problemas esta semana",
+                "text": "Nada está claramente roto. Estas son las cifras principales."
+            },
+            "quiet": {
+                "title": "Nada que señalar",
+                "text": "Ocurrió muy poco para poder evaluar. Vea cada paso abajo.",
+                "text_week": "Ocurrió muy poco esta semana para poder evaluar. Vea cada paso abajo."
+            },
+            "incomplete": {
+                "title": "No se encontraron problemas, pero algunas comprobaciones no se ejecutaron",
+                "text": "No lo considere una señal de que todo está bien. Vea abajo qué pasos no se pudieron cargar y luego inténtelo de nuevo."
+            }
+        },
+        "problem": {
+            "LEADS_MISSING_CONTACT": {
+                "title": "Los leads llegan sin datos de contacto",
+                "evidence": "{{neither}} de {{added}} leads nuevos no tienen teléfono ni correo. {{noPhone}} no tienen teléfono.",
+                "advice": "Ajuste lo que el Lead Agent o la fuente deben recopilar antes de entregar un lead."
+            },
+            "LEAD_AGENT_NOT_DELIVERING": {
+                "title": "Un Lead Agent no entregó leads",
+                "evidence": "{{name}}: encontró {{discovered}}, rechazó {{rejected}}, {{review}} en espera de revisión.",
+                "advice": "Revise la búsqueda y la puntuación del agente: encontró leads pero no entregó ninguno, o no encontró ninguno."
+            },
+            "LEAD_SOURCE_WEAK": {
+                "title": "La fuente de leads “{{name}}” recibe pocas respuestas",
+                "evidence": "{{responseRate}} respondió, frente a {{overallRate}} en general. {{leads}} leads.",
+                "advice": "Revise o pause esta fuente y concentre el esfuerzo en otras mejores."
+            },
+            "CALLS_NOT_GOING_OUT": {
+                "title": "Las llamadas están en cola pero no se marcan",
+                "evidence": "{{notDialled}} no marcadas, {{placed}} realizadas.",
+                "advice": "Revise la configuración de las llamadas con IA y los créditos: las llamadas están en cola pero no se marcan."
+            },
+            "CONNECT_RATE_LOW": {
+                "title": "Se contestan menos llamadas",
+                "evidence": "{{connected}} de {{placed}} llamadas fueron contestadas ({{rate}}). En los 7 días anteriores: {{baselineRate}}.",
+                "advice": "Revise la reputación del número, la lista y los horarios de llamada."
+            },
+            "SHORT_CALLS": {
+                "title": "Muchas llamadas terminan en menos de 20 segundos",
+                "evidence": "{{under20s}} de {{connected}} llamadas contestadas duraron menos de 20 segundos ({{share}}).",
+                "advice": "Las personas cuelgan pronto: cambie la frase de apertura del discurso y revise la segmentación."
+            },
+            "CALL_HOUR_WEAK": {
+                "title": "Las llamadas a las {{hour}} rara vez se contestan",
+                "evidence": "{{connectRate}} de {{placed}} llamadas fueron contestadas, frente a {{overallRate}} en general. Mejor hora: {{bestHour}}, {{bestRate}}.",
+                "advice": "Mueva las llamadas fuera de esta hora, hacia la mejor que se muestra."
+            },
+            "OBJECTION_RECURRING": {
+                "title": "Las personas llamadas insisten en “{{name}}”",
+                "evidence": "Surgió en {{count}} de {{analysed}} llamadas analizadas.",
+                "advice": "Responda a esta objeción en el discurso."
+            },
+            "WHATSAPP_FAILED_HIGH": {
+                "title": "Los mensajes de WhatsApp están fallando",
+                "evidence": "{{failed}} de {{tried}} mensajes fallaron ({{rate}}).",
+                "advice": "Actúe sobre el motivo principal que se muestra: corrija la lista, la plantilla o la facturación."
+            },
+            "TEMPLATE_UNDERPERFORMING": {
+                "title": "La plantilla de WhatsApp “{{name}}” recibe pocas respuestas",
+                "evidence": "{{replyRate}} respondió en {{sent}} envíos, frente a {{channelRate}} en WhatsApp.",
+                "advice": "Reescriba el inicio y la llamada a la acción de esta plantilla, o reemplácela por la mejor."
+            },
+            "EMAIL_BOUNCE_HIGH": {
+                "title": "Muchos correos están rebotando",
+                "evidence": "{{bounced}} de {{sent}} correos rebotaron ({{rate}}).",
+                "advice": "Depure la lista antes de enviar más: muchos rebotes dañan la reputación del dominio."
+            },
+            "EMAIL_COMPLAINTS": {
+                "title": "Las personas marcan los correos como spam",
+                "evidence_one": "1 queja de spam en {{sent}} correos.",
+                "evidence_many": "{{complained}} quejas de spam en {{sent}} correos.",
+                "evidence_other": "{{complained}} quejas de spam en {{sent}} correos.",
+                "advice": "Las personas lo marcaron como spam: revise a quién se escribe y con qué frecuencia."
+            },
+            "SUBJECT_UNDERPERFORMING": {
+                "title": "El asunto de correo “{{name}}” recibe pocas respuestas",
+                "evidence": "{{replyRate}} respondió en {{sent}} envíos, frente a {{channelRate}} en correo.",
+                "advice": "Pruebe un asunto y una apertura distintos para este correo."
+            },
+            "ENGINE_ACTIONS_FAILING": {
+                "title": "Las acciones del motor están fallando",
+                "evidence": "{{failed}} de {{decisions}} acciones fallaron ({{rate}}).",
+                "advice": "Corrija el error principal que se muestra: estos leads no recibieron ningún mensaje."
+            },
+            "DOUBLE_CONTACT": {
+                "title": "Se escribe dos veces al día a las mismas personas",
+                "evidence_one": "1 de {{contacted}} personas contactadas recibió dos mensajes por un mismo canal en un día.",
+                "evidence_many": "{{people}} de {{contacted}} personas contactadas recibieron dos mensajes por un mismo canal en un día.",
+                "evidence_other": "{{people}} de {{contacted}} personas contactadas recibieron dos mensajes por un mismo canal en un día.",
+                "advice": "Revise la cadencia: a estas personas se les escribió dos veces en un día."
+            },
+            "SENT_AFTER_REPLY": {
+                "title": "Se envían mensajes después de una respuesta",
+                "evidence_one": "Se envió 1 mensaje después de que la persona había respondido.",
+                "evidence_many": "Se enviaron {{sends}} mensajes después de que la persona había respondido.",
+                "evidence_other": "Se enviaron {{sends}} mensajes después de que la persona había respondido.",
+                "advice": "El motor siguió enviando después de una respuesta. Revise cómo maneja las respuestas."
+            },
+            "CREDITS_LOW": {
+                "title": "Los créditos se están agotando",
+                "evidence": "A este ritmo se agotan en {{runway}}.",
+                "advice": "Recargue créditos: los envíos se detienen cuando se agotan."
+            },
+            "MEMBERS_STUCK": {
+                "title": "Hay leads en espera sin un siguiente paso",
+                "evidence_one": "1 persona lleva más de 48 horas de retraso en su siguiente acción.",
+                "evidence_many": "{{members}} personas llevan más de 48 horas de retraso en su siguiente acción.",
+                "evidence_other": "{{members}} personas llevan más de 48 horas de retraso en su siguiente acción.",
+                "advice": "Estos leads no tienen un siguiente paso: revise por qué el motor no los toma."
+            },
+            "unknown": {
+                "title": "Requiere revisión: {{name}}",
+                "advice": "Revise las cifras de este período para averiguar el motivo."
+            }
+        },
+        "breakdown": {
+            "lead": "Más frecuente:"
+        },
+        "names": {
+            "more": "{{list}} y {{count}} más"
+        },
+        "more_one": "1 problema más sin mostrar.",
+        "more_many": "{{count}} problemas más sin mostrar.",
+        "more_other": "{{count}} problemas más sin mostrar.",
+        "link": {
+            "leads": "Ver los leads",
+            "people": "Ver las personas",
+            "calls": "Ver las llamadas",
+            "messages": "Ver los mensajes",
+            "generic": "Ver los detalles"
+        },
+        "gap": {
+            "EMAIL_REPLIES_NOT_TRACKED": "No se pueden ver las respuestas por correo de {{names}}, por lo que un conteo de 0 respuestas puede no ser real.",
+            "EMAIL_TRACKING_OFF": "No se hace seguimiento de la entrega de correo para su remitente, por lo que no se pueden ver los rebotes ni las quejas de spam.",
+            "WHATSAPP_TRACKING_OFF": "No se hace seguimiento de la entrega de WhatsApp para su proveedor, por lo que no se pueden ver las fallas posteriores al envío.",
+            "CALL_ANALYSIS_EMPTY": "Se contestaron llamadas, pero ninguna se ha analizado aún, por lo que los análisis de llamadas están vacíos.",
+            "unknown": "Algunas cifras pueden estar incompletas.",
+            "TOO_MANY": "Este período tiene demasiados mensajes para leer su entrega y respuestas, por lo que esas partes no se pueden evaluar. Pruebe con un solo motor.",
+            "PARTIAL": "Algunas partes de este informe no se pudieron leer. Están marcadas y no se cuentan como cero.",
+            "EMAIL_REPLIES_NOT_TRACKED_ALL": "No se pueden ver las respuestas a estos correos, por lo que un conteo de 0 respuestas puede no ser real."
+        },
+        "whatsappReason": {
+            "NOT_ON_WHATSAPP": "No está en WhatsApp",
+            "MARKETING_LIMIT": "Se alcanzó el límite de mensajes de marketing",
+            "USER_STOPPED_MARKETING": "Detuvo los mensajes de marketing",
+            "OUTSIDE_24H_WINDOW": "Fuera de la ventana de 24 horas",
+            "TEMPLATE_PROBLEM": "Problema con la plantilla",
+            "PAYMENT_ISSUE": "Problema de pago",
+            "RATE_LIMITED": "Envío demasiado rápido",
+            "REJECTED_AT_SEND": "Rechazado antes del envío",
+            "OTHER": "Otro"
+        },
+        "allNumbers": {
+            "title": "Todas las cifras",
+            "show": "Cifras principales, gráficos y tablas de este día",
+            "hide": "Ocultar el informe completo",
+            "failed": "No se pudieron cargar las cifras. Abra para reintentar."
+        },
+        "needs": {
+            "more": "Necesita más datos",
+            "sends_one": "Necesita {{count}} envío",
+            "sends_many": "Necesita {{count}} envíos",
+            "sends_other": "Necesita {{count}} envíos",
+            "leads_one": "Necesita {{count}} lead",
+            "leads_many": "Necesita {{count}} leads",
+            "leads_other": "Necesita {{count}} leads",
+            "calls_one": "Necesita {{count}} llamada",
+            "calls_many": "Necesita {{count}} llamadas",
+            "calls_other": "Necesita {{count}} llamadas"
+        },
+        "verdict": {
+            "best": "Mejor",
+            "worst": "Peor",
+            "ok": "Bien",
+            "weak": "Débil"
+        },
+        "week": {
+            "last7": "Últimos 7 días",
+            "previous": "Semana anterior",
+            "next": "Semana siguiente",
+            "change": "Cambiar semana: {{label}}",
+            "pick": "Seleccione el último día de la semana",
+            "hint": "Muestra los 7 días que terminan en ese día. Los informes abarcan los últimos 90 días, hasta hoy.",
+            "numbersFailed": "No se pudieron cargar las cifras de esta semana."
+        },
+        "weekly": {
+            "pageSubtitle": "Dónde se rompe la cadena de lead a demostración durante 7 días y qué cambiar.",
+            "title": "Qué cambiar esta semana",
+            "subtitle": "Problemas encontrados en estos 7 días, del peor al menos grave, con qué hacer.",
+            "section": {
+                "LEADS": "De dónde vinieron los leads y qué fuentes obtienen respuesta (una respuesta o una llamada contestada).",
+                "CALLING": "Cuándo se contestan las llamadas, cuánto duran y qué dicen las personas llamadas.",
+                "WHATSAPP": "Por qué fallan los mensajes y qué plantillas reciben respuestas.",
+                "EMAIL": "Qué asuntos reciben respuestas.",
+                "ENGINE": "Comprobaciones sobre el comportamiento del motor y cómo le fue con cada cambio en sus instrucciones."
+            },
+            "empty": {
+                "LEADS": "No llegaron leads esta semana.",
+                "CALLING": "No se realizaron llamadas esta semana.",
+                "WHATSAPP": "No se enviaron mensajes de WhatsApp esta semana.",
+                "EMAIL": "No se enviaron correos esta semana.",
+                "ENGINE": "Nada que mostrar del motor esta semana."
+            },
+            "col": {
+                "status": "Estado",
+                "verdict": "Veredicto",
+                "sent": "Enviados",
+                "delivered": "Entregados",
+                "read": "Leídos",
+                "replied": "Respondidos",
+                "clicked": "Con clic",
+                "bounced": "Rebotados",
+                "replyRate": "Tasa de respuesta",
+                "clickRate": "Tasa de clics"
+            },
+            "sources": {
+                "title": "Fuentes de leads",
+                "subtitle": "De dónde vinieron los leads. Una fuente necesita suficientes leads antes de evaluarse.",
+                "other": "Otras (no de un Lead Agent)",
+                "col": {
+                    "source": "Fuente",
+                    "leads": "Leads",
+                    "contacted": "Contactados",
+                    "responded": "Respondieron",
+                    "demos": "Demostraciones reservadas",
+                    "contactRate": "Tasa de contacto",
+                    "responseRate": "Tasa de respuesta"
+                }
+            },
+            "hours": {
+                "title": "Llamadas por hora",
+                "subtitle": "Proporción de llamadas contestadas en cada hora. Las barras claras tienen muy pocas llamadas para comparar.",
+                "chartAria": "Gráfico de barras de la proporción de llamadas contestadas en cada hora del día. La tabla de abajo tiene las mismas cifras.",
+                "tooltip": "{{connected}} de {{placed}} llamadas contestadas ({{rate}})",
+                "col": {
+                    "hour": "Hora",
+                    "placed": "Llamadas",
+                    "connected": "Contestadas",
+                    "connectRate": "Tasa de contestación"
+                }
+            },
+            "lengths": {
+                "title": "Duración de las llamadas",
+                "subtitle": "Cuánto duraron las llamadas contestadas.",
+                "under20s": "Menos de 20 segundos",
+                "s20to60": "De 20 a 60 segundos",
+                "over60": "Más de 60 segundos",
+                "empty": "No se contestó ninguna llamada esta semana.",
+                "col": {
+                    "length": "Duración",
+                    "calls": "Llamadas",
+                    "share": "Proporción de llamadas contestadas"
+                }
+            },
+            "insights": {
+                "title": "Qué dijeron las personas llamadas",
+                "subtitle": "De las llamadas que se analizaron.",
+                "analysed": "Llamadas analizadas",
+                "positive": "Positivas",
+                "neutral": "Neutrales",
+                "negative": "Negativas",
+                "likely": "Probables de convertir",
+                "likelyHint": "Llamadas analizadas con alta probabilidad de convertirse.",
+                "outcomes": "Cómo terminaron las llamadas",
+                "objections": "Objeciones principales",
+                "objectionsSubtitle": "A qué se resistieron las personas llamadas, de la más común a la menos común.",
+                "empty": "Aún no se ha analizado ninguna llamada.",
+                "noObjections": "No surgió ninguna objeción.",
+                "col": {
+                    "outcome": "Resultado",
+                    "calls": "Llamadas",
+                    "share": "Proporción de llamadas analizadas",
+                    "objection": "Objeción"
+                }
+            },
+            "failures": {
+                "title": "Por qué fallaron los mensajes de WhatsApp",
+                "subtitle": "Según el error que dio Meta para cada mensaje fallido.",
+                "empty": "No falló ningún mensaje de WhatsApp esta semana.",
+                "col": {
+                    "reason": "Motivo",
+                    "code": "Código de Meta",
+                    "messages": "Mensajes",
+                    "share": "Proporción de fallas"
+                }
+            },
+            "templates": {
+                "title": "Plantillas de WhatsApp",
+                "subtitle": "Una plantilla necesita suficientes envíos antes de compararse. Se marcan la mejor y la peor.",
+                "empty": "No se envió ninguna plantilla esta semana.",
+                "col": {
+                    "template": "Plantilla"
+                }
+            },
+            "subjects": {
+                "title": "Asuntos de correo",
+                "subtitle": "Un asunto necesita suficientes envíos antes de compararse. Se marcan el mejor y el peor.",
+                "col": {
+                    "subject": "Asunto"
+                }
+            },
+            "checks": {
+                "title": "Comprobaciones del motor",
+                "subtitle": "Cosas que el motor no debería hacer. Cero es lo que se busca.",
+                "doubleContact": {
+                    "label": "Escritos dos veces",
+                    "hint": "Personas que recibieron dos envíos por un mismo canal en un día.",
+                    "exportLabel": "Personas a las que se escribió dos veces en un día"
+                },
+                "sentAfterReply": {
+                    "label": "Enviado tras una respuesta",
+                    "hint": "Mensajes enviados a alguien que ya había respondido.",
+                    "exportLabel": "Enviado tras una respuesta"
+                },
+                "stuckMembers": {
+                    "label": "Sin siguiente paso",
+                    "hint": "Personas en motores activos cuya siguiente acción lleva más de 48 horas de retraso.",
+                    "exportLabel": "Leads sin siguiente paso"
+                }
+            },
+            "prompts": {
+                "title": "Cambios en las instrucciones del motor",
+                "subtitle": "Qué se cambió y cómo le fue a esa versión. Una versión necesita suficientes envíos antes de evaluarse.",
+                "empty": "Ninguna versión de las instrucciones de un motor envió algo esta semana.",
+                "versionLabel": "v{{version}}",
+                "col": {
+                    "engine": "Motor",
+                    "version": "Versión",
+                    "changedAt": "Cambiado",
+                    "source": "Por",
+                    "change": "Qué cambió",
+                    "demos": "Demostraciones reservadas"
+                },
+                "source": {
+                    "ADMIN": "Administrador"
+                }
+            }
+        },
+        "sheet": {
+            "sources": "Fuentes de leads",
+            "callHours": "Llamadas por hora",
+            "callLengths": "Duración de las llamadas",
+            "callInsights": "Análisis de llamadas",
+            "callOutcomes": "Resultados de las llamadas",
+            "objections": "Objeciones",
+            "whatsappFailures": "Fallas de WhatsApp",
+            "whatsappTemplates": "Plantillas de WhatsApp",
+            "emailSubjects": "Asuntos de correo",
+            "engineChecks": "Comprobaciones del motor",
+            "promptChanges": "Cambios de instrucciones"
+        },
+        "export": {
+            "titleWeekly": "Informe semanal de interacción · {{period}}",
+            "severity": "Gravedad",
+            "stage": "Paso",
+            "problem": "Problema",
+            "evidence": "Qué vimos",
+            "advice": "Qué hacer",
+            "status": "Estado",
+            "note": "Nota",
+            "problems": {
+                "title": "Problemas",
+                "sheet": "Problemas"
+            },
+            "stages": {
+                "title": "Estado de cada paso",
+                "sheet": "Pasos"
+            },
+            "gaps": {
+                "title": "Lo que el informe no puede ver",
+                "sheet": "Brechas"
+            },
+            "cornerLabel": "INFORME SEMANAL"
+        }
+    }
+}

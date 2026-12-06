@@ -1,0 +1,60 @@
+{
+    "description": "Таңдалған топтардағы әрбір белсенді білім алушы үшін AI есебін жасаңыз.",
+    "form": {
+        "startDateRequired": "Басталу күні міндетті",
+        "endDateRequired": "Аяқталу күні міндетті",
+        "dateRangeTooLong": "Басталу күні мен аяқталу күнінің айырмасы бір айдан аз болуы тиіс.",
+        "errorsHeading": "Келесі қателерді түзетіңіз:",
+        "batchRequired": "Кемінде бір топты таңдаңыз"
+    },
+    "range": {
+        "label": "Аралық:",
+        "last7Days": "Соңғы 7 күн",
+        "hide": "Жасыру",
+        "change": "Өзгерту"
+    },
+    "actions": {
+        "loadingLearners": "Білім алушылар жүктелуде…",
+        "generating": "Жасалуда…",
+        "generateReports": "AI есептерін жасау",
+        "stop": "Тоқтату",
+        "retryFailed": "Сәтсіздерін қайталау",
+        "view": "Көру",
+        "exportCsv": "CSV экспорттау"
+    },
+    "toast": {
+        "resolveBatchFailed": "Кемінде бір топты таңдаңыз.",
+        "noActiveLearners": "Бұл топта белсенді білім алушылар табылмады.",
+        "generationFinished": "Топ есептерін жасау аяқталды.",
+        "loadLearnersFailed": "Топтағы білім алушыларды жүктеу мүмкін болмады.",
+        "stopping": "Ағымдағы білім алушыдан кейін тоқтатылады…",
+        "reselectRequired": "Қайталау үшін топ пен күндер аралығын қайта таңдаңыз.",
+        "reportNotReady": "Есеп әлі көруге дайын емес.",
+        "loadReportFailed": "Есепті жүктеу мүмкін болмады.",
+        "generationStartFailed": "Жасауды бастау мүмкін болмады",
+        "generationFailedOrTimedOut": "Жасау сәтсіз аяқталды немесе уақыты өтіп кетті"
+    },
+    "progress": {
+        "doneCount": "{{done}}/{{total}} дайын",
+        "completedCount_one": "{{count}} аяқталды",
+        "completedCount_other": "{{count}} аяқталды",
+        "failedCount_one": "{{count}} сәтсіз",
+        "failedCount_other": "{{count}} сәтсіз"
+    },
+    "status": {
+        "queued": "Кезекте",
+        "generating": "Жасалуда",
+        "completed": "Аяқталды",
+        "failed": "Сәтсіз"
+    },
+    "csv": {
+        "fileStem": "ai-analysis-run",
+        "title": "AI есебін жасау",
+        "name": "Аты",
+        "email": "Эл. пошта",
+        "status": "Күйі",
+        "processId": "Есеп id",
+        "error": "Қате",
+        "exportSuccess": "CSV экспортталды"
+    }
+}

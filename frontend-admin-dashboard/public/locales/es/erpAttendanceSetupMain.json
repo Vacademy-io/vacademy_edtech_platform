@@ -1,0 +1,9 @@
+{
+    "heading": "Turnos y feriados",
+    "description": "Las reglas con las que se mide la asistencia. Los cambios se aplican a los días marcados a partir de ahora; un mes que la nómina ya procesó no se vuelve a evaluar.",
+    "tabs": {
+        "shifts": "Turnos",
+        "holidays": "Feriados",
+        "configuration": "Configuración"
+    }
+}

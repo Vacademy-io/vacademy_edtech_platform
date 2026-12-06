@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
-import { isChunkLoadError, reloadForChunkError } from '@/lib/chunk-reload';
+import { useTranslation } from 'react-i18next';
+import { isChunkLoadError, isLazyResolverError, reloadForChunkError } from '@/lib/chunk-reload';
 import { classifyError } from '@/lib/error-classifier';
 import { GenericErrorPage } from './GenericErrorPage';
 import { RuntimeErrorPage } from './RuntimeErrorPage';
@@ -11,7 +12,10 @@ interface Props {
 }
 
 export function SmartErrorPage({ error }: Props) {
-    const chunkError = isChunkLoadError(error);
+    const { t } = useTranslation('courseComponentsExtra');
+    // A lazy route whose chunk resolved to undefined lands here as a TypeError,
+    // not a ChunkLoadError; it needs the same reload.
+    const chunkError = isChunkLoadError(error) || isLazyResolverError(error);
 
     useEffect(() => {
         if (chunkError) {
@@ -22,7 +26,7 @@ export function SmartErrorPage({ error }: Props) {
     if (chunkError) {
         return (
             <div className="flex h-screen w-screen select-none items-center justify-center bg-gray-50 px-4 text-gray-700">
-                <p className="text-lg font-semibold">Updating application...</p>
+                <p className="text-lg font-semibold">{t('smartErrorPage.updatingApplication')}</p>
             </div>
         );
     }

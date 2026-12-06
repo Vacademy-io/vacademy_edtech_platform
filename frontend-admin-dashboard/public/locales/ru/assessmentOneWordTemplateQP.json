@@ -1,0 +1,16 @@
+{
+    "emptyState": {
+        "noQuestions": "Добавьте вопрос, чтобы увидеть его детали"
+    },
+    "label": {
+        "comprehensionText": "Текст для понимания",
+        "question": "Вопрос",
+        "answer": "Ответ"
+    },
+    "placeholder": {
+        "correctAnswer": "Введите правильный ответ"
+    },
+    "explanation": {
+        "defaultLabel": "Пояснение:"
+    }
+}

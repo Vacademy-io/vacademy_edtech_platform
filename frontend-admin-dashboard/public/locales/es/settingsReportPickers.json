@@ -1,0 +1,36 @@
+{
+    "scopePicker": {
+        "noun": {
+            "batch": "lotes",
+            "subject": "asignaturas",
+            "faculty": "profesores"
+        },
+        "whichNoun": "¿Qué {{noun}}?",
+        "clearCount": "Borrar {{count}}",
+        "emptyWarning": {
+            "prefix": "No elegir nada significa",
+            "every": "todos",
+            "suffix": "ellos, lo que puede superar el límite por ejecución. Elige los {{noun}} que quieras."
+        },
+        "searchPlaceholder": "Buscar {{noun}}…",
+        "loading": "Cargando…",
+        "errorLoad": "No se pudieron cargar {{noun}}. Comprueba tu conexión e inténtalo de nuevo.",
+        "emptyNoMatch": "Ningún resultado de {{noun}} coincide con “{{query}}”.",
+        "emptyNoneAtInstitute": "Este instituto no tiene {{noun}}.",
+        "truncatedNotice": "Mostrando {{shown}} de {{total}}: busca para acotar."
+    },
+    "recipientPicker": {
+        "pickPeopleLabel": "O elige personas concretas",
+        "clearCount": "Borrar {{count}}",
+        "searchPlaceholder": "Buscar por nombre o correo…",
+        "noEmailWarning_one": "{{count}} persona seleccionada no tiene correo registrado y no recibirá nada.",
+        "noEmailWarning_many": "{{count}} personas seleccionadas no tienen correo registrado y no recibirán nada.",
+        "noEmailWarning_other": "{{count}} personas seleccionadas no tienen correo registrado y no recibirán nada.",
+        "loading": "Cargando…",
+        "errorLoad": "No se pudo cargar a las personas.",
+        "emptyNoMatch": "Nadie coincide con “{{query}}”.",
+        "emptyNoneFound": "No se encontraron destinatarios elegibles.",
+        "unnamed": "(sin nombre)",
+        "noEmail": "sin correo"
+    }
+}

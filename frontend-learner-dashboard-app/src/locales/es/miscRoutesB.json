@@ -1,0 +1,757 @@
+{
+    "accountDeletion": {
+        "pageTitle": "Eliminar su cuenta",
+        "pageTitleWithApp": "Eliminar su cuenta de {{appName}}",
+        "pageDescription": "Esta página explica cómo solicitar la eliminación de su cuenta y de los datos asociados a ella.",
+        "pageDescriptionWithApp": "Esta página explica cómo solicitar la eliminación de su cuenta de {{appName}} y de los datos asociados a ella.",
+        "sections": {
+            "howToRequest": {
+                "title": "Cómo solicitar la eliminación",
+                "fromApp": {
+                    "subtitle": "Desde la aplicación",
+                    "text": "Inicie sesión, abra el menú de perfil en la barra de navegación superior y elija Eliminar cuenta. Confirme cuando se le solicite. Su cuenta se cierra de inmediato y se cierra su sesión en todos los dispositivos."
+                },
+                "byEmail": {
+                    "subtitle": "Por correo electrónico, si no puede iniciar sesión",
+                    "text": "Escriba a {{email}} desde el correo electrónico registrado en su cuenta, con el asunto \"Solicitud de eliminación de cuenta\". Indíquenos el nombre de su institución para que podamos localizar su registro. Respondemos a cada solicitud en un plazo de 7 días."
+                }
+            },
+            "dataDeleted": {
+                "title": "Datos que se eliminan",
+                "within30Days": {
+                    "subtitle": "Se eliminan en un plazo de 30 días desde su solicitud",
+                    "text": "La información de su perfil (nombre, correo electrónico, número de teléfono y foto de perfil), las dudas y los mensajes que publicó, sus registros de inscripción, su progreso de aprendizaje y sus intentos y puntajes de evaluaciones."
+                }
+            },
+            "dataKept": {
+                "title": "Datos que se conservan y por cuánto tiempo",
+                "paymentRecords": {
+                    "subtitle": "Registros de pagos y facturas",
+                    "text": "Si realizó un pago, estamos obligados a conservar la factura y el registro de la transacción conforme a la legislación fiscal y contable de la India. Se conservan durante 8 años desde el cierre del ejercicio fiscal correspondiente y no se eliminan a solicitud."
+                },
+                "anonymisedStats": {
+                    "subtitle": "Estadísticas de uso anonimizadas",
+                    "text": "Se conservan estadísticas agregadas que ya no pueden vincularse con usted (por ejemplo, cuántos estudiantes completaron un curso). No contienen información personal."
+                }
+            },
+            "timeline": {
+                "title": "Cronología",
+                "whatHappens": {
+                    "subtitle": "Qué ocurre y cuándo",
+                    "text": "El acceso termina de inmediato al realizar la solicitud. Los datos personales se borran en un plazo de 30 días. Los registros que la ley nos obliga a conservar se mantienen durante los períodos descritos arriba y no más tiempo del necesario."
+                }
+            }
+        },
+        "contact": {
+            "title": "Contacto",
+            "text": "Las solicitudes de eliminación y las consultas sobre ellas son atendidas por"
+        }
+    },
+    "admissionPayment": {
+        "notFound": {
+            "title": "Opción de pago no encontrada",
+            "description": "Este enlace de pago no es válido o la opción de pago ya no está disponible. Comuníquese con la institución para obtener ayuda."
+        },
+        "success": {
+            "title": "¡Pago enviado!",
+            "description": "Gracias. Su pago se está procesando y el estado de su admisión se actualizará en breve."
+        },
+        "header": {
+            "title": "Pago de la cuota de admisión"
+        },
+        "amountDue": "Monto a pagar",
+        "email": {
+            "label": "Correo electrónico",
+            "placeholder": "Ingrese su correo electrónico"
+        },
+        "pay": {
+            "processing": "Procesando…",
+            "cta": "Pagar ahora"
+        },
+        "secured": "Protegido por Razorpay · Su pago está cifrado y es seguro",
+        "toast": {
+            "noPlan": "No hay un plan de pago configurado. Comuníquese con la institución.",
+            "emailRequired": "El correo electrónico es obligatorio.",
+            "emailInvalid": "Ingrese un correo electrónico válido.",
+            "paymentDetailsError": "No se pudieron obtener los detalles del pago desde el servidor. Intente de nuevo.",
+            "initiateFailed": "No se pudo iniciar el pago",
+            "paymentSubmitted": "¡Pago enviado! El estado de su admisión se actualizará en breve."
+        },
+        "checkout": {
+            "defaultTitle": "Cuota de admisión",
+            "description": "Pago de la admisión escolar"
+        }
+    },
+    "aiSettings": {
+        "page": {
+            "title": "Configuración de IA",
+            "description": "Administre sus claves de API de IA y supervise el uso de tokens",
+            "tabs": {
+                "apiKeys": "Claves de API",
+                "usage": "Uso de tokens"
+            }
+        },
+        "chatbot": {
+            "title": "Chatbot",
+            "description": "Controle lo que el chatbot de IA muestra en su encabezado",
+            "shortcut": {
+                "label": "Mostrar acceso directo a la configuración de IA en el chatbot",
+                "hint": "Agrega el ícono de engranaje al encabezado del chatbot en este dispositivo. Está oculto de forma predeterminada; su institución también puede activarlo para todos desde la configuración de administración.",
+                "toast": {
+                    "enabled": "El acceso directo a la configuración de IA ahora es visible en el chatbot",
+                    "disabled": "El acceso directo a la configuración de IA ahora está oculto en el chatbot"
+                }
+            }
+        },
+        "apiKeys": {
+            "title": "Gestión de claves de API",
+            "description": "Administre sus claves de API de OpenRouter y Gemini para interacciones de IA personalizadas",
+            "activeKeys": "Claves activas: {{keys}}",
+            "openrouter": {
+                "label": "Clave de API de OpenRouter",
+                "placeholderExisting": "••••••••••••••••••••",
+                "placeholderNew": "Ingrese su clave de API de OpenRouter",
+                "existingHint": "Tiene una clave de OpenRouter configurada. Ingrese una nueva clave para reemplazarla."
+            },
+            "gemini": {
+                "label": "Clave de API de Gemini",
+                "placeholderExisting": "••••••••••••••••••••",
+                "placeholderNew": "Ingrese su clave de API de Gemini",
+                "existingHint": "Tiene una clave de Gemini configurada. Ingrese una nueva clave para reemplazarla."
+            },
+            "defaultModel": {
+                "label": "Modelo de IA predeterminado",
+                "loading": "Cargando modelos...",
+                "placeholder": "Seleccionar un modelo",
+                "hint": "El modelo predeterminado que se usa cuando se selecciona \"Auto\" durante la generación"
+            },
+            "securityWarning": "Sus claves de API se almacenan cifradas de forma segura. Nunca son visibles después de guardarlas y no se pueden recuperar: solo reemplazar o eliminar.",
+            "actions": {
+                "save": "Guardar claves",
+                "saving": "Guardando...",
+                "deleteAll": "Eliminar todas las claves"
+            },
+            "deleteConfirm": "¿Está seguro de que desea eliminar permanentemente sus claves de API? Esta acción no se puede deshacer.",
+            "toast": {
+                "atLeastOneKey": "Proporcione al menos una clave de API",
+                "saveSuccess": "Claves de API guardadas correctamente",
+                "saveError": "No se pudieron guardar las claves de API",
+                "deleteSuccess": "Claves de API eliminadas correctamente",
+                "deleteError": "No se pudieron eliminar las claves de API"
+            }
+        },
+        "tokenUsage": {
+            "title": "Uso de tokens y costos",
+            "description": "Consulte su uso de tokens de IA y los costos asociados",
+            "dateRange": {
+                "start": "Fecha de inicio",
+                "end": "Fecha de fin"
+            },
+            "stats": {
+                "totalRequests": "Total de solicitudes",
+                "totalTokens": "Total de tokens",
+                "totalCost": "Costo total"
+            },
+            "recentActivity": "Actividad reciente",
+            "table": {
+                "date": "Fecha",
+                "provider": "Proveedor",
+                "model": "Modelo",
+                "tokens": "Tokens",
+                "cost": "Costo"
+            },
+            "empty": "No se encontraron registros de uso para el rango de fechas seleccionado."
+        }
+    },
+    "authTransfer": {
+        "signingIn": "Iniciando su sesión..."
+    },
+    "deleteUser": {
+        "checkingPermissions": "Verificando permisos...",
+        "dialog": {
+            "title": "Eliminar cuenta",
+            "description": "¿Está seguro de que desea eliminar permanentemente su cuenta? Esta acción no se puede deshacer.",
+            "cancel": "Cancelar",
+            "confirm": "Eliminar permanentemente"
+        },
+        "toast": {
+            "success": "Su cuenta se eliminó correctamente",
+            "error": "No se pudo actualizar el estado del rol del usuario"
+        }
+    },
+    "enquiryResponse": {
+        "success": {
+            "title": "¡Consulta enviada correctamente!",
+            "description": "Gracias por su respuesta. Su consulta se envió correctamente.",
+            "emailNotice": "En breve recibirá un correo electrónico de confirmación.",
+            "campaignLabel": "Campaña:"
+        },
+        "form": {
+            "heading": "Complete sus datos",
+            "description": "Esta información se usará para comunicarnos con usted sobre la consulta.",
+            "objectiveLabel": "Objetivo:",
+            "notAvailable": "N/D",
+            "validation": {
+                "mobileLabel": "Número de celular",
+                "relationRequired": "La relación con el menor es obligatoria",
+                "classRequired": "El grado es obligatorio"
+            },
+            "student": {
+                "sectionTitle": "Datos del estudiante",
+                "fullName": "Nombre completo",
+                "fullNamePlaceholder": "Ingrese el nombre completo del estudiante",
+                "dob": "Fecha de nacimiento",
+                "dobPlaceholder": "Seleccione la fecha de nacimiento",
+                "gender": {
+                    "label": "Género",
+                    "male": "Masculino",
+                    "female": "Femenino",
+                    "other": "Otro"
+                },
+                "class": "Grado"
+            },
+            "parent": {
+                "sectionTitle": "Datos del padre o tutor",
+                "fullName": "Nombre completo",
+                "fullNamePlaceholder": "Ingrese el nombre completo del padre o tutor",
+                "email": "Correo electrónico",
+                "emailPlaceholder": "ejemplo@correo.com",
+                "mobile": "Número de celular",
+                "mobilePlaceholder": "123 456 7890",
+                "relation": {
+                    "label": "Relación con el menor",
+                    "father": "Padre",
+                    "mother": "Madre",
+                    "guardian": "Tutor"
+                },
+                "address": "Dirección",
+                "addressPlaceholder": "Ingrese la dirección",
+                "city": "Ciudad",
+                "cityPlaceholder": "Ingrese la ciudad",
+                "region": "Estado/Región",
+                "regionPlaceholder": "Ingrese el estado o la región",
+                "pinCode": "Código postal",
+                "pinCodePlaceholder": "Ingrese el código postal"
+            },
+            "additionalInfo": "Información adicional",
+            "selectParentFirst": "Seleccione primero {{name}}",
+            "submit": "Enviar respuesta",
+            "submitting": "Enviando..."
+        },
+        "toast": {
+            "studentNameRequired": "El nombre del estudiante es obligatorio",
+            "parentEmailRequired": "El correo electrónico del padre o tutor es obligatorio",
+            "parentMobileRequired": "El número de celular del padre o tutor es obligatorio",
+            "submitFailed": "No se pudo enviar la consulta. Intente de nuevo."
+        }
+    },
+    "kycComplete": {
+        "title": "Verificación enviada",
+        "description": "Puede cerrar esta pestaña y volver a su registro. El estado allí se actualiza automáticamente."
+    },
+    "learnerInvitationResponse": {
+        "notFound": {
+            "title": "Invitación de inscripción no encontrada",
+            "description": "Este enlace de invitación de inscripción no es válido o ya puede haber vencido. Comuníquese con su institución para obtener un nuevo enlace de invitación."
+        },
+        "gatewayNotConfigured": {
+            "title": "Pagos no configurados",
+            "description": "La institución no ha configurado una pasarela de pago para esta inscripción. Comuníquese con su institución para completar la configuración."
+        },
+        "noPlans": {
+            "title": "Planes de inscripción no configurados",
+            "description": "La institución aún no ha agregado planes de inscripción a esta invitación. Comuníquese con su institución para completar la configuración."
+        },
+        "unexpectedError": {
+            "title": "No se pudo cargar",
+            "description": "Algo salió mal al cargar esta página de inscripción. Intente de nuevo o comuníquese con su institución si el problema continúa."
+        },
+        "goBack": "Volver"
+    },
+    "learningCentreAttendance": {
+        "navHeading": "Mi asistencia",
+        "pageTitle": "Mi asistencia",
+        "metaDescription": "Consulte su asistencia a {{liveClasses}} y {{sessions}}",
+        "stats": {
+            "overallPercent": "% general",
+            "dayStreak": "Racha de días",
+            "daysPresent": "Días presente",
+            "daysAbsent": "Días ausente"
+        },
+        "filters": {
+            "allBatches": "Todos: {{batches}}",
+            "clear": "Borrar filtros",
+            "dateRange": {
+                "from": "Desde {{date}}",
+                "range": "{{from}} a {{to}}",
+                "placeholder": "Seleccionar rango de fechas",
+                "quickSelect": "Selección rápida",
+                "pastDay": "Último día",
+                "pastWeek": "Última semana",
+                "pastMonth": "Último mes",
+                "pastSixMonths": "Últimos 6 meses",
+                "pastYear": "Último año"
+            }
+        },
+        "table": {
+            "liveClassTitle": "Título de {{liveClass}}",
+            "dateTime": "Fecha y hora",
+            "classType": "Tipo de {{liveClass}}",
+            "attendance": "Asistencia"
+        },
+        "accessLevel": {
+            "private": "Privado",
+            "public": "Público"
+        },
+        "status": {
+            "unmarked": "Sin marcar"
+        },
+        "empty": {
+            "title": "No se encontraron {{liveClasses}}",
+            "description": "Ningún elemento de {{liveClasses}} coincide con los filtros seleccionados. Pruebe con otro rango de fechas.",
+            "clearFilters": "Borrar filtros"
+        },
+        "error": "No se pudieron cargar los datos de asistencia."
+    },
+    "logout": {
+        "loggingOut": "Cerrando sesión ...."
+    },
+    "payInvoice": {
+        "notFound": {
+            "title": "Factura no encontrada",
+            "description": "Este enlace de factura no es válido o la factura ya no está disponible. Comuníquese con su institución para obtener un nuevo enlace de pago."
+        },
+        "initiated": {
+            "title": "¡Pago iniciado!",
+            "description": "Redirigiendo a la confirmación del pago…"
+        },
+        "header": {
+            "title": "Pago de factura"
+        },
+        "defaultLogoAlt": "Logotipo de la institución",
+        "table": {
+            "description": "Descripción",
+            "qty": "Cant.",
+            "unit": "Unidad",
+            "amount": "Importe",
+            "subtotal": "Subtotal",
+            "discount": "Descuento",
+            "tax": "Impuesto",
+            "total": "Total"
+        },
+        "due": {
+            "label": "Vence: {{date}}",
+            "overdue": "(Vencida)"
+        },
+        "pay": {
+            "processing": "Procesando…",
+            "alreadyPaid": "Ya pagada",
+            "cta": "Pagar {{amount}}"
+        },
+        "secured": "Pago seguro · Su información está cifrada y protegida",
+        "toast": {
+            "formLoading": "El formulario de pago aún se está cargando. Intente de nuevo.",
+            "cardVerificationFailed": "Falló la verificación de la tarjeta",
+            "enterCardDetails": "Ingrese los datos de su tarjeta para continuar.",
+            "paymentDeclined": "El pago fue rechazado. Verifique los datos de su tarjeta e intente de nuevo.",
+            "initiateFailed": "No se pudo iniciar el pago. Intente de nuevo."
+        },
+        "checkout": {
+            "defaultTitle": "Pago de factura",
+            "description": "Factura {{invoiceNumber}}"
+        }
+    },
+    "paymentResult": {
+        "invalidLink": {
+            "title": "Enlace de pago no válido",
+            "description": "No se proporcionó un ID de pedido. Complete su pago desde la página de inscripción."
+        },
+        "success": {
+            "title": "¡Pago exitoso!",
+            "invoiceDescription": "Su factura ha sido pagada. En breve recibirá un correo electrónico de confirmación.",
+            "enrollmentDescription": "Su inscripción ha sido confirmada. Redirigiendo a {{courses}}...",
+            "takingToLiveClass": "Llevándolo a {{liveClass}}…",
+            "continueNow": "Continuar ahora",
+            "goToCourses": "Ir a Mis {{courses}}"
+        },
+        "failed": {
+            "title": "Pago fallido o cancelado",
+            "description": "No se pudo completar su pago. Intente de nuevo o comuníquese con soporte si el problema persiste.",
+            "backToDashboard": "Volver al panel"
+        },
+        "pending": {
+            "title": "Procesando pago...",
+            "description": "Espere mientras confirmamos el estado de su pago. Normalmente toma unos segundos."
+        }
+    },
+    "privacyPolicy": {
+        "backToLogin": "Volver al inicio de sesión",
+        "header": {
+            "title": "Política de privacidad",
+            "description": "Su privacidad es importante para nosotros. Esta política explica cómo {{appName}} recopila, usa y protege su información personal.",
+            "lastUpdated": "Última actualización: {{date}}"
+        },
+        "identity": {
+            "title": "A quién cubre esta política",
+            "intro": "Esta Política de privacidad se aplica a las aplicaciones móviles de {{appName}} para Android e iOS y al portal web de {{appName}} (en conjunto, el \"Servicio\"). Es la política de privacidad enlazada desde las fichas de {{appName}} en Google Play y la Apple App Store y desde dentro de la aplicación.",
+            "introWeb": "Esta Política de privacidad se aplica al portal web de {{appName}} (el \"Servicio\") y a cualquier aplicación móvil de {{appName}} publicada por {{publisher}}.",
+            "appNameLabel": "Nombre de la aplicación",
+            "appIdsLabel": "Identificadores de la aplicación",
+            "webOnly": "Ninguno: solo portal web",
+            "publisherLabel": "Desarrollador / editor",
+            "publisherAddressLabel": "Dirección registrada",
+            "operatedForLabel": "Servicio operado para",
+            "portalLabel": "Portal web",
+            "contactLabel": "Contacto de privacidad",
+            "controller": "{{appName}} es desarrollada y publicada por {{publisher}}, que es responsable de la información personal recopilada a través del Servicio. Cuando el Servicio se presta en nombre de una institución educativa u organización, esa institución decide qué estudiantes se inscriben y qué contenido reciben, y puede ver el progreso de los estudiantes dentro del Servicio."
+        },
+        "introduction": {
+            "title": "Introducción",
+            "text": "Le damos la bienvenida a {{appName}}. Nos comprometemos a proteger su privacidad y a garantizar la seguridad de su información personal. Esta Política de privacidad describe cómo recopilamos, usamos, divulgamos y protegemos su información cuando utiliza nuestra plataforma y servicios educativos. Lea esta política con atención para comprender nuestras prácticas respecto de sus datos personales."
+        },
+        "sections": {
+            "informationWeCollect": {
+                "title": "Información que recopilamos",
+                "personalInformation": {
+                    "subtitle": "Información personal",
+                    "text": "Recopilamos la información que usted nos proporciona directamente, por ejemplo, al crear una cuenta, inscribirse en cursos o contactarnos. Puede incluir su nombre, correo electrónico, número de teléfono, formación académica e información de pago."
+                },
+                "learningData": {
+                    "subtitle": "Datos de aprendizaje",
+                    "text": "Recopilamos información sobre sus actividades de aprendizaje, incluidos el progreso en los cursos, los puntajes de las evaluaciones, el tiempo dedicado a los materiales y los patrones de interacción, para personalizar su experiencia de aprendizaje."
+                },
+                "technicalInformation": {
+                    "subtitle": "Información técnica",
+                    "text": "Recopilamos automáticamente cierta información técnica sobre su dispositivo y cómo interactúa con nuestra plataforma, incluidos la dirección IP, el tipo de navegador, el sistema operativo y análisis de uso."
+                },
+                "devicePermissions": {
+                    "subtitle": "Permisos del dispositivo",
+                    "text": "La aplicación {{appName}} solicita su permiso antes de usar la cámara o el micrófono, y solo lo hace para las clases en vivo y las funciones de video a las que usted decida unirse. Puede solicitar acceso a su biblioteca de fotos para que pueda subir tareas o una foto de perfil, y para enviarle notificaciones sobre sus cursos. Las notificaciones se entregan mediante Firebase Cloud Messaging, lo que implica que un token del dispositivo se almacene junto con su cuenta. La aplicación no accede a sus contactos ni a su ubicación precisa."
+                }
+            },
+            "howWeUse": {
+                "title": "Cómo usamos su información",
+                "educationalServices": {
+                    "subtitle": "Servicios educativos",
+                    "text": "Usamos su información para prestar, mantener y mejorar nuestros servicios educativos, incluida la entrega del contenido de los cursos, el seguimiento del progreso y la emisión de certificaciones."
+                },
+                "personalization": {
+                    "subtitle": "Personalización",
+                    "text": "Analizamos sus patrones de aprendizaje para recomendar cursos relevantes, personalizar la entrega de contenido y optimizar su experiencia de aprendizaje."
+                },
+                "communication": {
+                    "subtitle": "Comunicación",
+                    "text": "Podemos usar su información de contacto para enviarle novedades importantes sobre sus cursos, cambios en la plataforma y oportunidades educativas que puedan interesarle."
+                }
+            },
+            "informationSharing": {
+                "title": "Intercambio y divulgación de información",
+                "educationalPartners": {
+                    "subtitle": "Socios educativos",
+                    "text": "Si utiliza {{appName}} a través de una escuela, un instituto de preparación, un empleador u otra organización, compartimos sus datos de inscripción, su progreso de aprendizaje y los resultados de sus evaluaciones con esa organización para que pueda impartir y evaluar su aprendizaje. También podemos compartir logros con instituciones o empleadores según lo autorice usted o según se requiera para fines de certificación."
+                },
+                "serviceProviders": {
+                    "subtitle": "Proveedores de servicios",
+                    "text": "Podemos compartir información con proveedores de servicios externos de confianza que nos ayudan a operar nuestra plataforma, llevar a cabo nuestras actividades o atender a nuestros usuarios."
+                },
+                "legalRequirements": {
+                    "subtitle": "Requisitos legales",
+                    "text": "Podemos divulgar su información cuando lo exijan la ley, una regulación, un proceso legal o una solicitud gubernamental, o para proteger los derechos, la propiedad o la seguridad de {{publisher}}, de {{appName}}, de nuestros usuarios o de terceros."
+                },
+                "thirdPartyServices": {
+                    "subtitle": "Servicios de terceros",
+                    "text": "{{appName}} depende de un reducido número de proveedores externos que procesan datos en nuestro nombre: Firebase (Google) para notificaciones push; Google Sign-In y Sign in with Apple cuando elige iniciar sesión con esas cuentas; pasarelas de pago como Razorpay, Stripe, Cashfree, PhonePe o PayPal cuando compra un curso (los datos de su tarjeta o cuenta bancaria se ingresan directamente en la pasarela y nosotros nunca los almacenamos); y proveedores de alojamiento de video y de clases en vivo como YouTube, Vimeo, Zoom o BigBlueButton cuando ve o asiste a una clase. Cada proveedor trata sus datos conforme a su propia política de privacidad."
+                }
+            },
+            "dataSecurity": {
+                "title": "Seguridad de los datos",
+                "securityMeasures": {
+                    "subtitle": "Medidas de seguridad",
+                    "text": "Aplicamos medidas de seguridad técnicas y organizativas adecuadas para proteger su información personal contra el acceso no autorizado, la alteración, la divulgación o la destrucción."
+                },
+                "encryption": {
+                    "subtitle": "Cifrado",
+                    "text": "Utilizamos protocolos de cifrado estándar de la industria para proteger los datos sensibles durante su transmisión y almacenamiento, incluido el cifrado SSL/TLS en todas las transferencias de datos."
+                },
+                "accessControls": {
+                    "subtitle": "Controles de acceso",
+                    "text": "Mantenemos controles de acceso estrictos y auditamos nuestros sistemas con regularidad para garantizar que solo el personal autorizado pueda acceder a su información personal."
+                }
+            },
+            "yourRights": {
+                "title": "Sus derechos y opciones",
+                "accessAndCorrection": {
+                    "subtitle": "Acceso y corrección",
+                    "text": "Tiene derecho a acceder a su información personal, actualizarla o corregirla en cualquier momento desde la configuración de su cuenta o contactándonos directamente."
+                },
+                "dataPortability": {
+                    "subtitle": "Portabilidad de los datos",
+                    "text": "Puede solicitar una copia de su información personal en un formato estructurado, de uso común y legible por máquina para transferirla a otro servicio."
+                },
+                "deletion": {
+                    "subtitle": "Eliminación",
+                    "text": "Puede solicitar la eliminación de su información personal en cualquier momento, con ciertas excepciones en las que podamos necesitar conservar información por motivos legales o comerciales legítimos. Consulte \"Conservación y eliminación de datos\" más abajo para saber cómo eliminar su cuenta."
+                }
+            },
+            "dataRetention": {
+                "title": "Conservación y eliminación de datos",
+                "retentionPeriod": {
+                    "subtitle": "Cuánto tiempo conservamos sus datos",
+                    "text": "Conservamos la información de su cuenta y sus registros de aprendizaje mientras su cuenta de {{appName}} esté activa, para que su progreso, sus certificados y sus compras sigan disponibles. Los registros de pago se conservan durante el tiempo que exijan las leyes fiscales y contables."
+                },
+                "accountDeletion": {
+                    "subtitle": "Eliminar su cuenta",
+                    "text": "Puede eliminar su cuenta de {{appName}} y los datos personales asociados desde la aplicación (Perfil → Eliminar cuenta) o escribiendo a {{email}} desde el correo registrado en su cuenta. Una vez verificada la solicitud de eliminación, sus datos personales se eliminan o anonimizan en un plazo de 30 días, salvo los registros que la ley nos obliga a conservar."
+                }
+            },
+            "childrensPrivacy": {
+                "title": "Privacidad de los menores",
+                "learnersUnder18": {
+                    "subtitle": "Estudiantes menores de 18 años",
+                    "text": "{{appName}} es un servicio educativo y puede ser utilizado por estudiantes menores de 18 años. Las cuentas de estos estudiantes son creadas por un padre, madre, tutor o la institución educativa que los inscribe, o con su consentimiento. Recopilamos solo la información necesaria para prestar el servicio de aprendizaje y no usamos a sabiendas datos de menores con fines publicitarios. Un padre, madre o tutor puede revisar o eliminar la información de un menor contactándonos."
+                }
+            },
+            "internationalTransfers": {
+                "title": "Transferencias internacionales de datos",
+                "globalOperations": {
+                    "subtitle": "Operaciones globales",
+                    "text": "{{publisher}} tiene su sede en la India y aloja el Servicio en servidores que pueden estar ubicados fuera de su país de residencia, incluidos países con leyes de protección de datos diferentes."
+                },
+                "safeguards": {
+                    "subtitle": "Salvaguardas",
+                    "text": "Cuando transferimos su información a nivel internacional, aplicamos salvaguardas adecuadas para garantizar que reciba una protección suficiente, incluidas cláusulas contractuales estándar y decisiones de adecuación."
+                }
+            },
+            "changes": {
+                "title": "Cambios en esta política",
+                "notification": {
+                    "subtitle": "Cómo le notificamos",
+                    "text": "Podemos actualizar esta Política de privacidad de vez en cuando. La fecha en la parte superior de esta página indica cuándo se revisó por última vez, y la versión vigente siempre está disponible en la aplicación {{appName}} y en sus fichas de las tiendas. Cuando un cambio afecte de manera importante la forma en que usamos su información personal, se lo notificaremos en la aplicación o por correo electrónico antes de que entre en vigor."
+                }
+            }
+        },
+        "contact": {
+            "title": "Contáctenos",
+            "intro": "Si tiene preguntas sobre esta Política de privacidad o sobre nuestras prácticas de datos, contáctenos:",
+            "emailLabel": "Correo electrónico",
+            "addressLabel": "Dirección"
+        },
+        "footer": "Esta política de privacidad está vigente desde el {{date}} y permanecerá vigente, salvo por los cambios que se introduzcan en sus disposiciones en el futuro."
+    },
+    "quickAccess": {
+        "loadingToast": "Abriendo su cuenta",
+        "footer": "¿Necesita ayuda? Escríbanos y lo resolveremos."
+    },
+    "sessionTerminated": {
+        "title": "Sesión terminada",
+        "description": "Su sesión finalizó porque se accedió a su cuenta desde otro dispositivo. Por seguridad, solo se permite un número limitado de sesiones simultáneas.",
+        "device": {
+            "thisDevice": "Este dispositivo",
+            "newDevice": "Nuevo dispositivo",
+            "disconnected": "desconectado"
+        },
+        "securityNotice": "Si no fue usted, inicie sesión y cambie su contraseña de inmediato.",
+        "action": {
+            "loginAgain": "Iniciar sesión de nuevo",
+            "hint": "Deberá ingresar sus credenciales para iniciar una nueva sesión"
+        },
+        "footer": {
+            "trouble": "¿Tiene problemas?",
+            "contactAdmin": "Comuníquese con {{admin}} de su institución para obtener ayuda."
+        }
+    },
+    "subscriptions": {
+        "unableToLoad": {
+            "title": "No se pudieron cargar las suscripciones",
+            "description": "No se pudo determinar la institución de esta página. Abra el enlace exacto que recibió o comuníquese con soporte."
+        },
+        "loadingToast": "Cargando sus suscripciones",
+        "footer": "¿Necesita ayuda? Escríbanos y lo resolveremos.",
+        "manage": {
+            "heading": "Su membresía",
+            "description": "Puede cancelar su membresía en cualquier momento. Sus {{liveClasses}} continúan hasta la fecha que ya pagó.",
+            "loading": "Cargando sus suscripciones...",
+            "error": "Las suscripciones no están disponibles en este momento. Intente de nuevo más tarde.",
+            "empty": "No se encontraron suscripciones para esta cuenta.",
+            "planFallback": "Suscripción",
+            "trialBadge": "Prueba",
+            "nextPayment": "Próximo pago el {{date}}",
+            "renewsAutomatically": "Se renueva automáticamente",
+            "stopMembership": "Cancelar membresía",
+            "stopping": "Cancelando...",
+            "membershipStoppedLabel": "Membresía cancelada.",
+            "membershipStoppedWithDate": "Tendrá acceso hasta el {{date}}. Después su membresía termina. No se le volverá a cobrar.",
+            "membershipStoppedNoDate": "Tendrá acceso hasta el final del período que ya pagó. No se le volverá a cobrar.",
+            "paymentFailedLabel": "El pago no se completó.",
+            "paymentFailedWithDate": "Aún puede unirse a {{liveClasses}} hasta el {{date}}. Pague abajo para mantener su membresía.",
+            "paymentFailedNoDate": "Pague abajo para mantener su membresía.",
+            "restartMembership": "Reinicie su membresía: mismo plan, mismas {{liveClasses}}. No necesita registrarse de nuevo.",
+            "renewPrompt": "¿Desea continuar después de {{period}}? Pague ahora y sus {{liveClasses}} continuarán.",
+            "currentPeriodFallback": "su período actual",
+            "endOfPaidPeriodFallback": "el final del período que ya pagó",
+            "autopayCheckbox": "Activar también el pago automático para futuras renovaciones: una sola aprobación paga ahora y configura el cobro automático, sin más pagos manuales.",
+            "startingPayment": "Iniciando el pago...",
+            "payToContinue": "Pagar {{amount}} para continuar",
+            "completeEnrollmentPrompt": "Su registro en esta membresía nunca se completó, por lo que aún no hay nada que renovar. Termine la inscripción y sus {{liveClasses}} comenzarán de inmediato.",
+            "completeEnrollmentCta": "Completar su inscripción",
+            "toast": {
+                "startFailedTitle": "No se pudo iniciar el pago",
+                "genericRetry": "Intente de nuevo en un momento.",
+                "orderCreationFailed": "No se pudo crear el pedido de pago",
+                "membershipStoppedTitle": "Membresía cancelada",
+                "stoppedWithDate": "Tendrá acceso hasta el {{date}}. No se le volverá a cobrar.",
+                "stoppedNoDate": "No se le volverá a cobrar.",
+                "stopFailedTitle": "No se pudo cancelar su membresía",
+                "paymentReceivedTitle": "¡Pago recibido!",
+                "paymentReceivedDescription": "Su membresía se está reactivando; esto toma unos segundos.",
+                "paymentNotCompletedTitle": "Pago no completado",
+                "sessionRenewed": "Su sesión había vencido, así que la iniciamos de nuevo. Pulse Cancelar membresía otra vez."
+            },
+            "cancelDialog": {
+                "title": "¿Cancelar su membresía?",
+                "description": "Tendrá acceso hasta el <bold>{{date}}</bold>. Después su membresía termina y no se le volverá a cobrar. Puede reiniciarla en cualquier momento.",
+                "keepMembership": "Mantener membresía"
+            },
+            "changePlan": "Cambiar plan",
+            "planChangeScheduled": "Cambio a {{plan}} el {{date}}.",
+            "planChangeCancelScheduled": "Cancelar este cambio",
+            "cardDialog": {
+                "title": "Pagar con tarjeta",
+                "description": "Ingrese su tarjeta para pagar {{amount}} y renovar su membresía. Los datos de su tarjeta se cifran antes de salir de esta página.",
+                "loadingForm": "Cargando formulario seguro de tarjeta...",
+                "pay": "Pagar {{amount}}",
+                "processing": "Procesando pago...",
+                "cancel": "Cancelar",
+                "declined": "Su tarjeta fue rechazada. Verifique los datos o pruebe con otra tarjeta.",
+                "declinedWithCode": "Su tarjeta fue rechazada ({{code}}). Verifique los datos o pruebe con otra tarjeta.",
+                "pending": "Su pago se está confirmando; esto puede tardar un minuto. No vuelva a pagar."
+            },
+            "autopayDefaultNotice": "Las futuras renovaciones se cobrarán automáticamente a esta tarjeta. Puede detener el pago automático en cualquier momento desde esta página.",
+            "renew": {
+                "title": "Renovar su membresía",
+                "greeting": "Hola, {{name}}:",
+                "intro": "Gracias por aprender con nosotros. Nos encantaría contar con usted de nuevo.",
+                "duration_month_one": "1 mes",
+                "duration_month_many": "{{count}} de meses",
+                "duration_month_other": "{{count}} meses",
+                "duration_day_one": "1 día",
+                "duration_day_many": "{{count}} de días",
+                "duration_day_other": "{{count}} días",
+                "priceCaption": "{{currency}} por {{period}}",
+                "endsOn": "Su membresía termina el {{date}}.",
+                "endedOn": "Su membresía terminó el {{date}}.",
+                "endsNoDate": "Su membresía está por terminar.",
+                "endedNoDate": "Su membresía ha terminado.",
+                "cta": "Pagar {{amount}} y renovar ahora",
+                "secureNote": "Pago seguro con tarjeta. Le enviaremos el recibo por correo de inmediato.",
+                "support": "¿Preguntas sobre su renovación? Escriba a <mail>{{email}}</mail> y lo resolveremos."
+            },
+            "autopayRequiredHint": "Se requiere el pago automático para continuar con su membresía.",
+            "autopayRequiredBlocked": "Marque el pago automático arriba para continuar con su membresía."
+        },
+        "cancelPage": {
+            "title": "¿Está pensando en cancelar su membresía?",
+            "support": "Lamentamos que pueda irse y entendemos que los planes cambian. Si hay algo en lo que podamos ayudarle antes, escriba a <mail>{{email}}</mail>.",
+            "supportNoEmail": "Lamentamos que pueda irse y entendemos que los planes cambian.",
+            "stopBody": "Si prefiere cancelar su membresía, puede hacerlo aquí. Conservará el acceso hasta el final de su membresía actual.",
+            "stoppedTitle": "Su membresía está cancelada",
+            "stoppedWithDate": "Conservará el acceso hasta el {{date}}. No se le volverá a cobrar.",
+            "stoppedNoDate": "Conservará el acceso hasta el final de su membresía actual. No se le volverá a cobrar.",
+            "nothingToStop": "Esta membresía no está configurada para renovarse, por lo que no hay nada que cancelar.",
+            "renewIntro": "Gracias por aprender con nosotros. Nos encantaría seguir aprendiendo con usted."
+        },
+        "paymentReturn": {
+            "confirmingTitle": "Confirmando su pago…",
+            "confirmingBody": "No cierre esta página: estamos consultando con el proveedor de pagos.",
+            "paidTitle": "¡Pago recibido!",
+            "paidBody": "Su membresía ha sido renovada. Puede tardar unos segundos en reflejarse en todas partes.",
+            "failedTitle": "Pago no completado",
+            "failedBody": "No se ha realizado ningún cobro. Puede intentarlo de nuevo desde la página de su membresía.",
+            "cancelled": "Canceló el pago. No se ha realizado ningún cobro.",
+            "missingReference": "No pudimos identificar a qué pago correspondía. Intente de nuevo desde la página de su membresía.",
+            "backToMembership": "Volver a mi membresía"
+        }
+    },
+    "termsAndConditions": {
+        "backToLogin": "Volver al inicio de sesión",
+        "header": {
+            "title": "Términos y condiciones",
+            "description": "Lea con atención estos términos y condiciones antes de usar la plataforma educativa Vacademy.",
+            "effectiveDate": "Fecha de entrada en vigor: enero de 2024"
+        },
+        "welcome": {
+            "title": "Le damos la bienvenida a Vacademy",
+            "intro1": "Estos Términos y Condiciones (\"Términos\", \"Términos y Condiciones\") rigen su relación con la plataforma educativa Vacademy, operada por Vacademy Educational Services (\"nosotros\" o \"nuestro\").",
+            "intro2": "Su acceso y uso del servicio están condicionados a su aceptación y cumplimiento de estos Términos. Estos Términos se aplican a todos los visitantes, usuarios y demás personas que accedan al servicio o lo utilicen."
+        },
+        "sections": {
+            "acceptance": {
+                "title": "Aceptación de los Términos",
+                "agreement": {
+                    "subtitle": "Conformidad con los Términos",
+                    "text": "Al acceder a la plataforma educativa de Vacademy y utilizarla, usted acepta quedar obligado por los términos y disposiciones de este acuerdo. Si no está de acuerdo con lo anterior, no utilice este servicio."
+                },
+                "modifications": {
+                    "subtitle": "Modificaciones",
+                    "text": "Vacademy se reserva el derecho de modificar estos términos y condiciones en cualquier momento. Se notificará a los usuarios los cambios significativos, y el uso continuado de la plataforma implica la aceptación de los términos modificados."
+                }
+            },
+            "userAccounts": {
+                "title": "Cuentas de usuario y registro",
+                "creation": {
+                    "subtitle": "Creación de la cuenta",
+                    "text": "Para acceder a ciertas funciones de nuestra plataforma, debe registrar una cuenta. Usted se compromete a proporcionar información precisa, actual y completa durante el proceso de registro y a actualizarla para mantenerla precisa, actual y completa."
+                },
+                "security": {
+                    "subtitle": "Seguridad de la cuenta",
+                    "text": "Usted es responsable de proteger su contraseña y de todas las actividades que se realicen con su cuenta. Se compromete a notificar de inmediato a Vacademy cualquier uso no autorizado de su cuenta o cualquier otra violación de seguridad."
+                }
+            },
+            "educationalServices": {
+                "title": "Servicios y contenido educativos",
+                "courseAccess": {
+                    "subtitle": "Acceso a los cursos",
+                    "text": "Una vez realizada la inscripción y el pago, recibirá acceso a los materiales del curso durante el período especificado en su acuerdo de inscripción. El acceso puede estar limitado por tiempo, dispositivo u otras restricciones según se indique en la descripción del curso."
+                },
+                "learningMaterials": {
+                    "subtitle": "Materiales de aprendizaje",
+                    "text": "Todos los materiales del curso, incluidos videos, documentos, evaluaciones y demás contenido, se proporcionan únicamente con fines educativos. No puede redistribuir, reproducir ni compartir estos materiales sin permiso expreso."
+                }
+            },
+            "paymentTerms": {
+                "title": "Condiciones de pago y reembolsos",
+                "processing": {
+                    "subtitle": "Procesamiento de pagos",
+                    "text": "Todos los pagos se procesan de forma segura a través de nuestros procesadores de pago aprobados. Usted se compromete a proporcionar información de pago precisa y nos autoriza a cobrar los importes indicados por los cursos o servicios que seleccione."
+                },
+                "refunds": {
+                    "subtitle": "Política de reembolsos",
+                    "text": "Los reembolsos están disponibles dentro de los 30 días posteriores a la inscripción en el curso, siempre que se haya accedido a menos del 25 % del contenido del curso. Las solicitudes de reembolso deben presentarse por nuestros canales oficiales y pueden tardar de 5 a 10 días hábiles en procesarse."
+                }
+            },
+            "userConduct": {
+                "title": "Conducta del usuario y actividades prohibidas",
+                "acceptableUse": {
+                    "subtitle": "Uso aceptable",
+                    "text": "Usted se compromete a usar la plataforma únicamente con fines educativos lícitos y de una manera que no infrinja los derechos de otros ni restrinja o limite su uso y disfrute de la plataforma."
+                },
+                "prohibited": {
+                    "subtitle": "Actividades prohibidas",
+                    "text": "No puede: compartir credenciales de la cuenta, intentar obtener acceso no autorizado a la plataforma, subir software malicioso, incurrir en deshonestidad académica, acosar a otros usuarios ni usar la plataforma con fines comerciales sin autorización."
+                }
+            }
+        },
+        "contact": {
+            "title": "Información de contacto",
+            "intro": "Si tiene preguntas sobre estos Términos y Condiciones, contáctenos:",
+            "legalLabel": "Departamento legal",
+            "legalEmail": "legal@vacademy.com",
+            "supportLabel": "Soporte general",
+            "supportEmail": "support@vacademy.com"
+        },
+        "footer": {
+            "effective": "Estos términos y condiciones están vigentes desde enero de 2024.",
+            "acknowledgement": "Al usar Vacademy, usted reconoce que ha leído y comprendido estos Términos y Condiciones y que acepta quedar obligado por ellos."
+        }
+    }
+}

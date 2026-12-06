@@ -1,0 +1,71 @@
+{
+    "menu": {
+        "editProfile": "Editar miembro del equipo",
+        "changeRoleType": "Cambiar tipo de rol",
+        "disableUser": "Deshabilitar usuario",
+        "enableUser": "Habilitar usuario",
+        "deleteUser": "Eliminar usuario"
+    },
+    "changeRoleType": {
+        "title": "Cambiar roles",
+        "roleTypeLabel": "Tipo de rol",
+        "submit": "Enviar",
+        "validation": {
+            "roleRequired": "Se requiere al menos un tipo de rol"
+        },
+        "toast": {
+            "success": "¡Los roles del usuario se cambiaron correctamente!"
+        }
+    },
+    "disableUser": {
+        "title": "Deshabilitar usuario",
+        "attention": "Atención",
+        "confirmPrefix": "¿Está seguro de que desea deshabilitar a",
+        "confirmSuffix": "?",
+        "confirmButton": "Sí",
+        "toast": {
+            "success": "¡El usuario se deshabilitó correctamente!"
+        }
+    },
+    "enableUser": {
+        "title": "Habilitar usuario",
+        "attention": "Atención",
+        "confirmPrefix": "¿Está seguro de que desea habilitar a",
+        "confirmSuffix": "?",
+        "confirmButton": "Sí",
+        "toast": {
+            "success": "¡El usuario se habilitó correctamente!"
+        }
+    },
+    "deleteUser": {
+        "title": "Eliminar usuario",
+        "attention": "Atención",
+        "confirmPrefix": "¿Está seguro de que desea eliminar a",
+        "confirmSuffix": "?",
+        "confirmButton": "Sí",
+        "toast": {
+            "success": "¡El usuario se eliminó correctamente!"
+        }
+    },
+    "editProfile": {
+        "title": "Perfil de {{name}}",
+        "hint": "La foto, el cargo y la biografía se muestran dondequiera que {{name}} aparezca en un curso.",
+        "nameLabel": "Nombre",
+        "emailLabel": "Correo electrónico",
+        "mobileNumberLabel": "Número de móvil",
+        "photoLabel": "Foto de perfil",
+        "designationLabel": "Cargo",
+        "designationPlaceholder": "p. ej., Docente de física",
+        "bioLabel": "Biografía",
+        "bioPlaceholder": "Biografía breve",
+        "cancel": "Cancelar",
+        "save": "Guardar cambios",
+        "saving": "Guardando…",
+        "toast": {
+            "notImage": "Elija un archivo de imagen.",
+            "uploadFailed": "Error al subir la imagen.",
+            "success": "Perfil actualizado.",
+            "error": "No se pudo actualizar el perfil."
+        }
+    }
+}

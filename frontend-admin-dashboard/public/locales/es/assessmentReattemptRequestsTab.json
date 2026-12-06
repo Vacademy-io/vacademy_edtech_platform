@@ -1,0 +1,87 @@
+{
+    "typeFilters": {
+        "all": "Todas las solicitudes",
+        "problemReport": "Reportes de problemas",
+        "timeIncrease": "Más tiempo",
+        "reattempt": "Reintento",
+        "ariaLabel": "Filtrar por tipo de solicitud"
+    },
+    "question": {
+        "label": "Pregunta {{number}}",
+        "labelInSection": "{{section}} · Pregunta {{number}}",
+        "noText": "Esta pregunta no tiene texto (puede ser una imagen). Abre la pestaña Preguntas para verla.",
+        "notLinked": "El estudiante no indicó una pregunta concreta.",
+        "notInPaper": "Esta pregunta ya no está en el examen."
+    },
+    "filters": {
+        "resolved": "Resueltas",
+        "ariaLabel": "Filtrar por estado",
+        "pending": "Pendientes",
+        "approved": "Aprobadas",
+        "rejected": "Rechazadas",
+        "all": "Todas"
+    },
+    "status": {
+        "resolved": "Resuelta",
+        "approved": "Aprobada",
+        "rejected": "Rechazada",
+        "pending": "Pendiente"
+    },
+    "requestType": {
+        "problemReport": "Reporte de problema",
+        "timeIncrease": "Aumento de tiempo",
+        "reattempt": "Reintento"
+    },
+    "summary": {
+        "approvedNoTime": "Aprobada, no se añadió tiempo extra",
+        "grantedMinutes_one": "Se dio {{count}} minuto extra",
+        "grantedMinutes_many": "Se dieron {{count}} minutos extra",
+        "grantedMinutes_other": "Se dieron {{count}} minutos extra",
+        "resolved": "Resuelta",
+        "replyNote": "Respuesta: {{note}}",
+        "currentlyAllowed": "Permitidos actualmente: {{value}}",
+        "used": "Usados: {{value}}",
+        "requested": "Solicitada el {{date}}",
+        "reviewedOn": "el {{date}}",
+        "grantedCount_one": "Se concedió {{count}} intento",
+        "grantedCount_many": "Se concedieron {{count}} intentos",
+        "grantedCount_other": "Se concedieron {{count}} intentos"
+    },
+    "form": {
+        "extraMinutesLabel": "Minutos extra",
+        "minutesRangeError": "De 1 a 300",
+        "timeHint": "Si el estudiante sigue en la prueba, su temporizador aumenta en un minuto.",
+        "replyLabel": "Respuesta al estudiante (opcional)",
+        "replyPlaceholder": "p. ej. Corregido. Vuelve a abrir la pregunta",
+        "replyHint": "El estudiante ve tu respuesta en el menú de Ayuda de la prueba.",
+        "attemptsToGrantLabel": "Intentos a conceder",
+        "attemptsRangeError": "De 1 a 20"
+    },
+    "actions": {
+        "markResolved": "Marcar como resuelta",
+        "approve": "Aprobar",
+        "reject": "Rechazar"
+    },
+    "toasts": {
+        "timeNotAdded": "Aprobada, pero la prueba de {{name}} ya había terminado (o no tiene límite de tiempo), por lo que no se añadió tiempo. Concede un reintento desde la pestaña Participantes si necesita otra oportunidad.",
+        "timeGranted_one": "Se dio {{count}} minuto extra a {{name}}.",
+        "timeGranted_many": "Se dieron {{count}} minutos extra a {{name}}.",
+        "timeGranted_other": "Se dieron {{count}} minutos extra a {{name}}.",
+        "resolved": "Marcada como resuelta.",
+        "granted_one": "Se concedió {{count}} intento a {{name}}.",
+        "granted_many": "Se concedieron {{count}} intentos a {{name}}.",
+        "granted_other": "Se concedieron {{count}} intentos a {{name}}.",
+        "theLearner": "el estudiante",
+        "rejected": "Solicitud rechazada.",
+        "updateFailed": "No se pudo actualizar esta solicitud. Inténtalo de nuevo."
+    },
+    "error": {
+        "title": "No se pudieron cargar las solicitudes",
+        "tryAgain": "Reintentar"
+    },
+    "empty": {
+        "titleAll": "Sin solicitudes",
+        "titleFiltered": "Sin solicitudes {{status}}",
+        "description": "Los estudiantes pueden reportar un problema con una pregunta, o pedir más tiempo u otro intento, desde dentro del examen. Sus solicitudes llegan aquí."
+    }
+}

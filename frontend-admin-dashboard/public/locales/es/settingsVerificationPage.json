@@ -1,0 +1,69 @@
+{
+    "header": {
+        "title": "Página de verificación",
+        "description": "Al escanear el código de un certificado se abre esta página. Está alojada en tu propio portal y no requiere iniciar sesión, así que cualquiera que tenga el certificado puede comprobarlo."
+    },
+    "modeSection": {
+        "title": "Qué abre el código",
+        "options": {
+            "page": {
+                "title": "Página de verificación",
+                "hint": "La página alojada de abajo. Funciona en cualquier teléfono y no requiere mantenimiento."
+            },
+            "document": {
+                "title": "Tu propio documento",
+                "hint": "Sube un PDF y coloca campos dinámicos en él, como un certificado."
+            }
+        },
+        "uploadButton": "Subir un PDF",
+        "uploadingButton": "Leyendo el PDF…",
+        "placeFieldsButton": "Colocar campos",
+        "documentAlt": "Documento de verificación",
+        "fieldsHint": "Los campos que coloques se completan cuando alguien escanea: el número del certificado, el curso y el nombre del estudiante tal como lo muestra la página. Solo la primera página se convierte en el documento.",
+        "uploadHint": "Sube el PDF que quieres que vea la gente. Su primera página se convierte en un lienzo donde puedes soltar campos dinámicos, igual que en un certificado.",
+        "fallbackWarning": "Hasta que subas un documento, los escaneos seguirán abriendo la página de verificación de abajo, para que la verificación nunca falle mientras lo configuras."
+    },
+    "address": {
+        "label": "Dirección",
+        "unset": "Define la dirección de tu portal del estudiante en Panel → Editar perfil del instituto y esta página pasará a tu propio dominio. Hasta entonces, los escaneos se verifican en la dirección de la plataforma."
+    },
+    "customUrl": {
+        "part1": "Los escaneos abren actualmente un enlace definido antes:",
+        "part2": ". Esa página solo recibe el número del certificado, que no es una credencial, por lo que no puede demostrar que el certificado sea auténtico.",
+        "useMyPortal": "Usar mi portal"
+    },
+    "headline": {
+        "label": "Titular",
+        "hintPart1": "La línea bajo el sello. Si se deja en blanco se usa “",
+        "hintPart2": "”."
+    },
+    "note": {
+        "label": "Tu mensaje (opcional)",
+        "placeholder": "p. ej. ¿Dudas sobre este certificado? registrar@example.com",
+        "hint": "Se muestra en la página de abajo. Cualquiera con el enlace puede leerlo, así que limítalo a algo público."
+    },
+    "detailsList": {
+        "label": "Qué muestra la página",
+        "fullName": "Nombre completo del destinatario",
+        "courseName": "Nombre del curso",
+        "issueDate": "Fecha de emisión",
+        "completionPercentage": "Porcentaje de finalización",
+        "hint": "El nombre del destinatario y el número del certificado siempre se muestran: son lo que vincula la página con el certificado que alguien tiene en la mano. Sin el nombre completo, el nombre se oculta parcialmente."
+    },
+    "preview": {
+        "sectionTitle": "Qué muestra un escaneo",
+        "defaultInstituteName": "Tu instituto",
+        "defaultHeadline": "Este certificado es auténtico",
+        "verifiedBy": "Verificado por",
+        "issuedTo": "Emitido a",
+        "issuedToValue": "A··· S·····",
+        "issuedToFullValue": "Alex Sample",
+        "course": "Curso",
+        "courseValue": "Introducción al curso de ejemplo",
+        "certificateNumber": "Número de certificado",
+        "issuedOn": "Emitido el",
+        "issuedOnValue": "14 de agosto de 2026",
+        "completion": "Finalización",
+        "completionValue": "92%"
+    }
+}

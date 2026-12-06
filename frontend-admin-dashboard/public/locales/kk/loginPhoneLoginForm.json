@@ -1,0 +1,29 @@
+{
+    "whatsappLabel": "WhatsApp нөмірі",
+    "sendingOtp": "OTP жіберілуде...",
+    "sendOtpWhatsapp": "OTP жіберу (WhatsApp)",
+    "toast": {
+        "otpSent": "OTP WhatsApp-қа сәтті жіберілді",
+        "accountNotFound": "Тіркелгі табылмады. Жалғастыру үшін тіркеліңіз.",
+        "sendOtpFailedFallback": "OTP-ді WhatsApp арқылы жіберу мүмкін болмады",
+        "sendOtpFailedGeneric": "OTP жіберу мүмкін болмады. Қайталап көріңіз.",
+        "loginMissingCredentials": "Сәтті кірдіңіз, бірақ сеанс деректері жоқ.",
+        "loginProcessingError": "Кіру деректерін өңдеу қатесі",
+        "invalidOtpFallback": "OTP жарамсыз",
+        "invalidOtpDescription": "OTP кодын тексеріп, қайталап көріңіз.",
+        "invalidOtpGenericDescription": "Қайталап көріңіз",
+        "fillAllOtpFields": "OTP-дің барлық өрісін толтырыңыз"
+    },
+    "checkWhatsapp": "WhatsApp-ыңызды тексеріңіз",
+    "codeSentTo": "6 таңбалы кодты мына нөмірге жібердік:",
+    "backToPhoneEntry": "Телефон енгізуге оралу",
+    "resendIn_one": "{{count}} с кейін қайта жіберу",
+    "resendIn_other": "{{count}} с кейін қайта жіберу",
+    "resendCode": "Кодты қайта жіберу",
+    "verifying": "Тексерілуде...",
+    "verifyAndSignIn": "Растау және кіру",
+    "useEmailOtp": "Электрондық пошта OTP пайдалану",
+    "useUsernamePassword": "Пайдаланушы аты мен құпиясөзді пайдалану",
+    "noAccount": "Тіркелгіңіз жоқ па?",
+    "signUpHere": "Осында тіркеліңіз"
+}

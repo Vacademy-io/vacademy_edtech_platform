@@ -1,0 +1,14 @@
+{
+    "trigger": {
+        "label": "Создать вопросы"
+    },
+    "dialog": {
+        "title": "Создать вопросы",
+        "promptLabel": "Запрос",
+        "promptPlaceholder": "Введите ваш запрос здесь",
+        "generateButton": "Создать"
+    },
+    "tasksList": {
+        "heading": "Vsmart Upload"
+    }
+}

@@ -1,0 +1,229 @@
+{
+    "status": {
+        "PENDING": "Pendiente",
+        "APPROVED": "Aprobada",
+        "REJECTED": "Rechazada"
+    },
+    "tabs": {
+        "PENDING": "Pendientes",
+        "APPROVED": "Aprobadas",
+        "REJECTED": "Rechazadas",
+        "ALL": "Todas"
+    },
+    "list": {
+        "title": "Reseñas y comentarios",
+        "description": "Lo que los visitantes enviaron a través de la sección Reseñas y comentarios de sus sitios web. Apruebe una reseña para mostrarla en las secciones de testimonios configuradas para mostrar reseñas.",
+        "search": "Buscar por nombre, reseña, curso o ciudad",
+        "loadFailed": "No se pudieron cargar las reseñas.",
+        "retry": "Reintentar",
+        "emptyFiltered": "Ninguna reseña coincide con esta búsqueda",
+        "empty": {
+            "PENDING": "No hay reseñas en espera de aprobación",
+            "APPROVED": "Aún no hay reseñas aprobadas",
+            "REJECTED": "No hay reseñas rechazadas",
+            "ALL": "Aún no hay reseñas"
+        },
+        "emptyHint": "Agregue la sección Reseñas y comentarios a una página de su sitio web para empezar a recopilar reseñas.",
+        "noText": "Solo estrellas, sin reseña escrita",
+        "sentOn": "Enviada el {{date}}",
+        "fromSite": "sitio: {{site}}",
+        "approve": "Aprobar",
+        "reject": "Rechazar",
+        "hide": "Ocultar",
+        "moreActions": "Más acciones",
+        "edit": "Editar",
+        "backToPending": "Volver a pendientes",
+        "delete": "Eliminar",
+        "previous": "Anterior",
+        "next": "Siguiente",
+        "pageOf": "Página {{page}} de {{total}}",
+        "editTitle": "Editar reseña",
+        "fields": {
+            "rating": "Calificación",
+            "name": "Nombre",
+            "text": "Reseña",
+            "course": "Curso",
+            "city": "Ciudad",
+            "designation": "Ocupación / cargo"
+        },
+        "starsA11y_one": "{{count}} estrella",
+        "starsA11y_many": "{{count}} de estrellas",
+        "starsA11y_other": "{{count}} estrellas",
+        "cancel": "Cancelar",
+        "save": "Guardar",
+        "deleteTitle": "¿Eliminar esta reseña?",
+        "deleteBody": "La reseña de {{name}} se eliminará de forma permanente. Si podría necesitarla de nuevo, es preferible Rechazar.",
+        "noInstitute": "Ningún instituto seleccionado",
+        "toast": {
+            "APPROVED": {
+                "title": "Aprobada",
+                "description": "Ahora se muestra en las secciones de testimonios configuradas para mostrar reseñas."
+            },
+            "REJECTED": {
+                "title": "Rechazada"
+            },
+            "PENDING": {
+                "title": "Devuelta a pendientes"
+            },
+            "errorTitle": "Error",
+            "updateFailed": "No se pudo actualizar la reseña",
+            "deleteFailed": "No se pudo eliminar la reseña",
+            "saved": "Reseña guardada",
+            "deleted": "Reseña eliminada"
+        }
+    },
+    "editor": {
+        "manageHint": "Las reseñas que envían los visitantes esperan su aprobación. Las reseñas aprobadas se muestran en las secciones de Testimonios configuradas para mostrar reseñas.",
+        "openReviews": "Abrir reseñas",
+        "sections": {
+            "template": "Plantilla",
+            "look": "Aspecto",
+            "behaviour": "Cuándo se abre automáticamente",
+            "visibility": "Visibilidad",
+            "fields": "Qué pregunta",
+            "text": "Texto"
+        },
+        "presets": {
+            "buttonAndPopup": {
+                "label": "Botón + ventana emergente",
+                "description": "Botón flotante; el formulario se abre una vez tras 5 segundos"
+            },
+            "floatingButton": {
+                "label": "Botón flotante",
+                "description": "Solo se abre cuando el visitante hace clic"
+            },
+            "sideTab": {
+                "label": "Pestaña lateral",
+                "description": "Una pestaña en el borde derecho de la pantalla"
+            },
+            "popupAfterDelay": {
+                "label": "Ventana emergente tras 5 segundos",
+                "description": "Se abre sola, como máximo una vez por semana"
+            },
+            "popupFirstVisit": {
+                "label": "En la primera visita",
+                "description": "Se abre al cargar el sitio, solo una vez"
+            },
+            "cornerCard": {
+                "label": "Tarjeta en la esquina",
+                "description": "Aparece deslizándose en la esquina; la página sigue siendo utilizable"
+            },
+            "inlineForm": {
+                "label": "Formulario en la página",
+                "description": "Se integra en la página como cualquier otra sección"
+            }
+        },
+        "fields": {
+            "display": "Cómo se solicita",
+            "buttonStyle": "Estilo del botón",
+            "buttonLabel": "Texto del botón",
+            "position": "Posición",
+            "popupStyle": "El formulario se abre como",
+            "backgroundColor": "Fondo de la sección",
+            "hideAfterSubmit": "Ocultar el botón después de que el visitante envíe una reseña",
+            "courseOptions": "Opciones de curso (una por línea)",
+            "labelFor": "Etiqueta de {{field}}",
+            "heading": "Encabezado",
+            "subheading": "Subtítulo",
+            "nameLabel": "Etiqueta del nombre",
+            "textPlaceholder": "Texto de ayuda de la reseña",
+            "submitLabel": "Botón de envío",
+            "successHeading": "Encabezado de agradecimiento",
+            "successMessage": "Mensaje de agradecimiento"
+        },
+        "display": {
+            "floatingPopup": "Botón + ventana emergente",
+            "floating": "Botón",
+            "popup": "Ventana emergente",
+            "inline": "En la página"
+        },
+        "buttonStyle": {
+            "pill": "Píldora",
+            "icon": "Icono redondo",
+            "tab": "Pestaña lateral"
+        },
+        "position": {
+            "bottom-right": "Abajo a la derecha",
+            "bottom-left": "Abajo a la izquierda",
+            "middle-right": "Borde derecho",
+            "middle-left": "Borde izquierdo"
+        },
+        "popupStyle": {
+            "modal": "Cuadro de diálogo centrado",
+            "corner": "Tarjeta en la esquina"
+        },
+        "hints": {
+            "tabNeedsSide": "Una pestaña lateral se muestra en el borde izquierdo o derecho; en una esquina inferior se muestra como píldora.",
+            "frequency": "Nunca vuelve a abrirse sola una vez que el visitante ha enviado una reseña.",
+            "alwaysAsked": "La calificación con estrellas y el nombre siempre se solicitan.",
+            "courseOptionsPlaceholder": "SSC CGL\nRailway NTPC",
+            "courseOptions": "Déjelo vacío para que los visitantes escriban su curso.",
+            "emptyUsesDefault": "Deje un campo vacío para usar el texto predeterminado en el idioma del visitante."
+        },
+        "fieldNames": {
+            "reviewText": "Reseña escrita",
+            "course": "Curso",
+            "city": "Ciudad",
+            "designation": "Ocupación / cargo"
+        },
+        "fieldMode": {
+            "off": "Desactivado",
+            "optional": "Opcional",
+            "required": "Obligatorio"
+        },
+        "defaults": {
+            "buttonLabel": "Califíquenos",
+            "heading": "¿Cómo fue su experiencia?",
+            "subheading": "Su reseña ayuda a otros estudiantes a elegir.",
+            "nameLabel": "Su nombre",
+            "textLabel": "Su reseña",
+            "textPlaceholder": "¿Qué le gustó? ¿Qué podría mejorar?",
+            "cityLabel": "Ciudad",
+            "courseLabel": "Curso",
+            "designationLabel": "Ocupación / cargo",
+            "submitLabel": "Enviar reseña",
+            "successHeading": "¡Gracias!",
+            "successMessage": "Su reseña ha sido enviada. Aparecerá en el sitio una vez que sea aprobada."
+        },
+        "formFields": {
+            "title": "Campos del formulario",
+            "hint": "El formulario del visitante, en este orden.",
+            "add": "Agregar campo",
+            "builtinGroup": "Campos estándar",
+            "customGroup": "Su propia pregunta",
+            "kinds": {
+                "rating": "Calificación con estrellas",
+                "reviewerName": "Nombre",
+                "reviewText": "Reseña escrita",
+                "courseName": "Curso",
+                "city": "Ciudad",
+                "designation": "Ocupación / cargo",
+                "text": "Respuesta corta",
+                "textarea": "Respuesta larga",
+                "select": "Lista desplegable",
+                "number": "Número",
+                "email": "Correo electrónico",
+                "phone": "Teléfono"
+            },
+            "label": "Etiqueta",
+            "placeholder": "Texto de ayuda",
+            "options": "Opciones (una por línea)",
+            "optionsHint": "Los visitantes eligen una de estas.",
+            "optionsCourseHint": "Déjelo vacío para que los visitantes escriban su curso.",
+            "required": "Obligatorio",
+            "lockedHint": "La calificación con estrellas y el nombre siempre están en el formulario: una reseña necesita ambos para mostrarse como testimonio.",
+            "width": "Ancho",
+            "widthFull": "Completo",
+            "widthHalf": "Mitad",
+            "edit": "Editar campo",
+            "moveUp": "Subir",
+            "moveDown": "Bajar",
+            "delete": "Eliminar campo",
+            "maxCustom": "Puede agregar hasta 10 preguntas propias.",
+            "defaults": {
+                "rating": "Su calificación",
+                "custom": "Su respuesta"
+            }
+        }
+    }
+}

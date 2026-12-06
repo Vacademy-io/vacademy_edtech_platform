@@ -1,0 +1,50 @@
+{
+    "meta": {
+        "helmetTitle": "Programar pruebas",
+        "helmetDescription": "Esta página muestra la lista de todas las pruebas programadas y también permite programar una evaluación."
+    },
+    "header": {
+        "navHeading": "Lista de evaluaciones"
+    },
+    "tabs": {
+        "liveTests": {
+            "emptyMessage": "No hay pruebas en vivo actualmente."
+        },
+        "upcomingTests": {
+            "emptyMessage": "No hay pruebas próximas programadas."
+        },
+        "previousTests": {
+            "emptyMessage": "No hay pruebas anteriores disponibles."
+        },
+        "draftTests": {
+            "emptyMessage": "No hay pruebas en borrador disponibles."
+        }
+    },
+    "filters": {
+        "filterBy": "Filtrar por",
+        "mode": "Modo",
+        "type": "Tipo",
+        "evaluation": "Evaluación",
+        "unapplied": {
+            "countLabel_one": "{{count}} filtro seleccionado",
+            "countLabel_many": "{{count}} filtros seleccionados",
+            "countLabel_other": "{{count}} filtros seleccionados",
+            "instructionPrefix": "— presione",
+            "applyLabel": "Aplicar",
+            "instructionSuffix": "para actualizar la lista."
+        },
+        "source": {
+            "label": "Origen",
+            "options": {
+                "DASHBOARD": "Panel",
+                "API": "API"
+            },
+            "emptyOnPage": "No hay evaluaciones de este origen en esta página. Pruebe con otra página o borre el filtro de origen."
+        }
+    },
+    "dialogs": {
+        "noCourse": {
+            "type": "Creando evaluación"
+        }
+    }
+}

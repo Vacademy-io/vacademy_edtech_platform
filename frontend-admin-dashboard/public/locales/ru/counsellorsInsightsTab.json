@@ -1,0 +1,46 @@
+{
+    "workSummary": {
+        "title": "Сводка работы",
+        "lastDaysSuffix_one": "· последний {{count}} день",
+        "lastDaysSuffix_few": "· последние {{count}} дня",
+        "lastDaysSuffix_many": "· последние {{count}} дней",
+        "lastDaysSuffix_other": "· последние {{count}} дня",
+        "statusesMovedTo": "Статусы изменены на"
+    },
+    "metric": {
+        "statusChanges": "Смены статуса",
+        "callsMade": "Совершено звонков",
+        "connected": "Дозвонились",
+        "reach": "Охват"
+    },
+    "coaching": {
+        "loading": "Загрузка данных коучинга…",
+        "loadError": "Не удалось загрузить данные. Если Call Intelligence не развёрнут на этом бэкенде, они пока недоступны.",
+        "noAnalyzedCalls": "У этого консультанта пока нет звонков, проанализированных ИИ.",
+        "enableHint": "Включите CRM Intelligence и проанализируйте несколько звонков, чтобы увидеть коучинг по качеству звонков.",
+        "metric": {
+            "callsAnalyzed": "Проанализировано звонков",
+            "avgCallerRating": "Средняя оценка звонящего",
+            "avgOutcomeRating": "Средняя оценка результата",
+            "focusAreas": "Зоны внимания"
+        },
+        "skillBreakdown": {
+            "title": "Разбивка по навыкам",
+            "weakestFirst": "· сначала самые слабые"
+        },
+        "whatToImprove": "Что улучшить",
+        "tipCallCount_one": "{{count}} звонок",
+        "tipCallCount_few": "{{count}} звонка",
+        "tipCallCount_many": "{{count}} звонков",
+        "tipCallCount_other": "{{count}} звонка",
+        "objections": {
+            "title": "Возражения, с которыми сталкивается чаще всего",
+            "handled": "отработано {{handled}}/{{total}}"
+        },
+        "recentCalls": {
+            "title": "Недавние проанализированные звонки",
+            "callerRating": "Звонящий: {{rating}}",
+            "outcomeRating": "Результат: {{rating}}"
+        }
+    }
+}

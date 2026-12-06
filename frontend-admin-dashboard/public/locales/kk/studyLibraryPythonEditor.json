@@ -1,0 +1,18 @@
+{
+    "running": "Орындалуда...",
+    "run": "Іске қосу",
+    "view": "Көру",
+    "edit": "Өңдеу",
+    "loadingEditor": "Редактор жүктелуде...",
+    "loadingEditorLower": "Редактор жүктелуде...",
+    "outputLabel": "Нәтиже:",
+    "previewLabel": "Алдын ала қарау:",
+    "previewTitle": "Алдын ала қарау",
+    "cssPreviewArea": "CSS алдын ала қарау аймағы",
+    "failedToLoadCodeEditor": "Код редакторын жүктеу мүмкін болмады",
+    "compileErrorPrefix": "Компиляция қатесі: ",
+    "noOutputProduced": "Нәтиже шықпады",
+    "noOutput": "Нәтиже жоқ",
+    "errorPrefix": "Қате: ",
+    "errorRunningCodePrefix": "Кодты орындау қатесі: "
+}

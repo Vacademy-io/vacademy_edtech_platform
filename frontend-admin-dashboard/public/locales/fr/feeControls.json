@@ -1,0 +1,488 @@
+{
+    "retry": "Réessayer",
+    "cancel": "Annuler",
+    "none": "—",
+    "someone": "Un membre du personnel",
+    "page": {
+        "title": "Contrôles des frais",
+        "off": {
+            "title": "Rien à afficher ici pour le moment",
+            "body": "La clôture de journée, les remboursements et les approbations ne sont pas activés pour votre établissement, ou vous n'y participez pas.",
+            "bodyAdmin": "La clôture de journée, les remboursements et l'approbation des remises sont désactivés. Activez ce dont vous avez besoin dans Paramètres → Contrôles des frais."
+        },
+        "noAccess": {
+            "title": "Rien ici pour vous",
+            "body": "Les contrôles des frais sont activés pour votre établissement, mais les approbations, les remboursements et la clôture de journée sont gérés par d'autres membres du personnel."
+        }
+    },
+    "tabs": {
+        "approvals": "Approbations",
+        "refunds": "Remboursements",
+        "dayClose": "Clôture de journée"
+    },
+    "entry": {
+        "waiting": "{{count}} en attente de votre décision"
+    },
+    "centre": {
+        "institute": "L'établissement lui-même",
+        "other": "Autre {{centre}}"
+    },
+    "mode": {
+        "notSet": "Mode non renseigné"
+    },
+    "columns": {
+        "learner": "Apprenant",
+        "unknownLearner": "Nom indisponible",
+        "reason": "Motif",
+        "requestedBy": "Demandé par",
+        "actions": "Actions"
+    },
+    "filters": {
+        "from": "Du",
+        "to": "Au",
+        "kind": "Type",
+        "allCentres": "Tous",
+        "allStatuses": "Tous",
+        "allKinds": "Tous",
+        "rangeError": "La date de début doit précéder ou égaler la date de fin."
+    },
+    "dialogs": {
+        "noteOptional": "Note (facultative)",
+        "noteRequired": "Veuillez indiquer un motif.",
+        "noteTooLong": "Restez sous 1 000 caractères."
+    },
+    "refusal": {
+        "title": {
+            "PERIOD_LOCK": "Les comptes sont verrouillés pour cette date",
+            "DAY_CLOSED": "Cette journée est clôturée",
+            "BACKDATE_LIMIT": "La date du paiement est trop ancienne",
+            "FUTURE_DATE": "La date du paiement est dans le futur",
+            "NEEDS_APPROVAL": "Cette remise doit être approuvée",
+            "OWN_REQUEST": "Vous êtes l'auteur de cette demande",
+            "HAS_REFUND": "Ce paiement comporte un remboursement ou un retour",
+            "NOT_ENABLED": "Cette fonction n'est pas activée",
+            "ACCESS_DENIED": "Vous ne pouvez pas faire cela"
+        },
+        "hint": {
+            "PERIOD_LOCK": "Un administrateur de l'établissement peut lever le verrou dans Paramètres → Contrôles des frais.",
+            "DAY_CLOSED": "Un administrateur de l'établissement peut rouvrir la journée dans Contrôles des frais → Clôture de journée.",
+            "BACKDATE_LIMIT": "Choisissez une date plus récente, ou demandez à un administrateur de modifier la limite dans Paramètres → Contrôles des frais.",
+            "FUTURE_DATE": "Choisissez la date d'aujourd'hui ou une date antérieure.",
+            "OWN_REQUEST": "Quelqu'un d'autre doit en décider."
+        }
+    },
+    "settings": {
+        "title": "Contrôles des frais",
+        "description": "Vérifications facultatives sur l'encaissement des frais. Tout est désactivé tant que vous ne l'activez pas, et rien ne change pour votre personnel d'ici là.",
+        "loadFailed": "Impossible de charger les paramètres de contrôle des frais.",
+        "save": "Enregistrer",
+        "saving": "Enregistrement…",
+        "saved": "Contrôles des frais enregistrés.",
+        "saveFailed": "Impossible d'enregistrer les contrôles des frais.",
+        "sections": {
+            "dayClose": "Clôture de journée",
+            "dates": "Dates de paiement",
+            "discounts": "Remises",
+            "refunds": "Remboursements"
+        },
+        "dayClose": {
+            "label": "Clôturer l'encaissement de chaque journée",
+            "help": "Le personnel compte la caisse en fin de journée et la clôture ; une journée clôturée n'accepte plus de paiement, d'annulation ni de suppression tant qu'un administrateur ne la rouvre pas.",
+            "helpCentres": "Chaque {{centre}} compte sa caisse en fin de journée et la clôture ; une journée clôturée n'accepte plus de paiement, d'annulation ni de suppression tant qu'un administrateur ne la rouvre pas."
+        },
+        "limitBackdate": {
+            "label": "Limiter l'antidatage des paiements",
+            "help": "Le personnel ne peut plus enregistrer un paiement dont la date est plus ancienne que le nombre de jours fixé."
+        },
+        "backdateDays": {
+            "label": "Jours autorisés",
+            "help": "0 signifie qu'un paiement ne peut être daté que d'aujourd'hui.",
+            "error": "Saisissez un nombre entier de jours, 0 ou plus."
+        },
+        "blockFutureDates": {
+            "label": "Ne pas autoriser les paiements postdatés",
+            "help": "Le personnel ne peut plus enregistrer un paiement dont la date est postérieure à aujourd'hui."
+        },
+        "discountApproval": {
+            "label": "Les remises doivent être approuvées",
+            "help": "Une remise au-delà de la limite libre doit faire l'objet d'une demande de réduction, approuvée par une autre personne que celle qui l'a faite."
+        },
+        "freeLimit": {
+            "label": "Remise autorisée sans approbation (%)",
+            "help": "Le personnel peut accorder directement jusqu'à cette part des frais d'une formule ; au-delà, une demande de réduction est nécessaire.",
+            "helpOff": "Utilisé uniquement lorsque les remises doivent être approuvées.",
+            "error": "Saisissez un nombre entre 0 et 100."
+        },
+        "reverseLedgerOnRetract": {
+            "label": "Retirer du compte de l'apprenant une réduction annulée",
+            "help": "Lorsqu'une réduction approuvée est retirée, son crédit est aussi retiré du relevé de compte de l'apprenant."
+        },
+        "refunds": {
+            "label": "Enregistrer les remboursements et les paiements retournés",
+            "help": "Le personnel peut demander le remboursement d'un paiement enregistré et marquer un paiement comme retourné impayé ; les remboursements sont affichés séparément des encaissements."
+        },
+        "fullVoidUnwind": {
+            "label": "Annuler le reçu lorsqu'un paiement est annulé",
+            "help": "L'annulation d'un paiement marque aussi son reçu comme annulé et efface le montant qu'il avait laissé non affecté."
+        }
+    },
+    "lock": {
+        "title": "Verrou de période",
+        "description": "Clôturez vos comptes jusqu'à une date. Les paiements datés de ce jour ou d'avant ne peuvent plus être enregistrés, annulés ni supprimés tant que le verrou n'est pas levé.",
+        "loadFailed": "Impossible de charger le verrou de période.",
+        "someone": "Un membre du personnel",
+        "closedUpTo": "Comptes clôturés jusqu'au {{date}}",
+        "notLocked": "Aucune période n'est verrouillée",
+        "notLockedHelp": "Les paiements de toute date peuvent être enregistrés et modifiés.",
+        "lockedByOn": "Verrouillé par {{name}} le {{when}}",
+        "inForce": "En vigueur",
+        "release": "Lever le verrou",
+        "history": "Historique des verrous",
+        "form": {
+            "lockThrough": "Verrouiller jusqu'au (inclus)",
+            "moveTo": "Avancer le verrou jusqu'au",
+            "dateHelp": "La date doit être antérieure à aujourd'hui.",
+            "moveHelp": "Un verrou ne peut qu'avancer. Pour verrouiller une date antérieure, levez d'abord le verrou.",
+            "note": "Note (facultative)",
+            "notePlaceholder": "Par exemple : comptes d'octobre clôturés",
+            "submit": "Verrouiller la période",
+            "submitMove": "Avancer le verrou"
+        },
+        "errors": {
+            "dateRequired": "Choisissez la date jusqu'à laquelle verrouiller.",
+            "beforeToday": "La date doit être antérieure à aujourd'hui.",
+            "forwardOnly": "Choisissez une date postérieure au verrou actuel.",
+            "noteTooLong": "Gardez la note sous 500 caractères."
+        },
+        "columns": {
+            "lockedThrough": "Verrouillé jusqu'au",
+            "lockedBy": "Verrouillé par",
+            "released": "Levé par",
+            "note": "Note"
+        },
+        "confirmLock": {
+            "title": "Verrouiller les paiements jusqu'au {{date}} ?",
+            "body": "Personne, administrateurs compris, ne pourra enregistrer, annuler ou supprimer un paiement daté de ce jour ou d'avant tant que le verrou n'est pas levé.",
+            "confirm": "Verrouiller la période"
+        },
+        "confirmRelease": {
+            "title": "Lever le verrou de période ?",
+            "body": "Les paiements datés du {{date}} ou d'avant pourront de nouveau être enregistrés, annulés et supprimés.",
+            "confirm": "Lever le verrou"
+        },
+        "toasts": {
+            "locked": "Comptes clôturés jusqu'au {{date}}.",
+            "lockFailed": "Impossible de poser le verrou.",
+            "released": "Le verrou de période est levé.",
+            "releaseFailed": "Impossible de lever le verrou."
+        }
+    },
+    "actions": {
+        "refund": "Rembourser",
+        "refundTitle": "Demander le remboursement de ce paiement",
+        "returned": "Marquer retourné",
+        "returnedTitle": "Le chèque ou le virement est revenu impayé"
+    },
+    "refundRequest": {
+        "title": "Demander un remboursement",
+        "loadFailed": "Impossible de charger ce paiement.",
+        "paid": "Paiement",
+        "alreadyRefunded": "Déjà remboursé",
+        "waiting": "Dans des demandes de remboursement non encore versées",
+        "canRefund": "Encore remboursable",
+        "earlier": "Remboursements sur ce paiement",
+        "nothingLeft": "Il ne reste rien à rembourser sur ce paiement.",
+        "amount": "Montant du remboursement",
+        "amountHelp": "Jusqu'à {{amount}}.",
+        "reason": "Motif",
+        "stepsNote": "La demande est envoyée à un approbateur. Une fois approuvée, indiquez comment le remboursement a été versé dans Contrôles des frais → Remboursements.",
+        "billsNote": "Lorsque le remboursement est versé, les factures couvertes par ce paiement redeviennent dues, la plus tardive en premier.",
+        "submit": "Demander le remboursement",
+        "submitting": "Envoi…",
+        "requested": "Remboursement demandé. Il attend une approbation.",
+        "failed": "Impossible de demander le remboursement.",
+        "errors": {
+            "required": "Saisissez un montant supérieur à zéro.",
+            "decimals": "Utilisez au plus deux décimales.",
+            "nothingLeft": "Il ne reste rien à rembourser sur ce paiement.",
+            "tooMuch": "Au plus {{amount}} peut encore être remboursé.",
+            "reasonRequired": "Indiquez le motif de ce remboursement.",
+            "reasonTooLong": "Gardez le motif sous 2 000 caractères."
+        }
+    },
+    "returned": {
+        "title": "Marquer le paiement comme retourné",
+        "warning": "Les factures couvertes par ce paiement redeviennent dues et le paiement apparaît comme retourné.",
+        "warningAmount": "Les factures couvertes par ce paiement de {{amount}} redeviennent dues et le paiement apparaît comme retourné.",
+        "noUndo": "Cette action est irréversible. Si l'argent arrive plus tard, enregistrez un nouveau paiement.",
+        "reason": "Motif",
+        "reasonPlaceholder": "Par exemple : chèque retourné, provision insuffisante",
+        "charge": "Frais de retour (facultatif)",
+        "chargeHelp": "Ajoute des frais ponctuels aux sommes dues par l'apprenant.",
+        "chargeTitle": "Nom des frais",
+        "chargeTitlePlaceholder": "Par exemple : frais de chèque retourné",
+        "submit": "Marquer retourné",
+        "submitting": "Enregistrement…",
+        "done": "Paiement marqué comme retourné.",
+        "failed": "Impossible de marquer le paiement comme retourné.",
+        "errors": {
+            "reasonRequired": "Indiquez pourquoi le paiement a été retourné.",
+            "reasonTooLong": "Gardez le motif sous 2 000 caractères.",
+            "charge": "Saisissez un montant supérieur à zéro, ou laissez vide.",
+            "titleTooLong": "Gardez le nom sous 200 caractères."
+        }
+    },
+    "complete": {
+        "title": "Enregistrer le remboursement de {{amount}}",
+        "body": "Indiquez comment l'argent a été rendu. C'est cette étape qui rouvre les factures et compte le remboursement dans vos rapports.",
+        "mode": "Remboursé par",
+        "reference": "Référence (facultative)",
+        "referenceHelp": "Numéro de transaction ou de chèque.",
+        "date": "Date du remboursement",
+        "dateHelp": "La date suit le même verrou, la même clôture de journée et les mêmes limites qu'un paiement.",
+        "submit": "Marquer comme versé",
+        "submitting": "Enregistrement…",
+        "done": "Remboursement enregistré.",
+        "failed": "Impossible d'enregistrer le remboursement.",
+        "errors": {
+            "mode": "Choisissez comment le remboursement a été versé.",
+            "date": "Choisissez la date du remboursement.",
+            "referenceTooLong": "Gardez la référence sous 200 caractères."
+        }
+    },
+    "approvals": {
+        "approve": "Approuver",
+        "reject": "Refuser",
+        "ownRequest": "Vous l'avez demandé ; quelqu'un d'autre décide",
+        "ofBill": "sur une facture de {{amount}}",
+        "loadFailed": "Impossible de charger les demandes.",
+        "empty": {
+            "title": "Rien ne vous attend",
+            "body": "Les demandes de réduction et de remboursement qui nécessitent votre décision apparaîtront ici."
+        },
+        "notApprover": {
+            "title": "Vous ne décidez pas des demandes",
+            "body": "Les approbations sont traitées par les personnes choisies par votre établissement."
+        },
+        "columns": {
+            "concession": "Réduction",
+            "refund": "Remboursement"
+        },
+        "concessions": {
+            "title": "Demandes de réduction ({{count}})",
+            "description": "Remises au-delà de la limite libre demandées par le personnel."
+        },
+        "refunds": {
+            "title": "Demandes de remboursement ({{count}})",
+            "description": "Approuver un remboursement ne déplace pas encore d'argent ; cela permet au personnel de le verser et de l'enregistrer."
+        },
+        "confirm": {
+            "approveConcession": "Approuver une réduction de {{amount}} ?",
+            "approveConcessionBody": "La facture de l'apprenant est réduite de ce montant.",
+            "rejectConcession": "Refuser la réduction de {{amount}} ?",
+            "rejectConcessionBody": "La facture reste telle quelle.",
+            "approveRefund": "Approuver un remboursement de {{amount}} ?",
+            "approveRefundBody": "Le personnel peut ensuite verser le remboursement et indiquer comment il a été versé.",
+            "rejectRefund": "Refuser le remboursement de {{amount}} ?",
+            "rejectRefundBody": "Le montant redevient disponible sur le paiement."
+        },
+        "toasts": {
+            "approved": "Approuvé.",
+            "rejected": "Refusé.",
+            "failed": "Impossible d'enregistrer votre décision."
+        }
+    },
+    "refunds": {
+        "asked": "Demandé",
+        "paidOut": "Versé",
+        "markPaidOut": "Marquer comme versé",
+        "waitingForApprover": "En attente d'un approbateur",
+        "status": {
+            "REQUESTED": "En attente d'approbation",
+            "APPROVED": "Approuvé, non versé",
+            "REJECTED": "Refusé",
+            "COMPLETED": "Remboursé",
+            "RETURNED": "Retourné",
+            "WITHDRAWN": "Retirée"
+        },
+        "kind": {
+            "REFUND": "Remboursements",
+            "BOUNCE": "Paiements retournés"
+        },
+        "columns": {
+            "date": "Date",
+            "status": "Statut",
+            "amount": "Montant",
+            "paidBy": "Remboursé par"
+        },
+        "summary": {
+            "title": "Encaissé, remboursé et net",
+            "description": "Paiements saisis à la main, remboursements et paiements retournés sur la période, comptés comme pour la clôture de journée. Les remboursements sont affichés à part et ne sont jamais déduits du montant encaissé.",
+            "loadFailed": "Impossible de charger les totaux des remboursements.",
+            "collected": "Encaissé",
+            "collectedHint": "{{count}} paiements enregistrés sur cette période",
+            "refunded": "Remboursé",
+            "refundedHint": "{{count}} remboursements versés sur cette période",
+            "net": "Net",
+            "netHint": "Encaissé moins remboursé",
+            "unknown": "Indisponible",
+            "rowCount": "{{count}} remboursements",
+            "collectedHint_one": "{{count}} paiement enregistré sur cette période",
+            "refundedHint_one": "{{count}} remboursement versé sur cette période",
+            "returned": "Retournés impayés",
+            "returnedHint": "{{count}} paiements retournés ; hors encaissé",
+            "returnedHint_one": "{{count}} paiement retourné ; hors encaissé",
+            "outsideNote": "{{amount}} du montant remboursé concernent des paiements en ligne, qui ne font pas partie de l'encaissé ; ils ne sont donc pas déduits du net.",
+            "rowCount_one": "{{count}} remboursement"
+        },
+        "list": {
+            "title": "Remboursements et paiements retournés",
+            "description": "Un remboursement est demandé, approuvé, puis versé. Un paiement retourné est enregistré en une seule étape.",
+            "loadFailed": "Impossible de charger les remboursements.",
+            "capped": "Les 500 plus récents sont affichés. Utilisez les filtres pour réduire la liste.",
+            "empty": {
+                "title": "Aucun remboursement ni paiement retourné",
+                "body": "Pour en créer un, ouvrez un paiement et choisissez Rembourser ou Marquer retourné."
+            }
+        }
+    },
+    "dayClose": {
+        "title": "Clôturer une journée",
+        "description": "Comparez ce qui a été enregistré avec la caisse, puis clôturez la journée.",
+        "day": "Journée",
+        "loadFailed": "Impossible de charger cette journée.",
+        "notCounted": "Non compté",
+        "view": "Voir",
+        "reopen": "Rouvrir",
+        "reopenAdminOnly": "Seul un administrateur de l'établissement peut rouvrir une journée clôturée.",
+        "closedBy": "Clôturée par {{name}} le {{when}}",
+        "reopenedBy": "Rouverte par {{name}} le {{when}}",
+        "closedNote": "Cette journée est clôturée. Aucun paiement ne peut y être enregistré, annulé ni supprimé.",
+        "deposited": "Déposé : {{amount}}",
+        "timeZone": "Les journées sont comptées à l'heure de {{zone}}",
+        "mixedCurrencies": "Cette journée comporte des paiements dans plusieurs devises ; les totaux les additionnent comme de simples nombres.",
+        "status": {
+            "OPEN": "Ouverte",
+            "CLOSED": "Clôturée",
+            "REOPENED": "Rouverte"
+        },
+        "variance": {
+            "none": "Aucun écart",
+            "over": "{{amount}} en trop",
+            "short": "{{amount}} manquant"
+        },
+        "figures": {
+            "total": "Enregistré à la main",
+            "payments": "{{count}} paiements",
+            "payments_one": "{{count}} paiement",
+            "expectedCash": "Espèces attendues",
+            "expectedCashHint": "Paiements enregistrés en espèces",
+            "cashSplit": "{{collected}} encaissés moins {{refunded}} remboursés en espèces",
+            "counted": "Espèces comptées",
+            "difference": "Écart",
+            "differenceHint": "Espèces comptées moins espèces attendues"
+        },
+        "columns": {
+            "recorded": "Enregistré",
+            "mode": "Mode",
+            "amount": "Montant",
+            "day": "Journée",
+            "status": "Statut",
+            "expectedCash": "Espèces attendues",
+            "countedCash": "Espèces comptées",
+            "variance": "Écart",
+            "closedBy": "Clôturée par"
+        },
+        "empty": {
+            "title": "Aucun paiement enregistré à la main ce jour-là",
+            "body": "Les paiements en ligne ne font pas partie de la clôture. Vous pouvez tout de même clôturer la journée."
+        },
+        "voided": {
+            "title": "Paiements annulés de cette journée ({{count}})",
+            "note": "Ils ne sont pas comptés dans les totaux ci-dessus."
+        },
+        "form": {
+            "counted": "Espèces comptées",
+            "countedHelp": "Les espèces réellement en caisse pour cette journée.",
+            "deposit": "Montant déposé (facultatif)",
+            "depositHelp": "Ce qui a été porté à la banque ou remis.",
+            "depositReference": "Référence du dépôt (facultative)",
+            "note": "Note (facultative)",
+            "notePlaceholder": "Par exemple : pourquoi il manque des espèces",
+            "submit": "Clôturer la journée"
+        },
+        "errors": {
+            "amount": "Saisissez un montant de 0 ou plus, ou laissez vide.",
+            "tooLong": "Ce texte est trop long."
+        },
+        "confirm": {
+            "title": "Clôturer le {{date}} ?",
+            "body": "Écart de caisse : {{difference}}. Après la clôture, aucun paiement ne pourra être enregistré, annulé ni supprimé pour cette journée tant qu'un administrateur ne la rouvre pas.",
+            "bodyNoCount": "Vous n'avez pas saisi les espèces comptées. Après la clôture, aucun paiement ne pourra être enregistré, annulé ni supprimé pour cette journée tant qu'un administrateur ne la rouvre pas."
+        },
+        "reopenDialog": {
+            "title": "Rouvrir le {{date}} ?",
+            "body": "Des paiements pourront de nouveau être enregistrés, annulés et supprimés pour cette journée. Elle pourra être clôturée à nouveau ensuite.",
+            "reason": "Motif de la réouverture"
+        },
+        "toasts": {
+            "closed": "Le {{date}} est clôturé.",
+            "closeFailed": "Impossible de clôturer la journée.",
+            "reopened": "Le {{date}} est de nouveau ouvert.",
+            "reopenFailed": "Impossible de rouvrir la journée."
+        },
+        "past": {
+            "title": "30 derniers jours",
+            "description": "Journées clôturées et leur écart de caisse, et journées ayant reçu des paiements sans être clôturées.",
+            "loadFailed": "Impossible de charger les clôtures passées.",
+            "empty": {
+                "title": "Aucune journée n'a encore été clôturée",
+                "body": "Les journées clôturées seront listées ici."
+            }
+        },
+        "notClosed": {
+            "title": "Journées avec paiements non clôturées ({{count}})",
+            "row": "{{count}} paiements · {{amount}}",
+            "showAll": "Afficher les {{count}}",
+            "showLess": "Afficher moins",
+            "row_one": "{{count}} paiement · {{amount}}"
+        },
+        "noCentre": {
+            "title": "Aucune journée à clôturer",
+            "body": "La clôture est faite par un administrateur de l'établissement, ou par le personnel qui encaisse les frais, pour son propre lieu de travail."
+        }
+    },
+    "withdraw": {
+        "action": "Retirer",
+        "done": "Demande retirée.",
+        "failed": "Impossible de retirer la demande.",
+        "reasonOptional": "Motif (facultatif)",
+        "confirm": {
+            "refund": "Retirer la demande de remboursement de {{amount}} ?",
+            "refundBody": "La demande est retirée et le montant qu'elle réservait sur le paiement redevient disponible. Rien n'a été versé.",
+            "concession": "Retirer la demande de remise de {{amount}} ?",
+            "concessionBody": "La demande est retirée et l'échéance reste telle qu'elle était."
+        }
+    },
+    "standing": {
+        "state": {
+            "REFUND_PENDING": "Remboursement en attente",
+            "PARTLY_REFUNDED": "Partiellement remboursé",
+            "REFUNDED": "Remboursé",
+            "RETURNED": "Retourné (rejeté)"
+        },
+        "paid": "{{amount}} payés",
+        "refunded": "{{amount}} remboursés",
+        "net": "{{amount}} net",
+        "pending": "{{amount}} de remboursement en attente",
+        "returned": "{{amount}} retournés impayés"
+    },
+    "history": {
+        "refund": "Remboursement",
+        "returned": "Retourné (rejeté)"
+    },
+    "learnerPayments": {
+        "title": "Paiements enregistrés sur des échéances",
+        "description": "Ces paiements n'ont pas de ligne propre dans l'historique ci-dessous."
+    }
+}

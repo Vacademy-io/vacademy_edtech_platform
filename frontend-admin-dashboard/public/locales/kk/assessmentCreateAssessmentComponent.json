@@ -1,0 +1,41 @@
+{
+    "sidebar": {
+        "stepLabel": "{{number}}-қадам",
+        "done": "· Дайын"
+    },
+    "steps": {
+        "basicInfo": {
+            "label": "Негізгі ақпарат",
+            "description": "Атауы, кестесі және параметрлері"
+        },
+        "addQuestions": {
+            "label": "Сұрақтар қосу",
+            "description": "Сұрақтарды жүктеу немесе жасау"
+        },
+        "addParticipants": {
+            "label": "Қатысушылар қосу",
+            "description": "Кім тапсыра алатынын таңдаңыз"
+        },
+        "accessControl": {
+            "label": "Қолжетімділікті басқару",
+            "description": "Басқару рұқсаттары"
+        }
+    },
+    "examTypeLabel": {
+        "exam": "Емтихан",
+        "mock": "Сынақ бағалау",
+        "practice": "Жаттығу бағалауы",
+        "survey": "Сауалнама",
+        "manualUploadExam": "Қолмен жүктелетін емтихан"
+    },
+    "header": {
+        "stepOf": "{{current}}-қадам / {{total}}",
+        "completed": "{{count}} / {{total}} аяқталды"
+    },
+    "helmet": {
+        "titleSurvey": "Сауалнама жасау",
+        "titleAssessment": "Бағалау жасау",
+        "descriptionSurvey": "Бұл бет әкімші арқылы студенттерге арналған сауалнама жасауға арналған.",
+        "descriptionAssessment": "Бұл бет әкімші арқылы студенттерге арналған бағалау жасауға арналған."
+    }
+}

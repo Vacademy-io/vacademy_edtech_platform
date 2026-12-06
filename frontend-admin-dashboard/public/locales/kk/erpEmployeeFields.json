@@ -1,0 +1,18 @@
+{
+    "employmentType": {
+        "fullTime": "Толық жұмыс күні",
+        "partTime": "Жартылай жұмыс күні",
+        "contract": "Келісімшарт",
+        "intern": "Тағылымдамашы"
+    },
+    "employmentStatus": {
+        "active": "Белсенді",
+        "probation": "Сынақ мерзімі",
+        "noticePeriod": "Ескерту мерзімі",
+        "onLeave": "Демалыста",
+        "terminated": "Босатылған",
+        "relieved": "Жұмыстан босаған",
+        "absconding": "Жұмысқа келмей жоғалған"
+    },
+    "unchangedPlaceholder": "өзгермейді"
+}

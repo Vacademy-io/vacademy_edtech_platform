@@ -1,0 +1,8 @@
+{
+    "steps": {
+        "searchStudent": "Buscar estudiante",
+        "selectInstallments": "Seleccionar cuotas",
+        "paymentDetails": "Detalles del pago",
+        "done": "Listo"
+    }
+}

@@ -1,0 +1,15 @@
+{
+    "tiles": {
+        "added": "Добавлены",
+        "moved": "Перемещены",
+        "alreadyMember": "Уже состоят",
+        "failed": "Ошибки"
+    },
+    "status": {
+        "ADDED": "Добавлен",
+        "MOVED": "Перемещён",
+        "ALREADY_MEMBER": "Уже состоит",
+        "FAILED": "Ошибка"
+    },
+    "unknownLearner": "Учащийся"
+}

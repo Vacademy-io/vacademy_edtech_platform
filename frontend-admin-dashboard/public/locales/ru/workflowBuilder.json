@@ -1,0 +1,197 @@
+{
+    "weekdays": {
+        "mon": "Пн",
+        "monShort": "П",
+        "tue": "Вт",
+        "tueShort": "В",
+        "wed": "Ср",
+        "wedShort": "С",
+        "thu": "Чт",
+        "thuShort": "Ч",
+        "fri": "Пт",
+        "friShort": "П",
+        "sat": "Сб",
+        "satShort": "С",
+        "sun": "Вс",
+        "sunShort": "В"
+    },
+    "schedulePicker": {
+        "heading": "Шаг 3 — настройте расписание",
+        "howOften": "Как часто запускать?",
+        "frequency": {
+            "daily": {
+                "label": "Ежедневно",
+                "desc": "Каждый день"
+            },
+            "weekly": {
+                "label": "Еженедельно",
+                "desc": "Выберите дни"
+            },
+            "monthly": {
+                "label": "Ежемесячно",
+                "desc": "Раз в месяц"
+            },
+            "interval": {
+                "label": "С повтором",
+                "desc": "Каждые X минут"
+            },
+            "custom": {
+                "label": "Своё",
+                "desc": "Cron-выражение"
+            }
+        },
+        "atWhatTime": "В какое время?",
+        "onWhichDays": "В какие дни?",
+        "presets": {
+            "weekdays": "Будни",
+            "weekends": "Выходные",
+            "monWedFri": "Пн, Ср, Пт",
+            "tueThu": "Вт, Чт",
+            "everyDay": "Каждый день"
+        },
+        "onWhichDayOfMonth": "В какой день месяца?",
+        "runEvery": "Запускать каждые",
+        "minutes": "минут",
+        "intervalPresets": {
+            "min15": "15 мин",
+            "min30": "30 мин",
+            "hour1": "1 час",
+            "hours2": "2 часа",
+            "hours6": "6 часов",
+            "hours12": "12 часов"
+        },
+        "cronLabel": "Cron-выражение (формат Quartz)",
+        "cronPlaceholder": "0 0 9 * * ?",
+        "cronHint": "Формат: сек мин час день месяц день_недели. Напр. \"0 0 9 * * ?\" = ежедневно в 9:00",
+        "summary": {
+            "daily": "Запускается каждый день в {{time}}",
+            "selectAtLeastOneDay": "Выберите хотя бы один день",
+            "weekdaysOnly": "Запускается по будням (Пн–Пт) в {{time}}",
+            "customDays": "Запускается по дням: {{days}} в {{time}}",
+            "monthly": "Запускается {{day}}-го числа каждого месяца в {{time}}",
+            "interval_one": "Запускается каждую {{count}} минуту",
+            "interval_few": "Запускается каждые {{count}} минуты",
+            "interval_many": "Запускается каждые {{count}} минут",
+            "interval_other": "Запускается каждые {{count}} минуты",
+            "customPlaceholder": "Введите cron-выражение"
+        },
+        "timezone": "Часовой пояс",
+        "timezones": {
+            "kolkata": "Asia/Kolkata (IST)",
+            "utc": "UTC",
+            "newYork": "America/New_York (EST)",
+            "london": "Europe/London (GMT)",
+            "dubai": "Asia/Dubai (GST)"
+        },
+        "startDate": "Дата начала",
+        "endDate": "Дата окончания (необязательно)"
+    },
+    "setup": {
+        "title": "Создание нового сценария",
+        "orManual": "или настройте вручную",
+        "optional": "(необязательно)",
+        "back": "Назад",
+        "step1": {
+            "heading": "Как назвать этот сценарий?",
+            "subheading": "Дайте название, описывающее его назначение.",
+            "nameLabel": "Название сценария",
+            "namePlaceholder": "напр. Приветственное письмо после зачисления",
+            "descriptionLabel": "Описание",
+            "descriptionPlaceholder": "Кратко опишите, что делает этот сценарий",
+            "next": "Далее: выбрать тип триггера"
+        },
+        "step2": {
+            "heading": "Когда должен запускаться сценарий?",
+            "subheading": "Выберите, что его запускает, — событие или расписание.",
+            "eventDriven": {
+                "title": "Когда что-то происходит",
+                "desc": "Запускается, когда учащийся зачисляется, заполняет форму, не проходит платёж и т. д."
+            },
+            "scheduled": {
+                "title": "По расписанию",
+                "desc": "Запускается в заданное время — ежедневно, еженедельно, ежемесячно или по своему графику."
+            },
+            "nextEvent": "Далее: выбрать событие",
+            "nextSchedule": "Далее: задать расписание",
+            "triggerNodeName": "Триггер: {{event}}"
+        },
+        "step3": {
+            "eventHeading": "Какое событие должно запускать сценарий?",
+            "eventSubheading": "Выберите событие и при желании ограничьте его конкретным объектом.",
+            "selectEventLabel": "Выберите событие",
+            "selectEventPlaceholder": "-- Выберите событие --",
+            "generalCategory": "Общие",
+            "scopeHeading": "Область действия (необязательно)",
+            "scopeHint": "Выберите конкретный объект ({{type}}) или оставьте «Все», чтобы сценарий срабатывал для каждого.",
+            "triggerDescriptionLabel": "Описание триггера",
+            "triggerDescriptionPlaceholder": "напр. Отправлять приветственное письмо при зачислении нового учащегося",
+            "scheduleHeading": "Настройте расписание",
+            "scheduleSubheading": "Выберите, как часто и когда запускать сценарий.",
+            "next": "Далее: собрать сценарий"
+        },
+        "steps": {
+            "name": "Название",
+            "triggerType": "Тип триггера",
+            "eventSetup": "Настройка события",
+            "schedule": "Расписание",
+            "buildWorkflow": "Сборка сценария"
+        }
+    },
+    "triggerSummary": {
+        "allOf": "все: {{type}}",
+        "selectedCount_one": "выбран {{count}}…",
+        "selectedCount_few": "выбрано {{count}}…",
+        "selectedCount_many": "выбрано {{count}}…",
+        "selectedCount_other": "выбрано {{count}}…",
+        "noLongerExists": "{{id}} — больше не существует"
+    },
+    "configSummary": {
+        "eventTrigger": "Триггер события",
+        "schedule": "Расписание",
+        "editSetup": "Изменить настройку",
+        "everyMinutes_one": "Каждую {{count}} мин",
+        "everyMinutes_few": "Каждые {{count}} мин",
+        "everyMinutes_many": "Каждые {{count}} мин",
+        "everyMinutes_other": "Каждые {{count}} мин",
+        "starts": "Начало: {{date}}",
+        "ends": "Окончание: {{date}}"
+    },
+    "canvas": {
+        "namePlaceholder": "Название сценария...",
+        "eventDriven": "По событию",
+        "scheduled": "По расписанию",
+        "wizard": "Мастер",
+        "testRun": "Тестовый запуск",
+        "testRunning": "Выполняется...",
+        "saveDraft": "Сохранить черновик",
+        "publish": "Опубликовать",
+        "dismiss": "Скрыть",
+        "descriptionLabel": "Описание",
+        "descriptionPlaceholder": "Опишите, что делает этот сценарий...",
+        "nodesUnit_one": "узел",
+        "nodesUnit_few": "узла",
+        "nodesUnit_many": "узлов",
+        "nodesUnit_other": "узла",
+        "connectionsUnit_one": "связь",
+        "connectionsUnit_few": "связи",
+        "connectionsUnit_many": "связей",
+        "connectionsUnit_other": "связи",
+        "emptyHint": "Нажмите на узел, чтобы настроить его, или перетаскивайте узлы из левой палитры, чтобы собрать сценарий.",
+        "testRunResultsHeading": "Результаты тестового запуска (без выполнения действий)",
+        "testRunFailedAlert": "Тестовый запуск не удался. Подробности в консоли."
+    },
+    "validation": {
+        "nameRequired": "Укажите название сценария",
+        "addNode": "Добавьте хотя бы один узел",
+        "addNodeBeforeTest": "Перед тестированием добавьте хотя бы один узел",
+        "selectTriggerEvent": "Выберите событие-триггер для сценариев по событию",
+        "enterCron": "Введите cron-выражение для сценариев по расписанию",
+        "nodesNotConnected_one": "{{count}} узел не подключён: {{names}}",
+        "nodesNotConnected_few": "{{count}} узла не подключены: {{names}}",
+        "nodesNotConnected_many": "{{count}} узлов не подключено: {{names}}",
+        "nodesNotConnected_other": "{{count}} узла не подключены: {{names}}",
+        "genericValidationError": "Ошибка проверки",
+        "unknownError": "Неизвестная ошибка",
+        "saveFailed": "Не удалось сохранить: {{message}}"
+    }
+}

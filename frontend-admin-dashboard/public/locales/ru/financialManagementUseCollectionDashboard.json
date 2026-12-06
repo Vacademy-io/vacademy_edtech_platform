@@ -1,0 +1,36 @@
+{
+    "vendorLabels": {
+        "onlinePortal": "Онлайн-портал",
+        "cash": "Наличные",
+        "bankTransfer": "Банковский перевод",
+        "other": "Другое",
+        "offlineUnspecified": "Офлайн (способ не указан)"
+    },
+    "summaryCards": {
+        "projectedRevenue": "Прогнозируемый доход",
+        "tillNowExpected": "Ожидалось на данный момент",
+        "tillNowCollected": "Собрано на данный момент",
+        "totalOverdue": "Всего просрочено",
+        "totalDue": "Всего к оплате"
+    },
+    "pipeline": {
+        "codes": {
+            "projectedRevenue": "PR",
+            "tillNowExpected": "TNE",
+            "tillNowCollected": "TNC",
+            "totalOverdue": "TO",
+            "totalDue": "TD"
+        },
+        "tooltips": {
+            "projectedRevenue": "Прогнозируемый доход",
+            "tillNowExpected": "Ожидалось на данный момент",
+            "tillNowCollected": "Собрано на данный момент",
+            "totalOverdue": "Всего просрочено",
+            "totalDue": "Всего к оплате"
+        }
+    },
+    "gauge": {
+        "collected": "Собрано",
+        "remaining": "Осталось"
+    }
+}

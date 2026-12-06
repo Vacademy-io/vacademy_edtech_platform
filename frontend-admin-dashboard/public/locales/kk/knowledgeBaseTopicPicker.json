@@ -1,0 +1,23 @@
+{
+    "emptySelection": "Ештеңе таңдалмаған — қағаз бәрінен алынады.",
+    "selectedCount_one": "{{total}} ішкі тақырыптың {{count}} таңдалды",
+    "selectedCount_other": "{{total}} ішкі тақырыптың {{count}} таңдалды",
+    "actions": {
+        "clearAll": "Барлығын тазалау",
+        "selectAll": "Барлығын таңдау",
+        "expandAll": "Барлығын жаю",
+        "collapseAll": "Барлығын жию"
+    },
+    "selectTopicAriaLabel": "{{title}} таңдау",
+    "subtopicsPartial_one": "{{total}} ішкі тақырыптың {{count}}",
+    "subtopicsPartial_other": "{{total}} ішкі тақырыптың {{count}}",
+    "subtopicsTotal_one": "{{count}} ішкі тақырып",
+    "subtopicsTotal_other": "{{count}} ішкі тақырып",
+    "searchPlaceholder": "Тарауларды, тақырыптарды, ішкі тақырыптарды іздеу…",
+    "noMatches": "Іздеуге ештеңе сәйкес келмейді.",
+    "weightage": {
+        "total": "{{percent}}% салмақ қойылды",
+        "placeholder": "—",
+        "ariaLabel": "{{title}} салмағы"
+    }
+}

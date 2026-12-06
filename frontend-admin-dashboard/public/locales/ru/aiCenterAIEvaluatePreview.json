@@ -1,0 +1,18 @@
+{
+    "failedDialog": {
+        "heading": "Не удалось загрузить вопросы",
+        "clickPrefix": "Нажмите",
+        "hereLink": "здесь",
+        "retrySuffix": "для повторной попытки"
+    },
+    "retryButton": {
+        "label": "Повторить"
+    },
+    "viewReviewButton": {
+        "label": "Смотреть разбор",
+        "loading": "Загрузка…"
+    },
+    "toast": {
+        "noDataExists": "Данных нет!"
+    }
+}

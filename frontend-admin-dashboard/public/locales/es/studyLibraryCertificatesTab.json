@@ -1,0 +1,13 @@
+{
+    "selectBatchToSeeCertificateInfo": "Selecciona un lote para ver la información de certificados de este curso.",
+    "certificates": "Certificados",
+    "issueAndManageCertificates": "Emite y gestiona los certificados de finalización de este curso.",
+    "certificatesTurnedOff": "Los certificados están desactivados para este curso",
+    "courseOverridesInstituteDefault": "Este curso reemplaza el valor predeterminado del instituto. Los estudiantes no recibirán certificados hasta que se active.",
+    "instituteDefaultIsOff": "El valor predeterminado del instituto está desactivado. Aun así, puedes activar los certificados solo para este curso desde el icono de ajustes de arriba.",
+    "design": "Diseño:",
+    "uploadedForThisCourse": "subido para este curso",
+    "instituteDefault": "predeterminado del instituto",
+    "chosenForThisCourse": "— elegido para este curso.",
+    "inheritedFromInstitute": "— heredado del instituto."
+}

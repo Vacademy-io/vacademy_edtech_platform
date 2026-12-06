@@ -1,0 +1,122 @@
+{
+    "dialogTitle": "Enviar mensaje",
+    "dialogDescription": "Enviar un mensaje a los leads de “{{campaignName}}”",
+    "stepTitles": {
+        "selectChannel": "Seleccionar canal",
+        "composeContent": "Redactar contenido",
+        "mapVariables": "Asignar variables",
+        "reviewSend": "Revisar y enviar"
+    },
+    "systemFields": {
+        "fullName": "Nombre completo",
+        "email": "Correo electrónico",
+        "mobileNumber": "Número de móvil",
+        "city": "Ciudad",
+        "region": "Región",
+        "campaignName": "Nombre de la campaña",
+        "submittedAt": "Enviado el",
+        "sourceType": "Tipo de origen"
+    },
+    "channels": {
+        "whatsapp": {"label": "WhatsApp", "description": "Envía mensajes con plantilla mediante la API de WhatsApp Business"},
+        "email": {"label": "Correo electrónico", "description": "Envía correos con asunto y cuerpo HTML personalizables"},
+        "push": {"label": "Notificación push", "description": "Envía notificaciones push a usuarios móviles y web"},
+        "systemAlert": {"label": "Alerta del sistema", "description": "Envía alertas dentro de la app visibles en el centro de notificaciones"}
+    },
+    "toasts": {
+        "loadWhatsappTemplatesFailed": "No se pudieron cargar las plantillas de WhatsApp",
+        "loadEmailTemplatesFailed": "No se pudieron cargar las plantillas de correo",
+        "loadTemplateContentFailed": "No se pudo cargar el contenido de la plantilla",
+        "noneSent": "No se pudo enviar ningún mensaje. Consulta el desglose a continuación.",
+        "partialSuccess": "Aceptado para {{accepted}} de {{total}}: {{failed}} fallaron. Consulta el desglose a continuación.",
+        "sendSuccess_one": "Mensaje aceptado para {{count}} destinatario",
+        "sendSuccess_many": "Mensaje aceptado para {{count}} destinatarios",
+        "sendSuccess_other": "Mensaje aceptado para {{count}} destinatarios",
+        "sendFailed": "No se pudo enviar el mensaje"
+    },
+    "whatsappStep": {
+        "templateLabel": "Plantilla",
+        "loadingTemplates": "Cargando plantillas...",
+        "selectPlaceholder": "Selecciona una plantilla aprobada",
+        "emptyText": "Ninguna plantilla aprobada coincide con tu búsqueda.",
+        "languageCodeLabel": "Código de idioma",
+        "templatePreviewLabel": "Vista previa de la plantilla"
+    },
+    "emailStep": {
+        "templateLabel": "Plantilla",
+        "loadingTemplates": "Cargando plantillas...",
+        "selectPlaceholder": "Selecciona una plantilla",
+        "emptyText": "Ninguna plantilla coincide con tu búsqueda.",
+        "customOption": "Personalizado: escribir desde cero",
+        "loadingTemplateContent": "Cargando contenido de la plantilla...",
+        "emailTypeLabel": "Tipo de correo",
+        "utilityEmail": "Correo de utilidad",
+        "promotionalEmail": "Correo promocional",
+        "subjectLabel": "Asunto",
+        "subjectPlaceholder": "Escribe el asunto del correo...",
+        "bodyLabel": "Cuerpo",
+        "previewTab": "Vista previa",
+        "editTab": "Editar HTML",
+        "previewEmptyState": "Elige una plantilla o cambia a Editar HTML para escribir el contenido.",
+        "bodyPlaceholder": "Escribe el HTML del cuerpo del correo... usa {{token}} para los marcadores",
+        "placeholderHintPrefix": "Los marcadores como",
+        "placeholderHintSuffix": "se reemplazan por destinatario al enviar. Asígnalos en el siguiente paso.",
+        "emailTypeHint": "Se envía desde esta dirección. Gestiona los remitentes y sus límites diarios en Ajustes → Notificaciones."
+    },
+    "pushStep": {
+        "titleLabel": "Título",
+        "titlePlaceholder": "Título de la notificación...",
+        "bodyLabel": "Cuerpo",
+        "bodyPlaceholder": "Cuerpo de la notificación..."
+    },
+    "headerMedia": {
+        "label": "URL del {{kind}} de encabezado",
+        "hint": "Esta plantilla tiene un encabezado de tipo {{kind}}, que WhatsApp exige en cada envío; sin él, falla para todos los destinatarios. Se rellenó con el archivo aprobado junto con la plantilla.",
+        "imagePreviewAlt": "Vista previa del encabezado",
+        "kindLabels": {"image": "imagen", "video": "video", "document": "documento"}
+    },
+    "variableMapping": {
+        "noVariables": "No hay variables que asignar. Puedes continuar.",
+        "mapHint": "Asigna cada variable de la plantilla a un campo del lead.",
+        "columnVariable": "Variable",
+        "columnMappedField": "Campo asignado",
+        "selectFieldPlaceholder": "Selecciona un campo...",
+        "staticValueOption": "Valor fijo…",
+        "formFieldOption": "{{name}} (campo del formulario)",
+        "staticValuePlaceholder": "p. ej. \"Estudiante\""
+    },
+    "review": {
+        "messageSent": "Mensaje enviado",
+        "sendCompleted": "Envío completado",
+        "statusLabel": "Estado",
+        "recipientsLabel": "Destinatarios",
+        "acceptedLabel": "Aceptados",
+        "skippedLabel": "Omitidos (sin contacto)",
+        "failedLabel": "Fallidos",
+        "processingNotice": "Procesando en segundo plano (lote: {{batchId}})",
+        "close": "Cerrar",
+        "channelHeading": "Canal",
+        "whatsappContentLabel": "Plantilla",
+        "otherContentLabel": "Asunto / Título",
+        "contentFallback": "-",
+        "recipientsAllKnown_one": "Todos los {{count}} miembro de esta audiencia",
+        "recipientsAllKnown_many": "Todos los {{count}} miembros de esta audiencia",
+        "recipientsAllKnown_other": "Todos los {{count}} miembros de esta audiencia",
+        "recipientsAllUnknown": "Todos los miembros de esta audiencia",
+        "variableMappingsLabel": "Asignación de variables",
+        "staticValueLabel": "Fijo: \"{{value}}\"",
+        "sending": "Enviando...",
+        "sendButtonKnown_one": "Enviar a {{count}} miembro",
+        "sendButtonKnown_many": "Enviar a {{count}} miembros",
+        "sendButtonKnown_other": "Enviar a {{count}} miembros",
+        "sendButtonUnknown": "Enviar a todos los miembros",
+        "statusValues": {"success": "Correcto", "failed": "Fallido"},
+        "recipientsSelected_one": "{{count}} lead seleccionado",
+        "recipientsSelected_many": "{{count}} leads seleccionados",
+        "recipientsSelected_other": "{{count}} leads seleccionados"
+    },
+    "footer": {"back": "Atrás", "next": "Siguiente"},
+    "dialogDescriptionSelected_one": "Enviar un mensaje al lead seleccionado ({{count}})",
+    "dialogDescriptionSelected_many": "Enviar un mensaje a los {{count}} leads seleccionados",
+    "dialogDescriptionSelected_other": "Enviar un mensaje a los {{count}} leads seleccionados"
+}

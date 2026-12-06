@@ -1,0 +1,19 @@
+{
+    "enrolment": {
+        "heading": "Detalles de inscripción",
+        "rows": {
+            "plan": "Plan",
+            "enrollmentNo": "N.º de inscripción",
+            "session": "Sesión",
+            "gender": "Género",
+            "school": "Escuela"
+        }
+    },
+    "contact": {
+        "heading": "Contacto",
+        "rows": {
+            "mobileNo": "N.º de móvil",
+            "email": "Correo electrónico"
+        }
+    }
+}

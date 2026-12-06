@@ -1,0 +1,32 @@
+{
+    "validation": {
+        "urlRequired": "Укажите URL",
+        "urlInvalid": "Введите корректный URL",
+        "youtubeUrlInvalid": "Введите корректный URL YouTube"
+    },
+    "defaults": {
+        "videoName": "Видео YouTube"
+    },
+    "fields": {
+        "urlPlaceholder": "https://www.youtube.com/watch?v=..."
+    },
+    "preview": {
+        "thumbnailAlt": "Миниатюра видео"
+    },
+    "toasts": {
+        "invalidYoutubeUrl": "Некорректный URL YouTube",
+        "durationReadFailed": "Не удалось получить длительность видео из YouTube. Повторите попытку.",
+        "youtubeLoading": "YouTube ещё загружается. Подождите немного и повторите попытку.",
+        "updateSuccess": "Ссылка на видео обновлена!",
+        "addSuccess": "Видео добавлено!",
+        "updateFailed": "Не удалось обновить ссылку",
+        "addFailed": "Не удалось добавить видео",
+        "reorderFailed": "Слайд создан, но изменить порядок не удалось"
+    },
+    "actions": {
+        "updatingLink": "Обновление ссылки...",
+        "addingVideo": "Добавление видео...",
+        "updateLink": "Обновить ссылку YouTube",
+        "addVideo": "Добавить видео YouTube"
+    }
+}

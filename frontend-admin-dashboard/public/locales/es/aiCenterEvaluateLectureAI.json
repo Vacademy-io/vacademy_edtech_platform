@@ -1,0 +1,43 @@
+{
+    "header": {
+        "title": "Coach de clases",
+        "subtitle": "Suba la grabación de una clase que impartió. Le daremos una revisión clara y constructiva."
+    },
+    "dropzone": {
+        "instruction": "Suelte aquí su grabación o haga clic para elegirla",
+        "formats": "MP3, WAV, FLAC, AAC o M4A."
+    },
+    "fileStatus": {
+        "uploading": "Subiendo…",
+        "listening": "Escuchando…",
+        "reviewing": "Revisando…",
+        "done": "Listo",
+        "removeFile": "Quitar archivo"
+    },
+    "workingLabels": {
+        "uploading": "Subiendo su grabación…",
+        "processing": "Escuchando su clase…",
+        "generating": "Revisando ritmo, participación y claridad: suele tardar ~1 minuto."
+    },
+    "errors": {
+        "unsupportedFormat": "No podemos leer archivos .{{extension}}. Pruebe con MP3, WAV, FLAC, AAC o M4A.",
+        "uploadIncomplete": "La carga no se completó. ¿Desea intentarlo de nuevo?",
+        "readFailed": "Ocurrió un error al leer su grabación. ¿Intentar de nuevo?",
+        "generateFailed": "No pudimos revisar esta grabación. ¿Probar con otro archivo?",
+        "taskFailed": "No pudimos terminar esta revisión. ¿Desea intentarlo de nuevo?"
+    },
+    "generating": {
+        "title": "Revisando su clase",
+        "subtitle": "Analizando ritmo, participación y claridad. Suele tardar ~1 minuto."
+    },
+    "draftingDone": {
+        "title": "Esta es la revisión de su clase",
+        "subtitle": "Ábrala para ver qué salió bien y dónde puede ajustar."
+    },
+    "recentFiles": {
+        "title": "Sus revisiones recientes",
+        "fallbackLabel": "Revisión de clase",
+        "emptyHint": "Sus revisiones de clases aparecerán aquí. Suba una grabación arriba para obtener una."
+    },
+    "productName": "Vsmart Feedback"
+}

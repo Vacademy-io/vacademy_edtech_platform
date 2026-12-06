@@ -1,0 +1,49 @@
+{
+    "header": {
+        "title": "Reutilizar preguntas existentes",
+        "subtitle": "Suelta una hoja de preguntas (PDF, Word o PowerPoint). Extraeremos las preguntas y las convertiremos en un conjunto editable."
+    },
+    "dropzone": {
+        "instruction": "Suelta aquí tu hoja de preguntas o haz clic para elegirla",
+        "hint": "PDF, Word o PowerPoint con preguntas existentes."
+    },
+    "fileCard": {
+        "removeAriaLabel": "Quitar archivo",
+        "status": {
+            "uploading": "Subiendo…",
+            "processing": "Leyendo…",
+            "ready": "Listo para extraer",
+            "generating": "Extrayendo preguntas",
+            "done": "Hecho"
+        }
+    },
+    "workingLabel": {
+        "uploading": "Leyendo tu archivo…",
+        "processing": "Preparando tu documento…",
+        "generating": "Extrayendo preguntas: unos minutos si la hoja es larga."
+    },
+    "generatingState": {
+        "title": "Extrayendo preguntas",
+        "subtitle": "Leyendo cada pregunta, sus opciones, los textos y la clave de respuestas impresa. Una hoja larga con soluciones puede tardar de 2 a 3 minutos."
+    },
+    "questionConfig": {
+        "ctaLabel": "Extraer preguntas"
+    },
+    "recentFiles": {
+        "title": "Tus extracciones recientes",
+        "emptyHint": "Tus extracciones aparecerán aquí. Suelta una hoja de preguntas arriba para empezar.",
+        "fallbackLabel": "Extracción sin título"
+    },
+    "productName": "Vsmart Extract",
+    "errors": {
+        "unsupportedFormat": "Todavía no podemos leer archivos .{{ext}}. Prueba con PDF, Word o PowerPoint.",
+        "uploadFailed": "La subida no se completó. ¿Quieres intentarlo de nuevo?",
+        "processFailed": "No pudimos leer este archivo. ¿Probamos con otro?",
+        "readFailed": "Algo salió mal al leer tu archivo. ¿Intentas de nuevo?",
+        "extractionFailed": "No pudimos terminar esta extracción. ¿Quieres intentarlo de nuevo?",
+        "generateFailed": "No pudimos extraer preguntas de este archivo. ¿Probamos con otro?",
+        "notEnoughCredits": "Tu institución se quedó sin créditos de IA, por lo que esta hoja no se extrajo. Añade créditos e inténtalo de nuevo.",
+        "notEnoughCreditsDetail": "Extraer esta hoja necesita unos {{needed}} créditos de IA, pero tu institución tiene {{available}}. Añade créditos e inténtalo de nuevo.",
+        "usageLimit": "Tu institución alcanzó su límite de uso de IA, por lo que esta hoja no se extrajo. Ponte en contacto con tu administrador."
+    }
+}

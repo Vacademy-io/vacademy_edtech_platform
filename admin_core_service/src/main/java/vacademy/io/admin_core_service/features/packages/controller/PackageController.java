@@ -24,19 +24,39 @@ public class PackageController {
     @Autowired
     private PackageInitService packageInitService;
 
+    @Autowired
+    private vacademy.io.admin_core_service.features.teacher_scope.service.TeacherScopeService teacherScopeService;
+
     @PostMapping("/search")
     public ResponseEntity<Page<PackageDetailDTO>> getLearnerPackages(
             @RequestBody LearnerPackageFilterDTO filterDTO,
             @RequestParam("instituteId") String instituteId,
             @RequestParam(defaultValue = PageConstants.DEFAULT_PAGE_NUMBER) int page,
-        @RequestParam(defaultValue = PageConstants.DEFAULT_PAGE_SIZE) int size
+        @RequestParam(defaultValue = PageConstants.DEFAULT_PAGE_SIZE) int size,
+            @RequestAttribute(name = "user", required = false) vacademy.io.common.auth.model.CustomUserDetails user
     ) {
+        // "Teachers see only their assigned batches": only courses with an assigned batch, and
+        // only those batches. Setting off, or not a teacher: unchanged.
+        vacademy.io.admin_core_service.features.teacher_scope.service.TeacherScope teacherScope =
+                teacherScopeService.scopeFor(user, instituteId);
+        if (teacherScope.restricted()) {
+            filterDTO.setPackageSessionIds(teacherScope.narrowBatchFilter(filterDTO.getPackageSessionIds()));
+        }
         Page<PackageDetailDTO> result = packageService.getcourseCatalogDetail(filterDTO,instituteId, page, size);
         return ResponseEntity.ok(result);
     }
 
     @GetMapping("/package-detail")
-    public ResponseEntity<PackageDetailDTO> getPackageDetailById(@RequestParam("packageId") String packageId) {
+    public ResponseEntity<PackageDetailDTO> getPackageDetailById(@RequestParam("packageId") String packageId,
+            @RequestAttribute(name = "user", required = false) vacademy.io.common.auth.model.CustomUserDetails user) {
+        // A teacher limited by TEACHER_SCOPE_SETTING opens only courses with an assigned batch
+        // (or that they created). The institute is the clientId-header one their roles are for.
+        vacademy.io.admin_core_service.features.teacher_scope.service.TeacherScope teacherScope =
+                teacherScopeService.scopeForClientInstitute(user);
+        if (teacherScope.restricted()) {
+            teacherScopeService.requireCourse(teacherScope, user, packageId,
+                    packageService.findCreatedByUserId(packageId));
+        }
         PackageDetailDTO result = packageService.getPackageDetailById(packageId);
         return ResponseEntity.ok(result);
     }

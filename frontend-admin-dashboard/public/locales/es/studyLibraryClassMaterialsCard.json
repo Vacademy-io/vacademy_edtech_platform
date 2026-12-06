@@ -1,0 +1,19 @@
+{
+    "classMaterials": "Materiales de clase",
+    "uploadPdf": "Subir PDF",
+    "addVideo": "Añadir video",
+    "noMaterialsYet": "Aún no se han añadido materiales de clase. Sube un PDF o añade un video para vincularlo a un capítulo.",
+    "titleLabel": "Título",
+    "uploadFile": "Subir archivo",
+    "youtubeUrl": "URL de YouTube",
+    "invalidYoutubeUrl": "Introduce una URL de YouTube válida",
+    "uploadingEllipsis": "Subiendo…",
+    "add": "Añadir",
+    "cancel": "Cancelar",
+    "couldNotResolveInstitute": "No se pudo identificar tu instituto.",
+    "couldNotUploadPdf": "No se pudo subir el PDF.",
+    "couldNotUploadVideo": "No se pudo subir el video.",
+    "couldNotAddMaterial": "No se pudo añadir este material.",
+    "sessionFallback": "Sesión",
+    "defaultTitle": "{{label}} – Apuntes ({{formatted}})"
+}

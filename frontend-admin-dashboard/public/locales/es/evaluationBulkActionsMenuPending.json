@@ -1,0 +1,7 @@
+{
+    "sendReminder": "Enviar recordatorio",
+    "removeParticipants": "Quitar participantes",
+    "studentsCount_one": "{{count}} estudiante",
+    "studentsCount_many": "{{count}} de estudiantes",
+    "studentsCount_other": "{{count}} estudiantes"
+}

@@ -1,0 +1,19 @@
+{
+    "reportRecipients": "Получатели отчётов",
+    "generateTypeReports": "Формировать отчёты: {{type}}",
+    "sendReportsToStudentViaMail": "Отправлять отчёты учащемуся по почте",
+    "sendReportsToStudentViaWhatsapp": "Отправлять отчёты учащемуся в WhatsApp",
+    "sendReportsToParentViaMail": "Отправлять отчёты родителю/опекуну по почте",
+    "sendReportsToParentViaWhatsapp": "Отправлять отчёты родителю/опекуну в WhatsApp",
+    "studentsEmail": "Эл. почта учащегося",
+    "learnerMobileNumberLabel": "Мобильный номер ({{term}})",
+    "parentGuardianEmail": "Эл. почта родителя/опекуна",
+    "parentGuardianMobileNumber": "Мобильный номер родителя/опекуна",
+    "studentLearningProgressReport": "Отчёт об успеваемости учащегося",
+    "batchLearningProgressReport": "Отчёт об успеваемости группы",
+    "saveChanges": "Сохранить изменения",
+    "toast": {
+        "settingsUpdated": "Настройки обновлены!",
+        "updateFailed": "Не удалось обновить"
+    }
+}

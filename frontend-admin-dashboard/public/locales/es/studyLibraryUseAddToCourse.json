@@ -1,0 +1,15 @@
+{
+    "errors": {
+        "noInstitute": "No se pudo identificar tu instituto.",
+        "pickDestination": "Elige al menos un capítulo de destino para continuar.",
+        "emptyNotes": "Estas notas están vacías: no hay nada que añadir.",
+        "pdfUploadFailed": "No se pudo subir el PDF de las notas.",
+        "publishAssessmentFirst": "Publica primero la evaluación para vincularla como diapositiva de evaluación.",
+        "noQuestions": "No hay preguntas que añadir.",
+        "allChaptersFailed": "No se pudo añadir la diapositiva a ningún capítulo."
+    },
+    "defaultTitles": {
+        "notes": "Apuntes de la clase",
+        "assessment": "Evaluación"
+    }
+}

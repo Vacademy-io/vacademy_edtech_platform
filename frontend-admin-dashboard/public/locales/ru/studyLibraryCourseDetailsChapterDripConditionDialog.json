@@ -1,0 +1,59 @@
+{
+    "dialog": {
+        "heading": "Поэтапное открытие - {{chapterName}}",
+        "defaultChapterName": "Глава",
+        "chapterDripConditions": "Условия открытия главы",
+        "emptyState": "Для этой главы пока нет условий открытия."
+    },
+    "packageConflict": {
+        "title": "Действуют условия уровня курса",
+        "courseLevel": "Уровень курса",
+        "explanation": "Эти условия уровня курса применяются ко всем главам. Условия отдельных глав отключены, когда условия курса направлены на главы."
+    },
+    "behavior": {
+        "lock": "блокировка"
+    },
+    "behaviorOptions": {
+        "lock": "Блокировать (показывать, но закрыть доступ)",
+        "hide": "Скрыть (полностью)"
+    },
+    "ruleTypes": {
+        "dateBased": "По дате",
+        "completionBased": "По прохождению",
+        "prerequisite": "Предварительное условие",
+        "sequential": "Последовательно"
+    },
+    "form": {
+        "releaseDate": "Дата открытия",
+        "metric": "Показатель",
+        "averageOfAll": "Среднее по всем",
+        "averageOfLastN": "Среднее по последним N",
+        "count": "Количество",
+        "thresholdPercent": "Порог, %",
+        "requiredChapters": "Обязательные главы",
+        "selectChapters": "Выберите главы",
+        "requiredChaptersHint": "Выберите главы, которые нужно пройти перед открытием",
+        "completionThresholdPercent": "Порог прохождения, %",
+        "prerequisiteThresholdHint": "Требуемый процент прохождения предварительных глав",
+        "requiresPreviousCompletion": "Требуется прохождение предыдущей главы",
+        "sequentialThresholdHint": "Требуемый процент прохождения предыдущей главы",
+        "behavior": "Поведение",
+        "unlockRule": "Правило открытия",
+        "noRuleConfigured": "Правило не настроено. Настройте правило открытия ниже.",
+        "enableConditionLabel": "Включить это условие главы",
+        "enableConditionHint": "Определяет, активно ли это условие открытия"
+    },
+    "actions": {
+        "addCondition": "Добавить условие",
+        "edit": "Редактировать",
+        "deleteConditionTitle": "Удалить условие",
+        "close": "Закрыть",
+        "saving": "Сохранение...",
+        "saveCondition": "Сохранить условие"
+    },
+    "alerts": {
+        "cannotDeleteEnabled": "Нельзя удалить включённое условие. Сначала отключите условие открытия главы.",
+        "confirmDelete": "Вы уверены, что хотите удалить это условие открытия?",
+        "fillRequiredFields": "Заполните все обязательные поля"
+    }
+}

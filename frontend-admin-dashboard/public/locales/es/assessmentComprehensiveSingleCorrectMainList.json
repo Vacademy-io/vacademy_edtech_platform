@@ -1,0 +1,20 @@
+{
+    "emptyState": "Agregue una pregunta para mostrar sus detalles",
+    "header": {
+        "questionsSettings": "Configuración de preguntas",
+        "questionTypeLabel": "Tipo de pregunta"
+    },
+    "comprehensionText": "Texto de comprensión",
+    "question": {
+        "label": "Pregunta"
+    },
+    "answer": {
+        "label": "Respuesta:"
+    },
+    "explanation": {
+        "label": "Explicación:"
+    },
+    "optionLabelFormat": "({{letter}}.)",
+    "addOption": "Agregar opción",
+    "removeOption": "Quitar opción"
+}

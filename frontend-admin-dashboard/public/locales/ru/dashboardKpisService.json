@@ -1,0 +1,32 @@
+{
+    "kpis": {
+        "activeLearners": {
+            "label": "Активные: {{learners}}",
+            "subtitle": "из {{total}} всего"
+        },
+        "totalCourses": {
+            "label": "Всего: {{courses}}",
+            "subtitle": "Активные: {{courses}}"
+        },
+        "teamMembers": {
+            "label": "Участники команды",
+            "subtitle": "{{admins}}, {{teachers}} и сотрудники"
+        },
+        "outstandingFees": {
+            "label": "Неоплаченные взносы",
+            "subtitle": "Ещё к получению, включая предстоящие платежи"
+        },
+        "overdueFees": {
+            "label": "Просроченные взносы",
+            "subtitle": "Срок оплаты прошёл, не оплачено"
+        },
+        "classesToday": {
+            "label": "Сегодня: {{sessions}}",
+            "subtitle": "Запланировано: {{sessions}}"
+        }
+    },
+    "breakdown": {
+        "inactive": "Неактивные",
+        "terminated": "Исключённые"
+    }
+}

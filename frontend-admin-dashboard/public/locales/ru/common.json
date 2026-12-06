@@ -1,0 +1,128 @@
+{
+    "login": {
+        "heading": "С возвращением!",
+        "subheading": "Войдите и возьмите управление в свои руки — ваши инструменты администратора ждут!",
+        "emailPlaceholder": "you@email.com",
+        "passwordPlaceholder": "Пароль",
+        "forgotPasswordLink": "Забыли пароль?",
+        "loginButton": "Войти",
+        "forgotPasswordHeading": "Забыли пароль",
+        "forgotPasswordSubheading": "Введите свою электронную почту, и мы отправим пароль на ваш почтовый ящик",
+        "forgotPasswordEmailPlaceholder": "you@email.com",
+        "forgotPasswordButton": "Отправить ссылку для сброса",
+        "forgotPasswordBottomText": "Помните свой пароль?",
+        "setPasswordHeading": "Установите новый пароль",
+        "setPasswordSubheading": "Защитите свою учётную запись новым паролем",
+        "setPasswordNewPlaceholder": "Новый пароль",
+        "setPasswordConfirmPlaceholder": "Подтвердите новый пароль",
+        "setPasswordButton": "Сбросить пароль",
+        "setPasswordBottomText": "Вернуться ко входу?"
+    },
+    "actions": {
+        "save": "Сохранить",
+        "cancel": "Отмена",
+        "delete": "Удалить"
+    },
+    "table": {
+        "noResults": "Ничего не найдено"
+    },
+    "common": {
+        "loading": "Загрузка..."
+    },
+    "settings": {
+        "language": {
+            "title": "Язык",
+            "description": "Выберите, какие языки доступны на портале этого института и как локализуется контент.",
+            "defaultLabel": "Язык по умолчанию",
+            "defaultHelp": "Язык, который пользователи видят, пока не выберут свой.",
+            "enabledLabel": "Включённые языки",
+            "enabledHelp": "Языки, на которые могут переключаться пользователи. Язык по умолчанию всегда включён.",
+            "enabledPlaceholder": "Выберите языки",
+            "enabledRequired": "Включите хотя бы один язык",
+            "contentSourceLabel": "Исходный язык контента",
+            "contentSourceHelp": "Язык, на котором изначально создан ваш контент.",
+            "timezoneLabel": "Часовой пояс института",
+            "timezoneHelp": "Используется для отображения даты и времени на портале.",
+            "timezonePlaceholder": "Выберите часовой пояс",
+            "selectPlaceholder": "Выберите язык",
+            "loading": "Загрузка языковых настроек…",
+            "save": "Сохранить языковые настройки",
+            "saving": "Сохранение…",
+            "saved": "Языковые настройки сохранены",
+            "saveFailed": "Не удалось сохранить языковые настройки"
+        }
+    },
+    "translation": {
+        "translateAction": "Перевести",
+        "credits": "{{value}} кредитов",
+        "noContent": "Нет контента",
+        "state": {
+            "DRAFT": "Черновик",
+            "IN_REVIEW": "На проверке",
+            "PUBLISHED": "Опубликовано",
+            "STALE": "Устарело"
+        },
+        "jobStatus": {
+            "PENDING": "В ожидании",
+            "IN_PROGRESS": "В процессе",
+            "AWAITING_INPUT": "Ожидает проверки",
+            "COMPLETED": "Завершено",
+            "FAILED": "Ошибка"
+        },
+        "jobStage": {
+            "PENDING": "В ожидании",
+            "EXTRACT": "Извлечение контента",
+            "TRANSLATE": "Перевод",
+            "REVIEW": "Проверка",
+            "WRITE_BACK": "Публикация",
+            "COMPLETED": "Завершено"
+        },
+        "dialog": {
+            "heading": "Перевести курс",
+            "targetLanguage": "Целевой язык",
+            "mode": "Режим публикации",
+            "modeDraft": "Проверить перед публикацией",
+            "modeAutoPublish": "Опубликовать сразу",
+            "modeDraftHint": "Переводы сохраняются как черновики. Учащиеся увидят их только после вашего одобрения.",
+            "modeAutoPublishHint": "Переводы становятся доступны учащимся сразу после создания.",
+            "continue": "Продолжить",
+            "confirm": "Начать перевод",
+            "topUp": "Пополнить кредиты",
+            "estimatedCost": "Ориентировочная стоимость",
+            "currentBalance": "Текущий баланс",
+            "balanceAfter": "Баланс после",
+            "itemsFound": "Будет переведено элементов: {{value}}.",
+            "insufficientCredits": "Баланса кредитов недостаточно для этого перевода. Пополните его, чтобы продолжить.",
+            "noLanguages": "Для этого института не включено других языков. Включите язык в разделе «Настройки» > «Язык».",
+            "started": "Перевод начат",
+            "viewProgress": "Посмотреть ход выполнения",
+            "estimateFailed": "Не удалось оценить стоимость перевода. Повторите попытку.",
+            "startFailed": "Не удалось начать перевод. Повторите попытку."
+        },
+        "review": {
+            "heading": "Проверка перевода",
+            "subheading": "Проверка переводов: {{language}}",
+            "back": "Назад к курсу",
+            "baseContent": "Оригинал",
+            "translatedContent": "{{language}}",
+            "state": "Статус",
+            "actions": "Действия",
+            "approve": "Одобрить",
+            "reject": "Отклонить",
+            "approved": "Перевод одобрен",
+            "rejected": "Перевод отклонён",
+            "updateFailed": "Не удалось обновить перевод. Повторите попытку.",
+            "approvePage": "Одобрить эту страницу",
+            "bulkApproved": "Одобрено переводов: {{value}}",
+            "approveAndPublishJob": "Одобрить и опубликовать задачу",
+            "jobApproved": "Задача одобрена. Переводы публикуются.",
+            "jobApproveFailed": "Не удалось одобрить задачу. Повторите попытку.",
+            "jobStatus": "Статус задачи",
+            "jobStage": "Этап",
+            "jobProgress": "Прогресс",
+            "filterAll": "Все статусы",
+            "empty": "Переводов для проверки пока нет.",
+            "missingScope": "Выберите курс и язык для проверки переводов."
+        }
+    }
+}

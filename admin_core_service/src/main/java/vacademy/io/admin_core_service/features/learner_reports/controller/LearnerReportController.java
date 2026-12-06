@@ -20,10 +20,16 @@ public class LearnerReportController {
     @Autowired
     private BatchReportService batchReportService;
 
+    /** Learner progress reports are for institute staff. */
+    @Autowired
+    private vacademy.io.admin_core_service.core.security.StaffRouteGuard staffRouteGuard;
+
     @PostMapping
     public ResponseEntity<LearnerProgressReportDTO> getLearnerProgressReport(@RequestBody ReportFilterDTO filterDTO,
                                                                              @RequestAttribute("user") CustomUserDetails userDetails) {
 
+        staffRouteGuard.staffOfPackageSession("learnerReports.report", userDetails,
+                filterDTO == null ? null : filterDTO.getPackageSessionId());
         LearnerProgressReportDTO learnerProgressReportDTO = new LearnerProgressReportDTO();
         learnerProgressReportDTO.setLearnerProgressReport(learnerReportService.getLearnerProgressReport(filterDTO, userDetails));
         learnerProgressReportDTO.setBatchProgressReport(batchReportService.getBatchReport(filterDTO, userDetails));
@@ -36,6 +42,7 @@ public class LearnerReportController {
             @RequestParam String userId,
             @RequestAttribute("user") CustomUserDetails userDetails) {
 
+        staffRouteGuard.staffOfPackageSession("learnerReports.subjectWise", userDetails, packageSessionId);
         return ResponseEntity.ok(learnerReportService.getSubjectProgressReport(packageSessionId, userId, userDetails));
     }
 
@@ -46,6 +53,7 @@ public class LearnerReportController {
             @RequestParam String moduleId,
             @RequestAttribute("user") CustomUserDetails userDetails) {
 
+        staffRouteGuard.staffOfPackageSession("learnerReports.chapterWise", userDetails, packageSessionId);
         return ResponseEntity.ok(learnerReportService.getChapterSlideProgress(moduleId, userId, packageSessionId, userDetails));
     }
 
@@ -53,6 +61,8 @@ public class LearnerReportController {
     public ResponseEntity<List<SlideProgressDateWiseDTO>> getSlideWiseProgress(
             @RequestBody ReportFilterDTO reportFilterDTO,
             @RequestAttribute("user") CustomUserDetails userDetails) {
+        staffRouteGuard.staffOfPackageSession("learnerReports.slideWise", userDetails,
+                reportFilterDTO == null ? null : reportFilterDTO.getPackageSessionId());
         return ResponseEntity.ok(
                 learnerReportService.getSlideProgressForLearner(reportFilterDTO, userDetails)
         );

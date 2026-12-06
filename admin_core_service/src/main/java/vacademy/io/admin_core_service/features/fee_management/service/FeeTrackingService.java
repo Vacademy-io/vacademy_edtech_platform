@@ -202,7 +202,17 @@ public class FeeTrackingService {
 
                     UserDTO user = userMap.get(first.getUserId());
 
+                    // The group is in due-date order: the latest bill that names a centre wins.
+                    String rowCentreId = null;
+                    for (StudentFeePayment p : group) {
+                        if (p.getSubOrgId() != null) {
+                            rowCentreId = p.getSubOrgId();
+                        }
+                    }
+
                     aggregatedRows.add(StudentFeePaymentRowDTO.builder()
+                            .userPlanId(first.getUserPlanId())
+                            .subOrgId(rowCentreId)
                             .studentId(first.getUserId())
                             .cpoId(first.getCpoId())
                             .packageSessionIds(packageSessionMap.getOrDefault(first.getUserPlanId(), Collections.emptyList()))
@@ -259,6 +269,21 @@ public class FeeTrackingService {
                 List<StudentFeePaymentRowDTO> pagedRows = new ArrayList<>();
                 if (startIndex < aggregatedRows.size()) {
                     pagedRows = aggregatedRows.subList(startIndex, endIndex);
+                }
+                // Centre names for the page only; no lookup at all when no row has a centre.
+                if (centreResolver != null) {
+                    // Bills written before the centre was recorded: show the plan's centre as it
+                    // resolves now (the backfill writes the same value onto the bills).
+                    List<StudentFeePaymentRowDTO> unstamped = pagedRows.stream()
+                            .filter(r -> r.getSubOrgId() == null && r.getUserPlanId() != null).toList();
+                    if (!unstamped.isEmpty()) {
+                        Map<String, String> planCentres = centreResolver.centresOfPlans(
+                                unstamped.stream().map(StudentFeePaymentRowDTO::getUserPlanId).toList());
+                        unstamped.forEach(r -> r.setSubOrgId(planCentres.get(r.getUserPlanId())));
+                    }
+                    Map<String, String> centreNames = centreResolver.namesOf(pagedRows.stream()
+                            .map(StudentFeePaymentRowDTO::getSubOrgId).filter(Objects::nonNull).toList());
+                    pagedRows.forEach(r -> r.setSubOrgName(centreNames.get(r.getSubOrgId())));
                 }
 
                 return new PageImpl<>(pagedRows, PageRequest.of(request.getPage(), request.getSize()), aggregatedRows.size());
@@ -363,7 +388,11 @@ public class FeeTrackingService {
                 StudentFeeAdjustmentHistory effective = adjustmentResolver.effectiveOrNull(event);
                 BigDecimal adjustmentEffect = adjustmentResolver.computeAdjustmentEffect(effective);
                 String name = feeTypeNameMap.getOrDefault(p.getAsvId(), "N/A");
-                Integer num = installmentNumberMap.getOrDefault(p.getIId(), null);
+                // i_id is null on lump-sum and schedule-generated bills; Map.of() (used when no
+                // bill has an i_id) throws on a null key, so never look it up.
+                Integer num = p.getInstallmentNumber() != null
+                        ? p.getInstallmentNumber()
+                        : p.getIId() != null ? installmentNumberMap.get(p.getIId()) : null;
 
                 return vacademy.io.admin_core_service.features.fee_management.dto.InstallmentDetailsDTO.builder()
                         .feeTypeName(name)
@@ -383,6 +412,14 @@ public class FeeTrackingService {
         @Autowired
         private CollectionDashboardRepository collectionDashboardRepository;
 
+        /** Field-injected and null in tests that build this service by hand; every use checks. */
+        @Autowired
+        private vacademy.io.admin_core_service.features.centre.service.CentreResolver centreResolver;
+
+        /** Field-injected and null in tests that build this service by hand; every use checks. */
+        @org.springframework.beans.factory.annotation.Autowired(required = false)
+        private vacademy.io.admin_core_service.features.fee_control.service.FeeRefundService feeRefundService;
+
         @Transactional(readOnly = true)
         public CollectionDashboardResponseDTO getCollectionDashboard(CollectionDashboardRequestDTO request) {
                 String instituteId = request.getInstituteId();
@@ -394,14 +431,22 @@ public class FeeTrackingService {
                                 : Collections.emptyList();
                 boolean hasFeeTypes = !feeTypeIds.isEmpty();
 
+                vacademy.io.admin_core_service.features.centre.service.CentreFilter centres =
+                                vacademy.io.admin_core_service.features.centre.service.CentreFilter
+                                                .of(request.getSubOrgIds());
+
                 Object[] sr = collectionDashboardRepository.getCollectionSummary(
-                                instituteId, sessionId, hasFeeTypes, feeTypeIds);
+                                instituteId, sessionId, hasFeeTypes, feeTypeIds, centres);
 
                 List<Object[]> classRows = collectionDashboardRepository.getClassWiseBreakdown(
-                                instituteId, sessionId, hasFeeTypes, feeTypeIds);
+                                instituteId, sessionId, hasFeeTypes, feeTypeIds, centres);
 
                 List<Object[]> modeRows = collectionDashboardRepository.getPaymentModeBreakdown(
-                                instituteId, sessionId, hasFeeTypes, feeTypeIds);
+                                instituteId, sessionId, hasFeeTypes, feeTypeIds, centres);
+
+                List<CollectionDashboardResponseDTO.CentreWiseBreakdownDTO> centreWiseBreakdown =
+                                centreWiseBreakdown(collectionDashboardRepository.getCentreWiseBreakdown(
+                                                instituteId, sessionId, hasFeeTypes, feeTypeIds, centres));
 
                 List<CollectionDashboardResponseDTO.ClassWiseBreakdownDTO> classWiseBreakdown = classRows.stream()
                                 .map(row -> CollectionDashboardResponseDTO.ClassWiseBreakdownDTO.builder()
@@ -426,9 +471,32 @@ public class FeeTrackingService {
                                 .expectedToDate(toBD(sr[1]))
                                 .collectedToDate(toBD(sr[2]))
                                 .totalOverdue(toBD(sr[3]))
+                                .refundedToDate(feeRefundService == null ? null
+                                                : feeRefundService.refundedBetween(instituteId, centres, null, null))
                                 .classWiseBreakdown(classWiseBreakdown)
                                 .paymentModeBreakdown(paymentModeBreakdown)
+                                .centreWiseBreakdown(centreWiseBreakdown)
                                 .build();
+        }
+
+        /** Null (left out of the response) unless at least one row belongs to a centre. */
+        private List<CollectionDashboardResponseDTO.CentreWiseBreakdownDTO> centreWiseBreakdown(List<Object[]> rows) {
+                List<String> centreIds = rows.stream().map(r -> (String) r[0]).filter(Objects::nonNull)
+                                .collect(Collectors.toList());
+                if (centreIds.isEmpty()) {
+                        return null;
+                }
+                Map<String, String> names = centreResolver != null ? centreResolver.namesOf(centreIds) : Map.of();
+                return rows.stream()
+                                .map(row -> CollectionDashboardResponseDTO.CentreWiseBreakdownDTO.builder()
+                                                .subOrgId((String) row[0])
+                                                .subOrgName(row[0] == null ? "No centre" : names.get((String) row[0]))
+                                                .projectedRevenue(toBD(row[1]))
+                                                .expectedToDate(toBD(row[2]))
+                                                .collectedToDate(toBD(row[3]))
+                                                .overdue(toBD(row[4]))
+                                                .build())
+                                .collect(Collectors.toList());
         }
 
         private BigDecimal toBD(Object val) {
@@ -448,8 +516,20 @@ public class FeeTrackingService {
 
         @Transactional(readOnly = true)
         public List<StudentFeePaymentDTO> getPendingAdjustments(String instituteId) {
+                return getPendingAdjustments(instituteId, null);
+        }
+
+        /** As above, narrowed to bills of the given centres (CentreFilter; null or empty = all). */
+        @Transactional(readOnly = true)
+        public List<StudentFeePaymentDTO> getPendingAdjustments(String instituteId, List<String> subOrgIds) {
                 List<StudentFeePayment> pending = studentFeePaymentRepository
                         .findBillsWithCurrentResultingStatus(instituteId, "PENDING_FOR_APPROVAL");
+                vacademy.io.admin_core_service.features.centre.service.CentreFilter centres =
+                                vacademy.io.admin_core_service.features.centre.service.CentreFilter.of(subOrgIds);
+                if (centres.isActive()) {
+                        pending = pending.stream().filter(b -> centres.matches(b.getSubOrgId()))
+                                        .collect(Collectors.toList());
+                }
                 if (pending.isEmpty()) return Collections.emptyList();
 
                 Map<String, FeeMeta> metaMap = buildFeeMetaMap(pending);
@@ -543,6 +623,9 @@ public class FeeTrackingService {
 
                 return studentFeeAllocationLedgerRepository.findByStudentFeePaymentIdInOrderByCreatedAtDesc(billIds)
                                 .stream()
+                                // A voided payment's allocations are kept for audit but are not a receipt.
+                                .filter(ledger -> !"VOIDED".equals(ledger.getAllocationType())
+                                                && !"BOUNCE_REVERSAL".equals(ledger.getAllocationType()))
                                 .map(ledger -> mapToLedgerDTO(ledger,
                                                 billIdToMeta.get(ledger.getStudentFeePaymentId())))
                                 .collect(Collectors.toList());
@@ -780,14 +863,21 @@ public class FeeTrackingService {
             List<StudentFeePayment> bills = new ArrayList<>(paymentMap.values());
             Map<String, FeeMeta> metaMap = bills.isEmpty() ? Collections.emptyMap() : buildFeeMetaMap(bills);
 
-            // Parse payment mode and transaction ID from ledger remarks
+            // Payment mode and transaction ID, parsed from the allocation remarks of the payment
+            // this receipt was issued for. A bill can carry several payments (an earlier part
+            // payment, then this one): the receipt names its own payment in its data, and that
+            // payment's allocation is the one read. A receipt issued before the id was stored
+            // falls back to the bill's first standing allocation, as it always did.
             String paymentMode = null;
             String transactionId = null;
             if (!sourceIds.isEmpty()) {
-                List<StudentFeeAllocationLedger> ledgers =
+                String receiptPaymentId = extractStringField(
+                        invoice.getInvoiceDataJson() == null ? "" : invoice.getInvoiceDataJson(), "payment_log_id");
+                List<StudentFeeAllocationLedger> ofBill =
                         studentFeeAllocationLedgerRepository.findByStudentFeePaymentId(sourceIds.get(0));
-                if (!ledgers.isEmpty() && ledgers.get(0).getRemarks() != null) {
-                    String[] parts = ledgers.get(0).getRemarks().split(" \\| ");
+                StudentFeeAllocationLedger source = receiptAllocation(ofBill, receiptPaymentId);
+                if (source != null && source.getRemarks() != null) {
+                    String[] parts = source.getRemarks().split(" \\| ");
                     for (String part : parts) {
                         if (part.startsWith("Mode: ")) paymentMode = part.replace("Mode: ", "").trim();
                         if (part.startsWith("Txn ID: ")) transactionId = part.replace("Txn ID: ", "").trim();
@@ -865,6 +955,36 @@ public class FeeTrackingService {
                     .build();
         }
 
+        /**
+         * The allocation a receipt's mode and transaction id are read from: the one made by the
+         * payment the receipt names, whatever became of that payment since; with no payment
+         * named, the bill's first allocation that still stands (a voided, returned or refund
+         * row must not lend its details to another payment's receipt).
+         */
+        static StudentFeeAllocationLedger receiptAllocation(List<StudentFeeAllocationLedger> ofBill,
+                        String receiptPaymentId) {
+                if (ofBill == null) {
+                        return null;
+                }
+                if (receiptPaymentId != null && !receiptPaymentId.isBlank()) {
+                        for (StudentFeeAllocationLedger row : ofBill) {
+                                if (receiptPaymentId.equals(row.getPaymentLogId())
+                                                && !"REFUND".equals(row.getAllocationType())) {
+                                        return row;
+                                }
+                        }
+                        return null;
+                }
+                for (StudentFeeAllocationLedger row : ofBill) {
+                        if (!"VOIDED".equals(row.getAllocationType())
+                                        && !"BOUNCE_REVERSAL".equals(row.getAllocationType())
+                                        && !"REFUND".equals(row.getAllocationType())) {
+                                return row;
+                        }
+                }
+                return null;
+        }
+
         private Map<String, FeeMeta> buildFeeMetaMap(List<StudentFeePayment> bills) {
                 if (bills == null || bills.isEmpty()) {
                         return Collections.emptyMap();
@@ -929,7 +1049,11 @@ public class FeeTrackingService {
          */
         @Transactional(readOnly = true)
         public List<Map<String, String>> getFeeTypesForInstitute(String instituteId) {
-                List<ComplexPaymentOption> cpos = complexPaymentOptionRepository.findByInstituteId(instituteId);
+                // Leave out the hidden plans behind one-time prices (V575): each would add its own
+                // "Course fee" entry to the fee-type filters.
+                List<ComplexPaymentOption> cpos = complexPaymentOptionRepository.findByInstituteId(instituteId).stream()
+                                .filter(c -> c.getSourcePaymentPlanId() == null)
+                                .collect(Collectors.toList());
                 List<String> cpoIds = cpos.stream().map(ComplexPaymentOption::getId).collect(Collectors.toList());
                 if (cpoIds.isEmpty()) return Collections.emptyList();
 

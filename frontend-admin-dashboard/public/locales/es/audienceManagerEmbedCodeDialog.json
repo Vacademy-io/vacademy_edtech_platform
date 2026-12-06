@@ -1,0 +1,38 @@
+{
+    "dialogTitle": "Código de inserción - {{campaignName}}",
+    "dialogDescription": "Inserte este formulario en su sitio web o en cualquier página web para recopilar respuestas.",
+    "tabs": {
+        "buttonPopup": "Botón + ventana emergente",
+        "directEmbed": "Inserción directa"
+    },
+    "defaults": {
+        "buttonText": "Regístrese ahora",
+        "popupTitle": "Formulario de registro"
+    },
+    "buttonPanel": {
+        "heading": "Personalizar botón",
+        "buttonTextLabel": "Texto del botón",
+        "bgColorLabel": "Color de fondo",
+        "textColorLabel": "Color del texto",
+        "borderRadiusLabel": "Radio del borde (px)",
+        "popupTitleLabel": "Título de la ventana emergente",
+        "previewLabel": "Vista previa"
+    },
+    "iframePanel": {
+        "heading": "Personalizar iFrame",
+        "widthLabel": "Ancho",
+        "heightLabel": "Altura inicial (px): se ajusta al formulario",
+        "previewScaledLabel": "Vista previa (a escala)",
+        "formPreviewTitle": "Vista previa del formulario",
+        "tipPrefix": "Consejo: use",
+        "tipSuffix": "para un ancho adaptable, o especifique píxeles como"
+    },
+    "copyButton": {
+        "copy": "Copiar",
+        "copied": "Copiado"
+    },
+    "toasts": {
+        "copiedToClipboard": "¡Copiado al portapapeles!",
+        "copyFailed": "No se pudo copiar"
+    }
+}

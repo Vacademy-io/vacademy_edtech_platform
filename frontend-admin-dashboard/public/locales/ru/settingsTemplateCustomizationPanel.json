@@ -1,0 +1,27 @@
+{
+    "header": {
+        "title": "Настройка «{{name}}»",
+        "subtitle": "Редактируйте цвета и текст шаблона. Холст обновляется сразу.",
+        "resetTooltip": "Восстановить цвета и текст этого шаблона по умолчанию",
+        "resetButton": "Сбросить"
+    },
+    "groups": {
+        "colors": "Цвета",
+        "text": "Текст",
+        "layout": "Макет"
+    },
+    "fields": {
+        "primaryColor": "Основной цвет",
+        "secondaryColor": "Вторичный цвет",
+        "backgroundColor": "Фон",
+        "titleText": "Главный заголовок",
+        "subtitleText": "Подзаголовок",
+        "presentedText": "Строка «Вручается»",
+        "forCompletionText": "Строка о завершении",
+        "borderWidth": {
+            "label": "Ширина рамки / акцента",
+            "hint": "Толщина рамки (или ширина акцентной полосы для стиля Modern Minimal)."
+        },
+        "hexPlaceholder": "#000000"
+    }
+}

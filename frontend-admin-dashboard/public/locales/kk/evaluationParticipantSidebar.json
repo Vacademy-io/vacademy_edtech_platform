@@ -1,0 +1,14 @@
+{
+    "participantDetails": "Қатысушы мәліметтері",
+    "faceProfileAlt": "бет профилі",
+    "attemptUploadSuccess": "Талпыныс сәтті жүктелді",
+    "fileUploadSuccess": "Файл сәтті жүктелді",
+    "uploadFailedRetry": "Жүктеу сәтсіз аяқталды. Қайталап көріңіз.",
+    "uploading": "Жүктелуде",
+    "uploadAttempt": "Талпынысты жүктеу",
+    "submit": "Жіберу",
+    "evaluate": "Бағалау",
+    "confirmUploadHeading": "Жүктеуді растайсыз ба?",
+    "confirmUploadBody": "Жаңа файлды жүктеу оқушының бұрынғы жауабын қайта жазады. Жалғастыруға сенімдісіз бе?",
+    "upload": "Жүктеу"
+}

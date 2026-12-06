@@ -1,0 +1,25 @@
+{
+    "loading": "Белсенділік жүктелуде…",
+    "error": "Белсенділікті жүктеу мүмкін болмады. Жаңартып көріңіз.",
+    "empty": "Соңғы 30 күнде белсенділік жоқ.",
+    "inbound": "Кіріс",
+    "outbound": "Шығыс",
+    "actions": {
+        "call": "Қоңырау",
+        "followupCreated": "Кейінгі байланыс жасалды",
+        "followupClosed": "Кейінгі байланыс жабылды",
+        "noteAdded": "Жазба қосылды",
+        "leadTransferredOut": "Лид тапсырылды",
+        "leadTransferredIn": "Лид қабылданды",
+        "statusChanged": "Мәртебе өзгертілді"
+    },
+    "relativeTime": {
+        "justNow": "дәл қазір",
+        "minutesAgo_one": "{{count}} мин бұрын",
+        "minutesAgo_other": "{{count}} мин бұрын",
+        "hoursAgo_one": "{{count}} сағ бұрын",
+        "hoursAgo_other": "{{count}} сағ бұрын",
+        "daysAgo_one": "{{count}} күн бұрын",
+        "daysAgo_other": "{{count}} күн бұрын"
+    }
+}

@@ -1,0 +1,10 @@
+{
+    "viewDetails": "Ver detalles",
+    "editLiveSession": "Editar sesión en vivo",
+    "deleteLiveSession": "Eliminar sesión en vivo",
+    "startDateTime": "Fecha y hora de inicio:",
+    "lastEntry": "Última entrada:",
+    "meetingType": "Tipo de reunión:",
+    "joinLink": "Enlace de acceso:",
+    "notAvailable": "N/D"
+}

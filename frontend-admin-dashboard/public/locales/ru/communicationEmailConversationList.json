@@ -1,0 +1,11 @@
+{
+    "endOfConversations": "Конец списка бесед",
+    "noConversations": "Бесед по эл. почте пока нет",
+    "noConversationsHint": "Беседы появятся, когда вы отправите или получите письмо",
+    "yesterday": "Вчера",
+    "you": "Вы",
+    "deliveryFailed": "Не удалось доставить",
+    "noSubject": "(без темы)",
+    "hasAttachments": "Есть вложения",
+    "noMatches": "Нет бесед, соответствующих поиску"
+}

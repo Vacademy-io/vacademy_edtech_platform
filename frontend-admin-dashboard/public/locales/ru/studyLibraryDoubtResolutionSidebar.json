@@ -1,0 +1,9 @@
+{
+    "errorFetchingDoubts": "Ошибка при получении вопросов",
+    "doubtResolution": "Разбор вопросов",
+    "tabs": {
+        "all": "Все",
+        "resolved": "Решённые",
+        "unresolved": "Нерешённые"
+    }
+}

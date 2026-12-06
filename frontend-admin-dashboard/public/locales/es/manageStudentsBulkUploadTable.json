@@ -1,0 +1,44 @@
+{
+    "validation": {
+        "notApplicable": "N/A",
+        "fieldRequired": {
+            "message": "{{field}} es obligatorio",
+            "resolution": "Proporcione un valor para {{field}}"
+        },
+        "invalidValue": {
+            "message": "Valor no válido para {{field}}",
+            "resolution": "El valor debe ser uno de: {{options}}"
+        },
+        "invalidDate": {
+            "message": "Formato de fecha no válido para {{field}}",
+            "resolution": "La fecha debe tener el formato: {{format}}"
+        },
+        "invalidFormat": {
+            "message": "Formato no válido para {{field}}",
+            "resolution": "Revise el formato"
+        }
+    },
+    "errors": {
+        "unknownError": "Error desconocido"
+    },
+    "emptyState": {
+        "noData": "No se encontraron datos cargados."
+    },
+    "editingMode": {
+        "label": "Activar modo de edición",
+        "hint": "Haga clic en una celda para editar"
+    },
+    "summary": {
+        "foundIssuesInRows": "Se encontraron {{issues}} en {{rows}}",
+        "issuesCount_one": "{{count}} problema de validación",
+        "issuesCount_many": "{{count}} problemas de validación",
+        "issuesCount_other": "{{count}} problemas de validación",
+        "rowsCount_one": "{{count}} fila",
+        "rowsCount_many": "{{count}} filas",
+        "rowsCount_other": "{{count}} filas"
+    },
+    "buttons": {
+        "downloadErrorCases": "Descargar casos con error",
+        "downloadValidData": "Descargar datos válidos"
+    }
+}

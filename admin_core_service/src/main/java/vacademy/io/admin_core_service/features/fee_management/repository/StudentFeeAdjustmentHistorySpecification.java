@@ -26,6 +26,22 @@ public class StudentFeeAdjustmentHistorySpecification {
             LocalDate endDate,
             Collection<String> studentFeePaymentIds  // pre-resolved from student search
     ) {
+        return withFilters(instituteId, eventTypes, adjustmentTypes, resultingStatuses, actorUserId,
+                startDate, endDate, studentFeePaymentIds, null);
+    }
+
+    /** As above, narrowed to adjustments on bills of the given centres (null or inactive = all). */
+    public static Specification<StudentFeeAdjustmentHistory> withFilters(
+            String instituteId,
+            Collection<String> eventTypes,
+            Collection<String> adjustmentTypes,
+            Collection<String> resultingStatuses,
+            String actorUserId,
+            LocalDate startDate,
+            LocalDate endDate,
+            Collection<String> studentFeePaymentIds,
+            vacademy.io.admin_core_service.features.centre.service.CentreFilter centres
+    ) {
         return (root, query, cb) -> {
             List<Predicate> preds = new ArrayList<>();
 
@@ -60,6 +76,16 @@ public class StudentFeeAdjustmentHistorySpecification {
                 }
             }
 
+            if (centres != null && centres.isActive()) {
+                jakarta.persistence.criteria.Subquery<String> bills = query.subquery(String.class);
+                jakarta.persistence.criteria.Root<vacademy.io.admin_core_service.features.fee_management.entity.StudentFeePayment> bill =
+                        bills.from(vacademy.io.admin_core_service.features.fee_management.entity.StudentFeePayment.class);
+                Predicate inCentres = bill.get("subOrgId").in(centres.idsOrNoMatch());
+                bills.select(bill.get("id")).where(cb.and(
+                        cb.equal(bill.get("id"), root.get("studentFeePaymentId")),
+                        centres.includesNoCentre() ? cb.or(inCentres, cb.isNull(bill.get("subOrgId"))) : inCentres));
+                preds.add(cb.exists(bills));
+            }
             return cb.and(preds.toArray(new Predicate[0]));
         };
     }

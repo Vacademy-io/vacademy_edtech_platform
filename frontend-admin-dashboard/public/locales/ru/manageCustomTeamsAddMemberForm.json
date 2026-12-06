@@ -1,0 +1,50 @@
+{
+    "title": "Добавить участника",
+    "description": "Создайте нового пользователя и назначьте его в команду/роль с определённым доступом.",
+    "sections": {
+        "userDetails": "Данные пользователя",
+        "userAccessMapping": "Назначение доступа",
+        "userAccessMappingHint": "Выберите одну или несколько сессий пакета, к которым нужно дать доступ."
+    },
+    "form": {
+        "fullNameLabel": "Полное имя *",
+        "fullNamePlaceholder": "Иван Иванов",
+        "emailLabel": "Эл. почта *",
+        "emailPlaceholder": "john@example.com",
+        "phoneLabel": "Телефон",
+        "phonePlaceholder": "123 456 7890",
+        "roleLabel": "Роль *",
+        "selectRolePlaceholder": "Выберите роль",
+        "customRoleOption": "+ Своя роль",
+        "customRoleNamePlaceholder": "Введите название роли",
+        "hasFacultyAssignedLabel": "Есть разрешение на назначение преподавателей?",
+        "packageSessionsLabel": "Сессии пакета",
+        "packageSessionsSearchPlaceholder": "Поиск сессий пакета...",
+        "loadingSessions": "Загрузка сессий...",
+        "noSessionsFound": "Сессии пакета не найдены.",
+        "sessionsPageInfo": "Страница {{page}} из {{totalPages}} (всего {{count}})",
+        "sessionsSelected_one": "Выбрана {{count}} сессия",
+        "sessionsSelected_few": "Выбрано {{count}} сессии",
+        "sessionsSelected_many": "Выбрано {{count}} сессий",
+        "sessionsSelected_other": "Выбрано {{count}} сессий",
+        "linkageTypeLabel": "Тип связи",
+        "selectLinkageTypePlaceholder": "Выберите тип связи",
+        "linkageDirect": "Прямая",
+        "linkageInherited": "Унаследованная",
+        "linkagePartnership": "Партнёрская"
+    },
+    "validation": {
+        "fullNameRequired": "Укажите полное имя",
+        "invalidEmail": "Недопустимый адрес эл. почты",
+        "roleRequired": "Выберите роль"
+    },
+    "actions": {
+        "cancel": "Отмена",
+        "addMember": "Добавить участника"
+    },
+    "toast": {
+        "addSuccess": "Участник добавлен",
+        "addFailed": "Не удалось добавить участника",
+        "customRoleNameRequired": "Введите название своей роли"
+    }
+}

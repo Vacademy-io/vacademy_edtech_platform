@@ -1,0 +1,100 @@
+{
+    "dialogTitle": "Удалить из: {{term}}",
+    "config": {
+        "removePrompt": "Удалить <strong>{{name}}</strong> из выбранных курсов.",
+        "noCourses": "Нет курсов для отмены назначения",
+        "unnamedCourse": "Курс без названия",
+        "removalMode": "Режим удаления",
+        "softCancel": {
+            "label": "Мягкая отмена",
+            "description": "— Доступ сохраняется до окончания плана. Статус → CANCELED"
+        },
+        "lastAccessDate": {
+            "label": "Дата окончания доступа",
+            "ariaLabel": "Дата окончания доступа",
+            "pickAriaLabel": "Выбрать дату окончания доступа в календаре",
+            "hintSelected": "Доступ закончится в выбранную дату.",
+            "hintDefaultWithDate": "Оставьте пустым, чтобы доступ сохранялся до окончания самого плана — {{date}}.",
+            "hintDefaultNoDate": "Оставьте пустым, чтобы доступ сохранялся до окончания самого плана.",
+            "reset": "Вернуть срок окончания плана"
+        },
+        "hardTerminate": {
+            "label": "Принудительное прекращение",
+            "description": "— Немедленный отзыв доступа. Статус → TERMINATED",
+            "cannotUndo": "⚠ Нельзя отменить"
+        },
+        "reason": {
+            "label": "Причина прекращения",
+            "optional": "(необязательно)",
+            "placeholder": "Почему доступ этого учащегося прекращается?"
+        },
+        "deletePaymentHistory": {
+            "label": "Также удалить историю платежей",
+            "description": "Безвозвратно удаляет платежи, рассрочки, счета и план оплаты по этому курсу, и они больше не будут отображаться в истории платежей, управлении платежами и отчётах. Онлайн-платежи (через платёжный шлюз) удалить нельзя.",
+            "warning": "Суммы поступлений в прошлых отчётах уменьшатся. Это действие нельзя отменить."
+        },
+        "notifyLearners": "Уведомить учащегося об удалении"
+    },
+    "preview": {
+        "title": "Предпросмотр — результаты пробного запуска",
+        "reason": "Причина:",
+        "willBeRemoved_one": "{{count}} будет удалён",
+        "willBeRemoved_few": "{{count}} будут удалены",
+        "willBeRemoved_many": "{{count}} будут удалены",
+        "willBeRemoved_other": "{{count}} будет удалено",
+        "skipped_one": "{{count}} пропущен",
+        "skipped_few": "{{count}} пропущено",
+        "skipped_many": "{{count}} пропущено",
+        "skipped_other": "{{count}} пропущено",
+        "failed_one": "{{count}} с ошибкой",
+        "failed_few": "{{count}} с ошибкой",
+        "failed_many": "{{count}} с ошибкой",
+        "failed_other": "{{count}} с ошибкой",
+        "tableHeaders": {
+            "course": "Курс",
+            "action": "Действие",
+            "status": "Статус"
+        }
+    },
+    "results": {
+        "title": "Отмена назначения завершена",
+        "removed_one": "{{count}} удалён",
+        "removed_few": "{{count}} удалено",
+        "removed_many": "{{count}} удалено",
+        "removed_other": "{{count}} удалено",
+        "skipped_one": "{{count}} пропущен",
+        "skipped_few": "{{count}} пропущено",
+        "skipped_many": "{{count}} пропущено",
+        "skipped_other": "{{count}} пропущено",
+        "failed_one": "{{count}} с ошибкой",
+        "failed_few": "{{count}} с ошибкой",
+        "failed_many": "{{count}} с ошибкой",
+        "failed_other": "{{count}} с ошибкой",
+        "tableHeaders": {
+            "course": "Курс",
+            "status": "Статус",
+            "message": "Сообщение"
+        }
+    },
+    "footer": {
+        "cancel": "Отмена",
+        "loading": "Загрузка...",
+        "previewButton_one": "Предпросмотр ({{count}} курс)",
+        "previewButton_few": "Предпросмотр ({{count}} курса)",
+        "previewButton_many": "Предпросмотр ({{count}} курсов)",
+        "previewButton_other": "Предпросмотр ({{count}} курса)",
+        "back": "← Назад",
+        "removing": "Удаление...",
+        "confirmRemoval": "✓ Подтвердить удаление",
+        "done": "Готово"
+    },
+    "toasts": {
+        "previewFailed": "Не удалось выполнить предпросмотр",
+        "deassignFailed": "Не удалось отменить назначение",
+        "deassignSuccess_one": "Назначение {{count}} курса успешно отменено!",
+        "deassignSuccess_few": "Назначение {{count}} курсов успешно отменено!",
+        "deassignSuccess_many": "Назначение {{count}} курсов успешно отменено!",
+        "deassignSuccess_other": "Назначение {{count}} курса успешно отменено!",
+        "deassignPartial": "Удалено: {{successful}}, с ошибкой: {{failed}}."
+    }
+}

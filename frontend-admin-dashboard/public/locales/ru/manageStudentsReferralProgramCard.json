@@ -1,0 +1,33 @@
+{
+    "header": {
+        "title": "Настройки рефералов",
+        "description": "Настройте награды для пригласивших и приглашённых при использовании реферальных кодов"
+    },
+    "card": {
+        "defaultBadge": "По умолчанию",
+        "changeSettings": "Изменить настройки рефералов"
+    },
+    "refereeBenefit": {
+        "label": "Бонус приглашённого",
+        "freeDays": "Бесплатные дни: {{value}}",
+        "bonusContent": "Бонусные материалы",
+        "discountOff": "Скидка {{value}}"
+    },
+    "referrerTiers": {
+        "label": "Уровни пригласившего"
+    },
+    "programSettings": {
+        "label": "Настройки программы",
+        "vestingPeriod": "Период закрепления",
+        "combineOffers": "Объединять предложения",
+        "yes": "Да",
+        "no": "Нет"
+    },
+    "types": {
+        "discountPercentage": "Процентная скидка",
+        "discountFixed": "Фиксированная скидка",
+        "bonusContent": "Бонусные материалы",
+        "freeDays": "Бесплатные дни",
+        "pointsSystem": "Система баллов"
+    }
+}

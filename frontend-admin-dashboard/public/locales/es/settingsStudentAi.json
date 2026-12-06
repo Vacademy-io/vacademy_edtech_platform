@@ -1,0 +1,162 @@
+{
+    "card": {
+        "title": "IA para estudiantes",
+        "description": "Configura el comportamiento y los ajustes del tutor de IA en las interacciones con estudiantes"
+    },
+    "fields": {
+        "enable": "Activar",
+        "role": "Rol",
+        "rolePlaceholder": "p. ej., Tutor, Mentor, Guía",
+        "assistantName": "Nombre del asistente",
+        "assistantNamePlaceholder": "p. ej., Savir, Alex",
+        "instituteName": "Nombre del instituto",
+        "coreInstruction": "Instrucción principal",
+        "coreInstructionPlaceholder": "Define el comportamiento principal de tu tutor de IA..."
+    },
+    "avatar": {
+        "label": "Icono del asistente",
+        "helpText": "Se muestra en el botón del chat y junto a cada mensaje del asistente. PNG, JPG o WEBP, hasta 2 MB. Las imágenes cuadradas funcionan mejor.",
+        "upload": "Subir icono",
+        "uploading": "Subiendo...",
+        "reset": "Usar el predeterminado",
+        "previewAlt": "Vista previa del icono del asistente",
+        "uploaded": "Icono subido. Guarda los ajustes para aplicarlo.",
+        "uploadFailed": "No se pudo subir el icono",
+        "invalidType": "Elige una imagen PNG, JPG o WEBP",
+        "tooLarge": "La imagen es demasiado grande. Elige un archivo de menos de 2 MB"
+    },
+    "hardRules": {
+        "label": "Reglas estrictas",
+        "addPlaceholder": "Añadir una nueva regla estricta...",
+        "add": "Añadir"
+    },
+    "adherence": {
+        "label": "Nivel de adherencia",
+        "strict": "Estricto",
+        "moderate": "Moderado",
+        "flexible": "Flexible",
+        "helpText": "Con qué rigor sigue la IA las reglas configuradas",
+        "temperature": "Temperatura ({{value}})",
+        "temperatureHelp": "Controla la creatividad (0 = enfocado, 1 = creativo)"
+    },
+    "modes": {
+        "label": "Modos de chat habilitados",
+        "helpText": "Elige qué modos de interacción están disponibles para los estudiantes",
+        "general": {
+            "label": "Chat general",
+            "description": "Conversación libre"
+        },
+        "doubt": {
+            "label": "Preguntar una duda",
+            "description": "Preguntas y respuestas"
+        },
+        "practice": {
+            "label": "Cuestionario de práctica",
+            "description": "Práctica de opción múltiple"
+        },
+        "voiceInterview": {
+            "label": "🎤 Entrevista simulada",
+            "description": "Práctica de entrevista por voz"
+        },
+        "voiceDoubt": {
+            "label": "🎤 Duda por voz",
+            "description": "Resuelve dudas por voz"
+        },
+        "voiceOralTest": {
+            "label": "🎤 Prueba oral",
+            "description": "Evaluación por voz"
+        }
+    },
+    "voice": {
+        "label": "Ajustes de voz",
+        "defaultLanguage": "Idioma predeterminado",
+        "defaultVoice": "Voz predeterminada",
+        "male": "Masculina",
+        "female": "Femenina",
+        "languages": {
+            "enIN": "Inglés (India)",
+            "hiIN": "Hindi",
+            "bnIN": "Bengalí",
+            "taIN": "Tamil",
+            "teIN": "Telugu",
+            "knIN": "Canarés",
+            "mlIN": "Malayalam",
+            "mrIN": "Maratí",
+            "guIN": "Guyaratí",
+            "paIN": "Panyabí",
+            "odIN": "Odia"
+        },
+        "voices": {
+            "shubh": "Shubh",
+            "aditya": "Aditya",
+            "rahul": "Rahul",
+            "rohan": "Rohan",
+            "amit": "Amit",
+            "dev": "Dev",
+            "ritu": "Ritu",
+            "priya": "Priya",
+            "neha": "Neha",
+            "pooja": "Pooja",
+            "simran": "Simran",
+            "kavya": "Kavya"
+        }
+    },
+    "pageVisibility": {
+        "label": "Visibilidad del chatbot por página",
+        "helpText": "Elige en qué páginas ven los estudiantes el chatbot de IA",
+        "dashboard": {
+            "label": "Panel",
+            "description": "Panel de inicio del estudiante"
+        },
+        "allCourses": {
+            "label": "Todos los cursos",
+            "description": "Listado de cursos y páginas de exploración"
+        },
+        "courseDetails": {
+            "label": "Detalles del curso",
+            "description": "Páginas de resumen de cada curso"
+        },
+        "studyMaterial": {
+            "label": "Material de estudio",
+            "description": "Diapositivas, vídeos, cuestionarios y tareas"
+        },
+        "catalogue": {
+            "label": "Páginas del catálogo (sin sesión iniciada)",
+            "description": "Catálogo público de cursos para visitantes"
+        }
+    },
+    "launcher": {
+        "label": "Lanzador flotante",
+        "helpText": "Cómo se comporta el botón flotante del chat en la app del estudiante",
+        "draggable": {
+            "label": "Arrastrable",
+            "description": "Permite a los estudiantes arrastrar el botón y anclarlo a cualquiera de los bordes laterales"
+        },
+        "nudge": {
+            "label": "Mensaje periódico",
+            "description": "Muestra brevemente un aviso (\"¿Tienes dudas?\") cada cierto tiempo y luego se oculta"
+        },
+        "showEvery": "Mostrar cada (segundos)",
+        "stayOpenFor": "Permanecer abierto durante (segundos)",
+        "bounce": {
+            "label": "Animación de rebote",
+            "description": "Hace rebotar el botón mientras se muestra el mensaje, para llamar la atención"
+        }
+    },
+    "header": {
+        "label": "Encabezado del chatbot",
+        "helpText": "Qué muestra la ventana del chat en su barra de título",
+        "aiSettingsShortcut": {
+            "label": "Acceso directo a los ajustes de IA",
+            "description": "Muestra el engranaje que abre la página de ajustes de IA del estudiante (claves de API propias y consumo de tokens). Desactivado por defecto: los estudiantes no lo ven."
+        }
+    },
+    "actions": {
+        "saving": "Guardando...",
+        "save": "Guardar ajustes"
+    },
+    "toast": {
+        "saveSuccess": "¡Configuración de IA para estudiantes guardada correctamente!",
+        "saveFailed": "No se pudo guardar la configuración de IA para estudiantes"
+    }
+}

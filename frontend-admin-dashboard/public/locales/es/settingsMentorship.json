@@ -1,0 +1,91 @@
+{
+    "waFieldOptions": {
+        "auto": "Automático (por nombre)",
+        "recipientName": "Nombre del destinatario",
+        "mentorName": "Nombre del mentor",
+        "studentName": "Nombre del estudiante",
+        "sessionTitle": "Título de la sesión",
+        "sessionDatetime": "Fecha y hora de la sesión",
+        "declineReason": "Motivo del rechazo (solicitud al mentor)"
+    },
+    "placeholderHint": {
+        "label": "Marcadores:"
+    },
+    "channel": {
+        "email": {
+            "label": "Correo electrónico",
+            "subjectLabel": "Asunto"
+        },
+        "inAppAlert": {
+            "label": "Alerta en la app",
+            "titleLabel": "Título"
+        },
+        "push": {
+            "label": "Notificación push",
+            "titleLabel": "Título"
+        },
+        "messageLabel": "Mensaje",
+        "usesDefault": "Usa el mensaje predeterminado del sistema.",
+        "customize": "Personalizar",
+        "resetToDefault": "Restablecer al valor predeterminado del sistema"
+    },
+    "whatsapp": {
+        "label": "WhatsApp",
+        "requiresTemplate": "Requiere una plantilla de Meta aprobada.",
+        "approvedTemplateLabel": "Plantilla aprobada",
+        "selectTemplatePlaceholder": "Seleccione una plantilla aprobada",
+        "noTemplatesFound": "No se encontraron plantillas de WhatsApp aprobadas.",
+        "noTemplateMatchesSearch": "Ninguna plantilla aprobada coincide con su búsqueda.",
+        "mapVariables": "Asignar variables de la plantilla",
+        "mapVariablesHint": "Déjelo en “Automático” cuando el nombre de la variable de la plantilla ya coincida con un campo de mentoría."
+    },
+    "header": {
+        "title": "Configuración de mentoría",
+        "subtitle": "Elija cómo se notifica a los estudiantes en cada evento de mentoría."
+    },
+    "actions": {
+        "reset": "Restablecer",
+        "save": "Guardar cambios",
+        "saving": "Guardando…"
+    },
+    "toasts": {
+        "saveSuccess": "Configuración de mentoría guardada",
+        "saveError": "No se pudo guardar la configuración de mentoría."
+    },
+    "whoToNotify": "A quién notificar",
+    "learnerMessageAndChannels": "Mensaje y canales para el estudiante",
+    "assignment": {
+        "title": "Mentor asignado",
+        "description": "Cuando se asigna un mentor a un estudiante.",
+        "notifyStudent": "Notificar al estudiante",
+        "notifyMentor": "Notificar al mentor"
+    },
+    "request": {
+        "title": "Solicitud de mentor",
+        "description": "Cuando un estudiante pide un mentor desde Buscar un mentor.",
+        "notifyMentorRequested": "Avisar al mentor de que alguien lo solicitó",
+        "notifyStudentDeclined": "Avisar al estudiante cuando usted rechaza",
+        "approvalNote": "Aprobar no envía nada adicional: el estudiante ya recibe “Tienes un nuevo mentor” con la propia asignación.",
+        "declineMessageAndChannels": "Mensaje y canales de rechazo"
+    },
+    "booking": {
+        "title": "Sesión reservada",
+        "description": "Cuando un estudiante reserva una sesión 1:1."
+    },
+    "cancellation": {
+        "title": "Sesión cancelada",
+        "description": "Cuando se cancela una sesión."
+    },
+    "sessionReminder": {
+        "title": "Recordatorio de sesión",
+        "description": "Antes de una sesión próxima.",
+        "sendReminders": "Enviar recordatorios de sesión",
+        "hoursBeforeSession": "Horas antes de la sesión"
+    },
+    "checkinReminder": {
+        "title": "Aviso de seguimiento",
+        "description": "Cuando un estudiante no se ha reunido con su mentor durante un tiempo.",
+        "sendNudges": "Enviar avisos de seguimiento",
+        "daysWithoutSession": "Días sin sesión"
+    }
+}

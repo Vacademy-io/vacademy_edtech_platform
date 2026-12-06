@@ -1,0 +1,15 @@
+{
+    "fieldRow": {
+        "copyAriaLabel": "{{label}} көшіру"
+    },
+    "error": {
+        "defaultTitle": "Бұл бөлімді жүктеу мүмкін болмады",
+        "defaultHint": "Бірдеңе дұрыс болмады. Қайталап көріңіз.",
+        "retry": "Қайталау"
+    },
+    "quickContact": {
+        "email": "Эл. пошта",
+        "call": "Қоңырау шалу",
+        "whatsapp": "WhatsApp"
+    }
+}

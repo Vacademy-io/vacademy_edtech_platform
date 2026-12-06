@@ -1,0 +1,41 @@
+{
+    "statusFilters": {
+        "all": "Все",
+        "ready": "Готово",
+        "inProgress": "В процессе",
+        "failed": "Ошибка"
+    },
+    "dateBuckets": {
+        "today": "Сегодня",
+        "yesterday": "Вчера",
+        "earlierThisWeek": "Ранее на этой неделе",
+        "older": "Старше"
+    },
+    "taskCard": {
+        "download": "Скачать"
+    },
+    "dialog": {
+        "viewAll": "Показать все",
+        "refresh": "Обновить",
+        "close": "Закрыть",
+        "searchPlaceholder": "Поиск по названию или имени файла…",
+        "clearSearch": "Очистить поиск",
+        "itemCount_one": "{{count}} элемент",
+        "itemCount_few": "{{count}} элемента",
+        "itemCount_many": "{{count}} элементов",
+        "itemCount_other": "{{count}} элемента"
+    },
+    "emptyState": {
+        "nothingHereYet": "Пока ничего нет",
+        "nothingHereYetDescription": "Всё, что вы создадите с помощью этого инструмента, появится здесь.",
+        "noMatches": "Совпадений нет",
+        "noMatchesDescription": "Попробуйте другой запрос или фильтр.",
+        "clearFilters": "Сбросить фильтры"
+    },
+    "pagination": {
+        "showingRange": "Показано {{start}}–{{end}} из {{total}}",
+        "prev": "Назад",
+        "next": "Далее",
+        "pageOf": "Страница {{current}} из {{total}}"
+    }
+}

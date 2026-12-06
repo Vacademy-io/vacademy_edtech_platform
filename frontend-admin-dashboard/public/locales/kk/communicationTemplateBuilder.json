@@ -1,0 +1,126 @@
+{
+    "languages": {
+        "en": "Ағылшын",
+        "en_US": "Ағылшын (АҚШ)",
+        "hi": "Хинди",
+        "es": "Испан",
+        "pt_BR": "Португал (Бразилия)",
+        "ar": "Араб",
+        "fr": "Француз",
+        "de": "Неміс",
+        "id": "Индонезия",
+        "it": "Итальян",
+        "ja": "Жапон",
+        "ko": "Корей",
+        "zh_CN": "Қытай (жеңілдетілген)"
+    },
+    "toast": {
+        "maxButtons": "Ең көбі 3 түйме",
+        "multipleProblems_one": "Сақтау алдында {{count}} нәрсені түзету керек — жоғарыдағы тізімді қараңыз.",
+        "multipleProblems_other": "Сақтау алдында {{count}} нәрсені түзету керек — жоғарыдағы тізімді қараңыз.",
+        "draftSaved": "Жоба сақталды",
+        "saveDraftFailed": "Жобаны сақтау мүмкін болмады.",
+        "saveTemplateFailed": "Үлгіні сақтау мүмкін болмады.",
+        "approvedByMeta": "Үлгіні Meta бекітті, қолдануға дайын.",
+        "submittedToMeta": "Үлгі Meta-ға бекітуге жіберілді.",
+        "metaRejected": "Meta үлгіні қабылдамады. Жобаңыз сақталды.",
+        "draftSavedRetry": "Жобаңыз сақталды — жоғарыдағы мәселені түзетіп, қайта жіберіңіз.",
+        "sampleUploaded": "Үлгі {{kind}} жүктелді — жалпыға ортақ URL толтырылды.",
+        "sampleUploadFailed": "Үлгі {{kind}} жүктеу мүмкін болмады.",
+        "sampleWrongType": "Бұл файл қолдау көрсетілетін {{kind}} емес. {{formats}} қолданыңыз.",
+        "sampleTooLarge": "Бұл файл тым үлкен. {{formats}} қолданыңыз."
+    },
+    "problemsBanner": {
+        "single": "Бұл үлгіні түзету керек",
+        "multiple_one": "{{count}} нәрсені түзету керек",
+        "multiple_other": "{{count}} нәрсені түзету керек"
+    },
+    "header": {
+        "edit": "Үлгіні өңдеу",
+        "create": "Үлгі жасау",
+        "saveDraft": "Жобаны сақтау",
+        "submitting": "Жіберілуде...",
+        "submitForApproval": "Бекітуге жіберу",
+        "back": "Үлгілерге оралу",
+        "subtitleCreate": "Үлгіні құрып, Meta-ға жіберіңіз. Бекіту әдетте бірнеше минут, ең көбі 24 сағат алады.",
+        "subtitleEdit": "{{name}} · белгіленгенді түзетіп, қайта жіберіңіз."
+    },
+    "fields": {
+        "templateName": "Үлгі атауы",
+        "templateNameHint": "Тек кіші әріптер мен астыңғы сызықтар",
+        "category": "Санат",
+        "categoryMarketing": "Маркетинг",
+        "categoryUtility": "Қызметтік",
+        "categoryAuthentication": "Аутентификация",
+        "language": "Тіл",
+        "header": "Тақырып",
+        "headerNone": "Жоқ",
+        "headerText": "Мәтін",
+        "headerImage": "Сурет",
+        "headerVideo": "Бейне",
+        "headerDocument": "Құжат",
+        "headerTextPlaceholder": "Тақырып мәтіні (ең көбі 60 таңба)",
+        "headerSampleValuePlaceholder": "Тақырып айнымалысының үлгі мәні (мысалы, Қазан)",
+        "headerSampleUrlPlaceholder": "Үлгі {{kind}} URL (Meta бекітуі үшін)",
+        "bodyText": "Негізгі мәтін",
+        "addVariable": "Айнымалы қосу",
+        "charCount": "{{count}}/1024 таңба",
+        "variableConfiguration": "Айнымалыларды баптау:",
+        "variableNamePlaceholder": "Айнымалы атауы (мысалы, name, course)",
+        "sampleValuePlaceholder": "Үлгі мән (мысалы, Асан)",
+        "apiNamedParamsHint": "Айнымалы атаулары API-да {\"1\": \"John\"} орнына {\"name\": \"John\"} сияқты атаулы параметрлерді қолдануға мүмкіндік береді",
+        "footer": "Төменгі мәтін (міндетті емес)",
+        "footerPlaceholder": "Thank you for your business!",
+        "buttons": "Түймелер (ең көбі 3)",
+        "buttonTextPlaceholder": "Түйме мәтіні",
+        "buttonUrlSamplePlaceholder": "Толық URL үлгісі (мысалы, https://example.com/track/A123)",
+        "buttonPhonePlaceholder": "+919876543210",
+        "addQuickReply": "+ Жылдам жауап",
+        "addUrlButton": "+ URL түймесі",
+        "addPhone": "+ Телефон",
+        "headerSampleUpload": "Жүктеу",
+        "headerSampleUploading": "Жүктелуде…",
+        "headerSampleUrlHint": "Файлды жүктеңіз немесе жалпыға ортақ URL қойыңыз — Meta оны тексеру үшін жүктеп алады. {{formats}}.",
+        "headerSampleFormats": {
+            "image": "JPG немесе PNG, 5 МБ дейін",
+            "video": "MP4, 16 МБ дейін",
+            "document": "PDF, 100 МБ дейін"
+        }
+    },
+    "headerKind": {
+        "image": "сурет",
+        "video": "бейне",
+        "document": "құжат"
+    },
+    "preview": {
+        "title": "WhatsApp алдын ала қарауы",
+        "headerTextFallback": "Тақырып мәтіні",
+        "imageFallback": "📷 Сурет",
+        "videoFallback": "🎬 Бейне",
+        "documentFallback": "📄 Құжат",
+        "bodyFallback": "Хабарламаңыздың мәтіні осында көрінеді...",
+        "buttonFallback": "{{n}}-түйме",
+        "category": "Санат:",
+        "language": "Тіл:",
+        "placeholders": "Толтырғыштар:",
+        "buttonsCount": "Түймелер:"
+    },
+    "sections": {
+        "basics": {
+            "title": "Негізгі",
+            "description": "Атауы, санаты және тілі Meta үлгіні қалай тексеретінін және бағалайтынын анықтайды."
+        },
+        "header": {
+            "description": "Міндетті емес. Қалың жол немесе хабарлама үстінде көрсетілетін сурет, бейне не құжат."
+        },
+        "body": {
+            "description": "Алушы оқитын мәтін. Айнымалылар {{first}}, {{second}} және т.б. болып ретімен нөмірленеді."
+        },
+        "footer": {
+            "description": "Міндетті емес, хабарлама астындағы шағын сұр жол. Айнымалысыз."
+        },
+        "buttons": {
+            "description": "Міндетті емес, ең көбі 3. {{used}}/3 қолданылды."
+        }
+    }
+}

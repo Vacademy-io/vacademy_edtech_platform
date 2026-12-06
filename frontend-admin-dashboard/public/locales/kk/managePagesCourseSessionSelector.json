@@ -1,0 +1,44 @@
+{
+    "sessionLabelDefault": "Әдепкі",
+    "selectedRow": {
+        "loadingInvite": "Шақыру жүктелуде…",
+        "selectingInvite": "Шақыру таңдалуда…",
+        "invitesCount_one": "{{count}} шақыру",
+        "invitesCount_other": "{{count}} шақыру",
+        "free": "Тегін",
+        "preselected": "Алдын ала таңдалған",
+        "noMatchingPaymentOption": "Бұл шақыру мен сессияға сәйкес төлем опциясы табылмады.",
+        "noActiveInvite": "Бұл сессия үшін белсенді шақыру табылмады. Алдымен шақыру жасаңыз.",
+        "moveDown": "Төмен жылжыту",
+        "moveUp": "Жоғары жылжыту"
+    },
+    "tabs": {
+        "courses": "Курстар",
+        "suggestions": "Ұсыныстар"
+    },
+    "selectedCourses": {
+        "heading": "Таңдалған курстар",
+        "addMore": "Тағы қосу",
+        "combinedTotal": "Жалпы сома:",
+        "newestFirst": "Алдымен жаңалары",
+        "oldestFirst": "Алдымен ескілері",
+        "newestFirstHint": "Ең соңғы жүктелген курсты жоғарыға қою",
+        "oldestFirstHint": "Ең ертерек жүктелген курсты жоғарыға қою",
+        "sortFailed": "Курстарды сұрыптау мүмкін болмады. Қайталап көріңіз."
+    },
+    "browser": {
+        "searchPlaceholder": "Курстарды немесе топтарды іздеу…",
+        "selectAll": "+ Барлығын таңдау ({{count}})",
+        "refresh": "Жаңарту",
+        "loadingSessions": "Сессиялар жүктелуде…",
+        "noSessionsMatch": "«{{query}}» сұрауына сәйкес сессия жоқ",
+        "noActiveSessions": "Белсенді сессиялар табылмады.",
+        "otherGroup": "Басқа",
+        "added": "Қосылды",
+        "add": "Қосу",
+        "loadingMore": "Тағы жүктелуде…",
+        "loadMore_one": "Тағы жүктеу ({{count}} қалды)",
+        "loadMore_other": "Тағы жүктеу ({{count}} қалды)",
+        "footerHint": "{{total}} сессияның {{loaded}} жүктелді · {{selected}} таңдалды"
+    }
+}

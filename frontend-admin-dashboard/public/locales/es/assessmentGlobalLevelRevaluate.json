@@ -1,0 +1,14 @@
+{
+    "trigger": {
+        "entireAssessment": "Toda la evaluación"
+    },
+    "dialog": {
+        "title": "Reevaluar a todos: {{learnerPlural}}",
+        "attention": "Atención",
+        "confirmText": "¿Está seguro de que desea reevaluar a todos los {{learnerLower}}s?",
+        "confirmButton": "Sí"
+    },
+    "toasts": {
+        "revaluateSuccess": "El intento de esta evaluación se reevaluó para todos los estudiantes. Los participantes deben revisar su correo electrónico."
+    }
+}

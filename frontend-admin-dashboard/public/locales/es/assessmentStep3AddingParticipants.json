@@ -1,0 +1,82 @@
+{
+    "toasts": {
+        "updateSuccess": "¡Los datos del Paso 3 se actualizaron correctamente!",
+        "createSuccess": "¡Los datos del Paso 3 se guardaron correctamente!",
+        "saveFailed": "No se pudieron guardar los participantes."
+    },
+    "header": {
+        "title": "Agregar participantes",
+        "description": "Defina quién puede participar en esta evaluación. Agregue estudiantes desde lotes, de forma individual o mediante registro abierto.",
+        "updateButton": "Actualizar",
+        "nextButton": "Siguiente"
+    },
+    "accessSettings": {
+        "cardTitle": "Configuración de acceso de participantes",
+        "cardDescription": "Elija cómo obtienen acceso los estudiantes a esta evaluación.",
+        "closedTest": {
+            "label": "Prueba cerrada",
+            "descriptionSurvey": "Restrinja la encuesta a participantes específicos asignándola a lotes del instituto o seleccionando {{term}}s individuales.",
+            "descriptionAssessment": "Restrinja la evaluación a participantes específicos asignándola a lotes del instituto o seleccionando {{term}}s individuales."
+        },
+        "openTest": {
+            "label": "Prueba abierta",
+            "descriptionSurvey": "Permita que cualquier persona se registre en esta encuesta mediante un enlace compartido. También se pueden preinscribir {{term}}s del instituto.",
+            "descriptionAssessment": "Permita que cualquier persona se registre en esta evaluación mediante un enlace compartido. También se pueden preinscribir {{term}}s del instituto."
+        }
+    },
+    "registration": {
+        "titleSurvey": "Registro en la encuesta",
+        "titleAssessment": "Registro en la evaluación",
+        "aboutTitleSurvey": "Acerca del registro en la encuesta",
+        "aboutTitleAssessment": "Acerca del registro en la evaluación",
+        "instructionsPlaceholder": "Instrucciones de registro",
+        "startDateLabel": "Fecha y hora de inicio",
+        "endDateLabel": "Fecha y hora de finalización",
+        "formFieldsTitle": "Campos del formulario de registro",
+        "formFieldsSubtitle": "Arrastre para reordenar los campos y personalizarlos",
+        "addFieldHint": "Use los botones de abajo para agregar un campo",
+        "addGender": "Agregar género",
+        "addState": "Agregar estado",
+        "addCity": "Agregar ciudad",
+        "addSchoolCollege": "Agregar escuela/universidad",
+        "addCustomField": "Agregar campo personalizado",
+        "previewButton": "Vista previa del formulario de registro",
+        "previewDialogTitle": "Vista previa del formulario de registro",
+        "registerNowButton": "Registrarse ahora"
+    },
+    "shareAccess": {
+        "cardTitle": "Compartir acceso",
+        "cardDescription": "Comparta un enlace de acceso o un código QR con los participantes.",
+        "joinLinkLabel": "Enlace de acceso",
+        "joinLinkPlaceholder": "Enlace de acceso",
+        "copyJoinLinkAriaLabel": "Copiar enlace de acceso",
+        "qrCodeLabel": "Código QR",
+        "downloadQrAriaLabel": "Descargar código QR"
+    },
+    "notifications": {
+        "cardTitle": "Notificaciones por correo electrónico",
+        "cardDescription": "Elija qué eventos activan alertas automáticas por correo electrónico.",
+        "notifyBeforeLabel": "Notificar con antelación",
+        "items": {
+            "whenCreatedSurvey": "Cuando se crea la encuesta",
+            "whenCreatedAssessment": "Cuando se crea la evaluación",
+            "beforeLiveSurvey": "Antes de que la encuesta se active",
+            "beforeLiveAssessment": "Antes de que la evaluación se active",
+            "whenLiveSurvey": "Cuando la encuesta se activa",
+            "whenLiveAssessment": "Cuando la evaluación se activa",
+            "reportGeneratedSurvey": "Cuando se generan los informes de la encuesta",
+            "reportGeneratedAssessment": "Cuando se generan los informes de la evaluación"
+        },
+        "participants": {
+            "sectionTitle": "Notificar a los participantes"
+        },
+        "parents": {
+            "sectionTitleSurvey": "Notificar a los participantes",
+            "sectionTitleAssessment": "Notificar a los padres",
+            "whenStudentAppearsSurvey": "Cuando los estudiantes se presentan a la encuesta",
+            "whenStudentAppearsAssessment": "Cuando los estudiantes se presentan a la evaluación",
+            "whenStudentFinishesSurvey": "Cuando los estudiantes terminan la encuesta",
+            "whenStudentFinishesAssessment": "Cuando los estudiantes terminan la evaluación"
+        }
+    }
+}

@@ -107,6 +107,26 @@ class PlivoRecordXmlTest {
         assertTrue(xml.contains("<Dial"), xml);
     }
 
+    /** Numbers stored without the country code are dialled with it, on both legs of the XML. */
+    @Test
+    void bridgeAndInboundXmlAddTheCountryCodeToBareNumbers() throws Exception {
+        Method m = PlivoCallbackController.class.getDeclaredMethod(
+                "buildDialXml", String.class, String.class, String.class, boolean.class);
+        m.setAccessible(true);
+        String bridge = (String) m.invoke(new PlivoCallbackController(),
+                "+91 8000000000", "9876543210", STATUS_BASE, false);
+        assertTrue(bridge.contains("callerId=\"918000000000\""), bridge);
+        assertTrue(bridge.contains("<Number>919876543210</Number>"), bridge);
+
+        String inbound = (String) new PlivoInboundResponseRenderer().render(
+                InboundRouteDecision.builder()
+                        .numbersToDial(List.of(
+                                InboundRouteDecision.DialLeg.builder().number("9876543210").build()))
+                        .build(),
+                "918000000000", STATUS_BASE);
+        assertTrue(inbound.contains("<Number>919876543210</Number>"), inbound);
+    }
+
     private static Node firstElement(NodeList kids, int index) {
         int seen = 0;
         for (int i = 0; i < kids.getLength(); i++) {

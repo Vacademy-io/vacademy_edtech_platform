@@ -1,0 +1,16 @@
+{
+    "form": {
+        "sessionNameLabel": "{{term}}: название",
+        "sessionNamePlaceholder": "Напр. 2024-2025",
+        "startDateLabel": "Дата начала",
+        "startDatePlaceholder": "ГГГГ-ММ-ДД",
+        "selectLevelsHeading": "Выберите уровни из курсов"
+    },
+    "toast": {
+        "courseAddedSuccess": "{{term}}: успешно добавлено",
+        "courseAddFailed": "Не удалось добавить: {{term}}"
+    },
+    "button": {
+        "addCourse": "Добавить: {{term}}"
+    }
+}

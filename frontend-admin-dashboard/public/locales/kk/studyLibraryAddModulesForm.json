@@ -1,0 +1,20 @@
+{
+    "validation": {
+        "moduleNameRequired": "Модуль атауы міндетті",
+        "descriptionMaxLength": "Сипаттама {{max}} таңбадан аспауы керек"
+    },
+    "moduleNameLabel": "{{term}} атауы",
+    "moduleNamePlaceholder": "{{term}} атауын енгізіңіз",
+    "descriptionLabel": "Сипаттама (міндетті емес)",
+    "descriptionPlaceholder": "Модуль сипаттамасын енгізіңіз",
+    "descriptionHint": "{{term}} карточкасында көрсетіледі — {{count}}/{{max}} таңба",
+    "thumbnailImage": "Нобай суреті",
+    "loadingThumbnail": "Нобай жүктелуде...",
+    "thumbnailPreviewAlt": "Модуль нобайын алдын ала қарау",
+    "uploadThumbnail": "Нобайды жүктеп салу",
+    "uploadThumbnailHint": "PNG, JPG · 16:9 ұсынылады",
+    "uploading": "Жүктеп салынуда...",
+    "saveChanges": "Өзгерістерді сақтау",
+    "add": "Қосу",
+    "cropModuleThumbnail": "Модуль нобайын қию"
+}

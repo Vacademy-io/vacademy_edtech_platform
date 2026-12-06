@@ -1,0 +1,84 @@
+{
+    "dialog": {
+        "title": "Экспорт параметрлері"
+    },
+    "sections": {
+        "layout": {
+            "title": "Макет параметрлері",
+            "columnsPerPage": "Беттегі бағандар саны",
+            "roughWork": {
+                "label": "Қара жазба орны",
+                "none": "Жоқ",
+                "bottom": "Төменде"
+            },
+            "roughWorkSize": {
+                "label": "Қара жазба орнының өлшемі",
+                "small": "Кіші (50мм)",
+                "medium": "Орташа (100мм)",
+                "large": "Үлкен (150мм)"
+            },
+            "pagePadding": {
+                "label": "Бет шеті",
+                "low": "Аз (10мм)",
+                "medium": "Орташа (20мм)",
+                "high": "Көп (30мм)"
+            },
+            "fontSize": {
+                "label": "Қаріп өлшемі",
+                "small": "Кіші (10пт)",
+                "medium": "Орташа (12пт)",
+                "large": "Үлкен (14пт)"
+            },
+            "imageSize": {
+                "label": "Сурет өлшемі",
+                "maintainAspectRatio": "Сурет арақатынасын сақтау"
+            }
+        },
+        "display": {
+            "title": "Көрсету параметрлері",
+            "options": {
+                "showInstitutionLetterhead": "Институт бланкін көрсету",
+                "showFirstPageInstructions": "Бірінші бетте нұсқаулықты көрсету",
+                "showAdaptiveMarkingRules": "Адаптивті бағалау ережелерін көрсету — бүкіл бағалау",
+                "showSectionInstructions": "Бөлімдер бойынша нұсқаулықты көрсету",
+                "showSectionDuration": "Бөлімдер бойынша ұзақтықты көрсету",
+                "showMarksPerQuestion": "Әр сұрақтың баллын көрсету",
+                "showAdaptiveMarkingRulesSection": "Адаптивті бағалау ережелерін көрсету — бөлімдер бойынша",
+                "showCheckboxesBeforeOptions": "Нұсқалардың алдында құсбелгі жолақтарын көрсету",
+                "showPageNumbers": "Бет нөмірлерін көрсету"
+            }
+        },
+        "paper": {
+            "title": "Қағаз параметрлері",
+            "questionPaperSets": "Сұрақ қағаздарының нұсқаларын жасау",
+            "includeQuestionSetCode": "Сұрақ нұсқасының кодын қосу",
+            "randomizeQuestions": "Сұрақтарды араластыру",
+            "randomizeOptions": "Нұсқаларды араластыру"
+        },
+        "customFields": {
+            "title": "Қосымша өрістер параметрлері",
+            "includeCustomInputFields": "Қосымша енгізу өрістерін қосу",
+            "fieldTypePlaceholder": "Өріс түрін таңдаңыз",
+            "fieldTypes": {
+                "blank": "Бос (әдепкі)",
+                "blocks": "Блоктар",
+                "input": "Енгізу жолағы",
+                "checkbox": "Құсбелгі жолағы"
+            },
+            "newFieldPlaceholder": "Жаңа өріс белгісін енгізіңіз",
+            "addButton": "Қосу"
+        },
+        "advanced": {
+            "title": "Қосымша параметрлер",
+            "answerSpacing": {
+                "label": "Жауап аралығы",
+                "customSpacingButton": "Өзгеше аралық",
+                "description": "Жауаптарға арналған орынды баптаңыз."
+            }
+        }
+    },
+    "footer": {
+        "cancel": "Бас тарту",
+        "save": "Сақтау"
+    }
+}

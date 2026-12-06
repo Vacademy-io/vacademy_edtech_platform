@@ -1,0 +1,37 @@
+{
+    "title": "Ұсыныс лидтері",
+    "subtitle": "Ұсыныс науқандары арқылы алынған лидтер",
+    "referralUsers": "Ұсыныс бойынша пайдаланушылар",
+    "referralRate": "Ұсыныс үлесі",
+    "selectCampaign": "Науқанды таңдаңыз:",
+    "selectCampaignPlaceholder": "Ұсыныс науқанын таңдаңыз",
+    "campaignUsers_one": "{{name}} ({{count}} пайдаланушы)",
+    "campaignUsers_other": "{{name}} ({{count}} пайдаланушы)",
+    "exportCsv": "CSV экспорттау",
+    "noCampaigns": "Ұсыныс науқандары табылмады",
+    "loadingLeads": "Лидтер жүктелуде...",
+    "noLeads": "Таңдалған науқан мен кезең үшін лидтер табылмады",
+    "table": {
+        "index": "#",
+        "user": "Пайдаланушы",
+        "contact": "Байланыс",
+        "source": "Көз",
+        "submitted": "Жіберілген",
+        "anonymous": "Анонимді",
+        "idLabel": "ID: {{id}}..."
+    },
+    "csv": {
+        "name": "Аты",
+        "email": "Эл. пошта",
+        "phone": "Телефон",
+        "source": "Көз",
+        "submittedAt": "Жіберілген уақыты",
+        "notAvailable": "Жоқ"
+    },
+    "pagination": {
+        "showing_one": "{{count}} лидтің {{from}} - {{to}} көрсетілуде",
+        "showing_other": "{{count}} лидтің {{from}} - {{to}} көрсетілуде",
+        "previous": "Алдыңғы",
+        "next": "Келесі"
+    }
+}

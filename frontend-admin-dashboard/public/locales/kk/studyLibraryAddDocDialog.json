@@ -1,0 +1,22 @@
+{
+    "dropzoneHint": "Құжатты осында сүйреп әкеліңіз немесе таңдау үшін басыңыз",
+    "dropzoneFormats": "DOC немесе DOCX, 25 МБ-қа дейін",
+    "invalidFileType": "Тек құжат файлдарын жүктеп салыңыз (DOC, DOCX)",
+    "fileTooLarge": "Файл көлемі {{sizeMb}} МБ. Ең үлкен көлем — 25 МБ.",
+    "fileSelected": "Құжат сәтті таңдалды",
+    "selectFileFirst": "Алдымен файлды таңдаңыз",
+    "titleRequired": "Құжаттың атауын енгізіңіз",
+    "stageStarting": "Басталуда…",
+    "stageConverting": "Құжат түрлендірілуде…",
+    "stageProcessingImages": "Суреттер өңделуде…",
+    "stageGeneratingPreview": "Алдын ала көрініс жасалуда…",
+    "stageSaving": "Слайд сақталуда…",
+    "stageFinalizing": "Аяқталуда…",
+    "stageDone": "Дайын",
+    "uploadSuccess": "Құжат сәтті жүктеп салынды!",
+    "conversionFailed": "Түрлендіру сәтсіз аяқталды. Қайталап көріңіз.",
+    "reorderFailed": "Слайд құрылды, бірақ ретін өзгерту сәтсіз аяқталды",
+    "processingHint": "Бұл біраз уақыт алуы мүмкін…",
+    "uploading": "Жүктеп салынуда…",
+    "uploadDocument": "Құжатты жүктеп салу"
+}

@@ -1,0 +1,53 @@
+{
+    "validation": {
+        "batchRequired": "Selecciona al menos un lote",
+        "studentRequired": "El estudiante es obligatorio"
+    },
+    "toast": {
+        "exportSuccess": "Informe exportado",
+        "exportFailed": "No se pudo exportar el PDF",
+        "csvExportSuccess": "CSV exportado",
+        "csvExportFailed": "No se pudo exportar el CSV",
+        "learnerNotInBatches": "Este estudiante no está inscrito en ninguno de los lotes seleccionados."
+    },
+    "form": {
+        "selectStudent": "Seleccionar estudiante",
+        "searchStudent": "Buscar estudiante...",
+        "noStudentsFound": "No se encontraron estudiantes",
+        "generateReport": "Generar informe",
+        "fixErrorsPrefix": "Corrige los siguientes errores:",
+        "loadingStudents": "Cargando…",
+        "learnerHint": "{{count}} disponibles",
+        "pickBatchFirst": "Primero elige {{batch}}."
+    },
+    "report": {
+        "exporting": "Exportando...",
+        "exportPdf": "Exportar PDF",
+        "subjectWiseHeading": "Informe de progreso por materia",
+        "exportCsv": "Exportar CSV",
+        "batchCount": "{{term}} · {{count}} seleccionados",
+        "batchLoadFailed": "No se pudo cargar el informe de {{name}}."
+    },
+    "pdf": {
+        "batchSubjectWiseProgress": "Progreso de {{batchTerm}} por {{subjectTerm}}",
+        "learnerProgressReport": "Informe de progreso del estudiante",
+        "learnerLabel": "Estudiante",
+        "termCompleted": "{{term}} completado",
+        "termsTracked": "{{term}} con seguimiento",
+        "termWiseProgress": "Progreso por {{term}}",
+        "termColonName": "{{term}}: {{name}}",
+        "completed": "Completado",
+        "dailyTimeAvg": "Tiempo diario (promedio)",
+        "termDailyTimeAvg": "Tiempo diario de {{term}} (promedio)",
+        "termWiseProgressReport": "Informe de progreso por {{term}}",
+        "learningProgressReport": "Informe de progreso de aprendizaje"
+    },
+    "csv": {
+        "fileStem": "learner-progress",
+        "title": "Progreso por {{term}}",
+        "moduleCompleted": "{{module}} completado (%)",
+        "moduleCompletedByBatch": "{{module}} completado por {{batch}} (%)",
+        "dailyTimeMin": "Tiempo diario promedio dedicado (min)",
+        "dailyTimeByBatchMin": "Tiempo diario promedio dedicado por {{batch}} (min)"
+    }
+}

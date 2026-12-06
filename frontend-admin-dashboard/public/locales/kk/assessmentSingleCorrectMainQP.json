@@ -1,0 +1,13 @@
+{
+    "emptyState": "Сұрақ мәліметтерін көру үшін сұрақ қосыңыз",
+    "comprehensionText": "Түсіну мәтіні",
+    "question": "Сұрақ",
+    "questionLabel": "{{number}}-сұрақ",
+    "writeQuestionPlaceholder": "Сұрақты жазыңыз",
+    "explanationHint": "Оқушыларға нәтижесімен бірге көрсетіледі.",
+    "explanationPlaceholder": "Түсініктеме",
+    "defaults": {
+        "answer": "Жауап",
+        "explanation": "Түсініктеме"
+    }
+}

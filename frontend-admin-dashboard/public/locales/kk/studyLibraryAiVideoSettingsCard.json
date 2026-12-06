@@ -1,0 +1,31 @@
+{
+    "title": "AI бейне баптаулары",
+    "appliesTo": "AI Video, AI Slides және Storybook беттеріне қолданылады",
+    "language": "Тіл",
+    "videoModel": "Бейне моделі",
+    "autoRecommended": "Авто (ұсынылады)",
+    "loading": "Жүктелуде...",
+    "audioQuality": "Дыбыс сапасы",
+    "audioQualityStandard": "Стандартты (қосылған)",
+    "audioQualityPremium": "Премиум (2x кредит)",
+    "voiceGender": "Дауыс жынысы",
+    "genderFemale": "Әйел",
+    "genderMale": "Ер",
+    "voice": "Дауыс",
+    "auto": "Авто",
+    "autoBestForLanguage": "Авто (тілге ең қолайлысы)",
+    "videoDuration": "Бейне ұзақтығы",
+    "qualityTierLabel": "Сапа деңгейі",
+    "durationLabel": {
+        "oneToTwoMinutes": "1-2 минут",
+        "twoToThreeMinutes": "2-3 минут",
+        "threeToFiveMinutes": "3-5 минут",
+        "fiveToEightMinutes": "5-8 минут"
+    },
+    "qualityTier": {
+        "free": "Тегін (ең жылдам, базалық сапа)",
+        "standard": "Стандартты",
+        "premium": "Премиум",
+        "ultra": "Ультра (ең жоғары сапа)"
+    }
+}

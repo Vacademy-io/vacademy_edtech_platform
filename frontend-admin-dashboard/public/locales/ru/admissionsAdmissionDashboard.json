@@ -1,0 +1,32 @@
+{
+    "navHeading": "Панель зачисления",
+    "filterBar": {
+        "title": "Воронка зачисления",
+        "allClasses": "Все классы"
+    },
+    "kpi": {
+        "totalEnquiries": "Всего запросов",
+        "totalApplications": "Всего заявлений",
+        "totalAdmissions": "Всего зачислений"
+    },
+    "conversion": {
+        "enquiryToApplication": "Запрос → Заявление",
+        "applicationToAdmission": "Заявление → Зачисление",
+        "overall": "Общая конверсия"
+    },
+    "breakdown": {
+        "title": "Структура зачислений",
+        "fromEnquiry": {
+            "label": "Из запроса",
+            "description": "Полная воронка: запрос → заявление → зачисление"
+        },
+        "fromApplicationOnly": {
+            "label": "Только из заявления",
+            "description": "Начато на этапе заявления"
+        },
+        "direct": {
+            "label": "Прямое (без записи)",
+            "description": "Без запроса и заявления"
+        }
+    }
+}

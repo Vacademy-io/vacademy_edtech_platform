@@ -1,0 +1,51 @@
+{
+    "title": "Корректировка платежа",
+    "summary": {
+        "feeType": "Тип платы",
+        "expected": "Ожидается",
+        "paid": "Оплачено",
+        "due": "К оплате"
+    },
+    "type": {
+        "concession": "Скидка",
+        "penalty": "Штраф"
+    },
+    "current": {
+        "heading": "Текущая корректировка"
+    },
+    "reasonPrefix": "Причина: {{reason}}",
+    "actions": {
+        "retract": "Отозвать корректировку",
+        "submitPenalty": "Применить штраф",
+        "submitConcession": "Отправить на согласование",
+        "submitting": "Отправка..."
+    },
+    "form": {
+        "concessionHint": "Уменьшает сумму к оплате",
+        "concessionApproval": "Требует согласования",
+        "penaltyHint": "Увеличивает сумму к оплате",
+        "penaltyInstant": "Применяется сразу",
+        "amountLabel": "Сумма",
+        "amountPlaceholder": "Введите сумму",
+        "reasonLabel": "Причина",
+        "reasonPlaceholderConcession": "например, стипендия, тяжёлое финансовое положение",
+        "reasonPlaceholderPenalty": "например, просрочка платежа, нарушение правил"
+    },
+    "toast": {
+        "penaltyApplied": "Штраф применён",
+        "concessionSubmitted": "Скидка отправлена на согласование",
+        "submitFailed": "Не удалось отправить корректировку",
+        "retracted": "Корректировка отозвана",
+        "retractFailed": "Не удалось отозвать корректировку",
+        "selectType": "Выберите «Скидка» или «Штраф»",
+        "invalidAmount": "Введите корректную сумму",
+        "exceedsExpected": "Скидка не может превышать ожидаемую сумму"
+    },
+    "history": {
+        "heading": "История",
+        "loading": "Загрузка истории…",
+        "empty": "Корректировок пока не было.",
+        "by": "автор: {{actor}}",
+        "page": "Страница {{current}} из {{total}}"
+    }
+}

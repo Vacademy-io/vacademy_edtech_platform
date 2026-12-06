@@ -1,0 +1,16 @@
+{
+    "moreBatches_one": "+{{count}} тағы",
+    "moreBatches_other": "+{{count}} тағы",
+    "assessmentBatches": "Бағалау топтары",
+    "createdOn": "Жасалған күні: {{date}}",
+    "subject": "Пән: {{name}}",
+    "notAvailable": "Қолжетімсіз",
+    "startDateAndTime": "Басталу күні мен уақыты: {{date}}",
+    "endDateAndTime": "Аяқталу күні мен уақыты: {{date}}",
+    "durationMinutes_one": "Ұзақтығы: {{count}} минут",
+    "durationMinutes_other": "Ұзақтығы: {{count}} минут",
+    "totalParticipants_one": "Барлық қатысушылар: {{count}}",
+    "totalParticipants_other": "Барлық қатысушылар: {{count}}",
+    "attemptedByLabel": "Тапсырған: ",
+    "pendingLabel": "Күтуде: "
+}

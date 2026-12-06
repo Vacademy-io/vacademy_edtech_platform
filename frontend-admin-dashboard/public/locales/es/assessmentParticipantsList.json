@@ -1,0 +1,20 @@
+{
+    "trigger": {
+        "viewList": "Ver lista"
+    },
+    "dialog": {
+        "title": "Lista de participantes"
+    },
+    "filters": {
+        "genderLabel": "Género"
+    },
+    "filterButtons": {
+        "filter": "Filtrar",
+        "reset": "Restablecer"
+    },
+    "empty": {
+        "title": "Aún no hay estudiantes en este lote",
+        "noMatch": "Ningún estudiante coincide con esta búsqueda o filtro",
+        "openTestHint": "Los estudiantes que se registran mediante el enlace de la prueba abierta no se añaden a un lote. Aparecen como participantes externos en la pestaña Participantes."
+    }
+}

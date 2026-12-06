@@ -1,0 +1,120 @@
+{
+    "duration": {
+        "none": "—",
+        "minutes_one": "{{count}} мин",
+        "minutes_few": "{{count}} мин",
+        "minutes_many": "{{count}} мин",
+        "minutes_other": "{{count}} мин",
+        "hours_one": "{{count}} ч",
+        "hours_few": "{{count}} ч",
+        "hours_many": "{{count}} ч",
+        "hours_other": "{{count}} ч",
+        "hoursMinutes": "{{h}} ч {{m}} мин"
+    },
+    "engagement": {
+        "talkTime_one": "{{count}} мин разговора",
+        "talkTime_few": "{{count}} мин разговора",
+        "talkTime_many": "{{count}} мин разговора",
+        "talkTime_other": "{{count}} мин разговора",
+        "chats_one": "{{count}} сообщение",
+        "chats_few": "{{count}} сообщения",
+        "chats_many": "{{count}} сообщений",
+        "chats_other": "{{count}} сообщения",
+        "polls_one": "{{count}} опрос",
+        "polls_few": "{{count}} опроса",
+        "polls_many": "{{count}} опросов",
+        "polls_other": "{{count}} опроса",
+        "raiseHand_one": "{{count}} поднятая рука",
+        "raiseHand_few": "{{count}} поднятые руки",
+        "raiseHand_many": "{{count}} поднятых рук",
+        "raiseHand_other": "{{count}} поднятой руки",
+        "emojis_one": "{{count}} эмодзи",
+        "emojis_few": "{{count}} эмодзи",
+        "emojis_many": "{{count}} эмодзи",
+        "emojis_other": "{{count}} эмодзи",
+        "none": "нет активности"
+    },
+    "table": {
+        "date": "Дата",
+        "class": "Занятие",
+        "present": "Присутствовали",
+        "absent": "Отсутствовали",
+        "attendance": "Посещаемость",
+        "avgDuration": "Ср. длительность",
+        "engagement": "Вовлечённость",
+        "rank": "Место",
+        "name": "Имя",
+        "classesAttended": "Посещено занятий"
+    },
+    "export": {
+        "generatedOn": "Создано {{date}}",
+        "exportSuccess": "Отчёт по онлайн-занятиям экспортирован",
+        "exportFailed": "Не удалось экспортировать PDF",
+        "csvExportSuccess": "CSV экспортирован",
+        "csvExportFailed": "Не удалось экспортировать CSV"
+    },
+    "errors": {
+        "loadFailed": "Не удалось загрузить отчёт. Повторите попытку.",
+        "batchLoadFailed": "Не удалось загрузить отчёт для {{name}}."
+    },
+    "emptyState": {
+        "title": "Онлайн-занятия не найдены",
+        "description": "За выбранный период для этой группы не проводилось онлайн-занятий."
+    },
+    "actions": {
+        "attendanceTracker": "Учёт посещаемости",
+        "exporting": "Экспорт…",
+        "exportPdf": "Экспорт PDF",
+        "exportCsv": "Экспорт CSV"
+    },
+    "metrics": {
+        "avgAttendance": "Ср. посещаемость",
+        "learnersCount_one": "{{count}} ученик",
+        "learnersCount_few": "{{count}} ученика",
+        "learnersCount_many": "{{count}} учеников",
+        "learnersCount_other": "{{count}} ученика",
+        "classesHeld": "Проведено занятий",
+        "avgDurationPerClass": "Ср. длительность занятия",
+        "presentLearners": "присутствующих учеников",
+        "avgEngagement": "Ср. вовлечённость",
+        "participationPoints": "баллы участия",
+        "engagementInfo": "Баллы вовлечённости — взвешенная сумма активности на занятии (наибольший вес у времени разговора, затем опросы, чат и поднятые руки), суммированная по всем занятиям за период. Чем выше, тем больше вовлечённость; верхнего предела нет. Доступно только для занятий, синхронизированных с провайдером (Zoom/BBB)."
+    },
+    "sections": {
+        "attendanceTrendTitle": "Динамика посещаемости",
+        "attendanceTrendSubtitle": "Посещаемость по занятиям за выбранный период",
+        "classBreakdownTitle": "Разбивка по занятиям",
+        "classBreakdownSubtitle": "Посещаемость, длительность и вовлечённость по каждому проведённому занятию",
+        "leaderboardTitle": "Рейтинг",
+        "leaderboardSubtitle": "Ранжирование по посещаемости, затем по вовлечённости. Показатели активности суммируются по всем занятиям за выбранный период."
+    },
+    "multiBatchTitle": "Отчёт: {{term}} · выбрано {{count}}",
+    "comparison": {
+        "title": "Сравнение: {{term}}",
+        "subtitle": "Посещаемость, длительность и вовлечённость всех выбранных групп рядом",
+        "learners": "Ученики"
+    },
+    "csv": {
+        "fileStem": "live-class-report",
+        "summaryTitle": "Сводка",
+        "startDate": "Дата начала",
+        "endDate": "Дата окончания",
+        "avgAttendancePct": "Ср. посещаемость (%)",
+        "avgDurationMin": "Ср. длительность (мин)",
+        "avgEngagementIndex": "Ср. вовлечённость (баллы)",
+        "classesTitle": "Разбивка по занятиям",
+        "unmarked": "Не отмечены",
+        "invited": "Приглашены",
+        "attendancePct": "Посещаемость (%)",
+        "leaderboardTitle": "Рейтинг",
+        "attended": "Посещено занятий",
+        "totalClasses": "Всего занятий",
+        "engagementIndex": "Вовлечённость (баллы)",
+        "engagementScore": "Оценка вовлечённости (0-100)",
+        "talkTimeMin": "Время разговора (мин)",
+        "chats": "Сообщения в чате",
+        "polls": "Голоса в опросах",
+        "raiseHands": "Поднятые руки",
+        "emojis": "Эмодзи"
+    }
+}

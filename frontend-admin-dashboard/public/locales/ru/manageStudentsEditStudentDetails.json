@@ -1,0 +1,106 @@
+{
+    "trigger": "Изменить данные",
+    "dialogHeading": "Изменить профиль: {{term}}",
+    "discardConfirm": "Отменить несохранённые изменения?",
+    "unsavedChanges": "Есть несохранённые изменения",
+    "allChangesSaved": "Все изменения сохранены",
+    "cancel": "Отмена",
+    "saving": "Сохранение...",
+    "saveChanges": "Сохранить изменения",
+    "noStudentFound": "Учащийся не найден",
+    "validation": {
+        "required": "Это поле обязательно",
+        "invalidEmail": "Неверный адрес эл. почты",
+        "invalidEmailShort": "Неверный email"
+    },
+    "sections": {
+        "photo": {
+            "title": "Фото профиля",
+            "helper": "Квадратное изображение, не менее 200×200. Не более 5 МБ."
+        },
+        "identity": {
+            "title": "Личные данные",
+            "helper": "Имя и основная информация."
+        },
+        "contact": {
+            "title": "Контакты",
+            "helper": "Основные каналы связи."
+        },
+        "address": {
+            "title": "Адрес",
+            "helper": "Место проживания."
+        },
+        "institute": {
+            "title": "Учебное заведение",
+            "helper": "Основное место учёбы."
+        },
+        "family": {
+            "title": "Семья",
+            "helper": "Опекуны и контакты для экстренной связи."
+        },
+        "custom": {
+            "title": "Дополнительная информация",
+            "helper": "Пользовательские поля, настроенные для вашего учебного заведения."
+        }
+    },
+    "subgroups": {
+        "father": "Отец / опекун (мужчина)",
+        "mother": "Мать / опекун (женщина)"
+    },
+    "photo": {
+        "alt": "Профиль",
+        "upload": "Загрузить",
+        "replace": "Заменить",
+        "remove": "Удалить"
+    },
+    "fields": {
+        "fullName": {
+            "label": "Полное имя",
+            "placeholder": "напр. Himang Sharma"
+        },
+        "gender": {
+            "label": "Пол",
+            "placeholder": "Выберите пол"
+        },
+        "email": {
+            "label": "Эл. почта",
+            "placeholder": "name@example.com"
+        },
+        "mobile": {
+            "label": "Номер мобильного",
+            "placeholder": "123 456 7890"
+        },
+        "addressLine": {
+            "label": "Адресная строка",
+            "placeholder": "Дом / улица / район"
+        },
+        "city": {
+            "label": "Город",
+            "placeholder": "Город"
+        },
+        "state": {
+            "label": "Штат",
+            "placeholder": "Штат"
+        },
+        "pincode": {
+            "label": "Почтовый индекс",
+            "placeholder": "напр. 425562"
+        },
+        "instituteName": {
+            "label": "Название учебного заведения",
+            "placeholder": "Школа / колледж / институт"
+        },
+        "fatherName": {
+            "label": "Имя",
+            "placeholder": "Имя отца / опекуна"
+        },
+        "motherName": {
+            "label": "Имя",
+            "placeholder": "Имя матери / опекуна"
+        }
+    },
+    "customField": {
+        "selectPlaceholder": "Выберите: {{name}}",
+        "enterPlaceholder": "Введите: {{name}}"
+    }
+}

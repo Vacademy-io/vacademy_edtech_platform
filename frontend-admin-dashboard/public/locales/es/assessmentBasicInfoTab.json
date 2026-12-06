@@ -1,0 +1,29 @@
+{
+    "basicInfo": {
+        "assessmentName": "Nombre de la evaluación",
+        "untitled": "Sin título",
+        "notAvailable": "N/D"
+    },
+    "instructions": {
+        "title": "Instrucciones de la evaluación",
+        "description": "Se muestran a los participantes antes de comenzar la evaluación",
+        "empty": "No se proporcionaron instrucciones."
+    },
+    "liveDateRange": {
+        "title": "Rango de fechas en vivo",
+        "startDateTime": "Fecha y hora de inicio",
+        "endDateTime": "Fecha y hora de finalización"
+    },
+    "attemptSettings": {
+        "title": "Configuración de intentos",
+        "description": "Controla cómo los participantes pueden realizar la evaluación",
+        "reattemptCount": "Cantidad de reintentos",
+        "totalDuration": "Duración total",
+        "durationNotSet": "—",
+        "durationMinutes_one": "{{count}} min",
+        "durationMinutes_many": "{{count}} min",
+        "durationMinutes_other": "{{count}} min",
+        "assessmentPreview": "Vista previa de la evaluación",
+        "allowSwitchingSections": "Permitir cambiar entre secciones"
+    }
+}

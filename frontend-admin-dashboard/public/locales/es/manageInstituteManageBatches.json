@@ -1,0 +1,46 @@
+{
+    "navHeading": "Gestionar grupos",
+    "fetchError": "No se pudieron obtener los grupos. Inténtelo de nuevo más tarde.",
+    "heading": "Grupos de {{learner}}",
+    "subheading": "Gestione y organice los grupos de {{learner}} por {{session}}.",
+    "selectSessionPlaceholder": "Seleccionar {{session}}",
+    "emptyState": {
+        "noBatchesForSession": "No se encontraron grupos para {{session}}",
+        "noSessionsAvailable": "No hay sesiones disponibles",
+        "createBatchHint": "Cree un nuevo grupo en esta sesión para comenzar.",
+        "createSessionHint": "Cree primero una sesión antes de agregar grupos.",
+        "noMatches": "Ningún {{term}} coincide con estos filtros.",
+        "clearFilters": "Borrar filtros"
+    },
+    "createBatch": "Crear {{term}}",
+    "toolbar": {
+        "searchPlaceholder": "Buscar grupos o código de invitación…",
+        "sort": {
+            "newest": "Más recientes primero",
+            "oldest": "Más antiguos primero",
+            "name": "Nombre (A–Z)",
+            "learners": "Más estudiantes"
+        },
+        "statusLabel": "Estado",
+        "status": {
+            "all": "Todos los estados",
+            "active": "Activo",
+            "upcoming": "Próximo",
+            "inactive": "Inactivo"
+        },
+        "dateRange": "Rango de fechas",
+        "dateHint": "Mostrar grupos que comienzan entre estas fechas.",
+        "from": "Desde",
+        "to": "Hasta",
+        "clearDates": "Borrar fechas",
+        "gridView": "Vista de cuadrícula",
+        "listView": "Vista de lista"
+    },
+    "export": "Exportar",
+    "summary": "{{shown}} de {{total}} {{batches}} · {{learners}} {{learnerTerm}}",
+    "csv": {
+        "status": "Estado",
+        "inviteCode": "Código de invitación",
+        "startDate": "Fecha de inicio"
+    }
+}

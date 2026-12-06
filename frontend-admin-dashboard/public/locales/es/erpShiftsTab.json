@@ -1,0 +1,24 @@
+{
+    "columns": {
+        "shift": "Turno",
+        "timing": "Horario",
+        "break": "Descanso",
+        "grace": "Gracia",
+        "thresholds": "Día completo / medio día"
+    },
+    "defaultShiftName": "Turno",
+    "defaultChip": "Predeterminado",
+    "nightTag": "nocturno",
+    "minutesValue_one": "{{count}} min",
+    "minutesValue_many": "{{count}} min",
+    "minutesValue_other": "{{count}} min",
+    "editAriaLabel": "Editar {{name}}",
+    "defaultShiftFallback": "turno",
+    "intro": "Horarios de trabajo, descansos y los umbrales que deciden si un día cuenta como completo, medio o ausente. Los empleados sin asignación quedan en el turno predeterminado.",
+    "assignToEmployees": "Asignar a empleados",
+    "addShift": "Agregar turno",
+    "loadError": "No se pudieron cargar los turnos.",
+    "emptyTitle": "Aún no hay turnos definidos",
+    "emptyDescription": "Agregue al menos un turno y márquelo como predeterminado: hasta entonces un registro de entrada no tiene horas con las que medirse.",
+    "addFirstShift": "Agregar el primer turno"
+}

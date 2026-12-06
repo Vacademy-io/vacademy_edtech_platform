@@ -1,0 +1,8 @@
+{
+    "loading": "Loading invites…",
+    "placeholder": "Auto (default invite)",
+    "autoResolveOption": "Auto-resolve default invite",
+    "emptyState": "No active invites found for this course",
+    "searchPlaceholder": "Search by name or code",
+    "noSearchResults": "No matching invite"
+}

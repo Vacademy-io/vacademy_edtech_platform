@@ -1,0 +1,61 @@
+{
+    "form": {
+        "startDateRequired": "Укажите дату начала",
+        "endDateRequired": "Укажите дату окончания",
+        "dateRangeTooLong": "Разница между датой начала и датой окончания должна быть меньше одного месяца.",
+        "errorsHeading": "Исправьте следующие ошибки:",
+        "batchRequired": "Выберите хотя бы одну группу"
+    },
+    "range": {
+        "label": "Период:",
+        "last7Days": "Последние 7 дней",
+        "hide": "Скрыть",
+        "change": "Изменить"
+    },
+    "actions": {
+        "generateReport": "Сформировать отчёт",
+        "exporting": "Экспорт…",
+        "exportPdf": "Экспорт PDF",
+        "exportCsv": "Экспорт CSV"
+    },
+    "toast": {
+        "exportSuccess": "Отчёт по группе экспортирован",
+        "exportFailed": "Не удалось экспортировать PDF",
+        "csvExportSuccess": "CSV экспортирован",
+        "csvExportFailed": "Не удалось экспортировать CSV"
+    },
+    "report": {
+        "duration": "Длительность:",
+        "courseCompletedLabel": "{{term}}: пройдено",
+        "acrossBatch": "по всей группе",
+        "dailyTimeSpentAvg": "Время в день (среднее)",
+        "concentrationScoreAvg": "Уровень концентрации (средний)",
+        "dailyLearningPerformance": "Ежедневные результаты обучения",
+        "trackDailyProgress": "Отслеживайте ежедневный прогресс и активность",
+        "activitySummary": "Сводка активности",
+        "leaderboard": "Рейтинг",
+        "topPerformingStudents": "Лучшие ученики группы",
+        "multiBatchTitle": "Отчёт: {{term}} · выбрано {{count}}",
+        "comparisonTitle": "Сравнение: {{term}}",
+        "comparisonSubtitle": "Ключевые показатели всех выбранных групп рядом",
+        "batchLoadFailed": "Не удалось загрузить отчёт для {{name}}.",
+        "loadFailed": "Не удалось загрузить отчёт. Повторите попытку."
+    },
+    "csv": {
+        "fileStem": "learning-timeline",
+        "summaryTitle": "Сводка",
+        "startDate": "Дата начала",
+        "endDate": "Дата окончания",
+        "courseCompleted": "{{term}}: пройдено (%)",
+        "dailyTimeMin": "Среднее время в день (мин)",
+        "concentration": "Уровень концентрации (%)",
+        "dailyTitle": "Время по дням",
+        "date": "Дата",
+        "avgDailyTimeMin": "Среднее затраченное время (мин)",
+        "leaderboardTitle": "Рейтинг",
+        "rank": "Место",
+        "name": "Имя",
+        "email": "Эл. почта",
+        "totalTimeMin": "Общее время (мин)"
+    }
+}

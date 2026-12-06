@@ -1,0 +1,21 @@
+{
+    "errors": {
+        "loadTags": "Не удалось загрузить теги.",
+        "loadCustomFields": "Не удалось загрузить пользовательские поля.",
+        "loadSenders": "Не удалось загрузить адреса отправителей.",
+        "loadEmailTemplates": "Не удалось загрузить email-шаблоны.",
+        "loadWhatsappTemplates": "Не удалось загрузить шаблоны WhatsApp.",
+        "syncFailed": "Синхронизация не удалась. Проверьте подключение WhatsApp в настройках.",
+        "loadTemplate": "Не удалось загрузить этот шаблон.",
+        "loadCampaigns": "Не удалось загрузить кампании."
+    },
+    "toast": {
+        "templateApplied": "Применён шаблон «{{name}}»",
+        "templateCachedCopy": "Загружена кэшированная копия шаблона — откройте заново, чтобы получить актуальную.",
+        "templatesSynced_one": "Синхронизирован {{count}} шаблон из Meta.",
+        "templatesSynced_few": "Синхронизировано {{count}} шаблона из Meta.",
+        "templatesSynced_many": "Синхронизировано {{count}} шаблонов из Meta.",
+        "templatesSynced_other": "Синхронизировано {{count}} шаблона из Meta.",
+        "templatesUpToDate": "Шаблоны актуальны."
+    }
+}

@@ -1,0 +1,80 @@
+{
+    "colors": {
+        "title": "Colores del informe",
+        "description": "Define los colores primario y secundario que se usan en el PDF del informe de evaluación y en la interfaz.",
+        "primaryColor": "Color primario",
+        "secondaryColor": "Color secundario"
+    },
+    "logoLetterhead": {
+        "title": "Logotipo y membrete",
+        "description": "A continuación se muestran el logotipo y el membrete de tu instituto. Puedes cambiarlos o subir otros nuevos.",
+        "logo": {
+            "label": "Mostrar logotipo en el encabezado",
+            "hint": "Muestra el logotipo del instituto en la parte superior del informe",
+            "imageAlt": "Logotipo",
+            "none": "Sin logotipo",
+            "change": "Cambiar",
+            "upload": "Subir logotipo"
+        },
+        "letterhead": {
+            "label": "Mostrar fondo de membrete",
+            "hint": "Usa una imagen de membrete a página completa como fondo del informe",
+            "imageAlt": "Membrete",
+            "none": "Sin membrete",
+            "change": "Cambiar",
+            "upload": "Subir membrete",
+            "crop": "Recortar"
+        }
+    },
+    "watermark": {
+        "title": "Marca de agua",
+        "description": "Añade un texto de marca de agua en diagonal en cada página del informe.",
+        "enable": "Activar marca de agua",
+        "textLabel": "Texto de la marca de agua",
+        "textPlaceholder": "p. ej. CONFIDENCIAL o el nombre de tu instituto",
+        "opacity": "Opacidad ({{percent}}%)"
+    },
+    "headerFooter": {
+        "title": "Encabezado y pie de página",
+        "description": {
+            "prefix": "HTML personalizado para el encabezado y el pie del informe. Aparecen en todas las páginas. Usa",
+            "suffix": "como marcador de posición: se sustituirá por el nombre real de la evaluación en el informe."
+        },
+        "footerText": {
+            "label": "Texto del pie de página",
+            "placeholder": "Texto del pie que se muestra al final del informe"
+        },
+        "headerHtml": {
+            "label": "HTML personalizado del encabezado",
+            "placeholder": "<div style=\"text-align:center;\">{{assessment_name}}</div>"
+        },
+        "footerHtml": {
+            "label": "HTML personalizado del pie de página",
+            "placeholder": "<div style=\"text-align:center; font-size:10px; color:#999;\">Powered by MyInstitute</div>"
+        }
+    },
+    "preview": {
+        "title": "Vista previa",
+        "showButton": "Mostrar vista previa",
+        "hideButton": "Ocultar vista previa",
+        "sample": {
+            "assessmentName": "Prueba de matemáticas de ejemplo",
+            "subtitle": "Análisis del rendimiento del estudiante",
+            "score": "Puntuación",
+            "rank": "Posición",
+            "percentile": "Percentil",
+            "sectionPerformance": "Rendimiento por sección",
+            "sectionTablePlaceholder": "Vista previa de la tabla de datos por sección"
+        }
+    },
+    "cropper": {
+        "titleLogo": "Recortar logotipo",
+        "titleLetterhead": "Recortar membrete",
+        "confirmLabel": "Recortar y subir"
+    },
+    "toasts": {
+        "logoUploaded": "Logotipo subido",
+        "letterheadUploaded": "Membrete subido",
+        "uploadFailed": "Error al subir"
+    }
+}

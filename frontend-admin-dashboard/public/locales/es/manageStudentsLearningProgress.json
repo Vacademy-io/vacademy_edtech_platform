@@ -1,0 +1,32 @@
+{
+    "emptyState": {
+        "learnerUnavailable": "Detalles del estudiante no disponibles",
+        "noCourseContent": "Aún no hay contenido del curso",
+        "noCourseContentHint": "No se han creado asignaturas para este lote."
+    },
+    "errorState": {
+        "title": "No se pudo cargar el progreso de aprendizaje",
+        "hint": "Algo salió mal al obtener el progreso de este estudiante."
+    },
+    "batchPicker": {
+        "label": "Ver progreso de"
+    },
+    "hero": {
+        "courseFallback": "Curso",
+        "percentComplete": "{{percent}}% completado",
+        "behindOn_one": "Atrasado en {{count}} {{term}}",
+        "behindOn_many": "Atrasado en {{count}} {{term}}s",
+        "behindOn_other": "Atrasado en {{count}} {{term}}s"
+    },
+    "actions": {
+        "learningTimeline": "Línea de tiempo de aprendizaje",
+        "learningProgress": "Progreso de aprendizaje"
+    },
+    "courseContent": {
+        "heading": "Contenido del curso",
+        "selectSubject": "Selecciona {{term}}",
+        "noModules": "No hay {{moduleTerm}}s para este {{subjectTerm}}.",
+        "noChapters": "No hay capítulos en este {{moduleTerm}}.",
+        "moduleLabel": "{{moduleTerm}}: {{moduleName}}"
+    }
+}

@@ -1,0 +1,15 @@
+{
+    "planDescription": {
+        "complexPaymentOption": "Сложный вариант оплаты (взносы).",
+        "donation": "Доступ к плану с пожертвованием.",
+        "free": "Доступ к бесплатному плану.",
+        "oneTime": "Доступ к плану с разовой оплатой.",
+        "subscription": "Доступ к плану подписки."
+    },
+    "planOption": {
+        "fallbackTitle": "{{name}} - Вариант {{number}}"
+    },
+    "referral": {
+        "defaultBonusContentTitle": "Бонусные материалы"
+    }
+}

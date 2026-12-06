@@ -1,0 +1,35 @@
+{
+    "loading": "Төлем тәсілдері жүктелуде…",
+    "modeLabel": "Қалай төленді?",
+    "subModeLabel": "Арқылы",
+    "referenceLabel": "Анықтама нөмірі",
+    "referencePlaceholder": "мысалы, UPI ref, UTR, чек нөмірі",
+    "dateLabel": "Төлем күні",
+    "notesLabel": "Ескертпелер",
+    "extra": {
+        "cheque_date": "Чек күні",
+        "bank_name": "Банк",
+        "payer_name": "Төлеуші"
+    },
+    "proof": {
+        "attach": "Растама тіркеу",
+        "replace": "Растаманы ауыстыру",
+        "uploading": "Жүктелуде…",
+        "attached": "Растама тіркелді",
+        "remove": "Жою"
+    },
+    "errors": {
+        "modeRequired": "Төлем қалай жасалғанын таңдаңыз.",
+        "referenceRequired": "Осы төлем тәсілі үшін анықтама нөмірін енгізіңіз.",
+        "proofRequired": "Осы тәсіл үшін төлем растамасын тіркеңіз.",
+        "subModeRequired": "Осы төлем тәсілі үшін опцияны таңдаңыз.",
+        "fieldRequired": "* белгіленген барлық өрістерді толтырыңыз.",
+        "numberingRequired": "{{label}} таңдаңыз."
+    },
+    "modePlaceholder": "Төлем тәсілін таңдаңыз",
+    "subModePlaceholder": "Таңдаңыз",
+    "selectPlaceholder": "Таңдаңыз",
+    "notSpecified": "Көрсетілмеген",
+    "numberingLabel": "Түбіртек сериясы",
+    "numberingHint": "Түбіртек нөмірінің сериясын таңдайды. Әр курс үшін бір рет сұралады; кейінгі жарналар сол серияны қолданады."
+}

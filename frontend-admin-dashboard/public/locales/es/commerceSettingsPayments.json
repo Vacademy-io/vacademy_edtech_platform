@@ -1,0 +1,55 @@
+{
+    "description": "Cómo cobra esta tienda: pagos en línea, contra reembolso y los modos de pago que aceptan sus cajas.",
+    "appliesFromNow": "Se aplica a partir de ahora a las facturas nuevas. Las facturas ya pagadas no cambian.",
+    "online": {
+        "title": "Pagos en línea",
+        "description": "La pasarela de pago que usan los pagos del sitio web.",
+        "status": {
+            "ACTIVE": "Activa",
+            "INACTIVE": "Desactivada",
+            "NOT_SET": "Sin configurar"
+        },
+        "mode": {
+            "LIVE": "Claves reales",
+            "TEST": "Claves de prueba",
+            "UNKNOWN": "Claves desconocidas"
+        },
+        "keyHint": "Clave que termina en {{hint}}",
+        "prepaidWillFail": "El pago anticipado fallará hasta que haya una pasarela activa. Los compradores que elijan pagar en línea no podrán pagar.",
+        "testMode": "Estas son claves de prueba: no se cobra dinero real. Cambia a claves reales antes de abrir la tienda.",
+        "keysElsewhere": "Las claves las introduce el administrador del instituto en Configuración → Pasarelas de pago. Esta tienda nunca las muestra.",
+        "openGateways": "Abrir Configuración → Pasarelas de pago",
+        "askAdmin": "Pide al administrador del instituto que configure o cambie la pasarela.",
+        "withinAMinute": "Un cambio de pasarela llega al pago en menos de un minuto."
+    },
+    "cod": {
+        "title": "Pago contra reembolso",
+        "description": "Un resumen. Las reglas de contra reembolso (COD) se definen en la página Envío y COD.",
+        "on": "Activado",
+        "off": "Desactivado",
+        "maxOrderValue": "Pedido COD máximo",
+        "staffConfirm": "El personal confirma los pedidos superiores a",
+        "platformOff": "El COD está guardado como activado, pero no se ofrece a los compradores hasta que se active el interruptor de la plataforma.",
+        "openShipping": "Abrir Envío y COD"
+    },
+    "tenders": {
+        "title": "Modos de pago en caja",
+        "description": "Las formas en que una caja puede recibir dinero. Un modo desactivado se oculta en la caja y se rechaza si se envía.",
+        "readOnly": "Solo el administrador del instituto cambia esto.",
+        "cashAlwaysOn": "Siempre activado: los reembolsos y el fondo de caja lo usan.",
+        "needsReference": "El cajero escribe la referencia (referencia UPI o número del comprobante de tarjeta).",
+        "saved": "Modos de pago en caja guardados",
+        "conflict": "Otra persona guardó esta configuración desde que la abriste. Recarga para ver sus valores.",
+        "reload": "Recargar",
+        "notes": {
+            "refundsUnchanged": "Los reembolsos, las devoluciones y los presupuestos no están limitados por esta lista.",
+            "staffOrders": "Los pedidos hechos por el personal en el mostrador de pedidos no están limitados por esta lista.",
+            "tills": "Una caja abierta recoge el cambio en unos minutos, o de inmediato al recargarla."
+        }
+    },
+    "accounts": {
+        "title": "Cuentas de dinero",
+        "description": "Dónde se registra el dinero de cada modo de pago.",
+        "note": "Cada modo de pago se asigna a una cuenta de dinero en Contabilidad."
+    }
+}

@@ -1,0 +1,195 @@
+{
+    "unavailable": {
+        "noDataForPeriod": "No hay datos disponibles para este periodo.",
+        "reportNotAvailable": "Los datos del informe no están disponibles."
+    },
+    "common": {
+        "notAvailable": "N/D",
+        "stats": {
+            "present": "Presente",
+            "absent": "Ausente",
+            "late": "Tarde",
+            "unmarked": "Sin marcar",
+            "notMarked": "No marcado",
+            "attended": "Asistió",
+            "missed": "Faltó"
+        },
+        "headings": {
+            "strengths": "Fortalezas",
+            "areasToImprove": "Áreas por mejorar",
+            "liveClasses": "Clases en vivo",
+            "assignments": "Tareas"
+        }
+    },
+    "overview": {
+        "studentDetailsHeading": "Datos del estudiante",
+        "stats": {
+            "batch": "Lote",
+            "enrollmentNo": "N.º de inscripción",
+            "status": "Estado",
+            "enrolled": "Inscrito",
+            "reportPeriod": "Periodo del informe",
+            "generated": "Generado"
+        },
+        "loginActivityHeading": "Actividad de inicio de sesión",
+        "loginStats": {
+            "totalLogins": "Inicios de sesión totales",
+            "lastLogin": "Último inicio de sesión",
+            "avgSession": "Sesión promedio",
+            "totalActiveTime": "Tiempo activo total"
+        },
+        "avgSessionValue": "{{minutes}} min",
+        "totalActiveTimeValue": "{{hours}} h"
+    },
+    "attendance": {
+        "overallHeading": "Asistencia general",
+        "attendanceRate": "Tasa de asistencia",
+        "recentSessionsHeading": "Sesiones recientes",
+        "sessionFallbackTitle": "Sesión"
+    },
+    "academics": {
+        "summary": {
+            "assessments": "Evaluaciones",
+            "avgScore": "Puntuación promedio",
+            "best": "Mejor",
+            "needsWork": "Por mejorar"
+        },
+        "assessmentScoresHeading": "Puntuaciones de evaluaciones",
+        "chart": {
+            "marks": "Puntos",
+            "total": "Total"
+        },
+        "allAssessmentsHeading": "Todas las evaluaciones",
+        "assessmentFallbackName": "Evaluación"
+    },
+    "activity": {
+        "totalTime": "Tiempo total",
+        "avgConcentration": "Concentración promedio",
+        "dailyActivityHeading": "Actividad diaria",
+        "chart": {
+            "timeMinutes": "Tiempo (min)"
+        },
+        "contentEngagementHeading": "Interacción con el contenido",
+        "minutesValue": "{{minutes}} min"
+    },
+    "progress": {
+        "courseCompletionHeading": "Finalización del curso",
+        "overallProgress": "Progreso general",
+        "subjectProgressHeading": "Progreso por materia"
+    },
+    "liveClasses": {
+        "summaryHeading": "Resumen de clases en vivo",
+        "totalClasses": "Total de clases:",
+        "attendanceSuffix": "{{value}} de asistencia"
+    },
+    "certificates": {
+        "completion": "Finalización"
+    },
+    "assignments": {
+        "summary": {
+            "submitted": "Entregadas",
+            "graded": "Calificadas",
+            "late": "Tardías"
+        },
+        "notGraded": "Sin calificar",
+        "lateBadge": "Tardía",
+        "doubtsHeading": "Dudas",
+        "doubtsStats": {
+            "raised": "Planteadas",
+            "resolved": "Resueltas",
+            "avgResolution": "Resolución promedio"
+        }
+    },
+    "insights": {
+        "summaryHeading": "Resumen",
+        "keyInsightsHeading": "Ideas clave",
+        "recommendationsHeading": "Recomendaciones"
+    },
+    "adminSections": {
+        "attendance": "Asistencia",
+        "academicPerformance": "Rendimiento académico",
+        "marksBySubject": "Puntos por materia",
+        "studyHabits": "Hábitos de estudio y participación diaria",
+        "courseProgress": "Progreso del curso — {{percentage}}% completado"
+    },
+    "adminReport": {
+        "title": "Informe de progreso del estudiante",
+        "periodGenerated": "{{period}} · Generado el {{date}}",
+        "statusGrade": "{{status}} · Nota {{grade}}",
+        "studentLabels": {
+            "student": "Estudiante",
+            "class": "Clase",
+            "enrollmentNo": "N.º de inscripción",
+            "rollNo": "N.º de lista"
+        },
+        "atAGlanceHeading": "De un vistazo",
+        "summaryForParentsHeading": "Resumen para los padres",
+        "weeklyTrend": "Tendencia semanal",
+        "averagePrefix": "Promedio",
+        "vsClassAverage": "frente al promedio de la clase {{percentage}}%",
+        "bestSubjectLabel": "Mejor:",
+        "weakestSubjectLabel": "Por mejorar:",
+        "subjectPerformanceVsClass": "Rendimiento por materia frente a la clase",
+        "marksAggregationNote": "Agregado de evaluaciones, tareas, cuestionarios y preguntas de práctica.",
+        "needsWorkBadge": "Por mejorar",
+        "studyHabitsStats": {
+            "activeDays": "Días activos",
+            "longestStreak": "Racha más larga",
+            "focusScore": "Puntuación de concentración",
+            "mostActive": "Más activo"
+        },
+        "dailyStudyTimeDays_one": "Tiempo de estudio diario (minutos) · {{count}} día",
+        "dailyStudyTimeDays_many": "Tiempo de estudio diario (minutos) · {{count}} días",
+        "dailyStudyTimeDays_other": "Tiempo de estudio diario (minutos) · {{count}} días",
+        "dayLabel": "Día {{count}}",
+        "contentExplored": "Contenido explorado:",
+        "videosWatched": "videos",
+        "documentsRead": "documentos",
+        "quizzesAttempted": "cuestionarios",
+        "liveClassesStats": {
+            "totalClasses": "Total de clases",
+            "attended": "Asistió",
+            "missed": "Faltó",
+            "notMarked": "No marcado",
+            "attendance": "Asistencia"
+        },
+        "assignmentsStats": {
+            "assigned": "Asignadas",
+            "submitted": "Entregadas",
+            "onTime": "A tiempo",
+            "late": "Tardías",
+            "pending": "Pendientes",
+            "avgScore": "Puntuación prom."
+        },
+        "achievementsHeading": "Logros",
+        "whatWeNoticedHeading": "Lo que observamos",
+        "recommendedNextStepsHeading": "Próximos pasos recomendados",
+        "footer": "{{instituteName}} · Generado por Vacademy el {{date}} · {{period}}"
+    },
+    "dialog": {
+        "headingWithName": "{{reportName}} — {{studentName}}",
+        "headingDefault": "Informe completo — {{studentName}}",
+        "headingWithPeriod": "Informe completo — {{studentName}} ({{periodLabel}})",
+        "studentFallbackName": "Estudiante",
+        "reportNotAvailable": "Los datos del informe no están disponibles.",
+        "tabs": {
+            "overview": "Resumen",
+            "attendance": "Asistencia",
+            "academics": "Académico",
+            "activity": "Actividad",
+            "progress": "Progreso",
+            "liveClasses": "Clases en vivo",
+            "certificates": "Certificados",
+            "assignments": "Tareas",
+            "insights": "Ideas de IA"
+        },
+        "actions": {
+            "downloading": "Descargando…",
+            "downloadPdf": "Descargar PDF",
+            "close": "Cerrar"
+        },
+        "toast": {
+            "downloadFailed": "Error al descargar el PDF"
+        }
+    }
+}

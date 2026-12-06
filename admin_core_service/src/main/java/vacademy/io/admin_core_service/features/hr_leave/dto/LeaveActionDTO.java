@@ -1,5 +1,6 @@
 package vacademy.io.admin_core_service.features.hr_leave.dto;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 import com.fasterxml.jackson.databind.annotation.JsonNaming;
 import lombok.AllArgsConstructor;
@@ -14,6 +15,8 @@ import lombok.NoArgsConstructor;
 @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
 public class LeaveActionDTO {
 
-    private String action; // APPROVED or REJECTED
+    /** APPROVED or REJECTED. The admin Leave screen sends it as "status". */
+    @JsonAlias("status")
+    private String action;
     private String rejectionReason;
 }

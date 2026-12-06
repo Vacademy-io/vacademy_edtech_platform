@@ -100,6 +100,11 @@ public interface InstituteCustomFieldRepository extends JpaRepository<InstituteC
         List<InstituteCustomField> findByInstituteIdAndCustomFieldIdInAndStatusIn(String instituteId, List<String> list,
                         List<String> status);
 
+        // Keyed the same way the learner registration form reads a session's fields
+        // (type + type_id, no institute): type_id is the session id, which already pins it.
+        List<InstituteCustomField> findByTypeAndTypeIdAndCustomFieldIdInAndStatus(String type, String typeId,
+                        List<String> customFieldIds, String status);
+
         @Query("SELECT icf, cf FROM InstituteCustomField icf " +
                         "JOIN CustomFields cf ON cf.id = icf.customFieldId " +
                         "WHERE icf.instituteId = :instituteId " +
@@ -119,4 +124,13 @@ public interface InstituteCustomFieldRepository extends JpaRepository<InstituteC
          * Check if a custom field is linked to an institute with a specific status
          */
         boolean existsByInstituteIdAndCustomFieldIdAndStatus(String instituteId, String customFieldId, String status);
+
+        /** Ids among the given custom fields that are actively mapped to the institute. */
+        @Query("SELECT DISTINCT icf.customFieldId FROM InstituteCustomField icf " +
+                        "WHERE icf.instituteId = :instituteId " +
+                        "AND icf.customFieldId IN :customFieldIds " +
+                        "AND icf.status = 'ACTIVE'")
+        List<String> findActiveCustomFieldIdsForInstitute(
+                        @Param("instituteId") String instituteId,
+                        @Param("customFieldIds") java.util.Collection<String> customFieldIds);
 }

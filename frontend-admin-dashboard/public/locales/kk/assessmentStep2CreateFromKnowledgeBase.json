@@ -1,0 +1,72 @@
+{
+    "defaultSectionName": "{{number}}-бөлім",
+    "trigger": {
+        "title": "Білім қорынан жасау",
+        "subtitle": "Өз кітаптарыңыз бен жазбаларыңыздан сұрақтар"
+    },
+    "dialog": {
+        "headingChooseKb": "Білім қорын таңдаңыз",
+        "headingKbSection": "{{kbName}} — {{sectionName}}"
+    },
+    "kbStep": {
+        "intro": "Сұрақтар тек сіз таңдаған білім қорындағы материалдан жазылады және әрқайсысы қай беттен алынғанын көрсетеді.",
+        "emptyTitle": "Әзірге білім қорлары жоқ",
+        "emptyDescription": "Алдымен Білім қоры астына кітаптарыңызды немесе жазбаларыңызды қосыңыз, содан кейін осында оралыңыз.",
+        "sourcesCount_one": "{{count}} дереккөз",
+        "sourcesCount_other": "{{count}} дереккөз"
+    },
+    "setup": {
+        "numberOfQuestions": "Сұрақтар саны",
+        "questionType": "Сұрақ түрі",
+        "difficulty": "Қиындығы",
+        "noTopicsWarning": "Бұл білім қорында әзірге тақырыптар жоқ. Сұрақтар оның барлық материалынан алынады.",
+        "questionTypeOptions": {
+            "mcqs": "Көп таңдау (бір жауап)",
+            "mcqm": "Көп таңдау (бірнеше жауап)",
+            "trueFalse": "Рас / жалған",
+            "oneWord": "Бір сөз",
+            "longAnswer": "Ұзақ жауап",
+            "numeric": "Сандық",
+            "passage": "Үзінді / түсіну",
+            "assertionReason": "Тұжырым–себеп"
+        },
+        "difficultyOptions": {
+            "easy": "Оңай",
+            "medium": "Орташа",
+            "hard": "Қиын"
+        },
+        "validation": {
+            "minCount": "Кемінде 1 сұрақ",
+            "maxCount": "Бір мезгілде көбі 60"
+        }
+    },
+    "generating": {
+        "writingFrom": "{{kbName}} негізінде сұрақтар жазылуда",
+        "hint": "Сұрақтар бірнеше-бірнеше болып жазылады, сондықтан үлкен бөлім ұзағырақ уақыт алады. Мұны жапсаңыз да, бұл іске қосу білім қорының тарихында сақталады."
+    },
+    "review": {
+        "partialDelivery": "Сіз таңдаған тақырыптардан {{planned}} сұрақтың {{delivered}} жазылды. Қалғаны үшін көбірек материал қосыңыз немесе таңдауды кеңейтіңіз."
+    },
+    "insert": {
+        "paperTitle": "{{kbName}} — {{sectionName}}",
+        "successToast_one": "{{sectionName}} бөліміне {{count}} сұрақ қосылды",
+        "successToast_other": "{{sectionName}} бөліміне {{count}} сұрақ қосылды"
+    },
+    "footer": {
+        "cancel": "Бас тарту",
+        "back": "Артқа",
+        "generateQuestions": "Сұрақтар жасау",
+        "changeSelection": "Таңдауды өзгерту",
+        "adding": "Қосылуда…",
+        "addQuestions_one": "Осы бөлімге {{count}} сұрақ қосу",
+        "addQuestions_other": "Осы бөлімге {{count}} сұрақ қосу"
+    },
+    "errors": {
+        "loadTopics": "Бұл білім қорындағы тақырыптарды оқу мүмкін болмады",
+        "startGenerating": "Жасауды бастау мүмкін болмады",
+        "generationFailed": "Жасау сәтсіз аяқталды",
+        "regenerateQuestion": "Сұрақты қайта жазу мүмкін болмады",
+        "paperNotSaved": "Сұрақ қағазы сақталмады",
+        "insertQuestions": "Бұл сұрақтарды бөлімге қосу мүмкін болмады"
+    }
+}

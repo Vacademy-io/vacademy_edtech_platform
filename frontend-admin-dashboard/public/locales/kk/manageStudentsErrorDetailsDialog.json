@@ -1,0 +1,32 @@
+{
+    "title": {
+        "apiError": "Жүктеп салу қатесі",
+        "validationError": "Тексеру қателері"
+    },
+    "apiError": {
+        "heading": "Бұл жазбаны жүктеп салу сәтсіз аяқталды",
+        "sqlStatementLabel": "SQL операторы:",
+        "unknownError": "Белгісіз қате",
+        "unknownUploadError": "Жүктеп салу кезінде белгісіз қате орын алды.",
+        "rowDataHeading": "Жол деректері",
+        "table": {
+            "field": "Өріс",
+            "value": "Мәні"
+        }
+    },
+    "validationErrors": {
+        "table": {
+            "position": "Орны",
+            "error": "Қате",
+            "resolution": "Шешімі",
+            "currentValue": "Ағымдағы мәні"
+        },
+        "rowPosition": "{{field}} өрісінің {{row}}-жолында"
+    },
+    "common": {
+        "notAvailable": "Қолжетімсіз"
+    },
+    "buttons": {
+        "close": "Жабу"
+    }
+}

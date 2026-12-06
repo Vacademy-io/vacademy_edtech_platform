@@ -1,0 +1,16 @@
+{
+    "heading": "Continuar aprendiendo",
+    "action": {
+        "viewProgress": "Ver progreso"
+    },
+    "course": {
+        "fallbackName": "Curso activo",
+        "session": "Sesión {{session}}"
+    },
+    "behindBadge_one": "Atrasado en {{count}} curso",
+    "behindBadge_many": "Atrasado en {{count}} cursos",
+    "behindBadge_other": "Atrasado en {{count}} cursos",
+    "ring": {
+        "complete": "Completado"
+    }
+}

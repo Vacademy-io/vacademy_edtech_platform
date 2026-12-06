@@ -1,0 +1,64 @@
+{
+    "toolbar": {
+        "fieldsPlaced_one": "Размещено {{count}} поле",
+        "fieldsPlaced_few": "Размещено {{count}} поля",
+        "fieldsPlaced_many": "Размещено {{count}} полей",
+        "fieldsPlaced_other": "Размещено {{count}} поля",
+        "dropToAdd": "— отпустите, чтобы добавить",
+        "uploadCustomImage": "Загрузить своё изображение"
+    },
+    "canvas": {
+        "removeFieldTitle": "Удалить"
+    },
+    "badge": {
+        "certificateIdFieldLabel": "ID сертификата",
+        "autoStampTitle": "Автоматически проставляется на каждом сертификате — перетащите, чтобы разместить самостоятельно",
+        "stopPrintingTitle": "Не печатать это автоматически",
+        "turnOffAriaLabel": "Отключить автоматический штамп",
+        "certificateNumberLabel": "Номер сертификата",
+        "stampedFooter": "{{names}} проставляется в правом нижнем углу каждого сертификата. Перетащите пунктирную рамку, чтобы разместить самостоятельно, или удалите её, чтобы не печатать вовсе."
+    },
+    "properties": {
+        "title": "Свойства поля",
+        "removeButton": "Удалить",
+        "closeTitle": "Закрыть свойства",
+        "fontSize": {
+            "label": "Размер шрифта",
+            "pxValue": "{{value}}px",
+            "customPlaceholder": "Своё значение, px"
+        },
+        "fontFamily": {
+            "label": "Шрифт"
+        },
+        "fontWeight": {
+            "label": "Насыщенность шрифта",
+            "normal": "Обычный",
+            "bold": "Жирный"
+        },
+        "textColor": {
+            "label": "Цвет текста"
+        },
+        "textAlignment": {
+            "label": "Выравнивание текста",
+            "left": "По левому краю",
+            "center": "По центру",
+            "right": "По правому краю"
+        },
+        "backgroundColor": {
+            "label": "Цвет фона",
+            "clear": "Очистить",
+            "current": "Текущий: {{value}}",
+            "transparentValue": "прозрачный"
+        },
+        "position": {
+            "label": "Положение",
+            "x": "Позиция X",
+            "y": "Позиция Y"
+        },
+        "fieldSize": {
+            "label": "Размер поля",
+            "width": "Ширина",
+            "height": "Высота"
+        }
+    }
+}

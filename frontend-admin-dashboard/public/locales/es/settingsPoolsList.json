@@ -1,0 +1,43 @@
+{
+    "loading": "Cargando grupos…",
+    "header": {
+        "title": "Grupos de orientadores",
+        "description": "Un grupo reúne orientadores y decide cómo se asignan automáticamente los leads de sus campañas. Cada campaña solo puede pertenecer a un grupo.",
+        "createPool": "+ Crear grupo"
+    },
+    "emptyState": {
+        "message": "Aún no hay grupos. Crea tu primer grupo para empezar a asignar leads automáticamente.",
+        "createPool": "Crear grupo"
+    },
+    "modes": {
+        "manual": "Manual",
+        "roundRobin": "Rotativo",
+        "timeBased": "Por horario"
+    },
+    "card": {
+        "campaignsCount_one": "{{count}} campaña",
+        "campaignsCount_many": "{{count}} campañas",
+        "campaignsCount_other": "{{count}} campañas",
+        "counselorsCount_one": "{{count}} orientador",
+        "counselorsCount_many": "{{count}} orientadores",
+        "counselorsCount_other": "{{count}} orientadores",
+        "actionsAriaLabel": "Acciones del grupo",
+        "edit": "Editar",
+        "triggerWorkflow": "Activar flujo de trabajo",
+        "delete": "Eliminar"
+    },
+    "deleteDialog": {
+        "title": "¿Eliminar el grupo \"{{name}}\"?",
+        "description": "Esto elimina de forma permanente el grupo, su horario de turnos y toda la configuración de miembros. Los orientadores asignados a leads existentes no se ven afectados; los nuevos leads de las campañas de este grupo ya no se asignarán automáticamente.",
+        "campaignsAttachedWarning_one": "Este grupo aún tiene {{count}} campaña asociada. Primero debes quitar todas las campañas del grupo.",
+        "campaignsAttachedWarning_many": "Este grupo aún tiene {{count}} campañas asociadas. Primero debes quitar todas las campañas del grupo.",
+        "campaignsAttachedWarning_other": "Este grupo aún tiene {{count}} campañas asociadas. Primero debes quitar todas las campañas del grupo.",
+        "cancel": "Cancelar",
+        "deleting": "Eliminando…",
+        "delete": "Eliminar"
+    },
+    "toasts": {
+        "deleted": "Grupo \"{{name}}\" eliminado",
+        "deleteFailed": "No se pudo eliminar el grupo"
+    }
+}

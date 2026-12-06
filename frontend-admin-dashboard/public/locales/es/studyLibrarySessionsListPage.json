@@ -1,0 +1,78 @@
+{
+    "filterBarSearchPlaceholder": "Buscar sesiones...",
+    "chips": {
+        "search": "Búsqueda",
+        "date": "Fecha",
+        "time": "Hora",
+        "meetingType": "Tipo de reunión",
+        "subject": "Materia",
+        "access": "Acceso",
+        "platform": "Plataforma",
+        "clearAria": "Borrar {{label}}",
+        "clearAll": "Borrar todo"
+    },
+    "dateRange": {
+        "from": "Desde {{date}}",
+        "to": "Hasta {{date}}",
+        "selectRange": "Seleccionar rango de fechas",
+        "quickSelect": "Selección rápida",
+        "today": "Hoy",
+        "next": "Próximos",
+        "past": "Últimos",
+        "daysPreset_one": "{{direction}} {{count}} día",
+        "daysPreset_many": "{{direction}} {{count}} días",
+        "daysPreset_other": "{{direction}} {{count}} días",
+        "customRange": "Rango personalizado",
+        "startDate": "Fecha de inicio",
+        "endDate": "Fecha de fin",
+        "clear": "Borrar",
+        "done": "Listo"
+    },
+    "filters": {
+        "button": "Filtros",
+        "heading": "Filtros",
+        "reset": "Restablecer",
+        "timeOfDay": "Hora del día",
+        "startTimeAria": "Hora de inicio",
+        "endTimeAria": "Hora de fin",
+        "meetingType": "Tipo de reunión",
+        "all": "Todas",
+        "once": "Única",
+        "weekly": "Semanal",
+        "custom": "Personalizada",
+        "accessType": "Tipo de acceso",
+        "platform": "Plataforma",
+        "searchBatchesPlaceholder": "Buscar {{batches}}…",
+        "noMatches": "Sin coincidencias",
+        "cancel": "Cancelar",
+        "apply": "Aplicar",
+        "selectedCount_one": "{{count}} seleccionado",
+        "selectedCount_many": "{{count}} seleccionados",
+        "selectedCount_other": "{{count}} seleccionados"
+    },
+    "platformLabels": {
+        "zoom": "Zoom",
+        "googleMeet": "Google Meet",
+        "youtube": "YouTube",
+        "bbb": "Vacademy Meet",
+        "zoho": "Zoho",
+        "other": "Otra"
+    },
+    "sessions": {
+        "loading": "Cargando sesiones...",
+        "error": "Error al cargar las sesiones: {{message}}",
+        "tabLabels": {
+            "live": "En vivo",
+            "upcoming": "Próximas",
+            "past": "Pasadas",
+            "draft": "Borradores"
+        },
+        "emptyTitle": "No hay sesiones: {{tab}}",
+        "emptyDraftBody": "No se encontraron sesiones en borrador. Crea una sesión nueva para empezar.",
+        "emptyDefaultBody": "Programa tu primera clase en vivo para interactuar con los estudiantes en tiempo real.",
+        "emptyPage": "No hay sesiones ({{tab}}) en esta página.",
+        "showingRange": "Mostrando {{from}} a {{to}} de {{total}} {{term}}"
+    },
+    "settingsButtonLabel": "Configuración de sesiones en vivo",
+    "scheduleButton": "Programar"
+}

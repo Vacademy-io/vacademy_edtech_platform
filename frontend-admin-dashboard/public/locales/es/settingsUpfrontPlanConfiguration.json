@@ -1,0 +1,18 @@
+{
+    "title": "Configuración de pago único",
+    "fullPrice": {
+        "label": "Precio total ({{currency}}) *",
+        "placeholder": "Ingresa el precio",
+        "hint": "El monto total que pagarán los estudiantes para inscribirse"
+    },
+    "courseAccess": {
+        "label": "Acceso al curso *",
+        "lifetime": "Acceso de por vida",
+        "limited": "Acceso limitado"
+    },
+    "accessDuration": {
+        "label": "Duración del acceso (días) *",
+        "placeholder": "Ingresa el número de días",
+        "hint": "El acceso termina esta cantidad de días después de que el estudiante se inscribe. Los administradores pueden ampliarlo después desde el perfil del estudiante."
+    }
+}

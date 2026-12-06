@@ -1,0 +1,26 @@
+{
+    "operators": {
+        "equals": "равно",
+        "notEquals": "не равно",
+        "greaterThan": "больше чем",
+        "lessThan": "меньше чем",
+        "greaterOrEqual": "больше или равно",
+        "lessOrEqual": "меньше или равно",
+        "contains": "содержит",
+        "isEmpty": "пусто",
+        "isNotEmpty": "не пусто",
+        "isTrue": "истинно",
+        "isFalse": "ложно"
+    },
+    "switchToVisual": "Перейти в визуальный конструктор",
+    "rawSpelMode": "Режим прямого ввода выражений SpEL",
+    "ifLabel": "Если",
+    "pickVariablePlaceholder": "Выберите переменную...",
+    "valuePlaceholder": "значение",
+    "addCondition": "Добавить условие",
+    "switchToRawSpel": "Перейти к SpEL",
+    "advanced": "Дополнительно",
+    "spelBadge": "SpEL",
+    "joinerAnd": "И",
+    "joinerOr": "ИЛИ"
+}

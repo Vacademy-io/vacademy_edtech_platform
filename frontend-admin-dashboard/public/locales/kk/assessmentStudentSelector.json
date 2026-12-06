@@ -1,0 +1,25 @@
+{
+    "tabs": {
+        "batchSelection": "Топты таңдау",
+        "individualSelection": "Жеке таңдау"
+    },
+    "studentCount_one": "{{count}} оқушы",
+    "studentCount_other": "{{count}} оқушы",
+    "clickRowHint": "Деректерді енгізуді бастау үшін жолды басыңыз",
+    "search": {
+        "placeholder": "Аты бойынша іздеу..."
+    },
+    "table": {
+        "headers": {
+            "studentName": "Оқушының аты",
+            "status": "Күйі",
+            "score": "Ұпай"
+        },
+        "empty": "Оқушылар табылмады"
+    },
+    "status": {
+        "attempted": "Тапсырған",
+        "pending": "Күтілуде",
+        "registered": "Тіркелген"
+    }
+}

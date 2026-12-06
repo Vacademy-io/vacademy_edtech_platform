@@ -1,0 +1,61 @@
+{
+    "button": {
+        "tat": "TAT есебін экспорттау",
+        "sla": "SLA есебін экспорттау",
+        "overdue": "Мерзімі өткен жалғастыруларды экспорттау"
+    },
+    "exporting": "Экспортталуда…",
+    "teamNotSupported": "Әр лид жолдарын экспорттау үшін команда сүзгісін тазалаңыз.",
+    "columns": {
+        "name": "Аты",
+        "phone": "Телефон",
+        "email": "Email",
+        "source": "Көзі",
+        "counsellor": "Кеңесші",
+        "leadStatus": "Лид күйі",
+        "enquiredAt": "Сұраған уақыты",
+        "tatDueAt": "TAT мерзімі",
+        "firstResponseAt": "Алғашқы жауап уақыты",
+        "responseMinutes": "Жауап уақыты (мин)",
+        "tatStatus": "TAT күйі",
+        "followUpDueAt": "Жалғастыру мерзімі",
+        "slaStage": "SLA кезеңі",
+        "tatOverdue": "TAT мерзімі өткен",
+        "followUpOverdue": "Жалғастыру мерзімі өткен",
+        "offClock": "SLA есебінен тыс (Жоғалған / Түрленген)",
+        "daysOverdue": "Кешіккен күндер",
+        "followUpNote": "Жалғастыру жазбасы",
+        "studentResponse": "Студент жауабы",
+        "nextAction": "Келесі әрекет",
+        "interestLevel": "Қызығушылық деңгейі"
+    },
+    "values": {
+        "yes": "Иә",
+        "no": "Жоқ",
+        "met": "Сақталды",
+        "breached": "Бұзылды",
+        "breachedNoResponse": "Бұзылды (жауап әлі жоқ)",
+        "pending": "Күтілуде",
+        "responded": "Жауап берілді",
+        "closed": "Жабылды",
+        "priorActivity": "Бұрынғы байланыс (қайталанған лид)"
+    },
+    "stages": {
+        "onTrack": "Жоспар бойынша",
+        "tatDueSoon": "TAT мерзімі жақын",
+        "tatOverdue": "TAT мерзімі өткен",
+        "followUpDueSoon": "Жалғастыру мерзімі жақын",
+        "followUpOverdue": "Жалғастыру мерзімі өткен",
+        "offClock": "Есептен тыс (Жоғалған / Түрленген)"
+    },
+    "progress": "{{total}} жолдың {{done}} экспортталуда…",
+    "running": "Экспортталуда…",
+    "done_one": "{{count}} жол экспортталды",
+    "done_other": "{{count}} жол экспортталды",
+    "failed": "Экспорт сәтсіз аяқталды — қайталап көріңіз",
+    "alreadyRunning": "Бұл экспорт қазірдің өзінде орындалуда",
+    "truncated_one": "Алғашқы {{count}} жол экспортталды (шекке жетті)",
+    "truncated_other": "Алғашқы {{count}} жол экспортталды (шекке жетті)",
+    "partial_one": "Экспорт жартылай тоқтады — {{count}} жол сақталды",
+    "partial_other": "Экспорт жартылай тоқтады — {{count}} жол сақталды"
+}

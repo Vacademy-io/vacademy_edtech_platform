@@ -1,0 +1,21 @@
+{
+    "slideType": {
+        "aiContent": "Contenido de IA",
+        "scorm": "SCORM",
+        "slide": "Diapositiva"
+    },
+    "slideTitle": {
+        "assessmentFallback": "Evaluación {{ordinal}}",
+        "untitled": "Sin título"
+    },
+    "statusBadge": {
+        "draft": "B",
+        "unsync": "S",
+        "deleted": "ELIM"
+    },
+    "unsavedChangesTitle": "Cambios sin guardar",
+    "empty": {
+        "heading": "Aún no hay {{term}}",
+        "description": "Añade tu primer elemento de {{term}} para empezar"
+    }
+}

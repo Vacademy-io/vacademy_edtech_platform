@@ -12,9 +12,9 @@ import org.springframework.web.bind.annotation.*;
 import vacademy.io.admin_core_service.features.common.enums.StatusEnum;
 import vacademy.io.admin_core_service.features.institute.repository.InstituteRepository;
 import vacademy.io.admin_core_service.features.institute.repository.InstituteSubOrgRepository;
+import vacademy.io.admin_core_service.features.live_session.client.InstituteRoleUserClient;
 import vacademy.io.admin_core_service.features.enroll_invite.dto.EnrollInviteDTO;
 import vacademy.io.common.auth.model.CustomUserDetails;
-import vacademy.io.common.auth.repository.UserRoleRepository;
 import vacademy.io.common.exceptions.VacademyException;
 import vacademy.io.admin_core_service.features.enroll_invite.entity.EnrollInvite;
 import vacademy.io.admin_core_service.features.enroll_invite.entity.PackageSessionLearnerInvitationToPaymentOption;
@@ -30,9 +30,11 @@ import vacademy.io.admin_core_service.features.suborg.dto.SubOrgFinanceDetailDTO
 import vacademy.io.admin_core_service.features.suborg.dto.SubOrgListItemDTO;
 import vacademy.io.admin_core_service.features.suborg.dto.SubOrgSubscriptionStatusDTO;
 import vacademy.io.admin_core_service.features.suborg.service.SubOrgAccessScopeService;
+import vacademy.io.admin_core_service.features.suborg.service.SubOrgAdminCredentialService;
 import vacademy.io.admin_core_service.features.suborg.service.SubOrgFinanceService;
 import vacademy.io.admin_core_service.features.suborg.service.SubOrgListService;
 import vacademy.io.admin_core_service.features.suborg.service.SubOrgManagementService;
+import vacademy.io.admin_core_service.features.suborg.service.SubOrgStatusService;
 import vacademy.io.admin_core_service.features.suborg.service.SubOrgSubscriptionService;
 import vacademy.io.common.institute.dto.InstituteInfoDTO;
 
@@ -54,10 +56,12 @@ public class SubOrgController {
     private final SubOrgFinanceService subOrgFinanceService;
     private final EnrollInviteRepository enrollInviteRepository;
     private final PackageSessionEnrollInviteToPaymentOptionService pslipoService;
-    private final UserRoleRepository userRoleRepository;
+    private final InstituteRoleUserClient instituteRoleUserClient;
     private final InstituteRepository instituteRepository;
     private final InstituteSubOrgRepository instituteSubOrgRepository;
     private final SubOrgAccessScopeService subOrgAccessScopeService;
+    private final SubOrgAdminCredentialService subOrgAdminCredentialService;
+    private final SubOrgStatusService subOrgStatusService;
 
     private static final String ROLE_NAME_ADMIN = "ADMIN";
 
@@ -151,10 +155,14 @@ public class SubOrgController {
             throw new VacademyException(HttpStatus.BAD_REQUEST, "Institute ID is required");
         }
         if (user.isRootUser()) {
+            vacademy.io.admin_core_service.core.security.InstituteAccessValidator.logRootFlagOnly("subOrgs.instituteAdmin", user,
+                    vacademy.io.admin_core_service.core.security.InstituteAccessValidator.isAdminPrincipalOf(user, instituteId));
             return;
         }
-        if (userRoleRepository.existsByUserIdAndInstituteIdAndRoleName(
-                user.getUserId(), instituteId, ROLE_NAME_ADMIN)) {
+        // Roles live in auth_service's DB (admin_core has no user_role table); a failed
+        // lookup falls through to the staff-membership check below.
+        if (instituteRoleUserClient.findRolesOfUser(instituteId, user.getUserId())
+                .map(roles -> roles.contains(ROLE_NAME_ADMIN)).orElse(false)) {
             return;
         }
         boolean isStaff = instituteRepository.findInstitutesByUserId(user.getUserId())
@@ -238,6 +246,23 @@ public class SubOrgController {
     }
 
     /**
+     * Re-sends the sub-org admin's current login details by email (Manage VLEs → row menu →
+     * "Share credentials"). Read-only on the admin's account; the reply carries auth-service's
+     * own {@code sent}/{@code failed}/{@code message} so the UI can say what actually happened.
+     */
+    @PostMapping("/{subOrgId}/resend-admin-credentials")
+    public ResponseEntity<Map<String, Object>> resendAdminCredentials(
+            @PathVariable String subOrgId,
+            @RequestParam String parentInstituteId,
+            @RequestAttribute(value = "user", required = false) CustomUserDetails user) {
+        subOrgAccessScopeService.assertCanAccessSubOrg(user, subOrgId, parentInstituteId);
+        subOrgAccessScopeService.assertRolePermission(user, parentInstituteId,
+                SubOrgAccessScopeService.PERM_MANAGE_TEAM);
+        return ResponseEntity.ok(
+                subOrgAdminCredentialService.resendAdminLoginDetails(subOrgId, parentInstituteId));
+    }
+
+    /**
      * Re-runs the SUBORG_LEARNER mirror logic for every PS already linked to this sub-org's
      * org-level invite. Idempotent — only creates invites for institute-wide PaymentOptions
      * that aren't already mirrored. Surfaces a "Re-sync invites" button on the deep page so
@@ -283,6 +308,27 @@ public class SubOrgController {
         out.put("sub_org_id", subOrgId);
         out.put("applied", applied);
         return ResponseEntity.ok(out);
+    }
+
+    /**
+     * Marks the sub-org INACTIVE and switches off its learners' enrolments, its team's
+     * sub-org access and its invites. Reversible through /activate. Parent-side only.
+     */
+    @PostMapping("/{subOrgId}/deactivate")
+    public ResponseEntity<java.util.Map<String, Object>> deactivateSubOrg(
+            @org.springframework.web.bind.annotation.PathVariable String subOrgId,
+            @RequestParam String parentInstituteId,
+            @RequestAttribute(value = "user", required = false) CustomUserDetails user) {
+        return ResponseEntity.ok(subOrgStatusService.deactivate(subOrgId, parentInstituteId, user));
+    }
+
+    /** Marks the sub-org ACTIVE again and restores exactly what /deactivate switched off. */
+    @PostMapping("/{subOrgId}/activate")
+    public ResponseEntity<java.util.Map<String, Object>> activateSubOrg(
+            @org.springframework.web.bind.annotation.PathVariable String subOrgId,
+            @RequestParam String parentInstituteId,
+            @RequestAttribute(value = "user", required = false) CustomUserDetails user) {
+        return ResponseEntity.ok(subOrgStatusService.activate(subOrgId, parentInstituteId, user));
     }
 
     /**
@@ -377,10 +423,12 @@ public class SubOrgController {
     public ResponseEntity<SeatUsageDTO> getSeatUsage(
             @RequestParam String subOrgId,
             @RequestParam String packageSessionId,
+            @RequestParam(required = false) String parentInstituteId,
             @RequestAttribute(value = "user", required = false) CustomUserDetails user) {
+        // Guard resolves the parent from the sub-org linkage, never from the caller param.
         subOrgAccessScopeService.assertCanAccessSubOrg(user, subOrgId, null);
         return ResponseEntity.ok(
-                subOrgSubscriptionService.getSeatUsage(subOrgId, packageSessionId));
+                subOrgSubscriptionService.getSeatUsage(subOrgId, parentInstituteId, packageSessionId));
     }
 
     /**

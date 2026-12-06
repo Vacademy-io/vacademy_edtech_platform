@@ -1,0 +1,16 @@
+{
+    "empty": "В этом разделе команды нет консультантов.",
+    "toast": {
+        "reactivated": "Консультант снова активен",
+        "markedInactive": "Консультант отмечен как неактивный",
+        "updateFailed": "Не удалось обновить статус"
+    },
+    "assignedCount_one": "назначен {{count}}",
+    "assignedCount_few": "назначено {{count}}",
+    "assignedCount_many": "назначено {{count}}",
+    "assignedCount_other": "назначено {{count}}",
+    "markInactive": "Отметить как неактивного",
+    "markActive": "Отметить как активного",
+    "active": "Активен",
+    "inactive": "Неактивен"
+}

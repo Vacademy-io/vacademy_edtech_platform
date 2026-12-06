@@ -1,0 +1,63 @@
+{
+    "description": "Tamaño e idioma predeterminados de las etiquetas, qué se imprime en ellas, y la línea de pie y el logotipo de la factura de caja.",
+    "readOnly": "Puedes ver esta configuración; la modifica un gerente de tienda que actúe para todas las ubicaciones.",
+    "saved": "Configuración de impresión guardada",
+    "conflict": "Otra persona guardó esta configuración desde que la abriste. Recarga para ver sus valores.",
+    "reload": "Recargar",
+    "appliesFromNow": "Se aplica a partir de ahora a las etiquetas y facturas nuevas. Las etiquetas y facturas ya impresas no cambian.",
+    "errors": {
+        "footerTooLong": "Máximo {{max}} caracteres"
+    },
+    "labels": {
+        "title": "Etiquetas",
+        "description": "El tamaño y el idioma con los que empieza una impresión de etiquetas, y las líneas que lleva una etiqueta.",
+        "defaultTemplate": "Tamaño de etiqueta predeterminado",
+        "defaultLanguage": "Idioma de etiqueta predeterminado",
+        "deviceNote": "Un dispositivo que ya ha impreso etiquetas conserva su último tamaño e idioma; estos valores predeterminados se aplican donde aún no se ha elegido nada.",
+        "switches": {
+            "show_qr": {
+                "label": "Código QR",
+                "hint": "El código que leen el enlace de la tienda y la caja."
+            },
+            "show_sku": {
+                "label": "SKU",
+                "hint": "Se imprime después del código de escaneo, bajo el código de barras."
+            },
+            "show_variant": {
+                "label": "Línea de talla o color",
+                "hint": "El nombre de la variante bajo el nombre del producto."
+            },
+            "show_price": {
+                "label": "Precio de artículos sin MRP",
+                "hint": "Los artículos con MRP siempre lo imprimen. Desactivado: un artículo sin MRP no imprime precio."
+            }
+        },
+        "alwaysTitle": "Se imprime siempre",
+        "always": {
+            "name": "Nombre del producto",
+            "code": "Código de barras y código de escaneo",
+            "mrp": "MRP con «incl. de todos los impuestos» cuando el artículo tiene MRP (metrología legal)"
+        },
+        "preview": "Vista previa (datos de prueba): una etiqueta adhesiva y una etiqueta A4",
+        "testPrint": "Imprimir etiqueta de prueba"
+    },
+    "receipt": {
+        "title": "Factura de caja",
+        "description": "La factura que se imprime en la caja.",
+        "width": "Ancho del papel",
+        "width80": "80 mm (el único ancho disponible por ahora)",
+        "footer": {
+            "hi": "Línea de pie (hindi)",
+            "en": "Línea de pie (inglés)",
+            "counter": "{{count}} / {{max}}"
+        },
+        "logo": {
+            "label": "Logotipo del instituto",
+            "hint": "Se imprime sobre el nombre de la tienda cuando el instituto tiene logotipo."
+        },
+        "alwaysTitle": "Se imprime siempre",
+        "always": "Nombre y dirección del vendedor, GSTIN si está registrado, número y fecha de la factura, líneas, filas de impuestos y total: la factura es el documento fiscal de una venta en caja.",
+        "preview": "Vista previa (datos de prueba)",
+        "testPrint": "Imprimir factura de prueba"
+    }
+}

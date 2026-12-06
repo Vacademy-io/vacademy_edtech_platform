@@ -1,0 +1,18 @@
+{
+    "errors": {
+        "columnLabel": "{{position}}-баған",
+        "invalidHeader": "{{position}}-баған '{{expected}}' болуы тиіс, '{{found}}' табылды",
+        "missingValue": "жоқ",
+        "duplicateHeader": "'{{header}}' тақырыбы қайталанған. 3-бағаннан кейінгі барлық тақырыптар бірегей болуы тиіс.",
+        "missingStudent": "Таңдалған студент '{{name}}' (ID: {{id}}) CSV-де жоқ",
+        "extraStudent": "'{{name}}' студенті (ID: {{id}}) сертификат жасау үшін таңдалмаған"
+    },
+    "warnings": {
+        "dataTypeMismatch": "'{{column}}' бағанындағы '{{value}}' мәні {{actualType}} сияқты, бірақ баған көбіне {{expectedType}} түрінде",
+        "emptyCell": "Міндетті '{{field}}' өрісі бос"
+    },
+    "format": {
+        "row": " ({{row}}-жол)",
+        "inColumn": " {{column}} бағанында"
+    }
+}

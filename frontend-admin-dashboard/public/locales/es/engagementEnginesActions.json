@@ -1,0 +1,145 @@
+{
+    "types": {
+        "ADD_NOTE": {
+            "label": "Nota",
+            "description": "Escribe una nota en el lead para el asesor, etiquetada como IA."
+        },
+        "CREATE_FOLLOWUP": {
+            "label": "Seguimiento",
+            "description": "Programa un seguimiento para el asesor. Nunca un segundo mientras haya uno abierto."
+        },
+        "ESCALATE": {
+            "label": "Escalamiento",
+            "description": "Marca el lead para que un asesor lo revise ahora, con el motivo."
+        },
+        "UPDATE_STATUS": {
+            "label": "Cambio de estado",
+            "description": "Cambia el estado del lead en el CRM. Nunca a Convertido; Perdido y Sin interés requieren una nota que explique el motivo."
+        },
+        "SCHEDULE_AI_CALL": {
+            "label": "Llamada de IA",
+            "description": "Pone en cola una llamada de voz de IA en horario de llamadas, como máximo 3 por semana. Nunca después de un número equivocado o de un No molestar."
+        }
+    },
+    "panel": {
+        "title": "Acciones del CRM",
+        "subtitle": "{{count}} permitidas · cada una comienza como una tarea en la bandeja de entrada",
+        "loadFailed": "No se pudieron cargar las acciones del CRM.",
+        "retry": "Reintentar",
+        "empty": "No hay acciones del CRM disponibles.",
+        "allowed": "Permitida",
+        "auto": "Se ejecuta sola",
+        "allowedFor": "Permitir {{action}}",
+        "autoFor": "Dejar que {{action}} se ejecute sola",
+        "progress": "{{approved}} de {{threshold}} aprobadas: después se ejecuta sola",
+        "graduated": "Ahora se ejecuta sola",
+        "paused": "En pausa por el interruptor de emergencia",
+        "footnote": "Una acción se ejecuta sola solo después de que una persona haya aprobado suficientes del mismo tipo. El interruptor de emergencia detiene todas, un lead marcado como No automatizar recibe solo borradores y el grupo de control no recibe nada.",
+        "saved": "Acciones del CRM guardadas",
+        "saveFailed": "No se pudieron guardar las acciones del CRM",
+        "autoNeedsAllowed": "Permita primero esta acción."
+    },
+    "inbox": {
+        "kindFilter": "Acciones del CRM",
+        "whatWillHappen": "Qué sucederá",
+        "whatHappened": "Qué sucedió",
+        "noDescription": "Sin descripción.",
+        "fields": {
+            "statusKey": "Nuevo estado",
+            "dueInHours": "En (horas)",
+            "note": "Nota",
+            "reason": "Motivo"
+        },
+        "doneAuto": "Realizada automáticamente",
+        "approvedBy": "Aprobada por {{name}}",
+        "undone": "Deshecha",
+        "waitingUntil": "Aprobada: espera hasta {{time}}",
+        "approve": "Aprobar",
+        "undo": "Deshacer",
+        "cancelCall": "Cancelar la llamada",
+        "approvedToast": "Hecho",
+        "scheduledToast": "Aprobada: se ejecutará en el horario solicitado",
+        "undoneToast": "Deshecha",
+        "approveFailed": "No se pudo realizar esta acción",
+        "undoFailed": "No se pudo deshacer esta acción",
+        "approved": "Aprobada"
+    },
+    "lead": {
+        "title": "No automatizar",
+        "onHint": "Los motores de interacción solo redactan borradores para este lead; no se envía ni se hace nada por sí solo.",
+        "offHint": "Los motores de interacción pueden contactar a este lead y actuar por sí solos donde esté permitido.",
+        "loadFailed": "No se pudo cargar la configuración de automatización.",
+        "saveFailed": "No se pudo guardar la configuración de automatización",
+        "onToast": "La automatización está desactivada para este lead",
+        "offToast": "La automatización está activada de nuevo para este lead",
+        "retry": "Reintentar"
+    },
+    "picker": {
+        "autoHelp": "\"Se ejecuta sola\" funciona solo después de que una persona haya aprobado algunas acciones de ese tipo (5 por defecto). Hasta entonces, cada una es una tarea en la bandeja de entrada.",
+        "implicit": "Permitida porque el canal de llamadas de IA está activado"
+    },
+    "upcomingCalls": {
+        "title": "Llamadas de IA",
+        "someone": "Alguien",
+        "review_one": "Aprobar {{count}} llamada",
+        "review_many": "Aprobar {{count}} de llamadas",
+        "review_other": "Aprobar {{count}} llamadas",
+        "empty": "No hay ninguna llamada próxima. Una llamada aparece aquí en cuanto el motor la propone.",
+        "mode": {
+            "notLive": "El motor no está activo, por lo que no se realiza ninguna llamada.",
+            "killed": "El interruptor de emergencia está activado: cada llamada espera su aprobación en la bandeja de entrada.",
+            "manual": "Cada llamada espera su aprobación en la bandeja de entrada.",
+            "learning": "{{approved}} de {{threshold}} llamadas aprobadas. Después, las llamadas salen solas.",
+            "auto": "Las llamadas salen solas, en horario de llamadas."
+        },
+        "section": {
+            "NEEDS_APPROVAL_one": "Esperando su aprobación ({{count}})",
+            "NEEDS_APPROVAL_many": "Esperando su aprobación ({{count}})",
+            "NEEDS_APPROVAL_other": "Esperando su aprobación ({{count}})",
+            "SCHEDULED_one": "Aprobada, se llamará más tarde ({{count}})",
+            "SCHEDULED_many": "Aprobadas, se llamará más tarde ({{count}})",
+            "SCHEDULED_other": "Aprobadas, se llamará más tarde ({{count}})",
+            "IN_QUEUE_one": "En la cola de llamadas ({{count}})",
+            "IN_QUEUE_many": "En la cola de llamadas ({{count}})",
+            "IN_QUEUE_other": "En la cola de llamadas ({{count}})",
+            "PLACED_one": "Realizada en las últimas 24 horas ({{count}})",
+            "PLACED_many": "Realizadas en las últimas 24 horas ({{count}})",
+            "PLACED_other": "Realizadas en las últimas 24 horas ({{count}})",
+            "FIRST_one": "Próxima primera llamada ({{count}} persona)",
+            "FIRST_many": "Próximas primeras llamadas ({{count}} de personas)",
+            "FIRST_other": "Próximas primeras llamadas ({{count}} personas)"
+        },
+        "firstHint": "Aún no se ha enviado nada a estas personas. Cuando el motor las revise de nuevo, propondrá primero una llamada de IA.",
+        "state": {
+            "NEEDS_APPROVAL": "Requiere aprobación",
+            "SCHEDULED": "Programada",
+            "IN_QUEUE": "En cola",
+            "PLACED": "Realizada"
+        },
+        "result": {
+            "COMPLETED": "Conectada",
+            "NO_ANSWER": "Sin respuesta",
+            "BUSY": "Ocupado",
+            "FAILED": "Fallida"
+        },
+        "expires": "Vence {{time}}",
+        "callsAt": "Llama a las {{time}}",
+        "notBefore": "No antes de {{time}}",
+        "nextFreeLine": "Cuando haya una línea libre",
+        "placedAt": "{{time}}",
+        "around": "Alrededor de {{time}}",
+        "nextCheck": "En la próxima revisión",
+        "noPhone": "Sin teléfono: otro canal",
+        "more_one": "y {{count}} persona más",
+        "more_many": "y {{count}} de personas más",
+        "more_other": "y {{count}} personas más",
+        "show": "Detalles",
+        "hide": "Ocultar",
+        "summary": {
+            "NEEDS_APPROVAL": "{{count}} por aprobar",
+            "SCHEDULED": "{{count}} programadas",
+            "IN_QUEUE": "{{count}} en la cola",
+            "FIRST": "{{count}} para llamar primero"
+        }
+    }
+}

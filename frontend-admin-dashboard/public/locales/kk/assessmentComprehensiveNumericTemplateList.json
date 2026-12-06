@@ -1,0 +1,29 @@
+{
+    "emptyState": {
+        "message": "Сұрақ мәліметтерін көрсету үшін сұрақ қосыңыз"
+    },
+    "header": {
+        "questionsSettings": "Сұрақ параметрлері",
+        "questionTypeLabel": "Сұрақ түрі",
+        "numericalTypeLabel": "Сандық түрі"
+    },
+    "timeLimit": {
+        "title": "Уақыт шектеуі",
+        "hrs": "сағ",
+        "min": "мин"
+    },
+    "comprehensionText": "Түсіну мәтіні",
+    "question": {
+        "label": "Сұрақ"
+    },
+    "answer": {
+        "label": "Жауап:"
+    },
+    "explanation": {
+        "label": "Түсініктеме:"
+    },
+    "editor": {
+        "showMore": "Көбірек көрсету",
+        "showLess": "Азырақ көрсету"
+    }
+}

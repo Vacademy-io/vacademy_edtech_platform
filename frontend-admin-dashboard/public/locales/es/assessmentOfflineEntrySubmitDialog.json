@@ -1,0 +1,18 @@
+{
+    "title": "Confirmar envío",
+    "studentLabel": "Estudiante:",
+    "scoringModeLabel": "Modo de calificación:",
+    "scoringModeAutoCalculate": "Cálculo automático",
+    "scoringModeDirectMarks": "Puntaje directo",
+    "answeredCount_one": "{{count}} respondida",
+    "answeredCount_many": "{{count}} respondidas",
+    "answeredCount_other": "{{count}} respondidas",
+    "unansweredCount_one": "{{count}} sin responder",
+    "unansweredCount_many": "{{count}} sin responder",
+    "unansweredCount_other": "{{count}} sin responder",
+    "unansweredWarning": "Las preguntas sin responder se calificarán con 0 puntos.",
+    "attachmentsHeading": "Archivos adjuntos ({{count}})",
+    "cancel": "Cancelar",
+    "submitting": "Enviando...",
+    "submit": "Enviar"
+}

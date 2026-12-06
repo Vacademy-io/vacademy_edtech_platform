@@ -1,0 +1,7 @@
+{
+    "toast": {
+        "uploadSuccess": "CSV сәтті жүктелді",
+        "uploadFailed": "Студенттерді жүктеу сәтсіз аяқталды",
+        "unexpectedError": "Күтпеген қате орын алды"
+    }
+}

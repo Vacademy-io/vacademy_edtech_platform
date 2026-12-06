@@ -1,0 +1,11 @@
+{
+    "ariaLabelProfileSections": "Профиль бөлімдері",
+    "group": {
+        "Snapshot": "Шолу",
+        "Learning": "Оқу",
+        "Finance": "Қаржы",
+        "CRM": "CRM",
+        "Account": "Тіркелгі",
+        "Records": "Жазбалар"
+    }
+}

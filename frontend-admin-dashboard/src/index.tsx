@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import * as Sentry from '@sentry/react';
 import { RouterProvider, createRouter } from '@tanstack/react-router';
+import { installDemoBridge } from '@/lib/demo-stage/bridge';
 import { StrictMode } from 'react';
 import ReactDOM from 'react-dom/client';
 import { SmartErrorPage as RootErrorComponent } from './components/core/SmartErrorPage';
@@ -8,9 +9,31 @@ import RootNotFoundComponent from './components/core/default-not-found';
 import RootPendingComponent from './components/core/default-pending';
 import './index.css';
 // import { ThemeProvider } from "./providers/theme-provider";
+
+// Evict service workers left behind by earlier builds (vite-plugin-pwa era).
+// A stale Workbox worker serves its precached index.html for every navigation,
+// pinning the browser to a dead bundle — reloads included. public/sw.js is the
+// network-side kill switch for browsers still running the old bundle; this is
+// the in-app half for anyone who reaches the new code with a stray
+// registration. The firebase messaging worker (push notifications, no fetch
+// handler) is the one registration we keep.
+if ('serviceWorker' in navigator) {
+    navigator.serviceWorker
+        .getRegistrations()
+        .then((registrations) => {
+            registrations.forEach((registration) => {
+                const worker =
+                    registration.active ?? registration.waiting ?? registration.installing;
+                if (worker && !worker.scriptURL.endsWith('/firebase-messaging-sw.js')) {
+                    registration.unregister().catch(() => {});
+                }
+            });
+        })
+        .catch(() => {});
+}
 import { SidebarProvider } from './components/ui/sidebar';
 import { routeTree } from './routeTree.gen';
-import './i18n';
+import { catalogsReady } from './i18n';
 import { Toaster } from './components/ui/sonner';
 import { ThemeProvider } from './providers/theme/theme-provider';
 import { CourseSettingsProvider } from './providers/course-settings-provider';
@@ -23,18 +46,26 @@ import {
     getCachedInstituteBranding,
 } from '@/services/domain-routing';
 import { OtaUpdateBanner } from '@/components/ota-update/OtaUpdateBanner';
+import { PaperReadWatcher } from '@/components/common/paper-reads/PaperReadWatcher';
+import { BulkSendProgressPanel } from '@/components/shared/bulk-send/BulkSendProgressPanel';
 import { resolveFontStack } from '@/utils/font';
 import { useTitleStore } from '@/stores/useTitleStore';
 import { getTokenFromCookie, getTokenDecodedData } from '@/lib/auth/sessionUtility';
 import { TokenKey } from '@/constants/auth/tokens';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { installChunkErrorHandler } from '@/lib/chunk-reload';
+import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
+import { installDataPrivacy } from '@/lib/privacy/data-privacy';
+import { rememberComponentStack } from '@/lib/error-component-stack';
 import { initNative, isNative, getPlatform, shouldForceVimShell, getFlavor } from '@/native';
+import { hostProduct } from '@/lib/product-host';
+import { withinSentryBudget } from '@/lib/sentry-budget';
 
 // Recover stale tabs whose cached chunk URLs 404 after a new deploy.
 // Must run before React renders so failures during the first lazy import
 // are intercepted at the window level instead of bubbling to an error boundary.
 installChunkErrorHandler();
+installDataPrivacy(authenticatedAxiosInstance);
 
 // Initialize native bridges (safe area + keyboard CSS vars are also useful on
 // web, so this runs unconditionally; native-only plugins guard internally).
@@ -84,7 +115,13 @@ const router = createRouter({
     defaultNotFoundComponent: RootNotFoundComponent,
     defaultErrorComponent: RootErrorComponent,
     defaultPendingComponent: RootPendingComponent,
+    // No route sets its own onCatch, so this sees every render error the
+    // error pages show; it keeps the component stack for "Report Issue".
+    defaultOnCatch: rememberComponentStack,
 });
+
+// Public product demo: obey the stage page when framed by it. No-op otherwise.
+installDemoBridge(router, import.meta.env.MODE === 'development');
 
 // Register the router instance for type safety
 declare module '@tanstack/react-router' {
@@ -139,6 +176,8 @@ if (import.meta.env.VITE_ENABLE_SENTRY === 'true') {
             'ChunkLoadError',
         ],
         beforeSend(event) {
+            // Per-tab cap so one noisy bug can't spend the month's quota (lib/sentry-budget).
+            if (!withinSentryBudget(event)) return null;
             try {
                 const token = getTokenFromCookie(TokenKey.accessToken);
                 const tokenData = token ? getTokenDecodedData(token) : undefined;
@@ -270,6 +309,24 @@ if (!rootElement.innerHTML) {
                 ? await resolveInstituteForDomain(flavor.brandingDomain!, flavor.brandingSubdomain!)
                 : await resolveInstituteForCurrentHost();
             if (!data) {
+                // No institute owns a product host (evalezy.vacademy.io, telleo.vacademy.io)
+                // or the Evalezy app (any institute's admin signs in there), so it wears
+                // the product's brand.
+                const product = hostProduct();
+                if (product) {
+                    titleStore.setGlobalTitle(product.name);
+                    // Absolute: the title store's favicon observer compares it with
+                    // link.href (always absolute) and would reset a relative one forever.
+                    titleStore.setGlobalFavicon(
+                        new URL(product.favicon, window.location.origin).href
+                    );
+                    useInstituteLogoStore.getState().setInstituteLogo?.(product.logo);
+                    // Read by the ThemeProvider on first render (below), as an institute's code is.
+                    if (product.theme) {
+                        localStorage.setItem('theme-code', product.theme);
+                    }
+                    return;
+                }
                 // If no data from API, ensure we have a fallback title
                 titleStore.setGlobalTitle('Admin Dashboard');
                 return;
@@ -346,6 +403,13 @@ if (!rootElement.innerHTML) {
 
     await initializeBranding();
 
+    // Hold first render until the active language's catalogs are seeded (see
+    // src/i18n.ts) — otherwise components that freeze t() output (useMemo with
+    // [] deps, react-query fetchers) capture raw keys for good. The timeout is
+    // the escape hatch: a CDN hiccup degrades to the old flash-of-keys
+    // behaviour instead of a blank page.
+    await Promise.race([catalogsReady, new Promise((resolve) => setTimeout(resolve, 4000))]);
+
     const root = ReactDOM.createRoot(rootElement);
     const app = (
         // <ThemeProvider defaultTheme="light" storageKey="ui-theme">
@@ -355,6 +419,8 @@ if (!rootElement.innerHTML) {
                     <SidebarProvider>
                         <RouterProvider router={router} />
                         <OtaUpdateBanner />
+                        <PaperReadWatcher onOpen={(path) => router.history.push(path)} />
+                        <BulkSendProgressPanel />
                         <Toaster />
                     </SidebarProvider>
                 </CourseSettingsProvider>

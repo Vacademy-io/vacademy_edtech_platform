@@ -1,0 +1,154 @@
+{
+    "header": {
+        "title": "Интеграция с YouTube",
+        "subtitle": "Автоматически загружайте записи онлайн-занятий на свой канал YouTube. Подключите один раз — все записи этого института будут попадать на ваш канал."
+    },
+    "toasts": {
+        "channelConnected": "Канал YouTube подключён",
+        "connectFailed": "Не удалось подключить: {{reason}}",
+        "unknownReason": "неизвестно",
+        "featureEnabled": "Интеграция с YouTube включена",
+        "featureDisabled": "Интеграция с YouTube выключена",
+        "toggleFailed": "Не удалось изменить переключатель",
+        "oauthStartFailed": "Не удалось запустить OAuth YouTube — проверьте консоль.",
+        "disconnected": "YouTube отключён",
+        "disconnectFailed": "Не удалось отключить",
+        "defaultsSaved": "Настройки загрузки по умолчанию сохранены",
+        "defaultsSaveFailed": "Не удалось сохранить настройки по умолчанию",
+        "requeued": "Снова поставлено в очередь на загрузку",
+        "retryFailed": "Не удалось повторить"
+    },
+    "featureGate": {
+        "title": "Включить интеграцию с YouTube",
+        "description": "Включите, если институт хочет публиковать записи онлайн-занятий на YouTube. Когда выключено, записи не загружаются и ни на одном занятии нет кнопки «Upload to YouTube».",
+        "hint": "После включения вы сможете подключить канал YouTube, настроить параметры загрузки (приватность, шаблон названия, категорию) и видеть историю загрузок всех записей."
+    },
+    "connection": {
+        "title": "Канал YouTube",
+        "description": "Войдите в аккаунт Google, которому принадлежит канал для публикации. Требуется право редактирования этого канала.",
+        "loading": "Загрузка…",
+        "unnamedChannel": "(канал без названия)",
+        "reconnect": "Переподключить",
+        "disconnect": "Отключить",
+        "invalidTitle": "Подключение недействительно",
+        "invalidDefaultReason": "Google отклонил токен обновления. Обычно это означает, что доступ отозван в настройках аккаунта Google.",
+        "reconnectYoutube": "Переподключить YouTube",
+        "redirecting": "Перенаправление…",
+        "notConnected": "Канал ещё не подключён. После подключения каждая запись BBB будет автоматически загружаться на этот канал.",
+        "connectYoutube": "Подключить YouTube"
+    },
+    "status": {
+        "active": "Подключено",
+        "invalid": "Требуется переподключение",
+        "notConnected": "Не подключено"
+    },
+    "defaults": {
+        "title": "Настройки загрузки по умолчанию",
+        "description": "Применяются ко всем автоматически загружаемым записям. При ручной загрузке приватность можно изменить для каждой записи.",
+        "loading": "Загрузка…",
+        "reset": "Сбросить",
+        "save": "Сохранить",
+        "saving": "Сохранение…",
+        "autoUpload": {
+            "title": "Автозагрузка, когда запись готова",
+            "description": "Когда выключено, записи не загружаются автоматически. Загрузку по-прежнему можно запустить из просмотра онлайн-занятия."
+        },
+        "privacyLabel": "Приватность",
+        "categoryLabel": "Категория",
+        "licenseLabel": "Лицензия",
+        "licenseStandard": "Стандартная лицензия YouTube",
+        "licenseCreativeCommons": "Creative Commons",
+        "defaultLanguageLabel": "Язык по умолчанию",
+        "defaultLanguagePlaceholder": "en, hi, …",
+        "embeddable": {
+            "title": "Разрешить встраивание",
+            "description": "Необходимо, чтобы воспроизводить эти видео внутри Vacademy. Отключайте только для контента с запретом скачивания."
+        },
+        "publicStats": {
+            "title": "Публичная статистика",
+            "description": "Видны ли на странице видео счётчики просмотров и лайков."
+        },
+        "madeForKids": {
+            "title": "Контент для детей",
+            "description": "YouTube требует это указать. Для большинства лекций для взрослых должно быть выключено."
+        },
+        "notifySubscribers": {
+            "title": "Уведомлять подписчиков канала",
+            "description": "Когда включено, YouTube отправляет подписчикам уведомление о каждой загруженной записи. Для обычных записей лучше выключить."
+        },
+        "titleTemplateLabel": "Шаблон названия",
+        "titleTemplateTokens": "Токены: {session_title}, {subject}, {date}",
+        "titleTemplatePlaceholder": "{session_title} | {date}",
+        "descriptionTemplateLabel": "Шаблон описания",
+        "descriptionTemplateTokensHint": "Те же токены, что и для названия",
+        "descriptionTemplatePlaceholder": "Запись занятия {session_title} от {date}. © Ваш институт.",
+        "tagsLabel": "Теги (через запятую)",
+        "tagsPlaceholder": "лекция, 12 класс, jee",
+        "playlistLabel": "ID плейлиста по умолчанию (необязательно)",
+        "playlistPlaceholder": "PLxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "playlistHint": "Видео, загруженные автоматически, будут добавляться в этот плейлист."
+    },
+    "privacyOptions": {
+        "unlisted": {
+            "label": "Доступ по ссылке",
+            "help": "Смотреть может любой, у кого есть ссылка. Рекомендуется только для встраивания."
+        },
+        "private": {
+            "label": "Ограниченный доступ",
+            "help": "Смотреть можете только вы. Используйте для проверки перед публикацией."
+        },
+        "public": {
+            "label": "Открытый доступ",
+            "help": "Доступно в поиске YouTube и на вашем канале."
+        }
+    },
+    "categoryOptions": {
+        "education": "Образование",
+        "scienceAndTechnology": "Наука и техника",
+        "peopleAndBlogs": "Люди и блоги",
+        "newsAndPolitics": "Новости и политика",
+        "entertainment": "Развлечения",
+        "gaming": "Видеоигры",
+        "howToAndStyle": "Хобби и стиль"
+    },
+    "history": {
+        "title": "История загрузок",
+        "description": "Последние 50 загрузок этого института. Неудачные можно повторить; ошибки квоты повторяются автоматически после обновления дневного лимита.",
+        "notConnected": "Подключите канал YouTube, чтобы начать загружать записи.",
+        "loading": "Загрузка…",
+        "empty": "Загрузок пока нет. Записи появятся здесь после обработки.",
+        "columns": {
+            "when": "Когда",
+            "title": "Название",
+            "status": "Статус",
+            "trigger": "Запуск",
+            "video": "Видео"
+        },
+        "pendingFile": "(ожидание — файл {{fileId}})",
+        "triggerAuto": "Авто",
+        "triggerManual": "Вручную",
+        "open": "Открыть",
+        "retry": "Повторить"
+    },
+    "jobStatus": {
+        "queued": "В очереди",
+        "queuedWithAttempt": "В очереди (попытка {{attempt}}/{{maxAttempts}})",
+        "uploading": "Загрузка…",
+        "done": "Загружено",
+        "failed": "Ошибка",
+        "cancelled": "Отменено"
+    },
+    "time": {
+        "justNow": "только что",
+        "minutesAgo_one": "{{count}} мин назад",
+        "minutesAgo_few": "{{count}} мин назад",
+        "minutesAgo_many": "{{count}} мин назад",
+        "minutesAgo_other": "{{count}} мин назад",
+        "hoursAgo_one": "{{count}} ч назад",
+        "hoursAgo_few": "{{count}} ч назад",
+        "hoursAgo_many": "{{count}} ч назад",
+        "hoursAgo_other": "{{count}} ч назад",
+        "unknown": "—"
+    },
+    "channelThumbnailAlt": "канал"
+}

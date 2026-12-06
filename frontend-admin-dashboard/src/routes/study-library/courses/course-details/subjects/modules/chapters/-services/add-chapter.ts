@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import i18next from 'i18next';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { Chapter } from '@/stores/study-library/use-modules-with-chapters-store';
 import { ADD_CHAPTER } from '@/constants/urls';
@@ -39,7 +40,10 @@ export const useAddChapter = () => {
                 );
                 return response.data;
             } catch (error) {
-                throw new Error('Failed to add chapter');
+                // Keep the original failure reachable (a server refusal carries its own message).
+                const failure = new Error(i18next.t('studyLibraryAddChapter:failedToAddChapter'));
+                (failure as Error & { cause?: unknown }).cause = error;
+                throw failure;
             }
         },
         onSuccess: () => {

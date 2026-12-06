@@ -1,0 +1,57 @@
+{
+    "unassigned": "Sin asesor",
+    "column": {
+        "convertedLeads": "Leads convertidos",
+        "admissions": "Admisiones",
+        "enrolments": "Inscripciones a cursos",
+        "counsellor": "Asesor",
+        "share": "Participación",
+        "lead": "Lead",
+        "phone": "Teléfono",
+        "email": "Correo electrónico",
+        "course": "Curso",
+        "courses": "Cursos",
+        "enrolledAt": "Inscrito el",
+        "enrolmentStatus": "Estado de la inscripción",
+        "campaign": "Campaña",
+        "source": "Origen",
+        "fee": "Tarifa del curso",
+        "paid": "Pagado",
+        "balance": "Saldo",
+        "installments": "Cuotas",
+        "installmentsPaid": "Cuotas pagadas",
+        "nextInstallment": "Próxima cuota",
+        "nextDueDate": "Próximo vencimiento"
+    },
+    "kpi": {
+        "convertedSub": "Leads inscritos en un curso en este rango",
+        "enrolmentsSub": "Un lead inscrito en dos cursos cuenta dos veces",
+        "admissionsSub": "{{count}} inscripciones a cursos; un paquete de cursos cuenta una vez",
+        "counsellors": "Asesores acreditados"
+    },
+    "byCounsellor": {
+        "title": "Conversiones por asesor",
+        "rowHint": "Haz clic para mostrar abajo los leads de este asesor"
+    },
+    "leads": {
+        "title": "Leads convertidos",
+        "filteredBy": "Asesor: {{name}}",
+        "clearFilter": "Mostrar todos los asesores",
+        "truncated": "Mostrando las últimas {{count}} inscripciones. Acota el rango de fechas para ver el resto.",
+        "showMore": "Mostrar más ({{shown}} de {{total}})",
+        "courseCount": "{{count}} cursos",
+        "grouped": "Una fila por admisión: los cursos de un alumno en un mes (un paquete de cursos) juntos, con sus tarifas sumadas.",
+        "footnote": "Una conversión es la inscripción de un lead en un curso cuyo ajuste \"contar inscripción como conversión\" está activado, con la fecha de la inscripción. Las inscripciones invitadas, pendientes y eliminadas no se cuentan."
+    },
+    "fee": {
+        "sharedPlan": "En el plan de tarifas de otro curso",
+        "balance": "Faltan {{amount}}",
+        "installmentsOf": "{{paid}} de {{total}} pagadas",
+        "fullyPaid": "Pagado por completo",
+        "dueOn": "Vence el {{date}}",
+        "overdueSince": "Vencido desde el {{date}}"
+    },
+    "empty": {
+        "noConversions": "No hay conversiones en este rango."
+    }
+}

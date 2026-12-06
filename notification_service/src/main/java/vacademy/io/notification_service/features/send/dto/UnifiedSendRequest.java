@@ -31,6 +31,13 @@ public class UnifiedSendRequest {
 
     private List<Recipient> recipients;
 
+    /**
+     * Learners to email, in place of {@link #recipients}: one bulk email to thousands of learners
+     * arrives as their ids, and each recipient is built on the server while the send runs. See
+     * {@link LearnerRecipients}.
+     */
+    private LearnerRecipients learners;
+
     private SendOptions options;
 
     /**
@@ -66,6 +73,29 @@ public class UnifiedSendRequest {
         private List<Attachment> attachments;
     }
 
+    /**
+     * A bulk email to learners given by id. Their rows come from admin-core a block at a time while the
+     * send runs, and each learner's variables are filled the way the admin app fills them, so the email
+     * reads the same as one sent with every recipient listed.
+     */
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class LearnerRecipients {
+        private List<String> userIds;
+        /** Variables that are the same for every learner (institute details, today's date), as the admin app filled them. */
+        private Map<String, String> sharedVariables;
+        /** True when the message has no {{variables}}: each learner then gets only name and email. */
+        private Boolean minimalVariables;
+        /** Origin of the admin app, for {{student_unique_link}}. */
+        private String studentLinkBase;
+        /** The admin's date format (java.time pattern) for {{registration_date}}; null for d/M/yyyy. */
+        private String datePattern;
+        /** The admin's time zone, for {{registration_date}}. */
+        private String timeZone;
+    }
+
     @Data
     @Builder
     @NoArgsConstructor
@@ -84,11 +114,15 @@ public class UnifiedSendRequest {
         private String emailSubject;
         private String emailBody;
         private String emailType; // UTILITY_EMAIL, PROMOTIONAL_EMAIL, TRANSACTIONAL_EMAIL
+        /** Bulk marketing mail: add the unsubscribe footer when that keeps the same sender. */
+        private Boolean commercialBulk;
         private String previewText; // Hidden preview text shown in inbox before opening
         @JsonProperty("fromEmail")
         private String fromEmail;
         @JsonProperty("fromName")
         private String fromName;
+        /** The Message-ID this email answers, so it joins that thread in the recipient's inbox. */
+        private String inReplyTo;
 
         // WhatsApp options
         private String headerType; // image, video, document
@@ -118,8 +152,47 @@ public class UnifiedSendRequest {
          */
         private String ccMode;
 
+        /**
+         * Email billing class: FREE (OTP, password reset, login credentials), ESSENTIAL (payment
+         * receipts, invoices: charged, never blocked) or BILLABLE. Null lets notification-service
+         * decide from {@link #source} and the template.
+         */
+        private String billingClass;
+
         // General
         private String source;  // caller identifier for logging
         private String sourceId;
+
+        /**
+         * Recipients in the whole send when it arrives in parts (same sourceId on each). The first part
+         * checks credits for all of them, so a send the institute cannot pay for is refused before any
+         * part goes out rather than stopping half way.
+         */
+        private Integer plannedTotal;
+
+        /**
+         * Who is sending, for the WhatsApp Inbox and student timeline ("sent by workflow X"):
+         * WORKFLOW + workflow id + workflow name. Stored on the log row's message_payload only —
+         * notification_log.source / correlation_id are left exactly as before.
+         */
+        private String originType;
+        private String originId;
+        private String originName;
+
+        /**
+         * Name of the template an EMAIL was built from, recorded on the log row so the student
+         * timeline can show it. Display only: unlike the request-level templateName it never
+         * triggers a template lookup, so callers that render the template themselves (workflows,
+         * campaigns, resends) pass the name here.
+         */
+        private String logTemplateName;
+
+        /**
+         * EMAIL only: the notification_log id of an email being resent. The files that email carried
+         * are attached again, to a recipient with no attachments of its own, and only when that
+         * recipient is the address the original went to, in the same institute. This endpoint is
+         * open, so naming a log id never sends its files anywhere they had not already gone.
+         */
+        private String resendAttachmentsOfLogId;
     }
 }

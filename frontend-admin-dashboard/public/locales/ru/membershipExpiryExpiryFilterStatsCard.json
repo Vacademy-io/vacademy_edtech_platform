@@ -1,0 +1,9 @@
+{
+    "title": "Статистика за выбранный период",
+    "subtitle": "На основе текущих фильтров",
+    "membershipsFound_one": "Найдено: {{count}} подписка",
+    "membershipsFound_few": "Найдено: {{count}} подписки",
+    "membershipsFound_many": "Найдено: {{count}} подписок",
+    "membershipsFound_other": "Найдено: {{count}} подписки",
+    "viewList": "Открыть список"
+}

@@ -1,0 +1,38 @@
+{
+    "dialogTitle": "Ендіру коды - {{campaignName}}",
+    "dialogDescription": "Жауаптар жинау үшін бұл форманы веб-сайтыңызға немесе кез келген веб-бетке ендіріңіз.",
+    "tabs": {
+        "buttonPopup": "Түйме + Қалқымалы терезе",
+        "directEmbed": "Тікелей ендіру"
+    },
+    "defaults": {
+        "buttonText": "Қазір тіркелу",
+        "popupTitle": "Тіркелу формасы"
+    },
+    "buttonPanel": {
+        "heading": "Түймені реттеу",
+        "buttonTextLabel": "Түйме мәтіні",
+        "bgColorLabel": "Фон түсі",
+        "textColorLabel": "Мәтін түсі",
+        "borderRadiusLabel": "Бұрыш радиусы (px)",
+        "popupTitleLabel": "Қалқымалы терезе тақырыбы",
+        "previewLabel": "Алдын ала қарау"
+    },
+    "iframePanel": {
+        "heading": "iFrame реттеу",
+        "widthLabel": "Ені",
+        "heightLabel": "Бастапқы биіктік (px) — форманы бейімделеді",
+        "previewScaledLabel": "Алдын ала қарау (масштабталған)",
+        "formPreviewTitle": "Форманы алдын ала қарау",
+        "tipPrefix": "Кеңес: бейімделгіш ен үшін",
+        "tipSuffix": "пайдаланыңыз немесе пиксельмен көрсетіңіз, мысалы"
+    },
+    "copyButton": {
+        "copy": "Көшіру",
+        "copied": "Көшірілді"
+    },
+    "toasts": {
+        "copiedToClipboard": "Буферге көшірілді!",
+        "copyFailed": "Көшіру мүмкін болмады"
+    }
+}

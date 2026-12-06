@@ -25,6 +25,8 @@ import vacademy.io.common.auth.model.CustomUserDetails;
 public class ActivityReportController {
 
     private final ActivityReportService activityReportService;
+    /** These reports are for institute staff. */
+    private final vacademy.io.admin_core_service.core.security.StaffRouteGuard staffRouteGuard;
 
     /** Per-counsellor activity volume by type over the window + a daily total series. */
     @GetMapping("/activity-timeline")
@@ -36,6 +38,7 @@ public class ActivityReportController {
             @RequestParam(required = false) String counsellorUserId,
             @RequestParam(required = false) String audienceId,
             @RequestAttribute("user") CustomUserDetails user) {
+        staffRouteGuard.staffOfInstitute("crmReports.getActivityTimeline", user, instituteId);
         return ResponseEntity.ok(activityReportService.activityTimeline(instituteId, fromDate, toDate,
                 teamId, counsellorUserId, audienceId, user.getUserId()));
     }

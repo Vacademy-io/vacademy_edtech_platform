@@ -1,0 +1,29 @@
+{
+    "header": {
+        "title": "Actividad por hora",
+        "subtitle": "Distribución de la actividad a lo largo del día"
+    },
+    "peakHour": {
+        "label": "Hora pico"
+    },
+    "error": {
+        "message": "No se pudieron cargar los datos por hora"
+    },
+    "empty": {
+        "message": "No hay datos por hora disponibles"
+    },
+    "tooltip": {
+        "activity": "Actividad: {{value}}",
+        "users": "Usuarios: {{value}}"
+    },
+    "period": {
+        "night": "Noche",
+        "morning": "Mañana",
+        "afternoon": "Tarde",
+        "evening": "Anochecer"
+    },
+    "time": {
+        "am": "{{hour}} AM",
+        "pm": "{{hour}} PM"
+    }
+}

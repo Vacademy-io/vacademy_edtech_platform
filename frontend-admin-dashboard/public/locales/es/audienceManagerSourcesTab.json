@@ -1,0 +1,27 @@
+{
+    "title": "Rendimiento por fuente",
+    "columns": {
+        "source": "Fuente",
+        "leads": "Prospectos",
+        "connected": "Conectados",
+        "interested": "Interesados",
+        "won": "Ganados",
+        "convRate": "% Conv.",
+        "revenue": "Ingresos",
+        "spend": "Gasto",
+        "cpl": "CPL",
+        "roi": "ROI"
+    },
+    "csvTotalRow": "TOTAL",
+    "footerTotal": "Total",
+    "unknownSource": "Desconocida",
+    "emptyMessage": "No hay prospectos en este rango.",
+    "waveTwoCell": {
+        "comingSoon": "Próximamente con el seguimiento de gasto"
+    },
+    "footnote": {
+        "connected": "Conectados = prospectos con al menos una llamada conectada (según su configuración de telefonía).",
+        "interested": "Interesados = prospectos que pasaron a un estado de interés en este rango.",
+        "won": "Ganados = admisiones en este rango, atribuidas a la fuente de la primera consulta del estudiante; % Conv. = ganados ÷ prospectos de esa fuente en este rango."
+    }
+}

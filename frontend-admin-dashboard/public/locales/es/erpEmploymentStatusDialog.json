@@ -1,0 +1,30 @@
+{
+    "heading": "Cambiar estado laboral",
+    "fallbackEmployeeLabel": "Este empleado",
+    "notSet": "sin definir",
+    "currentStatus": "Actualmente {{status}} para <1>{{name}}</1>.",
+    "actions": {
+        "cancel": "Cancelar",
+        "updating": "Actualizando…",
+        "updateStatus": "Actualizar estado"
+    },
+    "fields": {
+        "newStatus": "Nuevo estado",
+        "lastWorkingDate": "Último día de trabajo",
+        "exitReason": "Motivo de salida",
+        "exitReasonPlaceholder": "p. ej. Renunció por un nuevo puesto"
+    },
+    "exitNotice": "Esto finaliza el empleo. El último día de trabajo y el motivo alimentan la liquidación final, por lo que ambos son obligatorios.",
+    "toast": {
+        "exitStatusUpdated": "{{name}} ahora está {{status}}. Su liquidación final se puede preparar en Nómina.",
+        "statusUpdated": "Estado actualizado a {{status}}"
+    },
+    "errors": {
+        "updateFailed": "No se pudo cambiar el estado laboral"
+    },
+    "validation": {
+        "pickStatus": "Seleccione un estado",
+        "lastWorkingDateRequired": "Se requiere un último día de trabajo para liquidar los pagos pendientes",
+        "exitReasonRequired": "Registre por qué terminó el empleo"
+    }
+}

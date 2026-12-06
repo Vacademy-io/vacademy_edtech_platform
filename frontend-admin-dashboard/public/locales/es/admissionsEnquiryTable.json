@@ -1,0 +1,66 @@
+{
+    "toast": {
+        "bulkUpdateSuccess_one": "Se actualizó {{count}} consulta correctamente",
+        "bulkUpdateSuccess_many": "Se actualizaron {{count}} consultas correctamente",
+        "bulkUpdateSuccess_other": "Se actualizaron {{count}} consultas correctamente",
+        "bulkUpdateError": "No se pudieron actualizar los estados de las consultas",
+        "selectAtLeastOneStatus": "Seleccione al menos un estado para actualizar",
+        "downloadStarting": "Iniciando descarga...",
+        "noDataToDownload": "No hay datos para descargar",
+        "downloadSuccess": "Descarga completada correctamente",
+        "downloadError": "No se pudieron descargar los datos"
+    },
+    "loading": {
+        "enquiryResponses": "Cargando respuestas de consulta..."
+    },
+    "error": {
+        "loadingEnquiryResponses": "Error al cargar las respuestas de consulta"
+    },
+    "empty": {
+        "noResponses": "¡Aún no hay respuestas para esta consulta!",
+        "addNewEnquiryResponse": "Agregar nueva respuesta de consulta"
+    },
+    "header": {
+        "totalResponses": "Total de respuestas:",
+        "rowsSelected_one": "{{count}} fila seleccionada",
+        "rowsSelected_many": "{{count}} filas seleccionadas",
+        "rowsSelected_other": "{{count}} filas seleccionadas",
+        "bulkImport": "Importación masiva",
+        "downloadCsv": "Descargar CSV",
+        "downloading": "Descargando..."
+    },
+    "pagination": {
+        "previous": "Anterior",
+        "next": "Siguiente",
+        "pageOf": "Página {{page}} de {{total}}"
+    },
+    "bulkActionBar": {
+        "selectedLabel": "seleccionados",
+        "enquiryStatusLabel": "Estado de la consulta",
+        "conversionLabel": "Conversión",
+        "selectPlaceholder": "Seleccionar…",
+        "apply": "Aplicar",
+        "applying": "Aplicando…",
+        "clear": "Borrar"
+    },
+    "csv": {
+        "headers": {
+            "enquiryId": "ID de consulta",
+            "class": "Clase",
+            "studentName": "Nombre del estudiante",
+            "gender": "Género",
+            "dateOfBirth": "Fecha de nacimiento",
+            "parentName": "Nombre del padre/madre",
+            "parentEmail": "Correo del padre/madre",
+            "parentMobile": "Móvil del padre/madre",
+            "trackingId": "ID de seguimiento",
+            "status": "Estado",
+            "source": "Origen",
+            "counsellor": "Orientador",
+            "submittedAt": "Enviado el"
+        },
+        "assigned": "Asignado",
+        "notAssigned": "Sin asignar",
+        "filenameFallback": "consultas"
+    }
+}

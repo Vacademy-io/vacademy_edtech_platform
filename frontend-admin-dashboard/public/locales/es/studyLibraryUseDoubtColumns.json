@@ -1,0 +1,16 @@
+{
+    "columns": {
+        "doubt": "Duda",
+        "status": "Estado",
+        "category": "Categoría",
+        "format": "Formato",
+        "assignedTo": "Asignada a",
+        "raised": "Planteada",
+        "resolved": "Resuelta",
+        "actions": "Acciones"
+    },
+    "learner": {
+        "unknown": "Desconocido",
+        "guest": "Invitado"
+    }
+}

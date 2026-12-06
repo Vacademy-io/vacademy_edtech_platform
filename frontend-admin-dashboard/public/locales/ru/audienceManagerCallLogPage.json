@@ -1,0 +1,27 @@
+{
+    "header": {
+        "navTitle": "Журнал звонков",
+        "title": "Журнал звонков",
+        "subtitle": "Все звонки вашей команды — ИИ и людей, входящие и исходящие, все провайдеры. Фильтруйте, назначайте итоги и экспортируйте.",
+        "callingSettings": "Настройки звонков",
+        "refresh": "Обновить"
+    },
+    "filters": {
+        "presetLabel": "{{days}} дн.",
+        "from": "С",
+        "to": "По",
+        "apply": "Применить",
+        "reset": "Сбросить",
+        "noInstitute": "Выберите учреждение, чтобы просмотреть журнал звонков.",
+        "presetHours": "{{hours}} ч",
+        "customHoursPlaceholder": "Последние N ч",
+        "customHoursLabel": "Последние N часов"
+    },
+    "counsellorPicker": {
+        "ariaLabel": "Фильтр по консультанту",
+        "allCounsellors": "Все консультанты"
+    },
+    "callIntelligence": {
+        "heading": "Call Intelligence"
+    }
+}

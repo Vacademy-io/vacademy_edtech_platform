@@ -1,0 +1,10 @@
+{
+    "header": {
+        "title": "Campos del formulario de consulta",
+        "description": "Configure los campos desde los ajustes de campos personalizados"
+    },
+    "emptyState": {
+        "title": "No hay campos personalizados con la ubicación \"Consulta\" habilitada.",
+        "description": "Vaya a Ajustes → Campos personalizados para habilitar campos en la ubicación Consulta."
+    }
+}

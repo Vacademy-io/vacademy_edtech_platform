@@ -1,0 +1,16 @@
+{
+    "title": "Жіберуді растау",
+    "studentLabel": "Студент:",
+    "scoringModeLabel": "Бағалау режимі:",
+    "scoringModeAutoCalculate": "Автоматты есептеу",
+    "scoringModeDirectMarks": "Тікелей баллдар",
+    "answeredCount_one": "{{count}} жауап берілген",
+    "answeredCount_other": "{{count}} жауап берілген",
+    "unansweredCount_one": "{{count}} жауапсыз",
+    "unansweredCount_other": "{{count}} жауапсыз",
+    "unansweredWarning": "Жауапсыз сұрақтар 0 балл болып есептеледі.",
+    "attachmentsHeading": "Тіркемелер ({{count}})",
+    "cancel": "Бас тарту",
+    "submitting": "Жіберілуде...",
+    "submit": "Жіберу"
+}

@@ -1,0 +1,12 @@
+{
+    "trigger": {
+        "uploadButton": "Subir"
+    },
+    "dialog": {
+        "title": "Subir archivo",
+        "uploadButton": "Subir PDF/DOCX/PPT"
+    },
+    "toast": {
+        "success": "¡Archivo subido correctamente!"
+    }
+}

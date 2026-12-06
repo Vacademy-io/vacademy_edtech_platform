@@ -30,6 +30,8 @@ import vacademy.io.common.auth.model.CustomUserDetails;
 public class InstitutePulseController {
 
     private final InstitutePulseService institutePulseService;
+    /** Institute pulse is for institute staff. */
+    private final vacademy.io.admin_core_service.core.security.StaffRouteGuard staffRouteGuard;
 
     /**
      * Institute-wide presence KPIs + one page of the needs-attention-ordered roster.
@@ -47,6 +49,7 @@ public class InstitutePulseController {
             @RequestParam(value = "page", required = false) Integer page,
             @RequestParam(value = "limit", required = false) Integer limit,
             @RequestAttribute("user") CustomUserDetails user) {
+        staffRouteGuard.staffOfInstitute("institutePulse.summary", user, instituteId);
         return ResponseEntity.ok(institutePulseService.getSummary(instituteId, packageSessionId, page, limit));
     }
 
@@ -56,6 +59,7 @@ public class InstitutePulseController {
             @RequestParam("instituteId") String instituteId,
             @RequestParam(value = "packageSessionId", required = false) String packageSessionId,
             @RequestAttribute("user") CustomUserDetails user) {
+        staffRouteGuard.staffOfInstitute("institutePulse.contentMap", user, instituteId);
         return ResponseEntity.ok(institutePulseService.getContentMap(instituteId, packageSessionId));
     }
 
@@ -67,6 +71,7 @@ public class InstitutePulseController {
             @RequestParam(value = "onAirPage", required = false) Integer onAirPage,
             @RequestParam(value = "upcomingPage", required = false) Integer upcomingPage,
             @RequestAttribute("user") CustomUserDetails user) {
+        staffRouteGuard.staffOfInstitute("institutePulse.liveClasses", user, instituteId);
         return ResponseEntity.ok(
                 institutePulseService.getLiveClasses(instituteId, packageSessionId, onAirPage, upcomingPage));
     }
@@ -79,6 +84,7 @@ public class InstitutePulseController {
             @RequestParam(value = "windowMinutes", required = false) Integer windowMinutes,
             @RequestParam(value = "limit", required = false) Integer limit,
             @RequestAttribute("user") CustomUserDetails user) {
+        staffRouteGuard.staffOfInstitute("institutePulse.feed", user, instituteId);
         return ResponseEntity.ok(institutePulseService.getFeed(instituteId, packageSessionId, windowMinutes, limit));
     }
 }

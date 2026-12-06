@@ -1,0 +1,35 @@
+{
+    "config": {
+        "backToList": "Volver a la lista",
+        "createdOn": "Creado el {{date}}",
+        "selectQuestionCount": "¿Cuántas preguntas incluir?",
+        "modeAll": "Todas las preguntas",
+        "modeRandom": "Selección aleatoria",
+        "modeTags": "Aleatoria por etiqueta",
+        "modeManual": "Seleccionar manualmente",
+        "modeManualHint": "— elija preguntas específicas en la siguiente pantalla",
+        "randomPlaceholder": "p. ej., 20",
+        "questionsLabel": "preguntas",
+        "tagAvailable_one": "{{count}} disponible",
+        "tagAvailable_many": "{{count}} disponibles",
+        "tagAvailable_other": "{{count}} disponibles",
+        "total": "Total",
+        "totalQuestions_one": "{{count}} pregunta",
+        "totalQuestions_many": "{{count}} preguntas",
+        "totalQuestions_other": "{{count}} preguntas",
+        "cancel": "Cancelar",
+        "chooseQuestions": "Elegir preguntas",
+        "addRandomCount_one": "Agregar {{count}} pregunta aleatoria",
+        "addRandomCount_many": "Agregar {{count}} preguntas aleatorias",
+        "addRandomCount_other": "Agregar {{count}} preguntas aleatorias",
+        "addAllQuestions": "Agregar todas las preguntas"
+    },
+    "list": {
+        "viewButton": "Ver",
+        "deleteQuestionPaper": "Eliminar cuestionario",
+        "createdOnLabel": "Creado el:",
+        "notAvailable": "N/D",
+        "yearClassLabel": "Año/Clase:",
+        "subjectLabel": "Materia:"
+    }
+}

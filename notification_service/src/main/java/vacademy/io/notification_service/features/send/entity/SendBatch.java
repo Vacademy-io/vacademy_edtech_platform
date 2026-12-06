@@ -64,6 +64,13 @@ public class SendBatch {
     @Column(name = "source")
     private String source;
 
+    /**
+     * The caller's options.sourceId. A large send arrives in parts, one batch each, all carrying the
+     * same value, so progress is reported for the whole send.
+     */
+    @Column(name = "source_id")
+    private String sourceId;
+
     @CreationTimestamp
     @Column(name = "created_at")
     private LocalDateTime createdAt;

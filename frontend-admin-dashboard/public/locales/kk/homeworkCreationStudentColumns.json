@@ -1,0 +1,27 @@
+{
+    "columns": {
+        "details": "Мәліметтер",
+        "name": "Аты",
+        "attemptDate": "Тапсыру күні",
+        "startTime": "Басталу уақыты",
+        "endTime": "Аяқталу уақыты",
+        "duration": "Ұзақтығы",
+        "score": "Балл",
+        "evaluationStatus": "Бағалау күйі",
+        "enrollmentNumber": "Тіркелу нөмірі",
+        "gender": "Жынысы",
+        "responseTime": "Жауап беру уақыты",
+        "phoneNumber": "Телефон нөмірі",
+        "emailId": "Электрондық пошта",
+        "city": "Қала",
+        "state": "Облыс"
+    },
+    "status": {
+        "evaluated": "Бағаланған",
+        "pending": "Күтілуде"
+    },
+    "sort": {
+        "ascending": "Өсу бойынша",
+        "descending": "Кему бойынша"
+    }
+}

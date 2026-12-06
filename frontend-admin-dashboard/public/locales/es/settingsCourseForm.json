@@ -1,0 +1,87 @@
+{
+    "actions": {
+        "resetAll": "Restablecer todo",
+        "saving": "Guardando...",
+        "saveChanges": "Guardar cambios"
+    },
+    "unsavedChanges": "Tienes cambios sin guardar. No olvides guardar tus actualizaciones.",
+    "courseInformation": {
+        "heading": "Requisitos de información del curso",
+        "descriptionRequired": "Descripción obligatoria",
+        "enablePopularTopics": "Habilitar temas populares",
+        "learnerOutcomesRequired": "Resultados de aprendizaje obligatorios",
+        "aboutCourseRequired": "Acerca del curso obligatorio",
+        "targetAudienceRequired": "Público objetivo obligatorio",
+        "previewImageRequired": "Imagen de vista previa obligatoria",
+        "enableBannerImage": "Habilitar imagen de banner",
+        "bannerImageRequired": "Imagen de banner obligatoria",
+        "enableCourseMedia": "Habilitar multimedia del curso",
+        "enableCoursePageTemplate": "Habilitar contenido de plantilla de la página del curso"
+    },
+    "courseStructure": {
+        "heading": "Configuración de la estructura del curso",
+        "defaultDepth": "Profundidad predeterminada del curso",
+        "depthOption_one": "{{count}} nivel",
+        "depthOption_many": "{{count}} niveles",
+        "depthOption_other": "{{count}} niveles",
+        "fixCourseDepth": "Fijar la profundidad del curso",
+        "enableSessions": "Habilitar sesiones",
+        "enableLevels": "Habilitar niveles"
+    },
+    "catalogueSettings": {
+        "heading": "Configuración de catálogo y publicación",
+        "catalogueMode": "Modo de catálogo",
+        "modeAsk": "Preguntar antes de publicar",
+        "modeAuto": "Publicación automática",
+        "modeManual": "Solo manual",
+        "autoPublish": "Publicar automáticamente en el catálogo",
+        "filterWizard": {
+            "heading": "Asistente de filtros de cursos (catálogo del estudiante)",
+            "description": "La primera vez que un estudiante abre el catálogo de cursos, pídele que elija filtros paso a paso y muestra solo los cursos que coincidan.",
+            "stepsToAsk": "Pasos a preguntar",
+            "order": "Se pregunta a los estudiantes en este orden fijo: {{level}}, luego {{session}}, luego {{tag}}, omitiendo cualquier paso sin marcar.",
+            "requireCompletion": "Exigir que se complete (sin omitir)"
+        }
+    },
+    "viewSettings": {
+        "heading": "Configuración de vista y visualización del curso",
+        "defaultViewMode": "Modo de vista predeterminado",
+        "outlineMode": "Modo de esquema",
+        "structureMode": "Modo de estructura del curso",
+        "defaultOutlineState": "Estado predeterminado del esquema",
+        "expanded": "Expandido",
+        "collapsed": "Contraído",
+        "copiedSlideStatus": "Estado de publicación de las diapositivas copiadas",
+        "keepDraft": "Mantener como borrador (predeterminado)",
+        "inheritSource": "Igualar la diapositiva original",
+        "alwaysPublished": "Publicar siempre",
+        "copiedSlideDescription": "Cuando se copia una diapositiva a otro curso, elige si la copia sigue como borrador, coincide con el estado de publicación del original o se publica siempre. Los borradores no son visibles para los estudiantes.",
+        "showContentDescriptions": "Mostrar descripciones de módulos y capítulos",
+        "showContentDescriptionsHint": "Muestra la descripción introducida para un módulo o capítulo bajo su título en las tarjetas de contenido, tanto en los detalles del curso como en la app del estudiante. Desactívalo para que esas tarjetas muestren solo el título."
+    },
+    "permissions": {
+        "heading": "Permisos de usuario y control de acceso",
+        "allowLearnersCreate": "Permitir a los estudiantes crear cursos",
+        "allowPaymentChange": "Permitir cambios en las opciones de pago",
+        "allowDiscountChange": "Permitir cambios en las opciones de descuento",
+        "allowReferralChange": "Permitir cambios en las opciones de referidos",
+        "defaultCourseFilter": "Filtro de cursos predeterminado (Explorar cursos)",
+        "selectDefaultFilter": "Selecciona el filtro predeterminado",
+        "filterAll": "Mostrar todo (sin filtro predeterminado)",
+        "filterParentsOnly": "Solo lotes principales (PARENTS_ONLY)",
+        "filterChildrenOnly": "Solo lotes secundarios (CHILDREN_ONLY)",
+        "filterHint": "Controla si Explorar cursos muestra por defecto solo lotes principales, solo lotes secundarios o todos los lotes."
+    },
+    "enrollmentNotifications": {
+        "heading": "Notificaciones de inscripción",
+        "description": "Controla qué opciones de notificación ven los administradores en el diálogo de inscripción masiva. Cuando una opción se desactiva aquí, la opción correspondiente se oculta en el diálogo Y se fuerza a desactivada en la solicitud a la API, para que no se envíen correos por error.",
+        "showNotifyLearners": "Mostrar \"Notificar a los estudiantes\" en la inscripción masiva",
+        "showSendCredentials": "Mostrar \"Enviar credenciales\" en la inscripción masiva",
+        "sendPaymentConfirmationEmail": "Enviar correo de confirmación de pago después de una compra",
+        "sendPaymentConfirmationEmailHint": "Desactívalo cuando tu propio correo de inscripción (de Automatizaciones) ya indique al comprador lo que compró, para que reciba un solo correo en lugar de dos. Si el PDF de la factura está configurado para ir con este correo, se envía en el correo de factura separado, y solo cuando Configuración → Factura → \"Enviar correo de factura automáticamente\" está activado."
+    },
+    "footerNote": {
+        "label": "Nota:",
+        "text": "Los cambios se aplicarán a todo tu instituto una vez guardados. Todos los flujos de creación de cursos usarán esta configuración actualizada."
+    }
+}

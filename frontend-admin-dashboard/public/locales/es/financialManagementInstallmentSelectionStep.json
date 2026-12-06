@@ -1,0 +1,90 @@
+{
+    "changeStudent": "Cambiar estudiante",
+    "refresh": "Actualizar",
+    "downloadReceiptTooltip": "Descargar recibo",
+    "filters": {
+        "all": "Todos",
+        "overdue": "Vencido",
+        "due": "Pendiente",
+        "partial": "Parcial",
+        "paid": "Pagado",
+        "from": "Desde:",
+        "to": "Hasta:",
+        "clear": "Borrar"
+    },
+    "emptyState": {
+        "noDues": "No se encontraron deudas.",
+        "noPendingInstallments": "Este estudiante no tiene cuotas pendientes."
+    },
+    "summaryCards": {
+        "totalFee": "Tarifa total",
+        "paid": "Pagado",
+        "due": "Pendiente"
+    },
+    "selectAllBanner": {
+        "allSelectedOnPage_one": "Se seleccionó la única fila seleccionable de esta página ({{count}}).",
+        "allSelectedOnPage_many": "Se seleccionaron las {{count}} filas seleccionables de esta página.",
+        "allSelectedOnPage_other": "Se seleccionaron las {{count}} filas seleccionables de esta página.",
+        "selecting": "Seleccionando…",
+        "selectAllFiltered_one": "Seleccionar {{count}} fila filtrada",
+        "selectAllFiltered_many": "Seleccionar las {{count}} filas filtradas",
+        "selectAllFiltered_other": "Seleccionar las {{count}} filas filtradas"
+    },
+    "resultsRange": {
+        "showing": "Mostrando",
+        "of": "de"
+    },
+    "table": {
+        "feeType": "Tipo de tarifa",
+        "cpoPlan": "CPO / Plan",
+        "expected": "Esperado",
+        "adjustment": "Ajuste",
+        "paid": "Pagado",
+        "due": "Pendiente",
+        "dueOverdue": "Pendiente / Vencido",
+        "dueDate": "Fecha de vencimiento",
+        "status": "Estado",
+        "noResults": "Ninguna cuota coincide con los filtros seleccionados."
+    },
+    "adjustment": {
+        "pending": "Pendiente",
+        "adjustTooltip": "Ajustar"
+    },
+    "status": {
+        "overdue": "Vencido",
+        "due": "Pendiente",
+        "daysOverdue_one": "({{count}} d)",
+        "daysOverdue_many": "({{count}} d)",
+        "daysOverdue_other": "({{count}} d)"
+    },
+    "pagination": {
+        "prev": "Anterior",
+        "next": "Siguiente",
+        "page": "Página",
+        "of": "de"
+    },
+    "bottomBar": {
+        "installmentsSelected_one": "cuota seleccionada",
+        "installmentsSelected_many": "cuotas seleccionadas",
+        "installmentsSelected_other": "cuotas seleccionadas",
+        "totalDue": "Total pendiente:",
+        "generateInvoice": "Generar factura",
+        "proceedToPay": "Continuar al pago"
+    },
+    "errors": {
+        "unableToLoad": "No se pudieron cargar las cuotas",
+        "tryAgain": "Inténtelo de nuevo."
+    },
+    "toast": {
+        "selectedInstallments_one": "{{count}} cuota seleccionada",
+        "selectedInstallments_many": "{{count}} cuotas seleccionadas",
+        "selectedInstallments_other": "{{count}} cuotas seleccionadas",
+        "selectAllFailed": "No se pudo seleccionar todo",
+        "noReceiptFound": "No se encontró recibo para esta cuota",
+        "invoiceDownloaded": "Factura descargada correctamente",
+        "invoiceDownloadUrlMissing": "Factura generada, pero el enlace de descarga no está disponible",
+        "invoiceGenerateFailed": "No se pudo generar la factura",
+        "invoiceEmailed": "Factura enviada por correo correctamente",
+        "invoiceEmailFailed": "No se pudo enviar la factura por correo"
+    }
+}

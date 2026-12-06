@@ -1,0 +1,140 @@
+{
+    "loading": "Cargando configuración…",
+    "header": {
+        "title": "Asistente de Vacademy",
+        "description": "El asistente de IA integrado en la aplicación para tu equipo. Controla qué capacidades puede usar para todos y concede capacidades adicionales a roles específicos más abajo. El acceso siempre se limita a este instituto."
+    },
+    "capabilities": {
+        "title": "Capacidades para todos",
+        "description": "Activadas para todos los roles que no sean de estudiante en tu instituto."
+    },
+    "perRole": {
+        "title": "Acceso por rol (avanzado)",
+        "description": "Concede capacidades adicionales a roles específicos, además del conjunto aplicado a todo el instituto. Deja un rol sin personalizar para usar la configuración del instituto.",
+        "suggestedPresets": "Preajustes sugeridos:",
+        "customize": "Personalizar"
+    },
+    "footer": {
+        "save": "Guardar configuración",
+        "saving": "Guardando…"
+    },
+    "toasts": {
+        "settingsSaved": "Configuración del asistente guardada",
+        "saveFailed": "No se pudo guardar la configuración del asistente",
+        "presetApplied": "Preajuste aplicado — haz clic en Guardar configuración para confirmar."
+    },
+    "tools": {
+        "search_help_knowledge": {
+            "label": "Ayuda e instrucciones",
+            "description": "Responde preguntas de tipo “cómo hago / dónde encuentro” sobre el uso del portal, con instrucciones paso a paso."
+        },
+        "learner_data": {
+            "label": "Consulta de datos de estudiantes",
+            "description": "Busca estudiantes por nombre, correo o teléfono y responde preguntas sobre su asistencia, calificaciones de evaluaciones, actividad, progreso en cursos y resumen de inicios de sesión, y genera su informe de análisis completo. Activado por defecto para Administradores; concédelo a otros roles más abajo."
+        },
+        "payments": {
+            "label": "Pagos y tarifas",
+            "description": "Responde preguntas sobre el historial de pagos de un estudiante, tarifas pendientes o vencidas y planes de pago. Activado por defecto para Administradores."
+        },
+        "batch_data": {
+            "label": "Listas de lotes",
+            "description": "Muestra los estudiantes de un lote y responde preguntas sobre el número de estudiantes del lote. Activado por defecto para Administradores."
+        },
+        "schedule": {
+            "label": "Horario de clases",
+            "description": "Responde “qué clases están en vivo o próximas” y “qué tengo hoy” a partir del calendario de sesiones en vivo. Activado por defecto para Administradores."
+        },
+        "institute_overview": {
+            "label": "Resumen del instituto",
+            "description": "Instantáneas de todo el instituto: total de tarifas vencidas, clases en vivo ahora mismo, número de estudiantes activos. Activado por defecto para Administradores."
+        },
+        "learner_edits": {
+            "label": "Ediciones de estudiantes (acciones)",
+            "description": "Permite que el asistente PROPONGA cambios: editar los datos de un estudiante, ampliar el acceso, cambiar de lote, activar o desactivar. Cada cambio requiere que el usuario pulse Confirmar en una tarjeta antes de aplicarse. Activado por defecto para Administradores; los demás roles son opcionales."
+        },
+        "assessments": {
+            "label": "Resultados de evaluaciones",
+            "description": "Busca evaluaciones y responde preguntas sobre entregas, calificaciones, evaluaciones pendientes y clasificaciones. Activado por defecto para Administradores."
+        },
+        "website_builder": {
+            "label": "Sitio web: ver",
+            "description": "Consulta los sitios web del instituto: páginas, qué muestra cada sección (qué cursos, qué campaña de captación), tráfico, estado de la captación de leads y comprobaciones previas a la publicación, y realiza la entrevista necesaria antes de generar un sitio. Solo lectura. Activado por defecto para Administradores."
+        },
+        "website_builder_edits": {
+            "label": "Sitio web: editar borradores",
+            "description": "Permite que el asistente cree y modifique sitios web mediante conversación: componer páginas, editar secciones, definir colores y fuentes, conectar formularios con campañas de leads. Cada cambio se guarda como borrador; nada se publica hasta que lo publiques en Gestionar páginas. No usa créditos de IA. Desactivado por defecto."
+        },
+        "audience_forms": {
+            "label": "Formularios de leads: ver",
+            "description": "Consulta las campañas de leads (Gestor de audiencias): sus campos de formulario, dónde se usan en los sitios web, leads recibidos y leads recientes. Solo lectura. Activado por defecto para Administradores."
+        },
+        "audience_forms_edits": {
+            "label": "Formularios de leads: editar",
+            "description": "Permite que el asistente cree campañas de leads, añada campos a sus formularios y envíe leads de prueba. Nunca elimina nada. Desactivado por defecto."
+        },
+        "announcements": {
+            "label": "Anuncios",
+            "description": "Consulta anuncios planificados o pasados y PROPONE enviar uno a lotes, roles o estudiantes específicos; el envío siempre requiere pulsar Confirmar en una tarjeta. Activado por defecto para Administradores."
+        },
+        "workflows": {
+            "label": "Automatizaciones: ver",
+            "description": "Consulta las automatizaciones (flujos de trabajo) del instituto: el disparador o programación de cada una, sus nodos, ejecuciones recientes y resultados por nodo, además del catálogo de creación y los lotes, campañas de leads y plantillas a los que puede hacer referencia una automatización. Solo lectura. Activado por defecto para Administradores."
+        },
+        "workflows_edits": {
+            "label": "Automatizaciones: borradores",
+            "description": "Permite que el asistente cree automatizaciones mediante conversación: componer el flujo de trabajo, comprobarlo con las reglas del editor, guardarlo como BORRADOR y crear las nuevas plantillas de correo y WhatsApp que necesite (las plantillas de WhatsApp se envían a Meta para su aprobación). Un borrador nunca se ejecuta hasta que lo abras en el editor y lo publiques; las automatizaciones publicadas y las plantillas existentes no se pueden modificar ni eliminar desde aquí. No usa créditos de IA. Desactivado por defecto."
+        },
+        "crm_leads": {
+            "label": "Leads del CRM: ver",
+            "description": "Busca leads y consultas, consulta los detalles de un lead, su cronología y los seguimientos de hoy, y exporta una lista como enlace de descarga privado. Cada persona solo ve los leads que el CRM le muestra. Solo lectura. Activado por defecto para Administradores y Orientadores."
+        },
+        "crm_calls": {
+            "label": "Llamadas del CRM: ver",
+            "description": "Consulta registros de llamadas, transcripciones, devoluciones de llamada pendientes, llamadas entrantes perdidas y el estado de las llamadas con IA. Solo lectura. Activado por defecto para Administradores y Orientadores."
+        },
+        "crm_meetings": {
+            "label": "Reuniones del CRM: ver",
+            "description": "Consulta tus reuniones y las de tu equipo, las reuniones de un lead, los huecos libres y las páginas de reserva. Solo lectura. Activado por defecto para Administradores y Orientadores."
+        },
+        "crm_messages": {
+            "label": "Mensajes del CRM: ver",
+            "description": "Consulta el historial de WhatsApp y correo de un lead, la bandeja de entrada, las plantillas aprobadas y las escalaciones. Solo lectura. Activado por defecto para Administradores y Orientadores."
+        },
+        "crm_reports": {
+            "label": "Informes del CRM: ver",
+            "description": "Responde preguntas a partir de los informes del CRM (fuentes, embudo, rendimiento de orientadores, seguimientos, SLA, ingresos e informes personalizados), cada uno con su rango de fechas y definición. Solo lectura. Activado por defecto para Administradores y Orientadores."
+        },
+        "crm_collections": {
+            "label": "Pagos del CRM: ver",
+            "description": "Consulta admisiones, los pagos pendientes de un lead, quién debe, qué vence y los cobros. Solo lectura. Activado por defecto para Administradores y Orientadores."
+        },
+        "crm_lead_activity": {
+            "label": "Leads del CRM: registrar actividad y seguimientos",
+            "description": "Permite que el asistente PROPONGA registrar una llamada, chat, visita o nota en un lead, y programar, mover o completar seguimientos. Cada cambio se muestra primero en una tarjeta y solo se realiza cuando el usuario pulsa Confirmar. Opcional: desactivado hasta que lo actives."
+        },
+        "crm_lead_edits": {
+            "label": "Leads del CRM: editar estado, nivel, datos y etiquetas",
+            "description": "Permite que el asistente PROPONGA cambiar el estado de los leads (uno o varios), el nivel, los datos de contacto, las respuestas del formulario y las etiquetas. La tarjeta enumera cada lead con lo que cambia. Pasar a Convertido sigue tu regla de admisión. Opcional: desactivado hasta que lo actives."
+        },
+        "crm_lead_merges": {
+            "label": "Leads del CRM: fusionar personas duplicadas",
+            "description": "Permite que los administradores del instituto fusionen a una persona introducida dos veces con la que se conservará, o deshagan una fusión, tras confirmar una tarjeta que muestra a ambas personas. Opcional: desactivado hasta que lo actives."
+        },
+        "crm_team_edits": {
+            "label": "Leads del CRM: asignar y distribuir",
+            "description": "Permite que los administradores y responsables de equipo asignen leads, pasen los leads de un orientador a otros y pausen o reanuden la distribución de leads de un orientador, tras confirmar una tarjeta. Opcional: desactivado hasta que lo actives."
+        },
+        "crm_lead_intake": {
+            "label": "Leads del CRM: añadir leads",
+            "description": "Permite que el asistente añada un lead (también visitas presenciales y consultas telefónicas) o importe hasta 100 en una lista de leads, tras confirmar una tarjeta. Se señalan las personas existentes y las que han rechazado comunicaciones. Opcional: desactivado hasta que lo actives."
+        },
+        "crm_meeting_edits": {
+            "label": "Reuniones del CRM: registrar resultados",
+            "description": "Permite que el asistente registre si una reunión con un lead se celebró o si no se presentó, tras confirmar una tarjeta. La reserva de reuniones se mantiene en el CRM (el lead recibe una invitación). Opcional: desactivado hasta que lo actives."
+        }
+    },
+    "presets": {
+        "TEACHER": "Docentes: datos de estudiantes + horario + evaluaciones",
+        "EVALUATOR": "Evaluadores: datos de estudiantes + evaluaciones"
+    }
+}

@@ -1,0 +1,122 @@
+{
+    "status": {
+        "pending": "La evaluación aún no ha comenzado",
+        "inProgress": "La evaluación está en curso",
+        "initiated": "La evaluación se ha iniciado",
+        "processing": "Procesando la hoja de respuestas del estudiante",
+        "extracting": "Extrayendo las respuestas del estudiante",
+        "evaluating": "Evaluando las respuestas del estudiante",
+        "grading": "Calificando las respuestas evaluadas",
+        "completed": "La evaluación ha finalizado",
+        "failed": "La evaluación ha fallado",
+        "cancelled": "La evaluación fue cancelada",
+        "unknown": "Desconocido"
+    },
+    "common": {
+        "loading": "Cargando..."
+    },
+    "nav": {
+        "heading": "Evaluación con IA"
+    },
+    "error": {
+        "title": "Error al cargar el progreso",
+        "loadFailed": "No se pudo cargar el progreso de la evaluación",
+        "goBack": "Volver"
+    },
+    "toasts": {
+        "evaluationStopped": "La evaluación se detuvo correctamente.",
+        "stopFailed": "No se pudo detener la evaluación",
+        "answerSheetUnavailable": "Hoja de respuestas no disponible",
+        "answerSheetLoadFailed": "No se pudo cargar la hoja de respuestas",
+        "evaluationCompleted": "La evaluación se completó correctamente.",
+        "evaluationFailedRetry": "La evaluación falló. Inténtelo de nuevo.",
+        "marksUpdated": "Puntajes actualizados",
+        "marksUpdateFailed": "No se pudieron actualizar los puntajes. Inténtelo de nuevo."
+    },
+    "header": {
+        "participant": "Participante",
+        "assessment": "Evaluación",
+        "status": "Estado",
+        "duration": "Duración",
+        "progress": "Progreso",
+        "stop": "Detener",
+        "stopping": "Deteniendo..."
+    },
+    "summary": {
+        "totalScore": "Puntaje total",
+        "percentage": "Porcentaje",
+        "completed": "Completadas",
+        "pending": "Pendientes"
+    },
+    "filters": {
+        "all": "Todas",
+        "completed": "Completadas",
+        "pending": "Pendientes",
+        "ariaLabel": "Filtrar preguntas"
+    },
+    "answerSheet": {
+        "loading": "Cargando...",
+        "button": "Hoja de respuestas",
+        "panelTitle": "Hoja de respuestas del estudiante",
+        "close": "Cerrar"
+    },
+    "banners": {
+        "aiDrafted": "La IA ha preparado un borrador de esta evaluación. Revise cada pregunta, ajuste los puntajes o comentarios y luego publique el resultado.",
+        "needsReview_one": "{{count}} pregunta no pudo calificarse automáticamente y requiere su revisión. Ábrala abajo para ingresar el puntaje antes de publicar el resultado.",
+        "needsReview_many": "{{count}} preguntas no pudieron calificarse automáticamente y requieren su revisión. Ábralas abajo para ingresar los puntajes antes de publicar el resultado.",
+        "needsReview_other": "{{count}} preguntas no pudieron calificarse automáticamente y requieren su revisión. Ábralas abajo para ingresar los puntajes antes de publicar el resultado."
+    },
+    "emptyState": {
+        "all": "No hay preguntas para mostrar",
+        "completed": "No hay preguntas completadas para mostrar",
+        "pending": "No hay preguntas pendientes para mostrar"
+    },
+    "question": {
+        "qLabel": "P{{number}}",
+        "title": "Pregunta {{number}}",
+        "reviewedPrefix": "Revisada por usted · ",
+        "completedAt": "Completada {{time}}",
+        "pendingStatus": "Pendiente",
+        "failedGradeMessage": "La IA no pudo calificarla: requiere su revisión",
+        "editedBadge": "Editada",
+        "needsReviewBadge": "Requiere revisión",
+        "reviewMeta": {
+            "reviewedViaApiBy": "Revisada mediante API por {{reviewer}}",
+            "reviewedViaApi": "Revisada mediante API",
+            "reviewedBy": "Revisada por {{reviewer}}",
+            "reviewed": "Revisada",
+            "approvedViaApiBy": "Aprobada mediante API por {{reviewer}}",
+            "approvedViaApi": "Aprobada mediante API",
+            "approvedBy": "Aprobada por {{reviewer}}",
+            "approved": "Aprobada"
+        }
+    },
+    "teacherReview": {
+        "failedTitle": "Esta pregunta no se calificó automáticamente.",
+        "aiDraftedTitle": "Puntaje preparado por la IA",
+        "failedHint": "Ingrese el puntaje y los comentarios para calificarla usted mismo.",
+        "aiDraftedHint": "Ajuste el puntaje o los comentarios si no está de acuerdo con la IA.",
+        "gradeManually": "Calificar manualmente",
+        "edit": "Editar",
+        "marksLabel": "Puntaje",
+        "feedbackLabel": "Comentarios",
+        "feedbackPlaceholder": "Comentarios para esta pregunta",
+        "cancel": "Cancelar",
+        "save": "Guardar puntaje",
+        "saving": "Guardando..."
+    },
+    "details": {
+        "questionHeading": "Pregunta",
+        "correctAnswerHeading": "Respuesta correcta",
+        "studentAnswerHeading": "Respuesta del estudiante",
+        "feedbackHeading": "Comentarios",
+        "gradingBreakdownHeading": "Desglose de la calificación",
+        "scenarioHeading": "Escenario"
+    },
+    "table": {
+        "criteria": "Criterios",
+        "reason": "Motivo",
+        "marks": "Puntaje",
+        "totalMarksAwarded": "Puntaje total otorgado:"
+    }
+}

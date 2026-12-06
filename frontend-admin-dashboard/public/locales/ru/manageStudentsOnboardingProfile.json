@@ -1,0 +1,104 @@
+{
+    "startOnboarding": {
+        "button": "Начать адаптацию",
+        "dialogHeading": "Начать адаптацию",
+        "cancel": "Отмена",
+        "start": "Начать",
+        "starting": "Запуск…",
+        "loadingFlows": "Загрузка сценариев…",
+        "noActiveFlows": "Активных сценариев адаптации пока нет — сначала активируйте один на вкладке «Адаптация».",
+        "flowLabel": "Сценарий адаптации",
+        "pickFlowPlaceholder": "Выберите сценарий…",
+        "started": "Адаптация начата",
+        "startFailed": "Не удалось начать адаптацию для этого человека."
+    },
+    "loadError": {
+        "title": "Не удалось загрузить прогресс адаптации"
+    },
+    "empty": {
+        "title": "Сценарии адаптации не запущены",
+        "hint": "Этот человек ещё не добавлен ни в один сценарий адаптации."
+    },
+    "credentials": {
+        "copiedToClipboard": "{{label}}: скопировано в буфер обмена",
+        "copyFailed": "Не удалось скопировать: {{label}}",
+        "passwordVisibilityOff": "Показ паролей отключён для этого учреждения — включите его в разделе «Настройки → Отображение по ролям», чтобы видеть данные входа этого учащегося здесь.",
+        "loading": "Загрузка учётных данных…",
+        "usernameLabel": "Имя пользователя:",
+        "passwordLabel": "Пароль:",
+        "notAvailable": "Н/Д",
+        "notFound": "Не найдено",
+        "usernameFieldName": "Имя пользователя",
+        "passwordFieldName": "Пароль"
+    },
+    "instance": {
+        "heading": "Адаптация — {{status}}",
+        "resolvedSubjectPrefix": "Эту форму заполнил родитель от имени учащегося. Сам учащийся",
+        "resolvedSubjectFallback": "создан",
+        "resolvedSubjectSuffix": "— эта адаптация остаётся видимой здесь, у исходного лида/контакта.",
+        "stepStatusWithReason": "{{status}} — {{reason}}",
+        "viewForm": "Открыть форму",
+        "complete": "Завершить",
+        "skip": "Пропустить",
+        "noSteps": "Шаги пока не записаны.",
+        "stepCompleted": "Шаг отмечен выполненным",
+        "completeFailed": "Не удалось завершить этот шаг.",
+        "progressSaved": "Прогресс сохранён",
+        "saveFailed": "Не удалось сохранить этот шаг.",
+        "stepSkipped": "Шаг пропущен",
+        "skipFailed": "Не удалось пропустить этот шаг."
+    },
+    "status": {
+        "pending": "Ожидает",
+        "inProgress": "В процессе",
+        "completed": "Завершено",
+        "skipped": "Пропущено"
+    },
+    "skipDialog": {
+        "heading": "Пропустить этот шаг?",
+        "cancel": "Отмена",
+        "skipStep": "Пропустить шаг",
+        "skipping": "Пропуск…",
+        "description": "Шаг \"{{stepName}}\" необязателен, его можно пропустить. Укажите причину (необязательно).",
+        "reasonPlaceholder": "Причина (необязательно)",
+        "defaultReason": "Пропущено администратором"
+    },
+    "completeStepDialog": {
+        "heading": "Завершение — {{stepName}}",
+        "cancel": "Отмена",
+        "save": "Сохранить",
+        "saving": "Сохранение…",
+        "completeStep": "Завершить шаг",
+        "completing": "Завершение…",
+        "parentToggleLabel": "Эту форму заполнил родитель от имени учащегося",
+        "existingDetailsHint": "Учащийся будет создан на основе имеющихся данных этого человека:",
+        "noNameOnFile": "Имя не указано",
+        "noContactOnFile": "Эл. почта и мобильный номер не указаны",
+        "studentDetailsHint": "Введите данные самого учащегося — именно он будет зачислен и получит доступ, а не родитель.",
+        "studentFullNameLabel": "Полное имя учащегося",
+        "studentFullNamePlaceholder": "напр. Aarav Sharma",
+        "studentEmailLabel": "Эл. почта учащегося",
+        "studentEmailPlaceholder": "student@example.com",
+        "studentMobileLabel": "Мобильный номер учащегося",
+        "studentMobilePlaceholder": "Необязательно, если указана эл. почта",
+        "enrollLabel": "Зачислить в (курс / группу)",
+        "optionalIfEnrolled": "(необязательно, если уже зачислен)",
+        "skipCourseHint": "Этот шаг можно завершить без выбора курса, если у учащегося уже есть активное зачисление.",
+        "pickCoursePlaceholder": "Выберите курс…",
+        "searchCoursePlaceholder": "Поиск курса / группы…",
+        "searchPlaceholder": "Поиск…",
+        "noFieldsHint": "У этого шага нет полей — для завершения ничего вводить не нужно.",
+        "formFieldsLabel": "Поля формы",
+        "defaultFieldLabel": "Поле"
+    },
+    "submittedFormDialog": {
+        "heading": "Форма — {{stepName}}",
+        "close": "Закрыть",
+        "noFields": "У этого шага нет полей.",
+        "untitledField": "Поле без названия",
+        "notAnswered": "Нет ответа"
+    },
+    "noAccess": {
+        "hint": "У вашей роли нет доступа к адаптации в этом учреждении."
+    }
+}

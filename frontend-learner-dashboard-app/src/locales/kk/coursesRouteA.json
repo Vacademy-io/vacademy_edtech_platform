@@ -1,0 +1,146 @@
+{
+  "common": {
+    "loading": "Жүктелуде...",
+    "login": "Кіру",
+    "unknownInstructor": "Белгісіз оқытушы"
+  },
+  "courseCard": {
+    "noTagsAvailable": "Тегтер жоқ",
+    "moreTags": "+ тағы {{count}}",
+    "viewButton": "{{course}} көру"
+  },
+  "catalogPage": {
+    "bannerAlt": "{{course}} баннері"
+  },
+  "header": {
+    "nav": {
+      "home": "Басты бет",
+      "about": "Біз туралы",
+      "impact": "Әсері",
+      "getInvolved": "Қатысу",
+      "contact": "Байланыс"
+    },
+    "loadingLogoAriaLabel": "Логотип жүктелуде",
+    "toggleMobileMenuAriaLabel": "Мобильді мәзірді ауыстыру",
+    "logoAlt": "логотип",
+    "donate": "Қайырмалдық жасау"
+  },
+  "donationDialog": {
+    "closeAriaLabel": "Жабу",
+    "continueButton": "Жалғастыру",
+    "errors": {
+      "amountRequired": "Қайырмалдық сомасын таңдаңыз немесе енгізіңіз",
+      "invalidEmail": "Жарамды электрондық пошта мекенжайын енгізіңіз"
+    }
+  },
+  "coursesPage": {
+    "untitledPackage": "Атаусыз пакет",
+    "defaultLevelName": "Бастауыш",
+    "empty": {
+      "title": "{{courses}} жоқ",
+      "description": "Іздеу өлшемдерін өзгертіп көріңіз немесе жаңа {{courses}} үшін кейінірек кіріңіз."
+    }
+  },
+  "filterPanel": {
+    "title": "Сүзгілер",
+    "clearAll": "Барлығын тазалау",
+    "apply": "Қолдану",
+    "showLess": "Азырақ көрсету",
+    "showMore": "Көбірек көрсету",
+    "noItemsAvailable": "{{title}} жоқ.",
+    "filtersUnavailable": "{{title}} сүзгілері қазір қолжетімсіз."
+  },
+  "footer": {
+    "tagline": "Білім беру арқылы балаларға мүмкіндік беру",
+    "logoAlt": "Логотип",
+    "quickLinks": "Жылдам сілтемелер",
+    "contactUs": "Бізбен байланысу",
+    "websiteLabel": "Codecircle.org",
+    "emailLabel": "Электрондық пошта:",
+    "newsletterTitle": "Жаңалықтарға жазылу",
+    "namePlaceholder": "Атыңыз",
+    "emailPlaceholder": "Электрондық поштаңыз",
+    "subscribeButton": "Жазылу",
+    "copyright": "© 2025 Codecircle.org. Барлық құқықтар қорғалған",
+    "privacyPolicy": "Құпиялылық саясаты",
+    "termsOfService": "Қызмет көрсету шарттары"
+  },
+  "hero": {
+    "bannerAlt": "{{course}} каталогының баннері"
+  },
+  "cta": {
+    "titlePrefix": "Өзіңіздің",
+    "titleSuffix": " жасағыңыз келе ме?",
+    "subtitle1": "Біліміңізбен әлеммен бөлісіңіз!",
+    "subtitle2": "Жүйеге кіріп, басқалар зерттеп, үйрене алатын өз {{courses}} жасауды бастаңыз."
+  },
+  "pagination": {
+    "ariaLabel": "Беттеу",
+    "previous": "Алдыңғы",
+    "next": "Келесі"
+  },
+  "searchAndSortBar": {
+    "searchPlaceholder": "{{courses}} атауы бойынша іздеу ...",
+    "sortNewest": "Сұрыптау: ең жаңалары",
+    "sortOldest": "Сұрыптау: ең ескілері"
+  },
+  "supporters": {
+    "titlePrefix": "Біздің",
+    "titleHighlight": "Қолдаушылар"
+  },
+  "donation": {
+    "amountStep": {
+      "loadingOptions": "Төлем әдістері жүктелуде...",
+      "other": "Басқа",
+      "minAmountPlaceholder": "{{currencySymbol}} (мин. {{currencySymbol}}{{minAmount}})"
+    },
+    "summary": {
+      "title": "Қайырмалдық қорытындысы",
+      "amountLabel": "Сома:",
+      "emailLabel": "Электрондық пошта:",
+      "editButton": "Өзгерту"
+    },
+    "emailStep": {
+      "emailLabel": "Электрондық поштаңыз",
+      "emailPlaceholder": "you@example.com",
+      "receiptNote": "Түбіртекті осы электрондық пошта мекенжайына жібереміз"
+    },
+    "header": {
+      "title": "Тегін білім беруді қолдаңыз",
+      "subtitle": "Қайырмалдық сомасын таңдаңыз"
+    },
+    "paymentStep": {
+      "loadingGateway": "Төлем шлюзі жүктелуде...",
+      "gatewayUnavailable": "Төлем шлюзі қолжетімсіз",
+      "cardDetailsLabel": "Карта деректері",
+      "errors": {
+        "gatewayNotConfigured": "Төлем шлюзі бапталмаған",
+        "failedToLoad": "Төлем шлюзі жүктелмеді"
+      }
+    },
+    "successStep": {
+      "thankYouTitle": "Рақмет!",
+      "donationProcessingPrefix": "Сіздің",
+      "donationProcessingSuffix": "қайырмалдығыңыз өңделуде.",
+      "thankYouMessage": "Тегін білім беруді қолдағаныңыз және білімді барлығына қолжетімді еткеніңіз үшін рақмет!",
+      "paymentFailedTitle": "Төлем сәтсіз аяқталды",
+      "paymentFailedPrefix": "Сіздің мына қайырмалдығыңызды өңдей алмадық:",
+      "paymentFailedSuffix": ".",
+      "paymentIssueTitle": "Төлем мәселесі",
+      "tryAgainButton": "Қайталау"
+    },
+    "paymentForm": {
+      "processing": "Өңделуде...",
+      "donateNow": "Қазір қайырмалдық жасау",
+      "securePaymentBy": "Қауіпсіз төлем қызметі:",
+      "stripeBrand": "Stripe",
+      "errors": {
+        "stripeNotLoaded": "Stripe жүктелмеген. Бетті жаңартыңыз.",
+        "cardElementNotFound": "Карта элементі табылмады.",
+        "paymentMethodCreationFailed": "Төлем әдісін жасау сәтсіз аяқталды.",
+        "paymentProcessingFailed": "Төлемді өңдеу сәтсіз аяқталды",
+        "paymentFailedRetry": "Төлем сәтсіз аяқталды. Қайталап көріңіз."
+      }
+    }
+  }
+}

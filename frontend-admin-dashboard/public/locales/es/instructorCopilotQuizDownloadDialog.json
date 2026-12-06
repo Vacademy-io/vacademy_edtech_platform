@@ -1,0 +1,19 @@
+{
+    "title": "Descargar PDF del cuestionario",
+    "description": "Elija las opciones de descarga del PDF del cuestionario.",
+    "pdfType": "Tipo de PDF",
+    "showAnswers": "Mostrar respuestas",
+    "showAnswersHint": "Incluir las respuestas correctas en el PDF (para la clave de respuestas)",
+    "showExplanations": "Mostrar explicaciones",
+    "showExplanationsHint": "Incluir explicaciones detalladas de cada respuesta",
+    "answerKeyMode": "Modo clave de respuestas",
+    "assessmentPaperMode": "Modo hoja de evaluación",
+    "answerKeyModeDescription": "El PDF incluirá las respuestas correctas resaltadas en verde. Ideal para docentes y claves de respuestas.",
+    "assessmentPaperModeDescription": "El PDF tendrá el formato de una hoja de evaluación limpia, sin respuestas. Ideal para entregar a los estudiantes como examen escrito.",
+    "cancel": "Cancelar",
+    "downloadPdf": "Descargar PDF",
+    "toast": {
+        "success": "¡PDF del cuestionario descargado correctamente!",
+        "error": "No se pudo generar el PDF del cuestionario"
+    }
+}

@@ -1,0 +1,14 @@
+{
+    "header": {
+        "title": "Personalizar formulario de campaña",
+        "description": "Configure los campos que completarán los estudiantes. Los campos de la configuración se cargan automáticamente."
+    },
+    "sharedFieldNotice_one": "Este campo se comparte con {{count}} otro formulario{{names}}. Su tipo, etiqueta y opciones se almacenan una sola vez, por lo que cambiarlos aquí también los cambia allí.",
+    "sharedFieldNotice_many": "Este campo se comparte con {{count}} de otros formularios{{names}}. Su tipo, etiqueta y opciones se almacenan una sola vez, por lo que cambiarlos aquí también los cambia allí.",
+    "sharedFieldNotice_other": "Este campo se comparte con {{count}} otros formularios{{names}}. Su tipo, etiqueta y opciones se almacenan una sola vez, por lo que cambiarlos aquí también los cambia allí.",
+    "actions": {
+        "addPhoneNumber": "Agregar número de teléfono",
+        "addCustomField": "Agregar campo personalizado",
+        "previewForm": "Vista previa del formulario de registro"
+    }
+}

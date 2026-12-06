@@ -1,0 +1,47 @@
+{
+    "sectionInfo": {
+        "descriptionTitle": "Descripción de la sección"
+    },
+    "stats": {
+        "sectionDuration": {
+            "label": "Duración de la sección",
+            "value": "{{duration}} min"
+        },
+        "avgMarksPerQuestion": "Puntaje prom. / pregunta",
+        "totalMarks": "Puntaje total",
+        "negativeMarking": "Puntaje negativo"
+    },
+    "badges": {
+        "partialMarking": "Puntaje parcial",
+        "cutoffMarks": "Puntaje de corte",
+        "problemRandomization": "Aleatorización de problemas"
+    },
+    "table": {
+        "heading": {
+            "survey": "Preguntas de encuesta",
+            "adaptiveMarking": "Reglas de puntuación adaptativa"
+        },
+        "columns": {
+            "index": "#",
+            "question": "Pregunta",
+            "type": "Tipo",
+            "marks": "Puntaje",
+            "penalty": "Penalización",
+            "criteria": "Criterios",
+            "time": "Tiempo"
+        },
+        "criteriaNotSet": "Sin definir"
+    },
+    "toasts": {
+        "invalidCriteriaFormat": "No se pueden previsualizar los criterios. Formato de datos no válido."
+    },
+    "accordion": {
+        "questionCount_one": "{{count}} pregunta",
+        "questionCount_many": "{{count}} preguntas",
+        "questionCount_other": "{{count}} preguntas",
+        "mcqSingle": "Opción múltiple · Única {{count}}",
+        "mcqMultiple": "Opción múltiple · Varias {{count}}",
+        "total": "Total {{count}}"
+    },
+    "sectionTotal": "Total de la sección"
+}

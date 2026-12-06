@@ -1,0 +1,5 @@
+{
+    "assessmentNameRequired": "Бағалау атауы міндетті",
+    "endDateAfterStartDate": "Аяқталу күні басталу күнінен кейін болуы керек",
+    "reattemptCountPositive": "Қайта орындау саны 0-ден үлкен болуы керек"
+}

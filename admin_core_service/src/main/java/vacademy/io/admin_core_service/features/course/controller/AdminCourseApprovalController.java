@@ -1,5 +1,6 @@
 package vacademy.io.admin_core_service.features.course.controller;
 
+import vacademy.io.admin_core_service.features.content_scope.service.ContentScopeGuard;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -17,6 +18,7 @@ import java.util.HashMap;
 public class AdminCourseApprovalController {
 
     private final CourseApprovalService courseApprovalService;
+    private final ContentScopeGuard contentScopeGuard;
 
     /**
      * Approve a course submitted by teacher
@@ -26,6 +28,9 @@ public class AdminCourseApprovalController {
             @RequestParam String courseId,
             @RequestParam(required = false) String comment,
             @RequestAttribute("user") CustomUserDetails admin) {
+        // Branch lectures: approving merges a whole-course copy into shared content. Outside the
+        // try, so a refusal stays a 403.
+        contentScopeGuard.requireUnrestrictedForCourse(admin, courseId);
         try {
             String result = courseApprovalService.approveCourseWithValidation(courseId, admin, comment);
             return ResponseEntity.ok(result);

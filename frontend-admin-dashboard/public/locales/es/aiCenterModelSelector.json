@@ -1,0 +1,10 @@
+{
+    "aiModelLabel": "Modelo de IA",
+    "unableToLoadModels": "No se pudieron cargar los modelos",
+    "tooltipDescription": "Seleccione un modelo de IA para el procesamiento. Se recomienda el modelo predeterminado para la mayoría de los casos.",
+    "selectModel": "Seleccionar modelo",
+    "defaultRecommended": "Predeterminado (recomendado)",
+    "defaultModelSummary": "{{name}} - {{description}}",
+    "availableModels": "Modelos disponibles",
+    "footerNote": "Los distintos modelos tienen capacidades diferentes. El modelo predeterminado funciona mejor para la mayoría de las tareas."
+}

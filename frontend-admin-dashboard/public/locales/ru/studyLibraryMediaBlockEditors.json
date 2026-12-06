@@ -1,0 +1,20 @@
+{
+    "uploading": "Загрузка…",
+    "noImage": "Нет изображения",
+    "uploadImage": "Загрузить изображение",
+    "imageUploadFailed": "Не удалось загрузить изображение",
+    "altTextPlaceholder": "Альтернативный текст (необязательно)",
+    "noVideo": "Нет видео",
+    "uploadVideo": "Загрузить видео",
+    "videoUploadFailed": "Не удалось загрузить видео",
+    "noFile": "Нет файла",
+    "uploadFile": "Загрузить файл",
+    "fileUploadFailed": "Не удалось загрузить файл",
+    "downloadFile": "Скачать файл",
+    "noEmbed": "Нет встроенного контента",
+    "embedUrlPlaceholder": "Вставьте ссылку YouTube / Vimeo / Loom / любой URL",
+    "embed": "Встроить",
+    "embeddedContentTitle": "Встроенный контент",
+    "calloutPlaceholder": "Напишите выноску…",
+    "themeAriaLabel": "Тема {{theme}}"
+}

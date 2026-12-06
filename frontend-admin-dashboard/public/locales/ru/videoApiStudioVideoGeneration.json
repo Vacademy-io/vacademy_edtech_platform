@@ -1,0 +1,169 @@
+{
+    "contentTypes": {
+        "video": {
+            "label": "Видео",
+            "description": "Видео с озвучкой, анимацией и визуалами"
+        },
+        "slides": {
+            "label": "Слайды",
+            "description": "Презентации с изображениями, диаграммами и схемами"
+        },
+        "quiz": {
+            "label": "Тест",
+            "description": "Интерактивные тесты для проверки знаний"
+        },
+        "storybook": {
+            "label": "Книжка с историей",
+            "description": "Иллюстрированные истории, которые можно листать"
+        },
+        "interactiveGame": {
+            "label": "Интерактивная игра",
+            "description": "Игры, обучающие через взаимодействие"
+        },
+        "puzzleBook": {
+            "label": "Сборник головоломок",
+            "description": "Кроссворды, поиск слов и задачки на смекалку"
+        },
+        "simulation": {
+            "label": "Симуляция",
+            "description": "Практические симуляции по естественным наукам и физике"
+        },
+        "flashcards": {
+            "label": "Карточки",
+            "description": "Учебные карточки для быстрого запоминания"
+        },
+        "mapExploration": {
+            "label": "Изучение карты",
+            "description": "Интерактивные карты для кликов и исследования"
+        },
+        "worksheet": {
+            "label": "Рабочий лист",
+            "description": "Рабочие листы с упражнениями и ответами"
+        },
+        "codePlayground": {
+            "label": "Песочница кода",
+            "description": "Задачи по программированию с редактором в реальном времени"
+        },
+        "timeline": {
+            "label": "Хронология",
+            "description": "Интерактивные прокручиваемые ленты событий"
+        },
+        "conversation": {
+            "label": "Диалог",
+            "description": "Симуляции реальных разговоров"
+        }
+    },
+    "visualPreferenceFamilies": {
+        "stockVideo": "Стоковое видео / реальные съёмки",
+        "aiImagery": "Изображения, созданные ИИ",
+        "svgIllustrated": "SVG / иллюстрированные схемы",
+        "motionGraphics": "Моушн-графика",
+        "appUiMockup": "Макеты интерфейсов приложений и устройств",
+        "aiVideo": "Видео, созданное ИИ (Veo)"
+    },
+    "aiVideoModels": {
+        "veo31": {
+            "label": "Veo 3.1 — лучшее качество",
+            "hint": "Максимальный фотореализм и точность следования запросу. ~$0.20/с (≈$1.60 за клип 8 с)."
+        },
+        "veo31Fast": {
+            "label": "Veo 3.1 Fast — баланс",
+            "hint": "Качество полной модели, дешевле. ~$0.10/с (≈$0.80 за клип 8 с)."
+        },
+        "veo31Lite": {
+            "label": "Veo 3.1 Lite — бюджетный",
+            "hint": "Самая низкая точность, самый дешёвый. ~$0.03/с (≈$0.24 за клип 8 с)."
+        }
+    },
+    "overridableStages": {
+        "shotPlanner": {
+            "label": "Планирование кадров",
+            "hint": "Планирует всё видео кадр за кадром."
+        },
+        "narrationWriter": {
+            "label": "Написание закадрового текста",
+            "hint": "Пишет текст озвучки для каждого кадра."
+        },
+        "perShotHtml": {
+            "label": "HTML для каждого кадра",
+            "hint": "Генерирует HTML для каждого кадра — самый большой расход токенов."
+        },
+        "actPlanner": {
+            "label": "Планировщик актов",
+            "hint": "Разбивает замысел на акты перед планированием кадров."
+        },
+        "regenHtml": {
+            "label": "Повторная генерация HTML",
+            "hint": "Исправляющая перегенерация после неудачных проверок."
+        }
+    },
+    "avatarModels": {
+        "flashtalk": "FlashTalk (быстрый, бюджетный)",
+        "klingStandard": "Kling AI Avatar v2 (Standard)",
+        "veedFabric": "VEED Fabric 1.0",
+        "heygenAvatar4": "HeyGen Avatar 4",
+        "klingPro": "Kling AI Avatar v2 (Pro)",
+        "ltx23": "LTX 2.3 (аудио в видео)",
+        "seedance20": "Seedance 2.0 (видео по референсу)"
+    },
+    "qualityTiers": {
+        "free": {
+            "label": "Бесплатный",
+            "description": "Быстрая генерация, базовое качество"
+        },
+        "standard": {
+            "label": "Стандарт",
+            "description": "Умные визуалы с разнообразием и проверкой"
+        },
+        "premium": {
+            "label": "Премиум",
+            "description": "Проверка сценария и улучшение изображений"
+        },
+        "ultra": {
+            "label": "Ultra",
+            "description": "Лучшее качество — включены все улучшения",
+            "badge": "По умолчанию"
+        },
+        "superUltra": {
+            "label": "Super Ultra",
+            "description": "Плавные переходы и кинетический текст с покадровой синхронизацией слов",
+            "badge": "Новое"
+        }
+    },
+    "voiceGenders": {
+        "female": "Женский",
+        "male": "Мужской"
+    },
+    "ttsProviders": {
+        "standard": {
+            "label": "Стандарт",
+            "description": "Microsoft Edge TTS (бесплатно)"
+        },
+        "premium": {
+            "label": "Премиум",
+            "description": "Google Cloud / Sarvam AI (2x кредитов)"
+        }
+    },
+    "targetAudiences": {
+        "class1to2": "1–2 классы (6–7 лет)",
+        "class3to4": "3–4 классы (8–9 лет)",
+        "class5": "5 класс (10–11 лет)",
+        "class6to8": "6–8 классы (11–14 лет)",
+        "class9to10": "9–10 классы (14–16 лет)",
+        "class11to12": "11–12 классы (16–18 лет)",
+        "undergraduate": "Бакалавриат",
+        "graduateProfessional": "Магистратура / специалисты",
+        "generalAdult": "Общая / взрослая аудитория"
+    },
+    "targetDurations": {
+        "seconds30": "30 секунд",
+        "minute1": "1 минута",
+        "minutes2to3": "2–3 минуты",
+        "minutes5": "5 минут",
+        "minutes10": "10 минут"
+    },
+    "errors": {
+        "insufficientCredits": "Недостаточно кредитов",
+        "rateLimited": "Слишком много запросов. Подождите немного и повторите попытку."
+    }
+}

@@ -1,0 +1,53 @@
+{
+    "header": {
+        "title": "Шаблоны WhatsApp",
+        "subtitle": "Сопоставьте одобренные Meta шаблоны WhatsApp с внутренними полями данных."
+    },
+    "infoBox": {
+        "title": "Управление шаблонами WhatsApp",
+        "description": "Шаблоны необходимо создать и одобрить через WhatsApp Business API или Business Manager от Meta. Здесь можно синхронизировать одобренные шаблоны и сопоставить динамические значения с данными вашей CRM."
+    },
+    "search": {
+        "placeholder": "Поиск шаблонов..."
+    },
+    "actions": {
+        "syncing": "Синхронизация...",
+        "syncTemplates": "Синхронизировать шаблоны"
+    },
+    "templateCount": "Шаблоны WhatsApp ({{count}})",
+    "loading": {
+        "templates": "Загрузка шаблонов WhatsApp..."
+    },
+    "emptyState": {
+        "title": "Нет одобренных шаблонов",
+        "description": "Одобренные шаблоны WhatsApp не найдены. Сначала создайте шаблоны в Business Manager от Meta."
+    },
+    "table": {
+        "headers": {
+            "templateName": "Название шаблона",
+            "language": "Язык",
+            "category": "Категория",
+            "status": "Статус",
+            "mappings": "Сопоставления",
+            "lastSynced": "Последняя синхронизация",
+            "actions": "Действия"
+        },
+        "never": "Никогда",
+        "editMappings": "Изменить сопоставления",
+        "mapValues": "Сопоставить значения",
+        "editShort": "Изменить",
+        "mapShort": "Связать"
+    },
+    "mappingStatus": {
+        "configured": "Настроено",
+        "notConfigured": "Не настроено"
+    },
+    "errors": {
+        "loadFailed": "Не удалось загрузить шаблоны WhatsApp.",
+        "syncFailed": "Не удалось синхронизировать шаблоны."
+    },
+    "success": {
+        "synced": "Шаблоны WhatsApp успешно синхронизированы!",
+        "mappingSaved": "Сопоставление шаблона успешно сохранено!"
+    }
+}

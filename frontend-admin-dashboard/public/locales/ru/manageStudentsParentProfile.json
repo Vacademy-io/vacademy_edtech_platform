@@ -1,0 +1,84 @@
+{
+    "linkForm": {
+        "cancel": "Отмена",
+        "linking": "Привязка…",
+        "linkButton": "Привязать: {{person}}"
+    },
+    "backTrail": {
+        "label": "Назад — просмотр: {{name}}"
+    },
+    "roles": {
+        "guardian": "Опекун",
+        "student": "Учащийся"
+    },
+    "fallback": {
+        "thisLearner": "этот учащийся",
+        "thisGuardian": "этот опекун"
+    },
+    "toast": {
+        "copiedToClipboard": "{{field}}: скопировано в буфер обмена!",
+        "copyFailed": "Не удалось скопировать: {{field}}",
+        "guardianLinked": "Опекун привязан",
+        "studentLinked": "Учащийся привязан",
+        "guardianCredentialsSentTo": "Данные для входа опекуна отправлены на {{email}}",
+        "guardianCredentialsSent": "Данные для входа опекуна отправлены",
+        "guardianCredentialsNotSent": "Не удалось отправить данные для входа опекуна",
+        "guardianCredentialsSendFailed": "Ошибка отправки данных для входа опекуна",
+        "linkGuardianFailedDefault": "Не удалось привязать опекуна."
+    },
+    "toastFields": {
+        "studentUsername": "Имя пользователя учащегося",
+        "studentPassword": "Пароль учащегося",
+        "username": "Имя пользователя",
+        "email": "Эл. почта",
+        "password": "Пароль"
+    },
+    "fields": {
+        "username": "Имя пользователя",
+        "password": "Пароль",
+        "name": "Имя",
+        "email": "Эл. почта",
+        "mobile": "Мобильный телефон"
+    },
+    "status": {
+        "loading": "Загрузка…",
+        "notFound": "Не найдено",
+        "passwordNotFound": "Пароль не найден"
+    },
+    "ownLogin": {
+        "passwordHidden": "Показ паролей отключён для этого института — включите его в разделе «Настройки → Отображение ролей», чтобы видеть здесь данные входа этого учащегося.",
+        "heading": "Данные входа учащегося"
+    },
+    "errors": {
+        "loadGuardianInfo": "Не удалось загрузить информацию об опекуне"
+    },
+    "guardianHero": {
+        "eyebrow": "Профиль опекуна",
+        "title": "Это профиль опекуна",
+        "linkedToChildren_one": "Привязан к {{count}} ребёнку",
+        "linkedToChildren_few": "Привязан к {{count}} детям",
+        "linkedToChildren_many": "Привязан к {{count}} детям",
+        "linkedToChildren_other": "Привязан к {{count}} детям"
+    },
+    "linkedChildren": {
+        "heading": "Привязанные дети",
+        "addChild": "Добавить ребёнка",
+        "viewLearnerTooltip": "Посмотреть сведения об опекуне этого учащегося"
+    },
+    "noGuardian": {
+        "title": "Опекун ещё не привязан",
+        "hint": "Привяжите существующего опекуна или добавьте нового прямо здесь."
+    },
+    "linkGuardianSection": {
+        "heading": "Привязать опекуна",
+        "addGuardian": "Добавить опекуна"
+    },
+    "guardianSection": {
+        "heading": "Опекун",
+        "shareCredentialsTooltip": "Отправьте эти данные по эл. почте, чтобы опекун мог войти в родительский портал",
+        "shareCredentials": "Поделиться данными входа",
+        "sending": "Отправка…",
+        "viewProfileTooltip": "Посмотреть профиль этого опекуна",
+        "viewProfileLink": "Посмотреть профиль опекуна →"
+    }
+}

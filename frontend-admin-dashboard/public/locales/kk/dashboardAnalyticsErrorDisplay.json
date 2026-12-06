@@ -1,0 +1,10 @@
+{
+    "errorMessage": "{{widgetName}} жүктелмеді",
+    "sessionExpiredNotice": "Сеанс мерзімі аяқталған болуы мүмкін немесе қайта аутентификация қажет.",
+    "debugInfoLabel": "Жөндеу ақпараты",
+    "actions": {
+        "refreshPage": "Бетті жаңарту",
+        "login": "Кіру",
+        "tryAgain": "Қайталау"
+    }
+}

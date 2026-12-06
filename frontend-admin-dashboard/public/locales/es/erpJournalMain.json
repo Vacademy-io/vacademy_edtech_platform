@@ -1,0 +1,23 @@
+{
+    "intro": "Todos los asientos de partida doble del mes, del más reciente al más antiguo. Los asientos los escribe el módulo de origen (al aprobar una ejecución de nómina se contabiliza su asiento salarial) y cada uno debe cuadrar: el total de débitos es igual al total de créditos.",
+    "periodLabel": "Período",
+    "exportCsv": "Exportar CSV",
+    "preparingCsv": "Preparando CSV…",
+    "exportHint": "Se importa en Zoho Books o Tally como un lote de comprobantes de diario.",
+    "totalDebits": "Total de débitos",
+    "totalCredits": "Total de créditos",
+    "entriesPosted_one": "{{count}} asiento contabilizado en {{period}}",
+    "entriesPosted_many": "{{count}} de asientos contabilizados en {{period}}",
+    "entriesPosted_other": "{{count}} asientos contabilizados en {{period}}",
+    "emptyState": {
+        "title": "No hay asientos de diario para {{period}}",
+        "description": "Los asientos se contabilizan automáticamente: una ejecución de nómina escribe su asiento salarial en cuanto es APROBADA. Si esperaba ver asientos aquí, compruebe si la ejecución de ese mes ya fue aprobada."
+    },
+    "toasts": {
+        "downloaded": "Diario de {{period}} descargado"
+    },
+    "errors": {
+        "loadFailed": "No se pudo cargar el diario de {{period}}.",
+        "exportFailed": "No se pudo exportar el diario de este mes."
+    }
+}

@@ -1,0 +1,21 @@
+{
+    "title": "Анализ вопросов",
+    "legend": {
+        "correct": "Верно",
+        "partiallyCorrect": "Частично верно",
+        "wrongResponses": "Неверные ответы",
+        "skip": "Пропущено"
+    },
+    "chart": {
+        "xAxisLabel": "Вопрос",
+        "yAxisLabel": "Число участников"
+    },
+    "actions": {
+        "checkQuestionInsights": "Посмотреть аналитику по вопросу",
+        "selectSectionPlaceholder": "Выберите раздел",
+        "export": "Экспорт"
+    },
+    "dialog": {
+        "questionInsightsTitle": "Аналитика по вопросу"
+    }
+}

@@ -1,0 +1,38 @@
+{
+    "header": {
+        "title": "Botones de gestión de estudiantes",
+        "description": "Muestra u oculta los botones integrados de Inscribir / Invitar y añade botones de enlace personalizados (p. ej., un enlace de invitación o un enlace de registro de estudiantes de una suborganización) en el encabezado de Gestión de estudiantes."
+    },
+    "showEnrollButton": "Mostrar el botón Inscribir",
+    "showInviteButton": "Mostrar el botón Invitar",
+    "customButtons": {
+        "title": "Botones personalizados",
+        "addButton": "Añadir botón",
+        "empty": "No hay botones personalizados. Añade uno para mostrar en el encabezado un enlace de invitación o un enlace de registro de estudiantes de una suborganización.",
+        "buttonType": {
+            "label": "Tipo de botón"
+        },
+        "kindOptions": {
+            "url": {
+                "label": "URL personalizada",
+                "hint": "Abre el enlace que introduzcas abajo."
+            },
+            "suborgLearnerInvite": {
+                "label": "Enlace de invitación de estudiantes de la suborganización",
+                "hint": "Rellena automáticamente la invitación de estudiantes de la suborganización para el curso que se está viendo. Solo se muestra a un administrador de suborganización en la pestaña Estudiantes de un curso; los estudiantes que se inscriban mediante él aparecen en la lista de estudiantes del administrador de la suborganización."
+            },
+            "courseInvite": {
+                "label": "Enlace de invitación de estudiantes al curso",
+                "hint": "Rellena automáticamente el enlace de invitación de estudiantes predeterminado del curso que se está viendo."
+            }
+        },
+        "label": {
+            "label": "Etiqueta del botón",
+            "placeholder": "p. ej., Invitar estudiantes"
+        },
+        "url": {
+            "label": "Enlace (URL)",
+            "placeholder": "https://..."
+        }
+    }
+}

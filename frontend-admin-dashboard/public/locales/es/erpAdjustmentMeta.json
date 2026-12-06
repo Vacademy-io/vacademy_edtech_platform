@@ -1,0 +1,12 @@
+{
+    "adjustmentType": {
+        "earning": "Ingreso",
+        "deduction": "Deducción"
+    },
+    "runScope": {
+        "regular": "Regular",
+        "offCycle": "Fuera de ciclo",
+        "fnf": "Liquidación final",
+        "bonus": "Bono"
+    }
+}

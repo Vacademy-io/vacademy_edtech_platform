@@ -1,0 +1,27 @@
+{
+    "pageTitle": "Обработка материалов курса",
+    "pageDescription": "ИИ создаёт контент вашего курса.",
+    "heading": "Создаём материалы курса",
+    "generatingSubtitle": "Мы создаём настоящие изображения и видео для вашего курса!",
+    "images": "Изображения",
+    "videos": "Видео",
+    "processingStatus": "Обработка материалов курса...",
+    "estimatedTimeRemaining": "Примерное оставшееся время:",
+    "minutesShort_one": "{{count}} мин",
+    "minutesShort_few": "{{count}} мин",
+    "minutesShort_many": "{{count}} мин",
+    "minutesShort_other": "{{count}} мин",
+    "secondsShort_one": "{{count}} с",
+    "secondsShort_few": "{{count}} с",
+    "secondsShort_many": "{{count}} с",
+    "secondsShort_other": "{{count}} с",
+    "processDurationNote": "Обычно это занимает 2–5 минут. Можно подождать здесь или вернуться позже.",
+    "backToCourseLibrary": "Назад в библиотеку курсов",
+    "dialog": {
+        "title": "Вернуться в библиотеку курсов?",
+        "description": "Вернуться в библиотеку курсов? Вы можете удалить текущий курс или сохранить его в черновики.",
+        "cancel": "Отмена",
+        "discardCourse": "Удалить курс",
+        "saveToDrafts": "Сохранить в черновики"
+    }
+}

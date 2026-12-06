@@ -1,0 +1,407 @@
+{
+    "loading": "Cargando...",
+    "loadError": "No se pudieron cargar estos ajustes. Actualiza la página para intentarlo de nuevo.",
+    "page": {
+        "title": "Ajustes de visualización del estudiante",
+        "description": "Controla lo que ven los estudiantes: barra lateral, cursos, inicio de sesión, certificados, notificaciones y más."
+    },
+    "sections": {
+        "layoutNav": "Barra lateral y panel",
+        "loginAccount": "Inicio de sesión y cuenta",
+        "learningExperience": "Cursos y aprendizaje",
+        "notificationsRedirect": "Notificaciones y redirección",
+        "themeLayout": "Aspecto y diseño",
+        "profilePermissions": "Perfil y permisos"
+    },
+    "common": {
+        "label": "Etiqueta",
+        "route": "Ruta",
+        "visible": "Visible",
+        "remove": "Quitar",
+        "title": "Título",
+        "link": "Enlace",
+        "defaultTab": "Pestaña predeterminada",
+        "selectDefaultTab": "Selecciona la pestaña predeterminada"
+    },
+    "sidebar": {
+        "appLinksLabel": "Mostrar enlaces de descarga de la app en la barra lateral",
+        "appLinksHelp": "Desactívalo para mover las descargas de la app al widget “Obtén la app” del panel. Los enlaces provienen de los ajustes de enrutamiento de dominios.",
+        "cardTitle": "Barra lateral",
+        "cardDescription": "Activa o desactiva toda la barra lateral y configura pestañas, orden y visibilidad",
+        "visibleLabel": "Barra lateral visible",
+        "addCustomTab": "Añadir pestaña personalizada",
+        "removeTab": "Quitar pestaña",
+        "subTabs": "Subpestañas",
+        "addSubTab": "Añadir subpestaña",
+        "defaultTabLabel": "Pestaña personalizada",
+        "defaultSubTabLabel": "Subpestaña personalizada"
+    },
+    "ui": {
+        "cardTitle": "Interfaz",
+        "cardDescription": "Selecciona el tema visual del portal del estudiante",
+        "themeSkin": "Tema visual",
+        "selectUiType": "Selecciona el tipo de interfaz",
+        "cleanerPlay": "Cleaner Play",
+        "fun": "Divertido",
+        "movedToAppearance": "El tema visual ahora está en Ajustes → Apariencia, junto con el estilo de esquinas, la densidad y el estilo de superficie.",
+        "openAppearance": "Abrir ajustes de Apariencia",
+        "movedToTheme": "El tema visual ahora está en la pestaña Aspecto y diseño, junto con los colores, la fuente, las esquinas y el diseño de la app.",
+        "openTheme": "Abrir Aspecto y diseño",
+        "neonCity": "Neon City",
+        "stage": "Stage",
+        "calm": "Calm",
+        "pulse": "Pulse"
+    },
+    "widgets": {
+        "cardTitle": "Widgets del panel",
+        "cardDescription": "Oculta o muestra, ordena y añade widgets personalizados",
+        "addCustom": "Añadir widget personalizado",
+        "subTitle": "Subtítulo",
+        "linkPlaceholder": "/ruta o https://...",
+        "defaultTitle": "Widget personalizado"
+    },
+    "loginSignup": {
+        "cardTitle": "Inicio de sesión y registro",
+        "cardDescription": "Proveedores y valores predeterminados para el registro de estudiantes",
+        "signupEnabled": "Registro habilitado",
+        "masterToggleHint": "Interruptor general: cuando está desactivado, los enlaces \"Registrarse\" se ocultan en el encabezado del catálogo.",
+        "defaultProvider": "Proveedor predeterminado",
+        "selectProvider": "Selecciona un proveedor",
+        "usernameStrategy": "Estrategia de nombre de usuario",
+        "selectStrategy": "Selecciona una estrategia",
+        "usernamePhone": "teléfono",
+        "usernameCustomField": "campo personalizado",
+        "usernameField": "Campo",
+        "usernameFieldPlaceholder": "Selecciona un campo",
+        "usernameFieldLoading": "Cargando campos…",
+        "usernameFieldLoadError": "No se pudieron cargar los campos personalizados.",
+        "usernameFieldEmpty": "Aún no hay campos de texto, número o teléfono. Añade uno en Campos personalizados.",
+        "usernameFieldNotRequired": "\"{{field}}\" es opcional: los estudiantes que lo dejen vacío reciben el nombre de usuario habitual.",
+        "usernamePrefix": "Prefijo",
+        "usernamePrefixPlaceholder": "p. ej., tts-",
+        "usernamePrefixHint": "Opcional. Los nombres de usuario son únicos en todos los institutos, por lo que un prefijo evita conflictos.",
+        "usernameApplyToAll": "Aplicar a todas las inscripciones",
+        "usernameApplyToAllHint": "Desactivado: solo el registro del estudiante. Activado: también el alta por el administrador, la carga CSV, los enlaces de invitación, los pagos y los formularios.",
+        "usernameOverrideTyped": "Reemplazar también un nombre de usuario escrito",
+        "usernameOverrideTypedHint": "Activado: el alta por el administrador y el CSV usan esta regla aunque se escriba un nombre de usuario; el campo de nombre de usuario queda bloqueado.",
+        "usernamePreview": "Los nuevos estudiantes reciben nombres de usuario como {{example}}.",
+        "usernamePreviewNone": "Los nuevos estudiantes reciben un nombre de usuario generado o elegido por ellos.",
+        "usernameRulesNote": "Solo para nuevos estudiantes: los nombres de usuario existentes nunca cambian. Un nombre de usuario escrito por un administrador siempre prevalece, uno ya ocupado recibe un sufijo corto y un valor vacío vuelve al nombre de usuario habitual.",
+        "passwordStrategy": "Estrategia de contraseña",
+        "passwordDelivery": "Entrega de la contraseña",
+        "selectDeliveryMethod": "Selecciona el método de entrega",
+        "catalogueHeaderAuth": "Autenticación en el encabezado del catálogo",
+        "selectPresentation": "Selecciona la presentación",
+        "presentationPage": "página (navega a /login)",
+        "presentationModal": "ventana modal (se abre en el mismo lugar)",
+        "loginPageAsModal": "Abrir la página de inicio de sesión como ventana emergente",
+        "loginPageAsModalHint": "Activado: /login abre la ventana emergente de Iniciar sesión (con Registrarse dentro) sobre el sitio en lugar de la página de inicio de sesión completa."
+    },
+    "courseSettings": {
+        "cardTitle": "Ajustes de cursos",
+        "cardDescription": "Interacciones globales de los cursos",
+        "moveOnlyOnCorrect": "Avanzar solo con la respuesta correcta",
+        "celebrateOnComplete": "Celebrar al completar el cuestionario",
+        "showReportAndAnswers": "Mostrar informe y respuestas correctas",
+        "assignmentHeading": "Tarea",
+        "hideAttemptsAllowed": "Ocultar \"Intentos permitidos\" en las tareas",
+        "hideRepeatedTitle": "Ocultar el título de la tarea cuando repite el nombre de la diapositiva"
+    },
+    "permissions": {
+        "cardTitle": "Permisos",
+        "cardDescription": "Permisos del perfil"
+    },
+    "profilePage": {
+        "cardTitle": "Página de perfil",
+        "cardDescription": "Lo que ven los estudiantes en su pestaña Perfil",
+        "showMembershipStatus": "Mostrar estado de la membresía (días de acceso y vencimiento)",
+        "hideProgressStats": "Ocultar la tarjeta de estadísticas de progreso",
+        "hideBadgesRank": "Ocultar la tarjeta de insignias y clasificación",
+        "hideLanguage": "Ocultar la tarjeta de idioma",
+        "hideAcademicJourney": "Ocultar la tarjeta de trayectoria académica",
+        "hideContactLocation": "Ocultar la tarjeta de contacto y ubicación",
+        "hideGuardianInfo": "Ocultar la tarjeta de información del tutor legal",
+        "hideTermsCard": "Ocultar la tarjeta de términos y condiciones"
+    },
+    "fees": {
+        "cardTitle": "Tarifas",
+        "cardDescription": "Los estudiantes ven su plan de tarifas, pagos pendientes y recibos",
+        "visible": "Mostrar la pantalla de Tarifas a los estudiantes"
+    },
+    "courseDetails": {
+        "cardTitle": "Detalles del curso",
+        "cardDescription": "Pestañas, pestaña predeterminada y preferencias de vista",
+        "contentCardArtwork": "Imagen de las tarjetas de contenido",
+        "contentCardArtworkHint": "Cómo se ajustan las miniaturas de asignaturas, módulos y capítulos a su tarjeta. Elige Rellenar para fotos; elige Ajustar imagen completa cuando tu imagen tenga un título incorporado, que Rellenar recortaría.",
+        "fitFill": "Rellenar la tarjeta (recorta para ajustar) — predeterminado",
+        "fitContain": "Ajustar imagen completa (sin recorte)",
+        "chapterOpensFirstSlide": "La tarjeta de capítulo abre directamente la primera diapositiva",
+        "outlineMode": "Modo de esquema",
+        "selectMode": "Selecciona el modo",
+        "ratingsReviewsVisible": "Valoraciones y reseñas visibles",
+        "hideAuthorName": "Ocultar el nombre del autor (página de detalles del curso)",
+        "hideOverviewCard": "Ocultar la tarjeta de resumen de {{course}} (página de detalles)",
+        "hideProgressCard": "Ocultar la tarjeta de progreso de {{course}} (página de detalles)",
+        "showTeachers": "Mostrar todos los profesores (página de detalles del curso)",
+        "showTeachersHint": "El primer autor siempre se muestra con su foto, subtítulo y biografía. Actívalo para listar a todos los profesores asignados al lote. Los correos electrónicos nunca se muestran a los estudiantes.",
+        "showCourseConfiguration": "Mostrar la configuración del curso",
+        "hideTags": "Ocultar las etiquetas del curso (ENGLISH, E-LEARNING…) sobre el título",
+        "showCourseContentPrefixes": "Mostrar prefijos del contenido del curso",
+        "courseOverviewVisible": "Resumen del curso visible",
+        "showSlidesData": "Mostrar datos de las diapositivas",
+        "showLearningPath": "Mostrar la ruta de aprendizaje",
+        "feedbackVisible": "Comentarios visibles",
+        "chapterCompleteBar": "Barra \"Capítulo completado — Siguiente\"",
+        "includeFeedbackInNav": "Incluir los comentarios en Anterior/Siguiente",
+        "markCompleteButton": "Botón \"Marcar como completado\" en el visor de diapositivas",
+        "collapseAppSidebar": "Contraer la barra lateral de la app en el visor de diapositivas",
+        "canAskDoubt": "Puede preguntar dudas",
+        "canTakeNotes": "Los estudiantes pueden tomar notas y resaltar en las lecciones",
+        "askFeedbackAfter": "Pedir comentarios después de",
+        "selectWhen": "Selecciona cuándo",
+        "everyChapter": "Cada capítulo",
+        "everyModule": "Cada módulo",
+        "everySubject": "Cada asignatura",
+        "courseCompletionOnly": "Solo al completar el curso",
+        "neverButtonOnly": "Nunca (solo botón)"
+    },
+    "allCourses": {
+        "cardTitle": "Página Todos los cursos",
+        "cardDescription": "Pestañas y selección predeterminada",
+        "hideInstructorName": "Ocultar el nombre del instructor (tarjetas de curso)",
+        "pageSize": "Cursos por página en la lista Todos los cursos",
+        "showAllEnrolledOnDashboard": "\"Mis cursos\" del panel: mostrar todos los cursos inscritos, no solo los primeros 4",
+        "addCustomTab": "+ Añadir pestaña personalizada",
+        "customTabLabelPlaceholder": "p. ej., Cursos gratuitos",
+        "customTabTags": "Mostrar cursos con cualquiera de estas etiquetas",
+        "customTabTagsPlaceholder": "Selecciona etiquetas de curso",
+        "customTabIncomplete": "Los estudiantes no verán esta pestaña hasta que tenga una etiqueta y algo que mostrar.",
+        "customTabNoTags": "Aún no hay etiquetas de curso. Primero añade etiquetas a los cursos y luego elígelas aquí.",
+        "customTabType": "Muestra",
+        "customTabCourses": "Cursos en esta pestaña",
+        "customTabCoursesPlaceholder": "Selecciona cursos",
+        "customTabProductPages": "Páginas de producto en esta pestaña",
+        "customTabProductPagesPlaceholder": "Selecciona páginas de producto",
+        "customTabTypes": {
+            "LIVE_SESSIONS": "Sesiones en vivo y webinars",
+            "FREE_COURSES": "Cursos gratuitos",
+            "COURSES": "Cursos seleccionados",
+            "PRODUCT_PAGES": "Páginas de producto",
+            "TAG": "Cursos con etiquetas"
+        },
+        "customTabTypeHints": {
+            "LIVE_SESSIONS": "Sesiones en vivo y próximas a las que el estudiante puede unirse, incluidos los webinars públicos.",
+            "FREE_COURSES": "Todos los cursos del catálogo cuyo precio es 0; se actualiza automáticamente.",
+            "COURSES": "Solo los cursos que elijas. Un curso debe estar publicado en el catálogo para aparecer.",
+            "PRODUCT_PAGES": "Una tarjeta por cada página de producto; al tocarla se abre la página.",
+            "TAG": "Cursos del catálogo que tengan alguna de las etiquetas elegidas."
+        }
+    },
+    "liveClasses": {
+        "cardTitle": "Clases en vivo",
+        "cardDescription": "Lo que los estudiantes pueden ver de las sesiones en vivo pasadas",
+        "showUpcomingList": "Mostrar la lista de próximas clases en la vista de lista (la vista de calendario siempre las muestra)",
+        "showPastSessions": "Mostrar sesiones pasadas",
+        "showRecordings": "Mostrar grabaciones",
+        "recordingsAttendedOnly": "Solo para quienes asistieron",
+        "recordingsAttendedOnlyHint": "La grabación de una clase solo se muestra a quienes figuran como presentes en esa clase. Ausentes, con permiso o sin marcar ven la clase sin la grabación.",
+        "showAttendance": "Mostrar asistencia",
+        "showActivityStats": "Mostrar estadísticas de actividad",
+        "showClassMaterials": "Mostrar materiales de clase",
+        "showUnassignedPublicSessions": "Mostrar las clases públicas sin lote a todos los estudiantes inscritos",
+        "showUnassignedPublicSessionsHint": "Las clases públicas no asignadas a ningún lote ni estudiante aparecen en la lista de Clases en vivo de cada estudiante inscrito."
+    },
+    "tutorials": {
+        "cardTitle": "Tutoriales de la app",
+        "cardDescription": "Recorridos guiados paso a paso que {{learnerPlural}} pueden repetir desde su menú de Ayuda",
+        "enableGuided": "Habilitar tutoriales guiados",
+        "availableTours": "Recorridos disponibles",
+        "pdfGuideLabel": "Guía práctica (PDF)",
+        "pdfGuideHint": "Permite que {{learnerPlural}} descarguen desde su menú de Ayuda un PDF paso a paso con tu marca. Los capítulos siguen los recorridos marcados arriba.",
+        "pdfGuideError": "No se pudo generar el PDF de la guía. Inténtalo de nuevo.",
+        "generating": "Generando...",
+        "downloadGuideButton": "Descargar guía (PDF)"
+    },
+    "concentration": {
+        "cardTitle": "Control de atención",
+        "cardDescription": "Un aviso periódico sobre las lecciones en vídeo que pide a {{learnerPlural}} tocar un número resaltado, usado para medir la puntuación de concentración",
+        "enableFocusCheck": "Mostrar el control de atención durante los vídeos",
+        "minMinutes": "Intervalo mínimo (minutos)",
+        "maxMinutes": "Intervalo máximo (minutos)",
+        "frequencyHint": "Cada control aparece en un momento aleatorio entre estos dos intervalos."
+    },
+    "notifications": {
+        "cardTitle": "Notificaciones",
+        "cardDescription": "Preferencias de notificaciones del estudiante",
+        "allowSystemAlerts": "Permitir alertas del sistema",
+        "allowDashboardPins": "Permitir anclajes en el panel",
+        "allowBatchStream": "Permitir el flujo del lote",
+        "allowAppOverlays": "Permitir superposiciones en la app",
+        "appOverlaysHint": "Anuncios a pantalla completa al abrir la app"
+    },
+    "postLoginRedirect": {
+        "cardTitle": "Redirección tras iniciar sesión",
+        "cardDescription": "Ruta a la que se redirige al estudiante después de iniciar sesión"
+    },
+    "enrolledLayout": {
+        "title": "Diseño de la página (tras la inscripción)",
+        "hint": "Se aplica a la página de curso del propio estudiante: la que abre desde sus cursos después de inscribirse. El catálogo público siempre muestra la página completa.",
+        "fullTitle": "Página de curso completa",
+        "fullBadge": "Predeterminado",
+        "fullDescription": "Banner, descripción y etiquetas, aspectos destacados del curso, el bloque de inscripción/configuración y la tarjeta de resumen de la derecha (autor, duración, cantidades), además de cada pestaña que hayas hecho visible abajo.",
+        "contentOnlyTitle": "Solo estructura del contenido",
+        "contentOnlyBadge": "Enfocado",
+        "contentOnlyDescription": "Solo el título y la tarjeta <1>Estructura del contenido</1>. Sin descripción, etiquetas, banner, aspectos destacados ni tarjeta de la derecha. Al abrir la tarjeta se navega por <3>Asignatura → Módulo → Capítulo</3> en tarjetas grandes y luego las diapositivas se abren en el visor. Los ajustes de pestañas, esquema y resumen de abajo dejan de aplicarse a los estudiantes inscritos."
+    },
+    "sidebarNav": {
+        "title": "Navegación de la barra lateral",
+        "hint": "Controla cómo se mueve el estudiante entre asignaturas, módulos y capítulos desde el visor de diapositivas. Cada opción cambia lo que muestra la barra lateral izquierda: elige la que mejor encaje con el modelo mental de tus estudiantes.",
+        "breadcrumbTitle": "Menús desplegables de ruta",
+        "breadcrumbBadge": "Compacto",
+        "breadcrumbDescription": "La barra lateral lista <1>solo las diapositivas del capítulo actual</1>. Para saltar a otro módulo o asignatura, el estudiante toca la ruta de navegación de arriba y elige en un menú desplegable. Ideal cuando los cursos son pequeños o quieres que los estudiantes se concentren en el capítulo actual.",
+        "treeTitle": "Árbol completo del curso",
+        "treeBadge": "Más completo",
+        "treeDescription": "La barra lateral muestra <1>todo el árbol Asignatura → Módulo → Capítulo → Diapositiva</1>. Los estudiantes pueden explorar, expandir y saltar a cualquier diapositiva sin salir del visor. La ruta de navegación pasa a ser una etiqueta pasiva. Ideal para cursos largos en los que importa descubrir contenido en paralelo.",
+        "lessonsTitle": "Lista de lecciones",
+        "lessonsBadge": "Rica en medios",
+        "lessonsDescription": "Todo el curso como una <1>lista plana de lecciones</1>, cada una con miniatura, un título completo de dos líneas y su duración. Los capítulos pasan a ser encabezados en lugar de desplegables, así que no hay que expandir nada, y arriba aparece una barra de progreso de todo el curso. Ideal para cursos que los estudiantes siguen en orden.",
+        "hiddenTitle": "Sin barra lateral",
+        "hiddenBadge": "Enfocado",
+        "hiddenDescription": "El visor muestra <1>solo la diapositiva</1>. Los estudiantes se mueven con los botones <3>Anterior / Siguiente</3> sobre el contenido, que pasan al capítulo siguiente o anterior en los extremos. Ideal cuando quieres un único camino guiado sin nada más que explorar."
+    },
+    "preview": {
+        "prev": "Anterior",
+        "next": "Siguiente",
+        "courseContent": "Contenido del curso",
+        "introVideo": "Vídeo de introducción",
+        "readingNote": "Nota de lectura",
+        "practiceQuiz": "Cuestionario de práctica",
+        "integerLine": "Recta de enteros",
+        "practiceSet": "Conjunto de práctica",
+        "algebra": "S1 · Álgebra",
+        "numbers": "M1 · Números",
+        "basics": "C1 · Fundamentos",
+        "integers": "C2 · Enteros",
+        "fractions": "M2 · Fracciones",
+        "geometry": "S2 · Geometría",
+        "completedCount": "3 / 24 completados",
+        "welcomeToCourse": "Te damos la bienvenida al curso",
+        "howNumbersBehave": "Cómo se comportan los números",
+        "theIntegerLine": "La recta de enteros",
+        "minutesShort": "{{count}} min",
+        "questionsCount": "{{count}} preguntas"
+    },
+    "toolbar": {
+        "livePreview": "Vista previa en vivo",
+        "hidePreview": "Ocultar vista previa"
+    },
+    "layoutBuilder": {
+        "cardTitle": "Diseño de la app",
+        "cardDescription": "Elige dónde va la navegación en cada tamaño de pantalla, qué muestra el encabezado, la barra de pestañas inferior y un fondo de pantalla. Todo lo que no toques mantiene el aspecto actual.",
+        "devices": {
+            "mobile": "Móvil",
+            "tablet": "Tableta",
+            "desktop": "Sitio web / app de Windows"
+        },
+        "placements": {
+            "auto": "Automático (actual)",
+            "sidebar": "Solo menú lateral",
+            "bottomBar": "Solo barra inferior",
+            "both": "Menú lateral + barra inferior",
+            "rail": "Riel de iconos (app moderna)"
+        },
+        "navigation": {
+            "title": "Navegación",
+            "description": "Automático mantiene el comportamiento actual: menú lateral en todas partes, más la barra inferior en teléfonos para los temas Play."
+        },
+        "header": {
+            "title": "Encabezado",
+            "description": "Desactiva lo que los estudiantes no deban ver en la barra superior.",
+            "items": {
+                "showLogo": "Logotipo",
+                "showPageTitle": "Título de la página",
+                "showBack": "Botón Atrás",
+                "showHome": "Botón Inicio",
+                "showAchievements": "Insignias y puntos",
+                "showLanguage": "Selector de idioma",
+                "showHelp": "Ayuda y enviar una consulta",
+                "showNotifications": "Campana de notificaciones"
+            },
+            "avatarNote": "La foto de perfil siempre permanece: contiene el cierre de sesión y el perfil."
+        },
+        "bottomBar": {
+            "title": "Barra de pestañas inferior",
+            "description": "La barra de pestañas en la parte inferior de la pantalla. Por defecto muestra las pestañas del menú lateral.",
+            "customTabs": "Pestañas personalizadas",
+            "mirrorsSidebar": "Se muestran las pestañas del menú lateral. Activa Pestañas personalizadas para elegir pestañas, iconos y enlaces.",
+            "iconLetter": "Primera letra",
+            "iconUpload": "Subir icono…",
+            "label": "Etiqueta",
+            "route": "Página (/dashboard) o enlace https://",
+            "newTab": "Nueva pestaña",
+            "addTab": "Añadir pestaña",
+            "maxVisible": "Pestañas antes de \"Más\"",
+            "showLabels": "Mostrar etiquetas",
+            "style": "Estilo de la barra",
+            "styles": {
+                "classic": "Clásico (de borde a borde)",
+                "floating": "Flotante (app moderna)"
+            },
+            "center": "Centro grande",
+            "centerHelp": "Muestra esta pestaña como el botón redondo grande en el centro de la barra (p. ej., Clase en vivo)"
+        },
+        "wallpaper": {
+            "title": "Fondo de pantalla",
+            "description": "Una imagen de fondo detrás de las páginas del estudiante. Las tarjetas siguen siendo blancas encima.",
+            "imageUrl": "Imagen para sitio web / tableta",
+            "mobileImageUrl": "Imagen para teléfono (opcional)",
+            "none": "Sin imagen",
+            "upload": "Subir",
+            "overlay": "Tinte de superposición",
+            "opacity": "Intensidad de la superposición",
+            "scope": "Mostrar en",
+            "scopeAll": "Todas las páginas",
+            "scopeDashboard": "Solo el panel"
+        },
+        "upload": {
+            "notImage": "Elige un archivo de imagen.",
+            "failed": "Error al subir. Inténtalo de nuevo."
+        },
+        "moveUp": "Subir",
+        "moveDown": "Bajar"
+    },
+    "livePreview": {
+        "title": "Vista previa en vivo",
+        "close": "Cerrar vista previa",
+        "reload": "Recargar",
+        "openSite": "Abrir el sitio del estudiante",
+        "pages": {
+            "dashboard": "Panel",
+            "courses": "Cursos",
+            "liveClasses": "Clases en vivo",
+            "assessments": "Evaluaciones",
+            "attendance": "Asistencia",
+            "login": "Página de inicio de sesión"
+        },
+        "sessionNote": "Este es el sitio real del estudiante mostrando tus cambios sin guardar; los estudiantes no ven nada hasta que guardes. Usa el inicio de sesión de estudiante de este navegador: inicia sesión una vez dentro de la vista previa con una cuenta de estudiante de prueba para ver sus cursos.",
+        "devices": {
+            "mobile": "Teléfono",
+            "tablet": "Tableta",
+            "windows": "App de Windows",
+            "website": "Sitio web"
+        },
+        "expand": "Expandir",
+        "shrink": "Reducir"
+    },
+    "themeSection": {
+        "separateSave": "Los cambios del tema se guardan con el botón \"Guardar tema\" de abajo. La barra al final de la página guarda todo lo demás."
+    },
+    "finder": {
+        "placeholder": "Busca un ajuste, p. ej., registro, barra inferior, cuestionario, control de atención",
+        "clear": "Borrar búsqueda",
+        "noResults": "Ningún ajuste coincide.",
+        "onThisTab": "En esta pestaña:",
+        "themeTitle": "Tema (colores, tema visual, fuente)",
+        "sessionsTitle": "Límite de sesiones simultáneas"
+    }
+}

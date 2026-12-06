@@ -1,0 +1,27 @@
+{
+    "title": "Conectar una app de IA",
+    "subtitle": "Esta app quiere acceder a {{institute}} en tu nombre.",
+    "loading": "Comprobando la solicitud…",
+    "unknownApp": "Una app de IA",
+    "request": "{{app}} solicita conectarse a {{institute}}.",
+    "willReturnTo": "Volverás a {{host}} cuando decidas.",
+    "instituteLabel": "Instituto al que conceder acceso",
+    "grants": {
+        "title": "Si apruebas, esta app podrá:",
+        "readOnly": "Usar solo lo que permita la configuración MCP de tu instituto. Los cambios en el sitio web se guardan como borradores que publicas tú.",
+        "sameAsYou": "Ver exactamente lo que tú ves, y nada más.",
+        "revocable": "Desconectarse en cualquier momento desde Configuración → Acceso de IA."
+    },
+    "approve": "Aprobar",
+    "approving": "Aprobando…",
+    "deny": "Denegar",
+    "denying": "Denegando…",
+    "signIn": "Inicia sesión para continuar",
+    "errors": {
+        "noTxn": "Este enlace está incompleto. Inicia la conexión de nuevo desde tu app de IA.",
+        "expired": "Esta solicitud caducó o ya fue procesada. Inicia la conexión de nuevo desde tu app de IA.",
+        "generic": "Algo salió mal. Inténtalo de nuevo.",
+        "wrongInstitute": "Has iniciado sesión en otro instituto. Inicia sesión con una cuenta de {{institute}} para aprobar esta conexión."
+    },
+    "yourInstitute": "tu instituto"
+}

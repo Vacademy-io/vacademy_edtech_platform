@@ -1,0 +1,44 @@
+{
+    "options": {
+        "text": {
+            "title": "Текст",
+            "description": "Начните писать обычный текст."
+        },
+        "heading1": {
+            "title": "Заголовок 1",
+            "description": "Крупный заголовок раздела"
+        },
+        "heading2": {
+            "title": "Заголовок 2",
+            "description": "Средний заголовок раздела"
+        },
+        "heading3": {
+            "title": "Заголовок 3",
+            "description": "Мелкий заголовок раздела"
+        },
+        "quote": {
+            "title": "Цитата",
+            "description": "Оформить цитату"
+        },
+        "bulletedList": {
+            "title": "Маркированный список",
+            "description": "Простой маркированный список"
+        },
+        "numberedList": {
+            "title": "Нумерованный список",
+            "description": "Нумерованный список"
+        },
+        "todoList": {
+            "title": "Список задач",
+            "description": "Список с флажками"
+        },
+        "table": {
+            "title": "Таблица",
+            "description": "Добавить простую таблицу"
+        },
+        "divider": {
+            "title": "Разделитель",
+            "description": "Разделить блоки"
+        }
+    }
+}

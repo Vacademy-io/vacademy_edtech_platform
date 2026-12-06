@@ -1,0 +1,107 @@
+{
+    "common": {
+        "onLabel": "Activado",
+        "offLabel": "Desactivado",
+        "inPlainWordsLabel": "En palabras sencillas: ",
+        "hoursUnit_one": "{{count}} hora",
+        "hoursUnit_many": "{{count}} horas",
+        "hoursUnit_other": "{{count}} horas",
+        "hoursLabel": "horas",
+        "minutesUnit_one": "{{count}} minuto",
+        "minutesUnit_many": "{{count}} minutos",
+        "minutesUnit_other": "{{count}} minutos",
+        "minutesLabel": "minutos",
+        "minAbbrev": "min",
+        "remind": "Recordar",
+        "remove": "Quitar"
+    },
+    "loading": "Cargando configuración de recordatorios…",
+    "tat": {
+        "title": "Tiempo de respuesta a nuevos leads (TAT)",
+        "description": "Asegúrese de que los nuevos leads sean contactados rápidamente. Si el orientador asignado no se pone en contacto a tiempo, recibirá un recordatorio. Elija cómo se le notifica (correo, WhatsApp, en la aplicación) en <1>Configuración → Automatizaciones</1>.",
+        "summary": {
+            "withRemindersPart1": "un nuevo lead debe ser contactado en un plazo de ",
+            "withRemindersPart2": ". Se recuerda al orientador ",
+            "withRemindersPart3": " antes del plazo. Si sigue sin atender, el lead se marca como ",
+            "withRemindersPart4": ".",
+            "overdueLabel": "vencido",
+            "noRemindersPart1": "un nuevo lead debe ser contactado en un plazo de ",
+            "noRemindersPart2": ". Si sigue sin atender, el lead se marca como ",
+            "noRemindersPart3": ".",
+            "offhours": "Los leads que llegan fuera del horario laboral vencen a las {{time}} del siguiente día laborable."
+        },
+        "responseWithin": {
+            "label": "Responder a un nuevo lead en un plazo de",
+            "hint": "Pasado este tiempo sin contacto, el lead está vencido."
+        },
+        "earlyReminders": {
+            "title": "Recordatorios anticipados (opcional)",
+            "description": "Avise al orientador antes del plazo. Añada más de uno para recordárselo de nuevo a medida que se acerca.",
+            "beforeDeadlineLabel": "minutos antes del plazo",
+            "addButton": "+ Añadir un recordatorio anticipado"
+        },
+        "offhours": {
+            "label": "Leads que llegan fuera del horario laboral",
+            "hint": "Vencen a esta hora del siguiente día laborable."
+        }
+    },
+    "followup": {
+        "title": "Recordatorios de seguimiento (SLA)",
+        "description": "Mantenga a los orientadores dando seguimiento. Una vez que hayan contactado a un lead, se les recordará que den seguimiento de nuevo dentro del tiempo que establezca. El reloj se reinicia cada vez que registran una nueva actividad (llamada, nota, reunión).",
+        "within": {
+            "label": "Dar seguimiento de nuevo en un plazo de",
+            "hint": "Tiempo permitido entre contactos antes de que el lead se marque."
+        },
+        "earlyReminder": {
+            "label": "Recordatorio anticipado",
+            "hint": "Avisar al orientador con esta antelación antes de que venza el seguimiento."
+        },
+        "summaryPart1": "después de que un orientador registre una actividad en un lead, tiene ",
+        "summaryPart2": " para dar seguimiento de nuevo, con un aviso ",
+        "summaryPart3": " antes del vencimiento. El temporizador se reinicia cada vez que actúa.",
+        "offhours": {
+            "label": "Actividad registrada fuera del horario laboral",
+            "hint": "Seguimiento con vencimiento a esta hora del siguiente día laborable."
+        },
+        "summaryOffhours": "Si la última actividad fue fuera del horario laboral, el seguimiento vence a las {{time}} del siguiente día laborable."
+    },
+    "footer": {
+        "triggerWorkflow": "Ejecutar flujo de trabajo",
+        "save": "Guardar configuración de recordatorios",
+        "saving": "Guardando…",
+        "scopeLabel": "Configuración de leads"
+    },
+    "toasts": {
+        "saveSuccess": "Configuración de recordatorios guardada",
+        "saveError": "No se pudo guardar la configuración de recordatorios"
+    },
+    "notifyRoles": {
+        "label": "A qué roles notificar",
+        "description": "Estos roles se envían a su flujo de trabajo para que pueda notificarlos. Elija el mensaje y el canal en Configuración → Automatizaciones.",
+        "removeAria": "Quitar {{name}}",
+        "placeholderEmpty": "Seleccione los roles a notificar…",
+        "placeholderMore": "Añadir otro rol…",
+        "noRolesFound": "No se encontraron roles para este instituto.",
+        "allRolesAdded": "Todos los roles añadidos."
+    },
+    "workingHours": {
+        "title": "Horario laboral",
+        "description": "Los plazos de TAT y de seguimiento siguen su horario laboral. Un reloj que empieza dentro del horario laboral corre durante el tiempo establecido; uno que empieza fuera vence a una hora fija del siguiente día laborable.",
+        "days": "Días laborables",
+        "hoursLabel": "Horario laboral",
+        "from": "Desde",
+        "to": "hasta",
+        "noDays": "Elija al menos un día laborable.",
+        "endBeforeStart": "El horario laboral debe terminar después de empezar.",
+        "timezoneNote": "Las horas están en {{tz}} (se establece en Configuración → Idioma).",
+        "dayShort": {
+            "1": "Lun",
+            "2": "Mar",
+            "3": "Mié",
+            "4": "Jue",
+            "5": "Vie",
+            "6": "Sáb",
+            "7": "Dom"
+        }
+    }
+}

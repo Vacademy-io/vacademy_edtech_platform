@@ -1,0 +1,49 @@
+{
+    "noStudentSelected": {
+        "title": "Datos del estudiante no disponibles",
+        "hint": "No hay ningún estudiante seleccionado o no se pudo determinar el instituto."
+    },
+    "emptyState": {
+        "title": "Sin {{term}} asignado",
+        "hint": "Asigna un programa para comenzar."
+    },
+    "actions": {
+        "assignToCourse": "+ Asignar a {{term}}",
+        "removeFromCourse": "Quitar de {{term}}",
+        "manageAccess": "Gestionar acceso",
+        "filter": "Filtrar",
+        "filterCount": "Filtrar ({{count}})",
+        "allLevels": "Todos"
+    },
+    "heroStats": {
+        "inProgress": "En curso",
+        "completed": "Completados",
+        "past": "Anteriores"
+    },
+    "sections": {
+        "inProgressTitle": "{{term}} en curso",
+        "completedTitle": "{{term}} completados",
+        "pastTitle": "{{term}} anteriores",
+        "noneInProgress": "Sin {{term}} en curso",
+        "noneCompleted": "Sin {{term}} completados",
+        "nonePast": "Sin {{term}} anteriores",
+        "completedBadge": "Completado"
+    },
+    "course": {
+        "unnamed": "Curso sin nombre",
+        "sessionLabel": "{{term}}: {{name}}"
+    },
+    "enrolledOn": "Inscrito el {{date}}",
+    "accessWindow": {
+        "unlimited": "Acceso: ilimitado",
+        "expired": "Acceso vencido el {{date}}",
+        "daysLeft_one": "Acceso hasta el {{date}} · queda {{count}} día",
+        "daysLeft_many": "Acceso hasta el {{date}} · quedan {{count}} días",
+        "daysLeft_other": "Acceso hasta el {{date}} · quedan {{count}} días"
+    },
+    "pagination": {
+        "prev": "Anterior",
+        "next": "Siguiente"
+    },
+    "fallbackStudentName": "Estudiante"
+}

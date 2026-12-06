@@ -1,0 +1,18 @@
+{
+    "fallback": {
+        "textMessage": "Текстовое сообщение",
+        "anyMessage": "Любое сообщение",
+        "ai": "ИИ",
+        "noField": "Поле не выбрано"
+    },
+    "branch": {
+        "default": "По умолчанию",
+        "numbered": "Ветка {{number}}",
+        "newLead": "Новый лид",
+        "existingLead": "Существующий лид"
+    },
+    "saveToCrm": {
+        "setsStatus": "Статус → {{status}}",
+        "keepsStatus": "Статус не меняется"
+    }
+}

@@ -1,0 +1,42 @@
+{
+    "defaults": {
+        "title": "Проверка сценария",
+        "subtitle": "Отредактируйте сценарий ниже, затем перейдите к генерации аудио и визуала.",
+        "ctaLabel": "Перейти к видео",
+        "discardLabel": "Начать заново"
+    },
+    "counts": {
+        "words_one": "{{count}} слово",
+        "words_few": "{{count}} слова",
+        "words_many": "{{count}} слов",
+        "words_other": "{{count}} слова",
+        "sentences_one": "{{count}} предложение",
+        "sentences_few": "{{count}} предложения",
+        "sentences_many": "{{count}} предложений",
+        "sentences_other": "{{count}} предложения"
+    },
+    "approxDuration": "≈ {{time}}",
+    "prompt": {
+        "toggleLabel": "Исходный запрос"
+    },
+    "viewToggle": {
+        "timeline": "Таймлайн",
+        "editRaw": "Редактировать текст",
+        "estimatesNote": "Время указано приблизительно (≈{{wpm}} слов/мин). Точные тайминги появятся после синтеза речи на следующем этапе."
+    },
+    "timeline": {
+        "empty": "Предложения не найдены. Переключитесь на <strong>Редактировать текст</strong>, чтобы добавить озвучку."
+    },
+    "sentenceRow": {
+        "shortFragment": "короткий фрагмент",
+        "longSentence": "длинное предложение — лучше разделить",
+        "editTitle": "Редактировать",
+        "insertTitle": "Вставить предложение ниже",
+        "deleteTitle": "Удалить предложение",
+        "newSentencePlaceholder": "Новое предложение."
+    },
+    "rawView": {
+        "placeholder": "Здесь появится сценарий..."
+    },
+    "resuming": "Возобновление..."
+}

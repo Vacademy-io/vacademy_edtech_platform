@@ -1,0 +1,14 @@
+{
+    "placeholder": "Выберите: {{term}}",
+    "optionWebsite": "Сайт",
+    "optionGoogleAds": "Google Ads",
+    "optionFacebook": "Facebook",
+    "optionInstagram": "Instagram",
+    "optionSocialMedia": "Социальные сети",
+    "addCustomType": "Добавить свой тип обращения",
+    "customInputPlaceholder": "Введите: {{term}}",
+    "cancel": "Отмена",
+    "save": "Сохранить",
+    "searchPlaceholder": "Поиск…",
+    "noMatches": "Нет совпадений для «{{query}}»"
+}

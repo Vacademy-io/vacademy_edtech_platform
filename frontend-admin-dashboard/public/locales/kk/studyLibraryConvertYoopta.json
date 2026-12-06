@@ -1,0 +1,10 @@
+{
+    "conversionFailed": "(түрлендіру сәтсіз — құжатты талдау мүмкін болмады)",
+    "formatting": {
+        "textColour": "мәтін түсі",
+        "backgroundColour": "фон / белгілеу түсі",
+        "textAlignment": "мәтінді туралау",
+        "customFontSizes": "арнаулы қаріп өлшемдері",
+        "highlightUnderlineStrikethrough": "белгілеу / астын сызу / үстінен сызу"
+    }
+}

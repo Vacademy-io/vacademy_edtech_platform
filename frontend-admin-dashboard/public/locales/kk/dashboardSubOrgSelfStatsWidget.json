@@ -1,0 +1,25 @@
+{
+    "welcomeBack": "Қайта қош келдіңіз",
+    "defaultOrgName": "Менің ұйымым",
+    "manage": "Басқару",
+    "stats": {
+        "learners": {
+            "label": "Оқушылар",
+            "subtitle": "Тіркелген мүшелер"
+        },
+        "seats": {
+            "label": "Орындар",
+            "seatsLeft_one": "{{count}} орын қалды",
+            "seatsLeft_other": "{{count}} орын қалды",
+            "noCap": "Орын шектеуі жоқ"
+        },
+        "collected": {
+            "label": "Жиналған",
+            "subtitle": "Алынған төлемдер"
+        },
+        "outstanding": {
+            "label": "Төленбеген",
+            "subtitle": "Төленуге тиіс төлемдер"
+        }
+    }
+}

@@ -1,0 +1,350 @@
+{
+    "roles": {
+        "learnerPortal": "Portal del estudiante",
+        "adminPortal": "Portal de administración",
+        "teacherPortal": "Portal del docente"
+    },
+    "allowedRoles": {
+        "label": "Quién puede iniciar sesión",
+        "placeholderAdmin": "Solo administradores",
+        "placeholderTeacher": "Solo docentes y administradores",
+        "hintAdmin": "Los administradores siempre pueden iniciar sesión. Cualquier persona sin uno de los roles marcados es rechazada en este dominio.",
+        "hintTeacher": "Los docentes y administradores siempre pueden iniciar sesión. Cualquier persona sin uno de los roles marcados es rechazada en este dominio.",
+        "summary": "+ {{roles}}"
+    },
+    "deleteDomain": {
+        "tooltip": "Eliminar este dominio",
+        "portalUrlTooltip": "Este dominio es la URL del portal a la que enlazan tus correos. Primero establece otro dominio como principal.",
+        "title": "¿Eliminar dominio?",
+        "description": "{{domain}} dejará de abrir tu portal y se eliminarán su marca y sus ajustes de inicio de sesión. Esta acción no se puede deshacer.",
+        "cancel": "Cancelar",
+        "confirm": "Eliminar",
+        "success": "{{domain}} eliminado",
+        "failed": "No se pudo eliminar el dominio"
+    },
+    "status": {
+        "configured": "Configurado",
+        "notConfigured": "Sin configurar"
+    },
+    "configValue": {
+        "yes": "✓ Sí",
+        "no": "✗ No"
+    },
+    "imageUpload": {
+        "uploadFailed": "No se pudo subir la imagen",
+        "changeImage": "Cambiar imagen",
+        "removeImage": "Quitar imagen",
+        "iconPreviewAlt": "Vista previa del icono",
+        "fileUuidPlaceholder": "o introduce el UUID del archivo"
+    },
+    "pagesDomain": {
+        "cnameHint": "Si es un dominio personalizado (que no es de vacademy.io), añade un CNAME en tu proveedor de DNS:",
+        "sslHint": "El SSL se activa automáticamente cuando Cloudflare lo valida."
+    },
+    "configForm": {
+        "branding": {
+            "heading": "Marca",
+            "tabTitleLabel": "Título de la pestaña",
+            "tabTitlePlaceholder": "Mi escuela",
+            "tabIconLabel": "ID del archivo del icono de la pestaña",
+            "themeLabel": "Tema / Color",
+            "themePlaceholder": "#4F46E5 o nombre-del-tema",
+            "fontFamilyLabel": "Familia tipográfica",
+            "fontFamilyPlaceholder": "Inter, Roboto, etc.",
+            "hideNameLabel": "Ocultar el nombre del instituto",
+            "hideNameHint": "Actívalo si tu logotipo ya incluye el nombre del instituto. Oculta el nombre en la barra lateral y en la página de inicio de sesión.",
+            "stackNameLabel": "Colocar el nombre debajo del logotipo",
+            "stackNameHint": "Muestra el nombre del instituto centrado debajo del logotipo, en lugar de a su lado, en el encabezado de la barra lateral.",
+            "applyNamingLabel": "Usar nombres personalizados en las páginas de inicio de sesión y registro",
+            "applyNamingHint": "Muestra los términos definidos en Ajustes de nomenclatura (p. ej., Curso → Programa) antes de iniciar sesión, y no solo después.",
+            "logoWidthLabel": "Ancho del logotipo (px)",
+            "logoWidthHint": "Déjalo vacío para usar el valor predeterminado. Indica 250 o más Y borra el alto para que el logotipo de la barra lateral ocupe todo el ancho, de borde a borde.",
+            "logoHeightLabel": "Alto del logotipo (px)",
+            "logoHeightHint": "Déjalo vacío para escalar proporcionalmente al ancho (necesario para un logotipo de barra lateral a todo el ancho). Indica un valor para ajustar el logotipo dentro de un cuadro fijo."
+        },
+        "auth": {
+            "heading": "Autenticación",
+            "allowSignup": "Permitir registro",
+            "googleAuth": "Autenticación con Google",
+            "githubAuth": "Autenticación con GitHub",
+            "emailOtpAuth": "Autenticación con OTP por correo",
+            "phoneAuth": "Autenticación por teléfono",
+            "usernamePasswordAuth": "Autenticación con usuario y contraseña",
+            "convertUsernameLowercase": "Convertir el nombre de usuario a minúsculas"
+        },
+        "phone": {
+            "heading": "Preferencias del campo de teléfono",
+            "preferredCountriesLabel": "Países preferidos",
+            "preferredCountriesHint": "El primer país seleccionado se preselecciona en los campos de teléfono de los portales de estudiantes y administración. La lista completa determina el orden del selector de países. Usa las flechas ↑ / ↓ de cada etiqueta para reordenar.",
+            "geoModeLabel": "Cuando se abre un formulario desde el extranjero",
+            "geoModePreview": "Estás en {{detected}}. Con estos ajustes, un campo de teléfono de este portal empezaría en {{resolved}}. Añade ?phoneCountry=ru a la URL de cualquier formulario para ver otro país.",
+            "geoModePreviewUnknown": "No se pudo detectar tu región desde este navegador, así que se aplica la opción alternativa: un campo de teléfono de este portal empezaría en {{resolved}}.",
+            "geoModes": {
+                "INSTITUTE_FIRST": {
+                    "label": "Prevalecen los países preferidos",
+                    "hint": "Decide la lista anterior. El país desde el que se abre un formulario solo se usa si no has seleccionado ningún país preferido; así, un formulario abierto en Rusia empieza en +7 en lugar de usar India por defecto."
+                },
+                "GEO_FIRST": {
+                    "label": "Seguir el país del visitante",
+                    "hint": "Se preselecciona el país desde el que se abre el formulario; tus países preferidos siguen ordenando el resto del selector. Ideal si recibes inscripciones de varios países."
+                },
+                "INSTITUTE_ONLY": {
+                    "label": "Solo países preferidos",
+                    "hint": "Nunca se mira desde dónde se abre un formulario. Elige esta opción si todos los teléfonos que recoges pertenecen a un mismo país."
+                }
+            }
+        },
+        "routes": {
+            "heading": "Rutas",
+            "redirectLabel": "URL de redirección",
+            "redirectPlaceholder": "/dashboard",
+            "afterLoginLabel": "Ruta tras iniciar sesión",
+            "afterLoginPlaceholder": "/dashboard",
+            "afterLogoutLabel": "Ruta tras cerrar sesión",
+            "afterLogoutPlaceholder": "/login",
+            "homeClickLabel": "Ruta al hacer clic en el icono de inicio",
+            "homeClickPlaceholder": "/",
+            "rootCatalogueLabel": "Sitio web en la página de inicio (/)",
+            "rootCatalogueNone": "Ninguno — / va a la ruta de redirección",
+            "rootCatalogueLoading": "Cargando sitios…",
+            "rootCatalogueDraft": "{{tag}} (borrador)",
+            "rootCatalogueHint": "El sitio elegido en Gestionar páginas se abre en la raíz de este dominio y sus páginas en /<página>. Los enlaces antiguos /<sitio>/… siguen funcionando."
+        },
+        "links": {
+            "heading": "Enlaces",
+            "privacyPolicyLabel": "URL de la política de privacidad",
+            "privacyPolicyPlaceholder": "https://myschool.com/privacy",
+            "termsLabel": "URL de los términos y condiciones",
+            "termsPlaceholder": "https://myschool.com/terms",
+            "playStoreLabel": "Enlace de Play Store",
+            "playStorePlaceholder": "https://play.google.com/...",
+            "appStoreLabel": "Enlace de App Store",
+            "appStorePlaceholder": "https://apps.apple.com/...",
+            "windowsLabel": "Enlace de la app para Windows",
+            "macLabel": "Enlace de la app para Mac",
+            "genericUrlPlaceholder": "https://..."
+        }
+    },
+    "notAvailable": {
+        "strong": "No disponible en esta instalación.",
+        "description": "Las credenciales de la API de Cloudflare no están configuradas. Contacta con el administrador de tu plataforma."
+    },
+    "header": {
+        "title": "Configuración de dominio de marca blanca",
+        "description": "Configura dominios personalizados, marca, ajustes de autenticación y más para cada portal.",
+        "refreshStatus": "Actualizar estado"
+    },
+    "currentConfig": {
+        "title": "Configuración actual",
+        "primaryUrlsLabel": "URL principales de los portales (predeterminadas del instituto)",
+        "noPortalUrls": "No hay URL de portal definidas.",
+        "domainRoutingEntries": "Entradas de enrutamiento de dominios",
+        "totalBadge": "{{count}} en total"
+    },
+    "setupCard": {
+        "titleUpdate": "Añadir / actualizar dominios",
+        "titleNew": "Nueva configuración",
+        "descriptionPart1": "Añade entradas de dominio abajo. Haz clic en",
+        "settingsLabel": "⚙ Ajustes",
+        "descriptionPart2": "en cada entrada para configurar la marca, la autenticación, las rutas y los enlaces.",
+        "tip": {
+            "label": "Consejo:",
+            "enterPrefix": "Introduce",
+            "vacademySuffix": "para subdominios de Vacademy, o",
+            "customSuffix": "para dominios personalizados. Marca uno por rol como ⭐ Principal."
+        },
+        "roleLabel": "Rol",
+        "domainLabel": "Dominio",
+        "domainPlaceholder": "learn.myschool.com",
+        "primary": "Principal",
+        "setPrimary": "Establecer como principal",
+        "primaryTooltip": "URL del portal para este rol — se usa en los correos cuando el dominio esté activo",
+        "setPrimaryTooltip": "Usar este dominio como URL del portal para este rol",
+        "settingsToggle": "Ajustes",
+        "toggleSettingsTooltip": "Mostrar u ocultar ajustes",
+        "removeTooltip": "Quitar",
+        "addAnotherDomain": "Añadir otro dominio",
+        "configuring": "Configurando…",
+        "updateButton": "Actualizar configuración de marca blanca",
+        "applyButton": "Aplicar configuración de marca blanca",
+        "preservedHint": "Las entradas existentes se conservan. Solo se crean o actualizan los dominios de la lista.",
+        "draftRestored": "Se restauraron los dominios que estabas añadiendo antes de salir de esta pestaña. Nada está activo hasta que apliques la configuración.",
+        "discardDraft": "Descartar y recargar los dominios guardados",
+        "unsavedChanges": "Cambios sin guardar — haz clic en Aplicar para guardarlos."
+    },
+    "toast": {
+        "noInstituteSelected": "Ningún instituto seleccionado",
+        "addAtLeastOneDomain": "Añade al menos una entrada de dominio",
+        "setupCompleted": "¡Configuración de marca blanca completada! 🎉",
+        "setupFailed": "Falló la configuración.",
+        "portalUrlAdopted": "La URL del portal de {{roles}} ya está activa y guardada."
+    },
+    "setupResult": {
+        "title": "Configuración completada",
+        "pagesCustomDomains": "Dominios personalizados de Pages",
+        "pagesHint": "Estos asocian el host a la aplicación para que realmente se sirva. Un registro DNS por sí solo no basta.",
+        "dnsRecordsConfigured": "Registros DNS configurados"
+    },
+    "routingEntryCard": {
+        "cloudflareStatusTooltip": "Estado del dominio personalizado en Cloudflare",
+        "tabPrefix": "Pestaña: {{value}}",
+        "themePrefix": "Tema: {{value}}",
+        "showDetailsTooltip": "Mostrar detalles",
+        "cnameInstructionPrefix": "Añade este registro DNS en tu proveedor para",
+        "cnameInstructionSuffix": "y activar este dominio:",
+        "dnsType": "Tipo",
+        "dnsName": "Nombre",
+        "dnsValue": "Valor",
+        "sslAutoActivate": "El SSL se activa automáticamente cuando Cloudflare valida el registro.",
+        "defaultCountryTooltip": "País seleccionado por defecto",
+        "preferredCountries": "Países preferidos",
+        "fields": {
+            "domain": "Dominio",
+            "subdomain": "Subdominio",
+            "tabTitle": "Título de la pestaña",
+            "tabIcon": "Icono de la pestaña",
+            "theme": "Tema",
+            "font": "Fuente",
+            "redirect": "Redirección",
+            "afterLogin": "Tras iniciar sesión",
+            "afterLogout": "Tras cerrar sesión",
+            "homeClick": "Clic en inicio",
+            "signUp": "Registro",
+            "googleAuth": "Autenticación con Google",
+            "githubAuth": "Autenticación con GitHub",
+            "emailOtp": "OTP por correo",
+            "phoneAuth": "Autenticación por teléfono",
+            "userPassAuth": "Autenticación usuario/contraseña",
+            "privacyPolicy": "Política de privacidad",
+            "terms": "Términos",
+            "playStore": "Play Store",
+            "appStore": "App Store",
+            "windows": "Windows",
+            "mac": "Mac",
+            "hideInstituteName": "Ocultar nombre del instituto",
+            "logoWidth": "Ancho del logotipo (px)",
+            "logoHeight": "Alto del logotipo (px)",
+            "stackNameBelowLogo": "Nombre debajo del logotipo"
+        },
+        "portalUrl": "URL del portal",
+        "portalUrlTooltip": "Los correos y los enlaces compartidos usan actualmente este dominio",
+        "primaryPending": "Principal · pendiente",
+        "primaryPendingTooltip": "Elegido como URL del portal — se guarda cuando este dominio pase a estar activo",
+        "willBeAdoptedOnceActive": "Elegido como URL del portal. Se guarda automáticamente cuando este dominio pase a estar activo; hasta entonces, los correos y enlaces seguirán usando la URL actual del portal."
+    },
+    "subOrg": {
+        "label": "Suborganización",
+        "none": "Instituto principal",
+        "untitled": "Suborganización sin título",
+        "badgeTooltip": "Este portal tiene la marca de esta suborganización y está restringido a ella",
+        "searchPlaceholder": "Buscar suborganizaciones…",
+        "searchEmpty": "Ninguna suborganización coincide con ese nombre."
+    },
+    "shortLinkDns": {
+        "title": "Dominio de enlaces cortos",
+        "description": "Envía este registro al cliente junto con los CNAME del portal, para que sus enlaces cortos funcionen en su propio dominio en lugar de u.vacademy.io.",
+        "hostLabel": "Los enlaces cortos se servirán desde",
+        "dnsType": "Tipo",
+        "dnsName": "Nombre",
+        "dnsValue": "Valor",
+        "dnsTtl": "TTL",
+        "dnsProxy": "Proxy",
+        "ttlAuto": "Automático",
+        "proxyOff": "Solo DNS — sin proxy",
+        "copy": "Copiar registro",
+        "copied": "Registro DNS copiado",
+        "copyFailed": "No se pudo copiar — selecciona los valores manualmente",
+        "platformNote": "El registro por sí solo no hace nada: el equipo de la plataforma también debe añadir este host al ingress y registrar el dominio para este instituto. Si registras el dominio antes de que el registro esté activo, los enlaces cortos dejarán de funcionar en lugar de volver a u.vacademy.io."
+    },
+    "googleSignIn": {
+        "title": "Marca en el inicio de sesión con Google",
+        "description": "Muestra el nombre de tu marca, en lugar de vacademy.io, en la pantalla \"Continuar con Google\". Creas el cliente OAuth en tu propio proyecto de Google Cloud y lo pegas aquí.",
+        "status": {
+            "notSet": "Sin configurar",
+            "active": "Activo",
+            "paused": "En pausa"
+        },
+        "loading": "Cargando ajustes de inicio de sesión con Google…",
+        "loadFailed": "No se pudieron cargar los ajustes de inicio de sesión con Google",
+        "notSetHint": "Hasta que lo configures, Google muestra vacademy.io a tus estudiantes en la pantalla de inicio de sesión.",
+        "redirectUriLabel": "URI de redirección autorizado (añádelo a tu cliente OAuth de Google)",
+        "copy": "Copiar",
+        "copied": "Copiado",
+        "copyFailed": "No se pudo copiar. Selecciona el texto y cópialo manualmente.",
+        "clientIdLabel": "ID de cliente",
+        "clientIdPlaceholder": "1234567890-abc123.apps.googleusercontent.com",
+        "clientIdInvalid": "Un ID de cliente de Google termina en .apps.googleusercontent.com",
+        "clientSecretLabel": "Secreto del cliente",
+        "clientSecretPlaceholder": "GOCSPX-…",
+        "clientSecretKeepPlaceholder": "Guardado. Déjalo vacío para conservar el secreto actual",
+        "clientSecretHint": "Se almacena cifrado. No se vuelve a mostrar después de guardarlo.",
+        "enabledLabel": "Usar este cliente para el inicio de sesión con Google",
+        "enabledHint": "Desactívalo para volver a la pantalla predeterminada (vacademy.io) sin eliminar tus ajustes.",
+        "beforeSaveWarning": "Guarda solo cuando tu aplicación esté Publicada y Google la haya verificado (el Centro de verificación muestra \"Verificada\"). De lo contrario, los estudiantes verán \"Acceso bloqueado\" o Google seguirá mostrando vacademy.io.",
+        "save": "Guardar",
+        "saving": "Guardando…",
+        "saved": "Guardado. Surte efecto en un plazo de 5 minutos.",
+        "saveFailed": "No se pudo guardar el cliente de Google",
+        "remove": "Quitar",
+        "removeConfirm": "El inicio de sesión con Google volverá a la pantalla predeterminada de vacademy.io. Puedes volver a añadir el cliente en cualquier momento.",
+        "removed": "Quitado. El inicio de sesión con Google vuelve a la configuración predeterminada.",
+        "removeFailed": "No se pudo quitar el cliente de Google",
+        "lastUpdated": "Última actualización: {{date}}",
+        "guideTitle": "Guía de configuración paso a paso",
+        "guideIntro": "Unos 30 minutos de trabajo y después 2–3 días laborables para la revisión de Google. Necesitas una cuenta de Google, acceso al DNS de tu dominio y un sitio web público para tu marca.",
+        "downloadPdf": "Descargar la guía en PDF (con capturas de pantalla)",
+        "privacyFallback": "la URL de tu política de privacidad (https://<tu portal de estudiantes>/privacy-policy)",
+        "guide": {
+            "project": {
+                "title": "Crea un proyecto de Google Cloud",
+                "body": "Abre console.cloud.google.com/projectcreate, ponle el nombre de tu marca y haz clic en Crear. Comprueba que el nuevo proyecto esté seleccionado en la parte superior de la página."
+            },
+            "owner": {
+                "title": "Añade a Vacademy como propietario del proyecto",
+                "body": "IAM y administración → IAM → Conceder acceso → {{account}} → Rol: Básico → Propietario → Guardar. El inicio de sesión con Google termina en vacademy.io, y Google solo verifica tu aplicación cuando un propietario del proyecto ha verificado ese dominio."
+            },
+            "consent": {
+                "title": "Inicia la pantalla de consentimiento de OAuth",
+                "body": "API y servicios → Pantalla de consentimiento de OAuth → Comenzar. Nombre de la aplicación: tu marca exactamente como aparece en tu sitio web. Público: Externo. Añade tu correo de contacto, acepta la política y haz clic en Crear."
+            },
+            "branding": {
+                "title": "Completa la Marca",
+                "body": "Logotipo: cuadrado, de 120×120 px. Página principal: tu sitio web público. Política de privacidad: {{privacyUrl}}. Dominios autorizados: el dominio de tu sitio web y vacademy.io. Después, Guardar."
+            },
+            "scopes": {
+                "title": "Añade los tres permisos de inicio de sesión",
+                "body": "Acceso a los datos → Añadir o quitar permisos → marca solo userinfo.email, userinfo.profile y openid → Actualizar → Guardar. Cualquier otro permiso hace que la revisión de Google tarde semanas."
+            },
+            "client": {
+                "title": "Crea el cliente OAuth",
+                "body": "Clientes → Crear cliente → Aplicación web → URI de redirección autorizados → añade {{redirectUri}} → Crear. Descarga el JSON de inmediato: Google muestra el secreto una sola vez."
+            },
+            "domain": {
+                "title": "Verifica tu dominio",
+                "body": "Google Search Console → Añadir propiedad → Dominio → tu dominio. Añade el registro TXT que te da en tu proveedor de DNS y haz clic en Verificar. El DNS puede tardar hasta una hora."
+            },
+            "footer": {
+                "title": "Enlaza la política de privacidad desde tu sitio web",
+                "body": "Añade un enlace en el pie de tu página principal a {{privacyUrl}}. Google rechaza las aplicaciones cuya página principal no enlaza a la política de privacidad."
+            },
+            "publish": {
+                "title": "Publica la aplicación",
+                "body": "Público → Publicar aplicación → Confirmar. El estado cambia a \"En producción\"."
+            },
+            "verify": {
+                "title": "Envía la solicitud de verificación",
+                "body": "Centro de verificación → envía la solicitud de verificación de marca. Google suele responder por correo en 2–3 días laborables. Responde rápidamente a cualquier pregunta."
+            },
+            "save": {
+                "title": "Pega el cliente aquí",
+                "body": "Cuando el Centro de verificación muestre \"Verificada\", pega arriba el ID de cliente y el secreto del cliente y haz clic en Guardar. Después prueba \"Continuar con Google\" en tu portal de estudiantes: Google debería mostrar el nombre de tu marca."
+            }
+        },
+        "validation": {
+            "clientIdRequired": "Introduce el ID de cliente de tu cliente OAuth de Google",
+            "clientSecretRequired": "Introduce el secreto del cliente de tu cliente OAuth de Google"
+        },
+        "removeTitle": "¿Quitar tu cliente de Google?",
+        "cancel": "Cancelar"
+    }
+}

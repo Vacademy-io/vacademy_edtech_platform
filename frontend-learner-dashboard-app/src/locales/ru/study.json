@@ -1,0 +1,480 @@
+{
+    "catalog": {
+        "tab": {
+            "all": "Все: {{courses}}",
+            "inProgress": "В процессе",
+            "completed": "Завершено",
+            "scrollStart": "Прокрутить вкладки назад",
+            "scrollEnd": "Прокрутить вкладки вперёд"
+        },
+        "search": {
+            "placeholder": "Поиск: {{courses}}..."
+        },
+        "sort": {
+            "label": "Сортировка:",
+            "ariaLabel": "Сортировка: {{courses}}",
+            "placeholder": "Порядок сортировки",
+            "newest": "Сначала новые",
+            "oldest": "Сначала старые",
+            "highestRated": "С высоким рейтингом",
+            "shortest": "Сначала короткие"
+        },
+        "empty": {
+            "title": "Ничего не найдено: {{courses}}",
+            "description": "По вашему запросу ничего не найдено. Попробуйте другие ключевые слова, измените фильтры или сбросьте их, чтобы увидеть всё доступное: {{courses}}."
+        },
+        "emptyProgress": {
+            "title": "Нет начатых: {{courses}}",
+            "description": "Всё, что вы начнёте, появится здесь, и вы сможете продолжить с того же места."
+        },
+        "emptyCompleted": {
+            "title": "Завершённых пока нет: {{courses}}",
+            "description": "Когда вы что-то завершите, это появится здесь."
+        },
+        "emptyAll": {
+            "title": "Пока нет доступных: {{courses}}",
+            "description": "Новые материалы ({{courses}}) появятся здесь сразу после добавления."
+        },
+        "loadError": {
+            "title": "Не удалось загрузить: {{courses}}"
+        },
+        "results": {
+            "summary": "{{courses}}: {{total}} • Страница {{page}}/{{totalPages}} • Показано {{showing}} из {{total}}"
+        },
+        "card": {
+            "untitledPackage": "Пакет без названия"
+        },
+        "customTab": {
+            "open": "Открыть",
+            "coursesCount_one": "{{count}} курс",
+            "coursesCount_few": "{{count}} курса",
+            "coursesCount_many": "{{count}} курсов",
+            "coursesCount_other": "{{count}} курса",
+            "productPagesEmpty": "Пока здесь нечего показать"
+        }
+    },
+    "filters": {
+        "title": "Фильтры",
+        "clearAll": "Сбросить все",
+        "close": "Закрыть",
+        "show": "Показать",
+        "apply": "Применить фильтры",
+        "applyShort": "Применить",
+        "applyWithCount": "Применить ({{selected}})",
+        "appliedCount_one": "Применён {{count}} фильтр",
+        "appliedCount_few": "Применено {{count}} фильтра",
+        "appliedCount_many": "Применено {{count}} фильтров",
+        "appliedCount_other": "Применено {{count}} фильтра",
+        "noOptions": "Нет доступных вариантов",
+        "unavailable": "Недоступно",
+        "unnamedLevel": "Без названия: {{level}}",
+        "unnamedSession": "Без названия: {{session}}",
+        "unnamedInstructor": "Без имени: {{instructor}}"
+    },
+    "catalogFilterWizard": {
+        "title": "Выберите: {{term}}",
+        "description": "Выберите один или несколько вариантов ниже, и мы покажем подходящие курсы.",
+        "stepOf": "Шаг {{current}} из {{total}}",
+        "next": "Далее",
+        "back": "Назад",
+        "showCourses": "Показать курсы",
+        "skip": "Пропустить, показать все курсы"
+    },
+    "pagination": {
+        "ariaLabel": "Постраничная навигация",
+        "previous": "Назад",
+        "next": "Вперёд"
+    },
+    "dialog": {
+        "close": "Закрыть"
+    },
+    "enrollment": {
+        "success": {
+            "title": "Зачисление выполнено!",
+            "welcome": "Добро пожаловать: {{courseTitle}}!",
+            "description": "Вы успешно записались: {{course}}. Теперь вам доступны все материалы ({{slides}}), и можно начинать обучение.",
+            "exploreCourse": "Открыть: {{course}}"
+        },
+        "pending": {
+            "title": "Заявка на зачисление отправлена",
+            "heading": "Заявка успешно отправлена",
+            "nextTitle": "Что дальше?",
+            "step1": "{{admin}} рассмотрит вашу заявку на зачисление",
+            "step2": "После одобрения вы получите уведомление",
+            "step3": "Вам будет предоставлен доступ: {{course}} {{slides}}"
+        }
+    },
+    "approval": {
+        "success": {
+            "srTitle": "Одобрение выполнено",
+            "srDescription": "Ваше зачисление одобрено, и теперь у вас есть доступ: {{course}}",
+            "heading": "Одобрение выполнено!",
+            "readyTitle": "Готово к обучению!",
+            "readyMessage": "Теперь вам доступно содержимое ({{course}}), и можно начинать обучение.",
+            "startLearning": "Начать обучение"
+        }
+    },
+    "payment": {
+        "success": {
+            "srTitle": "Оплата прошла успешно",
+            "srDescription": "Ваш платёж успешно обработан",
+            "heading": "Оплата прошла успешно!",
+            "approvalTitle": "Требуется одобрение: {{admin}}",
+            "approvalStep1": "Администратор рассмотрит вашу заявку на зачисление",
+            "approvalStep2": "После одобрения вы получите уведомление по электронной почте",
+            "approvalStep3": "Доступ ({{course}}) будет предоставлен автоматически",
+            "accessMessage": "Теперь вам доступно содержимое ({{course}}), и можно начинать обучение.",
+            "exploreCourse": "Открыть: {{course}}"
+        },
+        "failed": {
+            "srTitle": "Ошибка оплаты",
+            "srDescription": "Не удалось обработать ваш платёж",
+            "heading": "Ошибка оплаты",
+            "description": "Не удалось обработать ваш платёж. Попробуйте ещё раз.",
+            "nextTitle": "Что делать дальше?",
+            "step1": "Проверьте способ оплаты и повторите попытку",
+            "step2": "Если проблема сохранится, обратитесь в поддержку",
+            "step3": "Вы можете начать процесс зачисления заново",
+            "tryAgain": "Повторить"
+        }
+    },
+    "hero": {
+        "resume": {
+            "eyebrow": "Вернуться к обучению",
+            "continue": "Продолжить"
+        },
+        "catalogEyebrow": "Каталог: {{course}}",
+        "title": "Исследуйте и открывайте",
+        "description": "Продолжите с того же места или найдите что-то новое для изучения.",
+        "createCourse": "Создать: {{course}}"
+    },
+    "card": {
+        "unknownInstructor": "Неизвестно: {{instructor}}",
+        "cta": {
+            "review": "Повторить",
+            "continue": "Продолжить",
+            "startLearning": "Начать обучение",
+            "view": "Открыть: {{course}}"
+        },
+        "tagsMore_one": "+ ещё {{count}}",
+        "tagsMore_few": "+ ещё {{count}}",
+        "tagsMore_many": "+ ещё {{count}}",
+        "tagsMore_other": "+ ещё {{count}}",
+        "status": {
+            "notStarted": "Не начато",
+            "percentComplete": "Пройдено: {{percent}}%",
+            "keepGoing": "Так держать!"
+        },
+        "nextSlide": "Далее: {{title}}",
+        "overview": "Обзор",
+        "overviewAriaLabel": "Открыть обзор: {{course}}"
+    },
+    "liveClass": {
+        "badge": {
+            "live": "В ЭФИРЕ",
+            "liveNow": "СЕЙЧАС В ЭФИРЕ",
+            "session": "СЕАНС",
+            "startingSoon": "СКОРО НАЧНЁТСЯ",
+            "waitingRoom": "КОМНАТА ОЖИДАНИЯ"
+        },
+        "button": {
+            "join": "Присоединиться",
+            "joinEarly": "Присоединиться заранее",
+            "joinLiveClass": "Присоединиться к занятию",
+            "joinSession": "Присоединиться к сеансу",
+            "joinWaitingRoom": "Войти в комнату ожидания",
+            "next": "Далее",
+            "nextSessions": "Далее: {{sessions}}",
+            "notStarted": "Не начато",
+            "previous": "Назад",
+            "previousSessions": "Назад: {{sessions}}",
+            "settingUp": "Настройка…",
+            "today": "Сегодня"
+        },
+        "calendar": {
+            "clickDayHint": "Нажмите на день, чтобы увидеть всё: {{liveSessions}}",
+            "dayNamesShort": [
+                "Вс",
+                "Пн",
+                "Вт",
+                "Ср",
+                "Чт",
+                "Пт",
+                "Сб"
+            ],
+            "monthNames": [
+                "Январь",
+                "Февраль",
+                "Март",
+                "Апрель",
+                "Май",
+                "Июнь",
+                "Июль",
+                "Август",
+                "Сентябрь",
+                "Октябрь",
+                "Ноябрь",
+                "Декабрь"
+            ],
+            "moreCount": "+ ещё {{count}}"
+        },
+        "countdown": {
+            "hours": "Часы",
+            "minutes": "Минуты",
+            "seconds": "Секунды"
+        },
+        "dayModal": {
+            "classesOn": "Занятия на {{date}}",
+            "noneScheduled": "На этот день ничего не запланировано: {{liveSessions}}",
+            "pastSessions": "Прошедшие: {{sessions}}",
+            "upcomingSessions": "Предстоящие: {{sessions}}"
+        },
+        "defaultClassCard": {
+            "defaultTitle": "По умолчанию: {{session}}",
+            "description": "Сейчас нет активного занятия ({{liveSession}}). Вы можете посмотреть: {{session}}.",
+            "noLiveSession": "Нет: {{liveSession}}",
+            "viewSession": "Открыть: {{session}}"
+        },
+        "disclaimer": {
+            "continue": "Перейти к занятию",
+            "description": "Посмотрите, пожалуйста, это короткое видео.",
+            "iframeTitle": "Уведомление",
+            "title": "Перед подключением"
+        },
+        "embed": {
+            "back": "← Назад",
+            "classReady": "Готово: {{liveClass}}",
+            "clickToJoinNewWindow": "Нажмите ниже, чтобы присоединиться ({{liveClass}}) в новом окне.",
+            "clickToViewLive": "Нажмите здесь, чтобы смотреть трансляцию",
+            "errorLoadingSessionDetails": "Ошибка загрузки данных ({{session}}): {{message}}",
+            "goToLogin": "Перейти ко входу",
+            "invalidYoutubeUrl": "Недопустимый формат ссылки YouTube",
+            "loginRequired": "Требуется вход",
+            "loginRequiredDescription": "Войдите, чтобы присутствовать: {{session}}. Это закрытый формат ({{session}}), требующий авторизации.",
+            "noMeetingLink": "Нет ссылки на встречу ({{session}}).",
+            "openingInNewTab": "Открываем ссылку на встречу в новой вкладке...",
+            "rec": "Запись",
+            "recording": "Запись",
+            "tapToJoin": "Нажмите ниже, чтобы присоединиться ({{liveClass}}).",
+            "toast": {
+                "classNotStarted": "Ваш {{instructor}} ещё не начал занятие ({{liveClass}}). Подождите немного и повторите попытку.",
+                "joinFailed": "Не удалось присоединиться ({{liveClass}}). Попробуйте ещё раз.",
+                "liveSessionStarted": "Началось: {{liveSession}}!"
+            },
+            "unsupportedSessionType": "Неподдерживаемый тип ({{session}}): {{linkType}}"
+        },
+        "feedback": {
+            "backToLiveClasses": "Назад к разделу: {{liveSessions}}",
+            "fieldRequired": "Это поле обязательно",
+            "hopeFoundGeneric": "Надеемся, это было полезно ({{session}}).",
+            "hopeFoundTitled": "Надеемся, «{{title}}» было полезно.",
+            "instituteLogoAlt": "Логотип учреждения",
+            "loadingForm": "Загрузка формы отзыва…",
+            "rating": {
+                "excellent": "Отлично",
+                "fair": "Удовлетворительно",
+                "good": "Хорошо",
+                "poor": "Плохо",
+                "starAriaLabel_one": "{{count}} звезда",
+                "starAriaLabel_few": "{{count}} звезды",
+                "starAriaLabel_many": "{{count}} звёзд",
+                "starAriaLabel_other": "{{count}} звезды",
+                "veryGood": "Очень хорошо"
+            },
+            "requiredBody": "Ваш {{instructor}} сделал отзыв обязательным ({{session}}). Ответьте на все обязательные вопросы, чтобы продолжить.",
+            "requiredLabel": "Требуется отзыв.",
+            "responsePlaceholder": "Введите ваш ответ…",
+            "responsesRecorded": "Ваши ответы записаны. Возвращаем вас назад…",
+            "sessionFeedbackTitle": "Отзыв: {{session}}",
+            "skip": "Пропустить",
+            "submitFeedback": "Отправить отзыв",
+            "submitting": "Отправка…",
+            "thankYouTitle": "Спасибо за отзыв!",
+            "thanksForAttending": "Спасибо за участие!"
+        },
+        "field": {
+            "duration": "Длительность:",
+            "starts": "Начало:"
+        },
+        "filter": {
+            "days_one": "{{count}} день",
+            "days_few": "{{count}} дня",
+            "days_many": "{{count}} дней",
+            "days_other": "{{count}} дня"
+        },
+        "loginForm": {
+            "continue": "Продолжить",
+            "enterOtp": "Введите одноразовый код",
+            "findingUser": "Поиск пользователя...",
+            "findingUserDetails": "Поиск данных пользователя...",
+            "heading": "Войдите, чтобы увидеть сеансы",
+            "loadingUserDetails": "Загрузка данных пользователя...",
+            "otpSentTo": "Мы отправили 6-значный код на",
+            "quickLoginDescription": "Вы войдёте сразу, без подтверждения по электронной почте.",
+            "quickLoginTitle": "Режим быстрого входа",
+            "subtitle": "Введите имя пользователя, чтобы получить доступ: {{liveSession}}",
+            "toast": {
+                "emailServiceUnavailable": "Почтовая служба временно недоступна.",
+                "invalidUserData": "Получены недопустимые данные пользователя",
+                "loggingIn": "Вход...",
+                "linkExpired": "Срок действия этой ссылки для входа истёк",
+                "linkExpiredDescription": "Запросите новую ссылку или войдите с именем пользователя и паролем.",
+                "loginFailedLater": "Не удалось войти. Повторите попытку позже.",
+                "loginFailedRetry": "Не удалось войти. Попробуйте ещё раз.",
+                "loginSuccessTitle": "Вход выполнен! Перенаправляем...",
+                "otpIncomplete": "Введите полный 6-значный код",
+                "otpInvalid": "Неверный код. Попробуйте ещё раз.",
+                "otpSendFailed": "Не удалось отправить код",
+                "otpSent": "Мы отправили код! Проверьте электронную почту.",
+                "otpVerified": "Код успешно подтверждён!",
+                "studentDetailsFailed": "Не удалось получить данные обучающегося",
+                "tryAgain": "Попробуйте ещё раз",
+                "userLookupFailed": "Не удалось найти пользователя",
+                "userNotFound": "Пользователь не найден",
+                "welcome": "Добро пожаловать: {{liveSession}}"
+            },
+            "usernameLabel": "Имя пользователя",
+            "usernamePlaceholder": "Введите имя пользователя",
+            "verifyAndContinue": "Подтвердить и продолжить",
+            "verifying": "Проверка..."
+        },
+        "meta": {
+            "pageDescription": "{{liveClasses}} и предстоящие сеансы",
+            "pageTitle": "{{liveClasses}}"
+        },
+        "pagination": {
+            "pageOf": "Страница {{page}} из {{totalPages}}",
+            "viewingPage": "Просмотр страницы {{page}}"
+        },
+        "pastSession": {
+            "activity": {
+                "attended": "Присутствовал(а) {{minutes}} мин",
+                "chats": "Сообщений в чате: {{count}}",
+                "handRaises": "Поднятых рук: {{count}}",
+                "pollVotes": "Голосов в опросах: {{count}}",
+                "reactions": "Реакций: {{count}}"
+            },
+            "attendance": {
+                "absent": "Отсутствовал(а)",
+                "notMarked": "Не отмечено",
+                "present": "Присутствовал(а)"
+            },
+            "materialFallback": "Материал",
+            "materialsLabel": "Материалы занятия",
+            "recording": {
+                "expired": "Срок действия записи истёк",
+                "part": "Часть {{number}}",
+                "watch": "Смотреть запись",
+                "attendeesOnly": "Запись этого занятия доступна ученикам, которые на нём присутствовали."
+            },
+            "toast": {
+                "materialOpenFailed": "Не удалось открыть этот материал."
+            }
+        },
+        "recordingDialog": {
+            "copy": "Копировать",
+            "expiresAround": "Срок действия этой ссылки может истечь около {{date}}.",
+            "loading": "Загрузка записи…",
+            "openRecording": "Открыть запись",
+            "passcodeLabel": "Код доступа:",
+            "toast": {
+                "loadFailed": "Не удалось загрузить запись.",
+                "passcodeCopied": "Код доступа скопирован"
+            },
+            "unableToEmbed": "Не удалось встроить это видео.",
+            "zoomCloudHosted": "Эта запись размещена в облаке Zoom. Откройте её в новой вкладке, чтобы посмотреть."
+        },
+        "section": {
+            "adjustFilters": "Измените фильтры или сбросьте их, чтобы увидеть всё: {{sessions}}",
+            "checkBackLaterCalendar": "Зайдите позже или откройте календарь",
+            "checkBackLater": "Зайдите позже или посмотрите предстоящие: {{sessions}}",
+            "classesWillShowUp": "Занятия появятся здесь после того, как пройдут.",
+            "foundCount_one": "Найден {{count}} элемент ({{liveSessions}})",
+            "foundCount_few": "Найдено {{count}} элемента ({{liveSessions}})",
+            "foundCount_many": "Найдено {{count}} элементов ({{liveSessions}})",
+            "foundCount_other": "Найдено {{count}} элемента ({{liveSessions}})",
+            "liveSessionsHeading": "{{liveSessions}} — {{timezone}}",
+            "newSessionsWillAppear": "Новые ({{sessions}}) появятся здесь после планирования",
+            "noPastSessionsYet": "Прошедших сеансов пока нет",
+            "noUpcomingMatchFilters": "Нет предстоящих ({{sessions}}), подходящих под ваши фильтры",
+            "noUpcomingScheduled": "Нет запланированных предстоящих: {{sessions}}",
+            "noneAtTheMoment": "Сейчас нет: {{liveSessions}}",
+            "noneFound": "Не найдено: {{liveSessions}}",
+            "pastSessionsSubtitle": "Занятия, которые уже прошли для вашего: {{batch}}.",
+            "sessionCount_one": "{{count}} сеанс",
+            "sessionCount_few": "{{count}} сеанса",
+            "sessionCount_many": "{{count}} сеансов",
+            "sessionCount_other": "{{count}} сеанса"
+        },
+        "sessionSelection": {
+            "description": "Сейчас активно сеансов ({{sessions}}): {{count}}. Выберите, к какому хотите присоединиться:",
+            "tipBody": "Одновременно можно присоединиться только к одному ({{session}}). Выберите, какой {{session}} хотите посетить.",
+            "tipLabel": "Совет:",
+            "title": "Несколько активных сеансов"
+        },
+        "state": {
+            "errorLoadingPrefix": "Ошибка загрузки сеансов:",
+            "loadingSessions": "Загрузка сеансов..."
+        },
+        "tabs": {
+            "calendar": "Календарь",
+            "list": "Список"
+        },
+        "toast": {
+            "classEnded": "Завершено: {{liveClass}}",
+            "classNotStartedYet": "Занятие ещё не началось. Дождитесь открытия комнаты ожидания.",
+            "markAttendanceFailed": "Не удалось отметить посещаемость",
+            "paymentRequired": "Для участия ({{session}}) требуется оплата. Завершите оплату, чтобы присоединиться.",
+            "statusUndetermined": "Не удалось определить статус ({{session}}). Попробуйте ещё раз."
+        },
+        "usernameLogin": {
+            "footerHelp": "Нужна помощь? Обратитесь в поддержку, чтобы получить доступ: {{liveSession}}."
+        },
+        "zoomSdk": {
+            "couldNotInit": "Не удалось инициализировать встречу Zoom ({{code}}).",
+            "couldNotJoin": "Не удалось присоединиться к встрече Zoom ({{code}}).",
+            "couldNotLoad": "Не удалось загрузить: {{liveClass}}. Обновите страницу или свяжитесь с преподавателем.",
+            "couldNotLoadCheckConnection": "Не удалось загрузить встречу Zoom. Проверьте соединение и повторите попытку.",
+            "failedToLoad": "Не удалось загрузить встречу Zoom.",
+            "initError": "ошибка инициализации",
+            "joinError": "ошибка подключения",
+            "joiningMeeting": "Подключение к встрече…",
+            "notReadyToJoin": "К этому занятию ({{liveClass}}) пока нельзя присоединиться, возможно, оно ещё настраивается. Обновите страницу через минуту или свяжитесь с преподавателем, если проблема не исчезнет.",
+            "openInZoomApp": "Открыть в приложении Zoom",
+            "preparingMeeting": "Подготовка встречи…",
+            "refreshOrRejoin": "Обновите страницу или попробуйте подключиться снова.",
+            "stillSettingUp": "Это занятие ({{liveClass}}) ещё настраивается. Обновите страницу через минуту."
+        },
+        "zoomSettingUpTooltip": "Встреча Zoom ещё настраивается. Загляните чуть позже.",
+        "classroom": {
+            "title": "Онлайн-занятие",
+            "leave": "Выйти",
+            "leaveConfirm": "Покинуть занятие?",
+            "loading": "Подключение к занятию…",
+            "error": "Не удалось открыть ваше занятие.",
+            "retry": "Повторить"
+        }
+    },
+    "supportersSection": {
+        "headingPrefix": "Наши",
+        "headingHighlight": "Партнёры"
+    },
+    "courseCatalogBanner": {
+        "alt": "Баннер каталога: {{course}}"
+    },
+    "instructorCta": {
+        "headingBefore": "Хотите создать свой",
+        "headingAfter": "?",
+        "subtitle": "Делитесь знаниями со всем миром!",
+        "description": "Войдите и начните создавать собственные материалы ({{courses}}), чтобы другие могли изучать их.",
+        "login": "Войти"
+    },
+    "legacyNav": {
+        "brandName": "Учебный центр",
+        "logoAlt": "Логотип учебного центра",
+        "userProfileAlt": "Профиль пользователя"
+    },
+    "studyCourseCatalog": {
+        "heading": "Каталог для обучения: {{course}}"
+    }
+}

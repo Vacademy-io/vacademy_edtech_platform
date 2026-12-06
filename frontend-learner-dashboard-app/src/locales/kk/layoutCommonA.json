@@ -1,0 +1,122 @@
+{
+    "common": {
+        "home": "Басты бет",
+        "logOut": "Шығу",
+        "poweredBy": "Қуат беруші",
+        "notifications": "Хабарландырулар"
+    },
+    "playBottomNav": {
+        "labels": {
+            "learningCenter": "Оқу",
+            "homework": "Тапсырмалар",
+            "assessmentCenter": "Тесттер",
+            "referral": "Шақыру",
+            "attendance": "Қатысу",
+            "planning": "Жоспар",
+            "subOrgLearners": "Ұйымдар"
+        },
+        "more": "Тағы",
+        "mainNavigation": "Негізгі навигация"
+    },
+    "sidebar": {
+        "tabs": {
+            "fees": "Төлемдер",
+            "dashboard": "Басқару тақтасы",
+            "learningCenter": "Оқу орталығы",
+            "homework": "Үй тапсырмасы",
+            "assessmentCentre": "Бағалау орталығы",
+            "referral": "Шақыру",
+            "attendance": "Қатысу",
+            "inAppMessages": "Қолданба ішіндегі хабарлар",
+            "myMentors": "Менің тәлімгерлерім"
+        },
+        "mentorLabelWithName": "Тәлімгер · {{name}}",
+        "allMentors": "Барлық тәлімгерлер",
+        "chatWithMentorName": "Чат · {{name}}",
+        "mentorFallbackName": "Тәлімгер",
+        "hamburgerMenu": {
+            "viewProfileDetails": "Профиль мәліметтерін көру",
+            "myFiles": "Менің файлдарым",
+            "notebook": "Менің дәптерім",
+            "downloads": "Жүктеулер",
+            "myReports": "Менің есептерім",
+            "onboarding": "Бастапқы баптау",
+            "changePassword": "Құпиясөзді өзгерту",
+            "logOut": "Шығу",
+            "deleteAccount": "Аккаунтты жою"
+        },
+        "logoAlt": "Логотип",
+        "closeSidebar": "Бүйір тақтаны жабу",
+        "appsAndPortals": "Қолданбалар мен порталдар",
+        "webPortal": "Веб-портал",
+        "androidApp": "Android қолданбасы",
+        "iosApp": "iOS қолданбасы",
+        "windowsApp": "Windows қолданбасы",
+        "macApp": "Mac қолданбасы",
+        "openProfile": "Профильді ашу"
+    },
+    "logoutSidebar": {
+        "instituteLogoAlt": "Институт логотипі",
+        "profilePhotoAlt": "Профиль суреті"
+    },
+    "navbar": {
+        "goBack": "Артқа",
+        "instituteFallbackAlt": "Институт",
+        "switchToRole": "{{role}} рөліне ауысу",
+        "raiseQuery": "Сұраныс жіберу"
+    },
+    "userMenu": {
+        "profileLabel": "Профиль",
+        "openAccountMenu": "Аккаунт мәзірін ашу",
+        "switchToParentPortal": "Ата-ана порталына ауысу",
+        "language": "Тіл"
+    },
+    "notificationsBell": {
+        "ariaLabelWithCount_one": "Хабарландырулар, {{count}} жаңа",
+        "ariaLabelWithCount_other": "Хабарландырулар, {{count}} жаңа",
+        "allCaughtUpTitle": "Барлығы көрілді",
+        "allCaughtUpDescription": "Жаңа хабарландырулар осы жерде пайда болады.",
+        "fallbackNotificationTitle": "Хабарландыру",
+        "viewAll": "Барлық хабарландырулар"
+    },
+    "fullScreenLoader": {
+        "loadingFallback": "Жүктелуде"
+    },
+    "filePreview": {
+        "attachmentAlt": "Тіркеме"
+    },
+    "getAppBanner": {
+        "appLabelWithName": "{{name}} қолданбасы",
+        "appLabelGeneric": "біздің қолданба",
+        "getRegionLabel": "{{appLabel}} алу",
+        "dismiss": "Жабу",
+        "googlePlay": "Google Play-ден алу",
+        "appStore": "App Store-дан алу",
+        "getButton": "Алу"
+    },
+    "priceWithMrp": {
+        "free": "Тегін",
+        "percentOff": "{{percent}}% жеңілдік",
+        "mrpLabel": "Ұсынылған баға",
+        "freeRibbon": "ТЕГІН",
+        "percentOffRibbon": "{{percent}}% ЖЕҢІЛДІК"
+    },
+    "sessionFilter": {
+        "clearFilter": "Сүзгіні тазалау",
+        "filter": "Сүзгі",
+        "showSessionsInNext": "Келесі уақыттағы {{sessions}} көрсету",
+        "presets": {
+            "oneDay": "1 күн",
+            "threeDays": "3 күн",
+            "sevenDays": "7 күн",
+            "fifteenDays": "15 күн"
+        },
+        "customRange": "Өз аралығы",
+        "fromLabel": "Бастап",
+        "toLabel": "Дейін",
+        "applyRange": "Аралықты қолдану",
+        "custom": "Өз аралығы",
+        "fromDate": "{{date}} бастап",
+        "untilDate": "{{date}} дейін"
+    }
+}

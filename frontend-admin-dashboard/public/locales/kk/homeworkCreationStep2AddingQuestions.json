@@ -1,0 +1,30 @@
+{
+    "heading": "Сұрақтар қосу",
+    "defaultSectionName": "{{number}}-бөлім",
+    "actions": {
+        "update": "Жаңарту",
+        "next": "Келесі",
+        "addSection": "Бөлім қосу"
+    },
+    "toast": {
+        "updateSuccess": "2-қадам деректері сәтті жаңартылды!",
+        "saveSuccess": "2-қадам деректері сәтті сақталды!"
+    },
+    "errors": {
+        "saveQuestionsFailed": "Сұрақтарды сақтау мүмкін болмады."
+    },
+    "durationDistribution": {
+        "entireAssessmentLabel": "Бүкіл бағалау ұзақтығы",
+        "sectionWiseLabel": "Бөлімдер бойынша ұзақтық",
+        "questionWiseLabel": "Сұрақтар бойынша ұзақтық",
+        "entireAssessmentHeading": "Бүкіл бағалау ұзақтығы",
+        "entireAssessmentDescription": "Бүкіл бағалауға бір уақыт шегін белгілеңіз.",
+        "sectionWiseHeading": "Бөлімдер бойынша ұзақтық",
+        "sectionWiseDescription": "«Бөлімдер» қойындысында әр бөлімге нақты уақыт тағайындаңыз. Бағалаудың жалпы ұзақтығы барлық бөлім уақыттарының қосындысына тең болады.",
+        "questionWiseHeading": "Сұрақтар бойынша ұзақтық",
+        "questionWiseDescription": "«Бөлімдер» қойындысында әр сұраққа жеке уақыт шегін анықтаңыз; әр сұрақтың жанында уақыт енгізу өрісі бар.",
+        "entireTestDurationLabel": "Бүкіл тест ұзақтығы",
+        "hrs": "сағ",
+        "minutes": "минут"
+    }
+}

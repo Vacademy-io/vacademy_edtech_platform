@@ -1,0 +1,209 @@
+{
+    "header": {
+        "title": "Платёжные шлюзы",
+        "description": "Настройте провайдеров (Stripe, Razorpay, PhonePe, Cashfree, Eway), через которых могут платить учащиеся. Ключи хранятся отдельно для каждого института.",
+        "refresh": "Обновить",
+        "addGateway": "Добавить шлюз"
+    },
+    "list": {
+        "title": "Настроенные шлюзы",
+        "descriptionPre": "Секретные значения скрыты. Нажмите",
+        "descriptionEdit": "изменить",
+        "descriptionPost": ", чтобы заменить ключи, или оставьте скрытые поля без изменений, чтобы сохранить текущий секрет.",
+        "loading": "Загрузка…",
+        "emptyTitle": "Платёжные шлюзы ещё не настроены",
+        "emptyDescription": "Добавьте учётные данные Stripe, Razorpay, PhonePe, Cashfree или Eway, чтобы учащиеся могли платить через ваши порталы.",
+        "addFirstGateway": "Добавьте первый шлюз"
+    },
+    "status": {
+        "active": "Активен",
+        "inactive": "Неактивен"
+    },
+    "toast": {
+        "noInstituteSelected": "Институт не выбран",
+        "selectVendor": "Выберите провайдера платёжного шлюза",
+        "missingRequiredFields": "Не заполнены обязательные поля: {{fields}}",
+        "gatewayConfigured": "{{vendor}}: настроено",
+        "gatewayUpdated": "{{vendor}}: обновлено",
+        "saveFailed": "Не удалось сохранить конфигурацию шлюза",
+        "webhookUrlCopied": "URL вебхука скопирован",
+        "loadFailed": "Не удалось загрузить платёжные шлюзы",
+        "gatewayDeactivated": "{{vendor}}: деактивирован",
+        "deactivateFailed": "Не удалось деактивировать шлюз",
+        "gatewayActivated": "{{vendor}}: активирован",
+        "activateFailed": "Не удалось активировать шлюз"
+    },
+    "dialog": {
+        "createTitle": "Добавить платёжный шлюз",
+        "editTitle": "Изменить {{vendor}}",
+        "createDescription": "Выберите провайдера и вставьте учётные данные API из его панели управления.",
+        "editDescription": "Обновите учётные данные. Не трогайте скрытые поля, чтобы сохранить текущий секрет.",
+        "vendorLabel": "Провайдер",
+        "vendorPlaceholder": "Выберите платёжный шлюз",
+        "allConfigured": "Все поддерживаемые шлюзы уже настроены.",
+        "findValuesPrefix": "Эти значения можно найти в",
+        "dashboardLinkText": "панели {{vendor}}",
+        "findValuesSuffix": ".",
+        "whereToFind": "Где найти эти значения",
+        "setupGuidePdf": "Пошаговое руководство по настройке {{vendor}} (PDF) — ключи, вебхук и тестирование",
+        "openGuide": "Открыть",
+        "webhookUrlLabel": "URL вебхука — вставьте в панель {{vendor}}",
+        "copyUrl": "Копировать URL",
+        "hide": "Скрыть",
+        "show": "Показать",
+        "maskedValueNote": "Показано скрытое значение. Введите новый секрет, чтобы заменить его, или оставьте как есть, чтобы сохранить текущий.",
+        "cancel": "Отмена",
+        "saving": "Сохранение…",
+        "addGatewayButton": "Добавить шлюз",
+        "saveChanges": "Сохранить изменения",
+        "saveAndActivate": "Сохранить и активировать",
+        "inactiveNotice": "{{vendor}} неактивен, поэтому учащиеся не могут платить через него. Сохранение снова его включит."
+    },
+    "mappingCard": {
+        "editCredentials": "Изменить учётные данные",
+        "deactivateGateway": "Деактивировать шлюз",
+        "unknownVendor": "Неизвестный провайдер — схема недоступна.",
+        "notSet": "Не задано",
+        "webhookUrlLabel": "URL вебхука",
+        "copyWebhookUrl": "Копировать URL вебхука",
+        "activateGateway": "Активировать",
+        "activating": "Активация…",
+        "inactiveNotice": "Пока шлюз неактивен, учащиеся не могут платить через него. Нажмите «Активировать», чтобы снова включить его с сохранёнными ключами."
+    },
+    "deleteDialog": {
+        "title": "Деактивировать шлюз?",
+        "description": "{{vendor}} будет отмечен как неактивный, и учащиеся не смогут платить через него. Вы можете снова включить его на этой странице в любое время.",
+        "cancel": "Отмена",
+        "deactivating": "Деактивация…",
+        "deactivate": "Деактивировать",
+        "usageLoading": "Проверяем, какие ссылки-приглашения его используют…",
+        "usageSummary": "Действующие ссылки-приглашения с {{vendor}}: {{active}} (платных: {{paid}}). Учащиеся не смогут платить по платным ссылкам, пока вы снова не активируете шлюз.",
+        "usageNone": "Сейчас ни одна действующая ссылка-приглашение не принимает оплату через {{vendor}}."
+    },
+    "vendors": {
+        "stripe": {
+            "label": "Stripe",
+            "description": "Международные платежи картами и подписки.",
+            "fields": {
+                "apiKey": {
+                    "label": "Секретный ключ",
+                    "placeholder": "sk_live_…",
+                    "helper": "Секретный API-ключ Stripe. После сохранения больше не отображается."
+                },
+                "publishableKey": {
+                    "label": "Публикуемый ключ",
+                    "placeholder": "pk_live_…",
+                    "helper": "Используется на странице оплаты учащегося в браузере."
+                },
+                "webhookSecret": {
+                    "label": "Секрет подписи вебхука",
+                    "placeholder": "whsec_…",
+                    "helper": "Необязательно. Используется для проверки входящих вебхуков."
+                }
+            }
+        },
+        "razorpay": {
+            "label": "Razorpay",
+            "description": "Карты / UPI / интернет-банкинг для индийских компаний.",
+            "fields": {
+                "keyId": {
+                    "label": "Key ID",
+                    "placeholder": "rzp_live_…",
+                    "helper": "Razorpay Key ID (публичный; виден на странице оплаты)."
+                },
+                "keySecret": {
+                    "label": "Key Secret",
+                    "placeholder": "Ваш key secret Razorpay"
+                },
+                "webhookSecret": {
+                    "label": "Секрет вебхука",
+                    "placeholder": "Секрет подписи вебхука",
+                    "helper": "Задайте его на странице Webhooks в Razorpay. Без него обратные вызовы о статусе платежа отклоняются с кодом 404, и асинхронное подтверждение не доходит до платформы."
+                }
+            }
+        },
+        "phonepe": {
+            "label": "PhonePe",
+            "description": "PhonePe PG для индийских продавцов (UPI, карты, кошельки). Standard Checkout V2 (OAuth). Расчёты только в INR.",
+            "setupSteps": {
+                "step1": "Войдите в панель PhonePe Business (business.phonepe.com) под своим логином продавца PhonePe for Business.",
+                "step2": "Откройте Developer Settings → API Keys. Новые продавцы (V2) увидят Client ID, Client Secret и Client Version — скопируйте все три в поля ниже.",
+                "step3": "Только для старых продавцов: если вам выдали Salt Key + Salt Index, укажите Merchant ID в поле «Client ID», Salt Key (в формате KEY###INDEX) в поле «Client Secret», а «Client Version» ОСТАВЬТЕ пустым.",
+                "step4": "Задайте «API Base URL»: V2 LIVE = https://api.phonepe.com/apis/pg, V2 UAT/Sandbox = https://api-preprod.phonepe.com/apis/pg-sandbox (старый V1 = https://api.phonepe.com/apis/hermes).",
+                "step5": "В разделе Developer Settings → Webhooks добавьте URL вебхука, показанный ниже, и задайте имя пользователя и пароль. Введите те же имя пользователя и пароль ниже, чтобы защитить входящие вызовы."
+            },
+            "fields": {
+                "clientId": {
+                    "label": "Client ID",
+                    "placeholder": "Client ID V2 (или старый Merchant ID)",
+                    "helper": "V2: Client ID из Developer Settings → API Keys. Старые продавцы V1: ваш Merchant ID (MID)."
+                },
+                "clientSecret": {
+                    "label": "Client Secret",
+                    "placeholder": "Client Secret V2 (или старый Salt Key###index)",
+                    "helper": "V2: ваш Client Secret. Старые продавцы V1: ваш Salt Key в формате KEY###INDEX (index обычно 1). Хранится в секрете."
+                },
+                "clientVersion": {
+                    "label": "Client Version",
+                    "placeholder": "например, 1",
+                    "helper": "Только V2 — Client Version из панели (обычно 1). ОСТАВЬТЕ ПУСТЫМ, если вы старый продавец с Salt Key."
+                },
+                "baseUrl": {
+                    "label": "Базовый URL API",
+                    "placeholder": "https://api.phonepe.com/apis/pg",
+                    "helper": "V2 LIVE: https://api.phonepe.com/apis/pg • V2 UAT: https://api-preprod.phonepe.com/apis/pg-sandbox • Старый V1: https://api.phonepe.com/apis/hermes"
+                },
+                "webhookUsername": {
+                    "label": "Имя пользователя вебхука (необязательно)",
+                    "placeholder": "То же имя пользователя, что задано в PhonePe → Webhooks",
+                    "helper": "Включает проверку подписи входящих вызовов. Должно совпадать с именем пользователя в панели PhonePe."
+                },
+                "webhookPassword": {
+                    "label": "Пароль вебхука (необязательно)",
+                    "placeholder": "Тот же пароль, что задан в PhonePe → Webhooks",
+                    "helper": "Должен совпадать с паролем в панели PhonePe. Оставьте оба поля вебхука пустыми, чтобы пропустить проверку."
+                }
+            }
+        },
+        "cashfree": {
+            "label": "Cashfree",
+            "description": "Cashfree Payments для Индии.",
+            "fields": {
+                "clientId": {
+                    "label": "App ID",
+                    "placeholder": "TEST… или боевой app id"
+                },
+                "clientSecret": {
+                    "label": "Секретный ключ"
+                },
+                "baseUrl": {
+                    "label": "Базовый URL API",
+                    "placeholder": "https://api.cashfree.com/pg"
+                }
+            }
+        },
+        "eway": {
+            "label": "Eway",
+            "description": "Eway Payments (Австралия / Новая Зеландия).",
+            "fields": {
+                "apiKey": {
+                    "label": "API-ключ"
+                },
+                "password": {
+                    "label": "Пароль"
+                },
+                "publicKey": {
+                    "label": "Публичный API-ключ",
+                    "helper": "Используется на странице оплаты учащегося в браузере."
+                },
+                "encryptionKey": {
+                    "label": "Ключ шифрования"
+                },
+                "baseUrl": {
+                    "label": "Базовый URL API",
+                    "placeholder": "https://api.ewaypayments.com"
+                }
+            }
+        }
+    }
+}

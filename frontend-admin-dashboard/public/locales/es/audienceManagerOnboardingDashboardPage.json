@@ -1,0 +1,34 @@
+{
+    "page": {
+        "title": "Panel de incorporación",
+        "subtitle": "Todas las instancias de incorporación de cada prospecto o estudiante: vea quién está pendiente, en qué flujo y en qué paso, sin abrir cada perfil."
+    },
+    "filters": {
+        "flow": "Flujo",
+        "status": "Estado",
+        "allFlows": "Todos los flujos",
+        "allStatuses": "Todos los estados"
+    },
+    "columns": {
+        "person": "Persona",
+        "flow": "Flujo",
+        "currentStep": "Paso actual",
+        "status": "Estado",
+        "startedBy": "Iniciado por",
+        "started": "Inicio"
+    },
+    "statusLabels": {
+        "inProgress": "En curso",
+        "completed": "Completado",
+        "abandoned": "Abandonado",
+        "cancelled": "Cancelado"
+    },
+    "resolvedStudentPrefix": "→ estudiante: {{name}}",
+    "unknownStep": "Desconocido",
+    "states": {
+        "noInstitute": "Seleccione una institución para ver el panel de incorporación.",
+        "loadError": "No se pudo cargar el panel de incorporación.",
+        "emptyTitle": "No se encontraron instancias de incorporación",
+        "emptyDescription": "Nadie coincide con estos filtros todavía: inicie un flujo de incorporación desde la vista lateral de un estudiante o prospecto para verlo aparecer aquí."
+    }
+}

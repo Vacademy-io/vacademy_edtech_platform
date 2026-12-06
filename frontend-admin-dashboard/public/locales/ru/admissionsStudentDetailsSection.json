@@ -1,0 +1,123 @@
+{
+    "sections": {
+        "basicInformation": "Основная информация",
+        "demographics": "Демографические данные",
+        "identification": "Идентификация",
+        "healthInformation": "Информация о здоровье"
+    },
+    "fields": {
+        "fullName": {
+            "label": "Полное имя",
+            "hint": "(как в свидетельстве о рождении)",
+            "placeholder": "Введите полное имя ученика"
+        },
+        "dateOfBirth": {
+            "label": "Дата рождения"
+        },
+        "gender": {
+            "label": "Пол"
+        },
+        "nationality": {
+            "label": "Гражданство",
+            "placeholder": "Выберите гражданство"
+        },
+        "religion": {
+            "label": "Религия",
+            "placeholder": "Выбрать"
+        },
+        "category": {
+            "label": "Категория",
+            "placeholder": "Выбрать"
+        },
+        "bloodGroup": {
+            "label": "Группа крови",
+            "placeholder": "Выбрать"
+        },
+        "motherTongue": {
+            "label": "Родной язык",
+            "placeholder": "Выбрать"
+        },
+        "languagesKnown": {
+            "label": "Знание языков",
+            "placeholder": "Напр., английский, хинди, маратхи"
+        },
+        "idType": {
+            "label": "Тип документа",
+            "placeholder": "Выберите тип документа"
+        },
+        "idNumber": {
+            "label": "Номер документа",
+            "placeholder": "Введите номер документа"
+        },
+        "aadhaarNumber": "Номер Aadhaar",
+        "medicalConditions": {
+            "label": "Заболевания / аллергии (если есть)",
+            "placeholder": "Напр., астма, диабет, пищевая аллергия и т. д."
+        },
+        "dietaryRestrictions": {
+            "label": "Ограничения в питании",
+            "placeholder": "Напр., вегетарианство, без орехов и т. д."
+        }
+    },
+    "genderLabels": {
+        "male": "Мужской",
+        "female": "Женский",
+        "other": "Другой"
+    },
+    "nationalityOptions": {
+        "indian": "Индийское",
+        "other": "Другое"
+    },
+    "religionOptions": {
+        "hindu": "Индуизм",
+        "muslim": "Ислам",
+        "christian": "Христианство",
+        "sikh": "Сикхизм",
+        "jain": "Джайнизм",
+        "buddhist": "Буддизм",
+        "other": "Другое"
+    },
+    "categoryOptions": {
+        "general": "Общая",
+        "obc": "OBC",
+        "sc": "SC",
+        "st": "ST",
+        "ews": "EWS"
+    },
+    "bloodGroupOptions": {
+        "aPositive": "A+",
+        "aNegative": "A-",
+        "bPositive": "B+",
+        "bNegative": "B-",
+        "oPositive": "O+",
+        "oNegative": "O-",
+        "abPositive": "AB+",
+        "abNegative": "AB-"
+    },
+    "motherTongueOptions": {
+        "hindi": "Хинди",
+        "english": "Английский",
+        "gujarati": "Гуджарати",
+        "marathi": "Маратхи",
+        "tamil": "Тамильский",
+        "telugu": "Телугу",
+        "kannada": "Каннада",
+        "bengali": "Бенгальский",
+        "malayalam": "Малаялам",
+        "punjabi": "Панджаби",
+        "odia": "Одия",
+        "urdu": "Урду",
+        "other": "Другой"
+    },
+    "checkboxLanguages": {
+        "hindi": "Хинди",
+        "english": "Английский",
+        "regional": "Региональный"
+    },
+    "idTypeOptions": {
+        "aadhaarCard": "Карта Aadhaar",
+        "birthCertificate": "Свидетельство о рождении",
+        "passport": "Паспорт",
+        "other": "Другое"
+    }
+}

@@ -1,0 +1,17 @@
+{
+    "title": "Назначить консультанта",
+    "description": "Найдите и выберите консультанта для этого запроса",
+    "searchLabel": "Поиск консультанта",
+    "searchPlaceholder": "Введите имя для поиска...",
+    "searching": "Поиск...",
+    "noCounsellorsFound": "Консультанты не найдены",
+    "selectedCounsellorLabel": "Выбранный консультант",
+    "cancel": "Отмена",
+    "assign": "Назначить",
+    "assigning": "Назначение...",
+    "toast": {
+        "assignSuccess": "Консультант успешно назначен",
+        "assignFailed": "Не удалось назначить консультанта",
+        "selectCounsellor": "Выберите консультанта"
+    }
+}

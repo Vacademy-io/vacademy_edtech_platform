@@ -1,0 +1,12 @@
+{
+    "adjustmentType": {
+        "earning": "Начисление",
+        "deduction": "Удержание"
+    },
+    "runScope": {
+        "regular": "Регулярный",
+        "offCycle": "Внеплановый",
+        "fnf": "Окончательный расчёт",
+        "bonus": "Премия"
+    }
+}

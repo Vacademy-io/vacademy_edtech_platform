@@ -43,6 +43,8 @@ export interface LiveSessionPaymentInfo {
   price: number | null;
   currency: string | null;
   institute_id: string | null;
+  /** Masked email/phone — only on a lookup by registration id (personal join link). */
+  masked_identity?: string | null;
 }
 
 export interface ApiError {

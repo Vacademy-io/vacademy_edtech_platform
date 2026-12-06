@@ -1,0 +1,13 @@
+{
+    "title": "Recalificación por pregunta",
+    "table": {
+        "qNo": "N.º",
+        "question": "Pregunta"
+    },
+    "buttons": {
+        "revaluate": "Recalificar"
+    },
+    "toasts": {
+        "revaluateSuccess": "Su intento de esta evaluación fue recalificado. Revise su correo electrónico."
+    }
+}

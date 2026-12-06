@@ -1,0 +1,16 @@
+{
+    "buttons": {
+        "email": "Email",
+        "whatsapp": "WhatsApp",
+        "copyCredentials": "Кіру деректерін көшіру"
+    },
+    "toasts": {
+        "noCredentials": "Бұл білім алушыда кіру деректері жоқ",
+        "copySuccess": "Пайдаланушы аты мен құпиясөз көшірілді",
+        "copyFailure": "Алмасу буферіне көшіру мүмкін болмады"
+    },
+    "credentialsText": {
+        "username": "Пайдаланушы аты",
+        "password": "Құпиясөз"
+    }
+}

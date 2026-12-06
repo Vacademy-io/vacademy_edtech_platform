@@ -1,0 +1,25 @@
+{
+    "tabs": {
+        "instituteWide": {
+            "label": "Бүкіл институт бойынша",
+            "description": "Осы институтқа тіркелетін кез келген {{learner}} бұл купонды қолдана алады."
+        },
+        "specificBatches": {
+            "label": "Нақты {{batch}}",
+            "description": "Бұл купонды тек таңдалған {{batch}} бойынша тіркелетін {{learner}} қолдана алады."
+        },
+        "specificInvites": {
+            "label": "Нақты {{invite}}",
+            "description": "Бұл купонды тек тізімдегі шақыру сілтемелері арқылы тіркелетін {{learner}} қолдана алады."
+        }
+    },
+    "sessions": {
+        "pickLabel": "Бір немесе бірнешеуін таңдаңыз: {{sessions}}"
+    },
+    "invites": {
+        "pasteLabel": "{{invite}} ID мәндерін қойыңыз",
+        "placeholder": "Үтірмен немесе жаңа жолмен бөлінген шақыру ID мәндері",
+        "captured_one": "{{count}} ID тіркелді",
+        "captured_other": "{{count}} ID тіркелді"
+    }
+}

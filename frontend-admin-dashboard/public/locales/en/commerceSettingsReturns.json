@@ -1,0 +1,53 @@
+{
+    "description": "How long buyers have to return an item, the reasons the shop accepts and who pays the return delivery.",
+    "title": "Return policy",
+    "cardDescription": "Online and counter returns are checked against these rules. A rule that is not met shows a warning; a manager can still accept the return with a written reason.",
+    "readOnly": "You can see the return policy. A store manager changes it.",
+    "window": {
+        "label": "Return window (days after delivery)",
+        "hint": "A whole number from 0 to {{max}}. 0 means the shop takes no returns.",
+        "noReturns": "0 days: this shop takes no returns. Every return will show a warning."
+    },
+    "photo": {
+        "label": "Photo of the item needed",
+        "hint": "A return without a photo shows a warning."
+    },
+    "reasons": {
+        "label": "Reasons the shop accepts",
+        "hint": "A return with any other reason shows a warning.",
+        "options": {
+            "DEFECTIVE": "Defective",
+            "WRONG_ITEM": "Wrong item",
+            "DAMAGED_IN_TRANSIT": "Damaged in transit",
+            "SIZE": "Size",
+            "CHANGED_MIND": "Changed mind",
+            "OTHER": "Other"
+        }
+    },
+    "shipping": {
+        "label": "Who pays the return delivery",
+        "options": {
+            "SELLER": "The shop pays",
+            "BUYER": "The buyer pays"
+        }
+    },
+    "policyText": {
+        "hi": "Policy text (Hindi)",
+        "en": "Policy text (English)",
+        "counter": "{{count}} / {{max}} characters"
+    },
+    "notes": {
+        "collectionWins": "A collection's own return window wins over this one (the smallest one applies).",
+        "policyTextUse": "This text is for staff and messages; the store's policy page is edited in Manage Pages.",
+        "warningsOnly": "Returns already created keep the warnings they were given."
+    },
+    "errors": {
+        "windowDays": "Write a whole number of days from 0 to {{max}}.",
+        "reasons": "Choose at least one reason, or set the window to 0 days.",
+        "textTooLong": "Keep the text to {{max}} characters."
+    },
+    "appliesFromNow": "Applies from now on to new returns.",
+    "saved": "Return policy saved",
+    "conflict": "Someone else changed these settings. Reload to see their values, then make your change again.",
+    "reload": "Reload"
+}

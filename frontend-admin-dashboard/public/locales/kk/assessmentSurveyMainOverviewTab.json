@@ -1,0 +1,66 @@
+{
+    "overview": {
+        "loading": "Сауалнама деректері жүктелуде...",
+        "errorTitle": "Сауалнама деректерін жүктеу қатесі",
+        "tryAgain": "Қайталау",
+        "emptyTitle": "Сауалнама деректері жоқ",
+        "emptyDescription": "Осы бағалау бойынша сауалнама жауаптары табылмады.",
+        "totalParticipants": "Барлық қатысушылар",
+        "responded": "жауап берді",
+        "outOf": "ішінен",
+        "completionRate": "Аяқтау көрсеткіші",
+        "individualResponsesTitle": "Жеке жауаптар",
+        "loadingResponses": "Жауаптар жүктелуде...",
+        "loadingQuestionsData": "Сұрақ деректері жүктелуде...",
+        "loadingBatchData": "Топ деректері жүктелуде...",
+        "noResponsesForQuestion": "Бұл сұрақ бойынша жауаптар табылмады.",
+        "questionIdLabel": "Сұрақ ID: {{id}}",
+        "tableName": "Аты",
+        "tableEmail": "Электрондық пошта",
+        "tableBatch": "Топ",
+        "tableResponse": "Жауап",
+        "notApplicable": "Жоқ"
+    },
+    "question": {
+        "number": "{{number}}-сұрақ",
+        "viewIndividualResponses": "Жеке жауаптарды көру",
+        "unsupportedType": "Қолдау көрсетілмейтін сұрақ түрі"
+    },
+    "common": {
+        "responseCount_one": "{{count}} жауап",
+        "responseCount_other": "{{count}} жауап"
+    },
+    "charts": {
+        "tooltipResponsesPercent_one": "{{count}} жауап ({{percentage}}%)",
+        "tooltipResponsesPercent_other": "{{count}} жауап ({{percentage}}%)",
+        "countLabel": "Саны"
+    },
+    "legend": {
+        "percentResponses_one": "{{percentage}}% ({{count}} жауап)",
+        "percentResponses_other": "{{percentage}}% ({{count}} жауап)"
+    },
+    "trueFalse": {
+        "true": "Рас",
+        "false": "Жалған",
+        "tooltipPercent_one": "{{percentage}}% ({{count}} жауап)",
+        "tooltipPercent_other": "{{percentage}}% ({{count}} жауап)"
+    },
+    "textQuestion": {
+        "recentResponses_one": "Соңғы жауаптар (барлығы {{count}} жауап):",
+        "recentResponses_other": "Соңғы жауаптар (барлығы {{count}} жауап):",
+        "similarResponses_one": "{{count}} ұқсас жауап",
+        "similarResponses_other": "{{count}} ұқсас жауап"
+    },
+    "numerical": {
+        "responseDistribution": "Жауаптар бөлінісі:",
+        "responsesPercent_one": "{{count}} жауап ({{percentage}}%)",
+        "responsesPercent_other": "{{count}} жауап ({{percentage}}%)"
+    },
+    "responses": {
+        "noOptionsSelected": "Нұсқа таңдалмаған",
+        "noNumericAnswer": "Сандық жауап берілмеген",
+        "noTextAnswer": "Мәтіндік жауап берілмеген",
+        "unknownType": "Белгісіз жауап түрі",
+        "errorParsing": "Жауап деректерін өңдеу қатесі"
+    }
+}

@@ -3,6 +3,8 @@ package vacademy.io.admin_core_service.features.study_library.service;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import vacademy.io.admin_core_service.features.faculty.service.CourseRoleLabelService;
+import vacademy.io.admin_core_service.features.packages.dto.ComingSoonDTO;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
@@ -92,6 +94,9 @@ public class StudyLibraryService {
     private AuthService authService;
 
     @Autowired
+    private CourseRoleLabelService courseRoleLabelService;
+
+    @Autowired
     private LearnerOperationRepository learnerOperationRepository;
 
     @Autowired
@@ -99,6 +104,9 @@ public class StudyLibraryService {
 
     @Autowired
     private vacademy.io.admin_core_service.features.packages.repository.PackageSessionRepository packageSessionRepository;
+
+    @Autowired
+    private vacademy.io.admin_core_service.features.packages.service.PackagePageContentService packagePageContentService;
 
     @Transactional
     public List<CourseDTOWithDetails> getStudyLibraryInitDetails(String instituteId) {
@@ -256,6 +264,9 @@ public class StudyLibraryService {
             List<UserDTO> allInstructors = authService.getUsersFromAuthServiceByUserIds(new ArrayList<>(allUserIds));
             allInstructors.forEach(user -> userIdToUserDTOMap.put(user.getId(), user));
         }
+        Map<String, Map<String, String>> roleLabels = allUserIds.isEmpty()
+                ? Map.of()
+                : courseRoleLabelService.labelsByPackage(packageIds);
 
         // Step 7: Bulk fetch read times for ONLY valid combinations
         List<String> slideStatuses = List.of(SlideStatus.PUBLISHED.name(), SlideStatus.UNSYNC.name());
@@ -320,10 +331,11 @@ public class StudyLibraryService {
                     // Get instructors for this level
                     List<String> facultyIds = levelSessionPackageToFacultyIdsMap.getOrDefault(lookupKey,
                             new ArrayList<>());
-                    List<UserDTO> instructors = facultyIds.stream()
+                    List<UserDTO> instructors = courseRoleLabelService.withRoleLabels(facultyIds.stream()
                             .map(userIdToUserDTOMap::get)
                             .filter(Objects::nonNull)
-                            .collect(Collectors.toList());
+                            .collect(Collectors.toList()),
+                            roleLabels.get(packageEntity.getId()));
 
                     // Build level DTO
                     LevelDTOWithDetails levelDTO = new LevelDTOWithDetails(level, subjectDTOs, instructors);
@@ -460,7 +472,9 @@ public class StudyLibraryService {
                         List.of(FacultyStatusEnum.ACTIVE.name()),
                         List.of(SubjectStatusEnum.ACTIVE.name()));
 
-        List<UserDTO> instructors = authService.getUsersFromAuthServiceByUserIds(userIds);
+        List<UserDTO> instructors = courseRoleLabelService.withRoleLabels(
+                authService.getUsersFromAuthServiceByUserIds(userIds),
+                courseRoleLabelService.labelsByPackage(Collections.singletonList(packageId)).get(packageId));
         return getLevelDTOWithDetails(subjects, level, instructors);
     }
 
@@ -575,6 +589,59 @@ public class StudyLibraryService {
         }
     }
 
+    /**
+     * Fills {@link CourseDTOWithDetails#getSubjectsByPackageSession()}: each batch's own subjects,
+     * so the course page shows only the chosen batch's content when a session + level has
+     * several batches. Two queries for all batches of the given courses.
+     */
+    public void attachSubjectsByPackageSession(List<CourseDTOWithDetails> courses) {
+        if (courses == null || courses.isEmpty()) {
+            return;
+        }
+        List<String> batchIds = courses.stream()
+                .filter(c -> c.getPackageSessions() != null)
+                .flatMap(c -> c.getPackageSessions().stream())
+                .map(PackageSessionDTO::getId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .collect(Collectors.toList());
+        Map<String, List<SubjectDTO>> byBatch = new LinkedHashMap<>();
+        if (!batchIds.isEmpty()) {
+            List<SubjectRepository.BatchSubjectProjection> rows =
+                    subjectRepository.findSubjectIdsByPackageSessionIds(batchIds);
+            Map<String, Subject> subjects = new HashMap<>();
+            subjectRepository.findAllById(rows.stream().map(SubjectRepository.BatchSubjectProjection::getSubjectId)
+                    .collect(Collectors.toSet())).forEach(s -> subjects.put(s.getId(), s));
+            for (SubjectRepository.BatchSubjectProjection row : rows) {
+                Subject subject = subjects.get(row.getSubjectId());
+                if (subject == null) {
+                    continue;
+                }
+                SubjectDTO dto = new SubjectDTO();
+                dto.setId(subject.getId());
+                dto.setSubjectName(subject.getSubjectName());
+                dto.setSubjectCode(subject.getSubjectCode());
+                dto.setCredit(subject.getCredit());
+                dto.setThumbnailId(subject.getThumbnailId());
+                byBatch.computeIfAbsent(row.getPackageSessionId(), k -> new ArrayList<>()).add(dto);
+            }
+        }
+        for (CourseDTOWithDetails course : courses) {
+            Map<String, List<SubjectDTO>> own = new LinkedHashMap<>();
+            if (course.getPackageSessions() != null) {
+                course.getPackageSessions().forEach(ps -> own.put(ps.getId(),
+                        byBatch.getOrDefault(ps.getId(), new ArrayList<>())));
+            }
+            course.setSubjectsByPackageSession(own);
+        }
+    }
+
+    /** Who created the course, or null (unknown course). */
+    public String findCourseCreatedByUserId(String courseId) {
+        return courseId == null ? null
+                : packageRepository.findById(courseId).map(PackageEntity::getCreatedByUserId).orElse(null);
+    }
+
     @Transactional
     public List<CourseDTOWithDetails> getCourseInitDetails(String courseId, String instituteId) {
         return getCourseInitDetails(courseId, instituteId, null);
@@ -645,6 +712,20 @@ public class StudyLibraryService {
                     dto.getCourse().setPercentageCompleted(maxPercentage);
                 }
             }
+        }
+
+        // Public details page swaps Enroll for "Notify me" while the course is Coming Soon.
+        ComingSoonDTO comingSoon = ComingSoonDTO.fromCourseSetting(packageEntity.getCourseSetting(), objectMapper);
+        result.forEach(dto -> dto.setComingSoon(comingSoon));
+
+        // Course page content (FAQs, mode): one primary-key lookup, single-course reads only.
+        if (!result.isEmpty()) {
+            String coursePageJson = packagePageContentService.getContentJson(packageEntity.getId());
+            result.forEach(dto -> {
+                if (dto.getCourse() != null) {
+                    dto.getCourse().setCoursePageJson(coursePageJson);
+                }
+            });
         }
 
         return result;

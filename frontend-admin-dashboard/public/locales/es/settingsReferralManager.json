@@ -1,0 +1,126 @@
+{
+    "header": {
+        "title": "Programas de referidos",
+        "subtitle": "Gestiona varios programas de referidos con distintas estructuras de recompensa",
+        "createNewProgram": "Crear nuevo programa"
+    },
+    "emptyState": {
+        "title": "No hay programas de referidos creados",
+        "description": "Crea tu primer programa de referidos para empezar a incentivar las recomendaciones"
+    },
+    "rewardTypeLabels": {
+        "percentageDiscount": "Descuento porcentual",
+        "fixedDiscount": "Descuento fijo",
+        "bonusContent": "Contenido extra",
+        "freeDays": "Días gratis",
+        "pointsSystem": "Sistema de puntos"
+    },
+    "programCard": {
+        "defaultBadge": "Predeterminado",
+        "refereeBenefit": {
+            "title": "Beneficio para el referido",
+            "empty": "No hay beneficio para el referido configurado",
+            "percentOff": "{{value}}% de descuento",
+            "amountOff": "₹{{value}} de descuento",
+            "freeDays": "{{value}} días gratis",
+            "points": "{{value}} puntos",
+            "bonusContentFallback": "Contenido extra",
+            "templateLabel": "Plantilla: {{template}}"
+        },
+        "referrerTiers": {
+            "title": "Niveles del referidor",
+            "empty": "No hay niveles de referidor configurados",
+            "referralCount_one": "{{count}} referido",
+            "referralCount_many": "{{count}} referidos",
+            "referralCount_other": "{{count}} referidos",
+            "pointsValue": "+{{value}}pts",
+            "percentUnit": "%",
+            "daysUnit": "d",
+            "currencyUnit": "₹",
+            "moreTiers_one": "+{{count}} nivel más",
+            "moreTiers_many": "+{{count}} niveles más",
+            "moreTiers_other": "+{{count}} niveles más"
+        },
+        "settings": {
+            "title": "Configuración del programa",
+            "vestingPeriod": "Periodo de consolidación",
+            "days_one": "{{count}} día",
+            "days_many": "{{count}} días",
+            "days_other": "{{count}} días",
+            "combineOffers": "Combinar ofertas",
+            "yes": "Sí",
+            "no": "No"
+        },
+        "actions": {
+            "view": "Ver"
+        }
+    },
+    "modal": {
+        "subtitle": "Detalles y configuración del programa",
+        "defaultBadge": "Predeterminado",
+        "editProgram": "Editar programa",
+        "close": "Cerrar",
+        "refereeBenefits": {
+            "title": "Beneficios para el referido (única vez)",
+            "percentUnit": "%",
+            "daysUnit": " días",
+            "pointsUnit": " puntos",
+            "empty": "No hay beneficio para el referido configurado en este programa.",
+            "deliveryLabel": "Entrega:",
+            "emailBadge": "📧 Correo",
+            "whatsappBadge": "💬 WhatsApp",
+            "contentDetails": {
+                "title": "Detalles del contenido",
+                "contentType": "Tipo de contenido:",
+                "titleLabel": "Título:",
+                "template": "Plantilla:",
+                "templateValue": "Plantilla {{number}}",
+                "file": "Archivo:",
+                "uploadedBadge": "✓ Subido"
+            }
+        },
+        "referrerRewards": {
+            "title": "Recompensas para el referidor (por niveles)",
+            "referralCount_one": "{{count}} referido",
+            "referralCount_many": "{{count}} referidos",
+            "referralCount_other": "{{count}} referidos",
+            "deliveryLabel": "Entrega:",
+            "emailBadge": "📧 Correo",
+            "whatsappBadge": "💬 WhatsApp",
+            "pointsSystemDetails": {
+                "title": "Detalles del sistema de puntos",
+                "perReferral": "Por referido:",
+                "pointsEarnedValue": "+{{value}} puntos",
+                "rewardAt": "Recompensa a los:",
+                "pointsValue": "{{value}} puntos",
+                "referralsNeeded": "Referidos necesarios:",
+                "reward": "Recompensa:",
+                "percentOff": "{{value}}% de descuento",
+                "daysOff": "{{value}} días",
+                "amountOff": "{{value}}₹ de descuento"
+            },
+            "contentDetails": {
+                "title": "Detalles del contenido",
+                "contentType": "Tipo de contenido:",
+                "titleLabel": "Título:",
+                "template": "Plantilla:",
+                "templateValue": "Plantilla {{number}}",
+                "file": "Archivo:",
+                "uploadedBadge": "✓ Subido"
+            }
+        },
+        "settings": {
+            "title": "Configuración del programa",
+            "vestingPeriod": "Periodo de consolidación",
+            "days_one": "{{count}} día",
+            "days_many": "{{count}} días",
+            "days_other": "{{count}} días",
+            "combineWithOtherOffers": "Combinar con otras ofertas",
+            "yes": "Sí",
+            "no": "No",
+            "programStatus": "Estado del programa",
+            "default": "Predeterminado",
+            "available": "Disponible"
+        }
+    }
+}

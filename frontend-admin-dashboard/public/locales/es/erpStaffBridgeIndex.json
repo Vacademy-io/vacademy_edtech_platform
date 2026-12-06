@@ -1,0 +1,46 @@
+{
+    "navHeading": "Personas",
+    "heading": "Cobertura del personal",
+    "subheading": "Todo su equipo y si tiene un perfil de RR. HH. Crearlo aquí reutiliza su cuenta existente: sin usuario nuevo ni invitación.",
+    "allEmployees": "Todos los empleados",
+    "stats": {
+        "teamMembers": "Miembros del equipo",
+        "withHrProfile": "Con perfil de RR. HH.",
+        "coveredPercent": "{{percent}} % cubierto",
+        "teachingNoProfile": "Docentes sin perfil",
+        "paidButInvisible": "Estas personas cobran pero son invisibles para la nómina",
+        "everyTeacherCovered": "Todos los docentes están cubiertos"
+    },
+    "searchPlaceholder": "Buscar por nombre o correo",
+    "clearFilters": "Borrar filtros",
+    "errors": {
+        "load": "No se pudo cargar la cobertura del personal."
+    },
+    "empty": {
+        "noMatchTitle": "Nadie coincide con esta búsqueda",
+        "noneTitle": "No se encontraron miembros del equipo",
+        "noMatchDescription": "Pruebe con otro nombre o borre el filtro de rol.",
+        "noneDescription": "Invite personas a su institución desde Administrar institución → Equipos y luego vuelva para darles perfiles de RR. HH."
+    },
+    "table": {
+        "name": "Nombre",
+        "email": "Correo",
+        "roles": "Roles",
+        "teaches": "Enseña",
+        "hrProfile": "Perfil de RR. HH.",
+        "role": "Rol"
+    },
+    "teamMember": "Miembro del equipo",
+    "yes": "Sí",
+    "no": "No",
+    "viewProfile": "Ver perfil",
+    "noneYet": "Ninguno aún",
+    "createHrProfile": "Crear perfil de RR. HH.",
+    "roles": {
+        "admin": "Administrador",
+        "teacher": "Docente",
+        "evaluator": "Evaluador",
+        "contentCreator": "Creador de contenido",
+        "assessmentCreator": "Creador de evaluaciones"
+    }
+}

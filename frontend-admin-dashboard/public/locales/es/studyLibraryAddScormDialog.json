@@ -1,0 +1,48 @@
+{
+    "validation": {
+        "titleRequired": "El título es obligatorio",
+        "scormFileRequired": "El archivo zip de SCORM es obligatorio"
+    },
+    "dropzone": {
+        "title": "Importa tu paquete SCORM",
+        "hint": "Arrastra o haz clic para subir",
+        "formats": "Compatible con SCORM 1.2 y SCORM 2004 (.zip)",
+        "selected": "Seleccionado: {{fileName}}"
+    },
+    "errors": {
+        "imsManifestHintPrefix": "Asegúrate de que",
+        "imsManifestHintSuffix": "esté en la raíz del zip, no dentro de una subcarpeta: vuelve a comprimir el contenido del paquete directamente, no la carpeta que lo contiene, e inténtalo de nuevo."
+    },
+    "fields": {
+        "title": "Título",
+        "titlePlaceholder": "Introduce el título de la diapositiva SCORM",
+        "description": "Descripción (opcional)",
+        "descriptionPlaceholder": "Introduce una descripción para este módulo SCORM..."
+    },
+    "details": {
+        "title": "Detalles del paquete",
+        "versionLabel": "Versión:",
+        "versionValue": "SCORM {{version}}",
+        "launchFileLabel": "Archivo de inicio:"
+    },
+    "toasts": {
+        "uploadFailed": "No se pudo subir el paquete SCORM",
+        "selectZipFile": "Selecciona un archivo .zip",
+        "fileTooLarge": "El paquete SCORM es demasiado grande ({{size}}). El máximo permitido es {{max}}.",
+        "uploading": "Subiendo paquete SCORM...",
+        "uploadSuccessDetected": "¡Subido correctamente! Se detectó un paquete SCORM {{version}}.",
+        "uploadParseSuccess": "¡Paquete SCORM subido y analizado correctamente!",
+        "dropZipFile": "Suelta un archivo .zip",
+        "reorderFailed": "La diapositiva se creó, pero falló la reordenación",
+        "waitForUpload": "Espera a que termine la subida del paquete SCORM",
+        "createSuccess": "¡Diapositiva SCORM creada correctamente!",
+        "createFailed": "No se pudo crear la diapositiva SCORM",
+        "compatibilityFixed": "Hemos ajustado este paquete para que el progreso de los estudiantes se registre correctamente.",
+        "noCompletionStatus": "Este paquete nunca informa de la finalización, por lo que los estudiantes se quedarán en 0 %. Pide al autor que lo exporte de nuevo con seguimiento de finalización SCORM.",
+        "completionOnly": "Este paquete solo informa de la finalización, por lo que los estudiantes verán 0 % hasta que lo terminen."
+    },
+    "actions": {
+        "creatingSlide": "Creando diapositiva...",
+        "createSlide": "Crear diapositiva SCORM"
+    }
+}

@@ -1,0 +1,44 @@
+{
+    "loading": "Cargando historial de comunicaciones...",
+    "emptyState": "Aún no se han enviado mensajes a esta audiencia.",
+    "heading": "Historial de comunicaciones",
+    "noValuePlaceholder": "—",
+    "failedCount_one": "{{count}} fallido",
+    "failedCount_many": "{{count}} de fallidos",
+    "failedCount_other": "{{count}} fallidos",
+    "pageOf": "Página {{current}} de {{total}}",
+    "table": {
+        "channel": "Canal",
+        "templateSubject": "Plantilla / Asunto",
+        "recipients": "Destinatarios",
+        "result": "Resultado",
+        "status": "Estado",
+        "sentAt": "Enviado el"
+    },
+    "channels": {
+        "whatsapp": "WhatsApp",
+        "email": "Correo electrónico",
+        "push": "Push",
+        "systemAlert": "Alerta del sistema"
+    },
+    "statuses": {
+        "completed": "Completado",
+        "processing": "Procesando",
+        "partial": "Parcial",
+        "failed": "Fallido",
+        "pending": "Pendiente"
+    },
+    "subtitle": "Mensajes enviados a esta lista",
+    "sendMessage": "Enviar mensaje",
+    "summary": {
+        "sent": "Mensajes enviados",
+        "sentDetail": "a esta lista hasta ahora",
+        "recipients": "Destinatarios",
+        "accepted": "Aceptados",
+        "acceptedDetail": "{{accepted}} de {{total}} aceptados",
+        "failed": "Fallidos",
+        "latest_one": "en el último envío ({{count}})",
+        "latest_many": "en los últimos {{count}} de envíos",
+        "latest_other": "en los últimos {{count}} envíos"
+    }
+}

@@ -1,0 +1,43 @@
+{
+    "header": {
+        "title": "{{term}} по местоположению",
+        "subtitle": "Где находятся: {{term}}"
+    },
+    "groupBy": {
+        "ariaLabel": "Группировать по"
+    },
+    "dims": {
+        "state": "Регион",
+        "city": "Город",
+        "pincode": "Индекс"
+    },
+    "manage": "Управлять",
+    "registered": "Зарегистрировано",
+    "dateRange": {
+        "ariaLabel": "Период регистрации",
+        "all": "Все",
+        "last24h": "24 ч",
+        "last3d": "3 дн",
+        "last7d": "7 дн",
+        "custom": "Свой",
+        "fromDate": "Дата начала",
+        "toDate": "Дата окончания",
+        "to": "до"
+    },
+    "stats": {
+        "states": "Регионы",
+        "cities": "Города",
+        "pincodes": "Индексы",
+        "located": "Определено"
+    },
+    "topLocations": {
+        "state": "Топ регионов",
+        "city": "Топ городов",
+        "pincode": "Топ индексов"
+    },
+    "table": {
+        "active": "Активные",
+        "seats": "Места"
+    },
+    "notSpecified": "Не указано"
+}

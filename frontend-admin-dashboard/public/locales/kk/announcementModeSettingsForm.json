@@ -1,0 +1,79 @@
+{
+    "field": {
+        "priority": "Басымдық",
+        "expiresAt": "Жарамдылық мерзімі",
+        "position": "Орналасуы",
+        "pinStartTime": "Бекітілген уақыт (бастап)",
+        "pinEndTime": "Бекітілген уақыт (дейін)",
+        "showUntil": "Көрсету мерзімі",
+        "isDismissible": "Адамдарға жабуға рұқсат ету",
+        "messagePriority": "Хабарлама басымдығы",
+        "allowReplies": "Жауап беруге рұқсат ету",
+        "packageSessionId": "Пакет сессиясының идентификаторы",
+        "streamType": "Лента түрі",
+        "folderName": "Қалта аты",
+        "category": "Санат",
+        "accessLevel": "Қолжетімділік деңгейі",
+        "communityType": "Қауымдастық түрі",
+        "tags": "Тегтер",
+        "taskTitle": "Тапсырма атауы",
+        "estimatedMinutes": "Болжамды минут",
+        "taskDescription": "Тапсырма сипаттамасы",
+        "slideIds": "Слайд идентификаторлары",
+        "goLive": "Іске қосылу уақыты",
+        "deadline": "Мерзімі",
+        "status": "Күйі",
+        "reminderBeforeMinutes": "Алдын ала еске салу (минут)",
+        "isMandatory": "Міндетті",
+        "autoStatusUpdate": "Күйді автоматты жаңарту"
+    },
+    "hint": {
+        "expiresAt": "Мерзімі бітпейтін ескерту үшін бос қалдырыңыз.",
+        "pinPriority": "Үлкен сандар кішілерден жоғары бекітіледі.",
+        "showUntil": "Жабылмаса да, осы уақыттан кейін хабарлама көрінбейді. Мерзімсіз болу үшін бос қалдырыңыз.",
+        "overlayPriority": "1 мен 10 аралығында.",
+        "commaSeparated": "Үтірмен бөлінген."
+    },
+    "placeholder": {
+        "folderName": "мысалы, Циркулярлар",
+        "optional": "Міндетті емес",
+        "tags": "хабарландырулар, емтихандар",
+        "taskDescription": "Білім алушы не істеуі керек?",
+        "slideIds": "slide-id-1, slide-id-2"
+    },
+    "option": {
+        "priority": {
+            "high": "Жоғары",
+            "medium": "Орташа",
+            "low": "Төмен"
+        },
+        "position": {
+            "top": "Жоғарыда",
+            "middle": "Ортада",
+            "bottom": "Төменде"
+        },
+        "streamType": {
+            "live": "Тікелей",
+            "recorded": "Жазылған",
+            "upcoming": "Алдағы"
+        },
+        "accessLevel": {
+            "students": "Оқушылар",
+            "teachers": "Мұғалімдер",
+            "everyone": "Барлығы"
+        },
+        "communityType": {
+            "school": "Мектеп",
+            "class": "Сынып",
+            "club": "Клуб"
+        },
+        "status": {
+            "draft": "Жоба",
+            "scheduled": "Жоспарланған",
+            "live": "Тікелей",
+            "completed": "Аяқталған",
+            "overdue": "Мерзімі өткен",
+            "cancelled": "Бас тартылған"
+        }
+    }
+}

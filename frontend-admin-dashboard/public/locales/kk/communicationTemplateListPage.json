@@ -1,0 +1,79 @@
+{
+    "pageTitle": "Хабарлама үлгілері",
+    "subtitleApi": "Үлгілерді құру, басқару және Meta бекітуіне жіберу",
+    "subtitleWati": "Синхрондалған үлгілерді көру. Жаңа үлгілерді WATI тақтасында жасаңыз.",
+    "whatsappSettings": "WhatsApp параметрлері",
+    "syncing": "Синхрондалуда...",
+    "syncTemplates": "Үлгілерді синхрондау",
+    "createTemplate": "Үлгі жасау",
+    "createInWati": "WATI-да жасау",
+    "watiBanner": {
+        "title": "WATI провайдері белсенді",
+        "beforeLink": "Үлгілер мына жерде жасалуы керек:",
+        "linkText": "WATI тақтасы",
+        "afterLink": ". Meta бекіткеннен кейін, оларды осында импорттау үшін «Үлгілерді синхрондау» түймесін басыңыз. Содан соң оларды чатбот сценарийлерінде және WhatsApp кіріс жәшігінде қолдана аласыз."
+    },
+    "tabAll": "Барлығы",
+    "tabWhatsapp": "WhatsApp",
+    "tabEmail": "Эл. пошта",
+    "searchPlaceholder": "Үлгілерді іздеу...",
+    "loadingTemplates": "Үлгілер жүктелуде...",
+    "tryAgain": "Қайталап көру",
+    "noTemplatesYet": "Үлгілер әлі жоқ. Біреуін жасаңыз немесе {{provider}} провайдерінен синхрондаңыз.",
+    "noTemplatesMatchSearch": "Іздеуіңізге сәйкес үлгі жоқ.",
+    "vacademyBadge": "Vacademy",
+    "rejectionReason": "Қабылданбау себебі: {{reason}}",
+    "edit": "Өңдеу",
+    "submitToMeta": "Meta-ға жіберу",
+    "delete": "Жою",
+    "status": {
+        "draft": "Жоба",
+        "pending": "Күтуде",
+        "approved": "Бекітілген",
+        "rejected": "Қабылданбаған",
+        "disabled": "Өшірілген",
+        "deleted": "Жойылған"
+    },
+    "category": {
+        "marketing": "Маркетинг",
+        "utility": "Қызметтік",
+        "authentication": "Аутентификация"
+    },
+    "couldNotLoadTemplates": "Үлгілерді жүктеу мүмкін болмады.",
+    "syncedCount_one": "{{provider}} провайдерінен {{count}} үлгі синхрондалды",
+    "syncedCount_other": "{{provider}} провайдерінен {{count}} үлгі синхрондалды",
+    "noTemplatesForAccount": "{{provider}} провайдерінде бұл аккаунт үшін үлгілер әлі жоқ",
+    "couldNotSyncTemplates": "{{provider}} провайдерінен үлгілерді синхрондау мүмкін болмады.",
+    "deleteConfirmLive": "«{{name}}» жойылсын ба? Ол {{provider}} провайдерінен де жойылады, оны әлі жіберіп жатқан барлық нәрсе жұмысын тоқтатады.",
+    "deleteConfirmDraft": "«{{name}}» жобасы жойылсын ба?",
+    "templateDeleted": "Үлгі жойылды",
+    "couldNotDeleteTemplate": "«{{name}}» үлгісін жою мүмкін болмады.",
+    "approvedByMeta": "Үлгіні Meta бекітті, қолдануға дайын.",
+    "submittedForApproval": "Үлгі Meta-ға бекітуге жіберілді.",
+    "metaRejectedTemplate": "Meta үлгіні қабылдамады.",
+    "summary": {
+        "header": "{{type}} тақырыбы",
+        "headerType": {
+            "text": "Мәтін",
+            "image": "Сурет",
+            "video": "Бейне",
+            "document": "Құжат"
+        },
+        "variables_one": "{{count}} айнымалы",
+        "variables_other": "{{count}} айнымалы",
+        "buttons_one": "{{count}} түйме",
+        "buttons_other": "{{count}} түйме",
+        "footer": "Төменгі мәтін"
+    },
+    "showFullMessage": "Толық хабарламаны көрсету",
+    "showLess": "Азырақ көрсету",
+    "providerChip": "Провайдер: {{provider}}",
+    "filters": {
+        "allCategories": "Барлық санаттар",
+        "allLanguages": "Барлық тілдер",
+        "clear": "Сүзгілерді тазалау"
+    },
+    "resultsCount_one": "{{count}} үлгі",
+    "resultsCount_other": "{{count}} үлгі",
+    "actionsNote": "Өңдеу және Meta-ға жіберу жобалар мен қабылданбаған үлгілер үшін қолжетімді. Бекітілген және күтудегі үлгілерді тек жоюға болады."
+}

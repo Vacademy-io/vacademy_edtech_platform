@@ -1,0 +1,20 @@
+{
+    "headers": {
+        "lead": "Lead",
+        "contact": "Contacto",
+        "createdAt": "Creado el",
+        "wasDue": "Vencía",
+        "completedAt": "Completado el",
+        "completedBy": "Completado por",
+        "outcome": "Resultado",
+        "interestLevel": "Nivel de interés",
+        "studentResponse": "Respuesta del estudiante",
+        "followUpMode": "Modo",
+        "nextAction": "Siguiente acción"
+    },
+    "empty": {
+        "title": "No hay seguimientos completados",
+        "description": "Los seguimientos aparecen aquí cuando un asesor los marca como completados."
+    },
+    "unnamedLead": "Lead sin nombre"
+}

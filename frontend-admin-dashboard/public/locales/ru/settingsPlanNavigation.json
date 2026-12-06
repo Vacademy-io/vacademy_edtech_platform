@@ -1,0 +1,12 @@
+{
+    "buttons": {
+        "saving": "Сохранение...",
+        "createPlan": "Создать тариф",
+        "next": "Далее",
+        "createPaymentPlan": "Создать тарифный план",
+        "back": "Назад",
+        "hidePreview": "Скрыть предпросмотр",
+        "previewPlans": "Предпросмотр тарифов",
+        "cancel": "Отмена"
+    }
+}

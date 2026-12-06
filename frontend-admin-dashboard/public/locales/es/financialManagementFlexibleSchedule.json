@@ -1,0 +1,35 @@
+{
+    "heading": "¿Cuándo vencen las cuotas?",
+    "fixed": {
+        "title": "Fechas fijas para todos los estudiantes",
+        "description": "Defina aquí las cuotas y sus fechas de vencimiento. Todos los de este plan pagan en las mismas fechas."
+    },
+    "flexible": {
+        "title": "Se elige por estudiante al inscribirse",
+        "description": "Defina aquí solo las tarifas. Al inscribir, elija cuántas cuotas y con qué intervalo.",
+        "feesHint": "Las tarifas marcadas como “Dividir en cuotas” se reparten en el calendario del estudiante; las demás vencen en la primera fecha de vencimiento."
+    },
+    "defaults": {
+        "count": "Cuotas predeterminadas",
+        "every": "Cada",
+        "maxCount": "Máximo de cuotas permitidas",
+        "maxCountPlaceholder": "Hasta {{max}}"
+    },
+    "units": {
+        "days": "días",
+        "months": "meses"
+    },
+    "fee": {
+        "splitToggle": "Dividir en cuotas",
+        "split": "dividida por estudiante",
+        "upfront": "pago por adelantado"
+    },
+    "perLearner": "Por estudiante",
+    "badge": "Cuotas elegidas al inscribirse",
+    "errors": {
+        "count": "Las cuotas predeterminadas deben estar entre 1 y el máximo ({{max}} como máximo).",
+        "value": "El intervalo debe estar entre 1 y {{gap}}.",
+        "maxCount": "El máximo de cuotas permitidas debe estar entre 1 y {{max}}.",
+        "noSplitFee": "Active “Dividir en cuotas” en al menos una tarifa."
+    }
+}

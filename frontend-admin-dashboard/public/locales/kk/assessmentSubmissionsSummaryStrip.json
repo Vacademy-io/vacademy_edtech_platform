@@ -1,0 +1,34 @@
+{
+    "tiles": {
+        "submissionsAttempts": {
+            "label": "Жұмыстар / Әрекеттер",
+            "sublabel": "Алынған жауап парақтары"
+        },
+        "submitted": {
+            "label": "Әрекеттер",
+            "sublabel": "Тапсырған оқушылар"
+        },
+        "evaluated": {
+            "label": "Бағаланған",
+            "sublabel": "Аяқталған бағалаулар"
+        },
+        "pendingEvaluation": {
+            "label": "Бағалау күтілуде",
+            "sublabel": "Бағалауды күтуде"
+        },
+        "resultsReleased": {
+            "label": "Жарияланған нәтижелер",
+            "sublabel": "Жарияланған нәтижелер"
+        },
+        "avgHighLow": {
+            "label": "Орт. / Ең жоғары / Ең төмен  (/ {{totalMarks}})",
+            "value": "{{avg}} / {{high}} / {{low}}"
+        },
+        "ratio": "{{numerator}} / {{denominator}}",
+        "averageScore": {
+            "label": "Орташа ұпай",
+            "value": "{{avg}} / {{totalMarks}}",
+            "sublabel": "Ең жоғары {{high}} · Ең төмен {{low}}"
+        }
+    }
+}

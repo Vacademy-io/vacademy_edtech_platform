@@ -1,0 +1,23 @@
+{
+    "header": {
+        "title": "Usuarios activos ahora",
+        "subtitle": "Sesiones y actividad de usuarios en tiempo real"
+    },
+    "stats": {
+        "onlineNow": "En línea ahora",
+        "moreUsers_one": "+{{count}} usuario más en línea",
+        "moreUsers_many": "+{{count}} usuarios más en línea",
+        "moreUsers_other": "+{{count}} usuarios más en línea"
+    },
+    "error": {
+        "message": "No se pudieron cargar los usuarios activos"
+    },
+    "empty": {
+        "message": "No hay usuarios activos en este momento"
+    },
+    "device": {
+        "desktop": "Escritorio",
+        "mobile": "Móvil",
+        "tablet": "Tableta"
+    }
+}

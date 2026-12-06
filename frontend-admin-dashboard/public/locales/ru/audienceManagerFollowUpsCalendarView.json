@@ -1,0 +1,54 @@
+{
+    "dayLabels": {
+        "sun": "Вс",
+        "mon": "Пн",
+        "tue": "Вт",
+        "wed": "Ср",
+        "thu": "Чт",
+        "fri": "Пт",
+        "sat": "Сб"
+    },
+    "nav": {
+        "previousMonth": "Предыдущий месяц",
+        "nextMonth": "Следующий месяц",
+        "today": "Сегодня"
+    },
+    "error": {
+        "title": "Не удалось загрузить повторные контакты",
+        "description": "Не удалось загрузить календарь. Попробуйте ещё раз."
+    },
+    "overflowMore_one": "ещё +{{count}}",
+    "overflowMore_few": "ещё +{{count}}",
+    "overflowMore_many": "ещё +{{count}}",
+    "overflowMore_other": "ещё +{{count}}",
+    "agenda": {
+        "emptyTitle": "В этом месяце нет повторных контактов",
+        "emptyDescription": "Переключите месяц стрелками выше или выберите консультанта.",
+        "tasks_one": "{{count}} задача",
+        "tasks_few": "{{count}} задачи",
+        "tasks_many": "{{count}} задач",
+        "tasks_other": "{{count}} задачи"
+    },
+    "dayCounts": {
+        "overdue_one": "{{count}} просрочен",
+        "overdue_few": "{{count}} просрочено",
+        "overdue_many": "{{count}} просрочено",
+        "overdue_other": "{{count}} просрочено",
+        "today_one": "{{count}} на сегодня",
+        "today_few": "{{count}} на сегодня",
+        "today_many": "{{count}} на сегодня",
+        "today_other": "{{count}} на сегодня",
+        "upcoming_one": "{{count}} предстоит",
+        "upcoming_few": "{{count}} предстоит",
+        "upcoming_many": "{{count}} предстоит",
+        "upcoming_other": "{{count}} предстоит",
+        "none": "Нет повторных контактов"
+    },
+    "dayPanel": {
+        "emptyTitle": "В этот день ничего нет",
+        "emptyDescription": "Выберите другой день в календаре выше."
+    },
+    "pill": {
+        "openTooltip": "Открыть: {{name}}"
+    }
+}

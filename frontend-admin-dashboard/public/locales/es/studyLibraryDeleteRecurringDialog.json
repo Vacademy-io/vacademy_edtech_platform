@@ -1,0 +1,15 @@
+{
+    "heading": "Quitar evento recurrente",
+    "scope": {
+        "single": "Este evento",
+        "following": "Este y todos los eventos siguientes",
+        "manual": "Seleccionar eventos manualmente"
+    },
+    "selectDatesToRemove": "Selecciona las fechas que quieres quitar:",
+    "loadingSchedule": "Cargando programación...",
+    "manualDeletionNotImplemented": "La API de eliminación manual aún no está implementada. Revisa la consola para ver las fechas seleccionadas.",
+    "notifyLearners": "Notificar a los estudiantes la cancelación",
+    "notifyLearnersHint": "Si no está marcada, no se envía ningún correo de cancelación a los estudiantes inscritos.",
+    "cancel": "Cancelar",
+    "delete": "Eliminar"
+}

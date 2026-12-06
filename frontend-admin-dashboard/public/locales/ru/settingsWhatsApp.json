@@ -1,0 +1,68 @@
+{
+    "header": {
+        "title": "Настройки WhatsApp",
+        "subtitle": "Настраивайте и переключайте провайдеров WhatsApp для вашего учебного заведения"
+    },
+    "loading": "Загрузка настроек WhatsApp...",
+    "errors": {
+        "loadStatus": "Не удалось загрузить настройки провайдера WhatsApp",
+        "switchProvider": "Не удалось сменить провайдера",
+        "saveCredentials": "Не удалось сохранить учётные данные",
+        "fillAllFields": "Заполните все поля"
+    },
+    "toasts": {
+        "switchedProvider": "Активный провайдер изменён на {{provider}}",
+        "credentialsSaved": "Учётные данные {{provider}} сохранены"
+    },
+    "banner": {
+        "activeProviderLabel": "Активный провайдер:",
+        "activeProviderDescription": "Все исходящие сообщения WhatsApp отправляются через этого провайдера"
+    },
+    "providers": {
+        "COMBOT": {
+            "name": "Combot",
+            "description": "Провайдер WhatsApp Business API Com.bot"
+        },
+        "WATI": {
+            "name": "WATI",
+            "description": "Провайдер WhatsApp Business API WATI"
+        },
+        "META": {
+            "name": "Meta",
+            "description": "Прямое подключение к Meta WhatsApp Cloud API"
+        }
+    },
+    "card": {
+        "radio": {
+            "configureFirst": "Сначала настройте учётные данные",
+            "currentlyActive": "Сейчас активен",
+            "switchTo": "Переключиться на {{provider}}"
+        },
+        "badge": {
+            "active": "Активен",
+            "configured": "Настроен",
+            "notConfigured": "Не настроен"
+        },
+        "configure": "Настроить",
+        "credentialsTitle": "Учётные данные провайдера",
+        "edit": "Изменить"
+    },
+    "editMode": {
+        "updateDescription": "Обновите учётные данные провайдера ниже.",
+        "enterDescription": "Введите учётные данные, чтобы настроить этого провайдера.",
+        "cancel": "Отмена",
+        "saveCredentials": "Сохранить учётные данные"
+    },
+    "info": {
+        "note": "<0>Примечание:</0> смена активного провайдера мгновенно направляет все исходящие сообщения WhatsApp через выбранного провайдера. Перед переключением убедитесь, что у нового провайдера есть те же шаблоны сообщений. Входящие сообщения (ответы пользователей) обрабатываются автоматически умной резервной системой."
+    },
+    "setupGuide": {
+        "title": "Руководство по настройке для клиента",
+        "description": "Одностраничный PDF со всем, что учебному заведению нужно получить от Meta перед подключением WhatsApp. Просмотрите его, затем скачайте или скопируйте ссылку для клиента.",
+        "download": "Скачать PDF",
+        "copyLink": "Копировать ссылку",
+        "linkCopied": "Ссылка на руководство скопирована",
+        "copyFailed": "Не удалось скопировать ссылку",
+        "preview": "Предпросмотр"
+    }
+}

@@ -1,0 +1,9 @@
+{
+    "zeroMinutes": "0 мин",
+    "units": {
+        "day": "д",
+        "hour": "ч",
+        "minute": "м",
+        "second": "с"
+    }
+}

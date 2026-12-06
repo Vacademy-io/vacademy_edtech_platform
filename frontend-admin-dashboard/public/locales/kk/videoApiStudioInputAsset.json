@@ -1,0 +1,6 @@
+{
+    "errors": {
+        "createFailed": "Жасау сәтсіз аяқталды ({{status}}): {{detail}}",
+        "deleteFailed": "Жою сәтсіз аяқталды ({{status}})"
+    }
+}

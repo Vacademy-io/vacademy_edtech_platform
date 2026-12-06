@@ -1,0 +1,41 @@
+{
+    "systemFields": {
+        "fullName": "Полное имя",
+        "email": "Email",
+        "mobileNumber": "Номер мобильного",
+        "username": "Имя пользователя",
+        "userId": "ID пользователя",
+        "dateOfBirth": "Дата рождения",
+        "gender": "Пол",
+        "address": "Адрес",
+        "city": "Город",
+        "region": "Регион / область",
+        "pinCode": "Почтовый индекс"
+    },
+    "sources": {
+        "systemField": "Системное поле",
+        "customField": "Пользовательское поле",
+        "session": "Переменная сессии",
+        "context": "Контекст (phone, instituteId, …)",
+        "fixed": "Фиксированное значение"
+    },
+    "emptyState": "Сопоставлений пока нет. Добавьте одно, чтобы получать {{placeholder}} из данных пользователя со значением по умолчанию.",
+    "placeholderName": "placeholderName",
+    "remove": "Удалить",
+    "selectSystemField": "— Выберите системное поле —",
+    "selectCustomField": "— Выберите пользовательское поле —",
+    "loadingCustomFields": "Загрузка…",
+    "customFieldOption": "{{name}} ({{type}})",
+    "noCustomFieldsFound": "Для этого института пользовательские поля не найдены.",
+    "loadError": "Ошибка: {{message}}",
+    "retry": "Повторить",
+    "fieldPlaceholder": {
+        "fixed": "Буквальное значение",
+        "context": "phone | instituteId | userId | messageText",
+        "session": "ключ переменной сессии"
+    },
+    "defaultValuePlaceholder": "По умолчанию (если значение отсутствует)",
+    "addVariable": "Добавить переменную",
+    "noInstituteId": "instituteId недоступен",
+    "loadCustomFieldsFailed": "Не удалось загрузить пользовательские поля"
+}

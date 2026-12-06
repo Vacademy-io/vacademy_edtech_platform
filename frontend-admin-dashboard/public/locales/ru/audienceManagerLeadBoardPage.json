@@ -1,0 +1,89 @@
+{
+    "heading": {
+        "title": "Доска лидов",
+        "subtitle": "Перетащите лида в другой столбец, чтобы изменить его статус."
+    },
+    "slaOptions": {
+        "anyOverdue": "Любой пропущенный срок",
+        "firstContactMissed": "Первый контакт пропущен",
+        "firstContactComingUp": "Скоро первый контакт",
+        "followUpComingUp": "Скоро повторный контакт",
+        "followUpMissed": "Повторный контакт пропущен"
+    },
+    "dateRangeOptions": {
+        "last24Hours": "Последние 24 часа",
+        "last7Days": "Последние 7 дней",
+        "last15Days": "Последние 15 дней",
+        "last30Days": "Последние 30 дней",
+        "allTime": "За всё время",
+        "customRange": "Свой диапазон"
+    },
+    "filters": {
+        "tier": {
+            "label": "Все категории",
+            "hot": "Горячие",
+            "warm": "Тёплые",
+            "cold": "Холодные"
+        },
+        "sla": {
+            "label": "Все состояния SLA"
+        },
+        "audience": {
+            "label": "Все: {{term}}",
+            "untitled": "Аудитория без названия"
+        },
+        "callHistory": {
+            "any": "История звонков",
+            "notCalled": "Не звонили",
+            "calledAny": "Звонили (любой)",
+            "calledOnce": "Звонили один раз",
+            "calledTwicePlus": "Звонили 2+ раза",
+            "aiCalled": "Звонил ИИ",
+            "manualCalled": "Звонили вручную"
+        },
+        "customDate": {
+            "setDates": "Задать даты",
+            "rangeDisplay": "{{from}} → {{to}}",
+            "done": "Готово",
+            "from": "С",
+            "to": "По"
+        }
+    },
+    "toolbar": {
+        "leadSettings": "Настройки лидов"
+    },
+    "chips": {
+        "search": "Поиск: {{query}}",
+        "audience": "Аудитория: {{names}}",
+        "tier": "Категория: {{tiers}}",
+        "sla": "SLA: {{states}}",
+        "counsellor": "Консультант: {{names}}",
+        "source": "Источник: {{source}}",
+        "customField": "{{field}}: {{value}}",
+        "dateRangeCustomWithDates": "Дата: {{from}} → {{to}}",
+        "dateRangeCustomFallback": "Дата: свой диапазон",
+        "dateRangeFallback": "Диапазон дат",
+        "fallbackSelected": "Выбрано",
+        "fallbackField": "Поле",
+        "unassigned": "Не назначен",
+        "removeAriaLabel": "Удалить {{label}}",
+        "clearAll": "Очистить всё"
+    },
+    "search": {
+        "placeholder": "Поиск лидов по всем столбцам",
+        "ariaLabel": "Поиск лидов"
+    },
+    "board": {
+        "loading": "Загрузка доски…",
+        "noStatusColumnLabel": "Без статуса",
+        "noStatusesTitle": "Статусы лидов не настроены",
+        "noStatusesDescription": "Настройте статусы воронки в настройках лидов, чтобы использовать доску.",
+        "allHiddenTitle": "Все столбцы скрыты",
+        "allHiddenDescription": "Все столбцы статусов скрыты — используйте «Управление столбцами», чтобы показать некоторые."
+    },
+    "callReasons": {
+        "noSubmissionId": "У лида нет идентификатора отправки",
+        "noPhone": "У лида нет номера телефона",
+        "callInProgress": "Начинается другой звонок…"
+    }
+}

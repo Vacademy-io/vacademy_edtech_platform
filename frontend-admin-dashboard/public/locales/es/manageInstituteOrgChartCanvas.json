@@ -1,0 +1,85 @@
+{
+    "header": {
+        "showingTeam": "Equipo mostrado",
+        "rename": "Renombrar",
+        "renameTooltip": "Renombrar este equipo",
+        "deleteTeam": "Eliminar equipo",
+        "deleteTeamTooltip": "Eliminar este equipo",
+        "newTeam": "Nuevo equipo",
+        "addPerson": "Agregar persona"
+    },
+    "banner": {
+        "help": "Arrastre a un usuario de la lista de la izquierda a un área vacía para agregarlo al equipo, o suéltelo sobre una tarjeta para agregarlo como reporte de esa persona. Dibuje una flecha desde el punto inferior de una tarjeta hasta el punto superior de otra para definir quién reporta a quién. Haga clic en una tarjeta o flecha y pulse Suprimir para quitarla. Haga clic en el lápiz de una tarjeta para asignar una etiqueta de puesto (p. ej. “Jefe de Ventas”).",
+        "dismiss": "Descartar"
+    },
+    "canvas": {
+        "loadingTeam": "Cargando {{name}}…",
+        "loadError": "No se pudo cargar este equipo. Intente actualizar la página.",
+        "minimapLabel": "Minimapa del organigrama"
+    },
+    "sidebar": {
+        "heading": "Usuarios del instituto",
+        "searchPlaceholder": "Buscar por nombre o correo electrónico…",
+        "loadingUsers": "Cargando usuarios…",
+        "noUsers": "Aún no hay usuarios en este instituto.",
+        "noMatches": "Nadie coincide con esa búsqueda.",
+        "unnamed": "Sin nombre",
+        "alreadyInTeamBadge": "en el equipo",
+        "alreadyInTeamTooltip": "Ya está en este equipo",
+        "dragToAddTooltip": "Arrastre al lienzo para agregarlo a este equipo"
+    },
+    "emptyStates": {
+        "noTeamsTitle": "Cree su primer equipo",
+        "noTeamsBody": "Agrupe su instituto en equipos como Ventas, Orientación o Ingeniería. Cada equipo puede tener su propia estructura de reporte. Una persona puede pertenecer a más de un equipo.",
+        "newTeamCta": "+ Nuevo equipo",
+        "emptyTeamTitle": "{{teamName}} está vacío",
+        "emptyTeamBody": "Arrastre a alguien desde la izquierda o agregue a la primera persona, y luego conecte las tarjetas para definir quién reporta a quién.",
+        "addFirstPersonCta": "+ Agregar a la primera persona"
+    },
+    "dialogs": {
+        "newTeam": {
+            "title": "Nuevo equipo",
+            "label": "Nombre del equipo",
+            "placeholder": "p. ej. Ventas, Orientación, Ingeniería",
+            "cancel": "Cancelar",
+            "create": "Crear equipo",
+            "creating": "Creando…"
+        },
+        "renameTeam": {
+            "title": "Renombrar \"{{name}}\"",
+            "label": "Nombre del equipo",
+            "cancel": "Cancelar",
+            "save": "Guardar",
+            "saving": "Guardando…"
+        },
+        "close": "Cerrar"
+    },
+    "unnamedUser": "Usuario {{id}}",
+    "toast": {
+        "movedUnder": "Movido bajo {{target}}",
+        "topOfTeam": "la parte superior del equipo",
+        "thatManager": "ese responsable",
+        "theirManager": "su responsable",
+        "thisPerson": "esta persona",
+        "thisTeam": "este equipo",
+        "couldNotMove": "No se pudo mover a esta persona",
+        "addedUnder": "{{name}} agregado bajo {{target}}",
+        "couldNotAdd": "No se pudo agregar a esta persona",
+        "removedFromTeam": "Quitado del equipo",
+        "couldNotRemove": "No se pudo quitar a esta persona",
+        "teamDeleted": "Equipo eliminado",
+        "couldNotDeleteTeam": "No se pudo eliminar este equipo",
+        "alreadyInTeamError": "Esta persona ya está en este equipo",
+        "giveTeamName": "Asigne un nombre al equipo",
+        "teamCreated": "Se creó \"{{name}}\"",
+        "couldNotCreateTeam": "No se pudo crear el equipo",
+        "renamed": "Renombrado",
+        "couldNotRenameTeam": "No se pudo renombrar el equipo"
+    },
+    "confirm": {
+        "removePerson": "¿Quitar a {{name}} de {{teamName}}? Su pertenencia a otros equipos no se ve afectada.",
+        "deleteTeam_one": "¿Eliminar \"{{name}}\" y quitar a {{count}} miembro? Su pertenencia a otros equipos no se ve afectada.",
+        "deleteTeam_many": "¿Eliminar \"{{name}}\" y quitar a los {{count}} miembros? Su pertenencia a otros equipos no se ve afectada.",
+        "deleteTeam_other": "¿Eliminar \"{{name}}\" y quitar a los {{count}} miembros? Su pertenencia a otros equipos no se ve afectada."
+    }
+}

@@ -1,0 +1,17 @@
+{
+    "playTitle": "Reproducir esta pizarra como la ve el estudiante",
+    "play": "Reproducir",
+    "couldNotLoadPlan": "No se pudo cargar el plan",
+    "teachingPlan": "Plan de enseñanza",
+    "loadingPlan": "Cargando plan…",
+    "objectives": "Objetivos",
+    "boardTitle": "Pizarra {{order}}: {{title}}",
+    "estimatedMinutes_one": "~{{count}} min",
+    "estimatedMinutes_other": "~{{count}} min",
+    "estimatedMinutes_many": "~{{count}} min",
+    "boardAfterConcept": "Pizarra tras el concepto {{order}}: {{title}}",
+    "teacherSays": "El profesor dice:",
+    "checkLabel": "Comprobación · {{type}}",
+    "expectedLabel": "Esperado: {{expected}}",
+    "notesLabel": "Notas:"
+}

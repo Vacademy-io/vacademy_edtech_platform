@@ -1,0 +1,70 @@
+{
+    "sections": {
+        "previousSchoolDetails": "Ағымдағы / алдыңғы мектеп туралы мәліметтер",
+        "transferCertificateDetails": "Ауыстыру куәлігі (TC) туралы мәліметтер",
+        "applyingFor": "Өтініш берілетін сынып"
+    },
+    "fields": {
+        "previousSchoolName": {
+            "label": "Алдыңғы мектеп атауы",
+            "placeholder": "Алдыңғы мектеп атауын енгізіңіз"
+        },
+        "previousSchoolBoard": {
+            "label": "Алдыңғы мектеп бағдарламасы (Board)",
+            "placeholder": "Бағдарламаны таңдаңыз",
+            "hint": "CBSE / ICSE"
+        },
+        "lastClassAttended": {
+            "label": "Соңғы оқыған сынып",
+            "placeholder": "Сыныпты таңдаңыз"
+        },
+        "academicYear": {
+            "label": "Оқу жылы",
+            "placeholder": "Сессия автоматты түрде толтырылады",
+            "hint": "Таңдалған сессия негізінде"
+        },
+        "lastExamResult": {
+            "label": "Соңғы емтихан нәтижесі / пайызы",
+            "placeholder": "Мысалы, 85% немесе A1 бағасы немесе 9 CGPA"
+        },
+        "subjectsStudied": {
+            "label": "Оқыған пәндер (алдыңғы сынып)",
+            "placeholder": "Мысалы, ағылшын тілі, хинди, математика, жаратылыстану, қоғамтану"
+        },
+        "tcNumber": {
+            "label": "TC нөмірі",
+            "placeholder": "TC нөмірін енгізіңіз"
+        },
+        "tcIssueDate": {
+            "label": "TC берілген күні"
+        },
+        "tcPending": {
+            "label": "TC күтілуде / кейінірек тапсырылады",
+            "hint": "(TC болмаса, қабылдауды растау мүмкін емес)"
+        },
+        "applyingForClass": {
+            "label": "Өтініш берілетін сынып",
+            "placeholder": "Сыныпты таңдаңыз",
+            "hint": "Қабылдау үшін сыныпты таңдаңыз"
+        },
+        "preferredBoard": {
+            "label": "Бағдарлама таңдауы (Board)",
+            "placeholder": "Бағдарламаны таңдаңыз"
+        }
+    },
+    "boardOptions": {
+        "cbse": "CBSE",
+        "icse": "ICSE",
+        "stateBoard": "Штаттық бағдарлама",
+        "ib": "IB",
+        "igcse": "IGCSE",
+        "other": "Басқа"
+    },
+    "classLevelOptions": {
+        "kindergarten": "Балабақша",
+        "nursery": "Мектепалды топ",
+        "lkg": "LKG",
+        "ukg": "UKG"
+    },
+    "classNumber": "{{number}}-сынып"
+}

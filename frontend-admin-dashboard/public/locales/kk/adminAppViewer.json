@@ -1,0 +1,17 @@
+{
+    "android": "Android",
+    "appNameSuffix": "{{platformName}} қолданбасы",
+    "back": "Артқа",
+    "getTheAdminApp": "Әкімші қолданбасын алу",
+    "installAppDescription": "Vacademy Admin қолданбасын телефоныңызға орнатыңыз. Жүктеу сілтемесін WhatsApp арқылы алу үшін платформаны таңдаңыз.",
+    "invalidMobileNumber": "Жарамды телефон нөмірін енгізіңіз (Үндістаннан тыс нөмірлер үшін ел кодымен).",
+    "ios": "iOS",
+    "linkSendFailedToast": "Сілтемені жіберу мүмкін болмады. Қайталап көріңіз.",
+    "linkSentToast": "Сілтеме жіберілді — сол нөмірдегі WhatsApp-ты тексеріңіз.",
+    "mobileNumberLabel": "Телефон нөмірі",
+    "mobileNumberPlaceholder": "мысалы, 9876543210",
+    "sendLink": "Сілтеме жіберу",
+    "sendOverWhatsappNote": "Қолданба сілтемесін телефон нөміріңізге WhatsApp арқылы жібереміз.",
+    "sendTheAppLink": "Қолданба сілтемесін жіберу",
+    "sending": "Жіберілуде…"
+}

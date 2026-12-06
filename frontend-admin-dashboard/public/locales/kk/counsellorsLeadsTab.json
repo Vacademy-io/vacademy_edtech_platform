@@ -1,0 +1,23 @@
+{
+    "loading": "Лидтер жүктелуде…",
+    "empty": "Ашық лидтер жоқ.",
+    "table": {
+        "expandRow": "Жолды ашу",
+        "lead": "Лид",
+        "status": "Мәртебе",
+        "score": "Балл",
+        "campaign": "Кампания",
+        "assigned": "Тағайындалған",
+        "actions": "Әрекеттер",
+        "hideTransferHistory": "Тапсыру тарихын жасыру",
+        "showTransferHistory": "Тапсыру тарихын көрсету",
+        "transferHistory": "Тапсыру тарихы",
+        "openLead": "Лидті ашу",
+        "call": "Қоңырау шалу",
+        "reassign": "Қайта тағайындау"
+    },
+    "pagination": {
+        "showingRange": "{{from}}–{{to}} көрсетілуде, барлығы {{total}}",
+        "loadingSuffix": " · жүктелуде…"
+    }
+}

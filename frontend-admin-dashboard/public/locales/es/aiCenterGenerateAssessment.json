@@ -1,0 +1,49 @@
+{
+    "header": {
+        "title": "Crear un examen",
+        "subtitle": "Suelte un archivo PDF, Word o PowerPoint. Redactaremos preguntas que podrá editar antes de enviar."
+    },
+    "dropzone": {
+        "title": "Suelte aquí su archivo o haga clic para elegirlo",
+        "subtitle": "PDF, Word o PowerPoint, de hasta unos cientos de páginas."
+    },
+    "fileCard": {
+        "removeFile": "Quitar archivo",
+        "status": {
+            "uploading": "Subiendo…",
+            "processing": "Leyendo…",
+            "ready": "Listo para redactar",
+            "generating": "Redacción en curso"
+        }
+    },
+    "workingStatus": {
+        "uploading": "Leyendo su archivo…",
+        "processing": "Preparando su documento…",
+        "generating": "Redactando su examen: suele tardar ~30 segundos.",
+        "preparingPages": "Preparando las páginas para que elija…"
+    },
+    "errors": {
+        "unsupportedFileType": "Aún no podemos leer archivos .{{ext}}. Pruebe con PDF, Word o PowerPoint.",
+        "uploadIncomplete": "La carga no se completó. ¿Desea intentarlo de nuevo?",
+        "fileUnreadable": "No pudimos leer este archivo. ¿Probar con otro?",
+        "genericReadError": "Ocurrió un error al leer su archivo. ¿Intentar de nuevo?",
+        "generateFailed": "No pudimos redactar preguntas a partir de este archivo. ¿Desea intentarlo de nuevo?",
+        "taskFailed": "No pudimos terminar su examen. ¿Desea intentarlo de nuevo?"
+    },
+    "toolName": "Vsmart Upload",
+    "generatingState": {
+        "draftingTitle": "Redactando su examen",
+        "draftingSubtitle": "Leyendo su documento y elaborando preguntas. Suele tardar ~30 segundos.",
+        "preparingPagesTitle": "Preparando páginas",
+        "preparingPagesSubtitle": "Preparando su documento para que elija."
+    },
+    "questionConfig": {
+        "ctaLabel": "Redactar mi examen",
+        "pickPagesLabel": "o elegir páginas específicas →"
+    },
+    "recentFiles": {
+        "title": "Sus borradores recientes",
+        "fallbackLabel": "Borrador sin título",
+        "emptyHint": "Sus borradores aparecerán aquí. Suelte un archivo arriba para crear el primero."
+    }
+}

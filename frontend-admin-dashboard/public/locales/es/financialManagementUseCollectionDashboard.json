@@ -1,0 +1,36 @@
+{
+    "vendorLabels": {
+        "onlinePortal": "Portal en línea",
+        "cash": "Efectivo",
+        "bankTransfer": "Transferencia bancaria",
+        "other": "Otro",
+        "offlineUnspecified": "Sin conexión (modo no registrado)"
+    },
+    "summaryCards": {
+        "projectedRevenue": "Ingresos proyectados",
+        "tillNowExpected": "Esperado hasta ahora",
+        "tillNowCollected": "Cobrado hasta ahora",
+        "totalOverdue": "Total vencido",
+        "totalDue": "Total pendiente"
+    },
+    "pipeline": {
+        "codes": {
+            "projectedRevenue": "PR",
+            "tillNowExpected": "TNE",
+            "tillNowCollected": "TNC",
+            "totalOverdue": "TO",
+            "totalDue": "TD"
+        },
+        "tooltips": {
+            "projectedRevenue": "Ingresos proyectados",
+            "tillNowExpected": "Esperado hasta ahora",
+            "tillNowCollected": "Cobrado hasta ahora",
+            "totalOverdue": "Total vencido",
+            "totalDue": "Total pendiente"
+        }
+    },
+    "gauge": {
+        "collected": "Cobrado",
+        "remaining": "Restante"
+    }
+}

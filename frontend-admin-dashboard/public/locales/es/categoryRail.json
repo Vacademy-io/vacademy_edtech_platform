@@ -1,0 +1,9 @@
+{
+    "categories": {"crm": "CRM", "lms": "LMS", "ai": "IA", "erp": "ERP", "commerce": "Comercio"},
+    "search": "Buscar",
+    "recent": "Recientes",
+    "status": "Estado",
+    "serviceStatus": "Estado del servicio",
+    "settings": "Ajustes",
+    "categoryFeatureLabel": "Categoría {{category}}"
+}

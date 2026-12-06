@@ -1,0 +1,13 @@
+{
+    "emptyTitle": "Әзірге курс мазмұны жоқ",
+    "emptyHint": "Бұл топ үшін {{term}} жасалмаған.",
+    "subjectProgressHeading": "{{term}} бойынша үлгерім",
+    "moduleCount_one": "{{count}} {{term}}",
+    "moduleCount_other": "{{count}} {{term}}",
+    "moduleChapterBreakdownHeading": "{{term}} және тараулар бойынша талдау",
+    "selectSubjectPlaceholder": "{{term}} таңдаңыз",
+    "noModulesForSubject": "Бұл {{subjectTerm}} үшін {{moduleTerm}} жоқ.",
+    "moduleLabel": "{{term}}: {{name}}",
+    "noChaptersInModule": "Бұл {{term}} ішінде тараулар жоқ.",
+    "done": "Дайын"
+}

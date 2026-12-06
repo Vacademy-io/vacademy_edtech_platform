@@ -6,6 +6,9 @@ public enum SettingKeyEnums {
     // schedule against the institute's own timezone. Read/write via
     // GenericSettingStrategy like any other key — no bespoke config table.
     REPORT_SETTING,
+    // Learning Reports → Batch: which sections a generated batch report renders and the quiz
+    // pass mark (BatchReportSettingConfig). GenericSettingStrategy, no bespoke table.
+    BATCH_REPORT_SETTING,
     NAMING_SETTING,
     COURSE_SETTING,
     CERTIFICATE_SETTING,
@@ -27,6 +30,12 @@ public enum SettingKeyEnums {
     // Institute entity remains the legacy single-hue fallback.
     THEME_SETTING,
     ONBOARDING_SETTING,
+    // Daily-engagement knobs: dailyItemCap (how many tasks a learner sees per day
+    // across ALL their batches), minScrollPercent / minReadSeconds (what counts as
+    // having read something), allowUnverifiedScoreBonus (whether a self-reported
+    // game score may earn score-proportional points). Read via
+    // EngagementSettingsService; every value has a working default.
+    ENGAGEMENT_SETTING,
     // Institute-level language/i18n preferences (default locale, enabled
     // locales) — tags must come from vacademy.io.common.core.i18n.LocaleRegistry.
     // Read/write handled by GenericSettingStrategy like any other key.
@@ -51,5 +60,42 @@ public enum SettingKeyEnums {
     // NOTE: learner-side visibility is NOT here. It rides on the existing
     // canViewReports permission in STUDENT_DISPLAY_SETTING, which already gates the
     // My Reports section the insights tab lives inside.
-    AI_INSIGHTS_SETTING
+    AI_INSIGHTS_SETTING,
+    // MCP (Model Context Protocol) server: whether an institute's staff may
+    // connect their own AI apps (Claude, ChatGPT, Cursor) to Vacademy, which
+    // roles may do so, and which tools are exposed
+    // ({"enabled": false, "allowed_roles": ["ADMIN"], "enabled_tools": [],
+    //   "role_overrides": {}}). Written here via GenericSettingStrategy; read and
+    // enforced by ai_service (app/mcp/access.py), which owns the MCP server.
+    // Deliberately opt-in: absence of the key means the server is off, and
+    // learner roles are stripped from allowed_roles server-side regardless.
+    MCP_SERVER_SETTING,
+    // Class notes (Teach mode): {"autoShareWithLearners": false}. Only decides the
+    // starting value of shared_with_learners on a NEW class record; the teacher can
+    // still share or unshare each record. Absence of the key means not shared.
+    // Read by ClassNotesService; written via GenericSettingStrategy like any other key.
+    CLASS_NOTES_SETTING,
+    // Branch lectures: data { "branchLectures": boolean }. When true, a branch-scoped staff
+    // member (custom role + faculty batch grants) may write only chapters linked solely to
+    // their own batches; shared chapters, subjects and modules are read-only for them.
+    // Absence of the key means off: no checks at all. Read by ContentScopeGuard; written
+    // via GenericSettingStrategy like any other key.
+    CONTENT_OWNERSHIP_SETTING,
+    // Centres: data { "scopeFinanceToCentre": boolean }. When true, a staff member who holds
+    // a centre (sub-organisation) assignment and is not an institute ADMIN sees fee, payment,
+    // invoice and attendance lists and totals for their own centres only, and is refused on
+    // another centre's learner. Absence of the key means off: nobody is narrowed. Read by
+    // CentreScopeGuard; written via GenericSettingStrategy like any other key.
+    CENTRE_SETTING,
+    // Fee controls: data { "dayClose": boolean, "maxBackdateDays": number|null,
+    // "allowFutureDatedPayments": boolean, ... }. Opt-in limits on hand-recorded fee
+    // payments: closing a day's collection, and how far from today a payment may be dated.
+    // Absence of the key means none apply. Read by FeeControlSettings / FeeControlGuard;
+    // written via GenericSettingStrategy like any other key (institute admin only).
+    FEE_CONTROL_SETTING,
+    // Teacher scope: data { "enabled": boolean }. When true, a staff member holding TEACHER but not
+    // ADMIN sees only the courses, batches and learners of their ACTIVE faculty assignments
+    // (none when they have none). Absence of the key means off. Read by TeacherScopeService;
+    // written via GenericSettingStrategy like any other key (institute admin only).
+    TEACHER_SCOPE_SETTING
 }

@@ -1,0 +1,68 @@
+{
+    "feeType": {
+        "installmentCount_one": "{{count}} бөлік",
+        "installmentCount_other": "{{count}} бөлік",
+        "refundable": "Қайтарылады",
+        "penalty": "Айыппұл {{percent}}%",
+        "loadingInstallments": "Бөліп төлемдер жүктелуде...",
+        "columns": {
+            "number": "#",
+            "amount": "Сома",
+            "startDate": "Басталу күні",
+            "endDate": "Аяқталу күні",
+            "dueDate": "Төлеу мерзімі",
+            "status": "Күйі"
+        },
+        "total": "Барлығы",
+        "noSchedule": "Бөліп төлеу кестесі жоқ — {{amount}} біржолғы төлем"
+    },
+    "package": {
+        "totalLabel": "Барлығы <b>{{amount}}</b>",
+        "feeTypeCount_one": "{{count}} төлем түрі",
+        "feeTypeCount_other": "{{count}} төлем түрі"
+    },
+    "header": {
+        "title": "Төлем жоспары",
+        "subtitle": "Төлем түрлері мен бөліп төлеу кестелері бар төлем жоспарларын басқарыңыз."
+    },
+    "filters": {
+        "allClasses": "Барлық сыныптар"
+    },
+    "actions": {
+        "createPlan": "Жоспар жасау"
+    },
+    "loading": "Төлем жоспарлары жүктелуде...",
+    "error": {
+        "prefix": "Төлем жоспарын жүктеу мүмкін болмады.",
+        "genericMessage": "Қайталап көріңіз."
+    },
+    "empty": {
+        "title": "Төлем жоспары табылмады.",
+        "hint": "Біріншісін қосу үшін <b>{{createPlan}}</b> түймесін басыңыз."
+    },
+    "summary": {
+        "packageCount_one": "{{count}} пакет көрсетілуде",
+        "packageCount_other": "{{count}} пакет көрсетілуде"
+    },
+    "redesign": {
+        "feeTypesHeading": "Төлем түрлері және бөліп төлеу кестелері",
+        "stats": {
+            "plans": "Төлем жоспарлары",
+            "plansDetail": "{{count}} белсенді",
+            "avg": "Жоспардың орташа құны",
+            "avgDetail": "Төлемі бар {{count}} жоспар бойынша",
+            "feeTypes": "Қолданыстағы төлем түрлері",
+            "feeTypesDetail": "Осы жоспарлардағы әртүрлі төлем түрлері",
+            "classes": "{{batches}} байланысты",
+            "classesDetail": "Кемінде бір жоспармен байланысқан",
+            "unlinked_one": "{{count}} жоспарға {{batch}} байланыстырылмаған",
+            "unlinked_other": "{{count}} жоспарға {{batch}} байланыстырылмаған"
+        },
+        "views": {
+            "all": "Барлық жоспарлар"
+        },
+        "searchPlaceholder": "Жоспарды немесе төлем түрін іздеу",
+        "sessionAria": "Сессия",
+        "noMatch": "Бұл іздеуге сәйкес төлем жоспарлары жоқ."
+    }
+}

@@ -1,0 +1,49 @@
+{
+    "groups": {
+        "earnings": "Ingresos",
+        "deductions": "Deducciones",
+        "employerContributions": "Aportes del empleador"
+    },
+    "table": {
+        "columns": {
+            "component": "Componente",
+            "calculation": "Cálculo",
+            "monthly": "Mensual",
+            "annual": "Anual"
+        },
+        "overridden": "Modificado para este empleado"
+    },
+    "errors": {
+        "loadFailed": "No se pudo cargar la estructura salarial de este empleado."
+    },
+    "empty": {
+        "noStructure": {
+            "title": "Aún no se ha asignado una estructura salarial",
+            "description": "Asigne una desde ERP → Salario. Hasta entonces, este empleado se omite en las ejecuciones de nómina."
+        },
+        "noComponents": {
+            "title": "Esta estructura no tiene componentes",
+            "description": "Agregue componentes a la plantilla salarial para que la nómina pueda calcular un recibo."
+        }
+    },
+    "card": {
+        "defaultStructureName": "Estructura salarial actual",
+        "defaultRevisionName": "Estructura salarial",
+        "componentBreakdown": "Desglose de componentes",
+        "revisionHistory": "Historial de revisiones",
+        "noEarlierStructures": "No hay estructuras anteriores; esta es la primera asignada."
+    },
+    "fields": {
+        "ctcAnnual": "CTC (anual)",
+        "ctcMonthly": "CTC (mensual)",
+        "grossMonthly": "Bruto (mensual)",
+        "netMonthly": "Neto (mensual)",
+        "effectiveFrom": "Vigente desde",
+        "currency": "Moneda",
+        "status": "Estado",
+        "revisionReason": "Motivo de la revisión"
+    },
+    "history": {
+        "open": "abierta"
+    }
+}

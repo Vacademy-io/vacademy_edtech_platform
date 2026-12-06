@@ -1,0 +1,282 @@
+{
+    "panel": {
+        "selectNode": "Реттеу үшін түйінді таңдаңыз",
+        "nodeNamePlaceholder": "Түйін атауы"
+    },
+    "common": {
+        "variableMappings": "Айнымалыларды сәйкестендіру",
+        "filename": "Файл атауы",
+        "filenamePlaceholder": "brochure.pdf"
+    },
+    "trigger": {
+        "sectionLabel": "Триггер параметрлері",
+        "typeLabel": "Триггер түрі",
+        "type": {
+            "keywordMatch": "Кілт сөзге сәйкестік",
+            "firstContact": "Алғашқы байланыс (жаңа пайдаланушы)",
+            "buttonReply": "Түймеге жауап"
+        },
+        "keywordsLabel": "Кілт сөздер (үтірмен бөлінген)",
+        "keywordsPlaceholder": "hello, hi, start",
+        "matchTypeLabel": "Сәйкестік түрі",
+        "matchType": {
+            "exact": "Толық сәйкестік",
+            "contains": "Қамтиды",
+            "regex": "Regex үлгісі"
+        },
+        "priorityLabel": "Басымдық (жоғары = бірінші тексеріледі)"
+    },
+    "sendMessage": {
+        "sectionLabel": "Сессия хабарламасы",
+        "noTemplateNotice": "Үлгі қажет емес — 24 сағаттық сессия терезесінде тікелей жіберіледі.",
+        "typeLabel": "Хабарлама түрі",
+        "type": {
+            "text": "Мәтіндік хабарлама",
+            "image": "Сурет",
+            "video": "Бейне",
+            "document": "Құжат (PDF, т.б.)",
+            "audio": "Аудио"
+        },
+        "textLabel": "Хабарлама мәтіні",
+        "textPlaceholder": "Сәлем {{example}}! 👋\n\nҚызметімізге қош келдіңіз. Бүгін қалай көмектесе аламын?",
+        "formattingHint": "WhatsApp форматтауын қолдайды: *қалың*, _көлбеу_, ~сызылған~, ```код```",
+        "variableHint": {
+            "prefix": "Динамикалық мәндер үшін",
+            "suffix": "қолданыңыз:"
+        },
+        "mediaUrlLabel": "Медиа URL",
+        "mediaUrlPlaceholder": "https://example.com/image.jpg",
+        "mediaUrlHint": {
+            "prefix": "Жалпыға қолжетімді HTTPS URL болуы тиіс. Динамикалық URL үшін",
+            "suffix": "қолданыңыз."
+        },
+        "captionLabel": "Тақырып (міндетті емес)",
+        "captionPlaceholder": "Мына суретті қараңыз!",
+        "variableMappingsHint": {
+            "prefix": "Жоғарыда қолданылған",
+            "suffix": "айнымалыларды әдепкі мәндері бар жүйелік немесе реттелетін өрістерге сәйкестендіріңіз."
+        }
+    },
+    "sendTemplate": {
+        "sectionLabel": "Үлгі",
+        "searchLabel": "Үлгіні іздеу және таңдау",
+        "searchPlaceholder": "Үлгілерді іздеу...",
+        "loading": "Үлгілер жүктелуде...",
+        "noResults": "Үлгілер табылмады. Атауын төменге қолмен енгізіңіз.",
+        "nameLabel": "Үлгі атауы",
+        "namePlaceholder": "welcome_message",
+        "languageLabel": "Тіл",
+        "languagePlaceholder": "en",
+        "previewLabel": "Алдын ала қарау",
+        "previewHeader": "Тақырыптама: [{{type}}]",
+        "headerSectionLabel": "Тақырыптама ({{type}})",
+        "headerUrlLabelDocument": "Құжат URL",
+        "headerUrlLabelGeneric": "{{type}} URL",
+        "headerUrlPlaceholder": "https://...",
+        "bodyParamsLabel": "Негізгі мәтін параметрлері",
+        "bodyParamsHint": {
+            "prefix": "Синтаксисті қолданыңыз:",
+            "suffix": "немесе статикалық мәндерді енгізіңіз"
+        },
+        "bodyParamPlaceholder": "{{example}} немесе статикалық мәтін",
+        "addParameter": "Параметр қосу",
+        "buttonParamsLabel": "Түйме параметрлері",
+        "buttonFallbackLabel": "Түйме {{index}}",
+        "urlSuffixLabel": "URL жалғауы",
+        "payloadLabel": "Payload",
+        "variableMappingsHint": {
+            "prefix": "Негізгі мәтін параметрлерінде, тақырыптама URL-інде немесе түйме URL жалғауында қолданылған",
+            "suffix": "айнымалыларды әдепкі мәндері бар пайдаланушы немесе реттелетін өрістерге сәйкестендіріңіз."
+        }
+    },
+    "sendInteractive": {
+        "sectionLabel": "Интерактивті хабарлама",
+        "sessionNotice": "24 сағаттық сессия терезесі қажет. Төменде резервтік үлгіні реттеңіз.",
+        "typeLabel": "Түрі",
+        "type": {
+            "button": "Жауап түймелері (ең көбі 3)",
+            "list": "Тізім мәзірі"
+        },
+        "bodyLabel": "Негізгі мәтін",
+        "bodyPlaceholder": "Опцияны таңдаңыз...",
+        "footerLabel": "Төменгі жазба (міндетті емес)",
+        "footerPlaceholder": "Қуат көзі...",
+        "buttonsLabel": "Түймелер",
+        "buttonTitlePlaceholder": "Түйме атауы",
+        "addButton": "Түйме қосу",
+        "listButtonLabel": "Мәзір түймесінің мәтіні",
+        "listButtonPlaceholder": "Опцияларды көру",
+        "sectionsLabel": "Бөлімдер",
+        "sectionTitlePlaceholder": "Бөлім атауы",
+        "rowTitlePlaceholder": "Жол атауы",
+        "rowIdPlaceholder": "Жол ID (шарттар үшін)",
+        "rowDescriptionPlaceholder": "Сипаттама (міндетті емес)",
+        "addRow": "Жол қосу",
+        "addSection": "Бөлім қосу",
+        "fallbackTemplateLabel": "Резервтік үлгі (24 сағаттық терезе аяқталса)"
+    },
+    "condition": {
+        "sectionLabel": "Шарт тармақтары",
+        "hint": "Әр тармақ шығыс байланысты жасайды. Оларды кенептегі келесі түйіндерге қосыңыз.",
+        "typeLabel": "Шарт түрі",
+        "type": {
+            "userResponse": "Пайдаланушының мәтіндік жауабы",
+            "buttonReply": "Интерактивті түймеге жауап",
+            "listReply": "Тізімнен таңдау жауабы"
+        },
+        "importButton_one": "Қосылған интерактивті түйіннен {{count}} опцияны импорттау",
+        "importButton_other": "Қосылған интерактивті түйіннен {{count}} опцияны импорттау",
+        "defaultBranchLabel": "Әдепкі",
+        "branchLabelPlaceholder": "Тармақ атауы",
+        "defaultCheckboxLabel": "Әдепкі (резервтік)",
+        "matchType": {
+            "exact": "Дәл",
+            "contains": "Қамтиды",
+            "regex": "Regex",
+            "buttonId": "Түйме ID",
+            "listId": "Тізім жолының ID",
+            "payload": "Payload"
+        },
+        "matchValuePlaceholder": "Сәйкестік мәні...",
+        "addBranch": "Тармақ қосу"
+    },
+    "delay": {
+        "sectionLabel": "Кідіріс параметрлері",
+        "durationLabel": "Ұзақтығы",
+        "unit": {
+            "seconds": "Секунд",
+            "minutes": "Минут",
+            "hours": "Сағат",
+            "days": "Күн"
+        }
+    },
+    "workflow": {
+        "sectionLabel": "Жұмыс процесі әрекеті",
+        "idLabel": "Жұмыс процесінің ID",
+        "contextHint": "Жұмыс процесі контекст ретінде phone, instituteId, userId және messageText алады."
+    },
+    "webhook": {
+        "sectionLabel": "HTTP вебхук",
+        "urlLabel": "URL",
+        "methodLabel": "Әдіс",
+        "resultVariableLabel": "Нәтиже айнымалысының атауы",
+        "resultHint": {
+            "prefix": "Жауап келесі түйіндерде қолдану үшін",
+            "suffix": "ретінде сақталады."
+        }
+    },
+    "aiCredits": {
+        "outOfCreditsTitle": "AI кредиттері таусылды.",
+        "outOfCreditsBody": "Бұл қадам модельді шақырмайды — оған жеткен сөйлесулер институт балансты толтырғанша WhatsApp кіріс жәшігінде адамға беріледі.",
+        "spendNotice": "Әр жауап AI кредиттерін жұмсайды",
+        "balance": "· баланс {{balance}}"
+    },
+    "aiResponse": {
+        "sectionLabel": "AI сөйлесуі",
+        "modelLabel": "Модель",
+        "model": {
+            "platformDefault": "Платформа әдепкісі (GLM 5.3 Flash)",
+            "gemini20Flash": "Gemini 2.0 Flash (жылдам)",
+            "gemini25Flash": "Gemini 2.5 Flash",
+            "gemini25Pro": "Gemini 2.5 Pro",
+            "claude35Sonnet": "Claude 3.5 Sonnet",
+            "gpt4oMini": "GPT-4o Mini",
+            "deepseekV32": "DeepSeek V3.2"
+        },
+        "systemPromptLabel": "Жүйелік нұсқау",
+        "systemPromptPlaceholder": "Сіз {{example}} үшін пайдалы көмекшісіз. Курстар мен тіркелу туралы сұрақтарға жауап беріңіз...",
+        "maxTokensLabel": "Токендердің максимумы",
+        "maxTurnsLabel": "Айналымдардың максимумы",
+        "temperatureLabel": "Температура",
+        "exitKeywordsLabel": "Шығу кілт сөздері (үтірмен бөлінген)",
+        "fallbackMessageLabel": "Резервтік хабарлама (қате/максимум айналым кезінде)",
+        "fallbackMessagePlaceholder": "Сізді адам операторымен байланыстырайын.",
+        "unsureSectionLabel": "AI білмеген кезде",
+        "escalateCheckboxLabel": "Болжамның орнына әкімшіге беру",
+        "handoverMessageLabel": "Тапсыру хабарламасы",
+        "handoverMessagePlaceholder": "Қазір менде бұл ақпарат жоқ. Командамыздан сұрап, жақын арада жауап беремін.",
+        "escalationNotice": {
+            "prefix": "Жауап AI контекстінде болмаса, ол ойдан шығарудың орнына осы хабарламаны жібереді. Содан кейін сөйлесу WhatsApp кіріс жәшігінде",
+            "unanswered": "Жауапсыз",
+            "middle": "деп белгіленеді және",
+            "flowSettings": "Ағын параметрлері",
+            "suffix": "бөлімінде көрсетілген адамдарға оқушының күтіп тұрғаны туралы электрондық пошта және/немесе WhatsApp арқылы хабарланады. Кіріс жәшігінен жауап беру оны өшіреді."
+        },
+        "interactiveSectionLabel": "Интерактивті жауаптар",
+        "interactiveCheckboxLabel": "AI-ға жауап түймелері мен тізім мәзірлерін жіберуге рұқсат беру",
+        "interactiveNotice": "AI енді таңдау ұсынғанда жауап түймелерін (ең көбі 3) немесе тізім мәзірлерін қоса алады. Формат жарамсыз болса немесе 24 сағаттық сессия аяқталса, қарапайым мәтінге ауысады."
+    },
+    "crmLeadCheck": {
+        "sectionLabel": "CRM лидін тексеру",
+        "hint": "Бұл WhatsApp нөмірін CRM бойынша іздейді. Жаңа нөмір бірден “WhatsApp Leads” тізіміне қосылады. Белгілі лид еш уақытта қайталанбайды — байланыс оның бар лидіне жазылады.",
+        "outputsLabel": "Шығыстар",
+        "branchNew": "Жаңа лид",
+        "branchExisting": "Бар лид",
+        "connected": "Қосылған",
+        "notConnected": "Қосылмаған",
+        "connectBothNotice": "Қосылмаған шығыс сол лид түрі үшін ағынды аяқтайды. Қосу үшін түйіннің төменгі жағындағы сәйкес нүктеден сүйреңіз.",
+        "existingSectionLabel": "Лид бұрыннан бар болса",
+        "existingMessageLabel": "Жіберілетін хабарлама",
+        "existingMessagePlaceholder": "мысалы, Қайта қош келдіңіз! Командамыз жақын арада сізбен байланысады.",
+        "blankSendsNothing": "Ештеңе жібермеу үшін бос қалдырыңыз.",
+        "notifyTeamLabel": "Команданы ескерту",
+        "notifyTeamHint": "Чатты WhatsApp кіріс жәшігінде жауап күтуде деп белгілейді және осы ағынның параметрлеріндегі адамдарға хабарлайды."
+    },
+    "askField": {
+        "sectionLabel": "Сұрау және өрісті сақтау",
+        "hint": "Бір сұрақ қояды, жауапты күтеді, оның өріске сәйкестігін тексереді және лидке сақтайды.",
+        "fieldLabel": "Өріс",
+        "fieldPlaceholder": "Өрісті таңдаңыз…",
+        "leadDetailsGroup": "Лид мәліметтері",
+        "customFieldsGroup": "Реттелетін өрістер",
+        "systemFields": {
+            "fullName": "Толық аты-жөні",
+            "email": "Электрондық пошта"
+        },
+        "loadingFields": "Реттелетін өрістер жүктелуде…",
+        "loadFieldsFailed": "Реттелетін өрістерді жүктеу мүмкін болмады.",
+        "retry": "Қайталау",
+        "noCustomFields": "Реттелетін өрістер әлі жоқ — оларды Параметрлер → Реттелетін өрістер бөлімінде қосыңыз.",
+        "missingFieldOption": "{{field}} (енді жоқ)",
+        "missingFieldNotice": "Бұл өріс реттелетін өрістеріңізде енді жоқ. Басқасын таңдаңыз.",
+        "typeWithChoices": "Түрі: {{type}} · {{total}} таңдау",
+        "typeOnly": "Түрі: {{type}}",
+        "noChoicesNotice": "Бұл өрісте таңдау нұсқалары әлі жоқ. Оларды Параметрлер → Реттелетін өрістер бөлімінде қосыңыз.",
+        "choicesChangedNotice": "Бұл өрістің таңдау нұсқалары таңдалғаннан бері өзгерді.",
+        "refreshChoices": "Соңғы нұсқаларды қолдану",
+        "defaultQuestion": "{{field}} деректеріңізді бөлісіңіз.",
+        "questionLabel": "Сұрақ",
+        "questionPlaceholder": "Бот не сұрауы керек?",
+        "retryMessageLabel": "Қайталау хабарламасы",
+        "retryMessagePlaceholder": "Кешіріңіз, бұл дұрыс емес сияқты. Қайталап көріңіз.",
+        "retryMessageHint": "Жауап өріске сәйкес келмегенде жіберіледі — мысалы, жарамсыз электрондық пошта немесе таңдау нұсқаларының бірі емес.",
+        "maxRetriesLabel": "Қайталаудың максимумы",
+        "allowSkipLabel": "Бұл сұрақты өткізуге рұқсат ету",
+        "listButtonLabel": "Тізім түймесінің мәтіні",
+        "noSaveStepNotice": "Лид күйін орнату және лид жұмыс процестерін іске қосу үшін сұрақтардан кейін “Лидті CRM-ге сақтау” қадамын қосыңыз.",
+        "preview": {
+            "sectionLabel": "Алдын ала қарау",
+            "noQuestion": "Сұрағыңыз осы жерде көрсетіледі",
+            "modeText": "Жауабын өздері теріп жазады.",
+            "modeButtons": "Жауап түймелері ретінде жіберіледі.",
+            "modeList": "Түйме арқылы ашылатын тізім ретінде жіберіледі.",
+            "modeNumbered": "10-нан астам таңдау — нөмірленген тізім ретінде жіберіледі; олар нөмірмен жауап береді.",
+            "modeMultiSelect": "Көп таңдау — нөмірленген тізім ретінде жіберіледі; олар бірнеше нөмірмен жауап бере алады.",
+            "longChoiceNotice": "Кейбір таңдау нұсқалары WhatsApp мұнда рұқсат ететіннен ұзын ({{max}} таңба) және қысқартылуы мүмкін."
+        }
+    },
+    "saveToCrm": {
+        "sectionLabel": "Лидті CRM-ге сақтау",
+        "hint": "Осы ағында жиналған барлық жауаптарды лидке сақтайды — лид әлі жоқ болса, оны жасайды — және лид жіберу жұмыс процестерін іске қосады.",
+        "statusLabel": "Лид күйін орнату",
+        "dontChange": "Өзгертпеу",
+        "loadingStatuses": "Күйлер жүктелуде…",
+        "missingStatusOption": "{{status}} (енді жоқ)",
+        "missingStatusNotice": "Бұл күй енді жоқ. Басқасын таңдаңыз немесе “Өзгертпеу” таңдаңыз.",
+        "successMessageLabel": "Сақтаудан кейінгі хабарлама",
+        "successMessagePlaceholder": "мысалы, Рахмет! Командамыз жақын арада сізбен байланысады.",
+        "blankSendsNothing": "Ештеңе жібермеу үшін бос қалдырыңыз.",
+        "fireWorkflowsLabel": "Лид жұмыс процестерін іске қосу",
+        "fireWorkflowsHint": "Жауаптар сақталғаннан кейін жаңа лид үшін осы институттың «лид жіберілді» жұмыс процестерін (мысалы, растау хабарламалары, әкімші ескертулері) іске қосады. Бұл процестер адамға екінші қош келдіңіз хабарламасын жіберетін болса, өшіріңіз. Бұрыннан бар лид үшін ешқашан іске қосылмайды."
+    }
+}

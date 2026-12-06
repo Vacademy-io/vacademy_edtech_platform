@@ -1,4 +1,5 @@
 import { createLazyFileRoute } from '@tanstack/react-router';
+import { useTranslation } from 'react-i18next';
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import { useEffect, useState, useMemo } from 'react';
@@ -16,6 +17,8 @@ import { Users } from '@phosphor-icons/react';
 import { MembershipAnalytics } from './-components/MembershipAnalytics';
 import { FilterStatsCard } from './-components/FilterStatsCard';
 import { ActiveFiltersDisplay } from '@/components/common/filters/ActiveFiltersDisplay';
+import { getTerminology } from '@/components/common/layout-container/sidebar/utils';
+import { OtherTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 
 export const Route = createLazyFileRoute('/membership-stats/')({
     component: () => (
@@ -26,6 +29,7 @@ export const Route = createLazyFileRoute('/membership-stats/')({
 });
 
 function MembershipStatsLayoutPage() {
+    const { t } = useTranslation('membershipStatsIndexLazy');
     const { setNavHeading } = useNavHeadingStore();
 
     // Pagination
@@ -38,9 +42,11 @@ function MembershipStatsLayoutPage() {
     const [selectedUserTypes, setSelectedUserTypes] = useState<SelectOption[]>([]);
     const [packageSessionFilter, setPackageSessionFilter] = useState<PackageSessionFilter>({});
 
+    // Same name as the menu entry: "<invite term> Stats".
+    const inviteTerm = getTerminology(OtherTerms.Invite, SystemTerms.Invite);
     useEffect(() => {
-        setNavHeading(<h1 className="text-lg">Membership Stats</h1>);
-    }, [setNavHeading]);
+        setNavHeading(<h1 className="text-lg">{t('navHeading', { term: inviteTerm })}</h1>);
+    }, [setNavHeading, t, inviteTerm]);
 
     // Get institute details from Zustand store
     const instituteDetails = useInstituteDetailsStore((state) => state.instituteDetails);
@@ -206,8 +212,8 @@ function MembershipStatsLayoutPage() {
     return (
         <>
             <Helmet>
-                <title>Enrollment Stats</title>
-                <meta name="description" content="View membership statistics and classification" />
+                <title>{t('pageTitle', { term: inviteTerm })}</title>
+                <meta name="description" content={t('pageDescription')} />
             </Helmet>
 
             <div className="space-y-4 p-4 text-sm">

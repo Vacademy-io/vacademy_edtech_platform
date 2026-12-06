@@ -19,6 +19,7 @@ public class EmployeeLoanDTO {
     private String id;
     private String employeeId;
     private String employeeCode;
+    private String employeeName;
     private String instituteId;
     private String loanType;
     private BigDecimal principalAmount;
@@ -31,4 +32,9 @@ public class EmployeeLoanDTO {
     private Integer startYear;
     private String status;
     private String notes;
+    private String currency;
+    private String approvedBy;
+    private java.time.LocalDateTime approvedAt;
+    private String rejectionReason;
+    private java.time.LocalDateTime createdAt;
 }

@@ -1,0 +1,20 @@
+{
+    "coachingDrillIn": {
+        "loading": "Коучинг жүктелуде…",
+        "noAnalyzedCalls": "Талданған қоңыраулар әлі жоқ — бұл маманға коучинг жоқ.",
+        "weakestLabel": "Ең әлсізі:",
+        "scoreOutOfTen": "{{score}}/10"
+    },
+    "workPatterns": {
+        "sectionTitle": "Кеңесшілердің жұмыс үлгілері",
+        "emptyMessage": "Осы аралықта кеңесшілер белсенділігі жоқ.",
+        "columns": {
+            "counsellor": "Кеңесші",
+            "leadsDispositioned": "Мәртебе берілген лидтер",
+            "calls": "Қоңыраулар",
+            "connected": "Қосылған",
+            "reach": "Қамту"
+        },
+        "improveHeading": "Нені жақсарта алады"
+    }
+}

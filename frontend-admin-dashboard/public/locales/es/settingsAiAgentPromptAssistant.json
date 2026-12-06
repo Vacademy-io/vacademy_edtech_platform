@@ -1,0 +1,80 @@
+{
+    "header": {
+        "title": "Asistente de prompts",
+        "detected": "Detectado: {{persona}}"
+    },
+    "creditCost_one": "{{count}} crédito",
+    "creditCost_many": "{{count}} créditos",
+    "creditCost_other": "{{count}} créditos",
+    "brief": {
+        "label": "Describe tu agente con palabras sencillas",
+        "placeholder": "p. ej. Dirigimos un instituto de preparación para NEET. El agente debe llamar a nuevos leads, identificar su curso y año objetivo, responder preguntas sobre cuotas y reservar una sesión de orientación.",
+        "drafting": "Redactando…",
+        "action": "Redactar con IA"
+    },
+    "review": {
+        "reviewing": "Revisando…",
+        "action": "Revisar prompt"
+    },
+    "details": {
+        "toggle": "Detalles",
+        "dimensionScore": "{{score}}/10"
+    },
+    "suggestions": {
+        "label": "Mejoras sugeridas",
+        "applying": "Aplicando…",
+        "applySelected_one": "Aplicar {{count}} seleccionada",
+        "applySelected_many": "Aplicar {{count}} seleccionadas",
+        "applySelected_other": "Aplicar {{count}} seleccionadas"
+    },
+    "derived": {
+        "label": "Derivado de este prompt:",
+        "useButton": "Usar la frase de apertura, las preguntas y los resultados sugeridos"
+    },
+    "toasts": {
+        "derivedApplied": "Frase de apertura, preguntas y resultados completados",
+        "applied": "Prompt, frase de apertura, preguntas y resultados actualizados: recuerda Guardar"
+    },
+    "errors": {
+        "insufficientCredits": "No hay suficientes créditos de IA",
+        "genericFailure": "El asistente de IA falló: reinténtalo",
+        "timeout": "El asistente de IA tarda demasiado: reinténtalo"
+    },
+    "feedback": {
+        "toggle": "Mejorar a partir de los comentarios de las llamadas",
+        "placeholder": "p. ej. Se rinde con demasiada facilidad cuando alguien dice 'envíame un correo'. Los interlocutores preguntaron por las cuotas y no tuvo respuesta.",
+        "hint": "El asistente también lee las llamadas reales recientes de este agente (transcripciones, resultados) para fundamentar la revisión.",
+        "revising": "Revisando…",
+        "action": "Sugerir revisión"
+    },
+    "progress": {
+        "working": "Trabajando… {{seconds}} s. Los prompts largos pueden tardar unos minutos; sigue ejecutándose si cierras esto."
+    },
+    "proposal": {
+        "title": "Actualización propuesta (puntuación {{score}})",
+        "willUpdate": "Aplicar todas estas actualizaciones juntas:",
+        "openingLine": "Frase de apertura",
+        "questions": "Preguntas por averiguar",
+        "outcomes": "Resultados de la llamada",
+        "unchanged": "sin cambios",
+        "prompt": "Prompt del sistema: {{before}} → {{after}} caracteres",
+        "applyAll": "Aplicar todo",
+        "discard": "Descartar"
+    },
+    "lint": {
+        "title": "Cosas que fallan en llamadas en vivo"
+    },
+    "regenerate": {
+        "label": "Regenerar con mis notas",
+        "placeholder": "p. ej. Pregunta por la prueba de becas antes que por las cuotas. Hazlo más corto. Ofrece una devolución de llamada de un orientador en lugar de una demostración.",
+        "hint": "Reescribe juntos el prompt, la frase de apertura, las preguntas y los resultados. Conserva tus datos salvo que tus notas los cambien, y lee las llamadas recientes de este agente.",
+        "running": "Regenerando…",
+        "action": "Regenerar"
+    },
+    "documents": {
+        "writeAction": "Escribir el guion a partir de documentos",
+        "rewriteAction": "Reescribir con documentos",
+        "writing": "Escribiendo…",
+        "draftHint": "Tus documentos se usan para los datos: el negocio, las cuotas, los horarios y las preguntas de quienes llaman. Añade una descripción arriba solo si quieres orientar el resultado."
+    }
+}

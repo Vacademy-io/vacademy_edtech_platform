@@ -1,0 +1,24 @@
+{
+    "title": "Загрузить документ",
+    "errors": {
+        "noFileSelected": "Сначала выберите файл.",
+        "noQuestionsFound": "Вопросы не найдены. Убедитесь, что документ оформлен в требуемом формате, показанном выше.",
+        "parseFailed": "Не удалось разобрать документ. Повторите попытку."
+    },
+    "requiredFormat": {
+        "heading": "Требуемый формат документа",
+        "sectionHeader": "заголовок раздела",
+        "questionSample": "(1.) Текст вопроса…",
+        "optionSample": "(a.) Текст варианта…",
+        "correctAnswer": "правильный ответ",
+        "explanation": "объяснение"
+    },
+    "dropZone": {
+        "clickToSelect": "Нажмите, чтобы выбрать файл",
+        "supportedFormats": "Поддерживаются файлы .docx и .html"
+    },
+    "parsingProgress": "Разбор документа… {{progress}}%",
+    "cancel": "Отмена",
+    "processing": "Обработка…",
+    "parseAndPreview": "Разобрать и просмотреть"
+}

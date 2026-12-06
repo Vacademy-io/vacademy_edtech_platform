@@ -1,0 +1,65 @@
+{
+    "father": {
+        "sectionLabel": "Padre",
+        "sectionHeading": "Datos",
+        "name": {
+            "label": "Nombre del padre",
+            "placeholder": "Ingrese el nombre del padre"
+        },
+        "mobile": {
+            "label": "Número de móvil"
+        },
+        "email": {
+            "label": "Correo electrónico",
+            "placeholder": "Ingrese el correo"
+        },
+        "aadhaar": {
+            "label": "N.º de Aadhaar"
+        },
+        "qualification": {
+            "label": "Formación",
+            "placeholder": "Ingrese la formación"
+        },
+        "occupation": {
+            "label": "Ocupación",
+            "placeholder": "Ingrese la ocupación"
+        }
+    },
+    "mother": {
+        "sectionLabel": "Madre",
+        "sectionHeading": "Datos",
+        "name": {
+            "label": "Nombre de la madre",
+            "placeholder": "Ingrese el nombre de la madre"
+        },
+        "mobile": {
+            "label": "Número de móvil"
+        },
+        "email": {
+            "label": "Correo electrónico",
+            "placeholder": "Ingrese el correo"
+        },
+        "aadhaar": {
+            "label": "N.º de Aadhaar"
+        },
+        "qualification": {
+            "label": "Formación",
+            "placeholder": "Ingrese la formación"
+        },
+        "occupation": {
+            "label": "Ocupación",
+            "placeholder": "Ingrese la ocupación"
+        }
+    },
+    "guardian": {
+        "sectionLabel": "Tutor",
+        "sectionHeading": "Datos",
+        "name": {
+            "label": "Nombre del tutor",
+            "placeholder": "Ingrese el nombre del tutor"
+        },
+        "mobile": {
+            "label": "Móvil del tutor"
+        }
+    }
+}

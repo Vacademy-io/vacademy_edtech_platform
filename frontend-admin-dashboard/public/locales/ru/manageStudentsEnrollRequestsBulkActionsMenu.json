@@ -1,0 +1,27 @@
+{
+    "menu": {
+        "shareCredentials": "Поделиться учётными данными",
+        "sendWhatsappMessage": "Отправить сообщение WhatsApp",
+        "sendEmail": "Отправить письмо",
+        "acceptRequest": "Принять заявку",
+        "declineRequest": "Отклонить заявку"
+    },
+    "actionInfo": {
+        "selectedStudents_one": "{{count}} учащийся",
+        "selectedStudents_few": "{{count}} учащихся",
+        "selectedStudents_many": "{{count}} учащихся",
+        "selectedStudents_other": "{{count}} учащегося"
+    },
+    "errors": {
+        "noneEnrolled": "Ни один из выбранных контактов не зачислен в группу, поэтому это действие для них невозможно.",
+        "noneActionable": "Ни у одного из выбранных контактов ещё нет учётной записи, поэтому им ничего нельзя отправить.",
+        "someNotEnrolled_one": "1 выбранный контакт пропущен — он не зачислен в группу.",
+        "someNotEnrolled_few": "{{count}} выбранных контакта пропущены — они не зачислены в группу.",
+        "someNotEnrolled_many": "{{count}} выбранных контактов пропущены — они не зачислены в группу.",
+        "someNotEnrolled_other": "{{count}} выбранных контакта пропущены — они не зачислены в группу.",
+        "someNoAccount_one": "1 выбранный контакт пропущен — у него ещё нет учётной записи.",
+        "someNoAccount_few": "{{count}} выбранных контакта пропущены — у них ещё нет учётных записей.",
+        "someNoAccount_many": "{{count}} выбранных контактов пропущены — у них ещё нет учётных записей.",
+        "someNoAccount_other": "{{count}} выбранных контакта пропущены — у них ещё нет учётных записей."
+    }
+}

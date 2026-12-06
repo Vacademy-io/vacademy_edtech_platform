@@ -1,0 +1,9 @@
+{
+    "courseStructure": "Estructura del curso",
+    "completedRatio": "{{completed}}/{{total}} completados",
+    "generatingCount_one": "{{count}} generándose",
+    "generatingCount_many": "{{count}} generándose",
+    "generatingCount_other": "{{count}} generándose",
+    "aiVideoDelay": "El video de IA estará disponible en unos minutos",
+    "ratio": "{{completed}}/{{total}}"
+}

@@ -1,0 +1,85 @@
+{
+    "dash": "-",
+    "selectPrompt": "Seleccione un plan de tarifas para ver los detalles.",
+    "emptyState": {
+        "selectPackage": "Seleccione una sesión de paquete en el paso 1 para ver los planes de tarifas."
+    },
+    "success": {
+        "title": "Matrícula completada",
+        "messageNamed": "{{name}} fue matriculado con el plan de tarifas seleccionado.",
+        "messageGeneric": "El estudiante fue matriculado con el plan de tarifas seleccionado.",
+        "planLabel": "Plan: {{name}}",
+        "totalAssignedLabel": "Total asignado: {{amount}}",
+        "paymentModeLabel": "Modo de pago: sin conexión",
+        "goToAdmissions": "Ir a Admisiones"
+    },
+    "header": {
+        "title": "Asignar plan de tarifas",
+        "subtitle": "Obtenido del CPO vinculado a la sesión de paquete seleccionada.",
+        "refresh": "Actualizar"
+    },
+    "status": {
+        "loadingFeePlans": "Cargando planes de tarifas...",
+        "loadError": "Error al cargar las opciones de CPO. Reintente.",
+        "noFeePlans": "No se encontraron planes de tarifas para esta sesión de paquete."
+    },
+    "cpoCard": {
+        "defaultPaymentOption": "Opción de pago predeterminada:",
+        "available": "Disponible",
+        "notSet": "Sin definir"
+    },
+    "detailHeader": {
+        "linked": "Vinculado a la sesión de paquete actual",
+        "notLinked": "No se encontró vínculo con la sesión"
+    },
+    "feeTable": {
+        "feeType": "Tipo de tarifa",
+        "amount": "Monto",
+        "installments": "Cuotas"
+    },
+    "installmentsTable": {
+        "title": "Cuotas",
+        "fee": "Tarifa",
+        "number": "#",
+        "amount": "Monto",
+        "due": "Vence",
+        "start": "Inicio",
+        "end": "Fin",
+        "noneConfigured": "No hay cuotas configuradas."
+    },
+    "paymentForm": {
+        "recordTitle": "Registrar pago (opcional)",
+        "recordSubtitle": "Capture los datos del pago sin conexión antes de matricular.",
+        "hide": "Ocultar",
+        "payNow": "Pagar ahora",
+        "amountLabel": "Monto recibido (opcional)",
+        "transactionIdLabel": "ID de transacción",
+        "generate": "Generar",
+        "receiptLabel": "Recibo (opcional)",
+        "receiptUploaded": "Recibo subido",
+        "uploadReceipt": "Subir recibo",
+        "uploading": "Subiendo..."
+    },
+    "footer": {
+        "totalLabel": "Total: {{amount}}",
+        "enroll": "Matricular con este plan de tarifas",
+        "enrolling": "Matriculando..."
+    },
+    "installmentLabel": {
+        "oneTime": "Pago único",
+        "count_one": "{{count}} cuota",
+        "count_many": "{{count}} de cuotas",
+        "count_other": "{{count}} cuotas",
+        "startsSuffix": " • inicia {{date}}"
+    },
+    "toast": {
+        "packageSessionRequired": "Se requiere la sesión de paquete para matricular.",
+        "selectFeePlan": "Seleccione un plan de tarifas para continuar.",
+        "childUserIdMissing": "Falta el ID de usuario del menor en la respuesta de admisión.",
+        "paymentOptionRequired": "Se requiere una opción de pago. Defina una predeterminada o actualice el CPO.",
+        "enrollSuccess": "Estudiante matriculado y plan de tarifas asignado.",
+        "enrollFailed": "Error al matricular al estudiante. Inténtelo de nuevo.",
+        "receiptUploaded": "Recibo subido",
+        "receiptUploadFailed": "Error al subir el recibo"
+    }
+}

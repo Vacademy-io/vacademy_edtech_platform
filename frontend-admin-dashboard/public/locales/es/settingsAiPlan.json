@@ -1,0 +1,44 @@
+{
+    "heading": "Plan de IA",
+    "description": "Qué cubre su plan de IA en este período. El plan lo administra {{brand}}; contáctelos para cambiarlo.",
+    "loading": "Cargando…",
+    "none": "Este instituto no tiene un plan de IA. Todo uso de IA se cobra de los créditos.",
+    "period": "Período actual: {{start}} – {{end}}",
+    "status": {
+        "trial": "Prueba",
+        "grace": "Período de gracia"
+    },
+    "allowance": {
+        "title": "Asignación mensual",
+        "line": "{{used}} de {{total}} créditos usados · quedan {{remaining}}",
+        "hint": "Paga las funciones marcadas como “Con la asignación”. Cuando se agota, usan créditos. La asignación no usada no se acumula.",
+        "none": "Este plan no tiene asignación mensual."
+    },
+    "mode": {
+        "included": "Incluido",
+        "allowance": "Con la asignación",
+        "charged": "Usa créditos"
+    },
+    "groups": {
+        "INCLUDED": {
+            "title": "Incluido en su plan",
+            "description": "No se usan créditos, dentro del uso razonable. Al superar un límite de uso razonable, o con un modelo fuera del plan, el uso se cobra de los créditos."
+        },
+        "ALLOWANCE": {
+            "title": "Se paga con la asignación del plan",
+            "description": "Se descuenta primero de la asignación de este período y después de los créditos."
+        },
+        "CHARGED": {
+            "title": "Usa créditos",
+            "description": "Se cobra de sus créditos como de costumbre."
+        }
+    },
+    "fairUse": {
+        "used": "{{pct}}% del uso razonable utilizado en este período",
+        "reached": "Límite de uso razonable alcanzado: los usos posteriores se cobran de los créditos hasta el próximo período."
+    },
+    "models": {
+        "included": "Modelos incluidos: {{models}}",
+        "any": "Cualquier modelo está incluido"
+    }
+}

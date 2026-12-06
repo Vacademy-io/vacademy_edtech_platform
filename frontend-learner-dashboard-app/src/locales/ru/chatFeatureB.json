@@ -1,0 +1,395 @@
+{
+    "common": {
+        "startNewChat": "Начать новый чат",
+        "closeSession": "Закрыть сессию",
+        "aiGear": "Настройки ИИ",
+        "closePanel": "Закрыть панель",
+        "mathSymbols": "Математические символы",
+        "preview": "Предпросмотр:",
+        "retry": "Повторить",
+        "newChat": "Новый чат",
+        "dropImageHere": "Перетащите изображение сюда",
+        "voiceChatLabel": "Голосовой звонок",
+        "startVoiceConversation": "Начать голосовой звонок",
+        "creditsExhausted": "Кредиты OpenRouter исчерпаны. Пополните кредиты, чтобы продолжить пользоваться ИИ-помощником.",
+        "attachmentAlt": "вложение",
+        "attachedImageAlt": "прикреплено",
+        "copy": "Копировать",
+        "popupView": "Открыть во всплывающем окне",
+        "dockView": "Закрепить сбоку",
+        "copied": "Скопировано"
+    },
+    "voiceModeLabels": {
+        "interview": "Пробное собеседование",
+        "doubt": "Обсуждение вопросов",
+        "oralTest": "Устный тест",
+        "sessionFallback": "Сессия"
+    },
+    "floatingButton": {
+        "nudgeMessages": {
+            "doubts": "Есть вопросы?",
+            "learnSomething": "Узнать что-то новое?",
+            "practice": "Вопросы для практики?"
+        },
+        "tooltip": {
+            "draggable": "Нажмите, чтобы написать • Перетащите, чтобы переместить",
+            "tapOnly": "Нажмите, чтобы написать"
+        }
+    },
+    "panel": {
+        "offlineNotice": "Вы не в сети. Сообщения будут отправлены после восстановления соединения.",
+        "initializing": "Запуск чата...",
+        "generatingQuiz": "Создание теста...",
+        "errorTitle": "Что-то пошло не так",
+        "sessionEnded": "Этот чат завершён",
+        "queuedTooltip": "В очереди — будет отправлено, когда вы окажетесь в сети",
+        "copyMessage": "Копировать сообщение",
+        "attachImageTitle": "Прикрепить изображение (фото с математикой определяются автоматически)",
+        "fullscreen": "Во весь экран",
+        "exitFullscreen": "Выйти из полноэкранного режима",
+        "inputPlaceholder": "Введите сообщение... ($ для формул)"
+    },
+    "sidePanel": {
+        "initializing": "Запуск...",
+        "generating": "Создание...",
+        "creditsExhaustedShort": "Кредиты OpenRouter исчерпаны. Пополните кредиты, чтобы продолжить.",
+        "errorTitle": "Что-то пошло не так.",
+        "sessionEnded": "Сессия завершена. Начните новый чат.",
+        "attachImageTitle": "Прикрепить изображение",
+        "inputPlaceholder": "Задайте вопрос... ($ для формул)"
+    },
+    "messageList": {
+        "ariaLabel": "Беседа",
+        "thinking": "Думаю...",
+        "emptyTitle": "Привет, я {{assistantName}}",
+        "emptySubtitle": "Спросите о чём угодно или начните с подсказки ниже.",
+        "stopped": "Остановлено",
+        "rateUp": "Хороший ответ",
+        "rateDown": "Плохой ответ",
+        "followUpsLabel": "Предлагаемые уточняющие вопросы"
+    },
+    "composer": {
+        "send": "Отправить сообщение",
+        "removeImage": "Удалить изображение",
+        "uploading": "Загрузка изображения...",
+        "stop": "Остановить генерацию"
+    },
+    "cards": {
+        "opensInNewTab": "(откроется в новой вкладке)",
+        "progressLabel": "{{title}}: пройдено {{percent}}%",
+        "steps": {
+            "title": "Шаг за шагом",
+            "progress": "Показано шагов: {{shown}} из {{total}}",
+            "stepN": "Шаг {{n}}",
+            "next": "Показать следующий шаг",
+            "showAll": "Показать все"
+        },
+        "flashcards": {
+            "title": "Карточки",
+            "front": "Вопрос",
+            "back": "Ответ",
+            "showFront": "Нажмите, чтобы увидеть вопрос",
+            "showBack": "Нажмите, чтобы увидеть ответ",
+            "counter": "{{n}} / {{total}}",
+            "tapToFlip": "Нажмите или клавишу «Пробел», чтобы перевернуть",
+            "previous": "Предыдущая карточка",
+            "next": "Следующая карточка",
+            "shuffle": "Перемешать"
+        }
+    },
+    "micButton": {
+        "transcribing": "Расшифровка...",
+        "stopRecording": "Остановить запись",
+        "voiceToText": "Голос в текст"
+    },
+    "quickActions": {
+        "explainThis": {
+            "label": "Объяснить",
+            "prompt": "Объясни простыми словами, что на этом слайде ({{slide}})"
+        },
+        "quizMe": {
+            "label": "Проверь меня",
+            "prompt": "Проверь меня по теме: "
+        },
+        "quizMeOnThis": {
+            "prompt": "Проверь меня по этому материалу ({{slide}})"
+        },
+        "summarize": {
+            "label": "Кратко",
+            "prompt": "Дай краткое содержание этого материала ({{slide}})"
+        },
+        "courseOverview": {
+            "label": "Обзор: {{course}}",
+            "prompt": "Дай обзор: {{course}}"
+        },
+        "learningPath": {
+            "label": "План обучения",
+            "prompt": "Какой план обучения рекомендуется для: {{course}}?"
+        },
+        "prerequisites": {
+            "label": "Требования",
+            "prompt": "Какие требования для: {{course}}?"
+        },
+        "hint": {
+            "label": "Подсказка",
+            "prompt": "Дай подсказку к этому вопросу, не раскрывая ответ"
+        },
+        "explainConcept": {
+            "label": "Объяснить понятие",
+            "prompt": "Объясни понятие, которое проверяется в этом вопросе"
+        },
+        "helpMeLearn": {
+            "label": "Помоги изучить",
+            "prompt": "Помоги мне изучить тему: "
+        },
+        "askDoubt": {
+            "label": "Задать вопрос",
+            "prompt": "У меня вопрос о: "
+        },
+        "practice": {
+            "label": "Практика"
+        },
+        "studyNext": {
+            "label": "Что изучать дальше",
+            "prompt": "Что мне изучать дальше?"
+        },
+        "quizRecent": {
+            "label": "Проверь меня",
+            "prompt": "Проверь меня по тому, что я недавно изучал"
+        },
+        "myProgress": {
+            "label": "Мой прогресс",
+            "prompt": "Как у меня идут дела на курсах?"
+        }
+    },
+    "quiz": {
+        "questionLabel": "В{{number}}",
+        "answeredCount": "Отвечено: {{answered}} из {{total}}",
+        "previous": "Назад",
+        "next": "Далее",
+        "submitQuiz": "Отправить тест",
+        "submitted": "Отправлено"
+    },
+    "quizFeedback": {
+        "passed": "Тест пройден! 🎉",
+        "keepPracticing": "Продолжайте тренироваться!",
+        "completedIn": "Время выполнения: {{minutes}} мин {{seconds}} с",
+        "recommendations": "Рекомендации",
+        "hideDetails": "Скрыть подробности вопросов",
+        "showDetails": "Показать подробности вопросов",
+        "questionNumber": "Вопрос {{number}}",
+        "yourAnswer": "Ваш ответ: ",
+        "notAnswered": "Нет ответа",
+        "correctAnswer": "Правильный ответ: ",
+        "explanation": "Объяснение: ",
+        "pointsEarned": "+{{points}} баллов к вашей серии"
+    },
+    "sessionScorecard": {
+        "summaryTitle": "Итоги: {{mode}}",
+        "score": "Результат",
+        "strengths": "Сильные стороны",
+        "areasToImprove": "Что улучшить",
+        "feedback": "Обратная связь",
+        "close": "Закрыть",
+        "startNewSession": "Начать новую сессию"
+    },
+    "toolIndicator": {
+        "checkingProgress": "Проверяю ваш учебный прогресс...",
+        "reviewingPerformance": "Изучаю данные о вашей успеваемости...",
+        "searchingResources": "Ищу связанные материалы...",
+        "searchingCourseMaterials": "Ищу в ваших материалах: {{course}}...",
+        "workingOnIt": "Работаю над этим...",
+        "preparingQuiz": "Готовлю ваш тест...",
+        "checkingCourses": "Проверяю ваши значения ({{course}})...",
+        "checkingLiveClasses": "Ищу ваши онлайн-занятия...",
+        "checkingTests": "Проверяю ваши тесты...",
+        "checkingResults": "Загружаю ваши результаты...",
+        "askingTeacher": "Отправляю ваш вопрос преподавателю...",
+        "makingFlashcards": "Создаю карточки...",
+        "writingSteps": "Расписываю по шагам...",
+        "checkingDailyTasks": "Проверяю задания на сегодня..."
+    },
+    "voiceAvatar": {
+        "ready": "Готов",
+        "listening": "Слушаю...",
+        "thinking": "Думаю...",
+        "speaking": "Говорю..."
+    },
+    "voiceModePanel": {
+        "unmute": "Включить микрофон",
+        "mute": "Выключить микрофон",
+        "end": "Завершить звонок",
+        "hintIdle": "Нажмите на микрофон, когда будете готовы говорить",
+        "hintListening": "Слушаю… просто сделайте паузу, когда закончите",
+        "hintProcessing": "Думаю…",
+        "hintSpeaking": "Нажмите на микрофон, чтобы вмешаться",
+        "muted": "Микрофон выключен — включите, чтобы продолжить разговор",
+        "talk": "Говорить",
+        "connecting": "Подключение…",
+        "reconnecting": "Повторное подключение…",
+        "noticeNoSpeech": "Я не расслышал — попробуйте ещё раз",
+        "noticeError": "Что-то пошло не так. Нажмите на микрофон, чтобы повторить.",
+        "noticeMic": "Нет доступа к микрофону. Проверьте разрешения и нажмите на микрофон.",
+        "topicPrefix": "Тема: {{topic}}",
+        "captionsLabel": "Живые субтитры",
+        "captionYou": "Вы",
+        "showTranscript": "Показать полную расшифровку",
+        "hideTranscript": "Скрыть расшифровку"
+    },
+    "voiceModeSelector": {
+        "title": "Голосовой звонок",
+        "subtitle": "Выберите формат разговора",
+        "modeInterviewLabel": "Пройти собеседование",
+        "modeInterviewDescription": "Потренируйтесь на пробном собеседовании по текущей теме",
+        "modeDoubtLabel": "Обсудить вопрос",
+        "modeDoubtDescription": "Разберите свои вопросы в голосовом разговоре",
+        "modeOralTestLabel": "Пройти устный тест",
+        "modeOralTestDescription": "Проверьте знания в формате устных вопросов и ответов",
+        "topicLabelInterview": "Тема собеседования",
+        "topicLabelOralTest": "Тема теста",
+        "topicLabelDoubt": "О чём ваш вопрос?",
+        "topicPlaceholderInterview": "например, структуры данных, React, машинное обучение",
+        "topicPlaceholderOralTest": "например, фотосинтез, законы Ньютона, алгебра",
+        "topicPlaceholderDoubt": "например, я не понимаю рекурсию",
+        "topicHelperOptional": "Необязательно — или просто начните говорить",
+        "topicHelperRecommended": "Рекомендуется — помогает составить более точные вопросы",
+        "languageLabel": "Язык",
+        "languageEn": "Английский",
+        "languageHi": "Хинди",
+        "languageBn": "Бенгальский",
+        "languageTa": "Тамильский",
+        "languageTe": "Телугу",
+        "languageKn": "Каннада",
+        "languageMl": "Малаялам",
+        "languageMr": "Маратхи",
+        "languageGu": "Гуджарати",
+        "languagePa": "Панджаби",
+        "languageOr": "Ория",
+        "cancel": "Отмена",
+        "start": "Начать звонок",
+        "topicHelperEditable": "Исходя из того, что вы изучаете — измените, если хотите поговорить о другом"
+    },
+    "useChatbot": {
+        "initErrorNetwork": "Привет! Я {{assistantName}}, ваш ИИ-помощник. У меня проблемы с подключением к серверу. Проверьте подключение к сети.",
+        "initErrorNotFound": "Привет! Я {{assistantName}}, ваш ИИ-помощник. Адрес ИИ-сервиса не найден. Проверьте конфигурацию.",
+        "initErrorAuth": "Привет! Я {{assistantName}}, ваш ИИ-помощник. Не удалось пройти аутентификацию. Попробуйте войти снова.",
+        "initErrorGeneric": "Привет! Я {{assistantName}}, ваш ИИ-помощник. Сейчас у меня проблемы с подключением (ошибка: {{errorMessage}}). Чем могу помочь?",
+        "initErrorFallback": "Привет! Я {{assistantName}}, ваш ИИ-помощник. Сейчас у меня проблемы с подключением. Чем могу помочь?",
+        "processingFailed": "Извините, при обработке запроса произошла ошибка. Попробуйте ещё раз.",
+        "quizSubmitFailed": "Извините, не удалось отправить ваш тест. Попробуйте ещё раз.",
+        "sendingTooFast": "Вы отправляете сообщения слишком быстро — подождите несколько секунд и повторите."
+    },
+    "history": {
+        "open": "История чатов",
+        "title": "Прошлые чаты",
+        "back": "Назад к чату",
+        "loading": "Загрузка ваших чатов...",
+        "loadError": "Не удалось загрузить прошлые чаты.",
+        "openError": "Не удалось открыть этот чат. Возможно, он больше недоступен.",
+        "empty": "Прошлых чатов пока нет",
+        "emptyHint": "Здесь появятся чаты, в которых вы задали вопрос.",
+        "listLabel": "Прошлые чаты",
+        "current": "Текущий",
+        "untitled": "Чат без названия",
+        "justNow": "Только что",
+        "minutesAgo": "{{n}} мин назад",
+        "hoursAgo": "{{n}} ч назад",
+        "yesterday": "Вчера",
+        "daysAgo": "{{n}} дн. назад",
+        "questions_one": "{{count}} вопрос",
+        "questions_few": "{{count}} вопроса",
+        "questions_many": "{{count}} вопросов",
+        "questions_other": "{{count}} вопроса"
+    },
+    "starters": {
+        "label": "Подсказки для вас",
+        "loading": "Загрузка подсказок",
+        "trySaying": "Попробуйте сказать:"
+    },
+    "toolbelt": {
+        "label": "Спросить об этом ответе",
+        "simpler": {
+            "label": "Проще",
+            "request": "Объясни это проще"
+        },
+        "example": {
+            "label": "Пример",
+            "request": "Приведи пример"
+        },
+        "examReady": {
+            "label": "Для экзамена",
+            "request": "Дай ответ для экзамена: ключевые пункты, которые нужно написать"
+        },
+        "hinglish": {
+            "label": "Хингиш",
+            "request": "Объясни это на хингише"
+        },
+        "steps": {
+            "label": "Шаг за шагом",
+            "request": "Покажи это шаг за шагом"
+        },
+        "flashcards": {
+            "label": "Карточки",
+            "request": "Сделай из этого карточки"
+        },
+        "hindiLabel": "हिंदी में",
+        "readAloud": "Прочитать вслух",
+        "stopReading": "Остановить чтение",
+        "save": "Сохранить ответ",
+        "unsave": "Удалить из сохранённых",
+        "more": "Другие способы объяснения",
+        "aboutEarlier": "{{request}} (про ваш прошлый ответ: «{{excerpt}}»)"
+    },
+    "saved": {
+        "tab": "Сохранённые",
+        "untitled": "Сохранённый ответ",
+        "openChat": "Открыть чат",
+        "unsave": "Удалить из сохранённых",
+        "unsaveError": "Не удалось удалить. Попробуйте ещё раз.",
+        "loading": "Загрузка сохранённых ответов...",
+        "loadError": "Не удалось загрузить сохранённые ответы.",
+        "empty": "Сохранённых ответов пока нет",
+        "emptyHint": "Нажмите на закладку под ответом, чтобы сохранить его здесь.",
+        "listLabel": "Сохранённые ответы"
+    },
+    "peek": {
+        "dismiss": "Закрыть"
+    },
+    "moments": {
+        "selection": {
+            "toolbar": "Спросить {{name}} об этом тексте",
+            "explain": "Объяснить",
+            "simplify": "Упростить",
+            "quiz": "Проверь меня",
+            "prompt": {
+                "explain": "Объясни это: «{{text}}»",
+                "explainInLesson": "Объясни это из моего урока «{{lesson}}»: «{{text}}»",
+                "simplify": "Объясни это более простыми словами, с примером из жизни: «{{text}}»",
+                "simplifyInLesson": "Объясни это из моего урока «{{lesson}}» более простыми словами, с примером из жизни: «{{text}}»",
+                "quiz": "Проверь меня по этому: «{{text}}»",
+                "quizInLesson": "Проверь меня по этому из моего урока «{{lesson}}»: «{{text}}»"
+            }
+        },
+        "whyWrong": {
+            "button": "Почему я ошибся?",
+            "prompt": {
+                "intro": "Я ответил на этот вопрос неверно.",
+                "introFrom": "Я ответил на этот вопрос неверно в «{{source}}».",
+                "question": "Вопрос: {{text}}",
+                "yours": "Мой ответ: {{text}}",
+                "correct": "Правильный ответ: {{text}}",
+                "explanation": "Показанное объяснение: {{text}}",
+                "ask": "Объясни, где я ошибся в рассуждениях, а затем дай один похожий вопрос для практики."
+            }
+        },
+        "video": {
+            "chip": "Застряли на {{time}}? Спросите {{name}}",
+            "prompt": "Я застрял на {{time}} в видео «{{lesson}}». Можешь помочь понять этот момент?",
+            "promptNoLesson": "Я застрял на {{time}} в этом видео. Можешь помочь понять этот момент?",
+            "dismiss": "Закрыть"
+        },
+        "buddy": {
+            "aria": "Спросить {{name}}: {{label}}"
+        }
+    }
+}

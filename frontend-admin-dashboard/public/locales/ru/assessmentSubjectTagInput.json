@@ -1,0 +1,7 @@
+{
+    "placeholder": "Добавьте тег предмета/темы",
+    "removeTag": "Удалить {{tag}}",
+    "noTagsFound": "Теги не найдены.",
+    "createTag": "Создать «{{value}}»",
+    "existingTags": "Существующие теги"
+}

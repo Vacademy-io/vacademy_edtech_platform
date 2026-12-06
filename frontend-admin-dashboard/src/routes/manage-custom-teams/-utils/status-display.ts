@@ -15,6 +15,24 @@ export const humanizeStatus = (value?: string | null): string =>
         : '';
 
 /**
+ * The status a sub-org row shows: its admin's plan status when there is one, otherwise the
+ * sub-org's own status. A sub-org set up without a ROOT_ADMIN has no plan at all, yet the
+ * sub-org itself is still ACTIVE — showing that beats a blank cell. Null only when neither
+ * is known (the list's "No plan" bucket).
+ *
+ * The sub-org's own status wins whenever it is not ACTIVE: a deactivated sub-org must read
+ * Inactive even while its admin's plan is still ACTIVE.
+ */
+export const subOrgDisplayStatus = (row: {
+    plan_status?: string | null;
+    status?: string | null;
+}): string | null => {
+    const own = row.status?.trim() || null;
+    if (own && own.toUpperCase() !== 'ACTIVE') return own;
+    return row.plan_status || own;
+};
+
+/**
  * Tinted outline chip classes for any status — keyword-based, so it colours new
  * statuses without maintaining an exhaustive per-value map.
  */

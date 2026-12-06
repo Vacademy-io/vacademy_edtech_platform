@@ -1,0 +1,127 @@
+{
+    "header": {
+        "title": "Әдепкі қабылдау формасы",
+        "admissionForm": "Қабылдау формасы",
+        "bulkImport": "Жаппай импорт",
+        "subtitle": "Сессия бойынша қабылдаулар мен өтініш-анкеталар — жаңасын бастаңыз немесе сұрауды түрлендіріңіз.",
+        "sessionLabel": "Сессия"
+    },
+    "filters": {
+        "status": "Күйі",
+        "source": "Дереккөз",
+        "dateRange": "Күн аралығы",
+        "class": "Сынып",
+        "section": "Бөлім",
+        "applyFilter": "Сүзгіні қолдану",
+        "applying": "Қолданылуда...",
+        "clearAll": "Барлығын тазалау"
+    },
+    "dateRanges": {
+        "today": "Бүгін",
+        "last7Days": "Соңғы 7 күн",
+        "last30Days": "Соңғы 30 күн",
+        "last3Months": "Соңғы 3 ай",
+        "last6Months": "Соңғы 6 ай",
+        "lastYear": "Соңғы жыл"
+    },
+    "overallStatuses": {
+        "application": "Өтініш-анкета",
+        "admission": "Қабылдау"
+    },
+    "sourceTypes": {
+        "website": "Веб-сайт",
+        "googleAds": "Google Ads",
+        "facebook": "Facebook",
+        "google": "Google",
+        "friends": "Достар",
+        "zohoForms": "Zoho Forms",
+        "audienceCampaign": "Аудиториялық кампания",
+        "directApplication": "Тікелей өтініш",
+        "manualAdmission": "Қолмен қабылдау",
+        "other": "Басқа"
+    },
+    "searchByOptions": {
+        "studentName": "Оқушының аты",
+        "applicationNo": "Өтініш нөмірі",
+        "parentMobile": "Ата-ананың телефоны"
+    },
+    "search": {
+        "criteriaHeading": "Іздеу шарттары",
+        "searchByLabel": "Бойынша іздеу",
+        "enterDetailsLabel": "Деректерді енгізіңіз",
+        "enterDetailsPlaceholder": "{{field}} енгізіңіз",
+        "searchButton": "Іздеу",
+        "searching": "Ізделуде..."
+    },
+    "results": {
+        "totalResponses": "Барлық жауаптар:",
+        "noRecordsFound": "Іздеу шарттарына сәйкес жазбалар табылмады.",
+        "createAdmission": "Қабылдау жасау",
+        "alreadyAdmitted": "Бұрын қабылданған"
+    },
+    "table": {
+        "sNo": "№",
+        "class": "Сынып",
+        "studentName": "Оқушының аты",
+        "gender": "Жынысы",
+        "dateOfBirth": "Туған күні",
+        "parentName": "Ата-ананың аты",
+        "parentEmail": "Ата-ананың электрондық поштасы",
+        "parentMobile": "Ата-ананың телефоны",
+        "trackingId": "Бақылау ID",
+        "status": "Күйі",
+        "source": "Дереккөз",
+        "actions": "Әрекеттер"
+    },
+    "genderLabels": {
+        "male": "Ер",
+        "female": "Әйел",
+        "other": "Басқа"
+    },
+    "statusLabels": {
+        "new": "Жаңа",
+        "contacted": "Байланысқан",
+        "followUp": "Қайта байланысу",
+        "qualified": "Сәйкес",
+        "notEligible": "Сәйкес емес",
+        "enquiry": "Сұрау",
+        "application": "Өтініш-анкета",
+        "admission": "Қабылдау"
+    },
+    "emptyState": {
+        "title": "Бастау үшін оқушыны таңдаңыз",
+        "description": "Бар сұрауды немесе өтініш-анкетаны табу үшін жоғарыдағы іздеу тақтасын пайдаланыңыз. Немесе жаңа форманы бастау үшін 'Қабылдау формасы' түймесін басыңыз."
+    },
+    "admissionTypeModal": {
+        "title": "Қабылдау түрін таңдаңыз",
+        "subtitle": "Жаңа қабылдауды қалай жасайтыныңызды таңдаңыз",
+        "newAdmissionTitle": "Жаңа қабылдау",
+        "newAdmissionDesc": "Жаңа қабылдау формасын бастау",
+        "fromEnquiryTitle": "Сұраудан",
+        "fromEnquiryDesc": "Бар сұраудан қабылдау жасау",
+        "fromApplicationTitle": "Өтініш-анкетадан",
+        "fromApplicationDesc": "Бар өтініш-анкетадан қабылдау жасау"
+    },
+    "applicationModal": {
+        "title": "Өтініш-анкета деректерін енгізіңіз",
+        "applicationIdLabel": "Өтініш ID / Бақылау ID",
+        "applicationIdPlaceholder": "мысалы, APP-12345",
+        "or": "НЕМЕСЕ",
+        "phoneLabel": "Телефон нөмірі",
+        "phonePlaceholder": "мысалы, 9876543210",
+        "helperText": "Қабылдауға түрлендіргіңіз келетін өтініш-анкетаның ID-ін немесе телефон нөмірін енгізіңіз",
+        "cancel": "Бас тарту",
+        "continueButton": "Жалғастыру",
+        "loading": "Жүктелуде..."
+    },
+    "alerts": {
+        "enterIdOrPhone": "Өтініш ID-ін немесе телефон нөмірін енгізіңіз",
+        "noApplicationFound": "Көрсетілген деректер бойынша өтініш-анкета табылмады.",
+        "fetchFailed": "Өтініш-анкета деректерін алу сәтсіз аяқталды. ID немесе телефон нөмірін тексеріңіз."
+    },
+    "quickViews": {
+        "admitted": "Қабылданған",
+        "applications": "Өтініш-анкеталар",
+        "all": "Барлық жазбалар"
+    }
+}

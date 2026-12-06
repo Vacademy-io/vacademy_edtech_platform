@@ -1,0 +1,127 @@
+{
+    "page": {
+        "description": "Numeración de facturas y notas de crédito para cada tipo de venta, y cuándo se factura un pedido."
+    },
+    "readiness": {
+        "title": "Antes de poder facturar",
+        "description": "Cada tipo de venta que puede hacer esta tienda necesita una serie para numerar su factura. Una venta sin serie se rechaza.",
+        "taxFirst": "Guarda primero la configuración de negocio e impuestos: no se puede emitir ningún documento antes.",
+        "taxLink": "Abrir Negocio e impuestos",
+        "allSet": "Cada tipo de venta tiene una serie para {{year}}.",
+        "missing_one": "1 tipo de venta aún no tiene serie para {{year}}.",
+        "missing_many": "{{count}} tipos de venta aún no tienen serie para {{year}}.",
+        "missing_other": "{{count}} tipos de venta aún no tienen serie para {{year}}.",
+        "noRegisters": "Aún no hay ninguna caja de facturación activa, por lo que no se muestran las ventas en caja. Añade una en la página Cajas de facturación.",
+        "channel": {
+            "ONLINE": "Pedidos en línea en {{where}}",
+            "ADMIN": "Pedidos creados por el personal en {{where}}",
+            "POS": "Ventas en caja en {{where}}"
+        },
+        "rowMissing": "Falta: estas ventas no se pueden facturar hasta que se añada una serie.",
+        "rowReady": "Numerado desde la serie {{prefix}}, siguiente {{number}}",
+        "rowCarried": "La serie {{prefix}} del año pasado continúa desde 1 este año: siguiente {{number}}",
+        "add": "Añadir"
+    },
+    "series": {
+        "title": "Series de facturas y notas de crédito",
+        "description": "La serie activa más específica numera una venta: primero caja, luego ubicación, luego canal y luego GSTIN.",
+        "add": "Añadir serie",
+        "empty": "Aún no hay series.",
+        "next": "Siguiente número {{number}}",
+        "close": "Cerrar",
+        "reopen": "Reabrir",
+        "closed": "Serie cerrada",
+        "reopened": "Serie reabierta",
+        "closeTitle": "¿Cerrar la serie {{prefix}}?",
+        "closeBody": "Esta serie no generará más números. Los números ya emitidos siguen siendo válidos. Las ventas que numeraba necesitarán otra serie o se rechazarán.",
+        "fixedNote": "Una serie no se puede editar una vez creada (GST: los números van en orden y son únicos en el año). Para cambiar la numeración, cierra la serie y añade una nueva."
+    },
+    "types": {
+        "TAX_INVOICE": "Factura de impuestos",
+        "BILL_OF_SUPPLY": "Factura de suministro",
+        "INVOICE": "Factura",
+        "CREDIT_NOTE": "Nota de crédito",
+        "DELIVERY_CHALLAN": "Albarán de entrega"
+    },
+    "channels": {
+        "ALL": "Todas las ventas",
+        "ONLINE": "Pedidos en línea",
+        "POS": "Ventas en caja",
+        "ADMIN": "Pedidos creados por el personal"
+    },
+    "scope": {
+        "everyLocation": "Todas las ubicaciones",
+        "noLocation": "la tienda (sin ubicación en línea definida)"
+    },
+    "status": {
+        "ACTIVE": "Activa",
+        "CLOSED": "Cerrada"
+    },
+    "timing": {
+        "title": "Cuándo se factura un pedido",
+        "description": "La factura de un pedido en línea o creado por el personal se emite en este paso.",
+        "caBanner": "Consúltalo con tu contador (CA) antes de cambiar esto.",
+        "taxFirst": "Guarda primero la configuración de negocio e impuestos.",
+        "label": "Facturar",
+        "PACKED": "Cuando el pedido se empaqueta",
+        "CONFIRMED": "Cuando el pedido se confirma",
+        "saved": "Momento de facturación guardado",
+        "fromNow": "Se aplica a partir de ahora a los pedidos nuevos. Las facturas ya emitidas se quedan como están."
+    },
+    "books": {
+        "title": "Talonarios de facturas en papel",
+        "description": "Rangos de números para facturas en papel escritas cuando una caja no funciona. Se añaden en la página Cajas de facturación.",
+        "empty": "No hay talonarios de facturas en papel este año.",
+        "summary_one": "1 talonario activo, quedan {{left}} números",
+        "summary_many": "{{count}} talonarios activos, quedan {{left}} números",
+        "summary_other": "{{count}} talonarios activos, quedan {{left}} números",
+        "link": "Gestionar talonarios en Cajas de facturación"
+    },
+    "challans": {
+        "title": "Series de albaranes de entrega",
+        "description": "Números para el stock que se mueve entre ubicaciones. Se añaden en Inventario.",
+        "link": "Gestionar series de albaranes en Inventario"
+    },
+    "dialog": {
+        "title": "Añadir serie",
+        "create": "Crear serie",
+        "saved": "Serie creada",
+        "sample": "Primer número: {{number}}",
+        "fixedNote": "Revisa el prefijo y el primer número: una serie no se puede cambiar después de crearla.",
+        "startBanner": "Empezar por encima de 1 continúa una numeración anterior. Confirma el número con tu contador (CA); el motivo se guarda en el registro de auditoría."
+    },
+    "fields": {
+        "documentType": "Documento",
+        "prefix": "Prefijo",
+        "prefixHint": "De 1 a 6 letras, dígitos, / o -",
+        "year": "Año fiscal",
+        "yearHint": "Déjalo vacío para el año actual ({{year}})",
+        "channel": "Ventas",
+        "location": "Ubicación",
+        "everyLocation": "Todas las ubicaciones",
+        "register": "Caja de facturación",
+        "everyRegister": "Todas las cajas",
+        "gstin": "GSTIN del vendedor",
+        "gstinHint": "Déjalo vacío para cualquier GSTIN",
+        "start": "Primer número",
+        "startHint": "Déjalo vacío para empezar en 1",
+        "reason": "Por qué empieza por encima de 1",
+        "reasonHint": "{{count}} / {{max}}"
+    },
+    "problems": {
+        "prefix": "Usa de 1 a 6 letras mayúsculas, dígitos, / o -, empezando por una letra o un dígito.",
+        "financial_year": "Escribe el año como 2026-27 (o 2026 para un año calendario).",
+        "seller_gstin": "Un GSTIN tiene 15 caracteres y empieza con el código de estado de dos dígitos.",
+        "register_location": "Elige la ubicación de la caja.",
+        "register_channel": "La serie de una caja es para ventas en caja o para todas las ventas.",
+        "start": "El primer número es un número entero a partir de 1.",
+        "start_year": "Solo una serie del año actual puede empezar por encima de 1.",
+        "reason": "Explica por qué la serie empieza por encima de 1.",
+        "reason_length": "El motivo tiene como máximo 200 caracteres.",
+        "too_long": "El número tendría más de 16 caracteres. Usa un prefijo más corto o un primer número menor."
+    },
+    "errors": {
+        "generic": "No se pudo completar. Inténtalo de nuevo.",
+        "reload": "Recargar"
+    }
+}

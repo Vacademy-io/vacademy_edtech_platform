@@ -1,0 +1,350 @@
+{
+    "roles": {
+        "learnerPortal": "Портал учащегося",
+        "adminPortal": "Портал администратора",
+        "teacherPortal": "Портал преподавателя"
+    },
+    "allowedRoles": {
+        "label": "Кто может входить",
+        "placeholderAdmin": "Только администраторы",
+        "placeholderTeacher": "Только преподаватели и администраторы",
+        "hintAdmin": "Администраторы могут входить всегда. Всем, у кого нет одной из отмеченных ролей, вход на этом домене запрещён.",
+        "hintTeacher": "Преподаватели и администраторы могут входить всегда. Всем, у кого нет одной из отмеченных ролей, вход на этом домене запрещён.",
+        "summary": "+ {{roles}}"
+    },
+    "deleteDomain": {
+        "tooltip": "Удалить этот домен",
+        "portalUrlTooltip": "Этот домен является URL портала, на который ведут ссылки в ваших письмах. Сначала сделайте основным другой домен.",
+        "title": "Удалить домен?",
+        "description": "{{domain}} перестанет открывать ваш портал, а его настройки брендинга и входа будут удалены. Это действие нельзя отменить.",
+        "cancel": "Отмена",
+        "confirm": "Удалить",
+        "success": "Домен {{domain}} удалён",
+        "failed": "Не удалось удалить домен"
+    },
+    "status": {
+        "configured": "Настроено",
+        "notConfigured": "Не настроено"
+    },
+    "configValue": {
+        "yes": "✓ Да",
+        "no": "✗ Нет"
+    },
+    "imageUpload": {
+        "uploadFailed": "Не удалось загрузить изображение",
+        "changeImage": "Изменить изображение",
+        "removeImage": "Удалить изображение",
+        "iconPreviewAlt": "Предпросмотр значка",
+        "fileUuidPlaceholder": "или введите UUID файла"
+    },
+    "pagesDomain": {
+        "cnameHint": "Если это собственный домен (не vacademy.io), добавьте запись CNAME у вашего DNS-провайдера:",
+        "sslHint": "SSL активируется автоматически после проверки Cloudflare."
+    },
+    "configForm": {
+        "branding": {
+            "heading": "Брендинг",
+            "tabTitleLabel": "Заголовок вкладки",
+            "tabTitlePlaceholder": "Моя школа",
+            "tabIconLabel": "ID файла значка вкладки",
+            "themeLabel": "Тема / Цвет",
+            "themePlaceholder": "#4F46E5 или theme-name",
+            "fontFamilyLabel": "Семейство шрифтов",
+            "fontFamilyPlaceholder": "Inter, Roboto и т. д.",
+            "hideNameLabel": "Скрыть название института",
+            "hideNameHint": "Включите, если логотип уже содержит название института. Название будет скрыто в боковой панели и на странице входа.",
+            "stackNameLabel": "Название под логотипом",
+            "stackNameHint": "Показывать название института по центру под логотипом, а не рядом с ним, в шапке боковой панели.",
+            "applyNamingLabel": "Использовать свои названия на страницах входа и регистрации",
+            "applyNamingHint": "Показывает термины из настроек именования (например, Курс → Программа) ещё до входа, а не только после него.",
+            "logoWidthLabel": "Ширина логотипа (px)",
+            "logoWidthHint": "Оставьте пустым для значения по умолчанию. Укажите 250+ И очистите высоту, чтобы логотип в боковой панели занял всю ширину, от края до края.",
+            "logoHeightLabel": "Высота логотипа (px)",
+            "logoHeightHint": "Оставьте пустым для пропорционального масштабирования по ширине (обязательно для логотипа на всю ширину боковой панели). Задайте значение, чтобы вписать логотип в фиксированную область."
+        },
+        "auth": {
+            "heading": "Аутентификация",
+            "allowSignup": "Разрешить регистрацию",
+            "googleAuth": "Вход через Google",
+            "githubAuth": "Вход через GitHub",
+            "emailOtpAuth": "Вход по OTP на email",
+            "phoneAuth": "Вход по телефону",
+            "usernamePasswordAuth": "Вход по имени пользователя и паролю",
+            "convertUsernameLowercase": "Преобразовывать имя пользователя в нижний регистр"
+        },
+        "phone": {
+            "heading": "Настройки ввода телефона",
+            "preferredCountriesLabel": "Предпочитаемые страны",
+            "preferredCountriesHint": "Первая выбранная страна предварительно выбрана в полях телефона на порталах учащегося и администратора. Полный список определяет порядок в выборе страны. Меняйте порядок стрелками ↑ / ↓ на каждой метке.",
+            "geoModeLabel": "Когда форму открывают из-за границы",
+            "geoModePreview": "Вы находитесь в {{detected}}. С этими настройками поле телефона на этом портале начиналось бы с {{resolved}}. Добавьте ?phoneCountry=ru к URL любой формы, чтобы посмотреть другую страну.",
+            "geoModePreviewUnknown": "Не удалось определить ваш регион по этому браузеру, поэтому применяется запасной вариант: поле телефона на этом портале начиналось бы с {{resolved}}.",
+            "geoModes": {
+                "INSTITUTE_FIRST": {
+                    "label": "Приоритет у предпочитаемых стран",
+                    "hint": "Решает список выше. Страна, из которой открыта форма, используется, только если предпочитаемые страны не выбраны, — так форма, открытая в России, начнётся с +7, а не с Индии по умолчанию."
+                },
+                "GEO_FIRST": {
+                    "label": "По стране посетителя",
+                    "hint": "Предварительно выбирается страна, из которой открыта форма; предпочитаемые страны по-прежнему определяют порядок остального списка. Лучший вариант, если вы принимаете заявки из нескольких стран."
+                },
+                "INSTITUTE_ONLY": {
+                    "label": "Только предпочитаемые страны",
+                    "hint": "Никогда не учитывать, откуда открыта форма. Выберите, если все собираемые номера телефонов относятся к одной стране."
+                }
+            }
+        },
+        "routes": {
+            "heading": "Маршруты",
+            "redirectLabel": "URL перенаправления",
+            "redirectPlaceholder": "/dashboard",
+            "afterLoginLabel": "Маршрут после входа",
+            "afterLoginPlaceholder": "/dashboard",
+            "afterLogoutLabel": "Маршрут после выхода",
+            "afterLogoutPlaceholder": "/login",
+            "homeClickLabel": "Маршрут по клику на значок «Главная»",
+            "homeClickPlaceholder": "/",
+            "rootCatalogueLabel": "Сайт на главной странице (/)",
+            "rootCatalogueNone": "Нет — / ведёт на маршрут перенаправления",
+            "rootCatalogueLoading": "Загрузка сайтов…",
+            "rootCatalogueDraft": "{{tag}} (черновик)",
+            "rootCatalogueHint": "Выбранный сайт из «Управления страницами» открывается в корне домена, а его страницы — по адресу /<page>. Старые ссылки /<site>/… продолжают работать."
+        },
+        "links": {
+            "heading": "Ссылки",
+            "privacyPolicyLabel": "URL политики конфиденциальности",
+            "privacyPolicyPlaceholder": "https://myschool.com/privacy",
+            "termsLabel": "URL правил и условий",
+            "termsPlaceholder": "https://myschool.com/terms",
+            "playStoreLabel": "Ссылка на Play Store",
+            "playStorePlaceholder": "https://play.google.com/...",
+            "appStoreLabel": "Ссылка на App Store",
+            "appStorePlaceholder": "https://apps.apple.com/...",
+            "windowsLabel": "Ссылка на приложение для Windows",
+            "macLabel": "Ссылка на приложение для Mac",
+            "genericUrlPlaceholder": "https://..."
+        }
+    },
+    "notAvailable": {
+        "strong": "Недоступно в этом развёртывании.",
+        "description": "Учётные данные API Cloudflare не настроены. Обратитесь к администратору платформы."
+    },
+    "header": {
+        "title": "Настройка домена White-Label",
+        "description": "Настройте собственные домены, брендинг, параметры входа и многое другое для каждого портала.",
+        "refreshStatus": "Обновить статус"
+    },
+    "currentConfig": {
+        "title": "Текущая конфигурация",
+        "primaryUrlsLabel": "Основные URL порталов (по умолчанию для института)",
+        "noPortalUrls": "URL порталов не заданы.",
+        "domainRoutingEntries": "Записи маршрутизации доменов",
+        "totalBadge": "Всего: {{count}}"
+    },
+    "setupCard": {
+        "titleUpdate": "Добавить / обновить домены",
+        "titleNew": "Новая настройка",
+        "descriptionPart1": "Добавьте записи доменов ниже. Нажмите",
+        "settingsLabel": "⚙ Настройки",
+        "descriptionPart2": "у каждой записи, чтобы настроить брендинг, аутентификацию, маршруты и ссылки.",
+        "tip": {
+            "label": "Совет:",
+            "enterPrefix": "Введите",
+            "vacademySuffix": "для поддоменов Vacademy или",
+            "customSuffix": "для собственных доменов. Отметьте по одному на роль как ⭐ Основной."
+        },
+        "roleLabel": "Роль",
+        "domainLabel": "Домен",
+        "domainPlaceholder": "learn.myschool.com",
+        "primary": "Основной",
+        "setPrimary": "Сделать основным",
+        "primaryTooltip": "URL портала для этой роли — используется в письмах после активации домена",
+        "setPrimaryTooltip": "Использовать этот домен как URL портала для этой роли",
+        "settingsToggle": "Настройки",
+        "toggleSettingsTooltip": "Показать/скрыть настройки",
+        "removeTooltip": "Удалить",
+        "addAnotherDomain": "Добавить ещё домен",
+        "configuring": "Настройка…",
+        "updateButton": "Обновить настройку White-Label",
+        "applyButton": "Применить настройку White-Label",
+        "preservedHint": "Существующие записи сохраняются. Создаются или обновляются только перечисленные домены.",
+        "draftRestored": "Восстановлены домены, которые вы добавляли перед уходом с этой вкладки. Ничего не заработает, пока вы не примените настройку.",
+        "discardDraft": "Отменить и загрузить сохранённые домены",
+        "unsavedChanges": "Есть несохранённые изменения — нажмите «Применить», чтобы сохранить их."
+    },
+    "toast": {
+        "noInstituteSelected": "Институт не выбран",
+        "addAtLeastOneDomain": "Добавьте хотя бы одну запись домена",
+        "setupCompleted": "Настройка White-Label завершена! 🎉",
+        "setupFailed": "Не удалось выполнить настройку.",
+        "portalUrlAdopted": "URL портала ({{roles}}) теперь действует и сохранён."
+    },
+    "setupResult": {
+        "title": "Настройка завершена",
+        "pagesCustomDomains": "Собственные домены Pages",
+        "pagesHint": "Они привязывают хост к приложению, чтобы оно действительно обслуживалось. Одной DNS-записи недостаточно.",
+        "dnsRecordsConfigured": "Настроенные DNS-записи"
+    },
+    "routingEntryCard": {
+        "cloudflareStatusTooltip": "Статус собственного домена в Cloudflare",
+        "tabPrefix": "Вкладка: {{value}}",
+        "themePrefix": "Тема: {{value}}",
+        "showDetailsTooltip": "Показать подробности",
+        "cnameInstructionPrefix": "Добавьте эту DNS-запись у вашего провайдера для",
+        "cnameInstructionSuffix": "чтобы активировать этот домен:",
+        "dnsType": "Тип",
+        "dnsName": "Имя",
+        "dnsValue": "Значение",
+        "sslAutoActivate": "SSL активируется автоматически после проверки записи Cloudflare.",
+        "defaultCountryTooltip": "Страна, выбранная по умолчанию",
+        "preferredCountries": "Предпочитаемые страны",
+        "fields": {
+            "domain": "Домен",
+            "subdomain": "Поддомен",
+            "tabTitle": "Заголовок вкладки",
+            "tabIcon": "Значок вкладки",
+            "theme": "Тема",
+            "font": "Шрифт",
+            "redirect": "Перенаправление",
+            "afterLogin": "После входа",
+            "afterLogout": "После выхода",
+            "homeClick": "Клик по «Главная»",
+            "signUp": "Регистрация",
+            "googleAuth": "Вход через Google",
+            "githubAuth": "Вход через GitHub",
+            "emailOtp": "OTP на email",
+            "phoneAuth": "Вход по телефону",
+            "userPassAuth": "Вход по логину/паролю",
+            "privacyPolicy": "Политика конфиденциальности",
+            "terms": "Условия",
+            "playStore": "Play Store",
+            "appStore": "App Store",
+            "windows": "Windows",
+            "mac": "Mac",
+            "hideInstituteName": "Скрыть название института",
+            "logoWidth": "Ширина логотипа (px)",
+            "logoHeight": "Высота логотипа (px)",
+            "stackNameBelowLogo": "Название под логотипом"
+        },
+        "portalUrl": "URL портала",
+        "portalUrlTooltip": "Письма и общие ссылки сейчас используют этот домен",
+        "primaryPending": "Основной · ожидает",
+        "primaryPendingTooltip": "Выбран как URL портала — будет сохранён после активации домена",
+        "willBeAdoptedOnceActive": "Выбран как URL портала. Он сохранится автоматически после активации домена — до этого письма и ссылки используют текущий URL портала."
+    },
+    "subOrg": {
+        "label": "Подорганизация",
+        "none": "Головной институт",
+        "untitled": "Подорганизация без названия",
+        "badgeTooltip": "Этот портал оформлен для этой подорганизации и доступен только ей",
+        "searchPlaceholder": "Поиск подорганизаций…",
+        "searchEmpty": "Нет подорганизаций с таким названием."
+    },
+    "shortLinkDns": {
+        "title": "Домен коротких ссылок",
+        "description": "Отправьте эту запись клиенту вместе с CNAME порталов, чтобы короткие ссылки работали на его собственном домене, а не на u.vacademy.io.",
+        "hostLabel": "Короткие ссылки будут обслуживаться с",
+        "dnsType": "Тип",
+        "dnsName": "Имя",
+        "dnsValue": "Значение",
+        "dnsTtl": "TTL",
+        "dnsProxy": "Прокси",
+        "ttlAuto": "Авто",
+        "proxyOff": "Только DNS — не проксировать",
+        "copy": "Копировать запись",
+        "copied": "DNS-запись скопирована",
+        "copyFailed": "Не удалось скопировать — выделите значения вручную",
+        "platformNote": "Сама по себе запись ничего не делает: команда платформы также должна добавить этот хост в ingress и зарегистрировать домен для этого института. Если зарегистрировать домен до появления записи, короткие ссылки перестанут работать вместо переключения на u.vacademy.io."
+    },
+    "googleSignIn": {
+        "title": "Брендинг входа через Google",
+        "description": "Показывайте название своего бренда вместо vacademy.io на экране Google «Continue with Google». Вы создаёте клиент OAuth в собственном проекте Google Cloud и вставляете его сюда.",
+        "status": {
+            "notSet": "Не настроено",
+            "active": "Активно",
+            "paused": "Приостановлено"
+        },
+        "loading": "Загрузка настроек входа через Google…",
+        "loadFailed": "Не удалось загрузить настройки входа через Google",
+        "notSetHint": "Пока это не настроено, Google показывает учащимся vacademy.io на экране входа.",
+        "redirectUriLabel": "Разрешённый URI перенаправления (добавьте его в свой клиент Google OAuth)",
+        "copy": "Копировать",
+        "copied": "Скопировано",
+        "copyFailed": "Не удалось скопировать. Выделите текст и скопируйте вручную.",
+        "clientIdLabel": "Client ID",
+        "clientIdPlaceholder": "1234567890-abc123.apps.googleusercontent.com",
+        "clientIdInvalid": "Client ID Google заканчивается на .apps.googleusercontent.com",
+        "clientSecretLabel": "Client secret",
+        "clientSecretPlaceholder": "GOCSPX-…",
+        "clientSecretKeepPlaceholder": "Сохранён. Оставьте пустым, чтобы не менять текущий секрет",
+        "clientSecretHint": "Хранится в зашифрованном виде. После сохранения больше не показывается.",
+        "enabledLabel": "Использовать этот клиент для входа через Google",
+        "enabledHint": "Выключите, чтобы вернуться к экрану по умолчанию (vacademy.io), не удаляя настройки.",
+        "beforeSaveWarning": "Сохраняйте только после того, как приложение опубликовано и проверено Google (в Verification Center указано «Verified»). Иначе учащиеся увидят «Access blocked», или Google продолжит показывать vacademy.io.",
+        "save": "Сохранить",
+        "saving": "Сохранение…",
+        "saved": "Сохранено. Изменения вступят в силу в течение 5 минут.",
+        "saveFailed": "Не удалось сохранить клиент Google",
+        "remove": "Удалить",
+        "removeConfirm": "Вход через Google вернётся к экрану vacademy.io по умолчанию. Вы можете добавить клиент снова в любое время.",
+        "removed": "Удалено. Вход через Google снова работает по умолчанию.",
+        "removeFailed": "Не удалось удалить клиент Google",
+        "lastUpdated": "Последнее обновление: {{date}}",
+        "guideTitle": "Пошаговое руководство по настройке",
+        "guideIntro": "Около 30 минут работы, затем 2–3 рабочих дня на проверку Google. Понадобятся аккаунт Google, доступ к DNS вашего домена и публичный сайт вашего бренда.",
+        "downloadPdf": "Скачать руководство в PDF (со скриншотами)",
+        "privacyFallback": "URL вашей политики конфиденциальности (https://<your learner portal>/privacy-policy)",
+        "guide": {
+            "project": {
+                "title": "Создайте проект Google Cloud",
+                "body": "Откройте console.cloud.google.com/projectcreate, назовите проект по имени бренда и нажмите Create. Убедитесь, что новый проект выбран в верхней части страницы."
+            },
+            "owner": {
+                "title": "Добавьте Vacademy как владельца проекта (Owner)",
+                "body": "IAM & Admin → IAM → Grant access → {{account}} → Role: Basic → Owner → Save. Вход через Google завершается на vacademy.io, а Google проверяет ваше приложение, только если владелец проекта подтвердил этот домен."
+            },
+            "consent": {
+                "title": "Начните настройку экрана согласия OAuth",
+                "body": "APIs & Services → OAuth consent screen → Get started. App name: ваш бренд точно так, как он написан на сайте. Audience: External. Добавьте контактный email, примите политику и нажмите Create."
+            },
+            "branding": {
+                "title": "Заполните раздел Branding",
+                "body": "Logo: квадрат, 120×120 px. Home page: ваш публичный сайт. Privacy policy: {{privacyUrl}}. Authorized domains: домен вашего сайта и vacademy.io. Затем Save."
+            },
+            "scopes": {
+                "title": "Добавьте три области доступа для входа",
+                "body": "Data Access → Add or remove scopes → отметьте только userinfo.email, userinfo.profile и openid → Update → Save. Любая другая область затянет проверку Google на недели."
+            },
+            "client": {
+                "title": "Создайте клиент OAuth",
+                "body": "Clients → Create client → Web application → Authorized redirect URIs → добавьте {{redirectUri}} → Create. Сразу скачайте JSON: Google показывает секрет только один раз."
+            },
+            "domain": {
+                "title": "Подтвердите домен",
+                "body": "Google Search Console → Add property → Domain → ваш домен. Добавьте выданную TXT-запись у DNS-провайдера и нажмите Verify. Обновление DNS может занять до часа."
+            },
+            "footer": {
+                "title": "Разместите на сайте ссылку на политику конфиденциальности",
+                "body": "Добавьте в подвале главной страницы ссылку на {{privacyUrl}}. Google отклоняет приложения, главная страница которых не ссылается на политику конфиденциальности."
+            },
+            "publish": {
+                "title": "Опубликуйте приложение",
+                "body": "Audience → Publish app → Confirm. Статус изменится на «In production»."
+            },
+            "verify": {
+                "title": "Отправьте на проверку",
+                "body": "Verification Center → отправьте на проверку бренда. Google обычно отвечает по email в течение 2–3 рабочих дней. Быстро отвечайте на вопросы."
+            },
+            "save": {
+                "title": "Вставьте клиент здесь",
+                "body": "Когда в Verification Center появится «Verified», вставьте выше Client ID и Client secret и нажмите Save. Затем попробуйте «Continue with Google» на портале учащегося: Google должен показать название вашего бренда."
+            }
+        },
+        "validation": {
+            "clientIdRequired": "Введите Client ID из вашего клиента Google OAuth",
+            "clientSecretRequired": "Введите Client secret из вашего клиента Google OAuth"
+        },
+        "removeTitle": "Удалить ваш клиент Google?",
+        "cancel": "Отмена"
+    }
+}

@@ -1,0 +1,48 @@
+{
+    "cancel": "Отмена",
+    "saving": "Сохранение…",
+    "toast": {
+        "updated": "Смена обновлена",
+        "created": "Смена создана"
+    },
+    "errors": {
+        "save": "Не удалось сохранить смену."
+    },
+    "dialog": {
+        "editHeading": "Редактировать смену",
+        "addHeading": "Добавить смену",
+        "saveChanges": "Сохранить изменения",
+        "createShift": "Создать смену"
+    },
+    "fields": {
+        "name": "Название",
+        "namePlaceholder": "Обычная смена",
+        "code": "Код",
+        "codePlaceholder": "GEN",
+        "codeDescription": "Заглавные буквы, без пробелов — используется при массовом назначении сотрудников.",
+        "startTime": "Время начала",
+        "endTime": "Время окончания",
+        "breakMinutes": "Перерыв (минуты)",
+        "breakDescription": "Вычитается из отработанных часов.",
+        "gracePeriodMinutes": "Допустимое опоздание (минуты)",
+        "gracePeriodDescription": "На сколько можно опоздать с отметкой прихода, прежде чем день будет считаться с опозданием.",
+        "minHoursFullDay": "Минимум часов для полного дня",
+        "minHoursHalfDay": "Минимум часов для половины дня"
+    },
+    "switches": {
+        "nightShiftLabel": "Ночная смена",
+        "nightShiftDescription": "Смена пересекает полночь — отметка ухода после 00:00 всё равно относится ко дню начала смены.",
+        "defaultShiftLabel": "Смена по умолчанию",
+        "defaultShiftDescription": "Сотрудники без назначенной смены считаются работающими в этой."
+    },
+    "validation": {
+        "nameRequired": "Укажите название смены",
+        "codeMinLength": "Код должен содержать не менее 2 символов",
+        "codeFormat": "Только заглавные буквы, цифры и подчёркивания — без пробелов",
+        "startTimeRequired": "Укажите время начала",
+        "endTimeRequired": "Укажите время окончания",
+        "wholeMinutesOnly": "Только целые минуты",
+        "hoursExampleFull": "Часы, например 8 или 7,5",
+        "hoursExampleHalf": "Часы, например 4"
+    }
+}

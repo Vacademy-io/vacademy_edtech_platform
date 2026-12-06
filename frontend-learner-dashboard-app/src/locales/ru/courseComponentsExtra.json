@@ -1,0 +1,291 @@
+{
+    "common": {
+        "somethingWentWrong": "Что-то пошло не так",
+        "recommendedSteps": "Рекомендуемые действия",
+        "errorDetailsDevOnly": "Сведения об ошибке (только для разработки)",
+        "returnHome": "На главную",
+        "goBack": "Назад",
+        "reportIssue": "Сообщить о проблеме",
+        "signOut": "Выйти",
+        "tryAgain": "Повторить попытку",
+        "cancel": "Отмена",
+        "refresh": "Обновить",
+        "loading": "Загрузка...",
+        "loadMore": "Загрузить ещё",
+        "clearAll": "Очистить всё"
+    },
+    "errorTitle": "Ошибка",
+    "loading": "Загрузка: {{type}}...",
+    "noFrameContent": "Нет содержимого кадра",
+    "interactHint": "Взаимодействуйте с содержимым выше",
+    "progressOfTotal": "{{label}} {{current}} из {{total}}",
+    "frameLayerTitle": "Слой ИИ-видео {{id}}",
+    "contentType": {
+        "VIDEO": "Видео",
+        "QUIZ": "Викторина",
+        "STORYBOOK": "Книга с историями",
+        "INTERACTIVE_GAME": "Игра",
+        "PUZZLE_BOOK": "Головоломки",
+        "SIMULATION": "Симуляция",
+        "FLASHCARDS": "Карточки",
+        "MAP_EXPLORATION": "Карта",
+        "WORKSHEET": "Рабочий лист",
+        "CODE_PLAYGROUND": "Код",
+        "TIMELINE": "Хронология",
+        "CONVERSATION": "Диалог"
+    },
+    "entryLabel": {
+        "VIDEO": "фрагмент",
+        "QUIZ": "вопрос",
+        "STORYBOOK": "страница",
+        "INTERACTIVE_GAME": "игра",
+        "PUZZLE_BOOK": "головоломка",
+        "SIMULATION": "симуляция",
+        "FLASHCARDS": "карточка",
+        "MAP_EXPLORATION": "локация",
+        "WORKSHEET": "упражнение",
+        "CODE_PLAYGROUND": "упражнение",
+        "TIMELINE": "событие",
+        "CONVERSATION": "реплика"
+    },
+    "mcq": {
+        "quickCheck": "Быстрая проверка",
+        "skip": "Пропустить",
+        "explanationLabel": "Объяснение: ",
+        "continue": "Продолжить"
+    },
+    "controls": {
+        "printWorksheetTitle": "Распечатать рабочий лист",
+        "print": "Печать",
+        "rewind10": "Назад на 10 секунд",
+        "forward10": "Вперёд на 10 секунд",
+        "play": "Воспроизвести",
+        "pause": "Пауза",
+        "resetToBeginning": "Вернуться в начало",
+        "reset": "Сбросить",
+        "mute": "Выключить звук",
+        "unmute": "Включить звук",
+        "playbackSpeed": "Скорость воспроизведения",
+        "disableQuiz": "Отключить вопросы викторины",
+        "enableQuiz": "Включить вопросы викторины",
+        "quizOn": "Викторина ВКЛ",
+        "quizOff": "Викторина ВЫКЛ",
+        "exitFullscreen": "Выйти из полноэкранного режима",
+        "enterFullscreen": "Во весь экран",
+        "previous": "Назад",
+        "next": "Далее",
+        "sourceVideoAudio": "Звук исходного видео",
+        "captionsOn": "Субтитры ВКЛ",
+        "captionsOff": "Субтитры ВЫКЛ",
+        "showCaptions": "Показать субтитры",
+        "hideCaptions": "Скрыть субтитры"
+    },
+    "errors": {
+        "failedToLoadTimeline": "Не удалось загрузить временную шкалу",
+        "failedToLoadAudio": "Не удалось загрузить аудио",
+        "audioLoadingAborted": "Загрузка аудио прервана",
+        "audioNetworkError": "Ошибка сети при загрузке аудио. Проверьте настройки CORS.",
+        "audioDecodeError": "Ошибка декодирования аудио",
+        "audioFormatNotSupported": "Формат аудио не поддерживается",
+        "failedToPlayAudio": "Не удалось воспроизвести аудио"
+    },
+    "dripConditions": {
+        "common": {
+            "locked": "Заблокировано"
+        },
+        "unlockRequirements": {
+            "title": "Условия разблокировки"
+        },
+        "counts": {
+            "accessible": "{{count}} {{term}}",
+            "locked": "Заблокировано: {{count}}",
+            "hidden": "Скрыто: {{count}}"
+        }
+    },
+    "systemAlertsBar": {
+        "priority": {
+            "high": "Высокий приоритет",
+            "medium": "Средний приоритет",
+            "low": "Низкий приоритет",
+            "normal": "Обычный приоритет"
+        },
+        "byAuthor": "Автор: {{name}}",
+        "title": "Системные оповещения",
+        "clearAllTitle": "Очистить все уведомления",
+        "clearAllDescription_one": "Вы уверены, что хотите скрыть {{count}} уведомление? Это действие нельзя отменить.",
+        "clearAllDescription_few": "Вы уверены, что хотите скрыть все {{count}} уведомления? Это действие нельзя отменить.",
+        "clearAllDescription_many": "Вы уверены, что хотите скрыть все {{count}} уведомлений? Это действие нельзя отменить.",
+        "clearAllDescription_other": "Вы уверены, что хотите скрыть все {{count}} уведомления? Это действие нельзя отменить.",
+        "loadingAlerts": "Загрузка оповещений...",
+        "noAlerts": "Нет системных оповещений"
+    },
+    "appOverlayHost": {
+        "announcement": "Объявление",
+        "from": "От: {{name}}",
+        "gotIt": "Понятно",
+        "progressOfTotal": "{{current}} из {{total}}"
+    },
+    "packageSessionMessages": {
+        "discussion": "Обсуждение",
+        "close": "Закрыть",
+        "writeReplyPlaceholder": "Напишите ответ...",
+        "replyVisibilityNotice": "Ваш ответ будет виден всем участникам",
+        "posting": "Публикация...",
+        "postReply": "Опубликовать ответ",
+        "repliesWillAppearHere": "Ответы появятся здесь",
+        "courseDiscussion": "Обсуждение: {{course}}",
+        "loadingStreamMessages": "Загрузка сообщений ленты...",
+        "noStreamMessages": "В ленте нет сообщений",
+        "repliesCount_one": "{{count}} ответ",
+        "repliesCount_few": "{{count}} ответа",
+        "repliesCount_many": "{{count}} ответов",
+        "repliesCount_other": "{{count}} ответа"
+    },
+    "dashboardPinsPanel": {
+        "priority": {
+            "high": "Высокий",
+            "medium": "Средний",
+            "low": "Низкий",
+            "normal": "Обычный"
+        },
+        "timeRemaining": {
+            "days_one": "Остался {{count}} день",
+            "days_few": "Осталось {{count}} дня",
+            "days_many": "Осталось {{count}} дней",
+            "days_other": "Осталось {{count}} дня",
+            "hours_one": "Остался {{count}} час",
+            "hours_few": "Осталось {{count}} часа",
+            "hours_many": "Осталось {{count}} часов",
+            "hours_other": "Осталось {{count}} часа",
+            "lessThanHour": "Осталось менее 1 часа"
+        },
+        "importantUpdates": "Важные обновления",
+        "clearAllTitle": "Очистить все закрепления",
+        "clearAllDescription_one": "Вы уверены, что хотите скрыть {{count}} закрепление? Это действие нельзя отменить.",
+        "clearAllDescription_few": "Вы уверены, что хотите скрыть все {{count}} закрепления? Это действие нельзя отменить.",
+        "clearAllDescription_many": "Вы уверены, что хотите скрыть все {{count}} закреплений? Это действие нельзя отменить.",
+        "clearAllDescription_other": "Вы уверены, что хотите скрыть все {{count}} закрепления? Это действие нельзя отменить.",
+        "loadingPins": "Загрузка закреплений...",
+        "viewAll": "Показать все (всего: {{count}})",
+        "byAuthor": "Автор: {{name}}",
+        "pinExpires": "Срок действия закрепления истекает {{time}}"
+    },
+    "genericErrorPage": {
+        "title": "Что-то пошло не так",
+        "description": "Произошла непредвиденная ошибка. Мы надёжно зафиксировали проблему, и наша команда уже разбирается с ней.",
+        "step1": "Попробуйте обновить страницу или вернуться на главную панель.",
+        "step2Prefix": "Если ошибка повторяется,",
+        "step2Emphasis": "выйдите из системы и войдите снова",
+        "step2Suffix": "— это сбросит ваш сеанс."
+    },
+    "runtimeErrorPage": {
+        "applicationError": "Ошибка приложения",
+        "systemCrashed": "Сбой системы",
+        "description": "В приложении произошла непредвиденная ошибка. Наши инженеры уведомлены и работают над её исправлением.",
+        "step1": "Попробуйте перезагрузить страницу или вернуться на главную панель.",
+        "reloadPage": "Перезагрузить страницу"
+    },
+    "networkErrorPage": {
+        "underMaintenance": "Технические работы",
+        "title": "Мы скоро вернёмся",
+        "description": "Наша команда обновляет платформу, чтобы сделать её ещё лучше. Приносим извинения за перерыв в работе."
+    },
+    "offlineErrorPage": {
+        "noConnection": "Нет подключения",
+        "youAreOffline": "Вы не в сети",
+        "description": "Похоже, пропало подключение к интернету. Проверьте настройки сети и попробуйте подключиться снова."
+    },
+    "smartErrorPage": {
+        "updatingApplication": "Обновление приложения..."
+    },
+    "defaultNotFound": {
+        "pageTitle": "Страница не найдена (404)",
+        "metaDescription": "Страница не найдена. Нам не удалось найти нужную вам страницу. Проверьте URL или воспользуйтесь поиском.",
+        "heading": "Упс! Страница не найдена",
+        "descriptionLine1": "Нам не удалось найти страницу, которую вы пытались открыть.",
+        "descriptionLine2": "Возможно, допущена опечатка, возник временный сбой или страница была удалена."
+    },
+    "defaultPending": {
+        "pageTitle": "Загрузка страницы...",
+        "metaDescription": "Подождите немного, пока мы готовим страницу. Всё почти готово!"
+    },
+    "inlineErrorBoundary": {
+        "defaultTitle": "Не удалось показать этот раздел",
+        "defaultDescription": "При его загрузке что-то пошло не так. На ваши ответы и таймер это не повлияло."
+    },
+    "errorFeedbackDialog": {
+        "description": "Помогите нам стать лучше, описав подробности. Контекст добавляется автоматически.",
+        "nameLabel": "Имя (необязательно)",
+        "namePlaceholder": "Ваше имя",
+        "emailLabel": "Эл. почта (необязательно)",
+        "emailPlaceholder": "Ваша эл. почта для обратной связи",
+        "whatWentWrongLabel": "Что пошло не так?",
+        "descriptionPlaceholder": "Опишите, что вы делали, когда возникла ошибка...",
+        "attachments": "Вложения",
+        "filesSelected_one": "Выбран {{count}} файл",
+        "filesSelected_few": "Выбрано {{count}} файла",
+        "filesSelected_many": "Выбрано {{count}} файлов",
+        "filesSelected_other": "Выбрано {{count}} файла",
+        "sending": "Отправка...",
+        "sendReport": "Отправить отчёт",
+        "submitSuccess": "Спасибо! Ваш отчёт отправлен.",
+        "submitFailure": "Не удалось отправить отчёт. Повторите попытку."
+    },
+    "dashboardLoader": {
+        "errorBoundaryDescription": "При загрузке этого содержимого произошла непредвиденная ошибка. Возможно, это временный сбой или у вас недостаточно прав.",
+        "errorDetailsDev": "Сведения об ошибке (разработка)",
+        "loading": "Загрузка",
+        "logoAlt": "Логотип"
+    },
+    "submitModal": {
+        "title": "Отправить тестирование",
+        "description": "После отправки вы не сможете вернуться к работе. Убедитесь, что дали наилучшие ответы.",
+        "descriptionWithUnanswered": "Без ответа остаются вопросы: {{unanswered}} из {{total}}. После отправки вы не сможете вернуться к работе.",
+        "answered": "С ответом",
+        "unanswered": "Без ответа",
+        "markedForReview": "Отмечены для проверки",
+        "notVisited": "Не просмотрены",
+        "totalQuestions": "Всего вопросов",
+        "submitting": "Отправка...",
+        "submit": "Отправить"
+    },
+    "timesUpModal": {
+        "title": "Время вышло!",
+        "description": "Время тестирования истекло. Нажмите, чтобы отправить ответы.",
+        "finish": "Завершить"
+    },
+    "helpModal": {
+        "report": {
+            "intro": "Сообщите своему учебному заведению, что не так с этим вопросом, например не загружается изображение или отсутствует вариант ответа. Ваши ответы сохранены, а таймер продолжает идти.",
+            "question": "Вопрос {{number}}",
+            "questionInSection": "Вопрос {{number}} · {{section}}",
+            "alreadyReported": "Вы уже сообщили об этом вопросе",
+            "underReview": "Ваше учебное заведение получило сообщение и разбирается.",
+            "placeholder": "Опишите проблему",
+            "send": "Отправить сообщение",
+            "repliesTitle": "Ответы вашего учебного заведения",
+            "sentConfirmation": "Ваше сообщение отправлено в учебное заведение. Можете продолжать тест."
+        },
+        "titles": {
+            "report": "Сообщить о проблеме",
+            "instructions": "Инструкции к тестированию",
+            "alerts": "Оповещения тестирования",
+            "reattempt": "Запрос повторной попытки",
+            "time": "Запрос дополнительного времени"
+        },
+        "noActiveAlerts": "Сейчас нет активных оповещений.",
+        "reasonPromptPrefix": "Укажите причину, по которой вы запрашиваете",
+        "reattemptWord": "повторную попытку",
+        "timeExtensionWord": "дополнительное время",
+        "reasonPromptSuffix": "для этого тестирования, чтобы отправить запрос администратору.",
+        "requestAlreadySent": "Запрос уже отправлен",
+        "requestUnderReview": "Ваше учебное заведение получило запрос и рассматривает его. Вы получите уведомление, как только придёт ответ.",
+        "quotedReason": "«{{reason}}»",
+        "reasonPlaceholder": "Введите причину",
+        "sending": "Отправка...",
+        "submit": "Отправить",
+        "requestSentConfirmation": "Ваш запрос отправлен в учебное заведение. Там получили уведомление, и вы узнаете ответ сразу после рассмотрения.",
+        "couldNotIdentifyAssessment": "Не удалось определить это тестирование.",
+        "sendRequestFailed": "Не удалось отправить запрос. Повторите попытку."
+    }
+}

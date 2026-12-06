@@ -1,0 +1,98 @@
+{
+    "filters": {
+        "searchPlaceholder": "Buscar por nombre del enlace",
+        "allStatuses": "Todos los estados",
+        "allTypes": "Todos los tipos",
+        "active": "Activo",
+        "inactive": "Inactivo",
+        "paid": "De pago",
+        "free": "Gratis"
+    },
+    "actions": {
+        "createLink": "Crear enlace de registro",
+        "edit": "Editar",
+        "view": "Ver"
+    },
+    "table": {
+        "name": "Nombre",
+        "link": "Enlace",
+        "status": "Estado",
+        "registrations": "Registros",
+        "created": "Creado",
+        "actions": "Acciones",
+        "attemptsSuffix_one": "{{count}} intento",
+        "attemptsSuffix_many": "{{count}} intentos",
+        "attemptsSuffix_other": "{{count}} intentos"
+    },
+    "empty": {
+        "noMatchFilters": "Ningún enlace de registro coincide con sus filtros.",
+        "noLinksYet": "Aún no hay enlaces de registro.",
+        "createOneHint": "Cree uno para que las organizaciones se registren por sí mismas como {{term}}."
+    },
+    "badge": {
+        "kyc": "KYC"
+    },
+    "link": {
+        "copyTitle": "Copiar enlace de registro",
+        "toggleStatusAria": "Cambiar estado de {{name}}"
+    },
+    "toast": {
+        "linkActivated": "Enlace de registro activado",
+        "linkDeactivated": "Enlace de registro desactivado",
+        "updateStatusFailed": "No se pudo actualizar el estado",
+        "loadDetailFailed": "No se pudieron cargar los detalles del enlace de registro",
+        "linkCopied": "Enlace de registro copiado",
+        "noRegistrationsToExport": "No hay registros para exportar.",
+        "exportedCount_one": "Se exportó {{count}} registro.",
+        "exportedCount_many": "Se exportaron {{count}} registros.",
+        "exportedCount_other": "Se exportaron {{count}} registros.",
+        "exportFailed": "No se pudieron exportar los registros."
+    },
+    "dialog": {
+        "heading": "Registros — {{name}}",
+        "headingDefault": "Registros",
+        "searchPlaceholder": "Buscar organización, administrador o correo",
+        "cityLabel": "Ciudad",
+        "stateLabel": "Estado",
+        "pincodeLabel": "Código postal",
+        "searchCityPlaceholder": "Buscar ciudad…",
+        "searchStatePlaceholder": "Buscar estado…",
+        "searchPincodePlaceholder": "Buscar código postal…",
+        "searchFieldPlaceholder": "Buscar {{field}}…",
+        "registrationCount_one": "{{count}} registro",
+        "registrationCount_many": "{{count}} registros",
+        "registrationCount_other": "{{count}} registros",
+        "filteredSuffix": " · filtrado",
+        "clear": "Borrar",
+        "exportCsv": "Exportar CSV",
+        "noMatchFilters": "Ningún registro coincide con estos filtros.",
+        "noRegistrationsYet": "Aún no hay registros mediante este enlace.",
+        "table": {
+            "organization": "Organización",
+            "admin": "Administrador",
+            "email": "Correo electrónico",
+            "phone": "Teléfono",
+            "city": "Ciudad",
+            "state": "Estado",
+            "pincode": "Código postal",
+            "seats": "Cupos",
+            "status": "Estado",
+            "kyc": "KYC",
+            "date": "Fecha"
+        }
+    },
+    "csv": {
+        "organization": "Organización",
+        "admin": "Administrador",
+        "email": "Correo electrónico",
+        "phone": "Teléfono",
+        "city": "Ciudad",
+        "state": "Estado",
+        "pincode": "Código postal",
+        "seatsUsed": "Cupos usados",
+        "seatsTotal": "Cupos totales",
+        "status": "Estado",
+        "kyc": "KYC",
+        "registeredOn": "Registrado el"
+    }
+}

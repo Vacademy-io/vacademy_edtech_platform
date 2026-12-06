@@ -1,0 +1,134 @@
+{
+    "channels": {
+        "EMAIL": "Эл. почта",
+        "WHATSAPP": "WhatsApp",
+        "PUSH": "Push",
+        "SMS": "SMS",
+        "CALL": "Звонок"
+    },
+    "statuses": {
+        "PENDING": "В ожидании",
+        "SENT": "Отправлено",
+        "DELIVERED": "Доставлено",
+        "READ": "Прочитано",
+        "CLICKED": "Переход по ссылке",
+        "FAILED": "Ошибка",
+        "BOUNCED": "Возвращено",
+        "COMPLAINT": "Жалоба",
+        "RECEIVED": "Получено"
+    },
+    "filters": {
+        "all": "Все"
+    },
+    "headerMedia": {
+        "viewDocument": "Открыть документ",
+        "attachmentAlt": "вложение"
+    },
+    "expandedDetail": {
+        "senderFallback": "Эл. почта",
+        "toRecipient": "кому: {{recipient}}",
+        "messageHeading": "Сообщение",
+        "templateLabel": "Шаблон:",
+        "fromLabel": "От:",
+        "toLabel": "Кому:",
+        "sourceLabel": "Источник:",
+        "deliveryTimelineHeading": "История доставки",
+        "collapse": "Свернуть"
+    },
+    "direction": {
+        "received": "Получено через {{channel}}",
+        "sent": "Отправлено через {{channel}}"
+    },
+    "noSubject": "(без темы)",
+    "emptyStates": {
+        "noContactTitle": "Нет контактных данных",
+        "noContactHint": "Выберите учащегося с эл. почтой или номером телефона, чтобы увидеть переписку.",
+        "loadErrorTitle": "Не удалось загрузить переписку",
+        "loadErrorHint": "При получении сообщений произошла ошибка. Повторите попытку.",
+        "noCommunicationsTitle": "Переписка не найдена",
+        "noChannelMessages": "Сообщений в канале {{channel}} пока нет. Выберите «{{allLabel}}», чтобы увидеть другие каналы.",
+        "noMessagesYet": "Этому учащемуся ещё не отправляли сообщений, и от него они не поступали.",
+        "sendFirstMessage": "Отправить первое сообщение",
+        "noCalls": "Звонков с этим учащимся пока не было. Чтобы позвонить, нажмите кнопку звонка на вкладке «Обзор»."
+    },
+    "sendCard": {
+        "heading": "Отправить уведомление",
+        "subheading": "Письмо или сообщение WhatsApp"
+    },
+    "resend": {
+        "button": "Отправить повторно",
+        "buttonTooltip": "Отправить это сообщение ещё раз",
+        "blocked": {
+            "noTemplate": "Повторно можно отправить только шаблонные сообщения — это было набрано во «Входящих»",
+            "noBody": "Исходный текст сообщения не сохранён, поэтому отправить повторно нечего",
+            "unsupportedChannel": "Повторная отправка по этому каналу отсюда невозможна"
+        },
+        "title": "Отправить это сообщение {{channel}} повторно?",
+        "confirmQuestion": "Вы действительно хотите отправить это ещё раз получателю {{recipient}}?",
+        "subjectLabel": "Тема:",
+        "hasVariables_one": "В этом шаблоне {{count}} переменная.",
+        "hasVariables_few": "В этом шаблоне {{count}} переменные.",
+        "hasVariables_many": "В этом шаблоне {{count}} переменных.",
+        "hasVariables_other": "В этом шаблоне {{count}} переменные.",
+        "modeSame": "Отправить то же самое",
+        "modeSameHint": "Сохранить значения из первой отправки",
+        "modeSameBlockedHint": "Невозможно — первая отправка прошла без {{names}}",
+        "modeEdit": "Изменить переменные",
+        "modeEditHint": "Измените значения перед отправкой",
+        "variablePlaceholder": "Значение для {{name}}",
+        "variableEmpty": "(пусто)",
+        "previewHeading": "Предпросмотр",
+        "deliveryCaveat": "Учащемуся будет отправлено настоящее сообщение.",
+        "variablesRequired": "Заполните все переменные — WhatsApp отклоняет сообщение, если хотя бы одна пуста.",
+        "cancel": "Отмена",
+        "confirmSame": "Отправить ещё раз",
+        "confirmEdited": "Отправить с новыми значениями",
+        "emailSent": "Письмо отправлено повторно",
+        "whatsappQueued": "Сообщение WhatsApp передано провайдеру",
+        "rejected": "Провайдер отклонил повторную отправку",
+        "rejectedWithReason": "Провайдер отклонил повторную отправку: {{reason}}",
+        "failed": "Не удалось отправить сообщение повторно",
+        "noInstitute": "Институт не выбран",
+        "noRecipient": "У этого сообщения нет получателя для повторной отправки"
+    },
+    "pagination": {
+        "previous": "Назад",
+        "next": "Далее",
+        "pageOf": "Страница {{current}} из {{total}}"
+    },
+    "totalCount_one": "всего {{count}}",
+    "totalCount_few": "всего {{count}}",
+    "totalCount_many": "всего {{count}}",
+    "totalCount_other": "всего {{count}}",
+    "call": {
+        "outbound": "Исходящий звонок",
+        "inbound": "Входящий звонок",
+        "aiCall": "Звонок ИИ",
+        "status": {
+            "COMPLETED": "Отвечен",
+            "NO_ANSWER": "Нет ответа",
+            "BUSY": "Занято",
+            "FAILED": "Ошибка",
+            "CANCELLED": "Отменён",
+            "IN_PROGRESS": "Идёт разговор",
+            "QUEUED": "Инициирован",
+            "INITIATED": "Инициирован",
+            "COUNSELLOR_RINGING": "Вызов",
+            "COUNSELLOR_ANSWERED": "Соединение"
+        },
+        "duration": "{{minutes}} мин {{seconds}} с",
+        "outcome": "Результат",
+        "attempt": "Попытка {{n}}",
+        "recordingHeading": "Запись",
+        "noRecording": "Нет записи этого звонка",
+        "byCounsellor": "сотрудник: {{name}}"
+    },
+    "origin": {
+        "workflow": "Отправлено сценарием «{{name}}»",
+        "workflowUnnamed": "Отправлено сценарием",
+        "chatbotFlow": "Отправлено цепочкой чат-бота «{{name}}»",
+        "chatbotFlowUnnamed": "Отправлено цепочкой чат-бота",
+        "adminResend": "Отправлено повторно: {{name}}",
+        "adminResendUnnamed": "Отправлено повторно администратором"
+    }
+}

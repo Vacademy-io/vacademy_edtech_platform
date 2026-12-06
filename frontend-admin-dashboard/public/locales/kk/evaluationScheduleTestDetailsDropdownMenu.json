@@ -1,0 +1,38 @@
+{
+    "viewAssessmentDetails": "Бағалау мәліметтерін қарау",
+    "deleteAssessment": "Бағалауды жою",
+    "open": "Ашу",
+    "attention": "Назар аударыңыз",
+    "sendReminder": "Еске салуды жіберу",
+    "reminderBody": {
+        "prefix": "Бағалау туралы еске салу барлық",
+        "participantCount_one": "{{count}} қатысушыға",
+        "participantCount_other": "{{count}} қатысушыға",
+        "suffix": "жіберіледі, олар тағайындалған топтардан әлі қатыспаған."
+    },
+    "send": "Жіберу",
+    "toasts": {
+        "slideDeleteFailed": "Бағалау жойылды, бірақ оның курс слайдтарын жою мүмкін болмады.",
+        "deleteSuccess": "Бағалау сәтті жойылды!"
+    },
+    "deleteConfirm": {
+        "prefix": "Мынаны жойғыңыз келетініне сенімдісіз бе:"
+    },
+    "delete": "Жою",
+    "pauseLiveStatus": "Тікелей күйді тоқтата тұру",
+    "date": "Күні",
+    "pauseUntil": "Дейін тоқтата тұру",
+    "time": "Уақыты",
+    "pause": "Тоқтата тұру",
+    "resumeLiveStatus": "Тікелей күйді жалғастыру",
+    "resumeConfirm": {
+        "prefix": "Тікелей бағалауды жалғастырғыңыз келе ме",
+        "assessmentName": "The Human Eye and The Colourful World"
+    },
+    "resume": "Жалғастыру",
+    "reopenAssessment": "Бағалауды қайта ашу",
+    "selectReopenDateTime": "Бағалауды қайта ашу күні мен уақытын таңдаңыз",
+    "startDateTime": "Басталу күні мен уақыты",
+    "endDateTime": "Аяқталу күні мен уақыты",
+    "reopen": "Қайта ашу"
+}

@@ -1,0 +1,232 @@
+{
+    "page": {
+        "title": "Cuentas sociales y publicaciones",
+        "subtitle": "Planifica, aprueba y publica en Facebook, Instagram, Google y YouTube desde un solo lugar.",
+        "newPost": "Nueva publicación",
+        "postsLabel": "Publicaciones",
+        "scheduledThisMonth_one": "{{count}} programada · este mes",
+        "scheduledThisMonth_many": "{{count}} programadas · este mes",
+        "scheduledThisMonth_other": "{{count}} programadas · este mes",
+        "scheduledInMonth_one": "{{count}} programada · {{month}}",
+        "scheduledInMonth_many": "{{count}} programadas · {{month}}",
+        "scheduledInMonth_other": "{{count}} programadas · {{month}}"
+    },
+    "tabs": {
+        "calendar": "Calendario de publicaciones",
+        "new": "Nueva publicación",
+        "edit": "Editar publicación"
+    },
+    "accounts": {
+        "title": "Cuentas",
+        "connectedCount_one": "{{connected}} de {{total}} conectada",
+        "connectedCount_many": "{{connected}} de {{total}} conectadas",
+        "connectedCount_other": "{{connected}} de {{total}} conectadas",
+        "allConnected": "Todas conectadas",
+        "needAttention_one": "{{count}} requiere atención",
+        "needAttention_many": "{{count}} requieren atención",
+        "needAttention_other": "{{count}} requieren atención",
+        "connected": "Conectada",
+        "reconnect": "Reconectar",
+        "reconnectAria": "Reconectar {{name}}",
+        "connect": "Conectar",
+        "connectAria": "Conectar {{name}}",
+        "connectMore": "Conectar más",
+        "disconnect": "Desconectar",
+        "menuAria": "Más opciones para {{name}}",
+        "manageYoutube": "Gestionar en Configuración",
+        "followers_one": "{{formatted}} seguidor",
+        "followers_many": "{{formatted}} seguidores",
+        "followers_other": "{{formatted}} seguidores",
+        "subtitle": {
+            "facebook": "Página · {{name}}",
+            "googleBusiness": "{{name}} · Ficha de empresa",
+            "youtube": "{{name}} · Canal"
+        },
+        "notConnectedHint": {
+            "FACEBOOK": "Publica en tu página de Facebook",
+            "INSTAGRAM": "Requiere una cuenta de empresa de Instagram vinculada a una página",
+            "GOOGLE_BUSINESS": "Novedades en tu ficha de Google Search y Maps",
+            "YOUTUBE": "Se conecta en Configuración → Integración de YouTube"
+        },
+        "emptyHint": "Conecta tu página de Facebook, Instagram, Perfil de Empresa de Google o canal de YouTube para empezar a publicar.",
+        "adminOnly": "Solo los administradores del instituto pueden conectar o desconectar cuentas.",
+        "loadFailed": "No pudimos cargar tus cuentas.",
+        "disconnectTitle": "¿Desconectar {{name}}?",
+        "disconnectBody": "Las publicaciones programadas ya no se enviarán a esta cuenta. Las ya publicadas permanecen donde están. Puedes volver a conectarla en cualquier momento."
+    },
+    "calendar": {
+        "prevMonth": "Mes anterior",
+        "nextMonth": "Mes siguiente",
+        "today": "Este mes",
+        "filterLabel": "Filtrar publicaciones por estado",
+        "filters": {
+            "ALL": "Todas",
+            "NEEDS_APPROVAL": "Pendientes de aprobación",
+            "SCHEDULED": "Programadas",
+            "DRAFT": "Borradores",
+            "POSTED": "Publicadas",
+            "FAILED": "Fallidas"
+        },
+        "loading": "Cargando publicaciones",
+        "loadFailed": "No pudimos cargar tus publicaciones.",
+        "empty": {
+            "title": "Nada planificado para {{month}}",
+            "body": "Escribe una publicación una vez y envíala a todas las redes, ahora o de forma programada.",
+            "cta": "Crear una publicación",
+            "filteredTitle": "No hay publicaciones en “{{status}}” este mes",
+            "showAll": "Mostrar todas las publicaciones"
+        },
+        "untitled": "Publicación sin título",
+        "notScheduled": "Sin programar",
+        "byAgent": "Publicación automática · escrita por el agente",
+        "byYou": "Creada por ti",
+        "byTeam": "Creada por tu equipo",
+        "view": "Ver",
+        "viewOn": "Ver en {{name}}",
+        "tailored": "Adaptada por red",
+        "media": "Multimedia adjunta",
+        "publishingHint": "Publicando ahora. Los videos pueden tardar unos minutos; esta lista se actualiza sola."
+    },
+    "status": {
+        "DRAFT": "Borrador",
+        "NEEDS_APPROVAL": "Pendiente de aprobación",
+        "SCHEDULED": "Programada",
+        "PUBLISHING": "Publicando",
+        "POSTED": "Publicada",
+        "PARTIAL": "Publicada parcialmente",
+        "FAILED": "Fallida",
+        "CANCELLED": "Cancelada"
+    },
+    "targetStatus": {
+        "PENDING": "En espera",
+        "PUBLISHING": "Publicando",
+        "POSTED": "Publicada",
+        "FAILED": "Fallida",
+        "SKIPPED": "Omitida"
+    },
+    "actions": {
+        "postNow": "Publicar ahora",
+        "approve": "Aprobar",
+        "edit": "Editar",
+        "retry": "Reintentar",
+        "cancelPost": "Cancelar publicación",
+        "delete": "Eliminar",
+        "keep": "Volver"
+    },
+    "confirm": {
+        "postNow": {
+            "title_one": "¿Publicar ahora en {{count}} red?",
+            "title_many": "¿Publicar ahora en {{count}} redes?",
+            "title_other": "¿Publicar ahora en {{count}} redes?",
+            "body": "Esto se publica de inmediato en {{networks}}. Las publicaciones ya emitidas solo pueden eliminarse desde cada red.",
+            "confirm": "Publicar ahora"
+        },
+        "cancel": {
+            "title": "¿Cancelar esta publicación?",
+            "body": "No se publicará. Aún podrás encontrarla en Todas.",
+            "confirm": "Cancelar publicación"
+        },
+        "delete": {
+            "title": "¿Eliminar esta publicación?",
+            "body": "Se quitará del calendario. Lo que ya se haya publicado permanece en {{networks}}.",
+            "confirm": "Eliminar"
+        }
+    },
+    "composer": {
+        "editing": "Estás editando una publicación guardada.",
+        "editingScheduled": "Estás editando una publicación programada. Al guardar, vuelve a aprobación.",
+        "stopEditing": "Empezar una publicación nueva",
+        "postTo": "Publicar en",
+        "noAccounts": {
+            "title": "No hay cuentas listas para publicar",
+            "body": "Conecta una cuenta a la izquierda o reconecta una que requiera atención."
+        },
+        "droppedTargets_one": "{{count}} cuenta de esta publicación ya no está conectada y se quitó.",
+        "droppedTargets_many": "{{count}} cuentas de esta publicación ya no están conectadas y se quitaron.",
+        "droppedTargets_other": "{{count}} cuentas de esta publicación ya no están conectadas y se quitaron.",
+        "ai": {
+            "toggle": "Escribir con IA",
+            "briefLabel": "¿De qué trata esta publicación?",
+            "briefPlaceholder": "p. ej., Admisiones abiertas para el grupo 2027, clase de prueba gratuita este sábado a las 10 a. m.",
+            "tone": "Tono",
+            "tones": {
+                "friendly": "Cercano",
+                "professional": "Profesional",
+                "exciting": "Entusiasta"
+            },
+            "write": "Escribir borrador",
+            "writing": "Escribiendo…",
+            "note": "La IA completa el título, el texto y las versiones por red. Verifica datos, fechas y tarifas antes de publicar."
+        },
+        "title": "Título",
+        "titlePlaceholder": "p. ej., Admisiones abiertas para 2027",
+        "titleHint": "Para el calendario de tu equipo. No se muestra en Facebook, Instagram ni Google.",
+        "titleYoutubeHint": "También se usa como título del video de YouTube (primeros {{max}} caracteres).",
+        "body": "Texto de la publicación",
+        "bodyPlaceholder": "Escribe tu publicación…",
+        "counter": "{{used}} caracteres",
+        "counterWithLimit": "{{used}} / {{max}} · límite de {{platform}}",
+        "overrides": {
+            "label": "Adaptar el texto por red",
+            "hint": "Deja un cuadro vacío para usar el texto principal en esa red.",
+            "placeholder": "Usa el texto principal"
+        },
+        "media": {
+            "label": "Fotos o video",
+            "add": "Agregar",
+            "hint": "Suelta aquí imágenes o un video, o usa Agregar.",
+            "rules": "Hasta 10 imágenes o un video. Instagram requiere al menos uno; YouTube requiere un video; Google Business solo admite imágenes.",
+            "video": "Video",
+            "uploading": "Subiendo {{name}}",
+            "remove": "Quitar {{name}}",
+            "uploadFailed": "No se pudo subir {{name}}. Quítalo e inténtalo de nuevo.",
+            "unsupported": "{{name}} no es una imagen ni un video.",
+            "imageTooBig": "{{name}} supera los {{mb}} MB.",
+            "videoTooBig": "{{name}} supera los {{gb}} GB.",
+            "onlyFirst_one": "Solo se agregó el primer archivo (máximo 10 archivos).",
+            "onlyFirst_many": "Solo se agregaron los primeros {{count}} archivos (máximo 10 archivos).",
+            "onlyFirst_other": "Solo se agregaron los primeros {{count}} archivos (máximo 10 archivos)."
+        },
+        "link": "Enlace (opcional)",
+        "schedule": {
+            "label": "Cuándo publicar",
+            "date": "Fecha",
+            "time": "Hora",
+            "pickDate": "Elige una fecha",
+            "clear": "Borrar",
+            "summary": "Se publica {{when}}",
+            "hintAdmin": "Elige fecha y hora para programar, o usa Publicar ahora.",
+            "hintStaff": "Opcional. Sugiere una hora; un administrador la aprueba."
+        },
+        "issues": {
+            "heading": "Corrige esto antes de publicar",
+            "noAccount": "Elige al menos una cuenta.",
+            "empty": "Agrega un título, texto o multimedia.",
+            "uploading": "Espera a que terminen las cargas.",
+            "uploadFailed": "Quita los archivos que no se pudieron subir.",
+            "tooManyMedia": "Usa como máximo {{max}} archivos.",
+            "mixedMedia": "Usa imágenes o un video, no ambos.",
+            "oneVideo": "Usa solo un video por publicación.",
+            "badLink": "Ingresa un enlace completo que empiece con https://",
+            "tooLong": "El texto para {{platform}} supera el límite de {{max}} caracteres.",
+            "instagramMedia": "Instagram requiere al menos una imagen o un video.",
+            "youtubeVideo": "YouTube requiere exactamente un video y ninguna imagen.",
+            "googleNoVideo": "El Perfil de Empresa de Google no admite video. Usa solo imágenes o texto.",
+            "needsText": "{{platform}} requiere algo de texto, un enlace o una imagen.",
+            "googleNeedsText": "El Perfil de Empresa de Google requiere algo de texto.",
+            "tooLongWithLink": "El texto para {{platform}}, incluido el enlace, supera el límite de {{max}} caracteres.",
+            "tooManyHashtags": "Instagram permite como máximo {{max}} hashtags.",
+            "youtubeTitle": "Agrega un título o texto para el video de YouTube.",
+            "titleTooLong": "Mantén el título por debajo de 255 caracteres.",
+            "scheduleIncomplete": "Elige fecha y hora, o borra la programación.",
+            "schedulePast": "Esa hora ya pasó. Elige una posterior.",
+            "scheduleRequired": "Elige fecha y hora para programar esta publicación."
+        },
+        "saveDraft": "Guardar borrador",
+        "submit": "Enviar para aprobación",
+        "schedulePost": "Programar",
+        "postNow": "Publicar ahora",
+        "saving": "Guardando…",
+        "staffNote": "Un administrador revisa y programa tu publicación."
+    }
+}

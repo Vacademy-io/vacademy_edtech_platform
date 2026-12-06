@@ -1,0 +1,99 @@
+{
+    "meta": {
+        "title": "Visor de contenido del curso",
+        "description": "Consulta el contenido del curso generado"
+    },
+    "header": {
+        "backToLibrary": "Volver a la biblioteca de cursos",
+        "create": "Crear",
+        "heading": "Último paso: confirma tu curso",
+        "subheading": "Revisa con atención todo el contenido del curso. Haz los últimos ajustes antes de crearlo."
+    },
+    "empty": {
+        "noContent": "No hay contenido del curso disponible.",
+        "generateFirst": "Primero genera el contenido del curso desde la página de generación."
+    },
+    "ordinal": {
+        "first": "primera",
+        "second": "segunda"
+    },
+    "session": {
+        "untitled": "Sesión sin título",
+        "edit": "Editar",
+        "delete": "Eliminar",
+        "save": "Guardar",
+        "cancel": "Cancelar",
+        "pagesProgress_one": "{{completed}}/{{count}} página",
+        "pagesProgress_many": "{{completed}}/{{count}} páginas",
+        "pagesProgress_other": "{{completed}}/{{count}} páginas",
+        "confirmDelete": "¿Seguro que quieres eliminar esta sesión?"
+    },
+    "slide": {
+        "edit": "Editar",
+        "delete": "Eliminar",
+        "save": "Guardar",
+        "cancel": "Cancelar",
+        "confirmDelete": "¿Seguro que quieres eliminar este {{term}}?",
+        "noContent": "No hay contenido disponible",
+        "regenerate": "Regenerar",
+        "regenerateCode": "Regenerar código",
+        "regenerateVideo": "Regenerar vídeo",
+        "regenerateVideoScript": "Regenerar guion del vídeo",
+        "regenerateQuiz": "Regenerar cuestionario",
+        "regenerateSolution": "Regenerar solución",
+        "regenerateAssignment": "Regenerar tarea",
+        "codeEditor": "Editor de código",
+        "videoPlayer": "Reproductor de vídeo",
+        "videoWillBeDisplayed": "El vídeo se mostrará aquí",
+        "uploadOrUrlHint": "Haz clic en el icono de subir o de URL para añadir un vídeo",
+        "uploadVideoFromDevice": "Subir vídeo desde el dispositivo",
+        "addVideoUrl": "Añadir URL de vídeo",
+        "videoUrlLabel": "URL del vídeo",
+        "videoUrlPlaceholder": "https://www.youtube.com/watch?v=...",
+        "selectVideoFileAlert": "Selecciona un archivo de vídeo",
+        "learningObjectives": "Objetivos de aprendizaje",
+        "document": "Documento",
+        "videoScript": "Guion del vídeo",
+        "solutionCode": "Código de la solución",
+        "homework": "Tarea para casa",
+        "assignment": "Tarea"
+    },
+    "quiz": {
+        "content": "Contenido del cuestionario",
+        "addQuestion": "Añadir pregunta",
+        "noQuestions": "Aún no hay preguntas. Haz clic en \"Añadir pregunta\" para empezar.",
+        "questionLabel": "Pregunta {{number}}",
+        "delete": "Eliminar",
+        "questionText": "Texto de la pregunta",
+        "questionPlaceholder": "Escribe tu pregunta aquí...",
+        "options": "Opciones",
+        "optionPlaceholder": "Opción {{number}}",
+        "removeOption": "Quitar opción",
+        "addOption": "+ Añadir opción"
+    },
+    "regenerateWarningDialog": {
+        "title": "Aviso del límite de regeneraciones",
+        "description": "Solo puedes regenerar este contenido dos veces. Esta es tu {{ordinal}} regeneración.",
+        "body": "Revisa bien tu contenido antes de continuar. Después de dos regeneraciones, no podrás volver a regenerarlo.",
+        "cancel": "Cancelar",
+        "proceed": "Continuar"
+    },
+    "regenerateDialog": {
+        "title": "Regenerar página",
+        "warningTitle": "Aviso del límite de regeneraciones",
+        "warningBody": "Solo puedes regenerar este contenido dos veces. Esta es tu {{ordinal}} regeneración. Después de dos regeneraciones, no podrás volver a regenerarlo.",
+        "promptPlaceholder": "Escribe una indicación que describa cómo quieres regenerar esta página... (Opcional: déjalo vacío para una regeneración simple)",
+        "regenerate": "Regenerar"
+    },
+    "regenerationLimitAlert": {
+        "video": "Ya has regenerado este vídeo dos veces. No se permiten más regeneraciones.",
+        "generic": "Ya has regenerado este contenido dos veces. No se permiten más regeneraciones."
+    },
+    "backToLibraryDialog": {
+        "title": "¿Volver a la biblioteca de cursos?",
+        "description": "¿Seguro que quieres volver a la biblioteca de cursos? Puedes descartar el curso actual o guardarlo en borradores.",
+        "cancel": "Cancelar",
+        "discard": "Descartar curso",
+        "saveToDrafts": "Guardar en borradores"
+    }
+}

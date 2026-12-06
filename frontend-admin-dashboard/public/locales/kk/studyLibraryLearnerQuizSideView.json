@@ -1,0 +1,58 @@
+{
+    "errors": {
+        "couldNotLoad": "Бұл білім алушының нәтижелерін жүктеу мүмкін болмады"
+    },
+    "actions": {
+        "retry": "Қайталау"
+    },
+    "unnamedLearner": "Атаусыз білім алушы",
+    "header": {
+        "quizzesDone": "Тапсырылған тесттер",
+        "average": "Орташа",
+        "marksSoFar": "Әзірге ұпай",
+        "outOfAcrossAllQuizzes": "Барлық тесттер бойынша {{total}} ішінен",
+        "attempts": "Талпыныстар",
+        "passedFraction": "{{passed}}/{{total}} өтті"
+    },
+    "empty": {
+        "noQuizzesTitle": "Бұл курста әзірге тесттер жоқ",
+        "noQuizzesSubtitle": "Тарауға тест слайдын қосыңыз, сонда осы білім алушының нәтижелері осында пайда болады."
+    },
+    "untitledQuiz": "Атаусыз тест",
+    "notMappedToChapter": "Тарауға байланыстырылмаған",
+    "notAttempted": "Тапсырылмаған",
+    "tries_one": "{{count}} талпыныс",
+    "tries_other": "{{count}} талпыныс",
+    "couldNotLoadAnswers": "Бұл білім алушының жауаптарын жүктеу мүмкін болмады.",
+    "noRecordedAttempts": "Тіркелген талпыныстар жоқ.",
+    "attemptNumber": "{{number}}-талпыныс",
+    "ofTotal": "{{total}} ішінен",
+    "countsAsScoreTitle": "Нәтижесі осы талпыныстан алынады",
+    "countsAsScore": "нәтиже ретінде есептеледі",
+    "correctCount_one": "{{count}} дұрыс",
+    "correctCount_other": "{{count}} дұрыс",
+    "wrongCount_one": "{{count}} қате",
+    "wrongCount_other": "{{count}} қате",
+    "skippedCount_one": "{{count}} өткізілген",
+    "skippedCount_other": "{{count}} өткізілген",
+    "notAnsweredCount_one": "{{count}} жауапсыз",
+    "notAnsweredCount_other": "{{count}} жауапсыз",
+    "needManualMarkingCount_one": "{{count}} қолмен бағалауды қажет етеді",
+    "needManualMarkingCount_other": "{{count}} қолмен бағалауды қажет етеді",
+    "verdict": {
+        "correct": "Дұрыс",
+        "wrong": "Қате",
+        "partial": "Ішінара",
+        "skipped": "Өткізілген",
+        "needsMarking": "Бағалау қажет",
+        "notAnswered": "Жауапсыз"
+    },
+    "questionNumber": "{{number}}-сұрақ.",
+    "untitledQuestion": "Атаусыз сұрақ",
+    "correctAnswerAriaLabel": "Дұрыс жауап",
+    "learnerAnswerAriaLabel": "Білім алушының жауабы",
+    "untitledOption": "Атаусыз нұсқа",
+    "theirAnswer": "оның жауабы",
+    "answeredLabel": "Жауабы:",
+    "expectedLabel": "Күтілген жауап:"
+}

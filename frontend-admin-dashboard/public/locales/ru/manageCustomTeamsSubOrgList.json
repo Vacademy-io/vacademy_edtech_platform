@@ -1,0 +1,48 @@
+{
+    "filters": {
+        "noPlanOption": "Без тарифа",
+        "searchAriaLabel": "Поиск",
+        "searchPlaceholder": "Поиск по имени, эл. почте или телефону",
+        "clearSearchAriaLabel": "Очистить поиск",
+        "search": "Поиск",
+        "status": "Статус",
+        "statusSearchPlaceholder": "Поиск статуса…",
+        "city": "Город",
+        "citySearchPlaceholder": "Поиск города…",
+        "state": "Штат",
+        "stateSearchPlaceholder": "Поиск штата…",
+        "pincodeAriaLabel": "Индекс",
+        "pincodePlaceholder": "Индекс",
+        "clearAll": "Сбросить всё"
+    },
+    "actions": {
+        "export": "Экспорт",
+        "create": "Создать: {{term}}"
+    },
+    "toasts": {
+        "inviteLinkCopied": "Ссылка-приглашение скопирована",
+        "nothingToExport": "Нечего экспортировать.",
+        "exported_one": "Экспортировано: {{count}} ({{term}}).",
+        "exported_few": "Экспортировано: {{count}} ({{term}}).",
+        "exported_many": "Экспортировано: {{count}} ({{term}}).",
+        "exported_other": "Экспортировано: {{count}} ({{term}})."
+    },
+    "summary": {
+        "filteredCount": "{{filtered}} из {{total}}: {{term}}"
+    },
+    "error": {
+        "title": "Не удалось загрузить: {{term}}",
+        "forbidden": "У вашей роли нет доступа к этим данным. Попросите администратора института проверить настройки отображения для вашей роли.",
+        "generic": "При загрузке списка что-то пошло не так. Повторите попытку через минуту."
+    },
+    "empty": {
+        "filtered": "Нет записей ({{term}}), соответствующих фильтрам.",
+        "none": "Записи ({{term}}) не найдены."
+    },
+    "table": {
+        "sortBy": "Сортировать по: {{label}}"
+    },
+    "planCounts": {
+        "all": "Все"
+    }
+}

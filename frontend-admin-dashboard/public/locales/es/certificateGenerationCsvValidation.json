@@ -1,0 +1,18 @@
+{
+    "errors": {
+        "columnLabel": "Columna {{position}}",
+        "invalidHeader": "La columna {{position}} debe ser '{{expected}}', pero se encontró '{{found}}'",
+        "missingValue": "falta",
+        "duplicateHeader": "Se encontró el encabezado duplicado '{{header}}'. Todos los encabezados posteriores a la 3.ª columna deben ser únicos.",
+        "missingStudent": "El estudiante seleccionado '{{name}}' (ID: {{id}}) falta en el CSV",
+        "extraStudent": "El estudiante '{{name}}' (ID: {{id}}) no fue seleccionado para la generación de certificados"
+    },
+    "warnings": {
+        "dataTypeMismatch": "El valor '{{value}}' de la columna '{{column}}' parece ser {{actualType}}, pero la columna es mayormente {{expectedType}}",
+        "emptyCell": "El campo obligatorio '{{field}}' está vacío"
+    },
+    "format": {
+        "row": " (Fila {{row}})",
+        "inColumn": " en {{column}}"
+    }
+}

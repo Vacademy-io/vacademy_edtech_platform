@@ -1,0 +1,109 @@
+{
+    "engineStatus": {
+        "draft": "Borrador",
+        "templatesPending": "Plantillas pendientes",
+        "dryRun": "Prueba simulada",
+        "active": "Activo",
+        "paused": "En pausa",
+        "archived": "Archivado"
+    },
+    "actionStatus": {
+        "open": "Abierta",
+        "acked": "En curso",
+        "dispatching": "Enviando…",
+        "sent": "Enviada",
+        "failed": "Fallida",
+        "done": "Hecha",
+        "dismissed": "Omitida",
+        "expired": "Vencida",
+        "simulated": "Simulada"
+    },
+    "proposalStatus": {
+        "aiProposed": "Propuesta por la IA",
+        "userReview": "En revisión",
+        "userApproved": "Aprobada (usted)",
+        "submitted": "Enviando a Meta…",
+        "metaPending": "Esperando a Meta",
+        "metaApproved": "Activa",
+        "metaRejected": "Rechazada por Meta",
+        "metaRecategorised": "Recategorizada",
+        "superseded": "Reemplazada",
+        "withdrawn": "Retirada",
+        "metaDisabled": "Desactivada por Meta",
+        "queued": "En cola para Meta"
+    },
+    "language": {
+        "english": "Inglés",
+        "hindi": "Hindi",
+        "hinglish": "Hinglish (hindi en escritura latina)"
+    },
+    "channel": {
+        "whatsapp": "WhatsApp",
+        "email": "Correo electrónico",
+        "inApp": "En la app",
+        "aiCall": "Llamada de IA"
+    },
+    "templateCategory": {
+        "marketing": "Marketing",
+        "utility": "Utilidad",
+        "authentication": "Autenticación"
+    },
+    "cadence": {
+        "daily": "Diaria",
+        "weekly": "Semanal",
+        "days": "Cada {{count}} días",
+        "hours_one": "Cada hora",
+        "hours_many": "Cada {{count}} de horas",
+        "hours_other": "Cada {{count}} horas"
+    },
+    "schedule": {
+        "anyTime": "Cualquier hora",
+        "everyDay": "Todos los días",
+        "day": {
+            "1": "Lun",
+            "2": "Mar",
+            "3": "Mié",
+            "4": "Jue",
+            "5": "Vie",
+            "6": "Sáb",
+            "7": "Dom"
+        }
+    },
+    "readiness": {
+        "WHATSAPP": "WhatsApp aún no está configurado para su instituto. Conecte WhatsApp en Configuración para usar este canal.",
+        "EMAIL": "El correo electrónico aún no está configurado para su instituto. Agregue su dirección de remitente en Configuración, para que los mensajes salgan a su nombre.",
+        "AI_CALL": "Las llamadas de IA aún no están configuradas para su instituto. Agregue un agente de IA en Configuración para usar este canal.",
+        "senderMissing": "El remitente de correo que usa este motor ya no existe. Elija otro remitente abajo.",
+        "senderNotVerified": "Este remitente de correo aún no está verificado, por lo que sus mensajes saldrían desde la dirección de soporte de la plataforma. Termine de verificarlo en Configuración o elija otro remitente abajo.",
+        "setUp": "Configurar",
+        "checkAgain": "Verificar de nuevo",
+        "checking": "Verificando la configuración…",
+        "ready": "Listo"
+    },
+    "plan": {
+        "title": "Cómo este motor llega a cada persona",
+        "subtitle": "Una vista previa para alguien que se une hoy. La IA escribe cada mensaje según lo que sabe de la persona y omite un contacto que no ayudaría.",
+        "day": "Día {{n}}",
+        "firstTouch": "Primer contacto",
+        "followUp": "Seguimiento {{n}}",
+        "withinMinutes": "Justo después de unirse",
+        "firstTouchText": "La IA elige el mejor de {{channels}} para esta persona y presenta el instituto.",
+        "followUpText": "Si aún no ha respondido ni reservado, la IA hace un seguimiento con un enfoque nuevo.",
+        "andSoOn": "Y así sucesivamente, {{cadence}}, hasta que se cumpla uno de los objetivos de abajo. Cuando alguien nunca responde, el motor espera cada vez más entre contactos (como máximo una vez al mes).",
+        "noChannels": "los canales activados",
+        "replyTitle": "Cuando responden",
+        "replyAuto": "La IA responde por WhatsApp de inmediato (fuera del horario de silencio). Las preguntas sobre dinero, el enojo, las solicitudes de parar y todo lo que no tenga claro llegan a su bandeja de entrada.",
+        "replyInbox": "La respuesta y una sugerencia de contestación llegan de inmediato a su bandeja de tareas, para que su equipo pueda responder.",
+        "replyBooks": "Si piden una demostración, el motor la reserva en \"{{page}}\".",
+        "stopTitle": "Se detiene cuando",
+        "stop": {
+            "meeting": "Se reserva una reunión",
+            "converted": "Se marca como Convertido",
+            "notInterested": "Dice que no le interesa",
+            "optOut": "Pide que se detenga"
+        },
+        "capNote": "Nadie recibe más de 3 mensajes por semana entre todos sus motores.",
+        "adaptiveTime": "Si alguien no ha respondido a tres mensajes enviados a la misma hora del día, el siguiente sale a otra hora.",
+        "quiet": "No se envía nada entre las {{from}} y las {{to}}."
+    }
+}

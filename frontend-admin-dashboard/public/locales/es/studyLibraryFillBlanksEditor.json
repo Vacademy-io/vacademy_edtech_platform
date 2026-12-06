@@ -1,0 +1,24 @@
+{
+    "block": {
+        "title": "Completar los espacios en blanco",
+        "preview": "Vista previa",
+        "edit": "Editar"
+    },
+    "editor": {
+        "usageHintPrefix": "Usa",
+        "usageHintSuffix": "para crear espacios en blanco.",
+        "exampleLabel": "Ejemplo:",
+        "exampleSentence": "La capital de Francia es {blank:París}",
+        "textareaPlaceholder": "El {blank:Sol} es el centro de nuestro {blank:sistema solar}.",
+        "blanksDetected_one": "{{count}} espacio en blanco detectado:",
+        "blanksDetected_many": "{{count}} espacios en blanco detectados:",
+        "blanksDetected_other": "{{count}} espacios en blanco detectados:"
+    },
+    "preview": {
+        "blankPlaceholder": "espacio {{index}}",
+        "checkAnswers": "Comprobar respuestas",
+        "reset": "Restablecer",
+        "correct": "correctas",
+        "emptyState": "Haz clic en Editar para añadir una frase de completar espacios en blanco"
+    }
+}

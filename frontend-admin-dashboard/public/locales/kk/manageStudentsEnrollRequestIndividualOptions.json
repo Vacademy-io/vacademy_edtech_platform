@@ -1,0 +1,9 @@
+{
+    "menu": {
+        "shareCredentials": "Тіркелгі деректерін бөлісу",
+        "sendWhatsappMessage": "WhatsApp хабарламасын жіберу",
+        "sendEmail": "Электрондық хат жіберу",
+        "acceptRequest": "Сұрауды қабылдау",
+        "declineRequest": "Сұрауды қабылдамау"
+    }
+}

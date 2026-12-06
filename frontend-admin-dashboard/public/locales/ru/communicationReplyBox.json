@@ -1,0 +1,83 @@
+{
+    "toast": {
+        "loadTemplatesFailed": "Не удалось загрузить шаблоны",
+        "fileTooLarge": "Размер {{fileName}} — {{fileSize}}. WhatsApp допускает {{limit}} для категории «{{kindLabel}}».",
+        "uploadFailed": "Не удалось загрузить. Повторите попытку.",
+        "noPublicLink": "Не удалось получить публичную ссылку на загруженный файл.",
+        "downgradedToDocument": "WhatsApp не может показать {{fileType}} как {{asLabel}}, поэтому файл будет отправлен как документ.",
+        "voiceNotesUnavailable": "Для голосовых сообщений нужна обновлённая служба уведомлений. Функция создана, но ещё не развёрнута.",
+        "unsupportedRecordingFormat": "Этот браузер записывает только аудио WebM, которое WhatsApp отклоняет. Попробуйте Chrome 126+, Safari или Firefox.",
+        "micAccessDenied": "Не удалось получить доступ к микрофону. Проверьте разрешение в браузере.",
+        "attachmentsUnavailable": "Для вложений нужна обновлённая служба уведомлений. Функция создана, но ещё не развёрнута.",
+        "messageNotSent": "Сообщение не отправлено",
+        "notDeliveredNote": "В чате оно отмечено как не доставленное.",
+        "templateSent": "Шаблон «{{name}}» отправлен",
+        "templateNotSent": "Шаблон «{{name}}» не был отправлен",
+        "providerRejectedNoReason": "Провайдер отклонил отправку, не указав причину.",
+        "couldNotSendTemplate": "Не удалось отправить шаблон «{{name}}»",
+        "templateHeaderFileMissing": "Шаблону «{{name}}» нужен файл ({{kind}}) в заголовке, но в шаблоне он не сохранён. Откройте шаблоны WhatsApp и сначала загрузите файл ({{kind}})."
+    },
+    "mediaKindPlural": {
+        "document": "документов",
+        "image": "изображений",
+        "video": "видео",
+        "audio": "аудио"
+    },
+    "mediaKindLabel": {
+        "document": "документ",
+        "image": "изображение",
+        "video": "видео",
+        "audio": "аудио"
+    },
+    "downgradeAsLabel": {
+        "image": "фото",
+        "video": "видео",
+        "audio": "аудио"
+    },
+    "thisFormat": "этот формат",
+    "sentAsDocument": "отправлено как документ",
+    "audioNoCaption": "WhatsApp отправляет аудио без подписи",
+    "windowClosed": {
+        "title": "24-часовое окно для ответа закрыто.",
+        "body": "WhatsApp будет отклонять обычные сообщения и вложения, пока контакт снова не напишет вам — вместо этого отправьте одобренный",
+        "linkText": "шаблон",
+        "suffix": "."
+    },
+    "templateLabel": "[Шаблон: {{name}}]",
+    "templateShortLabel": "[Шаблон] {{name}}",
+    "removeAttachment": "Удалить вложение",
+    "recordingInProgress": "Запись голосового сообщения · {{duration}}",
+    "cancel": "Отмена",
+    "sendTemplateTooltip": "Отправить шаблон (для сообщений вне 24-часового окна)",
+    "sendTemplateHeader": "Отправить шаблон (вне 24-часового окна)",
+    "searchTemplatesPlaceholder": "Поиск шаблонов...",
+    "noApprovedTemplates": "Одобренные шаблоны не найдены",
+    "captionPlaceholder": "Добавьте подпись...",
+    "messagePlaceholder": "Введите сообщение...",
+    "attachTooltip": "Прикрепить фото, видео или документ",
+    "attachmentsUnavailableTooltip": "Для вложений нужна обновлённая служба уведомлений — ещё не развёрнута",
+    "stopRecordingTooltip": "Остановить и прикрепить запись",
+    "recordVoiceNoteTooltip": "Записать голосовое сообщение",
+    "templateDialog": {
+        "heading": "Отправить шаблон",
+        "to": "Кому: {{phone}}",
+        "valuesLabel": "Заполните значения",
+        "valueFallback": "Значение {{n}}",
+        "valuePlaceholder": "напр., {{value}}",
+        "missingValues_one": "{{count}} значение всё ещё не заполнено",
+        "missingValues_few": "{{count}} значения всё ещё не заполнены",
+        "missingValues_many": "{{count}} значений всё ещё не заполнены",
+        "missingValues_other": "{{count}} значения всё ещё не заполнены",
+        "headerMissing": "Этому шаблону нужен файл ({{kind}}) в заголовке, но в нём он не сохранён. Откройте шаблоны WhatsApp и сначала загрузите файл ({{kind}}).",
+        "note": "Именно это сообщение получит контакт. Шаблоны нельзя изменить при отправке.",
+        "emptyBody": "В этом шаблоне нет текста сообщения.",
+        "media": {
+            "image": "Изображение",
+            "video": "Видео",
+            "document": "Документ"
+        },
+        "cancel": "Отмена",
+        "send": "Отправить шаблон",
+        "sending": "Отправка…"
+    }
+}

@@ -1,0 +1,15 @@
+{
+    "unpublishSuccess": "Слайд снят с публикации!",
+    "errorUnpublishQuestion": "Ошибка при снятии слайда с вопросом с публикации",
+    "errorUnpublishGeneric": "Ошибка при снятии слайда с публикации",
+    "errorVideoDataMissing": "Отсутствуют данные видеослайда.",
+    "quizUnpublishSuccess": "Тест снят с публикации!",
+    "errorUnpublishQuiz": "Не удалось снять тест с публикации",
+    "errorAudioDataMissing": "Отсутствуют данные аудиослайда.",
+    "errorScormDataMissing": "Отсутствуют данные SCORM-слайда.",
+    "scormUnpublishSuccess": "SCORM-слайд снят с публикации!",
+    "errorUnpublishScorm": "Ошибка при снятии SCORM-слайда с публикации",
+    "errorAssessmentDataMissing": "Отсутствуют данные слайда с оцениванием.",
+    "assessmentUnpublishSuccess": "Слайд с оцениванием снят с публикации!",
+    "errorUnpublishAssessment": "Ошибка при снятии слайда с оцениванием с публикации"
+}
