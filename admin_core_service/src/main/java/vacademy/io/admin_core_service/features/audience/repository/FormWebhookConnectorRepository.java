@@ -127,4 +127,20 @@ public interface FormWebhookConnectorRepository extends JpaRepository<FormWebhoo
         "AND (c.platformFormName IS NULL OR c.platformFormName = '')")
     java.util.List<FormWebhookConnector> findMissingPlatformFormName(
             @org.springframework.data.repository.query.Param("vendor") String vendor);
+
+    // ── Meta Conversions API for CRM (V795) ───────────────────────────────────
+
+    /**
+     * Take forms out of, or put them back into, the institute Meta conversion tracking.
+     * capi_excluded is read-only on the entity, so this is its only writer, and it cannot
+     * undo a concurrent full save of the row or be undone by one.
+     */
+    @org.springframework.transaction.annotation.Transactional
+    @org.springframework.data.jpa.repository.Modifying(clearAutomatically = true)
+    @org.springframework.data.jpa.repository.Query(nativeQuery = true, value =
+        "UPDATE form_webhook_connector SET capi_excluded = (id IN (:excludedIds)) " +
+        "WHERE institute_id = :instituteId AND vendor = 'META_LEAD_ADS'")
+    int updateCapiExcluded(
+            @org.springframework.data.repository.query.Param("instituteId") String instituteId,
+            @org.springframework.data.repository.query.Param("excludedIds") java.util.Collection<String> excludedIds);
 }

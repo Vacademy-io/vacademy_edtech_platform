@@ -75,6 +75,11 @@ import {
 import { useLeadTerminology } from '@/hooks/use-lead-terminology';
 import { EvaluationApiKeysCard } from './EvaluationApiKeysCard';
 import { CatalogApiCard } from './catalog-api/CatalogApiCard';
+import {
+    MetaConversionTrackingDialog,
+    MetaConversionTrackingPanel,
+    useMetaCapiStatus,
+} from './MetaConversionTrackingDialog';
 
 // ── Audience list hook ───────────────────────────────────────────────────────
 
@@ -436,6 +441,8 @@ function ConnectorTable({
     onResubscribe,
     onSyncNow,
     onGoogleSetup,
+    onConversionTracking,
+    capiState,
     testingId,
     syncingId,
 }: {
@@ -447,6 +454,9 @@ function ConnectorTable({
     onResubscribe: (id: string) => void;
     onSyncNow: (id: string) => void;
     onGoogleSetup: (id: string) => void;
+    onConversionTracking: () => void;
+    /** Institute conversion tracking: off, on, or on with a token Meta refused. */
+    capiState: 'off' | 'on' | 'error';
     testingId: string | null;
     syncingId: string | null;
 }) {
@@ -605,6 +615,22 @@ function ConnectorTable({
                                             <p className="mt-0.5 max-w-xs text-caption leading-snug text-warning-700">
                                                 {c.statusDetail}
                                             </p>
+                                        )}
+                                    {c.vendor === 'META_LEAD_ADS' &&
+                                        capiState !== 'off' &&
+                                        !c.capiExcluded && (
+                                            <button
+                                                onClick={onConversionTracking}
+                                                className={`mt-1 block rounded-full px-2 py-0.5 text-caption font-medium ${
+                                                    capiState === 'error'
+                                                        ? 'bg-danger-50 text-danger-600 hover:bg-danger-100'
+                                                        : 'bg-success-50 text-success-600 hover:bg-success-100'
+                                                }`}
+                                            >
+                                                {capiState === 'error'
+                                                    ? t('capi.tableChipError')
+                                                    : t('capi.tableChipOn')}
+                                            </button>
                                         )}
                                     {c.vendor === 'GOOGLE_LEAD_ADS' &&
                                         (c.unmappedCampaigns ?? 0) > 0 && (
@@ -2138,6 +2164,16 @@ export default function IntegrationSettings() {
     const syncingId = isSyncing ? (syncingVar ?? null) : null;
 
     const [editingConnector, setEditingConnector] = useState<ConnectorListItem | null>(null);
+    const [capiOpen, setCapiOpen] = useState(false);
+    const hasMetaConnector = (Array.isArray(connectors) ? connectors : []).some(
+        (c) => c.vendor === 'META_LEAD_ADS'
+    );
+    const { data: capiStatus } = useMetaCapiStatus(instituteId, hasMetaConnector);
+    const capiState: 'off' | 'on' | 'error' = !capiStatus?.enabled
+        ? 'off'
+        : capiStatus.status === 'TOKEN_INVALID'
+          ? 'error'
+          : 'on';
 
     const { mutate: saveConnectorEdits, isPending: isSavingEdits } = useMutation({
         mutationFn: (args: { id: string; defaultValuesJson: string }) =>
@@ -2174,7 +2210,13 @@ export default function IntegrationSettings() {
                     <CardTitle className="text-base">{t('activeConnectors.title')}</CardTitle>
                     <CardDescription>{t('activeConnectors.description')}</CardDescription>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="space-y-4">
+                    {!isLoading && !connectorsError && hasMetaConnector && (
+                        <MetaConversionTrackingPanel
+                            instituteId={instituteId}
+                            onOpen={() => setCapiOpen(true)}
+                        />
+                    )}
                     {isLoading ? (
                         <div className="flex items-center gap-2 py-4 text-sm text-muted-foreground">
                             <div className="size-4 animate-spin rounded-full border-2 border-primary-500 border-t-transparent" />
@@ -2194,6 +2236,8 @@ export default function IntegrationSettings() {
                             onResubscribe={(id) => resubscribe(id)}
                             onSyncNow={(id) => syncNow(id)}
                             onGoogleSetup={(id) => setGoogleSetupId(id)}
+                            onConversionTracking={() => setCapiOpen(true)}
+                            capiState={capiState}
                             testingId={testingId}
                             syncingId={syncingId}
                         />
@@ -2285,6 +2329,12 @@ export default function IntegrationSettings() {
                 onOpenChange={(o) => {
                     if (!o) setGoogleSetupId(null);
                 }}
+            />
+
+            <MetaConversionTrackingDialog
+                instituteId={instituteId}
+                open={capiOpen}
+                onOpenChange={setCapiOpen}
             />
 
             <ConnectorHealthDialog
