@@ -269,6 +269,7 @@
         "loading": "Loading…",
         "none": "No background set. People use their own camera background.",
         "previewAlt": "Current camera background",
+        "previewNote": "Preview as it looks on a 4:3 camera.",
         "upload": "Upload background",
         "replace": "Replace background",
         "uploading": "Uploading…",
@@ -279,7 +280,8 @@
         "removeFailed": "Could not remove the background. Please try again.",
         "wrongType": "Use a JPG or PNG image.",
         "tooBig": "The image is too big. Use one up to 5 MB.",
-        "noteSize": "Use a JPG or PNG up to 5 MB. A 16:9 image, such as 1920 x 1080, fits best.",
+        "noteSize": "Use a JPG or PNG up to 5 MB. A 4:3 image of 1600 x 1200 px fits best; keep the file under 500 KB so it loads fast for students.",
+        "noteSafeArea": "Keep logos and text about 15% away from the top and bottom edges and 5% from the sides. Wide (16:9) cameras trim the top and bottom a little.",
         "noteLocked": "Teachers and students see this background behind them and cannot turn it off or pick another.",
         "noteDevices": "It does not work on iPhone or Safari; those users keep their normal camera. Older phones may run slower with a background.",
         "noteNewClasses": "It applies to classes started after you save. Classes already running are not changed."
