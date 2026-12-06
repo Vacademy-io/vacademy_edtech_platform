@@ -1,4 +1,5 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { getTokenFromCookie } from '@/lib/auth/sessionUtility';
@@ -13,10 +14,15 @@ import {
     ASSISTANT_ACTION_CANCEL,
     ASSISTANT_SESSION_VIEW,
     ASSISTANT_SESSION_CONTINUE,
+    ASSISTANT_ACTION_STATUS,
+    ASSISTANT_SESSION_ATTACHMENT,
 } from '@/constants/urls';
 import { useSelectedStudentMirrorStore } from '@/stores/assistant/selected-student-mirror';
 import type {
+    AssistantActionProgress,
     AssistantActionRequestData,
+    AssistantAttachment,
+    AssistantNavigateData,
     AssistantActionStatus,
     AssistantChatView,
     AssistantErrorData,
@@ -98,7 +104,24 @@ const TOOL_ACTIVITY_LABELS: Record<string, string> = {
     crm_lead_intake: 'Preparing the change…',
     crm_team_edit: 'Preparing the change…',
     crm_meetings_edit: 'Preparing the change…',
+    search_capabilities: 'Checking how this is done…',
+    read_attachment: 'Reading your file…',
+    platform_action: 'Checking everything first…',
+    open_page: 'Opening the page…',
 };
+
+/** How often a background action's card is polled for progress, and how long before giving up. */
+const ACTION_POLL_MS = 2000;
+const ACTION_POLL_MAX_MS = 30 * 60 * 1000;
+
+/** Settled states of a background action's card (anything else keeps polling). */
+const SETTLED = new Set(['executed', 'failed', 'cancelled', 'expired', 'denied', 'stalled']);
+
+/** A navigate target from a `ui_navigate` event: an in-app path only, never another site. */
+export function safeInternalPath(to: unknown): string | null {
+    if (typeof to !== 'string' || !to.startsWith('/') || to.startsWith('//')) return null;
+    return /^\/[A-Za-z0-9\-_/]*$/.test(to) ? to : null;
+}
 
 /**
  * The card's state after Confirm / Cancel, from the endpoint's status. 'pending': not settled (an
@@ -249,6 +272,19 @@ export function useVacademyAssistant() {
     const pastChatRef = useRef<AssistantPastChat | null>(null);
     const abortRef = useRef<AbortController | null>(null);
     const sendingRef = useRef(false);
+    const navigate = useNavigate();
+    /** Files attached for the next message. */
+    const [attachments, setAttachments] = useState<AssistantAttachment[]>([]);
+    const [attaching, setAttaching] = useState(false);
+    /** Background actions being polled, by card id (cleared on unmount). */
+    const pollsRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+    useEffect(() => {
+        const polls = pollsRef.current;
+        return () => {
+            polls.forEach((timer) => clearTimeout(timer));
+            polls.clear();
+        };
+    }, []);
 
     const setSessionId = useCallback((id: string | null) => {
         sessionIdRef.current = id;
@@ -401,6 +437,25 @@ export function useVacademyAssistant() {
                                     },
                                 ]);
                             }
+                        } else if (frame.event === 'ui_navigate') {
+                            // The assistant opened a page: move the portal there, keep the chat open.
+                            const data = frame.data as AssistantNavigateData;
+                            const to = safeInternalPath(data?.to);
+                            if (to) {
+                                setActivity(
+                                    (typeof data.reason === 'string' && data.reason.trim()) ||
+                                        TOOL_ACTIVITY_LABELS.open_page ||
+                                        null
+                                );
+                                const search =
+                                    data.search && typeof data.search === 'object'
+                                        ? data.search
+                                        : {};
+                                // The path comes from the assistant at run time, so it is not one of the typed routes.
+                                navigate({ to, search } as unknown as Parameters<
+                                    typeof navigate
+                                >[0]);
+                            }
                         } else if (frame.event === 'error') {
                             const data = frame.data as AssistantErrorData;
                             setError(
@@ -424,7 +479,7 @@ export function useVacademyAssistant() {
                 );
             }
         },
-        [appendToStreamingAssistant, finalizeAssistant, t]
+        [appendToStreamingAssistant, finalizeAssistant, navigate, t]
     );
 
     /**
@@ -458,14 +513,29 @@ export function useVacademyAssistant() {
             setError(null);
             // Sending from a past chat continues it first.
             if (pastChatRef.current && !(await continueChat())) return false;
+            const attached = attachments;
             setMessages((prev) => [
                 ...prev.map((m) => (m.suggestions ? { ...m, suggestions: undefined } : m)),
-                { id: crypto.randomUUID(), role: 'user', content: trimmed, createdAt: nowIso() },
+                {
+                    id: crypto.randomUUID(),
+                    role: 'user',
+                    content: trimmed,
+                    createdAt: nowIso(),
+                    attachments: attached.length ? attached : undefined,
+                },
             ]);
+            setAttachments([]);
             setStatus('connecting');
 
             try {
-                const contextMeta = getPageContext();
+                const contextMeta: Record<string, unknown> = getPageContext();
+                if (attached.length) {
+                    contextMeta.attachments = attached.map((a) => ({
+                        id: a.id,
+                        filename: a.filename,
+                        rows: a.rowCount,
+                    }));
+                }
                 let sessionId = sessionIdRef.current;
                 if (!sessionId) {
                     const resp = await authenticatedAxiosInstance.post(ASSISTANT_SESSION_INIT, {
@@ -490,13 +560,20 @@ export function useVacademyAssistant() {
             }
             return true;
         },
-        [continueChat, runStream, setSessionId]
+        [attachments, continueChat, runStream, setSessionId]
     );
 
     /** False when nothing was sent (empty, busy, another send starting, or the past chat did not reopen). */
     const sendMessage = useCallback(
         async (text: string): Promise<boolean> => {
-            const trimmed = text.trim();
+            // A file on its own is a message too: say what was attached.
+            const trimmed =
+                text.trim() ||
+                (attachments.length
+                    ? t('assistant.panel.attach.sentAlone', {
+                          name: attachments.map((a) => a.filename).join(', '),
+                      })
+                    : '');
             if (!trimmed || status === 'streaming' || status === 'connecting') return false;
             // One send at a time: reopening a past chat is awaited before the status changes.
             if (sendingRef.current) return false;
@@ -507,16 +584,135 @@ export function useVacademyAssistant() {
                 sendingRef.current = false;
             }
         },
-        [sendNow, status]
+        [attachments, sendNow, status, t]
     );
 
-    const setActionStatus = useCallback((actionId: string, status: AssistantActionStatus) => {
-        setMessages((prev) =>
-            prev.map((m) =>
-                m.action?.actionId === actionId ? { ...m, action: { ...m.action, status } } : m
-            )
-        );
+    /**
+     * Attach a CSV for the next message. The chat is started first if there is none yet, since a
+     * file belongs to one chat. Returns an error message to show, or null.
+     */
+    const attachFile = useCallback(
+        async (file: File): Promise<string | null> => {
+            if (pastChatRef.current && !(await continueChat()))
+                return t('assistant.panel.errors.continue');
+            setAttaching(true);
+            try {
+                let sid = sessionIdRef.current;
+                if (!sid) {
+                    const resp = await authenticatedAxiosInstance.post(ASSISTANT_SESSION_INIT, {
+                        context_meta: getPageContext(),
+                    });
+                    sid = resp.data?.session_id ?? null;
+                    if (!sid) return t('assistant.panel.attach.failed');
+                    setSessionId(sid);
+                }
+                const form = new FormData();
+                form.append('file', file);
+                const resp = await authenticatedAxiosInstance.post(
+                    ASSISTANT_SESSION_ATTACHMENT(sid),
+                    form,
+                    {
+                        headers: { 'Content-Type': 'multipart/form-data' },
+                    }
+                );
+                const d = resp.data as { id?: string; filename?: string; row_count?: number };
+                if (!d?.id) return t('assistant.panel.attach.failed');
+                setAttachments((prev) => [
+                    ...prev.filter((a) => a.id !== d.id),
+                    {
+                        id: d.id!,
+                        filename: d.filename || file.name,
+                        rowCount: Number(d.row_count) || 0,
+                    },
+                ]);
+                return null;
+            } catch (e) {
+                const detail = (e as { response?: { data?: { detail?: unknown } } })?.response?.data
+                    ?.detail;
+                return typeof detail === 'string' ? detail : t('assistant.panel.attach.failed');
+            } finally {
+                setAttaching(false);
+            }
+        },
+        [continueChat, setSessionId, t]
+    );
+
+    const removeAttachment = useCallback((id: string) => {
+        setAttachments((prev) => prev.filter((a) => a.id !== id));
     }, []);
+
+    const setActionStatus = useCallback(
+        (
+            actionId: string,
+            status: AssistantActionStatus,
+            extra?: { background?: boolean; progress?: AssistantActionProgress }
+        ) => {
+            setMessages((prev) =>
+                prev.map((m) =>
+                    m.action?.actionId === actionId
+                        ? { ...m, action: { ...m.action, status, ...(extra ?? {}) } }
+                        : m
+                )
+            );
+        },
+        []
+    );
+
+    const appendAssistantNote = useCallback((content: string) => {
+        setMessages((prev) => [
+            ...prev,
+            { id: crypto.randomUUID(), role: 'assistant', content, createdAt: nowIso() },
+        ]);
+    }, []);
+
+    /** Follow a background action's card until it settles, showing its progress on the card. */
+    const pollAction = useCallback(
+        (sessionId: string, actionId: string) => {
+            const started = Date.now();
+            const tick = async () => {
+                pollsRef.current.delete(actionId);
+                let data: {
+                    status?: string;
+                    progress?: AssistantActionProgress;
+                    message?: string;
+                } = {};
+                try {
+                    data = (
+                        await authenticatedAxiosInstance.get(
+                            ASSISTANT_ACTION_STATUS(sessionId, actionId)
+                        )
+                    ).data;
+                } catch {
+                    // A missed poll is retried below.
+                }
+                const status = String(data?.status || '').toLowerCase();
+                if (SETTLED.has(status)) {
+                    setActionStatus(actionId, actionStatusFrom(status), {
+                        background: false,
+                        progress: data.progress ?? undefined,
+                    });
+                    appendAssistantNote(
+                        data.message ||
+                            (status === 'stalled'
+                                ? t('assistant.panel.card.stalled')
+                                : t('assistant.panel.card.failed'))
+                    );
+                    return;
+                }
+                if (status === 'executing') {
+                    setActionStatus(actionId, 'applying', {
+                        background: true,
+                        progress: data.progress ?? undefined,
+                    });
+                }
+                if (Date.now() - started < ACTION_POLL_MAX_MS) {
+                    pollsRef.current.set(actionId, setTimeout(tick, ACTION_POLL_MS));
+                }
+            };
+            pollsRef.current.set(actionId, setTimeout(tick, ACTION_POLL_MS));
+        },
+        [appendAssistantNote, setActionStatus, t]
+    );
 
     /** Confirm or cancel a pending write action (the nonce-backed card). */
     const resolveAction = useCallback(
@@ -531,25 +727,24 @@ export function useVacademyAssistant() {
                         : ASSISTANT_ACTION_CANCEL(sessionId, actionId);
                 const resp = await authenticatedAxiosInstance.post(url);
                 const status = String(resp.data?.status || '').toLowerCase();
+                if (status === 'executing' && resp.data?.background) {
+                    // Runs in the background: the card shows its progress until it settles.
+                    setActionStatus(actionId, 'applying', {
+                        background: true,
+                        progress: { step: '' },
+                    });
+                    pollAction(sessionId, actionId);
+                    return;
+                }
                 const mapped = actionStatusFrom(status);
                 setActionStatus(actionId, mapped);
-                if (resp.data?.message) {
-                    setMessages((prev) => [
-                        ...prev,
-                        {
-                            id: crypto.randomUUID(),
-                            role: 'assistant',
-                            content: String(resp.data.message),
-                            createdAt: nowIso(),
-                        },
-                    ]);
-                }
+                if (resp.data?.message) appendAssistantNote(String(resp.data.message));
             } catch {
                 setActionStatus(actionId, 'pending');
                 setError('Could not process that action. Please try again.');
             }
         },
-        [setActionStatus]
+        [appendAssistantNote, pollAction, setActionStatus]
     );
 
     /** Leave the live chat for an empty one; the live chat is closed (it stays in the history). */
@@ -559,6 +754,7 @@ export function useVacademyAssistant() {
         setSessionId(null);
         setPastChat(null);
         setMessages([]);
+        setAttachments([]);
         setError(null);
         setActivity(null);
         setStatus('idle');
@@ -628,5 +824,9 @@ export function useVacademyAssistant() {
         openChat,
         continueChat,
         forgetChat,
+        attachments,
+        attaching,
+        attachFile,
+        removeAttachment,
     };
 }

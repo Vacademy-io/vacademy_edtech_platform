@@ -15,6 +15,7 @@ import {
     SpinnerGap,
     Warning,
     XCircle,
+    FileCsv,
 } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
 import { cn } from '@/lib/utils';
@@ -169,6 +170,15 @@ export function MessageBubble({
                 <div className="w-fit max-w-full whitespace-pre-wrap break-words rounded-lg rounded-ee-sm bg-primary-500 px-3 py-2 text-body text-white">
                     {message.content}
                 </div>
+                {message.attachments?.map((a) => (
+                    <span
+                        key={a.id}
+                        className="flex max-w-full items-center gap-1 px-1 text-2xs text-neutral-500"
+                    >
+                        <FileCsv size={12} className="shrink-0" aria-hidden="true" />
+                        <span className="truncate">{a.filename}</span>
+                    </span>
+                ))}
                 {time && <span className="px-1 text-2xs text-neutral-400">{time}</span>}
             </div>
         );
@@ -316,7 +326,9 @@ export function ActionCard({
                     />
                 </div>
             </div>
-            {isPending || isWorking ? (
+            {action.status === 'applying' && action.background ? (
+                <ActionProgress progress={action.progress} />
+            ) : isPending || isWorking ? (
                 <div className="mt-3 flex items-center justify-end gap-2">
                     <MyButton
                         buttonType="secondary"
@@ -347,6 +359,41 @@ export function ActionCard({
                     <OutcomeIcon size={14} weight="fill" className="shrink-0" aria-hidden="true" />
                     {t(`assistant.panel.card.${outcome.key}`)}
                 </p>
+            )}
+        </div>
+    );
+}
+
+/** A background action's progress on its card: the step, and a bar once the total is known. */
+export function ActionProgress({ progress }: { progress?: AssistantAction['progress'] }) {
+    const { t } = useTranslation('dashboardIndex');
+    const total = progress?.total ?? 0;
+    const done = Math.min(progress?.done ?? 0, total);
+    const pct = total > 0 ? Math.round((done / total) * 100) : null;
+    return (
+        <div className="mt-3 rounded-md bg-white p-2" role="status" aria-live="polite">
+            <p className="flex items-center gap-1.5 text-caption text-info-700">
+                <SpinnerGap
+                    size={14}
+                    className="shrink-0 motion-safe:animate-spin"
+                    aria-hidden="true"
+                />
+                <span className="truncate">
+                    {progress?.step || t('assistant.panel.card.running')}
+                </span>
+                {total > 0 && (
+                    <span className="ms-auto shrink-0 text-neutral-500">
+                        {t('assistant.panel.card.progressCount', { done, total })}
+                    </span>
+                )}
+            </p>
+            {pct !== null && (
+                <progress
+                    className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full accent-primary-500"
+                    value={done}
+                    max={total}
+                    aria-label={t('assistant.panel.card.progressCount', { done, total })}
+                />
             )}
         </div>
     );

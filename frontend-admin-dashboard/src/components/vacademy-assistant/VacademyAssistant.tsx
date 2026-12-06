@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent, ReactNode } from 'react';
+import type {
+    KeyboardEvent as ReactKeyboardEvent,
+    PointerEvent as ReactPointerEvent,
+    ReactNode,
+} from 'react';
 import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -362,7 +366,7 @@ function PanelResizeHandle({
                 onPointerDown={startDrag}
                 onKeyDown={onKeyDown}
                 onDoubleClick={() => onResize(PANEL_DEFAULT_WIDTH)}
-                className="group absolute inset-y-0 start-0 z-10 hidden w-2 -translate-x-1 cursor-col-resize touch-none focus-visible:outline-none rtl:translate-x-1 md:block"
+                className="group absolute inset-y-0 start-0 z-10 hidden w-2 -translate-x-1 cursor-col-resize touch-none focus-visible:outline-none md:block rtl:translate-x-1"
             >
                 <span
                     aria-hidden="true"
@@ -372,7 +376,9 @@ function PanelResizeHandle({
                     )}
                 />
             </div>
-            {dragging && <div aria-hidden="true" className="fixed inset-0 z-50 cursor-col-resize" />}
+            {dragging && (
+                <div aria-hidden="true" className="fixed inset-0 z-50 cursor-col-resize" />
+            )}
         </>
     );
 }
@@ -414,6 +420,10 @@ export function VacademyAssistant() {
         openChat,
         continueChat,
         forgetChat,
+        attachments,
+        attaching,
+        attachFile,
+        removeAttachment,
     } = useVacademyAssistant();
     const inputRef = useRef<HTMLTextAreaElement>(null);
     const queryClient = useQueryClient();
@@ -549,7 +559,7 @@ export function VacademyAssistant() {
 
     const handleSend = () => {
         const text = input.trim();
-        if (!text || isBusy) return;
+        if ((!text && attachments.length === 0) || isBusy || attaching) return;
         setInput('');
         // A send that could not start (the past chat did not reopen) gives the text back.
         void Promise.resolve(sendMessage(text)).then((sent) => {
@@ -824,6 +834,10 @@ export function VacademyAssistant() {
                         busy={isBusy || loadingChat}
                         chatbotName={chatbotName}
                         voice={voice}
+                        attachments={attachments}
+                        attaching={attaching}
+                        onAttach={attachFile}
+                        onRemoveAttachment={removeAttachment}
                     />
                 </>
             )}

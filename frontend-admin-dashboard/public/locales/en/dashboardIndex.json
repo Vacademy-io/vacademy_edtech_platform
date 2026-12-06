@@ -287,12 +287,25 @@
                 "cancelled": "Cancelled",
                 "applying": "Already being applied",
                 "failed": "Not applied",
-                "expired": "Expired. Ask again to make this change."
+                "expired": "Expired. Ask again to make this change.",
+                "running": "Working on it…",
+                "progressCount": "{{done}} of {{total}}",
+                "stalled": "This stopped before it finished. Check the page to see what was done before asking again."
             },
             "errors": {
                 "loadChat": "That chat couldn’t be opened. Please try again.",
                 "continue": "That chat couldn’t be reopened. Please try again.",
                 "delete": "That chat couldn’t be deleted. Please try again."
+            },
+            "attach": {
+                "button": "Attach a CSV file",
+                "uploading": "Attaching…",
+                "listLabel": "Attached files",
+                "rows_one": "{{count}} row",
+                "rows_other": "{{count}} rows",
+                "remove": "Remove {{name}}",
+                "failed": "The file could not be attached. Try again.",
+                "sentAlone": "I attached {{name}}."
             }
         },
         "pageAsk": {
