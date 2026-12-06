@@ -88,11 +88,15 @@ export function CameraBackgroundCard({ instituteId }: CameraBackgroundCardProps)
                 {isLoading ? (
                     <p className="text-sm text-neutral-500">{t('cameraBackground.loading')}</p>
                 ) : data?.enabled && data.image_url ? (
-                    <img
-                        src={data.image_url}
-                        alt={t('cameraBackground.previewAlt')}
-                        className="aspect-video w-full max-w-sm rounded-md border border-neutral-200 object-cover"
-                    />
+                    <div className="flex flex-col gap-1.5">
+                        {/* 4:3, like the camera frame BBB paints it on: what is cut here is cut in class. */}
+                        <img
+                            src={data.image_url}
+                            alt={t('cameraBackground.previewAlt')}
+                            className="h-48 w-64 rounded-md border border-neutral-200 object-cover"
+                        />
+                        <p className="text-xs text-neutral-500">{t('cameraBackground.previewNote')}</p>
+                    </div>
                 ) : (
                     <p className="text-sm text-neutral-500">{t('cameraBackground.none')}</p>
                 )}
@@ -127,6 +131,7 @@ export function CameraBackgroundCard({ instituteId }: CameraBackgroundCardProps)
 
                 <ul className="list-disc space-y-1 ps-5 text-xs text-neutral-500">
                     <li>{t('cameraBackground.noteSize')}</li>
+                    <li>{t('cameraBackground.noteSafeArea')}</li>
                     <li>{t('cameraBackground.noteLocked')}</li>
                     <li>{t('cameraBackground.noteDevices')}</li>
                     <li>{t('cameraBackground.noteNewClasses')}</li>
