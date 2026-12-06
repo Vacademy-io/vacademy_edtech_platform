@@ -54,9 +54,15 @@ import java.util.function.Predicate;
 public class MetaLeadAdsStrategy implements AdPlatformStrategy {
 
     private static final String VENDOR_CODE = "META_LEAD_ADS";
-    private static final String GRAPH_API_BASE = "https://graph.facebook.com/v21.0";
-    private static final String META_OAUTH_BASE = "https://www.facebook.com/v21.0/dialog/oauth";
-    private static final String META_TOKEN_URL = "https://graph.facebook.com/v21.0/oauth/access_token";
+    /**
+     * Graph API version used for every Lead Ads call (lead reads, OAuth dialog, token
+     * exchange) when {@code meta.lead-ads.graph-version} is not set. The Conversions API
+     * sender reads the same key, so both always talk to Meta on one version. Kept separate
+     * from {@code marketing.meta.graph-version} so bumping one never moves the other.
+     * Stays on the version Lead Ads already used, so this change moves nothing by itself.
+     * Meta retires v21.0 on 2027-01-21: set META_LEAD_ADS_GRAPH_VERSION (e.g. v27.0) before then.
+     */
+    public static final String DEFAULT_GRAPH_VERSION = "v21.0";
     private static final String HMAC_SHA256 = "HmacSHA256";
 
     // Field-name candidates for the identity fields we lift out of a lead.
@@ -147,6 +153,29 @@ public class MetaLeadAdsStrategy implements AdPlatformStrategy {
      */
     @Value("${meta.login.config.enabled:true}")
     private boolean loginConfigEnabled;
+
+    /**
+     * Field injection (not a constructor argument) so tests that build this class with
+     * {@code new} keep compiling; a blank or missing value falls back to the default.
+     */
+    @Value("${meta.lead-ads.graph-version:" + DEFAULT_GRAPH_VERSION + "}")
+    private String graphVersion;
+
+    private String graphVersion() {
+        return graphVersion == null || graphVersion.isBlank() ? DEFAULT_GRAPH_VERSION : graphVersion.trim();
+    }
+
+    private String graphApiBase() {
+        return "https://graph.facebook.com/" + graphVersion();
+    }
+
+    private String metaOAuthBase() {
+        return "https://www.facebook.com/" + graphVersion() + "/dialog/oauth";
+    }
+
+    private String metaTokenUrl() {
+        return graphApiBase() + "/oauth/access_token";
+    }
 
     private final WebClient.Builder webClientBuilder;
     private final ObjectMapper objectMapper;
@@ -265,7 +294,7 @@ public class MetaLeadAdsStrategy implements AdPlatformStrategy {
             return null;
         }
         String pageToken = tokenEncryptionService.decrypt(connector.getOauthAccessTokenEnc());
-        String base = GRAPH_API_BASE + "/" + leadgenId + "?access_token=" + pageToken + "&fields=";
+        String base = graphApiBase() + "/" + leadgenId + "?access_token=" + pageToken + "&fields=";
 
         JsonNode leadNode;
         if (asksForAdFields(connector)) {
@@ -480,7 +509,7 @@ public class MetaLeadAdsStrategy implements AdPlatformStrategy {
         // RE-encodes our already-percent-encoded 'filtering' value (%5B → %255B). Meta
         // then can't parse the filter, silently ignores it, and returns EVERY lead. A
         // pre-built URI is sent verbatim — single-encoded — so the time filter sticks.
-        String firstPageBase = GRAPH_API_BASE + "/" + formId + "/leads"
+        String firstPageBase = graphApiBase() + "/" + formId + "/leads"
                 + "?access_token=" + pageToken
                 + "&limit=100"
                 + "&filtering=" + URLEncoder.encode(filter, StandardCharsets.UTF_8)
@@ -555,7 +584,7 @@ public class MetaLeadAdsStrategy implements AdPlatformStrategy {
     public String buildOAuthUrl(String stateToken, String redirectUri) {
         String uri = redirectUri != null ? redirectUri : defaultRedirectUri;
         try {
-            String base = META_OAUTH_BASE
+            String base = metaOAuthBase()
                     + "?client_id=" + appId
                     + "&redirect_uri=" + URLEncoder.encode(uri, StandardCharsets.UTF_8)
                     + "&state=" + URLEncoder.encode(stateToken, StandardCharsets.UTF_8)
@@ -610,7 +639,7 @@ public class MetaLeadAdsStrategy implements AdPlatformStrategy {
         params.add("code", code);
 
         JsonNode response = webClient
-                .post().uri(META_TOKEN_URL)
+                .post().uri(metaTokenUrl())
                 .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                 .body(BodyInserters.fromFormData(params))
                 .retrieve()
@@ -632,7 +661,7 @@ public class MetaLeadAdsStrategy implements AdPlatformStrategy {
         params.add("fb_exchange_token", shortLivedToken);
 
         JsonNode response = webClient
-                .post().uri(META_TOKEN_URL)
+                .post().uri(metaTokenUrl())
                 .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                 .body(BodyInserters.fromFormData(params))
                 .retrieve()
@@ -660,7 +689,7 @@ public class MetaLeadAdsStrategy implements AdPlatformStrategy {
         // MANAGE_LEADS/ADVERTISE can read leads but the subscribe fails with #200,
         // so the connector would silently never receive leads. We surface this to
         // the UI (has_manage / tasks) so it can warn before the admin connects.
-        String url = GRAPH_API_BASE + "/me/accounts?access_token=" + accessToken
+        String url = graphApiBase() +"/me/accounts?access_token=" + accessToken
                 + "&fields=id,name,access_token,tasks&limit=200";
 
         JsonNode response = webClient
@@ -700,7 +729,7 @@ public class MetaLeadAdsStrategy implements AdPlatformStrategy {
         if (appSecret == null || appSecret.isBlank()) return ids;
         // App access token = "{app-id}|{app-secret}"; the pipe is pre-encoded as %7C so
         // URI.create accepts it and WebClient sends it verbatim (no double-encoding).
-        String url = GRAPH_API_BASE + "/debug_token"
+        String url = graphApiBase() +"/debug_token"
                 + "?input_token=" + userToken
                 + "&access_token=" + appId + "%7C" + appSecret;
         JsonNode resp;
@@ -773,7 +802,7 @@ public class MetaLeadAdsStrategy implements AdPlatformStrategy {
      */
     public String fetchFormName(String formId, String pageAccessToken) {
         try {
-            String url = GRAPH_API_BASE + "/" + formId
+            String url = graphApiBase() + "/" + formId
                     + "?access_token=" + pageAccessToken
                     + "&fields=name";
             JsonNode response = webClient
@@ -801,7 +830,7 @@ public class MetaLeadAdsStrategy implements AdPlatformStrategy {
      * admin supplies the Page ID (shown in Meta's connect dialog) and we resolve it.
      */
     public Map<String, String> fetchPageById(String pageId, String userToken) {
-        String url = GRAPH_API_BASE + "/" + pageId
+        String url = graphApiBase() + "/" + pageId
                 + "?access_token=" + userToken
                 + "&fields=id,name,access_token";
         JsonNode node;
@@ -844,7 +873,7 @@ public class MetaLeadAdsStrategy implements AdPlatformStrategy {
      * picker — including forms that live ads are still collecting leads on.
      */
     public List<Map<String, String>> listPageForms(String pageId, String pageAccessToken) {
-        String url = GRAPH_API_BASE + "/" + pageId + "/leadgen_forms"
+        String url = graphApiBase() + "/" + pageId + "/leadgen_forms"
                 + "?access_token=" + pageAccessToken
                 + "&fields=id,name,status"
                 + "&limit=100";
@@ -880,7 +909,7 @@ public class MetaLeadAdsStrategy implements AdPlatformStrategy {
 
     @Override
     public List<PlatformFormField> fetchFormFields(String formId, String accessToken) {
-        String url = GRAPH_API_BASE + "/" + formId + "?access_token=" + accessToken
+        String url = graphApiBase() + "/" + formId + "?access_token=" + accessToken
                 + "&fields=questions,name";
 
         JsonNode response = webClient
@@ -915,7 +944,7 @@ public class MetaLeadAdsStrategy implements AdPlatformStrategy {
         // so we use exchangeToMono to read the body on ANY status instead of
         // letting retrieve() throw and lose the reason.
         String pageId = connector.getPlatformPageId();
-        String url = GRAPH_API_BASE + "/" + pageId + "/subscribed_apps"
+        String url = graphApiBase() + "/" + pageId + "/subscribed_apps"
                 + "?subscribed_fields=leadgen"
                 + "&access_token=" + decryptedToken;
 
@@ -959,7 +988,7 @@ public class MetaLeadAdsStrategy implements AdPlatformStrategy {
      * connected lacks Full control, so the subscribe never took).
      */
     public Optional<String> findSubscriptionIssue(String pageId, String pageToken) {
-        String url = GRAPH_API_BASE + "/" + pageId + "/subscribed_apps?access_token=" + pageToken;
+        String url = graphApiBase() + "/" + pageId + "/subscribed_apps?access_token=" + pageToken;
         JsonNode response;
         try {
             response = webClient
@@ -994,7 +1023,7 @@ public class MetaLeadAdsStrategy implements AdPlatformStrategy {
      * Meta error #100/#10/#200 here usually means Lead Access wasn't granted.
      */
     public Optional<String> findLeadReadIssue(String formId, String pageToken) {
-        String url = GRAPH_API_BASE + "/" + formId + "/leads?limit=1&access_token=" + pageToken;
+        String url = graphApiBase() + "/" + formId + "/leads?limit=1&access_token=" + pageToken;
         JsonNode response;
         try {
             response = webClient

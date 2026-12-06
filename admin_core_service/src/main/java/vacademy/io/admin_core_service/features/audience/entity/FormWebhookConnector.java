@@ -196,6 +196,17 @@ public class FormWebhookConnector {
     @Column(name = "auto_create_campaign_lists")
     @Builder.Default
     private Boolean autoCreateCampaignLists = false;
+
+    // ─── Meta Conversions API for CRM (V794) ──────────────────────────────────
+    // The dataset, token and stages are set once per institute (MetaCapiConfig). This
+    // flag only takes one form out. Read-only for JPA: the row is saved whole from about
+    // a dozen places, and each would write back a stale copy. Written only by
+    // FormWebhookConnectorRepository.updateCapiExcluded. A new row gets the DB default.
+
+    /** True when the admin unticked this form in Meta conversion tracking. */
+    @Column(name = "capi_excluded", insertable = false, updatable = false)
+    @Builder.Default
+    private Boolean capiExcluded = false;
     
     @Column(name = "created_at", updatable = false)
     @Temporal(TemporalType.TIMESTAMP)

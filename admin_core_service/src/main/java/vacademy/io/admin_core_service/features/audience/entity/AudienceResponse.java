@@ -209,6 +209,14 @@ public class AudienceResponse {
     @Column(name = "ad_form_id", length = 100)
     private String adFormId;
 
+    /**
+     * Meta leadgen_id of the Instant Form submission that created this lead (V794). Set
+     * only for META_LEAD_ADS leads, never overwritten. The Conversions API sender sends it
+     * as user_data.lead_id so Meta can tie CRM stages back to the ad.
+     */
+    @Column(name = "platform_lead_id", length = 32)
+    private String platformLeadId;
+
     /** The user this enquiry belonged to before a person merge moved it; cleared when the merge is undone. */
     @Column(name = "merged_from_user_id")
     private String mergedFromUserId;
