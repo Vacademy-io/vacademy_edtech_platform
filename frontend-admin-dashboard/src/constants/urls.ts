@@ -42,6 +42,12 @@ export const ASSISTANT_ACTION_CONFIRM = (sessionId: string, actionId: string) =>
     `${AI_SERVICE_BASE_URL}/assistant/session/${sessionId}/action/${actionId}/confirm`;
 export const ASSISTANT_ACTION_CANCEL = (sessionId: string, actionId: string) =>
     `${AI_SERVICE_BASE_URL}/assistant/session/${sessionId}/action/${actionId}/cancel`;
+/** A card's state while a background action runs (status, progress, outcome). */
+export const ASSISTANT_ACTION_STATUS = (sessionId: string, actionId: string) =>
+    `${AI_SERVICE_BASE_URL}/assistant/session/${sessionId}/action/${actionId}`;
+/** Attach a CSV to the chat (multipart `file`). */
+export const ASSISTANT_SESSION_ATTACHMENT = (sessionId: string) =>
+    `${AI_SERVICE_BASE_URL}/assistant/session/${sessionId}/attachment`;
 export const ASSISTANT_CAPABILITIES = `${AI_SERVICE_BASE_URL}/assistant/capabilities`;
 // Chat history: the caller's own chats. GET list (?page&page_size&q); GET / DELETE one;
 // POST continue reopens a chat so new messages go into it.
@@ -1342,7 +1348,8 @@ export const ENROLMENT_BREAK_CANCEL = (breakId: string) =>
     `${ENROLMENT_BREAKS_BASE}/${breakId}/cancel`;
 // One-off charges: a single extra charge for one learner, paid like an invoice.
 export const ONE_OFF_DUES_BASE = `${BASE_URL}/admin-core-service/v1/one-off-dues`;
-export const ONE_OFF_DUES_FOR_LEARNER = (userId: string) => `${ONE_OFF_DUES_BASE}/learner/${userId}`;
+export const ONE_OFF_DUES_FOR_LEARNER = (userId: string) =>
+    `${ONE_OFF_DUES_BASE}/learner/${userId}`;
 export const ONE_OFF_DUE_CANCEL = (dueId: string) => `${ONE_OFF_DUES_BASE}/${dueId}/cancel`;
 // Extra classes: link a learner to another batch for a few days (no fee, no message).
 export const EXTRA_CLASSES_BASE = `${BASE_URL}/admin-core-service/v1/extra-classes`;
@@ -1354,7 +1361,8 @@ export const EXTRA_CLASS_END = (id: string) => `${EXTRA_CLASSES_BASE}/${id}/end`
 // Journey status per learner per batch (JOURNEY_STATUS_SETTING).
 export const JOURNEY_STATUS_BASE = `${BASE_URL}/admin-core-service/journey-status/v1`;
 export const JOURNEY_STATUS_SETTINGS = `${JOURNEY_STATUS_BASE}/settings`;
-export const JOURNEY_STATUS_FOR_LEARNER = (userId: string) => `${JOURNEY_STATUS_BASE}/learner/${userId}`;
+export const JOURNEY_STATUS_FOR_LEARNER = (userId: string) =>
+    `${JOURNEY_STATUS_BASE}/learner/${userId}`;
 export const JOURNEY_STATUS_FOR_USERS = `${JOURNEY_STATUS_BASE}/for-users`;
 export const JOURNEY_STATUS_COUNTS = `${JOURNEY_STATUS_BASE}/counts`;
 export const JOURNEY_STATUS_SET = `${JOURNEY_STATUS_BASE}/set`;
@@ -1549,7 +1557,8 @@ export const CATALOGUE_BLOG_POST_ARCHIVE = (instituteId: string, postId: string)
 // Site reviews — what visitors send through a `reviewCollector` block; approved
 // ones can show in any testimonials section set to read them.
 export const CATALOGUE_REVIEW_BASE_URL = `${BASE_URL}/admin-core-service/v1/catalogue-review`;
-export const CATALOGUE_REVIEWS = (instituteId: string) => `${CATALOGUE_REVIEW_BASE_URL}/reviews?instituteId=${instituteId}`;
+export const CATALOGUE_REVIEWS = (instituteId: string) =>
+    `${CATALOGUE_REVIEW_BASE_URL}/reviews?instituteId=${instituteId}`;
 export const CATALOGUE_REVIEW = (instituteId: string, reviewId: string) =>
     `${CATALOGUE_REVIEW_BASE_URL}/review?instituteId=${instituteId}&reviewId=${reviewId}`;
 export const CATALOGUE_REVIEW_STATUS = (instituteId: string, reviewId: string, status: string) =>

@@ -30,6 +30,30 @@ export interface AssistantAction {
     details?: string[];
     /** What the user should know before confirming (shown highlighted). */
     warnings?: string[];
+    /** True while a confirmed action runs in the background; `progress` is its latest step. */
+    background?: boolean;
+    progress?: AssistantActionProgress;
+}
+
+/** A background action's latest step, polled from GET .../action/{id}. */
+export interface AssistantActionProgress {
+    step?: string;
+    done?: number | null;
+    total?: number | null;
+}
+
+/** A file attached in the chat (the server keeps it; the model reads it with read_attachment). */
+export interface AssistantAttachment {
+    id: string;
+    filename: string;
+    rowCount: number;
+}
+
+/** `event: ui_navigate` — the assistant moved the portal to a page (the panel stays open). */
+export interface AssistantNavigateData {
+    to: string;
+    search?: Record<string, string>;
+    reason?: string | null;
 }
 
 /**
@@ -59,6 +83,8 @@ export interface AssistantMessage {
     suggestions?: string[];
     /** Videos on the answer's topic, shown as cards under it (at most three). */
     videos?: AssistantVideo[];
+    /** Files the user attached with this message. */
+    attachments?: AssistantAttachment[];
 }
 
 /** `event: action_request` — the backend proposed a write and wants confirmation. */

@@ -287,12 +287,25 @@
                 "cancelled": "Annulé",
                 "applying": "Déjà en cours d’application",
                 "failed": "Non appliqué",
-                "expired": "Expiré. Redemandez pour faire cette modification."
+                "expired": "Expiré. Redemandez pour faire cette modification.",
+                "running": "En cours…",
+                "progressCount": "{{done}} sur {{total}}",
+                "stalled": "L'opération s'est arrêtée avant la fin. Vérifiez la page avant de redemander."
             },
             "errors": {
                 "loadChat": "Impossible d’ouvrir cette discussion. Veuillez réessayer.",
                 "continue": "Impossible de reprendre cette discussion. Veuillez réessayer.",
                 "delete": "Impossible de supprimer cette discussion. Veuillez réessayer."
+            },
+            "attach": {
+                "button": "Joindre un fichier CSV",
+                "uploading": "Ajout en cours…",
+                "listLabel": "Fichiers joints",
+                "rows_one": "{{count}} ligne",
+                "rows_other": "{{count}} lignes",
+                "remove": "Retirer {{name}}",
+                "failed": "Le fichier n'a pas pu être joint. Réessayez.",
+                "sentAlone": "J'ai joint {{name}}."
             }
         },
         "pageAsk": {
