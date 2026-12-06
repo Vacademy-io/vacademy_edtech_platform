@@ -32,9 +32,9 @@ import java.util.stream.Collectors;
  * The prefix differs per token type (and from the activeness token), so one kind
  * never verifies as another even though they may share a secret.
  *
- * Off by default: bbb.plugins.media-upload.institute-ids lists the institutes that
- * get the feature ("*" = all). Emptying it switches everything off, including for
- * meetings already running.
+ * On for every institute by default: bbb.plugins.media-upload.institute-ids is "*".
+ * Set it to a comma list of institute ids to limit it, or to "off" to switch it off
+ * everywhere (an empty value also means off), including for meetings already running.
  */
 @Service
 @Slf4j
@@ -59,7 +59,7 @@ public class BbbMediaUploadTokenService {
     @Autowired
     public BbbMediaUploadTokenService(
             @Value("${bbb.media-upload.token-secret:${internal.service.token:${ai.service.internal.token:}}}") String secret,
-            @Value("${bbb.plugins.media-upload.institute-ids:}") String instituteIds) {
+            @Value("${bbb.plugins.media-upload.institute-ids:*}") String instituteIds) {
         this(secret, instituteIds, Clock.systemUTC());
     }
 
@@ -71,7 +71,7 @@ public class BbbMediaUploadTokenService {
         this.clock = clock;
     }
 
-    /** True when at least one institute is enabled and a signing secret exists. */
+    /** True when the feature is not switched off and a signing secret exists. */
     public boolean isConfigured() {
         return !instituteIds.isEmpty() && !isBlank(secret);
     }
