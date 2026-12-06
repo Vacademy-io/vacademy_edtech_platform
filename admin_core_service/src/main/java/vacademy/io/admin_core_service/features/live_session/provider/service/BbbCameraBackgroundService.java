@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
+import vacademy.io.admin_core_service.features.institute.dto.settings.GenericSettingRequest;
 import vacademy.io.admin_core_service.features.institute.repository.InstituteRepository;
 import vacademy.io.admin_core_service.features.institute.service.setting.InstituteSettingService;
 import vacademy.io.admin_core_service.features.media_service.service.MediaService;
@@ -113,7 +114,7 @@ public class BbbCameraBackgroundService {
         data.put("enabled", true);
         data.put("imageDirUrl", dir);
         data.put("version", version);
-        settingService.saveGenericSetting(institute, SETTING_KEY, data);
+        saveSetting(institute, data);
         return new Config(dir, version);
     }
 
@@ -123,7 +124,13 @@ public class BbbCameraBackgroundService {
                 .orElseThrow(() -> new VacademyException("Institute not found"));
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("enabled", false);
-        settingService.saveGenericSetting(institute, SETTING_KEY, data);
+        saveSetting(institute, data);
+    }
+
+    /** The generic settings code takes a GenericSettingRequest, not the bare data. */
+    private void saveSetting(Institute institute, Map<String, Object> data) {
+        settingService.saveGenericSetting(institute, SETTING_KEY,
+                GenericSettingRequest.builder().settingName("BBB camera background").settingData(data).build());
     }
 
     /**

@@ -6,7 +6,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
+import vacademy.io.admin_core_service.features.institute.dto.settings.GenericSettingRequest;
 import vacademy.io.admin_core_service.features.institute.repository.InstituteRepository;
+import vacademy.io.admin_core_service.features.course_settings.service.DripConditionService;
+import vacademy.io.admin_core_service.features.institute.service.setting.SettingStrategyFactory;
 import vacademy.io.admin_core_service.features.institute.service.setting.InstituteSettingService;
 import vacademy.io.admin_core_service.features.media_service.service.MediaService;
 import vacademy.io.common.exceptions.VacademyException;
@@ -50,6 +53,13 @@ class BbbCameraBackgroundServiceTest {
         institute.setId("inst-1");
         when(institutes.findById("inst-1")).thenReturn(Optional.of(institute));
         service = new BbbCameraBackgroundService(institutes, settings, media, mapper);
+        // Run the real settings code, as production does, so what is saved is what is read back.
+        SettingStrategyFactory real = new SettingStrategyFactory(mock(DripConditionService.class));
+        org.mockito.Mockito.doAnswer(call -> {
+            Institute target = call.getArgument(0);
+            target.setSetting(real.buildNewSettingAndGetSettingJsonString(target, call.getArgument(2), call.getArgument(1)));
+            return null;
+        }).when(settings).saveGenericSetting(any(), any(), any());
     }
 
     private static byte[] image(String format, int width, int height, int type) throws Exception {
@@ -82,7 +92,26 @@ class BbbCameraBackgroundServiceTest {
         assertEquals(1620, saved.getWidth());
         assertEquals(1080, saved.getHeight());
         assertEquals("image/jpeg", file.getValue().getContentType());
-        verify(settings).saveGenericSetting(eq(institute), eq("BBB_CAMERA_BACKGROUND_SETTING"), any());
+        verify(settings).saveGenericSetting(eq(institute), eq("BBB_CAMERA_BACKGROUND_SETTING"), any(GenericSettingRequest.class));
+        // What the real settings code saved is what the service reads back.
+        assertEquals("https://cdn.example.com/BBB_CAMERA_BACKGROUND/inst-1/123/", service.activeConfig(institute).orElseThrow().imageDirUrl());
+    }
+
+    @Test
+    @DisplayName("saving keeps the institute's other settings, and removing switches it off")
+    void saveKeepsOtherSettingsAndRemoveWorks() throws Exception {
+        institute.setSetting("{\"institute_id\":\"inst-1\",\"setting\":{\"LIVE_SESSION_SETTING\":{\"key\":\"LIVE_SESSION_SETTING\",\"name\":\"x\",\"data\":{\"feedbackEnabled\":true}}}}");
+        FileDetailsDTO stored = new FileDetailsDTO();
+        stored.setUrl("https://cdn.example.com/BBB_CAMERA_BACKGROUND/inst-1/9/board.jpg");
+        when(media.uploadFileToKey(any(), any())).thenReturn(stored);
+
+        service.save("inst-1", new MockMultipartFile("file", "a.jpg", "image/jpeg", image("jpeg", 800, 450, BufferedImage.TYPE_INT_RGB)));
+        assertTrue(service.activeConfig(institute).isPresent());
+        assertTrue(institute.getSetting().contains("\"feedbackEnabled\":true"));
+
+        service.remove("inst-1");
+        assertTrue(service.activeConfig(institute).isEmpty());
+        assertTrue(institute.getSetting().contains("\"feedbackEnabled\":true"));
     }
 
     @Test
@@ -135,8 +164,8 @@ class BbbCameraBackgroundServiceTest {
     @DisplayName("remove switches it off")
     void removeDisables() {
         service.remove("inst-1");
-        var data = forClass(Object.class);
-        verify(settings).saveGenericSetting(eq(institute), eq("BBB_CAMERA_BACKGROUND_SETTING"), data.capture());
-        assertEquals(Map.of("enabled", false), data.getValue());
+        var request = forClass(GenericSettingRequest.class);
+        verify(settings).saveGenericSetting(eq(institute), eq("BBB_CAMERA_BACKGROUND_SETTING"), request.capture());
+        assertEquals(Map.of("enabled", false), request.getValue().getSettingData());
     }
 }
