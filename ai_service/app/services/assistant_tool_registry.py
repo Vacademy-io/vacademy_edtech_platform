@@ -29,7 +29,7 @@ import asyncio
 import json
 import logging
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Awaitable, Callable, Dict, List, Optional, Tuple
 
 from sqlalchemy import text
@@ -106,6 +106,11 @@ class ToolContext:
     # by preview_or_apply once the change itself ran.
     card_confirm: bool = False
     card_applied: bool = False
+    # In-product assistant only: things the panel should do (e.g. open a page), set by open_page and
+    # emitted by the agent loop as `ui_navigate` events. The card's nonce while its Confirm runs, so
+    # a background action can report progress on that card (assistant_actions.jobs).
+    ui_events: List[Dict[str, Any]] = field(default_factory=list)
+    card_action_id: Optional[str] = None
 
     def may_use(self, tool_name: str) -> bool:
         """True iff this caller may also call ``tool_name`` (same gates as execute_tool)."""
@@ -3020,6 +3025,7 @@ def _load_feature_tools() -> None:
         "assistant_tools_crm_leads", "assistant_tools_crm_lead_edit", "assistant_tools_crm_team",
         "assistant_tools_crm_calls", "assistant_tools_crm_meetings", "assistant_tools_crm_messages",
         "assistant_tools_crm_reports", "assistant_tools_crm_money",
+        "assistant_actions.tools",
     ):
         try:
             __import__(f"{__package__}.{module}")
