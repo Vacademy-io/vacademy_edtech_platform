@@ -96,7 +96,8 @@ export default function LiveClassUsageSettings() {
                     <p className="text-sm text-muted-foreground">
                         Hours your live class server was running each day. The server starts {pad} before the
                         day&apos;s first class and stops {pad} after the last one, so classes from 4 PM to 10 PM
-                        count as 3 PM to 11 PM. Classes deleted after they took place are still counted.
+                        count as 3 PM to 11 PM. Breaks of up to 2 hours between classes are counted; longer
+                        breaks are not. Classes deleted after they took place are still counted.
                     </p>
                 </div>
                 <Select value={month} onValueChange={setMonth}>
@@ -136,7 +137,7 @@ export default function LiveClassUsageSettings() {
                                 <CardTitle className="text-2xl">{hours(data.total_billed_minutes, locale)}</CardTitle>
                             </CardHeader>
                             <CardContent className="text-xs text-muted-foreground">
-                                Including {pad} before and after each day&apos;s classes
+                                Including {pad} before the first and after the last class each day
                             </CardContent>
                         </Card>
                         <Card>
@@ -243,7 +244,12 @@ export default function LiveClassUsageSettings() {
                                                             )}
                                                         </TableCell>
                                                         <TableCell className="whitespace-nowrap text-muted-foreground">
-                                                            {clock(d.server_start, locale)} – {clockOn(d.server_end, d.date, locale)}
+                                                            {(d.server_windows?.length
+                                                                ? d.server_windows
+                                                                : [{ start: d.server_start, end: d.server_end }]
+                                                            )
+                                                                .map((w) => `${clock(w.start, locale)} – ${clockOn(w.end, d.date, locale)}`)
+                                                                .join(', ')}
                                                             {d.in_progress && <Badge variant="outline" className="ml-2 text-xs">Today, so far</Badge>}
                                                         </TableCell>
                                                         <TableCell className="text-right font-medium">
