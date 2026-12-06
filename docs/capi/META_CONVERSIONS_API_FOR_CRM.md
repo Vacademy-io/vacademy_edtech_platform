@@ -13,7 +13,7 @@ Where this differs from the design below, this section wins.
 
 | Piece | File |
 |---|---|
-| Migration | `admin_core_service/.../db/migration/V794__Meta_capi_for_crm.sql` |
+| Migration | `admin_core_service/.../db/migration/V795__Meta_capi_for_crm.sql` |
 | Lead id at intake | `AudienceService.submitLeadFromFormWebhook` → `metaPlatformLeadId(...)` |
 | Graph version (shared) | `meta.lead-ads.graph-version` (env `META_LEAD_ADS_GRAPH_VERSION`, default `v21.0`, the version Lead Ads already used, so this change moves nothing) in `MetaLeadAdsStrategy` and `MetaCapiClient`. **Set the env var to `v27.0` before 2027-01-21**, when Meta retires v21.0. |
 | HTTP client | `MetaCapiClient` |

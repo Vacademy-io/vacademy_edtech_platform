@@ -6,7 +6,7 @@ import lombok.*;
 import java.sql.Timestamp;
 
 /**
- * One lead stage sent (or attempted) to the Meta Conversions API (V794). Unique on
+ * One lead stage sent (or attempted) to the Meta Conversions API (V795). Unique on
  * (audience_response_id, event_name), so each stage reaches Meta at most once per lead.
  * Rows are written only by the native upsert in MetaCapiEventLogRepository. This entity
  * exists for reading them (the connector card log).
