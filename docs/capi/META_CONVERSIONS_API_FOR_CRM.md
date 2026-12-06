@@ -1,7 +1,66 @@
 # Meta Conversions API for CRM (Conversion Leads)
 
-> Status: **Design / requirements**. Nothing in this doc is built yet.
-> Last verified against Meta docs: 2026-10-27.
+> Status: **Option A backend + admin UI built (2026-12-05), moved to one setup per institute
+> (2026-12-06).** Backend not yet compiled, nothing deployed or piloted. Option B (MBE) not started.
+> Admin UI: Settings → Integrations → Active connectors → "Meta conversion tracking" panel
+> (above the table, shown when the institute has a Meta connector),
+> `frontend-admin-dashboard/src/routes/settings/-components/MetaConversionTrackingDialog.tsx`.
+> Last verified against Meta docs: 2026-12-05.
+
+## 0. As built (backend, Option A)
+
+Where this differs from the design below, this section wins.
+
+| Piece | File |
+|---|---|
+| Migration | `admin_core_service/.../db/migration/V794__Meta_capi_for_crm.sql` |
+| Lead id at intake | `AudienceService.submitLeadFromFormWebhook` → `metaPlatformLeadId(...)` |
+| Graph version (shared) | `meta.lead-ads.graph-version` (env `META_LEAD_ADS_GRAPH_VERSION`, default `v21.0`, the version Lead Ads already used, so this change moves nothing) in `MetaLeadAdsStrategy` and `MetaCapiClient`. **Set the env var to `v27.0` before 2027-01-21**, when Meta retires v21.0. |
+| HTTP client | `MetaCapiClient` |
+| Sender | `MetaCapiSenderService`, run by `MetaCapiSenderJob` (every 15 min, ShedLock) |
+| Endpoints | `MetaCapiController` |
+| Institute settings | `MetaCapiConfig`, `MetaCapiConfigRepository` (table `meta_capi_config`) |
+| Log entity / queries | `MetaCapiEventLog`, `MetaCapiEventLogRepository` |
+| Tests | `MetaCapiSenderServiceTest` |
+
+Decisions taken while building:
+
+1. **Stage names = `lead_status.status_key`** (open question 2), so renaming a label doesn't
+   create a new stage in Meta.
+2. **Raw-lead stage is named `CRM_LEAD`**, not `Lead`, so it never mixes with the website Pixel's
+   standard `Lead` event in the same dataset. It can't be excluded.
+3. **Config is per institute** (open question 1, changes §4.1). A dataset belongs to the
+   Business, not to a form, and most institutes send every lead form to one dataset. So the
+   admin pastes the dataset id and token once, in `meta_capi_config` (one row per institute),
+   and it covers every active Meta lead form, including forms connected later. A form can be
+   left out with `form_webhook_connector.capi_excluded` (default false). Each log row keeps the
+   `connector_id` of the form its lead came from, for the activity list. If one Meta form is
+   connected in two institutes, its leads are sent once, by the first institute. An institute
+   that needs two datasets (two separate Businesses) is not supported yet.
+4. **Repeat submissions are not stamped** with their new lead id (changes §4.2). The existing
+   row's stages started before that new lead existed, and Meta discards events dated before
+   lead creation.
+5. **Leads are found by `ad_form_id`** (the Meta form), not by audience, so a lead routed to
+   another list still counts for its form.
+6. **No new index and no `capi_business_id`** (changes §4.1). Reads use the existing
+   `audience_response(created_at)` and `lead_status_history(audience_response_id, changed_at)`
+   indexes. Added `enabled_at` and `stage_config_json`.
+7. **`capi_excluded` is read-only for JPA.** The connector row is saved whole from about a
+   dozen places, so the flag is written only by a native update in
+   `FormWebhookConnectorRepository`, and a stale save can't undo it. `meta_capi_config` is also
+   written only by native statements, so an admin save and a sender status update each touch
+   only their own columns.
+8. **Batch split on a data error**, as in §2.4. On a token or dataset error the institute goes
+   `TOKEN_INVALID` and its events stay pending, not failed, until an admin saves new settings.
+   On Meta rate limits or outages the events are `FAILED` and retried, up to
+   `meta.capi.max-attempts` (default 5) inside the 7-day window, then `SKIPPED`.
+9. **Endpoints** (all take `?instituteId=`, caller must be staff of it): `GET` / `PUT /capi`
+   (the `PUT` also takes `excludedConnectorIds`), `POST /capi/test` (needs a `testEventCode`,
+   optional `leadId` from the Ads Manager CSV, else the newest lead of the covered forms), and
+   `GET /capi/log` (with the form name per row). The token is write-only. The connector list
+   now also returns `capiExcluded`. These replace §4.6.
+10. **Kill switches:** `META_CAPI_ENABLED=false` stops the sender. `META_LEAD_ADS_GRAPH_VERSION`
+    can roll the Graph version back without a deploy.
 
 ## 1. Goal
 
@@ -38,9 +97,15 @@ then:
 POST https://graph.facebook.com/{API_VERSION}/{DATASET_ID}/events?access_token={TOKEN}
 ```
 
-- `DATASET_ID` — the CRM dataset (Meta also calls it "CRM Pixel") from Events Manager.
-- Keep `API_VERSION` current — deprecated versions cause discarded events. Our Lead Ads code
-  uses `v21.0` (`MetaLeadAdsStrategy.GRAPH_API_BASE`); the CAPI client should share that constant.
+- `DATASET_ID` is the **CRM dataset** ID from Events Manager. Meta now says "Meta CRM Dataset
+  (previously referred to as pixel)". Its docs still write the placeholder as `PIXEL_ID`, and the
+  platform guide says "pixel_id (that is, the dataset ID)". Admins will see both names.
+- Keep `API_VERSION` current. Deprecated versions cause discarded events.
+- **Version upgrade (do this before the CAPI work).** Our Lead Ads code uses `v21.0`
+  (`MetaLeadAdsStrategy.GRAPH_API_BASE`). Meta lists v21.0 as available until
+  **2027-01-21**. The latest version is **v27.0** (introduced 2026-11-04). Bump the constant and
+  move it to one shared place that both the Lead Ads strategy and the CAPI client read. This
+  also affects today's lead intake, not only CAPI.
 
 ### 2.3 Payload
 
@@ -73,8 +138,25 @@ POST https://graph.facebook.com/{API_VERSION}/{DATASET_ID}/events?access_token={
 | `user_data.lead_id` | The 15–17 digit Meta `leadgen_id`. Highest match quality. **If sent it must be valid, or the event is rejected.** |
 | `user_data.em` / `ph` | Hashed email / phone. Fallback when we don't have a `lead_id`. Hashing rules follow general CAPI customer-information parameters (normalise, then SHA-256) — confirm against Meta's customer-information-parameters page at build time. |
 | `partner_agent` | Only for Option B (MBE) — a string Meta assigns to the partner. |
+| `test_event_code` | **Test sends only** (value from Events Manager → Test Events). Never set it on live events. |
 
-At least one customer identifier is required.
+At least one customer identifier is required. Events without `event_source` and
+`lead_event_source` "will not get registered as a Conversion Leads event".
+
+`lead_id` is a JSON number in Meta's examples. A Java `long` holds 17 digits safely. Don't route
+it through JavaScript as a number, because it goes past `Number.MAX_SAFE_INTEGER`.
+
+### 2.4 Batching
+
+- Up to **1,000 events** per request, wrapped in `{"data": [...]}`.
+- **If any event in a batch is invalid, Meta discards the whole batch.** One bad `lead_id` loses
+  up to 999 good events. The sender must handle this (see §4.4).
+
+### 2.5 Stages
+
+- Send **at least 2 stages, including the raw-lead stage**. Meta recommends 3 or more.
+- The raw-lead event "lets the system know that the lead was received and processed".
+- Backfill is possible only through `event_time`, up to 7 days back.
 
 ## 3. Current system — what we have and what's missing
 
@@ -171,6 +253,9 @@ when a lead moves back and forth between statuses.
 - Per-institute exclusions: let the admin untick statuses that shouldn't be sent (e.g. internal
   "Duplicate"). Store as JSON on the connector (`capi_stage_config_json`) or reuse `lead_status`
   with a new flag — decide at build time.
+- **Minimum stages:** the UI must keep at least one real stage selected besides the synthetic
+  "Lead" stage (Meta needs ≥ 2, recommends ≥ 3). Block saving otherwise, and warn when fewer
+  than 3 are selected.
 - Funnel order is configured by the advertiser in Events Manager ("Configure Sales Funnel"), not
   by us.
 - **Rule from Meta:** if a lead jumps straight to Converted, the earlier stages must have been
@@ -189,6 +274,10 @@ when a lead moves back and forth between statuses.
      send both a guessed `lead_id` and fallback — a bad `lead_id` rejects the event.
   4. POST in batches (CAPI accepts up to 1000 events per request). Write `SENT` / `FAILED` +
      `fbtrace_id` to `meta_capi_event_log`.
+     **Batch split on error:** Meta drops the whole batch if one event is invalid. On a
+     non-auth 4xx for a batch, split it in halves and resend each half, recursively, down to
+     single events. Only the events that still fail on their own get `FAILED`. The rest get `SENT`.
+     Never send `test_event_code` from this job.
   5. Retry `FAILED` up to N times while still inside the 7-day window, then mark `SKIPPED`.
   6. On auth errors (190 / 10 / 200 codes), set `capi_status = TOKEN_INVALID` and stop for this
      connector. Surface it in the connector card, same as `connection_status` today.
@@ -223,8 +312,9 @@ Done by someone with **Meta Business Suite admin** access:
 
 1. *(Already done)* Meta connector in Vacademy connected to the Page/forms.
 2. **Events Manager → Connect data sources → CRM** → create a CRM dataset (or choose one). Copy
-   its **Dataset ID**.
-3. Dataset **Settings → Conversions API → Generate access token**. Copy the token.
+   its **Dataset ID**. Some Meta screens still call it a "Pixel".
+3. Dataset **Settings → Conversions API → Generate access token**. Copy the token. This path
+   needs no system user, only Meta Business Suite admin access.
 4. Paste both into Vacademy → Meta connector → "Optimise ads with conversion data". Enable.
 5. *(Optional)* Events Manager → **Test Events** → copy the test code → Vacademy "Send test event".
 6. Wait ~1 day until events show and the "Send a CRM event" step gets a green check.
@@ -266,7 +356,9 @@ Everything in §4, with config filled by the PUT endpoint. The token is stored e
 - App Review with **Advanced Access** for `ads_management`, `ads_read`, `business_management`,
   `pages_show_list`, `pages_read_engagement`. Our Lead Ads app already holds some Page
   permissions — check what's granted before submitting.
-- **Marketing API Access Tier** — Full Access needs ~500 Marketing API calls in 15 days.
+- **Marketing API Access Tier** (formerly "Ads Management Standard Access"; Standard → Limited,
+  Advanced → Full). Full Access needs **500** Marketing API calls in 15 days (reduced from 1,500).
+  Meta's body text still says 1,500 with < 10 % error rate, but the newer banner says 500.
 - `manage_business_extension` — **private**. A Meta representative must allow-list our app.
 - MBE integration approval from Meta.
 
@@ -290,6 +382,8 @@ MBE removes the copy-paste of the dataset id and token. It does not remove all M
 
 ## 7. Recommendation
 
+0. **First, bump `GRAPH_API_BASE` off `v21.0`** (it stops working on 2027-01-21) to the
+   current version (v27.0 as of 2026-12-05), in one shared constant. See §2.2.
 1. Build **Option A** now (§4 + §5). Pilot it with one institute that runs Instant Forms at ≥ 200
    leads/month.
 2. Start the Meta partner conversation for MBE in parallel. When approved, add **Option B** as a
@@ -307,14 +401,16 @@ MBE removes the copy-paste of the dataset id and token. It does not remove all M
 | Same person, two audiences | Each `audience_response` is its own lead with its own `leadgen_id`. |
 | Mirror path (profile status → all responses) | Covered — it writes `lead_status_history`. |
 | PII | Only hashed email/phone leave the system. `lead_id` is Meta's own id. Log payloads without raw PII. |
+| One invalid event in a batch | Meta discards the whole batch → split-and-retry (§4.4 step 4) so only the bad event is `FAILED`. |
 
 ## 9. Open questions
 
-1. Per-connector config vs per-institute? One institute may run several Pages/forms on one dataset.
-   Proposal: config on the connector, with the UI offering "use same dataset for all Meta
-   connectors".
+1. ~~Per-connector config vs per-institute?~~ **Settled: per institute**, with a per-form opt-out.
+   See §0 item 3.
 2. Stage names: send `label` (human, editable) or `status_key` (stable)? Renaming a label
-   mid-campaign creates a "new" stage in Meta. Leaning `status_key` with a display mapping.
+   mid-campaign creates a "new" stage in Meta. **Recommended:** `status_key`, with a display
+   mapping. Settle before the migration, because it sets what `meta_capi_event_log.event_name`
+   holds. If adopted, change the §4.3 default from `label` to `status_key`.
 3. Backfill of `platform_lead_id` for the last 90 days — worth it for the pilot institute?
 4. Should "Enrolled" (payment / enrolment, not just CRM status) be sent as its own stage?
    Enrolled leads are pinned to `CONVERTED`, so it probably maps already.
@@ -325,3 +421,4 @@ MBE removes the copy-paste of the dataset id and token. It does not remove all M
 - [Payload specification](https://developers.facebook.com/documentation/ads-commerce/conversions-api/conversion-leads-integration/payload-specification.md)
 - [Implementing the CRM integration (endpoint, token)](https://developers.facebook.com/documentation/ads-commerce/conversions-api/conversion-leads-integration/crm-integration/3-implementing-the-crm-integration)
 - [Conversions API for CRM — Integrate as a Platform (MBE, permissions)](https://developers.facebook.com/documentation/ads-commerce/conversions-api/guides/conversions-api-crm-for-platforms)
+- [Graph API changelog (versions and expiry dates)](https://developers.facebook.com/docs/graph-api/changelog)

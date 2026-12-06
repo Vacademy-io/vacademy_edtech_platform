@@ -6409,6 +6409,20 @@ public class AudienceService {
     public static final String AD_NAME = "ad_name";
     public static final String AD_FORM_ID = "ad_form_id";
 
+    /**
+     * The Meta leadgen_id to store on a new lead, or null. Only for META_LEAD_ADS: Google
+     * and other webhooks reuse the platform_lead_id metadata key with ids of their own
+     * shape. Only an all-digit id is kept, because Meta rejects an event whose lead_id is
+     * invalid, and with it the whole batch it was sent in.
+     */
+    static String metaPlatformLeadId(String formProvider, Map<String, String> metadata) {
+        if (!"META_LEAD_ADS".equals(formProvider) || metadata == null) return null;
+        String value = metadata.get("platform_lead_id");
+        if (!StringUtils.hasText(value)) return null;
+        value = value.trim();
+        return value.length() <= 32 && value.chars().allMatch(Character::isDigit) ? value : null;
+    }
+
     /** A metadata value trimmed to its column's length; blank as null. */
     static String adValue(Map<String, String> metadata, String key, int maxLength) {
         String value = metadata == null ? null : metadata.get(key);
@@ -6562,6 +6576,8 @@ public class AudienceService {
                 .adId(adValue(webhookMetadata, AD_ID, 100))
                 .adName(adValue(webhookMetadata, AD_NAME, 255))
                 .adFormId(adValue(webhookMetadata, AD_FORM_ID, 100))
+                // Meta leadgen_id, for the Conversions API (user_data.lead_id). Meta only.
+                .platformLeadId(metaPlatformLeadId(formProvider, webhookMetadata))
                 .build();
 
         AudienceResponse savedResponse = audienceResponseRepository.save(response);

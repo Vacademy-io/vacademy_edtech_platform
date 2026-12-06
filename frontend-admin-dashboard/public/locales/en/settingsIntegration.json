@@ -581,5 +581,114 @@
             "groupsClaimRequired": "Enter the groups claim to use groups.",
             "allowedGroupsRequired": "List at least one allowed group."
         }
+    },
+    "capi": {
+        "dialogTitle": "Conversion tracking (Meta)",
+        "dialogDescription": "Tell Meta which leads from your Meta lead forms moved through your stages and became students, so Meta shows your ads to more people like them. One setup covers all your forms.",
+        "close": "Close",
+        "loadError": "Couldn't load conversion tracking settings.",
+        "tokenInvalidTitle": "Meta stopped accepting events",
+        "tableChipOn": "Conversions on",
+        "tableChipError": "Conversions: fix token",
+        "state": {
+            "notSetUp": "Not set up",
+            "off": "Off",
+            "actionNeeded": "Action needed",
+            "sending": "Sending",
+            "waiting": "On, nothing sent yet"
+        },
+        "stats": {
+            "lastSent": "Last sent",
+            "sent": "Sent (7 days)",
+            "failed": "Failed (7 days)",
+            "skipped": "Skipped (7 days)"
+        },
+        "tabs": {
+            "settings": "Settings",
+            "test": "Test",
+            "activity": "Activity"
+        },
+        "guide": {
+            "title": "One-time setup in Meta (needs a Meta Business admin)",
+            "openEventsManager": "Open Events Manager",
+            "step1": "In Events Manager, click Connect data sources → CRM → Connect, then Create new dataset. Copy its Dataset ID.",
+            "step2": "Open the dataset → Settings → Conversions API → Generate access token. Copy the token.",
+            "step3": "Paste both below, turn tracking on and save.",
+            "step4": "Optional: in Events Manager → Test Events, copy the test code and send a test event from the Test tab.",
+            "step5": "After about a day, open the dataset in Events Manager, configure the sales funnel and pick the stage to optimise for.",
+            "step6": "In Ads Manager, for Leads campaigns using Instant forms, choose the Conversion leads performance goal with this dataset.",
+            "requirements": "Works only for Meta Instant Form leads. Meta needs about 200 leads a month to unlock the Conversion leads goal. Use a separate CRM dataset, not your website Pixel, and keep the same dataset afterwards: changing it restarts Meta’s learning."
+        },
+        "form": {
+            "enabledLabel": "Send lead stages to Meta",
+            "enabledHelp": "Every 15 minutes, new stage changes from the last 7 days are sent.",
+            "datasetLabel": "Dataset ID",
+            "datasetHelp": "The number under the dataset name in Events Manager.",
+            "tokenLabel": "Access token",
+            "tokenPlaceholder": "Paste the token from Events Manager",
+            "tokenSavedPlaceholder": "Saved. Leave blank to keep it",
+            "tokenHelp": "Stored encrypted. It is never shown again.",
+            "stagesLabel": "Stages to send",
+            "stagesHelp": "{{initial}} is always sent when a lead arrives. Untick statuses Meta should not learn from, such as duplicates.",
+            "stagesEmpty": "No lead statuses set up yet. Add them in Lead settings.",
+            "stagesTooFew": "Meta needs at least 2 stages, ideally 3 or more.",
+            "save": "Save",
+            "saving": "Saving…",
+            "formsLabel": "Lead forms to track",
+            "formsHelp": "One dataset covers all your Meta lead forms, and new forms you connect are included automatically. Untick a form only if its leads belong to another business.",
+            "formsEmpty": "No Meta lead forms connected yet."
+        },
+        "errors": {
+            "datasetDigits": "The Dataset ID is a number, digits only.",
+            "datasetRequired": "Enter the Dataset ID to turn tracking on.",
+            "tokenRequired": "Paste the access token to turn tracking on.",
+            "tokenSpaces": "The token has spaces in it. Copy it again from Events Manager.",
+            "formsRequired": "Keep at least one form ticked, or turn tracking off."
+        },
+        "toasts": {
+            "savedOn": "Conversion tracking is on",
+            "savedOff": "Conversion tracking settings saved",
+            "saveFailed": "Couldn't save conversion tracking"
+        },
+        "test": {
+            "intro": "Send one test event to check the Dataset ID and token. Test events show under Events Manager → Test Events and are not used for ads.",
+            "codeLabel": "Test event code",
+            "codeRequired": "Copy the code from Events Manager → Test Events.",
+            "leadIdLabel": "Meta lead ID (optional)",
+            "leadIdHelp": "First column of the Ads Manager leads CSV. Blank uses your latest Meta lead.",
+            "send": "Send test event",
+            "sending": "Sending…",
+            "successTitle": "Meta received the test event",
+            "failedTitle": "Meta did not accept the test event",
+            "failed": "Test event failed",
+            "matchedBy": "Matched by {{key}}",
+            "notReadyTitle": "Save the settings first",
+            "notReadyBody": "Add the Dataset ID and access token on the Settings tab, then come back to test."
+        },
+        "matchKey": {
+            "LEAD_ID": "Meta lead ID",
+            "EMAIL_PHONE": "email / phone",
+            "NONE": "nothing to match"
+        },
+        "activity": {
+            "emptyTitle": "Nothing sent yet",
+            "emptyBody": "Events appear here after the next run, within 15 minutes of turning tracking on.",
+            "error": "Couldn't load the activity.",
+            "retry": "Retry",
+            "stageAt": "Stage reached {{time}}",
+            "attempts": "Attempts: {{count}}"
+        },
+        "logStatus": {
+            "SENT": "Sent",
+            "FAILED": "Failed",
+            "SKIPPED": "Skipped"
+        },
+        "panel": {
+            "title": "Meta conversion tracking",
+            "description": "Tell Meta which leads become students, so it finds more people like them. One setup covers all your Meta lead forms.",
+            "coverage": "Tracking {{included}} of {{total}} Meta lead forms. New forms are included automatically.",
+            "setUp": "Set up",
+            "manage": "Manage"
+        }
     }
 }

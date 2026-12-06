@@ -561,5 +561,114 @@
             "groupsClaimRequired": "ग्रुप इस्तेमाल करने के लिए ग्रुप क्लेम दर्ज करें।",
             "allowedGroupsRequired": "कम से कम एक अनुमति प्राप्त ग्रुप सूचीबद्ध करें।"
         }
+    },
+    "capi": {
+        "dialogTitle": "कन्वर्ज़न ट्रैकिंग (Meta)",
+        "dialogDescription": "Meta को बताएं कि आपके Meta लीड फ़ॉर्म से आए कौन से लीड आपके चरणों से गुज़रे और छात्र बने, ताकि Meta आपके विज्ञापन ऐसे ही और लोगों को दिखाए। एक ही सेटअप आपके सभी फ़ॉर्म पर लागू होता है।",
+        "close": "बंद करें",
+        "loadError": "कन्वर्ज़न ट्रैकिंग सेटिंग्स लोड नहीं हो सकीं।",
+        "tokenInvalidTitle": "Meta ने इवेंट लेना बंद कर दिया है",
+        "tableChipOn": "कन्वर्ज़न चालू",
+        "tableChipError": "कन्वर्ज़न: टोकन ठीक करें",
+        "state": {
+            "notSetUp": "सेट नहीं है",
+            "off": "बंद",
+            "actionNeeded": "कार्रवाई ज़रूरी",
+            "sending": "भेजा जा रहा है",
+            "waiting": "चालू, अभी कुछ नहीं भेजा"
+        },
+        "stats": {
+            "lastSent": "पिछली बार भेजा",
+            "sent": "भेजे गए (7 दिन)",
+            "failed": "विफल (7 दिन)",
+            "skipped": "छोड़े गए (7 दिन)"
+        },
+        "tabs": {
+            "settings": "सेटिंग्स",
+            "test": "टेस्ट",
+            "activity": "गतिविधि"
+        },
+        "guide": {
+            "title": "Meta में एक बार का सेटअप (Meta Business एडमिन ज़रूरी)",
+            "openEventsManager": "Events Manager खोलें",
+            "step1": "Events Manager में Connect data sources → CRM → Connect पर क्लिक करें, फिर Create new dataset। उसका Dataset ID कॉपी करें।",
+            "step2": "Dataset खोलें → Settings → Conversions API → Generate access token। टोकन कॉपी करें।",
+            "step3": "दोनों नीचे पेस्ट करें, ट्रैकिंग चालू करें और सेव करें।",
+            "step4": "वैकल्पिक: Events Manager → Test Events से टेस्ट कोड कॉपी करें और Test टैब से टेस्ट इवेंट भेजें।",
+            "step5": "लगभग एक दिन बाद Events Manager में sales funnel सेट करें और ऑप्टिमाइज़ करने वाला चरण चुनें।",
+            "step6": "Ads Manager में Instant forms वाले Leads कैंपेन के लिए इस dataset के साथ Conversion leads परफ़ॉर्मेंस गोल चुनें।",
+            "requirements": "केवल Meta Instant Form लीड के लिए। Conversion leads गोल के लिए Meta को लगभग 200 लीड प्रति माह चाहिए। वेबसाइट Pixel की जगह अलग CRM dataset इस्तेमाल करें और बाद में उसे न बदलें, वरना Meta की लर्निंग फिर से शुरू होगी।"
+        },
+        "form": {
+            "enabledLabel": "लीड के चरण Meta को भेजें",
+            "enabledHelp": "हर 15 मिनट में पिछले 7 दिनों के नए चरण बदलाव भेजे जाते हैं।",
+            "datasetLabel": "Dataset ID",
+            "datasetHelp": "Events Manager में dataset नाम के नीचे लिखा नंबर।",
+            "tokenLabel": "Access token",
+            "tokenPlaceholder": "Events Manager से टोकन पेस्ट करें",
+            "tokenSavedPlaceholder": "सेव है। रखने के लिए खाली छोड़ें",
+            "tokenHelp": "एन्क्रिप्ट करके रखा जाता है। दोबारा कभी नहीं दिखाया जाता।",
+            "stagesLabel": "भेजे जाने वाले चरण",
+            "stagesHelp": "लीड आने पर {{initial}} हमेशा भेजा जाता है। जिन स्टेटस से Meta को नहीं सीखना चाहिए, जैसे डुप्लिकेट, उन्हें अनचेक करें।",
+            "stagesEmpty": "अभी कोई लीड स्टेटस नहीं है। लीड सेटिंग्स में जोड़ें।",
+            "stagesTooFew": "Meta को कम से कम 2 चरण चाहिए, बेहतर है 3 या अधिक।",
+            "save": "सेव करें",
+            "saving": "सेव हो रहा है…",
+            "formsLabel": "ट्रैक करने के लिए लीड फ़ॉर्म",
+            "formsHelp": "एक डेटासेट आपके सभी Meta लीड फ़ॉर्म को कवर करता है, और आप जो नए फ़ॉर्म जोड़ते हैं वे अपने आप शामिल हो जाते हैं। किसी फ़ॉर्म को तभी अनचेक करें जब उसके लीड किसी दूसरे बिज़नेस के हों।",
+            "formsEmpty": "अभी तक कोई Meta लीड फ़ॉर्म नहीं जुड़ा है।"
+        },
+        "errors": {
+            "datasetDigits": "Dataset ID में केवल अंक होते हैं।",
+            "datasetRequired": "ट्रैकिंग चालू करने के लिए Dataset ID डालें।",
+            "tokenRequired": "ट्रैकिंग चालू करने के लिए access token पेस्ट करें।",
+            "tokenSpaces": "टोकन में स्पेस हैं। Events Manager से फिर कॉपी करें।",
+            "formsRequired": "कम से कम एक फ़ॉर्म चुना रखें, या ट्रैकिंग बंद करें।"
+        },
+        "toasts": {
+            "savedOn": "कन्वर्ज़न ट्रैकिंग चालू है",
+            "savedOff": "कन्वर्ज़न ट्रैकिंग सेटिंग्स सेव हो गईं",
+            "saveFailed": "कन्वर्ज़न ट्रैकिंग सेव नहीं हो सकी"
+        },
+        "test": {
+            "intro": "Dataset ID और टोकन जांचने के लिए एक टेस्ट इवेंट भेजें। यह Events Manager → Test Events में दिखता है और विज्ञापनों के लिए इस्तेमाल नहीं होता।",
+            "codeLabel": "टेस्ट इवेंट कोड",
+            "codeRequired": "Events Manager → Test Events से कोड कॉपी करें।",
+            "leadIdLabel": "Meta लीड ID (वैकल्पिक)",
+            "leadIdHelp": "Ads Manager लीड CSV का पहला कॉलम। खाली छोड़ने पर आपका सबसे नया Meta लीड इस्तेमाल होगा।",
+            "send": "टेस्ट इवेंट भेजें",
+            "sending": "भेजा जा रहा है…",
+            "successTitle": "Meta को टेस्ट इवेंट मिल गया",
+            "failedTitle": "Meta ने टेस्ट इवेंट स्वीकार नहीं किया",
+            "failed": "टेस्ट इवेंट विफल",
+            "matchedBy": "{{key}} से मिलाया गया",
+            "notReadyTitle": "पहले सेटिंग्स सेव करें",
+            "notReadyBody": "Settings टैब में Dataset ID और access token जोड़ें, फिर टेस्ट करें।"
+        },
+        "matchKey": {
+            "LEAD_ID": "Meta लीड ID",
+            "EMAIL_PHONE": "ईमेल / फ़ोन",
+            "NONE": "मिलाने को कुछ नहीं"
+        },
+        "activity": {
+            "emptyTitle": "अभी कुछ नहीं भेजा गया",
+            "emptyBody": "ट्रैकिंग चालू करने के 15 मिनट के अंदर इवेंट यहां दिखेंगे।",
+            "error": "गतिविधि लोड नहीं हो सकी।",
+            "retry": "फिर कोशिश करें",
+            "stageAt": "चरण पहुंचा {{time}}",
+            "attempts": "प्रयास: {{count}}"
+        },
+        "logStatus": {
+            "SENT": "भेजा गया",
+            "FAILED": "विफल",
+            "SKIPPED": "छोड़ा गया"
+        },
+        "panel": {
+            "title": "Meta कन्वर्ज़न ट्रैकिंग",
+            "description": "Meta को बताएं कि कौन से लीड छात्र बनते हैं, ताकि वह ऐसे ही और लोग ढूंढे। एक ही सेटअप आपके सभी Meta लीड फ़ॉर्म पर लागू होता है।",
+            "coverage": "{{total}} में से {{included}} Meta लीड फ़ॉर्म ट्रैक हो रहे हैं। नए फ़ॉर्म अपने आप शामिल हो जाते हैं।",
+            "setUp": "सेट अप करें",
+            "manage": "प्रबंधित करें"
+        }
     }
 }
