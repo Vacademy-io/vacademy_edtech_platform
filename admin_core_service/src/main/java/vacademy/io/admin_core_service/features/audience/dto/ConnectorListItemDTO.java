@@ -37,6 +37,9 @@ public class ConnectorListItemDTO {
      *  leads go to this connector's own audience). Null for other vendors. */
     private Integer unmappedCampaigns;
 
+    /** Meta: the admin took this form out of the institute conversion tracking (GET /capi). */
+    private Boolean capiExcluded;
+
     public static ConnectorListItemDTO from(FormWebhookConnector c) {
         return ConnectorListItemDTO.builder()
                 .id(c.getId())
@@ -54,6 +57,7 @@ public class ConnectorListItemDTO {
                 .tokenExpiresAt(c.getOauthTokenExpiresAt() != null
                         ? c.getOauthTokenExpiresAt().toString() : null)
                 .defaultValuesJson(c.getDefaultValuesJson())
+                .capiExcluded(Boolean.TRUE.equals(c.getCapiExcluded()))
                 .build();
     }
 }

@@ -170,6 +170,8 @@ export interface ConnectorListItem {
     defaultValuesJson: string | null;
     /** Google: campaigns that sent leads but have no list yet (they feed the main list). */
     unmappedCampaigns?: number | null;
+    /** Meta: the admin left this form out of the institute conversion tracking. */
+    capiExcluded?: boolean | null;
 }
 
 /**
@@ -261,6 +263,118 @@ export const pollConnectorNow = async (
         { params: sinceMinutes ? { sinceMinutes } : {} }
     );
     return res.data;
+};
+
+// ── Meta conversion tracking (Conversions API for CRM) ───────────────────────
+// Sends each Meta lead's CRM stages back to the institute's Meta dataset so Meta can
+// optimise ads for leads that convert. Set up once per institute: one dataset and
+// token cover every Meta lead form, new ones included. See docs/capi in the backend repo.
+
+export interface MetaCapiForm {
+    connectorId: string;
+    formName: string;
+    formId: string;
+    /** False when the admin left this form out. New forms start included. */
+    included: boolean;
+}
+
+export interface MetaCapiStatus {
+    instituteId: string;
+    enabled: boolean;
+    datasetId: string | null;
+    /** True when a token is stored. The token itself is never returned. */
+    hasAccessToken: boolean;
+    /** ACTIVE | TOKEN_INVALID | DISABLED, null when never set up. */
+    status: string | null;
+    statusDetail: string | null;
+    /** UTC, zone-less. */
+    enabledAt: string | null;
+    lastSentAt: string | null;
+    excludedStatusKeys: string[];
+    /** Name of the first stage sent for every new lead (CRM_LEAD). */
+    initialEventName: string;
+    sentLast7Days: number;
+    failedLast7Days: number;
+    skippedLast7Days: number;
+    /** Every active Meta lead form of the institute. */
+    forms: MetaCapiForm[];
+}
+
+export interface MetaCapiConfigRequest {
+    enabled: boolean;
+    datasetId?: string;
+    /** Blank keeps the stored token. */
+    accessToken?: string;
+    excludedStatusKeys?: string[];
+    /** Forms to leave out. Every other form, new ones too, is covered. */
+    excludedConnectorIds?: string[];
+}
+
+export interface MetaCapiTestResult {
+    success: boolean;
+    eventsReceived: number;
+    fbtraceId: string | null;
+    /** LEAD_ID | EMAIL_PHONE */
+    matchKey: string | null;
+    message: string;
+}
+
+export interface MetaCapiLogRow {
+    audienceResponseId: string;
+    connectorId: string;
+    /** Meta form the lead came from. */
+    formName: string | null;
+    eventName: string;
+    eventTime: string | null;
+    /** SENT | FAILED | SKIPPED */
+    status: string;
+    /** LEAD_ID | EMAIL_PHONE | NONE */
+    matchKey: string;
+    attempts: number;
+    lastError: string | null;
+    fbtraceId: string | null;
+    sentAt: string | null;
+    updatedAt: string | null;
+}
+
+export const metaCapiQueryKey = (instituteId: string) => ['meta-capi', instituteId] as const;
+export const metaCapiLogQueryKey = (instituteId: string) => ['meta-capi-log', instituteId] as const;
+
+export const fetchMetaCapi = async (instituteId: string): Promise<MetaCapiStatus> => {
+    const res = await authenticatedAxiosInstance.get<MetaCapiStatus>(`${BASE}/capi`, {
+        params: { instituteId },
+    });
+    return res.data;
+};
+
+export const saveMetaCapi = async (
+    instituteId: string,
+    request: MetaCapiConfigRequest
+): Promise<MetaCapiStatus> => {
+    const res = await authenticatedAxiosInstance.put<MetaCapiStatus>(`${BASE}/capi`, request, {
+        params: { instituteId },
+    });
+    return res.data;
+};
+
+export const testMetaCapi = async (
+    instituteId: string,
+    testEventCode: string,
+    leadId?: string
+): Promise<MetaCapiTestResult> => {
+    const res = await authenticatedAxiosInstance.post<MetaCapiTestResult>(
+        `${BASE}/capi/test`,
+        { testEventCode, leadId: leadId || undefined },
+        { params: { instituteId } }
+    );
+    return res.data;
+};
+
+export const fetchMetaCapiLog = async (instituteId: string): Promise<MetaCapiLogRow[]> => {
+    const res = await authenticatedAxiosInstance.get<MetaCapiLogRow[]>(`${BASE}/capi/log`, {
+        params: { instituteId },
+    });
+    return Array.isArray(res.data) ? res.data : [];
 };
 
 /** Fetch a single connector by id (includes defaultValuesJson for editing). */

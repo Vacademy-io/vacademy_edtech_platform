@@ -562,5 +562,114 @@
             "groupsClaimRequired": "Saisissez la revendication des groupes pour utiliser les groupes.",
             "allowedGroupsRequired": "Indiquez au moins un groupe autorisé."
         }
+    },
+    "capi": {
+        "dialogTitle": "Suivi des conversions (Meta)",
+        "dialogDescription": "Indiquez à Meta quels prospects de vos formulaires Meta ont franchi vos étapes et sont devenus étudiants, pour que Meta montre vos publicités à des personnes similaires. Une seule configuration couvre tous vos formulaires.",
+        "close": "Fermer",
+        "loadError": "Impossible de charger les paramètres du suivi des conversions.",
+        "tokenInvalidTitle": "Meta n'accepte plus les événements",
+        "tableChipOn": "Conversions actives",
+        "tableChipError": "Conversions : corriger le jeton",
+        "state": {
+            "notSetUp": "Non configuré",
+            "off": "Désactivé",
+            "actionNeeded": "Action requise",
+            "sending": "Envoi en cours",
+            "waiting": "Activé, rien envoyé"
+        },
+        "stats": {
+            "lastSent": "Dernier envoi",
+            "sent": "Envoyés (7 jours)",
+            "failed": "Échecs (7 jours)",
+            "skipped": "Ignorés (7 jours)"
+        },
+        "tabs": {
+            "settings": "Paramètres",
+            "test": "Test",
+            "activity": "Activité"
+        },
+        "guide": {
+            "title": "Configuration unique dans Meta (administrateur Meta Business requis)",
+            "openEventsManager": "Ouvrir le Gestionnaire d’événements",
+            "step1": "Dans le Gestionnaire d’événements, cliquez sur Connecter des sources de données → CRM → Connecter, puis Créer un jeu de données. Copiez son ID.",
+            "step2": "Ouvrez le jeu de données → Paramètres → API Conversions → Générer un jeton d’accès. Copiez le jeton.",
+            "step3": "Collez les deux ci-dessous, activez le suivi et enregistrez.",
+            "step4": "Facultatif : dans Événements de test, copiez le code de test et envoyez un événement depuis l’onglet Test.",
+            "step5": "Après environ un jour, configurez l’entonnoir de vente du jeu de données et choisissez l’étape à optimiser.",
+            "step6": "Dans le Gestionnaire de publicités, pour les campagnes Prospects avec formulaires instantanés, choisissez l’objectif Prospects convertis avec ce jeu de données.",
+            "requirements": "Uniquement pour les prospects des formulaires instantanés Meta. Meta demande environ 200 prospects par mois. Utilisez un jeu de données CRM distinct de votre Pixel de site, et ne le changez plus ensuite : cela relance l’apprentissage."
+        },
+        "form": {
+            "enabledLabel": "Envoyer les étapes des prospects à Meta",
+            "enabledHelp": "Toutes les 15 minutes, les changements d’étape des 7 derniers jours sont envoyés.",
+            "datasetLabel": "ID du jeu de données",
+            "datasetHelp": "Le numéro sous le nom du jeu de données dans le Gestionnaire d’événements.",
+            "tokenLabel": "Jeton d’accès",
+            "tokenPlaceholder": "Collez le jeton du Gestionnaire d’événements",
+            "tokenSavedPlaceholder": "Enregistré. Laissez vide pour le garder",
+            "tokenHelp": "Stocké chiffré. Il n’est plus jamais affiché.",
+            "stagesLabel": "Étapes à envoyer",
+            "stagesHelp": "{{initial}} est toujours envoyé à l’arrivée d’un prospect. Décochez les statuts dont Meta ne doit pas tenir compte, comme les doublons.",
+            "stagesEmpty": "Aucun statut de prospect configuré. Ajoutez-en dans les paramètres des prospects.",
+            "stagesTooFew": "Meta demande au moins 2 étapes, idéalement 3 ou plus.",
+            "save": "Enregistrer",
+            "saving": "Enregistrement…",
+            "formsLabel": "Formulaires à suivre",
+            "formsHelp": "Un seul jeu de données couvre tous vos formulaires Meta, et les nouveaux formulaires connectés sont inclus automatiquement. Décochez un formulaire uniquement si ses prospects appartiennent à une autre entreprise.",
+            "formsEmpty": "Aucun formulaire Meta connecté pour le moment."
+        },
+        "errors": {
+            "datasetDigits": "L’ID du jeu de données ne contient que des chiffres.",
+            "datasetRequired": "Saisissez l’ID du jeu de données pour activer le suivi.",
+            "tokenRequired": "Collez le jeton d’accès pour activer le suivi.",
+            "tokenSpaces": "Le jeton contient des espaces. Copiez-le à nouveau.",
+            "formsRequired": "Gardez au moins un formulaire coché, ou désactivez le suivi."
+        },
+        "toasts": {
+            "savedOn": "Le suivi des conversions est activé",
+            "savedOff": "Paramètres du suivi des conversions enregistrés",
+            "saveFailed": "Impossible d’enregistrer le suivi des conversions"
+        },
+        "test": {
+            "intro": "Envoyez un événement de test pour vérifier l’ID et le jeton. Il apparaît dans Événements de test et n’est pas utilisé pour les annonces.",
+            "codeLabel": "Code d’événement de test",
+            "codeRequired": "Copiez le code depuis Événements de test.",
+            "leadIdLabel": "ID de prospect Meta (facultatif)",
+            "leadIdHelp": "Première colonne du CSV des prospects d’Ads Manager. Vide : votre dernier prospect Meta est utilisé.",
+            "send": "Envoyer un événement de test",
+            "sending": "Envoi…",
+            "successTitle": "Meta a reçu l’événement de test",
+            "failedTitle": "Meta a refusé l’événement de test",
+            "failed": "Échec de l’événement de test",
+            "matchedBy": "Associé par {{key}}",
+            "notReadyTitle": "Enregistrez d’abord les paramètres",
+            "notReadyBody": "Ajoutez l’ID du jeu de données et le jeton dans l’onglet Paramètres, puis revenez tester."
+        },
+        "matchKey": {
+            "LEAD_ID": "ID de prospect Meta",
+            "EMAIL_PHONE": "e-mail / téléphone",
+            "NONE": "aucune donnée"
+        },
+        "activity": {
+            "emptyTitle": "Rien envoyé pour l’instant",
+            "emptyBody": "Les événements apparaissent ici dans les 15 minutes suivant l’activation.",
+            "error": "Impossible de charger l’activité.",
+            "retry": "Réessayer",
+            "stageAt": "Étape atteinte le {{time}}",
+            "attempts": "Tentatives : {{count}}"
+        },
+        "logStatus": {
+            "SENT": "Envoyé",
+            "FAILED": "Échec",
+            "SKIPPED": "Ignoré"
+        },
+        "panel": {
+            "title": "Suivi des conversions Meta",
+            "description": "Indiquez à Meta quels prospects deviennent étudiants, pour qu’il trouve des personnes similaires. Une seule configuration couvre tous vos formulaires Meta.",
+            "coverage": "{{included}} formulaire(s) Meta suivi(s) sur {{total}}. Les nouveaux formulaires sont inclus automatiquement.",
+            "setUp": "Configurer",
+            "manage": "Gérer"
+        }
     }
 }
