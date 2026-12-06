@@ -263,6 +263,27 @@
         "noteBold": "new",
         "noteSuffix": "live classes scheduled after saving. Existing classes are unaffected."
     },
+    "cameraBackground": {
+        "title": "Camera background",
+        "description": "Set one background for the camera of every teacher and student in Vacademy Meet classes. They cannot change or remove it. Saved as soon as you upload.",
+        "loading": "Loading…",
+        "none": "No background set. People use their own camera background.",
+        "previewAlt": "Current camera background",
+        "upload": "Upload background",
+        "replace": "Replace background",
+        "uploading": "Uploading…",
+        "remove": "Remove background",
+        "saved": "Camera background saved. It applies to classes started from now on.",
+        "removed": "Camera background removed.",
+        "saveFailed": "Could not save the background. Please try again.",
+        "removeFailed": "Could not remove the background. Please try again.",
+        "wrongType": "Use a JPG or PNG image.",
+        "tooBig": "The image is too big. Use one up to 5 MB.",
+        "noteSize": "Use a JPG or PNG up to 5 MB. A 16:9 image, such as 1920 x 1080, fits best.",
+        "noteLocked": "Teachers and students see this background behind them and cannot turn it off or pick another.",
+        "noteDevices": "It does not work on iPhone or Safari; those users keep their normal camera. Older phones may run slower with a background.",
+        "noteNewClasses": "It applies to classes started after you save. Classes already running are not changed."
+    },
     "visibility": {
         "title": "Who can see which sessions",
         "description": "By default everyone in the institute sees every live session. Restrict a role here to limit it to its own sessions, or to the sessions of specific roles. A session's owner is its instructor list, falling back to whoever scheduled it.",

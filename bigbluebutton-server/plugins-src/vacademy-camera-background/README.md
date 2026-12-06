@@ -1,0 +1,28 @@
+# vacademy-camera-background (BBB HTML5 plugin)
+
+A fixed camera background for every teacher and student of an institute in Vacademy Meet
+(BBB 3.0). The institute uploads one image in Settings → Live Class; from then on:
+
+1. admin_core creates each class with `clientSettingsOverrideJsonUrl`, which makes that image
+   the only background BBB lists and turns uploads off (`BbbCameraBackgroundService`).
+2. admin_core adds this plugin and `userdata-vacademy_camera_bg=1` to the join URL.
+3. This plugin picks the image whenever BBB's camera screen opens and hides None, Blur,
+   upload and removal (`src/enforce.ts`).
+
+Only BBB's own buttons are used (by `data-test` name). **Re-check after every BBB upgrade**:
+if the names change, nothing is picked or hidden and the camera works as stock.
+
+The background is applied on each person's own device before the video is sent, so it shows
+live and in the recording. BBB does not support virtual backgrounds on iPhone/Safari; those
+users keep their normal camera. The lock hides the controls; it is not tamper-proof.
+
+```bash
+npm ci --ignore-scripts   # never run dependency install scripts on this machine
+npm test
+npm run typecheck
+npm run build             # → ../../plugins/vacademy-camera-background/{manifest.json,VacademyCameraBackground.js}
+```
+
+Commit the built output and bump `version` in package.json on every change. Install it on
+every meeting server before an institute sets a background (`install-recording-hook.sh`
+step 8b copies `plugins/*`).

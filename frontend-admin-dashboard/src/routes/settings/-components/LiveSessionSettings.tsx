@@ -59,6 +59,7 @@ import { GoogleMeetIntegrationCard } from './google/GoogleMeetIntegrationCard';
 import { listGoogleAccounts, updateGoogleAccountSettings } from '@/services/google-accounts';
 import { DefaultRecordingDestinationPicker } from './DefaultRecordingDestinationPicker';
 import { LiveSessionVisibilityCard } from './LiveSessionVisibilityCard';
+import { CameraBackgroundCard } from './CameraBackgroundCard';
 import { LiveClassWhatsAppTemplatesCard } from './LiveClassWhatsAppTemplatesCard';
 import { getInstituteId } from '@/constants/helper';
 
@@ -445,6 +446,9 @@ export default function LiveSessionSettings({ embedded = false }: LiveSessionSet
                 value={settings.roleVisibility}
                 onChange={(roleVisibility) => setSettings((prev) => ({ ...prev, roleVisibility }))}
             />
+
+            {/* One fixed camera background for Vacademy Meet. Saves on its own (upload / remove). */}
+            <CameraBackgroundCard instituteId={getInstituteId() ?? ''} />
 
             <Card className="border-neutral-200 shadow-none">
                 <CardHeader className="flex-row items-start gap-3 space-y-0 p-5 pb-4">

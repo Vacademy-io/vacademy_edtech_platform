@@ -17,6 +17,7 @@ import vacademy.io.admin_core_service.features.live_session.provider.entity.Live
 import vacademy.io.admin_core_service.features.live_session.provider.dto.ProviderConnectRequestDTO;
 import vacademy.io.admin_core_service.features.live_session.provider.repository.LiveSessionProviderConfigRepository;
 import vacademy.io.admin_core_service.features.live_session.provider.service.BbbActivenessTokenService;
+import vacademy.io.admin_core_service.features.live_session.provider.service.BbbCameraBackgroundService;
 import vacademy.io.admin_core_service.features.live_session.provider.service.BbbMediaUploadTokenService;
 import vacademy.io.admin_core_service.features.live_session.provider.service.BbbServerRouter;
 import vacademy.io.admin_core_service.features.media_service.service.MediaService;
@@ -64,6 +65,7 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
     private final BbbServerRouter serverRouter;
     private final BbbActivenessTokenService activenessTokenService;
     private final BbbMediaUploadTokenService mediaUploadTokenService;
+    private final BbbCameraBackgroundService cameraBackgroundService;
 
     @Value("${tool.executor.base-url:http://localhost}")
     private String backendBaseUrl;
@@ -90,6 +92,14 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
      */
     @Value("${bbb.plugins.activeness.enabled:true}")
     private boolean activenessPluginEnabled;
+
+    /**
+     * Kill-switch for the institute camera background (Settings -> Live Class). Only institutes
+     * that uploaded an image are affected either way; false stops it platform-wide for classes
+     * started afterwards.
+     */
+    @Value("${bbb.plugins.camera-background.enabled:true}")
+    private boolean cameraBackgroundEnabled;
 
     /**
      * Lets a meeting run inside a frame on another site (the learner app on
@@ -134,6 +144,10 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
     /** Base path the media upload plugin calls (/init, /complete; no JWT, HMAC token in the body). */
     private static final String MEDIA_UPLOAD_PATH =
             "/admin-core-service/live-sessions/provider/meeting/bbb-media";
+
+    /** Where BBB fetches an institute's client-settings override (public, no JWT). */
+    private static final String CLIENT_SETTINGS_PATH =
+            "/admin-core-service/live-sessions/provider/meeting/bbb-client-settings";
 
     private static final List<String> ACTIVE = List.of("ACTIVE");
 
@@ -295,6 +309,10 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
                 && activenessTokenService.isConfigured();
         // "Upload video or MP3" in the external video popup, for enabled institutes only.
         boolean mediaUpload = mediaUploadTokenService.isEnabledFor(instituteId);
+        // The institute's fixed camera background. BBB fetches the settings file itself, so it
+        // needs a public callback address; without one the class simply has no background.
+        boolean cameraBackground = cameraBackgroundEnabled && !bbbCallbackBaseUrl.contains("localhost")
+                && cameraBackgroundService.activeConfig(instituteId).isPresent();
 
         Map<String, String> params = new LinkedHashMap<>();
         params.put("name", request.getTopic() != null ? request.getTopic() : instituteName + " Live Class");
@@ -412,7 +430,7 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
         //
         // The activeness plugin (on-device camera attention score) is served from the
         // same /plugins/ tree and joins the same array when the session opted in.
-        if (pipPluginEnabled || activenessScore || mediaUpload) {
+        if (pipPluginEnabled || activenessScore || mediaUpload || cameraBackground) {
             // The participant's BROWSER fetches this manifest, so it has to be on the
             // host they are actually on. Built from apiUrl it would always be the
             // canonical domain, which still loads (plugin assets send CORS headers)
@@ -434,11 +452,19 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
             if (mediaUpload) {
                 manifestUrls.add(bbbBaseUrl + "/plugins/vacademy-media-upload/manifest.json");
             }
+            if (cameraBackground) {
+                manifestUrls.add(bbbBaseUrl + "/plugins/vacademy-camera-background/manifest.json");
+            }
             StringJoiner manifests = new StringJoiner(",", "[", "]");
             for (String manifestUrl : manifestUrls) {
                 manifests.add("{\"url\":\"" + manifestUrl + "\"}");
             }
             params.put("pluginManifests", manifests.toString());
+        }
+
+        if (cameraBackground) {
+            params.put("clientSettingsOverrideJsonUrl",
+                    bbbCallbackBaseUrl + CLIENT_SETTINGS_PATH + "?instituteId=" + instituteId);
         }
 
         String queryString = buildQueryString(params);
@@ -651,9 +677,11 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
         params.put("redirect", "true");
 
         // Per-institute theming via userdata params
+        Institute joinInstitute = null;
         if (instituteId != null) {
             try {
                 Institute institute = instituteRepository.findById(instituteId).orElse(null);
+                joinInstitute = institute;
                 if (institute != null && institute.getInstituteThemeCode() != null
                         && !institute.getInstituteThemeCode().isBlank()) {
                     // The theme code is a preset NAME ("primary" = the default orange, "blue", ...)
@@ -707,6 +735,12 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
         if (activenessToken != null) {
             params.put("userdata-vacademy_activeness", activenessToken);
             params.put("userdata-vacademy_activeness_url", bbbCallbackBaseUrl + ACTIVENESS_REPORT_PATH);
+        }
+
+        // Camera background plugin: tells the plugin to select and lock the institute's image.
+        if (cameraBackgroundEnabled && joinInstitute != null
+                && cameraBackgroundService.activeConfig(joinInstitute).isPresent()) {
+            params.put("userdata-vacademy_camera_bg", "1");
         }
 
         // Media upload plugin: moderators only, so learners never see the upload button.
