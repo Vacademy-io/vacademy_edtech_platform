@@ -9,6 +9,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import vacademy.io.admin_core_service.core.security.InstituteAccessValidator;
 import vacademy.io.admin_core_service.features.usage_metering.dto.UsageDTOs.InstituteUsageResponse;
+import vacademy.io.admin_core_service.features.usage_metering.service.LiveClassUsageService;
+import vacademy.io.admin_core_service.features.usage_metering.service.LiveClassUsageService.LiveClassUsageResponse;
 import vacademy.io.admin_core_service.features.usage_metering.service.UsageReportService;
 import vacademy.io.common.auth.model.CustomUserDetails;
 
@@ -20,6 +22,7 @@ public class InstituteUsageController {
 
     private final UsageReportService reportService;
     private final InstituteAccessValidator accessValidator;
+    private final LiveClassUsageService liveClassUsageService;
 
     @GetMapping("/storage-bandwidth")
     public ResponseEntity<InstituteUsageResponse> storageAndBandwidth(
@@ -27,5 +30,19 @@ public class InstituteUsageController {
             @RequestParam("instituteId") String instituteId) {
         accessValidator.requireInstituteAdmin(user, instituteId);
         return ResponseEntity.ok(reportService.instituteUsage(instituteId));
+    }
+
+    /** Settings → Live class usage: server hours per day for one month (yyyy-MM, default this month). */
+    @GetMapping("/live-classes")
+    public ResponseEntity<LiveClassUsageResponse> liveClasses(
+            @RequestAttribute("user") CustomUserDetails user,
+            @RequestParam("instituteId") String instituteId,
+            @RequestParam(value = "month", required = false) String month) {
+        accessValidator.requireInstituteAdmin(user, instituteId);
+        try {
+            return ResponseEntity.ok(liveClassUsageService.usage(instituteId, month));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().build();
+        }
     }
 }

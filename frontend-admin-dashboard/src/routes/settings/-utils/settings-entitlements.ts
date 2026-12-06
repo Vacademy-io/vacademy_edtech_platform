@@ -73,6 +73,7 @@ export const SETTINGS_TAB_FEATURES: Readonly<Record<SettingsTabs, readonly strin
     [SettingsTabs.AppStatus]: null,
     [SettingsTabs.StorageUsage]: null,
     [SettingsTabs.EmailUsage]: null,
+    [SettingsTabs.LiveClassUsage]: ['live_classes.sessions'],
     [SettingsTabs.Naming]: null,
     [SettingsTabs.RoleDisplay]: null,
     [SettingsTabs.Tnc]: null,

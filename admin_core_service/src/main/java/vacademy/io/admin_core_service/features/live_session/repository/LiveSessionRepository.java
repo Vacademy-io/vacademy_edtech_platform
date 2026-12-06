@@ -807,7 +807,7 @@ public interface LiveSessionRepository extends JpaRepository<LiveSession, String
 
     @Modifying
     @Transactional
-    @Query(value = "UPDATE live_session SET status = 'DELETED' WHERE id = :sessionId", nativeQuery = true)
+    @Query(value = "UPDATE live_session SET status = 'DELETED', deleted_at = COALESCE(deleted_at, (now() AT TIME ZONE 'UTC')) WHERE id = :sessionId", nativeQuery = true)
     void softDeleteLiveSessionById(@Param("sessionId") String sessionId);
 
     @Query("SELECT s FROM LiveSession s WHERE s.instituteId = :instituteId AND s.status = :status")

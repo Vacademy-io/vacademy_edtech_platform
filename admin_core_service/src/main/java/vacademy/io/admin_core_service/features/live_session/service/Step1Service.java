@@ -93,7 +93,7 @@ public class Step1Service {
             handleScheduleUpdatesForExistingSession(request, savedSession);
         } else {
             // Create mode: use original logic
-            handleDeletedSchedules(request);
+            handleDeletedSchedules(request, savedSession);
             handleAddedSchedules(request, savedSession);
             handleUpdatedSchedules(request);
         }
@@ -124,7 +124,7 @@ public class Step1Service {
      */
     private void handleScheduleUpdatesForExistingSession(LiveSessionStep1RequestDTO request, LiveSession session) {
         // Step 1: Handle explicit deletions first
-        handleDeletedSchedules(request);
+        handleDeletedSchedules(request, session);
 
         // Step 2: Get all existing schedules (excluding already deleted ones)
         List<SessionSchedule> existingSchedules = scheduleRepository.findBySessionId(session.getId()).stream()
@@ -655,15 +655,42 @@ public class Step1Service {
         }
     }
 
-    private void handleDeletedSchedules(LiveSessionStep1RequestDTO request) {
+    /**
+     * A class whose start time has passed is soft-deleted (status DELETED +
+     * deleted_at), never removed: Settings → Live class usage still has to
+     * count a class that ran and was deleted afterwards. Classes still in the
+     * future are removed as before.
+     */
+    private void handleDeletedSchedules(LiveSessionStep1RequestDTO request, LiveSession session) {
         if (request.getDeletedScheduleIds() != null) {
             // First, disable all notifications for these schedule IDs
             scheduleNotificationRepository.disableNotificationsByScheduleIds(request.getDeletedScheduleIds(),
                     "DISABLED");
 
-            // Then delete the schedules from session_schedule table
+            java.time.ZoneId zone;
+            try {
+                zone = java.time.ZoneId.of(TimezoneNormalizer.normalize(session != null ? session.getTimezone() : null));
+            } catch (Exception e) {
+                zone = java.time.ZoneId.of(TimezoneNormalizer.DEFAULT_TIMEZONE);
+            }
+            java.time.Instant now = java.time.Instant.now();
+            List<String> started = new java.util.ArrayList<>();
             for (String id : request.getDeletedScheduleIds()) {
-                scheduleRepository.deleteById(id);
+                SessionSchedule schedule = scheduleRepository.findById(id).orElse(null);
+                if (schedule == null) continue;
+                boolean hasStarted = schedule.getMeetingDate() == null
+                        || toLocalDate(schedule.getMeetingDate())
+                                .atTime(schedule.getStartTime() != null
+                                        ? schedule.getStartTime().toLocalTime() : LocalTime.MIDNIGHT)
+                                .atZone(zone).toInstant().isBefore(now);
+                if (hasStarted) {
+                    started.add(id);
+                } else {
+                    scheduleRepository.deleteById(id);
+                }
+            }
+            if (!started.isEmpty()) {
+                scheduleRepository.softDeleteScheduleByIdIn(started);
             }
         }
     }
