@@ -370,6 +370,14 @@ An **on-device camera attention score** for BBB learners, computed in the browse
 - MP3 up to 50 MB, MP4 up to 200 MB, 30 uploads per meeting per hour per pod. Storage source `BBB_SHARED_MEDIA`, source id = BBB meeting id. The link is public.
 - Like any external video, it is not in the class recording.
 
+## 8d. Fixed camera background (BBB, per institute)
+
+- Settings → Live Class → **Camera background**: an admin uploads one image. Every teacher and student of that institute then gets it behind them in Vacademy Meet and cannot change or remove it. The lock hides the controls; it is not tamper-proof.
+- Stored in the institute setting `BBB_CAMERA_BACKGROUND_SETTING` (`{"enabled","imageDirUrl","version"}`), written only by `BbbCameraBackgroundController` (admin-only; the generic settings endpoint is blocked for this key). The upload is validated, scaled to at most 1920x1080 and saved as `board.jpg` at `BBB_CAMERA_BACKGROUND/<institute>/<version>/` (BBB has labels for only a few file names).
+- At class create, `BbbMeetingManager` adds `clientSettingsOverrideJsonUrl` (`GET .../meeting/bbb-client-settings?instituteId=`, no JWT, public image address only), which makes that image the only background and turns uploads off, plus the `vacademy-camera-background` plugin. Join URLs carry `userdata-vacademy_camera_bg=1`.
+- Plugin: `bigbluebutton-server/plugins-src/vacademy-camera-background`. It picks the image whenever the camera screen opens and hides the other choices. Kill switch: `bbb.plugins.camera-background.enabled=false`.
+- Applies to classes started after the image is saved. Not available on iPhone/Safari (BBB limitation). Install the plugin on every meeting server before an institute uploads an image.
+
 ## 9. Payments (paid public live classes)
 
 - Guest path: register + pay → `session_guest_registrations` gains `user_id`, `payment_status` (`NULL`/`PENDING`/`PAID`), `payment_amount`, `payment_currency`, `invoice_id`, `payment_log_id` (`V401`). Webhook confirmation resolves invoice → registration; join gating resolves `(session, user)`.
