@@ -176,6 +176,52 @@ async def confirm_action(
         raise HTTPException(status_code=500, detail="Could not confirm the action.")
 
 
+@router.get(
+    "/session/{session_id}/action/{action_id}",
+    summary="A confirmation card's state: status, progress of a background action, and its outcome",
+)
+async def action_status(
+    session_id: str,
+    action_id: str,
+    principal: PinnedPrincipal = Depends(get_pinned_principal),
+    service: AssistantAgentService = Depends(get_assistant_service),
+):
+    try:
+        return await service.action_status(session_id, principal, action_id)
+    except PermissionError:
+        raise HTTPException(status_code=403, detail="You do not have access to this session.")
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+
+
+@router.post(
+    "/session/{session_id}/attachment",
+    summary="Attach a CSV file to the chat (the assistant reads it for actions such as a lead import)",
+)
+async def upload_attachment(
+    session_id: str,
+    file: UploadFile = File(...),
+    principal: PinnedPrincipal = Depends(get_pinned_principal),
+    service: AssistantAgentService = Depends(get_assistant_service),
+):
+    from ..services.assistant_actions import attachments
+
+    if not is_staff(principal.roles):
+        raise HTTPException(status_code=403, detail="Attachments are available to institute staff only.")
+    raw = await file.read(attachments.MAX_BYTES + 1)
+    try:
+        return await service.upload_attachment(session_id, principal, file.filename or "file.csv", raw)
+    except PermissionError:
+        raise HTTPException(status_code=403, detail="You do not have access to this session.")
+    except attachments.AttachmentError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except Exception as e:
+        logger.error("Error saving assistant attachment: %s", e)
+        raise HTTPException(status_code=500, detail="Could not attach the file.")
+
+
 @router.post(
     "/session/{session_id}/action/{action_id}/cancel",
     summary="Cancel a pending assistant write action",

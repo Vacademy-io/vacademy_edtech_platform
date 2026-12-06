@@ -1,0 +1,251 @@
+"""
+The assistant tools that let it do jobs in the admin portal (see the package docstring):
+
+  search_capabilities  what the platform can do and where (the capability map generated from the code)
+  read_attachment      the CSV the admin attached in this chat
+  platform_action      check (dry_run) or propose (card) an action from the catalogue
+  open_page            move the admin portal to a page, with the chat staying open
+
+All four are in-product only: they work on the dashboard's chat (its attachments, its cards, its
+page). platform_action's card is confirmed by the admin; Confirm runs the action with their JWT.
+"""
+from __future__ import annotations
+
+import json
+import re
+from functools import lru_cache
+from pathlib import Path
+from typing import Any, Dict, List
+
+from ..assistant_tool_registry import (
+    ASSISTANT_TOOLS,
+    GROUP_LABELS,
+    WRITE_PERFORMERS,
+    ToolContext,
+    ToolSpec,
+    _effective_enabled_tools,
+    _propose_action,
+    context_entitlements,
+)
+from . import attachments, catalogue
+
+catalogue.load_all()
+
+ACTION_GROUPS = sorted({a.group for a in catalogue.ACTIONS.values()})
+MAP_FILE = Path(__file__).resolve().parents[2] / "data" / "capability_map" / "capabilities.jsonl"
+
+GROUP_LABELS.setdefault("live_class_edits", "Live class scheduling (confirmed changes)")
+
+
+# ── search_capabilities ───────────────────────────────────────────────────
+
+@lru_cache(maxsize=1)
+def _capabilities() -> List[Dict[str, Any]]:
+    out = []
+    if not MAP_FILE.exists():
+        return out
+    with open(MAP_FILE, encoding="utf-8") as f:
+        for line in f:
+            try:
+                c = json.loads(line)
+            except ValueError:
+                continue
+            c["_text"] = " ".join([str(c.get("name") or "")] * 3 + [str(c.get("what") or "")]
+                                  + [" ".join(c.get("aka") or [])] * 2).lower()
+            out.append(c)
+    return out
+
+
+def _words(s: str) -> List[str]:
+    return [w for w in re.findall(r"[a-z0-9]+", s.lower()) if len(w) > 2 and w not in {
+        "the", "and", "how", "can", "for", "with", "what", "where", "our", "students", "learners"}]
+
+
+async def _search_capabilities(args: Dict[str, Any], ctx: ToolContext) -> str:
+    q = str(args.get("query") or "")[:300]
+    words = _words(q)
+    if not words:
+        return json.dumps({"error": "empty_query"})
+    scored = []
+    for c in _capabilities():
+        t = c["_text"]
+        score = sum(t.count(w) for w in words) + 3 * sum(1 for w in words if w in t)
+        if score:
+            scored.append((score, c))
+    scored.sort(key=lambda x: -x[0])
+    keep = ("name", "what", "where", "actions", "settings", "limits", "module")
+    results = [{k: c.get(k) for k in keep if c.get(k)} for _, c in scored[:6]]
+    return json.dumps({
+        "results": results,
+        "note": ("Generated from the platform's code. Use it to tell the user where something is and which setting "
+                 "controls it; do things only with platform_action. Nothing found means: say you are not sure it "
+                 "exists, never that it does not."),
+    }, ensure_ascii=False, default=str)[:12000]
+
+
+# ── read_attachment ───────────────────────────────────────────────────────
+
+async def _read_attachment(args: Dict[str, Any], ctx: ToolContext) -> str:
+    att = attachments.load(ctx.db, str(args.get("attachment_id") or ""), session_id=ctx.session_id,
+                           institute_id=ctx.principal.institute_id)
+    if att is None:
+        return json.dumps({"error": "not_found", "message": "No file with that id is attached in this chat."})
+    return json.dumps(attachments.describe(att), ensure_ascii=False)
+
+
+# ── open_page ─────────────────────────────────────────────────────────────
+
+_ROUTE = re.compile(r"^/[A-Za-z0-9\-_/]*(\?[A-Za-z0-9\-_=&%.]*)?$")
+
+
+async def _open_page(args: Dict[str, Any], ctx: ToolContext) -> str:
+    route = str(args.get("route") or "").strip()
+    if not _ROUTE.match(route) or "//" in route or len(route) > 300:
+        return json.dumps({"error": "bad_route", "message": "Give an admin portal path such as /audience-manager/list."})
+    path, _, query = route.partition("?")
+    ctx.ui_events.append({"type": "navigate", "to": path, "search": dict(
+        p.split("=", 1) for p in query.split("&") if "=" in p) if query else {}})
+    return json.dumps({"opened": route, "note": "The admin portal now shows this page; the chat stays open beside it."})
+
+
+# ── platform_action ───────────────────────────────────────────────────────
+
+def _gate(action: catalogue.Action, ctx: ToolContext) -> str:
+    """'' when the caller may use the action, else why not (for the model)."""
+    enabled = _effective_enabled_tools(ctx.gate_setting, ctx.principal.roles)
+    if action.group not in enabled:
+        label = GROUP_LABELS.get(action.group, action.group)
+        return (f"'{label}' is not enabled for this user's role. Do not retry. Tell the user an admin can enable it "
+                "in [AI access settings](/settings?selectedTab=aiAccess).")
+    if action.module_feature and ctx.db is not None:
+        try:
+            if not context_entitlements(ctx).on(action.module_feature):
+                return f"This institute's plan does not include '{action.module_feature}'."
+        except Exception:  # noqa: BLE001
+            return "Could not check the institute's plan; try again."
+    return ""
+
+
+def _catalogue_text() -> str:
+    return json.dumps([a.catalogue_entry() for a in catalogue.ACTIONS.values()], ensure_ascii=False)
+
+
+async def _platform_action(args: Dict[str, Any], ctx: ToolContext) -> str:
+    action = catalogue.ACTIONS.get(str(args.get("action") or ""))
+    if action is None:
+        return json.dumps({"error": "unknown_action", "actions": list(catalogue.ACTIONS)})
+    refusal = _gate(action, ctx)
+    if refusal:
+        return json.dumps({"error": "not_permitted", "message": refusal})
+    params = args.get("params") if isinstance(args.get("params"), dict) else {}
+    res = await action.check(params, ctx)
+    out = res.for_model()
+    if args.get("dry_run", True) or not res.ready():
+        if not res.ready():
+            out["next"] = "Ask the user for what is missing (problems/questions), then check again."
+        else:
+            out["next"] = ("Everything checks out. Open the page with open_page, then call platform_action again with "
+                           "dry_run=false to show the confirmation card.")
+        return json.dumps(out, ensure_ascii=False, default=str)[:14000]
+    warnings = list(res.warnings)
+    if action.background:
+        res.details.append("Runs in the background after Confirm; progress shows on this card.")
+    return await _propose_action(ctx, "platform_action", {"action": action.id, "prepared": res.prepared},
+                                 res.summary, card={"details": res.details, "warnings": warnings})
+
+
+async def _perform_platform_action(args: Dict[str, Any], ctx: ToolContext) -> Dict[str, Any]:
+    action = catalogue.ACTIONS.get(str((args or {}).get("action") or ""))
+    if action is None:
+        return {"ok": False, "message": "This action is no longer available."}
+    refusal = _gate(action, ctx)
+    if refusal:
+        return {"ok": False, "message": refusal.split(" Do not retry.")[0]}
+    prep = (args or {}).get("prepared") or {}
+    if action.background:
+        from . import jobs
+
+        if not ctx.card_action_id or not ctx.session_id:
+            return {"ok": False, "message": "This change can only be confirmed from its card."}
+        jobs.start(action, prep, principal=ctx.principal, bearer_token=ctx.bearer_token,
+                   session_id=ctx.session_id, nonce=ctx.card_action_id)
+        return {"ok": True, "running": True, "message": f"Started: {action.title.lower()}. Progress shows on the card."}
+    result = await action.perform(prep, ctx, catalogue.Progress())
+    return {"ok": bool(result.get("ok")), "done_message": result.get("message"),
+            "message": result.get("message"), "detail": result.get("detail")}
+
+
+WRITE_PERFORMERS["platform_action"] = _perform_platform_action
+
+
+def _fn(name: str, description: str, properties: Dict[str, Any], required: List[str]) -> Dict[str, Any]:
+    return {"type": "function", "function": {"name": name, "description": description, "parameters": {
+        "type": "object", "properties": properties, "required": required}}}
+
+
+ASSISTANT_TOOLS["search_capabilities"] = ToolSpec(
+    name="search_capabilities",
+    schema=_fn("search_capabilities",
+               "Search what the platform can do: features, where they are in the admin portal, the settings that "
+               "control them and their limits (generated from the code, so it covers features help articles miss). "
+               "Use it to find how something is done before doing or explaining it.",
+               {"query": {"type": "string", "description": "The need in plain words, e.g. 'pause a student's fees'."}},
+               ["query"]),
+    executor=_search_capabilities,
+    setting_key="search_help_knowledge",
+    default_enabled=True,
+    phase=1,
+)
+
+ASSISTANT_TOOLS["read_attachment"] = ToolSpec(
+    name="read_attachment",
+    schema=_fn("read_attachment",
+               "Read a file the user attached in this chat (its id is in the page context's attachments): columns, "
+               "how many rows fill each, and sample rows.",
+               {"attachment_id": {"type": "string"}}, ["attachment_id"]),
+    executor=_read_attachment,
+    # Files are read for the lead import today, so the tool follows the lead groups and the CRM plan.
+    setting_key="crm_lead_intake",
+    setting_keys_any=["crm_lead_intake", "audience_forms_edits"],
+    module_feature="crm.leads",
+    phase=2,
+)
+
+ASSISTANT_TOOLS["open_page"] = ToolSpec(
+    name="open_page",
+    schema=_fn("open_page",
+               "Show the user a page of the admin portal while the chat stays open, e.g. the lead lists before "
+               "importing into one, or the live sessions page before scheduling a class. Only admin portal paths "
+               "you know (from search_capabilities, help articles or an action's 'page').",
+               {"route": {"type": "string", "description": "Path such as /audience-manager/list"},
+                "reason": {"type": "string", "description": "One short line shown to the user."}}, ["route"]),
+    executor=_open_page,
+    setting_key="search_help_knowledge",
+    default_enabled=True,
+    phase=1,
+)
+
+ASSISTANT_TOOLS["platform_action"] = ToolSpec(
+    name="platform_action",
+    schema=_fn("platform_action",
+               "Do a job in the admin portal for the user, through the same steps their screen uses. ALWAYS call it "
+               "first with dry_run=true: it resolves names, reads the institute's settings and records and returns "
+               "problems/questions. Ask the user about every one of them (one short message, with the choices it "
+               "found), then check again. When ready_to_propose is true, call open_page with its 'page', then call "
+               "again with dry_run=false: that shows a confirmation card and changes nothing until the user presses "
+               "Confirm. Never say it is done before the card reports it. Actions: " + _catalogue_text(),
+               {"action": {"type": "string", "enum": sorted(catalogue.ACTIONS)},
+                "params": {"type": "object", "description": "The action's params (see its schema above)."},
+                "dry_run": {"type": "boolean", "description": "true = check only (default); false = show the card."}},
+               ["action", "params"]),
+    executor=_platform_action,
+    # Offered when any action's group is on; each action checks its own group and plan feature again
+    # (_gate) at proposal and at Confirm. Its own group is the live-class one. Every group starts off and
+    # is switched on in AI access, like the other confirmed changes.
+    setting_key="live_class_edits",
+    setting_keys_any=ACTION_GROUPS,
+    module_features_any=tuple(sorted({a.module_feature for a in catalogue.ACTIONS.values() if a.module_feature})),
+    phase=3,
+    mode="WRITE",
+    opt_in=True,
+)

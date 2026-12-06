@@ -42,6 +42,13 @@ MCP_ONLY = {
 #: Tools served in the in-product assistant only (not in MCP_EXPOSED_TOOLS), with what each does that no MCP tool
 #: does.
 ASSISTANT_ONLY = {
+    # assistant_actions: they work on the dashboard chat itself — its attached files, its confirmation cards
+    # (Confirm runs the action with the admin's own login, long ones in the background with progress on the
+    # card) and the page the admin portal shows. An AI app over MCP has none of these.
+    "platform_action": "does a job in the portal through its screens' APIs, confirmed on the assistant's card",
+    "read_attachment": "reads a file the admin attached in the dashboard chat",
+    "open_page": "moves the admin portal the chat sits in to a page",
+    "search_capabilities": "searches the capability map for the dashboard chat (MCP apps get the help search)",
     "trigger_full_report": (
         "starts the dashboard's written progress report in the background, which spends AI credits and emails the "
         "report; no MCP tool starts it (over MCP the AI app writes the report itself from learner_report)"
