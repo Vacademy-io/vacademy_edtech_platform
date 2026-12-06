@@ -7,9 +7,9 @@ with every external video, it is **not part of the class recording**.
 
 - Who sees it: users whose join URL carries `userdata-vacademy_media_upload`
   (moderators of enabled institutes).
-- Switch: `bbb.plugins.media-upload.institute-ids` on admin_core (comma list, `*` = all,
-  empty = off, which is the default). The manifest is added when a meeting is created,
-  so meetings already running are not changed when it is switched on.
+- Switch: `bbb.plugins.media-upload.institute-ids` on admin_core: `*` (all institutes) by
+  default; a comma list limits it; `off` or empty switches it off. The manifest is added
+  when a meeting is created, so meetings already running are not changed when it is switched on.
 - Backend: `BbbMediaUploadController` (`/meeting/bbb-media/init`, `/complete`),
   `BbbMediaUploadTokenService`.
 - Limits: MP3 50 MB, MP4 200 MB.
