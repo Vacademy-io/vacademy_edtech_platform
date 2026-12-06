@@ -84,4 +84,27 @@ class LiveClassUsageServiceTest {
         var quoted = LiveClassUsageService.evaluate(row("2026-12-04", "16:00", "17:00", "'LIVE'", "LIVE"), IST, NOW);
         assertEquals("scheduled", quoted.reason);
     }
+
+    private static long billed(String... slots) {
+        java.util.List<LiveClassUsageService.CountedClass> list = new java.util.ArrayList<>();
+        for (String slot : slots) {
+            String[] p = slot.split("-");
+            list.add(LiveClassUsageService.evaluate(row("2026-12-04", p[0], p[1], "LIVE", "LIVE"), IST, NOW));
+        }
+        list.sort(java.util.Comparator.comparing(c -> c.start));
+        return LiveClassUsageService.serverWindows(list).stream()
+                .mapToLong(w -> java.time.Duration.between(w[0], w[1]).toMinutes()).sum();
+    }
+
+    @Test
+    void paddingOnceADayAndLongGapsNotCharged() {
+        // 4 PM - 10 PM continuous: 3 PM - 11 PM
+        assertEquals(8 * 60, billed("16:00-18:00", "18:00-22:00"));
+        // 2 h gap is charged: 9-10, 12-13 -> 8:00-14:00
+        assertEquals(6 * 60, billed("09:00-10:00", "12:00-13:00"));
+        // 10 h gap is not: 10-11 and 20-21 -> 9-11 + 20-22 = 4 h (padding once each end)
+        assertEquals(4 * 60, billed("10:00-11:00", "20:00-21:00"));
+        // three blocks: middle one gets no padding -> 7-9, 13-14, 19-21 = 5 h
+        assertEquals(5 * 60, billed("08:00-09:00", "13:00-14:00", "19:00-20:00"));
+    }
 }

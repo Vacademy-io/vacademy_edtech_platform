@@ -30,9 +30,14 @@ import java.util.TreeMap;
 
 /**
  * Settings → Live class usage: how many hours the institute's live-class server
- * was up each day. We charge per server hour, and the server runs from one hour
- * before the day's first class until one hour after its last class, so a day
- * with classes from 4 PM to 10 PM counts 3 PM – 11 PM = 8 hours.
+ * was up each day. We charge per server hour:
+ * <ul>
+ *   <li>One hour before the day's first class and one hour after its last class,
+ *       once a day (classes from 4 PM to 10 PM count 3 PM – 11 PM = 8 hours).</li>
+ *   <li>A gap of up to two hours between classes is charged (the server stays
+ *       on); a longer gap is not, so the day splits into separate windows. Only
+ *       the first window gets the hour before and only the last the hour after.</li>
+ * </ul>
  *
  * <p>Which classes count:
  * <ul>
@@ -51,6 +56,9 @@ public class LiveClassUsageService {
 
     /** Server time charged before the first and after the last class of a day. */
     public static final int PADDING_MINUTES = 60;
+
+    /** A gap between classes longer than this is not charged. */
+    public static final int MAX_CHARGED_GAP_MINUTES = 120;
 
     private final JdbcTemplate jdbcTemplate;
 
@@ -123,8 +131,9 @@ public class LiveClassUsageService {
             classes.sort(Comparator.comparing(c -> c.start));
             Instant first = classes.get(0).start;
             Instant last = classes.stream().map(c -> c.end).max(Comparator.naturalOrder()).orElse(first);
-            Instant serverStart = first.minus(Duration.ofMinutes(PADDING_MINUTES));
-            Instant serverEnd = last.plus(Duration.ofMinutes(PADDING_MINUTES));
+            List<Instant[]> windows = serverWindows(classes);
+            Instant serverStart = windows.get(0)[0];
+            Instant serverEnd = windows.get(windows.size() - 1)[1];
 
             DayUsage d = new DayUsage();
             d.setDate(e.getKey());
@@ -132,7 +141,19 @@ public class LiveClassUsageService {
             d.setLastClassEnd(LocalDateTime.ofInstant(last, zone));
             d.setServerStart(LocalDateTime.ofInstant(serverStart, zone));
             d.setServerEnd(LocalDateTime.ofInstant(serverEnd, zone));
-            d.setBilledMinutes(Duration.between(serverStart, serverEnd).toMinutes());
+            long billed = 0;
+            List<ServerWindow> ws = new ArrayList<>();
+            for (Instant[] w : windows) {
+                long m = Duration.between(w[0], w[1]).toMinutes();
+                billed += m;
+                ServerWindow sw = new ServerWindow();
+                sw.setStart(LocalDateTime.ofInstant(w[0], zone));
+                sw.setEnd(LocalDateTime.ofInstant(w[1], zone));
+                sw.setMinutes(m);
+                ws.add(sw);
+            }
+            d.setServerWindows(ws);
+            d.setBilledMinutes(billed);
             d.setClassMinutes(mergedMinutes(classes));
             d.setClasses(classes.size());
             d.setDeletedClasses((int) classes.stream().filter(c -> c.deleted).count());
@@ -225,6 +246,27 @@ public class LiveClassUsageService {
         return s == null ? "" : s.replace("'", "").trim();
     }
 
+    /**
+     * Classes (sorted by start) joined into blocks wherever the gap is at most
+     * {@link #MAX_CHARGED_GAP_MINUTES}; the first block starts an hour early and
+     * the last ends an hour late. Never empty for a non-empty list.
+     */
+    static List<Instant[]> serverWindows(List<CountedClass> sorted) {
+        List<Instant[]> blocks = new ArrayList<>();
+        for (CountedClass c : sorted) {
+            Instant[] cur = blocks.isEmpty() ? null : blocks.get(blocks.size() - 1);
+            if (cur != null && !c.start.isAfter(cur[1].plus(Duration.ofMinutes(MAX_CHARGED_GAP_MINUTES)))) {
+                if (c.end.isAfter(cur[1])) cur[1] = c.end;
+            } else {
+                blocks.add(new Instant[]{c.start, c.end});
+            }
+        }
+        blocks.get(0)[0] = blocks.get(0)[0].minus(Duration.ofMinutes(PADDING_MINUTES));
+        Instant[] lastBlock = blocks.get(blocks.size() - 1);
+        lastBlock[1] = lastBlock[1].plus(Duration.ofMinutes(PADDING_MINUTES));
+        return blocks;
+    }
+
     private static long mergedMinutes(List<CountedClass> sorted) {
         long total = 0;
         Instant curStart = null, curEnd = null;
@@ -306,9 +348,21 @@ public class LiveClassUsageService {
         private long classMinutes;
         private int classes;
         private int deletedClasses;
+        /** When the server was on; more than one when a gap was longer than two hours. */
+        private List<ServerWindow> serverWindows;
         /** True while the day's server window has not closed yet. */
         private boolean inProgress;
         private List<ClassUsage> classList;
+    }
+
+    @Data
+    @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
+    public static class ServerWindow {
+        @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm")
+        private LocalDateTime start;
+        @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm")
+        private LocalDateTime end;
+        private long minutes;
     }
 
     @Data

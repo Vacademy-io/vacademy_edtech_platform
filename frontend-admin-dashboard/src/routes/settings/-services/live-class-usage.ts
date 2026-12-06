@@ -23,6 +23,8 @@ export interface LiveClassUsageDay {
     last_class_end: string;
     server_start: string;
     server_end: string;
+    /** When the server was on; several when a gap between classes was over two hours. */
+    server_windows: { start: string; end: string; minutes: number }[];
     billed_minutes: number;
     class_minutes: number;
     classes: number;
