@@ -408,3 +408,10 @@ def test_search_capabilities_finds_journey_status_for_a_break(db):
 
     out = json.loads(asyncio.run(tools._search_capabilities({"query": "temporary break status for students on leave"}, ctx_for(db))))
     assert any("journey" in r["name"].lower() or "break" in r["name"].lower() for r in out["results"])
+
+
+def test_a_phone_column_fills_a_differently_named_phone_field(db, fake_api):
+    # Live test 2026-12-07: the list's field was "Phone Number", the CSV column "Phone".
+    att = attach(db, "Full Name,Mobile No,Email\nAsha,9876543210,asha@x.com\n")
+    res = asyncio.run(lead_list.check_import({"list": "Diwali Enquiries", "attachment_id": att["id"]}, ctx_for(db)))
+    assert res.facts["matched_columns"]["Mobile No"] == "Phone" and not res.questions
