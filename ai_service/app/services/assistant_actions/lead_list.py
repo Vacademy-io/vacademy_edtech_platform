@@ -237,6 +237,16 @@ def _mapping(columns: List[str], fields: List[Dict[str, Any]], overrides: Any) -
             mapping[col] = f["field_id"]
         else:
             unmatched.append(col)
+    # Contact columns by meaning: "Phone" or "Mobile no" fills the list's only phone field even when it is
+    # called "Phone Number" (the import screen needs the exact name; found in the live test 2026-12-07).
+    for col in list(unmatched):
+        kind = _kind({"key": col, "label": col})
+        if kind is None:
+            continue
+        free = [f for f in fields if _kind(f) == kind and f["field_id"] not in mapping.values()]
+        if len(free) == 1:
+            mapping[col] = free[0]["field_id"]
+            unmatched.remove(col)
     if len(set(mapping.values())) != len(mapping):
         problems.append("Two columns are matched to the same field; map one of them to 'skip'.")
     return mapping, problems, unmatched
