@@ -19,6 +19,7 @@ import WhiteLabelSettings from '../-components/WhiteLabelSettings';
 import AppStatusSettings from '../-components/AppStatusSettings';
 import StorageUsageSettings from '../-components/StorageUsageSettings';
 import EmailUsageSettings from '../-components/EmailUsageSettings';
+import LiveClassUsageSettings from '../-components/LiveClassUsageSettings';
 import AssessmentSettings from '../-components/AssessmentSettings';
 import WhatsAppSettings from '../-components/WhatsAppSettings/WhatsAppSettings';
 import LeadSettings from '../-components/LeadSettings';
@@ -253,6 +254,14 @@ export const getAvailableSettingsTabs = (): SettingsTabEntry[] => {
             component: EmailUsageSettings,
             domain: 'General',
             group: 'Platform Configuration',
+        },
+        {
+            tab: SettingsTabs.LiveClassUsage,
+            value: 'Live Class Usage',
+            component: LiveClassUsageSettings,
+            domain: 'General',
+            group: 'Platform Configuration',
+            keywords: ['live class hours', 'server hours', 'live session usage'],
         },
         // ── LMS — Course & Curriculum ────────────────────────────────────────
         {

@@ -261,12 +261,12 @@ public interface SessionScheduleRepository extends JpaRepository<SessionSchedule
 
     @Modifying
     @Transactional
-    @Query(value = "UPDATE session_schedules SET status = 'DELETED' WHERE id IN (:ids)", nativeQuery = true)
+    @Query(value = "UPDATE session_schedules SET status = 'DELETED', deleted_at = COALESCE(deleted_at, (now() AT TIME ZONE 'UTC')) WHERE id IN (:ids)", nativeQuery = true)
     int softDeleteScheduleByIdIn(@Param("ids") List<String> ids);
 
     @Modifying
     @Transactional
-    @Query(value = "UPDATE session_schedules SET status = 'DELETED' WHERE session_id =:id", nativeQuery = true)
+    @Query(value = "UPDATE session_schedules SET status = 'DELETED', deleted_at = COALESCE(deleted_at, (now() AT TIME ZONE 'UTC')) WHERE session_id =:id AND COALESCE(status, '') <> 'DELETED'", nativeQuery = true)
     int softDeleteScheduleBySessionId(@Param("id") String id);
 
     @Query(value = "SELECT session_id FROM session_schedules WHERE id = :scheduleId AND status <> :status", nativeQuery = true)
@@ -424,7 +424,7 @@ public interface SessionScheduleRepository extends JpaRepository<SessionSchedule
 
     @Modifying
     @Transactional
-    @Query(value = "UPDATE session_schedules SET status = :status WHERE id = :scheduleId", nativeQuery = true)
+    @Query(value = "UPDATE session_schedules SET status = :status, deleted_at = CASE WHEN CAST(:status AS varchar) IN ('DELETED', 'CANCELLED') THEN COALESCE(deleted_at, (now() AT TIME ZONE 'UTC')) ELSE deleted_at END WHERE id = :scheduleId", nativeQuery = true)
     int updateScheduleStatus(@Param("scheduleId") String scheduleId, @Param("status") String status);
 
     @Modifying

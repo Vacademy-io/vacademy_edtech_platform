@@ -163,6 +163,7 @@ export const enum SettingsTabs {
     AppStatus = 'appStatus',
     StorageUsage = 'storageUsage',
     EmailUsage = 'emailUsage',
+    LiveClassUsage = 'liveClassUsage',
     WhatsApp = 'whatsapp',
     LeadSettings = 'leadSettings',
     GuardianSettings = 'guardianSettings',
