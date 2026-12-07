@@ -2,6 +2,10 @@ import { z } from 'zod';
 import type { TFunction } from 'i18next';
 import { DEFAULT_POST_SUBMIT_CONFIGURATION } from '@/services/audience-post-submit-settings';
 import { DEFAULT_FORM_APPEARANCE } from '@/services/audience-form-appearance';
+import {
+    DEFAULT_CONTACT_VERIFICATION,
+    normalizeContactVerification,
+} from '@/services/audience-contact-verification';
 
 const testInputFieldSchema = z.object({
     id: z.string(),
@@ -191,6 +195,11 @@ export const buildAudienceCampaignSchema = (t: TFunction, campaignTypeTerm: stri
             // Same storage as the block above — `setting_json` → `formAppearance`.
             // See services/audience-form-appearance.ts.
             formAppearance: formAppearanceSchema.default(DEFAULT_FORM_APPEARANCE),
+            // OTP on the Email / Phone fields. Same storage — `setting_json` →
+            // `contactVerification`. Normalised, never rejected, for the same reason
+            // as the blocks above: a strict rule here would silently block Save.
+            // See services/audience-contact-verification.ts.
+            contactVerification: z.unknown().transform((v) => normalizeContactVerification(v)),
             custom_fields: z.array(testInputFieldSchema).default([]),
             customHtml: z.string().default(''),
             selectedOptionValue: z.string().default('textfield'),
@@ -248,6 +257,11 @@ export const defaultFormValues: AudienceCampaignForm = {
     // Fresh `highlights` array for the same reason as `buttons` above — a
     // shallow spread would share the module-level DEFAULT's array.
     formAppearance: { ...DEFAULT_FORM_APPEARANCE, highlights: [] },
+    // Fresh nested objects, for the same reason as `buttons` / `highlights` above.
+    contactVerification: {
+        email: { ...DEFAULT_CONTACT_VERIFICATION.email },
+        phone: { ...DEFAULT_CONTACT_VERIFICATION.phone },
+    },
     // custom_fields are loaded dynamically from settings via getCampaignCustomFields()
     // If no fields are configured in settings, the form will start with an empty array
     // Users can add fields manually or configure them in settings

@@ -100,6 +100,33 @@ public class OTPService {
         return true;
     }
 
+    /**
+     * An OTP email from a chosen sender and, optionally, in the institute's own template.
+     * Same per-address limit and the same stored code as {@link #sendEmailOtp}, so the
+     * ordinary verify-email-otp checks it. Returns false when the limit is hit or the
+     * send fails, like the standard method.
+     */
+    public Boolean sendCustomEmailOtp(String to, String instituteId, String emailType, String subject,
+            String htmlBody, String name, String service) {
+        if (!StringUtils.hasText(to)) {
+            return false;
+        }
+        if (otpRepository.countRecentForEmail(to.trim(), OTP_WINDOW_MINUTES) >= MAX_OTP_EMAILS_PER_WINDOW) {
+            log.warn("OTP email to {} not sent: {} already sent in the last {} minutes", to,
+                    MAX_OTP_EMAILS_PER_WINDOW, OTP_WINDOW_MINUTES);
+            return false;
+        }
+        EmailOtp otp = createNewOTP(to.trim(), service);
+        try {
+            emailService.sendEmailOtp(to.trim(), subject, service, name, otp.getOtp(), instituteId, null,
+                    emailType, htmlBody);
+        } catch (Exception e) {
+            log.warn("Custom OTP email to {} failed: {}", to, e.getMessage());
+            return false;
+        }
+        return true;
+    }
+
     public Boolean verifyEmailOtp(String otp, String email) {
         Optional<EmailOtp> otpOptional = otpRepository.findTopByEmailOrderByCreatedAtDesc(email);
 
