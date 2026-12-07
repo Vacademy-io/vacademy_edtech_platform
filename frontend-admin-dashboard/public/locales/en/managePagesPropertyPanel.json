@@ -178,6 +178,8 @@
       "orgLogoHint": "A clean logo on a plain background, at least 112×112 px. Leave empty to use the institute logo.",
       "sameAsLabel": "Social & profile links",
       "sameAsHint": "One URL per line. Links already in your footer are included automatically.",
+      "llmsTxtLabel": "llms.txt",
+      "llmsTxtHint": "Optional. Plain text (Markdown) that AI tools read at /llms.txt. Served only when this site is your domain's main site; leave empty for none.",
       "sitemapHint": "A sitemap is generated automatically at /<catalogue>/sitemap.xml (and /sitemap.xml when the site is served from your own domain)."
     },
     "palette": {

@@ -1674,6 +1674,19 @@ const GlobalSettingsEditor = ({
                         <p className="mt-1 text-caption text-gray-400">{t('global.seo.sameAsHint')}</p>
                     </div>
                 </div>
+                <div>
+                    <Label className="text-xs">{t('global.seo.llmsTxtLabel')}</Label>
+                    <Textarea
+                        className="mt-1 font-mono text-xs"
+                        rows={6}
+                        placeholder={
+                            '# Institute name\n\n> One line about the institute\n\n## Courses\n- [Course](https://…): what it covers'
+                        }
+                        value={gs.seo?.llmsTxt || ''}
+                        onChange={(e) => updateField('seo.llmsTxt', e.target.value)}
+                    />
+                    <p className="mt-1 text-caption text-gray-400">{t('global.seo.llmsTxtHint')}</p>
+                </div>
                 <p className="text-caption text-gray-400">{t('global.seo.sitemapHint')}</p>
             </div>
 
