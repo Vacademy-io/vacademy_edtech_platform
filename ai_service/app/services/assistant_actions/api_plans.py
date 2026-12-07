@@ -608,9 +608,9 @@ PLAN_SCHEMA: Dict[str, Any] = {
     "required": ["status", "summary"],
     "properties": {
         "status": {"type": "string", "enum": ["ready", "needs_input", "not_possible"]},
-        "summary": {"type": "string", "description": "One line for the card, e.g. \"Combine Tuesday 7 PM classes of Adya and Madya into one class\"."},
+        "summary": {"type": "string", "description": "One plain line for the card, e.g. \"Combine Tuesday 7 PM classes of Adya and Madya into one class\" (no ids)."},
         "changes": {"type": "array", "items": {"type": "string"},
-                    "description": "What will change, in the admin's words, with names and dates, before → after. Also what stays as it is."},
+                    "description": "What will change, in the admin's words, with names and dates, before → after. Also what stays as it is. Plain words only: no ids, API names, field names or formats (they stay in steps)."},
         "current_state": {"type": "array", "items": {"type": "string"}, "description": "What you read: the records as they are now (names, ids, dates)."},
         "questions": {"type": "array", "items": {"type": "string"}, "description": "For needs_input: what the admin must decide, with the choices you found."},
         "steps": {"type": "array", "description": "For ready: the calls in order, exactly as the screen sends them.", "items": {
@@ -793,15 +793,43 @@ def plan(ctx: Any, task: str, answers: str = "", today_line: str = "",
     return out
 
 
+def _non_empty_deletes(value: Any) -> bool:
+    """A 'deleted…' / 'delete…' field that actually lists something (screens send empty ones on every save)."""
+    if isinstance(value, dict):
+        return any((str(k).lower().startswith(("deleted", "delete")) and isinstance(v, list) and len(v) > 0)
+                   or _non_empty_deletes(v) for k, v in value.items())
+    if isinstance(value, list):
+        return any(_non_empty_deletes(v) for v in value)
+    return False
+
+
+#: Learner operations that take something away from a learner.
+_REMOVING_OPERATIONS = {"TERMINATE", "MAKE_INACTIVE", "DELETE"}
+
+
+def removes_something(steps: List[Dict[str, Any]]) -> bool:
+    """True only when a step really deletes or removes: the delete API, a non-empty deleted-list, or a removing
+    learner operation. (The planner's own 'deletes' flag is not trusted on its own.)"""
+    for s in steps or []:
+        body = s.get("body")
+        if "delete" in str(clean_path(s.get("path")) or "").lower():
+            return True
+        if _non_empty_deletes(body):
+            return True
+        if isinstance(body, dict) and str(body.get("operation") or "").upper() in _REMOVING_OPERATIONS:
+            return True
+    return False
+
+
 def card_lines(p: Dict[str, Any]) -> Tuple[List[str], List[str]]:
+    """What the admin reads on the card: the changes in plain words. The API calls stay on the plan (for staff)."""
     details = [str(x) for x in (p.get("changes") or [])][:12]
-    details += [f"Call {i}: {s.get('method')} {clean_path(s.get('path'))} — {s.get('why')}"
-                for i, s in enumerate(p.get("steps") or [], 1)]
-    details.append("After the calls, the result is read back and checked; the card reports what actually changed.")
+    steps = p.get("steps") or []
+    details.append(f"{len(steps)} step{'s' if len(steps) != 1 else ''}, then the result is read back and checked.")
     warnings = []
-    if p.get("deletes") or any("delete" in str(s.get("path")).lower() or s.get("body") and "deleted" in json.dumps(s.get("body")).lower()
-                               for s in p.get("steps") or []):
-        warnings.append("This deletes something (a class, some dates or a batch link). Deleted dates cannot be brought back from here.")
+    if removes_something(steps):
+        warnings.append("This deletes or removes something (a class, some dates, a batch link or a learner's "
+                        "access). It cannot be brought back from here.")
     return details, warnings
 
 
