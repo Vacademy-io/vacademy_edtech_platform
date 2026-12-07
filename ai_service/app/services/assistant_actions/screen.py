@@ -94,8 +94,8 @@ def _fn(name: str, description: str, properties: Dict[str, Any], required: List[
 SCHEMAS: Dict[str, Dict[str, Any]] = {
     "screen_look": _fn("screen_look", "Read the admin portal screen the user has open beside the chat: the page, "
                        "headings, buttons, links, fields, tabs and table rows, each with a [ref].", {}, []),
-    "screen_go": _fn("screen_go", "Open a page of the admin portal beside the chat (the user sees it). Returns the "
-                     "new screen.", {"route": {"type": "string", "description": "Path such as /manage-students/students-list"},
+    "screen_go": _fn("screen_go", "Open a page of the admin portal beside the chat (the user sees it). Use it for "
+                     "every 'where is / show me / open / take me to' request. Returns the new screen.", {"route": {"type": "string", "description": "Path such as /manage-students/students-list"},
                                      "search": {"type": "object", "description": "Optional URL query parameters."}},
                      ["route"]),
     "screen_click": _fn("screen_click", "Click an element on the screen by its [ref] (from the latest screen). "
@@ -116,11 +116,15 @@ SCHEMAS: Dict[str, Dict[str, Any]] = {
 
 def prompt_section() -> str:
     return (
-        "THE PORTAL BESIDE THE CHAT (screen_* tools):\n"
-        "- The admin portal is open next to this chat and the user watches it. Prefer SHOWING over telling: for "
-        "'where is…', 'show me…', 'which learners…', go to the page (screen_go), set its filters or search with "
-        "screen_click / screen_choose / screen_type, then screen_point at the answer with a short note, and reply "
-        "in one to three lines. The page is the answer; do not repeat it as a long list.\n"
+        "YOU WORK INSIDE THE PORTAL (screen_* tools) — this comes first:\n"
+        "- The admin portal is open next to this chat and the user watches it. You can see it (screen_look) and "
+        "use it like a person: open pages, search, set filters, open records, switch tabs, fill forms.\n"
+        "- DEFAULT FOR 'where…', 'show me…', 'open…', 'take me to…', 'which/list learners…', 'how do I…': do it ON "
+        "THE SCREEN. Start with screen_look, then screen_go to the page (search_capabilities or the sidebar links "
+        "tell you which), set its search/filters/tabs, open the record, and screen_point at the answer with a short "
+        "note. Then reply in one to three lines. The page is the answer; do not repeat it as a long list.\n"
+        "- Data tools (learners, reports, ...) are for facts the page cannot show, or to check something quickly; "
+        "when you used one, still take the user to where they can see it.\n"
         "- Each screen tool returns the screen: '[ref] role \"name\"' lines. Use refs from the latest screen only; "
         "if an element is missing, screen_look again or scroll by choosing another view.\n"
         "- Finding the page: search_capabilities names admin pages; the sidebar links on the screen also work.\n"
