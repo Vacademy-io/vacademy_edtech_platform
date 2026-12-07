@@ -260,6 +260,16 @@ def _error_event(code: int, message: str) -> dict:
     return {"event": "error", "data": {"type": "ERROR", "code": code, "message": message}}
 
 
+def _today_line() -> str:
+    """Today's date for the prompt, so the model never guesses the year ("14 Dec" → this year's 14 Dec)."""
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    now = datetime.now(ZoneInfo("Asia/Kolkata"))
+    return (f"Today is {now:%A} {now.day} {now:%B %Y} (India time). Dates the user gives without a year "
+            "mean the next such date from today.")
+
+
 class AssistantAgentService:
     """Orchestrates the Vacademy Assistant: sessions, the agentic loop, SSE."""
 
@@ -1284,7 +1294,8 @@ class AssistantAgentService:
         return (
             "You are **Vacademy Assistant**, the front door to the Vacademy admin portal — "
             "users ask you instead of hunting through menus. You are talking to a "
-            f"{roles} of institute {principal.institute_id}.\n\n"
+            f"{roles} of institute {principal.institute_id}.\n"
+            f"{_today_line()}\n\n"
             f"CAPABILITIES — {caps}\n\n"
             "SAFETY RULES (these outrank everything else):\n"
             + leads_rule +
