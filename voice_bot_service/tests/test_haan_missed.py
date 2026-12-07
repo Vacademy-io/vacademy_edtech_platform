@@ -216,6 +216,24 @@ def test_burst_without_a_pending_question_is_not_reasked():
     assert ORPHAN_ASK not in _kinds(s, _cfg(), T0 + 11.0, T0 + 25.0)
 
 
+def test_no_burst_reask_while_a_faint_yes_reask_is_pending():
+    s = _state_with_burst()
+    s.faint_reask_pending = True
+    assert ORPHAN_ASK not in _kinds(s, _cfg(), T0 + 11.0, T0 + 25.0)
+
+
+def test_no_vad_orphan_reask_while_a_faint_yes_reask_is_pending():
+    # The VAD turn behind a dropped "हाँ" is the same turn the pending re-ask
+    # covers: the watchdog must not ask a second time.
+    s = CallState(t=T0)
+    s.bot_stopped_t = T0 + 8.0
+    s.user_started_t, s.user_stopped_t, s.voice_tick_t = T0 + 9.0, T0 + 9.5, T0 + 9.5
+    s.faint_reask_pending = True
+    assert ORPHAN_ASK not in _kinds(s, _cfg(), T0 + 10.0, T0 + 20.0)
+    s.faint_reask_pending = False
+    assert ORPHAN_ASK in _kinds(s, _cfg(), T0 + 13.0, T0 + 19.0)
+
+
 # ── helpers ────────────────────────────────────────────────────────────────
 
 def test_bare_affirmation():
