@@ -528,6 +528,11 @@ public class StudentListManager {
      */
     private boolean prepareListFilter(CustomUserDetails user, StudentListFilter studentListFilter) {
         applyFacultyAccessFilter(user, studentListFilter);
+        // Search text: a pasted name or email often carries a trailing space, which no
+        // substring match would ever find.
+        if (studentListFilter.getName() != null) {
+            studentListFilter.setName(studentListFilter.getName().trim());
+        }
         // City / region: trimmed + lower-cased once here; every query below compares lower-cased.
         vacademy.io.admin_core_service.features.institute_learner.service.LearnerLocationFilterService
                 .normalizeFilter(studentListFilter);
