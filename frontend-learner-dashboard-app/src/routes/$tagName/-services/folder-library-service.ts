@@ -82,14 +82,14 @@ export const pruneEmptyFolders = (nodes: PublicFolderNode[]): PublicFolderNode[]
   });
 
 /**
- * How many courses opening this folder shows: those of the product pages
- * directly inside it. 0 for a folder with subfolders, whose card counts those.
+ * How many courses are inside this folder: those of every product page under
+ * it, at any depth. A course listed on two of them counts twice.
  */
-export const folderCourseCount = (n: PublicFolderNode): number => {
-  const children = n.children || [];
-  if (children.some((c) => c.node_type === "FOLDER")) return 0;
-  return children.reduce((sum, c) => sum + (c.course_count || 0), 0);
-};
+export const folderCourseCount = (n: PublicFolderNode): number =>
+  (n.children || []).reduce(
+    (sum, c) => sum + (c.node_type === "FOLDER" ? folderCourseCount(c) : c.course_count || 0),
+    0,
+  );
 
 /** The folder's link key: its slug, else a slug made from its subtitle or title. */
 export const folderSlug = (n: Pick<PublicFolderNode, "slug" | "subtitle" | "title" | "id">): string => {
