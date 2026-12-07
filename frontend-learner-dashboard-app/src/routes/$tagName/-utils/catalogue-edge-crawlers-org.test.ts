@@ -2,6 +2,8 @@
  * The edge middleware's crawler branch (functions/_middleware.ts):
  *  - AI search and answer engines get the same filled-in head as Googlebot;
  *    a normal browser still gets the untouched shell.
+ *  - A site under a path (/books) on a host whose root is the institute's main
+ *    site names the main site's organisation; every other host is unchanged.
  */
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -108,5 +110,38 @@ describe("AI crawlers get the pre-rendered head", () => {
       "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
     );
     expect(html).toBe(INDEX_HTML);
+  });
+});
+
+describe("organisation in JSON-LD", () => {
+  it("a path site on a host with a main site names the main site's organisation", async () => {
+    const graph = graphOf(await crawl("https://main.example/books/chart-books", "Googlebot/2.1"));
+    const org = ofType(graph, "EducationalOrganization");
+    expect(org["@id"]).toBe("https://main.example/#organization");
+    expect(org.url).toBe("https://main.example/");
+    expect(org.name).toBe("Main Academy");
+    expect(org.telephone).toBe("+91 90000 00000");
+    const site = ofType(graph, "WebSite");
+    expect(site["@id"]).toBe("https://main.example/books#website");
+    expect(site.publisher).toEqual({ "@id": "https://main.example/#organization" });
+  });
+
+  it("the main site itself is unchanged", async () => {
+    const graph = graphOf(await crawl("https://main.example/commerce", "Googlebot/2.1"));
+    const org = ofType(graph, "EducationalOrganization");
+    expect(org["@id"]).toBe("https://main.example/#organization");
+    expect(org.name).toBe("Main Academy");
+    expect(ofType(graph, "WebSite").name).toBe("Main Academy");
+  });
+
+  it("a path site on a host with no main site keeps its own organisation", async () => {
+    const graph = graphOf(
+      await crawl("https://portal.example/books/chart-books", "Googlebot/2.1", { rootCatalogueTag: null }),
+    );
+    const org = ofType(graph, "EducationalOrganization");
+    expect(org["@id"]).toBe("https://portal.example/books#organization");
+    expect(org.url).toBe("https://portal.example/books");
+    expect(org.name).toBe("MAIN ACADEMY BOOKS");
+    expect(ofType(graph, "WebSite").name).toBe("MAIN ACADEMY BOOKS");
   });
 });
