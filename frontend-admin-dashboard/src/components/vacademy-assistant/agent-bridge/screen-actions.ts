@@ -78,13 +78,30 @@ export function changesData(el: Element): boolean {
 }
 
 async function showAt(el: Element, note?: string | null) {
-    el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'smooth' });
-    await sleep(250);
+    // Scroll only when the element is out of view, and only up or down: scrolling sideways shifts wide
+    // pages (tables, filter bars) and leaves them cut off.
+    const before = el.getBoundingClientRect();
+    if (before.top < 64 || before.bottom > window.innerHeight - 24) {
+        const scroller = scrollParent(el);
+        const delta = before.top - window.innerHeight / 2 + before.height / 2;
+        if (scroller) scroller.scrollBy({ top: delta, behavior: 'smooth' });
+        else window.scrollBy({ top: delta, behavior: 'smooth' });
+        await sleep(300);
+    }
     const r = el.getBoundingClientRect();
     const store = useAgentStore.getState();
     store.spotlight(el, note ?? null);
     store.moveCursor({ x: r.left + Math.min(r.width / 2, 40), y: r.top + r.height / 2 });
     await sleep(450);
+}
+
+/** The nearest ancestor that scrolls vertically (null: the window). */
+function scrollParent(el: Element): Element | null {
+    for (let p = el.parentElement; p; p = p.parentElement) {
+        const style = window.getComputedStyle(p);
+        if (/(auto|scroll)/.test(style.overflowY) && p.scrollHeight > p.clientHeight + 4) return p;
+    }
+    return null;
 }
 
 /** A real click as the user would make it (pointer events first: some menus open on pointerdown). */
