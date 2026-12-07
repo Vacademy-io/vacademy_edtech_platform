@@ -8,7 +8,14 @@
         "questionCount_other": "{{count}} сұрақ",
         "rowsSkipped_one": "{{count}} жол өткізілді",
         "rowsSkipped_other": "{{count}} жол өткізілді",
-        "fileRejected": "{{name}} қосылмады. {{reason}}"
+        "fileRejected": "{{name}} қосылмады. {{reason}}",
+        "editQuestions": "Сұрақтарды өңдеу",
+        "editorHeading": "Тест",
+        "titleLabel": "Тест атауы",
+        "saveQuiz": "Тестті сақтау",
+        "noQuestions": "Әзірге сұрақ жоқ. Сұрақ қосу түймесін пайдаланыңыз.",
+        "titleRequired": "Тест атауын енгізіңіз.",
+        "addOneQuestion": "Кемінде бір сұрақ қосыңыз."
     },
     "filesStaged": "{{count}} файл дайындалды",
     "prompts": {
@@ -17,6 +24,7 @@
         "embedUrl": "Ендірілетін URL мекенжайын енгізіңіз"
     },
     "defaultTitles": {
+        "quiz": "Тест",
         "youtubeVideo": "YouTube бейнесі",
         "link": "Сілтеме",
         "codeEditor": "Код редакторы",
@@ -27,6 +35,7 @@
     },
     "bubbles": {
         "quizCsv": "Тест CSV / Excel",
+        "createQuiz": "Тест құру",
         "uploadFiles": "Файлдарды жүктеп салу",
         "emptyDoc": "Бос құжат",
         "youtube": "YouTube",

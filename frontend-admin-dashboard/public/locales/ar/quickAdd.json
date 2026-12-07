@@ -16,7 +16,14 @@
         "rowsSkipped_few": "تم تخطي {{count}} صفوف",
         "rowsSkipped_many": "تم تخطي {{count}} صفوف",
         "rowsSkipped_other": "تم تخطي {{count}} صفوف",
-        "fileRejected": "لم تتم إضافة {{name}}. {{reason}}"
+        "fileRejected": "لم تتم إضافة {{name}}. {{reason}}",
+        "editQuestions": "تعديل الأسئلة",
+        "editorHeading": "اختبار",
+        "titleLabel": "عنوان الاختبار",
+        "saveQuiz": "حفظ الاختبار",
+        "noQuestions": "لا توجد أسئلة بعد. استخدم إضافة سؤال.",
+        "titleRequired": "أدخل عنوان الاختبار.",
+        "addOneQuestion": "أضف سؤالًا واحدًا على الأقل."
     },
     "filesStaged": "{{count}} ملف(ات) جاهزة للإضافة",
     "prompts": {
@@ -25,6 +32,7 @@
         "embedUrl": "أدخل الرابط المراد تضمينه"
     },
     "defaultTitles": {
+        "quiz": "اختبار",
         "youtubeVideo": "فيديو يوتيوب",
         "link": "رابط",
         "codeEditor": "محرر الأكواد",
@@ -35,6 +43,7 @@
     },
     "bubbles": {
         "quizCsv": "اختبار CSV / Excel",
+        "createQuiz": "إنشاء اختبار",
         "uploadFiles": "تحميل ملفات",
         "emptyDoc": "مستند فارغ",
         "youtube": "يوتيوب",

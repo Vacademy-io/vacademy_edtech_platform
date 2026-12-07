@@ -8,7 +8,14 @@
         "questionCount_other": "{{count}} questions",
         "rowsSkipped_one": "{{count}} row skipped",
         "rowsSkipped_other": "{{count}} rows skipped",
-        "fileRejected": "{{name}} was not added. {{reason}}"
+        "fileRejected": "{{name}} was not added. {{reason}}",
+        "editQuestions": "Edit questions",
+        "editorHeading": "Quiz",
+        "titleLabel": "Quiz title",
+        "saveQuiz": "Save quiz",
+        "noQuestions": "No questions yet. Use Add question.",
+        "titleRequired": "Enter a quiz title.",
+        "addOneQuestion": "Add at least one question."
     },
     "filesStaged": "{{count}} file(s) staged",
     "prompts": {
@@ -17,6 +24,7 @@
         "embedUrl": "Enter URL to embed"
     },
     "defaultTitles": {
+        "quiz": "Quiz",
         "youtubeVideo": "YouTube Video",
         "link": "Link",
         "codeEditor": "Code Editor",
@@ -27,6 +35,7 @@
     },
     "bubbles": {
         "quizCsv": "Quiz CSV / Excel",
+        "createQuiz": "Create quiz",
         "uploadFiles": "Upload files",
         "emptyDoc": "Empty Doc",
         "youtube": "YouTube",

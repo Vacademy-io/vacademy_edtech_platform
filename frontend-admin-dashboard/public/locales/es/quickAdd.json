@@ -10,7 +10,14 @@
         "rowsSkipped_one": "{{count}} fila omitida",
         "rowsSkipped_many": "{{count}} filas omitidas",
         "rowsSkipped_other": "{{count}} filas omitidas",
-        "fileRejected": "No se añadió {{name}}. {{reason}}"
+        "fileRejected": "No se añadió {{name}}. {{reason}}",
+        "editQuestions": "Editar preguntas",
+        "editorHeading": "Cuestionario",
+        "titleLabel": "Título del cuestionario",
+        "saveQuiz": "Guardar cuestionario",
+        "noQuestions": "Aún no hay preguntas. Usa Añadir pregunta.",
+        "titleRequired": "Introduce un título.",
+        "addOneQuestion": "Añade al menos una pregunta."
     },
     "filesStaged": "{{count}} archivo(s) preparado(s)",
     "prompts": {
@@ -19,6 +26,7 @@
         "embedUrl": "Introduce la URL a incrustar"
     },
     "defaultTitles": {
+        "quiz": "Cuestionario",
         "youtubeVideo": "Video de YouTube",
         "link": "Enlace",
         "codeEditor": "Editor de código",
@@ -29,6 +37,7 @@
     },
     "bubbles": {
         "quizCsv": "Cuestionario CSV / Excel",
+        "createQuiz": "Crear cuestionario",
         "uploadFiles": "Subir archivos",
         "emptyDoc": "Doc vacío",
         "youtube": "YouTube",
