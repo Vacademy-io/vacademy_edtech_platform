@@ -909,6 +909,7 @@ export const CourseCataloguePage: React.FC<CourseCataloguePageProps> = ({
               <main id="catalogue-main" tabIndex={-1} key={page.id} className={mainOffset} style={{ backgroundColor: (page as { backgroundColor?: string }).backgroundColor || undefined }} /* design-lint-ignore: the page's author-picked background */>
                 <JsonRenderer
                   page={withArticleOnly(page)}
+                  sitePages={catalogueData.pages}
                   globalSettings={catalogueData.globalSettings}
                   instituteId={instituteId}
                   tagName={tagName}
