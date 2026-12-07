@@ -1,4 +1,17 @@
 {
+    "orderHint": "Arrastra para reordenar. Se añaden en este orden.",
+    "quiz": {
+        "bulkHint": "Cuestionarios en bloque: selecciona varios archivos CSV / Excel a la vez. Cada archivo es un cuestionario.",
+        "csvTemplate": "Plantilla CSV",
+        "excelTemplate": "Plantilla Excel",
+        "questionCount_one": "{{count}} pregunta",
+        "questionCount_many": "{{count}} preguntas",
+        "questionCount_other": "{{count}} preguntas",
+        "rowsSkipped_one": "{{count}} fila omitida",
+        "rowsSkipped_many": "{{count}} filas omitidas",
+        "rowsSkipped_other": "{{count}} filas omitidas",
+        "fileRejected": "No se añadió {{name}}. {{reason}}"
+    },
     "filesStaged": "{{count}} archivo(s) preparado(s)",
     "prompts": {
         "youtubeUrl": "Introduce la URL de YouTube",
@@ -15,6 +28,7 @@
         "embeddedUrl": "URL incrustada"
     },
     "bubbles": {
+        "quizCsv": "Cuestionario CSV / Excel",
         "uploadFiles": "Subir archivos",
         "emptyDoc": "Doc vacío",
         "youtube": "YouTube",

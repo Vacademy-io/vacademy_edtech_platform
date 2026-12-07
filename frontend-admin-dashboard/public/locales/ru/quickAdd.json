@@ -1,4 +1,19 @@
 {
+    "orderHint": "Перетащите, чтобы изменить порядок. Добавление идёт в этом порядке.",
+    "quiz": {
+        "bulkHint": "Массовое добавление тестов: выберите сразу несколько файлов CSV / Excel. Каждый файл станет тестом.",
+        "csvTemplate": "Шаблон CSV",
+        "excelTemplate": "Шаблон Excel",
+        "questionCount_one": "{{count}} вопрос",
+        "questionCount_few": "{{count}} вопросов",
+        "questionCount_many": "{{count}} вопросов",
+        "questionCount_other": "{{count}} вопросов",
+        "rowsSkipped_one": "Пропущено строк: {{count}}",
+        "rowsSkipped_few": "Пропущено строк: {{count}}",
+        "rowsSkipped_many": "Пропущено строк: {{count}}",
+        "rowsSkipped_other": "Пропущено строк: {{count}}",
+        "fileRejected": "{{name}} не добавлен. {{reason}}"
+    },
     "filesStaged": "Подготовлено файлов: {{count}}",
     "prompts": {
         "youtubeUrl": "Введите URL YouTube",
@@ -15,6 +30,7 @@
         "embeddedUrl": "Встроенный URL"
     },
     "bubbles": {
+        "quizCsv": "Тест CSV / Excel",
         "uploadFiles": "Загрузить файлы",
         "emptyDoc": "Пустой документ",
         "youtube": "YouTube",

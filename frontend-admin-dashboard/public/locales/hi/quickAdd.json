@@ -1,4 +1,15 @@
 {
+    "orderHint": "क्रम बदलने के लिए खींचें। ये इसी क्रम में जोड़े जाएँगे।",
+    "quiz": {
+        "bulkHint": "बल्क क्विज़: एक साथ कई CSV / Excel फ़ाइलें चुनें। हर फ़ाइल से एक क्विज़ बनेगा।",
+        "csvTemplate": "CSV टेम्पलेट",
+        "excelTemplate": "Excel टेम्पलेट",
+        "questionCount_one": "{{count}} प्रश्न",
+        "questionCount_other": "{{count}} प्रश्न",
+        "rowsSkipped_one": "{{count}} पंक्ति छोड़ी गई",
+        "rowsSkipped_other": "{{count}} पंक्तियाँ छोड़ी गईं",
+        "fileRejected": "{{name}} नहीं जोड़ी गई। {{reason}}"
+    },
     "filesStaged": "{{count}} फ़ाइल(ें) जोड़ने के लिए तैयार",
     "prompts": {
         "youtubeUrl": "YouTube URL दर्ज करें",
@@ -15,6 +26,7 @@
         "embeddedUrl": "एम्बेडेड URL"
     },
     "bubbles": {
+        "quizCsv": "क्विज़ CSV / Excel",
         "uploadFiles": "फ़ाइलें अपलोड करें",
         "emptyDoc": "खाली दस्तावेज़",
         "youtube": "YouTube",
