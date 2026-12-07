@@ -231,6 +231,19 @@ def _notes(db: Any) -> Dict[str, str]:
         return {}
 
 
+#: Pages the institute team named as the source of truth for a topic (decided by the owner, not generated).
+#: find_page puts them first, with their note, whenever the request is about that topic.
+SOURCE_OF_TRUTH: List[Dict[str, Any]] = [
+    {
+        "match": re.compile(r"\b(due|dues|unpaid|not paid|haven'?t paid|hasn'?t paid|owe|owes|owing|outstanding|"
+                            r"pending (fee|fees|payment|payments)|fee defaulters?|balance)\b", re.I),
+        "path": "/manage-payments",
+        "note": ("Source of truth for fee dues (owner's rule): Manage Payments, Due tab. Filter it to what was asked "
+                 "(batch/course, learner). Do not answer dues from Manage Finances or other fee pages; to double-check, "
+                 "use get_fee_dues (the same data), not search_fee_records."),
+    },
+]
+
 _STOP = {"the", "a", "an", "of", "for", "in", "on", "to", "and", "or", "my", "me", "show", "where", "which", "is",
          "are", "see", "can", "i", "do", "how", "page", "list", "all", "with", "who", "what", "this", "that"}
 
@@ -240,6 +253,12 @@ def find(db: Any, query: str, limit: int = 6) -> List[Dict[str, Any]]:
     if not words:
         return []
     notes = _notes(db)
+    by_path = {p["path"]: p for p in pages()}
+    pinned = []
+    for rule in SOURCE_OF_TRUTH:
+        page = by_path.get(rule["path"])
+        if page and rule["match"].search(str(query)):
+            pinned.append({**page, "seen_on_page": notes.get(page["path"]) or None, "source_of_truth": rule["note"]})
     scored = []
     for page in pages():
         seen = notes.get(page["path"], "")
@@ -251,4 +270,6 @@ def find(db: Any, query: str, limit: int = 6) -> List[Dict[str, Any]]:
         if score > 0.5:
             scored.append((score, page, seen))
     scored.sort(key=lambda x: (-x[0], len(x[1]["path"])))
-    return [{**p, "seen_on_page": s or None} for _, p, s in scored[:limit]]
+    taken = {p["path"] for p in pinned}
+    rest = [{**p, "seen_on_page": s or None} for _, p, s in scored if p["path"] not in taken]
+    return (pinned + rest)[:limit]

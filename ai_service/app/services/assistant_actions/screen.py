@@ -127,6 +127,8 @@ def prompt_section() -> str:
         "as a long list. Never guess a path.\n"
         "- Every action returns the new screen: do not call screen_look right after one. Call several tools in one "
         "turn when they do not depend on each other (e.g. find_page and a data check).\n"
+        "- A find_page result with source_of_truth is the page the institute decided answers that topic: use it "
+        "and follow its note.\n"
         "- Data tools (learners, reports, ...) are for facts the page cannot show, or to check something quickly; "
         "when you used one, still take the user to where they can see it.\n"
         "- Each screen tool returns the screen: '[ref] role \"name\"' lines. Use refs from the latest screen only; "

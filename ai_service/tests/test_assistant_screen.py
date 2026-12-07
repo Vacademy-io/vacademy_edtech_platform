@@ -96,3 +96,17 @@ def test_find_page_ranks_sidebar_titles_first(monkeypatch):
     found = portal_map.find(None, "which students have payment dues")
     assert found[0]["path"] == "/manage-payments" and found[0]["seen_on_page"] == "tabs: Due, Paid"
     assert portal_map.find(None, "where") == []
+
+
+def test_dues_questions_go_to_manage_payments_first(monkeypatch):
+    from app.services.assistant_actions import portal_map
+
+    monkeypatch.setattr(portal_map, "pages", lambda: [
+        {"path": "/financial-management/manage-finances", "title": "Manage Finances", "sidebar": "Fee Management > Manage Finances", "about": ["fees"]},
+        {"path": "/manage-payments", "title": "Manage Payments", "sidebar": "Membership > Manage Payments", "about": []},
+    ])
+    monkeypatch.setattr(portal_map, "_notes", lambda db: {})
+    found = portal_map.find(None, "which Kota JEE students haven't paid their fees")
+    assert found[0]["path"] == "/manage-payments" and "Source of truth" in found[0]["source_of_truth"]
+    assert [p["path"] for p in found].count("/manage-payments") == 1
+    assert portal_map.find(None, "fee structure settings")[0].get("source_of_truth") is None
