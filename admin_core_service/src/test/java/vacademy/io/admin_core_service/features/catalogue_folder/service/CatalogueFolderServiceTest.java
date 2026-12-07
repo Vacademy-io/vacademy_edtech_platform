@@ -23,6 +23,7 @@ import vacademy.io.admin_core_service.features.catalogue_folder.entity.Catalogue
 import vacademy.io.admin_core_service.features.catalogue_folder.repository.CatalogueFolderLibraryRepository;
 import vacademy.io.admin_core_service.features.catalogue_folder.repository.CatalogueFolderNodeRepository;
 import vacademy.io.admin_core_service.features.product_page.entity.ProductPage;
+import vacademy.io.admin_core_service.features.product_page.repository.ProductPageInviteMappingRepository;
 import vacademy.io.admin_core_service.features.product_page.repository.ProductPageRepository;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.exceptions.VacademyException;
@@ -64,6 +65,7 @@ class CatalogueFolderServiceTest {
     @Mock private CatalogueFolderLibraryRepository libraryRepository;
     @Mock private CatalogueFolderNodeRepository nodeRepository;
     @Mock private ProductPageRepository productPageRepository;
+    @Mock private ProductPageInviteMappingRepository mappingRepository;
     @Mock private InstituteAccessValidator accessValidator;
     @Mock private AudienceRepository audienceRepository;
     @Mock private CustomUserDetails user;
@@ -221,6 +223,24 @@ class CatalogueFolderServiceTest {
         assertEquals("code-live", leaves.get(0).getProductPageCode());
         // Learners address product pages by code; the id stays admin-only.
         assertEquals(null, leaves.get(0).getProductPageId());
+    }
+
+    @Test
+    @DisplayName("the public tree counts the courses each product page lists")
+    void publicTreeCountsCourses() {
+        node("month", null, "FOLDER", 0);
+        node("full", "month", "PRODUCT_PAGE", 0).setProductPageId("full");
+        node("empty", "month", "PRODUCT_PAGE", 1).setProductPageId("empty");
+        page("full", INSTITUTE, "ACTIVE");
+        page("empty", INSTITUTE, "ACTIVE");
+        when(mappingRepository.countByProductPageIds(any(), eq(List.of("ACTIVE"))))
+                .thenReturn(List.<Object[]>of(new Object[]{"full", 10L}));
+
+        List<NodeResponse> leaves = service.publicTree(INSTITUTE, LIBRARY).orElseThrow()
+                .getRoots().get(0).getChildren();
+
+        assertEquals(10L, leaves.get(0).getCourseCount());
+        assertEquals(0L, leaves.get(1).getCourseCount());
     }
 
     @Test
