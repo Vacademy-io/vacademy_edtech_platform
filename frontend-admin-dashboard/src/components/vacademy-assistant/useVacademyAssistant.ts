@@ -778,6 +778,7 @@ export function useVacademyAssistant() {
                     status?: string;
                     progress?: AssistantActionProgress;
                     message?: string;
+                    page?: string;
                 } = {};
                 try {
                     data = (
@@ -790,6 +791,11 @@ export function useVacademyAssistant() {
                 }
                 const status = String(data?.status || '').toLowerCase();
                 if (SETTLED.has(status)) {
+                    // Done: show the admin the page where the result is.
+                    const resultPage = status === 'executed' ? safeInternalPath(data.page) : null;
+                    if (resultPage) {
+                        navigate({ to: resultPage } as unknown as Parameters<typeof navigate>[0]);
+                    }
                     setActionStatus(actionId, actionStatusFrom(status), {
                         background: false,
                         progress: data.progress ?? undefined,
@@ -814,7 +820,7 @@ export function useVacademyAssistant() {
             };
             pollsRef.current.set(actionId, setTimeout(tick, ACTION_POLL_MS));
         },
-        [appendAssistantNote, setActionStatus, t]
+        [appendAssistantNote, navigate, setActionStatus, t]
     );
 
     /** Confirm or cancel a pending write action (the nonce-backed card). */

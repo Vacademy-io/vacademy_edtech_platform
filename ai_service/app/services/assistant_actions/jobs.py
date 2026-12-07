@@ -89,6 +89,8 @@ def card_status(db: Any, session_id: str, nonce: str) -> Optional[Dict[str, Any]
     out: Dict[str, Any] = {"status": status, "progress": progress}
     if meta.get("outcome_message"):
         out["message"] = ("✅ " if status == "executed" else "❌ ") + str(meta["outcome_message"])
+    if status == "executed" and meta.get("page"):
+        out["page"] = meta["page"]
     return out
 
 

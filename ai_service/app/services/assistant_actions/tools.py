@@ -171,7 +171,7 @@ async def _platform_action(args: Dict[str, Any], ctx: ToolContext) -> str:
     if action.background:
         res.details.append("Runs in the background after Confirm; progress shows on this card.")
     return await _propose_action(ctx, "platform_action", {"action": action.id, "prepared": res.prepared},
-                                 res.summary, card={"details": res.details, "warnings": warnings})
+                                 res.summary, card={"details": res.details, "warnings": warnings, "page": res.page})
 
 
 async def _perform_platform_action(args: Dict[str, Any], ctx: ToolContext) -> Dict[str, Any]:
@@ -356,7 +356,7 @@ async def _propose_platform_change(args: Dict[str, Any], ctx: ToolContext) -> st
         return json.dumps({"error": "invalid_plan", "problems": problems})
     details, warnings = api_plans.card_lines(p)
     return await _propose_action(ctx, "propose_platform_change", {"plan": p}, str(p.get("summary") or "Change"),
-                                 card={"details": details, "warnings": warnings})
+                                 card={"details": details, "warnings": warnings, "page": p.get("result_page")})
 
 
 async def _perform_platform_change(args: Dict[str, Any], ctx: ToolContext) -> Dict[str, Any]:
