@@ -1,4 +1,22 @@
 {
+    "orderHint": "Ретін өзгерту үшін сүйреңіз. Олар осы ретпен қосылады.",
+    "quiz": {
+        "bulkHint": "Тесттерді жаппай қосу: бірнеше CSV / Excel файлын бірден таңдаңыз. Әр файл бір тест болады.",
+        "csvTemplate": "CSV үлгісі",
+        "excelTemplate": "Excel үлгісі",
+        "questionCount_one": "{{count}} сұрақ",
+        "questionCount_other": "{{count}} сұрақ",
+        "rowsSkipped_one": "{{count}} жол өткізілді",
+        "rowsSkipped_other": "{{count}} жол өткізілді",
+        "fileRejected": "{{name}} қосылмады. {{reason}}",
+        "editQuestions": "Сұрақтарды өңдеу",
+        "editorHeading": "Тест",
+        "titleLabel": "Тест атауы",
+        "saveQuiz": "Тестті сақтау",
+        "noQuestions": "Әзірге сұрақ жоқ. Сұрақ қосу түймесін пайдаланыңыз.",
+        "titleRequired": "Тест атауын енгізіңіз.",
+        "addOneQuestion": "Кемінде бір сұрақ қосыңыз."
+    },
     "filesStaged": "{{count}} файл дайындалды",
     "prompts": {
         "youtubeUrl": "YouTube URL мекенжайын енгізіңіз",
@@ -6,6 +24,7 @@
         "embedUrl": "Ендірілетін URL мекенжайын енгізіңіз"
     },
     "defaultTitles": {
+        "quiz": "Тест",
         "youtubeVideo": "YouTube бейнесі",
         "link": "Сілтеме",
         "codeEditor": "Код редакторы",
@@ -15,6 +34,8 @@
         "embeddedUrl": "Ендірілген URL"
     },
     "bubbles": {
+        "quizCsv": "Тест CSV / Excel",
+        "createQuiz": "Тест құру",
         "uploadFiles": "Файлдарды жүктеп салу",
         "emptyDoc": "Бос құжат",
         "youtube": "YouTube",
