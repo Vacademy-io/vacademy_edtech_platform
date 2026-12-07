@@ -8667,8 +8667,7 @@ async def run_bot(transport, corr: str, context: Dict[str, Any],
         failover=False for a "हाँ" with no voice behind it (_on_unclear_yes):
         there the STT heard too MUCH, not too little — switching vendor would
         be the wrong remedy."""
-        try:
-            await asyncio.sleep(max(0.0, settings.orphan_recheck_secs))
+        def _stand_down() -> bool:
             # A reply on its way counts too, and so does a caller turn still
             # forming in the aggregator (the CUE_ONE_DOOR rule): the model is
             # about to answer something, and "आवाज़ कट गई" queued behind it
@@ -8683,9 +8682,24 @@ async def run_bot(transport, corr: str, context: Dict[str, Any],
             _voice_back = (flags["user_started_t"] > decided_t
                            or (flags["voice_tick_t"] > 0
                                and time.time() - flags["voice_tick_t"] < 0.4))
-            if (flags["transcript_t"] >= decided_t - 0.05 or _voice_back
+            return (flags["transcript_t"] >= decided_t - 0.05 or _voice_back
                     or flags["bot_speaking"] or outcome.end_requested or _reply_pending()
-                    or _caller_forming()):
+                    or _caller_forming())
+
+        try:
+            await asyncio.sleep(max(0.0, settings.orphan_recheck_secs))
+            # A dropped bare "हाँ" (failover=False) usually lands right at the
+            # end of our question, before the caller has answered it: wait for
+            # their chance to (FAINT_REASK_QUIET_SECS of quiet line), standing
+            # down the moment they speak. The watchdog's own re-ask already
+            # waited out the caller's silence (its 3.5 s window) and needs none.
+            _cap_t = time.time() + 8.0
+            while not failover and not _stand_down():
+                _quiet_from = max(flags["bot_stopped_t"], decided_t, flags["voice_tick_t"])
+                if time.time() - _quiet_from >= settings.faint_reask_quiet_secs or time.time() > _cap_t:
+                    break
+                await asyncio.sleep(0.1)
+            if _stand_down():
                 flags["orphan_asks"] = max(0, flags["orphan_asks"] - 1)
                 flags["orphan_used"] = flags["orphan_asks"] >= 2
                 if failover:

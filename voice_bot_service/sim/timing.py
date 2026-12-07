@@ -2776,6 +2776,25 @@ def chk_kashi_haan_then_long_answer(res):
     return f
 
 
+def chk_kashi_no_reask_over_answer(real: str):
+    """18f0a7fb: a dropped echo "हाँ" at the question's end must not be asked
+    again over the caller's real answer, which starts ~1 s later."""
+    base = chk_kashi_not_yes_until_real_answer(real)
+
+    def chk(res):
+        f = base(res)
+        if any(KASHI_REASK in t for t in res["tts_texts"]):
+            f.append("asked again although the caller was already answering")
+        if res["caller"]:
+            cs, ce = res["caller"][-1]
+            over = [s for s, _ in res["bot"] if cs - 0.3 < s < ce - 0.05]
+            if over:
+                f.append(f"the bot started at {over[0]:.1f}s over the caller's answer "
+                         f"({cs:.1f}-{ce:.1f}s)")
+        return f
+    return chk
+
+
 def _kashi(key, caller, checks, note, **kw):
     return Scenario(key, caller=caller, replies=[], reply_for=_kashi_reply,
                     context=KASHI_CTX, checks=checks, note=note,
@@ -2832,6 +2851,15 @@ KASHI_SCENARIOS: List[Scenario] = [
            chk_kashi_not_yes_until_real_answer("लेना है"),
            "call d4c02b5b: the tail of the question came back ~20 dB down and was "
            "transcribed 'हाँ।' — taken as consent", max_secs=35),
+    _kashi("kashi_echo_haan_then_real_answer",
+           [Say("Hello.", at=0.3, stt_latency=0.3),
+            Say("हाँ।", 0.7, clip="kashi_echo", after_bot_start=1,
+                offset=KASHI_OPEN_SECS - 0.6, stt_latency=0.6),
+            Say("हाँ जी, लेना है।", 0.39, clip="haan", after_bot_stop=1, offset=1.3,
+                stt_latency=0.4)],
+           chk_kashi_no_reask_over_answer("लेना है"),
+           "call 18f0a7fb (2026-12-06): an echo 'हाँ' at the question's end was asked "
+           "again 1.3 s later — over the caller starting their real answer", max_secs=35),
     _kashi("kashi_short_haan_too_short_for_vad",
            [Say("", 0.18, clip="kashi_short_haan", finals=[""], after_bot_stop=1, offset=0.6)],
            chk_kashi_short_haan_reasked,
