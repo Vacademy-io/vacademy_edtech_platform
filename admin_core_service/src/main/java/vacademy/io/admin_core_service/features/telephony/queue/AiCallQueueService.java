@@ -410,7 +410,7 @@ public class AiCallQueueService {
 
     private EnqueueResult describe(AiCallQueueItem item, boolean queued, String message) {
         long ahead = repository.countAheadInLane(item.getInstituteId(), item.getPriority(),
-                item.getCreatedAt());
+                item.getCreatedAt(), Instant.now());
         long eta = etaMinutes(item.getInstituteId(), item.getProvider(), ahead);
         return EnqueueResult.builder()
                 .queueItemId(item.getId())
@@ -447,7 +447,7 @@ public class AiCallQueueService {
         // Reporting only the work told an admin at 20:55, with the window closing at
         // 21:00, that a hundred-lead run had "about 1 h 40 min left" when in truth
         // nothing would happen until 09:00 the next morning.
-        Instant earliest = repository.findEarliestNotBefore(instituteId);
+        Instant earliest = repository.findEarliestNotBefore(instituteId, Instant.now());
         if (earliest != null && earliest.isAfter(Instant.now())) {
             long held = Duration.between(Instant.now(), earliest).toMinutes();
             return Math.max(1, held + dialing);
@@ -460,7 +460,9 @@ public class AiCallQueueService {
         AiCallingSettingsPojo settings = settingsService.get(instituteId);
         String provider = isBlank(settings.getProvider()) ? ProviderType.AAVTAAR : settings.getProvider();
 
+        Instant now = Instant.now();
         long queued = repository.countQueuedForInstitute(instituteId);
+        long due = repository.countDueForInstitute(instituteId, now);
         Map<String, Long> byStatus = new LinkedHashMap<>();
         for (Object[] row : repository.countByInstituteGroupedByStatus(instituteId)) {
             byStatus.put((String) row[0], ((Number) row[1]).longValue());
@@ -468,12 +470,16 @@ public class AiCallQueueService {
         return QueueSummary.builder()
                 .instituteId(instituteId)
                 .queued(queued)
+                // Booked callbacks wait for their own time, so they are counted apart and
+                // left out of the wait below.
+                .scheduled(repository.countScheduledForInstitute(instituteId, now))
+                .nextScheduledAt(str(repository.findNextScheduledAt(instituteId, now)))
                 .inFlight(snap.inFlightForLane(instituteId))
                 .paused(snap.isPaused(instituteId))
                 // The lane capacity still drives this number, it is just never handed
                 // out on its own -- a wait in minutes says what an institute needs to
                 // know without disclosing the size of the pool behind it.
-                .etaMinutes(etaMinutes(snap, instituteId, provider, queued))
+                .etaMinutes(etaMinutes(snap, instituteId, provider, due))
                 .byStatus(byStatus)
                 .build();
     }
@@ -521,7 +527,7 @@ public class AiCallQueueService {
         AiCallCapacityService.Snapshot snap = capacityService.snapshot();
         Map<String, Integer> positions = new HashMap<>();
         List<String> ordered = repository.findQueuedIdsInDispatchOrder(
-                instituteId, PageRequest.of(0, POSITION_LOOKUP_DEPTH));
+                instituteId, Instant.now(), PageRequest.of(0, POSITION_LOOKUP_DEPTH));
         for (int i = 0; i < ordered.size(); i++) positions.put(ordered.get(i), i);
 
         AiCallQueueDirectory.Names names = directory.forItems(rows.getContent());
@@ -588,7 +594,7 @@ public class AiCallQueueService {
         }
         for (String lane : lanesOnPage) {
             List<String> ordered = repository.findQueuedIdsInDispatchOrder(
-                    lane, PageRequest.of(0, POSITION_LOOKUP_DEPTH));
+                    lane, Instant.now(), PageRequest.of(0, POSITION_LOOKUP_DEPTH));
             for (int i = 0; i < ordered.size(); i++) positions.put(ordered.get(i), i);
         }
         Map<String, AiCallQueueDirectory.CallState> callStates = callStatesFor(rows.getContent());
@@ -719,7 +725,7 @@ public class AiCallQueueService {
 
         Map<String, Integer> positions = new HashMap<>();
         List<String> ordered = repository.findQueuedIdsInDispatchOrder(
-                instituteId, PageRequest.of(0, POSITION_LOOKUP_DEPTH));
+                instituteId, Instant.now(), PageRequest.of(0, POSITION_LOOKUP_DEPTH));
         for (int i = 0; i < ordered.size(); i++) positions.put(ordered.get(i), i);
 
         return rows.map(item -> toView(item, snap, positions, names, callStates));
@@ -785,6 +791,7 @@ public class AiCallQueueService {
         String provider = isBlank(settings.getProvider()) ? ProviderType.AAVTAAR : settings.getProvider();
         AiCallLane lane = laneRepository.findById(instituteId).orElse(null);
         long queued = repository.countQueuedForInstitute(instituteId);
+        long due = repository.countDueForInstitute(instituteId, Instant.now());
         return LaneView.builder()
                 .instituteId(instituteId)
                 .instituteName(instituteNames.get(instituteId))
@@ -794,7 +801,7 @@ public class AiCallQueueService {
                 .paused(lane != null && lane.isPaused())
                 .queued(queued)
                 .inFlight(snap.inFlightForLane(instituteId))
-                .etaMinutes(etaMinutes(snap, instituteId, provider, queued))
+                .etaMinutes(etaMinutes(snap, instituteId, provider, due))
                 .oldestQueuedAt(str(oldestQueued.get(instituteId)))
                 .lastDispatchedAt(lane == null ? null : str(lane.getLastDispatchedAt()))
                 .build();
