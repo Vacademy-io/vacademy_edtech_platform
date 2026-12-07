@@ -593,7 +593,8 @@ public interface AiCallQueueItemRepository extends JpaRepository<AiCallQueueItem
 
     /** Bulk runs this institute has queued, most recent first — for the queue tab's filter. */
     @Query("""
-            SELECT q.sourceRef, MIN(q.createdAt), COUNT(q) FROM AiCallQueueItem q
+            SELECT q.sourceRef, MIN(q.createdAt), COUNT(q), MAX(q.scheduledStartAt)
+            FROM AiCallQueueItem q
             WHERE q.instituteId = :instituteId AND q.source = :source AND q.sourceRef IS NOT NULL
             GROUP BY q.sourceRef ORDER BY MIN(q.createdAt) DESC
             """)
