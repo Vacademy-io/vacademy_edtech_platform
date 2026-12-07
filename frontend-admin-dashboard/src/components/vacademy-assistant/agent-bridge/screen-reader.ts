@@ -160,6 +160,17 @@ function rowText(el: Element): string {
     return parts.filter(Boolean).join(' | ').slice(0, 220);
 }
 
+/** Which table row an element sits in (its first cells), so buttons repeated on every row are told apart. */
+function rowContext(el: Element, name: string): string {
+    const row = el.closest('tr,[role=row]');
+    if (!row) return '';
+    const cells = Array.from(row.querySelectorAll('td,th,[role=cell],[role=gridcell]'))
+        .map((c) => clean((c as HTMLElement).innerText, 40))
+        .filter((t) => t && t !== name)
+        .slice(0, 2);
+    return cells.length ? ` in row "${cells.join(' | ')}"` : '';
+}
+
 /** The element the screen is about: an open dialog when there is one, else the whole page. */
 function screenRoot(): Element {
     const dialogs = Array.from(
@@ -209,7 +220,7 @@ export function readScreen(): string {
         } else {
             const name = nameOf(el);
             if (!name && role !== 'textbox' && role !== 'searchbox') continue;
-            line = `${role} "${name}"${extras(el, role)}`;
+            line = `${role} "${name}"${extras(el, role)}${rowContext(el, name)}`;
         }
         if (lines.length >= MAX_LINES || chars > MAX_CHARS) {
             hidden += 1;

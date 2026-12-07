@@ -96,6 +96,15 @@ export const LayoutContainer = ({
             : 0;
     const allowListOnly = useNavSnapshotStore((s) => s.snapshot?.allowListOnly === true);
 
+    // Drawers that slide in from the right (shared Sheet and Sidebar) open beside the assistant's
+    // panel instead of under it, so what the assistant opens stays in view (index.css reads this).
+    useEffect(() => {
+        document.documentElement.style.setProperty('--assistant-room', `${assistantRoom}px`);
+        return () => {
+            document.documentElement.style.setProperty('--assistant-room', '0px');
+        };
+    }, [assistantRoom]);
+
     // Track previous sidebar config to detect actual changes vs re-renders
     const prevConfigRef = useRef<string | null>(null);
 

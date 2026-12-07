@@ -1125,3 +1125,10 @@ body .yoopta-accordion-list-item-content [data-slate-placeholder='true'] {
     height: auto !important;
 }
 
+
+/* The assistant's side panel sits at the right edge (layout-container sets --assistant-room while it
+   is open). Drawers that slide in from the right open beside it, so what it opens stays in view. */
+[data-sheet-side='right'],
+.group[data-side='right'][data-state='expanded'] > .fixed {
+    right: var(--assistant-room, 0px);
+}
