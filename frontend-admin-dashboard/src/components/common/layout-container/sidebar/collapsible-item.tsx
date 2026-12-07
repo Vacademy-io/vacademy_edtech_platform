@@ -22,7 +22,7 @@ export const CollapsibleItem = ({
     const [hover, setHover] = useState<boolean>(false);
     const [isOpen, setIsOpen] = useState(false);
     const navigate = useNavigate();
-    const colors = getCategoryColors(category as 'CRM' | 'LMS' | 'AI');
+    const colors = getCategoryColors(category);
 
     // useLocation, not router.state: a filter change only rewrites the query, and
     // the highlight has to follow it.
@@ -63,7 +63,7 @@ export const CollapsibleItem = ({
                 id: `${title}-${subItem.subItem}`,
                 label: subItem.subItem,
                 route: subItem.subItemLink,
-                category: (category as 'CRM' | 'LMS' | 'AI') || 'CRM',
+                category: category || 'CRM',
                 parentId: title,
                 parentLabel: title,
             });

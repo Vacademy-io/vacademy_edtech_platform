@@ -207,7 +207,8 @@ const roleItems: SidebarItemsType[] = [
         id: 'ai-tools-tab',
         title: 'AI tools',
         to: '/ai-center/ai-tools',
-        category: 'AI',
+        // A group the role hides (AI itself is retired and reads as Academics).
+        category: 'MARKETING',
     },
     { icon: Icon, id: 'erp-people', title: 'People', to: '/erp/people', category: 'ERP' },
     {
@@ -224,7 +225,7 @@ const roleItems: SidebarItemsType[] = [
 const ctx = {
     instituteId: 'inst-1',
     sidebarCategories: [
-        { id: 'AI', visible: false },
+        { id: 'MARKETING', visible: false },
         { id: 'ERP', visible: true, locked: true },
     ],
 };

@@ -68,6 +68,13 @@ import type {
 } from '@/types/display-settings';
 
 import type { SidebarCategory } from '@/types/layout-container/layout-container-types';
+import {
+    defaultRailGroupSettings,
+    RAIL_GROUPS,
+    otherGroupsOf,
+    railGroupLabelKey,
+    settingsTabInGroup,
+} from '@/lib/capabilities/rail-groups';
 // Built inside the component (not module scope) so labels stay reactive to
 // the active locale via t().
 const buildCustomDisplaySections = (t: TFunction): SettingsSectionGroup[] => [
@@ -330,6 +337,7 @@ export default function CustomRoleDisplaySettings({
         onDirtyChange?.(hasChanges);
     }, [hasChanges, onDirtyChange]);
     const [activeCategory, setActiveCategory] = useState<SidebarCategory>('CRM');
+    const { t: tRail } = useTranslation('categoryRail');
 
     // Recomputed every render (cheap arrays) so labels stay in sync with the
     // active locale instead of being frozen at module-load time.
@@ -478,11 +486,7 @@ export default function CustomRoleDisplaySettings({
 
     const moveSidebarCategory = (id: string, direction: 'up' | 'down') => {
         updateSettings((prev) => {
-            const currentCats = prev.sidebarCategories || [
-                { id: 'CRM' as const, visible: true, default: true, order: 0 },
-                { id: 'LMS' as const, visible: true, default: false, order: 1 },
-                { id: 'AI' as const, visible: true, default: false, order: 2 },
-            ];
+            const currentCats = prev.sidebarCategories || defaultRailGroupSettings();
             return {
                 ...prev,
                 sidebarCategories: swapOrder(currentCats, (c) => c.id, id, direction, (c) =>
@@ -508,8 +512,7 @@ export default function CustomRoleDisplaySettings({
             const categoryTabs = prev.sidebar
                 .filter((t) => {
                     const baseItem = sidebarItems.find((i) => i.id === t.id);
-                    const cat = baseItem?.category || t.category || 'CRM';
-                    return cat === activeCategory && planRows.tab(t.id);
+                    return settingsTabInGroup(t, baseItem, activeCategory) && planRows.tab(t.id);
                 })
                 .sort((a, b) => a.order - b.order);
 
@@ -1606,11 +1609,7 @@ export default function CustomRoleDisplaySettings({
                 </CardHeader>
                 <CardContent className="space-y-2">
                     {(() => {
-                        const categories = settings.sidebarCategories || [
-                            { id: 'CRM' as const, visible: true, default: true, order: 0 },
-                            { id: 'LMS' as const, visible: true, default: false, order: 1 },
-                            { id: 'AI' as const, visible: true, default: false, order: 2 },
-                        ];
+                        const categories = settings.sidebarCategories || defaultRailGroupSettings();
                         const sorted = categories
                             .filter((c) => planRows.category(c.id, settings.sidebar))
                             .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
@@ -1631,7 +1630,7 @@ export default function CustomRoleDisplaySettings({
                                         </Button>
                                     </div>
                                     <div className="flex-1 text-sm font-medium">
-                                        {id === 'AI' ? t('sidebarCategories.aiToolsLabel') : id}
+                                        {tRail(railGroupLabelKey(id))}
                                     </div>
                                     <div className="flex items-center gap-2">
                                     <Select
@@ -1644,27 +1643,8 @@ export default function CustomRoleDisplaySettings({
                                         }
                                         onValueChange={(value) => {
                                             updateSettings((prev) => {
-                                                const currentCats = prev.sidebarCategories || [
-                                                    {
-                                                        id: 'CRM',
-                                                        visible: true,
-                                                        default: true,
-                                                        order: 0,
-                                                    },
-                                                    {
-                                                        id: 'LMS',
-                                                        visible: true,
-                                                        default: false,
-                                                        order: 1,
-                                                    },
-                                                    {
-                                                        id: 'AI',
-                                                        visible: true,
-                                                        default: false,
-                                                        order: 2,
-                                                    },
-                                                ];
-                                                const baseIds = ['CRM', 'LMS', 'AI'] as const;
+                                                const currentCats = prev.sidebarCategories || defaultRailGroupSettings();
+                                                const baseIds = RAIL_GROUPS;
                                                 let newCats = [...currentCats];
                                                 baseIds.forEach((bid) => {
                                                     if (!newCats.find((c) => c.id === bid)) {
@@ -1672,7 +1652,7 @@ export default function CustomRoleDisplaySettings({
                                                             id: bid,
                                                             visible: true,
                                                             default: bid === 'CRM',
-                                                            order: 0,
+                                                            order: newCats.length,
                                                         });
                                                     }
                                                 });
@@ -1717,27 +1697,8 @@ export default function CustomRoleDisplaySettings({
                                                 checked={cfg.default}
                                                 onChange={() => {
                                                     updateSettings((prev) => {
-                                                        const currentCats = prev.sidebarCategories || [
-                                                            {
-                                                                id: 'CRM' as const,
-                                                                visible: true,
-                                                                default: true,
-                                                                order: 0,
-                                                            },
-                                                            {
-                                                                id: 'LMS' as const,
-                                                                visible: true,
-                                                                default: false,
-                                                                order: 1,
-                                                            },
-                                                            {
-                                                                id: 'AI' as const,
-                                                                visible: true,
-                                                                default: false,
-                                                                order: 2,
-                                                            },
-                                                        ];
-                                                        const baseIds = ['CRM', 'LMS', 'AI'] as const;
+                                                        const currentCats = prev.sidebarCategories || defaultRailGroupSettings();
+                                                        const baseIds = RAIL_GROUPS;
                                                         let newCats = [...currentCats];
                                                         baseIds.forEach((bid) => {
                                                             if (!newCats.find((c) => c.id === bid)) {
@@ -1745,7 +1706,7 @@ export default function CustomRoleDisplaySettings({
                                                                     id: bid,
                                                                     visible: true,
                                                                     default: bid === 'CRM',
-                                                                    order: 0,
+                                                                    order: newCats.length,
                                                                 });
                                                             }
                                                         });
@@ -1781,23 +1742,13 @@ export default function CustomRoleDisplaySettings({
                         onValueChange={(v) => setActiveCategory(v as SidebarCategory)}
                         className="w-full"
                     >
-                        <TabsList
-                            className={
-                                planRows.category('COMMERCE', settings.sidebar)
-                                    ? 'mb-4 grid w-full grid-cols-5'
-                                    : 'mb-4 grid w-full grid-cols-4'
-                            }
-                        >
-                            <TabsTrigger value="LMS">{t('sidebarTabs.tabLms')}</TabsTrigger>
-                            <TabsTrigger value="CRM">{t('sidebarTabs.tabCrm')}</TabsTrigger>
-                            <TabsTrigger value="AI">{t('sidebarTabs.tabAiTools')}</TabsTrigger>
-                            <TabsTrigger value="ERP">ERP</TabsTrigger>
-                            {planRows.category('COMMERCE', settings.sidebar) && (
-                                <TabsTrigger value="COMMERCE">
-                                    {t('categoryRail:categories.commerce', {
-                                        defaultValue: 'Commerce',
-                                    })}
-                                </TabsTrigger>
+                        <TabsList className="mb-4 flex h-auto w-full flex-wrap justify-start gap-1">
+                            {RAIL_GROUPS.filter((g) => planRows.category(g, settings.sidebar)).map(
+                                (g) => (
+                                    <TabsTrigger key={g} value={g}>
+                                        {tRail(railGroupLabelKey(g))}
+                                    </TabsTrigger>
+                                )
                             )}
                         </TabsList>
 
@@ -1805,8 +1756,7 @@ export default function CustomRoleDisplaySettings({
                             const categoryTabs = settings.sidebar
                                 .filter((tab) => {
                                     const baseItem = sidebarItems.find((i) => i.id === tab.id);
-                                    const cat = baseItem?.category || tab.category || 'CRM';
-                                    return cat === activeCategory && planRows.tab(tab.id);
+                                    return settingsTabInGroup(tab, baseItem, activeCategory) && planRows.tab(tab.id);
                                 })
                                 .sort((a, b) => a.order - b.order);
 
@@ -1840,6 +1790,16 @@ export default function CustomRoleDisplaySettings({
                                             </Button>
                                         </div>
                                         <div className="flex-1">
+                                            {otherGroupsOf(baseItem, activeCategory).length > 0 && (
+                                                <p className="mb-2 text-caption text-neutral-500">
+                                                    {t('sidebarTabs.alsoIn', {
+                                                        defaultValue: 'Also listed in: {{groups}} (hiding it here hides it there too)',
+                                                        groups: otherGroupsOf(baseItem, activeCategory)
+                                                            .map((g) => tRail(railGroupLabelKey(g)))
+                                                            .join(', '),
+                                                    })}
+                                                </p>
+                                            )}
                                             <div className="grid grid-cols-1 gap-3 md:grid-cols-4 md:items-center">
                                                 <div className="col-span-2">
                                                     <Label>{t('common.tabName')}</Label>

@@ -101,7 +101,8 @@
         "tabCrm": "CRM",
         "tabAiTools": "ЖИ құралдары",
         "defaultCustomTabLabel": "Реттелетін қойынды",
-        "defaultCustomSubTabLabel": "Реттелетін ішкі қойынды"
+        "defaultCustomSubTabLabel": "Реттелетін ішкі қойынды",
+        "alsoIn": "Сондай-ақ мұнда: {{groups}} (мұнда жасырсаңыз, онда да жасырылады)"
     },
     "courseContentTypes": {
         "title": "Курс мазмұнының түрлері",

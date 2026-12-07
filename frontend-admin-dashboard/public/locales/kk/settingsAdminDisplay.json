@@ -101,7 +101,8 @@
         "addSubTab": "Ішкі қойынды қосу",
         "addCustomTab": "Өз қойындыңызды қосу",
         "customTabDefault": "Пайдаланушы қойындысы",
-        "customSubTabDefault": "Пайдаланушы ішкі қойындысы"
+        "customSubTabDefault": "Пайдаланушы ішкі қойындысы",
+        "alsoIn": "Сондай-ақ мұнда: {{groups}} (мұнда жасырсаңыз, онда да жасырылады)"
     },
     "courseContentTypes": {
         "title": "Курс мазмұнының түрлері",

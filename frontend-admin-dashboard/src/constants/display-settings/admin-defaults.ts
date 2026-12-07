@@ -40,6 +40,10 @@ const OPT_IN_TAB_IDS = new Set<string>([
     'live-activity',
     'ai-copilot-tab',
     'mentorship',
+    // ERP Finance (journal, P&L) moved from People (ERP) to Finance on 2026-12-07.
+    // Its opt-in gate used to be the ERP group, which ships hidden; Finance ships
+    // visible, so the tab itself is the gate now.
+    'erp-finance',
     // NOTE: the ERP modules are deliberately NOT listed here. The opt-in gate
     // for ERP is the rail CATEGORY, which ships `visible: false` (see
     // display-settings.ts). Hiding the modules as well made turning the

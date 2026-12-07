@@ -101,7 +101,8 @@
         "tabCrm": "CRM",
         "tabAiTools": "Outils IA",
         "defaultCustomTabLabel": "Onglet personnalisé",
-        "defaultCustomSubTabLabel": "Sous-onglet personnalisé"
+        "defaultCustomSubTabLabel": "Sous-onglet personnalisé",
+        "alsoIn": "Aussi dans : {{groups}} (le masquer ici le masque aussi là-bas)"
     },
     "courseContentTypes": {
         "title": "Types de contenu du cours",

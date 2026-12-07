@@ -101,7 +101,8 @@
         "tabCrm": "CRM",
         "tabAiTools": "Инструменты ИИ",
         "defaultCustomTabLabel": "Своя вкладка",
-        "defaultCustomSubTabLabel": "Своя подвкладка"
+        "defaultCustomSubTabLabel": "Своя подвкладка",
+        "alsoIn": "Также в: {{groups}} (если скрыть здесь, скроется и там)"
     },
     "courseContentTypes": {
         "title": "Типы контента курса",

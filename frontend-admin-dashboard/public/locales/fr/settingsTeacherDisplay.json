@@ -21,7 +21,8 @@
     },
     "sidebarTabs": {
         "newCustomTabLabel": "Onglet personnalisé",
-        "newCustomSubTabLabel": "Sous-onglet personnalisé"
+        "newCustomSubTabLabel": "Sous-onglet personnalisé",
+        "alsoIn": "Aussi dans : {{groups}} (le masquer ici le masque aussi là-bas)"
     },
     "cards": {
         "coursePage": {

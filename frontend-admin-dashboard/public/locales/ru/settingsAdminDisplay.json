@@ -101,7 +101,8 @@
         "addSubTab": "Добавить подвкладку",
         "addCustomTab": "Добавить свою вкладку",
         "customTabDefault": "Своя вкладка",
-        "customSubTabDefault": "Своя подвкладка"
+        "customSubTabDefault": "Своя подвкладка",
+        "alsoIn": "Также в: {{groups}} (если скрыть здесь, скроется и там)"
     },
     "courseContentTypes": {
         "title": "Типы контента курса",

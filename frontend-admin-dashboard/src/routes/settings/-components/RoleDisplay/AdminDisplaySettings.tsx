@@ -67,6 +67,13 @@ import {
 } from '@/components/settings/shell';
 
 import type { SidebarCategory } from '@/types/layout-container/layout-container-types';
+import {
+    defaultRailGroupSettings,
+    RAIL_GROUPS,
+    otherGroupsOf,
+    railGroupLabelKey,
+    settingsTabInGroup,
+} from '@/lib/capabilities/rail-groups';
 const COURSE_CREATION_DEFAULTS: CourseCreationSettings = {
     // Admins can create courses by default → the toggle reads ON unless turned off.
     showCreateCourse: true,
@@ -315,6 +322,7 @@ export default function AdminDisplaySettings({ onDirtyChange }: RoleDisplayPanel
         onDirtyChange?.(hasChanges);
     }, [hasChanges, onDirtyChange]);
     const [activeCategory, setActiveCategory] = useState<SidebarCategory>('CRM');
+    const { t: tRail } = useTranslation('categoryRail');
 
     // Master switch behind the Downloads course-details tab: off locks that row
     // to hidden here, matching what the course page renders.
@@ -452,11 +460,7 @@ export default function AdminDisplaySettings({ onDirtyChange }: RoleDisplayPanel
 
     const moveSidebarCategory = (id: string, direction: 'up' | 'down') => {
         updateSettings((prev) => {
-            const currentCats = prev.sidebarCategories || [
-                { id: 'CRM' as const, visible: true, default: true, order: 0 },
-                { id: 'LMS' as const, visible: true, default: false, order: 1 },
-                { id: 'AI' as const, visible: true, default: false, order: 2 },
-            ];
+            const currentCats = prev.sidebarCategories || defaultRailGroupSettings();
             return {
                 ...prev,
                 sidebarCategories: swapOrder(currentCats, (c) => c.id, id, direction, (c) =>
@@ -483,8 +487,7 @@ export default function AdminDisplaySettings({ onDirtyChange }: RoleDisplayPanel
             const categoryTabs = prev.sidebar
                 .filter((t) => {
                     const baseItem = sidebarItems.find((i) => i.id === t.id);
-                    const cat = baseItem?.category || t.category || 'CRM';
-                    return cat === activeCategory && planRows.tab(t.id);
+                    return settingsTabInGroup(t, baseItem, activeCategory) && planRows.tab(t.id);
                 })
                 .sort((a, b) => a.order - b.order);
 
@@ -1589,11 +1592,7 @@ export default function AdminDisplaySettings({ onDirtyChange }: RoleDisplayPanel
                 <CardContent className="space-y-3">
                     {(() => {
                         const categories = (
-                            settings.sidebarCategories || [
-                                { id: 'CRM' as const, visible: true, default: true, order: 0 },
-                                { id: 'LMS' as const, visible: true, default: false, order: 1 },
-                                { id: 'AI' as const, visible: true, default: false, order: 2 },
-                            ]
+                            settings.sidebarCategories || defaultRailGroupSettings()
                         )
                             .filter((c) => planRows.category(c.id, settings.sidebar))
                             .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
@@ -1627,7 +1626,7 @@ export default function AdminDisplaySettings({ onDirtyChange }: RoleDisplayPanel
                                     </Button>
                                 </div>
                                 <div className="flex-1 text-sm font-medium">
-                                    {cfg.id === 'AI' ? t('sidebarCategories.aiTools') : cfg.id}
+                                    {tRail(railGroupLabelKey(cfg.id))}
                                 </div>
                                 <div className="flex items-center gap-2">
                                     <Select
@@ -1640,12 +1639,8 @@ export default function AdminDisplaySettings({ onDirtyChange }: RoleDisplayPanel
                                         }
                                         onValueChange={(value) => {
                                             updateSettings((prev) => {
-                                                const currentCats = prev.sidebarCategories || [
-                                                    { id: 'CRM' as const, visible: true, default: true, order: 0 },
-                                                    { id: 'LMS' as const, visible: true, default: false, order: 1 },
-                                                    { id: 'AI' as const, visible: true, default: false, order: 2 },
-                                                ];
-                                                const baseIds = ['CRM', 'LMS', 'AI'] as const;
+                                                const currentCats = prev.sidebarCategories || defaultRailGroupSettings();
+                                                const baseIds = RAIL_GROUPS;
                                                 let newCats = [...currentCats];
                                                 baseIds.forEach((bid) => {
                                                     if (!newCats.find((c) => c.id === bid)) {
@@ -1653,7 +1648,7 @@ export default function AdminDisplaySettings({ onDirtyChange }: RoleDisplayPanel
                                                             id: bid,
                                                             visible: true,
                                                             default: bid === 'CRM',
-                                                            order: 0,
+                                                            order: newCats.length,
                                                         });
                                                     }
                                                 });
@@ -1690,12 +1685,8 @@ export default function AdminDisplaySettings({ onDirtyChange }: RoleDisplayPanel
                                             checked={cfg.default}
                                             onChange={() => {
                                                 updateSettings((prev) => {
-                                                    const currentCats = prev.sidebarCategories || [
-                                                        { id: 'CRM' as const, visible: true, default: true, order: 0 },
-                                                        { id: 'LMS' as const, visible: true, default: false, order: 1 },
-                                                        { id: 'AI' as const, visible: true, default: false, order: 2 },
-                                                    ];
-                                                    const baseIds = ['CRM', 'LMS', 'AI'] as const;
+                                                    const currentCats = prev.sidebarCategories || defaultRailGroupSettings();
+                                                    const baseIds = RAIL_GROUPS;
                                                     let newCats = [...currentCats];
                                                     baseIds.forEach((bid) => {
                                                         if (!newCats.find((c) => c.id === bid)) {
@@ -1703,7 +1694,7 @@ export default function AdminDisplaySettings({ onDirtyChange }: RoleDisplayPanel
                                                                 id: bid,
                                                                 visible: true,
                                                                 default: bid === 'CRM',
-                                                                order: 0,
+                                                                order: newCats.length,
                                                             });
                                                         }
                                                     });
@@ -1737,23 +1728,13 @@ export default function AdminDisplaySettings({ onDirtyChange }: RoleDisplayPanel
                         onValueChange={(v) => setActiveCategory(v as SidebarCategory)}
                         className="w-full"
                     >
-                        <TabsList
-                            className={
-                                planRows.category('COMMERCE', settings.sidebar)
-                                    ? 'mb-4 grid w-full grid-cols-5'
-                                    : 'mb-4 grid w-full grid-cols-4'
-                            }
-                        >
-                            <TabsTrigger value="LMS">{t('sidebarCategories.lms')}</TabsTrigger>
-                            <TabsTrigger value="CRM">{t('sidebarCategories.crm')}</TabsTrigger>
-                            <TabsTrigger value="AI">{t('sidebarCategories.aiTools')}</TabsTrigger>
-                            <TabsTrigger value="ERP">ERP</TabsTrigger>
-                            {planRows.category('COMMERCE', settings.sidebar) && (
-                                <TabsTrigger value="COMMERCE">
-                                    {t('categoryRail:categories.commerce', {
-                                        defaultValue: 'Commerce',
-                                    })}
-                                </TabsTrigger>
+                        <TabsList className="mb-4 flex h-auto w-full flex-wrap justify-start gap-1">
+                            {RAIL_GROUPS.filter((g) => planRows.category(g, settings.sidebar)).map(
+                                (g) => (
+                                    <TabsTrigger key={g} value={g}>
+                                        {tRail(railGroupLabelKey(g))}
+                                    </TabsTrigger>
+                                )
                             )}
                         </TabsList>
 
@@ -1761,8 +1742,7 @@ export default function AdminDisplaySettings({ onDirtyChange }: RoleDisplayPanel
                             const categoryTabs = settings.sidebar
                                 .filter((tab) => {
                                     const baseItem = sidebarItems.find((i) => i.id === tab.id);
-                                    const cat = baseItem?.category || tab.category || 'CRM';
-                                    return cat === activeCategory && planRows.tab(tab.id);
+                                    return settingsTabInGroup(tab, baseItem, activeCategory) && planRows.tab(tab.id);
                                 })
                                 .sort((a, b) => a.order - b.order);
 
@@ -1799,6 +1779,16 @@ export default function AdminDisplaySettings({ onDirtyChange }: RoleDisplayPanel
 
                                         {/* Tab fields */}
                                         <div className="flex-1">
+                                            {otherGroupsOf(baseItem, activeCategory).length > 0 && (
+                                                <p className="mb-2 text-caption text-neutral-500">
+                                                    {t('sidebarTabs.alsoIn', {
+                                                        defaultValue: 'Also listed in: {{groups}} (hiding it here hides it there too)',
+                                                        groups: otherGroupsOf(baseItem, activeCategory)
+                                                            .map((g) => tRail(railGroupLabelKey(g)))
+                                                            .join(', '),
+                                                    })}
+                                                </p>
+                                            )}
                                             <div className="grid grid-cols-1 gap-3 md:grid-cols-4 md:items-center">
                                                 <div className="col-span-2">
                                                     <Label>{t('sidebarTabs.tabName')}</Label>

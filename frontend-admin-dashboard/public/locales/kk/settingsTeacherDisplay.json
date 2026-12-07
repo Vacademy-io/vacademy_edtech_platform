@@ -21,7 +21,8 @@
     },
     "sidebarTabs": {
         "newCustomTabLabel": "Арнаулы қойынды",
-        "newCustomSubTabLabel": "Арнаулы ішкі қойынды"
+        "newCustomSubTabLabel": "Арнаулы ішкі қойынды",
+        "alsoIn": "Сондай-ақ мұнда: {{groups}} (мұнда жасырсаңыз, онда да жасырылады)"
     },
     "cards": {
         "coursePage": {

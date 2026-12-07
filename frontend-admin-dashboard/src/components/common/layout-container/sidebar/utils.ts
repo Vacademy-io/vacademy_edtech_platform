@@ -305,7 +305,7 @@ export const getSidebarItemsData = (): SidebarItemsType[] => [
         icon: UsersFour,
         title: sidebarT('sidebar:manageInstitute'),
         id: 'manage-institute',
-        category: 'CRM',
+        category: 'ADMIN',
         subItems: [
             {
                 subItem: sidebarT('sidebar:instituteOverview'),
@@ -367,6 +367,7 @@ export const getSidebarItemsData = (): SidebarItemsType[] => [
         title: sidebarT('sidebar:manageContacts'),
         id: 'manage-contacts',
         category: 'CRM',
+        alsoIn: ['ADMISSIONS'],
         subItems: [
             {
                 subItem: sidebarT('sidebar:contactsDashboard'),
@@ -409,7 +410,7 @@ export const getSidebarItemsData = (): SidebarItemsType[] => [
         icon: AddressBook, // Can reuse AddressBook icon or import a new one like Users
         title: sidebarT('sidebar:admissions'),
         id: 'admissions',
-        category: 'CRM',
+        category: 'ADMISSIONS',
         subItems: [
             {
                 subItem: sidebarT('sidebar:dashboard'),
@@ -437,7 +438,7 @@ export const getSidebarItemsData = (): SidebarItemsType[] => [
         icon: CreditCard,
         title: sidebarT('sidebar:feeManagement'),
         id: 'fee-management',
-        category: 'CRM',
+        category: 'FINANCE',
         subItems: [
             {
                 subItem: sidebarT('sidebar:createFeePlan'),
@@ -453,11 +454,13 @@ export const getSidebarItemsData = (): SidebarItemsType[] => [
                 subItem: sidebarT('sidebar:collectionDashboard'),
                 subItemLink: '/financial-management/collection-dashboard',
                 subItemId: 'collection-dashboard',
+                alsoIn: ['ADMISSIONS'],
             },
             {
                 subItem: sidebarT('sidebar:payInstallments'),
                 subItemLink: '/financial-management/pay-installments',
                 subItemId: 'pay-installments',
+                alsoIn: ['ADMISSIONS'],
             },
             {
                 subItem: sidebarT('sidebar:adjustmentApprovals'),
@@ -470,7 +473,7 @@ export const getSidebarItemsData = (): SidebarItemsType[] => [
         icon: CreditCard,
         title: sidebarT('sidebar:membership'),
         id: 'membership-management',
-        category: 'CRM',
+        category: 'FINANCE',
         subItems: [
             {
                 subItem: sidebarT('sidebar:paymentDashboard'),
@@ -486,6 +489,7 @@ export const getSidebarItemsData = (): SidebarItemsType[] => [
                 subItem: sidebarT('sidebar:manageExpiry'),
                 subItemLink: '/membership-expiry',
                 subItemId: 'membership-expiry-sub',
+                alsoIn: ['CRM'],
             },
             {
                 subItem: sidebarT('sidebar:inviteStats', {
@@ -500,7 +504,7 @@ export const getSidebarItemsData = (): SidebarItemsType[] => [
         icon: Megaphone,
         title: sidebarT('sidebar:communications'),
         id: 'communications',
-        category: 'CRM',
+        category: 'MARKETING',
         subItems: [
             {
                 subItem: sidebarT('sidebar:messagingDashboard'),
@@ -512,6 +516,7 @@ export const getSidebarItemsData = (): SidebarItemsType[] => [
                 subItem: sidebarT('sidebar:inAppMessages'),
                 subItemLink: '/chat',
                 subItemId: 'chat',
+                alsoIn: ['CRM'],
             },
             {
                 subItem: sidebarT('sidebar:notificationHub'),
@@ -522,6 +527,7 @@ export const getSidebarItemsData = (): SidebarItemsType[] => [
                 subItem: sidebarT('sidebar:whatsappInbox'),
                 subItemLink: '/communication/inbox',
                 subItemId: 'whatsapp-inbox',
+                alsoIn: ['CRM'],
             },
             {
                 subItem: sidebarT('sidebar:whatsappTemplates'),
@@ -532,6 +538,7 @@ export const getSidebarItemsData = (): SidebarItemsType[] => [
                 subItem: sidebarT('sidebar:createAnnouncement'),
                 subItemLink: '/announcement/create',
                 subItemId: 'announcement-create',
+                alsoIn: ['LMS'],
             },
             {
                 subItem: sidebarT('sidebar:emailCampaigning'),
@@ -542,6 +549,7 @@ export const getSidebarItemsData = (): SidebarItemsType[] => [
                 subItem: sidebarT('sidebar:announcementHistory'),
                 subItemLink: '/announcement/history',
                 subItemId: 'announcement-history',
+                alsoIn: ['LMS'],
                 adminOnly: true,
             },
             {
@@ -560,7 +568,8 @@ export const getSidebarItemsData = (): SidebarItemsType[] => [
         icon: Robot,
         title: sidebarT('sidebar:automations'),
         id: 'automations',
-        category: 'CRM',
+        category: 'ADMIN',
+        alsoIn: ['MARKETING'],
         subItems: [
             {
                 subItem: sidebarT('sidebar:automationDashboard'),
@@ -631,6 +640,7 @@ export const getSidebarItemsData = (): SidebarItemsType[] => [
                 subItem: sidebarT('sidebar:followUps'),
                 subItemLink: '/audience-manager/follow-ups',
                 subItemId: 'follow-ups',
+                alsoIn: ['ADMISSIONS'],
             },
             {
                 subItem: sidebarT('sidebar:callLog'),
@@ -700,7 +710,8 @@ export const getSidebarItemsData = (): SidebarItemsType[] => [
         title: sidebarT('sidebar:websiteFormsPerformance'),
         id: 'website-forms-performance',
         to: '/website-forms-performance',
-        category: 'CRM',
+        category: 'MARKETING',
+        alsoIn: ['CRM'],
     },
     {
         // Everything voice: the call history, the AI personas that make/take calls,
@@ -710,6 +721,7 @@ export const getSidebarItemsData = (): SidebarItemsType[] => [
         title: sidebarT('sidebar:calling'),
         id: 'calling',
         category: 'CRM',
+        alsoIn: ['ADMISSIONS'],
         subItems: [
             {
                 subItem: sidebarT('sidebar:callingDashboard'),
@@ -748,6 +760,7 @@ export const getSidebarItemsData = (): SidebarItemsType[] => [
         title: sidebarT('sidebar:meetings'),
         id: 'meetings',
         category: 'CRM',
+        alsoIn: ['ADMISSIONS'],
         subItems: [
             {
                 subItem: sidebarT('sidebar:meetingsDashboard'),
@@ -771,6 +784,7 @@ export const getSidebarItemsData = (): SidebarItemsType[] => [
         title: sidebarT('sidebar:mentorship'),
         id: 'mentorship',
         category: 'CRM',
+        alsoIn: ['LMS'],
         subItems: [
             {
                 subItem: sidebarT('sidebar:overview'),
@@ -807,7 +821,8 @@ export const getSidebarItemsData = (): SidebarItemsType[] => [
         icon: Lightning,
         title: sidebarT('sidebar:engagementEngines'),
         id: 'engagement-engines',
-        category: 'CRM',
+        category: 'MARKETING',
+        alsoIn: ['CRM'],
         subItems: [
             {
                 subItem: sidebarT('sidebar:engagementDashboard'),
@@ -1011,7 +1026,7 @@ export const getSidebarItemsData = (): SidebarItemsType[] => [
         icon: ChartLineUp,
         title: sidebarT('sidebar:finance'),
         id: 'erp-finance',
-        category: 'ERP',
+        category: 'FINANCE',
         subItems: [
             {
                 subItem: sidebarT('sidebar:journal'),
@@ -1124,7 +1139,7 @@ export const getSidebarItemsData = (): SidebarItemsType[] => [
         id: 'admin-activity-logs',
         title: sidebarT('sidebar:adminActivityLogs'),
         to: '/admin-activity-logs',
-        category: 'CRM',
+        category: 'ADMIN',
     },
 
     // Live Activity. Deliberately ONE tab with no sub-items: the page's category tabs
@@ -1137,7 +1152,7 @@ export const getSidebarItemsData = (): SidebarItemsType[] => [
         id: 'live-activity',
         title: sidebarT('sidebar:liveActivity'),
         to: '/live-activity',
-        category: 'CRM',
+        category: 'ADMIN',
     },
 
     // LMS
@@ -1409,21 +1424,21 @@ export const getSidebarItemsData = (): SidebarItemsType[] => [
         icon: Sparkle,
         title: sidebarT('sidebar:aiTools'),
         id: 'ai-tools-tab',
-        category: 'AI',
+        category: 'LMS',
         to: '/ai-center/ai-tools',
     },
     {
         icon: Books,
         title: sidebarT('sidebar:knowledgeBase'),
         id: 'knowledge-base-tab',
-        category: 'AI',
+        category: 'LMS',
         to: '/knowledge-base',
     },
     {
         icon: Robot, // Or User icon if available
         title: sidebarT('sidebar:instructorCopilot'),
         id: 'instructor-copilot-tab',
-        category: 'AI',
+        category: 'LMS',
         to: '/instructor-copilot',
     },
     {
@@ -1432,21 +1447,21 @@ export const getSidebarItemsData = (): SidebarItemsType[] => [
             term: getTerminology(ContentTerms.Course, SystemTerms.Course),
         }),
         id: 'ai-copilot-tab',
-        category: 'AI',
+        category: 'LMS',
         to: '/study-library/ai-copilot',
     },
     {
         icon: FilmStrip,
         title: sidebarT('sidebar:vimotionContentStudio'),
         id: 'content-ai-studio',
-        category: 'AI',
+        category: 'LMS',
         to: '/video-api-studio/console',
     },
     {
         icon: Code,
         title: sidebarT('sidebar:contentAiApi'),
         id: 'content-ai-api',
-        category: 'AI',
+        category: 'LMS',
         to: '/video-api-studio',
     },
 

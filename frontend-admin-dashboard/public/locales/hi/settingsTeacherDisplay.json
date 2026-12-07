@@ -21,7 +21,8 @@
     },
     "sidebarTabs": {
         "newCustomTabLabel": "कस्टम टैब",
-        "newCustomSubTabLabel": "कस्टम सब टैब"
+        "newCustomSubTabLabel": "कस्टम सब टैब",
+        "alsoIn": "यह भी यहाँ है: {{groups}} (यहाँ छिपाने पर वहाँ भी छिप जाएगा)"
     },
     "cards": {
         "coursePage": {

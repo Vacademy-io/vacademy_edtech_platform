@@ -19,6 +19,8 @@
  *
  * Fields beyond the §12.1 shape (rules that do not fit it):
  *  - categories[].order / is_default_landing — rail order and the landing category.
+ *  - tabs[].also_in / sub_tabs[].also_in — other rail groups that list the tab or
+ *    sub-tab too (a page two teams use shows in both; rail-groups.ts).
  *  - non_admin_opt_in_tab_ids — tabs a non-admin gets ONLY when the role's
  *    settings say `visible: true` (hidden on a cold cache / no settings).
  *  - admin_only_sub_tabs_never_opt_in_tab_ids — tabs whose `admin_only` sub-tabs
@@ -230,6 +232,8 @@ function buildNavManifest() {
             id: item.id,
             label: item.title,
             category: item.category ?? null,
+            // Other rail groups that list the whole tab too (rail-groups.ts).
+            also_in: item.alsoIn ?? [],
             route: item.to ?? null,
             order: a?.order ?? 0,
             default_visible: {
@@ -246,6 +250,8 @@ function buildNavManifest() {
                     route: sub.subItemLink ?? null,
                     order: sa?.order ?? 0,
                     admin_only: sub.adminOnly === true,
+                    // Other rail groups that list this sub-tab under its parent.
+                    also_in: sub.alsoIn ?? [],
                     default_visible: {
                         ADMIN: sa ? sa.visible !== false : false,
                         TEACHER: st ? st.visible !== false : false,

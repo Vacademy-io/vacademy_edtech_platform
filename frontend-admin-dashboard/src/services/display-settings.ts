@@ -15,6 +15,13 @@ import { getDefaultTeacherDisplaySettings } from '@/constants/display-settings/t
 import { SidebarItemsData } from '@/components/common/layout-container/sidebar/utils';
 
 import type { SidebarCategory } from '@/types/layout-container/layout-container-types';
+import {
+    defaultRailGroupSettings,
+    isPreRegroup,
+    regroupSavedSettings,
+    resolveGroup,
+    tabGroups,
+} from '@/lib/capabilities/rail-groups';
 const CACHE_EXPIRY_HOURS = 24;
 // Bump to discard every cached blob on the next load. 2: the sidebar started
 // honouring adminOnly entries for non-admin roles, and caches written before then
@@ -1098,24 +1105,38 @@ export function mergeDisplayWithDefaults(
         },
     };
 
-    // Sidebar Categories
-    const defSidebarCategories: NonNullable<DisplaySettingsData['sidebarCategories']> = [
-        { id: 'CRM', visible: true, default: true, order: 0 },
-        { id: 'LMS', visible: true, default: false, order: 1 },
-        { id: 'AI', visible: true, default: false, order: 2 },
-        // ERP ships hidden: its modules are opt-in per institute (see
-        // OPT_IN_TAB_IDS), so the rail category would otherwise show up empty.
-        { id: 'ERP', visible: false, default: false, order: 3 },
-        // Commerce ships visible: the gate is the commerce module and the commerce
-        // roles (lib/commerce/commerce-access.ts), which leave the category empty,
-        // and the rail hides an empty Commerce category, for everyone else.
-        { id: 'COMMERCE', visible: true, default: false, order: 4 },
-    ];
+    // Sidebar groups (the rail). Defaults: rail-groups.ts.
+    //
+    // Settings saved before the 2026-12-07 team regroup (no ADMISSIONS/MARKETING/
+    // FINANCE/ADMIN entry) are converted on read so the role sees exactly the tabs
+    // it saw before: new groups open only where they hold tabs the role saw, and a
+    // tab that would newly appear is hidden on the tab. Nothing is written back
+    // until an admin saves the role, which then stores the converted settings.
+    const defSidebarCategories = defaultRailGroupSettings() as NonNullable<
+        DisplaySettingsData['sidebarCategories']
+    >;
+    let incomingCategories = incoming?.sidebarCategories;
+    if (isPreRegroup(incoming)) {
+        const { groups, hiddenTabIds, lockedTabIds } = regroupSavedSettings(
+            incomingCategories,
+            merged.sidebar,
+            SidebarItemsData
+        );
+        incomingCategories = groups as NonNullable<DisplaySettingsData['sidebarCategories']>;
+        const hide = new Set(hiddenTabIds);
+        const lock = new Set(lockedTabIds);
+        if (hide.size > 0 || lock.size > 0) {
+            merged.sidebar = merged.sidebar.map((t) =>
+                hide.has(t.id)
+                    ? { ...t, visible: false }
+                    : lock.has(t.id)
+                      ? { ...t, locked: true }
+                      : t
+            );
+        }
+    }
 
-    const mergedSidebarCategories = mergeArrayById(
-        incoming?.sidebarCategories,
-        defSidebarCategories
-    );
+    const mergedSidebarCategories = mergeArrayById(incomingCategories, defSidebarCategories);
 
     merged.sidebarCategories = mergedSidebarCategories.map((c) => ({
         id: c.id as SidebarCategory,
@@ -1429,8 +1450,6 @@ export async function getAllRoleDisplaySettings(): Promise<Record<string, Partia
     }
 }
 
-type CategoryId = SidebarCategory;
-
 /**
  * Resolve the effective post-login redirect URL for a role.
  *
@@ -1447,18 +1466,24 @@ export function resolveEffectivePostLoginRoute(
     const cats = ds.sidebarCategories;
     if (!cats || cats.length === 0) return candidate;
 
-    const tabCategory = (tabId: string, fallback?: CategoryId): CategoryId => {
+    // A tab two teams share sits in several groups; it is reachable while any is visible.
+    const tabGroupsOf = (tabId: string, fallback?: string): string[] => {
         const base = SidebarItemsData.find((i) => i.id === tabId);
-        return (base?.category as CategoryId) || fallback || 'CRM';
+        return base ? tabGroups(base) : [resolveGroup(fallback)];
     };
+    const anyGroupVisible = (groups: string[]) =>
+        groups.some((g) => {
+            const cfg = cats.find((c) => c.id === g);
+            return cfg ? cfg.visible !== false : true;
+        });
 
-    // Determine the category that the candidate URL belongs to.
-    let candidateCategory: CategoryId | null = null;
+    // Determine the groups the candidate URL belongs to.
+    let candidateGroups: string[] | null = null;
     for (const t of ds.sidebar) {
         const base = SidebarItemsData.find((i) => i.id === t.id);
         const tabRoute = t.route || base?.to;
         if (tabRoute && candidate.startsWith(tabRoute)) {
-            candidateCategory = tabCategory(t.id, t.category as CategoryId | undefined);
+            candidateGroups = tabGroupsOf(t.id, t.category);
             break;
         }
         const subRoutes: string[] = [
@@ -1466,16 +1491,13 @@ export function resolveEffectivePostLoginRoute(
             ...(base?.subItems || []).map((s) => s.subItemLink || ''),
         ].filter(Boolean) as string[];
         if (subRoutes.some((r) => candidate.startsWith(r))) {
-            candidateCategory = tabCategory(t.id, t.category as CategoryId | undefined);
+            candidateGroups = tabGroupsOf(t.id, t.category);
             break;
         }
     }
 
-    if (!candidateCategory) return candidate;
-
-    const candidateCatCfg = cats.find((c) => c.id === candidateCategory);
-    const candidateVisible = candidateCatCfg ? candidateCatCfg.visible !== false : true;
-    if (candidateVisible) return candidate;
+    if (!candidateGroups) return candidate;
+    if (anyGroupVisible(candidateGroups)) return candidate;
 
     // The candidate's primary (built-in) tab lives in a hidden category — but the
     // loop above stops at the FIRST path match, so a route can look "hidden" even
@@ -1496,9 +1518,7 @@ export function resolveEffectivePostLoginRoute(
     const reachableViaVisibleTab = ds.sidebar.some((t) => {
         if (t.visible === false) return false;
         const base = SidebarItemsData.find((i) => i.id === t.id);
-        const cat = tabCategory(t.id, t.category as CategoryId | undefined);
-        const catCfg = cats.find((c) => c.id === cat);
-        if (catCfg && catCfg.visible === false) return false;
+        if (!anyGroupVisible(tabGroupsOf(t.id, t.category))) return false;
         if (routeSurfacesCandidate(t.route || base?.to)) return true;
         const subRoutes: string[] = [
             ...(t.subTabs || []).map((s) => s.route),
@@ -1524,8 +1544,7 @@ export function resolveEffectivePostLoginRoute(
     const tabsInCat = ds.sidebar
         .filter((t) => {
             if (t.visible === false) return false;
-            const cat = tabCategory(t.id, t.category as CategoryId | undefined);
-            return cat === defaultCat.id;
+            return tabGroupsOf(t.id, t.category).includes(defaultCat.id);
         })
         .sort((a, b) => (a.order || 0) - (b.order || 0));
 

@@ -101,7 +101,8 @@
         "tabCrm": "CRM",
         "tabAiTools": "AI टूल्स",
         "defaultCustomTabLabel": "कस्टम टैब",
-        "defaultCustomSubTabLabel": "कस्टम सब टैब"
+        "defaultCustomSubTabLabel": "कस्टम सब टैब",
+        "alsoIn": "यह भी यहाँ है: {{groups}} (यहाँ छिपाने पर वहाँ भी छिप जाएगा)"
     },
     "courseContentTypes": {
         "title": "कोर्स सामग्री के प्रकार",

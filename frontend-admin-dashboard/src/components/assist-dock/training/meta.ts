@@ -1,3 +1,4 @@
+import { preRegroupHome } from '@/lib/capabilities/rail-groups';
 import {
     AddressBook,
     BookOpen,
@@ -101,7 +102,8 @@ export const POPULAR_QUESTIONS: Record<string, string[]> = {
 
 /**
  * Which admin module (CRM / LMS / AI) the current page belongs to, using the same sidebar data
- * the category rail uses — so opening Training from a CRM page lands on CRM videos.
+ * the category rail uses — so opening Training from a CRM page lands on CRM videos. Videos are
+ * filed under the module names from before the 2026-12-07 rail regroup (preRegroupHome).
  */
 export function moduleForPath(pathname: string): string | null {
     let best: { len: number; category: string } | null = null;
@@ -112,7 +114,7 @@ export function moduleForPath(pathname: string): string | null {
             .map((l) => l.split('?')[0]!);
         for (const link of links)
             if (pathname.startsWith(link) && (!best || link.length > best.len))
-                best = { len: link.length, category: item.category || 'CRM' };
+                best = { len: link.length, category: preRegroupHome(item) };
     }
     return best?.category ?? null;
 }

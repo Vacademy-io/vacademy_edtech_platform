@@ -1,10 +1,14 @@
 {
     "categories": {
-        "crm": "CRM",
-        "lms": "LMS",
-        "ai": "ИИ",
-        "erp": "ERP",
-        "commerce": "Коммерция"
+        "crm": "Продажи",
+        "admissions": "Приём",
+        "marketing": "Маркетинг",
+        "lms": "Обучение",
+        "finance": "Финансы",
+        "erp": "Кадры",
+        "commerce": "Магазин",
+        "admin": "Админ",
+        "ai": "ИИ"
     },
     "search": "Поиск",
     "recent": "Недавние",

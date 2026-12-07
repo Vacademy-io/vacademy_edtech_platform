@@ -1,10 +1,14 @@
 {
     "categories": {
-        "crm": "CRM",
-        "lms": "LMS",
-        "ai": "AI",
-        "erp": "ERP",
-        "commerce": "Сауда"
+        "crm": "Сату",
+        "admissions": "Қабылдау",
+        "marketing": "Маркетинг",
+        "lms": "Оқу",
+        "finance": "Қаржы",
+        "erp": "Кадрлар",
+        "commerce": "Дүкен",
+        "admin": "Әкімші",
+        "ai": "AI"
     },
     "search": "Іздеу",
     "recent": "Соңғылар",

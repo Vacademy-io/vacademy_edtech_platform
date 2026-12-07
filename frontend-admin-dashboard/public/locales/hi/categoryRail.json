@@ -1,10 +1,14 @@
 {
     "categories": {
-        "crm": "CRM",
-        "lms": "LMS",
-        "ai": "एआई",
-        "erp": "ERP",
-        "commerce": "दुकान"
+        "crm": "बिक्री",
+        "admissions": "प्रवेश",
+        "marketing": "मार्केटिंग",
+        "lms": "शैक्षणिक",
+        "finance": "वित्त",
+        "erp": "कर्मचारी",
+        "commerce": "दुकान",
+        "admin": "एडमिन",
+        "ai": "एआई"
     },
     "search": "खोजें",
     "recent": "हाल का",

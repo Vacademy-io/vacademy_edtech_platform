@@ -74,6 +74,7 @@ import { Link, useLocation, useNavigate } from '@tanstack/react-router';
 import { useRouter, useRouterState } from '@tanstack/react-router';
 import { getCategoryColors } from './sidebar-colors';
 import type { CategoryId } from './category-rail';
+import { itemsForGroup } from '@/lib/capabilities/rail-groups';
 import { useIsMobile } from '@/hooks/use-mobile';
 import type { DisplaySettingsData } from '@/types/display-settings';
 import {
@@ -135,12 +136,10 @@ export const SidebarPanel: React.FC<SidebarPanelProps> = ({
     const filteredItems =
         activeCategory === 'RECENT'
             ? [] // Recent items are handled separately
-            : sidebarItems.filter((item) => {
-                  if (item.id === 'settings') return false; // Settings is on the rail
-                  const show = item.showForInstitute;
-                  const category = item.category || 'CRM';
-                  return (!show || show === instituteId) && category === activeCategory;
-              });
+            : activeCategory === 'SETTINGS'
+              ? []
+              : // A tab two teams use is listed in both groups (rail-groups.ts).
+                itemsForGroup(sidebarItems, activeCategory, instituteId);
 
     // Recent offers only what the sidebar shows right now and is not locked: an
     // entry recorded before a tab was hidden, locked or left the plan would
