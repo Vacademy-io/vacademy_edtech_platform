@@ -187,6 +187,19 @@ const calculateQuestionTimeInMillis = (question: any): number => {
     return 0; // Default to 0 if no duration specified
 };
 
+/**
+ * A question's own penalty, or null when it has none. Scoring gives any value on the
+ * question priority over the quiz-level negative marking, so 0 must be sent as null:
+ * a stored 0 would switch the quiz setting off. No screen sets a per-question penalty of 0.
+ * Reads both the form shape (negativeMarking, questionPenalty) and the saved slide shape.
+ */
+const questionNegativeMarking = (question: any): number | null => {
+    const penalty = Number.parseFloat(
+        question.negativeMarking ?? question.negative_marking ?? question.questionPenalty
+    );
+    return Number.isFinite(penalty) && penalty !== 0 ? penalty : null;
+};
+
 // Helper function to create question structure
 const createQuestionStructure = (
     question: any,
@@ -296,10 +309,7 @@ const createQuestionStructure = (
         // Response question is the exception: it is worth the sum of its parts' marks,
         // which is also what the AI marks it out of.
         marks: cbe ? cbe.marks : null,
-        // Handle both camelCase (form-format) and snake_case (backend-format) negative_marking
-        negative_marking: (question.negativeMarking ?? (question as any).negative_marking) != null
-            ? (question.negativeMarking ?? (question as any).negative_marking)
-            : (question.questionPenalty ? parseFloat(question.questionPenalty) : null),
+        negative_marking: questionNegativeMarking(question),
         options: options,
     };
 
