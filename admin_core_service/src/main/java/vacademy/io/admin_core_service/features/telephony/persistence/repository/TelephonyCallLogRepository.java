@@ -19,6 +19,26 @@ public interface TelephonyCallLogRepository extends JpaRepository<TelephonyCallL
     Optional<TelephonyCallLog> findByProviderTypeAndProviderCallId(
             String providerType, String providerCallId);
 
+    /**
+     * Which of these institutes placed the newest outbound call to this phone (at most one
+     * element). Used to decide whose callback it is when several institutes dial from one
+     * number. Last-10-digit match, as the other phone lookups here.
+     */
+    @Query(value = """
+            SELECT institute_id FROM telephony_call_log
+            WHERE institute_id IN (:instituteIds)
+              AND direction = 'OUTBOUND'
+              AND created_at >= :since
+              AND RIGHT(regexp_replace(to_number, '[^0-9]', '', 'g'), 10)
+                = RIGHT(regexp_replace(:phone, '[^0-9]', '', 'g'), 10)
+            ORDER BY created_at DESC
+            LIMIT 1
+            """, nativeQuery = true)
+    List<String> findLastOutboundAmongInstitutes(
+            @Param("instituteIds") java.util.Collection<String> instituteIds,
+            @Param("phone") String phone,
+            @Param("since") java.sql.Timestamp since);
+
     /** Targeted single-column write for the IVR selection during a live call — avoids a
      *  full-entity merge that could clobber a concurrent status webhook on the same row. */
     @Modifying

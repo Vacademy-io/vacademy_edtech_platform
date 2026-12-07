@@ -19,9 +19,7 @@ import vacademy.io.admin_core_service.features.telephony.persistence.entity.IvrM
 import vacademy.io.admin_core_service.features.telephony.enums.IvrNodeType;
 import vacademy.io.admin_core_service.features.telephony.persistence.entity.IvrNode;
 import vacademy.io.admin_core_service.features.telephony.persistence.entity.TelephonyCallLog;
-import vacademy.io.admin_core_service.features.telephony.persistence.entity.TelephonyProviderNumber;
 import vacademy.io.admin_core_service.features.telephony.persistence.repository.TelephonyCallLogRepository;
-import vacademy.io.admin_core_service.features.telephony.persistence.repository.TelephonyProviderNumberRepository;
 import vacademy.io.admin_core_service.features.telephony.spi.dto.NormalizedCallEvent;
 
 import java.nio.charset.StandardCharsets;
@@ -61,7 +59,6 @@ public class PlivoCallbackController {
     @Autowired private IvrMenuService ivrMenuService;
     @Autowired private PlivoIvrRenderer ivrRenderer;
     @Autowired private PlivoInboundResponseRenderer inboundResponseRenderer;
-    @Autowired private TelephonyProviderNumberRepository numberRepo;
 
     @Value("${telephony.webhook.callback-base:}")
     private String webhookBase;
@@ -142,9 +139,8 @@ public class PlivoCallbackController {
 
         // Multi-level IVR: the dialled number's own menu first (managed per number
         // on the Numbers card), else the DID-specific / default menu.
-        String preferredMenuId = numberRepo.findEnabledByPhoneNumber(to.trim()).stream()
-                .findFirst().map(TelephonyProviderNumber::getInboundIvrMenuId).orElse(null);
-        IvrMenu menu = ivrMenuService.resolveMenu(instituteId, to, preferredMenuId).orElse(null);
+        IvrMenu menu = ivrMenuService.resolveMenu(instituteId, to, routed.getPreferredIvrMenuId())
+                .orElse(null);
         if (menu != null && menu.getRootNodeId() != null) {
             IvrNode root = ivrMenuService.getNode(menu.getRootNodeId()).orElse(null);
             if (root != null) {
