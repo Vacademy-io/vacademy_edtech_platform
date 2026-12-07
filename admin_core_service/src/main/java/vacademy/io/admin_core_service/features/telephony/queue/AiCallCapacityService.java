@@ -79,6 +79,16 @@ public class AiCallCapacityService {
         return Math.max(60, appConfigRepository.getIntConfig(KEY_STUCK_GRACE, 720));
     }
 
+    /**
+     * The oldest a still-open call log may be and still count as on a call. Older than
+     * this, its final webhook was lost: the call ended long ago, the provider just never
+     * said so. Occupancy and every queue screen use this one cutoff, so a call can never
+     * free its slot while a screen still shows it as on a call.
+     */
+    public Timestamp liveSince() {
+        return Timestamp.from(Instant.now().minus(Duration.ofSeconds(stuckGraceSeconds())));
+    }
+
     public int queueTtlHours() {
         return Math.max(1, appConfigRepository.getIntConfig(KEY_TTL_HOURS, 48));
     }
@@ -184,7 +194,7 @@ public class AiCallCapacityService {
      * internally consistent (and so a 2-second schedule does not re-query per candidate).
      */
     public Snapshot snapshot() {
-        Timestamp since = Timestamp.from(Instant.now().minus(Duration.ofSeconds(stuckGraceSeconds())));
+        Timestamp since = liveSince();
         Map<String, Integer> perProvider = new HashMap<>();
         Map<String, Integer> perLane = new HashMap<>();
         for (Object[] row : callLogRepository.countAiCallsInFlight(AI_PROVIDERS, since)) {
