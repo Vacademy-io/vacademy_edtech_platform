@@ -12,7 +12,14 @@
         "rowsSkipped_few": "Пропущено строк: {{count}}",
         "rowsSkipped_many": "Пропущено строк: {{count}}",
         "rowsSkipped_other": "Пропущено строк: {{count}}",
-        "fileRejected": "{{name}} не добавлен. {{reason}}"
+        "fileRejected": "{{name}} не добавлен. {{reason}}",
+        "editQuestions": "Изменить вопросы",
+        "editorHeading": "Тест",
+        "titleLabel": "Название теста",
+        "saveQuiz": "Сохранить тест",
+        "noQuestions": "Пока нет вопросов. Нажмите «Добавить вопрос».",
+        "titleRequired": "Введите название теста.",
+        "addOneQuestion": "Добавьте хотя бы один вопрос."
     },
     "filesStaged": "Подготовлено файлов: {{count}}",
     "prompts": {
@@ -21,6 +28,7 @@
         "embedUrl": "Введите URL для встраивания"
     },
     "defaultTitles": {
+        "quiz": "Тест",
         "youtubeVideo": "Видео YouTube",
         "link": "Ссылка",
         "codeEditor": "Редактор кода",
@@ -31,6 +39,7 @@
     },
     "bubbles": {
         "quizCsv": "Тест CSV / Excel",
+        "createQuiz": "Создать тест",
         "uploadFiles": "Загрузить файлы",
         "emptyDoc": "Пустой документ",
         "youtube": "YouTube",

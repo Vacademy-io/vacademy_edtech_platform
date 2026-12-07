@@ -8,7 +8,14 @@
         "questionCount_other": "{{count}} प्रश्न",
         "rowsSkipped_one": "{{count}} पंक्ति छोड़ी गई",
         "rowsSkipped_other": "{{count}} पंक्तियाँ छोड़ी गईं",
-        "fileRejected": "{{name}} नहीं जोड़ी गई। {{reason}}"
+        "fileRejected": "{{name}} नहीं जोड़ी गई। {{reason}}",
+        "editQuestions": "प्रश्न संपादित करें",
+        "editorHeading": "क्विज़",
+        "titleLabel": "क्विज़ का शीर्षक",
+        "saveQuiz": "क्विज़ सहेजें",
+        "noQuestions": "अभी कोई प्रश्न नहीं है। प्रश्न जोड़ें का उपयोग करें।",
+        "titleRequired": "क्विज़ का शीर्षक दर्ज करें।",
+        "addOneQuestion": "कम से कम एक प्रश्न जोड़ें।"
     },
     "filesStaged": "{{count}} फ़ाइल(ें) जोड़ने के लिए तैयार",
     "prompts": {
@@ -17,6 +24,7 @@
         "embedUrl": "एम्बेड करने के लिए URL दर्ज करें"
     },
     "defaultTitles": {
+        "quiz": "क्विज़",
         "youtubeVideo": "YouTube वीडियो",
         "link": "लिंक",
         "codeEditor": "कोड एडिटर",
@@ -27,6 +35,7 @@
     },
     "bubbles": {
         "quizCsv": "क्विज़ CSV / Excel",
+        "createQuiz": "क्विज़ बनाएँ",
         "uploadFiles": "फ़ाइलें अपलोड करें",
         "emptyDoc": "खाली दस्तावेज़",
         "youtube": "YouTube",

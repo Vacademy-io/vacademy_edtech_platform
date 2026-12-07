@@ -23,6 +23,7 @@ import { EMPTY_LEXICAL_INNER } from './-components/lexical-editor/lexical-doc-ma
 import { docHtmlToLexicalIfSafe } from './-components/lexical-editor/convert-yoopta';
 import { HTML_DOC_TYPE } from './-components/html-doc/html-doc-utils';
 import { createQuizSlide, uploadScormPackage } from './-services/bulk-slide-creation';
+import StagedQuizEditorDialog from './-components/quiz/components/StagedQuizEditorDialog';
 import { transformFormQuestionsToBackend } from './-components/quiz/utils/api-helpers';
 import {
     downloadQuizCsvTemplate,
@@ -172,7 +173,10 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
     const scormAllowed = roleDisplay?.contentTypes?.scorm !== false;
     const quizAllowed = roleDisplay?.contentTypes?.quiz !== false;
     const quizInputRef = useRef<HTMLInputElement | null>(null);
+    // `itemId: null` is a quiz being created from scratch.
+    const [quizEditor, setQuizEditor] = useState<{ itemId: string | null } | null>(null);
     const [isPublishing, setIsPublishing] = useState(false);
+    const quizBeingEdited = staged.find((s) => s.id === quizEditor?.itemId);
 
     const replaceBase64ImagesWithNetworkUrls = useReplaceBase64ImagesWithNetworkUrls();
     const normalizeHtmlQuotes = (html: string) => html.replace(/\\"/g, '"');
@@ -338,6 +342,16 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
         if (next.length === 0) return;
         setStaged((prev) => [...prev, ...next]);
         toast.success(t('filesStaged', { count: next.length }));
+    };
+
+    const saveStagedQuiz = (title: string, questions: StagedQuizQuestions) => {
+        const itemId = quizEditor?.itemId;
+        setStaged((prev) =>
+            itemId
+                ? prev.map((it) => (it.id === itemId ? { ...it, title, questions } : it))
+                : [...prev, { id: crypto.randomUUID(), kind: 'QUIZ', title, questions }]
+        );
+        setQuizEditor(null);
     };
 
     const removeStaged = (id: string) => setStaged((prev) => prev.filter((s) => s.id !== id));
@@ -570,6 +584,12 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
                 label: t('bubbles.quizCsv'),
                 icon: <FileCsv className="size-4" />,
                 onClick: () => quizInputRef.current?.click(),
+            },
+            allow('quiz') && {
+                key: 'quiz-create',
+                label: t('bubbles.createQuiz'),
+                icon: <ListChecks className="size-4" />,
+                onClick: () => setQuizEditor({ itemId: null }),
             },
         ].filter(Boolean) as {
             key: string;
@@ -1455,6 +1475,15 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
                                     </div>
                                 </div>
                                 <div className="flex items-center gap-2">
+                                    {s.kind === 'QUIZ' && !s.createdId && (
+                                        <button
+                                            className="rounded border px-2 py-1 text-xs text-neutral-600 hover:bg-neutral-50"
+                                            onClick={() => setQuizEditor({ itemId: s.id })}
+                                            disabled={isPublishing}
+                                        >
+                                            {t('quiz.editQuestions')}
+                                        </button>
+                                    )}
                                     <button
                                         className="rounded border px-2 py-1 text-xs text-red-600 hover:bg-red-50"
                                         onClick={() => removeStaged(s.id)}
@@ -1468,6 +1497,16 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
                     </ul>
                 )}
             </div>
+
+            {quizEditor && (
+                <StagedQuizEditorDialog
+                    initialTitle={quizBeingEdited?.title ?? t('defaultTitles.quiz')}
+                    initialQuestions={quizBeingEdited?.questions ?? []}
+                    skippedRows={quizBeingEdited?.skippedRows}
+                    onSave={saveStagedQuiz}
+                    onClose={() => setQuizEditor(null)}
+                />
+            )}
         </div>
     );
 }
