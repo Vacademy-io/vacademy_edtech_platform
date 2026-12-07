@@ -55,6 +55,12 @@ interface TemplateSearchableSelectProps {
      * scrolled from within a modal.
      */
     portal?: boolean;
+    /**
+     * Open as a modal popover: it takes its own scroll lock, so a portalled list scrolls
+     * with the wheel even inside a Dialog. Use with the default portal in a dialog whose
+     * body scrolls or is transformed, where portal={false} would mis-place the list.
+     */
+    modal?: boolean;
     id?: string;
 }
 
@@ -79,6 +85,7 @@ export function TemplateSearchableSelect({
     collapseLabel = 'Show less',
     noneOption,
     portal = true,
+    modal = false,
     id,
 }: TemplateSearchableSelectProps) {
     const [open, setOpen] = React.useState(false);
@@ -148,7 +155,11 @@ export function TemplateSearchableSelect({
           : selected?.name ?? placeholder;
 
     return (
-        <Popover open={open && !disabled && !loading} onOpenChange={handleOpenChange}>
+        <Popover
+            open={open && !disabled && !loading}
+            onOpenChange={handleOpenChange}
+            modal={modal}
+        >
             <PopoverTrigger asChild>
                 <Button
                     id={id}
@@ -171,7 +182,7 @@ export function TemplateSearchableSelect({
                 </Button>
             </PopoverTrigger>
             <PopoverContent
-                className="w-[--radix-popover-trigger-width] p-0"
+                className="w-[--radix-popover-trigger-width] p-0" // design-lint-ignore: Radix runtime CSS var
                 align="start"
                 portal={portal}
             >
