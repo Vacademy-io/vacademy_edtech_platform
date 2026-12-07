@@ -79,6 +79,7 @@ class _NoModules:
 from .assistant_actions.screen import SCREEN_TOOLS, shorten_old_screens  # noqa: E402
 from .assistant_actions.screen import no_answer as screen_no_answer  # noqa: E402
 from .assistant_actions.screen import prompt_section as screen_prompt_section  # noqa: E402
+from .assistant_actions.screen import nudge_for as screen_nudge  # noqa: E402
 
 ASSISTANT_OFF_LOOP_TOOLS = frozenset({"learners", "learner_report", "platform_action", "read_attachment",
                                       "plan_platform_change", "propose_platform_change"})
@@ -903,6 +904,13 @@ class AssistantAgentService:
                 except (TypeError, ValueError):
                     pass
             messages.append({"role": role, "content": content})
+
+        # The portal beside the chat: a request to see something is done on the screen (the model otherwise
+        # tends to answer from its data tools and leave the page where it is).
+        nudge = screen_nudge(latest.content, (latest.meta_data or {}).get("page_context"),
+                             {spec.name for spec in usable_specs})
+        if nudge:
+            messages.append({"role": "system", "content": nudge})
 
         # ── Phase 4: agentic loop ──
         # Follow-up suggestions come from a block the model ends its answer with; it is cut out of

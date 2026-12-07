@@ -15,6 +15,7 @@ the screen is read from the live page, not from anything written per page.
 from __future__ import annotations
 
 import json
+import re
 import threading
 from typing import Any, Dict, List, Optional
 
@@ -139,3 +140,23 @@ def prompt_section() -> str:
         "- Give every step a short 'why' (the user reads it). Never invent refs or pages, and never mention refs, "
         "element numbers or tool names to the user.\n\n"
     )
+
+
+#: Requests to see or reach something: done on the screen first.
+_SEE = re.compile(
+    r"\b(where|show|open|take me|go to|navigate|find|which|list|see|view|display|look up|check|how do i|how can i)\b",
+    re.I)
+
+
+def nudge_for(text: Any, page_context: Any, usable: Any) -> Optional[str]:
+    """A reminder for this turn when the user wants to see something and the screen tools are on."""
+    if "screen_look" not in set(usable or ()):
+        return None
+    mode = (page_context or {}).get("mode") if isinstance(page_context, dict) else None
+    if mode == "tell" or not _SEE.search(str(text or "")):
+        return None
+    pointing = ("point at each thing the user should click (screen_point) and let them click" if mode == "show"
+                else "open the page, set its filters or search, open the record")
+    return ("For this request, use the portal beside the chat: screen_look, then screen_go to the right page and "
+            f"{pointing}; finish with screen_point at the answer and a one-to-three line reply. Data tools only to "
+            "double-check facts.")

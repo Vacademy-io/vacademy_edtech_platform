@@ -54,12 +54,21 @@ function clean(text: string | null | undefined, max = NAME_CHARS): string {
     return t.length > max ? `${t.slice(0, max - 1)}…` : t;
 }
 
+/** Width the assistant's side panel takes at the right edge (set by layout-container). */
+function assistantRoom(): number {
+    const v = getComputedStyle(document.documentElement).getPropertyValue('--assistant-room');
+    return Number.parseFloat(v) || 0;
+}
+
 export function isVisible(el: Element): boolean {
     if (el.closest(IGNORE)) return false;
     const rects = el.getClientRects();
     if (!rects.length) return false;
     const r = el.getBoundingClientRect();
     if (r.width < 1 || r.height < 1) return false;
+    // Parked off-screen to the side (closed drawers) or under the assistant's own panel: not on screen.
+    // Content further down a scrolling page still counts (it is scrolled into view before use).
+    if (r.right <= 0 || r.left >= window.innerWidth - assistantRoom() - 1) return false;
     const style = window.getComputedStyle(el);
     return style.visibility !== 'hidden' && style.opacity !== '0';
 }

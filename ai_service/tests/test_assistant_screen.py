@@ -58,3 +58,12 @@ def test_results_round_trip_through_the_database():
     assert screen.take_result(db, session_id="other", action_id="a1") is None  # another chat cannot take it
     assert screen.take_result(db, session_id="s1", action_id="a1") == "Page: /x"
     assert screen.take_result(db, session_id="s1", action_id="a1") is None
+
+
+def test_a_request_to_see_something_gets_the_screen_reminder():
+    usable = {"screen_look", "screen_go"}
+    assert screen.nudge_for("Which Kota students haven't paid? Show me", {"mode": "do"}, usable)
+    assert "screen_point" in screen.nudge_for("where is attendance", {"mode": "show"}, usable)
+    assert screen.nudge_for("where is attendance", {"mode": "tell"}, usable) is None
+    assert screen.nudge_for("thanks, that's all", {"mode": "do"}, usable) is None
+    assert screen.nudge_for("show me attendance", {"mode": "do"}, {"learners"}) is None
