@@ -12,9 +12,10 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 
 const SIDEBAR_COOKIE_NAME = 'sidebar:state';
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7;
-const SIDEBAR_WIDTH = '314px';
-const SIDEBAR_WIDTH_MOBILE = '18rem';
-const SIDEBAR_WIDTH_ICON = '64px';
+// Rail 80px (wide enough for team names like "Admissions") + panel 250px.
+const SIDEBAR_WIDTH = '330px';
+const SIDEBAR_WIDTH_MOBILE = '19rem';
+const SIDEBAR_WIDTH_ICON = '80px';
 const SIDEBAR_KEYBOARD_SHORTCUT = 'b';
 
 type SidebarContext = {

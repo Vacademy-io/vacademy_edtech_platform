@@ -172,7 +172,7 @@ export const CategoryRail: React.FC<CategoryRailProps> = ({
             <button
                 data-tour={`category-${cat.id}`}
                 className={cn(
-                    'relative flex w-14 flex-col items-center gap-0.5 rounded-xl px-0.5 py-2.5 transition-all duration-200',
+                    'relative flex w-full flex-col items-center gap-0.5 rounded-xl px-1 py-2.5 transition-all duration-200',
                     'hover:bg-white/10',
                     isLocked && 'cursor-not-allowed opacity-60'
                 )}
@@ -258,7 +258,7 @@ export const CategoryRail: React.FC<CategoryRailProps> = ({
     };
 
     return (
-        <div className="flex h-full w-16 flex-shrink-0 flex-col items-center border-r border-primary-600 bg-nav-surface py-3">
+        <div className="flex h-full w-20 flex-shrink-0 flex-col items-center border-r border-primary-600 bg-nav-surface px-1 py-3">
             {/* Search Icon */}
             <Tooltip delayDuration={0}>
                 <TooltipTrigger asChild>
@@ -295,7 +295,7 @@ export const CategoryRail: React.FC<CategoryRailProps> = ({
                 {/* Recent Tab */}
                         <button
                             className={cn(
-                                'relative flex w-14 flex-col items-center gap-0.5 rounded-xl px-0.5 py-2.5 transition-all duration-200',
+                                'relative flex w-full flex-col items-center gap-0.5 rounded-xl px-1 py-2.5 transition-all duration-200',
                                 'hover:bg-white/10',
                             )}
                             onClick={() => onCategoryChange('RECENT')}
@@ -346,7 +346,7 @@ export const CategoryRail: React.FC<CategoryRailProps> = ({
                     target="_blank"
                     rel="noopener noreferrer"
                     className={cn(
-                        'relative flex w-14 flex-col items-center gap-0.5 rounded-xl px-0.5 py-2.5 transition-all duration-200',
+                        'relative flex w-full flex-col items-center gap-0.5 rounded-xl px-1 py-2.5 transition-all duration-200',
                         'hover:bg-white/10'
                     )}
                     aria-label={t('serviceStatus')}
@@ -370,7 +370,7 @@ export const CategoryRail: React.FC<CategoryRailProps> = ({
                     <div className="my-1 h-px w-8 bg-primary-400/50" />
                     <button
                         className={cn(
-                            'relative flex w-14 flex-col items-center gap-0.5 rounded-xl px-0.5 py-2.5 transition-all duration-200',
+                            'relative flex w-full flex-col items-center gap-0.5 rounded-xl px-1 py-2.5 transition-all duration-200',
                             'hover:bg-white/10',
                         )}
                         onClick={() => {

@@ -32,10 +32,10 @@ import { EvalezyPageShell } from '@/routes/evalezy/-components/EvalezyPageShell'
 
 /**
  * New sidebar dimensions (Gmail-style two-bar):
- * - Rail:    64px (always visible on desktop)
+ * - Rail:    80px (always visible on desktop)
  * - Panel:  250px (collapsible)
- * - Total expanded:  64 + 250 = 314px  (set via --sidebar-width in sidebar.tsx)
- * - Total collapsed: 64px (rail only)   (set via --sidebar-width-icon in sidebar.tsx)
+ * - Total expanded:  80 + 250 = 330px  (set via --sidebar-width in sidebar.tsx)
+ * - Total collapsed: 80px (rail only)   (set via --sidebar-width-icon in sidebar.tsx)
  *
  * The shadcn <Sidebar> component handles its own spacer div via CSS variables,
  * so LayoutContainer no longer needs to manually reserve width.

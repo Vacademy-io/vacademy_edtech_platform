@@ -4,7 +4,7 @@
  * Layout:
  * ┌──────────┬──────────────────────────────┐
  * │ Rail     │ Panel                         │
- * │ (64px)   │ (250px, collapsible)          │
+ * │ (80px)   │ (250px, collapsible)          │
  * │          │                               │
  * │ [CRM]    │ [Logo] Institute Name         │
  * │ [LMS]    │ ──────────────                │
