@@ -1,3 +1,4 @@
+import { useSearch } from '@tanstack/react-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { CaretDown, DownloadSimple, EnvelopeSimple, Plus, X } from '@phosphor-icons/react';
@@ -121,6 +122,14 @@ interface ActiveChip {
 
 /** The redesigned transactions screen: KPIs, control bar, filters slide-over, table, detail panel. */
 export function TransactionsView() {
+    // A link may open a balances list already narrowed to batches (see the route's search).
+    const linkSearch = useSearch({ strict: false }) as { scope?: string; batches?: string };
+    const linkScope =
+        linkSearch.scope === 'due' || linkSearch.scope === 'outstanding' || linkSearch.scope === 'upcoming'
+            ? linkSearch.scope
+            : undefined;
+    const linkBatches = linkSearch.batches ? linkSearch.batches.split(',').filter(Boolean) : [];
+
     // Pagination
     const [currentPage, setCurrentPage] = useState(0);
 
@@ -145,11 +154,13 @@ export function TransactionsView() {
     const [statusBucket, setStatusBucket] = useState<RecordStatusKey>('total');
     // 'balances' answers "who owes money", which the payment records cannot: an unpaid balance
     // normally has no row to filter to. It swaps the table rather than narrowing it.
-    const [view, setView] = useState<'records' | 'balances'>('records');
+    const [view, setView] = useState<'records' | 'balances'>(linkScope ? 'balances' : 'records');
     // Which balances list is open: 'due' (something already overdue) or 'outstanding' (anything
     // still to collect, whatever its date — how an admin sees each learner's next instalment).
     // 'upcoming' is the same list opened from the instalment Upcoming card.
-    const [balanceScope, setBalanceScope] = useState<'due' | 'outstanding' | 'upcoming'>('due');
+    const [balanceScope, setBalanceScope] = useState<'due' | 'outstanding' | 'upcoming'>(
+        linkScope ?? 'due'
+    );
     // One month of the instalment forecast (yyyy-MM) narrowing the Upcoming list; null = all of it.
     const [dueMonth, setDueMonth] = useState<string | null>(null);
     const [selectedUserPlanStatuses, setSelectedUserPlanStatuses] = useState<SelectOption[]>([]);
@@ -159,7 +170,9 @@ export function TransactionsView() {
     const [selectedPaymentModes, setSelectedPaymentModes] = useState<SelectOption[]>([]);
     const [selectedPaymentSources, setSelectedPaymentSources] = useState<SelectOption[]>([]);
     const [selectedPaymentTypes, setSelectedPaymentTypes] = useState<SelectOption[]>([]);
-    const [packageSessionFilter, setPackageSessionFilter] = useState<PackageSessionFilter>({});
+    const [packageSessionFilter, setPackageSessionFilter] = useState<PackageSessionFilter>(
+        linkBatches.length ? { packageSessionIds: linkBatches } : {}
+    );
 
     // Overlays
     const [filtersOpen, setFiltersOpen] = useState(false);
@@ -489,7 +502,26 @@ export function TransactionsView() {
     });
 
     // Whether the admin has picked a view yet — the landing rule below never overrides a choice.
-    const viewChosenRef = useRef(false);
+    const viewChosenRef = useRef(!!linkScope);
+
+    // The link changed while the page is open (e.g. the assistant opened another list): follow it.
+    const linkKey = `${linkScope ?? ''}|${linkSearch.batches ?? ''}`;
+    const appliedLinkRef = useRef(linkKey);
+    useEffect(() => {
+        if (appliedLinkRef.current === linkKey) return;
+        appliedLinkRef.current = linkKey;
+        if (linkScope) {
+            viewChosenRef.current = true;
+            setView('balances');
+            setBalanceScope(linkScope);
+            setDueMonth(null);
+        }
+        if (linkSearch.batches !== undefined) {
+            const ids = linkSearch.batches.split(',').filter(Boolean);
+            setPackageSessionFilter(ids.length ? { packageSessionIds: ids } : {});
+        }
+        setCurrentPage(0);
+    }, [linkKey, linkScope, linkSearch.batches]);
 
     // A month only narrows the Upcoming list while its panel is on screen. Drop it once the panel
     // goes (switched off, Upcoming hidden) or the new forecast no longer has that month —

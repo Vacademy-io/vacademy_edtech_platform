@@ -238,9 +238,13 @@ SOURCE_OF_TRUTH: List[Dict[str, Any]] = [
         "match": re.compile(r"\b(due|dues|unpaid|not paid|haven'?t paid|hasn'?t paid|owe|owes|owing|outstanding|"
                             r"pending (fee|fees|payment|payments)|fee defaulters?|balance)\b", re.I),
         "path": "/manage-payments",
-        "note": ("Source of truth for fee dues (owner's rule): Manage Payments, Due tab. Filter it to what was asked "
-                 "(batch/course, learner). Do not answer dues from Manage Finances or other fee pages; to double-check, "
-                 "use get_fee_dues (the same data), not search_fee_records."),
+        "note": ("Source of truth for fee dues (owner's rule): Manage Payments. Open the exact list in one step with "
+                 "screen_go route /manage-payments and search {scope, batches}: scope 'outstanding' = everyone who "
+                 "has not paid in full (whatever the date: 'haven't paid', 'owe', 'pending fees'); scope 'due' = "
+                 "only what is already due or overdue ('overdue', 'due now', 'late'); batches = batch ids "
+                 "(find_batch), comma-separated. The page shows that list filtered; answer from it. Do not answer "
+                 "dues from Manage Finances or other fee pages; to double-check, use get_fee_dues (the same data), "
+                 "not search_fee_records."),
     },
 ]
 
