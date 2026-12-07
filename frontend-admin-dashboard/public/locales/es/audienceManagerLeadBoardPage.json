@@ -39,7 +39,8 @@
             "calledOnce": "Llamado una vez",
             "calledTwicePlus": "Llamado 2+ veces",
             "aiCalled": "Llamado por IA",
-            "manualCalled": "Llamado manualmente"
+            "manualCalled": "Llamado manualmente",
+            "notConnected": "Llamado, nunca conectado"
         },
         "customDate": {
             "setDates": "Definir fechas",
