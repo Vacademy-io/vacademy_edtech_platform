@@ -192,6 +192,8 @@ interface CatalogueSeo {
     address?: string;
     sameAs?: string[];
   };
+  /** The site's llms.txt (served as plain text at /llms.txt on the host's main site). */
+  llmsTxt?: string;
 }
 
 interface CatalogueConfig {
@@ -616,6 +618,32 @@ async function serveRobots(
     lines.push("", `Sitemap: ${url.origin}/sitemap.xml`);
   }
   return new Response(lines.join("\n") + "\n", {
+    status: 200,
+    headers: {
+      "content-type": "text/plain; charset=utf-8",
+      "cache-control": "public, max-age=600, must-revalidate",
+    },
+  });
+}
+
+/**
+ * /llms.txt on a host whose root is an institute site: the text saved under the
+ * main site's globalSettings.seo.llmsTxt, as plain text. null whenever there is
+ * none (a platform host, no main site, an empty box), and the request then
+ * continues exactly as it did before.
+ */
+async function serveLlmsTxt(url: URL): Promise<Response | null> {
+  const hostname = url.hostname;
+  if (isVacademyHost(hostname)) return null;
+  const backendBase = getBackendBase(hostname);
+  const { domain, subdomain } = parseDomainParts(hostname);
+  const branding = await fetchBranding(domain, subdomain, backendBase);
+  const rootTag = nonEmpty(branding?.rootCatalogueTag);
+  if (!branding || !rootTag) return null;
+  const catalogue = await fetchCatalogue(backendBase, branding.instituteId, rootTag);
+  const text = catalogue?.seo.llmsTxt;
+  if (typeof text !== "string" || !text.trim()) return null;
+  return new Response(text.replace(/\r\n?/g, "\n").trim() + "\n", {
     status: 200,
     headers: {
       "content-type": "text/plain; charset=utf-8",
@@ -1349,6 +1377,11 @@ export const onRequest: PagesFunction = async (context) => {
   const sitemapMatch = url.pathname.match(/^\/(?:([^/]+)\/)?sitemap\.xml$/);
   if (sitemapMatch) {
     return serveSitemap(context, url, sitemapMatch[1]);
+  }
+  // The institute's llms.txt, for AI tools; hosts without one keep the old response.
+  if (url.pathname === "/llms.txt" && request.method === "GET") {
+    const llms = await serveLlmsTxt(url);
+    if (llms) return llms;
   }
 
   // A shop's product and collection pages (head tags for every visitor) and
