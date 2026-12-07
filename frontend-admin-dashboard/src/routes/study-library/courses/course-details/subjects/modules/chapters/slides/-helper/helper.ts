@@ -21,6 +21,7 @@ import {
     isCbeQuestionType,
 } from '@/routes/assessment/question-papers/-utils/cbe-question';
 import type { TFunction } from 'i18next';
+import { hasOwnStyles, mountHtmlPageFrame } from './html-page-frame';
 
 // Convert a UTC ISO timestamp from the backend ("2026-03-25T09:00:00Z")
 // into a "YYYY-MM-DDTHH:mm" string in the admin's LOCAL timezone for the
@@ -35,12 +36,11 @@ const isoUtcToLocalDatetimeLocal = (iso: string | undefined | null): string => {
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
 
-
-
-export const convertHtmlToPdf = async (
-    htmlString: string,
-    options?: { watermarkDataUrl?: string | null }
-): Promise<{ pdfBlob: Blob; totalPages: number }> => {
+/**
+ * Off-screen mount for editor output (no CSS of its own), styled by the app's
+ * `.rich-text-content` class.
+ */
+const mountRichText = async (htmlString: string) => {
     // Create temporary div to hold the HTML content. Tag it with the global
     // .rich-text-content class so the slide's tables/lists/headings/paragraph
     // spacing are styled in the capture — otherwise Tailwind's preflight (applied
@@ -77,10 +77,38 @@ export const convertHtmlToPdf = async (
     // Append to body temporarily
     document.body.appendChild(tempDiv);
 
-    try {
-        // Wait for any potential image loading and layout
-        await new Promise((resolve) => setTimeout(resolve, 500));
+    // Wait for any potential image loading and layout
+    await new Promise((resolve) => setTimeout(resolve, 500));
 
+    // Collect safe page-break points: the TOP of each block-level element, so a
+    // page never splits a block mid-way. offsetTop is relative to tempDiv (the
+    // nearest positioned ancestor), matching the captured canvas's coordinates.
+    let blocks = Array.from(tempDiv.children) as HTMLElement[];
+    const onlyChild = blocks.length === 1 ? blocks[0] : undefined;
+    if (onlyChild && onlyChild.children.length > 1) {
+        // Yoopta sometimes wraps all blocks in a single container div.
+        blocks = Array.from(onlyChild.children) as HTMLElement[];
+    }
+
+    return {
+        element: tempDiv,
+        width: tempDiv.scrollWidth,
+        height: tempDiv.scrollHeight,
+        windowHeight: tempDiv.scrollHeight,
+        blockTops: blocks.map((el) => el.offsetTop),
+        remove: () => tempDiv.remove(),
+    };
+};
+
+export const convertHtmlToPdf = async (
+    htmlString: string,
+    options?: { watermarkDataUrl?: string | null }
+): Promise<{ pdfBlob: Blob; totalPages: number }> => {
+    const source = hasOwnStyles(htmlString)
+        ? await mountHtmlPageFrame(htmlString)
+        : await mountRichText(htmlString);
+
+    try {
         // Initialize PDF
         const { default: jsPDF } = await import('jspdf');
         const pdf = new jsPDF({
@@ -93,29 +121,16 @@ export const convertHtmlToPdf = async (
         const pdfWidth = pdf.internal.pageSize.getWidth();
         const pdfHeight = pdf.internal.pageSize.getHeight();
 
-        const content = tempDiv;
-
-        // Collect safe page-break points: the TOP of each block-level element, so a
-        // page never splits a block mid-way. offsetTop is relative to tempDiv (the
-        // nearest positioned ancestor), matching the captured canvas's coordinates.
-        let blocks = Array.from(content.children) as HTMLElement[];
-        const onlyChild = blocks.length === 1 ? blocks[0] : undefined;
-        if (onlyChild && onlyChild.children.length > 1) {
-            // Yoopta sometimes wraps all blocks in a single container div.
-            blocks = Array.from(onlyChild.children) as HTMLElement[];
-        }
-        const blockTops = blocks.map((el) => el.offsetTop);
-
         const { default: html2canvas } = await import('html2canvas');
-        const canvas = await html2canvas(content, {
+        const canvas = await html2canvas(source.element, {
             scale: 2, // sharper text/images than 1.5
             useCORS: true,
             logging: false,
             backgroundColor: '#ffffff', // design-lint-ignore: html2canvas render background (canvas API, not a UI token)
-            width: content.scrollWidth,
-            height: content.scrollHeight,
-            windowWidth: content.scrollWidth,
-            windowHeight: content.scrollHeight,
+            width: source.width,
+            height: source.height,
+            windowWidth: source.width,
+            windowHeight: source.windowHeight,
             allowTaint: true,
         });
 
@@ -124,10 +139,10 @@ export const convertHtmlToPdf = async (
         // slice is added top-aligned at the page width, preserving aspect ratio (no
         // stretching). A block taller than a page is hard-cut as a fallback.
         const imgWidth = pdfWidth;
-        const renderScale = canvas.width / content.scrollWidth; // html2canvas scale actually used
+        const renderScale = canvas.width / source.width; // html2canvas scale actually used
         const pxPerPage = pdfHeight * (canvas.width / pdfWidth); // one A4 page in canvas px
         const candidates = Array.from(
-            new Set([0, ...blockTops.map((t) => Math.round(t * renderScale)), canvas.height])
+            new Set([0, ...source.blockTops.map((t) => Math.round(t * renderScale)), canvas.height])
         )
             .filter((y) => y >= 0 && y <= canvas.height)
             .sort((a, b) => a - b);
@@ -211,10 +226,7 @@ export const convertHtmlToPdf = async (
             totalPages,
         };
     } finally {
-        // Clean up
-        if (document.body.contains(tempDiv)) {
-            document.body.removeChild(tempDiv);
-        }
+        source.remove();
     }
 };
 
