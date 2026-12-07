@@ -267,6 +267,8 @@ export function useVacademyAssistant() {
     const [error, setError] = useState<string | null>(null);
     /** What the assistant is doing right now (a tool's progress line), while it works. */
     const [activity, setActivity] = useState<string | null>(null);
+    // The planner's live steps while it works out a change (from the stream's pings).
+    const [planner, setPlanner] = useState<{ steps: string[]; elapsed: number } | null>(null);
     const [sessionId, setSessionIdState] = useState<string | null>(null);
     const [pastChat, setPastChatState] = useState<AssistantPastChat | null>(null);
     const [loadingChat, setLoadingChat] = useState(false);
@@ -390,12 +392,14 @@ export function useVacademyAssistant() {
                             const data = frame.data as { content?: string };
                             if (data?.content) {
                                 setActivity(null);
+                                setPlanner(null);
                                 appendToStreamingAssistant(data.content);
                             }
                         } else if (frame.event === 'message') {
                             const data = frame.data as AssistantMessageData;
                             if (data?.type === 'assistant') {
                                 setActivity(null);
+                                setPlanner(null);
                                 const meta = data.metadata as {
                                     suggestions?: unknown;
                                     videos?: unknown;
@@ -406,6 +410,7 @@ export function useVacademyAssistant() {
                                     relatedVideos(data.videos ?? meta?.videos)
                                 );
                             } else if (data?.type === 'tool_call') {
+                                setPlanner(null);
                                 // One progress line in a fixed slot (it replaces the previous
                                 // one), so the conversation does not jump while tools run.
                                 const toolName = String(
@@ -425,10 +430,20 @@ export function useVacademyAssistant() {
                             );
                             const label = TOOL_ACTIVITY_LABELS[pingTool];
                             if (label) setActivity(label);
+                            const ping = frame.data as { steps?: unknown; elapsed?: unknown } | null;
+                            if (Array.isArray(ping?.steps)) {
+                                setPlanner({
+                                    steps: ping.steps.filter(
+                                        (x): x is string => typeof x === 'string'
+                                    ),
+                                    elapsed: Number(ping.elapsed) || 0,
+                                });
+                            }
                         } else if (frame.event === 'action_request') {
                             const data = frame.data as AssistantActionRequestData;
                             if (data?.action_id) {
                                 setActivity(null);
+                                setPlanner(null);
                                 setMessages((prev) => [
                                     ...prev,
                                     {
@@ -482,6 +497,7 @@ export function useVacademyAssistant() {
                 setStatus('error');
             } finally {
                 setActivity(null);
+                setPlanner(null);
                 // Any bubble still flagged streaming is now complete.
                 setMessages((prev) =>
                     prev.map((m) => (m.streaming ? { ...m, streaming: false } : m))
@@ -766,6 +782,7 @@ export function useVacademyAssistant() {
         setAttachments([]);
         setError(null);
         setActivity(null);
+        setPlanner(null);
         setStatus('idle');
         if (sid) {
             try {
@@ -813,6 +830,7 @@ export function useVacademyAssistant() {
                 setMessages([]);
                 setError(null);
                 setActivity(null);
+                setPlanner(null);
                 setStatus('idle');
             }
         },
@@ -834,6 +852,7 @@ export function useVacademyAssistant() {
         continueChat,
         forgetChat,
         attachments,
+        planner,
         attaching,
         attachFile,
         removeAttachment,

@@ -57,6 +57,7 @@ def run(
     model: Optional[str] = None,
     effort: Optional[str] = None,
     max_turns: int = MAX_TURNS,
+    on_step: Optional[Callable[[str, Dict[str, Any]], None]] = None,
 ) -> Dict[str, Any]:
     key = get_settings().isoquant_api_key
     if not key:
@@ -106,6 +107,11 @@ def run(
                 if name == "submit":
                     result = args
                     continue
+                if on_step is not None:
+                    try:
+                        on_step(name, args)
+                    except Exception:  # noqa: BLE001 — progress is best-effort
+                        pass
                 try:
                     out = tools[name](**args) if name in tools else f"unknown tool {name}"
                 except Exception as e:

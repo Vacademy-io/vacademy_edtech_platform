@@ -158,3 +158,39 @@ async def test_the_tools_are_opt_in_and_assistant_only():
         spec = ASSISTANT_TOOLS[name]
         assert spec.setting_key == "platform_api" and spec.opt_in and not spec.default_enabled and not spec.default_roles
     assert ASSISTANT_TOOLS["propose_platform_change"].mode == "WRITE"
+
+
+def test_batch_area_allows_the_learner_screens_apis_and_level_ids_in_paths():
+    assert ap.write_area("POST", "/admin-core-service/institute/institute_learner-operation/v1/update") == "batches_enrolments"
+    assert ap.write_area("PUT", "/admin-core-service/level/v1/update-level/lvl-123") == "batches_enrolments"
+    assert ap.write_area("PUT", "/admin-core-service/level/v1/update-level/a/b") is None
+    assert ap.write_area("DELETE", "/admin-core-service/batch/v1/delete-batches") is None  # deletes stay with the team
+    assert ap.write_area("DELETE", "/admin-core-service/level/v1/delete-level") is None
+    assert ap.read_area("/admin-core-service/institute/institute_learner/get/v2/all", "POST") == "batches_enrolments"
+
+
+def test_more_than_fifty_records_in_one_call_is_refused():
+    reqs = [{"user_id": f"u{i}", "new_state": "b2"} for i in range(51)]
+    p = _plan(steps=[{"method": "POST", "path": "/admin-core-service/institute/institute_learner-operation/v1/update",
+                      "body": {"operation": "UPDATE_BATCH", "requests": reqs}, "why": "move"}])
+    assert any("at most 50" in x for x in ap.validate_plan(p))
+
+
+def test_live_progress_lines():
+    ap.live_start("s1")
+    ap.live_add("s1", ap.describe_step("read", {"path": "frontend-admin-dashboard/src/routes/x/-services/useStudentOperations.ts"}))
+    ap.live_add("s1", ap.describe_step("find_batch", {"query": "JEE Kota"}))
+    view = ap.live_view("s1")
+    assert view["steps"] == ["Reading the screen's code", "Finding the batch “JEE Kota”"]
+    ap.live_end("s1")
+    assert ap.live_view("s1") is None
+
+
+def test_probe_allows_a_list_that_is_empty_before_the_change():
+    p = _plan(checks=[{"path": "/admin-core-service/institute/institute_learner/get/v2/all", "method": "POST", "body": {"name": "K"},
+                       "expect": [{"at": "content[0].package_session_id", "op": "equals", "value": "b1"},
+                                  {"at": "total_elements", "op": "equals", "value": 1},
+                                  {"at": "page_info.size", "op": "equals", "value": 1}]}])
+    read = lambda path, params, method, body: {"content": [], "total_elements": 0}  # noqa: E731
+    problems = ap.probe_checks(p, read, INST)
+    assert len(problems) == 1 and "page_info.size" in problems[0]

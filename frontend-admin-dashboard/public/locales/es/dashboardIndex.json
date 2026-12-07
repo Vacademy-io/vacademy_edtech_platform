@@ -293,6 +293,14 @@
                 "loadChat": "No se pudo abrir ese chat. Inténtalo de nuevo.",
                 "continue": "No se pudo reabrir ese chat. Inténtalo de nuevo.",
                 "delete": "No se pudo eliminar ese chat. Inténtalo de nuevo."
+            },
+            "planner": {
+                "title": "Calculando los pasos a partir del código",
+                "noteStart": "Leyendo las pantallas y tus datos. Nada cambia hasta que confirmes.",
+                "noteLonger": "Sigue en marcha: los cambios grandes tardan un poco más. Nada cambia hasta que confirmes.",
+                "noteLong": "Tarda más de lo habitual, pero sigue en marcha. Nada cambia hasta que confirmes.",
+                "earlier_one": "{{count}} paso anterior",
+                "earlier_other": "{{count}} pasos anteriores"
             }
         },
         "pageAsk": {
