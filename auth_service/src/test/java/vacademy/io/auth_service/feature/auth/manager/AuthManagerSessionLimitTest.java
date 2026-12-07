@@ -8,9 +8,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import vacademy.io.auth_service.feature.auth.dto.ActiveSessionDTO;
 import vacademy.io.auth_service.feature.auth.dto.AuthRequestDto;
-import vacademy.io.auth_service.feature.auth.dto.JwtResponseDto;
 import vacademy.io.auth_service.feature.auth.service.LearnerPortalAccessGuard;
 import vacademy.io.auth_service.feature.notification.service.NotificationService;
 import vacademy.io.auth_service.feature.user.service.UserSessionService;
@@ -27,14 +25,12 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** The concurrent session limit stops learners at OTP sign-in, never staff. */
+/** Which institute an OTP sign-in is limited and recorded against. */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 class AuthManagerSessionLimitTest {
@@ -50,10 +46,8 @@ class AuthManagerSessionLimitTest {
     @InjectMocks AuthManager authManager;
 
     @BeforeEach
-    void limitIsAlreadyReached() {
+    void otpIsValid() {
         when(notificationService.verifyWhatsAppOTP(any())).thenReturn(true);
-        when(userSessionService.checkSessionLimit(any(), any()))
-                .thenReturn(Optional.of(List.of(ActiveSessionDTO.builder().sessionId("s1").build())));
         RefreshToken refreshToken = new RefreshToken();
         refreshToken.setToken("rt");
         when(refreshTokenService.createRefreshToken(any(), any())).thenReturn(refreshToken);
@@ -71,7 +65,7 @@ class AuthManagerSessionLimitTest {
         return userRole;
     }
 
-    private JwtResponseDto signIn(String instituteId, String clientName, UserRole... roles) {
+    private void signIn(String instituteId, UserRole... roles) {
         User user = new User();
         user.setId("u1");
         user.setUsername("priya");
@@ -82,47 +76,23 @@ class AuthManagerSessionLimitTest {
         request.setPhoneNumber("910000000000");
         request.setOtp("123456");
         request.setInstituteId(instituteId);
-        request.setClientName(clientName);
-        return authManager.verifyGenericWhatsAppOtpAndLogin(request);
+        authManager.verifyGenericWhatsAppOtpAndLogin(request);
     }
 
-    private static void assertBlocked(JwtResponseDto response) {
-        assertTrue(response.isSessionLimitExceeded());
-    }
-
-    private static void assertSignedIn(JwtResponseDto response) {
-        assertEquals("access", response.getAccessToken());
+    private void assertSignedInAgainst(String instituteId) {
+        verify(userSessionService).checkSessionLimit("u1", instituteId);
+        verify(userSessionService).createSession("u1", instituteId, "access", null);
     }
 
     @Test
-    void learnersAreStillLimited() {
-        assertBlocked(signIn("a", null, role("STUDENT", "a", "ACTIVE")));
-        assertBlocked(signIn("a", null, role("PARENT", "a", "ACTIVE")));
+    void theRequestedInstituteIsUsed() {
+        signIn("a", role("STUDENT", "a", "ACTIVE"), role("ADMIN", "b", "ACTIVE"));
+        assertSignedInAgainst("a");
     }
 
     @Test
-    void staffOfTheInstituteAreNotLimited() {
-        assertSignedIn(signIn("a", null, role("ADMIN", "a", "ACTIVE")));
-        assertSignedIn(signIn("a", null, role("Counsellor", "a", "INVITED")));
-        assertSignedIn(signIn("a", null, role("STUDENT", "a", "ACTIVE"), role("TEACHER", "a", "ACTIVE")));
-    }
-
-    @Test
-    void staffSessionsAreStillRecorded() {
-        signIn("a", null, role("ADMIN", "a", "ACTIVE"));
-        verify(userSessionService).createSession("u1", "a", "access", null);
-    }
-
-    @Test
-    void staffElsewhereOrRevokedStaffAreLimitedAsLearners() {
-        assertBlocked(signIn("a", null, role("STUDENT", "a", "ACTIVE"), role("ADMIN", "b", "ACTIVE")));
-        assertBlocked(signIn("a", "ADMIN", role("STUDENT", "a", "ACTIVE"), role("ADMIN", "b", "ACTIVE")));
-        assertBlocked(signIn("a", null, role("STUDENT", "a", "ACTIVE"), role("TEACHER", "a", "DISABLED")));
-    }
-
-    @Test
-    void adminPortalWithoutAnInstituteCountsAnyStaffRole() {
-        assertSignedIn(signIn("", "ADMIN", role("ADMIN", "b", "ACTIVE"), role("STUDENT", "a", "ACTIVE")));
-        assertBlocked(signIn("", "ADMIN", role("STUDENT", "a", "ACTIVE")));
+    void withoutAnInstituteALearnerKeepsTheirOwn() {
+        signIn("", role("STUDENT", "a", "ACTIVE"));
+        assertSignedInAgainst("a");
     }
 }

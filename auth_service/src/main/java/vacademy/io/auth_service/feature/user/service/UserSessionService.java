@@ -8,7 +8,10 @@ import org.springframework.transaction.annotation.Transactional;
 import vacademy.io.auth_service.feature.auth.dto.ActiveSessionDTO;
 import vacademy.io.auth_service.feature.institute.service.InstituteSettingsService;
 import vacademy.io.common.auth.entity.UserSession;
+import vacademy.io.common.auth.repository.UserRepository;
+import vacademy.io.common.auth.repository.UserRoleRepository;
 import vacademy.io.common.auth.repository.UserSessionRepository;
+import vacademy.io.common.auth.service.UserRoleService;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -32,12 +35,18 @@ public class UserSessionService {
     @Autowired
     private InstituteSettingsService settingsService;
 
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private UserRoleRepository userRoleRepository;
+
     /**
      * Called at login time, BEFORE generating tokens.
      *
      * Returns:
-     * - Optional.empty() → institute has no limit, OR under limit → proceed
-     * normally
+     * - Optional.empty() → institute has no limit, OR under limit, OR the user is
+     * staff there (the limit is for learners) → proceed normally
      * - Optional.of(sessions) → limit exceeded → return list to frontend for popup
      *
      * Backward compatible: if instituteId is null or max is 0, always returns
@@ -59,6 +68,11 @@ public class UserSessionService {
             return Optional.empty(); // Under the limit — proceed
         }
 
+        // Looked up only once the limit is reached, so other sign-ins cost nothing extra.
+        if (isStaffOf(userId, instituteId)) {
+            return Optional.empty();
+        }
+
         // Limit exceeded — return active sessions for the popup
         log.info("Session limit exceeded for user {} in institute {}. Active: {}, Max: {}",
                 userId, instituteId, activeSessions.size(), maxSessions);
@@ -72,6 +86,14 @@ public class UserSessionService {
                         .lastActivityTime(s.getLastActivityTime())
                         .build())
                 .collect(Collectors.toList()));
+    }
+
+    private boolean isStaffOf(String userId, String instituteId) {
+        return userRepository.findById(userId)
+                .map(user -> userRoleRepository.findByUser(user).stream()
+                        .anyMatch(userRole -> instituteId.equals(userRole.getInstituteId())
+                                && UserRoleService.isLiveStaffRole(userRole)))
+                .orElse(false);
     }
 
     /**

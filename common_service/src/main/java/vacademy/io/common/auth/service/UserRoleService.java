@@ -35,6 +35,12 @@ public class UserRoleService {
         return roleName != null && !LEARNER_ROLES.contains(roleName.toUpperCase(Locale.ROOT));
     }
 
+    /** A staff role the user still holds (not disabled, deleted or cancelled). */
+    public static boolean isLiveStaffRole(UserRole userRole) {
+        return grantsAccess(userRole) && userRole.getRole() != null
+                && isStaffRoleName(userRole.getRole().getName());
+    }
+
     /**
      * True when this user is (or was) staff in the institute and every one of their roles
      * there has been revoked — e.g. "Disable access" / "Delete member" on the Teams tab.
