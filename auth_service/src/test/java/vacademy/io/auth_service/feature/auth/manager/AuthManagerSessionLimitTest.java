@@ -91,6 +91,12 @@ class AuthManagerSessionLimitTest {
     }
 
     @Test
+    void withoutAnInstituteStaffAreRecordedWhereTheyAreStaff() {
+        signIn("", role("STUDENT", "a", "ACTIVE"), role("ADMIN", "b", "ACTIVE"));
+        assertSignedInAgainst("b");
+    }
+
+    @Test
     void withoutAnInstituteALearnerKeepsTheirOwn() {
         signIn("", role("STUDENT", "a", "ACTIVE"));
         assertSignedInAgainst("a");
