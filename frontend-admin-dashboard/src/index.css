@@ -1132,3 +1132,12 @@ body .yoopta-accordion-list-item-content [data-slate-placeholder='true'] {
 .group[data-side='right'][data-state='expanded'] > .fixed {
     right: var(--assistant-room, 0px);
 }
+
+/* Dialogs centre on the page beside the assistant's panel instead of covering it. */
+[data-dialog-overlay] {
+    right: var(--assistant-room, 0px);
+}
+[data-dialog-content] {
+    left: calc((100% - var(--assistant-room, 0px)) / 2) !important;
+    max-width: calc(100vw - var(--assistant-room, 0px) - 2rem) !important;
+}

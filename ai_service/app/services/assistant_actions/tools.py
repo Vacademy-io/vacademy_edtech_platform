@@ -421,9 +421,34 @@ async def _screen_runs_in_the_browser(args: Dict[str, Any], ctx: ToolContext) ->
                        "message": "This works only in the admin portal's chat, where the screen is beside it."})
 
 
+async def _find_page(args: Dict[str, Any], ctx: ToolContext) -> str:
+    from . import portal_map
+
+    query = str(args.get("query") or "").strip()
+    if not query:
+        return json.dumps({"error": "no_query"})
+    found = portal_map.find(ctx.db, query)
+    return json.dumps({"pages": found, "note": None if found else "No page matched; try other words or the sidebar."},
+                      ensure_ascii=False)[:9000]
+
+
 def _register_screen_tools() -> None:
     from . import screen
 
+    ASSISTANT_TOOLS["find_page"] = ToolSpec(
+        name="find_page",
+        schema=_fn("find_page",
+                   "Find the admin portal page for something: its path, title, where it is in the sidebar, what it is "
+                   "for and the tabs, filters and buttons seen on it. Instant; use it before screen_go instead of "
+                   "guessing a path or exploring.",
+                   {"query": {"type": "string", "description": "What the user wants to see or do, in a few words, "
+                                                               "e.g. 'student fee dues', 'live class attendance'."}},
+                   ["query"]),
+        executor=_find_page,
+        setting_key="portal_agent",
+        phase=1,
+        opt_in=True,
+    )
     for name in screen.SCREEN_TOOLS:
         ASSISTANT_TOOLS[name] = ToolSpec(
             name=name,

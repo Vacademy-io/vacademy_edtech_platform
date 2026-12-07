@@ -67,3 +67,32 @@ def test_a_request_to_see_something_gets_the_screen_reminder():
     assert screen.nudge_for("where is attendance", {"mode": "tell"}, usable) is None
     assert screen.nudge_for("thanks, that's all", {"mode": "do"}, usable) is None
     assert screen.nudge_for("show me attendance", {"mode": "do"}, {"learners"}) is None
+
+
+def test_page_notes_keep_headings_tabs_filters_and_buttons():
+    from app.services.assistant_actions import portal_map
+
+    screen_text = "\n".join([
+        "Page: /study-library/live-session?x=1", "Title: Live",
+        '[1] button "Running normally. Server 21 ms"', '[2] heading "Live Sessions"', '[3] tab "Upcoming (11)"',
+        '[4] textbox "Search sessions..." value=""', '[5] button "Schedule"', '[6] row: Physics | Tue',
+        '[7] button "Open" in row "Physics | Tue"',
+    ])
+    path, notes = portal_map.notes_from_screen(screen_text)
+    assert path == "/study-library/live-session"
+    assert "tabs: Upcoming" in notes and "fields: Search sessions..." in notes and "buttons: Schedule" in notes
+    assert "Running normally" not in notes and "Open" not in notes.split("buttons:")[1]
+
+
+def test_find_page_ranks_sidebar_titles_first(monkeypatch):
+    from app.services.assistant_actions import portal_map
+
+    monkeypatch.setattr(portal_map, "pages", lambda: [
+        {"path": "/manage-payments", "title": "Manage Payments", "sidebar": "Membership > Manage Payments", "about": []},
+        {"path": "/x/fee-report", "title": "Fee Report", "sidebar": "", "about": ["fees"]},
+        {"path": "/study-library/live-session", "title": "Scheduled Live Session", "sidebar": "Live Sessions > Scheduled", "about": []},
+    ])
+    monkeypatch.setattr(portal_map, "_notes", lambda db: {"/manage-payments": "tabs: Due, Paid"})
+    found = portal_map.find(None, "which students have payment dues")
+    assert found[0]["path"] == "/manage-payments" and found[0]["seen_on_page"] == "tabs: Due, Paid"
+    assert portal_map.find(None, "where") == []

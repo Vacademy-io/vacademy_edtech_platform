@@ -795,6 +795,13 @@ export function useVacademyAssistant() {
                     const resultPage = status === 'executed' ? safeInternalPath(data.page) : null;
                     if (resultPage) {
                         navigate({ to: resultPage } as unknown as Parameters<typeof navigate>[0]);
+                        // In "Do it" mode the assistant then shows the result on that page (the right tab, the
+                        // new record), as a short follow-up turn the admin sees in the chat.
+                        if (useAgentStore.getState().mode === 'do') {
+                            setTimeout(() => {
+                                void sendNow(t('assistant.panel.agent.showResult'));
+                            }, 1500);
+                        }
                     }
                     setActionStatus(actionId, actionStatusFrom(status), {
                         background: false,
@@ -820,7 +827,7 @@ export function useVacademyAssistant() {
             };
             pollsRef.current.set(actionId, setTimeout(tick, ACTION_POLL_MS));
         },
-        [appendAssistantNote, navigate, setActionStatus, t]
+        [appendAssistantNote, navigate, sendNow, setActionStatus, t]
     );
 
     /** Confirm or cancel a pending write action (the nonce-backed card). */

@@ -121,9 +121,12 @@ def prompt_section() -> str:
         "- The admin portal is open next to this chat and the user watches it. You can see it (screen_look) and "
         "use it like a person: open pages, search, set filters, open records, switch tabs, fill forms.\n"
         "- DEFAULT FOR 'where…', 'show me…', 'open…', 'take me to…', 'which/list learners…', 'how do I…': do it ON "
-        "THE SCREEN. Start with screen_look, then screen_go to the page (search_capabilities or the sidebar links "
-        "tell you which), set its search/filters/tabs, open the record, and screen_point at the answer with a short "
-        "note. Then reply in one to three lines. The page is the answer; do not repeat it as a long list.\n"
+        "THE SCREEN. find_page first (instant: the page, its tabs, filters and buttons), then screen_go there, set "
+        "its search/filters/tabs to exactly what was asked (e.g. the batch), open the record, and screen_point at "
+        "the answer with a short note. Then reply in one to three lines. The page is the answer; do not repeat it "
+        "as a long list. Never guess a path.\n"
+        "- Every action returns the new screen: do not call screen_look right after one. Call several tools in one "
+        "turn when they do not depend on each other (e.g. find_page and a data check).\n"
         "- Data tools (learners, reports, ...) are for facts the page cannot show, or to check something quickly; "
         "when you used one, still take the user to where they can see it.\n"
         "- Each screen tool returns the screen: '[ref] role \"name\"' lines. Use refs from the latest screen only; "
@@ -157,6 +160,6 @@ def nudge_for(text: Any, page_context: Any, usable: Any) -> Optional[str]:
         return None
     pointing = ("point at each thing the user should click (screen_point) and let them click" if mode == "show"
                 else "open the page, set its filters or search, open the record")
-    return ("For this request, use the portal beside the chat: screen_look, then screen_go to the right page and "
+    return ("For this request, use the portal beside the chat: find_page, then screen_go to that page and "
             f"{pointing}; finish with screen_point at the answer and a one-to-three line reply. Data tools only to "
             "double-check facts.")
