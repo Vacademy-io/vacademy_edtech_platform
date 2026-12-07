@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigate } from '@tanstack/react-router';
+import { useNavigate, useRouter } from '@tanstack/react-router';
 import { runScreenAction, type ScreenArgs, type ScreenVerb } from './agent-bridge/screen-actions';
 import { useAgentStore } from './agent-bridge/agent-store';
 import { useTranslation } from 'react-i18next';
@@ -290,6 +290,7 @@ export function useVacademyAssistant() {
     const abortRef = useRef<AbortController | null>(null);
     const sendingRef = useRef(false);
     const navigate = useNavigate();
+    const router = useRouter();
     /** Files attached for the next message. */
     const [attachments, setAttachments] = useState<AssistantAttachment[]>([]);
     const [attaching, setAttaching] = useState(false);
@@ -366,9 +367,17 @@ export function useVacademyAssistant() {
         async (sessionId: string, actionId: string, verb: ScreenVerb, args: ScreenArgs) => {
             let result: Record<string, unknown>;
             try {
-                result = await runScreenAction(verb, args, (to, search) =>
-                    // The path comes from the assistant at run time, so it is not one of the typed routes.
-                    navigate({ to, search } as unknown as Parameters<typeof navigate>[0])
+                result = await runScreenAction(
+                    verb,
+                    args,
+                    (to, search) =>
+                        // The path comes from the assistant at run time, so it is not one of the typed routes.
+                        navigate({ to, search } as unknown as Parameters<typeof navigate>[0]),
+                    () =>
+                        Object.keys(
+                            (router as unknown as { routesByPath?: Record<string, unknown> })
+                                .routesByPath ?? {}
+                        ).filter((p) => !p.includes('$'))
                 );
             } catch (e) {
                 result = { ok: false, error: `The action failed on the page: ${String(e)}`.slice(0, 300) };
@@ -382,7 +391,7 @@ export function useVacademyAssistant() {
                 // The server then tells the assistant the portal did not answer.
             }
         },
-        [navigate]
+        [navigate, router]
     );
 
     const runStream = useCallback(
