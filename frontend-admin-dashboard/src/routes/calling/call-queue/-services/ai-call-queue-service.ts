@@ -89,7 +89,12 @@ export interface QueueItem {
  */
 export interface QueueSummary {
     instituteId: string;
+    /** Everything waiting, booked callbacks included. */
     queued: number;
+    /** Of those, callbacks a lead booked for a later time. Not part of etaMinutes. */
+    scheduled?: number;
+    /** When the next booked callback is due (ISO), null when there is none. */
+    nextScheduledAt?: string | null;
     /** This institute's own calls currently on a line. Not a share of anything. */
     inFlight: number;
     paused: boolean;
