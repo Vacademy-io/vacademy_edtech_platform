@@ -269,3 +269,123 @@ ASSISTANT_TOOLS["platform_action"] = ToolSpec(
     mode="WRITE",
     opt_in=True,
 )
+
+
+# ── general changes: plan from the code, one card, check by reading back (api_plans) ──
+
+GROUP_LABELS.setdefault("platform_api", "Changes worked out from the code (pilot: live classes)")
+
+
+async def _plan_platform_change(args: Dict[str, Any], ctx: ToolContext) -> str:
+    from ..assistant_service import _today_line
+    from . import api_plans
+
+    task = str(args.get("task") or "").strip()
+    if not task:
+        return json.dumps({"error": "no_task", "message": "Say what should change, with names and dates."})
+    if not ctx.session_id:
+        return json.dumps({"error": "no_session"})
+    answers = str(args.get("answers") or "").strip()
+    run = api_plans.plan(ctx, task, answers, _today_line())
+    p = run.get("result") or {}
+    def problems_of(plan_: Dict[str, Any]) -> List[str]:
+        found = api_plans.validate_plan(plan_)
+        return found or api_plans.probe_checks(plan_, api_plans._sync_get(ctx), ctx.principal.institute_id)
+
+    if p.get("status") == "ready":
+        problems = problems_of(p)
+        if problems:  # one more go, told exactly what was wrong
+            run = api_plans.plan(ctx, task, (answers + "\n\n" if answers else "") +
+                                 "Your previous plan could not be used: " + "; ".join(problems), _today_line())
+            p = run.get("result") or {}
+            problems = problems_of(p) if p.get("status") == "ready" else []
+            if problems:
+                return json.dumps({"status": "failed", "problems": problems,
+                                   "next": "Tell the user this could not be planned safely; explain how to do it on the page."})
+    if p.get("status") == "needs_input" and not p.get("questions"):
+        run = api_plans.plan(ctx, task, (answers + "\n\n" if answers else "") + "You returned needs_input without "
+                             "questions. Either ask the questions, or return ready.", _today_line())
+        p = run.get("result") or {}
+    if not p:
+        return json.dumps({"status": "failed", "error": run.get("error") or "no plan",
+                           "next": "Tell the user it could not be worked out right now and how to do it on the page."})
+    out: Dict[str, Any] = {k: p.get(k) for k in ("status", "summary", "changes", "current_state", "questions",
+                                                  "not_possible_reason") if p.get(k)}
+    if p.get("status") == "ready":
+        ctx.db.rollback()
+        out["plan_id"] = api_plans.save_plan(ctx.db, session_id=ctx.session_id, user_id=ctx.principal.user_id,
+                                             institute_id=ctx.principal.institute_id, task=task, plan=p,
+                                             planner={k: run.get(k) for k in ("cost_usd", "seconds", "turns", "model", "trace")})
+        out["deletes"] = bool(p.get("deletes"))
+        out["next"] = ("Tell the user in a few lines what will change (and what stays), then call "
+                       "propose_platform_change with this plan_id to show the confirmation card.")
+    elif p.get("status") == "needs_input":
+        out["next"] = "Ask the user these questions in one short message, then call plan_platform_change again with the answers."
+    else:
+        out["next"] = ("Tell the user this cannot be done here yet and why; offer to pass it to the Vacademy team.")
+    return json.dumps(out, ensure_ascii=False, default=str)[:12000]
+
+
+async def _propose_platform_change(args: Dict[str, Any], ctx: ToolContext) -> str:
+    from . import api_plans
+
+    p = api_plans.load_plan(ctx.db, str(args.get("plan_id") or ""), session_id=ctx.session_id or "",
+                            institute_id=ctx.principal.institute_id)
+    if p is None:
+        return json.dumps({"error": "no_plan", "message": "That plan is not in this chat or is over an hour old; plan again."})
+    problems = api_plans.validate_plan(p)
+    if problems:
+        return json.dumps({"error": "invalid_plan", "problems": problems})
+    details, warnings = api_plans.card_lines(p)
+    return await _propose_action(ctx, "propose_platform_change", {"plan": p}, str(p.get("summary") or "Change"),
+                                 card={"details": details, "warnings": warnings})
+
+
+async def _perform_platform_change(args: Dict[str, Any], ctx: ToolContext) -> Dict[str, Any]:
+    from . import api_plans, jobs
+
+    p = (args or {}).get("plan") or {}
+    if not ctx.card_action_id or not ctx.session_id:
+        return {"ok": False, "message": "This change can only be confirmed from its card."}
+
+    async def perform(prep: Dict[str, Any], jctx: Any, progress: Any) -> Dict[str, Any]:
+        return await api_plans.execute(prep, jctx, progress)
+
+    action = catalogue.Action(id="platform_change", title="Change in the portal", description="", params={},
+                              group="platform_api", check=None, perform=perform, background=True)  # type: ignore[arg-type]
+    jobs.start(action, p, principal=ctx.principal, bearer_token=ctx.bearer_token,
+               session_id=ctx.session_id, nonce=ctx.card_action_id)
+    return {"ok": True, "running": True, "message": "Started. Progress shows on the card."}
+
+
+WRITE_PERFORMERS["propose_platform_change"] = _perform_platform_change
+
+ASSISTANT_TOOLS["plan_platform_change"] = ToolSpec(
+    name="plan_platform_change",
+    schema=_fn("plan_platform_change",
+               "Work out ANY change in live classes that no platform_action covers — edit an existing class, remove "
+               "or move some dates, add or remove a batch, combine classes, rename, change time or link. A planner "
+               "reads the admin screen's code and the institute's current classes and returns what will change and "
+               "a plan_id (or questions, or why it cannot be done). Changes nothing. Takes up to a minute or two.",
+               {"task": {"type": "string", "description": "The change in full, in the user's words, with every name, "
+                                                          "day, date and time they gave."},
+                "answers": {"type": "string", "description": "The user's answers to the planner's earlier questions."}},
+               ["task"]),
+    executor=_plan_platform_change,
+    setting_key="platform_api",
+    phase=3,
+    opt_in=True,
+)
+
+ASSISTANT_TOOLS["propose_platform_change"] = ToolSpec(
+    name="propose_platform_change",
+    schema=_fn("propose_platform_change",
+               "Show the confirmation card for a plan from plan_platform_change. Nothing runs until the user presses "
+               "Confirm; then the calls run and the result is read back and checked on the card.",
+               {"plan_id": {"type": "string"}}, ["plan_id"]),
+    executor=_propose_platform_change,
+    setting_key="platform_api",
+    phase=3,
+    mode="WRITE",
+    opt_in=True,
+)

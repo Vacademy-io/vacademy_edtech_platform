@@ -56,6 +56,8 @@ from ..services import assistant_related_videos as related_videos
 logger = logging.getLogger(__name__)
 
 _MAX_ITERATIONS = 8
+#: Seconds between keep-alive pings while a tool runs.
+_PING_SECONDS = 15
 _PREFLIGHT_ESTIMATED_TOKENS = 2000
 #: Earlier tool calls read to decide which topics stay active (see ASSISTANT_TOPICS).
 _TOOL_CALL_LOOKBACK = 200
@@ -72,7 +74,8 @@ class _NoModules:
 #: Tools whose synchronous database work runs on a worker thread in this assistant (on top of
 #: the CRM reads): the learner search and the learner report.
 #: platform_action and read_attachment read attached files (up to 20k rows) and run checks over them.
-ASSISTANT_OFF_LOOP_TOOLS = frozenset({"learners", "learner_report", "platform_action", "read_attachment"})
+ASSISTANT_OFF_LOOP_TOOLS = frozenset({"learners", "learner_report", "platform_action", "read_attachment",
+                                      "plan_platform_change", "propose_platform_change"})
 
 #: A chat removed from the history: it is never listed, read, continued or confirmed again.
 DELETED_STATUS = "DELETED"
@@ -1009,9 +1012,17 @@ class AssistantAgentService:
                         )
                 else:
                     # Dispatch through the AND-gate (re-checks permission + forces identity).
-                    tool_result, pending_action, ui_events = await self._dispatch_tool(
+                    # Long tools (the planner reads code for a minute or two) keep the stream alive with pings,
+                    # so no proxy drops it while it waits.
+                    task = asyncio.ensure_future(self._dispatch_tool(
                         tool_name, tool_args, principal, keys, bearer_token, session_id, setting
-                    )
+                    ))
+                    while True:
+                        done, _ = await asyncio.wait({task}, timeout=_PING_SECONDS)
+                        if done:
+                            break
+                        yield {"event": "ping", "data": {"tool": tool_name}}
+                    tool_result, pending_action, ui_events = task.result()
                     if pending_action or sugg.refused_or_failed(tool_result):
                         turn_blocked = True
                     if tool_name == "search_help_knowledge":
@@ -1175,9 +1186,21 @@ class AssistantAgentService:
     def _actions_prompt(usable_specs: List[Any]) -> str:
         """How to do a job in the portal (assistant_actions), when the caller has platform_action."""
         names = {spec.name for spec in usable_specs}
+        general = (
+            "CHANGES NO ACTION COVERS (plan_platform_change):\n"
+            "- For any other change in live classes (edit an existing class, remove or move some dates, add or remove "
+            "a batch, combine two classes into one link, rename, change time or link), call plan_platform_change "
+            "with the whole request in the user's words (every name, day, date, time). It reads the code and the "
+            "current classes and takes up to a minute or two; say you are working it out.\n"
+            "- needs_input: ask its questions in one short message, then call it again with task + answers.\n"
+            "- ready: tell the user in a few lines what will change and what stays the same, then call "
+            "propose_platform_change with the plan_id. Nothing runs before Confirm; the card reports the checked "
+            "result. not_possible: say what is missing and offer to pass it to the Vacademy team.\n"
+            "- Prefer a platform_action when one fits (e.g. a brand-new recurring class).\n\n"
+        ) if "plan_platform_change" in names else ""
         if "platform_action" not in names:
-            return ""
-        return (
+            return general
+        return general + (
             "DOING THINGS IN THE PORTAL (platform_action):\n"
             "- When the user asks you to DO something (import a file into a lead list, add fields, schedule a "
             "recurring class), use platform_action: dry_run=true first, ask about every problem/question it returns "
