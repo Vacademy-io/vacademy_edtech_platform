@@ -128,7 +128,9 @@ public interface FacultySubjectPackageSessionMappingRepository
       @Param("hasStatusList") boolean hasStatusList,
       Pageable pageable);
 
-  Optional<FacultySubjectPackageSessionMapping> findByUserIdAndPackageSessionIdAndSubjectIdAndStatusIn(String userId,
+  // List, not Optional: assigning the same subject twice has left several ACTIVE rows
+  // for one teacher on one batch, and all of them must be handled together.
+  List<FacultySubjectPackageSessionMapping> findAllByUserIdAndPackageSessionIdAndSubjectIdAndStatusIn(String userId,
       String packageSessionId, String subjectId, List<String> status);
 
   // Course-level instructor rows (Add Course -> Authors) are stored with subject_id NULL.
