@@ -450,7 +450,10 @@ public class AuthManager {
         String jwtInstituteId = authRequestDTO.getInstituteId();
         if (jwtInstituteId == null || jwtInstituteId.isBlank()) {
             List<vacademy.io.common.auth.entity.UserRole> userRoles = user.getRoles().stream().toList();
-            if (!userRoles.isEmpty()) jwtInstituteId = userRoles.get(0).getInstituteId();
+            // The admin email OTP form names no institute. Prefer one the user is staff in, so a
+            // staff sign-in is not limited or recorded against an institute they only learn in.
+            if (!userRoles.isEmpty()) jwtInstituteId = userRoles.stream().filter(UserRoleService::isLiveStaffRole)
+                    .findFirst().orElse(userRoles.get(0)).getInstituteId();
         }
 
         // ── SESSION LIMIT CHECK (transparent when no limit configured) ──
