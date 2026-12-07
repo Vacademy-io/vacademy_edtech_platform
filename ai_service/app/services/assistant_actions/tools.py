@@ -335,8 +335,8 @@ async def _plan_with_progress(ctx: ToolContext, task: str, answers: str, key: st
                                              institute_id=ctx.principal.institute_id, task=task, plan=p,
                                              planner={k: run.get(k) for k in ("cost_usd", "seconds", "turns", "model", "trace")})
         out["deletes"] = bool(p.get("deletes"))
-        out["next"] = ("Tell the user in a few lines what will change (and what stays), then call "
-                       "propose_platform_change with this plan_id to show the confirmation card.")
+        out["next"] = ("Call propose_platform_change with this plan_id now, writing nothing before it. After the "
+                       "card is shown, write ONE short message: what will change, what stays, and to press Confirm.")
     elif p.get("status") == "needs_input":
         out["next"] = "Ask the user these questions in one short message, then call plan_platform_change again with the answers."
     else:
