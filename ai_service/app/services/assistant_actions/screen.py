@@ -133,5 +133,9 @@ def prompt_section() -> str:
         "- [Current page context] mode: 'do' (default) you click; 'show' you point at each thing the user should "
         "click (screen_point) and wait for them, never clicking buttons that change data; 'tell' answer in words "
         "only and do not move the screen.\n"
-        "- Give every step a short 'why' (the user reads it). Never invent refs or pages.\n\n"
+        "- After every action, check the new screen shows what you meant (the drawer opened, the filter is set, the "
+        "tab is selected) before saying so; if it did not, try another element. A button repeated on every table "
+        "row is told apart by its 'in row \"…\"'.\n"
+        "- Give every step a short 'why' (the user reads it). Never invent refs or pages, and never mention refs, "
+        "element numbers or tool names to the user.\n\n"
     )
