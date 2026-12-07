@@ -880,6 +880,7 @@ async def execute(p: Dict[str, Any], ctx: Any, progress: Any) -> Dict[str, Any]:
     except Exception:  # noqa: BLE001 — a recipe is a bonus, never fails the change
         logger.exception("assistant api plan: could not save the recipe")
         ctx.db.rollback()
-    what = ("Read back: " + "; ".join(changed[:6]) + ".") if changed else ""
     head = str(p.get("summary") or "Done").rstrip(". ")
-    return {"ok": True, "message": f"{head}. Checked by reading it back. {what}".strip()}
+    # The admin reads the plain outcome; what the read-back changed stays on the card's record for staff.
+    return {"ok": True, "message": f"{head}. Checked by reading it back.",
+            "detail": {"read_back": changed[:12]}}
