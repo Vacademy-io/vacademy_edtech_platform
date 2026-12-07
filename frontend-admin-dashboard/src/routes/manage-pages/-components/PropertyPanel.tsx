@@ -3193,6 +3193,7 @@ const GenericEditor = ({ component, pageId, updateComponent }: any) => {
         <div className="space-y-4">
             <h4 className="text-sm font-medium">{t('generic.properties')}</h4>
             <GenericPropsEditor
+                componentId={component.id}
                 blockType={component.type}
                 props={component.props || {}}
                 onChange={(next) => updateComponent(pageId, component.id, { props: next })}

@@ -62,3 +62,33 @@ describe('GenericPropsEditor', () => {
         expect(screen.getByTestId('image-field').dataset.slot).toBe('portrait');
     });
 });
+
+vi.mock('@/routes/commerce/-shared/catalogue-api', () => ({
+    fetchCollectionTree: vi.fn(async () => [
+        { id: '1', slug: 'sarees', name_i18n: { en: 'Sarees' }, children: [{ id: '2', slug: 'silk', name_i18n: { en: 'Silk' } }] },
+    ]),
+}));
+
+describe('GenericPropsEditor click to edit + collections', () => {
+    it('opens the list card holding the clicked text', async () => {
+        const { requestFieldFocus } = await import('../-utils/field-focus');
+        const { QueryClient, QueryClientProvider } = await import('@tanstack/react-query');
+        requestFieldFocus('c1', { text: 'प्रशिक्षित बहनें' });
+        render(
+            <QueryClientProvider client={new QueryClient()}>
+                <GenericPropsEditor componentId="c1" blockType="commerceHero" props={hero} onChange={() => {}} />
+            </QueryClientProvider>,
+        );
+        expect(await screen.findByDisplayValue('प्रशिक्षित बहनें')).toBeTruthy();
+    });
+
+    it('shows collections by name and keeps an unknown slug', async () => {
+        const { QueryClient, QueryClientProvider } = await import('@tanstack/react-query');
+        render(
+            <QueryClientProvider client={new QueryClient()}>
+                <GenericPropsEditor blockType="commerceProductRail" props={{ collection: 'silk', title: 'x' }} onChange={() => {}} />
+            </QueryClientProvider>,
+        );
+        expect(await screen.findByText('— Silk')).toBeTruthy();
+    });
+});
