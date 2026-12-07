@@ -20,8 +20,10 @@ import vacademy.io.admin_core_service.features.telephony.spi.dto.InboundRouteReq
 import vacademy.io.admin_core_service.features.telephony.spi.dto.ProviderNumberView;
 
 import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -84,7 +86,7 @@ public class InboundRoutingService {
             return RoutedInbound.empty();
         }
 
-        TelephonyProviderNumber match = lookupExoPhone(toNumber);
+        TelephonyProviderNumber match = lookupDialledNumber(toNumber, fromNumber);
         if (match == null) {
             // Likely a misconfigured Exotel flow pointing at this URL with a
             // number we don't own. We can't even attribute the call.
@@ -128,9 +130,44 @@ public class InboundRoutingService {
         return new RoutedInbound(callLogId, finalDecision, match.getInstituteId());
     }
 
-    private TelephonyProviderNumber lookupExoPhone(String toNumber) {
+    /**
+     * Find the institute's row for the dialled number. One number can be enabled in
+     * several institutes (e.g. a shared Plivo line). Taking the first row then sent
+     * every inbound call to whichever institute sorted first, even when another one
+     * had been calling this lead. So when the matches span more than one institute,
+     * the caller decides: the institute that called this phone most recently wins.
+     * A caller none of them has called goes to the lowest-priority row, so the owning
+     * institute of a shared number is the one that gives it the lowest priority.
+     */
+    TelephonyProviderNumber lookupDialledNumber(String toNumber, String fromNumber) {
         List<TelephonyProviderNumber> matches = numberRepo.findEnabledByPhoneNumber(toNumber.trim());
-        return matches.isEmpty() ? null : matches.get(0);
+        if (matches.isEmpty()) return null;
+        TelephonyProviderNumber fallback = matches.get(0);
+
+        Set<String> institutes = new LinkedHashSet<>();
+        for (TelephonyProviderNumber n : matches) institutes.add(n.getInstituteId());
+        if (institutes.size() < 2 || fromNumber == null || fromNumber.isBlank()) return fallback;
+
+        String owner = null;
+        try {
+            List<String> rows = callLogRepo.findInstituteOfRecentOutboundToPhone(institutes, fromNumber.trim());
+            owner = rows == null || rows.isEmpty() ? null : rows.get(0);
+        } catch (Exception e) {
+            // Never drop a ringing call over the tie-break: keep the priority fallback.
+            log.warn("inbound route: shared-number lookup failed for CallTo={}", toNumber, e);
+        }
+        if (owner != null) {
+            for (TelephonyProviderNumber n : matches) {
+                if (owner.equals(n.getInstituteId())) {
+                    log.info("inbound route: CallTo={} is shared by {} institutes, routed to {} (last to call this lead)",
+                            toNumber, institutes.size(), owner);
+                    return n;
+                }
+            }
+        }
+        log.info("inbound route: CallTo={} is shared by {} institutes and none has called this lead, "
+                + "routed to {} (lowest priority)", toNumber, institutes.size(), fallback.getInstituteId());
+        return fallback;
     }
 
     private InboundRouteDecision runChain(InboundRouteRequest req) {

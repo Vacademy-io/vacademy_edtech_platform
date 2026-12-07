@@ -29,6 +29,12 @@ public class TelephonyProviderNumberDTO {
     private String flowAttachError;
     /** Wall-clock of the most recent successful attach. Null when never attached. */
     private Timestamp flowAttachedAt;
+    /**
+     * True when the same number is also enabled in another institute. Inbound calls on
+     * it then go to whichever of them last called the lead (see InboundRoutingService).
+     * Response-only: which institutes is deliberately not exposed.
+     */
+    private Boolean sharedWithOtherInstitutes;
 
     public static TelephonyProviderNumberDTO from(TelephonyProviderNumber n) {
         return TelephonyProviderNumberDTO.builder()

@@ -269,6 +269,28 @@ public interface TelephonyCallLogRepository extends JpaRepository<TelephonyCallL
             @Param("leadPhone") String leadPhone);
 
     /**
+     * Shared-number inbound routing. When one dialled number is enabled in several
+     * institutes, the caller belongs to whichever of them called this phone most
+     * recently. Any outbound row counts here, AI calls included, because the question
+     * is which institute knows this lead, not which human spoke to them. Mock rows
+     * are excluded. Same last-10-digit match as the query above.
+     */
+    @Query(value = """
+            SELECT institute_id
+            FROM telephony_call_log
+            WHERE institute_id IN (:instituteIds)
+              AND direction = 'OUTBOUND'
+              AND provider_type <> 'MOCK'
+              AND RIGHT(regexp_replace(to_number, '[^0-9]', '', 'g'), 10)
+                = RIGHT(regexp_replace(:leadPhone, '[^0-9]', '', 'g'), 10)
+            ORDER BY created_at DESC
+            LIMIT 1
+            """, nativeQuery = true)
+    List<String> findInstituteOfRecentOutboundToPhone(
+            @Param("instituteIds") java.util.Collection<String> instituteIds,
+            @Param("leadPhone") String leadPhone);
+
+    /**
      * Airtel promoter — find OUR click2dial row to enrich with the CDR: an AIRTEL
      * OUTBOUND row for this counsellor + lead (last-10 match) that hasn't been
      * tied to a provider call id yet, placed at/after the CDR's start window.
