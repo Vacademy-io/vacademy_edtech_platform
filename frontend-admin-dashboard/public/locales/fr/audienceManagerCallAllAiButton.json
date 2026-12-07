@@ -1,10 +1,12 @@
 {
     "button": {
         "label": "Appeler tous avec l'IA",
-        "viewProgress": "View AI call progress"
+        "viewProgress": "View AI call progress",
+        "selectionLabel": "Appeler avec l'IA"
     },
     "dialog": {
-        "heading": "Appeler tous les prospects avec l'IA"
+        "heading": "Appeler tous les prospects avec l'IA",
+        "selectionHeading": "Appeler les prospects sélectionnés avec l'IA"
     },
     "footer": {
         "cancel": "Annuler",
@@ -24,6 +26,10 @@
         "eligibleOfTotal_other": "<bold>{{eligible}}</bold> prospects sur {{count}} dans cette liste peuvent être appelés (ils ont un numéro de contact enregistré).",
         "disclaimer": "L'agent IA appelle chacun d'eux, à un rythme régulé en arrière-plan, et consomme des crédits d'appel. Le résultat et l'attribution du conseiller de chaque prospect se font automatiquement après l'appel. Cette action est irréversible une fois lancée.",
         "noneEligible": "Aucun prospect de cette liste n'a de numéro de contact à appeler.",
+        "selectionEligible_one": "<bold>{{eligible}}</bold> prospect sélectionné sur {{count}} peut être appelé (il a un numéro de contact enregistré).",
+        "selectionEligible_many": "<bold>{{eligible}}</bold> prospects sélectionnés sur {{count}} peuvent être appelés (ils ont un numéro de contact enregistré).",
+        "selectionEligible_other": "<bold>{{eligible}}</bold> prospects sélectionnés sur {{count}} peuvent être appelés (ils ont un numéro de contact enregistré).",
+        "selectionNoneEligible": "Aucun des prospects sélectionnés n'a de numéro de contact à appeler.",
         "scope": {
             "label": "Qui appeler",
             "selectedOption_one": "Uniquement le {{count}} prospect sélectionné",
