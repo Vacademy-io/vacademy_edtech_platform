@@ -1,4 +1,5 @@
 import {
+    type ReactNode,
     forwardRef,
     useCallback,
     useEffect,
@@ -46,11 +47,14 @@ export interface AssistantComposerProps {
     attaching?: boolean;
     onAttach?: (file: File) => Promise<string | null>;
     onRemoveAttachment?: (id: string) => void;
+    /** Extra controls at the start of the toolbar under the text (e.g. how the assistant works). */
+    toolbarStart?: ReactNode;
 }
 
 /**
- * The panel's message box: grows with its text up to a few lines, Enter sends and Shift+Enter
- * adds a line. The mic and Send buttons sit on the last line, Send disabled while empty or busy.
+ * The panel's message box: one card with the text on top (grows to a few lines; Enter sends,
+ * Shift+Enter adds a line) and a slim toolbar under it: attach and the extra controls at the start,
+ * mic and Send at the end. Send is disabled while empty or busy.
  */
 export const AssistantComposer = forwardRef<HTMLTextAreaElement, AssistantComposerProps>(
     function AssistantComposer(
@@ -65,6 +69,7 @@ export const AssistantComposer = forwardRef<HTMLTextAreaElement, AssistantCompos
             attaching = false,
             onAttach,
             onRemoveAttachment,
+            toolbarStart,
         },
         ref
     ) {
@@ -95,7 +100,7 @@ export const AssistantComposer = forwardRef<HTMLTextAreaElement, AssistantCompos
         };
 
         return (
-            <div className="shrink-0 border-t border-neutral-200 bg-white px-3 pb-3 pt-2">
+            <div className="shrink-0 bg-white px-3 pb-3 pt-2">
                 <VoiceInputStatusMessage voice={voice} className="mb-2" />
                 {attachError && (
                     <p role="alert" className="mb-2 px-1 text-caption text-danger-600">
@@ -155,7 +160,7 @@ export const AssistantComposer = forwardRef<HTMLTextAreaElement, AssistantCompos
                         event.preventDefault();
                         send();
                     }}
-                    className="flex items-end gap-2 rounded-lg border border-neutral-300 bg-white py-1.5 pe-1.5 ps-3 transition-colors focus-within:border-primary-400 focus-within:ring-2 focus-within:ring-primary-100 motion-reduce:transition-none"
+                    className="flex flex-col rounded-xl border border-neutral-200 bg-white shadow-sm transition-colors focus-within:border-primary-300 focus-within:ring-2 focus-within:ring-primary-100 motion-reduce:transition-none"
                 >
                     <label htmlFor={`${id}-message`} className="sr-only">
                         {t('assistant.panel.composer.label', { chatbotName })}
@@ -174,60 +179,63 @@ export const AssistantComposer = forwardRef<HTMLTextAreaElement, AssistantCompos
                         }}
                         placeholder={t('assistant.panel.composer.placeholder')}
                         aria-describedby={`${id}-hint`}
-                        className="max-h-40 min-h-9 flex-1 resize-none overflow-y-auto border-0 bg-transparent px-0 py-2 text-body shadow-none focus-visible:ring-0"
+                        className="max-h-40 min-h-11 resize-none overflow-y-auto border-0 bg-transparent px-3 pb-1 pt-3 text-body shadow-none focus-visible:ring-0"
                     />
-                    <div className="flex shrink-0 items-center gap-1 pb-0.5">
-                        {onAttach && (
-                            <>
-                                <input
-                                    ref={fileRef}
-                                    type="file"
-                                    accept=".csv,text/csv"
-                                    className="sr-only"
-                                    tabIndex={-1}
+                    <div className="flex items-center justify-between gap-2 px-1.5 pb-1.5">
+                        <div className="flex min-w-0 items-center gap-0.5">
+                            {onAttach && (
+                                <>
+                                    <input
+                                        ref={fileRef}
+                                        type="file"
+                                        accept=".csv,text/csv"
+                                        className="sr-only"
+                                        tabIndex={-1}
+                                        aria-hidden="true"
+                                        onChange={(event) => {
+                                            void pickFile(event.target.files?.[0]);
+                                            event.target.value = '';
+                                        }}
+                                    />
+                                    <MyButton
+                                        type="button"
+                                        buttonType="text"
+                                        scale="medium"
+                                        layoutVariant="icon"
+                                        disable={busy || attaching}
+                                        onClick={() => fileRef.current?.click()}
+                                        aria-label={t('assistant.panel.attach.button')}
+                                        title={t('assistant.panel.attach.button')}
+                                    >
+                                        <Paperclip size={18} aria-hidden="true" />
+                                    </MyButton>
+                                </>
+                            )}
+                            {toolbarStart}
+                        </div>
+                        <div className="flex shrink-0 items-center gap-1">
+                            <VoiceInputControls voice={voice} quiet />
+                            <MyButton
+                                type="submit"
+                                buttonType="primary"
+                                scale="medium"
+                                layoutVariant="icon"
+                                disable={!canSend}
+                                aria-label={t('assistant.panel.actions.send')}
+                                className={cn('rounded-full', !canSend && 'cursor-not-allowed')}
+                            >
+                                <PaperPlaneRight
+                                    size={18}
+                                    weight="fill"
+                                    className="rtl:-scale-x-100"
                                     aria-hidden="true"
-                                    onChange={(event) => {
-                                        void pickFile(event.target.files?.[0]);
-                                        event.target.value = '';
-                                    }}
                                 />
-                                <MyButton
-                                    type="button"
-                                    buttonType="text"
-                                    scale="medium"
-                                    layoutVariant="icon"
-                                    disable={busy || attaching}
-                                    onClick={() => fileRef.current?.click()}
-                                    aria-label={t('assistant.panel.attach.button')}
-                                    title={t('assistant.panel.attach.button')}
-                                >
-                                    <Paperclip size={18} aria-hidden="true" />
-                                </MyButton>
-                            </>
-                        )}
-                        <VoiceInputControls voice={voice} />
-                        <MyButton
-                            type="submit"
-                            buttonType="primary"
-                            scale="medium"
-                            layoutVariant="icon"
-                            disable={!canSend}
-                            aria-label={t('assistant.panel.actions.send')}
-                            className={cn(!canSend && 'cursor-not-allowed')}
-                        >
-                            <PaperPlaneRight
-                                size={18}
-                                weight="fill"
-                                className="rtl:-scale-x-100"
-                                aria-hidden="true"
-                            />
-                        </MyButton>
+                            </MyButton>
+                        </div>
                     </div>
                 </form>
-                <p
-                    id={`${id}-hint`}
-                    className="mt-1.5 hidden px-1 text-2xs text-neutral-400 sm:block"
-                >
+                {/* Read by screen readers with the message box; not shown, to keep the panel quiet. */}
+                <p id={`${id}-hint`} className="sr-only">
                     {t('assistant.inputHint')}
                 </p>
             </div>

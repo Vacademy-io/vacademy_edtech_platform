@@ -14,6 +14,7 @@ vi.mock('@/lib/auth/axiosInstance', () => ({
 }));
 vi.mock('@tanstack/react-router', () => ({
     useNavigate: () => vi.fn(),
+    useRouter: () => ({ routesByPath: {} }),
     useRouterState: ({ select }: { select: (s: unknown) => unknown }) =>
         select({ location: { pathname: '/dashboard' } }),
 }));

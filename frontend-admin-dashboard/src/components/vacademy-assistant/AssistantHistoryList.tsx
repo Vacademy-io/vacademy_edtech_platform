@@ -339,7 +339,7 @@ export function RecentChatsCompact({
     if (!chats.length) return null;
     return (
         <section aria-labelledby={headingId} className="flex flex-col gap-1">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center justify-between gap-2 px-2">
                 <h3
                     id={headingId}
                     className="text-2xs font-semibold uppercase tracking-wide text-neutral-500"
@@ -357,7 +357,7 @@ export function RecentChatsCompact({
                     {t('assistant.panel.viewAll')}
                 </button>
             </div>
-            <ul className="flex flex-col divide-y divide-neutral-100 rounded-md border border-neutral-200">
+            <ul className="flex flex-col">
                 {chats.map((chat) => {
                     const title = chat.title || t('assistant.panel.history.untitled');
                     return (
@@ -367,7 +367,7 @@ export function RecentChatsCompact({
                                 onClick={() => onOpen(chat.id)}
                                 aria-label={t('assistant.panel.history.open', { title })}
                                 className={cn(
-                                    'flex min-h-10 w-full items-center gap-2 px-3 py-2 text-start transition-colors hover:bg-neutral-50 motion-reduce:transition-none',
+                                    'flex min-h-10 w-full items-center gap-2 rounded-md px-2 py-2 text-start transition-colors hover:bg-neutral-50 motion-reduce:transition-none',
                                     FOCUS_RING
                                 )}
                             >

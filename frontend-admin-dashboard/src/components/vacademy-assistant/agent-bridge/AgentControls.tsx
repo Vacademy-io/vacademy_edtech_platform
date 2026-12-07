@@ -1,6 +1,13 @@
 import { useTranslation } from 'react-i18next';
 import { motion, useReducedMotion } from 'framer-motion';
-import { HandPointing, Lightning, ChatText, ShieldCheck } from '@phosphor-icons/react';
+import { CaretDown, ChatText, Check, HandPointing, Lightning, ShieldCheck } from '@phosphor-icons/react';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { MyButton } from '@/components/design-system/button';
 import { cn } from '@/lib/utils';
 import { useAgentStore, type AgentMode } from './agent-store';
@@ -11,41 +18,64 @@ const MODES: Array<{ mode: AgentMode; Icon: typeof Lightning; key: string }> = [
     { mode: 'tell', Icon: ChatText, key: 'tell' },
 ];
 
-/** Do it (the assistant clicks) · Show me (it points, you click) · Just tell me (words only). */
-export function AgentModeToggle({ disabled }: { disabled?: boolean }) {
+/**
+ * How the assistant uses the portal, as a small menu in the composer's toolbar: Do it (it clicks),
+ * Show me (it points, you click) or Just tell me (words only). Each choice says what it means.
+ */
+export function AgentModeMenu({ disabled }: { disabled?: boolean }) {
     const { t } = useTranslation('dashboardIndex');
     const mode = useAgentStore((s) => s.mode);
     const setMode = useAgentStore((s) => s.setMode);
+    const current = MODES.find((m) => m.mode === mode) ?? MODES[0]!;
+    const CurrentIcon = current.Icon;
     return (
-        <div
-            role="radiogroup"
-            aria-label={t('assistant.panel.agent.modeLabel')}
-            className="flex items-center gap-1 rounded-md bg-neutral-100 p-0.5"
-        >
-            {MODES.map(({ mode: m, Icon, key }) => {
-                const active = m === mode;
-                return (
-                    <button
-                        key={m}
-                        type="button"
-                        role="radio"
-                        aria-checked={active}
-                        disabled={disabled}
-                        onClick={() => setMode(m)}
-                        title={t(`assistant.panel.agent.modes.${key}.hint`)}
-                        className={cn(
-                            'flex flex-1 items-center justify-center gap-1 rounded-sm px-2 py-1 text-caption transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300 disabled:opacity-50',
-                            active
-                                ? 'bg-white font-semibold text-primary-600 shadow-sm'
-                                : 'text-neutral-600 hover:text-neutral-800'
-                        )}
-                    >
-                        <Icon size={14} weight={active ? 'fill' : 'regular'} aria-hidden="true" />
-                        {t(`assistant.panel.agent.modes.${key}.label`)}
-                    </button>
-                );
-            })}
-        </div>
+        <DropdownMenu>
+            <DropdownMenuTrigger
+                disabled={disabled}
+                aria-label={t('assistant.panel.agent.modeLabel')}
+                className="flex h-8 items-center gap-1 rounded-md px-2 text-caption font-medium text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300 disabled:opacity-50 data-[state=open]:bg-neutral-100 motion-reduce:transition-none"
+            >
+                <CurrentIcon size={14} weight="fill" className="text-primary-500" aria-hidden="true" />
+                {t(`assistant.panel.agent.modes.${current.key}.label`)}
+                <CaretDown size={12} aria-hidden="true" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" side="top" className="w-64 p-1">
+                <DropdownMenuLabel className="px-2 py-1.5 text-2xs font-semibold uppercase tracking-wide text-neutral-500">
+                    {t('assistant.panel.agent.modeLabel')}
+                </DropdownMenuLabel>
+                {MODES.map(({ mode: m, Icon, key }) => {
+                    const active = m === mode;
+                    return (
+                        <DropdownMenuItem
+                            key={m}
+                            onSelect={() => setMode(m)}
+                            className={cn(
+                                'flex cursor-pointer items-start gap-2 rounded-sm px-2 py-2',
+                                active && 'bg-primary-50'
+                            )}
+                        >
+                            <Icon
+                                size={16}
+                                weight={active ? 'fill' : 'regular'}
+                                className={cn('mt-0.5 shrink-0', active ? 'text-primary-500' : 'text-neutral-500')}
+                                aria-hidden="true"
+                            />
+                            <span className="min-w-0 flex-1">
+                                <span className="block text-caption font-medium text-neutral-800">
+                                    {t(`assistant.panel.agent.modes.${key}.label`)}
+                                </span>
+                                <span className="block text-2xs text-neutral-500">
+                                    {t(`assistant.panel.agent.modes.${key}.hint`)}
+                                </span>
+                            </span>
+                            {active && (
+                                <Check size={14} weight="bold" className="mt-0.5 shrink-0 text-primary-500" aria-hidden="true" />
+                            )}
+                        </DropdownMenuItem>
+                    );
+                })}
+            </DropdownMenuContent>
+        </DropdownMenu>
     );
 }
 
