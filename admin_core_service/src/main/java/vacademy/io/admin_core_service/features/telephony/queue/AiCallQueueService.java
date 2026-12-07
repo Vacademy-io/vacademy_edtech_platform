@@ -497,11 +497,11 @@ public class AiCallQueueService {
         String run = blankToNull(sourceRef);
         Page<AiCallQueueItem> rows;
         if (LIVE_FILTER.equalsIgnoreCase(status)) {
-            rows = repository.findLive(instituteId, run, pageable);
+            rows = repository.findLive(instituteId, run, capacityService.liveSince(), pageable);
         } else if (isBlank(status) || ACTIVE_FILTER.equalsIgnoreCase(status)) {
             // Blank means ACTIVE, not "everything": the queue page's job is what has
             // not finished, and defaulting to the full history buries it.
-            rows = repository.findActive(instituteId, run, pageable);
+            rows = repository.findActive(instituteId, run, capacityService.liveSince(), pageable);
         } else if (ALL_FILTER.equalsIgnoreCase(status)) {
             rows = run == null
                     ? repository.findByInstituteIdOrderByCreatedAtDesc(instituteId, pageable)
@@ -535,7 +535,7 @@ public class AiCallQueueService {
         for (AiCallQueueItem item : items) {
             if (item.getCallLogId() != null) ids.add(item.getCallLogId());
         }
-        return directory.callStates(ids);
+        return directory.callStates(ids, capacityService.liveSince());
     }
 
     /**
@@ -566,7 +566,7 @@ public class AiCallQueueService {
 
         Page<AiCallQueueItem> rows;
         if (LIVE_FILTER.equalsIgnoreCase(status)) {
-            rows = repository.findLive(blankToNull(instituteId), null, pageable);
+            rows = repository.findLive(blankToNull(instituteId), null, capacityService.liveSince(), pageable);
         } else if (waitingOnly) {
             rows = repository.searchInLineOrder(blankToNull(instituteId), statusFilter,
                     blankToNull(provider), blankToNull(source), pageable);
@@ -681,7 +681,8 @@ public class AiCallQueueService {
         // the queue row stops moving the moment the provider accepts.
         AiCallingSettingsPojo settings = settingsService.get(instituteId);
         String provider = isBlank(settings.getProvider()) ? ProviderType.AAVTAAR : settings.getProvider();
-        long live = repository.countLiveForRun(instituteId, SOURCE_BULK, audienceId);
+        long live = repository.countLiveForRun(instituteId, SOURCE_BULK, audienceId,
+                capacityService.liveSince());
         long completed = Math.max(0, dialed - live);
 
         AiCallCapacityService.Snapshot snap = capacityService.snapshot();
