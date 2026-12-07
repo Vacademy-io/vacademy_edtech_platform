@@ -40,8 +40,10 @@ import type { Category, ProductDetail, ProductList } from "../src/routes/$tagNam
 // Search Console's URL-inspection and site-verification fetchers do not call
 // themselves Googlebot; without them here a verification meta tag we inject
 // is never seen and "Test live URL" shows the bare SPA shell.
+// AI search and answer engines (OpenAI, Perplexity, Anthropic) run no
+// JavaScript either; without them here they read every page as the bare shell.
 const CRAWLER_UA_REGEX =
-  /WhatsApp|facebookexternalhit|Facebot|Twitterbot|LinkedInBot|Slackbot|Discordbot|TelegramBot|Googlebot|Google-InspectionTool|Google-Site-Verification|Storebot-Google|bingbot|BingPreview|Applebot|DuckDuckBot|YandexBot|Baiduspider|PetalBot|Pinterest|Viber|Skype/i;
+  /WhatsApp|facebookexternalhit|Facebot|Twitterbot|LinkedInBot|Slackbot|Discordbot|TelegramBot|Googlebot|Google-InspectionTool|Google-Site-Verification|Storebot-Google|bingbot|BingPreview|Applebot|DuckDuckBot|YandexBot|Baiduspider|PetalBot|Pinterest|Viber|Skype|GPTBot|OAI-SearchBot|ChatGPT-User|PerplexityBot|Perplexity-User|ClaudeBot|Claude-SearchBot|Claude-User/i;
 
 // Domain-specific backend mappings (same as src/config/baseUrl.ts)
 const DOMAIN_BACKEND_MAP: Record<string, string> = {
