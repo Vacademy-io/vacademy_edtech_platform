@@ -300,7 +300,7 @@ public class AiCallQueueDrainJob {
             return Optional.empty();
         }
         // Strict FIFO still holds: only the head of the lane may take the fast path.
-        if (repository.countAheadInLane(instituteId, item.getPriority(), item.getCreatedAt()) > 0) {
+        if (repository.countAheadInLane(instituteId, item.getPriority(), item.getCreatedAt(), now) > 0) {
             return Optional.empty();
         }
 

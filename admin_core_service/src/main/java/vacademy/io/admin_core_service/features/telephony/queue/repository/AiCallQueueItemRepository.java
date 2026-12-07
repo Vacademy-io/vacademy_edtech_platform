@@ -242,19 +242,55 @@ public interface AiCallQueueItemRepository extends JpaRepository<AiCallQueueItem
      * How many items sit ahead of this one in ITS OWN lane. The lane, not the whole
      * queue, is what governs its wait: the per-lane cap means an institute drains at
      * its own rate regardless of how much other institutes have queued.
+     *
+     * <p>A callback booked for a later time is not ahead of anything until that time
+     * comes, so it is not counted (see countScheduledForInstitute).
      */
     @Query("""
             SELECT COUNT(q) FROM AiCallQueueItem q
             WHERE q.instituteId = :instituteId AND q.status = 'QUEUED'
               AND (q.priority > :priority
                    OR (q.priority = :priority AND q.createdAt < :createdAt))
+              AND (q.source IS NULL OR q.source <> 'ENGINE_CALLBACK'
+                   OR q.notBefore IS NULL OR q.notBefore <= :now)
             """)
     long countAheadInLane(@Param("instituteId") String instituteId,
                           @Param("priority") int priority,
-                          @Param("createdAt") Instant createdAt);
+                          @Param("createdAt") Instant createdAt,
+                          @Param("now") Instant now);
 
     @Query("SELECT COUNT(q) FROM AiCallQueueItem q WHERE q.instituteId = :instituteId AND q.status = 'QUEUED'")
     long countQueuedForInstitute(@Param("instituteId") String instituteId);
+
+    /**
+     * Waiting items that can dial as soon as a line is free: everything QUEUED except a
+     * callback the lead booked for a later time. This, not countQueuedForInstitute, is
+     * what a wait estimate is made of. Six callbacks booked for next week are not six
+     * calls of work today.
+     */
+    @Query("""
+            SELECT COUNT(q) FROM AiCallQueueItem q
+            WHERE q.instituteId = :instituteId AND q.status = 'QUEUED'
+              AND (q.source IS NULL OR q.source <> 'ENGINE_CALLBACK'
+                   OR q.notBefore IS NULL OR q.notBefore <= :now)
+            """)
+    long countDueForInstitute(@Param("instituteId") String instituteId, @Param("now") Instant now);
+
+    /** Callbacks a lead booked for a later time (the AI call follow-through), not yet due. */
+    @Query("""
+            SELECT COUNT(q) FROM AiCallQueueItem q
+            WHERE q.instituteId = :instituteId AND q.status = 'QUEUED'
+              AND q.source = 'ENGINE_CALLBACK' AND q.notBefore > :now
+            """)
+    long countScheduledForInstitute(@Param("instituteId") String instituteId, @Param("now") Instant now);
+
+    /** When the next of those booked callbacks is due, or null when there is none. */
+    @Query("""
+            SELECT MIN(q.notBefore) FROM AiCallQueueItem q
+            WHERE q.instituteId = :instituteId AND q.status = 'QUEUED'
+              AND q.source = 'ENGINE_CALLBACK' AND q.notBefore > :now
+            """)
+    Instant findNextScheduledAt(@Param("instituteId") String instituteId, @Param("now") Instant now);
 
     /**
      * When this institute's queue can next dial anything.
@@ -263,12 +299,17 @@ public interface AiCallQueueItemRepository extends JpaRepository<AiCallQueueItem
      * calling hours, out of credits, or behind its daily cap. Without this the ETA is
      * computed purely from depth and slot count, so a run parked until 09:00 still
      * reported "about 1 h 40 min left" at five to nine in the evening.
+     *
+     * <p>A booked callback is not a hold on the lane: one booked for next week must not
+     * make today's campaign read as a week away.
      */
     @Query("""
             SELECT MIN(q.notBefore) FROM AiCallQueueItem q
             WHERE q.instituteId = :instituteId AND q.status = 'QUEUED'
+              AND (q.source IS NULL OR q.source <> 'ENGINE_CALLBACK'
+                   OR q.notBefore <= :now)
             """)
-    Instant findEarliestNotBefore(@Param("instituteId") String instituteId);
+    Instant findEarliestNotBefore(@Param("instituteId") String instituteId, @Param("now") Instant now);
 
     @Query("SELECT COUNT(q) FROM AiCallQueueItem q WHERE q.status = 'QUEUED'")
     long countQueuedTotal();
@@ -302,9 +343,12 @@ public interface AiCallQueueItemRepository extends JpaRepository<AiCallQueueItem
     @Query("""
             SELECT q.id FROM AiCallQueueItem q
             WHERE q.instituteId = :instituteId AND q.status = 'QUEUED'
+              AND (q.source IS NULL OR q.source <> 'ENGINE_CALLBACK'
+                   OR q.notBefore IS NULL OR q.notBefore <= :now)
             ORDER BY q.priority DESC, q.createdAt
             """)
     List<String> findQueuedIdsInDispatchOrder(@Param("instituteId") String instituteId,
+                                              @Param("now") Instant now,
                                               Pageable pageable);
 
     /**
