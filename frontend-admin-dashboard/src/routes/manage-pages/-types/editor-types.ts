@@ -148,6 +148,8 @@ export interface GlobalSettings {
             logo?: string;
             sameAs?: string[];
         };
+        /** The site's llms.txt, served as plain text at /llms.txt when this is the domain's main site. */
+        llmsTxt?: string;
     };
     /** Sticky header — sticks to top on scroll */
     stickyHeader?: boolean;
