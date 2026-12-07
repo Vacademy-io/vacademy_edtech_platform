@@ -31,6 +31,6 @@ public class ContentScopeController {
         instituteAccessValidator.requireInstituteStaff(user, instituteId);
         ContentScopeGuard.Scope scope = contentScopeGuard.scopeFor(user, instituteId);
         return ResponseEntity.ok(new ContentScopeDTO(scope.enabled(), scope.restricted(),
-                scope.batchIds().stream().sorted().toList()));
+                scope.batchIds().stream().sorted().toList(), scope.sharedContent()));
     }
 }

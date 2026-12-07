@@ -57,6 +57,8 @@ class ContentScopeGuardTest {
     private static final String OTHER_BATCH = "ps-other";
     private static final String OWN_CHAPTER = "ch-own";
     private static final String SHARED_CHAPTER = "ch-shared";
+    private static final String OTHERS_CHAPTER = "ch-others";
+    private static final String OTHER_BATCH_2 = "ps-other-2";
     private static final String KEY = "CONTENT_OWNERSHIP_SETTING";
 
     private final ContentScopeRepository repository = mock(ContentScopeRepository.class);
@@ -101,6 +103,10 @@ class ContentScopeGuardTest {
             if (ids.contains(SHARED_CHAPTER)) {
                 links.add(link(SHARED_CHAPTER, MY_BATCH, "ACTIVE"));
                 links.add(link(SHARED_CHAPTER, OTHER_BATCH, "ACTIVE"));
+            }
+            if (ids.contains(OTHERS_CHAPTER)) {
+                links.add(link(OTHERS_CHAPTER, OTHER_BATCH, "ACTIVE"));
+                links.add(link(OTHERS_CHAPTER, OTHER_BATCH_2, "ACTIVE"));
             }
             return links;
         });
@@ -400,6 +406,92 @@ class ContentScopeGuardTest {
         assertDoesNotThrow(() -> guard.requireUnrestrictedForCourse(teacher, "course-1"));
     }
 
+    // ---------------------------------------------------- shared content roles
+
+    @Test
+    @DisplayName("shared content role: a lecture any granted batch uses is writable; one only other batches use is not")
+    void sharedContentRoleChapters() {
+        sharedContentRoles(INSTITUTE, " branch faculty ");
+
+        assertDoesNotThrow(() -> guard.requireChapterWrite(branchTeacher, SHARED_CHAPTER));
+        assertDoesNotThrow(() -> guard.requireChapterWrite(branchTeacher, OWN_CHAPTER));
+        assertEquals(ContentScopeGuard.OTHER_BATCHES_LECTURE, assertThrows(ForbiddenException.class,
+                () -> guard.requireChapterWrite(branchTeacher, OTHERS_CHAPTER)).getMessage());
+        assertThrows(ForbiddenException.class,
+                () -> guard.requireChaptersWrite(branchTeacher, List.of(SHARED_CHAPTER, OTHERS_CHAPTER)));
+
+        // Slides follow the chapters they sit in.
+        when(repository.findLiveSlidePlacements(List.of("s-shared"))).thenReturn(List.of(placement("s-shared", SHARED_CHAPTER, "ACTIVE")));
+        when(repository.findLiveSlidePlacements(List.of("s-others"))).thenReturn(List.of(placement("s-others", OTHERS_CHAPTER, "ACTIVE")));
+        assertDoesNotThrow(() -> guard.requireSlideWrite(branchTeacher, null, "s-shared"));
+        assertThrows(ForbiddenException.class, () -> guard.requireSlideWrite(branchTeacher, null, "s-others"));
+    }
+
+    @Test
+    @DisplayName("shared content role: a write naming batches needs one granted batch among them")
+    void sharedContentRoleBatches() {
+        sharedContentRoles(INSTITUTE, "BRANCH FACULTY");
+
+        assertDoesNotThrow(() -> guard.requireChapterCreate(branchTeacher, List.of(MY_BATCH, OTHER_BATCH)));
+        assertEquals(ContentScopeGuard.BATCH_NOT_GRANTED, assertThrows(ForbiddenException.class,
+                () -> guard.requireChapterCreate(branchTeacher, List.of(OTHER_BATCH, OTHER_BATCH_2))).getMessage());
+        assertDoesNotThrow(() -> guard.requireChapterWrite(branchTeacher, SHARED_CHAPTER, MY_BATCH + "," + OTHER_BATCH));
+        assertThrows(ForbiddenException.class,
+                () -> guard.requireChapterWrite(branchTeacher, SHARED_CHAPTER, OTHER_BATCH));
+    }
+
+    @Test
+    @DisplayName("shared content role: subjects and modules open, whole-batch and whole-course operations still refused")
+    void sharedContentRoleStructure() {
+        sharedContentRoles(INSTITUTE, "Branch Faculty");
+        when(repository.findInstituteIdsBySubjectIds(eq(List.of("sub-1")), anyCollection())).thenReturn(List.of(INSTITUTE));
+        when(repository.findInstituteIdsByModuleIds(eq(List.of("mod-1")), anyCollection())).thenReturn(List.of(INSTITUTE));
+        when(repository.findInstituteIdsByCourseIds(List.of("course-1"))).thenReturn(List.of(INSTITUTE));
+
+        assertDoesNotThrow(() -> guard.requireStructureWrite(branchTeacher, List.of(MY_BATCH), List.of("sub-1"), List.of("mod-1")));
+        assertEquals(ContentScopeGuard.COURSE_LEVEL, assertThrows(ForbiddenException.class,
+                () -> guard.requireUnrestrictedForBatches(branchTeacher, List.of(MY_BATCH))).getMessage());
+        assertThrows(ForbiddenException.class, () -> guard.requireUnrestrictedForCourse(branchTeacher, "course-1"));
+
+        ContentScopeGuard.Scope scope = guard.scopeFor(branchTeacher, INSTITUTE);
+        assertTrue(scope.restricted());
+        assertTrue(scope.sharedContent());
+    }
+
+    @Test
+    @DisplayName("role not listed, empty list or no list: the branch rules are unchanged")
+    void sharedContentRoleNotListed() {
+        when(repository.findInstituteIdsBySubjectIds(eq(List.of("sub-1")), anyCollection())).thenReturn(List.of(INSTITUTE));
+        for (Object roles : List.<Object>of(List.of("ACCOUNTANT"), List.of(), "BRANCH FACULTY")) {
+            when(settings.getSettingByInstituteIdAndKey(INSTITUTE, KEY))
+                    .thenReturn(Map.of("branchLectures", true, "sharedContentRoles", roles));
+            assertEquals(ContentScopeGuard.SHARED_LECTURE, assertThrows(ForbiddenException.class,
+                    () -> guard.requireChapterWrite(branchTeacher, SHARED_CHAPTER)).getMessage());
+            assertThrows(ForbiddenException.class,
+                    () -> guard.requireChapterCreate(branchTeacher, List.of(MY_BATCH, OTHER_BATCH)));
+            assertThrows(ForbiddenException.class,
+                    () -> guard.requireStructureWrite(branchTeacher, null, List.of("sub-1"), null));
+            assertFalse(guard.scopeFor(branchTeacher, INSTITUTE).sharedContent());
+        }
+        setting(INSTITUTE, true);
+        assertFalse(guard.scopeFor(branchTeacher, INSTITUTE).sharedContent());
+        assertFalse(guard.scopeFor(admin, INSTITUTE).sharedContent());
+    }
+
+    @Test
+    @DisplayName("shared content roles do nothing while branch lectures is off, or for ADMIN and TEACHER")
+    void sharedContentRolesNeedTheSwitch() {
+        when(settings.getSettingByInstituteIdAndKey(INSTITUTE, KEY))
+                .thenReturn(Map.of("branchLectures", false, "sharedContentRoles", List.of("BRANCH FACULTY")));
+        ContentScopeGuard.Scope off = guard.scopeFor(branchTeacher, INSTITUTE);
+        assertFalse(off.enabled());
+        assertFalse(off.sharedContent());
+
+        sharedContentRoles(INSTITUTE, "TEACHER", "ADMIN");
+        assertFalse(guard.scopeFor(teacher, INSTITUTE).restricted());
+        assertFalse(guard.scopeFor(teacher, INSTITUTE).sharedContent());
+    }
+
     // -------------------------------------------------------------- read helper
 
     @Test
@@ -419,6 +511,11 @@ class ContentScopeGuardTest {
 
     private void setting(String instituteId, boolean on) {
         when(settings.getSettingByInstituteIdAndKey(instituteId, KEY)).thenReturn(Map.of("branchLectures", on));
+    }
+
+    private void sharedContentRoles(String instituteId, String... roles) {
+        when(settings.getSettingByInstituteIdAndKey(instituteId, KEY))
+                .thenReturn(Map.of("branchLectures", true, "sharedContentRoles", List.of(roles)));
     }
 
     private static void clientIdHeader(String clientId) {
