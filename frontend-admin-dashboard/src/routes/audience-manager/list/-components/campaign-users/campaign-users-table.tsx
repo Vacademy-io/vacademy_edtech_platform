@@ -1355,6 +1355,9 @@ const CampaignUsersContent = ({
                                 <SelectItem value="CALLED">
                                     {t('filters.callHistory.called')}
                                 </SelectItem>
+                                <SelectItem value="NOT_CONNECTED">
+                                    {t('filters.callHistory.notConnected')}
+                                </SelectItem>
                                 <SelectItem value="CALLED_ONCE">
                                     {t('filters.callHistory.calledOnce')}
                                 </SelectItem>

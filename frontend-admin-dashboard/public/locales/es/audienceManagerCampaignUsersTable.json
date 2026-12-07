@@ -34,7 +34,8 @@
             "calledOnce": "Llamados una vez",
             "calledTwicePlus": "Llamados 2 o más veces",
             "aiCalled": "Llamados por IA",
-            "manualCalled": "Llamados manualmente"
+            "manualCalled": "Llamados manualmente",
+            "notConnected": "Llamado, nunca conectado"
         },
         "moreFilters": "Más filtros",
         "dateFrom": "Desde",

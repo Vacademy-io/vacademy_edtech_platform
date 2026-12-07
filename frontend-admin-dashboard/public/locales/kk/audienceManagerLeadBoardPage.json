@@ -39,7 +39,8 @@
             "calledOnce": "Бір рет шалынған",
             "calledTwicePlus": "2+ рет шалынған",
             "aiCalled": "AI шалған",
-            "manualCalled": "Қолмен шалынған"
+            "manualCalled": "Қолмен шалынған",
+            "notConnected": "Қоңырау шалынған, ешқашан қосылмаған"
         },
         "customDate": {
             "setDates": "Күндерді орнату",

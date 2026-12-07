@@ -39,7 +39,8 @@
             "calledOnce": "Called once",
             "calledTwicePlus": "Called 2+ times",
             "aiCalled": "AI called",
-            "manualCalled": "Manually called"
+            "manualCalled": "Manually called",
+            "notConnected": "Called, never connected"
         },
         "customDate": {
             "setDates": "Set dates",

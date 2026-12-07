@@ -37,7 +37,8 @@
             "calledOnce": "تم الاتصال مرة واحدة",
             "calledTwicePlus": "تم الاتصال مرتين أو أكثر",
             "aiCalled": "تم الاتصال بواسطة الذكاء الاصطناعي",
-            "manualCalled": "تم الاتصال يدويًا"
+            "manualCalled": "تم الاتصال يدويًا",
+            "notConnected": "تم الاتصال، ولم يتم الرد أبدًا"
         },
         "moreFilters": "المزيد من الفلاتر",
         "dateFrom": "من",

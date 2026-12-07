@@ -138,7 +138,9 @@ public class LeadFilterDTO {
      *  telephony_call_log by response_id, LEAD subject_id, OR institute-scoped user_id
      *  (CDR-imported calls often carry only the user link — same lookup the lead
      *  side-panel's call history uses).
-     *  AI = VACADEMY_AI/AAVTAAR; manual = everything else bar MOCK. */
+     *  AI = VACADEMY_AI/AAVTAAR; manual = everything else bar MOCK.
+     *  NOT_CONNECTED = dialled at least once, but no call ever reached a status in the
+     *  institute's connected set (LeadReportSettingService, default COMPLETED). */
     private String callHistoryFilter;
 
     /**
