@@ -50,6 +50,15 @@ def _batch_names(ctx: Any, ids: List[str]) -> Dict[str, str]:
     return out
 
 
+def _today_in(tz: Any) -> date:
+    """Today in the class's time zone (the server runs on UTC; an evening class in India is already tomorrow)."""
+    from zoneinfo import ZoneInfo
+
+    try:
+        return datetime.now(ZoneInfo(str(tz or "Asia/Kolkata"))).date()
+    except Exception:
+        return datetime.now(ZoneInfo("Asia/Kolkata")).date()
+
 def _parse_date(v: Any, name: str, problems: List[str]):
     try:
         return date.fromisoformat(str(v or "").strip()[:10])
@@ -103,8 +112,10 @@ async def check_recurring(params: Dict[str, Any], ctx: Any) -> CheckResult:
     if first and last:
         if last < first:
             p.append("end_date is before start_date.")
-        if first < date.today():
-            p.append("start_date is in the past.")
+        today = _today_in(params.get("timezone") or settings.get("defaultTimeZone"))
+        if first < today:
+            p.append(f"start_date {first.isoformat()} is in the past (today is {today.isoformat()}). If the user gave no "
+                     "year, use the next such date; otherwise ask for a date from today on.")
     platform = str(params.get("platform") or settings.get("defaultPlatform") or "bbb").strip().lower()
     if platform in ("vacademy meet", "vacademy", "meet_bbb"):
         platform = "bbb"

@@ -563,6 +563,25 @@ ORDER BY enrolled DESC
 LIMIT 10
 """
 
+#: Words people add around a batch name that are not part of it ("the JEE batch").
+_FIND_BATCH_FILLER = frozenset({"the", "a", "an", "of", "for", "in", "and", "batch", "batches", "course", "group"})
+
+
+def _find_batch_words(query: str) -> List[str]:
+    """The words of a batch name as the user said it, in the order given, for the
+    word-by-word search ("JEE Class 11 Kota" finds "Kota (Head Office) JEE Main +
+    Advanced - Class 11"). Filler words are dropped; at most 8 words."""
+    words = [w for w in re.findall(r"[a-z0-9]+", query.lower()) if w not in _FIND_BATCH_FILLER]
+    return list(dict.fromkeys(words))[:8]
+
+
+def _find_batch_by_words_sql(n: int) -> str:
+    """_FIND_BATCH_SQL with one LIKE per word on the full batch name (all must match)."""
+    head, _, tail = _FIND_BATCH_SQL.partition("  AND (LOWER(p.package_name)")
+    full = "LOWER(CONCAT(l.level_name, ' ', p.package_name, ' ', s.session_name))"
+    words = "".join(f"  AND {full} LIKE :w{i}\n" for i in range(n))
+    return head + words + "ORDER BY" + tail.split("ORDER BY", 1)[1]
+
 
 async def _execute_find_batch(args: Dict[str, Any], ctx: ToolContext) -> str:
     """Name → package_session_id resolver over the shared admin_core DB (always
@@ -577,6 +596,12 @@ async def _execute_find_batch(args: Dict[str, Any], ctx: ToolContext) -> str:
             sql_text(_FIND_BATCH_SQL),
             {"inst": ctx.principal.institute_id, "q": f"%{query}%"},
         ).fetchall()
+        words = _find_batch_words(query)
+        if not rows and len(words) > 1:
+            rows = ctx.db.execute(
+                sql_text(_find_batch_by_words_sql(len(words))),
+                {"inst": ctx.principal.institute_id, **{f"w{i}": f"%{w}%" for i, w in enumerate(words)}},
+            ).fetchall()
     except Exception as e:
         logger.warning("find_batch failed: %s", e)
         return json.dumps({"error": "search_failed"})
@@ -2421,7 +2446,7 @@ ASSISTANT_TOOLS: Dict[str, ToolSpec] = {
         required_permission=None,
         setting_key="learner_data",
         setting_keys_any=["learner_data", "batch_data", "learner_edits", "schedule",
-                          "assessments", "announcements", "payments"],
+                          "assessments", "announcements", "payments", "live_class_edits"],
         default_enabled=False,
         default_roles=["ADMIN"],
         phase=2,
