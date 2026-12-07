@@ -61,6 +61,13 @@ import {
     validateFormAppearance,
 } from '@/services/audience-form-appearance';
 import { useLeadTerminology } from '@/hooks/use-lead-terminology';
+import ContactVerificationCard from './ContactVerificationCard';
+import {
+    applyContactVerification,
+    DEFAULT_CONTACT_VERIFICATION,
+    parseContactVerification,
+    validateContactVerification,
+} from '@/services/audience-contact-verification';
 import CampaignTagsEditor from './CampaignTagsEditor';
 import {
     campaignTagSummaryKey,
@@ -141,6 +148,8 @@ const buildInitialFormValues = (
         // setting_json, so campaigns created before this feature open on the
         // shipped defaults rather than a blank card.
         formAppearance: parseFormAppearance(campaign.setting_json),
+        // OTP on Email / Phone. Lists saved before this feature open with it off.
+        contactVerification: parseContactVerification(campaign.setting_json),
         default_initial_score:
             typeof campaign.default_initial_score === 'number'
                 ? campaign.default_initial_score
@@ -181,12 +190,13 @@ const FORM_SECTIONS: ReadonlyArray<{ key: string; fields: readonly string[] }> =
             'status',
         ],
     },
-    { key: 'fields', fields: ['custom_fields'] },
+    { key: 'fields', fields: ['custom_fields', 'contactVerification'] },
     { key: 'afterSubmit', fields: ['postSubmitConfiguration'] },
     { key: 'appearance', fields: ['formAppearance'] },
     { key: 'notify', fields: ['to_notify', 'send_respondent_email', 'default_initial_score'] },
 ];
 const SECTION_BASICS = 0;
+const SECTION_FIELDS = 1;
 const SECTION_AFTER_SUBMIT = 2;
 const SECTION_APPEARANCE = 3;
 
@@ -927,6 +937,16 @@ export const CreateCampaignForm: React.FC<CreateCampaignFormProps> = ({
             return;
         }
 
+        // OTP switched on with neither way in ticked would ask nobody — say so.
+        const verificationError = validateContactVerification(
+            data.contactVerification ?? DEFAULT_CONTACT_VERIFICATION
+        );
+        if (verificationError) {
+            toast.error(verificationError);
+            scrollToSection(SECTION_FIELDS);
+            return;
+        }
+
         // Tags: validated here so the admin sees which one is wrong before the round-trip.
         // Not sent while an edited list's saved tags are unknown (still loading / failed),
         // which the backend reads as "leave them unchanged".
@@ -1016,12 +1036,15 @@ export const CreateCampaignForm: React.FC<CreateCampaignFormProps> = ({
             // carries other per-campaign settings the backend writes. Chained,
             // because each helper spreads what it was given and overwrites only
             // its own key.
-            setting_json: applyFormAppearance(
-                applyPostSubmitConfiguration(
-                    campaignData?.setting_json,
-                    data.postSubmitConfiguration ?? DEFAULT_POST_SUBMIT_CONFIGURATION
+            setting_json: applyContactVerification(
+                applyFormAppearance(
+                    applyPostSubmitConfiguration(
+                        campaignData?.setting_json,
+                        data.postSubmitConfiguration ?? DEFAULT_POST_SUBMIT_CONFIGURATION
+                    ),
+                    data.formAppearance ?? DEFAULT_FORM_APPEARANCE
                 ),
-                data.formAppearance ?? DEFAULT_FORM_APPEARANCE
+                data.contactVerification ?? DEFAULT_CONTACT_VERIFICATION
             ),
             created_by_user_id: userId,
             start_date_local: formatDateTimeForPayload(data.start_date_local, false),
@@ -1570,6 +1593,20 @@ export const CreateCampaignForm: React.FC<CreateCampaignFormProps> = ({
                     campaignId={editingCampaignId}
                     handleCloseDialog={handleCloseDialog}
                     handleAddPhoneNumber={handleAddPhoneNumber}
+                />
+
+                {/* OTP on the Email / Phone fields — right under the fields it is about.
+                    Off by default, so the form looks and behaves as before until an
+                    admin turns it on. Writes `setting_json.contactVerification`. */}
+                <Controller
+                    name="contactVerification"
+                    control={control}
+                    render={({ field }) => (
+                        <ContactVerificationCard
+                            value={field.value ?? DEFAULT_CONTACT_VERIFICATION}
+                            onChange={field.onChange}
+                        />
+                    )}
                 />
             </div>
 

@@ -1,7 +1,7 @@
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
 import { useNavHeadingStore } from '@/stores/layout-container/useNavHeadingStore';
 import { createFileRoute, useSearch, useNavigate } from '@tanstack/react-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
@@ -61,6 +61,9 @@ import {
 } from '@/hooks/use-lead-counsellor-options';
 import { SearchableSelect } from '@/components/design-system/searchable-select';
 import { SimilarNameWarning } from '@/components/shared/leads/similar-name-warning';
+import { ContactCodeCheck } from '@/components/audience/ContactCodeCheck';
+import { parseContactVerification } from '@/services/audience-contact-verification';
+import { useGetCampaignById } from '../../-hooks/useGetCampaignById';
 
 const NAMESPACE = 'audienceManagerCampaignUsersAdd';
 
@@ -358,6 +361,54 @@ export function AddResponsePage() {
     }, [search.customFields, fetchedFields, fieldsError, instituteId]);
     const loadingFields = !!instituteId && fieldsPending && !fieldsError;
 
+    // ── OTP at the front desk ─────────────────────────────────────────────
+    // The list may ask staff to verify the lead's email / phone with a code the
+    // lead reads out. Off unless the list turned on "Front desk adds the lead".
+    const { data: campaignDetails } = useGetCampaignById({
+        instituteId: instituteId || '',
+        audienceId: search.campaignId || '',
+        enabled: !!instituteId && !!search.campaignId,
+    });
+    const verification = useMemo(
+        () =>
+            parseContactVerification(
+                (campaignDetails as { setting_json?: string } | undefined)?.setting_json
+            ),
+        [campaignDetails]
+    );
+    const emailNeedsCode = verification.email.enabled && verification.email.onStaffEntry;
+    const phoneNeedsCode = verification.phone.enabled && verification.phone.onStaffEntry;
+    // Same rule as the Check Lead prefill below: only typed inputs qualify (a
+    // dropdown named "Mobile App" is not a phone), and a real email / phone field
+    // wins over a text one whose name merely matches.
+    const pickContactField = useCallback(
+        (preferredType: string, matches: (text: string) => boolean) => {
+            const candidates = customFields.filter(
+                (f) =>
+                    [preferredType, 'text'].includes(normalizeFieldType(f)) &&
+                    (matches(f.fieldKey.toLowerCase()) || matches(f.fieldName.toLowerCase()))
+            );
+            return (
+                candidates.find((f) => normalizeFieldType(f) === preferredType) ?? candidates[0]
+            )?.id;
+        },
+        [customFields]
+    );
+    const emailFieldId = useMemo(
+        () => pickContactField('email', (text) => text.includes('email')),
+        [pickContactField]
+    );
+    const phoneFieldId = useMemo(
+        () =>
+            pickContactField(
+                'phone',
+                (text) => text.includes('phone') || text.includes('mobile')
+            ),
+        [pickContactField]
+    );
+    const [verifiedEmail, setVerifiedEmail] = useState<string | null>(null);
+    const [verifiedPhone, setVerifiedPhone] = useState<string | null>(null);
+
     // Initialize form values with default values, then the searched phone / email
     // (Check Lead) into a field of that kind — one extractUserInfo reads back. Only
     // typed inputs qualify: a dropdown named "Mobile App" must not get a number.
@@ -493,6 +544,19 @@ export function AddResponsePage() {
 
     const handleSubmit = async () => {
         if (!validateForm()) return;
+
+        // A typed email / phone must be verified when the list asks for it here.
+        // An empty optional field has nothing to verify.
+        const typedEmail = emailFieldId ? (formValues[emailFieldId] || '').trim() : '';
+        const typedPhone = phoneFieldId ? (formValues[phoneFieldId] || '').trim() : '';
+        if (emailNeedsCode && typedEmail && verifiedEmail !== typedEmail) {
+            toast.error('Verify the email with the code sent to it before saving.');
+            return;
+        }
+        if (phoneNeedsCode && typedPhone && verifiedPhone !== typedPhone) {
+            toast.error('Verify the phone number with the code sent on WhatsApp before saving.');
+            return;
+        }
 
         setIsSubmitting(true);
 
@@ -681,6 +745,34 @@ export function AddResponsePage() {
                                                     type
                                                 )}
                                             />
+                                            {instituteId &&
+                                                search.campaignId &&
+                                                ((field.id === emailFieldId && emailNeedsCode) ||
+                                                    (field.id === phoneFieldId &&
+                                                        phoneNeedsCode)) && (
+                                                    <ContactCodeCheck
+                                                        instituteId={instituteId}
+                                                        audienceId={search.campaignId}
+                                                        channel={
+                                                            field.id === emailFieldId
+                                                                ? 'EMAIL'
+                                                                : 'PHONE'
+                                                        }
+                                                        entry="STAFF"
+                                                        value={formValues[field.id] || ''}
+                                                        verifiedValue={
+                                                            field.id === emailFieldId
+                                                                ? verifiedEmail
+                                                                : verifiedPhone
+                                                        }
+                                                        onVerified={
+                                                            field.id === emailFieldId
+                                                                ? setVerifiedEmail
+                                                                : setVerifiedPhone
+                                                        }
+                                                        disabled={isSubmitting}
+                                                    />
+                                                )}
                                         </div>
                                     );
                                 })}

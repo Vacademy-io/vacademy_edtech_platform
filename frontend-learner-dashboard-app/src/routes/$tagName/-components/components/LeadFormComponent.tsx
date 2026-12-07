@@ -5,6 +5,8 @@ import { useTranslation } from "react-i18next";
 import { CheckCircle, PaperPlaneTilt, X } from "@phosphor-icons/react";
 import { CustomFieldRenderer } from "@/components/common/custom-fields/CustomFieldRenderer";
 import { getFieldVerification } from "@/components/common/enroll-by-invite/-utils/custom-field-helpers";
+import ContactCodeCheck from "@/routes/audience-response/-components/contact-code-check";
+import { parseListVerification } from "@/routes/audience-response/-services/contact-verification-service";
 import { FieldVerification } from "@/routes/product-pages/$productPageCode/-components/FieldVerification";
 import {
   FieldRenderType,
@@ -168,6 +170,21 @@ export const LeadFormComponent: React.FC<LeadFormProps> = ({
       }));
   }, [campaign]);
 
+  // The list's own OTP setting (setting_json.contactVerification) on its first
+  // Email / Phone field. A field that already carries its own per-field
+  // WhatsApp gate keeps that one instead, so nobody is asked twice.
+  const listCodeKeys = useMemo(() => {
+    const wanted = parseListVerification(campaign?.setting_json);
+    const firstOf = (kind: FieldRenderType) =>
+      fields.find(
+        (f) => getFieldRenderType(f.key, f.type) === kind && !getFieldVerification(f.config),
+      )?.key;
+    return {
+      email: wanted.email ? firstOf(FieldRenderType.EMAIL) : undefined,
+      phone: wanted.phone ? firstOf(FieldRenderType.PHONE) : undefined,
+    };
+  }, [campaign?.setting_json, fields]);
+
   // Post-submit behaviour (thank-you copy, CTA, redirect) is authored once per
   // campaign in Audience Manager and applies to every placement of its form —
   // this inline/modal one included. The builder's own `successMessage` prop
@@ -272,6 +289,13 @@ export const LeadFormComponent: React.FC<LeadFormProps> = ({
         (values[f.key] || "").trim() &&
         verifiedValues[f.key] !== values[f.key],
     );
+    const listUnverified = fields.filter(
+      (f) =>
+        (f.key === listCodeKeys.email || f.key === listCodeKeys.phone) &&
+        (values[f.key] || "").trim() &&
+        verifiedValues[f.key] !== (values[f.key] || "").trim(),
+    );
+    unverified.push(...listUnverified);
     if (unverified.length > 0) {
       setError(`Please verify: ${unverified.map((f) => siteT(f.name)).join(", ")}`);
       return;
@@ -533,6 +557,25 @@ export const LeadFormComponent: React.FC<LeadFormProps> = ({
             }
           />
           )}
+          {/* The list's own OTP setting (Audience Manager → "Verify email & phone"). */}
+          {(f.key === listCodeKeys.email || f.key === listCodeKeys.phone) &&
+            instituteId &&
+            audienceId &&
+            !isPreviewMode && (
+              <div className="mt-2">
+                <ContactCodeCheck
+                  instituteId={instituteId}
+                  audienceId={audienceId}
+                  channel={f.key === listCodeKeys.email ? "EMAIL" : "PHONE"}
+                  value={values[f.key] || ""}
+                  verifiedValue={verifiedValues[f.key] ?? null}
+                  onVerified={(verifiedValue) => {
+                    setVerifiedValues((prev) => ({ ...prev, [f.key]: verifiedValue }));
+                    setError("");
+                  }}
+                />
+              </div>
+            )}
           {/* Same gate the product-page checkout uses, driven by the same
               per-field config — so a form built here can ask a visitor to prove
               they own the number before the lead is accepted. */}
