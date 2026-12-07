@@ -456,14 +456,21 @@ public class AuthManager {
                     .findFirst().orElse(userRoles.get(0)).getInstituteId();
         }
 
+        // The learner portal names itself with portal_institute_id; admin callers never do. A staff
+        // member signing in on the admin side is not limited, even if they also learn here.
+        boolean learnerPortal = StringUtils.hasText(authRequestDTO.getPortalInstituteId());
+        boolean staffSignIn = !learnerPortal && holdsRole(user, jwtInstituteId, true);
+
         // ── SESSION LIMIT CHECK (transparent when no limit configured) ──
-        Optional<List<vacademy.io.auth_service.feature.auth.dto.ActiveSessionDTO>> sessionCheck = userSessionService
-                .checkSessionLimit(user.getId(), jwtInstituteId);
-        if (sessionCheck.isPresent()) {
-            return JwtResponseDto.builder()
-                    .sessionLimitExceeded(true)
-                    .activeSessions(sessionCheck.get())
-                    .build();
+        if (!staffSignIn) {
+            Optional<List<vacademy.io.auth_service.feature.auth.dto.ActiveSessionDTO>> sessionCheck = userSessionService
+                    .checkSessionLimit(user.getId(), jwtInstituteId);
+            if (sessionCheck.isPresent()) {
+                return JwtResponseDto.builder()
+                        .sessionLimitExceeded(true)
+                        .activeSessions(sessionCheck.get())
+                        .build();
+            }
         }
         // ── END SESSION LIMIT CHECK ──
 
@@ -471,17 +478,30 @@ public class AuthManager {
         List<String> userPermissions = userPermissionRepository.findByUserId(user.getId()).stream()
                 .map(UserPermission::getPermissionId).toList();
 
-        String accessToken = jwtService.generateToken(user, user.getRoles().stream().toList(), userPermissions);
+        String accessToken = learnerPortal
+                ? jwtService.generateLearnerPortalToken(user, user.getRoles().stream().toList(), userPermissions)
+                : jwtService.generateToken(user, user.getRoles().stream().toList(), userPermissions);
 
-        // Register the new session (noop for institutes without limit configured)
-        userSessionService.createSession(
-                user.getId(), jwtInstituteId,
-                accessToken, authRequestDTO.getDeviceType());
+        // Register the new session (noop for institutes without limit configured). A staff
+        // sign-in by someone who also learns here is left out, so it takes no learner slot.
+        if (!(staffSignIn && holdsRole(user, jwtInstituteId, false))) {
+            userSessionService.createSession(
+                    user.getId(), jwtInstituteId,
+                    accessToken, authRequestDTO.getDeviceType());
+        }
 
         return JwtResponseDto.builder()
                 .accessToken(accessToken)
                 .refreshToken(refreshToken.getToken())
                 .build();
+    }
+
+    /** Whether the user has a live staff role ({@code staff}) or learner role in the institute. */
+    private static boolean holdsRole(User user, String instituteId, boolean staff) {
+        return user.getRoles().stream()
+                .anyMatch(userRole -> Objects.equals(instituteId, userRole.getInstituteId())
+                        && UserRoleService.grantsAccess(userRole) && userRole.getRole() != null
+                        && UserRoleService.isStaffRoleName(userRole.getRole().getName()) == staff);
     }
 
     public String requestWhatsAppOtp(AuthRequestDto authRequestDTO) {
