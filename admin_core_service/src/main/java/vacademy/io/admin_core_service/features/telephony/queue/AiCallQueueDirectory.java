@@ -173,6 +173,14 @@ public class AiCallQueueDirectory {
     public Map<String, String> campaignNamesFor(Collection<String> audienceIds) {
         Map<String, String> out = new HashMap<>();
         if (audienceIds == null || audienceIds.isEmpty()) return out;
+        // A Recent Leads selection run has no audience behind it (its leads may come from
+        // several lists), so it gets a fixed label instead of showing its raw run id.
+        for (String id : audienceIds) {
+            if (id != null && id.startsWith(
+                    vacademy.io.admin_core_service.features.telephony.core.AiCallCampaignService.SELECTION_RUN_PREFIX)) {
+                out.put(id, "Recent Leads selection");
+            }
+        }
         try {
             for (Object[] row : audienceRepository.findIdAndCampaignNameByIds(audienceIds)) {
                 if (row[0] != null && row[1] != null) out.put((String) row[0], (String) row[1]);

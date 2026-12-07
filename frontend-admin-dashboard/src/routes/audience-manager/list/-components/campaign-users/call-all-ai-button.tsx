@@ -24,14 +24,21 @@ import {
     type AiCallingShift,
 } from '@/components/shared/leads';
 import { AiCallChooserFields } from '@/components/shared/leads/ai-call-chooser';
-import { startAiCallCampaign } from '@/components/shared/leads/services/start-ai-campaign';
+import {
+    fetchBulkRunSummary,
+    newSelectionRunRef,
+    startAiCallCampaign,
+    startAiCallSelection,
+} from '@/components/shared/leads/services/start-ai-campaign';
 import { CampaignProgressDialog } from './campaign-progress-dialog';
 import { buildTimezoneOptions } from '@/routes/study-library/live-session/schedule/-constants/options';
-import { fetchBulkRunSummary } from '@/components/shared/leads/services/start-ai-campaign';
 
 interface CallAllWithAiButtonProps {
-    /** Audience/campaign id — the lead list to call. */
-    audienceId: string;
+    /**
+     * Audience/campaign id — the lead list to call. Absent = selection mode (Recent
+     * Leads): only `selectedLeads` are called, and they may come from several lists.
+     */
+    audienceId?: string;
     instituteId?: string;
     /** Total leads currently in the list (drives the disabled state before the dry run). */
     totalElements: number;
@@ -64,12 +71,17 @@ export function CallAllWithAiButton({
     // Chooser: '' = default agent / auto number (only shown when >1 exists).
     const [agentId, setAgentId] = useState('');
     const [numberId, setNumberId] = useState('');
+    // Selection mode has no list behind it: each start mints its own run id, which the
+    // queue tracks progress and cancel by. The last one stays here for "view progress".
+    const selectionMode = !audienceId;
+    const [selectionRunRef, setSelectionRunRef] = useState<string | null>(null);
+    const runId = selectionMode ? selectionRunRef : audienceId;
     // Is a run for this audience still going? Drives the "view progress" button, so a
     // run outlives the dialog that started it.
     const activeRun = useQuery({
-        queryKey: ['ai-bulk-run-summary', audienceId, instituteId],
-        queryFn: () => fetchBulkRunSummary(audienceId, instituteId!),
-        enabled: !!instituteId && !!audienceId,
+        queryKey: ['ai-bulk-run-summary', runId, instituteId],
+        queryFn: () => fetchBulkRunSummary(runId!, instituteId!),
+        enabled: !!instituteId && !!runId,
         refetchInterval: 15000,
         retry: false,
     });
@@ -84,7 +96,8 @@ export function CallAllWithAiButton({
     // Scope: when rows are checked, default to calling only those.
     const selectedCount = selectedLeads?.size ?? 0;
     const [scope, setScope] = useState<'selected' | 'all'>('selected');
-    const effectiveScope = selectedCount > 0 ? scope : 'all';
+    const effectiveScope = selectionMode ? 'selected' : selectedCount > 0 ? scope : 'all';
+    const selectedIds = useMemo(() => Array.from(selectedLeads?.keys() ?? []), [selectedLeads]);
     // Calls in parallel (completion-aware window server-side). 1 = one at a time.
     const [parallel, setParallel] = useState('1');
     // When to call: now, or queued for a chosen time. The picker holds a wall-clock
@@ -168,6 +181,7 @@ export function CallAllWithAiButton({
     })();
     // Live progress dialog state for the just-started run.
     const [progress, setProgress] = useState<{
+        runId: string;
         startedAtMs: number;
         expectedTotal: number;
         leadNames: Map<string, string>;
@@ -175,33 +189,58 @@ export function CallAllWithAiButton({
     } | null>(null);
 
     // Dry run: count eligible leads for the confirm copy, WITHOUT placing any calls.
+    // Selection mode counts the selected leads; its throwaway run id queues nothing.
     const preview = useQuery({
-        queryKey: ['ai-campaign-preview', audienceId, instituteId],
-        queryFn: () => startAiCallCampaign({ audienceId, instituteId: instituteId!, dryRun: true }),
-        enabled: open && !!instituteId,
+        queryKey: ['ai-campaign-preview', audienceId ?? 'selection', instituteId, selectedCount],
+        queryFn: () =>
+            selectionMode
+                ? startAiCallSelection({
+                      instituteId: instituteId!,
+                      responseIds: selectedIds,
+                      runRef: newSelectionRunRef(),
+                      dryRun: true,
+                  })
+                : startAiCallCampaign({
+                      audienceId: audienceId!,
+                      instituteId: instituteId!,
+                      dryRun: true,
+                  }),
+        enabled: open && !!instituteId && (!selectionMode || selectedCount > 0),
         staleTime: 0,
         gcTime: 0,
         retry: false,
     });
 
+    // The variable is the run id: the audience for a list, a fresh selection run id otherwise.
     const start = useMutation({
-        mutationFn: () => {
-            return startAiCallCampaign({
-                audienceId,
+        mutationFn: (startRunId: string) => {
+            const common = {
                 instituteId: instituteId!,
                 dryRun: false,
                 campaignId: agentId || undefined,
                 preferredNumberId: numberId || undefined,
+                parallel: Number(parallel) || 1,
+                scheduledAt: when === 'later' ? scheduleAt : undefined,
+                scheduledTimeZone: when === 'later' ? timeZone : undefined,
+            };
+            if (selectionMode) {
+                return startAiCallSelection({
+                    ...common,
+                    responseIds: selectedIds,
+                    runRef: startRunId,
+                });
+            }
+            return startAiCallCampaign({
+                ...common,
+                audienceId: startRunId,
                 responseIds:
                     effectiveScope === 'selected' && selectedLeads
                         ? Array.from(selectedLeads.keys())
                         : undefined,
-                parallel: Number(parallel) || 1,
-                scheduledAt: when === 'later' ? scheduleAt : undefined,
-                scheduledTimeZone: when === 'later' ? timeZone : undefined,
             });
         },
-        onSuccess: (res) => {
+        onSuccess: (res, startRunId) => {
+            if (selectionMode && res.dispatched) setSelectionRunRef(startRunId);
             // dispatched=false means nothing was queued (e.g. every eligible lead was
             // already AI-called inside the cooldown). Reporting that as success left the
             // user believing calls were going out when none were.
@@ -225,7 +264,7 @@ export function CallAllWithAiButton({
                 setScheduleAt('');
                 setPickedTimeZone('');
                 queryClient.invalidateQueries({
-                    queryKey: ['ai-bulk-run-summary', audienceId, instituteId],
+                    queryKey: ['ai-bulk-run-summary', startRunId, instituteId],
                 });
                 return;
             }
@@ -234,12 +273,15 @@ export function CallAllWithAiButton({
             // Live progress: names for the rows we know (selected scope has them all;
             // 'all' scope labels rows for leads on the loaded page, others fall back).
             setProgress({
+                runId: startRunId,
                 startedAtMs: Date.now() - 30_000, // small skew guard for server clock
                 expectedTotal: res.eligible,
                 leadNames: buildLeadNames(),
                 parallel: Number(parallel) || 1,
             });
-            queryClient.invalidateQueries({ queryKey: ['campaignUsers', audienceId] });
+            queryClient.invalidateQueries({
+                queryKey: selectionMode ? ['recent-leads'] : ['campaignUsers', audienceId],
+            });
         },
         onError: (err) => toast.error(errMsg(err, t)),
     });
@@ -271,7 +313,7 @@ export function CallAllWithAiButton({
                     start.isPending ||
                     !!scheduleError
                 }
-                onClick={() => start.mutate()}
+                onClick={() => start.mutate(selectionMode ? newSelectionRunRef() : audienceId!)}
             >
                 {start.isPending
                     ? t('footer.starting')
@@ -288,26 +330,40 @@ export function CallAllWithAiButton({
 
     return (
         <>
-            <Button
-                variant="outline"
-                size="sm"
-                className="h-10"
-                disabled={!totalElements || !instituteId}
-                onClick={() => setOpen(true)}
-            >
-                <Robot className="mr-1.5 size-4" />
-                {t('button.label')}
-            </Button>
+            {selectionMode ? (
+                // Sits in the Recent Leads selection toolbar beside the other bulk actions.
+                <MyButton
+                    buttonType="secondary"
+                    scale="small"
+                    disable={selectedCount === 0 || !instituteId}
+                    onClick={() => setOpen(true)}
+                >
+                    <Robot className="me-1 size-4" />
+                    {t('button.selectionLabel')}
+                </MyButton>
+            ) : (
+                <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-10"
+                    disabled={!totalElements || !instituteId}
+                    onClick={() => setOpen(true)}
+                >
+                    <Robot className="me-1.5 size-4" />
+                    {t('button.label')}
+                </Button>
+            )}
 
             {/* A run outlives the dialog by hours, and closing it used to lose the only
                 view of it. This brings it back for as long as anything is unfinished. */}
-            {activeRun.data && !activeRun.data.runFinished && activeRun.data.total > 0 && (
+            {runId && activeRun.data && !activeRun.data.runFinished && activeRun.data.total > 0 && (
                 <Button
                     variant="ghost"
                     size="sm"
-                    className="h-10"
+                    className={selectionMode ? 'h-8' : 'h-10'}
                     onClick={() =>
                         setProgress({
+                            runId,
                             startedAtMs: Date.now(),
                             expectedTotal: activeRun.data?.total ?? 0,
                             leadNames: buildLeadNames(),
@@ -323,7 +379,7 @@ export function CallAllWithAiButton({
             )}
 
             <MyDialog
-                heading={t('dialog.heading')}
+                heading={selectionMode ? t('dialog.selectionHeading') : t('dialog.heading')}
                 open={open}
                 onOpenChange={setOpen}
                 dialogWidth="w-full max-w-md"
@@ -339,17 +395,25 @@ export function CallAllWithAiButton({
                             <p>
                                 <Trans
                                     t={t}
-                                    i18nKey="body.eligibleOfTotal"
-                                    count={totalInList}
+                                    i18nKey={
+                                        selectionMode
+                                            ? 'body.selectionEligible'
+                                            : 'body.eligibleOfTotal'
+                                    }
+                                    count={selectionMode ? selectedCount : totalInList}
                                     values={{ eligible }}
                                     components={{ bold: <span className="font-semibold" /> }}
                                 />
                             </p>
                             <p className="text-caption text-neutral-500">{t('body.disclaimer')}</p>
                             {eligible === 0 && (
-                                <p className="text-warning-600">{t('body.noneEligible')}</p>
+                                <p className="text-warning-600">
+                                    {selectionMode
+                                        ? t('body.selectionNoneEligible')
+                                        : t('body.noneEligible')}
+                                </p>
                             )}
-                            {eligible > 0 && selectedCount > 0 && (
+                            {!selectionMode && eligible > 0 && selectedCount > 0 && (
                                 <div className="space-y-1.5">
                                     <Label>{t('body.scope.label')}</Label>
                                     <RadioGroup
@@ -516,7 +580,7 @@ export function CallAllWithAiButton({
                 <CampaignProgressDialog
                     open={!!progress}
                     onOpenChange={(o) => !o && setProgress(null)}
-                    audienceId={audienceId}
+                    audienceId={progress.runId}
                     instituteId={instituteId!}
                     expectedTotal={progress.expectedTotal}
                     leadNames={progress.leadNames}

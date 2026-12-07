@@ -1,10 +1,12 @@
 {
     "button": {
         "label": "Llamar a todos con IA",
-        "viewProgress": "Ver progreso de llamadas con IA"
+        "viewProgress": "Ver progreso de llamadas con IA",
+        "selectionLabel": "Llamar con IA"
     },
     "dialog": {
-        "heading": "Llamar a todos los leads con IA"
+        "heading": "Llamar a todos los leads con IA",
+        "selectionHeading": "Llamar con IA a los leads seleccionados"
     },
     "footer": {
         "cancel": "Cancelar",
@@ -21,6 +23,10 @@
         "eligibleOfTotal_other": "Se puede llamar a <bold>{{eligible}}</bold> de {{count}} leads de esta lista (tienen un número de contacto guardado).",
         "disclaimer": "El agente de IA llama a cada uno de forma escalonada en segundo plano y consume créditos de llamadas. El resultado de cada lead y la asignación del asesor se realizan automáticamente después de la llamada. No se puede deshacer una vez iniciado.",
         "noneEligible": "Ningún lead de esta lista tiene un número de contacto al que llamar.",
+        "selectionEligible_one": "Se puede llamar a <bold>{{eligible}}</bold> de {{count}} lead seleccionado (tiene un número de contacto guardado).",
+        "selectionEligible_many": "Se puede llamar a <bold>{{eligible}}</bold> de {{count}} de leads seleccionados (tienen un número de contacto guardado).",
+        "selectionEligible_other": "Se puede llamar a <bold>{{eligible}}</bold> de {{count}} leads seleccionados (tienen un número de contacto guardado).",
+        "selectionNoneEligible": "Ninguno de los leads seleccionados tiene un número de contacto al que llamar.",
         "scope": {
             "label": "A quién llamar",
             "selectedOption_one": "Solo el lead seleccionado ({{count}})",
