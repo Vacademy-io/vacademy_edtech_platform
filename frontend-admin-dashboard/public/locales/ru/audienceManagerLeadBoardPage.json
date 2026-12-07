@@ -39,7 +39,8 @@
             "calledOnce": "Звонили один раз",
             "calledTwicePlus": "Звонили 2+ раза",
             "aiCalled": "Звонил ИИ",
-            "manualCalled": "Звонили вручную"
+            "manualCalled": "Звонили вручную",
+            "notConnected": "Звонили, ни разу не дозвонились"
         },
         "customDate": {
             "setDates": "Задать даты",

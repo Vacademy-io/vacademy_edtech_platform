@@ -645,6 +645,35 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
                                               WHERE tcl.user_id = ar.user_id
                                                 AND tcl.institute_id = a.institute_id
                                                 AND tcl.provider_type IN ('VACADEMY_AI', 'AAVTAAR'))))
+                                   -- Dialled but never reached. At least one call on any of the
+                                   -- three links, and no call on any link whose status is in the
+                                   -- institute connected set (report settings, default COMPLETED,
+                                   -- the same set the calling reports count as connected). Never
+                                   -- dialled leads stay in NOT_CALLED, not here.
+                                   OR (:callHistoryFilter = 'NOT_CONNECTED'
+                                       AND (EXISTS (
+                                             SELECT 1 FROM telephony_call_log tcl
+                                              WHERE tcl.response_id = ar.id)
+                                         OR EXISTS (
+                                             SELECT 1 FROM telephony_call_log tcl
+                                              WHERE tcl.subject_id = ar.id AND tcl.subject_type = 'LEAD')
+                                         OR EXISTS (
+                                             SELECT 1 FROM telephony_call_log tcl
+                                              WHERE tcl.user_id = ar.user_id
+                                                AND tcl.institute_id = a.institute_id))
+                                       AND NOT EXISTS (
+                                             SELECT 1 FROM telephony_call_log tcl
+                                              WHERE tcl.response_id = ar.id
+                                                AND tcl.status = ANY(STRING_TO_ARRAY(:connectedCallStatusesCsv, ',')))
+                                       AND NOT EXISTS (
+                                             SELECT 1 FROM telephony_call_log tcl
+                                              WHERE tcl.subject_id = ar.id AND tcl.subject_type = 'LEAD'
+                                                AND tcl.status = ANY(STRING_TO_ARRAY(:connectedCallStatusesCsv, ',')))
+                                       AND NOT EXISTS (
+                                             SELECT 1 FROM telephony_call_log tcl
+                                              WHERE tcl.user_id = ar.user_id
+                                                AND tcl.institute_id = a.institute_id
+                                                AND tcl.status = ANY(STRING_TO_ARRAY(:connectedCallStatusesCsv, ','))))
                                    OR (:callHistoryFilter = 'MANUAL_CALLED'
                                        AND (EXISTS (
                                              SELECT 1 FROM telephony_call_log tcl
@@ -1042,6 +1071,35 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
                                               WHERE tcl.user_id = ar.user_id
                                                 AND tcl.institute_id = a.institute_id
                                                 AND tcl.provider_type IN ('VACADEMY_AI', 'AAVTAAR'))))
+                                   -- Dialled but never reached. At least one call on any of the
+                                   -- three links, and no call on any link whose status is in the
+                                   -- institute connected set (report settings, default COMPLETED,
+                                   -- the same set the calling reports count as connected). Never
+                                   -- dialled leads stay in NOT_CALLED, not here.
+                                   OR (:callHistoryFilter = 'NOT_CONNECTED'
+                                       AND (EXISTS (
+                                             SELECT 1 FROM telephony_call_log tcl
+                                              WHERE tcl.response_id = ar.id)
+                                         OR EXISTS (
+                                             SELECT 1 FROM telephony_call_log tcl
+                                              WHERE tcl.subject_id = ar.id AND tcl.subject_type = 'LEAD')
+                                         OR EXISTS (
+                                             SELECT 1 FROM telephony_call_log tcl
+                                              WHERE tcl.user_id = ar.user_id
+                                                AND tcl.institute_id = a.institute_id))
+                                       AND NOT EXISTS (
+                                             SELECT 1 FROM telephony_call_log tcl
+                                              WHERE tcl.response_id = ar.id
+                                                AND tcl.status = ANY(STRING_TO_ARRAY(:connectedCallStatusesCsv, ',')))
+                                       AND NOT EXISTS (
+                                             SELECT 1 FROM telephony_call_log tcl
+                                              WHERE tcl.subject_id = ar.id AND tcl.subject_type = 'LEAD'
+                                                AND tcl.status = ANY(STRING_TO_ARRAY(:connectedCallStatusesCsv, ',')))
+                                       AND NOT EXISTS (
+                                             SELECT 1 FROM telephony_call_log tcl
+                                              WHERE tcl.user_id = ar.user_id
+                                                AND tcl.institute_id = a.institute_id
+                                                AND tcl.status = ANY(STRING_TO_ARRAY(:connectedCallStatusesCsv, ','))))
                                    OR (:callHistoryFilter = 'MANUAL_CALLED'
                                        AND (EXISTS (
                                              SELECT 1 FROM telephony_call_log tcl
@@ -1084,6 +1142,7 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
                         @Param("customFieldExcludedIdsCsv") String customFieldExcludedIdsCsv,
                         @Param("callHistoryFilter") String callHistoryFilter,
                         @Param("callCountValue") Integer callCountValue,
+                        @Param("connectedCallStatusesCsv") String connectedCallStatusesCsv,
                         @Param("conversionStatusFilter") String conversionStatusFilter,
                         @Param("audienceStatusFilter") String audienceStatusFilter,
                         @Param("slaFilter") String slaFilter,
@@ -1510,6 +1569,35 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
                                               WHERE tcl.user_id = ar.user_id
                                                 AND tcl.institute_id = a.institute_id
                                                 AND tcl.provider_type IN ('VACADEMY_AI', 'AAVTAAR'))))
+                                   -- Dialled but never reached. At least one call on any of the
+                                   -- three links, and no call on any link whose status is in the
+                                   -- institute connected set (report settings, default COMPLETED,
+                                   -- the same set the calling reports count as connected). Never
+                                   -- dialled leads stay in NOT_CALLED, not here.
+                                   OR (:callHistoryFilter = 'NOT_CONNECTED'
+                                       AND (EXISTS (
+                                             SELECT 1 FROM telephony_call_log tcl
+                                              WHERE tcl.response_id = ar.id)
+                                         OR EXISTS (
+                                             SELECT 1 FROM telephony_call_log tcl
+                                              WHERE tcl.subject_id = ar.id AND tcl.subject_type = 'LEAD')
+                                         OR EXISTS (
+                                             SELECT 1 FROM telephony_call_log tcl
+                                              WHERE tcl.user_id = ar.user_id
+                                                AND tcl.institute_id = a.institute_id))
+                                       AND NOT EXISTS (
+                                             SELECT 1 FROM telephony_call_log tcl
+                                              WHERE tcl.response_id = ar.id
+                                                AND tcl.status = ANY(STRING_TO_ARRAY(:connectedCallStatusesCsv, ',')))
+                                       AND NOT EXISTS (
+                                             SELECT 1 FROM telephony_call_log tcl
+                                              WHERE tcl.subject_id = ar.id AND tcl.subject_type = 'LEAD'
+                                                AND tcl.status = ANY(STRING_TO_ARRAY(:connectedCallStatusesCsv, ',')))
+                                       AND NOT EXISTS (
+                                             SELECT 1 FROM telephony_call_log tcl
+                                              WHERE tcl.user_id = ar.user_id
+                                                AND tcl.institute_id = a.institute_id
+                                                AND tcl.status = ANY(STRING_TO_ARRAY(:connectedCallStatusesCsv, ','))))
                                    OR (:callHistoryFilter = 'MANUAL_CALLED'
                                        AND (EXISTS (
                                              SELECT 1 FROM telephony_call_log tcl
@@ -1974,6 +2062,35 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
                                               WHERE tcl.user_id = ar.user_id
                                                 AND tcl.institute_id = a.institute_id
                                                 AND tcl.provider_type IN ('VACADEMY_AI', 'AAVTAAR'))))
+                                   -- Dialled but never reached. At least one call on any of the
+                                   -- three links, and no call on any link whose status is in the
+                                   -- institute connected set (report settings, default COMPLETED,
+                                   -- the same set the calling reports count as connected). Never
+                                   -- dialled leads stay in NOT_CALLED, not here.
+                                   OR (:callHistoryFilter = 'NOT_CONNECTED'
+                                       AND (EXISTS (
+                                             SELECT 1 FROM telephony_call_log tcl
+                                              WHERE tcl.response_id = ar.id)
+                                         OR EXISTS (
+                                             SELECT 1 FROM telephony_call_log tcl
+                                              WHERE tcl.subject_id = ar.id AND tcl.subject_type = 'LEAD')
+                                         OR EXISTS (
+                                             SELECT 1 FROM telephony_call_log tcl
+                                              WHERE tcl.user_id = ar.user_id
+                                                AND tcl.institute_id = a.institute_id))
+                                       AND NOT EXISTS (
+                                             SELECT 1 FROM telephony_call_log tcl
+                                              WHERE tcl.response_id = ar.id
+                                                AND tcl.status = ANY(STRING_TO_ARRAY(:connectedCallStatusesCsv, ',')))
+                                       AND NOT EXISTS (
+                                             SELECT 1 FROM telephony_call_log tcl
+                                              WHERE tcl.subject_id = ar.id AND tcl.subject_type = 'LEAD'
+                                                AND tcl.status = ANY(STRING_TO_ARRAY(:connectedCallStatusesCsv, ',')))
+                                       AND NOT EXISTS (
+                                             SELECT 1 FROM telephony_call_log tcl
+                                              WHERE tcl.user_id = ar.user_id
+                                                AND tcl.institute_id = a.institute_id
+                                                AND tcl.status = ANY(STRING_TO_ARRAY(:connectedCallStatusesCsv, ','))))
                                    OR (:callHistoryFilter = 'MANUAL_CALLED'
                                        AND (EXISTS (
                                              SELECT 1 FROM telephony_call_log tcl
@@ -2017,6 +2134,7 @@ public interface AudienceResponseRepository extends JpaRepository<AudienceRespon
                         @Param("customFieldExcludedIdsCsv") String customFieldExcludedIdsCsv,
                         @Param("callHistoryFilter") String callHistoryFilter,
                         @Param("callCountValue") Integer callCountValue,
+                        @Param("connectedCallStatusesCsv") String connectedCallStatusesCsv,
                         @Param("sortBy") String sortBy,
                         @Param("sortDirection") String sortDirection,
                         @Param("sortCustomFieldId") String sortCustomFieldId,

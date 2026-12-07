@@ -114,6 +114,10 @@ public class AudienceService {
     @jakarta.persistence.PersistenceContext
     private jakarta.persistence.EntityManager entityManager;
 
+    /** Connected-call status set for the NOT_CONNECTED call-history filter (same set the reports use). */
+    @Autowired
+    private LeadReportSettingService leadReportSettingService;
+
     /** Shared pool for bulkSubmitLead rows, see LeadBulkImportExecutorConfig. */
     @Autowired
     @Qualifier(LeadBulkImportExecutorConfig.EXECUTOR)
@@ -4251,15 +4255,27 @@ public class AudienceService {
         // filter can derive the deadline live via lead_sla_due_at(). Needs to happen BEFORE the
         // repo call because the predicate is bound at query time. Null when the institute
         // hasn't enabled TAT — SQL guards with `:tatMinutes IS NOT NULL`.
-        vacademy.io.admin_core_service.features.audience.dto.LeadSlaConfigDTO.TatReminder filterTat = resolveFilterTat(
-                filterDTO.getInstituteId() != null && !filterDTO.getInstituteId().isBlank()
-                        ? filterDTO.getInstituteId()
-                        : (filterDTO.getAudienceId() != null
-                            ? audienceRepository.findById(filterDTO.getAudienceId())
-                                    .map(Audience::getInstituteId).orElse(null)
-                            : null));
+        String filterInstituteId = filterDTO.getInstituteId() != null && !filterDTO.getInstituteId().isBlank()
+                ? filterDTO.getInstituteId()
+                : (filterDTO.getAudienceId() != null
+                    ? audienceRepository.findById(filterDTO.getAudienceId())
+                            .map(Audience::getInstituteId).orElse(null)
+                    : null);
+        vacademy.io.admin_core_service.features.audience.dto.LeadSlaConfigDTO.TatReminder filterTat =
+                resolveFilterTat(filterInstituteId);
         Integer filterTatMinutes = filterTat != null ? filterTat.getTatMinutes() : null;
         String filterTatRule = filterTat != null ? filterTat.getWorkingHoursRule() : null;
+
+        // "Called, never connected" counts a call as connected by the institute's report
+        // setting (default COMPLETED), so the list agrees with the calling reports. Only
+        // looked up when that filter is on; any other value leaves the param unused.
+        String connectedCallStatusesCsv = "COMPLETED";
+        if ("NOT_CONNECTED".equals(filterDTO.getCallHistoryFilter())) {
+            java.util.Set<String> connected = leadReportSettingService.get(filterInstituteId).connectedCallStatuses();
+            if (connected != null && !connected.isEmpty()) {
+                connectedCallStatusesCsv = String.join(",", connected);
+            }
+        }
 
         // Pre-resolve the custom-field filters into matching audience_response IDs
         // using one indexed lookup per field (intersected across fields). This
@@ -4356,6 +4372,7 @@ public class AudienceService {
                     customFieldExcludedIdsCsv,
                     filterDTO.getCallHistoryFilter(),
                     filterDTO.getCallCountValue(),
+                    connectedCallStatusesCsv,
                     repeatDatesSortBy(filterDTO.getSortBy(), repeatDates),
                     repeatDatesSortDirection(filterDTO.getSortBy(), filterDTO.getSortDirection(), repeatDates),
                     filterDTO.getSortCustomFieldId(),
@@ -4399,6 +4416,7 @@ public class AudienceService {
                 customFieldExcludedIdsCsv,
                 filterDTO.getCallHistoryFilter(),
                 filterDTO.getCallCountValue(),
+                connectedCallStatusesCsv,
                 conversionStatusFilter,
                 audienceStatusFilter,
                 filterDTO.getSlaFilter(),
