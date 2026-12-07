@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
@@ -22,6 +23,7 @@ import vacademy.io.common.exceptions.AccessRevokedException;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.auth.service.JwtService;
 import vacademy.io.common.auth.service.UserActivityTrackingService;
+import vacademy.io.common.auth.service.UserRoleService;
 import vacademy.io.common.auth.service.UserService;
 import vacademy.io.common.auth.util.SuperAdminAuthUtil;
 import vacademy.io.common.core.utils.TextSanitizer;
@@ -29,7 +31,11 @@ import vacademy.io.common.exceptions.ExpiredTokenException;
 import vacademy.io.common.exceptions.VacademyException;
 
 import java.io.IOException;
+import java.util.Collection;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 
 @Component
 @Slf4j
@@ -206,10 +212,15 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                     }
 
                     // ── Session-limit enforcement (only in auth_service — it owns the tables) ──
+                    // Learners only: staff of the institute are never checked.
                     if (instituteId != null && userSessionRepository != null
                             && "auth_service".equals(serviceName)) {
                         try {
-                            if (isInstituteLimited(instituteId) && !isSessionStillActive(sessionToken)) {
+                            if (isInstituteLimited(instituteId)
+                                    && !isStaffOfInstitute(userDetails,
+                                            jwtService.extractClaim(jwt, claims -> claims.get("authorities")),
+                                            instituteId)
+                                    && !isSessionStillActive(sessionToken)) {
                                 SecurityContextHolder.clearContext();
                                 response.setStatus(460);
                                 response.setContentType("application/json");
@@ -288,6 +299,29 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         // Generate a consistent session ID from the JWT token
         // Use the first part of the token to ensure consistency across requests
         return "jwt_session_" + Integer.toHexString(jwt.hashCode());
+    }
+
+    /**
+     * True when the user holds a role other than a learner one in this institute (admin,
+     * teacher, evaluator, a custom role). The session limit is a learner restriction, and
+     * staff password sign-in registers no session to check.
+     *
+     * Role names come from the token's authorities claim, because the loaded authorities mix
+     * permission names in with role names. The role must also still be among the loaded
+     * authorities, which drop roles revoked after the token was issued.
+     */
+    private static boolean isStaffOfInstitute(CustomUserDetails user, Object authoritiesClaim, String instituteId) {
+        if (!(authoritiesClaim instanceof Map<?, ?> byInstitute)
+                || !(byInstitute.get(instituteId) instanceof Map<?, ?> institute)
+                || !(institute.get("roles") instanceof Collection<?> roles)) {
+            return false;
+        }
+        Set<String> current = user.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .collect(Collectors.toSet());
+        return roles.stream()
+                .map(role -> String.valueOf(role).toUpperCase())
+                .anyMatch(role -> UserRoleService.isStaffRoleName(role) && current.contains(role));
     }
 
     // ── Cache helpers for session-limit enforcement ──
