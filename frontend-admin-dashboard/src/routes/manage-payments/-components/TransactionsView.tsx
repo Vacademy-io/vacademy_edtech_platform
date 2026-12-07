@@ -161,6 +161,8 @@ export function TransactionsView() {
     const [balanceScope, setBalanceScope] = useState<'due' | 'outstanding' | 'upcoming'>(
         linkScope ?? 'due'
     );
+    // A link asked for Outstanding: show that tab for this visit even where the institute hides it.
+    const [pinOutstanding, setPinOutstanding] = useState(linkScope === 'outstanding');
     // One month of the instalment forecast (yyyy-MM) narrowing the Upcoming list; null = all of it.
     const [dueMonth, setDueMonth] = useState<string | null>(null);
     const [selectedUserPlanStatuses, setSelectedUserPlanStatuses] = useState<SelectOption[]>([]);
@@ -468,13 +470,15 @@ export function TransactionsView() {
     useEffect(() => {
         if (!billing) return;
         if (
-            (balanceScope === 'outstanding' && !cardPrefs.visible.has('outstanding')) ||
+            (balanceScope === 'outstanding' &&
+                !cardPrefs.visible.has('outstanding') &&
+                !pinOutstanding) ||
             (balanceScope === 'upcoming' && !upcomingHasList)
         ) {
             setBalanceScope('due');
             setDueMonth(null);
         }
-    }, [billing, balanceScope, cardPrefs.visible, upcomingHasList]);
+    }, [billing, balanceScope, cardPrefs.visible, upcomingHasList, pinOutstanding]);
 
     /** Instalment progress and the Upcoming card split by month — only while the panel is on. */
     const {
@@ -512,6 +516,7 @@ export function TransactionsView() {
         appliedLinkRef.current = linkKey;
         if (linkScope) {
             viewChosenRef.current = true;
+            if (linkScope === 'outstanding') setPinOutstanding(true);
             setView('balances');
             setBalanceScope(linkScope);
             setDueMonth(null);
@@ -764,7 +769,7 @@ export function TransactionsView() {
                   },
               ]
             : []),
-        ...(shown.has('outstanding')
+        ...(shown.has('outstanding') || pinOutstanding
             ? [
                   {
                       key: 'outstanding' as const,
