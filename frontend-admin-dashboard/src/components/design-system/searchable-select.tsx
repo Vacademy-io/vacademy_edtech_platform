@@ -41,6 +41,12 @@ interface SearchableSelectProps {
      */
     portal?: boolean;
     /**
+     * Open as a modal popover: it takes its own scroll lock, so a portalled list scrolls
+     * with the wheel even inside a Dialog. Use with the default portal in a dialog whose
+     * body scrolls or is transformed, where portal={false} would mis-place the list.
+     */
+    modal?: boolean;
+    /**
      * Optional ranking for the search box, called with an option label, the typed text and
      * the option's keywords (0 hides the option, higher ranks first). Defaults to cmdk's
      * fuzzy match.
@@ -82,6 +88,7 @@ export function SearchableSelect({
     disabled = false,
     triggerClassName,
     portal = true,
+    modal = false,
     filter,
 }: SearchableSelectProps) {
     const [open, setOpen] = React.useState(false);
@@ -107,7 +114,7 @@ export function SearchableSelect({
     };
 
     return (
-        <Popover open={open && !disabled} onOpenChange={setOpen}>
+        <Popover open={open && !disabled} onOpenChange={setOpen} modal={modal}>
             <PopoverTrigger asChild>
                 <Button
                     ref={triggerRef}
