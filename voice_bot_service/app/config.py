@@ -948,6 +948,14 @@ class Settings:
     # re-ask and the real reply played back to back). 0 = speak at once.
     orphan_recheck_secs: float = field(
         default_factory=lambda: float(_env("ORPHAN_RECHECK_SECS", "0.6")))
+    # The re-ask for a bare "हाँ" we would not take (no voice behind it, or the
+    # bot's own echo) waits until the line has been quiet this long after the
+    # question and that "हाँ" — the caller's chance to answer. At 0.6 s it came
+    # ~1.5 s after the question, over callers starting their real answer (call
+    # 18f0a7fb, 2026-12-06: "…B. Tech? माफ़ कीजिए, आवाज़ कट गई" as the caller
+    # said "Madam मेरा"). Their voice or a new onset in the wait stands it down.
+    faint_reask_quiet_secs: float = field(
+        default_factory=lambda: float(_env("FAINT_REASK_QUIET_SECS", "2.5")))
     # Loudness of the caller leg (app/caller_audio.py), the basis of the two
     # switches below. Off = neither can act, the behaviour before them.
     caller_audio_enabled: bool = field(

@@ -319,7 +319,10 @@ def watchdog_decide(s: CallState, now: float, cfg: WatchdogConfig) -> Decision:
     # would wait for that instead of the caller's actual silence. The window's
     # low edge (lo) is measured from the acoustic stop, so a caller who is
     # still talking (fresh voice ticks) can never be talked over.
+    # Not while a re-ask for a dropped bare "हाँ" waits for the caller's quiet
+    # (bot._orphan_reask): it is the same unanswered turn, asked once.
     if (not s.bot_speaking and not s.on_hold and s.deaf_streak < cfg.max_deaf_streak
+            and not s.faint_reask_pending
             and s.user_started_t > 0 and acoustic_stop > s.user_started_t
             and not s.orphan_used and s.orphan_asks < cfg.max_orphan_asks
             and s.transcript_t < s.user_started_t - cfg.orphan_transcript_lookback_secs
@@ -336,7 +339,7 @@ def watchdog_decide(s: CallState, now: float, cfg: WatchdogConfig) -> Decision:
     #    then 7 s of silence. Same budget and quiet rules as 2c.
     if (cfg.burst_reask_enabled and s.burst_stopped_t > 0 and s.bot_asked_question
             and not s.bot_speaking and not s.user_speaking and not s.on_hold
-            and s.deaf_streak < cfg.max_deaf_streak
+            and s.deaf_streak < cfg.max_deaf_streak and not s.faint_reask_pending
             and not s.orphan_used and s.orphan_asks < cfg.max_orphan_asks
             and s.user_started_t < s.burst_started_t - 0.3
             and s.transcript_t < s.burst_started_t - cfg.orphan_transcript_lookback_secs
