@@ -9,7 +9,7 @@
  * desktop view is the desktop site, not whatever width the canvas has left.
  *
  * Protocol (learner `CourseCataloguePage` preview mode, -utils/preview-bridge.ts):
- *   learner → editor  PREVIEW_READY, COMPONENT_SELECTED {componentId, pageId, parentId?},
+ *   learner → editor  PREVIEW_READY, COMPONENT_SELECTED {componentId, pageId, parentId?, hint?},
  *                     PREVIEW_NAVIGATE {route: string | null, href?}
  *   editor → learner  CATALOGUE_CONFIG_UPDATE {payload, previewPath},
  *                     HIGHLIGHT_COMPONENT {componentId}, PREVIEW_INTERACT {on},
@@ -27,6 +27,7 @@ import { Trans, useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { useEditorStore } from '../-stores/editor-store';
+import { isPreviewClickHint, requestFieldFocus } from '../-utils/field-focus';
 import { activeEditingLocale } from '../-hooks/use-localized-editing';
 import type { CatalogueConfig, Component, Page } from '../-types/editor-types';
 
@@ -365,6 +366,7 @@ export const LiveSiteFrame = ({
                 pageId?: string;
                 route?: string | null;
                 href?: string;
+                hint?: unknown;
             } | null;
             // Only the first READY may name the origin; everything after it
             // must come from that origin, never from a page the frame was
@@ -393,7 +395,10 @@ export const LiveSiteFrame = ({
                 // page is selected, so select that page first (it clears the
                 // block selection, hence before selectComponent).
                 if (shownPage && shownPage.id !== selectedPageId) selectPage(shownPage.id);
-                selectComponent(selectableId(shownPage?.components ?? [], data.componentId, data.parentId));
+                const pickedId = selectableId(shownPage?.components ?? [], data.componentId, data.parentId);
+                // Click to edit: the panel opens the field holding what was clicked.
+                if (pickedId && isPreviewClickHint(data.hint)) requestFieldFocus(pickedId, data.hint);
+                selectComponent(pickedId);
             } else if (data?.type === 'PREVIEW_NAVIGATE') {
                 // Browse mode: a link to another page opens that page's tab;
                 // anything else (sign-up, a course, another site) is not a

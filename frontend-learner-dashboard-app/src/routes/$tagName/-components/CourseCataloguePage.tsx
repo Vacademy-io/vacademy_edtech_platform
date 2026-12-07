@@ -59,6 +59,8 @@ import {
   previewRouteFromHref,
   readyTargets,
   scrubPreviewConfig,
+  previewClickHint,
+  type PreviewClickHint,
 } from "../-utils/preview-bridge";
 import { isBlogPreviewSearch, setBlogPreviewPost, toBlogPreviewPost } from "../-utils/blog-preview";
 import { useCatalogueSkinIsolation } from "../-utils/catalogue-skin-isolation";
@@ -299,8 +301,22 @@ export const CourseCataloguePage: React.FC<CourseCataloguePageProps> = ({
     return () => window.removeEventListener('message', handler);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Select mode: remember what was under the pointer so the editor can open
+  // the exact field (click to edit), not just the block.
+  const lastClickHint = useRef<PreviewClickHint | null>(null);
+  useEffect(() => {
+    if (!isPreviewMode || !isFramed() || previewInteractive) return;
+    const onDown = (event: PointerEvent) => {
+      lastClickHint.current = previewClickHint(event.target);
+    };
+    document.addEventListener("pointerdown", onDown, true);
+    return () => document.removeEventListener("pointerdown", onDown, true);
+  }, [isPreviewMode, previewInteractive]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const handlePreviewComponentClick = (componentId: string, pageId: string, parentId?: string) => {
-    postToEditor({ type: 'COMPONENT_SELECTED', componentId, pageId, ...(parentId ? { parentId } : {}) });
+    const hint = lastClickHint.current;
+    lastClickHint.current = null;
+    postToEditor({ type: 'COMPONENT_SELECTED', componentId, pageId, ...(parentId ? { parentId } : {}), ...(hint ? { hint } : {}) });
     setSelectedComponentId(componentId);
   };
 

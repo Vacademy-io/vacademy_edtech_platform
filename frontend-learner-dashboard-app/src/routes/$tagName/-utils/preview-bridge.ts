@@ -170,3 +170,27 @@ export const blockTypeLabel = (type: unknown): string => {
     .trim();
   return words ? words[0].toUpperCase() + words.slice(1) : "";
 };
+
+/**
+ * What the editor should open when a block is clicked in the preview: the
+ * clicked picture's address, or the clicked words. The editor finds the
+ * field holding that value and focuses it ("click to edit"). Null when the
+ * click landed on nothing recognisable (padding, a background).
+ */
+export type PreviewClickHint = { image: string } | { text: string };
+
+const TEXT_TAGS = "h1,h2,h3,h4,h5,h6,p,a,button,li,label,blockquote,figcaption,dt,dd,td,th,span,strong,em,small,b,i";
+
+export const previewClickHint = (target: EventTarget | null): PreviewClickHint | null => {
+  const el = target instanceof Element ? target : null;
+  if (!el) return null;
+  const img = el.closest("img") as HTMLImageElement | null;
+  if (img) {
+    const src = img.getAttribute("src") || img.currentSrc || "";
+    return src ? { image: src } : null;
+  }
+  const textEl = (el.closest(TEXT_TAGS) as HTMLElement | null) ?? (el as HTMLElement);
+  const text = (textEl.innerText ?? textEl.textContent ?? "").replace(/\s+/g, " ").trim();
+  if (!text || text.length > 600) return null;
+  return { text };
+};
