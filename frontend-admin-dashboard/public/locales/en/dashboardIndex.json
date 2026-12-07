@@ -340,7 +340,8 @@
                 "timelineTitle": "Working in the portal",
                 "timelineNote": "Watch the page beside the chat. Anything that changes data waits for your OK.",
                 "showResult": "Show me the result on the screen."
-            }
+            },
+            "moreCapabilities": "+{{count}} more"
         },
         "pageAsk": {
             "button": "Ask",

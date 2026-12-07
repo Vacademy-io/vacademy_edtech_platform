@@ -69,7 +69,7 @@ import {
     createMdComponents,
 } from './AssistantMessages';
 import { PlannerProgress } from './PlannerProgress';
-import { AgentApprovalBar, AgentModeToggle } from './agent-bridge/AgentControls';
+import { AgentApprovalBar, AgentModeMenu } from './agent-bridge/AgentControls';
 import { AgentSpotlight } from './agent-bridge/AgentSpotlight';
 import { AssistantComposer } from './AssistantComposer';
 import { AssistantEmptyState, type CapabilityItem } from './AssistantEmptyState';
@@ -845,9 +845,6 @@ export function VacademyAssistant() {
                     )}
 
                     <AgentApprovalBar />
-                    <div className="shrink-0 px-3 pb-1.5">
-                        <AgentModeToggle disabled={isBusy} />
-                    </div>
                     <AgentSpotlight />
                     <AssistantComposer
                         ref={inputRef}
@@ -864,6 +861,7 @@ export function VacademyAssistant() {
                         attaching={attaching}
                         onAttach={attachFile}
                         onRemoveAttachment={removeAttachment}
+                        toolbarStart={<AgentModeMenu disabled={isBusy} />}
                     />
                 </>
             )}

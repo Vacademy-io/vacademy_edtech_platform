@@ -30,14 +30,18 @@ export function VoiceInputControls({
     disabled,
     className,
     startLabel,
+    quiet = false,
 }: {
     voice: VoiceInput;
     disabled?: boolean;
     className?: string;
     /** What the idle microphone button is called; the assistant's "Speak your question" by default. */
     startLabel?: string;
+    /** Borderless buttons, to sit in a toolbar beside other icon buttons. */
+    quiet?: boolean;
 }) {
     const { t } = useTranslation('dashboardIndex');
+    const buttonType = quiet ? 'text' : 'secondary';
     const stopRef = useRef<HTMLButtonElement>(null);
     const micRef = useRef<HTMLButtonElement>(null);
     const previous = useRef(voice.status);
@@ -118,7 +122,7 @@ export function VoiceInputControls({
         return (
             <MyButton
                 type="button"
-                buttonType="secondary"
+                buttonType={buttonType}
                 scale="medium"
                 layoutVariant="icon"
                 disable
@@ -140,7 +144,7 @@ export function VoiceInputControls({
         <MyButton
             ref={micRef}
             type="button"
-            buttonType="secondary"
+            buttonType={buttonType}
             scale="medium"
             layoutVariant="icon"
             disable={disabled || requesting}

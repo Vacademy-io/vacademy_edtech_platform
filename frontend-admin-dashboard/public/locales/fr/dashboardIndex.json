@@ -340,7 +340,8 @@
                 "timelineTitle": "Travail dans le portail",
                 "timelineNote": "Regardez la page à côté du chat. Tout ce qui modifie des données attend votre accord.",
                 "showResult": "Montre-moi le résultat à l'écran."
-            }
+            },
+            "moreCapabilities": "+{{count}} de plus"
         },
         "pageAsk": {
             "button": "Demander",
