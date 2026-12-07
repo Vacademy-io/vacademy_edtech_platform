@@ -345,7 +345,7 @@ const EmailSettings = ({
                         onChange={(next) => onChange({ emailType: next === STANDARD ? '' : next })}
                         placeholder="Choose a sender"
                         emptyText="No senders found"
-                        portal={false}
+                        modal
                     />
                 )}
                 {senders.isError && (
@@ -378,7 +378,7 @@ const EmailSettings = ({
                             placeholder="Choose a template"
                             emptyText="No email templates yet"
                             loading={templates.isLoading}
-                            portal={false}
+                            modal
                         />
                     </div>
                     <MyButton
@@ -519,11 +519,21 @@ const PhoneSettings = ({
         staleTime: 5 * 60 * 1000,
         retry: false,
     });
-    // Only the provider name and flag leave this query; the response also carries credentials.
+    // Only the provider name leaves this query; the response also carries credentials.
+    // "Configured" is read the way the WhatsApp settings screen reads it: the Lombok
+    // `isConfigured` field is serialised as `configured`, so `isConfigured` is never
+    // set — non-empty credentials are the reliable signal.
     const linkedProvider = useMemo(() => {
         const active = status.data?.activeProvider?.toUpperCase();
         const provider = status.data?.providers?.find((p) => p.name?.toUpperCase() === active);
-        return active && USABLE_PROVIDERS.includes(active) && provider?.isConfigured ? active : null;
+        const hasCredentials = Object.values(provider?.credentials ?? {}).some(
+            (v) => typeof v === 'string' && v.trim() !== ''
+        );
+        const configured =
+            provider?.isConfigured ||
+            (provider as { configured?: boolean } | undefined)?.configured ||
+            hasCredentials;
+        return active && USABLE_PROVIDERS.includes(active) && configured ? active : null;
     }, [status.data]);
     const statusUnknown = status.isError;
     const usesInstitute = value.sender === 'INSTITUTE' && (!!linkedProvider || statusUnknown);
@@ -593,7 +603,7 @@ const PhoneSettings = ({
                             onChange({ sender: next === 'VACADEMY' ? 'VACADEMY' : 'INSTITUTE' })
                         }
                         placeholder="Choose a WhatsApp account"
-                        portal={false}
+                        modal
                     />
                 )}
                 {!status.isLoading && !linkedProvider && !statusUnknown && (
@@ -636,7 +646,7 @@ const PhoneSettings = ({
                                 placeholder="Choose a template"
                                 emptyText="No approved WhatsApp templates"
                                 loading={templates.isLoading}
-                                portal={false}
+                                modal
                             />
                         </div>
                         <MyButton
