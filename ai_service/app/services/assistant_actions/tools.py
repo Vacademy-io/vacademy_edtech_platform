@@ -96,6 +96,22 @@ async def _read_attachment(args: Dict[str, Any], ctx: ToolContext) -> str:
 # ── open_page ─────────────────────────────────────────────────────────────
 
 _ROUTE = re.compile(r"^/[A-Za-z0-9\-_/]*(\?[A-Za-z0-9\-_=&%.]*)?$")
+#: First part of every admin portal page (frontend-admin-dashboard/src/routes; test_open_page_knows_every_route
+#: keeps it in step). A path outside these would open a "not found" page beside the chat.
+_PAGE_ROOTS = frozenset({
+    "access-passes", "admin-activity-logs", "admin-package-management", "admissions", "agent-chat",
+    "ai-center", "announcement", "assessment", "audience-manager", "automation", "calling",
+    "center-management", "certificate-generation", "challenge-analytics", "chat", "commerce",
+    "communication", "community", "connector-center-details", "content", "counsellors", "dashboard",
+    "engagement", "engagement-engines", "erp", "evalezy", "evaluation", "explore-ai", "financial-management",
+    "homework-creation", "institute-pulse", "instructor-copilot", "knowledge-base", "learner-home",
+    "learner-insights", "live-activity", "lms-dashboard", "manage-bookings", "manage-contacts",
+    "manage-custom-teams", "manage-institute", "manage-inventory", "manage-pages", "manage-payments",
+    "manage-students", "manage-suborg-teams", "mcp", "meetings", "membership-expiry", "membership-stats",
+    "mentorship", "payment-dashboard", "plan-week", "planning", "sales-dashboard", "settings",
+    "study-library", "syllabus-progress", "telleo", "templates", "training", "user-tags", "video-api-studio",
+    "vim", "website-forms-performance", "workflow",
+})
 
 
 async def _open_page(args: Dict[str, Any], ctx: ToolContext) -> str:
@@ -103,6 +119,10 @@ async def _open_page(args: Dict[str, Any], ctx: ToolContext) -> str:
     if not _ROUTE.match(route) or "//" in route or len(route) > 300:
         return json.dumps({"error": "bad_route", "message": "Give an admin portal path such as /audience-manager/list."})
     path, _, query = route.partition("?")
+    if path.strip("/").split("/")[0] not in _PAGE_ROOTS:
+        return json.dumps({"error": "unknown_page", "message": (
+            f"{path} is not an admin portal page. Use the page platform_action returned, or one you know exists "
+            "(e.g. /study-library/live-session, /audience-manager/list, /manage-students/students-list).")})
     ctx.ui_events.append({"type": "navigate", "to": path, "search": dict(
         p.split("=", 1) for p in query.split("&") if "=" in p) if query else {}})
     return json.dumps({"opened": route, "note": "The admin portal now shows this page; the chat stays open beside it."})

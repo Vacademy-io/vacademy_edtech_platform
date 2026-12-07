@@ -53,3 +53,31 @@ def test_the_prompt_tells_the_model_today():
     from app.services.assistant_service import _today_line
 
     assert "Today is" in _today_line() and "2" in _today_line()
+
+
+def _routes_dir():
+    from pathlib import Path
+
+    return Path(__file__).resolve().parents[2] / "frontend-admin-dashboard" / "src" / "routes"
+
+
+def test_open_page_knows_every_route():
+    from app.services.assistant_actions.tools import _PAGE_ROOTS
+
+    d = _routes_dir()
+    if not d.is_dir():
+        pytest.skip("admin dashboard not checked out")
+    real = {p.name.split(".")[0] for p in d.iterdir() if not p.name.startswith(("-", "__"))}
+    assert _PAGE_ROOTS <= real, sorted(_PAGE_ROOTS - real)
+    assert "study-library" in _PAGE_ROOTS and "audience-manager" in _PAGE_ROOTS
+
+
+@pytest.mark.asyncio
+async def test_open_page_refuses_a_made_up_page():
+    from app.services.assistant_actions.tools import _open_page
+
+    ctx = types.SimpleNamespace(ui_events=[])
+    out = json.loads(await _open_page({"route": "/live-classes"}, ctx))
+    assert out["error"] == "unknown_page" and ctx.ui_events == []
+    out = json.loads(await _open_page({"route": "/study-library/live-session"}, ctx))
+    assert out["opened"] == "/study-library/live-session" and ctx.ui_events[0]["to"] == "/study-library/live-session"
