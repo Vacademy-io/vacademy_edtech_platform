@@ -1,10 +1,12 @@
 {
     "button": {
         "label": "AI से सभी को कॉल करें",
-        "viewProgress": "View AI call progress"
+        "viewProgress": "View AI call progress",
+        "selectionLabel": "AI कॉल"
     },
     "dialog": {
-        "heading": "AI से सभी लीड को कॉल करें"
+        "heading": "AI से सभी लीड को कॉल करें",
+        "selectionHeading": "चुनी गई लीड को AI से कॉल करें"
     },
     "footer": {
         "cancel": "रद्द करें",
@@ -22,6 +24,9 @@
         "eligibleOfTotal_other": "इस सूची में <bold>{{eligible}}</bold> लीड को कॉल किया जा सकता है, कुल {{count}} में से (उनके पास सहेजा गया संपर्क नंबर है)।",
         "disclaimer": "AI एजेंट हर लीड को बैकग्राउंड में क्रमबद्ध तरीके से कॉल करता है और कॉलिंग क्रेडिट खर्च करता है। कॉल के बाद हर लीड का परिणाम और काउंसलर असाइनमेंट अपने आप हो जाता है। शुरू होने के बाद इसे वापस नहीं लिया जा सकता।",
         "noneEligible": "इस सूची में किसी भी लीड के पास कॉल करने के लिए संपर्क नंबर नहीं है।",
+        "selectionEligible_one": "चुनी गई {{count}} लीड में से <bold>{{eligible}}</bold> को कॉल किया जा सकता है (उनके पास सहेजा गया संपर्क नंबर है)।",
+        "selectionEligible_other": "चुनी गई {{count}} लीड में से <bold>{{eligible}}</bold> को कॉल किया जा सकता है (उनके पास सहेजा गया संपर्क नंबर है)।",
+        "selectionNoneEligible": "चुनी गई किसी भी लीड के पास कॉल करने के लिए संपर्क नंबर नहीं है।",
         "scope": {
             "label": "किसे कॉल करें",
             "selectedOption_one": "केवल चुनी गई {{count}} लीड",

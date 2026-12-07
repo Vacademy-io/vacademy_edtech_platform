@@ -182,28 +182,7 @@ public class AiCallCampaignService {
                                         List<String> responseIds, Integer parallelRequested,
                                         String actorUserId, java.time.Instant scheduledAt,
                                         java.time.ZoneId scheduleZone) {
-        java.time.Instant now = java.time.Instant.now();
-        if (scheduledAt != null) {
-            if (scheduledAt.isBefore(now.minusSeconds(60))) {
-                throw new VacademyException("The scheduled time has already passed. Pick a time in the future.");
-            }
-            if (scheduledAt.isAfter(now.plus(MAX_SCHEDULE_AHEAD))) {
-                throw new VacademyException("AI calls can be scheduled at most 30 days ahead.");
-            }
-            if (!scheduledAt.isAfter(now)) scheduledAt = null;   // a few seconds late = call now
-        }
-        boolean scheduled = scheduledAt != null;
-        AiCallingSettingsPojo settings = settingsService.get(instituteId);
-        if (!settings.isEnabled()) {
-            throw new VacademyException("AI calling is disabled for this institute.");
-        }
-        // Agent: an explicit chooser pick wins; else the institute default (resolved through the
-        // settings resolver so a defaultCampaignId holding an agent NAME maps to the real id).
-        String campaignId = !isBlank(campaignIdOverride) ? campaignIdOverride
-                : settings.resolveCampaignId(settings.getProvider(), null);
-        if (isBlank(campaignId)) {
-            throw new VacademyException("No default Campaign ID set in AI Calling settings.");
-        }
+        RunSetup setup = prepareRun(instituteId, campaignIdOverride, scheduledAt);
 
         // ACTIVE-only, hardcoded: a soft-deleted lead must never be dialled by a bulk campaign.
         List<AudienceResponse> leads = audienceResponseRepository.findActiveByAudienceId(audienceId);
@@ -219,11 +198,119 @@ public class AiCallCampaignService {
                 .filter(l -> scope == null || scope.contains(l.getId()))
                 .map(l -> new LeadRef(l.getId(), l.getUserId(), l.getParentMobile()))
                 .toList();
+        return queueRun(instituteId, audienceId, scope == null, leads.size(), refs, setup,
+                preferredNumberId, parallelRequested, actorUserId, scheduleZone, dryRun);
+    }
+
+    /** Prefix of the run id a Recent Leads selection is queued under (its {@code source_ref}). */
+    public static final String SELECTION_RUN_PREFIX = "recent-leads:";
+
+    /** Most leads one selection run may queue. Select-all on Recent Leads can reach tens of thousands. */
+    public static final int MAX_SELECTION = 5000;
+
+    /** Postgres binds at most 32767 parameters; stay well under it per IN list. */
+    private static final int ID_CHUNK = 1000;
+
+    /**
+     * Bulk AI call for leads picked on Recent Leads, which spans every list of the institute,
+     * so the leads may come from several campaigns. Same rules as {@link #startForAudience}:
+     * ACTIVE leads with a user id only, the per-lead cooldown, the shared queue, optional
+     * scheduling. There is no list-level claim, because a selection is not a whole list.
+     *
+     * <p>The ids are re-read server-side through the institute join, so an id from another
+     * institute (or a deleted lead) is dropped rather than dialled.
+     *
+     * @param runRef the run id the client minted ({@link #SELECTION_RUN_PREFIX} + a UUID).
+     *        Stored as the queue items' source_ref so the existing bulk-run progress and
+     *        cancel endpoints follow this run alone.
+     */
+    public StartResult startForResponses(String instituteId, List<String> responseIds, String runRef,
+                                         boolean dryRun, String campaignIdOverride,
+                                         String preferredNumberId, Integer parallelRequested,
+                                         String actorUserId, java.time.Instant scheduledAt,
+                                         java.time.ZoneId scheduleZone) {
+        if (responseIds == null || responseIds.isEmpty()) {
+            throw new VacademyException("Select the leads to call first.");
+        }
+        if (runRef == null || !runRef.startsWith(SELECTION_RUN_PREFIX)
+                || runRef.length() > 100) {
+            throw new VacademyException("Invalid run id.");
+        }
+        List<String> ids = responseIds.stream().filter(id -> !isBlank(id)).distinct().toList();
+        if (ids.size() > MAX_SELECTION) {
+            throw new VacademyException("At most " + MAX_SELECTION + " leads can be AI-called at once. "
+                    + ids.size() + " are selected. Narrow the filter and try again.");
+        }
+        RunSetup setup = prepareRun(instituteId, campaignIdOverride, scheduledAt);
+
+        List<AudienceResponse> leads = new ArrayList<>(ids.size());
+        for (int i = 0; i < ids.size(); i += ID_CHUNK) {
+            leads.addAll(audienceResponseRepository.findAllByInstituteAndIds(
+                    instituteId, ids.subList(i, Math.min(ids.size(), i + ID_CHUNK))));
+        }
+        // ACTIVE-only, as for a list: a soft-deleted lead is never dialled.
+        List<AudienceResponse> active = leads.stream()
+                .filter(l -> "ACTIVE".equals(l.getAudienceStatus()))
+                .toList();
+        List<LeadRef> refs = active.stream()
+                .filter(l -> !isBlank(l.getUserId()))
+                .map(l -> new LeadRef(l.getId(), l.getUserId(), l.getParentMobile()))
+                .toList();
+        return queueRun(instituteId, runRef, false, active.size(), refs, setup,
+                preferredNumberId, parallelRequested, actorUserId, scheduleZone, dryRun);
+    }
+
+    /** What every bulk run settles before choosing leads: the settings, the agent and the start. */
+    private record RunSetup(AiCallingSettingsPojo settings, String campaignId,
+                            java.time.Instant scheduledAt) {}
+
+    private RunSetup prepareRun(String instituteId, String campaignIdOverride,
+                                java.time.Instant scheduledAt) {
+        java.time.Instant now = java.time.Instant.now();
+        if (scheduledAt != null) {
+            if (scheduledAt.isBefore(now.minusSeconds(60))) {
+                throw new VacademyException("The scheduled time has already passed. Pick a time in the future.");
+            }
+            if (scheduledAt.isAfter(now.plus(MAX_SCHEDULE_AHEAD))) {
+                throw new VacademyException("AI calls can be scheduled at most 30 days ahead.");
+            }
+            if (!scheduledAt.isAfter(now)) scheduledAt = null;   // a few seconds late = call now
+        }
+        AiCallingSettingsPojo settings = settingsService.get(instituteId);
+        if (!settings.isEnabled()) {
+            throw new VacademyException("AI calling is disabled for this institute.");
+        }
+        // Agent: an explicit chooser pick wins; else the institute default (resolved through the
+        // settings resolver so a defaultCampaignId holding an agent NAME maps to the real id).
+        String campaignId = !isBlank(campaignIdOverride) ? campaignIdOverride
+                : settings.resolveCampaignId(settings.getProvider(), null);
+        if (isBlank(campaignId)) {
+            throw new VacademyException("No default Campaign ID set in AI Calling settings.");
+        }
+        return new RunSetup(settings, campaignId, scheduledAt);
+    }
+
+    /**
+     * Counts, de-duplicates and queues the chosen leads of one bulk run.
+     *
+     * @param sourceRef the run id: the audience id for a list, a selection run id otherwise.
+     * @param wholeList true only for a whole-list run, which also claims the audience for
+     *        the cooldown window. A selection is guarded per lead instead.
+     * @param total leads considered (shown as "eligible of total" in the confirm dialog).
+     */
+    private StartResult queueRun(String instituteId, String sourceRef, boolean wholeList, int total,
+                                 List<LeadRef> refs, RunSetup setup, String preferredNumberId,
+                                 Integer parallelRequested, String actorUserId,
+                                 java.time.ZoneId scheduleZone, boolean dryRun) {
+        AiCallingSettingsPojo settings = setup.settings();
+        String campaignId = setup.campaignId();
+        java.time.Instant scheduledAt = setup.scheduledAt();
+        boolean scheduled = scheduledAt != null;
         int parallel = Math.max(1, Math.min(MAX_PARALLEL,
                 parallelRequested == null ? 1 : parallelRequested));
 
         if (refs.isEmpty()) {
-            return new StartResult(leads.size(), 0, false, "No eligible leads (none have a user id).");
+            return new StartResult(total, 0, false, "No eligible leads (none have a user id).");
         }
 
         // Dry run: report the counts the confirm dialog needs, WITHOUT placing any calls.
@@ -233,7 +320,7 @@ public class AiCallCampaignService {
         // eligible === 0 and renders "no contact number" copy. One campaign therefore
         // left the list looking permanently broken for five minutes.
         if (dryRun) {
-            return new StartResult(leads.size(), refs.size(), false,
+            return new StartResult(total, refs.size(), false,
                     refs.size() + " eligible lead(s) will be called.");
         }
 
@@ -248,13 +335,13 @@ public class AiCallCampaignService {
             }
             int queued = queueService.enqueueBatch(instituteId,
                     toRequests(instituteId, refs, campaignId, preferredNumberId),
-                    CallTrigger.BULK_MANUAL, AiCallQueueService.SOURCE_BULK, audienceId,
+                    CallTrigger.BULK_MANUAL, AiCallQueueService.SOURCE_BULK, sourceRef,
                     actorUserId, scheduledAt);
             int alreadyWaiting = refs.size() - queued;
-            log.info("ai-call bulk SCHEDULED: audience={} total={} eligible={} queued={} at={}",
-                    audienceId, leads.size(), refs.size(), queued, scheduledAt);
+            log.info("ai-call bulk SCHEDULED: run={} total={} eligible={} queued={} at={}",
+                    sourceRef, total, refs.size(), queued, scheduledAt);
             if (queued == 0) {
-                return new StartResult(leads.size(), 0, false,
+                return new StartResult(total, 0, false,
                         "Every selected lead already has an AI call waiting, so nothing new was scheduled.");
             }
             // Say when they really start, in the zone the admin scheduled in: the
@@ -265,7 +352,7 @@ public class AiCallCampaignService {
             java.time.Instant effectiveStart = queueService.scheduledStart(instituteId, scheduledAt);
             if (effectiveStart == null) effectiveStart = scheduledAt;
             boolean moved = effectiveStart.isAfter(scheduledAt);
-            return new StartResult(leads.size(), queued, true,
+            return new StartResult(total, queued, true,
                     "Scheduled " + queued + " AI call" + (queued == 1 ? "" : "s")
                     + " for " + formatInZone(effectiveStart, zone)
                     + (moved ? " (the chosen " + formatInZone(scheduledAt, zone)
@@ -288,9 +375,9 @@ public class AiCallCampaignService {
         int skippedRecent = refs.size() - callable.size();
         if (callable.isEmpty()) {
             // Logged, not silent: "nothing dialled" must be explainable from the logs.
-            log.info("ai-call bulk: audience={} all {} eligible lead(s) already AI-called "
-                    + "within the {}s cooldown — nothing dispatched", audienceId, refs.size(), bulkCooldownSec);
-            return new StartResult(leads.size(), 0, false,
+            log.info("ai-call bulk: run={} all {} eligible lead(s) already AI-called "
+                    + "within the {}s cooldown — nothing dispatched", sourceRef, refs.size(), bulkCooldownSec);
+            return new StartResult(total, 0, false,
                     "Every eligible lead here was already AI-called in the last few minutes.");
         }
 
@@ -299,8 +386,8 @@ public class AiCallCampaignService {
         // Subset runs deliberately don't claim — they're guarded per lead above, and
         // claiming here is what blocked the next selection from the same list.
         boolean claimed = false;
-        if (scope == null) {
-            if (audienceRepository.tryClaimAiCampaign(audienceId, bulkCooldownSec) == 0) {
+        if (wholeList) {
+            if (audienceRepository.tryClaimAiCampaign(sourceRef, bulkCooldownSec) == 0) {
                 throw new VacademyException(
                         "A bulk AI call for this list was started in the last few minutes — "
                         + "please wait before starting another.");
@@ -313,11 +400,11 @@ public class AiCallCampaignService {
             try {
                 queued = queueService.enqueueBatch(instituteId, toRequests(instituteId, callable,
                                 campaignId, preferredNumberId), CallTrigger.BULK_MANUAL,
-                        AiCallQueueService.SOURCE_BULK, audienceId, actorUserId);
+                        AiCallQueueService.SOURCE_BULK, sourceRef, actorUserId);
             } catch (RuntimeException e) {
                 // Nothing was queued, so the claim must not outlive the attempt —
                 // otherwise this list is locked for the full cooldown having placed no calls.
-                if (claimed) audienceRepository.releaseAiCampaignClaim(audienceId);
+                if (claimed) audienceRepository.releaseAiCampaignClaim(sourceRef);
                 throw e;
             }
             // Honest up front: the fleet carries a fixed number of simultaneous calls, so
@@ -325,9 +412,9 @@ public class AiCallCampaignService {
             // trim the list or cancel; an admin told only "Queued 500" finds out by
             // watching nothing happen.
             long eta = queueService.etaMinutes(instituteId, settings.getProvider(), queued);
-            log.info("ai-call bulk: audience={} total={} eligible={} callable={} queued={} (eta ~{} min)",
-                    audienceId, leads.size(), refs.size(), callable.size(), queued, eta);
-            return new StartResult(leads.size(), queued, queued > 0,
+            log.info("ai-call bulk: run={} total={} eligible={} callable={} queued={} (eta ~{} min)",
+                    sourceRef, total, refs.size(), callable.size(), queued, eta);
+            return new StartResult(total, queued, queued > 0,
                     "Queued " + queued + " AI call" + (queued == 1 ? "" : "s")
                     + (skippedRecent > 0
                             ? " (" + skippedRecent + " skipped — already called in the last few minutes)"
@@ -339,18 +426,18 @@ public class AiCallCampaignService {
         try {
             // The refs are plain records (snapshot) — safe to hand to another thread;
             // no managed JPA entities cross the boundary.
-            dispatchExecutor.execute(() -> dispatch(instituteId, audienceId, campaignId,
+            dispatchExecutor.execute(() -> dispatch(instituteId, sourceRef, campaignId,
                     preferredNumberId, callable, parallel, actorUserId));
         } catch (RejectedExecutionException rej) {
             // Nothing was dispatched, so the claim must not outlive the attempt —
             // otherwise this list is locked for the full cooldown having placed no calls.
-            if (claimed) audienceRepository.releaseAiCampaignClaim(audienceId);
+            if (claimed) audienceRepository.releaseAiCampaignClaim(sourceRef);
             throw new VacademyException("Too many AI bulk campaigns are running right now — try again shortly.");
         }
 
-        log.info("ai-call bulk (legacy): audience={} total={} eligible={} callable={} dispatched async (pace={}ms)",
-                audienceId, leads.size(), refs.size(), callable.size(), paceMs);
-        return new StartResult(leads.size(), callable.size(), true,
+        log.info("ai-call bulk (legacy): run={} total={} eligible={} callable={} dispatched async (pace={}ms)",
+                sourceRef, total, refs.size(), callable.size(), paceMs);
+        return new StartResult(total, callable.size(), true,
                 "Queued " + callable.size() + " AI calls"
                 + (skippedRecent > 0
                         ? " (" + skippedRecent + " skipped — already called in the last few minutes)"
