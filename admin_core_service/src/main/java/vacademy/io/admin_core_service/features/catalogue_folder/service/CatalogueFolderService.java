@@ -20,6 +20,7 @@ import vacademy.io.admin_core_service.features.catalogue_folder.entity.Catalogue
 import vacademy.io.admin_core_service.features.catalogue_folder.repository.CatalogueFolderLibraryRepository;
 import vacademy.io.admin_core_service.features.catalogue_folder.repository.CatalogueFolderNodeRepository;
 import vacademy.io.admin_core_service.features.product_page.entity.ProductPage;
+import vacademy.io.admin_core_service.features.product_page.repository.ProductPageInviteMappingRepository;
 import vacademy.io.admin_core_service.features.product_page.repository.ProductPageRepository;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.exceptions.VacademyException;
@@ -59,6 +60,7 @@ public class CatalogueFolderService {
     static final String NODE_HIDDEN = "HIDDEN";
     private static final String PRODUCT_PAGE_ACTIVE = "ACTIVE";
     private static final String PRODUCT_PAGE_DELETED = "DELETED";
+    private static final String MAPPING_ACTIVE = "ACTIVE";
 
     private static final Set<String> NODE_TYPES = Set.of(TYPE_FOLDER, TYPE_PRODUCT_PAGE);
     private static final Set<String> NODE_STATUSES = Set.of(NODE_ACTIVE, NODE_HIDDEN);
@@ -93,6 +95,9 @@ public class CatalogueFolderService {
 
     @Autowired
     private ProductPageRepository productPageRepository;
+
+    @Autowired
+    private ProductPageInviteMappingRepository mappingRepository;
 
     @Autowired
     private InstituteAccessValidator accessValidator;
@@ -394,8 +399,9 @@ public class CatalogueFolderService {
             }
         }
         Map<String, List<CatalogueFolderNode>> children = childrenIndex(nodes);
+        Map<String, Long> courseCounts = admin ? Map.of() : courseCounts(pages.keySet());
         int[] count = {0};
-        List<NodeResponse> roots = buildLevel(null, children, pages, admin, new HashSet<>(), 0, count);
+        List<NodeResponse> roots = buildLevel(null, children, pages, courseCounts, admin, new HashSet<>(), 0, count);
         LibraryResponse library = toLibrary(lib, admin ? nodes.size() : count[0]);
         if (!admin) {
             // The library description is an admin note ("only you see this" in
@@ -410,9 +416,20 @@ public class CatalogueFolderService {
                 .build();
     }
 
+    /** Courses each page lists (one per ACTIVE mapping, as the page shows them), in one query. */
+    private Map<String, Long> courseCounts(Set<String> pageIds) {
+        Map<String, Long> counts = new HashMap<>();
+        if (pageIds.isEmpty()) return counts;
+        for (Object[] row : mappingRepository.countByProductPageIds(
+                new ArrayList<>(pageIds), List.of(MAPPING_ACTIVE))) {
+            counts.put((String) row[0], ((Number) row[1]).longValue());
+        }
+        return counts;
+    }
+
     private List<NodeResponse> buildLevel(String parentId, Map<String, List<CatalogueFolderNode>> children,
-                                          Map<String, ProductPage> pages, boolean admin, Set<String> visited,
-                                          int depth, int[] count) {
+                                          Map<String, ProductPage> pages, Map<String, Long> courseCounts,
+                                          boolean admin, Set<String> visited, int depth, int[] count) {
         List<NodeResponse> out = new ArrayList<>();
         // Depth guard against a corrupt parent cycle; the API itself never creates one.
         if (depth > MAX_DEPTH + 5) return out;
@@ -447,13 +464,14 @@ public class CatalogueFolderService {
                 if (!admin && (page == null || !PRODUCT_PAGE_ACTIVE.equals(page.getStatus()))) continue;
                 if (page != null) {
                     b.productPageCode(page.getCode()).productPageName(page.getName());
+                    if (!admin) b.courseCount(courseCounts.getOrDefault(page.getId(), 0L));
                 }
                 if (admin) {
                     b.productPageId(n.getProductPageId())
                             .productPageStatus(page == null ? "MISSING" : page.getStatus());
                 }
             } else {
-                b.children(buildLevel(n.getId(), children, pages, admin, visited, depth + 1, count));
+                b.children(buildLevel(n.getId(), children, pages, courseCounts, admin, visited, depth + 1, count));
             }
             count[0]++;
             out.add(b.build());

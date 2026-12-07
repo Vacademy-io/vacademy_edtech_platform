@@ -741,6 +741,7 @@
         "folderCount_other": "{{count}} folders",
         "viewCourses": "View {{courses}}",
         "coursesInside": "{{courses}} inside",
+        "courseCount": "{{count}} {{course}}",
         "emptyTitle": "Nothing here yet",
         "emptyHint": "Check back soon.",
         "loadError": "This section could not load. Please refresh the page.",

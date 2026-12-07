@@ -728,6 +728,7 @@
         "folderCount_other": "{{count}} फ़ोल्डर",
         "viewCourses": "{{courses}} देखें",
         "coursesInside": "इसमें शामिल {{courses}}",
+        "courseCount": "{{count}} {{course}}",
         "emptyTitle": "यहाँ अभी कुछ नहीं है",
         "emptyHint": "जल्द ही फिर देखें।",
         "loadError": "यह खंड लोड नहीं हो सका। कृपया पेज रीफ़्रेश करें।",
