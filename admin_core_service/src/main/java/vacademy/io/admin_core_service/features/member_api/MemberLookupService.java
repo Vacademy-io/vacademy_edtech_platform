@@ -8,6 +8,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -35,9 +36,11 @@ import java.util.Set;
  *   <li>A user "exists" in the institute when any non-DELETED mapping links them to it.</li>
  *   <li>Membership rows exclude DELETED mappings, ABANDONED_CART / PAYMENT_FAILED rows (they
  *       never granted access) and DELIVERY_CHARGE / SECURITY_DEPOSIT packages.</li>
- *   <li>A membership is current when its status is ACTIVE and its access expiry
- *       (mapping expiry_date, the date that governs access) is null or in the future. The
- *       plan dates (user_plan start/end) are reported beside it, never instead of it.</li>
+ *   <li>A membership is current when its status is ACTIVE and its access end is null or in
+ *       the future. Access end = mapping expiry_date (the date that governs access) plus the
+ *       grace period the expiry sweep honours before it deactivates the mapping, so this API
+ *       and the platform agree on the day access stops. The plan dates (user_plan start/end)
+ *       are reported beside it, never instead of it.</li>
  *   <li>A learner's sub-org is COALESCE(mapping.sub_org_id, invite.sub_org_id): learners who
  *       self-enrolled through a sub-org invite carry it only on the invite.</li>
  *   <li>Sub-org admin = an ACTIVE mapping in that sub-org with ADMIN or ROOT_ADMIN in its roles.</li>
@@ -57,6 +60,25 @@ public class MemberLookupService {
             "m.status <> 'DELETED' AND (m.type IS NULL OR m.type NOT IN ('ABANDONED_CART', 'PAYMENT_FAILED'))";
 
     private static final String SUB_ORG_OF_MAPPING = "COALESCE(m.sub_org_id, ei.sub_org_id)";
+
+    /**
+     * Grace days after expiry_date during which access survives, resolved the way the
+     * expiry sweep resolves it (EnrolmentContext.getWaitingPeriod): the invite
+     * AUTOPAY_SETTING.GRACE_PERIOD_DAYS when positive, else the package-session policy
+     * onExpiry.waitingPeriodInDays, else 0. The sweep keeps the mapping ACTIVE until
+     * daysPastExpiry exceeds this, so access really ends at expiry_date + grace.
+     *
+     * <p>Both settings are TEXT columns. They are read with a regex rather than a JSON cast
+     * so one malformed blob yields 0 grace instead of failing the whole lookup, and the
+     * value is capped so an absurd number cannot overflow. The cap wraps the COALESCE,
+     * never a nullable term: Postgres LEAST skips NULLs, so LEAST(NULL, 3650) is 3650.
+     * Needs m, ei and ps joined.
+     */
+    private static final String GRACE_DAYS_OF_MAPPING =
+            "LEAST(COALESCE("
+            + "NULLIF(CAST(substring(ei.setting_json from '\"GRACE_PERIOD_DAYS\"[ ]*.[ ]*\"*([0-9]+)') AS numeric), 0), "
+            + "CAST(substring(ps.enrollment_policy_settings from '\"waitingPeriodInDays\"[ ]*.[ ]*\"*([0-9]+)') AS numeric), "
+            + "0), 3650)";
 
     @PersistenceContext
     private EntityManager em;
@@ -275,7 +297,8 @@ public class MemberLookupService {
         String sql = "SELECT m.id, m.package_session_id, p.package_name, l.level_name, se.session_name, "
                 + "m.status, m.enrolled_date, m.expiry_date, " + SUB_ORG_OF_MAPPING + ", "
                 + "up.id, up.status, up.start_date, up.end_date, pp.name, po.name, up.auto_renewal_enabled, "
-                + "up.is_trial, up.next_charge_at, m.comma_separated_org_roles "
+                + "up.is_trial, up.next_charge_at, m.comma_separated_org_roles, "
+                + GRACE_DAYS_OF_MAPPING + " "
                 + "FROM student_session_institute_group_mapping m "
                 + "LEFT JOIN package_session ps ON ps.id = m.package_session_id "
                 + "LEFT JOIN package p ON p.id = ps.package_id "
@@ -302,8 +325,12 @@ public class MemberLookupService {
         for (Object o : q.getResultList()) {
             Object[] r = (Object[]) o;
             Instant expiry = instant(r[7]);
+            int graceDays = r[19] instanceof Number n ? n.intValue() : 0;
+            // Access ends when the grace after expiry_date runs out, not on expiry_date itself.
+            Instant accessEnd = expiry == null ? null : expiry.plus(Duration.ofDays(graceDays));
             String status = str(r[5]);
-            boolean expired = expiry != null && !expiry.isAfter(now);
+            boolean expired = accessEnd != null && !accessEnd.isAfter(now);
+            boolean inGrace = !expired && expiry != null && !expiry.isAfter(now);
             boolean active = "ACTIVE".equals(status) && !expired;
             anyExpired |= expired;
 
@@ -318,6 +345,9 @@ public class MemberLookupService {
             row.put("is_expired", expired);
             row.put("enrolled_at", iso(r[6]));
             row.put("access_expires_at", iso(r[7]));
+            row.put("grace_period_days", graceDays);
+            row.put("access_ends_at", accessEnd == null ? null : accessEnd.toString());
+            row.put("in_grace_period", active && inGrace);
             row.put("sub_org_id", str(r[8]));
             row.put("sub_org_roles", roles(str(r[18])));
             if (r[9] != null) {
@@ -338,14 +368,14 @@ public class MemberLookupService {
             all.add(row);
             if (lastEnrolled == null && r[6] != null) lastEnrolled = iso(r[6]);
 
-            // Current = the active membership that lasts longest (no expiry = lifetime, wins).
+            // Current = the active membership whose access lasts longest (no expiry = lifetime, wins).
             if (active) {
                 boolean better = current == null
-                        || (!currentLifetime && (expiry == null || expiry.isAfter(currentExpiry)));
+                        || (!currentLifetime && (accessEnd == null || accessEnd.isAfter(currentExpiry)));
                 if (better) {
                     current = row;
-                    currentExpiry = expiry;
-                    currentLifetime = expiry == null;
+                    currentExpiry = accessEnd;
+                    currentLifetime = accessEnd == null;
                 }
             }
         }
@@ -358,6 +388,10 @@ public class MemberLookupService {
         out.put("status", overall);
         out.put("is_active", current != null);
         out.put("expiry_date", current == null ? null : current.get("access_expires_at"));
+        // expiry_date stays the raw term end. access_ends_at adds the grace and is the day
+        // access actually stops, which is also what days_remaining counts down to.
+        out.put("access_ends_at", current == null ? null : current.get("access_ends_at"));
+        out.put("in_grace_period", current != null && Boolean.TRUE.equals(current.get("in_grace_period")));
         out.put("is_lifetime", current != null && currentLifetime);
         out.put("days_remaining", currentExpiry == null ? null
                 : Math.max(0, java.time.Duration.between(now, currentExpiry).toDays()));
@@ -501,7 +535,9 @@ public class MemberLookupService {
         String sql = "SELECT m.user_id, MAX(s.username), MAX(s.full_name), MAX(s.email), MAX(s.mobile_number), "
                 + "STRING_AGG(COALESCE(m.comma_separated_org_roles, ''), ','), MIN(m.enrolled_date), "
                 + "CASE WHEN BOOL_OR(m.expiry_date IS NULL) THEN NULL ELSE MAX(m.expiry_date) END, "
-                + "STRING_AGG(DISTINCT p.package_name, ' | ') "
+                + "STRING_AGG(DISTINCT p.package_name, ' | '), "
+                + "CASE WHEN BOOL_OR(m.expiry_date IS NULL) THEN NULL "
+                + "ELSE MAX(m.expiry_date + CAST(" + GRACE_DAYS_OF_MAPPING + " AS integer) * INTERVAL '1 day') END "
                 + "FROM student_session_institute_group_mapping m "
                 + "LEFT JOIN user_plan up ON up.id = m.user_plan_id "
                 + "LEFT JOIN enroll_invite ei ON ei.id = up.enroll_invite_id "
@@ -524,7 +560,8 @@ public class MemberLookupService {
         for (Object o : q.getResultList()) {
             Object[] r = (Object[]) o;
             List<String> roles = roles(str(r[5]));
-            Instant expiry = instant(r[7]);
+            // r[9] = latest expiry_date + grace across the mappings of the user, null = lifetime.
+            Instant accessEnd = instant(r[9]);
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("user_id", str(r[0]));
             m.put("username", str(r[1]));
@@ -535,7 +572,8 @@ public class MemberLookupService {
             m.put("roles", roles);
             m.put("enrolled_at", iso(r[6]));
             m.put("access_expires_at", iso(r[7]));
-            m.put("is_active", expiry == null || expiry.isAfter(now));
+            m.put("access_ends_at", iso(r[9]));
+            m.put("is_active", accessEnd == null || accessEnd.isAfter(now));
             String courses = str(r[8]);
             m.put("courses", courses == null ? List.of() : List.of(courses.split(" \\| ")));
             out.add(m);
