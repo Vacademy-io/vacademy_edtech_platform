@@ -7,7 +7,9 @@ import vacademy.io.common.auth.enums.UserRoleStatus;
 
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 public class UserRoleService {
@@ -24,6 +26,19 @@ public class UserRoleService {
     public static boolean grantsAccess(UserRole userRole) {
         return userRole != null && userRole.getStatus() != null
                 && ACCESS_GRANTING_STATUSES.contains(userRole.getStatus());
+    }
+
+    private static final Set<String> LEARNER_ROLES = Set.of("STUDENT", "PARENT");
+
+    /** A role other than a learner one: admin, teacher, evaluator or a custom role. */
+    public static boolean isStaffRoleName(String roleName) {
+        return roleName != null && !LEARNER_ROLES.contains(roleName.toUpperCase(Locale.ROOT));
+    }
+
+    /** A staff role the user still holds (not disabled, deleted or cancelled). */
+    public static boolean isLiveStaffRole(UserRole userRole) {
+        return grantsAccess(userRole) && userRole.getRole() != null
+                && isStaffRoleName(userRole.getRole().getName());
     }
 
     /**

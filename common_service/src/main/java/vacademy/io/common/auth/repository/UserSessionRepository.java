@@ -190,9 +190,10 @@ public interface UserSessionRepository extends JpaRepository<UserSession, String
 
        // ── Session-limit enforcement (used by JwtAuthFilter cache) ──
 
+       // Only a limit above zero counts: 0 means unlimited, as it does at sign-in.
        @Query(value = "SELECT COUNT(*) FROM institute_settings " +
                      "WHERE CAST(institute_id AS TEXT) = :instituteId " +
-                     "AND settings_json LIKE '%max_active_sessions%'", nativeQuery = true)
+                     "AND settings_json ~ '\"max_active_sessions\"\\s*:\\s*\"*0*[1-9]'", nativeQuery = true)
        long countSessionLimitConfigured(@Param("instituteId") String instituteId);
 
        @Query(value = "SELECT COUNT(*) FROM user_session " +
