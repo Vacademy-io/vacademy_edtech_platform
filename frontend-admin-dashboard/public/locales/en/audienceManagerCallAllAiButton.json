@@ -1,10 +1,12 @@
 {
     "button": {
         "label": "Call all with AI",
-        "viewProgress": "View AI call progress"
+        "viewProgress": "View AI call progress",
+        "selectionLabel": "AI call"
     },
     "dialog": {
-        "heading": "Call all leads with AI"
+        "heading": "Call all leads with AI",
+        "selectionHeading": "AI call the selected leads"
     },
     "footer": {
         "cancel": "Cancel",
@@ -22,6 +24,9 @@
         "eligibleOfTotal_other": "<bold>{{eligible}}</bold> of {{count}} leads in this list can be called (they have a saved contact number).",
         "disclaimer": "The AI agent calls each one, paced in the background, and consumes calling credits. Each lead's outcome and counsellor assignment happen automatically after the call. This can't be undone once started.",
         "noneEligible": "No leads in this list have a contact number to call.",
+        "selectionEligible_one": "<bold>{{eligible}}</bold> of {{count}} selected lead can be called (they have a saved contact number).",
+        "selectionEligible_other": "<bold>{{eligible}}</bold> of {{count}} selected leads can be called (they have a saved contact number).",
+        "selectionNoneEligible": "None of the selected leads has a contact number to call.",
         "scope": {
             "label": "Who to call",
             "selectedOption_one": "Only the {{count}} selected lead",

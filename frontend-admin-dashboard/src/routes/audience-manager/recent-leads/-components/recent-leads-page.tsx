@@ -135,6 +135,7 @@ import { MigrateLeadsDialog } from '@/components/shared/leads/migrate-leads-dial
 import { useLeadActionVisibility } from '@/lib/display-settings/lead-actions';
 import { AddLeadDialog } from './add-lead-dialog';
 import { restoreAudienceLeads } from '@/routes/audience-manager/list/-services/delete-audience-lead';
+import { CallAllWithAiButton } from '@/routes/audience-manager/list/-components/campaign-users/call-all-ai-button';
 import {
     ArrowCounterClockwise,
     ArrowsLeftRight,
@@ -2578,6 +2579,14 @@ const RecentLeadsContent = ({
                                         {item.label}
                                     </MyButton>
                                 ))}
+                                {/* Bulk AI call for the selection, which may span several
+                                    lists. Hidden unless Settings → AI Calling shows AI calls
+                                    in lead lists, the same gate as the per-row robot button. */}
+                                <CallAllWithAiButton
+                                    instituteId={instituteId ?? undefined}
+                                    totalElements={selectedLeads.size}
+                                    selectedLeads={selectedLeads}
+                                />
                             </div>
                         </div>
                     )}

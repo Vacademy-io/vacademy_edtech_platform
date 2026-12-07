@@ -63,6 +63,50 @@ export const startAiCallCampaign = async (
     return data;
 };
 
+/** Prefix of a selection run's id; must match AiCallCampaignService.SELECTION_RUN_PREFIX. */
+export const SELECTION_RUN_PREFIX = 'recent-leads:';
+
+/** A fresh run id for one Recent Leads selection run. */
+export const newSelectionRunRef = (): string => `${SELECTION_RUN_PREFIX}${crypto.randomUUID()}`;
+
+export interface StartAiSelectionRequest
+    extends Omit<StartAiCampaignRequest, 'audienceId' | 'responseIds'> {
+    /** The selected leads; may come from several lists. */
+    responseIds: string[];
+    /** Run id ({@link newSelectionRunRef}); the queue tracks progress and cancel by it. */
+    runRef: string;
+}
+
+/**
+ * POST /v1/telephony/ai-call/campaign/selection?instituteId=&dryRun= — bulk AI calls
+ * for leads selected on Recent Leads, which spans every list. Same rules and response
+ * as {@link startAiCallCampaign}; the leads are re-checked against the institute
+ * server-side.
+ */
+export const startAiCallSelection = async (
+    req: StartAiSelectionRequest
+): Promise<StartAiCampaignResult> => {
+    const { data } = await authenticatedAxiosInstance.post<StartAiCampaignResult>(
+        `${BASE_URL}/admin-core-service/v1/telephony/ai-call/campaign/selection`,
+        {
+            responseIds: req.responseIds,
+            runRef: req.runRef,
+            parallel: req.parallel,
+            scheduledAt: req.scheduledAt || undefined,
+            scheduledTimeZone: req.scheduledAt ? req.scheduledTimeZone || undefined : undefined,
+        },
+        {
+            params: {
+                instituteId: req.instituteId,
+                dryRun: req.dryRun ?? false,
+                campaignId: req.campaignId || undefined,
+                preferredNumberId: req.preferredNumberId || undefined,
+            },
+        }
+    );
+    return data;
+};
+
 export interface AiCampaignCallStatus {
     callLogId: string;
     responseId: string;

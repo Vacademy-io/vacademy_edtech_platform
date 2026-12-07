@@ -73,6 +73,51 @@ public class AiCallCampaignController {
                 zone));
     }
 
+    @Data
+    public static class SelectionBody {
+        /** The selected audience responses. Required. */
+        private List<String> responseIds;
+        /**
+         * Run id minted by the client: "recent-leads:" + a UUID. Becomes the queue items'
+         * source_ref, so /ai-queue/bulk-run and /ai-queue/cancel follow this run alone.
+         */
+        private String runRef;
+        /** Same meaning as on {@link StartBody}. */
+        private Integer parallel;
+        private String scheduledAt;
+        private String scheduledTimeZone;
+    }
+
+    /**
+     * Bulk AI call for leads selected on Recent Leads, which may span several lists.
+     * Same rules as a list run; the ids are re-checked against the institute server-side.
+     *
+     *   POST /admin-core-service/v1/telephony/ai-call/campaign/selection?instituteId=
+     *   body { responseIds, runRef, parallel?, scheduledAt?, scheduledTimeZone? }
+     *
+     * Mapped before the {audienceId} route can match it: Spring prefers the literal path.
+     */
+    @PostMapping("/selection")
+    public ResponseEntity<AiCallCampaignService.StartResult> startForSelection(
+            @RequestParam String instituteId,
+            @RequestParam(value = "dryRun", defaultValue = "false") boolean dryRun,
+            @RequestParam(value = "campaignId", required = false) String campaignId,
+            @RequestParam(value = "preferredNumberId", required = false) String preferredNumberId,
+            @RequestBody SelectionBody body,
+            @RequestAttribute("user") CustomUserDetails user) {
+        instituteAccessValidator.requireInstituteStaff(user, instituteId);
+        boolean scheduling = body.getScheduledAt() != null && !body.getScheduledAt().isBlank();
+        java.time.ZoneId zone = scheduling
+                ? campaignService.resolveScheduleZone(instituteId, body.getScheduledTimeZone())
+                : null;
+        return ResponseEntity.ok(campaignService.startForResponses(
+                instituteId, body.getResponseIds(), body.getRunRef(), dryRun, campaignId,
+                preferredNumberId, body.getParallel(),
+                user == null ? null : user.getUserId(),
+                scheduling ? campaignService.parseScheduledAt(body.getScheduledAt(), zone) : null,
+                zone));
+    }
+
     /** Live per-lead call statuses for the progress dialog (polled every few seconds). */
     @GetMapping("/{audienceId}/status")
     public ResponseEntity<List<Map<String, Object>>> status(
