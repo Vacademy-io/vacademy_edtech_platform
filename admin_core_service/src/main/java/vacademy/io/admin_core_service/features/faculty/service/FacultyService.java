@@ -57,7 +57,10 @@ public class FacultyService {
         List<FacultySubjectPackageSessionMapping> mappings = new ArrayList<>();
         for (AddFacultyToSubjectAndBatchDTO.BatchSubjectMapping batchSubjectMapping : addFacultyToSubjectAndBatch
                 .getBatchSubjectMappings()) {
-            for (String subjectId : batchSubjectMapping.getSubjectIds()) {
+            for (String subjectId : new LinkedHashSet<>(batchSubjectMapping.getSubjectIds())) {
+                if (isAlreadyAssigned(userDTO.getId(), batchSubjectMapping.getBatchId(), subjectId)) {
+                    continue;
+                }
                 FacultySubjectPackageSessionMapping mapping = new FacultySubjectPackageSessionMapping(userDTO.getId(),
                         batchSubjectMapping.getBatchId(), subjectId,
                         addFacultyToSubjectAndBatch.getUser().getFullName(), FacultyStatusEnum.ACTIVE.name());
@@ -82,6 +85,9 @@ public class FacultyService {
                 String subjectId = subjectAssignment.getSubjectId();
 
                 if (subjectAssignment.isNewAssignment()) {
+                    if (isAlreadyAssigned(updateRequest.getFacultyId(), batchId, subjectId)) {
+                        continue;
+                    }
                     FacultySubjectPackageSessionMapping newMapping = new FacultySubjectPackageSessionMapping(
                             updateRequest.getFacultyId(),
                             batchId,
@@ -103,22 +109,34 @@ public class FacultyService {
                         updatedMappings.add(batchLevelMapping);
                     }
                 } else {
-                    FacultySubjectPackageSessionMapping existingMapping = facultyRepository
-                            .findByUserIdAndPackageSessionIdAndSubjectIdAndStatusIn(
-                                    updateRequest.getFacultyId(),
-                                    batchId,
-                                    subjectId,
-                                    List.of(FacultyStatusEnum.ACTIVE.name()))
-                            .orElseThrow(() -> new VacademyException("Faculty mapping not found"));
-
-                    existingMapping.setStatus(FacultyStatusEnum.DELETED.name());
-                    updatedMappings.add(existingMapping);
+                    List<FacultySubjectPackageSessionMapping> existingMappings = activeSubjectMappings(
+                            updateRequest.getFacultyId(), batchId, subjectId);
+                    if (existingMappings.isEmpty()) {
+                        throw new VacademyException("Faculty mapping not found");
+                    }
+                    for (FacultySubjectPackageSessionMapping existingMapping : existingMappings) {
+                        existingMapping.setStatus(FacultyStatusEnum.DELETED.name());
+                        updatedMappings.add(existingMapping);
+                    }
                 }
             }
         }
 
         facultyRepository.saveAll(updatedMappings);
         return "success";
+    }
+
+    private List<FacultySubjectPackageSessionMapping> activeSubjectMappings(String userId, String batchId,
+            String subjectId) {
+        return facultyRepository.findAllByUserIdAndPackageSessionIdAndSubjectIdAndStatusIn(
+                userId, batchId, subjectId, List.of(FacultyStatusEnum.ACTIVE.name()));
+    }
+
+    // Sub-org rows are access grants, not teaching assignments (the teacher list hides
+    // them), so they must not stop a real assignment from being created.
+    private boolean isAlreadyAssigned(String userId, String batchId, String subjectId) {
+        return subjectId != null && activeSubjectMappings(userId, batchId, subjectId).stream()
+                .anyMatch(mapping -> mapping.getSuborgId() == null);
     }
 
     public UserDTO inviteUser(UserDTO userDTO, String instituteId) {
