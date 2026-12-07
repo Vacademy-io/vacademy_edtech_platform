@@ -306,6 +306,14 @@
                 "remove": "Remove {{name}}",
                 "failed": "The file could not be attached. Try again.",
                 "sentAlone": "I attached {{name}}."
+            },
+            "planner": {
+                "title": "Working it out from the code",
+                "noteStart": "Reading the screens and your data. Nothing changes until you confirm.",
+                "noteLonger": "Still working — bigger changes take a little longer. Nothing changes until you confirm.",
+                "noteLong": "Taking longer than usual, but still going. Nothing changes until you confirm.",
+                "earlier_one": "{{count}} earlier step",
+                "earlier_other": "{{count}} earlier steps"
             }
         },
         "pageAsk": {

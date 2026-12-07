@@ -306,6 +306,14 @@
                 "remove": "Retirer {{name}}",
                 "failed": "Le fichier n'a pas pu être joint. Réessayez.",
                 "sentAlone": "J'ai joint {{name}}."
+            },
+            "planner": {
+                "title": "Analyse du code en cours",
+                "noteStart": "Lecture des écrans et de vos données. Rien ne change avant votre confirmation.",
+                "noteLonger": "Toujours en cours — les changements importants prennent un peu plus de temps. Rien ne change avant votre confirmation.",
+                "noteLong": "Plus long que d'habitude, mais toujours en cours. Rien ne change avant votre confirmation.",
+                "earlier_one": "{{count}} étape précédente",
+                "earlier_other": "{{count}} étapes précédentes"
             }
         },
         "pageAsk": {

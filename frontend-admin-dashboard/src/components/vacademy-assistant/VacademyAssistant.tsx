@@ -68,6 +68,7 @@ import {
     MessageBubble,
     createMdComponents,
 } from './AssistantMessages';
+import { PlannerProgress } from './PlannerProgress';
 import { AssistantComposer } from './AssistantComposer';
 import { AssistantEmptyState, type CapabilityItem } from './AssistantEmptyState';
 import { ASSISTANT_CHATS_KEY, AssistantHistoryList, useRecentChats } from './AssistantHistoryList';
@@ -411,6 +412,7 @@ export function VacademyAssistant() {
         status,
         error,
         activity,
+        planner,
         sessionId,
         pastChat,
         loadingChat,
@@ -751,14 +753,22 @@ export function VacademyAssistant() {
 
                             <FollowUpChips suggestions={followUps} disabled={isBusy} onPick={ask} />
 
-                            {(showActivity || loadingChat) && (
-                                <ActivityLine
-                                    label={
-                                        loadingChat
-                                            ? t('assistant.panel.pastChat.loading')
-                                            : activity ?? t('assistant.panel.activity.thinking')
-                                    }
+                            {showActivity && !loadingChat && planner ? (
+                                <PlannerProgress
+                                    steps={planner.steps}
+                                    elapsed={planner.elapsed}
                                 />
+                            ) : (
+                                (showActivity || loadingChat) && (
+                                    <ActivityLine
+                                        label={
+                                            loadingChat
+                                                ? t('assistant.panel.pastChat.loading')
+                                                : activity ??
+                                                  t('assistant.panel.activity.thinking')
+                                        }
+                                    />
+                                )
                             )}
 
                             {error && (

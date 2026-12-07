@@ -38,6 +38,8 @@ from sqlalchemy import text
 logger = logging.getLogger(__name__)
 
 MAX_STEPS = 8
+#: Most records (learners, dates, ...) one call may change; bigger changes go to the Vacademy team.
+MAX_RECORDS = 50
 MAX_CHECKS = 6
 PLAN_TTL_MINUTES = 60
 ADMIN_CORE = "/admin-core-service"
@@ -110,6 +112,63 @@ AREAS: Dict[str, Area] = {
   expectations on schedule.added_schedules[*].day, schedule.added_schedules[*].meetingDate and
   schedule.package_session_ids. Not the search (it mixes every class's dates).""",
     ),
+    "batches_enrolments": Area(
+        label="Batches and enrolments",
+        reads=(
+            f"{ADMIN_CORE}/institute/v1/",
+            f"{ADMIN_CORE}/course/v1/",
+            f"{ADMIN_CORE}/batch/v1/",
+            f"{ADMIN_CORE}/level/v1/get-levels",
+        ),
+        read_posts=(
+            f"{ADMIN_CORE}/institute/institute_learner/get/v2/all",
+            f"{ADMIN_CORE}/institute/institute_learner/get/v2/by-user-ids",
+            f"{ADMIN_CORE}/institute/institute_learner/get/v2/all/user-ids",
+        ),
+        writes=(
+            ("POST", f"{ADMIN_CORE}/institute/institute_learner-operation/v1/update"),
+            ("POST", f"{ADMIN_CORE}/institute/institute_learner-operation/v1/add-package-sessions"),
+            ("POST", f"{ADMIN_CORE}/institute/institute_learner-operation/v1/re-enroll-learner"),
+            ("POST", f"{ADMIN_CORE}/institute/institute_learner/v1/learner/enroll"),
+            ("POST", f"{ADMIN_CORE}/v2/admin/learner/enroll"),
+            ("POST", f"{ADMIN_CORE}/level/v1/add-level"),
+            ("PUT", f"{ADMIN_CORE}/level/v1/update-level/{{levelId}}"),
+        ),
+        code=(
+            "frontend-admin-dashboard/src/routes/manage-students/students-list",
+            "frontend-admin-dashboard/src/routes/manage-institute/batches",
+            "frontend-admin-dashboard/src/routes/study-library/courses/course-details",
+            "frontend-admin-dashboard/src/services/enrollment-actions.ts",
+            "admin_core_service/src/main/java/vacademy/io/admin_core_service/features/institute_learner",
+            "admin_core_service/src/main/java/vacademy/io/admin_core_service/features/learner",
+            "admin_core_service/src/main/java/vacademy/io/admin_core_service/features/level",
+        ),
+        brief="""\
+- A batch is a package_session: course (package) x level x session (year). The level is often the centre
+  or branch ("Kota (Head Office)") and the SAME level is shared by many batches: renaming a level renames it
+  in every course that uses it. find_batch turns a batch name into its package_session_id.
+- Find learners: POST /admin-core-service/institute/institute_learner/get/v2/all?pageNo=0&pageSize=50 with
+  the filter body the students list sends (students-list/-services/getStudentTable.ts and its
+  StudentFilterRequest type): name, package_session_ids, statuses, institute_ids, ... → content[] with
+  user_id, full_name, package_session_id, status, expiry. A learner can be in several batches (one row each).
+- Change a learner's enrolment (the students list's actions, students-list/-services/useStudentOperations.ts
+  and useBulkOperations.ts): POST /admin-core-service/institute/institute_learner-operation/v1/update with
+  {"operation": ..., "requests": [{"user_id", "new_state", "institute_id", "current_package_session_id"}]}.
+  Operations include UPDATE_BATCH (move to another batch: new_state = new package_session_id), ADD_EXPIRY,
+  MAKE_INACTIVE, TERMINATE; read InstituteStudentOperationController and its service for all of them and
+  what each one does to the learner's access, fees and other batches.
+- Put a learner already in the institute into ANOTHER batch as well (keeping the current one):
+  add-package-sessions (students-list/-services/reRegisterStudent.tsx). Re-enrol a past learner:
+  re-enroll-learner. A new person: institute_learner/v1/learner/enroll (enroll-student-manually) or, with a
+  paid plan, v2/admin/learner/enroll (services/enrollment-actions.ts). Moving vs adding matters: UPDATE_BATCH
+  takes them OUT of the old batch.
+- New batch in a course: POST /admin-core-service/level/v1/add-level?packageId&sessionId&instituteId
+  (course-details/-services/add-level.ts). Rename a level: PUT /admin-core-service/level/v1/update-level/{id}.
+  A course's batches: GET /admin-core-service/course/v1/{courseId}/batches.
+- Deleting batches or levels is not done here (return not_possible: the team does it). At most 50 learners
+  in one change.
+- Checks: read the learners back with the same student-list search (POST, filtered to the batch or names).""",
+    ),
 }
 
 #: Code the planner may read: the admin screens and the services behind them.
@@ -136,9 +195,18 @@ def read_area(path: str, method: str = "GET") -> Optional[str]:
     return next((k for k, a in AREAS.items() if any(path.startswith(r) for r in a.reads)), None)
 
 
+def _path_matches(pattern: str, path: str) -> bool:
+    """An allowed path; {name} in it stands for one id segment."""
+    if "{" not in pattern:
+        return pattern == path
+    rx = "".join(re.escape(part) if not part.startswith("{") else r"[A-Za-z0-9_\-]+"
+                 for part in re.split(r"(\{[^}]+\})", pattern))
+    return re.fullmatch(rx, path) is not None
+
+
 def write_area(method: str, path: str) -> Optional[str]:
     m = str(method or "").upper()
-    return next((k for k, a in AREAS.items() if (m, path) in a.writes), None)
+    return next((k for k, a in AREAS.items() if any(m == wm and _path_matches(wp, path) for wm, wp in a.writes)), None)
 
 
 def force_institute(value: Any, institute_id: str) -> Any:
@@ -161,6 +229,14 @@ def allowed_apis_text() -> str:
     return "\n".join(lines)
 
 
+def _largest_list(value: Any) -> int:
+    if isinstance(value, list):
+        return max([len(value)] + [_largest_list(v) for v in value])
+    if isinstance(value, dict):
+        return max([0] + [_largest_list(v) for v in value.values()])
+    return 0
+
+
 def validate_plan(plan: Dict[str, Any]) -> List[str]:
     """Why a plan cannot be shown (empty when it can)."""
     problems: List[str] = []
@@ -176,6 +252,10 @@ def validate_plan(plan: Dict[str, Any]) -> List[str]:
         path = clean_path(s.get("path"))
         if path is None or write_area(s.get("method"), path) is None:
             problems.append(f"Step {i}: {s.get('method')} {s.get('path')} is not an API this assistant may change.")
+        big = _largest_list(s.get("body"))
+        if big > MAX_RECORDS:
+            problems.append(f"Step {i} changes {big} records in one go; at most {MAX_RECORDS} here. Bigger changes go to the "
+                            "Vacademy team (return not_possible) or ask the admin to narrow it down.")
         undo = s.get("undo")
         if undo:
             upath = clean_path((undo or {}).get("path")) if isinstance(undo, dict) else None
@@ -225,9 +305,29 @@ def probe_checks(plan: Dict[str, Any], read: Any, institute_id: str) -> List[str
             continue
         for e in c.get("expect") or []:
             at = str(e.get("at") or "")
-            if at and e.get("op") != "missing" and not dig(data, at):
+            if at and e.get("op") != "missing" and _wrong_path(data, at):
                 problems.append(f"Check path '{at}' is not in the answer of {c.get('path')} (look at its real shape).")
     return problems
+
+
+def _wrong_path(data: Any, at: str) -> bool:
+    """True when the path asks for a key the answer's objects do not have. A list that is empty now (the
+    change will fill it) is not wrong."""
+    cur = [data]
+    for part in re.findall(r"[^.\[\]]+|\[\*\]|\[\d+\]", at):
+        step: List[Any] = []
+        for v in cur:
+            step.extend(dig(v, part))
+        if not step:
+            if part.startswith("["):
+                return False  # indexing an empty list: fine before the change
+            dicts = [v for v in cur if isinstance(v, dict)]
+            lists = [v for v in cur if isinstance(v, list)]
+            if lists and not any(lists):
+                return False
+            return bool(dicts) or not lists
+        cur = step
+    return False
 
 
 # ── reading values: {{step1.id}} and checks' "at" paths ────────────────────
@@ -441,6 +541,66 @@ def find_recipes(db: Any, query: str, limit: int = 3) -> List[Dict[str, Any]]:
     return [{"intent": r[1], "steps": r[2], "checks": r[3], "traps": r[4], "used": r[5]} for r in scored[:limit]]
 
 
+# ── live progress while the planner works (shown in the chat panel) ─────────
+
+_LIVE: Dict[str, Dict[str, Any]] = {}
+_LIVE_LOCK = threading.Lock()
+MAX_LIVE_STEPS = 30
+
+
+def live_start(key: str) -> None:
+    import time
+
+    with _LIVE_LOCK:
+        _LIVE[key] = {"started": time.time(), "steps": []}
+
+
+def live_add(key: str, line: str) -> None:
+    with _LIVE_LOCK:
+        entry = _LIVE.get(key)
+        if entry is not None and line and (not entry["steps"] or entry["steps"][-1] != line):
+            entry["steps"] = (entry["steps"] + [line])[-MAX_LIVE_STEPS:]
+
+
+def live_end(key: str) -> None:
+    with _LIVE_LOCK:
+        _LIVE.pop(key, None)
+
+
+def live_view(key: str) -> Optional[Dict[str, Any]]:
+    import time
+
+    with _LIVE_LOCK:
+        entry = _LIVE.get(key)
+        if entry is None:
+            return None
+        return {"steps": list(entry["steps"]), "elapsed": int(time.time() - entry["started"])}
+
+
+def describe_step(name: str, args: Dict[str, Any]) -> str:
+    """One plain line for the panel: what the planner is doing right now."""
+    path = str(args.get("path") or args.get("pattern") or "")
+    where = "how the server handles it" if "admin_core_service" in path else "the screen's code"
+    if name == "find_recipes":
+        return "Looking for a change like this that worked before"
+    if name == "find_batch":
+        return f"Finding the batch “{str(args.get('query') or '')[:40]}”"
+    if name == "api_read":
+        p = str(args.get("path") or "")
+        if "search" in p or "get/v2" in p:
+            return "Looking up your records"
+        if "by-session-id" in p:
+            return "Reading the class's details"
+        if "batch" in p or "course" in p or "level" in p:
+            return "Reading your batches"
+        return "Reading your current data"
+    if name == "read":
+        return f"Reading {where}"
+    if name in ("grep", "list_files"):
+        return f"Searching {where}"
+    return "Working it out"
+
+
 # ── the planner ────────────────────────────────────────────────────────────
 
 PLAN_SCHEMA: Dict[str, Any] = {
@@ -615,7 +775,8 @@ def admin_core_relative(path: str) -> str:
     return path[len(ADMIN_CORE):] if base.endswith(ADMIN_CORE) and path.startswith(ADMIN_CORE) else path
 
 
-def plan(ctx: Any, task: str, answers: str = "", today_line: str = "") -> Dict[str, Any]:
+def plan(ctx: Any, task: str, answers: str = "", today_line: str = "",
+         on_step: Optional[Any] = None) -> Dict[str, Any]:
     """Run the planner (blocking; the assistant runs this tool on a worker thread)."""
     from ..institute_agent import loop
 
@@ -627,7 +788,7 @@ def plan(ctx: Any, task: str, answers: str = "", today_line: str = "") -> Dict[s
     if page:
         prompt += f"\n\nThe admin is on page {page}."
     out = loop.run(planner_system(ctx.principal.institute_id, today_line), prompt, PLAN_SCHEMA, tools, defs,
-                   max_turns=40)
+                   max_turns=40, on_step=on_step)
     return out
 
 

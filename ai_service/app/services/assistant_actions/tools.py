@@ -273,11 +273,10 @@ ASSISTANT_TOOLS["platform_action"] = ToolSpec(
 
 # ── general changes: plan from the code, one card, check by reading back (api_plans) ──
 
-GROUP_LABELS.setdefault("platform_api", "Changes worked out from the code (pilot: live classes)")
+GROUP_LABELS.setdefault("platform_api", "Changes worked out from the code (pilot: live classes, batches and enrolments)")
 
 
 async def _plan_platform_change(args: Dict[str, Any], ctx: ToolContext) -> str:
-    from ..assistant_service import _today_line
     from . import api_plans
 
     task = str(args.get("task") or "").strip()
@@ -286,17 +285,36 @@ async def _plan_platform_change(args: Dict[str, Any], ctx: ToolContext) -> str:
     if not ctx.session_id:
         return json.dumps({"error": "no_session"})
     answers = str(args.get("answers") or "").strip()
-    run = api_plans.plan(ctx, task, answers, _today_line())
+    key = ctx.session_id
+    api_plans.live_start(key)
+    try:
+        return await _plan_with_progress(ctx, task, answers, key)
+    finally:
+        api_plans.live_end(key)
+
+
+async def _plan_with_progress(ctx: ToolContext, task: str, answers: str, key: str) -> str:
+    from ..assistant_service import _today_line
+    from . import api_plans
+
+    def step(name: str, args: Dict[str, Any]) -> None:
+        api_plans.live_add(key, api_plans.describe_step(name, args))
+
+    api_plans.live_add(key, "Understanding what you asked")
+    run = api_plans.plan(ctx, task, answers, _today_line(), on_step=step)
     p = run.get("result") or {}
     def problems_of(plan_: Dict[str, Any]) -> List[str]:
         found = api_plans.validate_plan(plan_)
         return found or api_plans.probe_checks(plan_, api_plans._sync_get(ctx), ctx.principal.institute_id)
 
     if p.get("status") == "ready":
+        api_plans.live_add(key, "Checking the plan against your data")
         problems = problems_of(p)
         if problems:  # one more go, told exactly what was wrong
+            api_plans.live_add(key, "Fixing a detail in the plan")
             run = api_plans.plan(ctx, task, (answers + "\n\n" if answers else "") +
-                                 "Your previous plan could not be used: " + "; ".join(problems), _today_line())
+                                 "Your previous plan could not be used: " + "; ".join(problems), _today_line(),
+                                 on_step=step)
             p = run.get("result") or {}
             problems = problems_of(p) if p.get("status") == "ready" else []
             if problems:
@@ -304,7 +322,7 @@ async def _plan_platform_change(args: Dict[str, Any], ctx: ToolContext) -> str:
                                    "next": "Tell the user this could not be planned safely; explain how to do it on the page."})
     if p.get("status") == "needs_input" and not p.get("questions"):
         run = api_plans.plan(ctx, task, (answers + "\n\n" if answers else "") + "You returned needs_input without "
-                             "questions. Either ask the questions, or return ready.", _today_line())
+                             "questions. Either ask the questions, or return ready.", _today_line(), on_step=step)
         p = run.get("result") or {}
     if not p:
         return json.dumps({"status": "failed", "error": run.get("error") or "no plan",
@@ -363,10 +381,12 @@ WRITE_PERFORMERS["propose_platform_change"] = _perform_platform_change
 ASSISTANT_TOOLS["plan_platform_change"] = ToolSpec(
     name="plan_platform_change",
     schema=_fn("plan_platform_change",
-               "Work out ANY change in live classes that no platform_action covers — edit an existing class, remove "
-               "or move some dates, add or remove a batch, combine classes, rename, change time or link. A planner "
-               "reads the admin screen's code and the institute's current classes and returns what will change and "
-               "a plan_id (or questions, or why it cannot be done). Changes nothing. Takes up to a minute or two.",
+               "Work out ANY change no platform_action covers in: live classes (edit a class, remove or move dates, "
+               "add or remove a batch, combine classes, rename, time, link) and batches and enrolments (move a "
+               "learner to another batch, add them to one more batch, extend access, make inactive, terminate, "
+               "re-enrol, enrol a new learner, create or rename a batch). A planner reads the admin screen's code and "
+               "the institute's current data and returns what will change and a plan_id (or questions, or why it "
+               "cannot be done). Changes nothing. Takes from a few seconds to a few minutes.",
                {"task": {"type": "string", "description": "The change in full, in the user's words, with every name, "
                                                           "day, date and time they gave."},
                 "answers": {"type": "string", "description": "The user's answers to the planner's earlier questions."}},

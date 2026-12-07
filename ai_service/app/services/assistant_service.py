@@ -56,8 +56,8 @@ from ..services import assistant_related_videos as related_videos
 logger = logging.getLogger(__name__)
 
 _MAX_ITERATIONS = 8
-#: Seconds between keep-alive pings while a tool runs.
-_PING_SECONDS = 15
+#: Seconds between keep-alive pings while a tool runs (they also carry the planner's live steps).
+_PING_SECONDS = 3
 _PREFLIGHT_ESTIMATED_TOKENS = 2000
 #: Earlier tool calls read to decide which topics stay active (see ASSISTANT_TOPICS).
 _TOOL_CALL_LOOKBACK = 200
@@ -1021,7 +1021,11 @@ class AssistantAgentService:
                         done, _ = await asyncio.wait({task}, timeout=_PING_SECONDS)
                         if done:
                             break
-                        yield {"event": "ping", "data": {"tool": tool_name}}
+                        ping: Dict[str, Any] = {"tool": tool_name}
+                        if tool_name == "plan_platform_change":
+                            from .assistant_actions.api_plans import live_view
+                            ping.update(live_view(session_id) or {})
+                        yield {"event": "ping", "data": ping}
                     tool_result, pending_action, ui_events = task.result()
                     if pending_action or sugg.refused_or_failed(tool_result):
                         turn_blocked = True
@@ -1189,7 +1193,9 @@ class AssistantAgentService:
         general = (
             "CHANGES NO ACTION COVERS (plan_platform_change):\n"
             "- For any other change in live classes (edit an existing class, remove or move some dates, add or remove "
-            "a batch, combine two classes into one link, rename, change time or link), call plan_platform_change "
+            "a batch, combine two classes into one link, rename, change time or link) or in batches and enrolments "
+            "(move a learner to another batch, add to one more batch, extend access, make inactive, terminate, "
+            "re-enrol, enrol someone new, create or rename a batch), call plan_platform_change "
             "with the whole request in the user's words (every name, day, date, time). It reads the code and the "
             "current classes and takes up to a minute or two; say you are working it out.\n"
             "- needs_input: ask its questions in one short message, then call it again with task + answers.\n"
