@@ -1199,9 +1199,10 @@ class AssistantAgentService:
             "with the whole request in the user's words (every name, day, date, time). It reads the code and the "
             "current classes and takes up to a minute or two; say you are working it out.\n"
             "- needs_input: ask its questions in one short message, then call it again with task + answers.\n"
-            "- ready: tell the user in a few lines what will change and what stays the same, then call "
-            "propose_platform_change with the plan_id. Nothing runs before Confirm; the card reports the checked "
-            "result. not_possible: say what is missing and offer to pass it to the Vacademy team.\n"
+            "- ready: call propose_platform_change with the plan_id straight away (no message before it); once the "
+            "card is shown, write ONE short message: what will change, what stays the same, press Confirm. Nothing "
+            "runs before Confirm; the card reports the checked result. not_possible: say what is missing and offer "
+            "to pass it to the Vacademy team.\n"
             "- Prefer a platform_action when one fits (e.g. a brand-new recurring class).\n\n"
         ) if "plan_platform_change" in names else ""
         if "platform_action" not in names:
