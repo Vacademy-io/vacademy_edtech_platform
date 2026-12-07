@@ -178,6 +178,8 @@
       "orgLogoHint": "Un logo net sur fond uni, au moins 112×112 px. Laissez vide pour utiliser le logo de l'établissement.",
       "sameAsLabel": "Liens sociaux et profils",
       "sameAsHint": "Une URL par ligne. Les liens déjà présents dans le pied de page sont inclus automatiquement.",
+      "llmsTxtLabel": "llms.txt",
+      "llmsTxtHint": "Facultatif. Texte brut (Markdown) que les outils d’IA lisent sur /llms.txt. Servi uniquement quand ce site est le site principal de votre domaine ; laissez vide pour aucun.",
       "sitemapHint": "Un sitemap est généré automatiquement sur /<catalogue>/sitemap.xml (et /sitemap.xml lorsque le site est servi depuis votre propre domaine)."
     },
     "palette": {
