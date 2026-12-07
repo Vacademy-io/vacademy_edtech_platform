@@ -40,8 +40,10 @@ import type { Category, ProductDetail, ProductList } from "../src/routes/$tagNam
 // Search Console's URL-inspection and site-verification fetchers do not call
 // themselves Googlebot; without them here a verification meta tag we inject
 // is never seen and "Test live URL" shows the bare SPA shell.
+// AI search and answer engines (OpenAI, Perplexity, Anthropic) run no
+// JavaScript either; without them here they read every page as the bare shell.
 const CRAWLER_UA_REGEX =
-  /WhatsApp|facebookexternalhit|Facebot|Twitterbot|LinkedInBot|Slackbot|Discordbot|TelegramBot|Googlebot|Google-InspectionTool|Google-Site-Verification|Storebot-Google|bingbot|BingPreview|Applebot|DuckDuckBot|YandexBot|Baiduspider|PetalBot|Pinterest|Viber|Skype/i;
+  /WhatsApp|facebookexternalhit|Facebot|Twitterbot|LinkedInBot|Slackbot|Discordbot|TelegramBot|Googlebot|Google-InspectionTool|Google-Site-Verification|Storebot-Google|bingbot|BingPreview|Applebot|DuckDuckBot|YandexBot|Baiduspider|PetalBot|Pinterest|Viber|Skype|GPTBot|OAI-SearchBot|ChatGPT-User|PerplexityBot|Perplexity-User|ClaudeBot|Claude-SearchBot|Claude-User/i;
 
 // Domain-specific backend mappings (same as src/config/baseUrl.ts)
 const DOMAIN_BACKEND_MAP: Record<string, string> = {
@@ -637,17 +639,25 @@ function buildStructuredData(
   catalogue: CatalogueConfig,
   logoUrl: string,
   pageTitle: string,
-  pageDescription: string
+  pageDescription: string,
+  hostOrg?: { siteUrl: string; catalogue: CatalogueConfig } | null
 ): string {
-  const org = catalogue.seo.organization || {};
+  // A site under a path (/books) on a host whose root is the institute's main
+  // site describes the main site's organisation, not one of its own: same @id,
+  // same details, so search engines see one organisation per host.
+  const orgCatalogue = hostOrg?.catalogue || catalogue;
+  const orgUrl = hostOrg?.siteUrl || siteUrl;
+  const org = orgCatalogue.seo.organization || {};
+  const siteOrg = catalogue.seo.organization || {};
   const name = nonEmpty(org.name) || nonEmpty(branding.instituteName) || nonEmpty(branding.tabText);
-  const sameAs = Array.from(new Set([...(org.sameAs || []), ...catalogue.socials].map(nonEmpty).filter(Boolean)));
-  const orgId = `${siteUrl}#organization`;
+  const siteName = nonEmpty(siteOrg.name) || nonEmpty(branding.instituteName) || nonEmpty(branding.tabText);
+  const sameAs = Array.from(new Set([...(org.sameAs || []), ...orgCatalogue.socials].map(nonEmpty).filter(Boolean)));
+  const orgId = `${orgUrl}#organization`;
   const organization: Record<string, unknown> = {
     "@type": "EducationalOrganization",
     "@id": orgId,
     name,
-    url: siteUrl,
+    url: orgUrl,
     ...(nonEmpty(org.logo) || logoUrl
       ? { logo: { "@type": "ImageObject", url: nonEmpty(org.logo) || logoUrl } }
       : {}),
@@ -663,7 +673,7 @@ function buildStructuredData(
   const website = {
     "@type": "WebSite",
     "@id": `${siteUrl}#website`,
-    name,
+    name: siteName,
     url: siteUrl,
     publisher: { "@id": orgId },
   };
@@ -1491,6 +1501,12 @@ export const onRequest: PagesFunction = async (context) => {
       );
     }
     const siteUrl = resolved.rootMounted ? `${url.origin}/` : `${url.origin}/${resolved.tag}`;
+    // A path site on a host that has a main (root-mounted) site: the organisation is the main site's.
+    const hostRootTag = nonEmpty(branding.rootCatalogueTag);
+    const hostRootCatalogue =
+      !resolved.rootMounted && hostRootTag && normRoute(hostRootTag) !== normRoute(resolved.tag)
+        ? await fetchCatalogue(backendBase, branding.instituteId, hostRootTag)
+        : null;
     const ld = buildStructuredData(
       url.origin,
       siteUrl,
@@ -1499,7 +1515,8 @@ export const onRequest: PagesFunction = async (context) => {
       resolved.catalogue,
       ogImageProxied,
       localize(pageSeo?.title || branding.instituteName || ""),
-      localize(pageSeo?.description || "")
+      localize(pageSeo?.description || ""),
+      hostRootCatalogue ? { siteUrl: `${url.origin}/`, catalogue: hostRootCatalogue } : null
     );
     seoTags.push(`<script type="application/ld+json">${ld}</script>`);
     if (post) {
