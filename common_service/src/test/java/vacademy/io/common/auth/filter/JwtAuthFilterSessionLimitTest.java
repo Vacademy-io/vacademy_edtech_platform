@@ -8,6 +8,9 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.core.context.SecurityContextHolder;
 import vacademy.io.common.auth.dto.UserServiceDTO;
+import vacademy.io.common.auth.entity.Role;
+import vacademy.io.common.auth.entity.User;
+import vacademy.io.common.auth.entity.UserRole;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.auth.repository.UserSessionRepository;
 import vacademy.io.common.auth.service.JwtService;
@@ -58,14 +61,17 @@ class JwtAuthFilterSessionLimitTest {
                 .signWith(Keys.hmacShaKeyFor(Decoders.BASE64.decode(JwtService.secretKey)), SignatureAlgorithm.HS256)
                 .compact();
 
+        UserServiceDTO dto = new UserServiceDTO();
+        dto.setUsername(SUBJECT);
+        dto.setUserId("u-1");
+        dto.setAuthorities(new ArrayList<>(currentRoles));
+        assertFilterStatus(expected, institute, token, new CustomUserDetails(dto));
+    }
+
+    private static void assertFilterStatus(int expected, String institute, String token,
+            CustomUserDetails loaded) throws Exception {
         JwtAuthFilter filter = new JwtAuthFilter();
-        filter.userDetailsService = username -> {
-            UserServiceDTO dto = new UserServiceDTO();
-            dto.setUsername(SUBJECT);
-            dto.setUserId("u-1");
-            dto.setAuthorities(new ArrayList<>(currentRoles));
-            return new CustomUserDetails(dto);
-        };
+        filter.userDetailsService = username -> loaded;
         set(filter, "jwtService", new JwtService());
         set(filter, "serviceName", "auth_service");
         set(filter, "userSessionRepository", Proxy.newProxyInstance(
@@ -115,6 +121,29 @@ class JwtAuthFilterSessionLimitTest {
         assertStatus(200, List.of("TEACHER"), List.of("TEACHER"));
         assertStatus(200, List.of("Counsellor"), List.of("COUNSELLOR"));
         assertStatus(200, List.of("STUDENT", "ADMIN"), List.of("STUDENT", "ADMIN"));
+    }
+
+    /** The token and the loaded user built the way sign-in and auth_service build them. */
+    @Test
+    void tokensAsSignInIssuesThemAreReadCorrectly() throws Exception {
+        for (String name : List.of("STUDENT", "PARENT", "ADMIN", "ASSESSMENT CREATOR", "Custom_Role")) {
+            String institute = "inst-" + UUID.randomUUID();
+            Role role = new Role();
+            role.setName(name);
+            UserRole userRole = new UserRole();
+            userRole.setRole(role);
+            userRole.setInstituteId(institute);
+            userRole.setStatus("ACTIVE");
+            User user = new User();
+            user.setId("u-1");
+            user.setUsername(SUBJECT);
+
+            String token = new JwtService().generateToken(user, List.of(userRole), List.of());
+            int expected = name.equals("STUDENT") || name.equals("PARENT") ? 460 : 200;
+            assertFilterStatus(expected, institute, token,
+                    new CustomUserDetails(user, institute, List.of(userRole)));
+            SecurityContextHolder.clearContext();
+        }
     }
 
     @Test
