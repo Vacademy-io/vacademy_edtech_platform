@@ -194,3 +194,17 @@ def test_probe_allows_a_list_that_is_empty_before_the_change():
     read = lambda path, params, method, body: {"content": [], "total_elements": 0}  # noqa: E731
     problems = ap.probe_checks(p, read, INST)
     assert len(problems) == 1 and "page_info.size" in problems[0]
+
+
+def test_creating_a_class_is_not_called_a_delete():
+    create = [{"method": "POST", "path": STEP1, "why": "create",
+               "body": {"title": "A new Surprise test", "deleted_schedule_ids": [], "added_schedules": []}},
+              {"method": "POST", "path": STEP2, "why": "link", "body": {"package_session_ids": ["b1"], "deleted_package_session_ids": []}}]
+    assert not ap.removes_something(create)
+    assert ap.card_lines({"changes": ["New class"], "steps": create, "deletes": True})[1] == []
+    assert ap.removes_something([{"method": "POST", "path": STEP1, "body": {"deleted_schedule_ids": ["s1"]}}])
+    assert ap.removes_something([{"method": "POST", "path": DELETE, "body": {"ids": ["x"], "type": "schedule"}}])
+    assert ap.removes_something([{"method": "POST", "path": "/admin-core-service/institute/institute_learner-operation/v1/update",
+                                  "body": {"operation": "TERMINATE", "requests": []}}])
+    details, _ = ap.card_lines({"changes": ["New class"], "steps": create})
+    assert not any("/admin-core-service" in d for d in details)
