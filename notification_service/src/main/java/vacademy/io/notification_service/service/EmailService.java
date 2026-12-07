@@ -706,6 +706,16 @@ public class EmailService {
 
     public void sendEmailOtp(String to, String subject, String service, String name, String otp, String instituteId,
             OtpBrand brand) {
+        sendEmailOtp(to, subject, service, name, otp, instituteId, brand, null, null);
+    }
+
+    /**
+     * @param emailType  sender key in the institute EMAIL_SETTING; null keeps the utility sender.
+     * @param customBody institute template HTML carrying {{otp}}; null (or one without the
+     *                   placeholder) keeps the built-in body, so a code is never sent invisibly.
+     */
+    public void sendEmailOtp(String to, String subject, String service, String name, String otp, String instituteId,
+            OtpBrand brand, String emailType, String customBody) {
         try {
             // Check if email is blocked (domain blocklist or bounced email blocklist)
             if (isEmailBlocked(to)) {
@@ -718,7 +728,7 @@ public class EmailService {
             AbstractMap.SimpleEntry<JavaMailSender, String> config = brand != null
                     ? new AbstractMap.SimpleEntry<>(StringUtils.hasText(verifiedSenderSmtpUsername)
                             ? createVerifiedSenderMailSender() : mailSender, brand.from())
-                    : getMailSenderConfig(instituteId);
+                    : getMailSenderConfig(instituteId, emailType);
             JavaMailSender mailSenderToUse = config.getKey();
             String fromToUse = config.getValue();
             InstituteInfoDTO instituteInfoDTO = null;
@@ -756,11 +766,12 @@ public class EmailService {
                     : normalizeFromAddress(fromToUse);
 
             final String emailSubject = StringUtils.hasText(subject)
-                    ? subject
+                    ? fillOtpPlaceholders(subject, otp, instituteName, name)
                     : "Your One-Time Password (OTP) for " + instituteName + " Access | " + otp;
 
-            final String emailBody = OtpEmailBody.build(instituteName, themeCode, otp, logoUrl, footerEmail,
-                    websiteUrl);
+            final String emailBody = customBody != null && OTP_PLACEHOLDER.matcher(customBody).find()
+                    ? fillOtpPlaceholders(customBody, otp, instituteName, name, true)
+                    : OtpEmailBody.build(instituteName, themeCode, otp, logoUrl, footerEmail, websiteUrl);
 
             final boolean includeSesHeader = shouldIncludeSesConfigurationHeader(instituteId);
 
@@ -825,6 +836,38 @@ public class EmailService {
                     .send();
             throw new RuntimeException("An error occurred while preparing the OTP email", e);
         }
+    }
+
+    /**
+     * The few placeholders an OTP email template may carry. Tolerates a space inside the
+     * braces, which the template editor sometimes leaves behind. Subjects without any
+     * placeholder pass through unchanged, so existing callers see no difference.
+     */
+    static final java.util.regex.Pattern OTP_PLACEHOLDER = java.util.regex.Pattern.compile("\\{\\{\\s*otp\\s*\\}\\}");
+
+    static String fillOtpPlaceholders(String text, String otp, String instituteName, String name) {
+        return fillOtpPlaceholders(text, otp, instituteName, name, false);
+    }
+
+    /**
+     * @param html true when filling an HTML body. The name can come from a public form, so it
+     *             is escaped there, and stripped of line breaks everywhere (a subject is a header).
+     */
+    static String fillOtpPlaceholders(String text, String otp, String instituteName, String name, boolean html) {
+        if (text == null) {
+            return null;
+        }
+        String cleanName = StringUtils.hasText(name) ? name.replaceAll("[\\r\\n\\t]+", " ").trim() : "";
+        if (cleanName.length() > 80) {
+            cleanName = cleanName.substring(0, 80);
+        }
+        String safeName = cleanName.isEmpty() ? "there"
+                : html ? org.springframework.web.util.HtmlUtils.htmlEscape(cleanName) : cleanName;
+        return text
+                .replaceAll("\\{\\{\\s*otp\\s*\\}\\}", java.util.regex.Matcher.quoteReplacement(otp))
+                .replaceAll("\\{\\{\\s*institute_name\\s*\\}\\}",
+                        java.util.regex.Matcher.quoteReplacement(instituteName == null ? "" : instituteName))
+                .replaceAll("\\{\\{\\s*name\\s*\\}\\}", java.util.regex.Matcher.quoteReplacement(safeName));
     }
 
     public void sendHtmlEmail(String to, String subject, String service, String body, String instituteId) {

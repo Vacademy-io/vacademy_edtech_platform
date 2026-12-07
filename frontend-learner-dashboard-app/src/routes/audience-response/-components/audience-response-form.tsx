@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useForm, FormProvider, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -17,6 +17,8 @@ import { MyButton } from "@/components/design-system/button";
 import { CircleNotch, WarningCircle } from "@phosphor-icons/react";
 import { FormControl, FormField, FormItem } from "@/components/ui/form";
 import PhoneInputField from "@/components/design-system/phone-input-field";
+import ContactCodeCheck from "./contact-code-check";
+import { parseListVerification } from "../-services/contact-verification-service";
 import {
   FieldRenderType,
   dependentFieldKeys,
@@ -189,6 +191,34 @@ const AudienceResponseForm = ({
     () => convertAudienceCustomFields(campaignData.institute_custom_fields || []),
     [campaignData.institute_custom_fields]
   );
+
+  // OTP the list asks for on its Email / Phone field (setting_json.contactVerification).
+  // Off for every list that never turned it on. The first email / phone field is
+  // the one checked — the same one the lead's identity is read from.
+  const listVerification = useMemo(
+    () => parseListVerification(campaignData.setting_json),
+    [campaignData.setting_json]
+  );
+  const verifyEmailKey = useMemo(
+    () =>
+      listVerification.email
+        ? formFields.find(
+            (f) => getFieldRenderType(f.field_key, f.field_type) === FieldRenderType.EMAIL
+          )?.field_key
+        : undefined,
+    [formFields, listVerification.email]
+  );
+  const verifyPhoneKey = useMemo(
+    () =>
+      listVerification.phone
+        ? formFields.find(
+            (f) => getFieldRenderType(f.field_key, f.field_type) === FieldRenderType.PHONE
+          )?.field_key
+        : undefined,
+    [formFields, listVerification.phone]
+  );
+  const [verifiedEmail, setVerifiedEmail] = useState<string | null>(null);
+  const [verifiedPhone, setVerifiedPhone] = useState<string | null>(null);
 
   // Create dynamic schema. A dependent dropdown (e.g. Course → Query) is only
   // required when its parent's value offers it options, which a static schema
@@ -409,6 +439,25 @@ const AudienceResponseForm = ({
       );
       return;
     }
+    // A typed email / phone must carry its code when the list asks for one.
+    // An empty optional field has nothing to verify.
+    const unverified = (
+      [
+        [verifyEmailKey, verifiedEmail, "Please verify your email with the code we sent."],
+        [verifyPhoneKey, verifiedPhone, "Please verify your phone number with the code we sent."],
+      ] as const
+    ).find(([key, verified]) => {
+      if (!key) return false;
+      const typed = String(current[key]?.value ?? "").trim();
+      return !!typed && verified !== typed;
+    });
+    if (unverified) {
+      form.setError(`${unverified[0]}.value` as never, {
+        type: "verification",
+        message: unverified[2],
+      });
+      return;
+    }
     setLoading(true);
     try {
       // Build the payload using the helper function
@@ -583,6 +632,8 @@ const AudienceResponseForm = ({
 
     const handleAnotherResponse = () => {
       form.reset(defaultValues);
+      setVerifiedEmail(null);
+      setVerifiedPhone(null);
       setRespondent({});
       setIsSubmitted(false);
     };
@@ -876,10 +927,31 @@ const AudienceResponseForm = ({
                       )
                     : "";
 
+                // OTP strip under the list's Email / Phone field, when it asks for one.
+                const codeChannel =
+                  key === verifyEmailKey ? "EMAIL" : key === verifyPhoneKey ? "PHONE" : null;
+                const withCodeCheck = (node: ReactNode) =>
+                  codeChannel ? (
+                    <div key={key} className="flex flex-col gap-2">
+                      {node}
+                      <ContactCodeCheck
+                        instituteId={instituteId}
+                        audienceId={audienceId}
+                        channel={codeChannel}
+                        value={String(value?.value ?? "")}
+                        verifiedValue={codeChannel === "EMAIL" ? verifiedEmail : verifiedPhone}
+                        onVerified={codeChannel === "EMAIL" ? setVerifiedEmail : setVerifiedPhone}
+                        disabled={loading}
+                      />
+                    </div>
+                  ) : (
+                    node
+                  );
+
                 // Phone: use the specialized PhoneInputField with country-code detection
                 if (renderType === FieldRenderType.PHONE) {
                   const phoneCountryCode = getPhoneCountryCode();
-                  return (
+                  return withCodeCheck(
                     <FormField
                       key={key}
                       control={form.control}
@@ -906,7 +978,7 @@ const AudienceResponseForm = ({
 
                 // All other types — shared renderer handles text, number,
                 // email, url, date, textarea, checkbox, radio, dropdown, file
-                return (
+                return withCodeCheck(
                   <FormField
                     key={key}
                     control={form.control}
