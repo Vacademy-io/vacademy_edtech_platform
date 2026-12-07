@@ -1,4 +1,15 @@
 {
+    "orderHint": "Drag to reorder. They are added in this order.",
+    "quiz": {
+        "bulkHint": "Bulk quizzes: select several CSV / Excel files at once. Each file becomes one quiz.",
+        "csvTemplate": "CSV template",
+        "excelTemplate": "Excel template",
+        "questionCount_one": "{{count}} question",
+        "questionCount_other": "{{count}} questions",
+        "rowsSkipped_one": "{{count}} row skipped",
+        "rowsSkipped_other": "{{count}} rows skipped",
+        "fileRejected": "{{name}} was not added. {{reason}}"
+    },
     "filesStaged": "{{count}} file(s) staged",
     "prompts": {
         "youtubeUrl": "Enter YouTube URL",
@@ -15,6 +26,7 @@
         "embeddedUrl": "Embedded URL"
     },
     "bubbles": {
+        "quizCsv": "Quiz CSV / Excel",
         "uploadFiles": "Upload files",
         "emptyDoc": "Empty Doc",
         "youtube": "YouTube",

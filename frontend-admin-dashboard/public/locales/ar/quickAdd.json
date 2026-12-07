@@ -1,4 +1,23 @@
 {
+    "orderHint": "اسحب لإعادة الترتيب. ستتم الإضافة بهذا الترتيب.",
+    "quiz": {
+        "bulkHint": "اختبارات بالجملة: حدد عدة ملفات CSV / Excel دفعة واحدة. كل ملف يصبح اختبارًا واحدًا.",
+        "csvTemplate": "قالب CSV",
+        "excelTemplate": "قالب Excel",
+        "questionCount_zero": "{{count}} أسئلة",
+        "questionCount_one": "{{count}} سؤال",
+        "questionCount_two": "{{count}} أسئلة",
+        "questionCount_few": "{{count}} أسئلة",
+        "questionCount_many": "{{count}} أسئلة",
+        "questionCount_other": "{{count}} أسئلة",
+        "rowsSkipped_zero": "تم تخطي {{count}} صفوف",
+        "rowsSkipped_one": "تم تخطي {{count}} صف",
+        "rowsSkipped_two": "تم تخطي {{count}} صفوف",
+        "rowsSkipped_few": "تم تخطي {{count}} صفوف",
+        "rowsSkipped_many": "تم تخطي {{count}} صفوف",
+        "rowsSkipped_other": "تم تخطي {{count}} صفوف",
+        "fileRejected": "لم تتم إضافة {{name}}. {{reason}}"
+    },
     "filesStaged": "{{count}} ملف(ات) جاهزة للإضافة",
     "prompts": {
         "youtubeUrl": "أدخل رابط يوتيوب",
@@ -15,6 +34,7 @@
         "embeddedUrl": "رابط مضمّن"
     },
     "bubbles": {
+        "quizCsv": "اختبار CSV / Excel",
         "uploadFiles": "تحميل ملفات",
         "emptyDoc": "مستند فارغ",
         "youtube": "يوتيوب",
