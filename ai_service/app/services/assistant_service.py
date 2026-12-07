@@ -57,7 +57,7 @@ logger = logging.getLogger(__name__)
 
 _MAX_ITERATIONS = 8
 #: Turns that use the portal beside the chat take many small steps (look, click, type, point).
-_MAX_SCREEN_ITERATIONS = 40
+_MAX_SCREEN_ITERATIONS = 24
 #: Seconds between keep-alive pings while a tool runs (they also carry the planner's live steps).
 _PING_SECONDS = 3
 _PREFLIGHT_ESTIMATED_TOKENS = 2000
@@ -924,6 +924,12 @@ class AssistantAgentService:
         max_iterations = _MAX_ITERATIONS
         while iteration < max_iterations:
             iteration += 1
+            last_step = iteration >= max_iterations and max_iterations == _MAX_SCREEN_ITERATIONS
+            if last_step:
+                # Out of steps on the screen: answer now with what was found instead of stopping silently.
+                messages.append({"role": "system", "content": (
+                    "You are out of steps. Do not use tools. Tell the user in two or three lines what you found "
+                    "or did on the screen, and what is left for them to do.")})
 
             full_content = ""
             tool_calls_result = None
@@ -933,7 +939,7 @@ class AssistantAgentService:
             try:
                 async for chunk in llm_client.chat_completion_stream(
                     messages=messages,
-                    tools=offered_tools or None,
+                    tools=None if last_step else (offered_tools or None),
                     temperature=0.2,
                     institute_id=principal.institute_id,
                     user_id=principal.user_id,

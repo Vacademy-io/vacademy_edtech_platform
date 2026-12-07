@@ -28,6 +28,19 @@ export interface ScreenArgs {
 
 export type Navigate = (to: string, search: Record<string, unknown>) => void;
 
+/** The portal's real page paths (from the router), so a guessed path is caught before it is opened. */
+export type KnownPaths = () => string[];
+
+function closestPaths(wanted: string, paths: string[]): string[] {
+    const words = wanted.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2);
+    return paths
+        .map((p) => ({ p, score: words.filter((w) => p.toLowerCase().includes(w)).length }))
+        .filter((x) => x.score > 0)
+        .sort((a, b) => b.score - a.score || a.p.length - b.p.length)
+        .slice(0, 8)
+        .map((x) => x.p);
+}
+
 /** Words on buttons that change data. Clicking one waits for the admin. */
 const CHANGES_DATA =
     /\b(save|submit|create|delete|remove|send|confirm|update|publish|enrol|enroll|terminate|schedule|assign|pay|refund|archive|deactivate|approve|reject|import|upload|move|make inactive|cancel class|end class)\b/i;
@@ -129,7 +142,8 @@ function visibleOptions(): string {
 export async function runScreenAction(
     verb: ScreenVerb,
     args: ScreenArgs,
-    navigate: Navigate
+    navigate: Navigate,
+    knownPaths?: KnownPaths
 ): Promise<Record<string, unknown>> {
     const store = useAgentStore.getState();
     const mode = store.mode;
@@ -144,6 +158,16 @@ export async function runScreenAction(
         case 'screen_go': {
             const to = String(args.route ?? '');
             if (!/^\/[A-Za-z0-9\-_/]*$/.test(to)) return { ok: false, error: `Not a portal page: ${to}` };
+            const paths = knownPaths?.() ?? [];
+            const clean = to.replace(/\/+$/, '') || '/';
+            if (paths.length && !paths.includes(clean) && !paths.includes(`${clean}/`)) {
+                return {
+                    ok: false,
+                    error: `${to} is not a page of this portal.`,
+                    closest_pages: closestPaths(to, paths),
+                    hint: 'Pick one of these, or use the sidebar links on the screen.',
+                };
+            }
             store.spotlight(null);
             navigate(to, args.search && typeof args.search === 'object' ? args.search : {});
             await settle(6000, 600);

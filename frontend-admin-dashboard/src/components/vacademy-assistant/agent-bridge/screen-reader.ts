@@ -180,11 +180,21 @@ function rowContext(el: Element, name: string): string {
     return cells.length ? ` in row "${cells.join(' | ')}"` : '';
 }
 
-/** The element the screen is about: an open dialog when there is one, else the whole page. */
+/**
+ * The element the screen is about: an open MODAL dialog when there is one (it blocks the page), else the
+ * whole page. Menus and popovers also use role=dialog but leave the page usable, so they do not count.
+ */
 function screenRoot(): Element {
-    const dialogs = Array.from(
-        document.querySelectorAll('[role=dialog],[role=alertdialog]')
-    ).filter((d) => isVisible(d));
+    const pageHidden =
+        document.getElementById('root')?.getAttribute('aria-hidden') === 'true' ||
+        document.getElementById('root')?.hasAttribute('data-aria-hidden') === true;
+    const dialogs = Array.from(document.querySelectorAll('[role=dialog],[role=alertdialog]')).filter(
+        (d) =>
+            isVisible(d) &&
+            (d.getAttribute('role') === 'alertdialog' ||
+                d.getAttribute('aria-modal') === 'true' ||
+                (pageHidden && !d.closest('#root')))
+    );
     return dialogs[dialogs.length - 1] ?? document.body;
 }
 
