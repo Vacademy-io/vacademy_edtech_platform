@@ -453,16 +453,14 @@ public class AuthManager {
             if (!userRoles.isEmpty()) jwtInstituteId = userRoles.get(0).getInstituteId();
         }
 
-        // ── SESSION LIMIT CHECK (learners only; transparent when no limit configured) ──
-        if (!isStaffSignIn(authRequestDTO, user, jwtInstituteId)) {
-            Optional<List<vacademy.io.auth_service.feature.auth.dto.ActiveSessionDTO>> sessionCheck = userSessionService
-                    .checkSessionLimit(user.getId(), jwtInstituteId);
-            if (sessionCheck.isPresent()) {
-                return JwtResponseDto.builder()
-                        .sessionLimitExceeded(true)
-                        .activeSessions(sessionCheck.get())
-                        .build();
-            }
+        // ── SESSION LIMIT CHECK (transparent when no limit configured) ──
+        Optional<List<vacademy.io.auth_service.feature.auth.dto.ActiveSessionDTO>> sessionCheck = userSessionService
+                .checkSessionLimit(user.getId(), jwtInstituteId);
+        if (sessionCheck.isPresent()) {
+            return JwtResponseDto.builder()
+                    .sessionLimitExceeded(true)
+                    .activeSessions(sessionCheck.get())
+                    .build();
         }
         // ── END SESSION LIMIT CHECK ──
 
@@ -481,23 +479,6 @@ public class AuthManager {
                 .accessToken(accessToken)
                 .refreshToken(refreshToken.getToken())
                 .build();
-    }
-
-    /**
-     * Whether this OTP sign-in is a staff one, which the session limit does not apply to.
-     * The user must hold a live staff role in the institute being signed into. The admin
-     * email OTP form names no institute, and the one picked from the user's roles is then
-     * arbitrary, so there a staff role in any institute counts.
-     */
-    private boolean isStaffSignIn(AuthRequestDto authRequestDTO, User user, String instituteId) {
-        boolean adminPortalWithoutInstitute = !StringUtils.hasText(authRequestDTO.getInstituteId())
-                && ClientNameEnum.ADMIN.name().equals(authRequestDTO.getClientName());
-        return user.getRoles().stream()
-                .filter(UserRoleService::grantsAccess)
-                .filter(userRole -> userRole.getRole() != null
-                        && UserRoleService.isStaffRoleName(userRole.getRole().getName()))
-                .anyMatch(userRole -> adminPortalWithoutInstitute
-                        || Objects.equals(instituteId, userRole.getInstituteId()));
     }
 
     public String requestWhatsAppOtp(AuthRequestDto authRequestDTO) {
