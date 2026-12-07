@@ -251,6 +251,7 @@ public class AiCallQueueService {
                     actorUserId, dedupeKey);
             if (scheduledStart != null) {
                 item.setNotBefore(scheduledStart);
+                item.setScheduledStartAt(scheduledStart);
                 item.setStatusReason("Scheduled for the time chosen when the campaign was started.");
                 item.setExpiresAt(scheduledStart.plus(Duration.ofHours(capacityService.queueTtlHours())));
             }
@@ -753,6 +754,9 @@ public class AiCallQueueService {
             m.put("name", names.getOrDefault(id, id));
             m.put("startedAt", r[1] == null ? null : r[1].toString());
             m.put("total", ((Number) r[2]).longValue());
+            // The start time chosen when the run was launched, null for a run that
+            // started straight away.
+            m.put("scheduledFor", r.length > 3 && r[3] != null ? r[3].toString() : null);
             out.add(m);
         }
         return out;
