@@ -185,7 +185,12 @@ function rowContext(el: Element, name: string): string {
  * whole page. Menus and popovers also use role=dialog but leave the page usable, so they do not count.
  */
 function screenRoot(): Element {
+    // A modal is open when the shared Dialog's overlay is up, or the app root was hidden for one.
+    const overlayUp = Array.from(document.querySelectorAll('[data-dialog-overlay][data-state="open"]')).some(
+        (o) => o.getClientRects().length > 0
+    );
     const pageHidden =
+        overlayUp ||
         document.getElementById('root')?.getAttribute('aria-hidden') === 'true' ||
         document.getElementById('root')?.hasAttribute('data-aria-hidden') === true;
     const dialogs = Array.from(document.querySelectorAll('[role=dialog],[role=alertdialog]')).filter(
