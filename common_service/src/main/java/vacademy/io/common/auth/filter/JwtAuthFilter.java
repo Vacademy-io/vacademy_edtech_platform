@@ -212,21 +212,29 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                     }
 
                     // ── Session-limit enforcement (only in auth_service — it owns the tables) ──
-                    // Learners only: staff of the institute are never checked.
+                    // Learner sessions only. Staff signed in on the admin side are not checked.
+                    boolean recordSession = true;
                     if (instituteId != null && userSessionRepository != null
                             && "auth_service".equals(serviceName)) {
                         try {
-                            if (isInstituteLimited(instituteId)
-                                    && !isStaffOfInstitute(userDetails,
-                                            jwtService.extractClaim(jwt, claims -> claims.get("authorities")),
-                                            instituteId)
-                                    && !isSessionStillActive(sessionToken)) {
-                                SecurityContextHolder.clearContext();
-                                response.setStatus(460);
-                                response.setContentType("application/json");
-                                response.getWriter().write(
-                                        "{\"error\":\"SESSION_TERMINATED\",\"message\":\"Your session has been terminated. Please log in again.\"}");
-                                return;
+                            if (isInstituteLimited(instituteId)) {
+                                Set<String> roles = currentRoles(userDetails,
+                                        jwtService.extractClaim(jwt, claims -> claims.get("authorities")),
+                                        instituteId);
+                                boolean staffSide = roles.stream().anyMatch(UserRoleService::isStaffRoleName)
+                                        && !JwtService.LEARNER_PORTAL.equals(jwtService.extractClaim(jwt,
+                                                claims -> claims.get(JwtService.PORTAL_CLAIM)));
+                                if (!staffSide && !isSessionStillActive(sessionToken)) {
+                                    SecurityContextHolder.clearContext();
+                                    response.setStatus(460);
+                                    response.setContentType("application/json");
+                                    response.getWriter().write(
+                                            "{\"error\":\"SESSION_TERMINATED\",\"message\":\"Your session has been terminated. Please log in again.\"}");
+                                    return;
+                                }
+                                // Staff who also learn here: their admin side must not take a learner slot.
+                                recordSession = !staffSide
+                                        || roles.stream().allMatch(UserRoleService::isStaffRoleName);
                             }
                         } catch (Exception e) {
                             log.debug("Session-limit check failed (allowing request): {}", e.getMessage());
@@ -254,12 +262,14 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                                     responseTime);
 
                             // Create or update session
-                            userActivityTrackingService.createOrUpdateSession(
-                                    userDetails.getUserId(),
-                                    instituteId,
-                                    sessionToken,
-                                    ipAddress,
-                                    userAgent);
+                            if (recordSession) {
+                                userActivityTrackingService.createOrUpdateSession(
+                                        userDetails.getUserId(),
+                                        instituteId,
+                                        sessionToken,
+                                        ipAddress,
+                                        userAgent);
+                            }
 
                         } catch (Exception e) {
                             log.debug("Error tracking JWT authentication activity: {}", e.getMessage());
@@ -302,26 +312,25 @@ public class JwtAuthFilter extends OncePerRequestFilter {
     }
 
     /**
-     * True when the user holds a role other than a learner one in this institute (admin,
-     * teacher, evaluator, a custom role). The session limit is a learner restriction, and
-     * staff password sign-in registers no session to check.
+     * The role names the user holds in this institute, upper-cased.
      *
-     * Role names come from the token's authorities claim, because the loaded authorities mix
-     * permission names in with role names. The role must also still be among the loaded
+     * Names come from the token's authorities claim, because the loaded authorities mix
+     * permission names in with role names. A role must also still be among the loaded
      * authorities, which drop roles revoked after the token was issued.
      */
-    private static boolean isStaffOfInstitute(CustomUserDetails user, Object authoritiesClaim, String instituteId) {
+    private static Set<String> currentRoles(CustomUserDetails user, Object authoritiesClaim, String instituteId) {
         if (!(authoritiesClaim instanceof Map<?, ?> byInstitute)
                 || !(byInstitute.get(instituteId) instanceof Map<?, ?> institute)
                 || !(institute.get("roles") instanceof Collection<?> roles)) {
-            return false;
+            return Set.of();
         }
         Set<String> current = user.getAuthorities().stream()
                 .map(GrantedAuthority::getAuthority)
                 .collect(Collectors.toSet());
         return roles.stream()
                 .map(role -> String.valueOf(role).toUpperCase())
-                .anyMatch(role -> UserRoleService.isStaffRoleName(role) && current.contains(role));
+                .filter(current::contains)
+                .collect(Collectors.toSet());
     }
 
     // ── Cache helpers for session-limit enforcement ──
