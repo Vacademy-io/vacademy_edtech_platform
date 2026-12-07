@@ -8,7 +8,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import vacademy.io.auth_service.feature.auth.dto.ActiveSessionDTO;
 import vacademy.io.auth_service.feature.auth.dto.AuthRequestDto;
+import vacademy.io.auth_service.feature.auth.dto.JwtResponseDto;
 import vacademy.io.auth_service.feature.auth.service.LearnerPortalAccessGuard;
 import vacademy.io.auth_service.feature.notification.service.NotificationService;
 import vacademy.io.auth_service.feature.user.service.UserSessionService;
@@ -25,12 +27,15 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** Which institute an OTP sign-in is limited and recorded against. */
+/** OTP sign-in: the learner portal is limited, a staff member on the admin side is not. */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 class AuthManagerSessionLimitTest {
@@ -52,7 +57,9 @@ class AuthManagerSessionLimitTest {
         refreshToken.setToken("rt");
         when(refreshTokenService.createRefreshToken(any(), any())).thenReturn(refreshToken);
         when(userPermissionRepository.findByUserId("u1")).thenReturn(List.of());
-        when(jwtService.generateToken(any(User.class), anyList(), anyList())).thenReturn("access");
+        when(jwtService.generateToken(any(User.class), anyList(), anyList())).thenReturn("admin-access");
+        when(jwtService.generateLearnerPortalToken(any(User.class), anyList(), anyList()))
+                .thenReturn("learner-access");
     }
 
     private static UserRole role(String name, String instituteId, String status) {
@@ -65,7 +72,7 @@ class AuthManagerSessionLimitTest {
         return userRole;
     }
 
-    private void signIn(String instituteId, UserRole... roles) {
+    private JwtResponseDto signIn(String instituteId, String portalInstituteId, UserRole... roles) {
         User user = new User();
         user.setId("u1");
         user.setUsername("priya");
@@ -76,29 +83,62 @@ class AuthManagerSessionLimitTest {
         request.setPhoneNumber("910000000000");
         request.setOtp("123456");
         request.setInstituteId(instituteId);
-        authManager.verifyGenericWhatsAppOtpAndLogin(request);
+        request.setPortalInstituteId(portalInstituteId);
+        return authManager.verifyGenericWhatsAppOtpAndLogin(request);
     }
 
-    private void assertSignedInAgainst(String instituteId) {
-        verify(userSessionService).checkSessionLimit("u1", instituteId);
-        verify(userSessionService).createSession("u1", instituteId, "access", null);
+    private void limitIsReached() {
+        when(userSessionService.checkSessionLimit(any(), any()))
+                .thenReturn(Optional.of(List.of(ActiveSessionDTO.builder().sessionId("s1").build())));
+    }
+
+    private static UserRole student(String instituteId) {
+        return role("STUDENT", instituteId, "ACTIVE");
+    }
+
+    private static UserRole teacher(String instituteId) {
+        return role("TEACHER", instituteId, "ACTIVE");
     }
 
     @Test
-    void theRequestedInstituteIsUsed() {
-        signIn("a", role("STUDENT", "a", "ACTIVE"), role("ADMIN", "b", "ACTIVE"));
-        assertSignedInAgainst("a");
+    void learnerPortalIsLimitedEvenForSomeoneWhoIsAlsoStaff() {
+        limitIsReached();
+        assertTrue(signIn("a", "a", student("a")).isSessionLimitExceeded());
+        assertTrue(signIn("a", "a", student("a"), teacher("a")).isSessionLimitExceeded());
+        assertTrue(signIn("a", "a", student("a"), teacher("a"), role("ADMIN", "a", "ACTIVE"))
+                .isSessionLimitExceeded());
+    }
+
+    @Test
+    void adminSideIsNotLimitedForSomeoneWhoAlsoLearns() {
+        limitIsReached();
+        assertEquals("admin-access", signIn("a", null, student("a"), teacher("a")).getAccessToken());
+        verify(userSessionService, never()).createSession(any(), any(), any(), any());
+    }
+
+    @Test
+    void learnerPortalSignInIsRecordedAndMarked() {
+        assertEquals("learner-access", signIn("a", "a", student("a"), teacher("a")).getAccessToken());
+        verify(userSessionService).createSession("u1", "a", "learner-access", null);
+    }
+
+    @Test
+    void staffOnlyAdminSignInIsNotLimitedAndStillRecorded() {
+        limitIsReached();
+        assertEquals("admin-access", signIn("a", null, teacher("a")).getAccessToken());
+        verify(userSessionService).createSession("u1", "a", "admin-access", null);
+    }
+
+    @Test
+    void staffElsewhereOrRevokedStaffAreLimitedAsLearners() {
+        limitIsReached();
+        assertTrue(signIn("a", null, student("a"), teacher("b")).isSessionLimitExceeded());
+        assertTrue(signIn("a", null, student("a"), role("TEACHER", "a", "DISABLED")).isSessionLimitExceeded());
     }
 
     @Test
     void withoutAnInstituteStaffAreRecordedWhereTheyAreStaff() {
-        signIn("", role("STUDENT", "a", "ACTIVE"), role("ADMIN", "b", "ACTIVE"));
-        assertSignedInAgainst("b");
-    }
-
-    @Test
-    void withoutAnInstituteALearnerKeepsTheirOwn() {
-        signIn("", role("STUDENT", "a", "ACTIVE"));
-        assertSignedInAgainst("a");
+        signIn("", null, student("a"), teacher("b"));
+        verify(userSessionService).createSession("u1", "b", "admin-access", null);
     }
 }

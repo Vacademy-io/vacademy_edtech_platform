@@ -14,6 +14,7 @@ import vacademy.io.common.auth.entity.UserRole;
 import vacademy.io.common.auth.model.CustomUserDetails;
 import vacademy.io.common.auth.repository.UserSessionRepository;
 import vacademy.io.common.auth.service.JwtService;
+import vacademy.io.common.auth.service.UserActivityTrackingService;
 import vacademy.io.common.testsupport.ServletFakes.FakeRequest;
 import vacademy.io.common.testsupport.ServletFakes.FakeResponse;
 import vacademy.io.common.testsupport.ServletFakes.RecordingChain;
@@ -25,6 +26,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -70,6 +72,13 @@ class JwtAuthFilterSessionLimitTest {
 
     private static void assertFilterStatus(int expected, String institute, String token,
             CustomUserDetails loaded) throws Exception {
+        assertFilterStatus(expected, institute, token, loaded, 0L);
+    }
+
+    /** Returns whether the request was recorded as a session. */
+    private static boolean assertFilterStatus(int expected, String institute, String token,
+            CustomUserDetails loaded, long activeSessionsForToken) throws Exception {
+        AtomicBoolean recorded = new AtomicBoolean();
         JwtAuthFilter filter = new JwtAuthFilter();
         filter.userDetailsService = username -> loaded;
         set(filter, "jwtService", new JwtService());
@@ -79,9 +88,24 @@ class JwtAuthFilterSessionLimitTest {
                 new Class<?>[] { UserSessionRepository.class },
                 (proxy, method, args) -> switch (method.getName()) {
                     case "countSessionLimitConfigured" -> 1L;
-                    case "countActiveSession" -> 0L;
+                    case "countActiveSession" -> activeSessionsForToken;
                     default -> throw new UnsupportedOperationException(method.getName());
                 }));
+
+        set(filter, "userActivityTrackingService", new UserActivityTrackingService() {
+            @Override
+            public void logUserActivity(String userId, String instituteId, String serviceName, String endpoint,
+                    String actionType, String sessionId, String ipAddress, String userAgent, Integer responseStatus,
+                    Long responseTimeMs) {
+                // not under test
+            }
+
+            @Override
+            public void createOrUpdateSession(String userId, String instituteId, String sessionToken,
+                    String ipAddress, String userAgent) {
+                recorded.set(true);
+            }
+        });
 
         FakeRequest request = new FakeRequest("GET", "/auth-service/v1/user-details/get")
                 .header("Authorization", "Bearer " + token)
@@ -96,6 +120,56 @@ class JwtAuthFilterSessionLimitTest {
         } else {
             assertTrue(chain.called);
         }
+        return recorded.get();
+    }
+
+    /** One user with these roles in one institute, signed in on one of the two portals. */
+    private static boolean call(int expected, boolean learnerPortal, long activeSessionsForToken, String... names)
+            throws Exception {
+        String institute = "inst-" + UUID.randomUUID();
+        List<UserRole> roles = new ArrayList<>();
+        for (String name : names) {
+            Role role = new Role();
+            role.setName(name);
+            UserRole userRole = new UserRole();
+            userRole.setRole(role);
+            userRole.setInstituteId(institute);
+            userRole.setStatus("ACTIVE");
+            roles.add(userRole);
+        }
+        User user = new User();
+        user.setId("u-1");
+        user.setUsername(SUBJECT);
+        JwtService jwt = new JwtService();
+        String token = learnerPortal
+                ? jwt.generateLearnerPortalToken(user, roles, List.of(institute))
+                : jwt.generateToken(user, roles, List.of(institute));
+        try {
+            return assertFilterStatus(expected, institute, token,
+                    new CustomUserDetails(user, institute, roles), activeSessionsForToken);
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
+    }
+
+    @Test
+    void someoneBothStaffAndLearnerIsCheckedOnTheLearnerPortalOnly() throws Exception {
+        // learner portal, signed out from another device: ended
+        call(460, true, 0, "STUDENT", "TEACHER");
+        // learner portal, session still open: served and kept alive
+        assertTrue(call(200, true, 1, "STUDENT", "TEACHER"));
+        // admin side: served, and takes no learner slot
+        assertFalse(call(200, false, 0, "STUDENT", "TEACHER"));
+        assertFalse(call(200, false, 0, "STUDENT", "ADMIN", "EVALUATOR"));
+    }
+
+    @Test
+    void singleRoleUsersAreRecordedAsBefore() throws Exception {
+        assertTrue(call(200, false, 0, "ADMIN"));
+        assertTrue(call(200, false, 0, "ADMIN", "TEACHER"));
+        assertTrue(call(200, true, 1, "STUDENT"));
+        assertTrue(call(200, false, 1, "STUDENT", "PARENT"));
+        call(460, true, 0, "STUDENT");
     }
 
     private static void set(JwtAuthFilter filter, String name, Object value) throws Exception {

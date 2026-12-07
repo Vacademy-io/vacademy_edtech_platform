@@ -467,7 +467,8 @@ public class LearnerAuthManager {
                 RefreshToken refreshToken = refreshTokenService.createRefreshToken(userName,
                                 authRequestDTO.getClientName());
 
-                String accessToken = jwtService.generateToken(user, user.getRoles().stream().toList(), permissions);
+                String accessToken = jwtService.generateLearnerPortalToken(user, user.getRoles().stream().toList(),
+                                permissions);
 
                 // Register the new session (only for single-institute; multi-institute done at selection)
                 if (instituteId != null) {
@@ -605,7 +606,8 @@ public class LearnerAuthManager {
                 RefreshToken refreshToken = refreshTokenService.createRefreshToken(user.getUsername(),
                                 authRequestDTO.getClientName());
 
-                String accessToken = jwtService.generateToken(user, user.getRoles().stream().toList(), permissions);
+                String accessToken = jwtService.generateLearnerPortalToken(user, user.getRoles().stream().toList(),
+                                permissions);
 
                 // Register the new session (noop for institutes without limit configured)
                 userSessionService.createSession(
@@ -723,7 +725,8 @@ public class LearnerAuthManager {
                 RefreshToken refreshToken = refreshTokenService.createRefreshToken(user.getUsername(),
                                 authRequestDTO.getClientName());
 
-                String accessToken = jwtService.generateToken(user, user.getRoles().stream().toList(), permissions, 10);
+                String accessToken = jwtService.generateLearnerPortalToken(user, user.getRoles().stream().toList(),
+                                permissions, 10);
 
                 // Register the new session (noop for institutes without limit configured)
                 userSessionService.createSession(
