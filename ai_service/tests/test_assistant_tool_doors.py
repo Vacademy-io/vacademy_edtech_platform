@@ -47,7 +47,7 @@ ASSISTANT_ONLY = {
     # card) and the page the admin portal shows. An AI app over MCP has none of these.
     "platform_action": "does a job in the portal through its screens' APIs, confirmed on the assistant's card",
     **{name: "acts on the admin portal open beside the assistant's chat (runs in that browser)" for name in (
-        "screen_look", "screen_go", "screen_click", "screen_type", "screen_choose", "screen_point")},
+        "screen_look", "screen_go", "screen_click", "screen_type", "screen_choose", "screen_point", "find_page")},
     "plan_platform_change": "works out a change from the code for the assistant's own card (changes nothing)",
     "propose_platform_change": "shows that plan on the assistant's card; Confirm runs and checks it",
     "read_attachment": "reads a file the admin attached in the dashboard chat",

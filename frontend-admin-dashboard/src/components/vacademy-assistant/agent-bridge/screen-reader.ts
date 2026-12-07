@@ -215,9 +215,15 @@ export function readScreen(): string {
 
     const rowsPerTable = new Map<Element, number>();
     let hidden = 0;
+    let menuLinks = 0;
     let chars = 0;
     for (const el of Array.from(root.querySelectorAll(SELECTOR))) {
         if (!isVisible(el)) continue;
+        // The portal's left menu is summarised in one line: pages are found with find_page instead.
+        if (root === document.body && el.closest('[data-side="left"], [data-agent-menu]')) {
+            menuLinks += 1;
+            continue;
+        }
         const role = roleOf(el);
         // Buttons and links inside a row are read with the row's text and still get their own refs.
         let line: string;
@@ -252,6 +258,7 @@ export function readScreen(): string {
         lines.push(full);
         chars += full.length;
     }
+    if (menuLinks) lines.splice(2, 0, `Left menu: ${menuLinks} items (pick pages with find_page).`);
     if (hidden) lines.push(`… ${hidden} more items not shown (filter or search to narrow the page).`);
     return lines.join('\n');
 }

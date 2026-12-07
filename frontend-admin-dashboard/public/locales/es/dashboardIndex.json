@@ -325,7 +325,8 @@
                     "allow": "Permitir"
                 },
                 "timelineTitle": "Trabajando en el portal",
-                "timelineNote": "Mira la página junto al chat. Todo lo que cambia datos espera tu visto bueno."
+                "timelineNote": "Mira la página junto al chat. Todo lo que cambia datos espera tu visto bueno.",
+                "showResult": "Muéstrame el resultado en la pantalla."
             }
         },
         "pageAsk": {

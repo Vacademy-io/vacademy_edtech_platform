@@ -204,7 +204,11 @@ export function AssistDock() {
                     slides under it. pt-20 clears the top navbar. Hidden by default on
                     mobile (< md): a right rail wastes horizontal space on phones, and
                     the layout drops its right gutter to match. */
-                <aside className="fixed inset-y-0 right-0 z-30 hidden w-14 flex-col items-center gap-1 border-l border-neutral-200 bg-white pb-4 pt-20 md:flex">
+                <aside
+                    // Guides and support rail: not part of the page the assistant works on.
+                    data-agent-ignore
+                    className="fixed inset-y-0 right-0 z-30 hidden w-14 flex-col items-center gap-1 border-l border-neutral-200 bg-white pb-4 pt-20 md:flex"
+                >
                     <button
                         type="button"
                         aria-label={t('minimize')}

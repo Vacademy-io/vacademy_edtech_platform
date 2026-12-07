@@ -81,8 +81,26 @@ from .assistant_actions.screen import no_answer as screen_no_answer  # noqa: E40
 from .assistant_actions.screen import prompt_section as screen_prompt_section  # noqa: E402
 from .assistant_actions.screen import nudge_for as screen_nudge  # noqa: E402
 
+
+def warm_portal_map() -> None:
+    """Build the portal map in the background (the first build waits for the code download)."""
+    import threading
+
+    from .assistant_actions import portal_map
+
+    if portal_map._cache.get("pages"):
+        return
+    threading.Thread(target=lambda: _quiet(portal_map.pages), name="portal-map-warm", daemon=True).start()
+
+
+def _quiet(fn: Callable[[], Any]) -> None:
+    try:
+        fn()
+    except Exception:  # noqa: BLE001
+        logger.warning("portal map warm-up failed", exc_info=True)
+
 ASSISTANT_OFF_LOOP_TOOLS = frozenset({"learners", "learner_report", "platform_action", "read_attachment",
-                                      "plan_platform_change", "propose_platform_change"})
+                                      "plan_platform_change", "propose_platform_change", "find_page"})
 
 #: A chat removed from the history: it is never listed, read, continued or confirmed again.
 DELETED_STATUS = "DELETED"
@@ -909,6 +927,8 @@ class AssistantAgentService:
         # tends to answer from its data tools and leave the page where it is).
         nudge = screen_nudge(latest.content, (latest.meta_data or {}).get("page_context"),
                              {spec.name for spec in usable_specs})
+        if "find_page" in {spec.name for spec in usable_specs}:
+            warm_portal_map()
         if nudge:
             messages.append({"role": "system", "content": nudge})
 
@@ -1145,12 +1165,20 @@ class AssistantAgentService:
             await asyncio.sleep(0.35)
             got = await asyncio.to_thread(take)
             if got is not None:
+                # What the page showed goes into the portal map (its tabs, filters, buttons) for next time.
+                await asyncio.to_thread(self._remember_screen, got)
                 yield got
                 return
             if time.monotonic() - last_ping > _PING_SECONDS:
                 last_ping = time.monotonic()
                 yield {"event": "ping", "data": {"tool": tool_name}}
         yield screen.no_answer(tool_name)
+
+    def _remember_screen(self, result: str) -> None:
+        from .assistant_actions import portal_map
+
+        with self._get_db() as db:
+            portal_map.remember_screen(db, result)
 
     async def ui_result(self, session_id: str, principal: PinnedPrincipal, action_id: str, result: str) -> None:
         """The browser's answer to a screen_* call (what the screen shows now)."""
