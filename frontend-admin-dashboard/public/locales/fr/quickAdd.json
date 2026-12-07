@@ -1,4 +1,24 @@
 {
+    "orderHint": "Glissez pour réorganiser. Ils sont ajoutés dans cet ordre.",
+    "quiz": {
+        "bulkHint": "Quiz en masse : sélectionnez plusieurs fichiers CSV / Excel à la fois. Chaque fichier devient un quiz.",
+        "csvTemplate": "Modèle CSV",
+        "excelTemplate": "Modèle Excel",
+        "questionCount_one": "{{count}} question",
+        "questionCount_many": "{{count}} questions",
+        "questionCount_other": "{{count}} questions",
+        "rowsSkipped_one": "{{count}} ligne ignorée",
+        "rowsSkipped_many": "{{count}} lignes ignorées",
+        "rowsSkipped_other": "{{count}} lignes ignorées",
+        "fileRejected": "{{name}} n’a pas été ajouté. {{reason}}",
+        "editQuestions": "Modifier les questions",
+        "editorHeading": "Quiz",
+        "titleLabel": "Titre du quiz",
+        "saveQuiz": "Enregistrer le quiz",
+        "noQuestions": "Aucune question pour le moment. Utilisez Ajouter une question.",
+        "titleRequired": "Saisissez un titre.",
+        "addOneQuestion": "Ajoutez au moins une question."
+    },
     "filesStaged": "{{count}} fichier(s) en attente",
     "prompts": {
         "youtubeUrl": "Saisissez l'URL YouTube",
@@ -6,6 +26,7 @@
         "embedUrl": "Saisissez l'URL à intégrer"
     },
     "defaultTitles": {
+        "quiz": "Quiz",
         "youtubeVideo": "Vidéo YouTube",
         "link": "Lien",
         "codeEditor": "Éditeur de code",
@@ -15,6 +36,8 @@
         "embeddedUrl": "URL intégrée"
     },
     "bubbles": {
+        "quizCsv": "Quiz CSV / Excel",
+        "createQuiz": "Créer un quiz",
         "uploadFiles": "Téléverser des fichiers",
         "emptyDoc": "Document vide",
         "youtube": "YouTube",

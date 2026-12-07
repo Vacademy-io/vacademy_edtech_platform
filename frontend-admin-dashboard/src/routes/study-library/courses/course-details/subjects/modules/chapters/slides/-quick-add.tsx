@@ -22,7 +22,16 @@ import { formatHTMLString } from './-components/slide-operations/formatHtmlStrin
 import { EMPTY_LEXICAL_INNER } from './-components/lexical-editor/lexical-doc-marker';
 import { docHtmlToLexicalIfSafe } from './-components/lexical-editor/convert-yoopta';
 import { HTML_DOC_TYPE } from './-components/html-doc/html-doc-utils';
-import { uploadScormPackage } from './-services/bulk-slide-creation';
+import { createQuizSlide, uploadScormPackage } from './-services/bulk-slide-creation';
+import StagedQuizEditorDialog from './-components/quiz/components/StagedQuizEditorDialog';
+import { transformFormQuestionsToBackend } from './-components/quiz/utils/api-helpers';
+import {
+    downloadQuizCsvTemplate,
+    downloadQuizExcelTemplate,
+    parseQuizFile,
+    type ParseError,
+} from './-components/quiz/utils/quiz-csv';
+import type { StagedQuizQuestions } from './-components/quiz/utils/staged-quiz';
 import {
     formatBytes,
     MAX_SCORM_BYTES,
@@ -47,6 +56,9 @@ import {
     CircleNotch,
     DotsSixVertical,
     Package,
+    FileCsv,
+    ListChecks,
+    DownloadSimple,
 } from '@phosphor-icons/react';
 import { type DisplaySettingsData } from '@/types/display-settings';
 import { getDisplaySettings, getDisplaySettingsFromCache } from '@/services/display-settings';
@@ -71,7 +83,8 @@ type StagedKind =
     | 'CODE'
     | 'JUPYTER'
     | 'PRESENTATION'
-    | 'SCORM';
+    | 'SCORM'
+    | 'QUIZ';
 
 type StagedItem = {
     id: string;
@@ -82,6 +95,12 @@ type StagedItem = {
     mime?: string | null;
     status?: 'idle' | 'loading' | 'done' | 'failed';
     error?: string;
+    /** QUIZ only: the questions the slide will be created with. */
+    questions?: StagedQuizQuestions;
+    /** QUIZ only: rows of the uploaded file that could not be imported. */
+    skippedRows?: ParseError[];
+    /** Id of the slide already created for this item, so a retry does not create it again. */
+    createdId?: string;
 };
 
 export interface ChapterSearchParamsForQuickAdd {
@@ -96,6 +115,7 @@ export interface ChapterSearchParamsForQuickAdd {
 
 export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAdd }) {
     const { t } = useTranslation('quickAdd');
+    const { t: tCsv } = useTranslation('studyLibraryQuizAddViaCSVDialog');
     const router = useRouter();
     const { getPackageSessionId } = useInstituteDetailsStore();
 
@@ -151,6 +171,12 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
     const fileInputRef = useRef<HTMLInputElement | null>(null);
     const scormInputRef = useRef<HTMLInputElement | null>(null);
     const scormAllowed = roleDisplay?.contentTypes?.scorm !== false;
+    const quizAllowed = roleDisplay?.contentTypes?.quiz !== false;
+    const quizInputRef = useRef<HTMLInputElement | null>(null);
+    // `itemId: null` is a quiz being created from scratch.
+    const [quizEditor, setQuizEditor] = useState<{ itemId: string | null } | null>(null);
+    const [isPublishing, setIsPublishing] = useState(false);
+    const quizBeingEdited = staged.find((s) => s.id === quizEditor?.itemId);
 
     const replaceBase64ImagesWithNetworkUrls = useReplaceBase64ImagesWithNetworkUrls();
     const normalizeHtmlQuotes = (html: string) => html.replace(/\\"/g, '"');
@@ -274,6 +300,58 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
         if (next.length === 0) return;
         setStaged((prev) => [...prev, ...next]);
         toast.success(t('filesStaged', { count: next.length }));
+    };
+
+    // One CSV / Excel file becomes one quiz slide, staged in the order the files came in.
+    const addQuizFilesToStage = async (files: File[]) => {
+        const parsed = await Promise.all(
+            files.map(async (file) => {
+                try {
+                    return { file, ...(await parseQuizFile(file, tCsv)) };
+                } catch (error) {
+                    console.error('[QuickAdd] could not read quiz file', file.name, error);
+                    return { file, questions: [] as StagedQuizQuestions, errors: [] };
+                }
+            })
+        );
+
+        const next: StagedItem[] = [];
+        parsed.forEach(({ file, questions, errors }) => {
+            if (questions.length === 0) {
+                const first = errors[0];
+                toast.error(
+                    t('quiz.fileRejected', {
+                        name: file.name,
+                        reason: first
+                            ? tCsv('rowError', { row: first.row, message: first.message })
+                            : tCsv('noValidQuestionsFound'),
+                    }),
+                    { duration: 8000 }
+                );
+                return;
+            }
+            next.push({
+                id: crypto.randomUUID(),
+                kind: 'QUIZ',
+                title: file.name.replace(/\.[^/.]+$/, ''),
+                questions,
+                skippedRows: errors,
+            });
+        });
+
+        if (next.length === 0) return;
+        setStaged((prev) => [...prev, ...next]);
+        toast.success(t('filesStaged', { count: next.length }));
+    };
+
+    const saveStagedQuiz = (title: string, questions: StagedQuizQuestions) => {
+        const itemId = quizEditor?.itemId;
+        setStaged((prev) =>
+            itemId
+                ? prev.map((it) => (it.id === itemId ? { ...it, title, questions } : it))
+                : [...prev, { id: crypto.randomUUID(), kind: 'QUIZ', title, questions }]
+        );
+        setQuizEditor(null);
     };
 
     const removeStaged = (id: string) => setStaged((prev) => prev.filter((s) => s.id !== id));
@@ -404,6 +482,8 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
                     return ct.document !== false;
                 case 'scorm':
                     return ct.scorm !== false;
+                case 'quiz':
+                    return ct.quiz !== false;
                 default:
                     return true;
             }
@@ -499,6 +579,18 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
                 icon: <Package className="size-4" />,
                 onClick: () => scormInputRef.current?.click(),
             },
+            allow('quiz') && {
+                key: 'quiz-csv',
+                label: t('bubbles.quizCsv'),
+                icon: <FileCsv className="size-4" />,
+                onClick: () => quizInputRef.current?.click(),
+            },
+            allow('quiz') && {
+                key: 'quiz-create',
+                label: t('bubbles.createQuiz'),
+                icon: <ListChecks className="size-4" />,
+                onClick: () => setQuizEditor({ itemId: null }),
+            },
         ].filter(Boolean) as {
             key: string;
             label: string;
@@ -512,6 +604,7 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
             toast.error(t('noItemsToAdd'));
             return;
         }
+        setIsPublishing(true);
         try {
             const accessToken = getTokenFromCookie(TokenKey.accessToken);
             const decoded = getTokenDecodedData(accessToken);
@@ -520,6 +613,12 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
             const createdIds: string[] = [];
 
             for (const item of staged) {
+                // Created by an earlier attempt that failed further down the list.
+                if (item.createdId) {
+                    createdIds.push(item.createdId);
+                    continue;
+                }
+                const createdBefore = createdIds.length;
                 // mark loading
                 setStaged((prev) =>
                     prev.map((it) =>
@@ -1036,6 +1135,34 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
                     setStaged((prev) =>
                         prev.map((it) => (it.id === item.id ? { ...it, status: 'done' } : it))
                     );
+                } else if (item.kind === 'QUIZ' && item.questions) {
+                    const slideId = await createQuizSlide(
+                        {
+                            chapterId: search.chapterId || '',
+                            moduleId: search.moduleId || '',
+                            subjectId: search.subjectId || '',
+                            packageSessionId,
+                            instituteId: INSTITUTE_ID || '',
+                            status,
+                            notify: false,
+                        },
+                        {
+                            title: item.title,
+                            questions: transformFormQuestionsToBackend(item.questions),
+                            slideOrder: 0,
+                        }
+                    );
+                    createdIds.push(slideId);
+                    setStaged((prev) =>
+                        prev.map((it) => (it.id === item.id ? { ...it, status: 'done' } : it))
+                    );
+                }
+
+                const createdId = createdIds[createdBefore];
+                if (createdId) {
+                    setStaged((prev) =>
+                        prev.map((it) => (it.id === item.id ? { ...it, createdId } : it))
+                    );
                 }
             }
 
@@ -1086,6 +1213,8 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
                         : it
                 )
             );
+        } finally {
+            setIsPublishing(false);
         }
     };
 
@@ -1120,9 +1249,11 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
                         buttonType="primary"
                         scale="medium"
                         onClick={onAddAll}
-                        disabled={staged.length === 0}
+                        disabled={staged.length === 0 || isPublishing}
                     >
-                        {t('publishAll', { term: getTerminologyPlural(ContentTerms.Slide, SystemTerms.Slide) })}
+                        {t('publishAll', {
+                            term: getTerminologyPlural(ContentTerms.Slide, SystemTerms.Slide),
+                        })}
                     </MyButton>
                 </div>
             </div>
@@ -1169,16 +1300,56 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
                         e.target.value = '';
                     }}
                 />
+                <input
+                    ref={quizInputRef}
+                    type="file"
+                    className="hidden"
+                    multiple
+                    accept=".csv,.xlsx,.xls"
+                    onChange={(e) => {
+                        const files = Array.from(e.target.files || []);
+                        // Reset so picking the same file again still fires onChange.
+                        e.target.value = '';
+                        void addQuizFilesToStage(files);
+                    }}
+                />
             </div>
 
+            {quizAllowed && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2">
+                    <p className="text-caption text-neutral-600">{t('quiz.bulkHint')}</p>
+                    <div className="flex items-center gap-2">
+                        <MyButton
+                            type="button"
+                            buttonType="secondary"
+                            scale="small"
+                            onClick={downloadQuizCsvTemplate}
+                        >
+                            <DownloadSimple className="me-1 size-3.5" />
+                            {t('quiz.csvTemplate')}
+                        </MyButton>
+                        <MyButton
+                            type="button"
+                            buttonType="secondary"
+                            scale="small"
+                            onClick={downloadQuizExcelTemplate}
+                        >
+                            <DownloadSimple className="me-1 size-3.5" />
+                            {t('quiz.excelTemplate')}
+                        </MyButton>
+                    </div>
+                </div>
+            )}
+
             <div className="rounded-lg border bg-white">
-                <div className="border-b p-3 text-sm text-neutral-600">
-                    {t('stagedItems', { count: staged.length })}
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b p-3 text-sm text-neutral-600">
+                    <span>{t('stagedItems', { count: staged.length })}</span>
+                    {staged.length > 1 && (
+                        <span className="text-caption text-neutral-500">{t('orderHint')}</span>
+                    )}
                 </div>
                 {staged.length === 0 ? (
-                    <div className="p-6 text-sm text-neutral-500">
-                        {t('emptyState')}
-                    </div>
+                    <div className="p-6 text-sm text-neutral-500">{t('emptyState')}</div>
                 ) : (
                     <ul className="divide-y">
                         {staged.map((s, idx) => (
@@ -1202,6 +1373,9 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
                             >
                                 <div className="flex min-w-0 items-center gap-2">
                                     <DotsSixVertical className="size-4 cursor-grab text-neutral-400" />
+                                    <span className="min-w-5 text-caption tabular-nums text-neutral-500">
+                                        {idx + 1}.
+                                    </span>
                                     {renderKindIcon(s.kind)}
                                     <div className="truncate">
                                         {editingId === s.id ? (
@@ -1266,7 +1440,17 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
                                             <span>
                                                 {s.kind}
                                                 {s.url ? ` • ${s.url}` : ''}
+                                                {s.questions
+                                                    ? ` • ${t('quiz.questionCount', { count: s.questions.length })}`
+                                                    : ''}
                                             </span>
+                                            {!!s.skippedRows?.length && (
+                                                <span className="text-warning-600">
+                                                    {t('quiz.rowsSkipped', {
+                                                        count: s.skippedRows.length,
+                                                    })}
+                                                </span>
+                                            )}
                                             {s.status === 'loading' && (
                                                 <span className="flex items-center gap-1 text-primary-600">
                                                     <CircleNotch className="size-3 animate-spin" />
@@ -1282,16 +1466,28 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
                                             {s.status === 'failed' && (
                                                 <span className="flex items-center gap-1 text-red-600">
                                                     <XCircle className="size-3" />
-                                                    {s.error ? t('failedWithReason', { reason: s.error }) : t('failed')}
+                                                    {s.error
+                                                        ? t('failedWithReason', { reason: s.error })
+                                                        : t('failed')}
                                                 </span>
                                             )}
                                         </div>
                                     </div>
                                 </div>
                                 <div className="flex items-center gap-2">
+                                    {s.kind === 'QUIZ' && !s.createdId && (
+                                        <button
+                                            className="rounded border px-2 py-1 text-xs text-neutral-600 hover:bg-neutral-50"
+                                            onClick={() => setQuizEditor({ itemId: s.id })}
+                                            disabled={isPublishing}
+                                        >
+                                            {t('quiz.editQuestions')}
+                                        </button>
+                                    )}
                                     <button
                                         className="rounded border px-2 py-1 text-xs text-red-600 hover:bg-red-50"
                                         onClick={() => removeStaged(s.id)}
+                                        disabled={isPublishing}
                                     >
                                         {t('remove')}
                                     </button>
@@ -1301,6 +1497,16 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
                     </ul>
                 )}
             </div>
+
+            {quizEditor && (
+                <StagedQuizEditorDialog
+                    initialTitle={quizBeingEdited?.title ?? t('defaultTitles.quiz')}
+                    initialQuestions={quizBeingEdited?.questions ?? []}
+                    skippedRows={quizBeingEdited?.skippedRows}
+                    onSave={saveStagedQuiz}
+                    onClose={() => setQuizEditor(null)}
+                />
+            )}
         </div>
     );
 }
@@ -1334,6 +1540,8 @@ function renderKindIcon(kind: StagedKind) {
             return <PresentationChart className={cls} />;
         case 'SCORM':
             return <Package className={cls} />;
+        case 'QUIZ':
+            return <ListChecks className={cls} />;
         default:
             return null;
     }
