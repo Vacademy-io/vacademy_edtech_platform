@@ -165,8 +165,9 @@ function extras(el: Element, role: string): string {
 
 function rowText(el: Element): string {
     const cells = Array.from(el.querySelectorAll('th,td,[role=cell],[role=gridcell],[role=columnheader]'));
-    const parts = (cells.length ? cells : [el]).map((c) => clean((c as HTMLElement).innerText, 40));
-    return parts.filter(Boolean).join(' | ').slice(0, 220);
+    // Cells keep their full text (pages often cut it short on screen with "…"; the words matter).
+    const parts = (cells.length ? cells : [el]).map((c) => clean((c as HTMLElement).innerText, 90));
+    return parts.filter(Boolean).join(' | ').slice(0, 420);
 }
 
 /** Which table row an element sits in (its first cells), so buttons repeated on every row are told apart. */
