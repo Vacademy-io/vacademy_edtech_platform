@@ -40,6 +40,7 @@ import type { TFunction } from 'i18next';
 import { AiSectionVariantsDialog } from './AiSectionVariantsDialog';
 import { ColorPickerField } from './ColorPickerField';
 import { ImageUploadField } from './ImageUploadField';
+import { GenericPropsEditor } from './GenericPropsEditor';
 import { VideoUploadField } from './VideoUploadField';
 import { DocumentUploadField } from './DocumentUploadField';
 import { ScormUploadField } from './ScormUploadField';
@@ -3170,62 +3171,19 @@ const BuyRentEditor = ({ component, pageId, updateComponent }: any) => {
     );
 };
 
-// Generic editor for other components
+// Generic editor for other components (all Commerce blocks and any block
+// without a hand-written editor): images get upload + crop, lists can be
+// added to and reordered, nested groups are shown instead of hidden.
 const GenericEditor = ({ component, pageId, updateComponent }: any) => {
     const { t } = useTranslation('managePagesPropertyPanel');
-    const { props } = component;
-
     return (
         <div className="space-y-4">
             <h4 className="text-sm font-medium">{t('generic.properties')}</h4>
-            {Object.entries(props).map(([key, value]) => {
-                if (typeof value === 'string' || typeof value === 'number') {
-                    return (
-                        <div key={key} className="space-y-2">
-                            <Label className="capitalize">
-                                {key.replace(/([A-Z])/g, ' $1').trim()}
-                            </Label>
-                            <Input
-                                value={value}
-                                onChange={(e) =>
-                                    updateComponent(pageId, component.id, {
-                                        props: {
-                                            ...props,
-                                            [key]: e.target.value,
-                                        },
-                                    })
-                                }
-                            />
-                        </div>
-                    );
-                }
-                if (typeof value === 'boolean') {
-                    return (
-                        <div key={key} className="flex items-center justify-between">
-                            <Label className="capitalize">
-                                {key.replace(/([A-Z])/g, ' $1').trim()}
-                            </Label>
-                            <Switch
-                                checked={value}
-                                onCheckedChange={(c) =>
-                                    updateComponent(pageId, component.id, {
-                                        props: {
-                                            ...props,
-                                            [key]: c,
-                                        },
-                                    })
-                                }
-                            />
-                        </div>
-                    );
-                }
-                return null;
-            })}
-            {Object.values(props).some((v) => typeof v === 'object') && (
-                <div className="rounded border border-yellow-100 bg-yellow-50 p-4 text-xs text-yellow-800">
-                    {t('generic.complexPropertiesHidden')}
-                </div>
-            )}
+            <GenericPropsEditor
+                blockType={component.type}
+                props={component.props || {}}
+                onChange={(next) => updateComponent(pageId, component.id, { props: next })}
+            />
         </div>
     );
 };
