@@ -33,7 +33,8 @@
             "calledOnce": "एक बार कॉल की गई",
             "calledTwicePlus": "2+ बार कॉल की गई",
             "aiCalled": "AI द्वारा कॉल की गई",
-            "manualCalled": "मैन्युअल रूप से कॉल की गई"
+            "manualCalled": "मैन्युअल रूप से कॉल की गई",
+            "notConnected": "कॉल की गई, कभी कनेक्ट नहीं हुई"
         },
         "moreFilters": "अधिक फ़िल्टर",
         "dateFrom": "से",

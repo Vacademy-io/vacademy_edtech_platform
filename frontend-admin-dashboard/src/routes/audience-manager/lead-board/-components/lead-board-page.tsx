@@ -673,6 +673,9 @@ const LeadBoardContent = () => {
                             <SelectItem value="CALLED">
                                 {t('filters.callHistory.calledAny')}
                             </SelectItem>
+                            <SelectItem value="NOT_CONNECTED">
+                                {t('filters.callHistory.notConnected')}
+                            </SelectItem>
                             <SelectItem value="CALLED_ONCE">
                                 {t('filters.callHistory.calledOnce')}
                             </SelectItem>
