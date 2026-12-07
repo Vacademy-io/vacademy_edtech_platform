@@ -1803,6 +1803,10 @@ async def _propose_action(
     expires_at = (datetime.now(timezone.utc) + timedelta(seconds=ttl_s)).isoformat()
     shown = {k: [str(x) for x in (card or {}).get(k) or []] for k in ("details", "warnings")}
     shown = {k: v for k, v in shown.items() if v}
+    # Where the result shows in the admin portal; the panel opens it once the change has run.
+    page = str((card or {}).get("page") or "")
+    if re.fullmatch(r"/[A-Za-z0-9\-_/]{1,200}", page):
+        shown["page"] = page
     ChatMessageRepository(ctx.db).create_message(
         session_id=ctx.session_id,
         message_type=PENDING_ACTION_MESSAGE_TYPE,

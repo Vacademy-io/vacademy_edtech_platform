@@ -636,6 +636,7 @@ PLAN_SCHEMA: Dict[str, Any] = {
         "traps_noticed": {"type": "array", "items": {"type": "string"},
                           "description": "Behaviour of these APIs that is easy to get wrong (fields cleared when missing, formats)."},
         "not_possible_reason": {"type": "string", "description": "For not_possible: what is missing in the platform, for the engineers."},
+        "result_page": {"type": "string", "description": "The admin portal page where the admin sees the result, e.g. /study-library/live-session (opened for them after the change runs)."},
         "recipe_intent": {"type": "string", "description": "The kind of change in general words, e.g. 'remove one weekday from a recurring class and add a batch to another'."},
     },
 }
