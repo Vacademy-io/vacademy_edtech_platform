@@ -122,6 +122,8 @@ interface JsonRendererProps {
   tagName: string;
   courseData?: any; // Course data for dynamic content
   catalogueData?: CourseCatalogueData; // Full catalogue data for route matching
+  /** The site's pages, for htmlBlock card search; defaults to catalogueData.pages. */
+  sitePages?: CourseCatalogueData["pages"];
   isPreviewMode?: boolean; // When true, shows component selection UI for admin editor
   /** The editor's own marks — hidden-block strips and per-block frames inside
    *  columns and tabs. Defaults to isPreviewMode; the headless AI preview
@@ -145,6 +147,7 @@ export const JsonRenderer: React.FC<JsonRendererProps> = ({
   tagName,
   courseData,
   catalogueData,
+  sitePages,
   isPreviewMode = false,
   previewChrome = isPreviewMode,
   previewInteractive = false,
@@ -659,6 +662,7 @@ export const JsonRenderer: React.FC<JsonRendererProps> = ({
             key={id}
             html={props.html as string}
             css={props.css as string}
+            sitePages={sitePages ?? catalogueData?.pages}
           />
         );
 
