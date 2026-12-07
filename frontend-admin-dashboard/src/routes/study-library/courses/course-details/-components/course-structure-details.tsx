@@ -423,17 +423,26 @@ export const CourseStructureDetails = ({
     //  turned the feature on AND this user is limited to their own batches.
     //  For them subjects and modules are shared structure (never editable),
     //  and each lecture is resolved on its own by `lectureFlags` (further down).
+    //  A role allowed to change shared content (`sharedContent`) may edit
+    //  subjects and modules too; whole-batch actions (copy content, bulk
+    //  upload, drip rules) stay off for every branch-limited user.
+    const sharedContentEditor = branchRestricted && contentScope.sharedContent;
+    const structureLocked = branchRestricted && !sharedContentEditor;
     const canEditAllowed =
-        !branchRestricted &&
-        (canEditStructureBase || roleDisplay?.coursePage?.canEditCourseStructure === true);
+        !structureLocked &&
+        (sharedContentEditor ||
+            canEditStructureBase ||
+            roleDisplay?.coursePage?.canEditCourseStructure === true);
     const canDeleteAllowed =
-        !branchRestricted &&
-        (canEditStructureBase || roleDisplay?.coursePage?.canDeleteCourseStructure === true);
+        !structureLocked &&
+        (sharedContentEditor ||
+            canEditStructureBase ||
+            roleDisplay?.coursePage?.canDeleteCourseStructure === true);
     // Used by the banner gate, Add buttons, and drag-reorder — these still
     // honour `directEditPublishedCourse` so direct-edit teachers can at least
     // navigate the structure even when the per-row toggles are off.
     const canEditStructure =
-        !branchRestricted &&
+        !structureLocked &&
         (canEditAllowed ||
             canDeleteAllowed ||
             roleDisplay?.coursePage?.directEditPublishedCourse === true);
@@ -444,8 +453,8 @@ export const CourseStructureDetails = ({
     // components; these flags additionally hide the wrapping "add card" in the
     // Content Structure grid (and gate the inline Add Slide buttons, which
     // have no shared component).
-    const showAddSubject = !branchRestricted && roleDisplay?.coursePage?.showAddSubject !== false;
-    const showAddModule = !branchRestricted && roleDisplay?.coursePage?.showAddModule !== false;
+    const showAddSubject = !structureLocked && roleDisplay?.coursePage?.showAddSubject !== false;
+    const showAddModule = !structureLocked && roleDisplay?.coursePage?.showAddModule !== false;
     const showAddChapter = roleDisplay?.coursePage?.showAddChapter !== false;
     const showAddSlide = roleDisplay?.coursePage?.showAddSlide !== false;
     // Module / chapter descriptions on the Content Structure folder cards.
@@ -904,6 +913,7 @@ export const CourseStructureDetails = ({
     //     out of the UI removes the foot-gun until that flow is hardened.
     const canCopyContent =
         canEditStructure &&
+        !branchRestricted &&
         !!batchPackageSessionId &&
         slidesCountQuery.isSuccess &&
         !targetBatchHasContent;
@@ -1818,6 +1828,7 @@ export const CourseStructureDetails = ({
                             {roleDisplay?.coursePage?.showBulkUpload === true &&
                                 !readOnly &&
                                 canEditStructure &&
+                                !branchRestricted &&
                                 !!packageSessionIds && (
                                 <BulkUploadDialogButton
                                     context={{
@@ -1862,7 +1873,10 @@ export const CourseStructureDetails = ({
                                         : 'Import Content'}
                                 </MyButton>
                             )}
-                            {!readOnly && canEditStructure && dripConditionsEnabled && (
+                            {!readOnly &&
+                                canEditStructure &&
+                                !branchRestricted &&
+                                dripConditionsEnabled && (
                                 <MyButton
                                     buttonType="secondary"
                                     onClick={() => setDripScheduleOpen(true)}

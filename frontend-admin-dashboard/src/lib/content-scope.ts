@@ -17,12 +17,20 @@ export interface ContentScope {
     restricted: boolean;
     /** Granted batch (package session) ids. Empty unless `restricted`. */
     batchIds: string[];
+    /**
+     * Restricted, and the user's role may change shared content
+     * (CONTENT_OWNERSHIP_SETTING.sharedContentRoles): a lecture any granted
+     * batch uses is editable, and so are subjects and modules. Lectures used
+     * only by other batches stay read-only. Always false unless `restricted`.
+     */
+    sharedContent: boolean;
 }
 
 export const CONTENT_SCOPE_OFF: ContentScope = Object.freeze({
     enabled: false,
     restricted: false,
     batchIds: Object.freeze([]) as unknown as string[],
+    sharedContent: false,
 });
 
 /**
@@ -31,20 +39,33 @@ export const CONTENT_SCOPE_OFF: ContentScope = Object.freeze({
  */
 export function normalizeContentScope(raw: unknown): ContentScope {
     if (!raw || typeof raw !== 'object') return CONTENT_SCOPE_OFF;
-    const data = raw as { enabled?: unknown; restricted?: unknown; batch_ids?: unknown };
+    const data = raw as {
+        enabled?: unknown;
+        restricted?: unknown;
+        batch_ids?: unknown;
+        shared_content?: unknown;
+    };
     if (data.enabled !== true) return CONTENT_SCOPE_OFF;
     const restricted = data.restricted === true;
     const batchIds =
         restricted && Array.isArray(data.batch_ids)
             ? data.batch_ids.filter((id): id is string => typeof id === 'string' && id !== '')
             : [];
-    return { enabled: true, restricted, batchIds };
+    return {
+        enabled: true,
+        restricted,
+        batchIds,
+        sharedContent: restricted && data.shared_content === true,
+    };
 }
 
 /**
  * - `default`: no branch-lecture rule applies to this user — behave as before.
  * - `own`: every batch the lecture is in is one of the user's batches — editable.
  * - `shared`: the lecture is also in a batch outside the user's — read-only.
+ *
+ * With `sharedContent`, a lecture is `own` (editable) when ANY of its batches
+ * is the user's, and `shared` only when it is used by other batches alone.
  */
 export type LectureAccess = 'default' | 'own' | 'shared';
 
@@ -60,6 +81,9 @@ export function resolveLectureAccess(
     if (!scope.enabled || !scope.restricted) return 'default';
     if (!lectureBatchIds || lectureBatchIds.length === 0) return 'shared';
     const granted = new Set(scope.batchIds);
+    if (scope.sharedContent) {
+        return lectureBatchIds.some((id) => granted.has(id)) ? 'own' : 'shared';
+    }
     return lectureBatchIds.every((id) => granted.has(id)) ? 'own' : 'shared';
 }
 
@@ -137,7 +161,9 @@ export function lectureScopeTag(input: {
     const onlyHere = linked.length === 1 && (!currentBatchId || linked[0] === currentBatchId);
 
     if (scope.restricted) {
-        if (resolveLectureAccess(scope, linked) === 'shared') return { kind: 'shared' };
+        // Used by any batch outside theirs: "Shared", even when they may edit it.
+        const granted = new Set(scope.batchIds);
+        if (linked.some((id) => !granted.has(id))) return { kind: 'shared' };
         return onlyHere
             ? { kind: 'only-this-batch' }
             : { kind: 'only-batches', count: linked.length };
@@ -189,7 +215,9 @@ export function lectureBatchOptions(input: {
 
 /**
  * Batch ids to send when a restricted user saves an existing (own) lecture:
- * it stays where it is. Only ids inside the grants are ever sent.
+ * it stays where it is. Only ids inside the grants are ever sent, except for a
+ * `sharedContent` user saving a lecture that also has other batches: then
+ * every batch it is in is kept, so a save never takes it away from them.
  */
 export function keepLectureBatchIds(
     scope: ContentScope,
@@ -197,7 +225,9 @@ export function keepLectureBatchIds(
     currentBatchId: string | null | undefined
 ): string[] {
     const granted = new Set(scope.batchIds);
-    const kept = Array.from(new Set(lectureBatchIds ?? [])).filter((id) => granted.has(id));
+    const linked = Array.from(new Set(lectureBatchIds ?? [])).filter((id) => id !== '');
+    if (scope.sharedContent && linked.some((id) => granted.has(id))) return linked;
+    const kept = linked.filter((id) => granted.has(id));
     if (kept.length > 0) return kept;
     return currentBatchId && granted.has(currentBatchId) ? [currentBatchId] : [];
 }

@@ -36,6 +36,7 @@ const restricted = (ids: string[]): ContentScope => ({
     enabled: true,
     restricted: true,
     batchIds: ids,
+    sharedContent: false,
 });
 
 describe('where the drawer can take content from', () => {
@@ -71,7 +72,12 @@ describe('where the drawer can take content from', () => {
 
     it('narrows nothing when the rule is off, the user is not restricted, or no grant is listed', () => {
         expect(scopedSourceIds(CONTENT_SCOPE_OFF)).toBeNull();
-        expect(scopedSourceIds({ enabled: true, restricted: false, batchIds: [] })).toBeNull();
+        expect(scopedSourceIds({
+                enabled: true,
+                restricted: false,
+                batchIds: [],
+                sharedContent: false,
+            })).toBeNull();
         expect(scopedSourceIds(restricted([]))).toBeNull();
         expect(
             boardSources({ batches: null, scope: CONTENT_SCOPE_OFF, boardBatchId: 'b1' })

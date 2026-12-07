@@ -11,6 +11,7 @@ import TerminationReasonSettings from '../TerminationReasonSettings';
 import SubOrgAdminExitCascadeSettings from '../SubOrgAdminExitCascadeSettings';
 import { TutorModeDefaultsCard } from './TutorModeDefaultsCard';
 import { TutorInsightsCard } from '@/components/common/tutor/TutorInsightsCard';
+import { BranchLecturesCard } from './BranchLecturesCard';
 
 const CourseSettings = () => {
     const { t } = useTranslation('settingsCourseSettings');
@@ -99,6 +100,8 @@ const CourseSettings = () => {
             <TutorModeDefaultsCard />
             {/* Live AI Tutor: what the teacher learned across every course (WP9). */}
             <TutorInsightsCard />
+            {/* Branch lectures: own-batch limit and roles that may change shared content (admins only). */}
+            <BranchLecturesCard />
             <UserIdentifierSettings />
             <TerminationReasonSettings />
             <SubOrgAdminExitCascadeSettings />

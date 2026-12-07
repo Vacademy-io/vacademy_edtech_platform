@@ -43,8 +43,18 @@ const subjects: LectureTreeSubject[] = [
     { id: 'sub-3', name: 'Loading', modules: null },
 ];
 
-const restricted: ContentScope = { enabled: true, restricted: true, batchIds: ['b1', 'b2'] };
-const unrestricted: ContentScope = { enabled: true, restricted: false, batchIds: [] };
+const restricted: ContentScope = {
+    enabled: true,
+    restricted: true,
+    batchIds: ['b1', 'b2'],
+    sharedContent: false,
+};
+const unrestricted: ContentScope = {
+    enabled: true,
+    restricted: false,
+    batchIds: [],
+    sharedContent: false,
+};
 const base = { subjects, batchId: 'b1', courseBatchIds: ['b1', 'b2', 'b3'] };
 
 describe('lecture destinations', () => {

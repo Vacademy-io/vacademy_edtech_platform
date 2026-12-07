@@ -10,8 +10,14 @@ import {
 } from './content-scope';
 import type { ContentScope, LectureFlags } from './content-scope';
 
-const restricted: ContentScope = { enabled: true, restricted: true, batchIds: ['b1', 'b2'] };
-const admin: ContentScope = { enabled: true, restricted: false, batchIds: [] };
+const restricted: ContentScope = {
+    enabled: true,
+    restricted: true,
+    batchIds: ['b1', 'b2'],
+    sharedContent: false,
+};
+const admin: ContentScope = { enabled: true, restricted: false, batchIds: [], sharedContent: false };
+const sharedEditor: ContentScope = { ...restricted, sharedContent: true };
 
 const teacherFlags: LectureFlags = {
     readOnly: true,
@@ -46,13 +52,13 @@ describe('normalizeContentScope (the gate)', () => {
                 restricted: true,
                 batch_ids: ['b1', 7, '', null],
             })
-        ).toEqual({ enabled: true, restricted: true, batchIds: ['b1'] });
+        ).toEqual({ enabled: true, restricted: true, batchIds: ['b1'], sharedContent: false });
     });
 
     it('ignores batch ids for an unrestricted user', () => {
         expect(
             normalizeContentScope({ enabled: true, restricted: false, batch_ids: ['b1'] })
-        ).toEqual({ enabled: true, restricted: false, batchIds: [] });
+        ).toEqual({ enabled: true, restricted: false, batchIds: [], sharedContent: false });
         expect(normalizeContentScope({ enabled: true })).toEqual(admin);
     });
 });
@@ -206,5 +212,61 @@ describe('keepLectureBatchIds', () => {
         expect(keepLectureBatchIds(restricted, ['b1', 'head-office'], 'b1')).toEqual(['b1']);
         expect(keepLectureBatchIds(restricted, [], 'b1')).toEqual(['b1']);
         expect(keepLectureBatchIds(restricted, undefined, 'b9')).toEqual([]);
+    });
+
+    it('a shared-content user keeps every batch of a lecture their batches use', () => {
+        expect(keepLectureBatchIds(sharedEditor, ['b1', 'head-office'], 'b1')).toEqual([
+            'b1',
+            'head-office',
+        ]);
+        expect(keepLectureBatchIds(sharedEditor, ['b2', 'b1'], 'b1')).toEqual(['b2', 'b1']);
+        // Not one of their batches: nothing ungranted is sent.
+        expect(keepLectureBatchIds(sharedEditor, ['head-office'], 'b9')).toEqual([]);
+        expect(keepLectureBatchIds(sharedEditor, [], 'b1')).toEqual(['b1']);
+    });
+});
+
+describe('shared content role', () => {
+    it('reads shared_content only for a restricted user', () => {
+        expect(
+            normalizeContentScope({
+                enabled: true,
+                restricted: true,
+                batch_ids: ['b1'],
+                shared_content: true,
+            }).sharedContent
+        ).toBe(true);
+        expect(
+            normalizeContentScope({ enabled: true, restricted: false, shared_content: true })
+                .sharedContent
+        ).toBe(false);
+        expect(
+            normalizeContentScope({
+                enabled: true,
+                restricted: true,
+                batch_ids: ['b1'],
+                shared_content: 'true',
+            }).sharedContent
+        ).toBe(false);
+        expect(CONTENT_SCOPE_OFF.sharedContent).toBe(false);
+    });
+
+    it('opens a lecture any of their batches uses; one only other batches use stays shared', () => {
+        expect(resolveLectureAccess(sharedEditor, ['b1', 'head-office'])).toBe('own');
+        expect(resolveLectureAccess(sharedEditor, ['b2'])).toBe('own');
+        expect(resolveLectureAccess(sharedEditor, ['head-office', 'b9'])).toBe('shared');
+        expect(resolveLectureAccess(sharedEditor, [])).toBe('shared');
+        expect(resolveLectureAccess(restricted, ['b1', 'head-office'])).toBe('shared');
+    });
+
+    it('still tags a lecture other batches use as shared', () => {
+        expect(
+            lectureScopeTag({
+                scope: sharedEditor,
+                lectureBatchIds: ['b1', 'head-office'],
+                currentBatchId: 'b1',
+                courseBatchIds: ['b1'],
+            })
+        ).toEqual({ kind: 'shared' });
     });
 });

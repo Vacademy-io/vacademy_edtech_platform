@@ -4,7 +4,12 @@ import { contentScopeRefusalMessage } from './content-scope';
 import { CONTENT_SCOPE_OFF } from '@/lib/content-scope';
 import type { ContentScope } from '@/lib/content-scope';
 
-const restricted: ContentScope = { enabled: true, restricted: true, batchIds: ['b1'] };
+const restricted: ContentScope = {
+    enabled: true,
+    restricted: true,
+    batchIds: ['b1'],
+    sharedContent: false,
+};
 const SERVER_SENTENCE =
     'This lecture is shared by other batches. You can add your own lecture instead.';
 
@@ -41,7 +46,12 @@ describe('contentScopeRefusalMessage', () => {
         const refused = failure(403, 'post', { ex: SERVER_SENTENCE });
         expect(contentScopeRefusalMessage(refused, CONTENT_SCOPE_OFF)).toBeUndefined();
         expect(
-            contentScopeRefusalMessage(refused, { enabled: true, restricted: false, batchIds: [] })
+            contentScopeRefusalMessage(refused, {
+                enabled: true,
+                restricted: false,
+                batchIds: [],
+                sharedContent: false,
+            })
         ).toBeUndefined();
         expect(
             contentScopeRefusalMessage(failure(403, 'get', { ex: SERVER_SENTENCE }), restricted)
