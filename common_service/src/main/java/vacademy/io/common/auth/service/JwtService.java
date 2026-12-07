@@ -28,6 +28,13 @@ public class JwtService {
 
     public static final String SECRET_KEY_ENV = "JWT_SECRET_KEY";
 
+    /**
+     * Claim carried by tokens from a learner portal sign-in. The concurrent session limit
+     * applies to these even when the user is also staff of the institute.
+     */
+    public static final String PORTAL_CLAIM = "portal";
+    public static final String LEARNER_PORTAL = "LEARNER";
+
     // Legacy platform signing key. It is public (this repo is public), so anyone can mint a
     // token with it. Kept only as the fallback until JWT_SECRET_KEY is set on every service
     // and ai_service at once; setting a different value there is the rotation.
@@ -267,6 +274,31 @@ public class JwtService {
         // convert days → milliseconds
         long expirationMillis = days * 24L * 60L * 60L * 1000L;
 
+        return buildToken(extraClaims, userDetails, expirationMillis);
+    }
+
+    /** As {@link #generateToken}, for a sign-in made on the learner portal. */
+    public String generateLearnerPortalToken(User userDetails, List<UserRole> userRoles, List<String> userPermissions) {
+        return buildLearnerPortalToken(userDetails, userRoles, userPermissions, AuthConstant.jwtTokenExpiryInMillis);
+    }
+
+    public String generateLearnerPortalToken(User userDetails, List<UserRole> userRoles, List<String> userPermissions,
+                                             int days) {
+        return buildLearnerPortalToken(userDetails, userRoles, userPermissions, days * 24L * 60L * 60L * 1000L);
+    }
+
+    private String buildLearnerPortalToken(User userDetails, List<UserRole> userRoles, List<String> userPermissions,
+                                           long expirationMillis) {
+        Map<String, Object> extraClaims = new HashMap<>();
+        extraClaims.put("user", userDetails.getId());
+        extraClaims.put("fullname", userDetails.getFullName());
+        extraClaims.put("username", userDetails.getUsername());
+        extraClaims.put("email", userDetails.getEmail());
+        extraClaims.put("is_root_user", userDetails.isRootUser());
+        extraClaims.put("authorities", UserRoleService.createInstituteRoleMap(userRoles));
+        extraClaims.put("permissions", userPermissions);
+        extraClaims.put(PORTAL_CLAIM, LEARNER_PORTAL);
+        addLocaleClaim(extraClaims, userDetails);
         return buildToken(extraClaims, userDetails, expirationMillis);
     }
 
