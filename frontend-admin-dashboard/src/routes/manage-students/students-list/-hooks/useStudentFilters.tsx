@@ -328,8 +328,8 @@ export const useStudentFilters = (options: { allowAllSessions?: boolean } = {}) 
         // call uses the name. Without this, only the search input was hydrated and the
         // "apply" block below (which propagates to appliedFilters) was gated on
         // initialFilters.length > 0 — which excludes name-only URL loads.
-        if (searchParams.name) {
-            const name = searchParams.name as string;
+        if (typeof searchParams.name === 'string' && searchParams.name.trim()) {
+            const name = searchParams.name.trim();
             setSearchInput(name);
             setSearchFilter(name);
             setAppliedFilters((prev) => ({
@@ -499,7 +499,7 @@ export const useStudentFilters = (options: { allowAllSessions?: boolean } = {}) 
                 finalStatusesToApply = [...statusesToApply, ...approvalStatusesToApply];
             } else {
                 finalStatusesToApply = defaultStatusesFor(
-                    (searchParams.name as string) || searchFilter
+                    ((searchParams.name as string) || searchFilter).trim()
                 );
             }
 
@@ -594,7 +594,7 @@ export const useStudentFilters = (options: { allowAllSessions?: boolean } = {}) 
             setAppliedFilters((prev) => ({
                 ...prev,
                 // Use URL value directly — searchFilter state hasn't flushed yet within this effect.
-                name: (searchParams.name as string) || searchFilter || '',
+                name: ((searchParams.name as string) || searchFilter || '').trim(),
                 package_session_ids: pksids,
                 destination_package_session_ids: isCartFilter ? destinationPksids : [],
                 gender: gendersToApply,
@@ -1064,12 +1064,16 @@ export const useStudentFilters = (options: { allowAllSessions?: boolean } = {}) 
     };
 
     const handleSearchEnter = async () => {
-        setSearchFilter(searchInput);
+        // A pasted name or email often carries a leading/trailing space; searched as-is it
+        // matches nobody. The box shows the trimmed text so the clear (x) icon appears.
+        const searchName = searchInput.trim();
+        setSearchInput(searchName);
+        setSearchFilter(searchName);
 
         // Update URL with search name
         const currentParams = new URLSearchParams(window.location.search);
-        if (searchInput) {
-            currentParams.set('name', searchInput);
+        if (searchName) {
+            currentParams.set('name', searchName);
         } else {
             currentParams.delete('name');
         }
@@ -1078,8 +1082,8 @@ export const useStudentFilters = (options: { allowAllSessions?: boolean } = {}) 
 
         setAppliedFilters((prev) => ({
             ...prev,
-            name: searchInput,
-            ...(hasExplicitStatusFilter() ? {} : { statuses: defaultStatusesFor(searchInput) }),
+            name: searchName,
+            ...(hasExplicitStatusFilter() ? {} : { statuses: defaultStatusesFor(searchName) }),
         }));
     };
 
