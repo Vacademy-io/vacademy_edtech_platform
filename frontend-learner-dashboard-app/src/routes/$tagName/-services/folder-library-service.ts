@@ -32,6 +32,8 @@ export interface PublicFolderNode {
   image_url?: string | null;
   product_page_code?: string | null;
   product_page_name?: string | null;
+  /** Product page items: how many courses the page lists. */
+  course_count?: number | null;
   view?: FolderView | null;
   /** URL-safe id used in links (?stream=shiksha). */
   slug?: string | null;
@@ -78,6 +80,16 @@ export const pruneEmptyFolders = (nodes: PublicFolderNode[]): PublicFolderNode[]
     if (children.length || n.coming_soon) return [{ ...n, children }];
     return [];
   });
+
+/**
+ * How many courses opening this folder shows: those of the product pages
+ * directly inside it. 0 for a folder with subfolders, whose card counts those.
+ */
+export const folderCourseCount = (n: PublicFolderNode): number => {
+  const children = n.children || [];
+  if (children.some((c) => c.node_type === "FOLDER")) return 0;
+  return children.reduce((sum, c) => sum + (c.course_count || 0), 0);
+};
 
 /** The folder's link key: its slug, else a slug made from its subtitle or title. */
 export const folderSlug = (n: Pick<PublicFolderNode, "slug" | "subtitle" | "title" | "id">): string => {

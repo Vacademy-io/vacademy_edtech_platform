@@ -741,6 +741,7 @@
         "folderCount_other": "{{count}} қалта",
         "viewCourses": "{{courses}} көру",
         "coursesInside": "Ішінде {{courses}}",
+        "courseCount": "{{count}} {{course}}",
         "emptyTitle": "Мұнда әзірге ештеңе жоқ",
         "emptyHint": "Жақында қайта кіріңіз.",
         "loadError": "Бұл бөлім жүктелмеді. Бетті жаңартыңыз.",

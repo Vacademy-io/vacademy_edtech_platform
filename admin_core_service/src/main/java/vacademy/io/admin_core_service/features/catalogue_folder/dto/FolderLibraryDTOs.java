@@ -124,6 +124,8 @@ public class FolderLibraryDTOs {
         private String productPageId;
         private String productPageCode;
         private String productPageName;
+        /** Public reads, product page nodes only: how many courses the page lists. */
+        private Long courseCount;
         /** Admin reads only: lets the manager flag a DRAFT or deleted product page. */
         private String productPageStatus;
         private Integer displayOrder;
