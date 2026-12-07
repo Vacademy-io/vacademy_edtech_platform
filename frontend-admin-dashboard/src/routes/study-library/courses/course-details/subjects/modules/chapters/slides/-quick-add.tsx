@@ -82,6 +82,8 @@ type StagedItem = {
     mime?: string | null;
     status?: 'idle' | 'loading' | 'done' | 'failed';
     error?: string;
+    /** Id of the slide already created for this item, so a retry does not create it again. */
+    createdId?: string;
 };
 
 export interface ChapterSearchParamsForQuickAdd {
@@ -151,6 +153,7 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
     const fileInputRef = useRef<HTMLInputElement | null>(null);
     const scormInputRef = useRef<HTMLInputElement | null>(null);
     const scormAllowed = roleDisplay?.contentTypes?.scorm !== false;
+    const [isPublishing, setIsPublishing] = useState(false);
 
     const replaceBase64ImagesWithNetworkUrls = useReplaceBase64ImagesWithNetworkUrls();
     const normalizeHtmlQuotes = (html: string) => html.replace(/\\"/g, '"');
@@ -512,6 +515,7 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
             toast.error(t('noItemsToAdd'));
             return;
         }
+        setIsPublishing(true);
         try {
             const accessToken = getTokenFromCookie(TokenKey.accessToken);
             const decoded = getTokenDecodedData(accessToken);
@@ -520,6 +524,12 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
             const createdIds: string[] = [];
 
             for (const item of staged) {
+                // Created by an earlier attempt that failed further down the list.
+                if (item.createdId) {
+                    createdIds.push(item.createdId);
+                    continue;
+                }
+                const createdBefore = createdIds.length;
                 // mark loading
                 setStaged((prev) =>
                     prev.map((it) =>
@@ -1037,6 +1047,13 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
                         prev.map((it) => (it.id === item.id ? { ...it, status: 'done' } : it))
                     );
                 }
+
+                const createdId = createdIds[createdBefore];
+                if (createdId) {
+                    setStaged((prev) =>
+                        prev.map((it) => (it.id === item.id ? { ...it, createdId } : it))
+                    );
+                }
             }
 
             // Reorder: existing slides first, new slides appended at the bottom (preserving staged order)
@@ -1086,6 +1103,8 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
                         : it
                 )
             );
+        } finally {
+            setIsPublishing(false);
         }
     };
 
@@ -1120,9 +1139,11 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
                         buttonType="primary"
                         scale="medium"
                         onClick={onAddAll}
-                        disabled={staged.length === 0}
+                        disabled={staged.length === 0 || isPublishing}
                     >
-                        {t('publishAll', { term: getTerminologyPlural(ContentTerms.Slide, SystemTerms.Slide) })}
+                        {t('publishAll', {
+                            term: getTerminologyPlural(ContentTerms.Slide, SystemTerms.Slide),
+                        })}
                     </MyButton>
                 </div>
             </div>
@@ -1176,9 +1197,7 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
                     {t('stagedItems', { count: staged.length })}
                 </div>
                 {staged.length === 0 ? (
-                    <div className="p-6 text-sm text-neutral-500">
-                        {t('emptyState')}
-                    </div>
+                    <div className="p-6 text-sm text-neutral-500">{t('emptyState')}</div>
                 ) : (
                     <ul className="divide-y">
                         {staged.map((s, idx) => (
@@ -1282,7 +1301,9 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
                                             {s.status === 'failed' && (
                                                 <span className="flex items-center gap-1 text-red-600">
                                                     <XCircle className="size-3" />
-                                                    {s.error ? t('failedWithReason', { reason: s.error }) : t('failed')}
+                                                    {s.error
+                                                        ? t('failedWithReason', { reason: s.error })
+                                                        : t('failed')}
                                                 </span>
                                             )}
                                         </div>
@@ -1292,6 +1313,7 @@ export function QuickAddView({ search }: { search: ChapterSearchParamsForQuickAd
                                     <button
                                         className="rounded border px-2 py-1 text-xs text-red-600 hover:bg-red-50"
                                         onClick={() => removeStaged(s.id)}
+                                        disabled={isPublishing}
                                     >
                                         {t('remove')}
                                     </button>
