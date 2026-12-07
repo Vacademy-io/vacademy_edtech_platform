@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
+import { runScreenAction, type ScreenArgs, type ScreenVerb } from './agent-bridge/screen-actions';
+import { useAgentStore } from './agent-bridge/agent-store';
 import { useTranslation } from 'react-i18next';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { getTokenFromCookie } from '@/lib/auth/sessionUtility';
@@ -16,6 +18,7 @@ import {
     ASSISTANT_SESSION_CONTINUE,
     ASSISTANT_ACTION_STATUS,
     ASSISTANT_SESSION_ATTACHMENT,
+    ASSISTANT_UI_RESULT,
 } from '@/constants/urls';
 import { useSelectedStudentMirrorStore } from '@/stores/assistant/selected-student-mirror';
 import type {
@@ -109,6 +112,12 @@ const TOOL_ACTIVITY_LABELS: Record<string, string> = {
     platform_action: 'Checking everything first…',
     open_page: 'Opening the page…',
     plan_platform_change: 'Working out the steps from the code (up to a few minutes)…',
+    screen_look: 'Looking at the page…',
+    screen_go: 'Opening the page…',
+    screen_click: 'Clicking…',
+    screen_type: 'Typing…',
+    screen_choose: 'Choosing an option…',
+    screen_point: 'Pointing it out…',
     propose_platform_change: 'Preparing the confirmation…',
 };
 
@@ -165,6 +174,8 @@ function getPageContext(): Record<string, unknown> {
     const student = useSelectedStudentMirrorStore.getState().student;
     return {
         route: typeof window !== 'undefined' ? window.location.pathname : '',
+        // How the assistant may use the portal beside the chat: do (it clicks), show (it points), tell (words).
+        mode: useAgentStore.getState().mode,
         ...(student ? { selected_student: student } : {}),
     };
 }
@@ -269,6 +280,8 @@ export function useVacademyAssistant() {
     const [activity, setActivity] = useState<string | null>(null);
     // The planner's live steps while it works out a change (from the stream's pings).
     const [planner, setPlanner] = useState<{ steps: string[]; elapsed: number } | null>(null);
+    // The steps the assistant takes in the portal this turn (screen actions), shown as a timeline.
+    const [screenSteps, setScreenSteps] = useState<{ steps: string[]; startedAt: number } | null>(null);
     const [sessionId, setSessionIdState] = useState<string | null>(null);
     const [pastChat, setPastChatState] = useState<AssistantPastChat | null>(null);
     const [loadingChat, setLoadingChat] = useState(false);
@@ -346,6 +359,30 @@ export function useVacademyAssistant() {
             });
         },
         []
+    );
+
+    /** Runs one screen action on the portal page and posts what the screen shows now. */
+    const runUiAction = useCallback(
+        async (sessionId: string, actionId: string, verb: ScreenVerb, args: ScreenArgs) => {
+            let result: Record<string, unknown>;
+            try {
+                result = await runScreenAction(verb, args, (to, search) =>
+                    // The path comes from the assistant at run time, so it is not one of the typed routes.
+                    navigate({ to, search } as unknown as Parameters<typeof navigate>[0])
+                );
+            } catch (e) {
+                result = { ok: false, error: `The action failed on the page: ${String(e)}`.slice(0, 300) };
+            }
+            try {
+                await authenticatedAxiosInstance.post(ASSISTANT_UI_RESULT(sessionId), {
+                    action_id: actionId,
+                    result: JSON.stringify(result).slice(0, 59000),
+                });
+            } catch {
+                // The server then tells the assistant the portal did not answer.
+            }
+        },
+        [navigate]
     );
 
     const runStream = useCallback(
@@ -461,6 +498,27 @@ export function useVacademyAssistant() {
                                     },
                                 ]);
                             }
+                        } else if (frame.event === 'ui_action') {
+                            // A screen action for the portal beside the chat: run it, post back the screen.
+                            const data = frame.data as {
+                                action_id?: string;
+                                verb?: ScreenVerb;
+                                args?: ScreenArgs;
+                            };
+                            if (data?.action_id && data.verb) {
+                                const why =
+                                    (typeof data.args?.why === 'string' && data.args.why.trim()) ||
+                                    TOOL_ACTIVITY_LABELS[data.verb] ||
+                                    t('assistant.panel.activity.working');
+                                setActivity(why);
+                                if (data.verb !== 'screen_look') {
+                                    setScreenSteps((prev) => ({
+                                        steps: [...(prev?.steps ?? []), why].slice(-30),
+                                        startedAt: prev?.startedAt ?? Date.now(),
+                                    }));
+                                }
+                                void runUiAction(sessionId, data.action_id, data.verb, data.args ?? {});
+                            }
                         } else if (frame.event === 'ui_navigate') {
                             // The assistant opened a page: move the portal there, keep the chat open.
                             const data = frame.data as AssistantNavigateData;
@@ -498,13 +556,24 @@ export function useVacademyAssistant() {
             } finally {
                 setActivity(null);
                 setPlanner(null);
+                setScreenSteps(null);
+                // A click still waiting for Allow can no longer be used; a spotlight fades a little later.
+                const agent = useAgentStore.getState();
+                agent.answer(false);
+                setTimeout(() => {
+                    const now = useAgentStore.getState();
+                    if (!now.approval) {
+                        now.spotlight(null);
+                        now.moveCursor(null);
+                    }
+                }, 8000);
                 // Any bubble still flagged streaming is now complete.
                 setMessages((prev) =>
                     prev.map((m) => (m.streaming ? { ...m, streaming: false } : m))
                 );
             }
         },
-        [appendToStreamingAssistant, finalizeAssistant, navigate, t]
+        [appendToStreamingAssistant, finalizeAssistant, navigate, runUiAction, t]
     );
 
     /**
@@ -853,6 +922,7 @@ export function useVacademyAssistant() {
         forgetChat,
         attachments,
         planner,
+        screenSteps,
         attaching,
         attachFile,
         removeAttachment,

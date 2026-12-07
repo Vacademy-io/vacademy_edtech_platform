@@ -17,6 +17,7 @@ import json
 import logging
 from typing import Optional
 
+from pydantic import BaseModel, Field
 from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Query, UploadFile
 from fastapi.responses import StreamingResponse
 
@@ -220,6 +221,32 @@ async def upload_attachment(
     except Exception as e:
         logger.error("Error saving assistant attachment: %s", e)
         raise HTTPException(status_code=500, detail="Could not attach the file.")
+
+
+class _UiResult(BaseModel):
+    action_id: str = Field(..., min_length=1, max_length=36)
+    result: str = Field(..., max_length=60000)
+
+
+@router.post(
+    "/session/{session_id}/ui-result",
+    summary="The portal's answer to a screen action (what the screen shows now)",
+)
+async def ui_result(
+    session_id: str,
+    request: _UiResult,
+    principal: PinnedPrincipal = Depends(get_pinned_principal),
+    service: AssistantAgentService = Depends(get_assistant_service),
+):
+    if not is_staff(principal.roles):
+        raise HTTPException(status_code=403, detail="Available to institute staff only.")
+    try:
+        await service.ui_result(session_id, principal, request.action_id, request.result)
+        return {"ok": True}
+    except PermissionError:
+        raise HTTPException(status_code=403, detail="You do not have access to this session.")
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
 
 
 @router.post(

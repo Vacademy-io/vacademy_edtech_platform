@@ -314,6 +314,31 @@
                 "noteLong": "Plus long que d'habitude, mais toujours en cours. Rien ne change avant votre confirmation.",
                 "earlier_one": "{{count}} étape précédente",
                 "earlier_other": "{{count}} étapes précédentes"
+            },
+            "agent": {
+                "modeLabel": "Comment l'assistant utilise le portail",
+                "modes": {
+                    "do": {
+                        "label": "Le faire",
+                        "hint": "L'assistant clique et remplit pour vous"
+                    },
+                    "show": {
+                        "label": "Me montrer",
+                        "hint": "L'assistant indique ; vous cliquez"
+                    },
+                    "tell": {
+                        "label": "Juste expliquer",
+                        "hint": "Réponse en mots ; la page ne bouge pas"
+                    }
+                },
+                "approve": {
+                    "title": "Autoriser l'assistant à cliquer sur « {{label}} » ?",
+                    "hint": "Ce bouton modifie des données. Vous pouvez aussi cliquer vous-même sur la page.",
+                    "stop": "Arrêter",
+                    "allow": "Autoriser"
+                },
+                "timelineTitle": "Travail dans le portail",
+                "timelineNote": "Regardez la page à côté du chat. Tout ce qui modifie des données attend votre accord."
             }
         },
         "pageAsk": {

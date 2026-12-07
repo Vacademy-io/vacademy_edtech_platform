@@ -301,6 +301,31 @@
                 "noteLong": "Tarda más de lo habitual, pero sigue en marcha. Nada cambia hasta que confirmes.",
                 "earlier_one": "{{count}} paso anterior",
                 "earlier_other": "{{count}} pasos anteriores"
+            },
+            "agent": {
+                "modeLabel": "Cómo usa el asistente el portal",
+                "modes": {
+                    "do": {
+                        "label": "Hazlo",
+                        "hint": "El asistente hace clic y rellena por ti"
+                    },
+                    "show": {
+                        "label": "Muéstrame",
+                        "hint": "El asistente señala; tú haces clic"
+                    },
+                    "tell": {
+                        "label": "Solo dime",
+                        "hint": "Responde con palabras; la página no se mueve"
+                    }
+                },
+                "approve": {
+                    "title": "¿Permitir que el asistente haga clic en «{{label}}»?",
+                    "hint": "Este botón cambia datos. También puedes hacer clic tú en la página.",
+                    "stop": "Detener",
+                    "allow": "Permitir"
+                },
+                "timelineTitle": "Trabajando en el portal",
+                "timelineNote": "Mira la página junto al chat. Todo lo que cambia datos espera tu visto bueno."
             }
         },
         "pageAsk": {
