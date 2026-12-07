@@ -62,6 +62,7 @@ import {
     type QueueFilter,
     type QueueItem,
     type QueueStatus,
+    type QueueSummary,
 } from '../-services/ai-call-queue-service';
 
 /** Poll cadence. The drainer ticks every 2s server-side; this is a human-facing view. */
@@ -201,7 +202,9 @@ export default function CallQueuePanel({ instituteId }: { instituteId: string })
                         icon: HourglassMedium,
                         label: 'Waiting',
                         value: summary ? String(summary.queued) : '—',
-                        detail: 'calls queued',
+                        detail: summary?.scheduled
+                            ? `calls queued · ${summary.scheduled} scheduled callback${summary.scheduled === 1 ? '' : 's'}`
+                            : 'calls queued',
                         loading: summaryQuery.isLoading,
                     },
                     {
@@ -218,8 +221,8 @@ export default function CallQueuePanel({ instituteId }: { instituteId: string })
                         icon: Timer,
                         tint: 'info',
                         label: 'Clears in',
-                        value: summary ? formatEta(summary.etaMinutes) : '—',
-                        detail: 'estimated · at the current pace',
+                        value: summary ? clearsInValue(summary) : '—',
+                        detail: clearsInDetail(summary),
                         loading: summaryQuery.isLoading,
                     },
                 ]}
@@ -536,12 +539,15 @@ function QueueRow({
     cancelling: boolean;
 }) {
     const waiting = item.status === 'QUEUED';
+    // A callback the lead booked for a later time waits for that time, not for a line:
+    // it has no place in line and no estimated wait, only the time it is booked for.
+    const scheduledFor = waiting ? scheduledCallbackTime(item) : null;
     return (
         <TableRow>
             {/* Position is per LANE, not per page — an institute drains at its own rate
                 regardless of what other institutes have queued. */}
             <TableCell className="text-sm text-neutral-500">
-                {waiting && item.aheadInLane != null ? item.aheadInLane + 1 : '—'}
+                {waiting && !scheduledFor && item.aheadInLane != null ? item.aheadInLane + 1 : '—'}
             </TableCell>
             {/* Name first; the number is the subtitle. Showing only a number made the
                 column read as empty to anyone scanning for a person. */}
@@ -588,7 +594,16 @@ function QueueRow({
                 </div>
             </TableCell>
             <TableCell className="text-sm text-neutral-600">
-                {waiting && item.etaMinutes != null ? formatEta(item.etaMinutes) : '—'}
+                {scheduledFor ? (
+                    <div className="flex flex-col">
+                        <span className="text-neutral-800">Scheduled</span>
+                        <span className="text-xs text-neutral-500">{formatWhen(scheduledFor)}</span>
+                    </div>
+                ) : waiting && item.etaMinutes != null ? (
+                    formatEta(item.etaMinutes)
+                ) : (
+                    '—'
+                )}
             </TableCell>
             <TableCell>
                 {waiting && (
@@ -676,6 +691,47 @@ function prettyCallStatus(status: string): string {
         default:
             return status;
     }
+}
+
+/** Source tag of a callback the lead booked (AiCallQueueService.SOURCE_ENGINE_CALLBACK). */
+const SOURCE_ENGINE_CALLBACK = 'ENGINE_CALLBACK';
+
+/** The time a booked callback is due, or null when the row is not one still to come. */
+function scheduledCallbackTime(item: QueueItem): Date | null {
+    if (item.source !== SOURCE_ENGINE_CALLBACK || !item.notBefore) return null;
+    const at = new Date(item.notBefore);
+    return Number.isNaN(at.getTime()) || at.getTime() <= Date.now() ? null : at;
+}
+
+/** "Today, 3:00 pm", "Tomorrow, 10:30 am", or "Tue 22 Dec, 3:58 pm", in the viewer's time. */
+function formatWhen(at: Date): string {
+    const time = at.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+    const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    const days = Math.round((startOfDay(at) - startOfDay(new Date())) / 86_400_000);
+    if (days === 0) return `Today, ${time}`;
+    if (days === 1) return `Tomorrow, ${time}`;
+    const date = at.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+    return `${date}, ${time}`;
+}
+
+/**
+ * The Clears in tile. When the only calls waiting are callbacks booked for later, there is
+ * nothing to clear: say so, rather than an estimate that counts them as work for today.
+ */
+function clearsInValue(summary: QueueSummary): string {
+    const due = summary.queued - (summary.scheduled ?? 0);
+    if (due <= 0 && (summary.scheduled ?? 0) > 0) return 'Nothing due';
+    return formatEta(summary.etaMinutes);
+}
+
+function clearsInDetail(summary?: QueueSummary): string {
+    if (!summary?.nextScheduledAt) return 'estimated · at the current pace';
+    const next = new Date(summary.nextScheduledAt);
+    if (Number.isNaN(next.getTime())) return 'estimated · at the current pace';
+    const due = summary.queued - (summary.scheduled ?? 0);
+    return due <= 0
+        ? `next callback ${formatWhen(next)}`
+        : `estimated · callbacks not included, next ${formatWhen(next)}`;
 }
 
 /** "2h 40m" reads better than "160 minutes" on a queue that runs for hours. */

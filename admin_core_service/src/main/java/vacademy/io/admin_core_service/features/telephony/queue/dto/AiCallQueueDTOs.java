@@ -128,7 +128,12 @@ public final class AiCallQueueDTOs {
     @AllArgsConstructor
     public static class QueueSummary {
         private String instituteId;
+        /** Everything waiting, booked callbacks included. */
         private long queued;
+        /** Of those, callbacks a lead booked for a later time. Not in etaMinutes. */
+        private long scheduled;
+        /** ISO time the next booked callback is due, null when there is none. */
+        private String nextScheduledAt;
         /** This institute's own calls currently on a line. Not a share of anything. */
         private long inFlight;
         private boolean paused;

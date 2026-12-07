@@ -61,7 +61,7 @@ class AiCallQueueClaimMirrorTest {
                 .callTrigger(CallTrigger.MANUAL.name()).status(AiCallQueueStatus.QUEUED.name())
                 .attempts(0).priority(200).createdAt(Instant.now()).build();
         when(repository.findById("q-1")).thenReturn(Optional.of(item));
-        when(repository.countAheadInLane(eq(INST), anyInt(), any())).thenReturn(0L);
+        when(repository.countAheadInLane(eq(INST), anyInt(), any(), any())).thenReturn(0L);
         when(repository.claimForDispatch("q-1")).thenReturn(1);
         when(capacity.snapshot()).thenReturn(new AiCallCapacityService.Snapshot(
                 new HashMap<>(), new HashMap<>(), new HashMap<>(Map.of("VACADEMY_AI", 4)), 1, Map.of()));
