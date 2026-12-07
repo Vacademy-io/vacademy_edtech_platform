@@ -26,6 +26,7 @@ import { isSiteCartEnabled } from "../../-utils/site-cart";
 import type { GlobalSettings } from "../../-types/course-catalogue-types";
 import {
   fetchPublicFolderTree,
+  folderCourseCount,
   nodeTitle,
   pathTo,
   pruneEmptyFolders,
@@ -375,6 +376,17 @@ export const FolderBrowserComponent: React.FC<FolderBrowserProps> = ({
     return parts.join(" · ");
   };
 
+  // Counted from the product pages, so an admin never types (or forgets) it.
+  const courseCountLine = (n: PublicFolderNode) => {
+    const count = folderCourseCount(n);
+    if (!count) return "";
+    return t("folderBrowser.courseCount", {
+      count,
+      course: count === 1 ? terms.course : terms.courses,
+      defaultValue: "{{count}} {{course}}",
+    });
+  };
+
   const media = (n: PublicFolderNode, className?: string) => {
     if (view.imageShape === "none") return null;
     return (
@@ -399,6 +411,7 @@ export const FolderBrowserComponent: React.FC<FolderBrowserProps> = ({
     const label = titleOf(n);
     const description = n.description ? siteT(n.description) : n.description;
     const counts = view.showCounts ? countLine(n) : "";
+    const total = view.showCounts ? courseCountLine(n) : "";
 
     if (view.layout === "tiles") {
       return (
@@ -415,6 +428,7 @@ export const FolderBrowserComponent: React.FC<FolderBrowserProps> = ({
             {view.showDescription && description && (
               <p className="mt-1 line-clamp-2 text-xs opacity-90">{description}</p>
             )}
+            {total && <p className="mt-1 text-xs opacity-90">{total}</p>}
             {counts && <p className="mt-1 text-xs font-medium opacity-80">{counts}</p>}
           </div>
         </button>
@@ -445,6 +459,7 @@ export const FolderBrowserComponent: React.FC<FolderBrowserProps> = ({
             {view.showDescription && description && (
               <p className="mt-0.5 line-clamp-1 text-sm text-catalogue-text-muted">{description}</p>
             )}
+            {total && <p className="mt-0.5 text-sm text-catalogue-text-muted">{total}</p>}
             {counts && <p className="mt-0.5 text-xs text-catalogue-text-muted">{counts}</p>}
           </div>
           <CaretRight
@@ -474,6 +489,7 @@ export const FolderBrowserComponent: React.FC<FolderBrowserProps> = ({
           {view.showDescription && description && (
             <p className="line-clamp-2 text-sm text-catalogue-text-muted">{description}</p>
           )}
+          {total && <p className="text-sm text-catalogue-text-muted">{total}</p>}
           {counts && (
             <p className="mt-auto flex items-center gap-1 pt-2 text-xs font-semibold text-catalogue-brand-ink">
               {counts}
