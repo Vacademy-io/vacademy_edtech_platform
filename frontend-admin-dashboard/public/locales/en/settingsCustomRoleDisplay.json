@@ -101,7 +101,8 @@
         "tabCrm": "CRM",
         "tabAiTools": "AI Tools",
         "defaultCustomTabLabel": "Custom Tab",
-        "defaultCustomSubTabLabel": "Custom Sub Tab"
+        "defaultCustomSubTabLabel": "Custom Sub Tab",
+        "alsoIn": "Also listed in: {{groups}} (hiding it here hides it there too)"
     },
     "courseContentTypes": {
         "title": "Course Content Types",

@@ -21,7 +21,8 @@
     },
     "sidebarTabs": {
         "newCustomTabLabel": "Pestaña personalizada",
-        "newCustomSubTabLabel": "Subpestaña personalizada"
+        "newCustomSubTabLabel": "Subpestaña personalizada",
+        "alsoIn": "También en: {{groups}} (ocultarlo aquí también lo oculta allí)"
     },
     "cards": {
         "coursePage": {

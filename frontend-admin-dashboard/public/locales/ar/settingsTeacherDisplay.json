@@ -21,7 +21,8 @@
     },
     "sidebarTabs": {
         "newCustomTabLabel": "علامة تبويب مخصصة",
-        "newCustomSubTabLabel": "علامة تبويب فرعية مخصصة"
+        "newCustomSubTabLabel": "علامة تبويب فرعية مخصصة",
+        "alsoIn": "مدرج أيضًا في: {{groups}} (إخفاؤه هنا يخفيه هناك أيضًا)"
     },
     "cards": {
         "coursePage": {

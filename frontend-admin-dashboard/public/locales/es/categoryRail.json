@@ -1,5 +1,15 @@
 {
-    "categories": {"crm": "CRM", "lms": "LMS", "ai": "IA", "erp": "ERP", "commerce": "Comercio"},
+    "categories": {
+        "crm": "Ventas",
+        "admissions": "Admisiones",
+        "marketing": "Marketing",
+        "lms": "Académico",
+        "finance": "Finanzas",
+        "erp": "Personal",
+        "commerce": "Tienda",
+        "admin": "Admin",
+        "ai": "IA"
+    },
     "search": "Buscar",
     "recent": "Recientes",
     "status": "Estado",

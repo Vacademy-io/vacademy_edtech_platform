@@ -1,7 +1,8 @@
 /**
  * CategoryRail — The narrow left vertical bar (Gmail-style)
  *
- * Shows category icons (CRM, LMS, AI, ERP) + Recent tabs + Settings (admin-only).
+ * Shows one icon per team group (Sales, Admissions, Marketing, Academics, Finance,
+ * People, Store, Admin — lib/capabilities/rail-groups.ts) + Recent + Settings.
  * Each category has icon + small label below.
  * Active category gets a pill-shaped indicator.
  *
@@ -14,8 +15,12 @@ import { useTranslation } from 'react-i18next';
 import {
     Briefcase,
     GraduationCap,
-    Sparkle,
     ClockCounterClockwise,
+    IdentificationBadge,
+    Megaphone,
+    Wallet,
+    UsersThree,
+    Wrench,
     GearSix,
     MagnifyingGlass,
     LockKey,
@@ -38,6 +43,7 @@ import { CategoryFlyoutMenu } from './collapsed-category-flyout';
 import { useIsMobile } from '@/hooks/use-mobile';
 import type { TFunction } from 'i18next';
 import { categoriesWithItems } from '@/lib/capabilities/nav-access';
+import { itemsForGroup, RAIL_GROUPS, railGroupLabelKey } from '@/lib/capabilities/rail-groups';
 
 export type CategoryId = SidebarCategory | 'RECENT' | 'SETTINGS';
 
@@ -63,13 +69,23 @@ interface CategoryConfig {
     icon: React.FC<any>;
 }
 
-const buildBaseCategories = (t: TFunction): CategoryConfig[] => [
-    { id: 'CRM', label: t('categories.crm'), icon: Briefcase },
-    { id: 'LMS', label: t('categories.lms'), icon: GraduationCap },
-    { id: 'AI', label: t('categories.ai'), icon: Sparkle },
-    { id: 'ERP', label: t('categories.erp'), icon: Bank },
-    { id: 'COMMERCE', label: t('categories.commerce'), icon: Storefront },
-];
+const GROUP_ICONS: Partial<Record<SidebarCategory, CategoryConfig['icon']>> = {
+    CRM: Briefcase,
+    ADMISSIONS: IdentificationBadge,
+    MARKETING: Megaphone,
+    LMS: GraduationCap,
+    FINANCE: Wallet,
+    ERP: UsersThree,
+    COMMERCE: Storefront,
+    ADMIN: Wrench,
+};
+
+const buildBaseCategories = (t: TFunction): CategoryConfig[] =>
+    RAIL_GROUPS.map((id) => ({
+        id,
+        label: t(railGroupLabelKey(id)),
+        icon: GROUP_ICONS[id] ?? Bank,
+    }));
 
 export const CategoryRail: React.FC<CategoryRailProps> = ({
     activeCategory,
@@ -77,7 +93,8 @@ export const CategoryRail: React.FC<CategoryRailProps> = ({
     roleDisplay,
     sidebarItems = [],
     instituteId,
-    hideEmptyCategories = false,
+    // Every mode now: with one group per team, an empty group would only be clutter.
+    hideEmptyCategories = true,
 }) => {
     const navigate = useNavigate();
     const router = useRouter();
@@ -136,14 +153,8 @@ export const CategoryRail: React.FC<CategoryRailProps> = ({
     });
 
     // Get items for a specific category (excluding settings from CRM)
-    const getItemsForCategory = (catId: SidebarCategory) => {
-        return sidebarItems.filter((item) => {
-            if (item.id === 'settings') return false; // Settings is rendered separately
-            const show = item.showForInstitute;
-            const category = item.category || 'CRM';
-            return (!show || show === instituteId) && category === catId;
-        });
-    };
+    const getItemsForCategory = (catId: SidebarCategory) =>
+        itemsForGroup(sidebarItems, catId, instituteId);
 
     const isSettingsActive = currentRoute.startsWith('/settings');
 
@@ -161,7 +172,7 @@ export const CategoryRail: React.FC<CategoryRailProps> = ({
             <button
                 data-tour={`category-${cat.id}`}
                 className={cn(
-                    'relative flex w-14 flex-col items-center gap-0.5 rounded-xl px-1 py-2.5 transition-all duration-200',
+                    'relative flex w-14 flex-col items-center gap-0.5 rounded-xl px-0.5 py-2.5 transition-all duration-200',
                     'hover:bg-white/10',
                     isLocked && 'cursor-not-allowed opacity-60'
                 )}
@@ -216,8 +227,9 @@ export const CategoryRail: React.FC<CategoryRailProps> = ({
 
                 {/* Label */}
                 <span
+                    title={cat.label}
                     className={cn(
-                        'relative z-10 text-2xs font-medium leading-tight transition-colors duration-200',
+                        'relative z-10 max-w-full truncate text-2xs font-medium leading-tight tracking-tight transition-colors duration-200',
                         isActive
                             ? colors?.text || 'text-white'
                             : 'text-white/70'
@@ -283,7 +295,7 @@ export const CategoryRail: React.FC<CategoryRailProps> = ({
                 {/* Recent Tab */}
                         <button
                             className={cn(
-                                'relative flex w-14 flex-col items-center gap-0.5 rounded-xl px-1 py-2.5 transition-all duration-200',
+                                'relative flex w-14 flex-col items-center gap-0.5 rounded-xl px-0.5 py-2.5 transition-all duration-200',
                                 'hover:bg-white/10',
                             )}
                             onClick={() => onCategoryChange('RECENT')}
@@ -334,7 +346,7 @@ export const CategoryRail: React.FC<CategoryRailProps> = ({
                     target="_blank"
                     rel="noopener noreferrer"
                     className={cn(
-                        'relative flex w-14 flex-col items-center gap-0.5 rounded-xl px-1 py-2.5 transition-all duration-200',
+                        'relative flex w-14 flex-col items-center gap-0.5 rounded-xl px-0.5 py-2.5 transition-all duration-200',
                         'hover:bg-white/10'
                     )}
                     aria-label={t('serviceStatus')}
@@ -358,7 +370,7 @@ export const CategoryRail: React.FC<CategoryRailProps> = ({
                     <div className="my-1 h-px w-8 bg-primary-400/50" />
                     <button
                         className={cn(
-                            'relative flex w-14 flex-col items-center gap-0.5 rounded-xl px-1 py-2.5 transition-all duration-200',
+                            'relative flex w-14 flex-col items-center gap-0.5 rounded-xl px-0.5 py-2.5 transition-all duration-200',
                             'hover:bg-white/10',
                         )}
                         onClick={() => {

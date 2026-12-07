@@ -101,7 +101,8 @@
         "tabCrm": "CRM",
         "tabAiTools": "Herramientas de IA",
         "defaultCustomTabLabel": "Pestaña personalizada",
-        "defaultCustomSubTabLabel": "Subpestaña personalizada"
+        "defaultCustomSubTabLabel": "Subpestaña personalizada",
+        "alsoIn": "También en: {{groups}} (ocultarlo aquí también lo oculta allí)"
     },
     "courseContentTypes": {
         "title": "Tipos de contenido del curso",

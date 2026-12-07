@@ -42,7 +42,10 @@ function mapSidebarToTeacherConfig(menu: SidebarItemsType[]): SidebarTabConfig[]
                 // Learner home builder: institute ADMIN only (its API refuses teachers).
                 item.id !== 'learner-home' &&
                 // Website & forms performance shows revenue: admins opt roles in.
-                item.id !== 'website-forms-performance'
+                item.id !== 'website-forms-performance' &&
+                // ERP Finance (journal, P&L) left the hidden-by-default People group for
+                // Finance on 2026-12-07, so it is opted in per tab now.
+                item.id !== 'erp-finance'
                     ? true
                     : false,
             subTabs:

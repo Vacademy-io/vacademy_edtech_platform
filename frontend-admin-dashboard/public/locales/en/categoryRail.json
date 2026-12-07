@@ -1,10 +1,14 @@
 {
     "categories": {
-        "crm": "CRM",
-        "lms": "LMS",
-        "ai": "AI",
-        "erp": "ERP",
-        "commerce": "Commerce"
+        "crm": "Sales",
+        "admissions": "Admissions",
+        "marketing": "Marketing",
+        "lms": "Academics",
+        "finance": "Finance",
+        "erp": "People",
+        "commerce": "Store",
+        "admin": "Admin",
+        "ai": "AI"
     },
     "search": "Search",
     "recent": "Recent",

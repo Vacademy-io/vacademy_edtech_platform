@@ -2,7 +2,7 @@
  * SidebarSearch — Command palette for quick tab navigation
  *
  * Searches through all sidebar items (already filtered by role + display settings).
- * Groups results by category (CRM, LMS, AI) with color-coded badges.
+ * Groups results by rail group (rail-groups.ts) with color-coded badges.
  * Supports sub-items as searchable entries.
  * Opens with search icon click or ⌘K keyboard shortcut.
  */
@@ -20,7 +20,13 @@ import {
 } from '@/components/ui/command';
 import { useNavigate } from '@tanstack/react-router';
 import { cn } from '@/lib/utils';
-import { CATEGORY_COLORS } from './sidebar-colors';
+import { getCategoryColors } from './sidebar-colors';
+import {
+    groupSearchWords,
+    RAIL_GROUPS,
+    railGroupLabelKey,
+    resolveGroup,
+} from '@/lib/capabilities/rail-groups';
 import { SidebarItemsType, SidebarCategory } from '@/types/layout-container/layout-container-types';
 import type { DisplaySettingsData } from '@/types/display-settings';
 import { LockKey, GearSix } from '@phosphor-icons/react';
@@ -73,20 +79,15 @@ export const SidebarSearch: React.FC<SidebarSearchProps> = ({
     // LOCKED are dropped — a locked entry here used to navigate straight past
     // its lock.
     const groupedItems = React.useMemo(() => {
-        const groups: Record<SidebarCategory, SidebarItemsType[]> = {
-            CRM: [],
-            LMS: [],
-            AI: [],
-            ERP: [],
-            COMMERCE: [],
-        };
+        // Rail order. A tab two teams share is listed once, under its home group.
+        const groups = Object.fromEntries(RAIL_GROUPS.map((g) => [g, []])) as unknown as Record<
+            SidebarCategory,
+            SidebarItemsType[]
+        >;
 
         filterSearchableItems(sidebarItems, { instituteId, sidebarCategories }).forEach(
             (item) => {
-                const category = (item.category || 'CRM') as SidebarCategory;
-                if (groups[category]) {
-                    groups[category].push(item);
-                }
+                groups[resolveGroup(item.category)]?.push(item);
             }
         );
 
@@ -115,7 +116,7 @@ export const SidebarSearch: React.FC<SidebarSearchProps> = ({
                 id: itemId || to,
                 label: title,
                 route: to,
-                category: (category as SidebarCategory) || 'CRM',
+                category: resolveGroup(category),
             });
             // Sidebar links may carry a query ("/settings?selectedTab=…"); the
             // router only honours it when it's passed as `search`.
@@ -144,16 +145,13 @@ export const SidebarSearch: React.FC<SidebarSearchProps> = ({
     );
 
     // Same names the rail shows.
-    const categoryLabels: Record<string, string> = {
-        CRM: t('categoryCrm'),
-        LMS: t('categoryLms'),
-        AI: t('categoryAiTools'),
-        ERP: t('categoryErp'),
-        COMMERCE: t('categoryCommerce'),
-    };
+    const { t: tRail } = useTranslation('categoryRail');
+    const categoryLabels: Record<string, string> = Object.fromEntries(
+        RAIL_GROUPS.map((g) => [g, tRail(railGroupLabelKey(g))])
+    );
 
     const renderItem = (item: SidebarItemsType) => {
-        const colors = CATEGORY_COLORS[(item.category || 'CRM') as SidebarCategory];
+        const colors = getCategoryColors(item.category);
         const Icon = item.icon;
         const results: React.ReactNode[] = [];
 
@@ -162,7 +160,7 @@ export const SidebarSearch: React.FC<SidebarSearchProps> = ({
             results.push(
                 <CommandItem
                     key={item.id}
-                    value={`${item.title} ${item.category}`}
+                    value={`${item.title} ${groupSearchWords(item, categoryLabels)}`}
                     onSelect={() => handleSelect(item.to, item.title, item.category, item.id)}
                     className="gap-3 px-3 py-2.5"
                 >
@@ -188,7 +186,7 @@ export const SidebarSearch: React.FC<SidebarSearchProps> = ({
                 results.push(
                     <CommandItem
                         key={sub.subItemId}
-                        value={`${sub.subItem} ${item.title} ${item.category}`}
+                        value={`${sub.subItem} ${item.title} ${groupSearchWords(item, categoryLabels)}`}
                         onSelect={() =>
                             handleSelect(
                                 sub.subItemLink,
@@ -236,7 +234,7 @@ export const SidebarSearch: React.FC<SidebarSearchProps> = ({
 
                 {Object.entries(groupedItems).map(([category, items], idx) => {
                     if (items.length === 0) return null;
-                    const colors = CATEGORY_COLORS[category as SidebarCategory];
+                    const colors = getCategoryColors(category as SidebarCategory);
 
                     return (
                         <React.Fragment key={category}>

@@ -101,7 +101,8 @@
         "addSubTab": "Ajouter un sous-onglet",
         "addCustomTab": "Ajouter un onglet personnalisé",
         "customTabDefault": "Onglet personnalisé",
-        "customSubTabDefault": "Sous-onglet personnalisé"
+        "customSubTabDefault": "Sous-onglet personnalisé",
+        "alsoIn": "Aussi dans : {{groups}} (le masquer ici le masque aussi là-bas)"
     },
     "courseContentTypes": {
         "title": "Types de contenu de cours",

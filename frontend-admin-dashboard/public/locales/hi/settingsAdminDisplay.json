@@ -101,7 +101,8 @@
         "addSubTab": "सब-टैब जोड़ें",
         "addCustomTab": "कस्टम टैब जोड़ें",
         "customTabDefault": "कस्टम टैब",
-        "customSubTabDefault": "कस्टम सब-टैब"
+        "customSubTabDefault": "कस्टम सब-टैब",
+        "alsoIn": "यह भी यहाँ है: {{groups}} (यहाँ छिपाने पर वहाँ भी छिप जाएगा)"
     },
     "courseContentTypes": {
         "title": "कोर्स सामग्री प्रकार",

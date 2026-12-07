@@ -25,6 +25,7 @@ import {
 } from '@/types/layout-container/layout-container-types';
 import { Link, useLocation, useNavigate } from '@tanstack/react-router';
 import { getCategoryColors } from './sidebar-colors';
+import { railGroupLabelKey } from '@/lib/capabilities/rail-groups';
 import type { CategoryId } from './category-rail';
 import type { DisplaySettingsData } from '@/types/display-settings';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -63,13 +64,6 @@ export const CollapsedCategoryFlyout: React.FC<CollapsedCategoryFlyoutProps> = (
     return null;
 };
 
-const CATEGORY_LABEL_KEYS: Record<SidebarCategory, string> = {
-    CRM: 'categoryLabels.crm',
-    LMS: 'categoryLabels.lms',
-    AI: 'categoryLabels.aiTools',
-    ERP: 'categoryLabels.erp',
-    COMMERCE: 'categoryLabels.commerce',
-};
 
 /**
  * CategoryFlyoutMenu — Used by the category rail in collapsed mode
@@ -89,7 +83,7 @@ export const CategoryFlyoutMenu: React.FC<CategoryFlyoutMenuProps> = ({
     const [isOpen, setIsOpen] = useState(false);
     const navigate = useNavigate();
     const colors = getCategoryColors(category);
-    const { t } = useTranslation('collapsedCategoryFlyout');
+    const { t } = useTranslation('categoryRail');
 
     return (
         <Popover open={isOpen} onOpenChange={setIsOpen}>
@@ -109,7 +103,7 @@ export const CategoryFlyoutMenu: React.FC<CategoryFlyoutMenuProps> = ({
                 {/* Category header */}
                 <div className={cn('border-b px-3 py-2')}>
                     <p className={cn('text-sm font-semibold', colors.text)}>
-                        {t(CATEGORY_LABEL_KEYS[category] ?? 'categoryLabels.crm')}
+                        {t(railGroupLabelKey(category))}
                     </p>
                 </div>
 

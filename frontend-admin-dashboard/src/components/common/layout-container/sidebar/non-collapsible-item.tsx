@@ -12,7 +12,7 @@ export const NonCollapsibleItem = ({ icon, title, to, locked, category }: Sideba
     const [hover, setHover] = useState<boolean>(false);
     const navigate = useNavigate();
     const { pathname: currentRoute, search: currentSearch } = useLocation();
-    const colors = getCategoryColors(category as 'CRM' | 'LMS' | 'AI');
+    const colors = getCategoryColors(category);
     const isActive = isSidebarLinkActive(
         to,
         currentRoute,
@@ -33,7 +33,7 @@ export const NonCollapsibleItem = ({ icon, title, to, locked, category }: Sideba
                 id: title,
                 label: title,
                 route: to,
-                category: (category as 'CRM' | 'LMS' | 'AI') || 'CRM',
+                category: category || 'CRM',
             });
         }
     };

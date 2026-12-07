@@ -101,7 +101,8 @@
         "tabCrm": "إدارة علاقات العملاء",
         "tabAiTools": "أدوات الذكاء الاصطناعي",
         "defaultCustomTabLabel": "تبويب مخصص",
-        "defaultCustomSubTabLabel": "تبويب فرعي مخصص"
+        "defaultCustomSubTabLabel": "تبويب فرعي مخصص",
+        "alsoIn": "مدرج أيضًا في: {{groups}} (إخفاؤه هنا يخفيه هناك أيضًا)"
     },
     "courseContentTypes": {
         "title": "أنواع محتوى الدورة",

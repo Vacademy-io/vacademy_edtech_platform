@@ -15,6 +15,7 @@ import type {
 } from '@/types/layout-container/layout-container-types';
 import type { RecentTabEntry } from '@/components/common/layout-container/sidebar/recent-tabs-store';
 import { type Entitlement, isAlwaysAllowedPath, pathCovers, toAppPath } from './entitlement';
+import { itemGroups, RAIL_GROUPS, subItemGroups, tabGroups } from './rail-groups';
 
 // ─── Sidebar list ────────────────────────────────────────────────────────────
 
@@ -70,19 +71,13 @@ export function categoriesWithItems(
     items.forEach((item) => {
         if (item.id === 'settings') return;
         if (item.showForInstitute && item.showForInstitute !== instituteId) return;
-        set.add(item.category || 'CRM');
+        itemGroups(item).forEach((g) => set.add(g));
     });
     return set;
 }
 
-/** The rail's built-in category order (category-rail.tsx), used as the last fallback. */
-export const RAIL_CATEGORY_ORDER: readonly SidebarCategory[] = [
-    'CRM',
-    'LMS',
-    'AI',
-    'ERP',
-    'COMMERCE',
-];
+/** The rail's built-in category order (rail-groups.ts), used as the last fallback. */
+export const RAIL_CATEGORY_ORDER: readonly SidebarCategory[] = RAIL_GROUPS;
 
 export interface PickActiveCategoryArgs {
     /** Categories whose sidebar entries cover the current route, in priority order. */
@@ -181,9 +176,21 @@ const categoryFlags = (ctx: NavAccessContext, category: SidebarCategory) => {
     return { hidden: cfg?.visible === false, locked: cfg?.visible !== false && !!cfg?.locked };
 };
 
+/**
+ * A tab listed in several groups is shown when any of them is visible, and
+ * counts as locked only when every visible group that lists it is locked.
+ */
+const groupsFlags = (ctx: NavAccessContext, groups: SidebarCategory[]) => {
+    const shown = groups.filter((g) => !categoryFlags(ctx, g).hidden);
+    return {
+        hidden: shown.length === 0,
+        locked: shown.length > 0 && shown.every((g) => categoryFlags(ctx, g).locked),
+    };
+};
+
 const isItemShown = (item: SidebarItemsType, ctx: NavAccessContext) => {
     if (item.showForInstitute && item.showForInstitute !== ctx.instituteId) return false;
-    return !categoryFlags(ctx, item.category || 'CRM').hidden;
+    return !groupsFlags(ctx, itemGroups(item)).hidden;
 };
 
 /**
@@ -195,9 +202,10 @@ export function collectNavEntries(items: SidebarItemsType[], ctx: NavAccessConte
     const entries: NavEntry[] = [];
     for (const item of items) {
         if (item.id === 'settings' || !isItemShown(item, ctx)) continue;
-        const parentLocked = !!item.locked || categoryFlags(ctx, item.category || 'CRM').locked;
+        const tabFlags = groupsFlags(ctx, tabGroups(item));
+        const parentLocked = !!item.locked || tabFlags.locked;
         const tabPath = toAppPath(item.to);
-        if (item.to && tabPath) {
+        if (item.to && tabPath && !tabFlags.hidden) {
             entries.push({
                 route: item.to,
                 path: tabPath,
@@ -209,11 +217,13 @@ export function collectNavEntries(items: SidebarItemsType[], ctx: NavAccessConte
         item.subItems?.forEach((sub) => {
             const subPath = toAppPath(sub.subItemLink);
             if (!sub.subItemLink || !subPath) return;
+            const subFlags = groupsFlags(ctx, subItemGroups(item, sub));
+            if (subFlags.hidden) return;
             entries.push({
                 route: sub.subItemLink,
                 path: subPath,
                 label: sub.subItem || item.title,
-                locked: parentLocked || !!sub.locked,
+                locked: !!item.locked || subFlags.locked || !!sub.locked,
                 tabId: item.id,
                 subId: sub.subItemId,
             });
@@ -234,7 +244,7 @@ export function filterSearchableItems(
     for (const item of items) {
         if (item.id === 'settings') continue;
         if (!isItemShown(item, ctx)) continue;
-        if (item.locked || categoryFlags(ctx, item.category || 'CRM').locked) continue;
+        if (item.locked || groupsFlags(ctx, itemGroups(item)).locked) continue;
         if (!item.subItems) {
             out.push(item);
             continue;

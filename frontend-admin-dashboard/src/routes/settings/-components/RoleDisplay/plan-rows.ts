@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import type { Entitlement } from '@/lib/capabilities/entitlement';
 import { useEntitlement } from '@/lib/capabilities/use-entitlement';
+import { itemGroups, resolveGroup } from '@/lib/capabilities/rail-groups';
 import {
     COMMERCE_SIDEBAR_CATEGORY,
     type CommerceAccess,
@@ -118,8 +119,9 @@ export function createPlanRowFilter(
     staticItems: SidebarItemsType[]
 ): PlanRowFilter {
     if (!entitlement.managed) return SHOW_ALL;
-    const categoryOf = new Map(staticItems.map((i) => [i.id, i.category || 'CRM']));
-    const tab = (tabId: string) => !categoryOf.has(tabId) || entitlement.isNavItemEntitled(tabId);
+    // Every group a built-in tab shows up in (a tab two teams share counts for both).
+    const groupsOf = new Map<string, string[]>(staticItems.map((i) => [i.id, itemGroups(i)]));
+    const tab = (tabId: string) => !groupsOf.has(tabId) || entitlement.isNavItemEntitled(tabId);
     const hidesSomething = staticItems.some(
         (i) =>
             !entitlement.isNavItemEntitled(i.id) ||
@@ -135,7 +137,9 @@ export function createPlanRowFilter(
         subTab: (tabId, subId) => entitlement.isNavItemEntitled(tabId, subId),
         category: (categoryId, tabs) =>
             tabs.some(
-                (t) => (categoryOf.get(t.id) || t.category || 'CRM') === categoryId && tab(t.id)
+                (t) =>
+                    (groupsOf.get(t.id) ?? [resolveGroup(t.category)]).includes(categoryId) &&
+                    tab(t.id)
             ),
         widget: (widgetId) => entitlement.isWidgetEntitled(widgetId),
         card,

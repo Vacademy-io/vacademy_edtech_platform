@@ -21,7 +21,8 @@
     },
     "sidebarTabs": {
         "newCustomTabLabel": "Своя вкладка",
-        "newCustomSubTabLabel": "Своя подвкладка"
+        "newCustomSubTabLabel": "Своя подвкладка",
+        "alsoIn": "Также в: {{groups}} (если скрыть здесь, скроется и там)"
     },
     "cards": {
         "coursePage": {

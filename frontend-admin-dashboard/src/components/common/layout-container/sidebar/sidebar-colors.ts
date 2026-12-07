@@ -1,12 +1,14 @@
 import type { SidebarCategory } from '@/types/layout-container/layout-container-types';
+import { resolveGroup } from '@/lib/capabilities/rail-groups';
 /**
  * Sidebar Category Color Definitions
  *
  * Each category gets a vibrant, maximally-distinct color:
  * - CRM  → Teal   (business/professional)
  * - LMS  → Indigo (educational/knowledge)
- * - AI   → Rose   (tech/futuristic)
+ * - AI   → Rose   (retired group; kept for saved data)
  * - ERP  → Institute theme (primary-*)
+ * - ADMISSIONS sky · MARKETING fuchsia · FINANCE emerald · ADMIN slate
  */
 
 export interface CategoryColors {
@@ -109,9 +111,62 @@ export const CATEGORY_COLORS: Record<SidebarCategory, CategoryColors> = {
         railIconActive: 'text-neutral-900',
         railIconInactive: 'text-white/70',
     },
+    // Groups added with the team regroup (rail-groups.ts).
+    ADMISSIONS: {
+        text: 'text-sky-700',
+        bg: 'bg-sky-500',
+        ring: 'ring-sky-200',
+        hoverText: 'hover:text-sky-700',
+        hoverBg: 'hover:bg-sky-50',
+        railActiveBg: 'bg-white',
+        pillBg: 'bg-sky-500',
+        pillText: 'text-white',
+        divider: 'border-sky-100',
+        railIconActive: 'text-neutral-900',
+        railIconInactive: 'text-white/70',
+    },
+    MARKETING: {
+        text: 'text-fuchsia-700',
+        bg: 'bg-fuchsia-500',
+        ring: 'ring-fuchsia-200',
+        hoverText: 'hover:text-fuchsia-700',
+        hoverBg: 'hover:bg-fuchsia-50',
+        railActiveBg: 'bg-white',
+        pillBg: 'bg-fuchsia-500',
+        pillText: 'text-white',
+        divider: 'border-fuchsia-100',
+        railIconActive: 'text-neutral-900',
+        railIconInactive: 'text-white/70',
+    },
+    FINANCE: {
+        text: 'text-emerald-700',
+        bg: 'bg-emerald-500',
+        ring: 'ring-emerald-200',
+        hoverText: 'hover:text-emerald-700',
+        hoverBg: 'hover:bg-emerald-50',
+        railActiveBg: 'bg-white',
+        pillBg: 'bg-emerald-500',
+        pillText: 'text-white',
+        divider: 'border-emerald-100',
+        railIconActive: 'text-neutral-900',
+        railIconInactive: 'text-white/70',
+    },
+    ADMIN: {
+        text: 'text-slate-700',
+        bg: 'bg-slate-500',
+        ring: 'ring-slate-200',
+        hoverText: 'hover:text-slate-700',
+        hoverBg: 'hover:bg-slate-50',
+        railActiveBg: 'bg-white',
+        pillBg: 'bg-slate-500',
+        pillText: 'text-white',
+        divider: 'border-slate-100',
+        railIconActive: 'text-neutral-900',
+        railIconInactive: 'text-white/70',
+    },
 };
 
 /** Get colors for a category, defaulting to CRM */
 export function getCategoryColors(category?: SidebarCategory): CategoryColors {
-    return CATEGORY_COLORS[category || 'CRM'];
+    return CATEGORY_COLORS[resolveGroup(category)] ?? CATEGORY_COLORS.CRM;
 }

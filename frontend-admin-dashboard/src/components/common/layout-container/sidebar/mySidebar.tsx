@@ -77,6 +77,7 @@ import { useIsMentor } from '@/hooks/use-is-mentor';
 import { useMyEmployeeProfile } from '@/hooks/use-my-employee-profile';
 
 import type { SidebarCategory } from '@/types/layout-container/layout-container-types';
+import { resolveGroup, subItemGroups, tabGroups } from '@/lib/capabilities/rail-groups';
 import { useLeadSettings } from '@/hooks/use-lead-settings';
 import { useEntitlement, useNavSnapshotStore } from '@/lib/capabilities/use-entitlement';
 import {
@@ -480,11 +481,10 @@ export const MySidebar = ({ sidebarComponent }: { sidebarComponent?: React.React
         ),
         canCapability
     );
-    // Shop-only staff: the rail draws only categories with something to show,
-    // exactly as it does for a MANAGED plan, so a cashier sees one icon, not four
-    // empty ones.
-    const hideEmptyRailCategories =
-        entitlement.managed || (commerceAccess.moduleOn && commerceAccess.isCommerceOnlyStaff);
+    // The rail draws only groups with something to show, in every mode: with one
+    // group per team (rail-groups.ts) an empty group is clutter, and a cashier or
+    // an institute on a plan sees just the groups they use.
+    const hideEmptyRailCategories = true;
     // The LMS Dashboard holds the learning cards that the CRM Dashboard took off the
     // home page, so it exists only where the home page is the CRM Dashboard: people
     // who can see Leads (sub-org admins keep their own dashboard). Everyone else keeps
@@ -521,9 +521,10 @@ export const MySidebar = ({ sidebarComponent }: { sidebarComponent?: React.React
         const findMatchingCategories = (): Array<SidebarCategory> => {
             if (isVoltSubdomain) return ['LMS'];
             const hits: Array<SidebarCategory> = [];
-            const push = (cat?: SidebarCategory) => {
-                const c = cat || 'CRM';
-                if (!hits.includes(c)) hits.push(c);
+            const push = (cat?: SidebarCategory | SidebarCategory[]) => {
+                for (const c of Array.isArray(cat) ? cat : [resolveGroup(cat)]) {
+                    if (!hits.includes(c)) hits.push(c);
+                }
             };
             // The pathname never has a query, so compare a link by its path only — a
             // link like '/assessment/create-assessment/defaultId/EXAM?currentStep=0'
@@ -548,10 +549,12 @@ export const MySidebar = ({ sidebarComponent }: { sidebarComponent?: React.React
 
             for (const item of getSidebarItemsData()) {
                 if (item.id === 'settings') continue;
-                if (onRoute(item.to)) push(item.category);
+                // A tab listed in several groups claims the route for each of them;
+                // pickActiveCategory keeps the group the user is in when it is one.
+                if (onRoute(item.to)) push(tabGroups(item));
                 if (item.subItems) {
                     for (const sub of item.subItems) {
-                        if (onRoute(sub.subItemLink)) push(item.category);
+                        if (onRoute(sub.subItemLink)) push(subItemGroups(item, sub));
                     }
                 }
             }

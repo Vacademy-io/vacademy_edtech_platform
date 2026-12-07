@@ -101,7 +101,8 @@
         "addSubTab": "Add Sub Tab",
         "addCustomTab": "Add Custom Tab",
         "customTabDefault": "Custom Tab",
-        "customSubTabDefault": "Custom Sub Tab"
+        "customSubTabDefault": "Custom Sub Tab",
+        "alsoIn": "Also listed in: {{groups}} (hiding it here hides it there too)"
     },
     "courseContentTypes": {
         "title": "Course Content Types",
