@@ -108,6 +108,8 @@ const TOOL_ACTIVITY_LABELS: Record<string, string> = {
     read_attachment: 'Reading your file…',
     platform_action: 'Checking everything first…',
     open_page: 'Opening the page…',
+    plan_platform_change: 'Working out the steps from the code (up to a few minutes)…',
+    propose_platform_change: 'Preparing the confirmation…',
 };
 
 /** How often a background action's card is polled for progress, and how long before giving up. */
@@ -416,6 +418,13 @@ export function useVacademyAssistant() {
                                 );
                             }
                             // tool_result stays hidden — the answer summarizes it.
+                        } else if (frame.event === 'ping') {
+                            // Sent every few seconds while a long tool runs (the stream stays open).
+                            const pingTool = String(
+                                (frame.data as { tool?: string } | null)?.tool ?? ''
+                            );
+                            const label = TOOL_ACTIVITY_LABELS[pingTool];
+                            if (label) setActivity(label);
                         } else if (frame.event === 'action_request') {
                             const data = frame.data as AssistantActionRequestData;
                             if (data?.action_id) {

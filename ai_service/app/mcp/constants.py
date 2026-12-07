@@ -786,6 +786,7 @@ ASSISTANT_GROUP_PLACEMENT: Dict[str, Dict[str, str]] = {
     "assessments": {"area": "assessments", "level": "view"},
     "schedule": {"area": "live_classes", "level": "view"},
     "live_class_edits": {"area": "live_classes", "level": "edit"},
+    "platform_api": {"area": "live_classes", "level": "edit"},
     "payments": {"area": "fees", "level": "view"},
     "announcements": {"area": "announcements", "level": "edit"},
     "sub_orgs": {"area": "sub_orgs", "level": "view"},

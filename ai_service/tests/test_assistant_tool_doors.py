@@ -46,6 +46,8 @@ ASSISTANT_ONLY = {
     # (Confirm runs the action with the admin's own login, long ones in the background with progress on the
     # card) and the page the admin portal shows. An AI app over MCP has none of these.
     "platform_action": "does a job in the portal through its screens' APIs, confirmed on the assistant's card",
+    "plan_platform_change": "works out a change from the code for the assistant's own card (changes nothing)",
+    "propose_platform_change": "shows that plan on the assistant's card; Confirm runs and checks it",
     "read_attachment": "reads a file the admin attached in the dashboard chat",
     "open_page": "moves the admin portal the chat sits in to a page",
     "search_capabilities": "searches the capability map for the dashboard chat (MCP apps get the help search)",
