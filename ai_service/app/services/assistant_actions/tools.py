@@ -409,3 +409,30 @@ ASSISTANT_TOOLS["propose_platform_change"] = ToolSpec(
     mode="WRITE",
     opt_in=True,
 )
+
+
+# ── the portal beside the chat (screen.py; run in the admin's browser by the chat stream) ──
+
+GROUP_LABELS.setdefault("portal_agent", "Uses the portal beside the chat: opens pages, sets filters, fills forms (pilot)")
+
+
+async def _screen_runs_in_the_browser(args: Dict[str, Any], ctx: ToolContext) -> str:
+    return json.dumps({"error": "screen_only_in_the_portal",
+                       "message": "This works only in the admin portal's chat, where the screen is beside it."})
+
+
+def _register_screen_tools() -> None:
+    from . import screen
+
+    for name in screen.SCREEN_TOOLS:
+        ASSISTANT_TOOLS[name] = ToolSpec(
+            name=name,
+            schema=screen.SCHEMAS[name],
+            executor=_screen_runs_in_the_browser,
+            setting_key="portal_agent",
+            phase=1,
+            opt_in=True,
+        )
+
+
+_register_screen_tools()

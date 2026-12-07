@@ -314,6 +314,31 @@
                 "noteLong": "Taking longer than usual, but still going. Nothing changes until you confirm.",
                 "earlier_one": "{{count}} earlier step",
                 "earlier_other": "{{count}} earlier steps"
+            },
+            "agent": {
+                "modeLabel": "How the assistant uses the portal",
+                "modes": {
+                    "do": {
+                        "label": "Do it",
+                        "hint": "The assistant clicks and fills in for you"
+                    },
+                    "show": {
+                        "label": "Show me",
+                        "hint": "The assistant points; you click"
+                    },
+                    "tell": {
+                        "label": "Just tell me",
+                        "hint": "Answers in words; the page does not move"
+                    }
+                },
+                "approve": {
+                    "title": "Allow the assistant to click “{{label}}”?",
+                    "hint": "This button changes data. You can also click it yourself on the page.",
+                    "stop": "Stop",
+                    "allow": "Allow"
+                },
+                "timelineTitle": "Working in the portal",
+                "timelineNote": "Watch the page beside the chat. Anything that changes data waits for your OK."
             }
         },
         "pageAsk": {

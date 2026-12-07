@@ -46,6 +46,9 @@ export const ASSISTANT_ACTION_CANCEL = (sessionId: string, actionId: string) =>
 export const ASSISTANT_ACTION_STATUS = (sessionId: string, actionId: string) =>
     `${AI_SERVICE_BASE_URL}/assistant/session/${sessionId}/action/${actionId}`;
 /** Attach a CSV to the chat (multipart `file`). */
+/** The portal's answer to a screen action (what the screen shows now). */
+export const ASSISTANT_UI_RESULT = (sessionId: string) =>
+    `${AI_SERVICE_BASE_URL}/assistant/session/${sessionId}/ui-result`;
 export const ASSISTANT_SESSION_ATTACHMENT = (sessionId: string) =>
     `${AI_SERVICE_BASE_URL}/assistant/session/${sessionId}/attachment`;
 export const ASSISTANT_CAPABILITIES = `${AI_SERVICE_BASE_URL}/assistant/capabilities`;

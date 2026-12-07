@@ -69,6 +69,8 @@ import {
     createMdComponents,
 } from './AssistantMessages';
 import { PlannerProgress } from './PlannerProgress';
+import { AgentApprovalBar, AgentModeToggle } from './agent-bridge/AgentControls';
+import { AgentSpotlight } from './agent-bridge/AgentSpotlight';
 import { AssistantComposer } from './AssistantComposer';
 import { AssistantEmptyState, type CapabilityItem } from './AssistantEmptyState';
 import { ASSISTANT_CHATS_KEY, AssistantHistoryList, useRecentChats } from './AssistantHistoryList';
@@ -413,6 +415,7 @@ export function VacademyAssistant() {
         error,
         activity,
         planner,
+        screenSteps,
         sessionId,
         pastChat,
         loadingChat,
@@ -600,6 +603,7 @@ export function VacademyAssistant() {
         // dialogs and popovers (portalled to the end of <body>) still stack above it.
         <section
             aria-label={t('assistant.panel.label', { chatbotName })}
+            data-agent-ignore
             // A side panel the full height of the screen, next to the dock rail when that
             // shows; full screen on phones. Wide screens move the page aside to make room
             // (LayoutContainer reads the same width).
@@ -758,6 +762,13 @@ export function VacademyAssistant() {
                                     steps={planner.steps}
                                     elapsed={planner.elapsed}
                                 />
+                            ) : showActivity && !loadingChat && screenSteps ? (
+                                <PlannerProgress
+                                    steps={screenSteps.steps}
+                                    elapsed={Math.floor((Date.now() - screenSteps.startedAt) / 1000)}
+                                    title={t('assistant.panel.agent.timelineTitle')}
+                                    note={t('assistant.panel.agent.timelineNote')}
+                                />
                             ) : (
                                 (showActivity || loadingChat) && (
                                     <ActivityLine
@@ -833,6 +844,11 @@ export function VacademyAssistant() {
                         </div>
                     )}
 
+                    <AgentApprovalBar />
+                    <div className="shrink-0 px-3 pb-1.5">
+                        <AgentModeToggle disabled={isBusy} />
+                    </div>
+                    <AgentSpotlight />
                     <AssistantComposer
                         ref={inputRef}
                         value={input}

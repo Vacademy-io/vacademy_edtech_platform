@@ -18,7 +18,19 @@ function clock(seconds: number): string {
  * with a running clock and a moving bar, so a wait of a minute or two shows real progress.
  * Fed by the stream's pings (plan_platform_change); nothing here changes anything.
  */
-export function PlannerProgress({ steps, elapsed }: { steps: string[]; elapsed: number }) {
+export function PlannerProgress({
+    steps,
+    elapsed,
+    title,
+    note: fixedNote,
+}: {
+    steps: string[];
+    elapsed: number;
+    /** Overrides the heading (e.g. while the assistant works in the portal). */
+    title?: string;
+    /** Overrides the note under the steps. */
+    note?: string;
+}) {
     const { t } = useTranslation('dashboardIndex');
     const reduceMotion = useReducedMotion();
     const startedAt = useRef(Date.now() - elapsed * 1000);
@@ -41,11 +53,12 @@ export function PlannerProgress({ steps, elapsed }: { steps: string[]; elapsed: 
     const shown = steps.slice(-VISIBLE_STEPS);
     const earlier = steps.length - shown.length;
     const note =
-        seconds < 45
+        fixedNote ??
+        (seconds < 45
             ? t('assistant.panel.planner.noteStart')
             : seconds < 120
               ? t('assistant.panel.planner.noteLonger')
-              : t('assistant.panel.planner.noteLong');
+              : t('assistant.panel.planner.noteLong'));
 
     return (
         <div
@@ -71,7 +84,7 @@ export function PlannerProgress({ steps, elapsed }: { steps: string[]; elapsed: 
                     />
                 </span>
                 <span className="min-w-0 flex-1 truncate text-caption font-semibold text-neutral-800">
-                    {t('assistant.panel.planner.title')}
+                    {title ?? t('assistant.panel.planner.title')}
                 </span>
                 <span className="shrink-0 text-caption tabular-nums text-neutral-500">
                     {clock(seconds)}
