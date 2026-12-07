@@ -382,6 +382,10 @@ public interface AiCallQueueItemRepository extends JpaRepository<AiCallQueueItem
      *
      * <p>LEFT JOIN, not JOIN: a QUEUED row has no call_log_id yet, and an inner join
      * would silently drop exactly the rows the queue is named after.
+     *
+     * <p>liveSince drops a dialled call whose log is still open but older than the
+     * stuck-call grace. Its final webhook was lost, so it would otherwise sit at the top
+     * of this list as on a call for ever (AiCallCapacityService.liveSince).
      */
     @Query(value = """
             SELECT q.* FROM ai_call_queue q
@@ -392,7 +396,8 @@ public interface AiCallQueueItemRepository extends JpaRepository<AiCallQueueItem
                AND (q.status = 'QUEUED'
                     OR (q.status = 'DIALED'
                         AND t.status IN ('INITIATED', 'QUEUED', 'COUNSELLOR_RINGING',
-                                         'COUNSELLOR_ANSWERED', 'IN_PROGRESS')))
+                                         'COUNSELLOR_ANSWERED', 'IN_PROGRESS')
+                        AND t.created_at >= :liveSince))
              ORDER BY CASE WHEN q.status = 'DIALED' THEN 0 ELSE 1 END,
                       q.priority DESC, q.created_at
             """,
@@ -405,11 +410,14 @@ public interface AiCallQueueItemRepository extends JpaRepository<AiCallQueueItem
                AND (q.status = 'QUEUED'
                     OR (q.status = 'DIALED'
                         AND t.status IN ('INITIATED', 'QUEUED', 'COUNSELLOR_RINGING',
-                                         'COUNSELLOR_ANSWERED', 'IN_PROGRESS')))
+                                         'COUNSELLOR_ANSWERED', 'IN_PROGRESS')
+                        AND t.created_at >= :liveSince))
             """,
             nativeQuery = true)
     Page<AiCallQueueItem> findActive(@Param("instituteId") String instituteId,
-                                     @Param("sourceRef") String sourceRef, Pageable pageable);
+                                     @Param("sourceRef") String sourceRef,
+                                     @Param("liveSince") java.sql.Timestamp liveSince,
+                                     Pageable pageable);
 
     /**
      * Calls that are on a line RIGHT NOW.
@@ -425,6 +433,7 @@ public interface AiCallQueueItemRepository extends JpaRepository<AiCallQueueItem
              WHERE q.status = 'DIALED'
                AND t.status IN ('INITIATED', 'QUEUED', 'COUNSELLOR_RINGING',
                                 'COUNSELLOR_ANSWERED', 'IN_PROGRESS')
+               AND t.created_at >= :liveSince
                AND (CAST(:instituteId AS VARCHAR) IS NULL
                     OR q.institute_id = CAST(:instituteId AS VARCHAR))
                AND (CAST(:sourceRef AS VARCHAR) IS NULL
@@ -437,6 +446,7 @@ public interface AiCallQueueItemRepository extends JpaRepository<AiCallQueueItem
              WHERE q.status = 'DIALED'
                AND t.status IN ('INITIATED', 'QUEUED', 'COUNSELLOR_RINGING',
                                 'COUNSELLOR_ANSWERED', 'IN_PROGRESS')
+               AND t.created_at >= :liveSince
                AND (CAST(:instituteId AS VARCHAR) IS NULL
                     OR q.institute_id = CAST(:instituteId AS VARCHAR))
                AND (CAST(:sourceRef AS VARCHAR) IS NULL
@@ -444,7 +454,9 @@ public interface AiCallQueueItemRepository extends JpaRepository<AiCallQueueItem
             """,
             nativeQuery = true)
     Page<AiCallQueueItem> findLive(@Param("instituteId") String instituteId,
-                                   @Param("sourceRef") String sourceRef, Pageable pageable);
+                                   @Param("sourceRef") String sourceRef,
+                                   @Param("liveSince") java.sql.Timestamp liveSince,
+                                   Pageable pageable);
 
     // History, newest first. FOUR derived queries rather than one hand-written JPQL with
     // optional parameters: Spring generates these from the method name, so there is no
@@ -528,10 +540,12 @@ public interface AiCallQueueItemRepository extends JpaRepository<AiCallQueueItem
                AND q.source_ref = :sourceRef AND q.status = 'DIALED'
                AND t.status IN ('INITIATED', 'QUEUED', 'COUNSELLOR_RINGING',
                                 'COUNSELLOR_ANSWERED', 'IN_PROGRESS')
+               AND t.created_at >= :liveSince
             """, nativeQuery = true)
     long countLiveForRun(@Param("instituteId") String instituteId,
                          @Param("source") String source,
-                         @Param("sourceRef") String sourceRef);
+                         @Param("sourceRef") String sourceRef,
+                         @Param("liveSince") java.sql.Timestamp liveSince);
 
     /** Bulk runs this institute has queued, most recent first — for the queue tab's filter. */
     @Query("""

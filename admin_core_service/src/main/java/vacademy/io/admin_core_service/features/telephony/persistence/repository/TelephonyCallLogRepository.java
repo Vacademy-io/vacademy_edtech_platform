@@ -327,7 +327,7 @@ public interface TelephonyCallLogRepository extends JpaRepository<TelephonyCallL
      * user UUID where the lead's number belongs.
      */
     @Query("""
-            SELECT t.id, t.status, t.durationSeconds, t.toNumber FROM TelephonyCallLog t
+            SELECT t.id, t.status, t.durationSeconds, t.toNumber, t.createdAt FROM TelephonyCallLog t
             WHERE t.id IN :ids
             """)
     List<Object[]> findStatusByIds(@Param("ids") java.util.Collection<String> ids);

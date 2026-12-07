@@ -14,6 +14,7 @@ import vacademy.io.admin_core_service.features.telephony.persistence.repository.
 import vacademy.io.admin_core_service.features.telephony.persistence.repository.TelephonyCallLogRepository;
 import vacademy.io.admin_core_service.features.telephony.queue.entity.AiCallQueueItem;
 
+import java.sql.Timestamp;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -58,17 +59,28 @@ public class AiCallQueueDirectory {
      * screen cannot distinguish a call in progress from one that finished this morning —
      * which is precisely the question someone opens a queue screen to answer.
      */
-    public Map<String, CallState> callStates(Collection<String> callLogIds) {
+    public Map<String, CallState> callStates(Collection<String> callLogIds, Timestamp liveSince) {
         Map<String, CallState> out = new HashMap<>();
         if (callLogIds == null || callLogIds.isEmpty()) return out;
         for (Object[] row : callLogRepository.findStatusByIds(callLogIds)) {
             String status = (String) row[1];
             Integer duration = row[2] == null ? null : ((Number) row[2]).intValue();
             String toNumber = row.length > 3 ? (String) row[3] : null;
+            Timestamp createdAt = row.length > 4 ? (Timestamp) row[4] : null;
             out.put((String) row[0], new CallState(status, duration,
-                    !CallStatus.parseOrDefault(status).isTerminal(), toNumber));
+                    isLive(status, createdAt, liveSince), toNumber));
         }
         return out;
+    }
+
+    /**
+     * On a call right now: the log is still open AND young enough that its final webhook
+     * can still arrive. An open log older than the stuck-call grace lost that webhook, so
+     * it is shown as finished, the same way the capacity count already treats it.
+     */
+    static boolean isLive(String status, Timestamp createdAt, Timestamp liveSince) {
+        if (CallStatus.parseOrDefault(status).isTerminal()) return false;
+        return liveSince == null || createdAt == null || !createdAt.before(liveSince);
     }
 
     /**
