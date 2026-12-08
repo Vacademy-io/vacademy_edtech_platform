@@ -22,8 +22,26 @@ describe('report options', () => {
             showYourAnswer: true,
             showCorrectAnswer: false,
             showExplanation: true,
+            solutionsAfterEnd: false,
             studentFields: [],
         });
+    });
+
+    it('saves and reads the solutions hold on its own, without pinning the switches', () => {
+        const form = { ...DEFAULT_REPORT_OPTIONS_FORM, solutionsAfterEnd: true };
+        expect(reportOptionsWireFromForm(form)).toEqual({ solutions_after_end: true });
+        expect(reportOptionsFormFromWire({ solutions_after_end: true })).toEqual(form);
+    });
+
+    it('round-trips the solutions hold with custom switches', () => {
+        const wire = {
+            show_question_wise: true,
+            show_your_answer: true,
+            show_correct_answer: true,
+            show_explanation: false,
+            solutions_after_end: true,
+        };
+        expect(reportOptionsWireFromForm(reportOptionsFormFromWire(wire))).toEqual(wire);
     });
 
     it('saves null for the institute default so the backend clears its own value', () => {

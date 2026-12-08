@@ -69,9 +69,10 @@ public class ReportProfileService {
     }
 
     /**
-     * What this assessment's reports show per question: the assessment's own
-     * report_options (V69), else the applicable profile's report_options, else
-     * everything. Never throws - a lookup failure shows everything, as before.
+     * What this assessment's reports show per question: nothing while its solutions are
+     * held until the exam ends, else the assessment's own report_options (V69), else the
+     * applicable profile's report_options, else everything. Never throws - a lookup
+     * failure shows everything, as before.
      */
     /** Same as {@link #reportOptions(String, String)}, with the assessment's own institute. */
     public ReportOptions reportOptions(String assessmentId) {
@@ -89,6 +90,7 @@ public class ReportProfileService {
     }
 
     public ReportOptions reportOptions(String assessmentId, String instituteId) {
+        if (solutionsHeld(assessmentId)) return ReportOptions.HELD;
         ReportOptions own = ownReportOptions(assessmentId);
         if (own != null) return own;
         return fromProfile(resolve(assessmentId, instituteId));
@@ -99,9 +101,36 @@ public class ReportProfileService {
      * explicitly): the assessment's own options win, else that profile's.
      */
     public ReportOptions reportOptions(String assessmentId, Profile profile) {
+        if (solutionsHeld(assessmentId)) return ReportOptions.HELD;
         ReportOptions own = ownReportOptions(assessmentId);
         return own != null ? own : fromProfile(profile);
     }
+
+    /**
+     * Whether this assessment keeps its solutions back right now: report_options
+     * .solutions_after_end is on and the end time is still ahead. Mock and practice tests
+     * never end, and a missing or 9999 end time holds nothing. Never throws.
+     */
+    public boolean solutionsHeld(String assessmentId) {
+        if (assessmentId == null) return false;
+        try {
+            return !jdbc.queryForList(SOLUTIONS_HELD_SQL, String.class, assessmentId).isEmpty();
+        } catch (Exception e) {
+            log.warn("[report-options] could not check the solutions hold of assessment {}: {}", assessmentId, e.getMessage());
+            return false;
+        }
+    }
+
+    // bound_end_time is a UTC timestamp without zone, so it is compared in the database,
+    // the same way AutoResultReleaseJob does it.
+    static final String SOLUTIONS_HELD_SQL = """
+            SELECT id FROM assessment
+            WHERE id = ?
+              AND report_options ->> 'solutions_after_end' = 'true'
+              AND UPPER(COALESCE(play_mode, '')) NOT IN ('MOCK', 'PRACTICE')
+              AND bound_end_time >= (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')
+              AND EXTRACT(YEAR FROM bound_end_time) < 9000
+            """;
 
     private static ReportOptions fromProfile(Profile p) {
         return p == null ? ReportOptions.ALL : ReportOptions.fromJson(p.config().path("report_options"));
@@ -116,7 +145,7 @@ public class ReportProfileService {
                     String.class, assessmentId);
             if (!own.isEmpty() && own.get(0) != null) {
                 JsonNode node = objectMapper.readTree(own.get(0));
-                // Only student_fields saved: the switches follow the institute default.
+                // No switches saved (student_fields / solutions_after_end only): institute default.
                 if (ReportOptions.followsInstituteDefault(node)) return null;
                 return ReportOptions.fromJson(node);
             }
