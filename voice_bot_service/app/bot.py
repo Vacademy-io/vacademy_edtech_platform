@@ -5406,7 +5406,9 @@ class SentinelGate(FrameProcessor):
             return
         try:
             registered = await asyncio.wait_for(
-                admin_core.post_handoff(self._outcome.corr, numbers[0]), timeout=4.0)
+                # ALL targets, in order: admin_core dials them one by one until someone
+                # answers (the first alone left a rejected call with nowhere to go).
+                admin_core.post_handoff(self._outcome.corr, list(numbers)), timeout=4.0)
         except asyncio.TimeoutError:
             logger.warning("handoff registration timed out corr=%s", self._outcome.corr)
             registered = None

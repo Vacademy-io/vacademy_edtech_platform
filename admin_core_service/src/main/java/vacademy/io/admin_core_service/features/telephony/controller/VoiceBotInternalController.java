@@ -362,23 +362,42 @@ public class VoiceBotInternalController {
         TelephonyCallLog row = callLogRepo.findById(corr)
                 .orElseThrow(() -> new VacademyException("Unknown call " + corr));
 
-        String number = asString(body.get("number"));
+        // The agent's handoff numbers IN ORDER: /plivo/ai-next dials the first and
+        // /plivo/ai-handoff-next falls through to the next on busy / no answer / rejected.
+        // "number" alone is an older bot that only ever sent numbers[0].
+        List<String> numbers = handoffNumbers(body.get("numbers"), asString(body.get("number")));
         String userId = asString(body.get("userId"));
-        if ((number == null || number.isBlank()) && userId != null && !userId.isBlank()) {
-            number = userMobileResolver.findMobile(userId).orElse(null);
+        if (numbers.isEmpty() && userId != null && !userId.isBlank()) {
+            userMobileResolver.findMobile(userId).filter(m -> !m.isBlank())
+                    .ifPresent(m -> numbers.add(m.trim()));
         }
-        if (number == null || number.isBlank()) {
+        if (numbers.isEmpty()) {
             throw new VacademyException("No reachable handoff target");
         }
 
         try {
-            row.setAiHandoffTarget(mapper.writeValueAsString(Map.of("number", number.trim())));
+            // "number" stays the first target so a pod still running the old ai-next reads it.
+            row.setAiHandoffTarget(mapper.writeValueAsString(Map.of(
+                    "number", numbers.get(0), "numbers", numbers)));
         } catch (Exception e) {
             throw new VacademyException("Could not store handoff target");
         }
         callLogRepo.save(row);
-        log.info("vacademy-ai: handoff registered corr={} target={}", corr, number);
-        return ResponseEntity.ok(Map.of("ok", true, "number", number.trim()));
+        log.info("vacademy-ai: handoff registered corr={} targets={}", corr, numbers);
+        return ResponseEntity.ok(Map.of("ok", true, "number", numbers.get(0), "numbers", numbers));
+    }
+
+    /** Ordered, de-duplicated handoff targets: the bot's list, else its single number. */
+    private static List<String> handoffNumbers(Object rawList, String single) {
+        java.util.LinkedHashSet<String> out = new java.util.LinkedHashSet<>();
+        if (rawList instanceof java.util.Collection<?> list) {
+            for (Object o : list) {
+                String s = o == null ? null : o.toString().trim();
+                if (s != null && !s.isEmpty()) out.add(s);
+            }
+        }
+        if (out.isEmpty() && single != null && !single.isBlank()) out.add(single.trim());
+        return new ArrayList<>(out);
     }
 
     /**
