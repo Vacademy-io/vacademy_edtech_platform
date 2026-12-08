@@ -224,6 +224,9 @@ _CARRIER_PHRASES = (
     "आप जिस नंबर", "डायल किया गया नंबर", "उपलब्ध नहीं", "स्विच ऑफ",
     "थोड़ी देर बाद", "व्यस्त है", "संपर्क क्षेत्र", "कृपया बाद में",
     "डायल किए जा रहे नंबर", "प्राप्त करने में असमर्थ", "recharge बाकी", "रिचार्ज बाकी",
+    # Truecaller's Hindi voicemail (call 59c53dfb, 2026-12-04): "यह मेरा
+    # Truecaller voicemail है।" / "कृपया beep के बाद अपना संदेश छोड़ें।"
+    "beep के बाद", "बीप के बाद", "संदेश छोड़",
 )
 
 
@@ -246,7 +249,7 @@ _CONNECT_PHRASES = ("getting connected", "being connected", "connected by", "con
 # (review 2026-10-14). All six voicemails of 2026-10-14 played one.
 _VOICEMAIL_PHRASES = ("voicemail", "voice mail", "the tone", "the beep", "record your message",
                       "leave a message", "leave your message", "finished recording",
-                      "you may hang up")
+                      "you may hang up", "beep के बाद", "बीप के बाद", "संदेश छोड़")
 
 
 _SCREENER_PHRASES = ("record your name", "name and reason", "see if this person",
@@ -643,6 +646,20 @@ def is_voicemail_prompt(text: str) -> bool:
     record your message.", "…at the tone."), not merely a carrier line."""
     t = (text or "").casefold()
     return any(p in t for p in _VOICEMAIL_PHRASES)
+
+
+# The call screen's verdict after it relayed our name: "I'm sorry, this person
+# is not available. If you would like to leave an additional message, please
+# reply after the tone." Recorder words only — a person's "not available right
+# now" alone does not match.
+_SCREEN_DECLINED_PHRASES = ("the tone", "the beep", "voicemail", "voice mail",
+                            "record your message", "finished recording",
+                            "you may hang up", "additional message")
+
+
+def screen_declined_line(text: str) -> bool:
+    t = (text or "").casefold()
+    return any(p in t for p in _SCREEN_DECLINED_PHRASES)
 
 
 def is_carrier_announcement(text: str) -> bool:

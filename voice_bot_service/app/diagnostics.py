@@ -199,6 +199,7 @@ class CallDiagnostics:
     orphan_reasks_cancelled: int = 0    # the words arrived while confirming: nothing said
     nudges: int = 0
     idle_hangup: bool = False
+    voicemail_hangup: bool = False   # hung up the moment a recorder was certain
     cap_farewell: bool = False
     barge_ins: int = 0
     # Cancels actually put on the wire, against barge-ins seen. The first Rumik
@@ -1170,6 +1171,7 @@ def to_payload(d: CallDiagnostics) -> Dict[str, Any]:
                 "orphanReasksCancelled": d.orphan_reasks_cancelled,
                 "nudges": d.nudges,
                 "idleHangup": d.idle_hangup, "capFarewell": d.cap_farewell,
+                "voicemailHangup": d.voicemail_hangup,
                 # None here means NOT MEASURED — the UI must not render it as 0.
                 "answersDeleted": d.answers_deleted,
                 "answersDeletedSamples": d.answers_deleted_samples or None,
