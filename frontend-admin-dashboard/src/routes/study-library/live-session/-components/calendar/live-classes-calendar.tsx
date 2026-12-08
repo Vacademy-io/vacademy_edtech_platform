@@ -17,7 +17,7 @@ import { SearchableSelect } from '@/components/design-system/searchable-select';
 import { DashboardLoader } from '@/components/core/dashboard-loader';
 import { SettingsQuickAccessButton } from '@/components/settings/quick-access/SettingsQuickAccessButton';
 import { SettingsTabs } from '@/routes/settings/-constants/terms';
-import { ContentTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
+import { ContentTerms, RoleTerms, SystemTerms } from '@/routes/settings/-components/NamingSettings';
 import {
     getTerminology,
     getTerminologyPlural,
@@ -37,7 +37,9 @@ import {
     courseOptions,
     dayKey,
     groupByDay,
+    isAssignedTo,
     monthRange,
+    teacherOptions,
     type CalendarClass,
 } from './calendar-utils';
 import { STATUS_STYLE } from './calendar-class-card';
@@ -65,7 +67,8 @@ export default function LiveClassesCalendar() {
     const canSchedule =
         !settingsLoading && (settings.singleScheduleEnabled || settings.bulkScheduleEnabled);
 
-    const { month, courseId, batchId, setMonth, setCourseId, setBatchId } = useLiveCalendarStore();
+    const { month, courseId, batchId, teacher, setMonth, setCourseId, setBatchId, setTeacher } =
+        useLiveCalendarStore();
     const [selectedDay, setSelectedDay] = useState<Date | null>(null);
 
     useEffect(() => {
@@ -93,13 +96,27 @@ export default function LiveClassesCalendar() {
         teacherUserId: isTeacher ? getUserId() : undefined,
     });
 
-    const byDay = useMemo(() => groupByDay(data?.sessions ?? []), [data]);
+    // A teacher only ever sees their own classes, so the team member filter is for others.
+    const teacherId = isTeacher ? '' : teacher?.value ?? '';
+    const byDay = useMemo(() => {
+        const sessions = data?.sessions ?? [];
+        return groupByDay(
+            teacherId ? sessions.filter((s) => isAssignedTo(s, teacherId)) : sessions
+        );
+    }, [data, teacherId]);
+    const teachers = useMemo(() => teacherOptions(data?.sessions ?? []), [data]);
+    // Keep the chosen person listed in a month where nothing is assigned to them.
+    const teacherChoices =
+        teacher && !teachers.some((o) => o.value === teacher.value)
+            ? [teacher, ...teachers]
+            : teachers;
     const monthCount = days
         .filter((d) => isSameMonth(d, month))
         .reduce((sum, d) => sum + (byDay.get(dayKey(d))?.length ?? 0), 0);
 
     const coursesTerm = getTerminologyPlural(ContentTerms.Course, SystemTerms.Course);
     const batchesTerm = getTerminologyPlural(ContentTerms.Batch, SystemTerms.Batch);
+    const teachersTerm = getTerminologyPlural(RoleTerms.Teacher, SystemTerms.Teacher);
 
     const renderChip = (c: CalendarClass) => {
         const heading = `${format(c.start, 'h:mm a', { locale })} ${c.item.title}`;
@@ -120,9 +137,9 @@ export default function LiveClassesCalendar() {
                 ) : null}
                 {/* Its own line, so a long batch name cannot push the teacher out. */}
                 {!isTeacher && c.teachers.length ? (
-                    <span className="flex min-w-0 items-center gap-1 text-neutral-500">
-                        <Chalkboard size={12} className="shrink-0" />
-                        <span className="truncate">{c.teachers.join(', ')}</span>
+                    <span className="flex min-w-0 items-start gap-1 text-neutral-500">
+                        <Chalkboard size={12} className="mt-1 shrink-0" />
+                        <span className="min-w-0 break-words">{c.teachers.join(', ')}</span>
                     </span>
                 ) : null}
             </span>
@@ -187,6 +204,20 @@ export default function LiveClassesCalendar() {
                             onChange={(v) => setBatchId(v === ALL ? '' : v)}
                         />
                     </div>
+                    {!isTeacher && (
+                        <div className="w-full sm:w-52">
+                            <SearchableSelect
+                                options={[
+                                    { value: ALL, label: t('allOf', { items: teachersTerm }) },
+                                    ...teacherChoices,
+                                ]}
+                                value={teacherId || ALL}
+                                onChange={(v) =>
+                                    setTeacher(teacherChoices.find((o) => o.value === v) ?? null)
+                                }
+                            />
+                        </div>
+                    )}
                     <SettingsQuickAccessButton
                         settingsKey={SettingsTabs.LiveSession}
                         label={t('settingsButtonLabel')}
