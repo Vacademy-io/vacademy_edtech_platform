@@ -252,6 +252,15 @@ export function FunHomeTop(props: FunHomeTopProps) {
               {t("hero.count", { done: Math.min(count.done, count.total), total: count.total, slides })}
             </p>
           )}
+          {/* Nothing done in the chapter yet: what this lesson is and how long the
+              chapter runs, instead of a discouraging "0 of 9". */}
+          {hideProgress === false && !countWorthShowing(count) && (typeLabel || (count && count.total >= 2)) && (
+            <p className="fun-hero__count">
+              {[typeLabel, count && count.total >= 2 ? t("hero.chapterSize", { total: count.total, slides }) : null]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+          )}
           {quietNote && (
             <p className="fun-hero__note">
               <PlayIcon className="fun-hero__note-icon" />

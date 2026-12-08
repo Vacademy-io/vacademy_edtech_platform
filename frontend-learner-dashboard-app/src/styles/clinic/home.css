@@ -62,3 +62,20 @@ html.ui-clinic .variant-label {
   text-transform: uppercase;
 }
 html.ui-clinic:is([lang="hi"], [lang="mr"], [lang="ar"]) .variant-label { letter-spacing: 0; text-transform: none; }
+
+/* ── Your books / courses on a laptop: one even shelf. Every tile's picture
+   area is the same height and every picture is shown whole (a cover is never
+   cropped), so a row of covers lines up like books on a shelf. ── */
+@media (min-width: 1024px) {
+  html.ui-clinic .fun-tile__art { height: 176px; }
+  html.ui-clinic .fun-tile__art.fun-course-art--image { padding: 14px 12px 12px; }
+  html.ui-clinic .fun-tile__art.fun-course-art--image .fun-course-art__image {
+    width: auto;
+    max-width: 100%;
+    height: 100%;
+    margin-inline: auto;
+    object-fit: contain;
+    border-radius: 4px;
+    box-shadow: 0 6px 16px rgb(0 0 0 / 0.16);
+  }
+}

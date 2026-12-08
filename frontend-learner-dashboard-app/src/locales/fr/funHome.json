@@ -36,7 +36,8 @@
       "PRESENTATION": "Diapositives"
     },
     "coursesTitleNew": "On commence ?",
-    "coursesBodyNew": "Ouvrez vos {{courses}} pour commencer."
+    "coursesBodyNew": "Ouvrez vos {{courses}} pour commencer.",
+    "chapterSize": "{{total}} {{slides}} dans ce chapitre"
   },
   "empty": {
     "title": "Trouvez votre premier {{course}}",
@@ -136,8 +137,8 @@
       "first": "Première séance"
     },
     "clinic": {
-      "next": "Reprenez votre dossier",
-      "first": "Votre premier dossier"
+      "next": "Continuer",
+      "first": "Commencer ici"
     }
   }
 }

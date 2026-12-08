@@ -40,7 +40,8 @@
       "PRESENTATION": "شرائح"
     },
     "coursesTitleNew": "لنبدأ",
-    "coursesBodyNew": "افتح {{courses}} للبدء."
+    "coursesBodyNew": "افتح {{courses}} للبدء.",
+    "chapterSize": "{{total}} {{slides}} في هذا الفصل"
   },
   "empty": {
     "title": "اعثر على {{course}} الأول",
@@ -168,8 +169,8 @@
       "first": "أول تمرين"
     },
     "clinic": {
-      "next": "تابع حالتك",
-      "first": "حالتك الأولى"
+      "next": "تابع",
+      "first": "ابدأ من هنا"
     }
   }
 }

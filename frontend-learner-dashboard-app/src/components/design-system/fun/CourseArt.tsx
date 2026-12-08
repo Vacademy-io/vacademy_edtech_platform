@@ -15,6 +15,11 @@ export function firstGrapheme(name: string | null | undefined): string {
   return Array.from(text)[0]!.toLocaleUpperCase();
 }
 
+/** True for a picture taller than it is wide (a book cover), by its own pixels. */
+export function isPortraitImage(img: { naturalWidth: number; naturalHeight: number }): boolean {
+  return img.naturalWidth > 0 && img.naturalHeight > img.naturalWidth * 1.1;
+}
+
 /**
  * A course's picture in the Fun skin. Courses have no subject or icon field, so:
  * the uploaded course image on the course tint when there is one, else the plain
@@ -43,11 +48,23 @@ export function CourseArt({
   children?: ReactNode;
 }) {
   const [failed, setFailed] = useState(false);
-  useEffect(() => setFailed(false), [imageUrl]);
+  // A book cover is portrait: cropped to the tile's landscape strip it loses its
+  // title, so a portrait picture is marked and shown whole (styles/fun/home.css).
+  const [portrait, setPortrait] = useState(false);
+  useEffect(() => {
+    setFailed(false);
+    setPortrait(false);
+  }, [imageUrl]);
   const showImage = Boolean(imageUrl) && !failed;
   return (
     <div
-      className={cn("fun-course-art", courseColourClass(courseId), showImage && "fun-course-art--image", className)}
+      className={cn(
+        "fun-course-art",
+        courseColourClass(courseId),
+        showImage && "fun-course-art--image",
+        showImage && portrait && "fun-course-art--portrait",
+        className,
+      )}
       data-fun-art={showImage ? "image" : "shape"}
     >
       {showImage ? (
@@ -58,6 +75,7 @@ export function CourseArt({
           loading="lazy"
           decoding="async"
           onError={() => setFailed(true)}
+          onLoad={(e) => setPortrait(isPortraitImage(e.currentTarget))}
         />
       ) : (
         <>
