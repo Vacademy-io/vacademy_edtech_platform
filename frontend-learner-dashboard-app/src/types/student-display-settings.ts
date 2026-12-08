@@ -615,6 +615,18 @@ export interface StudentDisplaySettingsData {
   fees?: StudentFeesSettings;
   /** The learner's live class page. */
   liveClasses?: StudentLiveClassesSettings;
+  /** The review queue ("Today's review") and chapter mastery. */
+  reviewQueue?: StudentReviewQueueSettings;
+}
+
+export interface StudentReviewQueueSettings {
+  /**
+   * Default TRUE. Questions a learner answers (quiz slides, interactive HTML
+   * slides) and flashcards they are still learning come back on a widening
+   * schedule; the course page shows how well they know each chapter. False
+   * hides the review card, the mastery panel and stops collecting cards.
+   */
+  enabled?: boolean;
 }
 
 export interface StudentLiveClassesSettings {

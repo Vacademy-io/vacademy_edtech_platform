@@ -140,6 +140,7 @@ export const ADD_UPDATE_DOCUMENT_ACTIVITY = `${BASE_URL}/admin-core-service/lear
 // all blocks for the current learner; POST upserts one block.
 export const SLIDE_INTERACTION = `${BASE_URL}/admin-core-service/learner-tracking/v1/slide-interaction`;
 export const LEARNER_NOTES = `${BASE_URL}/admin-core-service/learner-notes/v1`;
+export const LEARNER_REVIEW = `${BASE_URL}/admin-core-service/learner-review/v1`;
 export const MARK_SLIDE_COMPLETION = `${BASE_URL}/admin-core-service/learner-tracking/v1/mark-slide-completion`;
 // Discussion slides (DOCUMENT type "DISCUSSION"): the thread, posts, reactions
 // and reports for the signed-in learner. The server enforces every setting.

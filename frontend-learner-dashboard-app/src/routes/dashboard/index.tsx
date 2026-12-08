@@ -87,6 +87,7 @@ import { ContinueLearningCard } from "./-components/DashboardContinueLearningCar
 import { RESUME_WAIT_MS, useDashboardResume } from "./-hooks/use-dashboard-resume";
 import { DashboardHero } from "./-components/DashboardHero";
 import { NotebookReviewLine } from "@/components/notebook/NotebookReviewLine";
+import { ReviewQueueLine } from "@/components/review-queue/ReviewQueueLine";
 import { PlayDashboardHero } from "./-components/play/PlayDashboardHero";
 import { CleanerPlayDashboardHero } from "./-components/play/CleanerPlayDashboardHero";
 import { cn } from "@/lib/utils";
@@ -1392,9 +1393,15 @@ export function DashboardComponent() {
     PINS: isFunTheme ? <FunPinsCard /> : <DashboardPinsPanel maxPins={3} />,
     // The classic link; Fun draws it as a row through its wrapper (styles/fun/home.css).
     NOTEBOOK_REVIEW: isFunTheme ? (
-      <FunNotesCard />
+      <>
+        <ReviewQueueLine />
+        <FunNotesCard />
+      </>
     ) : (
-      <NotebookReviewLine />
+      <>
+        <ReviewQueueLine />
+        <NotebookReviewLine />
+      </>
     ),
     // Knowledge-base study companions. Renders null when the learner has none.
     COMPANIONS: isFunTheme ? <FunCompanionsShelf /> : <StudyCompanionsShelf />,
