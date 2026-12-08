@@ -595,6 +595,8 @@ export interface SessionSearchRequest {
     schedule_ids?: string[];
     streaming_service_types?: string[];
     time_status?: 'UPCOMING' | 'PAST' | 'LIVE' | null;
+    /** Only the classes the logged-in user teaches. */
+    assigned_to_me?: boolean;
 }
 
 export interface SessionSearchResponseItem {
