@@ -1,5 +1,7 @@
 package vacademy.io.admin_core_service.features.search_log;
 
+import com.fasterxml.jackson.databind.PropertyNamingStrategies;
+import com.fasterxml.jackson.databind.annotation.JsonNaming;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
@@ -30,6 +32,8 @@ public class AdminSearchLogController {
     private final JdbcTemplate jdbcTemplate;
     private final InstituteAccessValidator instituteAccessValidator;
 
+    /** Snake case on the wire, like the rest of the API. */
+    @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
     public record SearchLogRequest(
             String query,
             String pickedType,
