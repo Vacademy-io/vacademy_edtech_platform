@@ -91,6 +91,7 @@ import { filterLearnerHomeSidebar } from '@/lib/learner-home/learner-home-access
 import { useCapabilities } from '@/services/capabilities';
 import { useSyllabusProgressGate } from '@/services/syllabus-progress';
 import { SidebarSearch } from './sidebar-search';
+import { useNavPreference } from '@/services/nav-preference';
 // Sidebar sub-items under "Assessments and Tests" that deep-link into the
 // create-assessment wizard. Hidden together with the Create Assessment button.
 const ASSESSMENT_CREATE_SUB_ITEM_IDS = new Set([
@@ -500,6 +501,12 @@ export const MySidebar = ({ sidebarComponent }: { sidebarComponent?: React.React
               ]
             : entitledItems.filter((item) => item.id !== 'lms-dashboard')
     );
+    // "Hide for me" (nav-preference.ts): the person's own hidden tabs leave the menu
+    // only; search (searchPalette) still finds them.
+    const navPreference = useNavPreference();
+    const menuItems = navPreference.hiddenTabs.size
+        ? finalSidebarItems.filter((item) => !navPreference.hiddenTabs.has(item.id))
+        : finalSidebarItems;
     // MANAGED: the rail categories with anything left to show (the rail draws only
     // these). A string so the category sync below re-runs only when it changes.
     const availableCategoriesKey = hideEmptyRailCategories
@@ -708,16 +715,17 @@ export const MySidebar = ({ sidebarComponent }: { sidebarComponent?: React.React
                                 activeCategory={activeCategory}
                                 onCategoryChange={setActiveCategory}
                                 roleDisplay={roleDisplay}
-                                sidebarItems={finalSidebarItems}
+                                sidebarItems={menuItems}
                                 instituteId={data?.id}
                                 hideEmptyCategories={hideEmptyRailCategories}
+                                hiddenGroups={navPreference.hiddenGroups}
                             />
 
                             {/* Panel */}
                             <SidebarPanel
                                 isOpen={true}
                                 activeCategory={activeCategory}
-                                sidebarItems={finalSidebarItems}
+                                sidebarItems={menuItems}
                                 instituteLogo={instituteLogo}
                                 instituteName={effectiveInstituteName}
                                 roleDisplay={roleDisplay}
@@ -757,16 +765,17 @@ export const MySidebar = ({ sidebarComponent }: { sidebarComponent?: React.React
                         activeCategory={activeCategory}
                         onCategoryChange={setActiveCategory}
                         roleDisplay={roleDisplay}
-                        sidebarItems={finalSidebarItems}
+                        sidebarItems={menuItems}
                         instituteId={data?.id}
                         hideEmptyCategories={hideEmptyRailCategories}
+                        hiddenGroups={navPreference.hiddenGroups}
                     />
 
                     {/* Right: Panel (always mounted, animates width) */}
                     <SidebarPanel
                         isOpen={isPanelOpen}
                         activeCategory={activeCategory}
-                        sidebarItems={finalSidebarItems}
+                        sidebarItems={menuItems}
                         instituteLogo={instituteLogo}
                         instituteName={effectiveInstituteName}
                         roleDisplay={roleDisplay}

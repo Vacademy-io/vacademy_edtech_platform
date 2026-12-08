@@ -28,5 +28,26 @@
         "catalogue": "Catálogo",
         "reportsSetup": "Informes y ajustes",
         "more": "Más"
+    },
+    "customize": {
+        "menuChooseRoles": "Elegir quién lo ve…",
+        "menuHideForMe": "Ocultar para mí",
+        "menuReset": "Mostrar todo lo que oculté",
+        "hiddenToast": "«{{name}}» está oculto para ti. Clic derecho en cualquier elemento del menú → Mostrar todo lo que oculté para recuperarlo.",
+        "title": "¿Quién ve «{{name}}»?",
+        "description": "Actívalo para los roles que deben verlo en su menú. Cambia para todas las personas de ese rol.",
+        "roleAdmin": "Admin",
+        "roleTeacher": "Profesor",
+        "shown": "Visible en su menú",
+        "hidden": "Oculto",
+        "notForRole": "No disponible para este rol",
+        "loading": "Cargando roles…",
+        "loadFailed": "No se pudieron cargar los roles. Inténtalo de nuevo.",
+        "moreOptions": "Más opciones en Ajustes de visualización",
+        "cancel": "Cancelar",
+        "save": "Guardar",
+        "saving": "Guardando…",
+        "saved": "Se guardó quién ve «{{name}}»",
+        "saveFailed": "No se pudo guardar para: {{roles}}"
     }
 }

@@ -28,5 +28,26 @@
         "catalogue": "Catalogue",
         "reportsSetup": "Rapports et réglages",
         "more": "Plus"
+    },
+    "customize": {
+        "menuChooseRoles": "Choisir qui le voit…",
+        "menuHideForMe": "Masquer pour moi",
+        "menuReset": "Réafficher tout ce que j’ai masqué",
+        "hiddenToast": "« {{name}} » est masqué pour vous. Clic droit sur un élément du menu → Réafficher tout ce que j’ai masqué pour le retrouver.",
+        "title": "Qui voit « {{name}} » ?",
+        "description": "Activez-le pour les rôles qui doivent le voir dans leur menu. Cela s’applique à tous les membres du rôle.",
+        "roleAdmin": "Admin",
+        "roleTeacher": "Enseignant",
+        "shown": "Visible dans leur menu",
+        "hidden": "Masqué",
+        "notForRole": "Indisponible pour ce rôle",
+        "loading": "Chargement des rôles…",
+        "loadFailed": "Impossible de charger les rôles. Réessayez.",
+        "moreOptions": "Plus d’options dans Paramètres d’affichage",
+        "cancel": "Annuler",
+        "save": "Enregistrer",
+        "saving": "Enregistrement…",
+        "saved": "Visibilité de « {{name}} » enregistrée",
+        "saveFailed": "Échec pour : {{roles}}"
     }
 }

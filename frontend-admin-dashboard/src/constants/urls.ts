@@ -1802,6 +1802,9 @@ export const OFFLINE_BULK_IMPORT = `${BASE_URL}/assessment-service/assessment/of
 export const SYNC_MAX_SESSIONS = `${BASE_URL}/auth-service/v1/institute-settings/update-max-sessions`;
 
 // ============ Admin Activity Logs (audit) ============
+/** The signed-in person's own left-menu choices (GET / PUT / DELETE = reset). */
+export const USER_NAV_PREFERENCE = (instituteId: string) =>
+    `${BASE_URL}/admin-core-service/nav-preference/v1/institutes/${instituteId}`;
 /** Admin global search log (one row per search). POST, path = institute id. */
 export const ADMIN_SEARCH_LOG = (instituteId: string) =>
     `${BASE_URL}/admin-core-service/search-log/v1/institutes/${instituteId}`;
