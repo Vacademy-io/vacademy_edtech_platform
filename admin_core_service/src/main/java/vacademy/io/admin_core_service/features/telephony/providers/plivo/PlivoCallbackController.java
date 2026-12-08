@@ -236,10 +236,80 @@ public class PlivoCallbackController {
         if (resolved == null) return xml(HANGUP_XML);
         if (!verifyToken(resolved.getWebhookToken(), token)) return xml(HANGUP_XML);
 
-        String target = parseHandoffNumber(row.getAiHandoffTarget());
-        if (target == null) {
+        java.util.List<String> targets = parseHandoffNumbers(row.getAiHandoffTarget());
+        if (targets.isEmpty()) {
             return xml(HANGUP_XML);
         }
+        log.info("plivo ai-next: corr={} handing off to {} (of {} target(s))",
+                corr, targets.get(0), targets.size());
+        return xml(aiHandoffDialXml(row, resolved, targets.get(0), 0));
+    }
+
+    /**
+     * The AI handoff's Dial {@code action}: Plivo posts here once a handoff leg ends. If
+     * the person answered, the call is over. If not (busy, no answer, rejected), dial the
+     * agent's NEXT handoff number. When all have been tried, tell the caller someone will
+     * call back instead of dropping the line.
+     *
+     * <p>This used to be the status webhook, which answers JSON. Plivo needs XML from a
+     * Dial action, so every unanswered handoff ended "Invalid Action XML": a silent drop
+     * (call a6515d47, 2026-12-07).
+     *
+     * <p>Unlike {@link #dialNext}, nothing is written to the call log. The row is the AI
+     * conversation, already COMPLETED with its own duration and billing; a missed transfer
+     * must not relabel it NO_ANSWER or BUSY.
+     */
+    @RequestMapping(value = "/ai-handoff-next",
+            method = { RequestMethod.POST, RequestMethod.GET },
+            produces = MediaType.APPLICATION_XML_VALUE)
+    public ResponseEntity<String> aiHandoffNext(
+            @RequestParam("corr") String corr,
+            @RequestParam(value = "idx", required = false) String idxRaw,
+            @RequestParam(value = "token", required = false) String token,
+            HttpServletRequest req) {
+
+        corr = firstValue(corr);
+        token = firstValue(token);
+
+        TelephonyCallLog row = callLogRepo.findById(corr).orElse(null);
+        if (row == null) return xml(HANGUP_XML);
+        TelephonyConfigCache.Resolved resolved =
+                configCache.forCallProvider(row.getInstituteId(), row.getProviderType()).orElse(null);
+        if (resolved == null) return xml(HANGUP_XML);
+        if (!verifyToken(resolved.getWebhookToken(), token)) return xml(HANGUP_XML);
+
+        // Same "answered" test as dialNext: talk time, or DialStatus=="completed". Never
+        // substring-match "answer": Plivo's ring-out value is "no-answer".
+        String dialStatus = lower(firstNonBlank(req.getParameter("DialStatus"), req.getParameter("DialBLegStatus")));
+        boolean answered = parsePositive(req.getParameter("DialBLegDuration"))
+                || "completed".equals(dialStatus);
+        int idx = parseIntOr(firstValue(idxRaw), 0);
+        java.util.List<String> targets = parseHandoffNumbers(row.getAiHandoffTarget());
+        if (answered) {
+            log.info("plivo ai-handoff-next: corr={} answered by target #{}", corr, idx + 1);
+            return xml(HANGUP_XML);
+        }
+
+        int next = idx + 1;
+        if (next >= targets.size() || next >= MAX_DIAL_HOPS) {
+            log.info("plivo ai-handoff-next: corr={} dialStatus={} cause={} — none of {} target(s) answered",
+                    corr, dialStatus, req.getParameter("DialHangupCause"), targets.size());
+            return xml("<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response>"
+                    + "<Speak>Sorry, no one is available right now. Our team will call you back shortly.</Speak>"
+                    + "<Hangup/></Response>");
+        }
+        log.info("plivo ai-handoff-next: corr={} target #{} not answered ({}) — trying #{} {}",
+                corr, idx + 1, dialStatus, next + 1, targets.get(next));
+        return xml(aiHandoffDialXml(row, resolved, targets.get(next), next));
+    }
+
+    /** Ring time per handoff number: long enough to pick up, short enough that the
+     *  caller is not left waiting a minute per person before the next one rings. */
+    private static final int AI_HANDOFF_RING_SECONDS = 25;
+
+    private String aiHandoffDialXml(TelephonyCallLog row, TelephonyConfigCache.Resolved resolved,
+                                    String target, int idx) {
+        String token = resolved.getWebhookToken();
         // Caller-ID: inbound rows carry the dialled DID; outbound AI rows have no
         // caller_id, so fall back to the carrier's own number — the dedicated AI line's
         // configured caller-ID (null on a primary row), else the institute's first
@@ -249,11 +319,24 @@ public class PlivoCallbackController {
                         resolved.getEnabledNumbers().stream()
                                 .filter(n -> Boolean.TRUE.equals(n.getEnabled()))
                                 .findFirst().map(n -> n.getPhoneNumber()).orElse(null)));
-        String statusBase = buildStatusUrl(ProviderType.PLIVO, resolved.getWebhookToken(), corr);
-        log.info("plivo ai-next: corr={} handing off to {}", corr, target);
-        // record=false: the whole session is already captured by the bot's
+        String statusBase = buildStatusUrl(ProviderType.PLIVO, resolved.getWebhookToken(), row.getId());
+        String base = (webhookBase == null || webhookBase.isBlank()) ? "https://api.vacademy.io" : webhookBase;
+        StringBuilder action = new StringBuilder(base)
+                .append("/admin-core-service/v1/telephony/plivo/ai-handoff-next?corr=").append(row.getId())
+                .append("&idx=").append(idx);
+        if (token != null && !token.isBlank()) action.append("&token=").append(token);
+        // No <Record>: the whole session is already captured by the bot's
         // <Record recordSession> — a second recording would double-store audio.
-        return xml(buildDialXml(callerId, target, statusBase, false));
+        return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
+                + "<Response>"
+                + "<Dial callerId=\"" + esc(PlivoNumbers.dial(callerId)) + "\""
+                + " timeout=\"" + AI_HANDOFF_RING_SECONDS + "\""
+                + " callbackUrl=\"" + esc(statusBase + "&plivoEvent=dial_callback") + "\" callbackMethod=\"POST\""
+                + " action=\"" + esc(action.toString()) + "\" method=\"POST\""
+                + ">"
+                + "<Number>" + esc(PlivoNumbers.dial(target)) + "</Number>"
+                + "</Dial>"
+                + "</Response>";
     }
 
     /**
@@ -382,16 +465,29 @@ public class PlivoCallbackController {
         return CallStatus.NO_ANSWER; // no-answer / timeout / cancel / unknown
     }
 
-    private static String parseHandoffNumber(String json) {
-        if (json == null || json.isBlank()) return null;
+    /**
+     * The handoff targets in dial order from {@code ai_handoff_target}:
+     * {@code {"number":..,"numbers":[..]}}. A row written before fallbacks existed has only
+     * {@code "number"}, which is read as a one-item list.
+     */
+    static java.util.List<String> parseHandoffNumbers(String json) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        if (json == null || json.isBlank()) return out;
         try {
             com.fasterxml.jackson.databind.JsonNode n =
                     new com.fasterxml.jackson.databind.ObjectMapper().readTree(json);
-            String number = n.path("number").asText(null);
-            return (number == null || number.isBlank()) ? null : number.trim();
+            for (com.fasterxml.jackson.databind.JsonNode e : n.path("numbers")) {
+                String s = e.asText("").trim();
+                if (!s.isEmpty() && !out.contains(s)) out.add(s);
+            }
+            if (out.isEmpty()) {
+                String number = n.path("number").asText("").trim();
+                if (!number.isEmpty()) out.add(number);
+            }
         } catch (Exception e) {
-            return null;
+            return out;
         }
+        return out;
     }
 
     private static String firstNonBlank(String a, String b) {
