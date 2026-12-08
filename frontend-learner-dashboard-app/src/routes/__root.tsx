@@ -439,7 +439,8 @@ const RootComponent = () => {
         override === "neonCity" ||
         override === "stage" ||
         override === "calm" ||
-        override === "pulse"
+        override === "pulse" ||
+        override === "clinic"
       ) {
         applyUiType(override);
       } else {
@@ -535,7 +536,7 @@ const RootComponent = () => {
         /* ignore */
       }
       if (
-        !["vibrant", "default", "play", "cleanerPlay", "corporate", "fun", "neonCity", "stage", "calm", "pulse"].includes(
+        !["vibrant", "default", "play", "cleanerPlay", "corporate", "fun", "neonCity", "stage", "calm", "pulse", "clinic"].includes(
           override
         )
       ) {

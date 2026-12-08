@@ -653,7 +653,8 @@ export function applyUiSkinFromSettings(
       override === "neonCity" ||
         override === "stage" ||
         override === "calm" ||
-        override === "pulse"
+        override === "pulse" ||
+        override === "clinic"
     ) {
       return; // QA override wins; __root's debug helpers manage it
     }

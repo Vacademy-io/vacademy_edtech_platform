@@ -50,7 +50,8 @@
         "neonCity": "Neon City",
         "stage": "Stage",
         "calm": "Calm",
-        "pulse": "Pulse"
+        "pulse": "Pulse",
+        "clinic": "Clinique"
     },
     "widgets": {
         "cardTitle": "Widgets du tableau de bord",

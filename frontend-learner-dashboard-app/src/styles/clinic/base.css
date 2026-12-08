@@ -1,0 +1,83 @@
+/* =====================================================================
+   Clinic skin (medical courses): tokens, course colours, type.
+   <html> carries ui-fun AND ui-clinic. Pale clinical-blue page, white cards,
+   navy ink, textbook serif headings, mono figures, highlighter yellow for
+   labels. Unlike the other variants it keeps the INSTITUTE BRAND as its action
+   colour: use-fun-skin-runtime writes --fun-brand/-tint/-lip inline on <html>
+   (readable shades from funBrandColours), which beats the teal fallback here.
+   The deep panels (resume card, course band) mix that brand with night navy,
+   so white text on them stays above 7:1 whatever the brand.
+   ===================================================================== */
+
+html.ui-fun.ui-clinic {
+  --clinic-page: #F3F7F9;
+  --clinic-ink: #10243B;
+  --clinic-ink-2: #2B3F55;
+  --clinic-quiet: #4B5D70;        /* on the page 6.4, on white 6.9 */
+  --clinic-line: #DCE6EC;
+  --clinic-night: #0B1A2B;
+  --clinic-marker: #FDE68A;       /* highlighter: ink on it 13.9; never text on white */
+  --clinic-display: 'Source Serif 4', 'Noto Serif Devanagari', Georgia, serif;
+  --clinic-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Brand fallback (no institute colour): scrubs teal. White on it 5.4. */
+  --fun-brand: #0E7490;
+  --fun-brand-tint: #E0F2F7;
+  --fun-brand-lip: #0B5C73;
+
+  /* Deep panel and its glow: brand mixed with night navy / with white. */
+  --clinic-deep: #12304F;
+  --clinic-glow: #5EC2DA;
+
+  --fun-ink: var(--clinic-ink);
+  --fun-ink-2: var(--clinic-ink-2);
+  --fun-muted: var(--clinic-quiet);
+  --fun-line-control: #8696A6;
+  --fun-line-card: var(--clinic-line);
+  --fun-line-nav: #E6EDF1;
+  --fun-line-button: #CBD7DF;
+  --fun-highlight: var(--clinic-marker);
+  --fun-highlight-text: var(--clinic-ink);
+  --fun-lip: 3px;
+  --fun-radius-hero: 22px;
+  --fun-radius-card: 18px;
+  --fun-radius-tile: 18px;
+  --fun-radius-control: 14px;
+  --fun-home-note-bg: #E6EDF1;
+  --fun-course-locked-bg: #EDF2F5;
+  --fun-font-family: Inter, 'Noto Sans Devanagari', 'Noto Naskh Arabic', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+@supports (color: color-mix(in srgb, red, blue)) {
+  html.ui-fun.ui-clinic {
+    --clinic-deep: color-mix(in srgb, var(--fun-brand) 42%, var(--clinic-night));
+    --clinic-glow: color-mix(in srgb, var(--fun-brand) 45%, #FFFFFF);
+  }
+}
+html.ui-clinic body { background-color: var(--clinic-page); }
+html.ui-clinic { --canvas: 200 33% 96% !important; }
+
+/* ── Course colours: subject tabs, white text on each (5.0+) ── */
+html.ui-clinic .fun-course-0 { --fc-solid: #0E7490; --fc-on-band: #E3F1F5; --fc-text: #0E7490; --fc-tint: #E6F3F7; --fc-deco: #4A98AF; --fc-lip: #0A5266; --fc-track: #7FB5C6; }
+html.ui-clinic .fun-course-1 { --fc-solid: #4338CA; --fc-on-band: #EAE9F9; --fc-text: #4338CA; --fc-tint: #ECEBFA; --fc-deco: #7068D8; --fc-lip: #2E2690; --fc-track: #9C96E3; }
+html.ui-clinic .fun-course-2 { --fc-solid: #A84E08; --fc-on-band: #F6ECE4; --fc-text: #A84E08; --fc-tint: #F8EEE6; --fc-deco: #C77C45; --fc-lip: #763705; --fc-track: #D9A27E; }
+html.ui-clinic .fun-course-3 { --fc-solid: #7E3B8A; --fc-on-band: #F1EAF2; --fc-text: #7E3B8A; --fc-tint: #F3ECF4; --fc-deco: #9B69A4; --fc-lip: #582961; --fc-track: #B999BF; }
+html.ui-clinic .fun-course-4 { --fc-solid: #1F5F9E; --fc-on-band: #E5EDF5; --fc-text: #1F5F9E; --fc-tint: #E7EFF6; --fc-deco: #5385B5; --fc-lip: #15426F; --fc-track: #8FB0CF; }
+html.ui-clinic .fun-course-5 { --fc-solid: #17694A; --fc-on-band: #E3EFEA; --fc-text: #17694A; --fc-tint: #E5F0EB; --fc-deco: #4D8C74; --fc-lip: #104A34; --fc-track: #8CB5A5; }
+html.ui-clinic .fun-course-6 { --fc-solid: #9F1D4F; --fc-on-band: #F4E6EC; --fc-text: #9F1D4F; --fc-tint: #F6E8EE; --fc-deco: #B6527A; --fc-lip: #6F1437; --fc-track: #D196AD; }
+html.ui-clinic .fun-course-7 { --fc-solid: #3F4E63; --fc-on-band: #EAECEF; --fc-text: #3F4E63; --fc-tint: #ECEEF1; --fc-deco: #6B7889; --fc-lip: #2C3746; --fc-track: #9AA4B1; }
+
+/* ── Headings: a textbook serif, sentence case ── */
+html.ui-clinic :is(.fun-t-display, .fun-t-title, .fun-t-section, .fun-learn-head__title, .fun-section-title, .fun-home-header__name, .fun-band__title, .fun-hero__title) {
+  font-family: var(--clinic-display);
+  font-style: normal;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: -0.005em;
+}
+html.ui-clinic:is([lang="hi"], [lang="mr"]) :is(.fun-t-display, .fun-t-title, .fun-t-section, .fun-learn-head__title, .fun-section-title, .fun-home-header__name, .fun-band__title, .fun-hero__title) {
+  font-family: 'Noto Serif Devanagari', var(--clinic-display);
+  letter-spacing: 0;
+}
+/* Mono is kept for the short case label (home.css .variant-label): longer
+   labels and course names in mono run too wide on a phone. */
+html.ui-clinic .fun-btn { font-weight: 800; }

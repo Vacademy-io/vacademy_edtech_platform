@@ -79,7 +79,8 @@ export type StudentUiTypeMirror =
   | "neonCity"
   | "stage"
   | "calm"
-  | "pulse";
+  | "pulse"
+  | "clinic";
 
 export type UiDensity = "compact" | "default" | "comfortable";
 export type UiCorners = "sharp" | "rounded" | "pill";

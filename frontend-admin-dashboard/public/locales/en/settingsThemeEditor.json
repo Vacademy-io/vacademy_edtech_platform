@@ -131,7 +131,8 @@
                 "neonCity": "Night-time and game-like: a sunset city on the home screen, slanted bold headings, neon pink buttons and stars on quiz results. Every course gets its own bright colour. Uses its own colours instead of your brand colour.",
                 "stage": "For dance and art academies: warm ivory with magenta and marigold, rangoli-dot art behind the greeting and elegant serif headings. Uses its own colours instead of your brand colour.",
                 "calm": "For yoga institutes: sand and sage, a sunrise over hills behind the greeting, soft rounded buttons and a light serif. Uses its own colours instead of your brand colour.",
-                "pulse": "For fitness and gyms: charcoal with electric green, bold condensed headings and a bright Up next workout card. A dark theme across the app; tests stay on their usual screen. Uses its own colours instead of your brand colour."
+                "pulse": "For fitness and gyms: charcoal with electric green, bold condensed headings and a bright Up next workout card. A dark theme across the app; tests stay on their usual screen. Uses its own colours instead of your brand colour.",
+                "clinic": "For medical courses (NEET, MBBS, nursing, pharmacy): a clean clinical page, textbook serif headings and a deep Continue card in your brand colour. Uses your brand colour for buttons and progress."
             },
             "cue": {
                 "default": "Clean and white",
@@ -143,13 +144,15 @@
                 "neonCity": "Sunset city at night",
                 "stage": "Dance and art, warm ivory",
                 "calm": "Yoga, sand and sage",
-                "pulse": "Fitness, charcoal and volt"
+                "pulse": "Fitness, charcoal and volt",
+                "clinic": "Medical, clinical, your brand"
             },
             "funFallback": "Older app versions show Cleaner Play until learners update.",
             "neonCity": "Neon City",
             "stage": "Stage",
             "calm": "Calm",
-            "pulse": "Pulse"
+            "pulse": "Pulse",
+            "clinic": "Clinic"
         }
     }
 }

@@ -79,7 +79,8 @@ export type StudentUiType =
     | 'neonCity'
     | 'stage'
     | 'calm'
-    | 'pulse';
+    | 'pulse'
+    | 'clinic';
 
 /** What each axis falls back to when the institute has saved nothing. */
 export const UI_AXIS_DEFAULTS = {

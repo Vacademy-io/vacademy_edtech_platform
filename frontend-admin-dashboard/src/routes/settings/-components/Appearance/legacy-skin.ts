@@ -13,7 +13,7 @@ import type { StudentUiType } from '@/types/theme-role-settings';
 const FUN_FALLBACK: StudentUiType = 'cleanerPlay';
 
 /** Skins that older learner apps do not know; each leaves FUN_FALLBACK in ui.type. */
-const NEWER_SKINS: ReadonlyArray<StudentUiType> = ['fun', 'neonCity', 'stage', 'calm', 'pulse'];
+const NEWER_SKINS: ReadonlyArray<StudentUiType> = ['fun', 'neonCity', 'stage', 'calm', 'pulse', 'clinic'];
 export const isNewerSkin = (skin: StudentUiType | null | undefined): boolean =>
     !!skin && NEWER_SKINS.includes(skin);
 

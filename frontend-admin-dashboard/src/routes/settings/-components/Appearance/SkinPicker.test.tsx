@@ -26,6 +26,7 @@ const ALL_SKINS: StudentUiType[] = [
     'stage',
     'calm',
     'pulse',
+    'clinic',
 ];
 const BRAND = '#2563eb'; // design-lint-ignore: test data
 
@@ -132,8 +133,8 @@ describe('SkinPicker', () => {
         fireEvent.keyDown(radio('cleanerPlay'), { key: 'ArrowUp' });
         expect(onChange).toHaveBeenLastCalledWith('play');
         fireEvent.keyDown(radio('play'), { key: 'End' });
-        expect(onChange).toHaveBeenLastCalledWith('pulse');
-        fireEvent.keyDown(radio('pulse'), { key: 'ArrowDown' });
+        expect(onChange).toHaveBeenLastCalledWith('clinic');
+        fireEvent.keyDown(radio('clinic'), { key: 'ArrowDown' });
         expect(onChange).toHaveBeenLastCalledWith('default');
     });
 

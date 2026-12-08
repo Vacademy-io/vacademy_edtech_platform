@@ -23,6 +23,7 @@ export const APP_SKIN_CLASSES = [
   "ui-stage",
   "ui-calm",
   "ui-pulse",
+  "ui-clinic",
 ] as const;
 
 export type AppSkinClass = (typeof APP_SKIN_CLASSES)[number];
@@ -66,6 +67,8 @@ export function uiSkinClasses(skin: string | null | undefined): AppSkinClass[] {
       return ["ui-fun", "ui-calm"];
     case "pulse":
       return ["ui-fun", "ui-pulse"];
+    case "clinic":
+      return ["ui-fun", "ui-clinic"];
     default:
       return [];
   }

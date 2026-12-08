@@ -88,4 +88,10 @@ describe("use-case skins", () => {
     applyAppSkinClass(uiSkinClasses("calm"));
     expect(root().className).toBe("light ui-fun ui-calm");
   });
+
+  it("Clinic rides on Fun with its own class", () => {
+    expect(uiSkinClasses("clinic")).toEqual(["ui-fun", "ui-clinic"]);
+    applyAppSkinClass(uiSkinClasses("clinic"));
+    expect(root().className).toBe("light ui-fun ui-clinic");
+  });
 });

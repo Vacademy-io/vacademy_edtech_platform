@@ -1,0 +1,16 @@
+/* Clinic: the course page. The band is the brand's deep shade with a faint
+   molecule outline, whatever the course colour; serif title, mono chips. */
+html.ui-clinic .fun-band {
+  --fc-track: rgb(255 255 255 / 0.22);
+  background-color: var(--clinic-deep);
+  background-image: var(--clinic-molecule-light);
+  background-repeat: no-repeat;
+  background-position: right 0.5rem top 0.25rem;
+  background-size: 10rem 10rem;
+  color: #FFFFFF;
+}
+html.ui-clinic .fun-band:has(.fun-course-art--image) { background-image: none; }
+html.ui-clinic .fun-band__title { font-size: 2rem; line-height: calc(2.25rem * var(--fun-leading)); }
+html.ui-clinic .fun-band__chips { color: rgb(255 255 255 / 0.8); }
+html.ui-clinic .fun-band .fun-progress--band { background: rgb(255 255 255 / 0.2); }
+html.ui-clinic .fun-band .fun-progress--band > * { background: var(--clinic-glow); }

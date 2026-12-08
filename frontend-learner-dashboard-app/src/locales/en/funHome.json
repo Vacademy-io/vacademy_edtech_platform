@@ -134,6 +134,10 @@
     "pulse": {
       "next": "Up next",
       "first": "First workout"
+    },
+    "clinic": {
+      "next": "Continue your case",
+      "first": "Your first case"
     }
   }
 }

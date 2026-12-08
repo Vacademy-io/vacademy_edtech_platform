@@ -50,7 +50,8 @@
         "neonCity": "مدينة النيون",
         "stage": "ستيج",
         "calm": "كالم",
-        "pulse": "بلس"
+        "pulse": "بلس",
+        "clinic": "عيادة"
     },
     "widgets": {
         "cardTitle": "أدوات لوحة التحكم",

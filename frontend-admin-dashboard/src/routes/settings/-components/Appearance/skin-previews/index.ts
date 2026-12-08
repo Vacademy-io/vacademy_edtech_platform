@@ -5,7 +5,7 @@ import { CorporateModel } from './CorporateModel';
 import { DefaultModel } from './DefaultModel';
 import { FunModel } from './FunModel';
 import { NeonCityModel } from './NeonCityModel';
-import { CalmModel, PulseModel, StageModel } from './UseCaseModel';
+import { CalmModel, ClinicModel, PulseModel, StageModel } from './UseCaseModel';
 import { PlayModel } from './PlayModel';
 import { VibrantModel } from './VibrantModel';
 import type { SkinModelProps } from './types';
@@ -22,6 +22,7 @@ export const SKIN_MODELS: Record<StudentUiType, ComponentType<SkinModelProps>> =
     stage: StageModel,
     calm: CalmModel,
     pulse: PulseModel,
+    clinic: ClinicModel,
 };
 
 /** The order the picker lists them in. */
@@ -36,6 +37,7 @@ export const SKIN_ORDER: ReadonlyArray<StudentUiType> = [
     'stage',
     'calm',
     'pulse',
+    'clinic',
 ];
 
 export { PhoneFrame } from './PhoneFrame';

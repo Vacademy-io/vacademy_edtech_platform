@@ -126,6 +126,7 @@ describe('ThemeEditor and the Fun skin', () => {
             'stage',
             'calm',
             'pulse',
+            'clinic',
         ]) {
             expect(radio(`learnerUi.skin.${skin}`)).toBeTruthy();
         }
@@ -264,7 +265,7 @@ describe('legacySkinFor', () => {
         expect(legacySkinFor('neonCity', 'fun')).toBe('cleanerPlay');
         expect(legacySkinFor('corporate', 'neonCity')).toBe('corporate');
         // The use-case skins are as new: older apps get the same nearest look.
-        for (const skin of ['stage', 'calm', 'pulse'] as const) {
+        for (const skin of ['stage', 'calm', 'pulse', 'clinic'] as const) {
             expect(legacySkinFor(skin, null)).toBe('cleanerPlay');
             expect(legacySkinFor('default', skin)).toBe('default');
         }

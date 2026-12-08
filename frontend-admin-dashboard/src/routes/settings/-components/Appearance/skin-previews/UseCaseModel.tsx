@@ -1,14 +1,15 @@
 import { BookOpen, Books, House, Play, User, VideoCamera, X } from '@phosphor-icons/react';
 import type { CSSProperties, ReactNode } from 'react';
 import { Bar, Screen } from './parts';
-import { CALM, PULSE, STAGE, bg, edge, fg, lip, merge, type UseCaseLook } from './palette';
+import { CALM, PULSE, STAGE, bg, clinicLook, edge, fg, lip, merge, type UseCaseLook } from './palette';
 import type { ModelCopy, SkinModelProps } from './types';
 
 /**
  * The use-case skins, each Fun's screens in its own look: Stage (dance and art
- * academies), Calm (yoga institutes) and Pulse (fitness and gyms). One scale
- * model drawn from each look's colours and type. Like Neon City, they keep
- * their own action colour, so the brand is not used here.
+ * academies), Calm (yoga institutes), Pulse (fitness and gyms) and Clinic
+ * (medical courses). One scale model drawn from each look's colours and type.
+ * Stage, Calm and Pulse keep their own action colour, like Neon City; Clinic's
+ * look is built from the institute brand (clinicLook).
  */
 function UseCaseModel({ screen, copy, look }: SkinModelProps & { look: UseCaseLook }) {
     const root = merge({ fontFamily: look.body }, bg(look.page), fg(look.ink));
@@ -33,6 +34,9 @@ export function CalmModel(props: SkinModelProps) {
 }
 export function PulseModel(props: SkinModelProps) {
     return <UseCaseModel {...props} look={PULSE} />;
+}
+export function ClinicModel(props: SkinModelProps) {
+    return <UseCaseModel {...props} look={clinicLook(props.brand)} />;
 }
 
 interface Props {
@@ -168,6 +172,22 @@ function BandArt({ look }: { look: UseCaseLook }) {
                     fill={CALM_HILL}
                 />
                 <path d="M0 170 C 120 156, 260 178, 390 166 V190 H0 Z" fill={look.action} />
+            </svg>
+        );
+    }
+    if (look.motif === 'molecule') {
+        return (
+            <svg
+                viewBox="0 0 120 120"
+                className="absolute -end-2 top-2 h-28 w-28"
+                aria-hidden="true"
+            >
+                <g fill="none" stroke={look.ink} strokeWidth="1.5" opacity="0.18">
+                    <path d="M30 20 l17 10 v20 l-17 10 l-17 -10 v-20 z" />
+                    <path d="M64 40 l17 10 v20 l-17 10 l-17 -10 v-20 z" />
+                    <path d="M64 80 l17 10 v20 l-17 10 l-17 -10 v-20 z" />
+                    <path d="M81 50 h24 M30 60 v22 l-14 8" />
+                </g>
             </svg>
         );
     }

@@ -60,9 +60,9 @@ export function removeFunFonts(doc: Document = document): void {
   doc.getElementById(FUN_FONTS_LINK_ID)?.remove();
 }
 
-/** The Fun variants (Neon City, Stage, Calm, Pulse) ride on ui-fun with their own
+/** The Fun variants (Neon City, Stage, Calm, Pulse, Clinic) ride on ui-fun with their own
  *  faces, so Nunito is not fetched for them. */
-const VARIANT_CLASSES = ["ui-neon-city", "ui-stage", "ui-calm", "ui-pulse"];
+const VARIANT_CLASSES = ["ui-neon-city", "ui-stage", "ui-calm", "ui-pulse", "ui-clinic"];
 const readNunitoWanted = (): boolean =>
   read() && !VARIANT_CLASSES.some((c) => document.documentElement.classList.contains(c));
 
