@@ -124,6 +124,10 @@ public class GetSessionsListController {
     ResponseEntity<SessionSearchResponse> searchSessions(
             @Valid @RequestBody SessionSearchRequest request,
             @RequestAttribute("user") CustomUserDetails user) {
+        if (Boolean.TRUE.equals(request.getAssignedToMe())) {
+            // ANDed with the role visibility scope, so it can only narrow the result.
+            request.setInstructorUserIds(List.of(user.getUserId()));
+        }
         return ResponseEntity.ok(getLiveSessionService.searchSessions(request, user));
     }
 }
