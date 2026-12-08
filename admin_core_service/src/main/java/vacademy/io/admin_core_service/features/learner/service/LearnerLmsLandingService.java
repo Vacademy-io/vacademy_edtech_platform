@@ -71,9 +71,10 @@ public class LearnerLmsLandingService {
             return LearnerLmsLandingResponse.notConnected();
         }
 
-        // The learner's first LMS-attached enrolment. Multiple connected sites is not a shape
-        // any institute runs today, and picking one is strictly better than picking none -
-        // the alternative would be asking a learner, mid password change, which site they meant.
+        // The learner's newest LMS-attached enrolment (the resolver returns them newest first).
+        // A learner on two sites has the new password on both, so either landing works; newest
+        // is the one they most likely came for, and it matches the credential-email link.
+        // Asking them which site they meant, mid password change, is not worth it.
         LmsAttachedCourse course = courses.get(0);
 
         String autoLoginUrl = autoLoginUrl(course, userId);
