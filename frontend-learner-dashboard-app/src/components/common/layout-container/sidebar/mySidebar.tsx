@@ -153,7 +153,10 @@ export const MySidebar = ({
   const { t: tEngagement } = useTranslation("dashboardEngagement");
   const { t: tSyllabus } = useTranslation("syllabusProgress");
   const navigate = useNavigate();
-  const { state, isMobile, toggleSidebar } = useSidebar();
+  const { state, isMobile, toggleSidebar, setOpenMobile } = useSidebar();
+  // The phone menu's open state lives in the app-level SidebarProvider, so it
+  // survives a route change: every entry that navigates has to close it.
+  const closeMobileSidebar = () => setOpenMobile(false);
   // Fun restyles the standard nav from styles/fun/home.css (a class added only there).
   const isFunTheme = useFunTheme();
   const isAndroid = Capacitor.getPlatform() === 'android';
@@ -862,6 +865,7 @@ export const MySidebar = ({
                     to={(obj.to || "/") as string}
                     badgeCount={obj.id === "chat" ? chatUnreadCount : undefined}
                     navRoutes={navRoutes}
+                    onClick={closeMobileSidebar}
                   />
                 </div>
               ));
@@ -1019,7 +1023,10 @@ export const MySidebar = ({
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
-                    onClick={() => navigate({ to: "/user-profile" })}
+                    onClick={() => {
+                      closeMobileSidebar();
+                      navigate({ to: "/user-profile" });
+                    }}
                     className="flex h-11 min-w-0 flex-1 items-center gap-3 rounded-lg px-2 text-start hover:bg-nav-surface-hover/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [.ui-play_&]:rounded-xl"
                   >
                     <span
@@ -1034,7 +1041,10 @@ export const MySidebar = ({
                   </button>
                   <button
                     type="button"
-                    onClick={() => navigate({ to: "/logout" })}
+                    onClick={() => {
+                      closeMobileSidebar();
+                      navigate({ to: "/logout" });
+                    }}
                     aria-label={t("common.logOut")}
                     title={t("common.logOut")}
                     className="flex size-11 shrink-0 items-center justify-center rounded-lg text-nav-text hover:bg-nav-surface-hover/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [.ui-play_&]:rounded-xl"
@@ -1046,7 +1056,10 @@ export const MySidebar = ({
                 <div className="flex flex-col items-center gap-1">
                   <button
                     type="button"
-                    onClick={() => navigate({ to: "/user-profile" })}
+                    onClick={() => {
+                      closeMobileSidebar();
+                      navigate({ to: "/user-profile" });
+                    }}
                     aria-label={t("sidebar.openProfile")}
                     title={learnerDisplayName}
                     className="flex size-10 items-center justify-center rounded-lg hover:bg-nav-surface-hover/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [.ui-play_&]:rounded-xl"
@@ -1060,7 +1073,10 @@ export const MySidebar = ({
                   </button>
                   <button
                     type="button"
-                    onClick={() => navigate({ to: "/logout" })}
+                    onClick={() => {
+                      closeMobileSidebar();
+                      navigate({ to: "/logout" });
+                    }}
                     aria-label={t("common.logOut")}
                     title={t("common.logOut")}
                     className="flex size-10 items-center justify-center rounded-lg text-nav-text hover:bg-nav-surface-hover/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [.ui-play_&]:rounded-xl"
