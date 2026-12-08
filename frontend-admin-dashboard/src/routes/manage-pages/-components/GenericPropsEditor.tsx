@@ -38,13 +38,19 @@ const DATE_VALUE = /^\d{4}-\d{2}-\d{2}$/;
 /** Fixed choices of a block's style props, shown as a dropdown: [value, label]. */
 const CHOICES: Record<string, Record<string, [string, string][]>> = {
     commerceHero: {
-        layout: [['split', 'Photo beside the words'], ['cover', 'Full-width photo, words on it']],
+        layout: [
+            ['split', 'Photo beside the words'],
+            ['cover', 'Full-width photo, words on it'],
+            ['panel', 'Full-width, words on a deep panel'],
+            ['letter', 'Paper, lettered tagline, soft-edged photo'],
+        ],
         imageFocus: [['center', 'Centre'], ['left', 'Left'], ['right', 'Right']],
     },
-    commerceSteps: { layout: [['cards', 'Cards'], ['journey', 'Journey (large numbered rows)']] },
-    commerceImpactBand: { tone: [['light', 'Light'], ['dark', 'Dark band with photo']] },
-    commerceCategoryRail: { tileShape: [['', 'Cards'], ['arch', 'Arches']], size: [['', 'Standard'], ['compact', 'Compact']] },
-    commerceCollectionGrid: { tileShape: [['', 'Cards'], ['arch', 'Arches']] },
+    commerceSteps: { layout: [['cards', 'Cards'], ['journey', 'Journey (large numbered rows)'], ['thread', 'Thread (round photos on one line)']] },
+    commerceImpactBand: { tone: [['light', 'Light'], ['dark', 'Dark band with photo'], ['paper', 'Paper, lettered figures']] },
+    commerceVisitorQuotes: { variant: [['cards', 'Cards'], ['memories', 'Memories (soft-edged photos)']] },
+    commerceCategoryRail: { tileShape: [['', 'Cards'], ['arch', 'Arches'], ['swatch', 'Cloth swatches']], size: [['', 'Standard'], ['compact', 'Compact']] },
+    commerceCollectionGrid: { tileShape: [['', 'Cards'], ['arch', 'Arches'], ['swatch', 'Cloth swatches']] },
 };
 const DEFAULT_CHOICE = '__default__';
 const DATE_KEY = /date$/i;

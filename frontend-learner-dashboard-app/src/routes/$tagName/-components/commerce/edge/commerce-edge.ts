@@ -42,7 +42,7 @@ export const edgeShopOf = (globalSettings: unknown): EdgeShop | null => {
         baseLocale,
         locales: Array.from(new Set([baseLocale, ...config.locales])),
         leadTag: config.media.leadTag,
-        fonts: [config.theme.displayFont, config.theme.textFont].filter(Boolean),
+        fonts: [config.theme.displayFont, config.theme.textFont, config.theme.accentFont].filter(Boolean),
         redirects: config.redirects,
     };
 };
@@ -241,7 +241,7 @@ export const fontTags = (families: readonly string[]): string[] => {
     const names = Array.from(new Set(families.map((f) => f.trim()).filter((f) => /^[A-Za-z0-9 ]{2,40}$/.test(f))));
     if (!names.length) return [];
     // One-weight families (Tiro …) are asked for without a weight axis, as in ui/hooks.ts.
-    const query = names.map((n) => `family=${n.replace(/ /g, '+')}${/^Tiro /.test(n) ? '' : ':wght@400;600'}`).join('&');
+    const query = names.map((n) => `family=${n.replace(/ /g, '+')}${/^(Tiro |Amita$)/.test(n) ? '' : ':wght@400;600'}`).join('&');
     // Not marked: the stylesheet stays for the whole visit (the app looks for it by address).
     return [
         '<link rel="preconnect" href="https://fonts.googleapis.com" />',
