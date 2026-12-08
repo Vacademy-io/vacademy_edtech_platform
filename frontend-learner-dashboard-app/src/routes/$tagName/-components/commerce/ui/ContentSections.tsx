@@ -5,10 +5,12 @@
  * links all come from the page JSON, in the site's base language, translated by the site
  * dictionary like every other section.
  */
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import {
     ArrowUpRight,
     CaretDown,
+    CaretLeft,
+    CaretRight,
     EnvelopeSimple,
     FacebookLogo,
     InstagramLogo,
@@ -169,7 +171,9 @@ export const AnnouncementBar: React.FC<{ props: Props }> = ({ props }) => {
 
 /**
  * commerceHero: { eyebrow, title, text, image, imageAlt, caption, primary {label, route},
- * secondary {label, route}, stats [{ value, label }], compactOnPhone, layout: "split" | "cover" | "panel" | "letter", tagline (lettered line, "letter" only),
+ * secondary {label, route}, stats [{ value, label }], compactOnPhone, layout: "split" | "cover" | "panel" | "letter" | "wheel", tagline (lettered line,
+ * "letter" and "wheel"), steps [{ kicker, label, title, text, image, imageAlt, ctaLabel, ctaRoute }],
+ * hubLabel, wheelLabel ("wheel": the process as charkha segments),
  * imageFocus: "left" | "center" | "right" (which part of a cover photo stays in view on a phone) }.
  * The page's one H1; the photo
  * loads first. compactOnPhone (default off): on a phone a wide 16:9 photo and no figures row, so the
@@ -192,6 +196,140 @@ export const CharkhaWheel: React.FC<{ className?: string }> = ({ className }) =>
     </svg>
 );
 
+/* ── process wheel ────────────────────────────────────────────────── */
+
+const wedgePath = (c: number, r0: number, r1: number, a0: number, a1: number): string => {
+    const pt = (r: number, a: number) => {
+        const rad = (a * Math.PI) / 180;
+        return `${(c + r * Math.cos(rad)).toFixed(1)},${(c + r * Math.sin(rad)).toFixed(1)}`;
+    };
+    const large = a1 - a0 > 180 ? 1 : 0;
+    return `M${pt(r1, a0)} A${r1},${r1} 0 ${large} 1 ${pt(r1, a1)} L${pt(r0, a1)} A${r0},${r0} 0 ${large} 0 ${pt(r0, a0)}Z`;
+};
+
+/** How long each step stays lit while the wheel moves on by itself. */
+const WHEEL_STEP_MS = 4500;
+
+/**
+ * Steps drawn as a charkha: one photo segment per step between the spokes, the kinar as the
+ * rim, the hub naming the whole. The lit step's words sit beside the wheel ("section") or under
+ * it ("hero"). It moves on by itself, slowly, until the visitor picks a step or an arrow; never
+ * with reduced motion. Each segment is a button.
+ */
+const ProcessWheel: React.FC<{ items: Props[]; hubLabel?: string; label: string; variant: 'section' | 'hero' }> = ({
+    items,
+    hubLabel,
+    label,
+    variant,
+}) => {
+    const { t } = useCommerceSite();
+    const tx = useText();
+    const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
+    const [active, setActive] = useState(0);
+    const [held, setHeld] = useState(false);
+    const n = items.length;
+    useEffect(() => {
+        if (held || n < 2 || typeof window === 'undefined') return;
+        if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+        const timer = window.setInterval(() => setActive((a) => (a + 1) % n), WHEEL_STEP_MS);
+        return () => window.clearInterval(timer);
+    }, [held, n]);
+    const pick = (i: number) => {
+        setHeld(true);
+        setActive(((i % n) + n) % n);
+    };
+    const size = 600;
+    const c = size / 2;
+    const r1 = c - 92;
+    const r0 = 70;
+    const step = 360 / n;
+    const item = items[active] ?? items[0]!;
+    const more = readCta({ label: item.ctaLabel, route: item.ctaRoute });
+    return (
+        <div className={cn('cmx-wheel', variant === 'hero' && 'cmx-wheel--hero')}>
+            <svg viewBox={`0 0 ${size} ${size}`} className="cmx-wheel__svg" role="group" aria-label={label}>
+                <defs>
+                    {items.map((_, i) => {
+                        const a0 = -90 - step / 2 + i * step + 1.2;
+                        return (
+                            <clipPath key={i} id={`${uid}w${i}`}>
+                                <path d={wedgePath(c, r0, r1, a0, a0 + step - 2.4)} />
+                            </clipPath>
+                        );
+                    })}
+                </defs>
+                <circle cx={c} cy={c} r={r1 + 2} className="cmx-wheel__bed" />
+                {items.map((it, i) => {
+                    const a0 = -90 - step / 2 + i * step + 1.2;
+                    const a1 = a0 + step - 2.4;
+                    const mid = ((a0 + a1) / 2) * (Math.PI / 180);
+                    const src = str(it.image, 600);
+                    const on = i === active;
+                    return (
+                        <g
+                            key={i}
+                            className={cn('cmx-wheel__seg', on && 'cmx-wheel__seg--on')}
+                            role="button"
+                            tabIndex={0}
+                            aria-pressed={on}
+                            aria-label={`${tx(it.kicker, 40)}: ${tx(it.title, 120)}`}
+                            onClick={() => pick(i)}
+                            onKeyDown={(e) => {
+                                if (e.key === 'Enter' || e.key === ' ') {
+                                    e.preventDefault();
+                                    pick(i);
+                                }
+                            }}
+                        >
+                            {isPicture(src) && (
+                                <image href={src} x="0" y="0" width={size} height={size} preserveAspectRatio="xMidYMid slice" clipPath={`url(#${uid}w${i})`} />
+                            )}
+                            <path d={wedgePath(c, r0, r1, a0, a1)} className="cmx-wheel__edge" />
+                            <text x={c + (r1 + 46) * Math.cos(mid)} y={c + (r1 + 46) * Math.sin(mid)} className="cmx-wheel__name" textAnchor="middle" dominantBaseline="middle">
+                                {tx(it.kicker, 40)}
+                            </text>
+                        </g>
+                    );
+                })}
+                <circle cx={c} cy={c} r={r1 + 6} className="cmx-wheel__rim cmx-wheel__rim--a" />
+                <circle cx={c} cy={c} r={r1 + 11} className="cmx-wheel__rim cmx-wheel__rim--b" />
+                <circle cx={c} cy={c} r={r0 - 6} className="cmx-wheel__hub" />
+                {hubLabel && (
+                    <text x={c} y={c + 2} className="cmx-wheel__hubtext" textAnchor="middle" dominantBaseline="middle">
+                        {hubLabel}
+                    </text>
+                )}
+            </svg>
+            <div className="cmx-wheel__panel" aria-live="polite">
+                <div className="cmx-wheel__top">
+                    <span className="cmx-wheel__count">
+                        {String(active + 1).padStart(2, '0')} / {String(n).padStart(2, '0')}
+                    </span>
+                    <div className="cmx-wheel__nav">
+                        <button type="button" className="cmx-arrow" onClick={() => pick(active - 1)} aria-label={t('content.previous')}>
+                            <CaretLeft size={18} aria-hidden="true" />
+                        </button>
+                        <button type="button" className="cmx-arrow" onClick={() => pick(active + 1)} aria-label={t('content.next')}>
+                            <CaretRight size={18} aria-hidden="true" />
+                        </button>
+                    </div>
+                </div>
+                <div className="cmx-wheel__word">
+                    {str(item.kicker) && <span className="cmx-wheel__kicker">{tx(item.kicker, 40)}</span>}
+                    {str(item.label) && <span className="cmx-wheel__label">{tx(item.label, 40)}</span>}
+                </div>
+                <h3 className="cmx-wheel__title">{tx(item.title, 120)}</h3>
+                {str(item.text) && <p className="cmx-p">{tx(item.text, 600)}</p>}
+                {more && (
+                    <ActionLink to={more.route} className="cmx-link cmx-tap inline-flex items-center self-start font-semibold">
+                        {tx(more.label, 60)} →
+                    </ActionLink>
+                )}
+            </div>
+        </div>
+    );
+};
+
 /** Which side of a cover photo a narrow screen keeps (the photo is cropped to fill). */
 const COVER_FOCUS: Record<string, string> = { left: 'cmx-cover--focus-left', right: 'cmx-cover--focus-right' };
 
@@ -203,6 +341,36 @@ const Hero: Section = ({ props }) => {
     const stats = records(props.stats, 4).filter((s) => str(s.value) && str(s.label));
     // layout "cover": the photo fills the width and the words sit on it, on a dark fade
     // (drawn edge to edge by the section, see Sections.tsx isFullBleed).
+    // layout "wheel": the words beside a charkha whose segments are the making of the cloth
+    // (props.steps, as in commerceSteps), from the soil to the buyer.
+    const wheelSteps = records(props.steps, 8).filter((s) => str(s.kicker) && str(s.title));
+    if (str(props.layout) === 'wheel' && wheelSteps.length >= 3) {
+        return (
+            <div className="cmx-wheelhero">
+                <div className="cmx-wheelhero__body">
+                    {str(props.eyebrow) && <span className="cmx-eyebrow">{tx(props.eyebrow, 120)}</span>}
+                    {str(props.tagline) && <p className="cmx-letter__tagline">{tx(props.tagline, 120)}</p>}
+                    <h1 className="cmx-h1">{title}</h1>
+                    {str(props.text) && <p className="cmx-lead">{tx(props.text, 600)}</p>}
+                    <div className="cmx-actions">
+                        <CtaButton value={readCta(props.primary)} primary />
+                        <CtaButton value={readCta(props.secondary)} />
+                    </div>
+                    {stats.length > 0 && (
+                        <ul className="cmx-stats">
+                            {stats.map((stat, i) => (
+                                <li key={i} className="cmx-stat">
+                                    <span className="cmx-stat__value">{tx(stat.value, 20)}</span>
+                                    <span className="cmx-stat__label">{tx(stat.label, 60)}</span>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </div>
+                <ProcessWheel items={wheelSteps} hubLabel={tx(props.hubLabel, 30)} label={tx(props.wheelLabel, 120) || title} variant="hero" />
+            </div>
+        );
+    }
     // layout "letter": words on the page (paper) with an optional lettered tagline, the photo in
     // a soft-edged frame beside them, a faint charkha wheel turning slowly behind.
     if (str(props.layout) === 'letter' && isPicture(image)) {
@@ -674,7 +842,7 @@ const PartnerTracks: Section = ({ props }) => {
 };
 
 /**
- * commerceSteps: { eyebrow, title, text, layout: "cards" | "journey" | "thread", items [{ title, text, image,
+ * commerceSteps: { eyebrow, title, text, layout: "cards" | "journey" | "thread" | "wheel", hubLabel, items [{ title, text, image,
  * imageAlt, kicker, label, caption, ctaLabel, ctaRoute }] }. Numbered, in
  * order. With a photo on any item the cards carry it on top (4:3, two cards a row on a phone);
  * without photos the block is as it always was.
@@ -683,6 +851,15 @@ const Steps: Section = ({ props }) => {
     const tx = useText();
     const items = records(props.items, 8).filter((item) => str(item.title));
     if (items.length === 0) return null;
+    // layout "wheel": the steps as the segments of a charkha, the lit step's words beside it.
+    if (str(props.layout) === 'wheel' && items.length >= 3) {
+        return (
+            <>
+                <Intro props={props} center />
+                <ProcessWheel items={items.slice(0, 8)} hubLabel={tx(props.hubLabel, 30)} label={tx(props.title, 200)} variant="section" />
+            </>
+        );
+    }
     // layout "thread": round photo stops strung on one thread across the page (a sideways
     // swipe on a phone), each with its word in lettering, a title and a short line.
     if (str(props.layout) === 'thread') {

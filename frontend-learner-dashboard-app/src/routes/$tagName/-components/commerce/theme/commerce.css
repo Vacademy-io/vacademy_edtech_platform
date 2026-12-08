@@ -1271,3 +1271,49 @@ textarea.cmx-input { min-height: 96px; resize: vertical; }
 .cmx-social__label { font-size: 0.875em; color: var(--cmx-muted); }
 .cmx-social__go { position: absolute; top: 12px; inset-inline-end: 12px; color: var(--cmx-muted); }
 @media (prefers-reduced-motion: reduce) { .cmx-social__card { transition: none; } .cmx-social__card:hover { transform: none; } }
+
+/* ── process wheel (hero "wheel", steps "wheel") ────────────────── */
+.cmx-wheel { display: grid; gap: 24px; align-items: center; }
+@media (min-width: 1024px) { .cmx-wheel:not(.cmx-wheel--hero) { grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: 56px; } }
+.cmx-wheel__svg { width: 100%; max-width: 600px; justify-self: center; overflow: visible; }
+.cmx-wheel__bed { filter: drop-shadow(0 18px 22px hsl(30 40% 20% / 0.2)); }
+.cmx-wheel__bed { fill: var(--cmx-surface); }
+.cmx-wheel__seg { cursor: pointer; outline: none; }
+.cmx-wheel__seg image { opacity: 0.82; filter: saturate(0.75); transition: opacity 400ms var(--cmx-ease), filter 400ms var(--cmx-ease); }
+.cmx-wheel__seg--on image, .cmx-wheel__seg:hover image, .cmx-wheel__seg:focus-visible image { opacity: 1; filter: none; }
+.cmx-wheel__edge { fill: none; stroke: var(--cmx-bg); stroke-width: 5; }
+.cmx-wheel__seg--on .cmx-wheel__edge { stroke: var(--cmx-primary); stroke-width: 4; }
+.cmx-wheel__seg:focus-visible .cmx-wheel__edge { stroke: var(--cmx-link); stroke-width: 4; }
+.cmx-wheel__name { font-family: var(--cmx-font-accent, var(--cmx-font-display)); font-size: 26px; fill: var(--cmx-muted); transition: fill 300ms; }
+.cmx-wheel__seg--on .cmx-wheel__name { fill: var(--cmx-primary); }
+.cmx-wheel__rim { fill: none; }
+.cmx-wheel__rim--a { stroke: var(--cmx-indigo, var(--cmx-ink)); stroke-width: 4; }
+.cmx-wheel__rim--b { stroke: var(--cmx-leaf, var(--cmx-line-strong)); stroke-width: 3; }
+.cmx-wheel__hub { fill: var(--cmx-bg); stroke: var(--cmx-primary); stroke-width: 2; }
+.cmx-wheel__hubtext { font-family: var(--cmx-font-accent, var(--cmx-font-display)); font-size: 24px; fill: var(--cmx-primary); }
+.cmx-wheel__panel { display: flex; flex-direction: column; gap: 10px; max-width: 520px; }
+.cmx-wheel--hero .cmx-wheel__panel { justify-self: center; width: 100%; max-width: 560px; padding: 16px 20px; background: var(--cmx-surface); border-radius: var(--cmx-radius-card); position: relative; overflow: hidden; }
+.cmx-wheel--hero .cmx-wheel__panel::after { content: ""; position: absolute; inset: auto 0 0; height: 7px; background: var(--cmx-kinar, var(--cmx-line)); }
+.cmx-wheel__top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.cmx-wheel__count { font-size: 12px; letter-spacing: 0.18em; color: var(--cmx-muted); font-variant-numeric: tabular-nums; }
+.cmx-wheel__nav { display: flex; gap: 8px; }
+.cmx-wheel__word { display: flex; align-items: baseline; gap: 12px; }
+.cmx-wheel__kicker { font-family: var(--cmx-font-accent, var(--cmx-font-display)); font-size: 36px; line-height: 1.15; color: var(--cmx-primary); }
+.cmx-wheel__label { font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--cmx-muted); }
+.cmx-wheel__title { margin: 0; font-family: var(--cmx-font-display); font-weight: 600; font-size: 1.375em; line-height: 1.25; }
+.cmx-wheel--hero .cmx-wheel__kicker { font-size: 28px; }
+.cmx-wheel--hero .cmx-wheel__title { font-size: 1.125em; }
+@media (prefers-reduced-motion: reduce) { .cmx-wheel__seg image { transition: none; } }
+
+.cmx-wheelhero { display: grid; gap: 28px; align-items: center; }
+@media (min-width: 1024px) { .cmx-wheelhero { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 56px; min-height: 74vh; } }
+.cmx-wheelhero__body { display: flex; flex-direction: column; gap: 16px; order: 2; }
+@media (min-width: 1024px) { .cmx-wheelhero__body { order: 0; } }
+@media (max-width: 1023.98px) {
+    /* phone: wheel, then the words, then the lit step */
+    .cmx-wheelhero .cmx-wheel--hero { display: contents; }
+    .cmx-wheelhero .cmx-wheel__svg { order: 1; max-width: 440px; }
+    .cmx-wheelhero .cmx-wheel__panel { order: 3; }
+}
+@media (min-width: 1024px) { .cmx-wheelhero .cmx-wheel__svg { max-width: 540px; } }
+.cmx-wheelhero .cmx-eyebrow { font-size: 13px; }
