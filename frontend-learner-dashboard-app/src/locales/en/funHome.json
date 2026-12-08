@@ -140,5 +140,14 @@
       "next": "Continue",
       "first": "Start here"
     }
+  },
+  "jump": {
+    "title": "Jump back in"
+  },
+  "notes": {
+    "title": "My notes",
+    "open": "Open notebook",
+    "due_one": "{{count}} note to revise",
+    "due_other": "{{count}} notes to revise"
   }
 }

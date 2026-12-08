@@ -145,7 +145,8 @@ html.ui-clinic .fun-doubts > div:first-child,
 html.ui-clinic .fun-lesson-side .border-b.border-gray-100,
 html.ui-clinic .fun-lesson-top { border-bottom-width: 1px; }
 html.ui-clinic .fun-doubts { border-inline-start-width: 1px; }
-html.ui-clinic :is(.fun-tile, .fun-pins, [data-card]:not([data-card] [data-card]), .fun-hero--course, .fun-hero--done) {
+html.ui-clinic .fun-notes { border-width: 1px; }
+html.ui-clinic :is(.fun-tile, .fun-pins, .fun-notes, [data-card]:not([data-card] [data-card]), .fun-hero--course, .fun-hero--done) {
   box-shadow: 0 1px 2px rgb(16 36 59 / 0.05), 0 1px 1px rgb(16 36 59 / 0.03);
 }
 

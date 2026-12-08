@@ -1136,3 +1136,55 @@ html.ui-fun .fun-row__count {
 }
 html.ui-fun:is([lang="hi"], [lang="mr"]) .fun-home .fun-companion__name { line-height: 1.5rem; font-weight: 800; }
 html.ui-fun:is([lang="hi"], [lang="mr"]) .fun-home .fun-companion__stats { font-size: 0.875rem; line-height: 1.375rem; }
+
+/* ── Jump back in: the other lessons in progress, one tap each ───────── */
+html.ui-fun .fun-jump { display: flex; flex-direction: column; gap: var(--fun-space-2); }
+html.ui-fun .fun-jump .fun-section-title { margin: 0 0 var(--fun-space-1); font-size: 1.125rem; line-height: calc(1.5rem * var(--fun-leading)); }
+html.ui-fun .fun-jump__list { display: flex; flex-direction: column; gap: var(--fun-space-2); margin: 0; padding: 0; list-style: none; }
+html.ui-fun .fun-jump__row { width: 100%; text-align: start; font: inherit; color: inherit; cursor: pointer; }
+html.ui-fun .fun-jump__icon { background: var(--fun-brand-tint); color: var(--fun-brand); }
+html.ui-fun .fun-jump__meta { display: block; margin-top: 2px; font-size: 0.8125rem; font-weight: 700; color: var(--fun-muted); }
+html.ui-fun .fun-jump__row .fun-row__title { font-size: 0.9375rem; }
+
+/* ── My notes: latest highlights and notes, and what is due to revise ── */
+html.ui-fun .fun-notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fun-space-3);
+  padding: var(--fun-space-4);
+  border: 2px solid var(--fun-line-card);
+  border-radius: var(--fun-radius-card);
+  background: var(--fun-ground);
+}
+html.ui-fun .fun-notes__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--fun-space-3); }
+html.ui-fun .fun-notes__head .fun-section-title { margin: 0; font-size: 1.125rem; line-height: calc(1.5rem * var(--fun-leading)); }
+html.ui-fun .fun-notes__due { min-height: 52px; }
+html.ui-fun .fun-notes__due-icon { background: var(--fun-brand-tint); color: var(--fun-brand); }
+html.ui-fun .fun-notes__list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+html.ui-fun .fun-notes__list > li + li { border-top: 1px solid var(--fun-line-nav); }
+html.ui-fun .fun-notes__item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: var(--fun-space-3) 0;
+  border: 0;
+  background: transparent;
+  color: var(--fun-ink);
+  font: inherit;
+  text-align: start;
+}
+html.ui-fun button.fun-notes__item { cursor: pointer; }
+html.ui-fun button.fun-notes__item:hover .fun-notes__source { color: var(--fun-brand); }
+html.ui-fun button.fun-notes__item:focus-visible { outline: 3px solid var(--fun-ink); outline-offset: 2px; border-radius: 8px; }
+html.ui-fun :is(.fun-notes__quote, .fun-notes__text) {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 0.9375rem;
+  line-height: calc(1.375rem * var(--fun-leading));
+}
+/* A highlight reads as marked text, as in the book */
+html.ui-fun .fun-notes__quote > bdi { background: var(--fun-highlight); color: var(--fun-highlight-text); box-decoration-break: clone; -webkit-box-decoration-break: clone; padding: 0 2px; }
+html.ui-fun .fun-notes__source { font-size: 0.8125rem; font-weight: 700; color: var(--fun-muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
