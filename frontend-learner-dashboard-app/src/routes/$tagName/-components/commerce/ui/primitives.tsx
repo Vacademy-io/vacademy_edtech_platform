@@ -33,14 +33,15 @@ export const themeRootOf = (anchor?: Element | null): HTMLElement | null => {
 /** Inline custom properties for the shop-only tokens a site sets (fonts). */
 export const useCommerceThemeVars = (): React.CSSProperties | undefined => {
     const { config } = useCommerceSite();
-    const { displayFont, textFont } = config.theme;
+    const { displayFont, textFont, accentFont } = config.theme;
     return React.useMemo(() => {
         const vars: Record<string, string> = {};
         // Devanagari-capable fallbacks after the named face, then the system stack.
         if (displayFont) vars['--cmx-font-display'] = `"${displayFont}", "Mukta", "Noto Sans Devanagari", serif`;
         if (textFont) vars['--cmx-font-text'] = `"${textFont}", "Noto Sans Devanagari", system-ui, sans-serif`;
+        if (accentFont) vars['--cmx-font-accent'] = `"${accentFont}", "${displayFont || 'Mukta'}", serif`;
         return Object.keys(vars).length ? (vars as React.CSSProperties) : undefined;
-    }, [displayFont, textFont]);
+    }, [displayFont, textFont, accentFont]);
 };
 
 /** The class of the shop's theme preset ("cmx-preset-heritage"), for every root the shop draws. */

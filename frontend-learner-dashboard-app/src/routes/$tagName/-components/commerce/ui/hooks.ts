@@ -15,7 +15,7 @@ import { useCommerceSite } from './site';
 const FONT_LINK_ID = 'commerce-fonts';
 
 /** Families Google serves in one weight only: asking for 600 would fail the whole stylesheet. */
-const SINGLE_WEIGHT_FONT = /^Tiro /;
+const SINGLE_WEIGHT_FONT = /^(Tiro |Amita$)/;
 export const fontFamilyParam = (name: string): string =>
     `family=${name.replace(/ /g, '+')}${SINGLE_WEIGHT_FONT.test(name) ? '' : ':wght@400;600'}`;
 
@@ -154,9 +154,9 @@ export const useShopScroll = (pageId: string, main: React.RefObject<HTMLElement 
  */
 export const useCommerceFonts = (): void => {
     const { config } = useCommerceSite();
-    const { displayFont, textFont } = config.theme;
+    const { displayFont, textFont, accentFont } = config.theme;
     useEffect(() => {
-        const href = commerceFontsHref([displayFont, textFont]);
+        const href = commerceFontsHref([displayFont, textFont, accentFont]);
         if (!href || typeof document === 'undefined') return;
         const present = Array.from(document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')).some(
             (link) => link.href === href && link.id !== FONT_LINK_ID
@@ -170,7 +170,7 @@ export const useCommerceFonts = (): void => {
             document.head.appendChild(link);
         }
         if (link.href !== href) link.href = href;
-    }, [displayFont, textFont]);
+    }, [displayFont, textFont, accentFont]);
 };
 
 /** False while the browser reports no connection (the cart still works locally). */

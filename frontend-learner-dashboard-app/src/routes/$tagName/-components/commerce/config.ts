@@ -13,14 +13,16 @@ export type CommerceImageRatio = '1:1' | '4:5' | '3:4';
  * Named looks a shop can wear (theme/commerce.css: .cmx-preset-<name>). A preset sets the shop's
  * colour tokens and default fonts; the site's own palette still drives everything outside the shop.
  */
-export const COMMERCE_THEME_PRESETS = ['heritage', 'atelier'] as const;
+export const COMMERCE_THEME_PRESETS = ['heritage', 'atelier', 'khadi'] as const;
 export type CommerceThemePreset = (typeof COMMERCE_THEME_PRESETS)[number];
 
 /** Default display and text fonts of each preset, used when the site names none. */
-const PRESET_FONTS: Record<CommerceThemePreset, { display: string; text: string }> = {
+const PRESET_FONTS: Record<CommerceThemePreset, { display: string; text: string; accent?: string }> = {
     heritage: { display: 'Laila', text: 'Mukta' },
     // Editorial: one serif for Devanagari and Latin headings (regular weight only), Mukta text.
     atelier: { display: 'Tiro Devanagari Hindi', text: 'Mukta' },
+    // Khadi: a printed-feel serif for headings, calligraphic Devanagari lettering for accents.
+    khadi: { display: 'Eczar', text: 'Mukta', accent: 'Amita' },
 };
 
 /** A strip above the shop pages (an offer, a delivery note), shown only between its dates. */
@@ -133,6 +135,8 @@ export interface CommerceConfig {
         imageRatio: CommerceImageRatio;
         displayFont: string;
         textFont: string;
+        /** Lettering face for taglines, kickers and names ("" = the display face). */
+        accentFont: string;
         /** "" = the site's own palette. */
         preset: CommerceThemePreset | '';
     };
@@ -244,7 +248,7 @@ const disabled = (): CommerceConfig => ({
     popularSearches: [],
     minInStock: 0,
     media: { leadTag: '', tagLabels: {} },
-    theme: { imageRatio: '4:5', displayFont: '', textFont: '', preset: '' },
+    theme: { imageRatio: '4:5', displayFont: '', textFont: '', accentFont: '', preset: '' },
     announcement: null,
     floatingWhatsApp: false,
     categoryBar: null,
@@ -328,6 +332,7 @@ export const parseCommerceConfig = (globalSettings: unknown): CommerceConfig => 
             imageRatio: RATIOS.includes(ratio) ? ratio : '4:5',
             displayFont: text(fonts.display, 60) || (preset ? PRESET_FONTS[preset].display : ''),
             textFont: text(fonts.text, 60) || (preset ? PRESET_FONTS[preset].text : ''),
+            accentFont: text(fonts.accent, 60) || (preset ? PRESET_FONTS[preset].accent ?? '' : ''),
             preset,
         },
         announcement:

@@ -6,7 +6,23 @@
  * dictionary like every other section.
  */
 import React, { useEffect, useRef, useState } from 'react';
-import { CaretDown, EnvelopeSimple, MagnifyingGlass, MapPin, Phone, Play, Storefront, WhatsappLogo } from '@phosphor-icons/react';
+import {
+    ArrowUpRight,
+    CaretDown,
+    EnvelopeSimple,
+    FacebookLogo,
+    InstagramLogo,
+    LinkedinLogo,
+    MagnifyingGlass,
+    MapPin,
+    Phone,
+    PinterestLogo,
+    Play,
+    Storefront,
+    WhatsappLogo,
+    XLogo,
+    YoutubeLogo,
+} from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import { isSpamSubmission, submitWebsiteLead } from '../../../-utils/website-lead';
 import { submitPhoneOnlyLead } from '../api/lead';
@@ -153,12 +169,29 @@ export const AnnouncementBar: React.FC<{ props: Props }> = ({ props }) => {
 
 /**
  * commerceHero: { eyebrow, title, text, image, imageAlt, caption, primary {label, route},
- * secondary {label, route}, stats [{ value, label }], compactOnPhone, layout: "split" | "cover" | "panel",
+ * secondary {label, route}, stats [{ value, label }], compactOnPhone, layout: "split" | "cover" | "panel" | "letter", tagline (lettered line, "letter" only),
  * imageFocus: "left" | "center" | "right" (which part of a cover photo stays in view on a phone) }.
  * The page's one H1; the photo
  * loads first. compactOnPhone (default off): on a phone a wide 16:9 photo and no figures row, so the
  * first products follow on the first screen.
  */
+/** An eight-spoke charkha wheel, line drawn in the current colour (decoration only). */
+export const CharkhaWheel: React.FC<{ className?: string }> = ({ className }) => (
+    <svg viewBox="0 0 100 100" className={className} aria-hidden="true" focusable="false">
+        <g fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round">
+            <circle cx="50" cy="50" r="46" />
+            <circle cx="50" cy="50" r="41" />
+            <circle cx="50" cy="50" r="6" />
+            {[0, 22.5, 45, 67.5, 90, 112.5, 135, 157.5].map((deg) => (
+                <line key={deg} x1="50" y1="9" x2="50" y2="44" transform={`rotate(${deg} 50 50)`} />
+            ))}
+            {[0, 45, 90, 135, 180, 225, 270, 315].map((deg) => (
+                <path key={`t${deg}`} d="M45 9.5 Q50 5 55 9.5" transform={`rotate(${deg} 50 50)`} />
+            ))}
+        </g>
+    </svg>
+);
+
 /** Which side of a cover photo a narrow screen keeps (the photo is cropped to fill). */
 const COVER_FOCUS: Record<string, string> = { left: 'cmx-cover--focus-left', right: 'cmx-cover--focus-right' };
 
@@ -170,6 +203,39 @@ const Hero: Section = ({ props }) => {
     const stats = records(props.stats, 4).filter((s) => str(s.value) && str(s.label));
     // layout "cover": the photo fills the width and the words sit on it, on a dark fade
     // (drawn edge to edge by the section, see Sections.tsx isFullBleed).
+    // layout "letter": words on the page (paper) with an optional lettered tagline, the photo in
+    // a soft-edged frame beside them, a faint charkha wheel turning slowly behind.
+    if (str(props.layout) === 'letter' && isPicture(image)) {
+        return (
+            <div className="cmx-letter">
+                <CharkhaWheel className="cmx-letter__wheel" />
+                <div className="cmx-letter__body">
+                    {str(props.eyebrow) && <span className="cmx-eyebrow">{tx(props.eyebrow, 80)}</span>}
+                    {str(props.tagline) && <p className="cmx-letter__tagline">{tx(props.tagline, 120)}</p>}
+                    <h1 className="cmx-h1">{title}</h1>
+                    {str(props.text) && <p className="cmx-lead">{tx(props.text, 600)}</p>}
+                    <div className="cmx-actions">
+                        <CtaButton value={readCta(props.primary)} primary />
+                        <CtaButton value={readCta(props.secondary)} />
+                    </div>
+                    {stats.length > 0 && (
+                        <ul className="cmx-stats">
+                            {stats.map((stat, i) => (
+                                <li key={i} className="cmx-stat">
+                                    <span className="cmx-stat__value">{tx(stat.value, 20)}</span>
+                                    <span className="cmx-stat__label">{tx(stat.label, 60)}</span>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </div>
+                <figure className="cmx-letter__media">
+                    <Img src={image} alt={tx(props.imageAlt, 200)} eager width={1200} height={900} />
+                    {str(props.caption) && <figcaption className="cmx-letter__caption">{tx(props.caption, 120)}</figcaption>}
+                </figure>
+            </div>
+        );
+    }
     // layout "panel": also edge to edge, but the words sit on a deep panel beside the photo
     // (below it on a phone), so a photo with its subject in the middle stays uncovered.
     const layout = str(props.layout);
@@ -236,7 +302,7 @@ const Hero: Section = ({ props }) => {
 
 /**
  * commerceImpactBand: { eyebrow, title, text, items [{ value, label, text }], updatedNote, cta,
- * tone: "light" | "dark", image, imageAlt, quote, quoteBy (the last four for tone "dark") }.
+ * tone: "light" | "dark" | "paper", image, imageAlt (dark), quote, quoteBy (dark and paper) }.
  * Figures are plain text written by the seller, never counted up from zero; `updatedNote` says
  * when they were last checked ("Figures as of Nov 2026").
  */
@@ -244,6 +310,32 @@ const ImpactBand: Section = ({ props }) => {
     const tx = useText();
     const items = records(props.items, 6).filter((item) => str(item.value) && str(item.label));
     if (items.length === 0) return null;
+    // tone "paper": centred on the page, a large faint charkha wheel behind lettered figures,
+    // then the quote.
+    if (str(props.tone) === 'paper') {
+        const quote = tx(props.quote, 400);
+        return (
+            <div className="cmx-paperimpact">
+                <CharkhaWheel className="cmx-paperimpact__wheel" />
+                <Intro props={props} center />
+                <ul className="cmx-paperimpact__stats">
+                    {items.map((item, i) => (
+                        <li key={i}>
+                            <span className="cmx-paperimpact__value">{tx(item.value, 20)}</span>
+                            <span className="cmx-paperimpact__label">{tx(item.label, 80)}</span>
+                        </li>
+                    ))}
+                </ul>
+                {quote && (
+                    <blockquote className="cmx-paperimpact__quote">
+                        “{quote}”
+                        {str(props.quoteBy) && <footer>{tx(props.quoteBy, 120)}</footer>}
+                    </blockquote>
+                )}
+                {str(props.updatedNote) && <p className="cmx-meta">{tx(props.updatedNote, 120)}</p>}
+            </div>
+        );
+    }
     // tone "dark": edge to edge, a photo on one side, words, figures and a quote on a deep band.
     if (str(props.tone) === 'dark') {
         const image = str(props.image, 600);
@@ -582,7 +674,7 @@ const PartnerTracks: Section = ({ props }) => {
 };
 
 /**
- * commerceSteps: { eyebrow, title, text, layout: "cards" | "journey", items [{ title, text, image,
+ * commerceSteps: { eyebrow, title, text, layout: "cards" | "journey" | "thread", items [{ title, text, image,
  * imageAlt, kicker, label, caption, ctaLabel, ctaRoute }] }. Numbered, in
  * order. With a photo on any item the cards carry it on top (4:3, two cards a row on a phone);
  * without photos the block is as it always was.
@@ -591,6 +683,37 @@ const Steps: Section = ({ props }) => {
     const tx = useText();
     const items = records(props.items, 8).filter((item) => str(item.title));
     if (items.length === 0) return null;
+    // layout "thread": round photo stops strung on one thread across the page (a sideways
+    // swipe on a phone), each with its word in lettering, a title and a short line.
+    if (str(props.layout) === 'thread') {
+        return (
+            <>
+                <Intro props={props} center />
+                <ol className="cmx-thread">
+                    {items.map((item, i) => {
+                        const image = str(item.image, 600);
+                        const more = readCta({ label: item.ctaLabel, route: item.ctaRoute });
+                        return (
+                            <li key={i} className="cmx-thread__stop">
+                                <div className="cmx-thread__photo">
+                                    {isPicture(image) && <Img src={image} alt={tx(item.imageAlt, 200)} width={400} height={400} />}
+                                </div>
+                                {str(item.kicker) && <span className="cmx-thread__kicker">{tx(item.kicker, 40)}</span>}
+                                {str(item.label) && <span className="cmx-thread__label">{tx(item.label, 40)}</span>}
+                                <h3 className="cmx-h3 cmx-thread__title">{tx(item.title, 120)}</h3>
+                                {str(item.text) && <p className="cmx-p cmx-small">{tx(item.text, 400)}</p>}
+                                {more && (
+                                    <ActionLink to={more.route} className="cmx-link cmx-tap cmx-small inline-flex items-center">
+                                        {tx(more.label, 60)} →
+                                    </ActionLink>
+                                )}
+                            </li>
+                        );
+                    })}
+                </ol>
+            </>
+        );
+    }
     // layout "journey": one row per step, photo and words alternating sides, a large faint
     // number with the step's word (kicker) and a small caps label beside it.
     if (str(props.layout) === 'journey') {
@@ -1201,8 +1324,8 @@ const NotFound: Section = ({ props }) => {
 /* ── visitor quotes (who came and what they said) ─────────────────── */
 
 /**
- * commerceVisitorQuotes: { eyebrow, title, text, items [{ image, imageAlt, name, role, date,
- * quote }] }. Real visits with their photo: a row of cards that swipes on a phone and scrolls
+ * commerceVisitorQuotes: { eyebrow, title, text, variant: "cards" | "memories", items [{ image,
+ * imageAlt, name, role, date, quote }] }. "memories": soft-edged photos on the page, names lettered. Real visits with their photo: a row of cards that swipes on a phone and scrolls
  * with arrows on a desktop. Editorial only, like the recognition strip.
  */
 const VisitorQuotes: Section = ({ props }) => {
@@ -1230,7 +1353,7 @@ const VisitorQuotes: Section = ({ props }) => {
                     </div>
                 )}
             </div>
-            <ul ref={listRef} className="cmx-visitors">
+            <ul ref={listRef} className={cn('cmx-visitors', str(props.variant) === 'memories' && 'cmx-visitors--memories')}>
                 {items.map((item, i) => {
                     const image = str(item.image, 600);
                     return (
@@ -1297,6 +1420,53 @@ const EditorialPair: Section = ({ props }) => {
     );
 };
 
+/* ── social links ─────────────────────────────────────────────────── */
+
+const SOCIAL_ICONS: Record<string, React.ElementType> = {
+    instagram: InstagramLogo,
+    facebook: FacebookLogo,
+    youtube: YoutubeLogo,
+    whatsapp: WhatsappLogo,
+    x: XLogo,
+    twitter: XLogo,
+    pinterest: PinterestLogo,
+    linkedin: LinkedinLogo,
+};
+
+/**
+ * commerceSocialLinks: { eyebrow, title, text, items [{ network, handle, label, url }] }. One card
+ * per channel (network: instagram | facebook | youtube | whatsapp | x | pinterest | linkedin),
+ * opening in a new tab. Only http(s) addresses are drawn.
+ */
+const SocialLinks: Section = ({ props }) => {
+    const tx = useText();
+    const items = records(props.items, 8).filter((item) => /^https:\/\//i.test(str(item.url, 600)));
+    if (items.length === 0) return null;
+    return (
+        <>
+            <Intro props={props} center />
+            <ul className="cmx-social">
+                {items.map((item, i) => {
+                    const network = str(item.network, 20).toLowerCase();
+                    const Icon = SOCIAL_ICONS[network] || ArrowUpRight;
+                    return (
+                        <li key={i}>
+                            <a href={str(item.url, 600)} target="_blank" rel="noopener noreferrer" className="cmx-social__card">
+                                <span className="cmx-social__icon">
+                                    <Icon size={26} aria-hidden="true" />
+                                </span>
+                                <span className="cmx-social__handle">{str(item.handle, 60) || network}</span>
+                                {str(item.label) && <span className="cmx-social__label">{tx(item.label, 120)}</span>}
+                                <ArrowUpRight size={18} aria-hidden="true" className="cmx-social__go" />
+                            </a>
+                        </li>
+                    );
+                })}
+            </ul>
+        </>
+    );
+};
+
 /** The content blocks by section type; the shop's product blocks live in Sections.tsx. */
 export const CONTENT_SECTIONS: Record<string, Section> = {
     commerceHero: Hero,
@@ -1315,6 +1485,7 @@ export const CONTENT_SECTIONS: Record<string, Section> = {
     commerceNotFound: NotFound,
     commerceVisitorQuotes: VisitorQuotes,
     commerceEditorialPair: EditorialPair,
+    commerceSocialLinks: SocialLinks,
 };
 
 /** Blocks drawn without the section's padding and width (a strip, a floating button). */

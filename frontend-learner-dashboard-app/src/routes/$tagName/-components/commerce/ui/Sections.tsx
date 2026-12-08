@@ -67,19 +67,20 @@ const useTiles = (slugs: string[], max: number, minInStock: number): { tiles: Ca
     return { tiles, loading: isLoading };
 };
 
-const Tiles: React.FC<{ tiles: Category[]; loading: boolean; count: number; rail?: boolean; compact?: boolean; arch?: boolean }> = ({
+const Tiles: React.FC<{ tiles: Category[]; loading: boolean; count: number; rail?: boolean; compact?: boolean; arch?: boolean; swatch?: boolean }> = ({
     tiles,
     loading,
     count,
     rail,
     compact,
     arch,
+    swatch,
 }) => {
     // A rail swipes sideways on a phone (one row before the first product); a grid stays a grid.
     // Compact tiles are small square chips, one row on a desktop, so products follow sooner.
     const { t } = useCommerceSite();
     // Arch: a temple-arch photo with the name under it, no card (tileShape: "arch").
-    const className = cn('cmx-tiles', rail && 'cmx-tiles--rail', compact && !arch && 'cmx-tiles--compact', arch && 'cmx-tiles--arch');
+    const className = cn('cmx-tiles', rail && 'cmx-tiles--rail', compact && !arch && !swatch && 'cmx-tiles--compact', arch && 'cmx-tiles--arch', swatch && 'cmx-tiles--swatch');
     if (loading) {
         return (
             <ul className={className} aria-hidden="true">
@@ -101,7 +102,7 @@ const Tiles: React.FC<{ tiles: Category[]; loading: boolean; count: number; rail
                             {tile.image_url && <img src={tile.image_url} alt="" loading="lazy" decoding="async" width={400} height={500} />}
                         </span>
                         <span className="cmx-tile__name">{tile.name || tile.slug}</span>
-                        {arch && <span className="cmx-tile__more">{t('tile.shop')} →</span>}
+                        {(arch || swatch) && <span className="cmx-tile__more">{t('tile.shop')} →</span>}
                     </ShopLink>
                 </li>
             ))}
@@ -117,8 +118,8 @@ const CategoryRail: React.FC<{ props: Props }> = ({ props }) => {
     if (!loading && tiles.length === 0) return null;
     return (
         <>
-            <SectionHead title={siteT(str(props.title))} eyebrow={siteT(str(props.eyebrow))} center={str(props.tileShape) === 'arch'} />
-            <Tiles tiles={tiles} loading={loading} count={max} rail compact={str(props.size) === 'compact'} arch={str(props.tileShape) === 'arch'} />
+            <SectionHead title={siteT(str(props.title))} eyebrow={siteT(str(props.eyebrow))} center={['arch', 'swatch'].includes(str(props.tileShape))} />
+            <Tiles tiles={tiles} loading={loading} count={max} rail compact={str(props.size) === 'compact'} arch={str(props.tileShape) === 'arch'} swatch={str(props.tileShape) === 'swatch'} />
         </>
     );
 };
@@ -131,8 +132,8 @@ const CollectionGrid: React.FC<{ props: Props }> = ({ props }) => {
     if (slugs.length === 0 || (!loading && tiles.length === 0)) return null;
     return (
         <>
-            <SectionHead title={siteT(str(props.title))} eyebrow={siteT(str(props.eyebrow))} center={str(props.tileShape) === 'arch'} />
-            <Tiles tiles={tiles} loading={loading} count={slugs.length} arch={str(props.tileShape) === 'arch'} />
+            <SectionHead title={siteT(str(props.title))} eyebrow={siteT(str(props.eyebrow))} center={['arch', 'swatch'].includes(str(props.tileShape))} />
+            <Tiles tiles={tiles} loading={loading} count={slugs.length} arch={str(props.tileShape) === 'arch'} swatch={str(props.tileShape) === 'swatch'} />
         </>
     );
 };
