@@ -117,6 +117,15 @@
         "listenOnlyDescription": "Los participantes pueden oír la clase pero no pueden activar su micrófono. Recomendado para clases magistrales grandes y seminarios web, donde los micrófonos abiertos son la principal fuente de carga evitable del servidor.",
         "disableCamTitle": "Los participantes no pueden activar su cámara",
         "disableCamDescription": "Solo puede estar activa la cámara del anfitrión. Recomendado junto con el modo solo escucha para clases de tipo conferencia.",
+        "layoutTitle": "Diseño inicial",
+        "layoutDescription": "El diseño con el que se abren las clases. Cada clase puede elegir el suyo y el profesor puede cambiarlo dentro de la clase.",
+        "layoutOptions": {
+            "DEFAULT": "Estándar de Meet (cuadrícula)",
+            "PRESENTATION_FOCUS": "Enfoque en la presentación (pizarra grande)",
+            "SMART_LAYOUT": "Diseño inteligente",
+            "VIDEO_FOCUS": "Cuadrícula (cámaras grandes)",
+            "CUSTOM_LAYOUT": "Diseño personalizado"
+        },
         "guestPolicyTitle": "Política de admisión de invitados",
         "guestPolicyDescription": "Cómo se admite a los invitados cuando intentan unirse a la clase.",
         "guestPolicyAlwaysAccept": "Aceptar siempre",

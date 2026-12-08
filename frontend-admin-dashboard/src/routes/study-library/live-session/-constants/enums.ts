@@ -59,3 +59,27 @@ export enum StreamingPlatform {
     BBB = 'bbb',
     OTHER = 'other',
 }
+
+/**
+ * Layout a Vacademy Meet class starts in (Meet's own "Manage layout" choices).
+ * `DEFAULT` means no choice: on a class it follows the institute setting, on the
+ * institute setting it keeps Meet's standard layout.
+ */
+export const BBB_LAYOUTS = [
+    'DEFAULT',
+    'PRESENTATION_FOCUS',
+    'SMART_LAYOUT',
+    'VIDEO_FOCUS',
+    'CUSTOM_LAYOUT',
+] as const;
+export type BbbLayout = (typeof BBB_LAYOUTS)[number];
+
+/**
+ * Choices on the class form. `DEFAULT` comes first and stands for the institute's
+ * layout (shown by its name), so that layout is not listed a second time unless the
+ * class already has it saved as its own.
+ */
+export const bbbLayoutChoices = (instituteLayout: BbbLayout, current?: BbbLayout): BbbLayout[] =>
+    BBB_LAYOUTS.filter(
+        (layout) => layout === 'DEFAULT' || layout !== instituteLayout || layout === current
+    );

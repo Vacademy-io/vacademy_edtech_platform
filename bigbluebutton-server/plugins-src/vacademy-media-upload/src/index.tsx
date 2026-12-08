@@ -4,12 +4,16 @@
  * Loaded only for institutes that have the feature on (admin_core adds this manifest
  * to the create call). It does something only for a user whose join URL carries a
  * signed token (`userdata-vacademy_media_upload`), which moderators alone get.
+ *
+ * Moderators also get "Add blank whiteboard" in the presentation upload window; that
+ * one needs no token, because it goes through BBB's own upload.
  */
 import * as React from "react";
 import { useEffect, useRef } from "react";
 import * as ReactDOM from "react-dom/client";
 import { BbbPluginSdk, type PluginApi } from "bigbluebutton-html-plugin-sdk";
 import { attachMediaUpload } from "./panel";
+import { attachBlankWhiteboard } from "./whiteboard";
 import type { UploadAccess } from "./upload";
 
 /** Nothing this plugin does may reach BBB: a failure only hides the upload button. */
@@ -81,6 +85,11 @@ function MediaUploadPlugin({ pluginApi }: { pluginApi: PluginApi }) {
     access.current = { token, baseUrl };
   }
   const active = !shouldUnmount ? access.current : null;
+
+  useEffect(() => {
+    if (shouldUnmount) return undefined;
+    return attachBlankWhiteboard(document);
+  }, [shouldUnmount]);
 
   useEffect(() => {
     if (!active) return undefined;

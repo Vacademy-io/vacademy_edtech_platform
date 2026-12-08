@@ -117,6 +117,15 @@
         "listenOnlyDescription": "Les participants peuvent entendre le cours mais ne peuvent pas activer leur microphone. Recommandé pour les grands cours magistraux et webinaires, où les micros ouverts sont la principale source de charge serveur évitable.",
         "disableCamTitle": "Les participants ne peuvent pas activer leur caméra",
         "disableCamDescription": "Seule la caméra de l'hôte peut être activée. Recommandé avec le mode écoute seule pour les cours de type magistral.",
+        "layoutTitle": "Disposition au démarrage",
+        "layoutDescription": "La disposition à l’ouverture des classes. Chaque classe peut choisir la sienne et l’enseignant peut la changer pendant la classe.",
+        "layoutOptions": {
+            "DEFAULT": "Standard Meet (grille)",
+            "PRESENTATION_FOCUS": "Priorité à la présentation (grand tableau blanc)",
+            "SMART_LAYOUT": "Disposition intelligente",
+            "VIDEO_FOCUS": "Grille (grandes caméras)",
+            "CUSTOM_LAYOUT": "Disposition personnalisée"
+        },
         "guestPolicyTitle": "Politique d'admission des invités",
         "guestPolicyDescription": "Comment les invités sont admis lorsqu'ils tentent de rejoindre le cours.",
         "guestPolicyAlwaysAccept": "Toujours accepter",

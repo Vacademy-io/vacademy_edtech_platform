@@ -5,6 +5,12 @@ Adds **Upload video or MP3** to the "Share an external video" popup in Vacademy 
 link is filled into BBB's own link box; sharing then works as for any pasted link. As
 with every external video, it is **not part of the class recording**.
 
+It also adds **Add blank whiteboard (30 pages)** to the presentation upload window, so a
+teacher who has put up a file or picture can get a clean board back. `src/whiteboard.ts`
+builds the blank PDF in the browser and uploads it through BBB's own window; it needs
+`[data-test="confirmManagePresentation"]` and the `.pdf` file input (**re-check after
+every BBB upgrade**). The same switch below turns both features off.
+
 - Who sees it: users whose join URL carries `userdata-vacademy_media_upload`
   (moderators of enabled institutes).
 - Switch: `bbb.plugins.media-upload.institute-ids` on admin_core: `*` (all institutes) by
