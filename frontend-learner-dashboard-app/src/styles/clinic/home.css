@@ -1,0 +1,60 @@
+/* =====================================================================
+   Clinic: the home screen. The resume card is a deep "case file" panel in
+   the brand's night shade, with a highlighter label, a white button and a
+   faint molecule outline when the course has no picture of its own.
+   ===================================================================== */
+html.ui-clinic {
+  --clinic-molecule-light: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23FFFFFF' stroke-width='1.5' opacity='0.18'%3E%3Cpath d='M30 20 l17 10 v20 l-17 10 l-17 -10 v-20 z'/%3E%3Cpath d='M64 40 l17 10 v20 l-17 10 l-17 -10 v-20 z'/%3E%3Cpath d='M64 80 l17 10 v20 l-17 10 l-17 -10 v-20 z'/%3E%3Cpath d='M81 50 h24 M30 60 v22 l-14 8'/%3E%3C/g%3E%3C/svg%3E");
+}
+html.ui-clinic :is(.fun-home, .dashboard-container.bg-background) { background: transparent; }
+html.ui-clinic .fun-home-header__name { font-size: 2rem; line-height: calc(2.25rem * var(--fun-leading)); }
+
+/* ── The resume / start card: a deep case-file panel ── */
+html.ui-clinic .fun-hero--course {
+  --fc-solid: var(--clinic-deep);
+  --fc-on-band: #FFFFFF;
+  --fc-text: var(--clinic-deep);
+  --fc-tint: rgb(255 255 255 / 0.12);
+  --fc-deco: var(--clinic-glow);
+  --fc-lip: var(--clinic-night);
+  --fc-track: rgb(255 255 255 / 0.22);
+  background-color: var(--clinic-deep);
+  background-image: var(--clinic-molecule-light);
+  background-repeat: no-repeat;
+  background-position: right 0.5rem top 0.25rem;
+  background-size: 9rem 9rem;
+  color: #FFFFFF;
+  border-start-start-radius: 6px;
+}
+/* A course picture fills that corner: no molecule over it. */
+html.ui-clinic .fun-hero--course:has(.fun-hero__art--image) { background-image: none; }
+html.ui-clinic .fun-hero--course .fun-hero__eyebrow,
+html.ui-clinic .fun-hero--course .fun-hero__count { color: rgb(255 255 255 / 0.78); }
+html.ui-clinic .fun-hero--course .fun-hero__percent { color: #FFFFFF; }
+html.ui-clinic .fun-hero--course .fun-progress--band { background: rgb(255 255 255 / 0.18); }
+html.ui-clinic .fun-hero--course .fun-progress--band > * { background: var(--clinic-glow); }
+html.ui-clinic .fun-hero--course .fun-hero__deco { opacity: 0.25; }
+html.ui-clinic .fun-hero--course .fun-hero__mark { background: #FFFFFF; color: var(--clinic-deep); }
+html.ui-clinic .fun-hero--course .fun-btn--on-colour {
+  --fun-btn-lip: rgb(0 0 0 / 0.28);
+  background: #FFFFFF;
+  color: var(--clinic-deep);
+}
+html.ui-clinic .fun-hero--course .fun-hero__cta--quiet { border-color: #FFFFFF; color: #FFFFFF; background: transparent; }
+html.ui-clinic .fun-hero--course :is(a, button):focus-visible { outline-color: #FFFFFF; }
+
+/* The variant label: a highlighter chip, like a label on a case file */
+html.ui-clinic .variant-label {
+  display: inline-block;
+  margin: 0 0 10px;
+  padding: 3px 10px 4px;
+  border-radius: 8px;
+  background: var(--clinic-marker);
+  color: var(--clinic-ink);
+  font-family: var(--clinic-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+html.ui-clinic:is([lang="hi"], [lang="mr"], [lang="ar"]) .variant-label { font-family: var(--fun-font-family); letter-spacing: 0; text-transform: none; }

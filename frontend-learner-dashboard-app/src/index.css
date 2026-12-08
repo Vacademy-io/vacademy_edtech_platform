@@ -21,6 +21,8 @@
 @import './styles/stage/index.css';
 @import './styles/calm/index.css';
 @import './styles/pulse/index.css';
+/* Clinic (medical courses): rides on ui-fun in the institute brand. */
+@import './styles/clinic/index.css';
 /* Institute UI axes - corners / density / gradient (data-ui-* on <html>).
    Imported last of the skin sheets so its --play-radius-* definitions,
    which express the Play radii against --radius, win over the literals

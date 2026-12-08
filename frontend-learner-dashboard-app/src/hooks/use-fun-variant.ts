@@ -2,24 +2,29 @@ import { useEffect, useSyncExternalStore } from "react";
 
 /**
  * The skins drawn on Fun's screens with their own look: <html> carries ui-fun
- * plus one of these classes (lib/app-skin uiSkinClasses). Each keeps its own
- * colours (never the institute brand), its own type faces and, for the dark
- * ones, a night layer over the rest of the app.
+ * plus one of these classes (lib/app-skin uiSkinClasses). Each has its own type
+ * faces and, for the dark ones, a night layer over the rest of the app. Most
+ * keep their own colours; Clinic takes the institute brand as its action colour
+ * (BRANDED_FUN_VARIANTS).
  *
  * A plain module with no app imports, like use-fun-theme: the root reads it on
  * every page, so it must stay cheap for every skin.
  */
-export type FunVariant = "neonCity" | "stage" | "calm" | "pulse";
+export type FunVariant = "neonCity" | "stage" | "calm" | "pulse" | "clinic";
 
 export const FUN_VARIANT_CLASSES: Record<FunVariant, string> = {
   neonCity: "ui-neon-city",
   stage: "ui-stage",
   calm: "ui-calm",
   pulse: "ui-pulse",
+  clinic: "ui-clinic",
 };
 
 /** Night skins: they repaint the whole app, so a test is taken with the skin held off. */
 export const DARK_FUN_VARIANTS: ReadonlyArray<FunVariant> = ["neonCity", "pulse"];
+
+/** Variants whose action colour is the institute brand, as on plain Fun. */
+export const BRANDED_FUN_VARIANTS: ReadonlyArray<FunVariant> = ["clinic"];
 
 /**
  * Each variant's faces. Google serves each per unicode-range, so an English
@@ -35,6 +40,8 @@ export const FUN_VARIANT_FONTS: Record<FunVariant, string> = {
     "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Nunito+Sans:wght@400;600;700;800&family=Noto+Serif+Devanagari:wght@600&family=Noto+Sans+Devanagari:wght@500;600;700;800&display=swap",
   pulse:
     "https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;1,800&family=Inter:wght@500;600;700;800&family=Teko:wght@600&family=Noto+Sans+Devanagari:wght@500;600;700;800&display=swap",
+  clinic:
+    "https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&family=Inter:wght@500;600;700;800&family=IBM+Plex+Mono:wght@500;600&family=Noto+Serif+Devanagari:wght@600;700&family=Noto+Sans+Devanagari:wght@500;600;700;800&display=swap",
 };
 
 const VARIANTS = Object.keys(FUN_VARIANT_CLASSES) as FunVariant[];

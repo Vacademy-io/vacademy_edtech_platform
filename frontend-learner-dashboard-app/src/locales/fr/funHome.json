@@ -134,6 +134,10 @@
     "pulse": {
       "next": "À suivre",
       "first": "Première séance"
+    },
+    "clinic": {
+      "next": "Reprenez votre dossier",
+      "first": "Votre premier dossier"
     }
   }
 }

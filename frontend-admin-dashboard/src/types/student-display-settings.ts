@@ -168,7 +168,8 @@ export type StudentUiType =
     | 'neonCity'
     | 'stage'
     | 'calm'
-    | 'pulse';
+    | 'pulse'
+    | 'clinic';
 export interface StudentUiSettings {
     type: StudentUiType;
 }

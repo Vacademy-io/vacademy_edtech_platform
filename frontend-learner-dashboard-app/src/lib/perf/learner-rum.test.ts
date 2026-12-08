@@ -118,7 +118,7 @@ describe("allowlisted dimensions", () => {
     // Neon City carries ui-fun too; it is reported as itself.
     const neon = { contains: (c: string) => c === "ui-fun" || c === "ui-neon-city" };
     expect(skinClass(neon)).toBe("neonCity");
-    for (const [cls, name] of [["ui-stage", "stage"], ["ui-calm", "calm"], ["ui-pulse", "pulse"]]) {
+    for (const [cls, name] of [["ui-stage", "stage"], ["ui-calm", "calm"], ["ui-pulse", "pulse"], ["ui-clinic", "clinic"]]) {
       expect(skinClass({ contains: (c: string) => c === "ui-fun" || c === cls })).toBe(name);
     }
     expect(skinClass(has("ui-play"))).toBe("play");

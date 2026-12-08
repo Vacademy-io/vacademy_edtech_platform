@@ -196,8 +196,8 @@ export const NEON_DISPLAY = "Anton, Impact, 'Arial Narrow', sans-serif";
 export const NEON_FONT = 'Manrope, system-ui, sans-serif';
 
 /**
- * The use-case skins (styles/stage, styles/calm, styles/pulse in the learner
- * app): the few colours a scale model needs from each.
+ * The use-case skins (styles/stage, styles/calm, styles/pulse, styles/clinic in
+ * the learner app): the few colours a scale model needs from each.
  */
 export interface UseCaseLook {
     page: string;
@@ -228,6 +228,8 @@ export interface UseCaseLook {
     italic: boolean;
     upper: boolean;
     pill: boolean;
+    /** The art behind the greeting when the look is built, not fixed (Clinic). */
+    motif?: 'molecule';
 }
 
 export const STAGE: UseCaseLook = {
@@ -335,3 +337,42 @@ export const lip = (color: string, px = 4): CSSProperties => ({
     boxShadow: `0 ${px}px 0 ${color}`,
 });
 export const merge = (...styles: CSSProperties[]): CSSProperties => Object.assign({}, ...styles);
+
+/** Night navy the learner Clinic skin mixes the brand into for its deep panels. */
+const CLINIC_NIGHT: Rgb = [11, 26, 43];
+
+/**
+ * Clinic (styles/clinic in the learner app) keeps the institute brand as its
+ * action colour, so its look is built from the brand: the resume card is the
+ * brand mixed with night navy (42% brand, as the learner skin's color-mix), the
+ * progress glow the brand mixed with white.
+ */
+export function clinicLook(brand: BrandPalette): UseCaseLook {
+    const deep = mix(brand.funSolid, CLINIC_NIGHT, 0.58);
+    return {
+        page: '#F3F7F9', // design-lint-ignore: learner Clinic token --clinic-page
+        card: '#FFFFFF', // design-lint-ignore: learner Clinic card
+        line: '#DCE6EC', // design-lint-ignore: learner Clinic token --clinic-line
+        ink: '#10243B', // design-lint-ignore: learner Clinic token --clinic-ink
+        quiet: '#4B5D70', // design-lint-ignore: learner Clinic token --clinic-quiet
+        band: '#F3F7F9', // design-lint-ignore: learner Clinic token --clinic-page
+        bandInk: '#10243B', // design-lint-ignore: learner Clinic token --clinic-ink
+        hero: deep,
+        heroInk: '#FFFFFF', // design-lint-ignore: white on the deep panel
+        action: '#FFFFFF', // design-lint-ignore: white button on the deep panel
+        actionInk: deep,
+        actionLip: mix(deep, CLINIC_NIGHT, 0.6),
+        main: brand.funSolid,
+        mainInk: '#FFFFFF', // design-lint-ignore: white on the brand
+        mainLip: brand.funLip,
+        accent: mix(brand.funSolid, WHITE, 0.45),
+        track: mix(deep, WHITE, 0.22),
+        courses: [brand.funSolid, '#4338CA', '#A84E08'], // design-lint-ignore: Clinic course colours 1 and 2
+        display: "'Source Serif 4', Georgia, serif",
+        body: 'Inter, system-ui, sans-serif',
+        italic: false,
+        upper: false,
+        pill: false,
+        motif: 'molecule',
+    };
+}
