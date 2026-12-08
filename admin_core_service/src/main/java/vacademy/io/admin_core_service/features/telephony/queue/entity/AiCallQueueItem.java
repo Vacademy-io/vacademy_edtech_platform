@@ -132,6 +132,14 @@ public class AiCallQueueItem {
     @Column(name = "expires_at")
     private Instant expiresAt;
 
+    /**
+     * The start time an admin chose for the campaign this call belongs to, null when it
+     * was started straight away. Written once at enqueue: unlike notBefore, which a lane
+     * hold pushes later, it never moves, so the Campaign runs card can show it.
+     */
+    @Column(name = "scheduled_start_at")
+    private Instant scheduledStartAt;
+
     @Column(name = "call_log_id")
     private String callLogId;
 

@@ -481,6 +481,9 @@ export default function CallQueuePanel({ instituteId }: { instituteId: string })
                                                 ? ` · started ${new Date(r.startedAt).toLocaleString()}`
                                                 : ''}
                                         </p>
+                                        {r.scheduledFor && (
+                                            <ScheduledRunLine scheduledFor={r.scheduledFor} />
+                                        )}
                                     </div>
                                     <MyButton
                                         buttonType="secondary"
@@ -691,6 +694,26 @@ function prettyCallStatus(status: string): string {
         default:
             return status;
     }
+}
+
+/**
+ * The start time an admin chose when launching a run. Upcoming reads as a notice
+ * (calls hold until then); once past it is just a record of when calling began.
+ */
+function ScheduledRunLine({ scheduledFor }: { scheduledFor: string }) {
+    const at = new Date(scheduledFor);
+    if (Number.isNaN(at.getTime())) return null;
+    const upcoming = at.getTime() > Date.now();
+    return (
+        <p
+            className={cn(
+                'text-caption',
+                upcoming ? 'font-medium text-primary-600' : 'text-neutral-500'
+            )}
+        >
+            {upcoming ? `Scheduled · calls start ${formatWhen(at)}` : `Scheduled for ${formatWhen(at)}`}
+        </p>
+    );
 }
 
 /** Source tag of a callback the lead booked (AiCallQueueService.SOURCE_ENGINE_CALLBACK). */

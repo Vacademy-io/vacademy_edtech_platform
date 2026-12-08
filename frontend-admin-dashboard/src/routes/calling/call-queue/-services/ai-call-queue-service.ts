@@ -184,8 +184,11 @@ export async function cancelAllQueued(
 export interface QueueRun {
     audienceId: string;
     name: string;
+    /** When the run was launched (its calls were queued). */
     startedAt?: string | null;
     total: number;
+    /** The start time chosen at launch, when the run was scheduled. Null when it started straight away. */
+    scheduledFor?: string | null;
 }
 
 /** Bulk runs this institute has queued, newest first — the campaign filter's options. */
