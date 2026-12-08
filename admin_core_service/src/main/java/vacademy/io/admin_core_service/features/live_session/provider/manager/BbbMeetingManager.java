@@ -242,10 +242,12 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
         String themeColor = null;
         String logoUrl = null;
         String learnerBaseUrl = null;
+        String instituteSettingJson = null;
         if (instituteId != null) {
             try {
                 Institute institute = instituteRepository.findById(instituteId).orElse(null);
                 if (institute != null) {
+                    instituteSettingJson = institute.getSetting();
                     if (institute.getInstituteName() != null && !institute.getInstituteName().isBlank()) {
                         instituteName = institute.getInstituteName();
                     }
@@ -340,6 +342,8 @@ public class BbbMeetingManager implements LiveSessionProviderStrategy {
                     String.valueOf(intOrDefault(bbbCfg, "end_when_no_moderator_delay_minutes", 10)));
         }
         params.put("welcome", "");
+        BbbMeetingLayout.resolve(bbbCfg.get("default_layout"), instituteSettingJson, objectMapper)
+                .ifPresent(layout -> params.put("meetingLayout", layout));
 
         // Institute branding
         if (logoUrl != null) {
