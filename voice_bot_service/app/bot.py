@@ -5743,6 +5743,21 @@ _STT_LANGS = {
     "oriya": ("od-IN", "Odia"),
 }
 
+# Bare ISO 639-1 codes and Hinglish spellings an agent may be saved with. Call
+# 9fafc8f7 (2026-12-07): language "en" matched nothing above and was not a
+# "xx-yy" tag, so the English agent ran in Hindi mode end to end — Devanagari
+# STT ("यस, माय चाइल्ड इज़ प्रिपेयरिंग"), Hindi handbacks ("जी, बोलिए।") and no
+# English language lock — and asked "JEE or NEET?" five times. "hi-en" fell
+# into the tag branch as the invalid Sarvam tag "hi-EN".
+_LANG_ALIASES = {
+    "en": "english", "eng": "english",
+    "hi": "hindi", "hin": "hindi",
+    "hi-en": "hinglish", "hindi-english": "hinglish", "en-hi": "hinglish",
+    "pa": "punjabi", "mr": "marathi", "gu": "gujarati", "bn": "bengali",
+    "ta": "tamil", "te": "telugu", "kn": "kannada", "ml": "malayalam",
+    "od": "odia", "or": "odia",
+}
+
 
 # Calls 3bc5f884/f8d8478b/be51d77f/5b88b55c (2026-10-22, Arushi CRM): the agent's script
 # pairs every line with a Hinglish version in Latin letters and says "mirror English or
@@ -5769,7 +5784,7 @@ def _agent_stt_mode(agent) -> str:
     the caller actually used.
     """
     raw = (agent.get("language") or "").strip().lower()
-    return "codemix" if raw in ("hinglish", "hindi-english", "hi-en") else "transcribe"
+    return "codemix" if _LANG_ALIASES.get(raw, raw) == "hinglish" else "transcribe"
 
 
 def _agent_language(agent) -> tuple[str | None, str]:
@@ -5777,6 +5792,7 @@ def _agent_language(agent) -> tuple[str | None, str]:
     raw = (agent.get("language") or "").strip().lower()
     if not raw:
         return None, "Hindi or Hinglish"
+    raw = _LANG_ALIASES.get(raw, raw)
     if raw in _STT_LANGS:
         return _STT_LANGS[raw]
     if "-" in raw and len(raw) <= 6:  # already a tag like "hi-in"
