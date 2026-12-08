@@ -22,11 +22,7 @@ import {
 import { useNavigate } from '@tanstack/react-router';
 import { cn } from '@/lib/utils';
 import { getCategoryColors } from './sidebar-colors';
-import {
-    groupSearchWords,
-    RAIL_GROUPS,
-    resolveGroup,
-} from '@/lib/capabilities/rail-groups';
+import { groupSearchWords, RAIL_GROUPS, resolveGroup } from '@/lib/capabilities/rail-groups';
 import { useRailGroupLabel } from '@/hooks/useRailGroupLabel';
 import { SidebarItemsType, SidebarCategory } from '@/types/layout-container/layout-container-types';
 import type { DisplaySettingsData } from '@/types/display-settings';
@@ -174,11 +170,9 @@ export const SidebarSearch: React.FC<SidebarSearchProps> = ({
             SidebarItemsType[]
         >;
 
-        filterSearchableItems(sidebarItems, { instituteId, sidebarCategories }).forEach(
-            (item) => {
-                groups[resolveGroup(item.category)]?.push(item);
-            }
-        );
+        filterSearchableItems(sidebarItems, { instituteId, sidebarCategories }).forEach((item) => {
+            groups[resolveGroup(item.category)]?.push(item);
+        });
 
         return groups;
     }, [sidebarItems, instituteId, sidebarCategories]);
@@ -263,9 +257,7 @@ export const SidebarSearch: React.FC<SidebarSearchProps> = ({
                     )}
                     <span className="flex-1 truncate">{item.title}</span>
                     {item.locked && (
-                        <span className="text-2xs font-medium text-neutral-400">
-                            {t('locked')}
-                        </span>
+                        <span className="text-2xs font-medium text-neutral-400">{t('locked')}</span>
                     )}
                 </CommandItem>
             );
@@ -324,11 +316,15 @@ export const SidebarSearch: React.FC<SidebarSearchProps> = ({
               ).length +
           [...settingsByDomain.values()]
               .flat()
-              .filter((e) => `${e.value} ${(e.keywords ?? []).join(' ')}`.toLowerCase().includes(needle))
-              .length
+              .filter((e) =>
+                  `${e.value} ${(e.keywords ?? []).join(' ')}`.toLowerCase().includes(needle)
+              ).length
         : 0;
     const recordHits =
-        records.learners.length + records.leads.length + records.courses.length + records.staff.length;
+        records.learners.length +
+        records.leads.length +
+        records.courses.length +
+        records.staff.length;
     latest.current = { query, pageHits, recordHits };
 
     const go = (to: string, search?: Record<string, string>) => {
@@ -406,9 +402,7 @@ export const SidebarSearch: React.FC<SidebarSearchProps> = ({
                 className="gap-3 px-3 py-2.5"
             >
                 <Sparkle size={18} weight="duotone" className="shrink-0 text-primary-500" />
-                <span className="flex-1 truncate">
-                    {t('askAssistant', { query: trimmed })}
-                </span>
+                <span className="flex-1 truncate">{t('askAssistant', { query: trimmed })}</span>
                 <span className="text-2xs text-neutral-400">{t('askHint')}</span>
             </CommandItem>
         </CommandGroup>
@@ -423,7 +417,12 @@ export const SidebarSearch: React.FC<SidebarSearchProps> = ({
         : [];
 
     return (
-        <CommandDialog open={open} onOpenChange={onOpenChange}>
+        <CommandDialog
+            open={open}
+            onOpenChange={onOpenChange}
+            // Wide, and near the top like a search page rather than a small dialog.
+            contentClassName="top-[12vh] w-[760px] max-w-[94vw] translate-y-0 data-[state=closed]:slide-out-to-top-[10vh] data-[state=open]:slide-in-from-top-[10vh]" // design-lint-ignore: palette width/offset, no size token
+        >
             <CommandInput
                 placeholder={t('searchPlaceholder')}
                 value={query}
@@ -451,7 +450,12 @@ export const SidebarSearch: React.FC<SidebarSearchProps> = ({
                                 value={`recent ${entry.label} ${entry.parentLabel ?? ''}`}
                                 onSelect={() => {
                                     pick('recent', entry.label);
-                                    handleSelect(entry.route, entry.label, entry.category, entry.id);
+                                    handleSelect(
+                                        entry.route,
+                                        entry.label,
+                                        entry.category,
+                                        entry.id
+                                    );
                                 }}
                                 className="gap-3 px-3 py-2.5"
                             >
