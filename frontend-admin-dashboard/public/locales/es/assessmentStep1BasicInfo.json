@@ -227,6 +227,11 @@
             "label": "Explicación",
             "description": "La solución escrita para cada pregunta."
         },
+        "solutionsAfterEnd": {
+            "label": "Mostrar soluciones al terminar el examen",
+            "description": "Hasta la hora de cierre, los estudiantes ven su puntuación, pero no las preguntas, respuestas ni explicaciones. Después aparecen solas, según los ajustes de arriba.",
+            "scoreAlsoHeld": "Si los resultados se publican al terminar el examen, la puntuación también se retiene hasta entonces. Elige publicar tras el envío para mostrarla de inmediato."
+        },
         "appliesTo": "Se aplica al informe descargado (el mismo archivo para estudiantes y administradores), al informe de IA, al correo de resultados y a la revisión de respuestas en la app del estudiante.",
         "studentFields": {
             "label": "Datos del estudiante en el informe",

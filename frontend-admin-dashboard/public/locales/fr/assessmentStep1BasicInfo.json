@@ -219,6 +219,11 @@
             "label": "Explication",
             "description": "La solution rédigée pour chaque question."
         },
+        "solutionsAfterEnd": {
+            "label": "Afficher les corrigés après la fin de l'examen",
+            "description": "Jusqu'à l'heure de fin, les élèves voient leur note, mais ni les questions, ni les réponses, ni les explications. Elles apparaissent ensuite automatiquement, selon les réglages ci-dessus.",
+            "scoreAlsoHeld": "Avec une publication à la fin de l'examen, la note est elle aussi retenue jusque-là. Choisissez la publication après l'envoi pour l'afficher immédiatement."
+        },
         "appliesTo": "S'applique au rapport téléchargé (le même fichier pour les élèves et les administrateurs), au rapport IA, à l'e-mail de résultat et à la revue des réponses dans l'application apprenant.",
         "studentFields": {
             "label": "Informations de l'élève sur le rapport",
