@@ -566,6 +566,19 @@
         "retry": "Retry"
     },
     "courseDetails": {
+        "modes": {
+            "unavailable": "Price is not available right now",
+            "closed": "Enrollment is closed",
+            "buy": "Buy {{mode}}",
+            "payNow": "Pay now",
+            "later": "Later",
+            "heading": "Choose how you want to study",
+            "payFull": "Pay in full",
+            "installmentsOption": "{{number}} installments",
+            "total": "{{amount}} total",
+            "save": "Save {{amount}}",
+            "choose": "See fees and join"
+        },
         "accordion": {
             "highlightsTitle": "{{course}} Highlights",
             "aboutThisCourse": "About This {{course}}",

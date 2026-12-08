@@ -121,6 +121,10 @@
         "requestSent": "Сұрау жіберілді"
     },
     "enrollmentPaymentDialog": {
+        "installmentNow": "Қазір төленеді",
+        "installmentDueOn": "{{date}} күні төленеді",
+        "installmentLater": "Кейін төленеді",
+        "installmentLoadFailed": "Бөліп төлеу кестесін жүктеу мүмкін болмады. Жауып, қайта көріңіз.",
         "emailRequired": "Электрондық пошта міндетті",
         "fullNameRequired": "Толық аты-жөні міндетті",
         "enrollmentFailed": "Тіркелу сәтсіз аяқталды. Қайталап көріңіз.",

@@ -566,6 +566,19 @@
         "retry": "Қайталау"
     },
     "courseDetails": {
+        "modes": {
+            "unavailable": "Баға қазір қолжетімсіз",
+            "closed": "Тіркелу жабық",
+            "buy": "{{mode}} сатып алу",
+            "payNow": "Қазір төлеу",
+            "later": "Кейінірек",
+            "heading": "Қалай оқитыныңызды таңдаңыз",
+            "payFull": "Толық төлеу",
+            "installmentsOption": "{{number}} бөліп төлеу",
+            "total": "Барлығы {{amount}}",
+            "save": "{{amount}} үнемдеңіз",
+            "choose": "Бағаны көріп, қосылу"
+        },
         "accordion": {
             "highlightsTitle": "{{course}} ерекшеліктері",
             "aboutThisCourse": "Осы {{course}} туралы",

@@ -429,6 +429,19 @@
         "retry": "إعادة المحاولة"
     },
     "courseDetails": {
+        "modes": {
+            "unavailable": "السعر غير متاح الآن",
+            "closed": "التسجيل مغلق",
+            "buy": "شراء {{mode}}",
+            "payNow": "ادفع الآن",
+            "later": "لاحقًا",
+            "heading": "اختر طريقة الدراسة",
+            "payFull": "الدفع بالكامل",
+            "installmentsOption": "{{number}} أقساط",
+            "total": "الإجمالي {{amount}}",
+            "save": "وفّر {{amount}}",
+            "choose": "عرض الرسوم والانضمام"
+        },
         "accordion": {
             "highlightsTitle": "أبرز نقاط {{course}}",
             "aboutThisCourse": "عن هذا {{course}}",

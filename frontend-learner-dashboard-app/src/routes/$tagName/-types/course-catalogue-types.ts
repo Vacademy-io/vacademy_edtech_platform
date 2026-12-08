@@ -1,4 +1,5 @@
 // Updated to support layout configuration
+import type { CourseModesSettings } from "../-utils/course-modes";
 import type { CatalogueI18nSettings } from "../-utils/catalogue-i18n";
 import type { CourseLanguageSettings } from "../-utils/course-variants";
 import type { SiteCartSettings } from "../-utils/site-cart";
@@ -195,6 +196,12 @@ export interface GlobalSettings {
    * chips. See -utils/course-variants.ts.
    */
   courseLanguages?: CourseLanguageSettings;
+  /**
+   * One course sold in several delivery modes (its sessions: Online, Offline),
+   * shown as one card with each mode's price on the course page. See
+   * -utils/course-modes.ts.
+   */
+  courseModes?: CourseModesSettings;
   /**
    * One site-wide course cart whose checkout is the store product page's.
    * See -utils/site-cart.ts. Absent = the original catalogue cart.

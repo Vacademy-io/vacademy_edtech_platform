@@ -1339,8 +1339,16 @@ export const CourseCatalogComponent: React.FC<CourseCatalogComponentProps> = (co
         languages: discovery.languages,
         preferredLanguage,
         versionGroups: discovery.versionGroups,
+        modeSessions: discovery.modeSessions,
       }),
-    [datedCourses, discovery.grouping, discovery.languages, preferredLanguage, discovery.versionGroups],
+    [
+      datedCourses,
+      discovery.grouping,
+      discovery.languages,
+      preferredLanguage,
+      discovery.versionGroups,
+      discovery.modeSessions,
+    ],
   );
   // ── Badges: enrolment ranks are fetched only when something uses them ──
   const badgeRules = discovery.badges;
@@ -1520,14 +1528,14 @@ export const CourseCatalogComponent: React.FC<CourseCatalogComponentProps> = (co
   // price display and sort.
   const priceViews = useMemo(() => {
     const views = new Map<CatalogCard<Course>, CardPriceView<Course> | null>();
-    if (!discovery.grouping) return views;
+    if (!discovery.grouping && !discovery.modeSessions) return views;
     for (const card of matchedCards) {
       if (card.rows.length > 1) {
         views.set(card, cardPriceView(card, rowsMatchingGroups(card, facetGroups)));
       }
     }
     return views;
-  }, [discovery.grouping, matchedCards, facetGroups]);
+  }, [discovery.grouping, discovery.modeSessions, matchedCards, facetGroups]);
   const filteredCards = useMemo(
     () =>
       sortCatalogCards(matchedCards, effectiveSort, {
