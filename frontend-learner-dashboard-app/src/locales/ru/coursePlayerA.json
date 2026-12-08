@@ -121,6 +121,10 @@
         "requestSent": "Запрос отправлен"
     },
     "enrollmentPaymentDialog": {
+        "installmentNow": "Оплата сейчас",
+        "installmentDueOn": "Срок: {{date}}",
+        "installmentLater": "Оплата позже",
+        "installmentLoadFailed": "Не удалось загрузить график платежей. Закройте окно и попробуйте снова.",
         "emailRequired": "Укажите электронную почту",
         "fullNameRequired": "Укажите полное имя",
         "enrollmentFailed": "Не удалось записаться. Повторите попытку.",

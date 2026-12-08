@@ -121,6 +121,10 @@
     "requestSent": "Request Sent"
   },
   "enrollmentPaymentDialog": {
+    "installmentNow": "Paying now",
+    "installmentDueOn": "Due on {{date}}",
+    "installmentLater": "Due later",
+    "installmentLoadFailed": "Could not load the installment schedule. Please close this and try again.",
     "emailRequired": "Email is required",
     "fullNameRequired": "Full name is required",
     "enrollmentFailed": "Enrollment failed. Please try again.",

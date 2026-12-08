@@ -121,6 +121,10 @@
     "requestSent": "تم إرسال الطلب"
   },
   "enrollmentPaymentDialog": {
+    "installmentNow": "تدفع الآن",
+    "installmentDueOn": "تستحق في {{date}}",
+    "installmentLater": "تستحق لاحقًا",
+    "installmentLoadFailed": "تعذر تحميل جدول الأقساط. يرجى الإغلاق والمحاولة مرة أخرى.",
     "emailRequired": "البريد الإلكتروني مطلوب",
     "fullNameRequired": "الاسم الكامل مطلوب",
     "enrollmentFailed": "فشل التسجيل. يرجى المحاولة مرة أخرى.",
