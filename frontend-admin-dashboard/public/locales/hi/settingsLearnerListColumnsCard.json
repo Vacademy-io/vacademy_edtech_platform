@@ -5,7 +5,8 @@
     },
     "headerSection": {
         "title": "हेडर",
-        "countBadges": "गणना बैज (कुल / सक्रिय / निष्क्रिय)"
+        "countBadges": "गणना बैज (कुल / सक्रिय / निष्क्रिय)",
+        "activeOnlyByDefault": "डिफ़ॉल्ट रूप से केवल सक्रिय {{learnerLabelLower}} दिखाएँ"
     },
     "systemColumns": {
         "title": "सिस्टम कॉलम",

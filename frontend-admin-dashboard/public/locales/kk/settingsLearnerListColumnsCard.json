@@ -5,7 +5,8 @@
     },
     "headerSection": {
         "title": "Тақырып жолағы",
-        "countBadges": "Сан белгілері (Барлығы / Белсенді / Белсенді емес)"
+        "countBadges": "Сан белгілері (Барлығы / Белсенді / Белсенді емес)",
+        "activeOnlyByDefault": "Әдепкі бойынша тек белсенді {{learnerLabelLower}} көрсету"
     },
     "systemColumns": {
         "title": "Жүйелік бағандар",
