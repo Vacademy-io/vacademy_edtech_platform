@@ -47,6 +47,7 @@ import {
   mobileAuthVariant,
 } from "../header/header-variants";
 import type { HeaderChromeProps } from "../../-types/site-chrome-types";
+import { isFramed } from "../../-utils/preview-bridge";
 import {
   EDITORIAL_AUTH_CLASSES,
   EDITORIAL_NAV,
@@ -485,6 +486,30 @@ export const HeaderComponent: React.FC<HeaderProps & {
       return !targetIsHome && currentRoute === target;
     };
 
+    /**
+     * The address a desktop nav item's click goes to, for its href: an external
+     * link as written, or the matched page's address (the same call
+     * handleNavigation makes). undefined for anything else — that item stays the
+     * plain button it always was.
+     */
+    // The editor's preview (framed, or ?preview=true) catches every <a href> click to
+    // open that page in the editor; its nav items stay buttons there, exactly as before.
+    const keepNavButtons =
+      typeof window === "undefined" ||
+      isFramed() ||
+      new URLSearchParams(window.location.search).get("preview") === "true";
+    const navItemHref = (route: string | undefined): string | undefined => {
+      if (keepNavButtons) return undefined;
+      // Same order and the same calls as handleNavigation, on the raw value.
+      const r = route || "";
+      if (RouteMatcher.isExternalLink(r)) return r;
+      const matchedPage = catalogueData?.pages ? RouteMatcher.findMatchingPage(r, catalogueData.pages) : undefined;
+      if (matchedPage) return RouteMatcher.getPageNavigationRoute(matchedPage, tagName);
+      const normalizedRoute = RouteMatcher.normalizeRoute(r);
+      if (normalizedRoute === "home" || normalizedRoute === "" || r === "/") return RouteMatcher.pagePath(effectiveTagName);
+      return undefined;
+    };
+
     // Helper function to handle navigation
     const handleNavigation = (route: string, _label: string, openInSameTab?: boolean | string) => {
       // Normalize openInSameTab value (handle string "true"/"false", boolean, or undefined)
@@ -811,11 +836,34 @@ export const HeaderComponent: React.FC<HeaderProps & {
                       />
                     );
                   }
+                  const navItemClassName = chrome.editorialNav ? editorialNavItemClasses(isActive) : `px-4 py-2 rounded-catalogue-sm text-sm font-medium transition-colors duration-200 ${desktopNavItemClasses(isActive, activeStyle)}`;
+                  const href = navItemHref(base.route);
+                  if (href) {
+                    // A real link, so search engines can follow it; a plain click still goes
+                    // through handleNavigation exactly as the button did. text-center keeps
+                    // the button's alignment (the only computed style that differs).
+                    const external = RouteMatcher.isExternalLink(base.route);
+                    return (
+                      <a
+                        key={index}
+                        href={href}
+                        {...(external && !openInSameTab ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                        onClick={(e) => {
+                          if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                          e.preventDefault();
+                          handleNavigation(base.route, base.label, openInSameTab);
+                        }}
+                        className={`${navItemClassName} text-center`}
+                      >
+                        {item.label}
+                      </a>
+                    );
+                  }
                   return (
                     <button
                       key={index}
                       onClick={() => handleNavigation(base.route, base.label, openInSameTab)}
-                      className={chrome.editorialNav ? editorialNavItemClasses(isActive) : `px-4 py-2 rounded-catalogue-sm text-sm font-medium transition-colors duration-200 ${desktopNavItemClasses(isActive, activeStyle)}`}
+                      className={navItemClassName}
                     >
                       {item.label}
                     </button>
