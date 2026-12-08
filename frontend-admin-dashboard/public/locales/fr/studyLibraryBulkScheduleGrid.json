@@ -91,6 +91,15 @@
         "disableSharedNotes": "Les participants ne peuvent pas modifier les notes partagées",
         "hideUserList": "Les participants ne peuvent pas voir qui d'autre est dans la classe",
         "endWhenNoModerator": "Terminer la classe après le départ de l'hôte",
+        "layoutLabel": "Disposition au démarrage",
+        "layoutFromSettings": "{{layout}} · réglage des classes en direct",
+        "layoutOptions": {
+            "DEFAULT": "Standard Meet (grille)",
+            "PRESENTATION_FOCUS": "Priorité à la présentation (grand tableau blanc)",
+            "SMART_LAYOUT": "Disposition intelligente",
+            "VIDEO_FOCUS": "Grille (grandes caméras)",
+            "CUSTOM_LAYOUT": "Disposition personnalisée"
+        },
         "hideWhiteboardOnJoin": "Masquer le tableau blanc au démarrage du cours",
         "showToLearnersLabel": "Afficher ce cours aux apprenants",
         "showToLearnersOnHint": "Activé : les apprenants voient ce cours et peuvent le rejoindre comme un cours en direct normal.",

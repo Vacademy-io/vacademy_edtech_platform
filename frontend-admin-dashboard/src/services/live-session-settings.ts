@@ -1,7 +1,13 @@
 import { GET_INSTITUTE_SETTING_DATA, SAVE_INSTITUTE_SETTING } from '@/constants/urls';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
-import { WaitingRoomType } from '@/routes/study-library/live-session/-constants/enums';
+import {
+    BBB_LAYOUTS,
+    WaitingRoomType,
+    type BbbLayout,
+} from '@/routes/study-library/live-session/-constants/enums';
+
+export { BBB_LAYOUTS, type BbbLayout };
 
 export const SETTING_KEY_LIVE_SESSION = 'LIVE_SESSION_SETTING';
 
@@ -260,6 +266,12 @@ export interface LiveSessionSettings {
     /** Default guest admission policy. */
     defaultBbbGuestPolicy: LiveSessionGuestPolicy;
     /**
+     * Layout classes start in. Unlike the other defaults this is not copied onto the
+     * class form: the backend reads it when the meeting starts, for every class that
+     * did not pick its own.
+     */
+    defaultBbbLayout: BbbLayout;
+    /**
      * Default "participants join in listen-only mode" toggle. Pins viewers to the
      * shared listen-only audio path so no participant can take an individual mic
      * channel — the setting to use for broadcast-style classes.
@@ -434,6 +446,7 @@ export const DEFAULT_LIVE_SESSION_SETTINGS: LiveSessionSettings = {
     defaultBbbMuteOnStart: true,
     defaultBbbWebcamsOnlyForModerator: false,
     defaultBbbGuestPolicy: 'ALWAYS_ACCEPT',
+    defaultBbbLayout: 'DEFAULT',
     defaultBbbDisableMic: false,
     defaultBbbDisableCam: false,
     defaultBbbDisablePrivateChat: false,

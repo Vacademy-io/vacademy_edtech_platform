@@ -109,6 +109,15 @@
         "disableSharedNotes": "لا يمكن للمشاركين تعديل الملاحظات المشتركة",
         "hideUserList": "لا يمكن للمشاركين رؤية بقية الحاضرين في الفصل",
         "endWhenNoModerator": "إنهاء الفصل بعد مغادرة المضيف",
+        "layoutLabel": "التخطيط عند البدء",
+        "layoutFromSettings": "{{layout}} · إعداد الحصص المباشرة",
+        "layoutOptions": {
+            "DEFAULT": "الوضع القياسي (شبكة)",
+            "PRESENTATION_FOCUS": "التركيز على العرض (سبورة كبيرة)",
+            "SMART_LAYOUT": "تخطيط ذكي",
+            "VIDEO_FOCUS": "تخطيط شبكي (كاميرات كبيرة)",
+            "CUSTOM_LAYOUT": "تخطيط مخصص"
+        },
         "hideWhiteboardOnJoin": "إخفاء السبورة البيضاء عند بدء الحصة",
         "showToLearnersLabel": "إظهار هذا الفصل للمتعلمين",
         "showToLearnersOnHint": "مفعّل: يرى المتعلمون هذا الفصل ويمكنهم الانضمام إليه كفصل مباشر عادي.",

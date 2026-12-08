@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { BBB_LAYOUTS } from '../../-constants/enums';
 import type { TFunction } from 'i18next';
 import i18n from '@/i18n';
 import { AccessType, WaitingRoomType } from '../../-constants/enums';
@@ -180,6 +181,8 @@ export const bulkSharedOptionsSchema = z.object({
     guestPolicy: z
         .enum(['ALWAYS_ACCEPT', 'ASK_MODERATOR', 'ALWAYS_DENY'])
         .default('ALWAYS_ACCEPT'),
+    /** Layout the class starts in; `DEFAULT` follows the institute setting. */
+    defaultLayout: z.enum(BBB_LAYOUTS).default('DEFAULT'),
     /**
      * Students join listen-only and cannot unmute, so no participant can take an
      * individual mic channel. Use for broadcast-style classes.

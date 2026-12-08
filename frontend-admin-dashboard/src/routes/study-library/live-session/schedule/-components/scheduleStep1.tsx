@@ -86,6 +86,7 @@ import {
 import { cn } from '@/lib/utils';
 import { useLiveSessionSettings } from '@/hooks/useLiveSessionSettings';
 import type { PlatformKey } from '@/services/live-session-settings';
+import { BBB_LAYOUTS, bbbLayoutChoices } from '../../-constants/enums';
 import { SectionCard } from './SectionCard';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -336,6 +337,7 @@ export default function ScheduleStep1() {
             bbbActivenessScore: false,
             // Per-session opt-in only — classes keep the whiteboard unless ticked.
             bbbHideWhiteboardOnJoin: false,
+            bbbDefaultLayout: 'DEFAULT' as const,
             // Zoom meeting defaults (only used when platform = Zoom with an account).
             // Seeding them here means the Zoom settings panel and the step-2 DTO
             // builder both read the institute defaults without extra wiring.
@@ -957,6 +959,9 @@ export default function ScheduleStep1() {
             bbbEndWhenNoModerator: schedule.bbb_config?.end_when_no_moderator ?? false,
             bbbActivenessScore: schedule.bbb_config?.activeness_score ?? false,
             bbbHideWhiteboardOnJoin: schedule.bbb_config?.hide_whiteboard_on_join ?? false,
+            bbbDefaultLayout:
+                BBB_LAYOUTS.find((layout) => layout === schedule.bbb_config?.default_layout) ??
+                'DEFAULT',
             feedbackEnabled: schedule.feedback_config?.enabled ?? false,
             feedbackCompulsory: schedule.feedback_config?.allow_skip === false,
             feedbackQuestions: schedule.feedback_config?.questions ?? buildDefaultFeedbackQuestions(t),
@@ -2789,6 +2794,39 @@ export default function ScheduleStep1() {
                                             <option value="ALWAYS_ACCEPT">{t('bbb.alwaysAccept')}</option>
                                             <option value="ASK_MODERATOR">{t('bbb.askApprove')}</option>
                                             <option value="ALWAYS_DENY">{t('bbb.alwaysDeny')}</option>
+                                        </select>
+                                    </FormControl>
+                                </FormItem>
+                            )}
+                        />
+                    </div>
+                    <div className="mt-3">
+                        <FormField
+                            control={control}
+                            name="bbbDefaultLayout"
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel className="text-sm font-normal">{t('bbb.layout')}</FormLabel>
+                                    <FormControl>
+                                        <select
+                                            value={field.value ?? 'DEFAULT'}
+                                            onChange={field.onChange}
+                                            className="mt-1 block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 sm:w-96"
+                                        >
+                                            {bbbLayoutChoices(
+                                                liveSessionSettings.defaultBbbLayout,
+                                                field.value
+                                            ).map((layout) => (
+                                                <option key={layout} value={layout}>
+                                                    {layout === 'DEFAULT'
+                                                        ? t('bbb.layoutFromSettings', {
+                                                              layout: t(
+                                                                  `bbb.layoutOptions.${liveSessionSettings.defaultBbbLayout}`
+                                                              ),
+                                                          })
+                                                        : t(`bbb.layoutOptions.${layout}`)}
+                                                </option>
+                                            ))}
                                         </select>
                                     </FormControl>
                                 </FormItem>

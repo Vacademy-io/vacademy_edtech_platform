@@ -117,6 +117,15 @@
         "listenOnlyDescription": "Participants can hear the class but can't turn their microphone on. Recommended for large lectures and webinars, where open mics are the main source of avoidable server load.",
         "disableCamTitle": "Participants can't turn on their camera",
         "disableCamDescription": "Only the host's camera can be on. Recommended alongside listen-only mode for lecture-style classes.",
+        "layoutTitle": "Starting layout",
+        "layoutDescription": "The layout classes open in. A class can pick its own, and the teacher can still change it inside the class.",
+        "layoutOptions": {
+            "DEFAULT": "Meet standard (grid)",
+            "PRESENTATION_FOCUS": "Focus on presentation (large whiteboard)",
+            "SMART_LAYOUT": "Smart layout",
+            "VIDEO_FOCUS": "Grid layout (large cameras)",
+            "CUSTOM_LAYOUT": "Custom layout"
+        },
         "guestPolicyTitle": "Guest admission policy",
         "guestPolicyDescription": "How guests are admitted when they try to join the class.",
         "guestPolicyAlwaysAccept": "Always accept",
