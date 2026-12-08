@@ -25,7 +25,7 @@ import {
 } from '@/types/layout-container/layout-container-types';
 import { Link, useLocation, useNavigate } from '@tanstack/react-router';
 import { getCategoryColors } from './sidebar-colors';
-import { railGroupLabelKey } from '@/lib/capabilities/rail-groups';
+import { useRailGroupLabel } from '@/hooks/useRailGroupLabel';
 import type { CategoryId } from './category-rail';
 import type { DisplaySettingsData } from '@/types/display-settings';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -84,6 +84,7 @@ export const CategoryFlyoutMenu: React.FC<CategoryFlyoutMenuProps> = ({
     const navigate = useNavigate();
     const colors = getCategoryColors(category);
     const { t } = useTranslation('categoryRail');
+    const groupLabel = useRailGroupLabel();
 
     return (
         <Popover open={isOpen} onOpenChange={setIsOpen}>
@@ -103,7 +104,7 @@ export const CategoryFlyoutMenu: React.FC<CategoryFlyoutMenuProps> = ({
                 {/* Category header */}
                 <div className={cn('border-b px-3 py-2')}>
                     <p className={cn('text-sm font-semibold', colors.text)}>
-                        {t(railGroupLabelKey(category))}
+                        {groupLabel(category)}
                     </p>
                 </div>
 

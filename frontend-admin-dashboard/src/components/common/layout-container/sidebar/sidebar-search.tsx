@@ -24,9 +24,9 @@ import { getCategoryColors } from './sidebar-colors';
 import {
     groupSearchWords,
     RAIL_GROUPS,
-    railGroupLabelKey,
     resolveGroup,
 } from '@/lib/capabilities/rail-groups';
+import { useRailGroupLabel } from '@/hooks/useRailGroupLabel';
 import { SidebarItemsType, SidebarCategory } from '@/types/layout-container/layout-container-types';
 import type { DisplaySettingsData } from '@/types/display-settings';
 import { LockKey, GearSix } from '@phosphor-icons/react';
@@ -145,9 +145,9 @@ export const SidebarSearch: React.FC<SidebarSearchProps> = ({
     );
 
     // Same names the rail shows.
-    const { t: tRail } = useTranslation('categoryRail');
+    const groupLabel = useRailGroupLabel();
     const categoryLabels: Record<string, string> = Object.fromEntries(
-        RAIL_GROUPS.map((g) => [g, tRail(railGroupLabelKey(g))])
+        RAIL_GROUPS.map((g) => [g, groupLabel(g)])
     );
 
     const renderItem = (item: SidebarItemsType) => {

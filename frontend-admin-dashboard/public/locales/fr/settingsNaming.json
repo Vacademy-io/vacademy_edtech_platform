@@ -23,6 +23,10 @@
         "other": {
             "title": "Autre",
             "description": "Personnalisez les termes pour les autres fonctionnalités"
+        },
+        "menuGroups": {
+            "title": "Groupes du menu de gauche",
+            "description": "Renommez les groupes du menu de gauche selon le vocabulaire de votre équipe. Par ex. : un studio de yoga peut appeler Inscriptions « Abonnements » et Formation « Cours »."
         }
     },
     "row": {

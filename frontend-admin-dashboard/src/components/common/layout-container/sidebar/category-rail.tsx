@@ -41,9 +41,9 @@ import { useSidebar } from '@/components/ui/sidebar';
 import { SidebarItemsType, SidebarCategory } from '@/types/layout-container/layout-container-types';
 import { CategoryFlyoutMenu } from './collapsed-category-flyout';
 import { useIsMobile } from '@/hooks/use-mobile';
-import type { TFunction } from 'i18next';
 import { categoriesWithItems } from '@/lib/capabilities/nav-access';
-import { itemsForGroup, RAIL_GROUPS, railGroupLabelKey } from '@/lib/capabilities/rail-groups';
+import { itemsForGroup, RAIL_GROUPS } from '@/lib/capabilities/rail-groups';
+import { useRailGroupLabel } from '@/hooks/useRailGroupLabel';
 
 export type CategoryId = SidebarCategory | 'RECENT' | 'SETTINGS';
 
@@ -80,10 +80,10 @@ const GROUP_ICONS: Partial<Record<SidebarCategory, CategoryConfig['icon']>> = {
     ADMIN: Wrench,
 };
 
-const buildBaseCategories = (t: TFunction): CategoryConfig[] =>
+const buildBaseCategories = (label: (group: string) => string): CategoryConfig[] =>
     RAIL_GROUPS.map((id) => ({
         id,
-        label: t(railGroupLabelKey(id)),
+        label: label(id),
         icon: GROUP_ICONS[id] ?? Bank,
     }));
 
@@ -104,6 +104,7 @@ export const CategoryRail: React.FC<CategoryRailProps> = ({
     const isPanelCollapsed = state === 'collapsed' && !isMobile;
     const [searchOpen, setSearchOpen] = useState(false);
     const { t } = useTranslation('categoryRail');
+    const groupLabel = useRailGroupLabel();
 
     // Check if Settings should be shown (it exists in finalSidebarItems only for admins)
     const hasSettings = sidebarItems.some((item) => item.id === 'settings');
@@ -124,7 +125,7 @@ export const CategoryRail: React.FC<CategoryRailProps> = ({
         : roleDisplay?.ui?.showSettings === true;
 
     // Sort categories by display settings order
-    const sortedCategories = [...buildBaseCategories(t)].sort((a, b) => {
+    const sortedCategories = [...buildBaseCategories(groupLabel)].sort((a, b) => {
         const cfgA = roleDisplay?.sidebarCategories?.find((c) => c.id === a.id);
         const cfgB = roleDisplay?.sidebarCategories?.find((c) => c.id === b.id);
         return (cfgA?.order ?? 0) - (cfgB?.order ?? 0);
