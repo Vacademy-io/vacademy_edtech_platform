@@ -20,5 +20,6 @@
     },
     "askAssistant": "اسأل المساعد: «{{query}}»",
     "askHint": "Enter",
-    "searchingRecords": "جارٍ البحث في المتعلمين والعملاء والدورات…"
+    "searchingRecords": "جارٍ البحث في المتعلمين والعملاء والدورات…",
+    "panelPlaceholder": "ابحث عن صفحة أو متعلم أو عميل…"
 }

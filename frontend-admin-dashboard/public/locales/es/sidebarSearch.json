@@ -20,5 +20,6 @@
     },
     "askAssistant": "Preguntar al asistente: «{{query}}»",
     "askHint": "Intro",
-    "searchingRecords": "Buscando alumnos, leads y cursos…"
+    "searchingRecords": "Buscando alumnos, leads y cursos…",
+    "panelPlaceholder": "Buscar página, alumno, lead…"
 }

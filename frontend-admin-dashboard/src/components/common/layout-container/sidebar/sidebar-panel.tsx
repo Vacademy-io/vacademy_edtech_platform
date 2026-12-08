@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils';
 import { SidebarItemsType } from '@/types/layout-container/layout-container-types';
 import { SidebarItem } from './sidebar-item';
 import { NavItemMenu } from './nav-item-menu';
+import { TopBarSearch } from './top-bar-search';
 import { SidebarMenu, SidebarMenuItem } from '@/components/ui/sidebar';
 import {
     Question,
@@ -307,8 +308,10 @@ export const SidebarPanel: React.FC<SidebarPanelProps> = ({
                 )}
             </div>
 
-            {/* Divider */}
-            <div className="mx-3 my-1" />
+            {/* Search, right under the institute name (opens the global search) */}
+            <div className="px-3 pb-1 pt-2">
+                <TopBarSearch variant="panel" />
+            </div>
 
             {/* Menu Items */}
             <div className="sidebar-content flex-1 overflow-y-auto px-1.5 py-2">

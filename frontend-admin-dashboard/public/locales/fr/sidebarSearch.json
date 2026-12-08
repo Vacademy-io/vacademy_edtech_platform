@@ -20,5 +20,6 @@
     },
     "askAssistant": "Demander à l’assistant : « {{query}} »",
     "askHint": "Entrée",
-    "searchingRecords": "Recherche d’apprenants, de prospects et de cours…"
+    "searchingRecords": "Recherche d’apprenants, de prospects et de cours…",
+    "panelPlaceholder": "Trouver une page, un apprenant…"
 }

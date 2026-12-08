@@ -20,5 +20,6 @@
     },
     "askAssistant": "Көмекшіден сұрау: «{{query}}»",
     "askHint": "Enter",
-    "searchingRecords": "Оқушылар, лидтер және курстар ізделуде…"
+    "searchingRecords": "Оқушылар, лидтер және курстар ізделуде…",
+    "panelPlaceholder": "Бет, оқушы, лид табу…"
 }
