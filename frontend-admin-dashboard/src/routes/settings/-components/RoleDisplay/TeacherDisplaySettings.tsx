@@ -74,6 +74,8 @@ import {
     RAIL_GROUPS,
     otherGroupsOf,
     settingsTabInGroup,
+    hasRecommendedOrder,
+    withRecommendedOrder,
 } from '@/lib/capabilities/rail-groups';
 function getTeacherDisplaySections(t: TFunction): SettingsSectionGroup[] {
     return [
@@ -1606,6 +1608,27 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                     <CardDescription>{t('cards.sidebarCategories.description')}</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-2">
+                    {!hasRecommendedOrder(
+                        settings.sidebarCategories || defaultRailGroupSettings()
+                    ) && (
+                        <div className="flex items-center justify-between gap-3 rounded border border-dashed p-3 text-sm text-muted-foreground">
+                            <span>{t('cards.sidebarCategories.recommendedHint', { order: RAIL_GROUPS.map((g) => tRail(g)).join(', ') })}</span>
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() =>
+                                    updateSettings((prev) => ({
+                                        ...prev,
+                                        sidebarCategories: withRecommendedOrder(
+                                            prev.sidebarCategories || defaultRailGroupSettings()
+                                        ),
+                                    }))
+                                }
+                            >
+                                {t('cards.sidebarCategories.useRecommended')}
+                            </Button>
+                        </div>
+                    )}
                     {(() => {
                         const categories = settings.sidebarCategories || defaultRailGroupSettings();
                         const sorted = categories

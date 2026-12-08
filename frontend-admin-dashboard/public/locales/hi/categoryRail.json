@@ -15,5 +15,18 @@
     "status": "स्थिति",
     "serviceStatus": "सेवा स्थिति",
     "settings": "सेटिंग्स",
-    "categoryFeatureLabel": "{{category}} श्रेणी"
+    "categoryFeatureLabel": "{{category}} श्रेणी",
+    "sections": {
+        "overview": "अवलोकन",
+        "coursesContent": "कोर्स और सामग्री",
+        "teaching": "शिक्षण",
+        "engagement": "सहभागिता",
+        "ai": "AI",
+        "pipeline": "पाइपलाइन",
+        "conversations": "बातचीत",
+        "selling": "बिक्री",
+        "catalogue": "कैटलॉग",
+        "reportsSetup": "रिपोर्ट और सेटअप",
+        "more": "और"
+    }
 }

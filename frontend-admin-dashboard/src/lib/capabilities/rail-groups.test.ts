@@ -5,6 +5,10 @@ import {
     itemsForGroup,
     regroupSavedSettings,
     resolveGroup,
+    hasRecommendedOrder,
+    RAIL_GROUPS,
+    sectionsForGroup,
+    withRecommendedOrder,
     type SavedGroup,
     type SavedTab,
 } from './rail-groups';
@@ -192,14 +196,14 @@ describe('regroupSavedSettings — a role sees exactly what it saw before', () =
         expect(out.groups.filter((g) => g.default).map((g) => g.id)).toEqual(['LMS']);
     });
 
-    it('slots the new groups in after the group their tabs came from', () => {
+    it('puts converted roles in the recommended order, Admin first', () => {
         const saved: SavedGroup[] = [
             { id: 'LMS', visible: true, default: true, order: 0 },
             { id: 'CRM', visible: true, order: 1 },
         ];
         const order = regroupSavedSettings(saved, allTabs(), catalog).groups.map((g) => g.id);
-        expect(order.indexOf('LMS')).toBeLessThan(order.indexOf('CRM'));
-        expect(order.indexOf('CRM')).toBeLessThan(order.indexOf('FINANCE'));
+        expect(order).toEqual([...RAIL_GROUPS]);
+        expect(order[0]).toBe('ADMIN');
     });
 
     it('keeps custom tabs in the group the admin chose (AI reads as Academics)', () => {
@@ -215,5 +219,46 @@ describe('regroupSavedSettings — a role sees exactly what it saw before', () =
         const out = regroupSavedSettings(saved, tabs, catalog);
         expect(out.hiddenTabIds).not.toContain('custom-1');
         expect(group(out, 'LMS').visible).toBe(true);
+    });
+});
+
+describe('recommended rail order', () => {
+    it('reorders saved groups and reports when they already follow it', () => {
+        const saved = [
+            { id: 'CRM', order: 0 },
+            { id: 'ADMIN', order: 1 },
+            { id: 'LMS', order: 2 },
+        ];
+        expect(hasRecommendedOrder(saved)).toBe(false);
+        const fixed = withRecommendedOrder(saved);
+        expect(fixed.map((g) => g.id)).toEqual(['ADMIN', 'CRM', 'LMS']);
+        expect(fixed.map((g) => g.order)).toEqual([0, 1, 2]);
+        expect(hasRecommendedOrder(fixed)).toBe(true);
+    });
+});
+
+describe('sections inside a long group', () => {
+    const t = (id: string) => ({ id });
+    it('splits Learning into its sections in section order, keeping saved order inside', () => {
+        const items = ['communications', 'student-ai', 'courses', 'lms-dashboard', 'course-creation'].map(t);
+        const out = sectionsForGroup(items, 'LMS');
+        expect(out.map((s) => s.id)).toEqual(['overview', 'coursesContent', 'engagement', 'ai']);
+        expect(out[1]!.items.map((i) => i.id)).toEqual(['courses', 'course-creation']);
+    });
+    it('puts tabs no section names under More', () => {
+        const out = sectionsForGroup([t('courses'), t('lms-dashboard'), t('custom-1')], 'LMS');
+        expect(out.at(-1)).toEqual({ id: 'more', items: [{ id: 'custom-1' }] });
+    });
+    it('draws no heading when only one section has tabs, or the group has none', () => {
+        expect(sectionsForGroup([t('courses'), t('course-creation')], 'LMS')).toEqual([
+            { id: null, items: [t('courses'), t('course-creation')] },
+        ]);
+        expect(sectionsForGroup([t('erp-people')], 'ERP')[0]!.id).toBeNull();
+    });
+    it('files a shared tab by the group it is shown in', () => {
+        const inSales = sectionsForGroup([t('dashboard'), t('mentorship')], 'CRM');
+        expect(inSales.find((s) => s.items.some((i) => i.id === 'mentorship'))?.id).toBe('conversations');
+        const inLearning = sectionsForGroup([t('courses'), t('mentorship')], 'LMS');
+        expect(inLearning.find((s) => s.items.some((i) => i.id === 'mentorship'))?.id).toBe('teaching');
     });
 });

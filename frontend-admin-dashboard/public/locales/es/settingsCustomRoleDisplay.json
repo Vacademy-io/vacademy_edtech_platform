@@ -92,7 +92,9 @@
     "sidebarCategories": {
         "title": "Categorías de la barra lateral",
         "description": "Configura la visibilidad, el orden y la categoría predeterminada de la barra lateral.",
-        "aiToolsLabel": "Herramientas de IA"
+        "aiToolsLabel": "Herramientas de IA",
+        "recommendedHint": "Orden recomendado: {{order}}.",
+        "useRecommended": "Usar el orden recomendado"
     },
     "sidebarTabs": {
         "title": "Pestañas de la barra lateral",

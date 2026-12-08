@@ -3,44 +3,44 @@
   "generated_by": "frontend-admin-dashboard/src/components/common/layout-container/sidebar/nav-manifest.test.ts",
   "categories": [
     {
-      "id": "CRM",
-      "label": "Sales",
+      "id": "ADMIN",
+      "label": "Admin",
       "default_visible": true,
       "order": 0,
-      "is_default_landing": true
-    },
-    {
-      "id": "ADMISSIONS",
-      "label": "Enrolments",
-      "default_visible": true,
-      "order": 1,
       "is_default_landing": false
     },
     {
       "id": "MARKETING",
       "label": "Marketing",
       "default_visible": true,
+      "order": 1,
+      "is_default_landing": false
+    },
+    {
+      "id": "CRM",
+      "label": "Sales",
+      "default_visible": true,
       "order": 2,
+      "is_default_landing": true
+    },
+    {
+      "id": "ADMISSIONS",
+      "label": "Enrolments",
+      "default_visible": true,
+      "order": 3,
       "is_default_landing": false
     },
     {
       "id": "LMS",
       "label": "Learning",
       "default_visible": true,
-      "order": 3,
+      "order": 4,
       "is_default_landing": false
     },
     {
       "id": "FINANCE",
       "label": "Finance",
       "default_visible": true,
-      "order": 4,
-      "is_default_landing": false
-    },
-    {
-      "id": "ERP",
-      "label": "People",
-      "default_visible": false,
       "order": 5,
       "is_default_landing": false
     },
@@ -52,9 +52,9 @@
       "is_default_landing": false
     },
     {
-      "id": "ADMIN",
-      "label": "Admin",
-      "default_visible": true,
+      "id": "ERP",
+      "label": "People",
+      "default_visible": false,
       "order": 7,
       "is_default_landing": false
     }

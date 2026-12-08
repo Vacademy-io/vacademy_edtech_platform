@@ -92,7 +92,9 @@
     "sidebarCategories": {
         "title": "Sidebar Categories",
         "description": "Configure visibility, order, and default category for the sidebar.",
-        "aiToolsLabel": "AI Tools"
+        "aiToolsLabel": "AI Tools",
+        "recommendedHint": "Recommended order: {{order}}.",
+        "useRecommended": "Use recommended order"
     },
     "sidebarTabs": {
         "title": "Sidebar Tabs",

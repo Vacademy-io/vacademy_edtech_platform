@@ -26,6 +26,7 @@ import {
 import { Link, useLocation, useNavigate } from '@tanstack/react-router';
 import { getCategoryColors } from './sidebar-colors';
 import { useRailGroupLabel } from '@/hooks/useRailGroupLabel';
+import { railSectionLabelKey, sectionsForGroup } from '@/lib/capabilities/rail-groups';
 import type { CategoryId } from './category-rail';
 import type { DisplaySettingsData } from '@/types/display-settings';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -112,16 +113,28 @@ export const CategoryFlyoutMenu: React.FC<CategoryFlyoutMenuProps> = ({
                 <div
                     className="max-h-[60vh] overflow-y-auto p-1" // design-lint-ignore: viewport-relative flyout scroll height
                 >
-                    {items.map((item, idx) => (
-                        <FlyoutMenuItem
-                            key={item.id}
-                            item={item}
-                            category={category}
-                            onClose={() => setIsOpen(false)}
-                            showDividerAfter={
-                                idx < items.length - 1 && shouldShowDivider(items, idx)
-                            }
-                        />
+                    {/* Same sections as the open panel (rail-groups.ts). */}
+                    {sectionsForGroup(items, category).map((section) => (
+                        <div key={section.id ?? 'all'}>
+                            {section.id && (
+                                <p className="px-2.5 pb-0.5 pt-2 text-caption font-semibold uppercase tracking-wider text-neutral-400">
+                                    {t(railSectionLabelKey(section.id))}
+                                </p>
+                            )}
+                            {section.items.map((item, idx) => (
+                                <FlyoutMenuItem
+                                    key={item.id}
+                                    item={item}
+                                    category={category}
+                                    onClose={() => setIsOpen(false)}
+                                    showDividerAfter={
+                                        !section.id &&
+                                        idx < section.items.length - 1 &&
+                                        shouldShowDivider(section.items, idx)
+                                    }
+                                />
+                            ))}
+                        </div>
                     ))}
                 </div>
             </PopoverContent>

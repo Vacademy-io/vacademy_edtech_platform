@@ -73,6 +73,8 @@ import {
     RAIL_GROUPS,
     otherGroupsOf,
     settingsTabInGroup,
+    hasRecommendedOrder,
+    withRecommendedOrder,
 } from '@/lib/capabilities/rail-groups';
 const COURSE_CREATION_DEFAULTS: CourseCreationSettings = {
     // Admins can create courses by default → the toggle reads ON unless turned off.
@@ -1590,6 +1592,27 @@ export default function AdminDisplaySettings({ onDirtyChange }: RoleDisplayPanel
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-3">
+                    {!hasRecommendedOrder(
+                        settings.sidebarCategories || defaultRailGroupSettings()
+                    ) && (
+                        <div className="flex items-center justify-between gap-3 rounded border border-dashed p-3 text-sm text-muted-foreground">
+                            <span>{t('sidebarCategories.recommendedHint', { order: RAIL_GROUPS.map((g) => tRail(g)).join(', ') })}</span>
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() =>
+                                    updateSettings((prev) => ({
+                                        ...prev,
+                                        sidebarCategories: withRecommendedOrder(
+                                            prev.sidebarCategories || defaultRailGroupSettings()
+                                        ),
+                                    }))
+                                }
+                            >
+                                {t('sidebarCategories.useRecommended')}
+                            </Button>
+                        </div>
+                    )}
                     {(() => {
                         const categories = (
                             settings.sidebarCategories || defaultRailGroupSettings()

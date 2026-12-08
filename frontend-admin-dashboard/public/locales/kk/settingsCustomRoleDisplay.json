@@ -92,7 +92,9 @@
     "sidebarCategories": {
         "title": "Бүйірлік панель санаттары",
         "description": "Бүйірлік панельдің көрінуін, ретін және әдепкі санатын баптаңыз.",
-        "aiToolsLabel": "ЖИ құралдары"
+        "aiToolsLabel": "ЖИ құралдары",
+        "recommendedHint": "Ұсынылған рет: {{order}}.",
+        "useRecommended": "Ұсынылған ретті қолдану"
     },
     "sidebarTabs": {
         "title": "Бүйірлік панель қойындылары",

@@ -91,7 +91,9 @@
         "description": "Configure visibility, order, and default category for the sidebar.",
         "aiTools": "AI Tools",
         "crm": "CRM",
-        "lms": "LMS"
+        "lms": "LMS",
+        "recommendedHint": "Recommended order: {{order}}.",
+        "useRecommended": "Use recommended order"
     },
     "sidebarTabs": {
         "title": "Sidebar Tabs",
