@@ -11,5 +11,12 @@
         "email": "Email",
         "call": "Call",
         "whatsapp": "WhatsApp"
+    },
+    "whatsappChat": {
+        "notSetUp": "WhatsApp is not set up for this institute yet.",
+        "openDirect": "Message on WhatsApp directly",
+        "numberHidden": "This number is hidden for your role, so it cannot be opened outside the app. Ask an admin.",
+        "checkFailed": "Could not open the chat here. Try again, or reload the page.",
+        "loadFailed": "Could not load the messages."
     }
 }

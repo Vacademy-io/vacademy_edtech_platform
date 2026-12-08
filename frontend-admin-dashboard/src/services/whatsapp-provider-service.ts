@@ -8,6 +8,8 @@ export interface ProviderDetails {
     name: string;
     isConfigured: boolean;
     isActive: boolean;
+    /** The server's JSON spells `isConfigured` as `configured`. */
+    configured?: boolean;
     credentials: Record<string, string> | null;
 }
 

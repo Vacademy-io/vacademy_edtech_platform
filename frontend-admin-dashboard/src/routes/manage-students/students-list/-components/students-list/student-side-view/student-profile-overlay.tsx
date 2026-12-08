@@ -498,6 +498,7 @@ export const StudentProfileOverlay = () => {
                                 <ProfileQuickContact
                                     email={selectedStudent.email}
                                     phone={selectedStudent.mobile_number}
+                                    name={selectedStudent.full_name}
                                 />
                                 <span className="mx-1 h-7 w-px bg-neutral-200" />
                                 <button

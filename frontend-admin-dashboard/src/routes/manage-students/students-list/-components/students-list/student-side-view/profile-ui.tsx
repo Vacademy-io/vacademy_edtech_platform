@@ -17,7 +17,6 @@ import {
     Check,
     Envelope,
     Phone,
-    WhatsappLogo,
     Circle,
     CaretUp,
     CaretDown,
@@ -25,6 +24,8 @@ import {
     type Icon as PhosphorIcon,
 } from '@phosphor-icons/react';
 import { MyButton } from '@/components/design-system/button';
+import { isMaskedContact } from '@/lib/privacy/data-privacy';
+import { WhatsAppQuickChat } from './whatsapp-quick-chat';
 
 export type Tone = 'neutral' | 'primary' | 'success' | 'warning' | 'danger' | 'info';
 
@@ -476,34 +477,40 @@ export const ProfileActionBar = ({
     className?: string;
 }) => <div className={cn('flex flex-wrap items-center gap-2', className)}>{children}</div>;
 
-// ── Quick contact (mailto / tel / wa.me chips) ────────────────────────────────
+// ── Quick contact (mailto / tel / WhatsApp chips) ─────────────────────────────
 //
-// Pure <a href> chips — zero backend. Renders only the channels for which a
-// value exists. Skips chips silently when the value is empty / 'N/A'.
+// Email and call are plain <a href> chips; WhatsApp opens the chat in the app
+// (see WhatsAppQuickChat). Renders only the channels for which a value exists.
+// Skips chips silently when the value is empty / 'N/A'.
 
 const isUsableValue = (v: string | null | undefined): v is string =>
     !!v && v.trim() !== '' && v.trim() !== 'N/A';
+
+const QUICK_CHIP =
+    'flex size-9 items-center justify-center rounded-md border border-neutral-200 bg-white text-neutral-600 transition hover:border-primary-300 hover:bg-primary-50 hover:text-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400';
 
 export const ProfileQuickContact = ({
     email,
     phone,
     whatsapp,
+    name,
     className,
 }: {
     email?: string | null;
     phone?: string | null;
-    /** If omitted, falls back to phone. Both are normalized to digits-only. */
+    /** If omitted, falls back to phone. */
     whatsapp?: string | null;
+    /** Heading of the in-app chat. */
+    name?: string | null;
     className?: string;
 }) => {
     const { t } = useTranslation('manageStudentsProfileUi');
     const items: Array<{
-        key: 'email' | 'call' | 'whatsapp';
+        key: 'email' | 'call';
         href: string;
         label: string;
         title: string;
         Icon: PhosphorIcon;
-        external?: boolean;
     }> = [];
     if (isUsableValue(email)) {
         items.push({
@@ -524,35 +531,26 @@ export const ProfileQuickContact = ({
         });
     }
     const waSource = isUsableValue(whatsapp) ? whatsapp : isUsableValue(phone) ? phone : null;
-    if (waSource) {
-        const digits = waSource.replace(/\D/g, '');
-        if (digits.length >= 6) {
-            items.push({
-                key: 'whatsapp',
-                href: `https://wa.me/${digits}`,
-                label: t('quickContact.whatsapp'),
-                title: waSource.trim(),
-                Icon: WhatsappLogo,
-                external: true,
-            });
-        }
-    }
-    if (!items.length) return null;
+    // A number hidden from this role keeps only its last two digits, and still gets the button.
+    const waNumber =
+        waSource && (isMaskedContact(waSource) || waSource.replace(/\D/g, '').length >= 6)
+            ? waSource
+            : null;
+    if (!items.length && !waNumber) return null;
     return (
         <div className={cn('flex items-center gap-1.5', className)}>
             {items.map((it) => (
                 <a
                     key={it.key}
                     href={it.href}
-                    target={it.external ? '_blank' : undefined}
-                    rel={it.external ? 'noreferrer' : undefined}
                     title={`${it.label}: ${it.title}`}
                     aria-label={`${it.label} ${it.title}`}
-                    className="flex size-9 items-center justify-center rounded-md border border-neutral-200 bg-white text-neutral-600 transition hover:border-primary-300 hover:bg-primary-50 hover:text-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
+                    className={QUICK_CHIP}
                 >
                     <it.Icon className="size-4" weight="duotone" />
                 </a>
             ))}
+            {waNumber && <WhatsAppQuickChat phone={waNumber} name={name} className={QUICK_CHIP} />}
         </div>
     );
 };
