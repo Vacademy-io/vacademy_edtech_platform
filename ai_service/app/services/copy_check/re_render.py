@@ -136,6 +136,10 @@ def apply_overrides(verdicts: list[dict[str, Any]], overrides: list[dict[str, An
                 for a in v.get("annotations") or []
             ]
         if o.get("feedback") is not None:
+            if str(o["feedback"]).strip() != str(v.get("feedback") or "").strip():
+                # The comments panel must type the teacher's words, even for a
+                # question it would otherwise only list as not attempted.
+                v["teacher_feedback"] = True
             v["feedback"] = str(o["feedback"])
         edits = o.get("annotation_edits") or []
         if edits:
