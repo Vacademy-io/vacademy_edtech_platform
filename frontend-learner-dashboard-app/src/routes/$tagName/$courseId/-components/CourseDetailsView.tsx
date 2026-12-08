@@ -133,7 +133,7 @@ const HeroMedia: React.FC<{
 };
 
 /** The preview video in a modal (YouTube / Vimeo embedded, a file or URL in <video>). */
-const PreviewDialog: React.FC<{
+export const PreviewDialog: React.FC<{
   video: PreviewVideo | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
