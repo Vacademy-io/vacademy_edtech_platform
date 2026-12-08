@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { addReviewItemsFromActiveSlide, cleanReviewItems } from "@/services/review-queue";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import {
@@ -278,6 +279,9 @@ export const HtmlSlideIframe = ({
         publishFrameSelection(iframeRef.current, data);
       } else if (data?.type === "vacademy:progress" && typeof data.percent === "number") {
         onProgressRef.current?.(data.percent);
+      } else if (data?.type === "vacademy:review") {
+        // Answered questions / flashcards still being learned, for the learner's review queue.
+        void addReviewItemsFromActiveSlide(cleanReviewItems((e.data as { cards?: unknown }).cards));
       } else if (data?.type === "vacademy:complete") {
         onCompleteRef.current?.({
           score: data.score,

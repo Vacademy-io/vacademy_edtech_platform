@@ -57,6 +57,7 @@ import { usePaymentStatusSync } from "../-hooks/use-payment-status-sync";
 import { useCourseDisplaySettings } from "../-hooks/use-course-display-settings";
 import { useEnrollmentActions } from "../-hooks/use-enrollment-actions";
 import { TutorEntryCard } from "@/components/tutor/TutorEntryCard";
+import { ChapterMasteryPanel } from "@/components/review-queue/ChapterMasteryPanel";
 import { ClassBoardsEntryCard } from "@/components/class-board/class-boards-entry-card";
 import { useFunTheme } from "@/hooks/use-fun-theme";
 import { useMediaQuery } from "@/hooks/use-media-query";
@@ -737,6 +738,8 @@ export const CourseDetailsPage = () => {
                       courseId={funCourseId}
                       selectedTab={typeof selectedTab === "string" ? selectedTab : undefined}
                     />
+                    {/* How well the learner knows each chapter + review what is due (renders nothing before any answers) */}
+                    {isEnrolledInCourse && <ChapterMasteryPanel courseId={funCourseId} />}
                     <CourseStructureDetails
                       selectedSession={selectedSession}
                       selectedLevel={selectedLevel}

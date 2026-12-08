@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { addReviewItemsFromActiveSlide, type ReviewItem } from "@/services/review-queue";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { CheckCircle, ListChecks } from "@phosphor-icons/react";
@@ -210,6 +211,36 @@ const isSingleAnswerCorrect = (q: Question, answer: string, correct: string[]): 
   (isMultiSelectQuestion(q.question_type)
     ? correct.length === 1 && correct[0] === answer
     : correct.includes(answer));
+
+/**
+ * Single-answer questions go to the learner's review queue once the attempt is
+ * sent: wrong or skipped ones come back tomorrow, right ones in a week. Questions
+ * marked by AI (spreadsheet, written) and multi-answer ones are left out.
+ */
+const queueQuizForReview = (qs: Question[], finalAnswers: Record<string, AnswerValue>, slideId: string) => {
+  const items: ReviewItem[] = [];
+  for (const q of qs) {
+    if (isCbeQuizQuestion(q) || isMultiSelectQuestion(q.question_type)) continue;
+    const correct = getCorrectOptionIds(q);
+    const options = q.options ?? [];
+    if (correct.length !== 1 || options.length < 2) continue;
+    const idx = options.findIndex((o) => String(o.id) === correct[0]);
+    if (idx < 0) continue;
+    const front = typeof q.text === "string" ? q.text : q.text_data?.content ?? q.text?.content ?? "";
+    if (!front.trim()) continue;
+    const answer = finalAnswers[q.id];
+    items.push({
+      key: String(q.id),
+      kind: "MCQ",
+      front,
+      back: q.explanation_text?.content || undefined,
+      options: options.map((o) => o.text?.content ?? ""),
+      correct_index: idx,
+      answered_correct: answer != null && isAnswerCorrect(q, answer),
+    });
+  }
+  void addReviewItemsFromActiveSlide(items, slideId);
+};
 
 const getQuestionTypeDescription = (type: string | undefined, t: TFunction): string => {
   const baseDescriptions = getBaseQuestionTypeDescriptions(t);
@@ -628,6 +659,7 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
   const buildQuizPayload = async (
     finalAnswers: typeof answers
   ): Promise<QuizSlideActivityLogPayload> => {
+    queueQuizForReview(questions, finalAnswers, slideId);
     const userId = (await getUserId()) || "";
     const now = Date.now();
     return {

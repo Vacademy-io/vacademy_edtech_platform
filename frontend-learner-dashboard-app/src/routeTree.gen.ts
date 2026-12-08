@@ -29,6 +29,7 @@ import { Route as PlanningIndexRouteImport } from './routes/planning/index'
 import { Route as PaymentResultIndexRouteImport } from './routes/payment-result/index'
 import { Route as ParentIndexRouteImport } from './routes/parent/index'
 import { Route as NotebookIndexRouteImport } from './routes/notebook/index'
+import { Route as ReviewQueueIndexRouteImport } from './routes/review-queue/index'
 import { Route as MyReportsIndexRouteImport } from './routes/my-reports/index'
 import { Route as MyMentorsIndexRouteImport } from './routes/my-mentors/index'
 import { Route as FeesIndexRouteImport } from './routes/fees/index'
@@ -237,6 +238,11 @@ const ParentIndexRoute = ParentIndexRouteImport.update({
 const NotebookIndexRoute = NotebookIndexRouteImport.update({
   id: '/notebook/',
   path: '/notebook/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReviewQueueIndexRoute = ReviewQueueIndexRouteImport.update({
+  id: '/review-queue/',
+  path: '/review-queue/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MyReportsIndexRoute = MyReportsIndexRouteImport.update({
@@ -877,6 +883,7 @@ export interface FileRoutesByFullPath {
   '/syllabus-progress': typeof SyllabusProgressIndexRoute
   '/my-reports': typeof MyReportsIndexRoute
   '/notebook': typeof NotebookIndexRoute
+  '/review-queue': typeof ReviewQueueIndexRoute
   '/parent': typeof ParentIndexRoute
   '/payment-result': typeof PaymentResultIndexRoute
   '/planning': typeof PlanningIndexRoute
@@ -1007,6 +1014,7 @@ export interface FileRoutesByTo {
   '/syllabus-progress': typeof SyllabusProgressIndexRoute
   '/my-reports': typeof MyReportsIndexRoute
   '/notebook': typeof NotebookIndexRoute
+  '/review-queue': typeof ReviewQueueIndexRoute
   '/parent': typeof ParentIndexRoute
   '/payment-result': typeof PaymentResultIndexRoute
   '/planning': typeof PlanningIndexRoute
@@ -1138,6 +1146,7 @@ export interface FileRoutesById {
   '/syllabus-progress/': typeof SyllabusProgressIndexRoute
   '/my-reports/': typeof MyReportsIndexRoute
   '/notebook/': typeof NotebookIndexRoute
+  '/review-queue/': typeof ReviewQueueIndexRoute
   '/parent/': typeof ParentIndexRoute
   '/payment-result/': typeof PaymentResultIndexRoute
   '/planning/': typeof PlanningIndexRoute
@@ -1271,6 +1280,7 @@ export interface FileRouteTypes {
     | '/syllabus-progress'
     | '/my-reports'
     | '/notebook'
+    | '/review-queue'
     | '/parent'
     | '/payment-result'
     | '/planning'
@@ -1401,6 +1411,7 @@ export interface FileRouteTypes {
     | '/syllabus-progress'
     | '/my-reports'
     | '/notebook'
+    | '/review-queue'
     | '/parent'
     | '/payment-result'
     | '/planning'
@@ -1531,6 +1542,7 @@ export interface FileRouteTypes {
     | '/syllabus-progress/'
     | '/my-reports/'
     | '/notebook/'
+    | '/review-queue/'
     | '/parent/'
     | '/payment-result/'
     | '/planning/'
@@ -1663,6 +1675,7 @@ export interface RootRouteChildren {
   SyllabusProgressIndexRoute: typeof SyllabusProgressIndexRoute
   MyReportsIndexRoute: typeof MyReportsIndexRoute
   NotebookIndexRoute: typeof NotebookIndexRoute
+  ReviewQueueIndexRoute: typeof ReviewQueueIndexRoute
   ParentIndexRoute: typeof ParentIndexRoute
   PaymentResultIndexRoute: typeof PaymentResultIndexRoute
   PlanningIndexRoute: typeof PlanningIndexRoute
@@ -1891,6 +1904,13 @@ declare module '@tanstack/react-router' {
       path: '/notebook'
       fullPath: '/notebook'
       preLoaderRoute: typeof NotebookIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/review-queue/': {
+      id: '/review-queue/'
+      path: '/review-queue'
+      fullPath: '/review-queue'
+      preLoaderRoute: typeof ReviewQueueIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/my-reports/': {
@@ -2735,6 +2755,7 @@ const rootRouteChildren: RootRouteChildren = {
   SyllabusProgressIndexRoute: SyllabusProgressIndexRoute,
   MyReportsIndexRoute: MyReportsIndexRoute,
   NotebookIndexRoute: NotebookIndexRoute,
+  ReviewQueueIndexRoute: ReviewQueueIndexRoute,
   ParentIndexRoute: ParentIndexRoute,
   PaymentResultIndexRoute: PaymentResultIndexRoute,
   PlanningIndexRoute: PlanningIndexRoute,
