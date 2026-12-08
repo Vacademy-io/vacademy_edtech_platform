@@ -170,8 +170,17 @@ export const EbookDetailsView: React.FC<EbookDetailsViewProps> = ({
     { key: "audience", html: audience, title: t("courseDetails.ebook.audienceTitle", "Who is this for") },
   ].filter((card) => card.html);
 
+  // A site can rename the product for non-PDF books (an interactive eBook): globalSettings
+  // .courseDetails.ebookLabels { badge, aboutTitle, format }. Absent = the PDF wording below.
+  const labelsRaw = (globalSettings as { courseDetails?: { ebookLabels?: Record<string, unknown> } } | undefined)
+    ?.courseDetails?.ebookLabels;
+  const ebookLabel = (key: "badge" | "aboutTitle" | "format") => {
+    const v = labelsRaw?.[key];
+    return typeof v === "string" && v.trim() ? siteT(v.trim().slice(0, 60)) : "";
+  };
+
   const perks = [
-    { icon: FilePdf, label: t("courseDetails.ebook.perkPdf", "PDF eBook") },
+    { icon: FilePdf, label: ebookLabel("format") || t("courseDetails.ebook.perkPdf", "PDF eBook") },
     { icon: Lightning, label: t("courseDetails.ebook.perkInstant", "Instant access after payment") },
     { icon: BookOpen, label: t("courseDetails.ebook.perkRead", "Read on the web and in the app") },
   ];
@@ -225,7 +234,7 @@ export const EbookDetailsView: React.FC<EbookDetailsViewProps> = ({
                 )}
                 <span className="absolute start-3 top-3 inline-flex items-center gap-1 rounded-full bg-catalogue-bg-elevated px-3 py-1 text-xs font-semibold text-primary-500 shadow-sm">
                   <FilePdf size={14} weight="fill" aria-hidden />
-                  {t("courseDetails.ebook.badge", "PDF")}
+                  {ebookLabel("badge") || t("courseDetails.ebook.badge", "PDF")}
                 </span>
               </div>
             </div>
@@ -288,7 +297,7 @@ export const EbookDetailsView: React.FC<EbookDetailsViewProps> = ({
         <section className="mx-auto w-full max-w-6xl px-4 pt-8 sm:px-6 lg:px-8">
           <div className="rounded-2xl border border-catalogue-border bg-catalogue-bg p-6 sm:p-8">
             <h2 className="mb-4 text-lg font-semibold text-catalogue-text-primary">
-              {t("courseDetails.ebook.aboutTitle", "About this PDF")}
+              {ebookLabel("aboutTitle") || t("courseDetails.ebook.aboutTitle", "About this PDF")}
             </h2>
             <div
               className="richtext-content text-sm leading-relaxed text-catalogue-text-secondary"
