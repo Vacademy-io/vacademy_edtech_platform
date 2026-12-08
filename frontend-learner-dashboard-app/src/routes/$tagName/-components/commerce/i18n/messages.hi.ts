@@ -442,6 +442,7 @@ export const hi: Record<MessageKey, string> = {
     'content.playVideo': 'वीडियो चलाएँ: {label}',
     'content.previous': 'पिछली भेंट',
     'content.next': 'अगली भेंट',
+    'tile.shop': 'देखें',
     'content.rating': '5 में से {count} रेटिंग',
     'content.chat': 'व्हाट्सऐप पर बात करें',
     'lead.name': 'आपका नाम',
