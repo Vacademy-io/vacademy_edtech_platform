@@ -36,7 +36,8 @@
       "PRESENTATION": "स्लाइड"
     },
     "coursesTitleNew": "शुरू करने के लिए तैयार?",
-    "coursesBodyNew": "शुरू करने के लिए अपना कोई {{course}} चुनें।"
+    "coursesBodyNew": "शुरू करने के लिए अपना कोई {{course}} चुनें।",
+    "chapterSize": "इस अध्याय में {{total}} {{slides}}"
   },
   "empty": {
     "title": "अपना पहला {{course}} खोजें",
@@ -136,8 +137,8 @@
       "first": "पहला वर्कआउट"
     },
     "clinic": {
-      "next": "अपना केस जारी रखें",
-      "first": "आपका पहला केस"
+      "next": "जारी रखें",
+      "first": "यहाँ से शुरू करें"
     }
   }
 }

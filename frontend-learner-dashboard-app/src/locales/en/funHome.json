@@ -36,7 +36,8 @@
       "PRESENTATION": "Slides"
     },
     "coursesTitleNew": "Ready to begin?",
-    "coursesBodyNew": "Pick one of your {{courses}} to start."
+    "coursesBodyNew": "Pick one of your {{courses}} to start.",
+    "chapterSize": "{{total}} {{slides}} in this chapter"
   },
   "empty": {
     "title": "Find your first {{course}}",
@@ -136,8 +137,8 @@
       "first": "First workout"
     },
     "clinic": {
-      "next": "Continue your case",
-      "first": "Your first case"
+      "next": "Continue",
+      "first": "Start here"
     }
   }
 }
