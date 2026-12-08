@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { FitImage } from "@/components/common/fit-image/FitImage";
 import { useTranslation } from "react-i18next";
-import { BookOpen, CaretRight, CheckCircle, FilePdf, Lightning } from "@phosphor-icons/react";
+import { BookOpen, BookOpenText, CaretRight, CheckCircle, FilePdf, Lightning, Play, ShieldCheck } from "@phosphor-icons/react";
 import { PriceWithMrp } from "@/components/common/price-with-mrp";
 import { cn, sanitizeHtml } from "@/lib/utils";
 import { getPublicUrlWithoutLogin } from "@/services/upload_file";
@@ -11,6 +11,9 @@ import { RouteMatcher } from "../../-services/route-matcher";
 import { useSiteNavigate } from "../../-utils/catalogue-route-search";
 import { useSiteT } from "../../-utils/catalogue-locale";
 import type { FolderCrumb } from "../-utils/folder-trail";
+import type { PreviewVideo } from "../-utils/course-page-content";
+import { PreviewDialog } from "./CourseDetailsView";
+import { EbookInsideStrip, EbookTableOfContents, useEbookOutline } from "./EbookContents";
 
 /**
  * The course page as a single-file product ("ebook" layout, opt-in per site
@@ -52,6 +55,10 @@ export interface EbookDetailsViewProps {
   globalSettings?: unknown;
   /** The Share button's short link is kept per package session; absent, no button. */
   packageSessionId?: string | null;
+  /** The course's subjects (open course-init) for the table of contents; empty, none shown. */
+  subjectIds?: string[];
+  /** course_media_id as a video: a "Watch preview" button on the cover. */
+  previewVideo?: PreviewVideo | null;
 }
 
 const PLACEHOLDER_PREFIX = "/api/placeholder";
@@ -88,6 +95,25 @@ const withoutTitleRepeat = (html: string, title: string) => {
     if (normalise(el.textContent ?? "") === target) el.remove();
   });
   return doc.body.innerHTML.trim();
+};
+
+/** True once the image is known to be taller than wide (a book cover). */
+const usePortrait = (url: string) => {
+  const [portrait, setPortrait] = useState(false);
+  useEffect(() => {
+    setPortrait(false);
+    if (!url) return;
+    let alive = true;
+    const img = new Image();
+    img.onload = () => {
+      if (alive && img.naturalWidth > 0) setPortrait(img.naturalHeight > img.naturalWidth * 1.15);
+    };
+    img.src = url;
+    return () => {
+      alive = false;
+    };
+  }, [url]);
+  return portrait;
 };
 
 const useResolvedCover = (fileId?: string | null) => {
@@ -133,11 +159,45 @@ export const EbookDetailsView: React.FC<EbookDetailsViewProps> = ({
   tagName,
   globalSettings,
   packageSessionId,
+  subjectIds,
+  previewVideo = null,
 }) => {
   const { t } = useTranslation("coursePlayerB");
   const { url: coverUrl, failed: coverFailed } = useResolvedCover(coverFileId);
+  const portrait = usePortrait(coverUrl);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const outline = useEbookOutline({
+    enabled: true,
+    subjectIds: subjectIds ?? [],
+    packageSessionId,
+  });
   const siteT = useSiteT();
   const siteNavigate = useSiteNavigate();
+  // A site can rename the product for non-PDF books (an interactive eBook): globalSettings
+  // .courseDetails.ebookLabels { badge, aboutTitle, format, listLabel, listRoute }. Absent = the
+  // PDF wording below. listLabel + listRoute: the breadcrumb's link back to the site's ebook list.
+  const detailsRaw = (
+    globalSettings as
+      | { courseDetails?: { ebookLabels?: Record<string, unknown>; ebookDetails?: unknown } }
+      | undefined
+  )?.courseDetails;
+  const labelsRaw = detailsRaw?.ebookLabels;
+  const ebookLabel = (key: "badge" | "aboutTitle" | "format" | "listLabel") => {
+    const v = labelsRaw?.[key];
+    return typeof v === "string" && v.trim() ? siteT(v.trim().slice(0, 60)) : "";
+  };
+  const listRoute = typeof labelsRaw?.listRoute === "string" ? labelsRaw.listRoute.trim() : "";
+  // globalSettings.courseDetails.ebookDetails: [{ label, value }] rows (source book, author,
+  // publisher …) shown as a "Book details" card. Absent = no card.
+  const bookDetails = (Array.isArray(detailsRaw?.ebookDetails) ? detailsRaw.ebookDetails : [])
+    .filter(
+      (r): r is { label: string; value: string } =>
+        !!r && typeof r.label === "string" && typeof r.value === "string" && !!r.label.trim() && !!r.value.trim(),
+    )
+    .slice(0, 10)
+    .map((r) => ({ label: siteT(r.label.trim()), value: siteT(r.value.trim()) }));
+  // A renamed product (ebookLabels.badge) is not a PDF: a book icon instead of the PDF one.
+  const FormatIcon = ebookLabel("badge") ? BookOpenText : FilePdf;
   const trail: Array<{ key: string; label: string; href: string | null }> = crumbs?.length
     ? crumbs.map((c) => ({
         key: c.key,
@@ -150,7 +210,12 @@ export const EbookDetailsView: React.FC<EbookDetailsViewProps> = ({
                 c.folderId ? `?folder=${encodeURIComponent(c.folderId)}` : ""
               }`,
       }))
-    : tags.filter(Boolean).map((name, i) => ({ key: `${name}-${i}`, label: name, href: null }));
+    : ebookLabel("listLabel") && listRoute
+      ? [
+          { key: "list", label: ebookLabel("listLabel"), href: RouteMatcher.pagePath(tagName, listRoute) },
+          { key: "self", label: title, href: null },
+        ]
+      : tags.filter(Boolean).map((name, i) => ({ key: `${name}-${i}`, label: name, href: null }));
   const folders = tags.filter(Boolean);
   const folder = folders[folders.length - 1];
   const openCrumb = (event: React.MouseEvent<HTMLAnchorElement>, href: string) => {
@@ -170,17 +235,9 @@ export const EbookDetailsView: React.FC<EbookDetailsViewProps> = ({
     { key: "audience", html: audience, title: t("courseDetails.ebook.audienceTitle", "Who is this for") },
   ].filter((card) => card.html);
 
-  // A site can rename the product for non-PDF books (an interactive eBook): globalSettings
-  // .courseDetails.ebookLabels { badge, aboutTitle, format }. Absent = the PDF wording below.
-  const labelsRaw = (globalSettings as { courseDetails?: { ebookLabels?: Record<string, unknown> } } | undefined)
-    ?.courseDetails?.ebookLabels;
-  const ebookLabel = (key: "badge" | "aboutTitle" | "format") => {
-    const v = labelsRaw?.[key];
-    return typeof v === "string" && v.trim() ? siteT(v.trim().slice(0, 60)) : "";
-  };
 
   const perks = [
-    { icon: FilePdf, label: ebookLabel("format") || t("courseDetails.ebook.perkPdf", "PDF eBook") },
+    { icon: FormatIcon, label: ebookLabel("format") || t("courseDetails.ebook.perkPdf", "PDF eBook") },
     { icon: Lightning, label: t("courseDetails.ebook.perkInstant", "Instant access after payment") },
     { icon: BookOpen, label: t("courseDetails.ebook.perkRead", "Read on the web and in the app") },
   ];
@@ -222,20 +279,49 @@ export const EbookDetailsView: React.FC<EbookDetailsViewProps> = ({
           <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-12">
             <div className="lg:col-span-7">
               <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-catalogue-border bg-catalogue-bg-muted shadow-lg">
-                {coverUrl ? (
+                {coverUrl && portrait ? (
+                  // A portrait cover stands as a book: spine shade, page edges and a shadow.
+                  <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-primary-50 via-catalogue-bg-muted to-catalogue-bg-subtle px-6 py-8">
+                    <div className="relative h-full">
+                      <span
+                        aria-hidden
+                        className="absolute inset-y-1.5 -end-2 w-2 rounded-e-sm border border-catalogue-border bg-catalogue-bg"
+                      />
+                      <img
+                        src={coverUrl}
+                        alt={title}
+                        className="relative h-full w-auto rounded-e-md rounded-s-sm object-contain shadow-2xl"
+                      />
+                      <span
+                        aria-hidden
+                        className="absolute inset-y-0 start-0 w-3 rounded-s-sm bg-gradient-to-r from-black/30 via-white/20 to-transparent"
+                      />
+                    </div>
+                  </div>
+                ) : coverUrl ? (
                   <FitImage src={coverUrl} alt={title} className="h-full w-full" />
                 ) : coverFailed ? (
                   <div className="flex h-full w-full flex-col items-center justify-center gap-3 px-6 text-center text-catalogue-text-muted">
-                    <FilePdf size={48} weight="duotone" className="text-primary-500" aria-hidden />
+                    <FormatIcon size={48} weight="duotone" className="text-primary-500" aria-hidden />
                     <span className="text-sm font-medium">{title}</span>
                   </div>
                 ) : (
                   <div className="h-full w-full animate-pulse bg-catalogue-bg-muted" />
                 )}
                 <span className="absolute start-3 top-3 inline-flex items-center gap-1 rounded-full bg-catalogue-bg-elevated px-3 py-1 text-xs font-semibold text-primary-500 shadow-sm">
-                  <FilePdf size={14} weight="fill" aria-hidden />
+                  <FormatIcon size={14} weight="fill" aria-hidden />
                   {ebookLabel("badge") || t("courseDetails.ebook.badge", "PDF")}
                 </span>
+                {previewVideo && (
+                  <button
+                    type="button"
+                    onClick={() => setPreviewOpen(true)}
+                    className="absolute bottom-3 start-3 inline-flex items-center gap-2 rounded-full bg-black/75 px-4 py-2 text-xs font-semibold text-white shadow-md backdrop-blur-sm transition-colors hover:bg-black/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                  >
+                    <Play size={12} weight="fill" aria-hidden />
+                    {t("courseDetails.page.watchPreview", "Watch preview")}
+                  </button>
+                )}
               </div>
             </div>
 
@@ -270,10 +356,13 @@ export const EbookDetailsView: React.FC<EbookDetailsViewProps> = ({
                       elevated={elevatedPrice}
                       currency={currency}
                       size="xl"
+                      wholeAmounts
                     />
                   )}
                 </div>
               )}
+
+              <EbookInsideStrip outline={outline} />
 
               <div className="space-y-2">{actions}</div>
 
@@ -303,6 +392,33 @@ export const EbookDetailsView: React.FC<EbookDetailsViewProps> = ({
               className="richtext-content text-sm leading-relaxed text-catalogue-text-secondary"
               dangerouslySetInnerHTML={{ __html: about }}
             />
+          </div>
+        </section>
+      )}
+
+      {(outline.loading || outline.chapters.length > 0) && (
+        <section className="mx-auto w-full max-w-6xl px-4 pt-4 sm:px-6 lg:px-8">
+          <EbookTableOfContents outline={outline} />
+        </section>
+      )}
+
+      {bookDetails.length > 0 && (
+        <section className="mx-auto w-full max-w-6xl px-4 pt-4 sm:px-6 lg:px-8">
+          <div className="rounded-2xl border border-catalogue-border bg-catalogue-bg p-6 sm:p-8">
+            <div className="mb-4 flex items-center gap-2">
+              <ShieldCheck size={20} weight="duotone" className="text-primary-500" aria-hidden />
+              <h2 className="text-lg font-semibold text-catalogue-text-primary">
+                {t("courseDetails.ebook.bookDetailsTitle", "Book details")}
+              </h2>
+            </div>
+            <dl className="grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2">
+              {bookDetails.map((row) => (
+                <div key={row.label} className="flex flex-col gap-0.5 border-b border-catalogue-border pb-3">
+                  <dt className="text-xs font-medium uppercase tracking-wide text-catalogue-text-muted">{row.label}</dt>
+                  <dd className="text-sm text-catalogue-text-primary">{row.value}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
         </section>
       )}
@@ -343,6 +459,7 @@ export const EbookDetailsView: React.FC<EbookDetailsViewProps> = ({
           />
         </section>
       )}
+      <PreviewDialog video={previewVideo} open={previewOpen} onOpenChange={setPreviewOpen} title={title} />
     </div>
   );
 };

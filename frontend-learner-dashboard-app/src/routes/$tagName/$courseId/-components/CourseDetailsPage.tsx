@@ -2028,6 +2028,17 @@ const CourseDetailsPageContent: React.FC<CourseDetailsPageContentProps> = ({
     return { content, isBook, authors, languageLabel, facts, includes };
   })();
 
+  // The ebook layout's table of contents reads the chapters of the selected
+  // level's subjects (open course-init); other layouts read nothing.
+  const ebookSubjectIds = (() => {
+    if (!ebookLayout || !courseInit) return [];
+    type Lvl = { id?: string | null; subjects?: Array<{ id?: string | null }> | null };
+    const levels = (courseInit.sessions ?? []).flatMap((s) => (s?.level_with_details ?? []) as Lvl[]);
+    const own = levels.filter((l) => l?.id && l.id === courseData.levelId);
+    const ids = (own.length ? own : levels).flatMap((l) => (l?.subjects ?? []).map((sub) => sub?.id || ""));
+    return [...new Set(ids.filter(Boolean))];
+  })();
+
   const courseStructure = (
     <CourseStructureDetails
       key={courseData.packageSessionId}
@@ -2180,6 +2191,8 @@ const CourseDetailsPageContent: React.FC<CourseDetailsPageContentProps> = ({
             tagName={tagName}
             globalSettings={catalogueData?.globalSettings}
             packageSessionId={courseData.packageSessionId}
+            subjectIds={ebookSubjectIds}
+            previewVideo={previewVideoOf(courseData.courseMediaRaw)}
             actions={
               showCartActions ? (
                 <CourseCartActions
