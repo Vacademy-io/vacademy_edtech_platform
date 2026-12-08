@@ -1,12 +1,12 @@
 {
   "name": "vacademy-media-upload-bbb-plugin",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "BBB HTML5 plugin: upload an MP3/MP4 from the Share an external video popup in Vacademy live classes",
+  "description": "BBB HTML5 plugin: upload an MP3/MP4 from the Share an external video popup, and add a blank whiteboard from the presentation upload window",
   "scripts": {
     "build": "node build.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "node --test src/files.test.ts"
+    "test": "node --test src/files.test.ts src/blankPdf.test.ts"
   },
   "dependencies": {
     "bigbluebutton-html-plugin-sdk": "0.0.96",
