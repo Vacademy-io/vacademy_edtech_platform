@@ -49,7 +49,7 @@ public class LearnerLmsConnectionResolver {
 
     /**
      * One entry per active enrolment whose package carries a WordPress LMS connection,
-     * in enrolment order. Carries the package session because that is the unit a learner
+     * newest enrolment first. Carries the package session because that is the unit a learner
      * is enrolled in, and the package because LMS_SETTING hangs off the package.
      */
     public record LmsAttachedCourse(String packageSessionId, String packageId, String instituteId,
@@ -92,7 +92,15 @@ public class LearnerLmsConnectionResolver {
     }
 
     /**
-     * The learner's LMS-attached enrolments, package-level config first.
+     * The learner's LMS-attached enrolments, package-level config first, newest enrolment
+     * first.
+     *
+     * <p>The order matters: the post-password-change hand-off sends the learner to the first
+     * entry. The repository query has no ORDER BY, so without the sort a learner on two sites
+     * landed on whichever row Postgres happened to return - stable for weeks, then different
+     * after a vacuum or a plan change. Newest first is the same rule
+     * {@link #resolveLoginSiteUrl} uses for credential emails, so the email link and the
+     * redirect agree.
      *
      * <p>The institute-level fallback only applies when NO enrolled package has its own
      * connection - same precedence as {@link #resolveWordpressConnections}. When it does
@@ -100,7 +108,7 @@ public class LearnerLmsConnectionResolver {
      * institute-wide connection means: all of this institute's coursework lives there.
      */
     public List<LmsAttachedCourse> resolveLmsAttachedCourses(String userId) {
-        List<StudentSessionInstituteGroupMapping> mappings = activeMappings(userId);
+        List<StudentSessionInstituteGroupMapping> mappings = activeMappingsNewestFirst(userId);
         if (mappings.isEmpty()) {
             return List.of();
         }
@@ -149,12 +157,10 @@ public class LearnerLmsConnectionResolver {
      * to the learner portal.
      */
     public String resolveLoginSiteUrl(String userId, String instituteId) {
-        List<StudentSessionInstituteGroupMapping> mappings = new ArrayList<>(activeMappings(userId));
+        List<StudentSessionInstituteGroupMapping> mappings = activeMappingsNewestFirst(userId);
         if (StringUtils.hasText(instituteId)) {
             mappings.removeIf(m -> !instituteId.equals(instituteIdOf(m)));
         }
-        mappings.sort(Comparator.comparing(StudentSessionInstituteGroupMapping::getCreatedAt,
-                Comparator.nullsLast(Comparator.reverseOrder())));
 
         Map<String, String> perPackage = new LinkedHashMap<>();
         for (StudentSessionInstituteGroupMapping m : mappings) {
@@ -217,6 +223,14 @@ public class LearnerLmsConnectionResolver {
             return List.of();
         }
         return studentSessionRepository.findAllByUserIdAndStatusIn(userId, ACTIVE_STATUSES);
+    }
+
+    /** Active enrolments, most recently created first; rows with no created_at go last. Mutable. */
+    private List<StudentSessionInstituteGroupMapping> activeMappingsNewestFirst(String userId) {
+        List<StudentSessionInstituteGroupMapping> mappings = new ArrayList<>(activeMappings(userId));
+        mappings.sort(Comparator.comparing(StudentSessionInstituteGroupMapping::getCreatedAt,
+                Comparator.nullsLast(Comparator.reverseOrder())));
+        return mappings;
     }
 
     private String packageIdOf(StudentSessionInstituteGroupMapping m) {
