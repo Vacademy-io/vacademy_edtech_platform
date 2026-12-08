@@ -96,6 +96,13 @@ def test_a_page_with_no_room_gets_the_strip():
     assert _width(A._render_sync(pdf, layout, verdicts)) > W * 1.2
 
 
+def test_a_checked_copy_is_tagged_so_a_second_upload_can_be_noticed():
+    pdf, layout, verdicts = _copy(written_to=500.0)
+    for placement in (None, "OUTSIDE"):
+        out = A._render_sync(pdf, layout, verdicts, placement)
+        assert fitz.open(stream=out, filetype="pdf").metadata["keywords"] == A.CHECKED_COPY_KEYWORD
+
+
 def test_marks_written_on_one_line_answers_are_not_written_over(monkeypatch):
     def fill_with_marks(doc, verdicts, layout_map, order, dims, content, paper, ink_maps,
                         paper_rows, shade, occupied, *rest):
@@ -128,6 +135,15 @@ def test_a_rotated_page_is_turned_upright_before_it_is_written_on():
     doc[0].set_rotation(180)
     out = A._render_sync(doc.tobytes(), layout, verdicts)
     assert fitz.open(stream=out, filetype="pdf")[0].rotation == 0
+
+
+def test_a_pdf_that_cannot_be_tagged_is_still_checked(monkeypatch):
+    def refuse(self, metadata):
+        raise RuntimeError("bad xref")
+
+    monkeypatch.setattr(fitz.Document, "set_metadata", refuse)
+    pdf, layout, verdicts = _copy(written_to=500.0)
+    assert _width(A._render_sync(pdf, layout, verdicts)) == W
 
 
 def test_a_teachers_words_on_a_skipped_question_stay_on_the_panel():

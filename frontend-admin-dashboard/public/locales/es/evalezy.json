@@ -401,6 +401,7 @@
         "fileName": "Copia {{number}}.pdf"
     },
     "errors": {
+        "alreadyChecked": "{{name}} parece una copia ya corregida. Sube la hoja de respuestas original; si no, las marcas anteriores se leerán como parte de la respuesta.",
         "tooMany": "Puedes enviar hasta {{max}} copias a la vez.",
         "tooLarge": "{{name}} supera los {{mb}} MB.",
         "notSupported": "{{name}} no es un PDF ni una foto.",
