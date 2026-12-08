@@ -26,6 +26,7 @@ const TOGGLES: { name: ToggleName; key: string; perQuestion: boolean }[] = [
  * the question-wise section itself, their answer, the correct answer and the
  * explanation. Saved per assessment as `report_options` (types/assessments/report-options.ts);
  * "Institute default" saves null so the institute's report settings apply.
+ * "Show solutions after exam ends" works with either choice and is this assessment's own.
  * Below that, the registration details printed under the student's name (student_fields)
  * and the extra pages before/after the report, both always this assessment's own choice.
  */
@@ -34,6 +35,8 @@ export const ReportOptionsSettingsCard = ({
     instituteId,
     assessmentId,
     formFieldNames = [],
+    hasEndTime = false,
+    resultType,
 }: {
     control: Control<BasicSectionFormType>;
     instituteId?: string;
@@ -41,6 +44,10 @@ export const ReportOptionsSettingsCard = ({
     assessmentId?: string | null;
     /** This test's saved registration form fields, in form order. */
     formFieldNames?: string[];
+    /** Whether this type of test closes (mock and practice never do). */
+    hasEndTime?: boolean;
+    /** The chosen result release type, to warn when scores are held too. */
+    resultType?: string;
 }) => {
     const { t } = useTranslation('assessmentStep1BasicInfo');
     const options = useWatch({ control, name: 'reportOptions' }) as ReportOptionsForm | undefined;
@@ -120,6 +127,41 @@ export const ReportOptionsSettingsCard = ({
                         <span>{t('reportOptions.appliesTo')}</span>
                     </p>
                 </div>
+            )}
+
+            {hasEndTime && (
+                <FormField
+                    control={control}
+                    name="reportOptions.solutionsAfterEnd"
+                    render={({ field }) => (
+                        <FormItem className="flex flex-col gap-2 space-y-0 border-t border-slate-100 pt-4">
+                            <div className="flex items-center justify-between gap-4">
+                                <div className="flex flex-col">
+                                    <FormLabel className="text-sm text-slate-900">
+                                        {t('reportOptions.solutionsAfterEnd.label')}
+                                    </FormLabel>
+                                    <span className="text-xs text-slate-500">
+                                        {t('reportOptions.solutionsAfterEnd.description')}
+                                    </span>
+                                </div>
+                                <FormControl>
+                                    <Switch
+                                        checked={field.value === true}
+                                        onCheckedChange={field.onChange}
+                                    />
+                                </FormControl>
+                            </div>
+                            {field.value === true && resultType === 'AUTO_AFTER_ASSESSMENT_END' && (
+                                <p className="flex items-start gap-2 text-xs text-slate-500">
+                                    <Info className="mt-0.5 size-3.5 shrink-0" />
+                                    <span>
+                                        {t('reportOptions.solutionsAfterEnd.scoreAlsoHeld')}
+                                    </span>
+                                </p>
+                            )}
+                        </FormItem>
+                    )}
+                />
             )}
 
             <ReportStudentFieldsSection
