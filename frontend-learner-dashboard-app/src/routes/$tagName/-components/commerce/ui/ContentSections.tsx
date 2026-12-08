@@ -173,7 +173,8 @@ export const AnnouncementBar: React.FC<{ props: Props }> = ({ props }) => {
  * commerceHero: { eyebrow, title, text, image, imageAlt, caption, primary {label, route},
  * secondary {label, route}, stats [{ value, label }], compactOnPhone, layout: "split" | "cover" | "panel" | "letter" | "wheel", tagline (lettered line,
  * "letter" and "wheel"), steps [{ kicker, label, title, text, image, imageAlt, ctaLabel, ctaRoute }],
- * hubLabel, wheelLabel ("wheel": the process as charkha segments),
+ * hubLabel, wheelLabel, backgroundImage ("wheel": the process as charkha segments, optionally over a
+ * full-screen photo),
  * imageFocus: "left" | "center" | "right" (which part of a cover photo stays in view on a phone) }.
  * The page's one H1; the photo
  * loads first. compactOnPhone (default off): on a phone a wide 16:9 photo and no figures row, so the
@@ -392,8 +393,15 @@ const Hero: Section = ({ props }) => {
     // (props.steps, as in commerceSteps), from the soil to the buyer.
     const wheelSteps = records(props.steps, 8).filter((s) => str(s.kicker) && str(s.title));
     if (str(props.layout) === 'wheel' && wheelSteps.length >= 3) {
+        // backgroundImage: the photo fills the first screen behind the words and the wheel.
+        const backdrop = str(props.backgroundImage, 600);
         return (
-            <div className="cmx-wheelhero">
+            <div className={cn('cmx-wheelhero', isPicture(backdrop) && 'cmx-wheelhero--photo')}>
+                {isPicture(backdrop) && (
+                    <div className="cmx-wheelhero__backdrop" aria-hidden="true">
+                        <Img src={backdrop} eager width={2400} height={1350} />
+                    </div>
+                )}
                 <div className="cmx-wheelhero__body">
                     {str(props.eyebrow) && <span className="cmx-eyebrow">{tx(props.eyebrow, 120)}</span>}
                     {str(props.tagline) && <p className="cmx-letter__tagline">{tx(props.tagline, 120)}</p>}
