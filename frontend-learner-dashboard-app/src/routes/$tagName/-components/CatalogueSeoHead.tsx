@@ -9,6 +9,7 @@ import { ContentTerms, SystemTerms } from "@/types/naming-settings";
 import { translateText } from "../-utils/catalogue-i18n";
 import { useCatalogueLocale } from "../-utils/catalogue-locale";
 import { computeCatalogueSeo, pageSeoOf } from "../-utils/catalogue-seo";
+import { useHideStaticDescription, useSelfCanonical } from "../-utils/catalogue-seo-dom";
 
 /**
  * The institute's own tab title (white-label branding), from the same
@@ -68,6 +69,10 @@ export const CatalogueSeoHead: React.FC<CatalogueSeoHeadProps> = ({ page, instit
       : t("courseCataloguePage.seoDescription", { courses }),
     dict,
   });
+  // Only when the editor wrote this page's own description: a language site without
+  // one keeps the edge's description in place of Helmet's generic default.
+  useHideStaticDescription(pageSeoOf(page).metaDescription ? seo.description : "");
+  useSelfCanonical(typeof window !== "undefined" ? window.location.pathname + window.location.search : "");
   return (
     <Helmet>
       <title>{seo.title}</title>

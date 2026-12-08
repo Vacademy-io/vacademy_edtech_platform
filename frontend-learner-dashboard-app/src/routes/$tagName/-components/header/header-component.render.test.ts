@@ -172,7 +172,8 @@ const flush = async (times = 5) => {
 const header = (props: Record<string, unknown>) =>
   h(HeaderComponent as unknown as React.FC<Record<string, unknown>>, { tagName: "new", catalogueData: CATALOGUE, ...props });
 
-const buttons = (scope: ParentNode = container) => Array.from(scope.querySelectorAll("button"));
+// Nav items with an address are links (crawlable); the rest are still buttons.
+const buttons = (scope: ParentNode = container) => Array.from(scope.querySelectorAll("button, a"));
 const byText = (text: string, scope: ParentNode = container) =>
   buttons(scope).filter((b) => b.textContent?.trim() === text);
 const click = async (el: Element) => {
@@ -238,9 +239,11 @@ describe("header without the new props", () => {
     const nav = container.querySelector("nav")!;
     const navButtons = buttons(nav);
     expect(navButtons.map((b) => b.textContent)).toEqual(["Home", "About"]);
-    expect(navButtons[1].className).toBe(`${NAV_BASE} text-primary-500 bg-primary-50`);
+    // Both items resolve to a page, so they are links with the button's classes + text-center.
+    expect(navButtons.map((b) => b.tagName)).toEqual(["A", "A"]);
+    expect(navButtons[1].className).toBe(`${NAV_BASE} text-primary-500 bg-primary-50 text-center`);
     expect(navButtons[0].className).toBe(
-      `${NAV_BASE} text-catalogue-text-secondary hover:text-catalogue-text-primary hover:bg-catalogue-interactive-hover`,
+      `${NAV_BASE} text-catalogue-text-secondary hover:text-catalogue-text-primary hover:bg-catalogue-interactive-hover text-center`,
     );
     expect(byText("Login")[0].className).toBe(`${NAV_BASE} bg-primary-500 text-white hover:bg-primary-400`);
     expect(byText("Get Started")[0].className).toBe(
@@ -280,6 +283,73 @@ describe("header without the new props", () => {
     await render(header({ navigation: [{ label: "Courses", route: "courses" }] }));
     await click(byText("Courses")[0]);
     expect(mocks.navigate).toHaveBeenCalledWith({ to: "/new/courses" });
+  });
+
+  it("gives a nav item the address its click goes to, so crawlers can follow it", async () => {
+    await render(
+      header({
+        navigation: [
+          { label: "Home", route: "" },
+          { label: "Courses", route: "courses" },
+          { label: "Partner", route: "https://partner.example/x" },
+        ],
+      }),
+    );
+    const nav = container.querySelector("nav")!;
+    const link = (label: string) => Array.from(nav.querySelectorAll("a")).find((a) => a.textContent === label)!;
+    expect(link("Home").getAttribute("href")).toBe("/new");
+    expect(link("Courses").getAttribute("href")).toBe("/new/courses");
+    expect(link("Partner").getAttribute("href")).toBe("https://partner.example/x");
+    expect(link("Partner").getAttribute("target")).toBe("_blank");
+    expect(link("Courses").getAttribute("target")).toBeNull();
+  });
+
+  it("leaves a modified click (new tab) to the browser", async () => {
+    await render(header({ navigation: [{ label: "Courses", route: "courses" }] }));
+    const a = Array.from(container.querySelector("nav")!.querySelectorAll("a")).find((x) => x.textContent === "Courses")!;
+    // Read on document, which runs after React's root listener has handled the click.
+    const seen: boolean[] = [];
+    const onDoc = (e: Event) => {
+      seen.push(e.defaultPrevented);
+      e.preventDefault(); // keep jsdom from attempting a navigation
+    };
+    document.addEventListener("click", onDoc);
+    await act(async () => {
+      a.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, button: 0, metaKey: true }));
+    });
+    await act(async () => {
+      a.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 }));
+    });
+    document.removeEventListener("click", onDoc);
+    // Cmd-click: untouched by the header, no router call. Plain click: handled, routed.
+    expect(seen).toEqual([false, true]);
+    expect(mocks.navigate).toHaveBeenCalledTimes(1);
+    expect(mocks.navigate).toHaveBeenCalledWith({ to: "/new/courses" });
+  });
+
+  it("keeps plain buttons in the editor's preview, whose browse mode catches link clicks", async () => {
+    window.history.replaceState({}, "", "/new/about?preview=true");
+    try {
+      await render(header({ navigation: [{ label: "Courses", route: "courses" }, { label: "About", route: "about" }] }));
+      const nav = container.querySelector("nav")!;
+      expect(nav.querySelectorAll("a")).toHaveLength(0);
+      expect(Array.from(nav.querySelectorAll("button")).map((b) => b.textContent)).toEqual(["Courses", "About"]);
+    } finally {
+      window.history.replaceState({}, "", "/");
+    }
+  });
+
+  it("keeps a nav item it cannot resolve to an address as the plain button", async () => {
+    // A site without an empty-route page: the loose page match finds nothing for this route.
+    await render(
+      header({
+        navigation: [{ label: "Somewhere", route: "zzz-unknown" }],
+        catalogueData: { ...CATALOGUE, pages: [{ id: "about", route: "about", title: "About us", components: [] }] },
+      }),
+    );
+    const nav = container.querySelector("nav")!;
+    expect(Array.from(nav.querySelectorAll("button")).some((b) => b.textContent === "Somewhere")).toBe(true);
+    expect(Array.from(nav.querySelectorAll("a")).some((a) => a.textContent === "Somewhere")).toBe(false);
   });
 });
 
