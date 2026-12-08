@@ -1375,6 +1375,8 @@ const Step1BasicInfo: React.FC<StepContentProps> = ({
                                     : savedAssessmentId || null
                             }
                             formFieldNames={registrationFormFieldNames(assessmentDetails)}
+                            hasEndTime={!isOpenEndedExamType(examType)}
+                            resultType={watch('resultType')}
                         />
                     )}
 

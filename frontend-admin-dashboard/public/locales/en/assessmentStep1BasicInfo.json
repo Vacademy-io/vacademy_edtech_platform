@@ -227,6 +227,11 @@
             "label": "Explanation",
             "description": "The solution written for each question."
         },
+        "solutionsAfterEnd": {
+            "label": "Show solutions after exam ends",
+            "description": "Until the end time, students see their marks but no questions, answers or explanations. These appear on their own afterwards, as set above.",
+            "scoreAlsoHeld": "With \"Release after exam ends\", marks are also held until then. Choose \"Release after submission\" to show marks right away."
+        },
         "appliesTo": "Applies to the downloaded report (the same file for students and admins), the AI report, the result email and the answer review in the learner app.",
         "studentFields": {
             "label": "Student details on report",

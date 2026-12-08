@@ -16,8 +16,9 @@ import vacademy.io.assessment_service.features.assessment.dto.admin_get_dto.resp
  *   "show_your_answer": true,       // what the student answered
  *   "show_correct_answer": true,    // the right answer
  *   "show_explanation": true,       // the solution / explanation
- *   "student_fields": ["Student Roll Number", "College"] }  // registration answers printed
+ *   "student_fields": ["Student Roll Number", "College"],   // registration answers printed
  *                                                           // under the student's name
+ *   "solutions_after_end": true }   // hide the question-wise section until the exam ends
  * </pre>
  *
  * <p>Resolution: the assessment's own value, else the institute's default report
@@ -27,17 +28,24 @@ import vacademy.io.assessment_service.features.assessment.dto.admin_get_dto.resp
  * <p>{@code student_fields} belongs to that one assessment only: it is never read from
  * the institute profile. An object holding {@code student_fields} and none of the four
  * switches keeps the switches on the institute default.
+ *
+ * <p>{@code solutions_after_end} also belongs to that one assessment only. Until its end
+ * time the reports are {@link #HELD}: the score, and nothing per question. After it the
+ * switches above apply again, with no one having to edit the test.
  */
 public record ReportOptions(boolean showQuestionWise, boolean showYourAnswer, boolean showCorrectAnswer,
                             boolean showExplanation) {
 
     public static final ReportOptions ALL = new ReportOptions(true, true, true, true);
+    /** Nothing per question: what applies while solutions wait for the exam to end. */
+    public static final ReportOptions HELD = new ReportOptions(false, false, false, false);
 
     static final String SHOW_QUESTION_WISE = "show_question_wise";
     static final String SHOW_YOUR_ANSWER = "show_your_answer";
     static final String SHOW_CORRECT_ANSWER = "show_correct_answer";
     static final String SHOW_EXPLANATION = "show_explanation";
     public static final String STUDENT_FIELDS = "student_fields";
+    public static final String SOLUTIONS_AFTER_END = "solutions_after_end";
     static final int MAX_STUDENT_FIELDS = 20;
     static final int MAX_STUDENT_FIELD_LENGTH = 120;
     private static final String[] FLAG_KEYS = {SHOW_QUESTION_WISE, SHOW_YOUR_ANSWER, SHOW_CORRECT_ANSWER, SHOW_EXPLANATION};
@@ -61,6 +69,10 @@ public record ReportOptions(boolean showQuestionWise, boolean showYourAnswer, bo
             if (v != null && !v.isNull() && !v.isBoolean()) {
                 throw new IllegalArgumentException("report_options." + key + " must be true or false");
             }
+        }
+        JsonNode afterEnd = node.get(SOLUTIONS_AFTER_END);
+        if (afterEnd != null && !afterEnd.isNull() && !afterEnd.isBoolean()) {
+            throw new IllegalArgumentException("report_options." + SOLUTIONS_AFTER_END + " must be true or false");
         }
         JsonNode fields = node.get(STUDENT_FIELDS);
         if (fields == null || fields.isNull()) return;
@@ -86,11 +98,17 @@ public record ReportOptions(boolean showQuestionWise, boolean showYourAnswer, bo
     }
 
     /**
-     * Only {@code student_fields}, none of the four switches: the switches follow the
-     * institute default, exactly as a stored null would.
+     * Only {@code student_fields} and/or {@code solutions_after_end}, none of the four
+     * switches: the switches follow the institute default, exactly as a stored null would.
      */
     public static boolean followsInstituteDefault(JsonNode node) {
-        return node != null && node.isObject() && !hasFlags(node) && node.has(STUDENT_FIELDS);
+        return node != null && node.isObject() && !hasFlags(node)
+                && (node.has(STUDENT_FIELDS) || node.has(SOLUTIONS_AFTER_END));
+    }
+
+    /** Whether this assessment keeps its solutions back until it ends. */
+    public static boolean solutionsAfterEnd(JsonNode node) {
+        return node != null && node.path(SOLUTIONS_AFTER_END).asBoolean(false);
     }
 
     /** The registration fields to print under the student's name, trimmed, blanks and repeats dropped, in order. */
@@ -111,8 +129,9 @@ public record ReportOptions(boolean showQuestionWise, boolean showYourAnswer, bo
 
     /**
      * What Step 1 stores: the four switches (all present) unless the object carries only
-     * {@code student_fields}, plus the cleaned field list when it is not empty. Null when
-     * nothing is left, so the column goes back to "institute default". Call {@link #validate} first.
+     * {@code student_fields} / {@code solutions_after_end}, plus the cleaned field list when
+     * it is not empty and {@code solutions_after_end} when it is on. Null when nothing is
+     * left, so the column goes back to "institute default". Call {@link #validate} first.
      */
     public static ObjectNode normalise(JsonNode node) {
         if (node == null || !node.isObject()) return null;
@@ -122,6 +141,7 @@ public record ReportOptions(boolean showQuestionWise, boolean showYourAnswer, bo
             ArrayNode list = out.putArray(STUDENT_FIELDS);
             fields.forEach(list::add);
         }
+        if (solutionsAfterEnd(node)) out.put(SOLUTIONS_AFTER_END, true);
         return out.isEmpty() ? null : out;
     }
 
