@@ -42,6 +42,8 @@ import { useCouponsEnabled } from "@/components/common/coupon/use-coupons-enable
 import { useCheckoutCoupon } from "@/components/common/coupon/use-checkout-coupon";
 import { CouponInput } from "@/components/common/coupon/CouponInput";
 import { invitePaymentEntryFor } from "../-services/course-levels-service";
+import { fetchCpoSchedule } from "@/components/common/enroll-by-invite/-services/enroll-invite-services";
+import { formatDueDate, installmentPlanOf, type InstallmentPlan } from "../-utils/course-modes";
 import {
   isExistingAccountWithoutSession,
   sendExistingAccountToSignIn,
@@ -63,11 +65,18 @@ interface EnrollmentPaymentDialogProps {
     enrollInviteId: string;
   };
   onSuccess: (tokens: { accessToken: string; refreshToken: string }) => void;
+  /**
+   * Charge only the first instalment of a fee plan. Off (the default) charges
+   * the plan's price as before: only a site that sells course modes turns it on.
+   */
+  chargeFirstInstallment?: boolean;
 }
 
 interface PaymentOption {
   id: string;
   name: string;
+  /** "CPO" is a fee plan paid in instalments. */
+  type?: string;
   payment_plans: Array<{
     id: string;
     name: string;
@@ -95,7 +104,7 @@ interface EnrollmentData {
 
 export const EnrollmentPaymentDialog: React.FC<
   EnrollmentPaymentDialogProps
-> = ({ open, onOpenChange, instituteId, courseData, onSuccess }) => {
+> = ({ open, onOpenChange, instituteId, courseData, onSuccess, chargeFirstInstallment = false }) => {
   const { t } = useTranslation("coursePlayerA");
   const course = getTerminology(ContentTerms.Course, SystemTerms.Course);
   const [step, setStep] = useState<"email" | "payment" | "success">("email");
@@ -141,12 +150,21 @@ export const EnrollmentPaymentDialog: React.FC<
           : 0,
     }),
   });
+  // With chargeFirstInstallment, a fee plan with two or more instalments charges
+  // only the first (its payment_plan price is the whole fee). "none" = not so.
+  const [installments, setInstallments] = useState<{
+    status: "none" | "loading" | "ready" | "error";
+    plan: InstallmentPlan | null;
+  }>({ status: "none", plan: null });
+
   // Effective amount the gateway should actually charge, after coupon discount.
-  const effectiveAmount = Math.max(
-    0,
-    (selectedPaymentPlan?.actual_price ?? 0) -
-      (couponCtx.state.appliedCode ? couponCtx.state.discount : 0)
-  );
+  const effectiveAmount =
+    installments.plan?.parts[0]?.amount ??
+    Math.max(
+      0,
+      (selectedPaymentPlan?.actual_price ?? 0) -
+        (couponCtx.state.appliedCode ? couponCtx.state.discount : 0)
+    );
 
   // Plan switch invalidates the discount value the FE captured for the old
   // plan: the BE will re-validate against the new plan at enroll time and
@@ -365,6 +383,11 @@ export const EnrollmentPaymentDialog: React.FC<
 
       setIsInitializing(true);
       setLoading(true);
+      // The dialog can be reopened for another batch: never pay with the last one's plan.
+      let cancelled = false;
+      setEnrollmentData(null);
+      setSelectedPaymentPlan(null);
+      setInstallments({ status: "none", plan: null });
 
       // Fetch enrollment invite details
       const enrollmentUrl = `${ENROLLMENT_INVITE_URL}/${instituteId}/${courseData.enrollInviteId}`;
@@ -383,6 +406,7 @@ export const EnrollmentPaymentDialog: React.FC<
           return response.json();
         })
         .then((data: EnrollmentData) => {
+          if (cancelled) return;
           setEnrollmentData(data);
 
           // Extract vendor and fetch payment gateway details
@@ -425,6 +449,17 @@ export const EnrollmentPaymentDialog: React.FC<
               const selectedPlan = sortedPlans[0];
               setSelectedPaymentPlan(selectedPlan);
               setCurrency(selectedPlan.currency || "USD");
+
+              if (chargeFirstInstallment && String(paymentOption.type).toUpperCase() === "CPO") {
+                setInstallments({ status: "loading", plan: null });
+                fetchCpoSchedule(paymentOption.id)
+                  .then((schedule) => {
+                    if (!cancelled) setInstallments({ status: "ready", plan: installmentPlanOf(schedule) });
+                  })
+                  .catch(() => {
+                    if (!cancelled) setInstallments({ status: "error", plan: null });
+                  });
+              }
             } else {
             }
           } else {
@@ -437,6 +472,7 @@ export const EnrollmentPaymentDialog: React.FC<
           setLoading(false);
         })
         .catch((error) => {
+          if (cancelled) return;
           console.error("Enrollment data fetch error:", error);
           setAvailablePaymentPlans([]);
           setSelectedPaymentPlan(null);
@@ -459,6 +495,10 @@ export const EnrollmentPaymentDialog: React.FC<
         setIsVerifyingOtp(false);
         setIsEmailVerified(false);
       }, 100);
+
+      return () => {
+        cancelled = true;
+      };
     }
   }, [open, courseData.enrollInviteId, courseData.packageSessionId, instituteId]);
 
@@ -862,7 +902,7 @@ export const EnrollmentPaymentDialog: React.FC<
                                         {plan.name}
                                       </span>
                                     </div>
-                                    {plan.description && (
+                                    {!installments.plan && plan.description && (
                                       <p className="text-sm text-gray-600 mt-1">
                                         {plan.description}
                                       </p>
@@ -870,8 +910,7 @@ export const EnrollmentPaymentDialog: React.FC<
                                   </div>
                                   <div className="text-end">
                                     <div className="flex items-center gap-2">
-                                      {plan.elevated_price &&
-                                        plan.elevated_price >
+                                      {plan.elevated_price >
                                         plan.actual_price && (
                                           <span className="text-sm text-gray-500 line-through">
                                             {getCurrencySymbol(plan.currency)}
@@ -883,9 +922,11 @@ export const EnrollmentPaymentDialog: React.FC<
                                         {plan.actual_price}
                                       </span>
                                     </div>
-                                    <div className="text-xs text-gray-500 mt-1">
-                                      {t("enrollmentPaymentDialog.daysAccess", { count: plan.validity_in_days })}
-                                    </div>
+                                    {!installments.plan && (
+                                      <div className="text-xs text-gray-500 mt-1">
+                                        {t("enrollmentPaymentDialog.daysAccess", { count: plan.validity_in_days })}
+                                      </div>
+                                    )}
                                   </div>
                                 </div>
                               </div>
@@ -902,7 +943,7 @@ export const EnrollmentPaymentDialog: React.FC<
                               <div className="font-medium text-gray-900">
                                 {selectedPaymentPlan.name}
                               </div>
-                              {selectedPaymentPlan.description && (
+                              {!installments.plan && selectedPaymentPlan.description && (
                                 <p className="text-sm text-gray-600 mt-1">
                                   {selectedPaymentPlan.description}
                                 </p>
@@ -910,8 +951,7 @@ export const EnrollmentPaymentDialog: React.FC<
                             </div>
                             <div className="text-end">
                               <div className="flex items-center gap-2">
-                                {selectedPaymentPlan.elevated_price &&
-                                  selectedPaymentPlan.elevated_price >
+                                {selectedPaymentPlan.elevated_price >
                                   selectedPaymentPlan.actual_price && (
                                     <span className="text-sm text-gray-500 line-through">
                                       {getCurrencySymbol(
@@ -927,9 +967,11 @@ export const EnrollmentPaymentDialog: React.FC<
                                   {selectedPaymentPlan.actual_price}
                                 </span>
                               </div>
-                              <div className="text-xs text-gray-500 mt-1">
-                                {t("enrollmentPaymentDialog.daysAccess", { count: selectedPaymentPlan.validity_in_days })}
-                              </div>
+                              {!installments.plan && (
+                                <div className="text-xs text-gray-500 mt-1">
+                                  {t("enrollmentPaymentDialog.daysAccess", { count: selectedPaymentPlan.validity_in_days })}
+                                </div>
+                              )}
                             </div>
                           </div>
                         </div>
@@ -939,7 +981,30 @@ export const EnrollmentPaymentDialog: React.FC<
                           the UI is visible at all. The applied discount is
                           subtracted from `effectiveAmount` below so the gateway
                           actually charges the discounted price. */}
-                      {couponsEnabled && (
+                      {installments.plan && (
+                        <ul className="space-y-1 rounded-catalogue-md border border-gray-200 p-3 text-sm">
+                          {installments.plan.parts.map((part, index) => (
+                            <li key={index} className="flex justify-between gap-3">
+                              <span className={index === 0 ? "font-semibold text-gray-900" : "text-gray-600"}>
+                                {index === 0
+                                  ? t("enrollmentPaymentDialog.installmentNow", "Paying now")
+                                  : part.dueDate
+                                    ? t("enrollmentPaymentDialog.installmentDueOn", {
+                                        date: formatDueDate(part.dueDate, i18n.language),
+                                        defaultValue: "Due on {{date}}",
+                                      })
+                                    : t("enrollmentPaymentDialog.installmentLater", "Due later")}
+                              </span>
+                              <span className={index === 0 ? "font-semibold text-gray-900" : "text-gray-600"}>
+                                {getCurrencySymbol(currency)}
+                                {part.amount}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+
+                      {couponsEnabled && !installments.plan && installments.status !== "loading" && (
                         <div className="mb-4">
                           <CouponInput
                             state={couponCtx.state}
@@ -968,7 +1033,19 @@ export const EnrollmentPaymentDialog: React.FC<
                         </div>
                       )}
 
-                      {vendor === "CASHFREE" ? (
+                      {installments.status === "loading" ? (
+                        <div className="flex justify-center py-8">
+                          <SpinnerGap className="w-10 h-10 text-blue-500 animate-spin" />
+                        </div>
+                      ) : installments.status === "error" ? (
+                        // Without the schedule the only amount known is the whole fee: charge nothing.
+                        <p className="py-6 text-center text-sm text-red-600">
+                          {t(
+                            "enrollmentPaymentDialog.installmentLoadFailed",
+                            "Could not load the installment schedule. Please close this and try again.",
+                          )}
+                        </p>
+                      ) : vendor === "CASHFREE" ? (
                         <CashfreePaymentForm
                           amount={effectiveAmount}
                           currency={currency}

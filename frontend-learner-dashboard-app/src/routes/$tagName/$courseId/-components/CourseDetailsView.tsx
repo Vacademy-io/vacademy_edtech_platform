@@ -240,6 +240,11 @@ export interface CourseDetailsViewProps {
   price: CoursePriceView;
   /** The purchase action(s), built by the page (the enrol card; the hero too unless heroActions). */
   actions: React.ReactNode;
+  /**
+   * The enrol card's own buying options, in place of the action (a course sold in several modes).
+   * The hero then keeps only the action and a short subtitle, and on phones the card comes first.
+   */
+  purchaseCard?: React.ReactNode;
   /** The hero price box's action(s), when they lay out differently there (cart buttons side by side). */
   heroActions?: React.ReactNode;
   series: CourseSeries | null;
@@ -293,6 +298,7 @@ export const CourseDetailsView: React.FC<CourseDetailsViewProps> = (props) => {
     languagePicker,
     price,
     actions,
+    purchaseCard,
     heroActions,
     series,
     seriesLimit,
@@ -550,7 +556,7 @@ export const CourseDetailsView: React.FC<CourseDetailsViewProps> = (props) => {
                   </div>
                 )}
                 <h1 className={TITLE}>{title}</h1>
-                {subtitle && <p className={SUBTITLE}>{subtitle}</p>}
+                {subtitle && <p className={cn(SUBTITLE, purchaseCard && "line-clamp-3")}>{subtitle}</p>}
                 {facts.length > 1 && (
                   <dl className={cn(FACTS_BOX, "grid w-full grid-cols-2 overflow-hidden sm:flex")}>
                     {facts.map((f, i) => (
@@ -569,10 +575,14 @@ export const CourseDetailsView: React.FC<CourseDetailsViewProps> = (props) => {
                     ))}
                   </dl>
                 )}
-                <div className={cn(PRICE_BOX, "flex w-full flex-col gap-4 sm:flex-row sm:items-center sm:gap-5")}>
-                  {priceBlock(true)}
-                  <div className="w-full shrink-0 sm:w-auto">{heroActions ?? actions}</div>
-                </div>
+                {purchaseCard ? (
+                  <div className="w-full sm:w-72">{actions}</div>
+                ) : (
+                  <div className={cn(PRICE_BOX, "flex w-full flex-col gap-4 sm:flex-row sm:items-center sm:gap-5")}>
+                    {priceBlock(true)}
+                    <div className="w-full shrink-0 sm:w-auto">{heroActions ?? actions}</div>
+                  </div>
+                )}
                 {series && (
                   <div className="flex w-full flex-col gap-2.5 pt-1">
                     <p className={LABEL_CAPS}>
@@ -651,12 +661,12 @@ export const CourseDetailsView: React.FC<CourseDetailsViewProps> = (props) => {
           <div id={`${baseId}-panel`} role={current ? "tabpanel" : undefined} aria-labelledby={current ? `${baseId}-tab-${current}` : undefined} className="min-w-0 flex-1">
             {panel}
           </div>
-          <aside className="w-full lg:sticky lg:top-40 lg:w-auto">
-            <div className={ENROL_CARD}>
+          <aside className={cn("w-full lg:sticky lg:top-40 lg:w-auto", purchaseCard && "order-first lg:order-none lg:top-36")}>
+            <div className={cn(ENROL_CARD, purchaseCard && "p-5")}>
               {priceBlock(false)}
               {/* The version picker decides what is bought: beside the price, always. */}
               {languagePicker}
-              {actions}
+              {purchaseCard ?? actions}
               {includes.length > 0 && (
                 <>
                   <div className="h-px w-full bg-palette-border" />

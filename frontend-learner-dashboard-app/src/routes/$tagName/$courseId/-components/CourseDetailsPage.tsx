@@ -83,6 +83,8 @@ import {
   preferredCourseLanguage,
 } from "../../-utils/course-variants";
 import { isSiteCartEnabled, type SiteCartItem } from "../../-utils/site-cart";
+import { courseModesOf, modeVersionsOf } from "../../-utils/course-modes";
+import { CourseModeOptions, type ModePurchase } from "./CourseModeOptions";
 import { useSiteCartStore } from "../../-stores/site-cart-store";
 import { SiteCartDrawer } from "../../-components/site-cart/SiteCartDrawer";
 import { openSiteCartDrawer } from "../../-components/site-cart/site-cart-events";
@@ -759,6 +761,9 @@ const CourseDetailsPageContent: React.FC<CourseDetailsPageContentProps> = ({
     };
   }, [instituteId]);
   const [enrollmentDialogOpen, setEnrollmentDialogOpen] = useState(false);
+  // The mode (batch + invite) a "Buy Online / Offline" button chose; the dialog sells that one.
+  const [modePurchase, setModePurchase] = useState<ModePurchase | null>(null);
+  const [modesInView, setModesInView] = useState(false);
   // Shown when a learner tries to enroll through an expired / not-yet-started / deactivated invite.
   const [showUnavailableDialog, setShowUnavailableDialog] = useState(false);
   // "Notify me" form for a Coming Soon course.
@@ -1272,7 +1277,11 @@ const CourseDetailsPageContent: React.FC<CourseDetailsPageContentProps> = ({
     [courseLanguagesEnabled, configuredLanguages],
   );
   const courseVersions = useCourseVersions({
-    enabled: courseLanguagesEnabled || siteCartActive || ebookLayout,
+    enabled:
+      courseLanguagesEnabled ||
+      siteCartActive ||
+      ebookLayout ||
+      !!courseModesOf(catalogueData?.globalSettings),
     instituteId,
     courseId,
     productPageCode,
@@ -1748,6 +1757,28 @@ const CourseDetailsPageContent: React.FC<CourseDetailsPageContentProps> = ({
     selectedInviteId: selectedVersionInviteId,
     urlEnrollInviteId: enrollInviteId,
   });
+  // Delivery modes (globalSettings.courseModes): the course's sessions side by
+  // side, each with its own price. Only on the plain enrol-and-pay page of one of
+  // those batches — a cart, a product page, a promo link or a Coming Soon course
+  // keeps its own buy flow.
+  const courseModes = courseModesOf(catalogueData?.globalSettings);
+  const modeVersions = modeVersionsOf(courseVersions.versions, courseModes, courseData.packageSessionId);
+  const showModes =
+    modeVersions.some((v) => v.packageSessionId === courseData.packageSessionId) &&
+    !linkInviteVisit &&
+    standardLayout &&
+    !comingSoon &&
+    !siteCartActive &&
+    !productPageCode &&
+    (catalogueData?.globalSettings as any)?.courseCatalogeType?.enabled !== true &&
+    (catalogueData?.globalSettings as any)?.payment?.enabled === true;
+  const modesAnchorId = "course-modes";
+  const scrollToModes = () =>
+    document.getElementById(modesAnchorId)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const modesCta = showModes
+    ? t("courseDetails.modes.choose", "See fees and join")
+    : null;
+
   // Site cart: "Add to cart" + "Buy now" replace the enrol button for a
   // version the store page sells as it is — the cart checks out there (the
   // rule offers and learning paths follow, see storeCartRoute). Any other
@@ -1876,6 +1907,12 @@ const CourseDetailsPageContent: React.FC<CourseDetailsPageContentProps> = ({
     // store sells it is not known yet — the buttons wait; an HTML page's
     // data-vacademy="enrol" lands here too.
     if (enrolPending || storeCheckPending) return;
+
+    // Several modes: the visitor picks one (each card has its own buttons).
+    if (showModes) {
+      scrollToModes();
+      return;
+    }
 
     // Invite expired / not-yet-started / deactivated → show the admin message.
     if (isEnrollmentClosed) {
@@ -2204,8 +2241,26 @@ const CourseDetailsPageContent: React.FC<CourseDetailsPageContentProps> = ({
             faqs={pageView.content.faqs}
             languageLabel={pageView.languageLabel}
             languagePicker={languagePicker}
+            purchaseCard={
+              showModes ? (
+                <CourseModeOptions
+                  id={modesAnchorId}
+                  instituteId={instituteId}
+                  versions={modeVersions}
+                  installmentInvites={courseModes?.installmentInvites}
+                  priceNote={courseModes?.priceNote ? siteT(courseModes.priceNote) : undefined}
+                  locale={siteLocale.locale}
+                  initialPackageSessionId={courseData.packageSessionId}
+                  onInViewChange={setModesInView}
+                  onPurchase={(purchase) => {
+                    setModePurchase(purchase);
+                    setEnrollmentDialogOpen(true);
+                  }}
+                />
+              ) : undefined
+            }
             price={{
-              show: catalogueData?.globalSettings?.payment?.enabled !== false,
+              show: !showModes && catalogueData?.globalSettings?.payment?.enabled !== false,
               pending: pricePending,
               free: courseData.price === 0,
               text:
@@ -2260,6 +2315,7 @@ const CourseDetailsPageContent: React.FC<CourseDetailsPageContentProps> = ({
                   className={enrolButtonClass(FIGMA_CTA)}
                 >
                   {comingSoonCta ??
+                    modesCta ??
                     (catalogueData?.globalSettings?.payment?.enabled === false
                       ? t("courseDetails.getStarted")
                       : courseData.price === 0 && !pricePending
@@ -2818,14 +2874,16 @@ const CourseDetailsPageContent: React.FC<CourseDetailsPageContentProps> = ({
             if (open) {
             }
             setEnrollmentDialogOpen(open);
+            if (!open) setModePurchase(null);
           }}
           instituteId={instituteId}
+          chargeFirstInstallment={!!courseModes}
           courseData={{
             id: courseData.id,
             title: courseData.title,
-            price: courseData.price,
-            packageSessionId: courseData.packageSessionId,
-            enrollInviteId: courseData.enrollInviteId || "",
+            price: modePurchase?.price ?? courseData.price,
+            packageSessionId: modePurchase?.packageSessionId ?? courseData.packageSessionId,
+            enrollInviteId: modePurchase?.enrollInviteId ?? (courseData.enrollInviteId || ""),
           }}
           onSuccess={async (tokens) => {
             try {
@@ -2915,7 +2973,12 @@ const CourseDetailsPageContent: React.FC<CourseDetailsPageContentProps> = ({
         !htmlDetailsTemplate &&
         (catalogueData?.globalSettings as any)?.courseCatalogeType?.enabled !==
         true && (
-        <div className="md:hidden fixed bottom-0 start-0 end-0 z-50 bg-catalogue-bg-elevated border-t border-catalogue-border p-4">
+        <div
+          className={cn(
+            "md:hidden fixed bottom-0 start-0 end-0 z-50 bg-catalogue-bg-elevated border-t border-catalogue-border p-4",
+            modesInView && "hidden",
+          )}
+        >
           <div className={`flex flex-col gap-3 ${isAndroid || isIOS ? "mb-8" : ""}`}>
             {/* Login Button (the classic layout; the default one leaves it to the header) */}
             {classicLayout && (
@@ -2959,6 +3022,7 @@ const CourseDetailsPageContent: React.FC<CourseDetailsPageContentProps> = ({
                   }}
                 >
                   {comingSoonCta ??
+                    modesCta ??
                     (catalogueData?.globalSettings?.payment?.enabled !== false
                       ? courseData.price === 0 && !pricePending
                         ? t("courseDetails.enrollForFree")

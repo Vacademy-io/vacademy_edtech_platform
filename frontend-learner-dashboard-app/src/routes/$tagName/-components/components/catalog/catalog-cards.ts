@@ -17,6 +17,7 @@ import {
 } from "../../../-utils/course-variants";
 import { readComingSoon } from "../../../-utils/coming-soon";
 import { LEVEL_KEY_PREFIX, levelKeys } from "../../../-utils/level-key";
+import { modeOrderOf } from "../../../-utils/course-modes";
 
 /** The fields of a catalogue row the discovery logic reads. */
 export interface CatalogRowLike {
@@ -32,6 +33,8 @@ export interface CatalogRowLike {
   instructor: string;
   createdAt?: string;
   sessionId?: string;
+  sessionName?: string | null;
+  session_name?: string | null;
   packageSessionId?: string;
   enrollInviteId?: string;
   package_id?: string | null;
@@ -193,6 +196,26 @@ const makeCard = <R extends CatalogRowLike>(
 };
 
 /**
+ * Course modes without language grouping: a course's mode batches of one level
+ * share a card, opening the first listed mode; every other row keeps its own.
+ * The card keeps the course's id (badges, ranks and filters are keyed by it).
+ */
+const mergeModeRows = <R extends CatalogRowLike>(rows: R[], modeSessions: string[]): CatalogCard<R>[] => {
+  const orderOf = (row: R) => modeOrderOf(row.sessionName ?? row.session_name, { sessions: modeSessions });
+  const groups = new Map<string | R, R[]>();
+  for (const row of rows) {
+    const courseId = String(row.package_id || row.id || "");
+    const level = String(row.level_name ?? row.level ?? "").trim().toLowerCase();
+    const key = courseId && orderOf(row) >= 0 ? `${courseId}|${level}` : row;
+    groups.set(key, [...(groups.get(key) ?? []), row]);
+  }
+  return [...groups.values()].map((group) => {
+    const primary = [...group].sort((a, b) => orderOf(a) - orderOf(b))[0] as R;
+    return makeCard(String(primary.id || ""), group, primary, []);
+  });
+};
+
+/**
  * Cards in catalogue order. Grouping off: one card per row, in row order (the
  * original grid). Grouping on: one card per course where its first row sat,
  * opening the preferred language's version when the course has one.
@@ -205,9 +228,14 @@ export const buildCatalogCards = <R extends CatalogRowLike>(
     preferredLanguage?: string | null;
     /** Separate packages that are one course (opt-in, grouping only). */
     versionGroups?: string[][] | null;
+    /** Course modes: these sessions' batches share one card (language grouping, when on, already does). */
+    modeSessions?: string[] | null;
   },
 ): CatalogCard<R>[] => {
-  if (!opts.grouping) return rows.map((row) => makeCard(String(row.id || ""), [row], row, []));
+  if (!opts.grouping) {
+    if (opts.modeSessions?.length) return mergeModeRows(rows, opts.modeSessions);
+    return rows.map((row) => makeCard(String(row.id || ""), [row], row, []));
+  }
   const withPackage = rows.map((row) => ({ row, package_id: row.package_id || row.id || null, package_session_id: row.package_session_id ?? row.packageSessionId ?? null, level_name: row.level_name ?? row.level, comma_separeted_tags: (row as { comma_separeted_tags?: string | null }).comma_separeted_tags ?? null }));
   return groupCourseVariants(withPackage, {
     enabled: true,

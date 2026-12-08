@@ -10,6 +10,7 @@
  * always has.
  */
 
+import { courseModesOf } from "../../../-utils/course-modes";
 import { ALL_BADGES, type BadgeRules, type CourseBadge } from "../../../-utils/course-badges";
 import {
   DEFAULT_COURSE_LANGUAGES,
@@ -69,6 +70,8 @@ export interface CatalogDiscoveryConfig {
   /** Authored option groups (FORMAT, FOR…); [] when the section sets none. Feature 'sidebar'. */
   customFilters: ResolvedCustomFilter[];
   grouping: boolean;
+  /** Course modes (without language grouping): these sessions' batches share a card. */
+  modeSessions?: string[];
   badges: ResolvedBadgeRules | null;
   quickFilters: ResolvedQuickFilter[];
   /** globalSettings.courseLanguages.versionGroups (2+ package ids each); only set when the site authors some (feature 'cards'). */
@@ -248,6 +251,8 @@ export const resolveCatalogDiscovery = (
   const categoryExtension = resolveCategoryFilterExtension(p.categoryFilter);
   const customFilters = resolveCustomFilters(p.customFilters, gs);
   const groupingRequested = p.groupLanguageVersions === true;
+  // A site that sells delivery modes shows one card per course; the course page offers the modes.
+  const courseModes = courseModesOf(gs);
   const showFilterCounts = p.showFilterCounts === true;
   const showAppliedChips = p.showAppliedChips === true;
   const mobileFilterSheet = p.mobileFilterSheet === true;
@@ -289,6 +294,8 @@ export const resolveCatalogDiscovery = (
     },
     customFilters,
     grouping: groupingRequested && courseLanguagesOn,
+    // Language grouping already merges every version; modes alone merge only the mode batches.
+    ...(courseModes && !(groupingRequested && courseLanguagesOn) ? { modeSessions: courseModes.sessions } : {}),
     badges,
     quickFilters,
     ...(versionGroups.length ? { versionGroups } : {}),
