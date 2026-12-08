@@ -7,6 +7,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vacademy.io.admin_core_service.features.super_admin.dto.SuperAdminCallDTO;
+import vacademy.io.admin_core_service.features.telephony.core.CallBillingService;
 import vacademy.io.admin_core_service.features.super_admin.dto.SuperAdminCallSummaryDTO;
 import vacademy.io.admin_core_service.features.super_admin.dto.TtsCacheSummaryDTO;
 import vacademy.io.admin_core_service.features.super_admin.dto.SuperAdminPageResponse;
@@ -116,7 +117,8 @@ public class SuperAdminCallService {
      */
     static final String VOICE_PENDING_SQL = "(led.voice_credits IS NULL AND l.credits_billed_at IS NULL"
             + " AND COALESCE(l.provider_type, '') IN ('PLIVO', 'VACADEMY_AI')"
-            + " AND r.status ILIKE 'complete%' AND r.duration_seconds > 0)";
+            + " AND (r.status ILIKE 'complete%' OR " + CallBillingService.aiSilentPickupSql("r") + ")"
+            + " AND r.duration_seconds > 0)";
 
     /**
      * The AI leg is still to be charged — the same gates the live hook
@@ -129,7 +131,8 @@ public class SuperAdminCallService {
             + " AND r.provider IN ('VACADEMY_AI', 'AAVTAAR')"
             + " AND COALESCE(r.processing_status, '') NOT IN ('REJECTED_UNVERIFIED', 'PARSE_FAILED')"
             + " AND (r.call_uuid IS NOT NULL OR (r.correlation_id IS NOT NULL AND r.call_log_id IS NOT NULL))"
-            + " AND r.status ILIKE 'complete%' AND r.duration_seconds > 0)";
+            + " AND (r.status ILIKE 'complete%' OR " + CallBillingService.aiSilentPickupSql("r") + ")"
+            + " AND r.duration_seconds > 0)";
 
     /** Billing pulses of the calls matching {@code cond}, summed (summary columns). */
     private static String pulsesWhere(String cond) {
@@ -587,7 +590,7 @@ public class SuperAdminCallService {
             // call and is swept every 10 minutes), so the page never shows a guess
             // where the truth exists — nor passes one charged leg off as the whole
             // call. A call that did not connect is never charged (billing requires
-            // "completed"), so it earns 0, not an estimate: 386 unanswered calls in
+            // "completed", or since 12-08 a silent pickup), so it earns 0, not an estimate: 386 unanswered calls in
             // one week carried ~11 s of ring each and were being booked as revenue.
             Billed bill = billed(card, surcharge, pricing, tts, (String) r[10], secs,
                     (Number) r[21], (Number) r[22], flag(r[23]), flag(r[24]));

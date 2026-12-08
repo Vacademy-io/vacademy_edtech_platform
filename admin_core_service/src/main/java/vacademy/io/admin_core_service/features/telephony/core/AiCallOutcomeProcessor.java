@@ -322,7 +322,11 @@ public class AiCallOutcomeProcessor {
         // the reconciliation sweep stops re-attempting.
         String rawAiStatus = r.getStatus() == null ? "" : r.getStatus().trim().toLowerCase();
         boolean explicitlyCompleted = "completed".equals(rawAiStatus) || "complete".equals(rawAiStatus);
-        if (billingService.isAiBillableProvider(r.getProvider()) && explicitlyCompleted
+        // A silent pickup (answered, caller never spoke) is a connected call and is
+        // charged like one — CallBillingService.isAiSilentPickup.
+        boolean silentPickup = CallBillingService.isAiSilentPickup(
+                r.getProvider(), r.getStatus(), r.getDurationSeconds(), r.getCreatedAt());
+        if (billingService.isAiBillableProvider(r.getProvider()) && (explicitlyCompleted || silentPickup)
                 && (r.getDurationSeconds() == null || r.getDurationSeconds() > 0)) {
             String billKey = CallBillingService.aiIdempotencyKey(
                     r.getProvider(), r.getCallUuid(), r.getCorrelationId(),
