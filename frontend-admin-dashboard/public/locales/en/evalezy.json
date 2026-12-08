@@ -386,6 +386,7 @@
         "fileName": "Copy {{number}}.pdf"
     },
     "errors": {
+        "alreadyChecked": "{{name}} looks like an already checked copy. Upload the original answer sheet, or the old marks will be read as part of the answer.",
         "tooMany": "You can send up to {{max}} copies at a time.",
         "tooLarge": "{{name}} is larger than {{mb}} MB.",
         "notSupported": "{{name}} isn't a PDF or a photo.",

@@ -5372,6 +5372,13 @@ def _write_unwritten_reasons(doc: Any, unwritten: list, order: dict, paper: dict
     return written
 
 
+# Written into a checked copy's PDF, invisible on the page, so that the upload
+# screens can warn when one is sent in again as a student's answer: its marks
+# are then read as part of the answer. The admin app looks for this same word
+# (services/pdf-page-count.ts). No product name: copies are white-labelled.
+CHECKED_COPY_KEYWORD = "checked-answer-copy"
+
+
 def build_annotated_pdf(
     pdf_bytes: bytes,
     layout_map: dict[str, Any],
@@ -6333,6 +6340,11 @@ def build_annotated_pdf(
     _SCAN_W[0] = None
     if append_summary:
         _append_summary(doc, verdicts, overall)
+    try:
+        doc.set_metadata({"keywords": CHECKED_COPY_KEYWORD})
+    except Exception:
+        # A PDF with a broken information entry still saves without the tag.
+        logger.warning("copy-check annotator: could not tag the checked copy", exc_info=True)
     # Every shaped line (Hindi) embeds the Kalam font again (insert_htmlbox):
     # 81 copies on a 5-page Hindi copy, 20 MB. garbage=4 merges the identical
     # streams; a copy with no shaped text is saved exactly as before.
