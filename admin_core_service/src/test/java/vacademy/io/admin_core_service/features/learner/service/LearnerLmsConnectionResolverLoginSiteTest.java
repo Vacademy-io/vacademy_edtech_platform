@@ -23,9 +23,9 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * The login link in credential emails must land the learner on the LMS their coursework is
- * on - the newest active enrolment's site, the institute's site when no course has one, and
- * nothing (caller falls back to the learner portal) when no LMS is connected at all.
+ * The login link in credential emails, and the redirect after a password change, must land the
+ * learner on the LMS their coursework is on - the newest active enrolment's site, the
+ * institute's site when no course has one, and nothing (caller falls back to the learner portal) when no LMS is connected at all.
  */
 class LearnerLmsConnectionResolverLoginSiteTest {
 
@@ -63,6 +63,23 @@ class LearnerLmsConnectionResolverLoginSiteTest {
         when(packageSettings.getSettingData("new", "LMS_SETTING")).thenReturn(wpSetting("https://mycpd.example.org"));
 
         assertEquals("https://mycpd.example.org", resolver.resolveLoginSiteUrl("u1", null));
+    }
+
+    @Test
+    @DisplayName("Post-password-change landing: newest active enrolment comes first, whatever order the DB returns")
+    void attachedCoursesNewestFirst() {
+        // Repository returns the OLDER enrolment first - the query has no ORDER BY.
+        when(repo.findAllByUserIdAndStatusIn(eq("u1"), anyList())).thenReturn(List.of(
+                mapping("old", "inst", 1_000L), mapping("new", "inst", 2_000L)));
+        when(packageSettings.getSettingData("old", "LMS_SETTING")).thenReturn(wpSetting("https://mycpd.example.org"));
+        when(packageSettings.getSettingData("new", "LMS_SETTING")).thenReturn(wpSetting("https://myvcacademy.example.org"));
+
+        List<LearnerLmsConnectionResolver.LmsAttachedCourse> courses = resolver.resolveLmsAttachedCourses("u1");
+
+        assertEquals(List.of("new", "old"), courses.stream().map(LearnerLmsConnectionResolver.LmsAttachedCourse::packageId).toList());
+        assertEquals("https://myvcacademy.example.org", resolver.siteRootOf(courses.get(0).connection()));
+        // The landing and the credential-email link must name the same site.
+        assertEquals(resolver.siteRootOf(courses.get(0).connection()), resolver.resolveLoginSiteUrl("u1", null));
     }
 
     @Test
