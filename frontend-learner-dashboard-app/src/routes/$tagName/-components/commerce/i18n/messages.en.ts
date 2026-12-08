@@ -442,6 +442,7 @@ export const en = {
     'content.playVideo': 'Play video: {label}',
     'content.previous': 'Previous visit',
     'content.next': 'Next visit',
+    'tile.shop': 'Shop',
     'content.rating': 'Rated {count} out of 5',
     'content.chat': 'Chat on WhatsApp',
     'lead.name': 'Your name',

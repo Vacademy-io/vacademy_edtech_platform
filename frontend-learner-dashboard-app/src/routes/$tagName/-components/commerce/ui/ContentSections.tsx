@@ -153,7 +153,7 @@ export const AnnouncementBar: React.FC<{ props: Props }> = ({ props }) => {
 
 /**
  * commerceHero: { eyebrow, title, text, image, imageAlt, caption, primary {label, route},
- * secondary {label, route}, stats [{ value, label }], compactOnPhone, layout: "split" | "cover",
+ * secondary {label, route}, stats [{ value, label }], compactOnPhone, layout: "split" | "cover" | "panel",
  * imageFocus: "left" | "center" | "right" (which part of a cover photo stays in view on a phone) }.
  * The page's one H1; the photo
  * loads first. compactOnPhone (default off): on a phone a wide 16:9 photo and no figures row, so the
@@ -170,9 +170,12 @@ const Hero: Section = ({ props }) => {
     const stats = records(props.stats, 4).filter((s) => str(s.value) && str(s.label));
     // layout "cover": the photo fills the width and the words sit on it, on a dark fade
     // (drawn edge to edge by the section, see Sections.tsx isFullBleed).
-    if (str(props.layout) === 'cover' && isPicture(image)) {
+    // layout "panel": also edge to edge, but the words sit on a deep panel beside the photo
+    // (below it on a phone), so a photo with its subject in the middle stays uncovered.
+    const layout = str(props.layout);
+    if ((layout === 'cover' || layout === 'panel') && isPicture(image)) {
         return (
-            <div className={cn('cmx-cover', COVER_FOCUS[str(props.imageFocus)])}>
+            <div className={cn('cmx-cover', layout === 'panel' && 'cmx-cover--panel', COVER_FOCUS[str(props.imageFocus)])}>
                 <Img src={image} alt={tx(props.imageAlt, 200)} eager width={1920} height={1080} className="cmx-cover__img" />
                 <div className="cmx-cover__body">
                     <div className="cmx-cover__inner">

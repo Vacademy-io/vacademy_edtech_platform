@@ -77,6 +77,7 @@ const Tiles: React.FC<{ tiles: Category[]; loading: boolean; count: number; rail
 }) => {
     // A rail swipes sideways on a phone (one row before the first product); a grid stays a grid.
     // Compact tiles are small square chips, one row on a desktop, so products follow sooner.
+    const { t } = useCommerceSite();
     // Arch: a temple-arch photo with the name under it, no card (tileShape: "arch").
     const className = cn('cmx-tiles', rail && 'cmx-tiles--rail', compact && !arch && 'cmx-tiles--compact', arch && 'cmx-tiles--arch');
     if (loading) {
@@ -100,6 +101,7 @@ const Tiles: React.FC<{ tiles: Category[]; loading: boolean; count: number; rail
                             {tile.image_url && <img src={tile.image_url} alt="" loading="lazy" decoding="async" width={400} height={500} />}
                         </span>
                         <span className="cmx-tile__name">{tile.name || tile.slug}</span>
+                        {arch && <span className="cmx-tile__more">{t('tile.shop')} →</span>}
                     </ShopLink>
                 </li>
             ))}
@@ -315,7 +317,7 @@ const useHideWhenEmpty = (ref: React.RefObject<HTMLElement | null>) => {
 
 /** Sections drawn edge to edge, without the page gutter: a cover hero, a dark impact band. */
 export const isFullBleed = (type: string, props: Props): boolean =>
-    (type === 'commerceHero' && str(props.layout) === 'cover' && Boolean(str(props.image))) ||
+    (type === 'commerceHero' && ['cover', 'panel'].includes(str(props.layout)) && Boolean(str(props.image))) ||
     (type === 'commerceImpactBand' && str(props.tone) === 'dark');
 
 /** One commerce section of an authored page; an unknown type renders nothing. */
