@@ -2,6 +2,7 @@ package vacademy.io.assessment_service.features.assessment.service.aireport;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
+import org.springframework.jdbc.core.JdbcTemplate;
 import vacademy.io.assessment_service.features.assessment.dto.admin_get_dto.response.StudentReportAnswerReviewDto;
 import vacademy.io.assessment_service.features.assessment.dto.admin_get_dto.response.StudentReportOverallDetailDto;
 
@@ -11,6 +12,9 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 /** Report options (V69): what a student's report shows per question. */
 class ReportOptionsTest {
@@ -66,6 +70,42 @@ class ReportOptionsTest {
         assertThat(r.getCorrectOptions()).isNull();
         assertThat(r.getAnswerStatus()).isEqualTo("INCORRECT");
         assertThat(r.getMark()).isEqualTo(-1.0);
+    }
+
+    @Test
+    void solutionsAfterEndIsStoredOnItsOwnAndLeavesTheSwitchesToTheInstitute() throws Exception {
+        var only = OM.readTree("{\"solutions_after_end\":true}");
+        ReportOptions.validate(only);
+        assertThat(ReportOptions.solutionsAfterEnd(only)).isTrue();
+        assertThat(ReportOptions.followsInstituteDefault(only)).isTrue();
+        assertThat(ReportOptions.normalise(only).toString()).isEqualTo("{\"solutions_after_end\":true}");
+
+        var off = OM.readTree("{\"solutions_after_end\":false}");
+        assertThat(ReportOptions.solutionsAfterEnd(off)).isFalse();
+        assertThat(ReportOptions.normalise(off)).isNull();
+
+        var withSwitches = ReportOptions.normalise(
+                OM.readTree("{\"show_explanation\":false,\"solutions_after_end\":true}"));
+        assertThat(withSwitches.path("show_explanation").asBoolean()).isFalse();
+        assertThat(withSwitches.path("show_question_wise").asBoolean()).isTrue();
+        assertThat(withSwitches.path("solutions_after_end").asBoolean()).isTrue();
+
+        assertThatThrownBy(() -> ReportOptions.validate(OM.readTree("{\"solutions_after_end\":\"yes\"}")))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void whileSolutionsAreHeldEveryResolverSaysNothingPerQuestion() {
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        when(jdbc.queryForList(eq(ReportProfileService.SOLUTIONS_HELD_SQL), eq(String.class), eq("a1")))
+                .thenReturn(List.of("a1"));
+        ReportProfileService service = new ReportProfileService(jdbc);
+
+        assertThat(service.reportOptions("a1", "inst")).isEqualTo(ReportOptions.HELD);
+        assertThat(service.reportOptions("a1", (ReportProfileService.Profile) null)).isEqualTo(ReportOptions.HELD);
+        assertThat(service.hideQuestionWise("a1", "inst")).isTrue();
+        // Another test, not held: unchanged.
+        assertThat(service.reportOptions("a2", (ReportProfileService.Profile) null)).isEqualTo(ReportOptions.ALL);
     }
 
     private static StudentReportOverallDetailDto detail() {

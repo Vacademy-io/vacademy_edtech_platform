@@ -4,8 +4,13 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import vacademy.io.assessment_service.features.assessment.service.aireport.AiReportModel.Outcome;
+import vacademy.io.assessment_service.features.client.AdminCoreServiceClient;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 /** The on-screen report data carries the PDF's numbers and never more than the PDF shows. */
 class AiReportWebDataTest {
@@ -82,5 +87,30 @@ class AiReportWebDataTest {
         });
         assertThat(d.ai().has("misconception_analysis")).isFalse();
         assertThat(d.ai().path("flashcards").isArray()).isTrue();
+    }
+
+    @Test
+    void flashcardsWaitWithTheSolutionsOnlyWhileTheyAreHeld() throws Exception {
+        AiReportModel m = model();
+        AiReportDataService data = mock(AiReportDataService.class);
+        when(data.load(any(), any(), any(), any(), any(), any(), any())).thenReturn(m);
+        ReportProfileService profiles = mock(ReportProfileService.class);
+        when(profiles.reportOptions(eq("held"), any(ReportProfileService.Profile.class))).thenReturn(ReportOptions.HELD);
+        when(profiles.reportOptions(eq("held"), (ReportProfileService.Profile) eq(null))).thenReturn(ReportOptions.HELD);
+        when(profiles.reportOptions(eq("open"), (ReportProfileService.Profile) eq(null))).thenReturn(ReportOptions.ALL);
+        when(profiles.solutionsHeld("held")).thenReturn(true);
+        AiReportPdfService service = new AiReportPdfService(data, BUILDER, mock(AiReportFonts.class),
+                mock(AdminCoreServiceClient.class), profiles, mock(ReportComposer.class));
+
+        AiReportWebData held = service.renderWebData("u", "held", "att", "inst", null, "{}");
+        assertThat(held.ai().has("flashcards")).isFalse();
+        assertThat(held.ai().has("misconception_analysis")).isFalse();
+        assertThat(held.score()).isEqualTo(m.getScore());
+
+        AiReportWebData open = service.renderWebData("u", "open", "att", "inst", null, "{}");
+        assertThat(open.ai().path("flashcards").isArray()).isTrue();
+        assertThat(open.ai().has("misconception_analysis")).isTrue();
+        // The loaded model itself is not edited.
+        assertThat(m.getAi().has("flashcards")).isTrue();
     }
 }
