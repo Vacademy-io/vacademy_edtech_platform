@@ -115,13 +115,15 @@ public class AiCallingUsageService {
         String sql = """
                 WITH logs AS (
                     SELECT l.id, l.created_at, l.status, l.duration_seconds,
-                           ((l.provider_type IN ('PLIVO', 'VACADEMY_AI') AND l.status = 'COMPLETED'
+                           ((l.provider_type IN ('PLIVO', 'VACADEMY_AI')
+                                AND (l.status = 'COMPLETED' OR {VOICE_SILENT})
                                 AND COALESCE(l.duration_seconds, 0) > 0 AND l.credits_billed_at IS NULL)
                             OR EXISTS (SELECT 1 FROM ai_call_result r
                                         WHERE r.call_log_id = l.id
                                           AND r.provider IN ('VACADEMY_AI', 'AAVTAAR')
                                           AND r.processing_status = 'PROCESSED'
-                                          AND lower(trim(coalesce(r.status, ''))) IN ('completed', 'complete')
+                                          AND (lower(trim(coalesce(r.status, ''))) IN ('completed', 'complete')
+                                               OR {AI_SILENT})
                                           AND (r.duration_seconds IS NULL OR r.duration_seconds > 0)
                                           AND (r.call_uuid IS NOT NULL OR r.correlation_id IS NOT NULL)
                                           AND r.credits_billed_at IS NULL)) AS unbilled
@@ -152,7 +154,9 @@ public class AiCallingUsageService {
                   FROM logs LEFT JOIN cost ON cost.log_id = logs.id
                  GROUP BY 1
                  ORDER BY 1
-                """;
+                """
+                .replace("{VOICE_SILENT}", CallBillingService.voiceSilentPickupSql("l"))
+                .replace("{AI_SILENT}", CallBillingService.aiSilentPickupSql("r"));
         Map<String, Map<String, Object>> byDay = new HashMap<>();
         for (Map<String, Object> row : jdbc.queryForList(sql, p)) byDay.put((String) row.get("day"), row);
 
@@ -295,7 +299,8 @@ public class AiCallingUsageService {
         if (test) return settledAtZero();
         if (l == null || l.getStatus() == null) return null;
         String status = l.getStatus();
-        if (!"COMPLETED".equals(status)) {
+        // A silent pickup (answered, never spoke) is charged since 2026-12-08 — read its ledger.
+        if (!"COMPLETED".equals(status) && !silentPickup(l, r)) {
             return Set.of("NO_ANSWER", "BUSY", "FAILED", "CANCELLED").contains(status) ? settledAtZero() : null;
         }
         List<String> refs = new ArrayList<>(List.of("voice_call:" + l.getId(), "ai_call:" + l.getId()));
@@ -304,7 +309,7 @@ public class AiCallingUsageService {
         if (ledger == null) return null;
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("credits", round(ledger.credits()));
-        m.put("billed", !voiceLegPending(l) && !aiLegPending(r));
+        m.put("billed", !voiceLegPending(l, r) && !aiLegPending(r));
         ledger.putInto(m);
         return m;
     }
@@ -395,11 +400,23 @@ public class AiCallingUsageService {
      * gets the stamp, so its absence there means nothing is owed.
      */
     static boolean voiceLegPending(TelephonyCallLog l) {
+        return voiceLegPending(l, null);
+    }
+
+    /** With the bot's report: a PLIVO-typed silent pickup is owed only on its evidence. */
+    static boolean voiceLegPending(TelephonyCallLog l, AiCallResult r) {
         return l != null && l.getCreditsBilledAt() == null
                 && CallBillingService.isVoiceBillable(l.getProviderType())
-                && ("COMPLETED".equals(l.getStatus()) || CallBillingService.isVoiceSilentPickup(
-                        l.getProviderType(), l.getStatus(), l.getDurationSeconds(), l.getCreatedAt()))
+                && ("COMPLETED".equals(l.getStatus()) || silentPickup(l, r))
                 && l.getDurationSeconds() != null && l.getDurationSeconds() > 0;
+    }
+
+    /** The call log is a silent pickup CallBillingService charges (voice-leg rule). */
+    static boolean silentPickup(TelephonyCallLog l, AiCallResult r) {
+        boolean botSaid = r != null && CallBillingService.isAiSilentPickup(
+                r.getProvider(), r.getStatus(), r.getDurationSeconds(), r.getCreatedAt());
+        return l != null && CallBillingService.isVoiceSilentPickup(l.getProviderType(), l.getStatus(),
+                l.getDurationSeconds(), l.getCreatedAt(), botSaid);
     }
 
     /**

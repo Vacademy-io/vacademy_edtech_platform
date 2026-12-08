@@ -104,6 +104,7 @@ class AiCallingUsageServiceTest {
         AiCallingUsageService usage = new AiCallingUsageService(jdbc, null);
         TelephonyCallLog missed = log("VACADEMY_AI", null);
         missed.setStatus("NO_ANSWER");
+        missed.setDurationSeconds(0); // rang out: a silent pickup (talk time) is charged since 12-08
         Map<String, Object> cost = usage.costOfCallLog("inst-1", missed, null);
         assertEquals(0.0, cost.get("credits"));
         assertNull(cost.get("balance_after"));
@@ -199,5 +200,8 @@ class AiCallingUsageServiceTest {
         TelephonyCallLog plivo = log("PLIVO", null);
         plivo.setStatus("NO_ANSWER");
         assertFalse(AiCallingUsageService.voiceLegPending(plivo));
+        // A PLIVO-typed bot call with the bot's silent-pickup report is owed.
+        assertTrue(AiCallingUsageService.voiceLegPending(plivo, result("VACADEMY_AI", "no-answer", null)));
+        assertFalse(AiCallingUsageService.voiceLegPending(plivo, result("VACADEMY_AI", "failed", null)));
     }
 }
