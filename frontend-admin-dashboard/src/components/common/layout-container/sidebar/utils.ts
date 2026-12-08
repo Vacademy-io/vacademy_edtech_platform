@@ -1,5 +1,8 @@
 import {
     Robot,
+    Globe,
+    Browsers,
+    ChatsCircle,
     Ticket,
     Megaphone,
     GearSix,
@@ -582,32 +585,47 @@ export const getSidebarItemsData = (): SidebarItemsType[] => [
                 subItemLink: '/workflow/list',
                 subItemId: 'workflow-list',
             },
-            {
-                subItem: sidebarT('sidebar:chatbotFlows'),
-                subItemLink: '/automation/chatbot-flows',
-                subItemId: 'chatbot-flows',
-            },
+        ],
+    },
+    // 2026-12-08: the marketing pages left Automations for tabs of their own in
+    // Marketing. Sub-tab ids and routes are unchanged; saved role settings are
+    // carried over on read (lib/display-settings/moved-tabs.ts).
+    {
+        icon: Globe,
+        title: sidebarT('sidebar:website'),
+        id: 'website',
+        category: 'MARKETING',
+        subItems: [
             {
                 subItem: sidebarT('sidebar:websiteBuilder'),
                 subItemLink: '/manage-pages',
                 subItemId: 'website-builder',
             },
             {
-                subItem: sidebarT('sidebar:productPages'),
-                subItemLink: '/manage-pages/product-pages',
-                subItemId: 'product-pages',
+                subItem: sidebarT('sidebar:blog'),
+                subItemLink: '/manage-pages/blog',
+                subItemId: 'blog',
             },
             {
                 subItem: sidebarT('sidebar:siteAssistant'),
                 subItemLink: '/manage-pages/site-assistant',
                 subItemId: 'site-assistant',
             },
-            {
-                subItem: sidebarT('sidebar:blog'),
-                subItemLink: '/manage-pages/blog',
-                subItemId: 'blog',
-            },
         ],
+    },
+    {
+        icon: Browsers,
+        title: sidebarT('sidebar:productPages'),
+        id: 'product-pages',
+        to: '/manage-pages/product-pages',
+        category: 'MARKETING',
+    },
+    {
+        icon: ChatsCircle,
+        title: sidebarT('sidebar:whatsappChatbot'),
+        id: 'chatbot-flows',
+        to: '/automation/chatbot-flows',
+        category: 'MARKETING',
     },
     {
         icon: UserList,
@@ -707,7 +725,7 @@ export const getSidebarItemsData = (): SidebarItemsType[] => [
         // pages and audience forms (first-party beacon). A tab of its own so Display
         // Settings can show, hide or lock it per role: it shows revenue.
         icon: ChartLineUp,
-        title: sidebarT('sidebar:websiteFormsPerformance'),
+        title: sidebarT('sidebar:websiteAnalytics'),
         id: 'website-forms-performance',
         to: '/website-forms-performance',
         category: 'MARKETING',

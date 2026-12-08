@@ -360,14 +360,17 @@ describe('MANAGED — multi-feature governance and specificity', () => {
             .flatMap((m) => m.features.map((f) => f.key));
         const e = createEntitlement({ catalog, can: canAllExcept(off), staticItems });
         expect(e.isNavItemEntitled('automations')).toBe(false);
-        // one sub-tab back on → the tab stays
+        expect(e.isNavItemEntitled('website')).toBe(false);
+        // one sub-tab back on → its tab stays (Website), the others still go
         const e2 = createEntitlement({
             catalog,
             can: canAllExcept(off.filter((k) => k !== 'website.blog')),
             staticItems,
         });
-        expect(e2.isNavItemEntitled('automations')).toBe(true);
-        expect(e2.isNavItemEntitled('automations', 'blog')).toBe(true);
+        expect(e2.isNavItemEntitled('website')).toBe(true);
+        expect(e2.isNavItemEntitled('website', 'blog')).toBe(true);
+        expect(e2.isNavItemEntitled('website', 'website-builder')).toBe(false);
+        expect(e2.isNavItemEntitled('automations')).toBe(false);
         expect(e2.isNavItemEntitled('automations', 'workflow-list')).toBe(false);
     });
 

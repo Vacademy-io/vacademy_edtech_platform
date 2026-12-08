@@ -32,6 +32,10 @@ function mapSidebarToTeacherConfig(menu: SidebarItemsType[]): SidebarTabConfig[]
                 item.id !== 'fee-management' &&
                 item.id !== 'membership-management' &&
                 item.id !== 'automations' &&
+                // Moved out of Automations (2026-12-08): hidden by default like it.
+                item.id !== 'website' &&
+                item.id !== 'product-pages' &&
+                item.id !== 'chatbot-flows' &&
                 item.id !== 'manage-contacts' &&
                 item.id !== 'admin-activity-logs' &&
                 // Live activity ships hidden for teachers too -- this is what makes

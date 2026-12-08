@@ -15,6 +15,7 @@ import { getDefaultTeacherDisplaySettings } from '@/constants/display-settings/t
 import { SidebarItemsData } from '@/components/common/layout-container/sidebar/utils';
 
 import type { SidebarCategory } from '@/types/layout-container/layout-container-types';
+import { splitMovedAutomationTabs } from '@/lib/display-settings/moved-tabs';
 import {
     defaultRailGroupSettings,
     isPreRegroup,
@@ -313,6 +314,8 @@ export function mergeDisplayWithDefaults(
     role: RoleKey
 ): DisplaySettingsData {
     const defaults = getDefaults(role);
+    // Pages that left Automations for their own tabs keep the role's saved state.
+    incoming = splitMovedAutomationTabs(incoming, defaults);
     const merged: DisplaySettingsData = {
         sidebar: [],
         dashboard: { widgets: [] },

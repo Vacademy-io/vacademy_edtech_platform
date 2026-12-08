@@ -812,7 +812,7 @@
           "default_on": true,
           "governs": {
             "nav": [
-              "automations/chatbot-flows"
+              "chatbot-flows"
             ],
             "widgets": [],
             "quick_actions": [],
@@ -861,8 +861,8 @@
           "default_on": true,
           "governs": {
             "nav": [
-              "automations/website-builder",
-              "automations/site-assistant"
+              "website/website-builder",
+              "website/site-assistant"
             ],
             "widgets": [],
             "quick_actions": [],
@@ -881,7 +881,7 @@
           "default_on": true,
           "governs": {
             "nav": [
-              "automations/product-pages"
+              "product-pages"
             ],
             "widgets": [],
             "quick_actions": [],
@@ -900,7 +900,7 @@
           "default_on": true,
           "governs": {
             "nav": [
-              "automations/blog"
+              "website/blog"
             ],
             "widgets": [],
             "quick_actions": [],
