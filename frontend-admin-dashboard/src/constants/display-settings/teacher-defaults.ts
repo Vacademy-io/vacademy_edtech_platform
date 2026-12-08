@@ -36,6 +36,8 @@ function mapSidebarToTeacherConfig(menu: SidebarItemsType[]): SidebarTabConfig[]
                 item.id !== 'website' &&
                 item.id !== 'product-pages' &&
                 item.id !== 'chatbot-flows' &&
+                // Ads & Campaigns (from Leads, 2026-12-08): every page in it is admin-only.
+                item.id !== 'ads-campaigns' &&
                 item.id !== 'manage-contacts' &&
                 item.id !== 'admin-activity-logs' &&
                 // Live activity ships hidden for teachers too -- this is what makes

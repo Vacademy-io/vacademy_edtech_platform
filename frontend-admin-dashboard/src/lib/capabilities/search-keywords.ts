@@ -21,6 +21,8 @@ const TAB_SEARCH_WORDS: Record<string, string> = {
     'website-forms-performance': 'website analytics visits traffic forms landing page conversions',
     website: 'website site builder landing page blog seo pages domain site assistant chatbot',
     'product-pages': 'product pages landing page course page sales page checkout',
+    'ads-campaigns':
+        'ads ad spend meta facebook google ads utm campaigns social posts instagram linkedin',
     'chatbot-flows': 'whatsapp chatbot bot flows auto reply',
     'engagement-engines': 'drip nurture campaign sequence',
     'manage-institute': 'batches staff team users teachers roles branches institute profile',

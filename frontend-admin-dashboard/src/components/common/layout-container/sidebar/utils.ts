@@ -587,6 +587,40 @@ export const getSidebarItemsData = (): SidebarItemsType[] => [
             },
         ],
     },
+    {
+        // 2026-12-08: ad spend, UTM campaigns and social posts left Leads for
+        // Marketing. Sub-tab ids, routes and admin-only flags are unchanged; saved
+        // role settings carry over on read (lib/display-settings/moved-tabs.ts).
+        icon: Megaphone,
+        title: sidebarT('sidebar:adsCampaigns'),
+        id: 'ads-campaigns',
+        category: 'MARKETING',
+        subItems: [
+            {
+                // Meta + Google ad spend next to the enquiries and admissions
+                // they produced; admin-only because it shows spend.
+                subItem: sidebarT('sidebar:adPerformance'),
+                subItemLink: '/audience-manager/ad-performance',
+                subItemId: 'ad-performance',
+                adminOnly: true,
+            },
+            {
+                // Deep link into the Reports Center's Campaigns (UTM) tab — the
+                // campaign-attribution dashboard is the thing admins go looking
+                // for by name, and a tab inside Reports is not discoverable from
+                // the nav on its own.
+                subItem: sidebarT('sidebar:utmCampaigns'),
+                subItemLink: '/audience-manager/reports?tab=utm',
+                subItemId: 'utm-campaigns',
+            },
+            {
+                subItem: sidebarT('sidebar:socialPosts'),
+                subItemLink: '/audience-manager/social-posts',
+                subItemId: 'social-posts',
+                adminOnly: true,
+            },
+        ],
+    },
     // 2026-12-08: the marketing pages left Automations for tabs of their own in
     // Marketing. Sub-tab ids and routes are unchanged; saved role settings are
     // carried over on read (lib/display-settings/moved-tabs.ts).
@@ -695,29 +729,6 @@ export const getSidebarItemsData = (): SidebarItemsType[] => [
                 subItemLink: '/audience-manager/reports',
                 subItemId: 'lead-reports',
             },
-            {
-                // Deep link into the Reports Center's Campaigns (UTM) tab — the
-                // campaign-attribution dashboard is the thing admins go looking
-                // for by name, and a tab inside Reports is not discoverable from
-                // the nav on its own.
-                subItem: sidebarT('sidebar:utmCampaigns'),
-                subItemLink: '/audience-manager/reports?tab=utm',
-                subItemId: 'utm-campaigns',
-            },
-            {
-                // Meta + Google ad spend next to the enquiries and admissions
-                // they produced; admin-only because it shows spend.
-                subItem: sidebarT('sidebar:adPerformance'),
-                subItemLink: '/audience-manager/ad-performance',
-                subItemId: 'ad-performance',
-                adminOnly: true,
-            },
-            {
-                subItem: sidebarT('sidebar:socialPosts'),
-                subItemLink: '/audience-manager/social-posts',
-                subItemId: 'social-posts',
-                adminOnly: true,
-            },
         ],
     },
     {
@@ -729,7 +740,6 @@ export const getSidebarItemsData = (): SidebarItemsType[] => [
         id: 'website-forms-performance',
         to: '/website-forms-performance',
         category: 'MARKETING',
-        alsoIn: ['CRM'],
     },
     {
         // Everything voice: the call history, the AI personas that make/take calls,

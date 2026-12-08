@@ -107,3 +107,40 @@ describe('pages that left Automations keep the role’s saved state', () => {
         expect(splitMovedAutomationTabs(null, defaults)).toBeNull();
     });
 });
+
+describe('pages that left Leads (Ads & Campaigns)', () => {
+    const leadsDefaults = {
+        sidebar: [
+            {
+                id: 'ads-campaigns',
+                visible: true,
+                subTabs: [
+                    { id: 'ad-performance', visible: true },
+                    { id: 'utm-campaigns', visible: true },
+                    { id: 'social-posts', visible: true },
+                ],
+            },
+        ],
+    } as unknown as DisplaySettingsData;
+    const fromLeads = (leads: Record<string, unknown>) =>
+        ({ sidebar: [{ id: 'leads', order: 2, ...leads }] }) as never;
+
+    it('follows the Leads tab and keeps each page as saved', () => {
+        const hidden = splitMovedAutomationTabs(fromLeads({ visible: false }), leadsDefaults);
+        expect(tab(hidden, 'ads-campaigns').visible).toBe(false);
+        const out = splitMovedAutomationTabs(
+            fromLeads({
+                visible: true,
+                locked: true,
+                subTabs: [
+                    { id: 'social-posts', visible: false },
+                    { id: 'lead-board', visible: true },
+                ],
+            }),
+            leadsDefaults
+        );
+        expect(tab(out, 'ads-campaigns').visible).toBe(true);
+        expect(tab(out, 'ads-campaigns').locked).toBe(true);
+        expect(tab(out, 'ads-campaigns').subTabs).toEqual([{ id: 'social-posts', visible: false }]);
+    });
+});

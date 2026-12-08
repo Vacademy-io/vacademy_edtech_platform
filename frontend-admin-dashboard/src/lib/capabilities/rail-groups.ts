@@ -132,6 +132,7 @@ const PRE_REGROUP_HOME: Record<string, SidebarCategory> = {
     communications: 'CRM',
     'engagement-engines': 'CRM',
     'website-forms-performance': 'CRM',
+    'ads-campaigns': 'CRM', // left Leads (Sales) on 2026-12-08
     // Moved out of Automations on 2026-12-08: before the regroup they lived where it did.
     website: 'CRM',
     'product-pages': 'CRM',
@@ -388,7 +389,7 @@ export const RAIL_SECTIONS: Partial<Record<SidebarCategory, { id: string; tabIds
         { id: 'overview', tabIds: ['dashboard'] },
         {
             id: 'pipeline',
-            tabIds: ['leads', 'manage-contacts', 'website-forms-performance', 'engagement-engines'],
+            tabIds: ['leads', 'manage-contacts', 'engagement-engines'],
         },
         {
             id: 'conversations',
@@ -407,7 +408,7 @@ export const RAIL_SECTIONS: Partial<Record<SidebarCategory, { id: string; tabIds
             tabIds: ['website', 'product-pages', 'website-forms-performance'],
         },
         { id: 'messaging', tabIds: ['communications', 'chatbot-flows'] },
-        { id: 'campaigns', tabIds: ['engagement-engines', 'automations'] },
+        { id: 'campaigns', tabIds: ['ads-campaigns', 'engagement-engines', 'automations'] },
     ],
     COMMERCE: [
         {
