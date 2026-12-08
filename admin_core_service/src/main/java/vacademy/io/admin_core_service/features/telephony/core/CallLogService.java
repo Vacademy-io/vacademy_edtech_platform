@@ -168,7 +168,11 @@ public class CallLogService {
         if (!eventContributed) return;
         if (saved.getCreditsBilledAt() != null) return; // already charged (stamped on success)
         if (!billingService.isVoiceBillableProvider(saved.getProviderType())) return;
-        if (!CallStatus.COMPLETED.name().equals(saved.getStatus())) return;
+        // COMPLETED, or a VACADEMY_AI silent pickup (answered, caller never spoke) —
+        // CallBillingService.isVoiceSilentPickup.
+        if (!CallStatus.COMPLETED.name().equals(saved.getStatus())
+                && !CallBillingService.isVoiceSilentPickup(saved.getProviderType(), saved.getStatus(),
+                        saved.getDurationSeconds(), saved.getCreatedAt())) return;
         Integer duration = saved.getDurationSeconds();
         if (duration == null || duration <= 0) return;
 

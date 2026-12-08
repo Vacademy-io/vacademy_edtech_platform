@@ -397,7 +397,8 @@ public class AiCallingUsageService {
     static boolean voiceLegPending(TelephonyCallLog l) {
         return l != null && l.getCreditsBilledAt() == null
                 && CallBillingService.isVoiceBillable(l.getProviderType())
-                && "COMPLETED".equals(l.getStatus())
+                && ("COMPLETED".equals(l.getStatus()) || CallBillingService.isVoiceSilentPickup(
+                        l.getProviderType(), l.getStatus(), l.getDurationSeconds(), l.getCreatedAt()))
                 && l.getDurationSeconds() != null && l.getDurationSeconds() > 0;
     }
 
@@ -413,7 +414,9 @@ public class AiCallingUsageService {
         if (!CallBillingService.isAiBillable(r.getProvider())) return false;
         if (!"PROCESSED".equals(r.getProcessingStatus())) return false;
         String status = r.getStatus() == null ? "" : r.getStatus().trim().toLowerCase(Locale.ROOT);
-        if (!"completed".equals(status) && !"complete".equals(status)) return false;
+        if (!"completed".equals(status) && !"complete".equals(status)
+                && !CallBillingService.isAiSilentPickup(r.getProvider(), r.getStatus(),
+                        r.getDurationSeconds(), r.getCreatedAt())) return false;
         if (r.getDurationSeconds() != null && r.getDurationSeconds() <= 0) return false;
         return r.getCallUuid() != null || (r.getCorrelationId() != null && r.getCallLogId() != null);
     }

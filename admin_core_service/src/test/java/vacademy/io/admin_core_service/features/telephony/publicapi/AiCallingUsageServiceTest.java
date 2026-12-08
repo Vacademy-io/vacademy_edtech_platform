@@ -49,7 +49,10 @@ class AiCallingUsageServiceTest {
     void aReportThatIsNeverChargedIsNotWaitedFor() {
         // Not completed by the bot's own status, unverified, MOCK, or no stable identity:
         // CallBillingService never charges these, so they must not read "not yet billed".
-        assertFalse(AiCallingUsageService.aiLegPending(result("VACADEMY_AI", "no-answer", null)));
+        AiCallResult rangOut = result("VACADEMY_AI", "no-answer", null);
+        rangOut.setDurationSeconds(0);
+        assertFalse(AiCallingUsageService.aiLegPending(rangOut));
+        assertFalse(AiCallingUsageService.aiLegPending(result("VACADEMY_AI", "failed", null)));
         AiCallResult unverified = result("VACADEMY_AI", "completed", null);
         unverified.setProcessingStatus("REJECTED_UNVERIFIED");
         assertFalse(AiCallingUsageService.aiLegPending(unverified));
@@ -87,8 +90,11 @@ class AiCallingUsageServiceTest {
         // The AI leg still owed: not billed, although the voice leg is stamped.
         assertEquals(false, usage.costOfCall(c, log("VACADEMY_AI", Instant.now()),
                 result("VACADEMY_AI", "completed", null)).get("billed"));
-        // A report the biller skips (bot status not completed) does not hold "billed" back forever.
+        // A report the biller skips (a crash: "failed") does not hold "billed" back forever.
         assertEquals(true, usage.costOfCall(c, log("VACADEMY_AI", Instant.now()),
+                result("VACADEMY_AI", "failed", null)).get("billed"));
+        // A silent pickup ("no-answer" with talk time) IS charged since 2026-12-08 — still owed.
+        assertEquals(false, usage.costOfCall(c, log("VACADEMY_AI", Instant.now()),
                 result("VACADEMY_AI", "no-answer", null)).get("billed"));
     }
 
@@ -173,5 +179,25 @@ class AiCallingUsageServiceTest {
             for (String part : parts) if (sql == null || !sql.contains(part)) return false;
             return true;
         });
+    }
+
+    @Test
+    void aSilentPickupIsWaitedForLikeAnyConnectedCall() {
+        // 2026-12-08: answered, caller never spoke — the bot reports "no-answer" but the
+        // call connected, so both legs are charged (CallBillingService.isAiSilentPickup).
+        assertTrue(AiCallingUsageService.aiLegPending(result("VACADEMY_AI", "no-answer", null)));
+        TelephonyCallLog silent = log("VACADEMY_AI", null);
+        silent.setStatus("NO_ANSWER");
+        assertTrue(AiCallingUsageService.voiceLegPending(silent));
+        // Older than the switch-on: never back-charged.
+        AiCallResult old = result("VACADEMY_AI", "no-answer", null);
+        old.setCreatedAt(java.sql.Timestamp.valueOf("2026-12-01 10:00:00"));
+        assertFalse(AiCallingUsageService.aiLegPending(old));
+        silent.setCreatedAt(java.sql.Timestamp.valueOf("2026-12-01 10:00:00"));
+        assertFalse(AiCallingUsageService.voiceLegPending(silent));
+        // A plain PLIVO (human) call that was not answered stays free.
+        TelephonyCallLog plivo = log("PLIVO", null);
+        plivo.setStatus("NO_ANSWER");
+        assertFalse(AiCallingUsageService.voiceLegPending(plivo));
     }
 }

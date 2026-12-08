@@ -123,6 +123,65 @@ public class CallBillingService {
     }
 
     /**
+     * SILENT PICKUPS are charged like any other connected call (owner 2026-12-08).
+     *
+     * <p>The voice bot only starts once the phone is answered, and it reports
+     * "no-answer" when the person picked up but never said a word (report.py
+     * _status) — so the lead is retried. Billing used to read that label as "did not
+     * connect" and charged nothing, while the trunk and the bot's speech were paid
+     * for: 3,633 such Kashi calls in the week to 12-08, ~1 in 4 of its calls.
+     *
+     * <p>Only VACADEMY_AI, only with talk time: a phone that rang out never reaches
+     * the bot, has no report and 0 s (7,925 rows that week, none with seconds), and
+     * a bot crash reports "failed", which stays free. Charged only for calls created
+     * from {@link #SILENT_PICKUP_BILLED_FROM} so the reconciliation sweep, which
+     * looks back to July, never back-charges older calls.
+     */
+    public static final java.sql.Timestamp SILENT_PICKUP_BILLED_FROM =
+            java.sql.Timestamp.valueOf("2026-12-08 14:38:00"); // UTC (the JVM and DB run UTC)
+
+    /** The same instant for native SQL — make_timestamp, as a ':' would read as a JPA parameter. */
+    static String silentPickupFromSql() {
+        java.time.LocalDateTime t = SILENT_PICKUP_BILLED_FROM.toLocalDateTime();
+        return "make_timestamp(" + t.getYear() + "," + t.getMonthValue() + "," + t.getDayOfMonth()
+                + "," + t.getHour() + "," + t.getMinute() + "," + t.getSecond() + ")";
+    }
+
+    /** AI report side: the bot's own "no-answer" on an answered call with talk time. */
+    public static boolean isAiSilentPickup(String provider, String status, Integer seconds,
+                                           java.sql.Timestamp createdAt) {
+        if (!ProviderType.VACADEMY_AI.equals(provider)) return false;
+        String st = status == null ? "" : status.trim().toLowerCase(java.util.Locale.ROOT);
+        if (!"no-answer".equals(st) && !"no_answer".equals(st)) return false;
+        return seconds != null && seconds > 0 && silentPickupInWindow(createdAt);
+    }
+
+    /** Call-log side: the same call as the report stamped it (NO_ANSWER + talk time). */
+    public static boolean isVoiceSilentPickup(String providerType, String status, Integer seconds,
+                                              java.sql.Timestamp createdAt) {
+        return ProviderType.VACADEMY_AI.equals(providerType) && "NO_ANSWER".equals(status)
+                && seconds != null && seconds > 0 && silentPickupInWindow(createdAt);
+    }
+
+    /** A row not yet flushed has no created_at — it is being created now. */
+    private static boolean silentPickupInWindow(java.sql.Timestamp createdAt) {
+        return createdAt == null || !createdAt.before(SILENT_PICKUP_BILLED_FROM);
+    }
+
+    /** SQL twin of isAiSilentPickup over an ai_call_result alias. */
+    public static String aiSilentPickupSql(String a) {
+        return "(" + a + ".provider = 'VACADEMY_AI' AND lower(trim(coalesce(" + a + ".status,''))) IN ('no-answer','no_answer')"
+                + " AND " + a + ".duration_seconds > 0 AND " + a + ".created_at >= " + silentPickupFromSql() + ")";
+    }
+
+    /** SQL twin of isVoiceSilentPickup over a telephony_call_log alias ("" = no alias). */
+    public static String voiceSilentPickupSql(String a) {
+        String p = a.isEmpty() ? "" : a + ".";
+        return "(" + p + "provider_type = 'VACADEMY_AI' AND " + p + "status = 'NO_ANSWER'"
+                + " AND " + p + "duration_seconds > 0 AND " + p + "created_at >= " + silentPickupFromSql() + ")";
+    }
+
+    /**
      * Stable dedup identity for the AI-minutes charge of one PHYSICAL call — or null
      * when no safe identity exists (then DO NOT bill: an unbindable report with no
      * provider call id mints a brand-new ai_call_result + call-log row on every
@@ -143,7 +202,7 @@ public class CallBillingService {
         return null;
     }
 
-    /** Telephony-minutes meter. Call only for COMPLETED rows with duration > 0. */
+    /** Telephony-minutes meter. Call only for COMPLETED rows (or a silent pickup) with duration > 0. */
     @Async("callBillingExecutor")
     public void billVoiceLeg(String callLogId, String instituteId, String providerType,
                              String direction, int durationSeconds) {
