@@ -2,7 +2,7 @@ import { createLazyFileRoute } from '@tanstack/react-router';
 import { LayoutContainer } from '@/components/common/layout-container/layout-container';
 import { Helmet } from 'react-helmet';
 import { useTranslation } from 'react-i18next';
-import SessionListPage from './-components/sessions-list-page';
+import LiveSessionsView from './-components/live-sessions-view';
 
 export const Route = createLazyFileRoute('/study-library/live-session/')({
     component: RouteComponent,
@@ -16,7 +16,7 @@ function RouteComponent() {
                 <title>{t('pageTitle')}</title>
                 <meta name="description" content={t('pageDescription')} />
             </Helmet>
-            <SessionListPage />
+            <LiveSessionsView />
         </LayoutContainer>
     );
 }

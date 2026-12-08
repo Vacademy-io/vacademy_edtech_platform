@@ -1,0 +1,35 @@
+{
+    "view": {
+        "list": "सूची",
+        "calendar": "कैलेंडर"
+    },
+    "today": "आज",
+    "previousMonth": "पिछला महीना",
+    "nextMonth": "अगला महीना",
+    "allOf": "सभी {{items}}",
+    "assignedOnly": "केवल आपको सौंपी गई कक्षाएँ दिखाई जा रही हैं",
+    "settingsButtonLabel": "लाइव सत्र सेटिंग",
+    "schedule": "शेड्यूल करें",
+    "status": {
+        "live": "अभी लाइव",
+        "upcoming": "आगामी",
+        "past": "बीती हुई"
+    },
+    "notAssigned": "तय नहीं",
+    "viewDetails": "विवरण देखें",
+    "error": "कक्षाएँ लोड नहीं हो सकीं।",
+    "retry": "फिर कोशिश करें",
+    "truncated": "एक साथ दिखाने के लिए बहुत अधिक कक्षाएँ हैं। सभी देखने के लिए कोर्स या बैच चुनें।",
+    "monthCount_one": "इस महीने {{count}} कक्षा",
+    "monthCount_other": "इस महीने {{count}} कक्षाएँ",
+    "dayAriaLabel_one": "{{date}} को {{count}} कक्षा",
+    "dayAriaLabel_other": "{{date}} को {{count}} कक्षाएँ",
+    "more_one": "+{{count}} और",
+    "more_other": "+{{count}} और",
+    "joinClass": "कक्षा से जुड़ें",
+    "publicLink": "सार्वजनिक लिंक",
+    "copyLink": "लिंक कॉपी करें",
+    "linkCopied": "लिंक कॉपी हो गया",
+    "copyFailed": "लिंक कॉपी नहीं हो सका",
+    "openPublicPage": "सार्वजनिक पेज खोलें"
+}

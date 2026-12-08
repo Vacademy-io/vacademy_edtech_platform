@@ -1,0 +1,35 @@
+{
+    "view": {
+        "list": "List",
+        "calendar": "Calendar"
+    },
+    "today": "Today",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "allOf": "All {{items}}",
+    "assignedOnly": "Showing only the classes assigned to you",
+    "settingsButtonLabel": "Live session settings",
+    "schedule": "Schedule",
+    "status": {
+        "live": "Live now",
+        "upcoming": "Upcoming",
+        "past": "Past"
+    },
+    "notAssigned": "Not assigned",
+    "viewDetails": "View details",
+    "error": "Could not load the classes.",
+    "retry": "Retry",
+    "truncated": "There are too many classes to show at once. Choose a course or batch to see them all.",
+    "monthCount_one": "{{count}} class this month",
+    "monthCount_other": "{{count}} classes this month",
+    "dayAriaLabel_one": "{{count}} class on {{date}}",
+    "dayAriaLabel_other": "{{count}} classes on {{date}}",
+    "more_one": "+{{count}} more",
+    "more_other": "+{{count}} more",
+    "joinClass": "Join class",
+    "publicLink": "Public link",
+    "copyLink": "Copy link",
+    "linkCopied": "Link copied",
+    "copyFailed": "Could not copy the link",
+    "openPublicPage": "Open public page"
+}
