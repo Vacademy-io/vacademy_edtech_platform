@@ -97,6 +97,10 @@ import vacademy.io.admin_core_service.features.live_activity.enums.LiveActivityC
 @Service
 @Transactional
 public class PaymentLogService {
+    @Autowired(required = false)
+    @Lazy
+    private vacademy.io.admin_core_service.features.fee_management.service.CashfreeInstallmentSettlement cashfreeInstallmentSettlement;
+
     @Autowired
     private PaymentDateDefaults paymentDateDefaults;
 
@@ -1038,6 +1042,11 @@ public class PaymentLogService {
                 continue;
             }
             try {
+                // Before the post-payment logic: the invoice lists the instalments settled here.
+                // One order paying several packages is left alone (the parent holds the total).
+                if (targetIsPaid && allLogsToUpdate.size() == 1 && cashfreeInstallmentSettlement != null) {
+                    cashfreeInstallmentSettlement.settle(paymentLog);
+                }
                 handlePostPaymentLogic(paymentLog, paymentStatus, instituteId);
             } catch (Exception e) {
                 log.error("Failed post-payment logic for log {} (orderId={}, status={}).",
