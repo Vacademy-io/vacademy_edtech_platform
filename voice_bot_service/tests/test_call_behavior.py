@@ -430,6 +430,34 @@ def test_report_failure_spools(monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_handoff_registers_every_number_in_order(monkeypatch):
+    """Call a6515d47 (2026-12-07): only numbers[0] was registered, it rejected the
+    call, and the caller had nobody else to reach. admin_core now rings the list
+    one by one; "number" stays the first for an admin_core that predates that."""
+    import json as _json
+    import httpx
+    seen = {}
+
+    def handle(request):
+        seen["body"] = _json.loads(request.content)
+        return httpx.Response(200, json={"ok": True, "number": "+919993336616"})
+
+    real_client = httpx.AsyncClient
+    monkeypatch.setattr(ac.httpx, "AsyncClient",
+                        lambda *a, **k: real_client(transport=httpx.MockTransport(handle)))
+    monkeypatch.setattr(ac, "_internal_headers", lambda: {})
+
+    got = await ac.post_handoff("corr-1", ["+919993336616", "+919876543210"])
+
+    assert got == "+919993336616"
+    assert seen["body"] == {"corr": "corr-1", "number": "+919993336616",
+                            "numbers": ["+919993336616", "+919876543210"]}
+    # The sentinel hands over the whole list, not just the first target.
+    src = inspect.getsource(b.SentinelGate._register_handoff)
+    assert "post_handoff(self._outcome.corr, list(numbers))" in src
+
+
+@pytest.mark.asyncio
 async def test_spool_sweeps_oldest_call_first(tmp_path, monkeypatch):
     # Out-of-order clobber guard (deep-review W3): several queued reports must be
     # delivered oldest-call-first (by spooledAt), NOT by filename (= random corr),

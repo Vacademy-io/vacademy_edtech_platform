@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 import httpx
 
@@ -49,18 +49,20 @@ async def get_call_context(corr: str, agent: Optional[str]) -> Dict[str, Any]:
         return resp.json()
 
 
-async def post_handoff(corr: str, number: str) -> Optional[str]:
-    """Register a mid-call human handoff to ``number`` (picked from the context's
-    handoff targets). admin_core persists it (V354 ai_handoff_target); after we
-    close the stream, Plivo's <Redirect> to /plivo/ai-next serves the <Dial>.
-    Returns the confirmed number, or None on failure (the bot should then
-    apologise and wrap up instead)."""
+async def post_handoff(corr: str, numbers: List[str]) -> Optional[str]:
+    """Register a mid-call human handoff to the context's handoff targets, in order.
+    admin_core persists them (V354 ai_handoff_target); after we close the stream,
+    Plivo's <Redirect> to /plivo/ai-next dials the first, and /plivo/ai-handoff-next
+    tries the next one on busy / no answer. ``number`` (the first) is still sent for
+    an admin_core that predates fallbacks. Returns the confirmed first number, or
+    None on failure (the bot should then apologise and wrap up instead)."""
     s = get_settings()
     url = f"{s.admin_core_base}/admin-core-service/internal/voice-bot/handoff"
     try:
         async with httpx.AsyncClient(timeout=_TIMEOUT) as client:
             resp = await client.post(
-                url, json={"corr": corr, "number": number}, headers=_internal_headers()
+                url, json={"corr": corr, "number": numbers[0], "numbers": list(numbers)},
+                headers=_internal_headers(),
             )
             resp.raise_for_status()
             body = resp.json()
