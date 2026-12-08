@@ -15,5 +15,18 @@
     "status": "Статус",
     "serviceStatus": "Состояние сервисов",
     "settings": "Настройки",
-    "categoryFeatureLabel": "Категория {{category}}"
+    "categoryFeatureLabel": "Категория {{category}}",
+    "sections": {
+        "overview": "Обзор",
+        "coursesContent": "Курсы и материалы",
+        "teaching": "Преподавание",
+        "engagement": "Вовлечённость",
+        "ai": "ИИ",
+        "pipeline": "Воронка",
+        "conversations": "Общение",
+        "selling": "Продажи",
+        "catalogue": "Каталог",
+        "reportsSetup": "Отчёты и настройки",
+        "more": "Ещё"
+    }
 }

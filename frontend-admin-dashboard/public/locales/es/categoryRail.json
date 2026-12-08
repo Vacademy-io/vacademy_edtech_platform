@@ -15,5 +15,18 @@
     "status": "Estado",
     "serviceStatus": "Estado del servicio",
     "settings": "Ajustes",
-    "categoryFeatureLabel": "Categoría {{category}}"
+    "categoryFeatureLabel": "Categoría {{category}}",
+    "sections": {
+        "overview": "Resumen",
+        "coursesContent": "Cursos y contenido",
+        "teaching": "Enseñanza",
+        "engagement": "Participación",
+        "ai": "IA",
+        "pipeline": "Embudo",
+        "conversations": "Conversaciones",
+        "selling": "Ventas",
+        "catalogue": "Catálogo",
+        "reportsSetup": "Informes y ajustes",
+        "more": "Más"
+    }
 }

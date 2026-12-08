@@ -15,5 +15,18 @@
     "status": "Statut",
     "serviceStatus": "Statut du service",
     "settings": "Paramètres",
-    "categoryFeatureLabel": "Catégorie {{category}}"
+    "categoryFeatureLabel": "Catégorie {{category}}",
+    "sections": {
+        "overview": "Aperçu",
+        "coursesContent": "Cours et contenu",
+        "teaching": "Enseignement",
+        "engagement": "Engagement",
+        "ai": "IA",
+        "pipeline": "Pipeline",
+        "conversations": "Conversations",
+        "selling": "Vente",
+        "catalogue": "Catalogue",
+        "reportsSetup": "Rapports et réglages",
+        "more": "Plus"
+    }
 }

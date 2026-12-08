@@ -15,5 +15,18 @@
     "status": "الحالة",
     "serviceStatus": "حالة الخدمة",
     "settings": "الإعدادات",
-    "categoryFeatureLabel": "فئة {{category}}"
+    "categoryFeatureLabel": "فئة {{category}}",
+    "sections": {
+        "overview": "نظرة عامة",
+        "coursesContent": "الدورات والمحتوى",
+        "teaching": "التدريس",
+        "engagement": "التفاعل",
+        "ai": "الذكاء الاصطناعي",
+        "pipeline": "مسار العملاء",
+        "conversations": "المحادثات",
+        "selling": "البيع",
+        "catalogue": "الكتالوج",
+        "reportsSetup": "التقارير والإعداد",
+        "more": "المزيد"
+    }
 }

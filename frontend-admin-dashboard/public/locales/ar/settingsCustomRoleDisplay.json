@@ -92,7 +92,9 @@
     "sidebarCategories": {
         "title": "فئات الشريط الجانبي",
         "description": "قم بتهيئة الظهور والترتيب والفئة الافتراضية للشريط الجانبي.",
-        "aiToolsLabel": "أدوات الذكاء الاصطناعي"
+        "aiToolsLabel": "أدوات الذكاء الاصطناعي",
+        "recommendedHint": "الترتيب المقترح: {{order}}.",
+        "useRecommended": "استخدم الترتيب المقترح"
     },
     "sidebarTabs": {
         "title": "تبويبات الشريط الجانبي",

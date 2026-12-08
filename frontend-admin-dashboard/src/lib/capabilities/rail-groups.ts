@@ -17,16 +17,21 @@ import type {
     SidebarItemsType,
 } from '@/types/layout-container/layout-container-types';
 
-/** Rail order for a role that never saved its own. AI is not drawn (retired). */
+/**
+ * The recommended rail order (also the order for a role that never saved its
+ * own): Admin on top, then the path a learner takes — bring them in, talk to
+ * them, enrol them, teach them, collect fees — then the back office.
+ * AI is not drawn (retired).
+ */
 export const RAIL_GROUPS: readonly SidebarCategory[] = [
+    'ADMIN',
+    'MARKETING',
     'CRM',
     'ADMISSIONS',
-    'MARKETING',
     'LMS',
     'FINANCE',
-    'ERP',
     'COMMERCE',
-    'ADMIN',
+    'ERP',
 ];
 
 /** Groups no longer on the rail, read as the group their tabs moved to. */
@@ -255,17 +260,9 @@ export function regroupSavedSettings(
         }
     }
 
-    // Order: saved groups keep their relative order; a new group follows the
-    // earliest saved group its tabs came from (else goes after everything).
-    const savedOrder = (g: string) => savedById.get(g)?.order ?? RAIL_GROUPS.indexOf(g as SidebarCategory);
-    const rank = (g: SidebarCategory): number => {
-        if (savedById.has(g) || !(ADDED_GROUPS as readonly string[]).includes(g)) return savedOrder(g);
-        const sources = rows.filter((r) => r.home === g).map((r) => savedOrder(r.oldGroup));
-        return (sources.length ? Math.min(...sources) : 100) + 0.5;
-    };
-    const ordered = [...RAIL_GROUPS].sort(
-        (a, b) => rank(a) - rank(b) || RAIL_GROUPS.indexOf(a) - RAIL_GROUPS.indexOf(b)
-    );
+    // Order: the recommended order. The saved one only ranked the old modules,
+    // none of which kept its tabs, so it says nothing about the new groups.
+    const ordered = [...RAIL_GROUPS];
     ordered.forEach((g, i) => (groups.get(g)!.order = i));
 
     // Landing group: keep the saved one while it still shows something the role saw.
@@ -302,6 +299,137 @@ export function defaultRailGroupSettings(): RailGroupSetting[] {
         default: id === 'CRM',
         order,
     }));
+}
+
+/** `groups` with their order reset to the recommended rail order (RAIL_GROUPS). */
+export function withRecommendedOrder<T extends { id: string; order?: number }>(groups: T[]): T[] {
+    const rank = (id: string) => {
+        const i = RAIL_GROUPS.indexOf(resolveGroup(id));
+        return i === -1 ? RAIL_GROUPS.length : i;
+    };
+    return [...groups]
+        .sort((a, b) => rank(a.id) - rank(b.id))
+        .map((g, order) => ({ ...g, order }));
+}
+
+/** Whether `groups` already follow the recommended order. */
+export function hasRecommendedOrder(groups: { id: string; order?: number }[]): boolean {
+    const current = [...groups].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)).map((g) => g.id);
+    return current.join() === withRecommendedOrder(groups).map((g) => g.id).join();
+}
+
+// ─── Sections inside a long group ───────────────────────────────────────────
+
+/**
+ * Short labelled sections for the groups with many tabs. A tab listed in two
+ * groups can sit in a different section in each. Tabs no section names
+ * (custom tabs, new tabs) follow under "More". Groups not listed here have no
+ * sections.
+ */
+export const RAIL_SECTIONS: Partial<Record<SidebarCategory, { id: string; tabIds: string[] }[]>> = {
+    LMS: [
+        { id: 'overview', tabIds: ['lms-dashboard', 'learning-reports', 'institute-pulse'] },
+        {
+            id: 'coursesContent',
+            tabIds: [
+                'courses',
+                'course-creation',
+                'course-planning-logging',
+                'question-library',
+                'question-banks',
+                'knowledge-base-tab',
+            ],
+        },
+        {
+            id: 'teaching',
+            tabIds: ['live-sessions', 'assessments-tests', 'doubt-management', 'mentorship'],
+        },
+        {
+            id: 'engagement',
+            tabIds: [
+                'communications',
+                'learning-engagement',
+                'gamification-points',
+                'learner-home',
+                'access-passes',
+            ],
+        },
+        {
+            id: 'ai',
+            tabIds: [
+                'ai-tools-tab',
+                'instructor-copilot-tab',
+                'ai-copilot-tab',
+                'content-ai-studio',
+                'content-ai-api',
+                'student-ai',
+            ],
+        },
+    ],
+    CRM: [
+        { id: 'overview', tabIds: ['dashboard'] },
+        {
+            id: 'pipeline',
+            tabIds: ['leads', 'manage-contacts', 'website-forms-performance', 'engagement-engines'],
+        },
+        {
+            id: 'conversations',
+            tabIds: ['calling', 'meetings', 'communications', 'mentorship', 'membership-management'],
+        },
+    ],
+    COMMERCE: [
+        {
+            id: 'selling',
+            tabIds: [
+                'commerce-home',
+                'commerce-orders',
+                'commerce-pos',
+                'commerce-customers',
+                'commerce-discounts',
+            ],
+        },
+        {
+            id: 'catalogue',
+            tabIds: ['commerce-products', 'commerce-collections', 'commerce-inventory'],
+        },
+        {
+            id: 'reportsSetup',
+            tabIds: ['commerce-reports', 'commerce-parallel-run', 'commerce-settings'],
+        },
+    ],
+};
+
+export interface RailSection<T> {
+    /** null when the group has no sections (draw the items without a heading). */
+    id: string | null;
+    items: T[];
+}
+
+/**
+ * `items` (already the group's list, in the role's saved order) split into the
+ * group's sections, in section order. Within a section the saved order stays.
+ * Empty sections are dropped.
+ */
+export function sectionsForGroup<T extends { id: string }>(
+    items: T[],
+    group: string
+): RailSection<T>[] {
+    const sections = RAIL_SECTIONS[resolveGroup(group)];
+    if (!sections) return [{ id: null, items }];
+    const out: RailSection<T>[] = sections.map((sec) => ({
+        id: sec.id,
+        items: items.filter((i) => sec.tabIds.includes(i.id)),
+    }));
+    const named = new Set(sections.flatMap((sec) => sec.tabIds));
+    out.push({ id: 'more', items: items.filter((i) => !named.has(i.id)) });
+    const kept = out.filter((sec) => sec.items.length > 0);
+    // One section left (a role that sees few tabs): a heading would only add noise.
+    return kept.length === 1 ? [{ id: null, items: kept[0]!.items }] : kept;
+}
+
+/** i18n key (categoryRail namespace) of a section heading. */
+export function railSectionLabelKey(sectionId: string): string {
+    return `sections.${sectionId}`;
 }
 
 /** i18n key (categoryRail namespace) of a group's rail label. */

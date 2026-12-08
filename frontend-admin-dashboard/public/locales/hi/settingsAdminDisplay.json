@@ -91,7 +91,9 @@
         "description": "साइडबार के लिए दृश्यता, क्रम और डिफ़ॉल्ट श्रेणी कॉन्फ़िगर करें।",
         "aiTools": "AI टूल्स",
         "crm": "CRM",
-        "lms": "LMS"
+        "lms": "LMS",
+        "recommendedHint": "सुझाया गया क्रम: {{order}}।",
+        "useRecommended": "सुझाया गया क्रम लगाएँ"
     },
     "sidebarTabs": {
         "title": "साइडबार टैब",

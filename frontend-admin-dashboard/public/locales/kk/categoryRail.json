@@ -15,5 +15,18 @@
     "status": "Күйі",
     "serviceStatus": "Қызмет күйі",
     "settings": "Баптаулар",
-    "categoryFeatureLabel": "{{category}} санаты"
+    "categoryFeatureLabel": "{{category}} санаты",
+    "sections": {
+        "overview": "Шолу",
+        "coursesContent": "Курстар мен мазмұн",
+        "teaching": "Оқыту",
+        "engagement": "Белсенділік",
+        "ai": "ЖИ",
+        "pipeline": "Воронка",
+        "conversations": "Сөйлесулер",
+        "selling": "Сату",
+        "catalogue": "Каталог",
+        "reportsSetup": "Есептер мен баптаулар",
+        "more": "Тағы"
+    }
 }

@@ -91,7 +91,9 @@
         "description": "تكوين ظهور الشريط الجانبي وترتيبه وفئته الافتراضية.",
         "aiTools": "أدوات الذكاء الاصطناعي",
         "crm": "CRM",
-        "lms": "LMS"
+        "lms": "LMS",
+        "recommendedHint": "الترتيب المقترح: {{order}}.",
+        "useRecommended": "استخدم الترتيب المقترح"
     },
     "sidebarTabs": {
         "title": "تبويبات الشريط الجانبي",

@@ -15,5 +15,18 @@
     "status": "Status",
     "serviceStatus": "Service status",
     "settings": "Settings",
-    "categoryFeatureLabel": "{{category}} Category"
+    "categoryFeatureLabel": "{{category}} Category",
+    "sections": {
+        "overview": "Overview",
+        "coursesContent": "Courses & content",
+        "teaching": "Teaching",
+        "engagement": "Engagement",
+        "ai": "AI",
+        "pipeline": "Pipeline",
+        "conversations": "Conversations",
+        "selling": "Selling",
+        "catalogue": "Catalogue",
+        "reportsSetup": "Reports & setup",
+        "more": "More"
+    }
 }

@@ -91,7 +91,9 @@
         "description": "Configurez la visibilité, l'ordre et la catégorie par défaut de la barre latérale.",
         "aiTools": "Outils IA",
         "crm": "CRM",
-        "lms": "LMS"
+        "lms": "LMS",
+        "recommendedHint": "Ordre recommandé : {{order}}.",
+        "useRecommended": "Utiliser l'ordre recommandé"
     },
     "sidebarTabs": {
         "title": "Onglets de la barre latérale",

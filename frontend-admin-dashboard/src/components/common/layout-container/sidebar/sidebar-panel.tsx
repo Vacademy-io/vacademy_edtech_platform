@@ -74,7 +74,7 @@ import { Link, useLocation, useNavigate } from '@tanstack/react-router';
 import { useRouter, useRouterState } from '@tanstack/react-router';
 import { getCategoryColors } from './sidebar-colors';
 import type { CategoryId } from './category-rail';
-import { itemsForGroup } from '@/lib/capabilities/rail-groups';
+import { itemsForGroup, railSectionLabelKey, sectionsForGroup } from '@/lib/capabilities/rail-groups';
 import { useIsMobile } from '@/hooks/use-mobile';
 import type { DisplaySettingsData } from '@/types/display-settings';
 import {
@@ -131,6 +131,7 @@ export const SidebarPanel: React.FC<SidebarPanelProps> = ({
     const router = useRouter();
     const currentRoute = router.state.location.pathname;
     const isMobile = useIsMobile();
+    const { t: tRail } = useTranslation('categoryRail');
 
     // Filter items by active category
     const filteredItems =
@@ -321,21 +322,33 @@ export const SidebarPanel: React.FC<SidebarPanelProps> = ({
                 ) : activeCategory === 'RECENT' ? (
                     <RecentTabsList entries={recentTabs} onItemClick={onItemClick} />
                 ) : (
-                    <SidebarMenu className="flex flex-col gap-0.5">
-                        {filteredItems.map((obj, key) => (
-                            <SidebarMenuItem
-                                key={key}
-                                id={obj.id}
-                                onClick={() => {
-                                    if (!obj.subItems) {
-                                        onItemClick?.();
-                                    }
-                                }}
-                            >
-                                <SidebarItem {...obj} />
-                            </SidebarMenuItem>
+                    <div className="flex flex-col gap-2">
+                        {/* Long groups are split into short labelled sections (rail-groups.ts). */}
+                        {sectionsForGroup(filteredItems, activeCategory).map((section) => (
+                            <div key={section.id ?? 'all'} className="flex flex-col">
+                                {section.id && (
+                                    <div className="px-3 pb-1 pt-1 text-caption font-semibold uppercase tracking-wider text-neutral-400">
+                                        {tRail(railSectionLabelKey(section.id))}
+                                    </div>
+                                )}
+                                <SidebarMenu className="flex flex-col gap-0.5">
+                                    {section.items.map((obj) => (
+                                        <SidebarMenuItem
+                                            key={obj.id}
+                                            id={obj.id}
+                                            onClick={() => {
+                                                if (!obj.subItems) {
+                                                    onItemClick?.();
+                                                }
+                                            }}
+                                        >
+                                            <SidebarItem {...obj} />
+                                        </SidebarMenuItem>
+                                    ))}
+                                </SidebarMenu>
+                            </div>
                         ))}
-                    </SidebarMenu>
+                    </div>
                 )}
             </div>
 

@@ -92,7 +92,9 @@
     "sidebarCategories": {
         "title": "Catégories de la barre latérale",
         "description": "Configurez la visibilité, l'ordre et la catégorie par défaut de la barre latérale.",
-        "aiToolsLabel": "Outils IA"
+        "aiToolsLabel": "Outils IA",
+        "recommendedHint": "Ordre recommandé : {{order}}.",
+        "useRecommended": "Utiliser l'ordre recommandé"
     },
     "sidebarTabs": {
         "title": "Onglets de la barre latérale",

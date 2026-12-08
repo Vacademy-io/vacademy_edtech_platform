@@ -91,7 +91,9 @@
         "description": "Бүйірлік тақтаның көрінуін, ретін және әдепкі санатын баптаңыз.",
         "aiTools": "AI құралдары",
         "crm": "CRM",
-        "lms": "LMS"
+        "lms": "LMS",
+        "recommendedHint": "Ұсынылған рет: {{order}}.",
+        "useRecommended": "Ұсынылған ретті қолдану"
     },
     "sidebarTabs": {
         "title": "Бүйірлік тақта қойындылары",
