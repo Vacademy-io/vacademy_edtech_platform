@@ -53,6 +53,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { SearchableSelect } from '@/components/design-system/searchable-select';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import i18next from 'i18next';
@@ -114,6 +115,14 @@ import { fetchCourseBatches } from '@/routes/admin-package-management/-services/
 import { EnrollmentWorkflowStatus } from '@/components/shared/workflow/enrollment-workflow-status';
 import { useOfflineAccessEnabled } from '@/routes/settings/-hooks/use-offline-access-enabled';
 import { extractYouTubeVideoId } from '@/utils/youtube';
+
+/** Session search: every typed word must appear somewhere in the name, so "madya tu9" finds
+ *  "Neha-BT-MADYA-AD-TU9PM-TH9PM". Case-insensitive. */
+const allWordsFilter = (label: string, search: string): number => {
+    const text = label.toLocaleLowerCase();
+    const words = search.toLocaleLowerCase().split(/\s+/).filter(Boolean);
+    return words.every((w) => text.includes(w)) ? 1 : 0;
+};
 
 type SlideType = {
     id: string;
@@ -1867,31 +1876,25 @@ export const CourseDetailsPage = () => {
                                                         SystemTerms.Session
                                                     )}
                                                 </label>
-                                                <Select
+                                                {/* Searchable: an institute can have dozens of
+                                                    sessions (one per batch), too many to scroll. */}
+                                                <SearchableSelect
+                                                    options={sessionOptions}
                                                     value={selectedSession}
-                                                    onValueChange={handleSessionChange}
+                                                    onChange={handleSessionChange}
                                                     disabled={lockBatchSelectors}
-                                                >
-                                                    <SelectTrigger className="h-8 w-full rounded-md text-sm sm:w-40 lg:w-48">
-                                                        <SelectValue
-                                                            placeholder={`Select ${getTerminology(
-                                                                ContentTerms.Session,
-                                                                SystemTerms.Session
-                                                            )}`}
-                                                        />
-                                                    </SelectTrigger>
-                                                    <SelectContent className="rounded-md">
-                                                        {sessionOptions.map((option) => (
-                                                            <SelectItem
-                                                                key={option._id}
-                                                                value={option.value}
-                                                                className="text-sm"
-                                                            >
-                                                                {option.label}
-                                                            </SelectItem>
-                                                        ))}
-                                                    </SelectContent>
-                                                </Select>
+                                                    filter={allWordsFilter}
+                                                    placeholder={`Select ${getTerminology(
+                                                        ContentTerms.Session,
+                                                        SystemTerms.Session
+                                                    )}`}
+                                                    searchPlaceholder={`Search ${getTerminology(
+                                                        ContentTerms.Session,
+                                                        SystemTerms.Session
+                                                    ).toLocaleLowerCase()}`}
+                                                    emptyText="No match"
+                                                    triggerClassName="h-8 rounded-md text-sm sm:w-64 lg:w-80"
+                                                />
                                             </div>
                                         )}
                                         {shownLevelOptions.length === 1 ? (
