@@ -727,12 +727,11 @@ def test_consistency_rule_never_forces_devanagari_on_an_english_agent():
     """An en-IN agent is told to write Latin only; a Devanagari name rule there
     would contradict its own SCRIPT rule.
 
-    Both spellings a real agent is configured with. NOT bare "en": that is not a
-    key in _STT_LANGS and has no hyphen, so _agent_language returns tag=None and
-    the agent silently takes the HINDI branch — which is what this test asserted
-    against before, passing an English expectation through a Hindi prompt.
+    Every spelling a real agent is configured with. Bare "en" used to fall
+    through _agent_language to tag=None and silently take the HINDI branch
+    (call 9fafc8f7, 2026-12-07); _LANG_ALIASES now maps it to English.
     """
-    for language in ("english", "en-IN"):
+    for language in ("english", "en-IN", "en"):
         p = _prompt_for("FULL", language=language)
         # Prove we actually reached the English branch, so the assertion below
         # cannot pass for the wrong reason a second time.

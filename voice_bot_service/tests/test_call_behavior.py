@@ -881,6 +881,25 @@ def test_agent_language_drives_stt_language_and_mode():
     assert "mode=_agent_stt_mode(agent)" in src
 
 
+def test_agent_language_accepts_bare_iso_codes():
+    """Call 9fafc8f7 (2026-12-07): an agent saved as "en" ran in Hindi mode —
+    Devanagari STT, Hindi handbacks — because only full names and xx-yy tags
+    were recognised."""
+    assert b._agent_language({"language": "en"}) == ("en-IN", "English")
+    assert b._agent_language({"language": " EN "}) == ("en-IN", "English")
+    assert b._agent_language({"language": "hi"}) == ("hi-IN", "Hindi")
+    assert b._agent_language({"language": "ta"}) == ("ta-IN", "Tamil")
+    assert b._agent_language({"language": "or"}) == ("od-IN", "Odia")
+    # Hinglish spellings never become the invalid Sarvam tag "hi-EN".
+    for raw in ("hi-en", "hindi-english", "en-hi"):
+        assert b._agent_language({"language": raw}) == ("hi-IN", "Hindi or Hinglish"), raw
+        assert b._agent_stt_mode({"language": raw}) == "codemix", raw
+    assert b._agent_stt_mode({"language": "en"}) == "transcribe"
+    # Existing tags are unchanged.
+    assert b._agent_language({"language": "en-in"})[0] == "en-IN"
+    assert b._agent_language({"language": "od-IN"})[0] == "od-IN"
+
+
 def test_every_language_tag_is_one_sarvam_accepts():
     """Sarvam spells Odia od-IN, not the ISO or-IN; the ISO form is REJECTED and
     every Odia agent failed. Pin the whole table against Sarvam's own list."""
