@@ -1382,3 +1382,41 @@ html[data-cmx-look="khadi"] footer.catalogue-footer :is(h2, h3, h4) { font-famil
     .cmx-preset-khadi .cmx-card__quick { opacity: 0; transform: translateY(4px); transition: opacity 0.3s, transform 0.3s; }
     .cmx-preset-khadi .cmx-card:hover .cmx-card__quick, .cmx-preset-khadi .cmx-card:focus-within .cmx-card__quick { opacity: 1; transform: none; }
 }
+
+/* ── wheel hero over a full-screen photo ─────────────────────────── */
+.cmx-wheelhero--photo { position: relative; min-height: calc(100svh - var(--catalogue-header-height-mobile, 64px)); padding: 40px 16px 48px; overflow: hidden; isolation: isolate; color: hsl(0 0% 100%); }
+@media (min-width: 1024px) { .cmx-wheelhero--photo { min-height: calc(100vh - var(--catalogue-header-height, 72px) - 40px); padding: 56px max(32px, calc((100vw - var(--catalogue-content-max, 1216px)) / 2 + 32px)); } }
+.cmx-wheelhero__backdrop { position: absolute; inset: 0; z-index: -1; }
+.cmx-wheelhero__backdrop img { width: 100%; height: 100%; object-fit: cover; object-position: 70% 40%; }
+/* warm dark fade: strongest behind the words, light behind the wheel, fading into the page below */
+.cmx-wheelhero__backdrop::after { content: ""; position: absolute; inset: 0; background:
+    linear-gradient(180deg, hsl(25 40% 8% / 0.25) 0%, hsl(25 40% 8% / 0.1) 55%, hsl(25 40% 8% / 0.6) 100%),
+    linear-gradient(90deg, hsl(25 45% 8% / 0.82) 0%, hsl(25 45% 8% / 0.55) 42%, hsl(25 45% 8% / 0.15) 75%); }
+@media (max-width: 1023.98px) { .cmx-wheelhero__backdrop::after { background: linear-gradient(180deg, hsl(25 45% 8% / 0.35) 0%, hsl(25 45% 8% / 0.7) 55%, hsl(25 45% 8% / 0.88) 100%); } }
+@media (prefers-reduced-motion: no-preference) { [data-cmx-motion="on"] .cmx-wheelhero__backdrop img { animation: cmx-backdrop 14s var(--cmx-ease) both; } }
+@keyframes cmx-backdrop { from { transform: scale(1.08); } to { transform: scale(1); } }
+.cmx-wheelhero--photo :is(.cmx-h1, .cmx-stat__label) { color: hsl(0 0% 100%); }
+.cmx-wheelhero--photo .cmx-lead { color: hsl(0 0% 100% / 0.88); }
+.cmx-wheelhero--photo .cmx-eyebrow { color: hsl(40 70% 88%); }
+.cmx-wheelhero--photo .cmx-eyebrow::before { background: hsl(40 80% 70%); }
+.cmx-wheelhero--photo .cmx-letter__tagline { color: hsl(36 85% 72%); }
+.cmx-wheelhero--photo .cmx-stat__value { color: hsl(36 85% 72%); }
+.cmx-wheelhero--photo .cmx-stats { border-top-color: hsl(0 0% 100% / 0.25); }
+.cmx-wheelhero--photo .cmx-btn--outline { color: hsl(0 0% 100%); border-color: hsl(0 0% 100% / 0.75); }
+.cmx-wheelhero--photo .cmx-btn--outline:hover { background: hsl(0 0% 100% / 0.12); }
+/* the wheel on the photo: a soft paper disc behind it, light labels */
+.cmx-wheelhero--photo .cmx-wheel__bed { fill: hsl(40 54.5% 95.7% / 0.92); }
+.cmx-wheelhero--photo .cmx-wheel__name { fill: hsl(0 0% 100% / 0.85); }
+.cmx-wheelhero--photo .cmx-wheel__seg--on .cmx-wheel__name { fill: hsl(36 85% 72%); }
+.cmx-wheelhero--photo .cmx-wheel__rim--a { stroke: hsl(40 54.5% 95.7%); }
+.cmx-wheelhero--photo .cmx-wheel--hero .cmx-wheel__panel { background: hsl(40 54.5% 95.7% / 0.94); color: var(--cmx-ink); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+
+.cmx-preset-khadi.cmx-section--bleed { padding-block: 0; background-image: none; }
+@media (min-width: 1024px) {
+    /* keep the person in the photo clear: words left, the wheel a little smaller and nearer the middle */
+    .cmx-wheelhero--photo { grid-template-columns: minmax(0, 1fr) minmax(0, 0.82fr); gap: 32px; }
+    .cmx-wheelhero--photo .cmx-wheel--hero { justify-items: start; }
+    .cmx-wheelhero--photo .cmx-wheel__svg { max-width: 470px; justify-self: start; }
+    .cmx-wheelhero--photo .cmx-wheel--hero .cmx-wheel__panel { max-width: 470px; justify-self: start; }
+    .cmx-wheelhero--photo .cmx-wheelhero__backdrop img { object-position: 100% 35%; }
+}

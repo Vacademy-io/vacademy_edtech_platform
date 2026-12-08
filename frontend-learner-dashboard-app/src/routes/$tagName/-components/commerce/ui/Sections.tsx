@@ -319,7 +319,8 @@ const useHideWhenEmpty = (ref: React.RefObject<HTMLElement | null>) => {
 /** Sections drawn edge to edge, without the page gutter: a cover hero, a dark impact band. */
 export const isFullBleed = (type: string, props: Props): boolean =>
     (type === 'commerceHero' && ['cover', 'panel'].includes(str(props.layout)) && Boolean(str(props.image))) ||
-    (type === 'commerceImpactBand' && str(props.tone) === 'dark');
+    (type === 'commerceImpactBand' && str(props.tone) === 'dark') ||
+    (type === 'commerceHero' && str(props.layout) === 'wheel' && Boolean(str(props.backgroundImage)));
 
 /** One commerce section of an authored page; an unknown type renders nothing. */
 export const CommerceSectionView: React.FC<{ type: string; props: Props }> = ({ type, props }) => {
