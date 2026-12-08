@@ -16,7 +16,9 @@ export interface CalendarSessionsResult {
     truncated: boolean;
 }
 
-const fetchAllPages = async (request: SessionSearchRequest): Promise<CalendarSessionsResult> => {
+export const fetchAllPages = async (
+    request: SessionSearchRequest
+): Promise<CalendarSessionsResult> => {
     const bySchedule = new Map<string, SessionSearchResponseItem>();
     let totalPages = 1;
     // One page at a time: a busy month must not fire a burst of searches.

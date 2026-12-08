@@ -4,8 +4,10 @@ import {
     batchIdsFor,
     batchLabel,
     classStatus,
+    isAssignedTo,
     isTaughtBy,
     monthRange,
+    teacherOptions,
     toCalendarClass,
 } from './calendar-utils';
 
@@ -55,6 +57,23 @@ describe('live class calendar helpers', () => {
     it('keeps only the classes a teacher takes', () => {
         expect(isTaughtBy(item({ instructors: [{ user_id: 'me' }] }), 'me')).toBe(true);
         expect(isTaughtBy(item({ instructors: [{ user_id: 'other' }] }), 'me')).toBe(false);
+    });
+
+    it('lists each assigned person once and filters strictly by them', () => {
+        const a = item({ instructors: [{ user_id: 'u2', full_name: 'Rahul' }] });
+        const b = item({
+            instructors: [
+                { user_id: 'u1', full_name: null, email: 'anita@example.com' },
+                { user_id: 'u2', full_name: 'Rahul' },
+            ],
+        });
+        expect(teacherOptions([a, b])).toEqual([
+            { value: 'u1', label: 'anita@example.com' },
+            { value: 'u2', label: 'Rahul' },
+        ]);
+        expect(isAssignedTo(b, 'u1')).toBe(true);
+        expect(isAssignedTo(a, 'u1')).toBe(false);
+        expect(isAssignedTo(item({ instructors: null }), 'u1')).toBe(false);
     });
 
     it('asks for one day either side of the drawn month', () => {

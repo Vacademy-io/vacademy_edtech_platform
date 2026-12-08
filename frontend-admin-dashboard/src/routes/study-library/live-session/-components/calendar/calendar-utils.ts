@@ -140,3 +140,21 @@ export const classStatus = (c: CalendarClass, now: Date = new Date()): CalendarC
  */
 export const isTaughtBy = (item: SessionSearchResponseItem, userId: string): boolean =>
     !item.instructors?.length || item.instructors.some((i) => i.user_id === userId);
+
+/** Everyone assigned to one of these classes, for the team member filter. */
+export const teacherOptions = (items: SessionSearchResponseItem[]) => {
+    const byId = new Map<string, string>();
+    items.forEach((item) =>
+        item.instructors?.forEach((i) => {
+            const name = (i.full_name || i.email || '').trim();
+            if (name) byId.set(i.user_id, name);
+        })
+    );
+    return Array.from(byId, ([value, label]) => ({ value, label })).sort((a, b) =>
+        a.label.localeCompare(b.label)
+    );
+};
+
+/** The filter an admin picks. Unlike `isTaughtBy`, a class with no list does not match. */
+export const isAssignedTo = (item: SessionSearchResponseItem, userId: string): boolean =>
+    !!item.instructors?.some((i) => i.user_id === userId);
