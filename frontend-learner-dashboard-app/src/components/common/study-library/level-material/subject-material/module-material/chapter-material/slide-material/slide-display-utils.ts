@@ -31,8 +31,13 @@ export function unshout(text: string): string {
   return hasShoutedWord ? text.toLowerCase() : text;
 }
 
-/** Display-ready label for a tree row: un-shouted, then title-cased. */
+/** Display-ready label for a tree row. A title the author already wrote in
+ *  mixed case is shown exactly as written ("Chapter at a Glance", "ICD-10 and
+ *  DSM-IV-TR"): title-casing it capitalised every small word and dropped the
+ *  hyphens. Only all-lowercase or shouted titles are un-shouted and title-cased. */
 export function humanizeTitle(text: string): string {
+  if (!text) return "";
+  if (/[a-z]/.test(text) && /[A-Z]/.test(text)) return text;
   return toTitleCase(unshout(text));
 }
 
