@@ -20,5 +20,6 @@
     },
     "askAssistant": "Ask the assistant: “{{query}}”",
     "askHint": "Enter",
-    "searchingRecords": "Searching learners, leads and courses…"
+    "searchingRecords": "Searching learners, leads and courses…",
+    "panelPlaceholder": "Find a page, learner, lead…"
 }

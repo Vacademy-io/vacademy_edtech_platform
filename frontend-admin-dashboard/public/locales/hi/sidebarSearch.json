@@ -20,5 +20,6 @@
     },
     "askAssistant": "असिस्टेंट से पूछें: “{{query}}”",
     "askHint": "Enter",
-    "searchingRecords": "विद्यार्थी, लीड और कोर्स खोजे जा रहे हैं…"
+    "searchingRecords": "विद्यार्थी, लीड और कोर्स खोजे जा रहे हैं…",
+    "panelPlaceholder": "पेज, विद्यार्थी, लीड खोजें…"
 }

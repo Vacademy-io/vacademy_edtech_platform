@@ -20,5 +20,6 @@
     },
     "askAssistant": "Спросить ассистента: «{{query}}»",
     "askHint": "Enter",
-    "searchingRecords": "Ищем учеников, лидов и курсы…"
+    "searchingRecords": "Ищем учеников, лидов и курсы…",
+    "panelPlaceholder": "Найти страницу, ученика, лида…"
 }
