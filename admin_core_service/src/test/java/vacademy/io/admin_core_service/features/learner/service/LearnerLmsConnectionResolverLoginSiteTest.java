@@ -1,5 +1,6 @@
 package vacademy.io.admin_core_service.features.learner.service;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -17,6 +18,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -90,6 +92,43 @@ class LearnerLmsConnectionResolverLoginSiteTest {
                 .thenReturn(wpSetting("https://lms.example.org"));
 
         assertEquals("https://lms.example.org", resolver.resolveLoginSiteUrl("u1", null));
+    }
+
+    /** Vet Education's real shape: a Moodle default, then several LearnDash sites listed after it. */
+    private static Map<String, Object> curatedSetting(String defaultConnectionId) {
+        return Map.of("data", Map.of(
+                "activeLms", "MOODLE",
+                "defaultConnectionId", defaultConnectionId,
+                "connections", List.of(
+                        Map.of("id", "moodle", "type", "MOODLE", "moodleBaseUrl", "https://courses.example.org"),
+                        Map.of("id", "ld-a", "type", "LEARNDASH", "apiUrl", "https://a.example.org/wp-json/wp/v2",
+                                "apiKey", "k", "apiSecret", "s"),
+                        Map.of("id", "ld-b", "type", "LEARNDASH", "apiUrl", "https://b.example.org/wp-json/wp/v2",
+                                "apiKey", "k", "apiSecret", "s"))));
+    }
+
+    @Test
+    @DisplayName("Institute fallback with a Moodle default: no WordPress site to sync to, redirect to, or link to")
+    void instituteMoodleDefaultMeansNoWordpress() {
+        when(repo.findAllByUserIdAndStatusIn(eq("u1"), anyList())).thenReturn(List.of(mapping("p", "inst", 1_000L)));
+        when(instituteSettings.getSettingByInstituteIdAndKey("inst", "LMS_SETTING")).thenReturn(curatedSetting("moodle"));
+
+        assertTrue(resolver.resolveWordpressConnections("u1").isEmpty());
+        assertTrue(resolver.resolveLmsAttachedCourses("u1").isEmpty());
+        assertNull(resolver.resolveLoginSiteUrl("u1", null));
+    }
+
+    @Test
+    @DisplayName("Institute fallback uses only the default connection, not every listed site")
+    void instituteFallbackIsDefaultConnectionOnly() {
+        when(repo.findAllByUserIdAndStatusIn(eq("u1"), anyList())).thenReturn(List.of(mapping("p", "inst", 1_000L)));
+        when(instituteSettings.getSettingByInstituteIdAndKey("inst", "LMS_SETTING")).thenReturn(curatedSetting("ld-b"));
+
+        Map<String, JsonNode> sync = resolver.resolveWordpressConnections("u1");
+        assertEquals(1, sync.size());
+        assertEquals("https://b.example.org/wp-json/wp/v2", sync.values().iterator().next().path("apiUrl").asText());
+        assertEquals("https://b.example.org", resolver.siteRootOf(resolver.resolveLmsAttachedCourses("u1").get(0).connection()));
+        assertEquals("https://b.example.org", resolver.resolveLoginSiteUrl("u1", null));
     }
 
     @Test

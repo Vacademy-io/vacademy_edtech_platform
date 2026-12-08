@@ -6,6 +6,7 @@ import { useNavigate } from "@tanstack/react-router";
 import {
   Eye,
   EyeSlash,
+  EnvelopeSimple,
   User,
   Lock,
   CheckCircle,
@@ -91,6 +92,9 @@ export default function AccountDetailsEdit({
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [userId, setUserId] = useState<string>("");
   const [currentUsername, setCurrentUsername] = useState<string>("");
+  // Shown read-only so a learner who arrived from a reset link can see which account they are
+  // changing - the username is often a generated one that does not identify them.
+  const [email, setEmail] = useState<string>("");
   const [redirecting, setRedirecting] = useState(false);
   const {
     register,
@@ -128,6 +132,7 @@ export default function AccountDetailsEdit({
           const user = Array.isArray(userData) ? userData[0] : userData;
           setUserId(user.user_id || "");
           setCurrentUsername(user.username || "");
+          setEmail(user.email || "");
           setValue("username", user.username || "");
         }
       } catch (error) {
@@ -234,6 +239,22 @@ export default function AccountDetailsEdit({
       {/* Form Content */}
       <div className="p-4 space-y-6" {...contentProps}>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+          {email && (
+            <div className="space-y-2">
+              <Label htmlFor="account-email" className="text-sm">
+                {t("accountDetails.emailLabel")}
+              </Label>
+              <div
+                id="account-email"
+                className="flex h-11 items-center gap-2 rounded-md border bg-gray-50 px-3 text-sm text-gray-700"
+              >
+                <EnvelopeSimple size={16} className="shrink-0 text-gray-500" />
+                <span className="truncate">{email}</span>
+              </div>
+              <p className="text-xs text-gray-500">{t("accountDetails.emailHint")}</p>
+            </div>
+          )}
+
           {/* Username Section */}
           <div className="space-y-4">
             <div className="flex items-center gap-2 text-sm font-medium text-gray-700">

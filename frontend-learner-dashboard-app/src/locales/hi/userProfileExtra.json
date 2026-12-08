@@ -41,6 +41,8 @@
       "updateError": "खाता विवरण अपडेट नहीं हो सका। कृपया फिर से प्रयास करें।"
     },
     "header": "खाता विवरण",
+    "emailLabel": "ईमेल",
+    "emailHint": "यह वह खाता है जिसे आप अपडेट कर रहे हैं।",
     "usernameSection": "यूज़रनेम",
     "usernameLabel": "यूज़रनेम*",
     "usernamePlaceholder": "अपना यूज़रनेम दर्ज करें",

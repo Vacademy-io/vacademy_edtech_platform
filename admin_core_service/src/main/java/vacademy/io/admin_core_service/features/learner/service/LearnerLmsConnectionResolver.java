@@ -25,7 +25,9 @@ import java.util.Set;
  *
  * <p>Discovery mirrors what the enrolment workflow reads: each enrolled package's
  * {@code LMS_SETTING} (double-data envelope), falling back to the institute-level
- * setting only when no course-level config exists. Only WordPress-shaped
+ * setting only when no course-level config exists. The fallback is the institute's ONE
+ * default connection (see {@link #instituteDefaultWordpressConnection}), never every
+ * connection the institute has listed. Only WordPress-shaped
  * connections (apiUrl + apiKey + apiSecret) count - Moodle has no crm/v1 plugin
  * and no auto-login URL to hand a learner.
  *
@@ -85,7 +87,10 @@ public class LearnerLmsConnectionResolver {
         }
         if (connections.isEmpty()) {
             for (String instituteId : instituteIds) {
-                collectWordpressConnections(readInstituteLmsSetting(instituteId), connections);
+                JsonNode conn = instituteDefaultWordpressConnection(readInstituteLmsSetting(instituteId));
+                if (conn != null) {
+                    connections.putIfAbsent(connectionKey(conn), conn);
+                }
             }
         }
         return connections;
@@ -137,7 +142,7 @@ public class LearnerLmsConnectionResolver {
                 continue;
             }
             JsonNode conn = perInstitute.computeIfAbsent(instituteId,
-                    id -> firstWordpressConnection(readInstituteLmsSetting(id)));
+                    id -> instituteDefaultWordpressConnection(readInstituteLmsSetting(id)));
             if (conn != null) {
                 courses.add(new LmsAttachedCourse(packageSessionIdOf(m), packageIdOf(m), instituteId, conn));
             }
@@ -186,7 +191,7 @@ public class LearnerLmsConnectionResolver {
             instituteIds.add(instituteId);
         }
         for (String id : instituteIds) {
-            String site = siteRootOf(firstWordpressConnection(readInstituteLmsSetting(id)));
+            String site = siteRootOf(instituteDefaultWordpressConnection(readInstituteLmsSetting(id)));
             if (site != null) {
                 return site;
             }
@@ -264,6 +269,45 @@ public class LearnerLmsConnectionResolver {
                 }
             }
         }
+    }
+
+    /**
+     * The institute's default LMS connection, when that is a WordPress one; null otherwise.
+     *
+     * <p>Same rule the LMS settings page uses to badge a connection "Default"
+     * ({@code LmsSettingService#resolveInstituteConnections}): the curated entry whose id is
+     * {@code defaultConnectionId}, else the first curated entry. A legacy flat setting (no
+     * {@code connections[]}) is its own single connection.
+     *
+     * <p>Deliberately NOT every connection in the list. The list is an inventory of every site
+     * the institute has ever wired up - Vet Education lists five LearnDash sites under a Moodle
+     * default - so treating it as "this learner's site" pushed a learner's new password to all
+     * five, and redirected them to whichever was listed first, though their courses were on
+     * none of them. When the default is Moodle (or anything not WordPress-shaped), a learner
+     * with no course-level connection simply has no WordPress site.
+     */
+    private JsonNode instituteDefaultWordpressConnection(JsonNode inner) {
+        if (inner == null || !inner.isObject()) {
+            return null;
+        }
+        JsonNode list = inner.path("connections");
+        if (!list.isArray() || list.isEmpty()) {
+            return isWordpressConnection(inner) ? inner : null;
+        }
+        String defaultId = inner.path("defaultConnectionId").asText("");
+        JsonNode chosen = null;
+        if (StringUtils.hasText(defaultId)) {
+            for (JsonNode conn : list) {
+                if (defaultId.equals(conn.path("id").asText(""))) {
+                    chosen = conn;
+                    break;
+                }
+            }
+        }
+        if (chosen == null) {
+            chosen = list.get(0);
+        }
+        return chosen != null && chosen.isObject() && isWordpressConnection(chosen) ? chosen : null;
     }
 
     private JsonNode firstWordpressConnection(JsonNode inner) {

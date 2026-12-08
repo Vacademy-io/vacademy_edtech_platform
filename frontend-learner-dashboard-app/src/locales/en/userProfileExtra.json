@@ -41,6 +41,8 @@
       "updateError": "Failed to update account details. Please try again."
     },
     "header": "Account Details",
+    "emailLabel": "Email",
+    "emailHint": "This is the account you are updating.",
     "usernameSection": "Username",
     "usernameLabel": "Username*",
     "usernamePlaceholder": "Enter your username",

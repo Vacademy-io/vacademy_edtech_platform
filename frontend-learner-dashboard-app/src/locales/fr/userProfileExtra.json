@@ -42,6 +42,8 @@
       "updateError": "Échec de la mise à jour des détails du compte. Veuillez réessayer."
     },
     "header": "Détails du compte",
+    "emailLabel": "E-mail",
+    "emailHint": "C'est le compte que vous mettez à jour.",
     "usernameSection": "Nom d'utilisateur",
     "usernameLabel": "Nom d'utilisateur*",
     "usernamePlaceholder": "Saisissez votre nom d'utilisateur",
