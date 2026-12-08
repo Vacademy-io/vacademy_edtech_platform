@@ -89,7 +89,10 @@ public class SessionSearchRequest {
     // Time Status Filter: UPCOMING, LIVE, PAST
     private String timeStatus;
 
-    // Server-side only, never read from JSON, so the public /search contract is unchanged.
+    // "Only the classes I teach". The user id comes from the login, never from the body.
+    private Boolean assignedToMe;
+
+    // Server-side only, never read from JSON.
     // Classes these users teach: an ACTIVE instructor, or the creator when there is none.
     @JsonIgnore
     private List<String> instructorUserIds;

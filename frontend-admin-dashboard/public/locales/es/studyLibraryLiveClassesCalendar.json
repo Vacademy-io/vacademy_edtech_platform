@@ -1,0 +1,38 @@
+{
+    "view": {
+        "list": "Lista",
+        "calendar": "Calendario"
+    },
+    "today": "Hoy",
+    "previousMonth": "Mes anterior",
+    "nextMonth": "Mes siguiente",
+    "allOf": "Todos: {{items}}",
+    "assignedOnly": "Solo se muestran las clases que tienes asignadas",
+    "settingsButtonLabel": "Ajustes de sesiones en vivo",
+    "schedule": "Programar",
+    "status": {
+        "live": "En vivo",
+        "upcoming": "Próximas",
+        "past": "Pasadas"
+    },
+    "notAssigned": "Sin asignar",
+    "viewDetails": "Ver detalles",
+    "error": "No se pudieron cargar las clases.",
+    "retry": "Reintentar",
+    "truncated": "Hay demasiadas clases para mostrarlas a la vez. Elige un curso o grupo para verlas todas.",
+    "monthCount_one": "{{count}} clase este mes",
+    "monthCount_many": "{{count}} clases este mes",
+    "monthCount_other": "{{count}} clases este mes",
+    "dayAriaLabel_one": "{{count}} clase el {{date}}",
+    "dayAriaLabel_many": "{{count}} clases el {{date}}",
+    "dayAriaLabel_other": "{{count}} clases el {{date}}",
+    "more_one": "+{{count}} más",
+    "more_many": "+{{count}} más",
+    "more_other": "+{{count}} más",
+    "joinClass": "Unirse a la clase",
+    "publicLink": "Enlace público",
+    "copyLink": "Copiar enlace",
+    "linkCopied": "Enlace copiado",
+    "copyFailed": "No se pudo copiar el enlace",
+    "openPublicPage": "Abrir página pública"
+}

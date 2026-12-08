@@ -1,0 +1,35 @@
+{
+    "view": {
+        "list": "Тізім",
+        "calendar": "Күнтізбе"
+    },
+    "today": "Бүгін",
+    "previousMonth": "Алдыңғы ай",
+    "nextMonth": "Келесі ай",
+    "allOf": "Барлық {{items}}",
+    "assignedOnly": "Тек сізге бекітілген сабақтар көрсетілуде",
+    "settingsButtonLabel": "Тікелей сабақ параметрлері",
+    "schedule": "Жоспарлау",
+    "status": {
+        "live": "Қазір эфирде",
+        "upcoming": "Алдағы",
+        "past": "Өткен"
+    },
+    "notAssigned": "Тағайындалмаған",
+    "viewDetails": "Толығырақ",
+    "error": "Сабақтарды жүктеу мүмкін болмады.",
+    "retry": "Қайталау",
+    "truncated": "Сабақтар тым көп, бәрін бірден көрсету мүмкін емес. Барлығын көру үшін курсты немесе топты таңдаңыз.",
+    "monthCount_one": "Осы айда {{count}} сабақ",
+    "monthCount_other": "Осы айда {{count}} сабақ",
+    "dayAriaLabel_one": "{{date}} күні {{count}} сабақ",
+    "dayAriaLabel_other": "{{date}} күні {{count}} сабақ",
+    "more_one": "тағы +{{count}}",
+    "more_other": "тағы +{{count}}",
+    "joinClass": "Сабаққа қосылу",
+    "publicLink": "Жалпыға ортақ сілтеме",
+    "copyLink": "Сілтемені көшіру",
+    "linkCopied": "Сілтеме көшірілді",
+    "copyFailed": "Сілтемені көшіру мүмкін болмады",
+    "openPublicPage": "Жалпы бетті ашу"
+}

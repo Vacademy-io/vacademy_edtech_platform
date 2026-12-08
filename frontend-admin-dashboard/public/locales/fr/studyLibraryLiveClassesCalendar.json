@@ -1,0 +1,38 @@
+{
+    "view": {
+        "list": "Liste",
+        "calendar": "Calendrier"
+    },
+    "today": "Aujourd’hui",
+    "previousMonth": "Mois précédent",
+    "nextMonth": "Mois suivant",
+    "allOf": "Tous : {{items}}",
+    "assignedOnly": "Seuls les cours qui vous sont attribués sont affichés",
+    "settingsButtonLabel": "Paramètres des sessions en direct",
+    "schedule": "Planifier",
+    "status": {
+        "live": "En direct",
+        "upcoming": "À venir",
+        "past": "Passés"
+    },
+    "notAssigned": "Non attribué",
+    "viewDetails": "Voir les détails",
+    "error": "Impossible de charger les cours.",
+    "retry": "Réessayer",
+    "truncated": "Il y a trop de cours pour les afficher en une fois. Choisissez une formation ou un groupe pour tous les voir.",
+    "monthCount_one": "{{count}} cours ce mois-ci",
+    "monthCount_many": "{{count}} cours ce mois-ci",
+    "monthCount_other": "{{count}} cours ce mois-ci",
+    "dayAriaLabel_one": "{{count}} cours le {{date}}",
+    "dayAriaLabel_many": "{{count}} cours le {{date}}",
+    "dayAriaLabel_other": "{{count}} cours le {{date}}",
+    "more_one": "+{{count}} autre",
+    "more_many": "+{{count}} autres",
+    "more_other": "+{{count}} autres",
+    "joinClass": "Rejoindre le cours",
+    "publicLink": "Lien public",
+    "copyLink": "Copier le lien",
+    "linkCopied": "Lien copié",
+    "copyFailed": "Impossible de copier le lien",
+    "openPublicPage": "Ouvrir la page publique"
+}

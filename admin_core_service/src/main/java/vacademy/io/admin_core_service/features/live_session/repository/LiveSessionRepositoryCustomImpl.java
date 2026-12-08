@@ -380,7 +380,8 @@ public class LiveSessionRepositoryCustomImpl implements LiveSessionRepositoryCus
 
         // Add secondary sort by start_time if primary is not time-related
         if (column.equals("ss.meeting_date")) {
-            return String.format(" ORDER BY %s %s, ss.start_time %s", column, sortDirection, sortDirection);
+            return String.format(" ORDER BY %s %s, ss.start_time %s, ss.id %s",
+                    column, sortDirection, sortDirection, sortDirection);
         } else {
             return String.format(" ORDER BY %s %s", column, sortDirection);
         }

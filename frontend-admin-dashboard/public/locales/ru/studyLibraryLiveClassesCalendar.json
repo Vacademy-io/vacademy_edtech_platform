@@ -1,0 +1,41 @@
+{
+    "view": {
+        "list": "Список",
+        "calendar": "Календарь"
+    },
+    "today": "Сегодня",
+    "previousMonth": "Предыдущий месяц",
+    "nextMonth": "Следующий месяц",
+    "allOf": "Все {{items}}",
+    "assignedOnly": "Показаны только назначенные вам занятия",
+    "settingsButtonLabel": "Настройки живых занятий",
+    "schedule": "Запланировать",
+    "status": {
+        "live": "Идёт сейчас",
+        "upcoming": "Предстоящие",
+        "past": "Прошедшие"
+    },
+    "notAssigned": "Не назначено",
+    "viewDetails": "Подробнее",
+    "error": "Не удалось загрузить занятия.",
+    "retry": "Повторить",
+    "truncated": "Занятий слишком много, чтобы показать все сразу. Выберите курс или группу, чтобы увидеть все.",
+    "monthCount_one": "{{count}} занятие в этом месяце",
+    "monthCount_few": "{{count}} занятия в этом месяце",
+    "monthCount_many": "{{count}} занятий в этом месяце",
+    "monthCount_other": "{{count}} занятия в этом месяце",
+    "dayAriaLabel_one": "{{count}} занятие, {{date}}",
+    "dayAriaLabel_few": "{{count}} занятия, {{date}}",
+    "dayAriaLabel_many": "{{count}} занятий, {{date}}",
+    "dayAriaLabel_other": "{{count}} занятия, {{date}}",
+    "more_one": "ещё +{{count}}",
+    "more_few": "ещё +{{count}}",
+    "more_many": "ещё +{{count}}",
+    "more_other": "ещё +{{count}}",
+    "joinClass": "Войти в занятие",
+    "publicLink": "Публичная ссылка",
+    "copyLink": "Копировать ссылку",
+    "linkCopied": "Ссылка скопирована",
+    "copyFailed": "Не удалось скопировать ссылку",
+    "openPublicPage": "Открыть публичную страницу"
+}
