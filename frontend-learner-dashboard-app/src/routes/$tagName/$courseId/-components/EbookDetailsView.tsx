@@ -57,6 +57,8 @@ export interface EbookDetailsViewProps {
   packageSessionId?: string | null;
   /** The course's subjects (open course-init) for the table of contents; empty, none shown. */
   subjectIds?: string[];
+  /** This course: left out of the "More from" strip. */
+  courseId?: string;
   /** course_media_id as a video: a "Watch preview" button on the cover. */
   previewVideo?: PreviewVideo | null;
 }
@@ -161,6 +163,7 @@ export const EbookDetailsView: React.FC<EbookDetailsViewProps> = ({
   packageSessionId,
   subjectIds,
   previewVideo = null,
+  courseId,
 }) => {
   const { t } = useTranslation("coursePlayerB");
   const { url: coverUrl, failed: coverFailed } = useResolvedCover(coverFileId);
@@ -452,6 +455,7 @@ export const EbookDetailsView: React.FC<EbookDetailsViewProps> = ({
             source="tag"
             tag={folder}
             limit={4}
+            excludeCourseIds={courseId ? [courseId] : undefined}
             layout="row"
             instituteId={instituteId}
             tagName={tagName}
