@@ -140,5 +140,14 @@
       "next": "Continuer",
       "first": "Commencer ici"
     }
+  },
+  "jump": {
+    "title": "Reprendre"
+  },
+  "notes": {
+    "title": "Mes notes",
+    "open": "Ouvrir le carnet",
+    "due_one": "{{count}} note à réviser",
+    "due_other": "{{count}} notes à réviser"
   }
 }

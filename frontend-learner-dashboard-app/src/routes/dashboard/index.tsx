@@ -114,6 +114,7 @@ import { FunHomeTop } from "./-components/fun/FunHomeTop";
 import { FunTodayCards, type FunTodayInput } from "./-components/fun/FunTodayCards";
 import { CustomWidgetCard } from "./-components/CustomWidgetCard";
 import { FunPinsCard } from "./-components/fun/FunPinsCard";
+import { FunNotesCard } from "./-components/fun/FunNotesCard";
 import { funHomeKeeps } from "./-components/fun/home-widgets";
 import { usePlayGamificationStore } from "@/stores/play-gamification-store";
 import {
@@ -1391,9 +1392,7 @@ export function DashboardComponent() {
     PINS: isFunTheme ? <FunPinsCard /> : <DashboardPinsPanel maxPins={3} />,
     // The classic link; Fun draws it as a row through its wrapper (styles/fun/home.css).
     NOTEBOOK_REVIEW: isFunTheme ? (
-      <div className="fun-notebook-line">
-        <NotebookReviewLine />
-      </div>
+      <FunNotesCard />
     ) : (
       <NotebookReviewLine />
     ),

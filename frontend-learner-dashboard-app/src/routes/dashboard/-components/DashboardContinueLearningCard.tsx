@@ -85,7 +85,7 @@ export const ContinueLearningCard = ({
 
     // Fun: the hero offers the first lesson; this folds the rest into one row.
     if (isFun) {
-        return <FunContinueFold data={data} isLoading={isLoading} heroSlideId={heroSlideId} />;
+        return <FunContinueFold data={data} isLoading={isLoading} heroSlideId={heroSlideId} onResumeClick={onResumeClick} />;
     }
 
     if (isLoading) {
