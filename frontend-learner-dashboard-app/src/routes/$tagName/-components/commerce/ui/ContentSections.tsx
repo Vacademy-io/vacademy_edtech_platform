@@ -196,6 +196,53 @@ export const CharkhaWheel: React.FC<{ className?: string }> = ({ className }) =>
     </svg>
 );
 
+/**
+ * A figure ("1,199+", "15", "546") that counts up from zero the first time it scrolls into view,
+ * only while the motion layer is on; the written text is what shows before and after, and what
+ * screen readers read.
+ */
+const CountUp: React.FC<{ text: string }> = ({ text }) => {
+    const ref = useRef<HTMLSpanElement>(null);
+    const [shown, setShown] = useState(text);
+    useEffect(() => {
+        setShown(text);
+        const el = ref.current;
+        const match = /^(\D*)([\d,]+)(.*)$/.exec(text);
+        if (!el || !match || typeof document === 'undefined' || document.documentElement.dataset.cmxMotion !== 'on') return;
+        const [, pre = '', digits = '', post = ''] = match;
+        const target = Number(digits.replace(/,/g, ''));
+        if (!Number.isFinite(target) || target < 10) return;
+        const grouped = digits.includes(',');
+        let frame = 0;
+        const io = new IntersectionObserver(
+            (entries) => {
+                if (!entries.some((e) => e.isIntersecting)) return;
+                io.disconnect();
+                const start = performance.now();
+                const tick = (now: number) => {
+                    const p = Math.min(1, (now - start) / 1400);
+                    const value = Math.round(target * (1 - Math.pow(1 - p, 3)));
+                    setShown(`${pre}${grouped ? value.toLocaleString('en-IN') : value}${post}`);
+                    if (p < 1) frame = requestAnimationFrame(tick);
+                };
+                setShown(`${pre}0${post}`);
+                frame = requestAnimationFrame(tick);
+            },
+            { threshold: 0.5 }
+        );
+        io.observe(el);
+        return () => {
+            io.disconnect();
+            cancelAnimationFrame(frame);
+        };
+    }, [text]);
+    return (
+        <span ref={ref} aria-label={text}>
+            <span aria-hidden="true">{shown}</span>
+        </span>
+    );
+};
+
 /* ── process wheel ────────────────────────────────────────────────── */
 
 const wedgePath = (c: number, r0: number, r1: number, a0: number, a1: number): string => {
@@ -360,7 +407,7 @@ const Hero: Section = ({ props }) => {
                         <ul className="cmx-stats">
                             {stats.map((stat, i) => (
                                 <li key={i} className="cmx-stat">
-                                    <span className="cmx-stat__value">{tx(stat.value, 20)}</span>
+                                    <span className="cmx-stat__value"><CountUp text={tx(stat.value, 20)} /></span>
                                     <span className="cmx-stat__label">{tx(stat.label, 60)}</span>
                                 </li>
                             ))}
@@ -390,7 +437,7 @@ const Hero: Section = ({ props }) => {
                         <ul className="cmx-stats">
                             {stats.map((stat, i) => (
                                 <li key={i} className="cmx-stat">
-                                    <span className="cmx-stat__value">{tx(stat.value, 20)}</span>
+                                    <span className="cmx-stat__value"><CountUp text={tx(stat.value, 20)} /></span>
                                     <span className="cmx-stat__label">{tx(stat.label, 60)}</span>
                                 </li>
                             ))}
@@ -424,7 +471,7 @@ const Hero: Section = ({ props }) => {
                             <ul className="cmx-stats">
                                 {stats.map((stat, i) => (
                                     <li key={i} className="cmx-stat">
-                                        <span className="cmx-stat__value">{tx(stat.value, 20)}</span>
+                                        <span className="cmx-stat__value"><CountUp text={tx(stat.value, 20)} /></span>
                                         <span className="cmx-stat__label">{tx(stat.label, 60)}</span>
                                     </li>
                                 ))}
@@ -455,7 +502,7 @@ const Hero: Section = ({ props }) => {
                     <ul className="cmx-stats">
                         {stats.map((stat, i) => (
                             <li key={i} className="cmx-stat">
-                                <span className="cmx-stat__value">{tx(stat.value, 20)}</span>
+                                <span className="cmx-stat__value"><CountUp text={tx(stat.value, 20)} /></span>
                                 <span className="cmx-stat__label">{tx(stat.label, 60)}</span>
                             </li>
                         ))}
@@ -489,7 +536,7 @@ const ImpactBand: Section = ({ props }) => {
                 <ul className="cmx-paperimpact__stats">
                     {items.map((item, i) => (
                         <li key={i}>
-                            <span className="cmx-paperimpact__value">{tx(item.value, 20)}</span>
+                            <span className="cmx-paperimpact__value"><CountUp text={tx(item.value, 20)} /></span>
                             <span className="cmx-paperimpact__label">{tx(item.label, 80)}</span>
                         </li>
                     ))}
@@ -525,7 +572,7 @@ const ImpactBand: Section = ({ props }) => {
                         <ul className="cmx-impactdark__stats">
                             {items.map((item, i) => (
                                 <li key={i}>
-                                    <span className="cmx-impactdark__value">{tx(item.value, 20)}</span>
+                                    <span className="cmx-impactdark__value"><CountUp text={tx(item.value, 20)} /></span>
                                     <span className="cmx-impactdark__label">{tx(item.label, 80)}</span>
                                 </li>
                             ))}
@@ -548,7 +595,7 @@ const ImpactBand: Section = ({ props }) => {
             <ul className={cn('cmx-impact', items.length === 4 && 'cmx-impact--4', items.length === 2 && 'cmx-impact--2')}>
                 {items.map((item, i) => (
                     <li key={i} className="cmx-impact__item cmx-stat">
-                        <span className="cmx-stat__value">{tx(item.value, 20)}</span>
+                        <span className="cmx-stat__value"><CountUp text={tx(item.value, 20)} /></span>
                         <span className="font-semibold">{tx(item.label, 80)}</span>
                         {str(item.text) && <span className="cmx-meta">{tx(item.text, 200)}</span>}
                     </li>

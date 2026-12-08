@@ -137,6 +137,8 @@ export interface CommerceConfig {
         textFont: string;
         /** Lettering face for taglines, kickers and names ("" = the display face). */
         accentFont: string;
+        /** Scroll reveals, entrances and count-ups. Default: on for the atelier and khadi presets. */
+        motion: boolean;
         /** "" = the site's own palette. */
         preset: CommerceThemePreset | '';
     };
@@ -248,7 +250,7 @@ const disabled = (): CommerceConfig => ({
     popularSearches: [],
     minInStock: 0,
     media: { leadTag: '', tagLabels: {} },
-    theme: { imageRatio: '4:5', displayFont: '', textFont: '', accentFont: '', preset: '' },
+    theme: { imageRatio: '4:5', displayFont: '', textFont: '', accentFont: '', motion: false, preset: '' },
     announcement: null,
     floatingWhatsApp: false,
     categoryBar: null,
@@ -333,6 +335,7 @@ export const parseCommerceConfig = (globalSettings: unknown): CommerceConfig => 
             displayFont: text(fonts.display, 60) || (preset ? PRESET_FONTS[preset].display : ''),
             textFont: text(fonts.text, 60) || (preset ? PRESET_FONTS[preset].text : ''),
             accentFont: text(fonts.accent, 60) || (preset ? PRESET_FONTS[preset].accent ?? '' : ''),
+            motion: typeof theme.motion === 'boolean' ? theme.motion : preset === 'khadi' || preset === 'atelier',
             preset,
         },
         announcement:
