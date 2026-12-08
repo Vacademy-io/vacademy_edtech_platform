@@ -440,6 +440,11 @@ export const processHtmlString = (htmlString: string) => {
  */
 export function toTitleCase(text: string): string {
   if (!text) return "";
+  // Text a person already wrote in mixed case ("Chapter at a Glance",
+  // "ICD-10 and DSM-IV-TR") is shown as written: forcing every word to a
+  // capital, and dropping its hyphens, read as a machine's label. Enum-style
+  // values (IN_PROGRESS, live_session) are single-case and still converted.
+  if (/[a-z]/.test(text) && /[A-Z]/.test(text) && !text.includes("_")) return text;
   return text
     .split(/[\s_-]+/)
     .map((word) => {

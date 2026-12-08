@@ -1,8 +1,9 @@
 /* =====================================================================
    Clinic skin (medical courses): tokens, course colours, type.
    <html> carries ui-fun AND ui-clinic. Pale clinical-blue page, white cards,
-   navy ink, textbook serif headings over Inter (two faces, nothing else),
-   highlighter yellow for the case label. Unlike the other variants it keeps the INSTITUTE BRAND as its action
+   navy ink. One family: Source Serif 4 headings over Source Sans 3, loaded up
+   to 700 only, so Fun's 800/900 render as plain bold. Flat and quiet: 1px
+   lines, no button lips, one accent (the brand) instead of course colours. Unlike the other variants it keeps the INSTITUTE BRAND as its action
    colour: use-fun-skin-runtime writes --fun-brand/-tint/-lip inline on <html>
    (readable shades from funBrandColours), which beats the teal fallback here.
    The deep panels (resume card, course band) are that brand darkened only as
@@ -38,33 +39,36 @@ html.ui-fun.ui-clinic {
   --fun-line-button: #CBD7DF;
   --fun-highlight: var(--clinic-marker);
   --fun-highlight-text: var(--clinic-ink);
-  --fun-lip: 3px;
-  --fun-radius-hero: 22px;
-  --fun-radius-card: 18px;
-  --fun-radius-tile: 18px;
-  --fun-radius-control: 14px;
+  --fun-lip: 0px;
+  --fun-radius-hero: 18px;
+  --fun-radius-card: 14px;
+  --fun-radius-tile: 14px;
+  --fun-radius-control: 10px;
+  --fun-radius-band: 20px;
   --fun-home-note-bg: #E6EDF1;
   --fun-course-locked-bg: #EDF2F5;
-  --fun-font-family: Inter, 'Noto Sans Devanagari', 'Noto Naskh Arabic', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --fun-font-family: 'Source Sans 3', 'Noto Sans Devanagari', 'Noto Naskh Arabic', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 }
 html.ui-clinic body { background-color: var(--clinic-page); }
 html.ui-clinic { --canvas: 200 33% 96% !important; }
 
-/* ── Course colours: subject tabs, white text on each (5.0+) ── */
-html.ui-clinic .fun-course-0 { --fc-solid: #0E7490; --fc-on-band: #E3F1F5; --fc-text: #0E7490; --fc-tint: #E6F3F7; --fc-deco: #4A98AF; --fc-lip: #0A5266; --fc-track: #7FB5C6; }
-html.ui-clinic .fun-course-1 { --fc-solid: #4338CA; --fc-on-band: #EAE9F9; --fc-text: #4338CA; --fc-tint: #ECEBFA; --fc-deco: #7068D8; --fc-lip: #2E2690; --fc-track: #9C96E3; }
-html.ui-clinic .fun-course-2 { --fc-solid: #A84E08; --fc-on-band: #F6ECE4; --fc-text: #A84E08; --fc-tint: #F8EEE6; --fc-deco: #C77C45; --fc-lip: #763705; --fc-track: #D9A27E; }
-html.ui-clinic .fun-course-3 { --fc-solid: #7E3B8A; --fc-on-band: #F1EAF2; --fc-text: #7E3B8A; --fc-tint: #F3ECF4; --fc-deco: #9B69A4; --fc-lip: #582961; --fc-track: #B999BF; }
-html.ui-clinic .fun-course-4 { --fc-solid: #1F5F9E; --fc-on-band: #E5EDF5; --fc-text: #1F5F9E; --fc-tint: #E7EFF6; --fc-deco: #5385B5; --fc-lip: #15426F; --fc-track: #8FB0CF; }
-html.ui-clinic .fun-course-5 { --fc-solid: #17694A; --fc-on-band: #E3EFEA; --fc-text: #17694A; --fc-tint: #E5F0EB; --fc-deco: #4D8C74; --fc-lip: #104A34; --fc-track: #8CB5A5; }
-html.ui-clinic .fun-course-6 { --fc-solid: #9F1D4F; --fc-on-band: #F4E6EC; --fc-text: #9F1D4F; --fc-tint: #F6E8EE; --fc-deco: #B6527A; --fc-lip: #6F1437; --fc-track: #D196AD; }
-html.ui-clinic .fun-course-7 { --fc-solid: #3F4E63; --fc-on-band: #EAECEF; --fc-text: #3F4E63; --fc-tint: #ECEEF1; --fc-deco: #6B7889; --fc-lip: #2C3746; --fc-track: #9AA4B1; }
+/* ── Course colours: one accent. Every course slot is the brand, so a course
+   page never mixes a random hue with the institute's colour. ── */
+html.ui-clinic :is(.fun-course-0, .fun-course-1, .fun-course-2, .fun-course-3, .fun-course-4, .fun-course-5, .fun-course-6, .fun-course-7) {
+  --fc-solid: var(--clinic-deep);
+  --fc-on-band: rgb(255 255 255 / 0.86);
+  --fc-text: var(--fun-brand);
+  --fc-tint: var(--fun-brand-tint);
+  --fc-deco: var(--clinic-glow);
+  --fc-lip: var(--clinic-night);
+  --fc-track: var(--fun-brand-tint);
+}
 
 /* ── Headings: a textbook serif, sentence case ── */
 html.ui-clinic :is(.fun-t-display, .fun-t-title, .fun-t-section, .fun-learn-head__title, .fun-section-title, .fun-home-header__name, .fun-band__title, .fun-hero__title) {
   font-family: var(--clinic-display);
   font-style: normal;
-  font-weight: 700;
+  font-weight: 600;
   text-transform: none;
   letter-spacing: -0.005em;
 }
@@ -72,4 +76,92 @@ html.ui-clinic:is([lang="hi"], [lang="mr"]) :is(.fun-t-display, .fun-t-title, .f
   font-family: 'Noto Serif Devanagari', var(--clinic-display);
   letter-spacing: 0;
 }
-html.ui-clinic .fun-btn { font-weight: 800; }
+html.ui-clinic .fun-btn { font-weight: 600; }
+
+/* ── Flat and quiet: Fun's 2px lines become hairlines, cards get a soft
+   shadow instead. Each selector mirrors Fun's own (html.ui-fun → ui-clinic),
+   so it ties on specificity and wins by coming later. Never a blanket
+   border-width: Tailwind gives every element a solid zero-width border. ── */
+/* ── Hairlines: every 2px line Fun draws (generated from styles/fun) becomes 1px. ── */
+html.ui-clinic .fun-btn--outline,
+html.ui-clinic .fun-ch,
+html.ui-clinic .fun-custom,
+html.ui-clinic .fun-feedback input:not([type="radio"]):not([type="checkbox"]),
+html.ui-clinic .fun-feedback textarea,
+html.ui-clinic .fun-hero .fun-hero__cta--quiet,
+html.ui-clinic .fun-hero--empty,
+html.ui-clinic .fun-hero--error,
+html.ui-clinic .fun-hero--skeleton,
+html.ui-clinic .fun-home .cp-card,
+html.ui-clinic .fun-home .fun-block-tile__disc,
+html.ui-clinic .fun-home .fun-companion,
+html.ui-clinic .fun-home .fun-row,
+html.ui-clinic .fun-home .rounded-xl.border.bg-card,
+html.ui-clinic .fun-home :is(.fun-block-card, .fun-block-notice, .fun-block-event),
+html.ui-clinic .fun-home [data-card]:not([data-card] [data-card]),
+html.ui-clinic .fun-learn-filters > .lg\:hidden > button,
+html.ui-clinic .fun-learn-row,
+html.ui-clinic .fun-learn-search input,
+html.ui-clinic .fun-learn-state,
+html.ui-clinic .fun-learn-tab,
+html.ui-clinic .fun-learn-tools__filter,
+html.ui-clinic .fun-learn-tools__trigger,
+html.ui-clinic .fun-lesson-side .w-7.h-7.border,
+html.ui-clinic .fun-lesson-side button[aria-label="Enter focus mode"],
+html.ui-clinic .fun-lesson-top .fun-lesson-top__tools > button,
+html.ui-clinic .fun-lv,
+html.ui-clinic .fun-mark--number,
+html.ui-clinic .fun-navbar .fun-navbar__lang > button,
+html.ui-clinic .fun-pickup,
+html.ui-clinic .fun-pins,
+html.ui-clinic .fun-pins__dialog,
+html.ui-clinic .fun-pins__item,
+html.ui-clinic .fun-quiz-result__attempt-chip,
+html.ui-clinic .fun-quiz-result__past-row,
+html.ui-clinic .fun-quiz-row,
+html.ui-clinic .fun-quiz-start__fact,
+html.ui-clinic .fun-quiz-why__explain,
+html.ui-clinic .fun-quiz-why__tutor,
+html.ui-clinic .fun-quiz__check,
+html.ui-clinic .fun-quiz__input,
+html.ui-clinic .fun-quiz__letter,
+html.ui-clinic .fun-quiz__option,
+html.ui-clinic .fun-quiz__passage,
+html.ui-clinic .fun-rate form,
+html.ui-clinic .fun-rate textarea,
+html.ui-clinic .fun-rate.border.rounded-md,
+html.ui-clinic .fun-tab,
+html.ui-clinic .fun-tile,
+html.ui-clinic .fun-tools__search input { border-width: 1px; }
+html.ui-clinic .fun-chapter-done,
+html.ui-clinic .fun-lesson-bottom,
+html.ui-clinic .fun-lesson-side .border-t.border-gray-100,
+html.ui-clinic [data-sidebar="footer"],
+html.ui-clinic nav.fun-nav { border-top-width: 1px; }
+html.ui-clinic .group\/sidebar-wrapper .fixed:has(> [data-sidebar="sidebar"] .fun-lesson-side),
+html.ui-clinic .group\/sidebar-wrapper .fixed:has(> [data-sidebar="sidebar"] > .fun-sidebar) { border-inline-end-width: 1px; }
+html.ui-clinic .fun-course-page .border-b.bg-muted\/40,
+html.ui-clinic .fun-doubts > div:first-child,
+html.ui-clinic .fun-lesson-side .border-b.border-gray-100,
+html.ui-clinic .fun-lesson-top { border-bottom-width: 1px; }
+html.ui-clinic .fun-doubts { border-inline-start-width: 1px; }
+html.ui-clinic :is(.fun-tile, .fun-pins, [data-card]:not([data-card] [data-card]), .fun-hero--course, .fun-hero--done) {
+  box-shadow: 0 1px 2px rgb(16 36 59 / 0.05), 0 1px 1px rgb(16 36 59 / 0.03);
+}
+
+/* ── No lips: every hard 0-offset "lip" shadow Fun draws (generated from styles/fun). ── */
+html.ui-clinic .fun-btn,
+html.ui-clinic .fun-doubts > div:last-child button.w-full,
+html.ui-clinic .fun-home .fun-block-tile__disc,
+html.ui-clinic .fun-learn-tab[data-state="active"],
+html.ui-clinic .fun-learn-tools__filter,
+html.ui-clinic .fun-lesson-side button.w-full:not(.fun-side-next),
+html.ui-clinic .fun-lesson-top .fun-lesson-top__tools > button,
+html.ui-clinic .fun-lesson-top .fun-lesson-top__tools > button[aria-pressed="true"],
+html.ui-clinic .fun-quiz__option,
+html.ui-clinic .fun-quiz__option[data-selected],
+html.ui-clinic .fun-rate form button.w-fit,
+html.ui-clinic .fun-row--current,
+html.ui-clinic .fun-structure .fun-tab[data-state="active"],
+html.ui-clinic .fun-tab[data-state="active"],
+html.ui-clinic .fun-tools__expand { box-shadow: none; }

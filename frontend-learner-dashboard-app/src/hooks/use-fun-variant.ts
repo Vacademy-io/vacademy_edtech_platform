@@ -41,7 +41,7 @@ export const FUN_VARIANT_FONTS: Record<FunVariant, string> = {
   pulse:
     "https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;1,800&family=Inter:wght@500;600;700;800&family=Teko:wght@600&family=Noto+Sans+Devanagari:wght@500;600;700;800&display=swap",
   clinic:
-    "https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&family=Inter:wght@500;600;700;800&family=Noto+Serif+Devanagari:wght@600;700&family=Noto+Sans+Devanagari:wght@500;600;700;800&display=swap",
+    "https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600&family=Source+Sans+3:wght@400;500;600;700&family=Noto+Serif+Devanagari:wght@600&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap",
 };
 
 const VARIANTS = Object.keys(FUN_VARIANT_CLASSES) as FunVariant[];
