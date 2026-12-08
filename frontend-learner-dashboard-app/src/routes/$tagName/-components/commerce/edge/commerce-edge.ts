@@ -240,7 +240,8 @@ const commonTags = (input: EdgePageInput, title: string, description: string, lo
 export const fontTags = (families: readonly string[]): string[] => {
     const names = Array.from(new Set(families.map((f) => f.trim()).filter((f) => /^[A-Za-z0-9 ]{2,40}$/.test(f))));
     if (!names.length) return [];
-    const query = names.map((n) => `family=${n.replace(/ /g, '+')}:wght@400;600`).join('&');
+    // One-weight families (Tiro …) are asked for without a weight axis, as in ui/hooks.ts.
+    const query = names.map((n) => `family=${n.replace(/ /g, '+')}${/^Tiro /.test(n) ? '' : ':wght@400;600'}`).join('&');
     // Not marked: the stylesheet stays for the whole visit (the app looks for it by address).
     return [
         '<link rel="preconnect" href="https://fonts.googleapis.com" />',

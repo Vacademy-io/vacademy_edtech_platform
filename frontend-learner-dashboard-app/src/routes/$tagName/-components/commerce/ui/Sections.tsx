@@ -28,9 +28,18 @@ const num = (value: unknown, fallback: number, min: number, max: number): number
 };
 const strings = (value: unknown): string[] => (Array.isArray(value) ? value.map(str).filter(Boolean) : []);
 
-const SectionHead: React.FC<{ title: string; to?: string; cta?: string }> = ({ title, to, cta }) => {
+const SectionHead: React.FC<{ title: string; to?: string; cta?: string; eyebrow?: string; center?: boolean }> = ({ title, to, cta, eyebrow, center }) => {
     const { t } = useCommerceSite();
     if (!title && !to) return null;
+    if (center) {
+        // Editorial head (arch tiles): centred title with an optional small line above it.
+        return (
+            <div className="cmx-intro cmx-intro--center">
+                {eyebrow && <span className="cmx-eyebrow">{eyebrow}</span>}
+                {title && <h2 className="cmx-h2">{title}</h2>}
+            </div>
+        );
+    }
     return (
         <div className="cmx-head">
             {title && <h2 className="cmx-h2">{title}</h2>}
@@ -58,16 +67,18 @@ const useTiles = (slugs: string[], max: number, minInStock: number): { tiles: Ca
     return { tiles, loading: isLoading };
 };
 
-const Tiles: React.FC<{ tiles: Category[]; loading: boolean; count: number; rail?: boolean; compact?: boolean }> = ({
+const Tiles: React.FC<{ tiles: Category[]; loading: boolean; count: number; rail?: boolean; compact?: boolean; arch?: boolean }> = ({
     tiles,
     loading,
     count,
     rail,
     compact,
+    arch,
 }) => {
     // A rail swipes sideways on a phone (one row before the first product); a grid stays a grid.
     // Compact tiles are small square chips, one row on a desktop, so products follow sooner.
-    const className = cn('cmx-tiles', rail && 'cmx-tiles--rail', compact && 'cmx-tiles--compact');
+    // Arch: a temple-arch photo with the name under it, no card (tileShape: "arch").
+    const className = cn('cmx-tiles', rail && 'cmx-tiles--rail', compact && !arch && 'cmx-tiles--compact', arch && 'cmx-tiles--arch');
     if (loading) {
         return (
             <ul className={className} aria-hidden="true">
@@ -96,7 +107,7 @@ const Tiles: React.FC<{ tiles: Category[]; loading: boolean; count: number; rail
     );
 };
 
-/** commerceCategoryRail: props { title, collectionIds | auto, max: 8, minInStock: 4, size: "compact" }. */
+/** commerceCategoryRail: props { title, collectionIds | auto, max: 8, minInStock: 4, size: "compact", tileShape: "arch" }. */
 const CategoryRail: React.FC<{ props: Props }> = ({ props }) => {
     const { config, siteT } = useCommerceSite();
     const max = num(props.max, 8, 1, 12);
@@ -104,13 +115,13 @@ const CategoryRail: React.FC<{ props: Props }> = ({ props }) => {
     if (!loading && tiles.length === 0) return null;
     return (
         <>
-            <SectionHead title={siteT(str(props.title))} />
-            <Tiles tiles={tiles} loading={loading} count={max} rail compact={str(props.size) === 'compact'} />
+            <SectionHead title={siteT(str(props.title))} eyebrow={siteT(str(props.eyebrow))} center={str(props.tileShape) === 'arch'} />
+            <Tiles tiles={tiles} loading={loading} count={max} rail compact={str(props.size) === 'compact'} arch={str(props.tileShape) === 'arch'} />
         </>
     );
 };
 
-/** commerceCollectionGrid ("shop by need"): props { title, collectionIds }. */
+/** commerceCollectionGrid ("shop by need"): props { title, collectionIds, tileShape: "arch" }. */
 const CollectionGrid: React.FC<{ props: Props }> = ({ props }) => {
     const { siteT } = useCommerceSite();
     const slugs = strings(props.collectionIds);
@@ -118,8 +129,8 @@ const CollectionGrid: React.FC<{ props: Props }> = ({ props }) => {
     if (slugs.length === 0 || (!loading && tiles.length === 0)) return null;
     return (
         <>
-            <SectionHead title={siteT(str(props.title))} />
-            <Tiles tiles={tiles} loading={loading} count={slugs.length} />
+            <SectionHead title={siteT(str(props.title))} eyebrow={siteT(str(props.eyebrow))} center={str(props.tileShape) === 'arch'} />
+            <Tiles tiles={tiles} loading={loading} count={slugs.length} arch={str(props.tileShape) === 'arch'} />
         </>
     );
 };
@@ -302,6 +313,11 @@ const useHideWhenEmpty = (ref: React.RefObject<HTMLElement | null>) => {
     }, [ref]);
 };
 
+/** Sections drawn edge to edge, without the page gutter: a cover hero, a dark impact band. */
+export const isFullBleed = (type: string, props: Props): boolean =>
+    (type === 'commerceHero' && str(props.layout) === 'cover' && Boolean(str(props.image))) ||
+    (type === 'commerceImpactBand' && str(props.tone) === 'dark');
+
 /** One commerce section of an authored page; an unknown type renders nothing. */
 export const CommerceSectionView: React.FC<{ type: string; props: Props }> = ({ type, props }) => {
     const { config, locale } = useCommerceSite();
@@ -314,6 +330,7 @@ export const CommerceSectionView: React.FC<{ type: string; props: Props }> = ({ 
     const Bare = BARE_SECTIONS[type];
     const Section = SECTIONS[type];
     if ((!Section && !Bare) || !config.enabled) return null;
+    const bleed = isFullBleed(type, props);
     if (Bare) {
         return (
             <div className={cn('cmx', preset)} lang={locale} style={themeVars}>
@@ -325,11 +342,11 @@ export const CommerceSectionView: React.FC<{ type: string; props: Props }> = ({ 
         <section
             ref={ref}
             id={anchor}
-            className={cn('cmx cmx-section', preset, ratioClass(config.theme.imageRatio), props.band === true && 'cmx-band')}
+            className={cn('cmx cmx-section', preset, ratioClass(config.theme.imageRatio), props.band === true && 'cmx-band', bleed && 'cmx-section--bleed')}
             lang={locale}
             style={themeVars}
         >
-            <div className="cmx-shell">
+            <div className={bleed ? 'cmx-bleed' : 'cmx-shell'}>
                 <Section props={props} />
             </div>
         </section>

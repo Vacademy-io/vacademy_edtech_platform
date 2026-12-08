@@ -440,6 +440,8 @@ export const en = {
     'content.shopHere': 'Shop',
     'content.whatsappCentre': 'Namaste, I would like to know about the {name} centre.',
     'content.playVideo': 'Play video: {label}',
+    'content.previous': 'Previous visit',
+    'content.next': 'Next visit',
     'content.rating': 'Rated {count} out of 5',
     'content.chat': 'Chat on WhatsApp',
     'lead.name': 'Your name',

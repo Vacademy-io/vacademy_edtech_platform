@@ -13,12 +13,14 @@ export type CommerceImageRatio = '1:1' | '4:5' | '3:4';
  * Named looks a shop can wear (theme/commerce.css: .cmx-preset-<name>). A preset sets the shop's
  * colour tokens and default fonts; the site's own palette still drives everything outside the shop.
  */
-export const COMMERCE_THEME_PRESETS = ['heritage'] as const;
+export const COMMERCE_THEME_PRESETS = ['heritage', 'atelier'] as const;
 export type CommerceThemePreset = (typeof COMMERCE_THEME_PRESETS)[number];
 
 /** Default display and text fonts of each preset, used when the site names none. */
 const PRESET_FONTS: Record<CommerceThemePreset, { display: string; text: string }> = {
     heritage: { display: 'Laila', text: 'Mukta' },
+    // Editorial: one serif for Devanagari and Latin headings (regular weight only), Mukta text.
+    atelier: { display: 'Tiro Devanagari Hindi', text: 'Mukta' },
 };
 
 /** A strip above the shop pages (an offer, a delivery note), shown only between its dates. */
