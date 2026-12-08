@@ -97,6 +97,15 @@
         "disableSharedNotes": "Участники не могут редактировать общие заметки",
         "hideUserList": "Участники не видят, кто ещё на занятии",
         "endWhenNoModerator": "Завершать занятие после выхода ведущего",
+        "layoutLabel": "Начальный макет",
+        "layoutFromSettings": "{{layout}} · настройка онлайн-занятий",
+        "layoutOptions": {
+            "DEFAULT": "Стандарт Meet (сетка)",
+            "PRESENTATION_FOCUS": "Акцент на презентации (большая доска)",
+            "SMART_LAYOUT": "Умный макет",
+            "VIDEO_FOCUS": "Сетка (крупные камеры)",
+            "CUSTOM_LAYOUT": "Свой макет"
+        },
         "hideWhiteboardOnJoin": "Скрывать доску при начале занятия",
         "showToLearnersLabel": "Показывать это занятие ученикам",
         "showToLearnersOnHint": "Вкл.: ученики видят занятие и могут присоединиться как к обычному онлайн-занятию.",

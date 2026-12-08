@@ -91,6 +91,15 @@
         "disableSharedNotes": "Los participantes no pueden editar las notas compartidas",
         "hideUserList": "Los participantes no pueden ver quién más está en la clase",
         "endWhenNoModerator": "Finalizar la clase cuando el anfitrión salga",
+        "layoutLabel": "Diseño inicial",
+        "layoutFromSettings": "{{layout}} · ajuste de clases en vivo",
+        "layoutOptions": {
+            "DEFAULT": "Estándar de Meet (cuadrícula)",
+            "PRESENTATION_FOCUS": "Enfoque en la presentación (pizarra grande)",
+            "SMART_LAYOUT": "Diseño inteligente",
+            "VIDEO_FOCUS": "Cuadrícula (cámaras grandes)",
+            "CUSTOM_LAYOUT": "Diseño personalizado"
+        },
         "hideWhiteboardOnJoin": "Ocultar la pizarra al iniciar la clase",
         "showToLearnersLabel": "Mostrar esta clase a los estudiantes",
         "showToLearnersOnHint": "Activado: los estudiantes ven esta clase y pueden unirse como a una clase en vivo normal.",

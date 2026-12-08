@@ -73,6 +73,15 @@
         "noSharedNotes": "Participants can't edit shared notes",
         "hideUserList": "Participants can't see who else is in the class",
         "endWhenNoModerator": "End class automatically after the host leaves",
+        "layout": "Starting layout",
+        "layoutFromSettings": "{{layout}} · Live Class setting",
+        "layoutOptions": {
+            "DEFAULT": "Meet standard (grid)",
+            "PRESENTATION_FOCUS": "Focus on presentation (large whiteboard)",
+            "SMART_LAYOUT": "Smart layout",
+            "VIDEO_FOCUS": "Grid layout (large cameras)",
+            "CUSTOM_LAYOUT": "Custom layout"
+        },
         "hideWhiteboardOnJoin": "Hide whiteboard when the class starts",
         "activenessScore": "Activeness score (beta)",
         "activenessScoreHint": "Learners' cameras turn on automatically for a live activeness score (they can turn it off). The camera is processed on their device; only the score is saved. Applies when the class is started after saving.",
