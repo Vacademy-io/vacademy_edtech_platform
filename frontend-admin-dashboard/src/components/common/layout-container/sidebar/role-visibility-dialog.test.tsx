@@ -41,7 +41,10 @@ describe('Who sees this? dialog', () => {
     it('loads each role once even when the menu re-renders while loading', async () => {
         getDisplaySettings.mockImplementation(async () => {
             bumpParent();
-            return { sidebar: [], sidebarCategories: [{ id: 'CRM', visible: true, default: true }] };
+            return {
+                sidebar: [],
+                sidebarCategories: [{ id: 'CRM', visible: true, default: true }],
+            };
         });
         render(<Parent />);
         await waitFor(() => expect(screen.getByText('Counsellor')).toBeTruthy());
