@@ -2192,6 +2192,7 @@ const CourseDetailsPageContent: React.FC<CourseDetailsPageContentProps> = ({
             globalSettings={catalogueData?.globalSettings}
             packageSessionId={courseData.packageSessionId}
             subjectIds={ebookSubjectIds}
+            courseId={courseData.courseId || courseId}
             previewVideo={previewVideoOf(courseData.courseMediaRaw)}
             actions={
               showCartActions ? (
