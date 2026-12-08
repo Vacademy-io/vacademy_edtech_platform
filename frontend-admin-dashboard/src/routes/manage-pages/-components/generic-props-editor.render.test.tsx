@@ -92,3 +92,11 @@ describe('GenericPropsEditor click to edit + collections', () => {
         expect(await screen.findByText('— Silk')).toBeTruthy();
     });
 });
+
+describe('GenericPropsEditor style choices', () => {
+    it('shows a fixed-choice prop as a dropdown with its label', () => {
+        render(<GenericPropsEditor blockType="commerceHero" props={{ layout: 'cover', title: 'x' }} onChange={() => {}} />);
+        expect(screen.getByText('Full-width photo, words on it')).toBeTruthy();
+        expect(screen.queryByDisplayValue('cover')).toBeNull();
+    });
+});

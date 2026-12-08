@@ -14,11 +14,16 @@ import { useCommerceSite } from './site';
 
 const FONT_LINK_ID = 'commerce-fonts';
 
+/** Families Google serves in one weight only: asking for 600 would fail the whole stylesheet. */
+const SINGLE_WEIGHT_FONT = /^Tiro /;
+export const fontFamilyParam = (name: string): string =>
+    `family=${name.replace(/ /g, '+')}${SINGLE_WEIGHT_FONT.test(name) ? '' : ':wght@400;600'}`;
+
 /** The Google Fonts stylesheet of the shop's two families: two weights each, font-display swap. */
 export const commerceFontsHref = (families: readonly string[]): string | null => {
     const names = Array.from(new Set(families.map((f) => f.trim()).filter((f) => /^[A-Za-z0-9 ]{2,40}$/.test(f))));
     if (names.length === 0) return null;
-    return `https://fonts.googleapis.com/css2?${names.map((n) => `family=${n.replace(/ /g, '+')}:wght@400;600`).join('&')}&display=swap`;
+    return `https://fonts.googleapis.com/css2?${names.map(fontFamilyParam).join('&')}&display=swap`;
 };
 
 /* ── scroll and focus between shop pages ──────────────────────────── */

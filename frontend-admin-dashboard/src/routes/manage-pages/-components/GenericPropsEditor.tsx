@@ -34,6 +34,19 @@ const LONG_TEXT_KEY = /^(text|description|quote|excerpt|answer|body|consentText|
 const COLLECTION_KEY = /^(collection|collectionId|collectionSlug)$/;
 const COLLECTION_LIST_KEY = /^(collectionIds|collections|collectionSlugs)$/;
 const DATE_VALUE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Fixed choices of a block's style props, shown as a dropdown: [value, label]. */
+const CHOICES: Record<string, Record<string, [string, string][]>> = {
+    commerceHero: {
+        layout: [['split', 'Photo beside the words'], ['cover', 'Full-width photo, words on it']],
+        imageFocus: [['center', 'Centre'], ['left', 'Left'], ['right', 'Right']],
+    },
+    commerceSteps: { layout: [['cards', 'Cards'], ['journey', 'Journey (large numbered rows)']] },
+    commerceImpactBand: { tone: [['light', 'Light'], ['dark', 'Dark band with photo']] },
+    commerceCategoryRail: { tileShape: [['', 'Cards'], ['arch', 'Arches']], size: [['', 'Standard'], ['compact', 'Compact']] },
+    commerceCollectionGrid: { tileShape: [['', 'Cards'], ['arch', 'Arches']] },
+};
+const DEFAULT_CHOICE = '__default__';
 const DATE_KEY = /date$/i;
 
 /** The crop shape each Commerce image is shown at on the storefront. */
@@ -260,7 +273,24 @@ const LeafField = ({ blockType, name, value, onChange, path }: FieldProps) => {
     } else if (typeof value === 'string' || value == null) {
         const str = value ?? '';
         let input: JSX.Element;
-        if (typeof name === 'string' && COLLECTION_KEY.test(name)) {
+        const choices = typeof name === 'string' ? CHOICES[blockType]?.[name] : undefined;
+        if (choices) {
+            input = (
+                <Select value={str || DEFAULT_CHOICE} onValueChange={(v) => onChange(v === DEFAULT_CHOICE ? '' : v)}>
+                    <SelectTrigger>
+                        <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {choices.map(([v, l]) => (
+                            <SelectItem key={v || DEFAULT_CHOICE} value={v || DEFAULT_CHOICE}>
+                                {l}
+                            </SelectItem>
+                        ))}
+                        {str && !choices.some(([v]) => v === str) && <SelectItem value={str}>{str}</SelectItem>}
+                    </SelectContent>
+                </Select>
+            );
+        } else if (typeof name === 'string' && COLLECTION_KEY.test(name)) {
             input = <CollectionPicker value={str} onChange={onChange} />;
         } else if (typeof name === 'string' && DATE_KEY.test(name) && (str === '' || DATE_VALUE.test(str))) {
             input = <Input type="date" value={str} onChange={(e) => onChange(e.target.value)} />;

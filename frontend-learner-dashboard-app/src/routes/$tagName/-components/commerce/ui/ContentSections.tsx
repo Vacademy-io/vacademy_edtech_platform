@@ -153,16 +153,51 @@ export const AnnouncementBar: React.FC<{ props: Props }> = ({ props }) => {
 
 /**
  * commerceHero: { eyebrow, title, text, image, imageAlt, caption, primary {label, route},
- * secondary {label, route}, stats [{ value, label }], compactOnPhone }. The page's one H1; the photo
+ * secondary {label, route}, stats [{ value, label }], compactOnPhone, layout: "split" | "cover",
+ * imageFocus: "left" | "center" | "right" (which part of a cover photo stays in view on a phone) }.
+ * The page's one H1; the photo
  * loads first. compactOnPhone (default off): on a phone a wide 16:9 photo and no figures row, so the
  * first products follow on the first screen.
  */
+/** Which side of a cover photo a narrow screen keeps (the photo is cropped to fill). */
+const COVER_FOCUS: Record<string, string> = { left: 'cmx-cover--focus-left', right: 'cmx-cover--focus-right' };
+
 const Hero: Section = ({ props }) => {
     const tx = useText();
     const title = tx(props.title, 200);
     if (!title) return null;
     const image = str(props.image, 600);
     const stats = records(props.stats, 4).filter((s) => str(s.value) && str(s.label));
+    // layout "cover": the photo fills the width and the words sit on it, on a dark fade
+    // (drawn edge to edge by the section, see Sections.tsx isFullBleed).
+    if (str(props.layout) === 'cover' && isPicture(image)) {
+        return (
+            <div className={cn('cmx-cover', COVER_FOCUS[str(props.imageFocus)])}>
+                <Img src={image} alt={tx(props.imageAlt, 200)} eager width={1920} height={1080} className="cmx-cover__img" />
+                <div className="cmx-cover__body">
+                    <div className="cmx-cover__inner">
+                        {str(props.eyebrow) && <span className="cmx-eyebrow">{tx(props.eyebrow, 80)}</span>}
+                        <h1 className="cmx-h1 cmx-cover__title">{title}</h1>
+                        {str(props.text) && <p className="cmx-lead">{tx(props.text, 600)}</p>}
+                        <div className="cmx-actions">
+                            <CtaButton value={readCta(props.primary)} primary />
+                            <CtaButton value={readCta(props.secondary)} className="cmx-btn--on-dark" />
+                        </div>
+                        {stats.length > 0 && (
+                            <ul className="cmx-stats">
+                                {stats.map((stat, i) => (
+                                    <li key={i} className="cmx-stat">
+                                        <span className="cmx-stat__value">{tx(stat.value, 20)}</span>
+                                        <span className="cmx-stat__label">{tx(stat.label, 60)}</span>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </div>
+                </div>
+            </div>
+        );
+    }
     return (
         <div className={cn('cmx-hero', props.compactOnPhone === true && 'cmx-hero--compact')}>
             {image && (
@@ -197,7 +232,8 @@ const Hero: Section = ({ props }) => {
 /* ── impact band ──────────────────────────────────────────────────── */
 
 /**
- * commerceImpactBand: { eyebrow, title, text, items [{ value, label, text }], updatedNote, cta }.
+ * commerceImpactBand: { eyebrow, title, text, items [{ value, label, text }], updatedNote, cta,
+ * tone: "light" | "dark", image, imageAlt, quote, quoteBy (the last four for tone "dark") }.
  * Figures are plain text written by the seller, never counted up from zero; `updatedNote` says
  * when they were last checked ("Figures as of Nov 2026").
  */
@@ -205,6 +241,44 @@ const ImpactBand: Section = ({ props }) => {
     const tx = useText();
     const items = records(props.items, 6).filter((item) => str(item.value) && str(item.label));
     if (items.length === 0) return null;
+    // tone "dark": edge to edge, a photo on one side, words, figures and a quote on a deep band.
+    if (str(props.tone) === 'dark') {
+        const image = str(props.image, 600);
+        const quote = tx(props.quote, 400);
+        return (
+            <div className={cn('cmx-impactdark', isPicture(image) && 'cmx-impactdark--media')}>
+                {isPicture(image) && (
+                    <div className="cmx-impactdark__media">
+                        <Img src={image} alt={tx(props.imageAlt, 200)} width={1000} height={800} />
+                    </div>
+                )}
+                <div className="cmx-impactdark__body">
+                    <div className="cmx-stack">
+                        {str(props.eyebrow) && <span className="cmx-eyebrow">{tx(props.eyebrow, 80)}</span>}
+                        {str(props.title) && <h2 className="cmx-h2 whitespace-pre-line">{tx(props.title, 200)}</h2>}
+                        {str(props.text) && <p className="cmx-p">{tx(props.text, 800)}</p>}
+                    </div>
+                    <div className="cmx-stack">
+                        <ul className="cmx-impactdark__stats">
+                            {items.map((item, i) => (
+                                <li key={i}>
+                                    <span className="cmx-impactdark__value">{tx(item.value, 20)}</span>
+                                    <span className="cmx-impactdark__label">{tx(item.label, 80)}</span>
+                                </li>
+                            ))}
+                        </ul>
+                        {quote && (
+                            <blockquote className="cmx-impactdark__quote">
+                                “{quote}”
+                                {str(props.quoteBy) && <footer>{tx(props.quoteBy, 120)}</footer>}
+                            </blockquote>
+                        )}
+                        {str(props.updatedNote) && <p className="cmx-impactdark__note">{tx(props.updatedNote, 120)}</p>}
+                    </div>
+                </div>
+            </div>
+        );
+    }
     return (
         <>
             <Intro props={props} />
@@ -505,7 +579,8 @@ const PartnerTracks: Section = ({ props }) => {
 };
 
 /**
- * commerceSteps: { eyebrow, title, text, items [{ title, text, image, imageAlt }] }. Numbered, in
+ * commerceSteps: { eyebrow, title, text, layout: "cards" | "journey", items [{ title, text, image,
+ * imageAlt, kicker, label, caption, ctaLabel, ctaRoute }] }. Numbered, in
  * order. With a photo on any item the cards carry it on top (4:3, two cards a row on a phone);
  * without photos the block is as it always was.
  */
@@ -513,6 +588,51 @@ const Steps: Section = ({ props }) => {
     const tx = useText();
     const items = records(props.items, 8).filter((item) => str(item.title));
     if (items.length === 0) return null;
+    // layout "journey": one row per step, photo and words alternating sides, a large faint
+    // number with the step's word (kicker) and a small caps label beside it.
+    if (str(props.layout) === 'journey') {
+        return (
+            <>
+                <Intro props={props} center />
+                <ol className="cmx-journey">
+                    {items.map((item, i) => {
+                        const image = str(item.image, 600);
+                        const more = readCta({ label: item.ctaLabel, route: item.ctaRoute });
+                        return (
+                            <li key={i} className={cn('cmx-journey__row', i % 2 === 1 && 'cmx-journey__row--flip')}>
+                                {isPicture(image) && (
+                                    <div className="cmx-journey__media">
+                                        <Img src={image} alt={tx(item.imageAlt, 200)} width={1200} height={800} />
+                                        {str(item.caption) && <span className="cmx-hero__caption">{tx(item.caption, 120)}</span>}
+                                    </div>
+                                )}
+                                <div className="cmx-journey__body">
+                                    <div className="cmx-journey__mark">
+                                        <span className="cmx-journey__num" aria-hidden="true">
+                                            {String(i + 1).padStart(2, '0')}
+                                        </span>
+                                        {(str(item.kicker) || str(item.label)) && (
+                                            <span className="cmx-journey__word">
+                                                {str(item.kicker) && <span className="cmx-journey__kicker">{tx(item.kicker, 40)}</span>}
+                                                {str(item.label) && <span className="cmx-journey__label">{tx(item.label, 40)}</span>}
+                                            </span>
+                                        )}
+                                    </div>
+                                    <h3 className="cmx-h2 cmx-journey__title">{tx(item.title, 120)}</h3>
+                                    {str(item.text) && <p className="cmx-p">{tx(item.text, 800)}</p>}
+                                    {more && (
+                                        <ActionLink to={more.route} className="cmx-link cmx-tap cmx-underline inline-flex items-center self-start">
+                                            {tx(more.label, 60)} →
+                                        </ActionLink>
+                                    )}
+                                </div>
+                            </li>
+                        );
+                    })}
+                </ol>
+            </>
+        );
+    }
     const photos = items.some((item) => isPicture(str(item.image, 600)));
     const columns = photos && items.length % 3 === 0 ? 'cmx-cards--3' : items.length >= 4 ? 'cmx-cards--4' : 'cmx-cards--3';
     return (
@@ -1075,6 +1195,105 @@ const NotFound: Section = ({ props }) => {
     );
 };
 
+/* ── visitor quotes (who came and what they said) ─────────────────── */
+
+/**
+ * commerceVisitorQuotes: { eyebrow, title, text, items [{ image, imageAlt, name, role, date,
+ * quote }] }. Real visits with their photo: a row of cards that swipes on a phone and scrolls
+ * with arrows on a desktop. Editorial only, like the recognition strip.
+ */
+const VisitorQuotes: Section = ({ props }) => {
+    const { t } = useCommerceSite();
+    const tx = useText();
+    const listRef = useRef<HTMLUListElement>(null);
+    const items = records(props.items, 30).filter((item) => str(item.name) && str(item.quote));
+    if (items.length === 0) return null;
+    const scroll = (dir: 1 | -1) => {
+        const list = listRef.current;
+        if (list) list.scrollBy({ left: dir * list.clientWidth * 0.9, behavior: 'smooth' });
+    };
+    return (
+        <>
+            <div className="cmx-head cmx-head--intro">
+                <Intro props={props} />
+                {items.length > 1 && (
+                    <div className="cmx-arrows">
+                        <button type="button" className="cmx-arrow" onClick={() => scroll(-1)} aria-label={t('content.previous')}>
+                            ‹
+                        </button>
+                        <button type="button" className="cmx-arrow" onClick={() => scroll(1)} aria-label={t('content.next')}>
+                            ›
+                        </button>
+                    </div>
+                )}
+            </div>
+            <ul ref={listRef} className="cmx-visitors">
+                {items.map((item, i) => {
+                    const image = str(item.image, 600);
+                    return (
+                        <li key={i} className="cmx-visitor">
+                            {isPicture(image) && (
+                                <div className="cmx-visitor__img">
+                                    <Img src={image} alt={tx(item.imageAlt, 200)} width={800} height={600} />
+                                </div>
+                            )}
+                            <div className="cmx-visitor__body">
+                                <blockquote className="cmx-visitor__quote">“{tx(item.quote, 600)}”</blockquote>
+                                <div className="cmx-visitor__who">
+                                    <span className="cmx-visitor__name">{tx(item.name, 80)}</span>
+                                    {str(item.role) && <span className="cmx-meta">{tx(item.role, 160)}</span>}
+                                    {str(item.date) && <span className="cmx-meta">{str(item.date, 30)}</span>}
+                                </div>
+                            </div>
+                        </li>
+                    );
+                })}
+            </ul>
+        </>
+    );
+};
+
+/* ── editorial pair (two large photo panels with words on them) ───── */
+
+/**
+ * commerceEditorialPair: { items [{ eyebrow, title, text, image, imageAlt, cta {label, route} }] }.
+ * Two panels side by side on a desktop (the first wider), one above the other on a phone.
+ */
+const EditorialPair: Section = ({ props }) => {
+    const tx = useText();
+    const items = records(props.items, 2).filter((item) => str(item.title) && isPicture(str(item.image, 600)));
+    if (items.length === 0) return null;
+    return (
+        <ul className={cn('cmx-pair', items.length === 2 && 'cmx-pair--2')}>
+            {items.map((item, i) => {
+                const action = readCta(item.cta);
+                const body = (
+                    <>
+                        <Img src={str(item.image, 600)} alt={tx(item.imageAlt, 200)} width={1200} height={1000} className="cmx-pair__img" />
+                        <div className="cmx-pair__body">
+                            {str(item.eyebrow) && <span className="cmx-eyebrow">{tx(item.eyebrow, 80)}</span>}
+                            <h2 className="cmx-h2 cmx-pair__title">{tx(item.title, 160)}</h2>
+                            {str(item.text) && <p className="cmx-p">{tx(item.text, 400)}</p>}
+                            {action && <span className="cmx-underline self-start">{tx(action.label, 60)} →</span>}
+                        </div>
+                    </>
+                );
+                return (
+                    <li key={i} className="cmx-pair__item">
+                        {action ? (
+                            <ActionLink to={action.route} className="cmx-pair__link">
+                                {body}
+                            </ActionLink>
+                        ) : (
+                            <div className="cmx-pair__link">{body}</div>
+                        )}
+                    </li>
+                );
+            })}
+        </ul>
+    );
+};
+
 /** The content blocks by section type; the shop's product blocks live in Sections.tsx. */
 export const CONTENT_SECTIONS: Record<string, Section> = {
     commerceHero: Hero,
@@ -1091,6 +1310,8 @@ export const CONTENT_SECTIONS: Record<string, Section> = {
     commerceContactPanel: ContactPanel,
     commerceLeadForm: LeadForm,
     commerceNotFound: NotFound,
+    commerceVisitorQuotes: VisitorQuotes,
+    commerceEditorialPair: EditorialPair,
 };
 
 /** Blocks drawn without the section's padding and width (a strip, a floating button). */
