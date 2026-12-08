@@ -2,7 +2,7 @@
  * CategoryRail — The narrow left vertical bar (Gmail-style)
  *
  * Shows one icon per team group (Sales, Admissions, Marketing, Academics, Finance,
- * People, Store, Admin — lib/capabilities/rail-groups.ts) + Recent + Settings.
+ * People, Store, Admin — lib/capabilities/rail-groups.ts) + Settings.
  * Each category has icon + small label below.
  * Active category gets a pill-shaped indicator.
  *
@@ -15,7 +15,6 @@ import { useTranslation } from 'react-i18next';
 import {
     Briefcase,
     GraduationCap,
-    ClockCounterClockwise,
     IdentificationBadge,
     Megaphone,
     Wallet,
@@ -23,16 +22,14 @@ import {
     Wrench,
     GearSix,
     LockKey,
-    Heartbeat, Bank, Storefront } from '@phosphor-icons/react';
+    Heartbeat,
+    Bank,
+    Storefront,
+} from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 import { CATEGORY_COLORS } from './sidebar-colors';
 import { ConnectionStatusPill } from '@/components/common/perf/ConnectionStatusPill';
 import { motion } from 'framer-motion';
-import {
-    Tooltip,
-    TooltipContent,
-    TooltipTrigger,
-} from '@/components/ui/tooltip';
 import type { DisplaySettingsData } from '@/types/display-settings';
 import { useNavigate, useRouter } from '@tanstack/react-router';
 import { useSidebar } from '@/components/ui/sidebar';
@@ -42,6 +39,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { categoriesWithItems } from '@/lib/capabilities/nav-access';
 import { itemsForGroup, RAIL_GROUPS } from '@/lib/capabilities/rail-groups';
 import { useRailGroupLabel } from '@/hooks/useRailGroupLabel';
+import { NavItemMenu } from './nav-item-menu';
 
 export type CategoryId = SidebarCategory | 'RECENT' | 'SETTINGS';
 
@@ -59,6 +57,8 @@ interface CategoryRailProps {
      * category as before.
      */
     hideEmptyCategories?: boolean;
+    /** Groups the person hid for themselves (nav-preference.ts). */
+    hiddenGroups?: Set<string>;
 }
 
 interface CategoryConfig {
@@ -93,6 +93,7 @@ export const CategoryRail: React.FC<CategoryRailProps> = ({
     instituteId,
     // Every mode now: with one group per team, an empty group would only be clutter.
     hideEmptyCategories = true,
+    hiddenGroups,
 }) => {
     const navigate = useNavigate();
     const router = useRouter();
@@ -141,7 +142,7 @@ export const CategoryRail: React.FC<CategoryRailProps> = ({
             (!item.showForInstitute || item.showForInstitute === instituteId)
     );
     const visibleCategories = sortedCategories.filter((cat) => {
-        if (cat.id === 'RECENT') return true;
+        if (hiddenGroups?.has(cat.id)) return false;
         if (cat.id === 'COMMERCE' && !hasCommerceItems) return false;
         if (nonEmptyCategories && !nonEmptyCategories.has(cat.id as SidebarCategory)) {
             return false;
@@ -149,6 +150,13 @@ export const CategoryRail: React.FC<CategoryRailProps> = ({
         const cfg = roleDisplay?.sidebarCategories?.find((c) => c.id === cat.id);
         return cfg ? cfg.visible !== false : true;
     });
+
+    // The group on screen was just hidden ("Hide for me"): move to the first one left.
+    const firstVisible = visibleCategories[0]?.id;
+    const activeHidden = hiddenGroups?.has(activeCategory) ?? false;
+    React.useEffect(() => {
+        if (activeHidden && firstVisible) onCategoryChange(firstVisible);
+    }, [activeHidden, firstVisible, onCategoryChange]);
 
     // Get items for a specific category (excluding settings from CRM)
     const getItemsForCategory = (catId: SidebarCategory) =>
@@ -158,10 +166,7 @@ export const CategoryRail: React.FC<CategoryRailProps> = ({
 
     const renderCategoryButton = (cat: CategoryConfig) => {
         const isActive = activeCategory === cat.id && !isSettingsActive;
-        const colors =
-            cat.id !== 'RECENT'
-                ? CATEGORY_COLORS[cat.id as SidebarCategory]
-                : null;
+        const colors = cat.id !== 'RECENT' ? CATEGORY_COLORS[cat.id as SidebarCategory] : null;
         const isLocked =
             cat.id !== 'RECENT' &&
             roleDisplay?.sidebarCategories?.find((c) => c.id === cat.id)?.locked;
@@ -204,11 +209,7 @@ export const CategoryRail: React.FC<CategoryRailProps> = ({
                 {/* Icon */}
                 <span className="relative z-10">
                     {isLocked ? (
-                        <LockKey
-                            size={22}
-                            weight="duotone"
-                            className="text-neutral-400"
-                        />
+                        <LockKey size={22} weight="duotone" className="text-neutral-400" />
                     ) : (
                         React.createElement(cat.icon, {
                             size: 22,
@@ -228,9 +229,7 @@ export const CategoryRail: React.FC<CategoryRailProps> = ({
                     title={cat.label}
                     className={cn(
                         'relative z-10 max-w-full truncate text-2xs font-medium leading-tight tracking-tight transition-colors duration-200',
-                        isActive
-                            ? colors?.text || 'text-white'
-                            : 'text-white/70'
+                        isActive ? colors?.text || 'text-white' : 'text-white/70'
                     )}
                 >
                     {cat.label}
@@ -238,21 +237,28 @@ export const CategoryRail: React.FC<CategoryRailProps> = ({
             </button>
         );
 
+        // Right-click / long-press: who sees this group, or hide it for me.
+        const withMenu = (node: React.ReactNode) => (
+            <NavItemMenu
+                key={cat.id}
+                target={{ kind: 'group', id: cat.id as SidebarCategory }}
+                label={cat.label}
+            >
+                {node}
+            </NavItemMenu>
+        );
+
         // When collapsed, wrap category buttons with flyout menus
         if (isPanelCollapsed && cat.id !== 'RECENT' && !isLocked) {
             const catItems = getItemsForCategory(cat.id as SidebarCategory);
-            return (
-                <CategoryFlyoutMenu
-                    key={cat.id}
-                    category={cat.id as SidebarCategory}
-                    items={catItems}
-                >
+            return withMenu(
+                <CategoryFlyoutMenu category={cat.id as SidebarCategory} items={catItems}>
                     {buttonContent}
                 </CategoryFlyoutMenu>
             );
         }
 
-        return <React.Fragment key={cat.id}>{buttonContent}</React.Fragment>;
+        return withMenu(buttonContent);
     };
 
     return (
@@ -260,52 +266,6 @@ export const CategoryRail: React.FC<CategoryRailProps> = ({
             {/* Category Icons */}
             <div className="flex flex-1 flex-col items-center gap-1">
                 {visibleCategories.map((cat) => renderCategoryButton(cat))}
-
-                {/* Divider before Recent */}
-                <div className="my-1 h-px w-8 bg-primary-400/50" />
-
-                {/* Recent Tab */}
-                        <button
-                            className={cn(
-                                'relative flex w-full flex-col items-center gap-0.5 rounded-xl px-1 py-2.5 transition-all duration-200',
-                                'hover:bg-white/10',
-                            )}
-                            onClick={() => onCategoryChange('RECENT')}
-                        >
-                            {activeCategory === 'RECENT' && !isSettingsActive && (
-                                <motion.div
-                                    layoutId="category-rail-active"
-                                    className="absolute inset-0 rounded-xl bg-white"
-                                    transition={{
-                                        type: 'spring',
-                                        bounce: 0.15,
-                                        duration: 0.5,
-                                    }}
-                                />
-                            )}
-                            <span className="relative z-10">
-                                <ClockCounterClockwise
-                                    size={22}
-                                    weight={activeCategory === 'RECENT' && !isSettingsActive ? 'fill' : 'regular'}
-                                    className={cn(
-                                        'transition-colors duration-200',
-                                        activeCategory === 'RECENT' && !isSettingsActive
-                                            ? 'text-neutral-900'
-                                            : 'text-white/70'
-                                    )}
-                                />
-                            </span>
-                            <span
-                                className={cn(
-                                    'relative z-10 text-2xs font-medium leading-tight transition-colors duration-200',
-                                    activeCategory === 'RECENT' && !isSettingsActive
-                                        ? 'text-neutral-900'
-                                        : 'text-white/70'
-                                )}
-                            >
-                                {t('recent')}
-                            </span>
-                        </button>
             </div>
 
             {/* ─── Service health / status page (external, pinned above Settings) ──── */}
@@ -343,7 +303,7 @@ export const CategoryRail: React.FC<CategoryRailProps> = ({
                     <button
                         className={cn(
                             'relative flex w-full flex-col items-center gap-0.5 rounded-xl px-1 py-2.5 transition-all duration-200',
-                            'hover:bg-white/10',
+                            'hover:bg-white/10'
                         )}
                         onClick={() => {
                             navigate({ to: '/settings', search: { selectedTab: 'tab' } });
@@ -367,18 +327,14 @@ export const CategoryRail: React.FC<CategoryRailProps> = ({
                                 weight={isSettingsActive ? 'fill' : 'regular'}
                                 className={cn(
                                     'transition-colors duration-200',
-                                    isSettingsActive
-                                        ? 'text-neutral-900'
-                                        : 'text-white/70'
+                                    isSettingsActive ? 'text-neutral-900' : 'text-white/70'
                                 )}
                             />
                         </span>
                         <span
                             className={cn(
                                 'relative z-10 text-2xs font-medium leading-tight transition-colors duration-200',
-                                isSettingsActive
-                                    ? 'text-neutral-900'
-                                    : 'text-white/70'
+                                isSettingsActive ? 'text-neutral-900' : 'text-white/70'
                             )}
                         >
                             {t('settings')}
@@ -386,7 +342,6 @@ export const CategoryRail: React.FC<CategoryRailProps> = ({
                     </button>
                 </>
             )}
-
         </div>
     );
 };

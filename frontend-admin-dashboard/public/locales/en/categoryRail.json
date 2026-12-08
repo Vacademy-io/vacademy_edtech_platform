@@ -28,5 +28,26 @@
         "catalogue": "Catalogue",
         "reportsSetup": "Reports & setup",
         "more": "More"
+    },
+    "customize": {
+        "menuChooseRoles": "Choose who sees this…",
+        "menuHideForMe": "Hide for me",
+        "menuReset": "Show everything I hid",
+        "hiddenToast": "“{{name}}” hidden for you. Right-click any menu item → Show everything I hid to bring it back.",
+        "title": "Who sees “{{name}}”?",
+        "description": "Turn it on for the roles that should see it in their menu. This changes it for everyone in that role.",
+        "roleAdmin": "Admin",
+        "roleTeacher": "Teacher",
+        "shown": "Shown in their menu",
+        "hidden": "Hidden",
+        "notForRole": "Not available for this role",
+        "loading": "Loading roles…",
+        "loadFailed": "Couldn’t load the roles. Please try again.",
+        "moreOptions": "More options in Display Settings",
+        "cancel": "Cancel",
+        "save": "Save",
+        "saving": "Saving…",
+        "saved": "Saved who sees “{{name}}”",
+        "saveFailed": "Couldn’t save for: {{roles}}"
     }
 }

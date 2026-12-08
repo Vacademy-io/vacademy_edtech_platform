@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { SidebarItemsType } from '@/types/layout-container/layout-container-types';
 import { SidebarItem } from './sidebar-item';
+import { NavItemMenu } from './nav-item-menu';
 import { SidebarMenu, SidebarMenuItem } from '@/components/ui/sidebar';
 import {
     Question,
@@ -342,7 +343,13 @@ export const SidebarPanel: React.FC<SidebarPanelProps> = ({
                                                 }
                                             }}
                                         >
-                                            <SidebarItem {...obj} />
+                                            {/* Right-click / long-press: who sees this tab, or hide it for me */}
+                                            <NavItemMenu
+                                                target={{ kind: 'tab', id: obj.id }}
+                                                label={obj.title}
+                                            >
+                                                <SidebarItem {...obj} />
+                                            </NavItemMenu>
                                         </SidebarMenuItem>
                                     ))}
                                 </SidebarMenu>
