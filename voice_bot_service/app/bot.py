@@ -109,7 +109,8 @@ from .turntake import (mid_reply_action, is_carrier_announcement,
                        is_echo_of_answer, is_call_screener, is_call_connect, is_voicemail_prompt,
                        caller_asks_who,
                        caller_says_goodbye,
-                       is_screener_hold, spoken_key, takes_over_opening, is_question,
+                       is_screener_hold, screen_declined_line, spoken_key,
+                       takes_over_opening, is_question,
                        is_hold_announcement, hold_absorbs, caller_is_busy,
                        opening_expected_secs, ends_on_question, ivr_menu_key,
                        IVR_LOOP_REPEATS, recording_loop_key, RECORDING_LOOP_REPEATS,
@@ -625,6 +626,10 @@ class TranscriptCollector(FrameProcessor):
         # The recorder's own prompt played ("…forwarded to voicemail.", "Please
         # record your message.") — see turntake.is_voicemail_prompt.
         self._voicemail_seen = False
+        # The call screen gave up on the person ("I'm sorry, this person is not
+        # available … reply after the tone") — a voicemail, whatever the relays
+        # before it were counted as. See screen_declined().
+        self._screen_declined = False
         self._turns_after_carrier = []  # times of short turns since the last carrier line
         self._prev_final = ""          # every final, carrier or not (split-phrase matching)
         self._prev_final_t = 0.0
@@ -934,6 +939,26 @@ class TranscriptCollector(FrameProcessor):
             #
             # Only before the callee has actually said something: after that, a
             # match is far more likely to be the caller quoting us than the network.
+            if (self._screened and not self._screen_declined
+                    and screen_declined_line(text)):
+                # The screen's own "not available … reply after the tone". The
+                # person declined; what is listening now is a recorder. Calls
+                # f0be22be, 3fb35c29, 1aba512e, 37919172 (2026-12-04) asked the
+                # recorder questions for another 40 s (83-86 s calls). Its
+                # relays ("Thanks.", "Hello.") counted as human turns, so
+                # looks_like_voicemail never armed — hence this flag, which the
+                # watchdog hangs up on (screen_declined).
+                self._screen_declined = True
+                self._voicemail_seen = True
+                self._record_absorbed(text)
+                logger.info("turn-gate: the call screen declined (%r) — a recorder now, "
+                            "hanging up", text[:48])
+                if self._is_bot_speaking() or self._reply_in_flight():
+                    await self.broadcast_interruption()
+                self._on_activity(user=True)
+                self._on_transcript(backchannel=True)
+                await self._release_user_turn(frame, direction)
+                return
             if self.screener_seen and self._human_turns == 0 and is_screener_hold(text):
                 # The screen is still talking ("Please stay on the line") —
                 # not the person. Keep waiting for their "Hello".
@@ -1836,6 +1861,15 @@ class TranscriptCollector(FrameProcessor):
             # बाद में") must not be hung up on in silence (review 2026-10-14).
             return self._carrier_seen and self._human_turns == 0
         return self._carrier_seen and self._human_turns <= self._recording_turns
+
+    def screen_declined(self) -> bool:
+        """The call screen relayed our name and then gave up on the person ("I'm
+        sorry, this person is not available … reply after the tone"). Nobody is
+        coming: hang up NOW. Unlike a carrier voicemail — where a person has been
+        heard after the recording (a11e6709) and the idle hang-up stays — the
+        screen has already told us the person declined. 2026-12-04: four such
+        calls ran 83-86 s, the bot asking the recorder its questions."""
+        return self._screen_declined
 
     def looks_like_ivr_loop(self) -> bool:
         """A phone menu is replaying itself: one menu line has played
@@ -8840,6 +8874,14 @@ async def run_bot(transport, corr: str, context: Dict[str, Any],
             flags["bot_asked_question"] = ends_with_question(next(
                 (t.get("text") or "" for t in reversed(outcome.transcript)
                  if t.get("role") == "assistant"), ""))
+            if (not outcome.end_requested and settings.voicemail_hangup_enabled
+                    and transcript.screen_declined()):
+                diag.idle_hangup = True
+                diag.voicemail_hangup = True
+                logger.info("voicemail: the call screen declined — hanging up now corr=%s", corr)
+                outcome.end_requested = True
+                await _begin_stop()
+                continue
             if not outcome.end_requested and transcript.looks_like_ivr_loop():
                 # Nothing to say to a menu, and nobody to say goodbye to — the
                 # voicemail hang-up, for a phone menu that keeps replaying.

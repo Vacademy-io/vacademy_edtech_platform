@@ -671,6 +671,11 @@ class Settings:
     # How long into a call an operator/voicemail recording is still plausible.
     # Machine greetings run 10-20s (call 14029bd6's ran 10.4s), and after that a
     # phrase match is far more likely to be the caller than the network.
+    # Hang up the moment the call screen declines ("this person is not available
+    # … reply after the tone", TranscriptCollector.screen_declined) instead of
+    # talking to its recorder until the idle timer.
+    voicemail_hangup_enabled: bool = field(
+        default_factory=lambda: _env("VOICEMAIL_HANGUP_ENABLED", "true").lower() == "true")
     machine_greeting_window_secs: float = field(
         default_factory=lambda: float(_env("MACHINE_GREETING_WINDOW_SECS", "22.0")))
     # Ceiling on how long a reply counts as "in flight" before its audio
