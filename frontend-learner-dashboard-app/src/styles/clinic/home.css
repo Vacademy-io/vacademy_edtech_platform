@@ -7,6 +7,9 @@ html.ui-clinic {
   --clinic-molecule-light: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23FFFFFF' stroke-width='1.5' opacity='0.18'%3E%3Cpath d='M30 20 l17 10 v20 l-17 10 l-17 -10 v-20 z'/%3E%3Cpath d='M64 40 l17 10 v20 l-17 10 l-17 -10 v-20 z'/%3E%3Cpath d='M64 80 l17 10 v20 l-17 10 l-17 -10 v-20 z'/%3E%3Cpath d='M81 50 h24 M30 60 v22 l-14 8'/%3E%3C/g%3E%3C/svg%3E");
 }
 html.ui-clinic :is(.fun-home, .dashboard-container.bg-background) { background: transparent; }
+/* The top bar sits on the page colour, not a white strip above it. Below md
+   the layout forces the bar to --surface with !important, so this must too. */
+html.ui-clinic .navbar.fun-navbar { background: var(--clinic-page); background-color: var(--clinic-page) !important; }
 html.ui-clinic .fun-home-header__name { font-size: 2rem; line-height: calc(2.25rem * var(--fun-leading)); }
 
 /* ── The resume / start card: a deep case-file panel ── */
@@ -30,6 +33,26 @@ html.ui-clinic .fun-hero--course {
 html.ui-clinic .fun-hero--course:has(.fun-hero__art--image) { background-image: none; }
 html.ui-clinic .fun-hero--course .fun-hero__eyebrow,
 html.ui-clinic .fun-hero--course .fun-hero__count { color: rgb(255 255 255 / 0.78); }
+/* Course and chapter: one quiet line, as written, not a shouted block. */
+html.ui-clinic .fun-hero--course .fun-hero__eyebrow {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+/* All caught up / every course done: the same deep panel, not Fun's green. */
+html.ui-clinic .fun-hero--done {
+  --fc-text: var(--clinic-deep);
+  --fc-lip: var(--clinic-night);
+  background: var(--clinic-deep);
+  color: #FFFFFF;
+}
+html.ui-clinic .fun-hero--done .fun-hero__done-deco { background: var(--clinic-glow); opacity: 0.25; }
+html.ui-clinic .fun-hero--done .fun-btn--on-colour { --fun-btn-lip: rgb(0 0 0 / 0.28); background: #FFFFFF; color: var(--clinic-deep); }
 html.ui-clinic .fun-hero--course .fun-hero__percent { color: #FFFFFF; }
 html.ui-clinic .fun-hero--course .fun-progress--band { background: rgb(255 255 255 / 0.18); }
 html.ui-clinic .fun-hero--course .fun-progress--band > * { background: var(--clinic-glow); }
@@ -51,10 +74,10 @@ html.ui-clinic .variant-label {
   border-radius: 8px;
   background: var(--clinic-marker);
   color: var(--clinic-ink);
-  font-family: var(--clinic-mono);
+  font-family: var(--fun-font-family);
   font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
+  font-weight: 800;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
-html.ui-clinic:is([lang="hi"], [lang="mr"], [lang="ar"]) .variant-label { font-family: var(--fun-font-family); letter-spacing: 0; text-transform: none; }
+html.ui-clinic:is([lang="hi"], [lang="mr"], [lang="ar"]) .variant-label { letter-spacing: 0; text-transform: none; }

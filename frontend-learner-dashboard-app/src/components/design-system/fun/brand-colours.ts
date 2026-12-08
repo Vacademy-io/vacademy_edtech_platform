@@ -73,3 +73,25 @@ export function brandNearLiveRed(brandHex: string | null | undefined): boolean {
   const apart = Math.abs(brand.hue - live.hue);
   return Math.min(apart, 360 - apart) <= NEAR_LIVE_HUE_DEGREES;
 }
+
+/** Night navy the Clinic skin darkens its deep panels toward. */
+const CLINIC_NIGHT = "#0b1a2b"; // design-lint-ignore: mixing target
+/** White text on Clinic's deep panels (resume card, course band) reads at least this. */
+export const CLINIC_PANEL_CONTRAST = 7;
+
+/**
+ * Clinic's deep panel and the glow on it, from the institute brand: the brand
+ * darkened toward night navy only as far as white text needs (7:1), so a dark
+ * maroon stays maroon and a pale brand still gets a panel that reads.
+ */
+export function clinicPanelColours(brandHex: string | null | undefined): { deep: string; glow: string } | null {
+  const rgb = hexToRgb(brandHex);
+  if (!rgb) return null;
+  const brand = rgbToHex(rgb);
+  let deep = brand;
+  for (let t = 0.06; contrastRatio(deep, WHITE) < CLINIC_PANEL_CONTRAST && t <= 1; t += 0.06) {
+    deep = mixHex(brand, CLINIC_NIGHT, t)!;
+  }
+  if (contrastRatio(deep, WHITE) < CLINIC_PANEL_CONTRAST) deep = CLINIC_NIGHT;
+  return { deep, glow: mixHex(brand, WHITE, 0.45)! };
+}

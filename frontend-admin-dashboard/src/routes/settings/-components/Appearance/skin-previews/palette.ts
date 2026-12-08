@@ -344,11 +344,14 @@ const CLINIC_NIGHT: Rgb = [11, 26, 43];
 /**
  * Clinic (styles/clinic in the learner app) keeps the institute brand as its
  * action colour, so its look is built from the brand: the resume card is the
- * brand mixed with night navy (42% brand, as the learner skin's color-mix), the
- * progress glow the brand mixed with white.
+ * brand darkened toward night navy only until white text reads at 7:1 (as the
+ * learner's clinicPanelColours), the progress glow the brand mixed with white.
  */
 export function clinicLook(brand: BrandPalette): UseCaseLook {
-    const deep = mix(brand.funSolid, CLINIC_NIGHT, 0.58);
+    let deep = brand.funSolid;
+    for (let t = 0.06; contrast(deep, '#FFFFFF') < 7 && t <= 1; t += 0.06) { // design-lint-ignore: white text
+        deep = mix(brand.funSolid, CLINIC_NIGHT, t);
+    }
     return {
         page: '#F3F7F9', // design-lint-ignore: learner Clinic token --clinic-page
         card: '#FFFFFF', // design-lint-ignore: learner Clinic card

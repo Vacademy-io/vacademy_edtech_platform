@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { contrastRatio, hslChannelsToHex } from "@/lib/colour/contrast";
-import { brandNearLiveRed, funBrandColours } from "./brand-colours";
+import { brandNearLiveRed, funBrandColours, clinicPanelColours, CLINIC_PANEL_CONTRAST } from "./brand-colours";
 
 const WHITE = "#ffffff"; // design-lint-ignore: test data
 
@@ -55,5 +55,16 @@ describe("brandNearLiveRed", () => {
   it("reads nothing into a missing or unreadable brand", () => {
     expect(brandNearLiveRed(null)).toBe(false);
     expect(brandNearLiveRed("not a colour")).toBe(false);
+  });
+});
+
+describe("clinicPanelColours", () => {
+  it("keeps a dark brand as it is and darkens a pale one until white reads at 7:1", () => {
+    for (const brand of ["#5a0f1e", "#0e7490", "#f2c94c", "#ffffff", "#e11d48"]) {
+      const panel = clinicPanelColours(brand)!;
+      expect(contrastRatio(panel.deep, "#ffffff")).toBeGreaterThanOrEqual(CLINIC_PANEL_CONTRAST);
+    }
+    expect(clinicPanelColours("#3a0a14")!.deep).toBe("#3a0a14");
+    expect(clinicPanelColours("not a colour")).toBeNull();
   });
 });

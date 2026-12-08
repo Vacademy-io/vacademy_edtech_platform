@@ -1,12 +1,13 @@
 /* =====================================================================
    Clinic skin (medical courses): tokens, course colours, type.
    <html> carries ui-fun AND ui-clinic. Pale clinical-blue page, white cards,
-   navy ink, textbook serif headings, mono figures, highlighter yellow for
-   labels. Unlike the other variants it keeps the INSTITUTE BRAND as its action
+   navy ink, textbook serif headings over Inter (two faces, nothing else),
+   highlighter yellow for the case label. Unlike the other variants it keeps the INSTITUTE BRAND as its action
    colour: use-fun-skin-runtime writes --fun-brand/-tint/-lip inline on <html>
    (readable shades from funBrandColours), which beats the teal fallback here.
-   The deep panels (resume card, course band) mix that brand with night navy,
-   so white text on them stays above 7:1 whatever the brand.
+   The deep panels (resume card, course band) are that brand darkened only as
+   far as white text needs (7:1): the runtime writes --clinic-deep/-glow
+   inline (clinicPanelColours); the values here are the no-brand fallback.
    ===================================================================== */
 
 html.ui-fun.ui-clinic {
@@ -18,14 +19,13 @@ html.ui-fun.ui-clinic {
   --clinic-night: #0B1A2B;
   --clinic-marker: #FDE68A;       /* highlighter: ink on it 13.9; never text on white */
   --clinic-display: 'Source Serif 4', 'Noto Serif Devanagari', Georgia, serif;
-  --clinic-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* Brand fallback (no institute colour): scrubs teal. White on it 5.4. */
   --fun-brand: #0E7490;
   --fun-brand-tint: #E0F2F7;
   --fun-brand-lip: #0B5C73;
 
-  /* Deep panel and its glow: brand mixed with night navy / with white. */
+  /* Deep panel and its glow (no-brand fallback; the runtime sets the brand's). */
   --clinic-deep: #12304F;
   --clinic-glow: #5EC2DA;
 
@@ -46,12 +46,6 @@ html.ui-fun.ui-clinic {
   --fun-home-note-bg: #E6EDF1;
   --fun-course-locked-bg: #EDF2F5;
   --fun-font-family: Inter, 'Noto Sans Devanagari', 'Noto Naskh Arabic', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-}
-@supports (color: color-mix(in srgb, red, blue)) {
-  html.ui-fun.ui-clinic {
-    --clinic-deep: color-mix(in srgb, var(--fun-brand) 42%, var(--clinic-night));
-    --clinic-glow: color-mix(in srgb, var(--fun-brand) 45%, #FFFFFF);
-  }
 }
 html.ui-clinic body { background-color: var(--clinic-page); }
 html.ui-clinic { --canvas: 200 33% 96% !important; }
@@ -78,6 +72,4 @@ html.ui-clinic:is([lang="hi"], [lang="mr"]) :is(.fun-t-display, .fun-t-title, .f
   font-family: 'Noto Serif Devanagari', var(--clinic-display);
   letter-spacing: 0;
 }
-/* Mono is kept for the short case label (home.css .variant-label): longer
-   labels and course names in mono run too wide on a phone. */
 html.ui-clinic .fun-btn { font-weight: 800; }
