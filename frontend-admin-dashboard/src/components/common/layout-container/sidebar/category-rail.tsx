@@ -10,7 +10,7 @@
  * with all tabs for that category.
  */
 
-import React, { useState } from 'react';
+import React from 'react';
 import { useTranslation } from 'react-i18next';
 import {
     Briefcase,
@@ -25,7 +25,7 @@ import {
     MagnifyingGlass,
     LockKey,
     Heartbeat, Bank, Storefront } from '@phosphor-icons/react';
-import { SidebarSearch } from './sidebar-search';
+import { useGlobalSearch } from './global-search-store';
 import { cn } from '@/lib/utils';
 import { CATEGORY_COLORS } from './sidebar-colors';
 import { ConnectionStatusPill } from '@/components/common/perf/ConnectionStatusPill';
@@ -102,7 +102,7 @@ export const CategoryRail: React.FC<CategoryRailProps> = ({
     const { state } = useSidebar();
     const isMobile = useIsMobile();
     const isPanelCollapsed = state === 'collapsed' && !isMobile;
-    const [searchOpen, setSearchOpen] = useState(false);
+    const openSearch = useGlobalSearch((s) => s.setOpen);
     const { t } = useTranslation('categoryRail');
     const groupLabel = useRailGroupLabel();
 
@@ -268,7 +268,7 @@ export const CategoryRail: React.FC<CategoryRailProps> = ({
                             'mb-2 flex w-10 items-center justify-center rounded-lg p-2 transition-all duration-200',
                             'text-white/70 hover:bg-white/10 hover:text-white'
                         )}
-                        onClick={() => setSearchOpen(true)}
+                        onClick={() => openSearch(true)}
                     >
                         <MagnifyingGlass size={20} weight="regular" />
                     </button>
@@ -416,14 +416,6 @@ export const CategoryRail: React.FC<CategoryRailProps> = ({
                 </>
             )}
 
-            {/* Search Command Palette */}
-            <SidebarSearch
-                open={searchOpen}
-                onOpenChange={setSearchOpen}
-                sidebarItems={sidebarItems}
-                instituteId={instituteId}
-                sidebarCategories={roleDisplay?.sidebarCategories}
-            />
         </div>
     );
 };

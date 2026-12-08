@@ -1,13 +1,14 @@
 /**
- * SidebarSearch — Command palette for quick tab navigation
+ * SidebarSearch — the global search palette.
  *
- * Searches through all sidebar items (already filtered by role + display settings).
- * Groups results by rail group (rail-groups.ts) with color-coded badges.
- * Supports sub-items as searchable entries.
- * Opens with search icon click or ⌘K keyboard shortcut.
+ * One place to find anything: pages and sub-pages (with everyday words, e.g.
+ * "fees", "exam" — search-keywords.ts), settings screens, and records looked up
+ * as you type (learners, leads, courses, staff — global-search-records.ts). A
+ * question goes to the admin assistant. Only what the role can open is offered.
+ * Opens from the top bar box, the rail icon, ⌘K / Ctrl K or "/" (global-search-store.ts).
  */
 
-import React, { useEffect, useCallback } from 'react';
+import React, { useEffect, useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
     CommandDialog,
@@ -29,7 +30,27 @@ import {
 import { useRailGroupLabel } from '@/hooks/useRailGroupLabel';
 import { SidebarItemsType, SidebarCategory } from '@/types/layout-container/layout-container-types';
 import type { DisplaySettingsData } from '@/types/display-settings';
-import { LockKey, GearSix } from '@phosphor-icons/react';
+import {
+    LockKey,
+    GearSix,
+    Student,
+    AddressBook,
+    BookOpen,
+    UserCircle,
+    Sparkle,
+    ClockCounterClockwise,
+    CircleNotch,
+} from '@phosphor-icons/react';
+import { useGlobalSearch, isTypingTarget } from './global-search-store';
+import {
+    MIN_RECORD_QUERY,
+    recordAccessFromRoutes,
+    useRecordSearch,
+    type RecordHit,
+} from './global-search-records';
+import { looksLikeQuestion, tabSearchWords } from '@/lib/capabilities/search-keywords';
+import { useAssistDock } from '@/components/assist-dock/store';
+import { getRecentTabs } from './recent-tabs-store';
 import { recordRecentTab } from './recent-tabs-store';
 import { parseSidebarLink } from './helper';
 import { SETTINGS_TAB_ICONS } from './sidebar-panel';
@@ -38,13 +59,15 @@ import {
     SETTINGS_DOMAIN_ORDER,
     type SettingsTabEntry,
 } from '@/routes/settings/-utils/utils';
-import { filterSearchableItems } from '@/lib/capabilities/nav-access';
+import {
+    collectNavEntries,
+    filterRecentEntries,
+    filterSearchableItems,
+} from '@/lib/capabilities/nav-access';
 import { useEntitlement } from '@/lib/capabilities/use-entitlement';
 import { filterSettingsTabs } from '@/routes/settings/-utils/settings-entitlements';
 
 interface SidebarSearchProps {
-    open: boolean;
-    onOpenChange: (open: boolean) => void;
     /** Already role + display-settings filtered items */
     sidebarItems: SidebarItemsType[];
     instituteId?: string;
@@ -53,26 +76,71 @@ interface SidebarSearchProps {
 }
 
 export const SidebarSearch: React.FC<SidebarSearchProps> = ({
-    open,
-    onOpenChange,
     sidebarItems,
     instituteId,
     sidebarCategories,
 }) => {
     const navigate = useNavigate();
     const { t } = useTranslation('sidebarSearch');
+    const open = useGlobalSearch((s) => s.open);
+    const onOpenChange = useGlobalSearch((s) => s.setOpen);
+    const toggle = useGlobalSearch((s) => s.toggle);
+    const setMounted = useGlobalSearch((s) => s.setMounted);
+    const askAssistant = useAssistDock((s) => s.askAssistant);
 
-    // ⌘K keyboard shortcut
+    // The top bar shows its search box only while a palette is mounted.
+    useEffect(() => {
+        setMounted(true);
+        return () => setMounted(false);
+    }, [setMounted]);
+
+    // ⌘K / Ctrl K anywhere; "/" when not typing in a field.
     useEffect(() => {
         const down = (e: KeyboardEvent) => {
             if (e.key === 'k' && (e.metaKey || e.ctrlKey)) {
                 e.preventDefault();
-                onOpenChange(!open);
+                toggle();
+            } else if (
+                e.key === '/' &&
+                !e.metaKey &&
+                !e.ctrlKey &&
+                !e.altKey &&
+                !isTypingTarget(e.target)
+            ) {
+                e.preventDefault();
+                onOpenChange(true);
             }
         };
         document.addEventListener('keydown', down);
         return () => document.removeEventListener('keydown', down);
-    }, [open, onOpenChange]);
+    }, [toggle, onOpenChange]);
+
+    // What is typed, and the same text after a short pause (for record lookups).
+    const [query, setQuery] = useState('');
+    const [debounced, setDebounced] = useState('');
+    useEffect(() => {
+        const id = setTimeout(() => setDebounced(query), 250);
+        return () => clearTimeout(id);
+    }, [query]);
+    useEffect(() => {
+        if (!open) {
+            setQuery('');
+            setDebounced('');
+        }
+    }, [open]);
+
+    // Records are looked up only for list pages the role can open.
+    const openRoutes = React.useMemo(
+        () =>
+            collectNavEntries(sidebarItems, { instituteId, sidebarCategories })
+                .filter((e) => !e.locked)
+                .map((e) => e.path),
+        [sidebarItems, instituteId, sidebarCategories]
+    );
+    const access = React.useMemo(() => recordAccessFromRoutes(openRoutes), [openRoutes]);
+    const records = useRecordSearch(debounced, access, open);
+    const trimmed = query.trim();
+    const isQuestion = looksLikeQuestion(trimmed);
 
     // Group items by category. Only what the user can open is offered: settings
     // (own rail icon), other institutes' items, hidden categories and anything
@@ -161,6 +229,7 @@ export const SidebarSearch: React.FC<SidebarSearchProps> = ({
                 <CommandItem
                     key={item.id}
                     value={`${item.title} ${groupSearchWords(item, categoryLabels)}`}
+                    keywords={[tabSearchWords(item.id)]}
                     onSelect={() => handleSelect(item.to, item.title, item.category, item.id)}
                     className="gap-3 px-3 py-2.5"
                 >
@@ -187,6 +256,7 @@ export const SidebarSearch: React.FC<SidebarSearchProps> = ({
                     <CommandItem
                         key={sub.subItemId}
                         value={`${sub.subItem} ${item.title} ${groupSearchWords(item, categoryLabels)}`}
+                        keywords={[tabSearchWords(sub.subItemId)]}
                         onSelect={() =>
                             handleSelect(
                                 sub.subItemLink,
@@ -219,11 +289,97 @@ export const SidebarSearch: React.FC<SidebarSearchProps> = ({
         return results;
     };
 
+    const go = (to: string, search?: Record<string, string>) => {
+        navigate({ to, search } as never);
+        onOpenChange(false);
+    };
+
+    // Each record opens its list page already searched for that person or course.
+    const recordGroups: {
+        key: string;
+        heading: string;
+        icon: typeof Student;
+        hits: RecordHit[];
+        open: (hit: RecordHit) => void;
+    }[] = [
+        {
+            key: 'learners',
+            heading: t('groups.learners'),
+            icon: Student,
+            hits: records.learners,
+            open: (hit) => go('/manage-students/students-list/', { name: hit.lookup || hit.title }),
+        },
+        {
+            key: 'leads',
+            heading: t('groups.leads'),
+            icon: AddressBook,
+            hits: records.leads,
+            open: (hit) =>
+                go('/audience-manager/recent-leads/', {
+                    search: hit.lookup || hit.title,
+                    range: 'ALL',
+                }),
+        },
+        {
+            key: 'courses',
+            heading: t('groups.courses'),
+            icon: BookOpen,
+            hits: records.courses,
+            open: (hit) => go('/study-library/courses/course-details', { courseId: hit.id }),
+        },
+        {
+            key: 'staff',
+            heading: t('groups.staff'),
+            icon: UserCircle,
+            hits: records.staff,
+            open: () => go('/manage-institute/teams/'),
+        },
+    ];
+
+    const ask = () => {
+        if (!trimmed) return;
+        onOpenChange(false);
+        askAssistant(trimmed);
+    };
+
+    // Always offered once something is typed; first when it reads like a question.
+    const askGroup = trimmed ? (
+        <CommandGroup forceMount heading={t('groups.assistant')}>
+            <CommandItem
+                forceMount
+                value={`__ask__ ${trimmed}`}
+                onSelect={ask}
+                className="gap-3 px-3 py-2.5"
+            >
+                <Sparkle size={18} weight="duotone" className="shrink-0 text-primary-500" />
+                <span className="flex-1 truncate">
+                    {t('askAssistant', { query: trimmed })}
+                </span>
+                <span className="text-2xs text-neutral-400">{t('askHint')}</span>
+            </CommandItem>
+        </CommandGroup>
+    ) : null;
+
+    const recentEntries = !trimmed
+        ? filterRecentEntries(getRecentTabs(), sidebarItems, {
+              instituteId,
+              sidebarCategories,
+              canOpenSettings: sidebarItems.some((item) => item.id === 'settings'),
+          }).slice(0, 5)
+        : [];
+
     return (
         <CommandDialog open={open} onOpenChange={onOpenChange}>
-            <CommandInput placeholder={t('searchPlaceholder')} />
-            <CommandList>
+            <CommandInput
+                placeholder={t('searchPlaceholder')}
+                value={query}
+                onValueChange={setQuery}
+            />
+            <CommandList
+                className="max-h-[70vh]" // design-lint-ignore: viewport-relative palette height
+            >
                 <CommandEmpty>
+                    {/* Only shows when nothing matched and no assistant row (empty box). */}
                     <div className="flex flex-col items-center gap-1 py-4">
                         <span className="text-sm text-neutral-500">{t('noResultsFound')}</span>
                         <span className="text-xs text-neutral-400">
@@ -231,6 +387,69 @@ export const SidebarSearch: React.FC<SidebarSearchProps> = ({
                         </span>
                     </div>
                 </CommandEmpty>
+
+                {/* Empty box: where you were recently */}
+                {recentEntries.length > 0 && (
+                    <CommandGroup heading={t('groups.recent')}>
+                        {recentEntries.map((entry) => (
+                            <CommandItem
+                                key={`recent-${entry.id}`}
+                                value={`recent ${entry.label} ${entry.parentLabel ?? ''}`}
+                                onSelect={() =>
+                                    handleSelect(entry.route, entry.label, entry.category, entry.id)
+                                }
+                                className="gap-3 px-3 py-2.5"
+                            >
+                                <ClockCounterClockwise
+                                    size={18}
+                                    className="shrink-0 text-neutral-400"
+                                />
+                                <span className="flex-1 truncate">{entry.label}</span>
+                                {entry.parentLabel && (
+                                    <span className="text-2xs text-neutral-400">
+                                        {entry.parentLabel}
+                                    </span>
+                                )}
+                            </CommandItem>
+                        ))}
+                    </CommandGroup>
+                )}
+
+                {isQuestion && askGroup}
+
+                {/* People and courses, looked up as you type */}
+                {trimmed.length >= MIN_RECORD_QUERY && records.loading && (
+                    <div className="flex items-center gap-2 px-4 py-2 text-xs text-neutral-400">
+                        <CircleNotch size={14} className="animate-spin" />
+                        {t('searchingRecords')}
+                    </div>
+                )}
+                {recordGroups.map((group) =>
+                    group.hits.length === 0 ? null : (
+                        <CommandGroup key={group.key} forceMount heading={group.heading}>
+                            {group.hits.map((hit) => {
+                                const Icon = group.icon;
+                                return (
+                                    <CommandItem
+                                        key={`${group.key}-${hit.id}`}
+                                        forceMount
+                                        value={`__${group.key}__ ${hit.id} ${hit.title}`}
+                                        onSelect={() => group.open(hit)}
+                                        className="gap-3 px-3 py-2"
+                                    >
+                                        <Icon size={18} className="shrink-0 text-neutral-500" />
+                                        <span className="truncate">{hit.title}</span>
+                                        {hit.detail && (
+                                            <span className="ml-auto truncate text-2xs text-neutral-400">
+                                                {hit.detail}
+                                            </span>
+                                        )}
+                                    </CommandItem>
+                                );
+                            })}
+                        </CommandGroup>
+                    )
+                )}
 
                 {Object.entries(groupedItems).map(([category, items], idx) => {
                     if (items.length === 0) return null;
@@ -294,6 +513,7 @@ export const SidebarSearch: React.FC<SidebarSearchProps> = ({
                             </React.Fragment>
                         );
                     })}
+                {!isQuestion && askGroup}
             </CommandList>
         </CommandDialog>
     );

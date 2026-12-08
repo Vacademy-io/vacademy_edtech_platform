@@ -5,8 +5,20 @@
     "categoryLms": "LMS",
     "locked": "Заблокировано",
     "noResultsFound": "Ничего не найдено",
-    "searchPlaceholder": "Поиск вкладок и функций...",
+    "searchPlaceholder": "Поиск страниц, учеников, лидов, курсов, настроек… или задайте вопрос",
     "settingsDomainHeading": "Настройки · {{domain}}",
     "tryDifferentSearchTerm": "Попробуйте другой запрос",
-    "categoryCommerce": "Торговля"
+    "categoryCommerce": "Торговля",
+    "topBarPlaceholder": "Поиск страниц, учеников, лидов…",
+    "groups": {
+        "learners": "Ученики",
+        "leads": "Лиды",
+        "courses": "Курсы",
+        "staff": "Сотрудники",
+        "assistant": "Ассистент",
+        "recent": "Недавние"
+    },
+    "askAssistant": "Спросить ассистента: «{{query}}»",
+    "askHint": "Enter",
+    "searchingRecords": "Ищем учеников, лидов и курсы…"
 }

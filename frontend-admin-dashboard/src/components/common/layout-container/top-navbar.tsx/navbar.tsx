@@ -105,6 +105,7 @@ import { useFollowUpFeatures } from '@/components/shared/leads/follow-up-fields'
 import { Alarm } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { PageAskButton } from '@/components/vacademy-assistant/PageAskButton';
+import { TopBarSearch } from '../sidebar/top-bar-search';
 
 export function Navbar({ showMobileBackButton }: { showMobileBackButton?: boolean }) {
     const queryClient = useQueryClient();
@@ -483,6 +484,8 @@ export function Navbar({ showMobileBackButton }: { showMobileBackButton?: boolea
             </div>
 
             <div className="flex shrink-0 items-center gap-2 text-neutral-600 md:gap-6">
+                {/* Search pages, learners, leads, courses… or ask the assistant (⌘K, "/") */}
+                <TopBarSearch compact={isCompact} />
                 {/* Language switcher (multi-language institutes only) */}
                 {showLanguageSwitcher && <LanguageDropdown className="relative" />}
                 {/* AI Credits */}

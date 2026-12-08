@@ -90,6 +90,7 @@ import { useCommerceAccess } from '@/lib/commerce/use-commerce-access';
 import { filterLearnerHomeSidebar } from '@/lib/learner-home/learner-home-access';
 import { useCapabilities } from '@/services/capabilities';
 import { useSyllabusProgressGate } from '@/services/syllabus-progress';
+import { SidebarSearch } from './sidebar-search';
 // Sidebar sub-items under "Assessments and Tests" that deep-link into the
 // create-assessment wizard. Hidden together with the Create Assessment button.
 const ASSESSMENT_CREATE_SUB_ITEM_IDS = new Set([
@@ -680,9 +681,21 @@ export const MySidebar = ({ sidebarComponent }: { sidebarComponent?: React.React
         ? subOrgInstituteDetails.institute_name
         : data?.institute_name || '';
 
+    // One search palette for the whole app, outside the mobile drawer so the top
+    // bar box and ⌘K / "/" open it on every page (global-search-store.ts).
+    const searchPalette = (
+        <SidebarSearch
+            sidebarItems={finalSidebarItems}
+            instituteId={data?.id}
+            sidebarCategories={roleDisplay?.sidebarCategories}
+        />
+    );
+
     // ─── Mobile: Sheet/Drawer ──────────────────────────────────
     if (isMobile) {
         return (
+            <>
+            {searchPalette}
             <Sheet open={openMobile} onOpenChange={setOpenMobile}>
                 <SheetContent side="left" className="w-80 border-r p-0">
                     <SheetHeader className="sr-only">
@@ -724,11 +737,14 @@ export const MySidebar = ({ sidebarComponent }: { sidebarComponent?: React.React
                     </TooltipProvider>
                 </SheetContent>
             </Sheet>
+            </>
         );
     }
 
     // ─── Desktop: Two-bar sidebar ──────────────────────────────
     return (
+        <>
+        {searchPalette}
         <Sidebar collapsible="icon" className="z-20 !border-0">
             <SidebarContent
                 className={cn(
@@ -768,5 +784,6 @@ export const MySidebar = ({ sidebarComponent }: { sidebarComponent?: React.React
                 </TooltipProvider>
             </SidebarContent>
         </Sidebar>
+        </>
     );
 };

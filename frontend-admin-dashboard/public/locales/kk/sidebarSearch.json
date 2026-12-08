@@ -5,8 +5,20 @@
     "categoryLms": "LMS",
     "locked": "Құлыпталған",
     "noResultsFound": "Нәтиже табылмады",
-    "searchPlaceholder": "Қойындыларды, мүмкіндіктерді іздеу...",
+    "searchPlaceholder": "Беттерді, оқушыларды, лидтерді, курстарды, баптауларды іздеу… немесе сұрақ қойыңыз",
     "settingsDomainHeading": "Баптаулар · {{domain}}",
     "tryDifferentSearchTerm": "Басқа іздеу сөзін қолданып көріңіз",
-    "categoryCommerce": "Коммерция"
+    "categoryCommerce": "Коммерция",
+    "topBarPlaceholder": "Беттерді, оқушыларды, лидтерді іздеу…",
+    "groups": {
+        "learners": "Оқушылар",
+        "leads": "Лидтер",
+        "courses": "Курстар",
+        "staff": "Қызметкерлер",
+        "assistant": "Көмекші",
+        "recent": "Соңғылар"
+    },
+    "askAssistant": "Көмекшіден сұрау: «{{query}}»",
+    "askHint": "Enter",
+    "searchingRecords": "Оқушылар, лидтер және курстар ізделуде…"
 }

@@ -5,8 +5,20 @@
     "categoryLms": "LMS",
     "locked": "Locked",
     "noResultsFound": "No results found",
-    "searchPlaceholder": "Search tabs, features...",
+    "searchPlaceholder": "Search pages, learners, leads, courses, settings… or ask a question",
     "settingsDomainHeading": "Settings · {{domain}}",
     "tryDifferentSearchTerm": "Try a different search term",
-    "categoryCommerce": "Commerce"
+    "categoryCommerce": "Commerce",
+    "topBarPlaceholder": "Search pages, learners, leads…",
+    "groups": {
+        "learners": "Learners",
+        "leads": "Leads",
+        "courses": "Courses",
+        "staff": "Staff",
+        "assistant": "Assistant",
+        "recent": "Recent"
+    },
+    "askAssistant": "Ask the assistant: “{{query}}”",
+    "askHint": "Enter",
+    "searchingRecords": "Searching learners, leads and courses…"
 }
