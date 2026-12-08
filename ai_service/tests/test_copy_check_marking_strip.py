@@ -38,8 +38,34 @@ def test_a_copy_with_room_is_drawn_as_before(monkeypatch):
                         lambda pdf_bytes, layout_map, verdicts, **kwargs: seen.append(kwargs) or b"%PDF")
     monkeypatch.setattr(A, "shrink_scans", lambda pdf: pdf)
     A._render_with_pen(b"%PDF", _layout(right_end=700.0), [])
+    assert seen == [{}]
+
+
+def test_a_crowded_copy_widens_only_the_pages_found_full(monkeypatch):
+    seen = []
+
+    def build(pdf_bytes, layout_map, verdicts, **kwargs):
+        seen.append({**kwargs, "full_pages": None})
+        if kwargs.get("full_pages") is not None:
+            kwargs["full_pages"].add(2)
+        return b"%PDF"
+
+    monkeypatch.setattr(A, "build_annotated_pdf", build)
+    monkeypatch.setattr(A, "shrink_scans", lambda pdf: pdf)
     A._render_with_pen(b"%PDF", _layout(right_end=990.0), [])
-    assert seen == [{}, {"margin_ratio": A._MARGIN_RATIO}]
+    assert [k["strip_pages"] for k in seen] == [set(), {2}]
+    assert all(k["margin_ratio"] == A._MARGIN_RATIO for k in seen)
+
+
+def test_a_failed_blank_layout_still_gives_the_strip_copy(monkeypatch):
+    def build(pdf_bytes, layout_map, verdicts, **kwargs):
+        if "strip_pages" in kwargs:
+            raise RuntimeError("boom")
+        return b"%PDF-strip"
+
+    monkeypatch.setattr(A, "build_annotated_pdf", build)
+    monkeypatch.setattr(A, "shrink_scans", lambda pdf: pdf)
+    assert A._render_with_pen(b"%PDF", _layout(right_end=990.0), []) == b"%PDF-strip"
 
 
 def test_remarks_run_down_the_strip_in_the_order_of_their_lines(monkeypatch):

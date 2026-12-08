@@ -32,6 +32,7 @@
         "starting": "Uploading & starting…"
     },
     "errors": {
+        "alreadyChecked": "{{name}} looks like an already checked copy. Upload the original answer sheet, or the old marks will be read as part of the answer.",
         "notPdf": "{{name}}: only PDF files can be checked",
         "tooLarge": "{{name}} is over {{mb}} MB",
         "tooMany": "At most {{max}} files per batch — split the upload",

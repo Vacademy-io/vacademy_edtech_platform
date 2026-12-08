@@ -29,7 +29,7 @@ import { getInstituteId } from '@/constants/helper';
 import { TokenKey } from '@/constants/auth/tokens';
 import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
 import { useFileUpload } from '@/hooks/use-file-upload';
-import { countPdfPages } from '@/services/pdf-page-count';
+import { inspectAnswerPdf } from '@/services/pdf-page-count';
 import { cn } from '@/lib/utils';
 import {
     getAssessmentDetails,
@@ -218,14 +218,11 @@ function EvalezyAssessmentPage() {
             // Page counts are for the card only; a failed count shows as 1 page.
             pdfs.forEach(async (copy) => {
                 if (copy.kind !== 'pdf') return;
-                let pages = 1;
-                const url = URL.createObjectURL(copy.file);
-                try {
-                    pages = await countPdfPages(url);
-                } catch {
-                    pages = 1;
-                } finally {
-                    URL.revokeObjectURL(url);
+                const { pages, alreadyChecked } = await inspectAnswerPdf(copy.file);
+                if (alreadyChecked) {
+                    toast.warning(t('errors.alreadyChecked', { name: copy.file.name }), {
+                        duration: 12000,
+                    });
                 }
                 setCopies((prev) =>
                     prev.map((c) => (c.id === copy.id && c.kind === 'pdf' ? { ...c, pages } : c))

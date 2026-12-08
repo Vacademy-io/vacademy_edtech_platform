@@ -38,6 +38,7 @@
         "starting": "Subiendo e iniciando…"
     },
     "errors": {
+        "alreadyChecked": "{{name}} parece una copia ya corregida. Sube la hoja de respuestas original; si no, las marcas anteriores se leerán como parte de la respuesta.",
         "notPdf": "{{name}}: solo se pueden corregir archivos PDF",
         "tooLarge": "{{name}} supera los {{mb}} MB",
         "tooMany": "Máximo {{max}} archivos por lote: divide la subida",
