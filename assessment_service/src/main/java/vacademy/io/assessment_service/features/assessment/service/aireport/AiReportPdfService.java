@@ -1,6 +1,7 @@
 package vacademy.io.assessment_service.features.assessment.service.aireport;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.itextpdf.html2pdf.ConverterProperties;
 import com.itextpdf.html2pdf.HtmlConverter;
 import lombok.extern.slf4j.Slf4j;
@@ -126,6 +127,12 @@ public class AiReportPdfService {
     private AiReportModel withReportOptions(AiReportModel model, String assessmentId, String attemptId,
                                             ReportProfileService.Profile profile) {
         ReportOptions opts = profileService.reportOptions(assessmentId, profile);
+        // Revision flashcards are written from the questions, so they wait with the solutions.
+        if (profileService.solutionsHeld(assessmentId) && model.getAi() instanceof ObjectNode ai) {
+            ObjectNode held = ai.deepCopy();
+            held.remove("flashcards");
+            model = model.toBuilder().ai(held).build();
+        }
         return model.toBuilder()
                 // This assessment's own student_fields only (never the profile's).
                 .studentDetails(profileService.studentDetails(assessmentId, attemptId))
