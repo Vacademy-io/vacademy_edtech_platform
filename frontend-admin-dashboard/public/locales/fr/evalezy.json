@@ -362,6 +362,7 @@
         "fileName": "Copie {{number}}.pdf"
     },
     "errors": {
+        "alreadyChecked": "{{name}} semble être une copie déjà corrigée. Importez la copie d'origine, sinon les anciennes annotations seront lues comme faisant partie de la réponse.",
         "tooMany": "Vous pouvez envoyer jusqu’à {{max}} copies à la fois.",
         "tooLarge": "{{name}} dépasse {{mb}} Mo.",
         "notSupported": "{{name}} n’est ni un PDF ni une photo.",

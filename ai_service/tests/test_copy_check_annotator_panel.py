@@ -193,3 +193,31 @@ def test_usual_copy_keeps_the_page_size():
     page = fitz.open(stream=annotator.build_annotated_pdf(pdf, layout, verdicts), filetype="pdf")[0]
     assert (page.rect.width, page.rect.height) == (595, 842)
     assert "TEACHER COMMENTS" not in page.get_text()
+
+
+def test_outside_lists_skipped_questions_together():
+    pdf, layout, verdicts = _scan()
+    for n, out_of in ((3, 10), (4, 10), (5, 15)):
+        verdicts.append({
+            "question_id": f"q{n}", "question_number": n, "marks_awarded": 0, "max_marks": out_of,
+            "verdict": "unattempted", "annotations": [], "feedback": "No answer found.",
+            "criteria_breakdown": [{"criteria_name": "Content", "marks": 0, "max_marks": out_of,
+                                    "reason": "No answer written for this question"}]})
+    out = annotator.build_annotated_pdf(pdf, layout, verdicts, comment_placement="OUTSIDE")
+    page = fitz.open(stream=out, filetype="pdf")[0]
+    panel_text = page.get_text("text", clip=fitz.Rect(595, 0, page.rect.width, page.rect.height))
+    assert "Not attempted" in panel_text
+    assert "Q3, Q4: 0/10 each" in panel_text
+    assert "Q5: 0/15" in panel_text
+    assert "No answer written" not in panel_text
+
+
+def test_outside_still_explains_a_zero_that_was_answered():
+    pdf, layout, verdicts = _scan()
+    verdicts.append({"question_id": "q3", "question_number": 3, "marks_awarded": 0, "max_marks": 2,
+                     "verdict": "wrong", "annotations": [], "feedback": "The date given is wrong."})
+    out = annotator.build_annotated_pdf(pdf, layout, verdicts, comment_placement="OUTSIDE")
+    page = fitz.open(stream=out, filetype="pdf")[0]
+    panel_text = page.get_text("text", clip=fitz.Rect(595, 0, page.rect.width, page.rect.height))
+    assert "Q3: 0/2 (Incorrect)" in panel_text
+    assert "The date given is wrong." in panel_text

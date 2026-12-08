@@ -32,6 +32,7 @@
         "starting": "Téléversement et démarrage…"
     },
     "errors": {
+        "alreadyChecked": "{{name}} semble être une copie déjà corrigée. Importez la copie d'origine, sinon les anciennes annotations seront lues comme faisant partie de la réponse.",
         "notPdf": "{{name}} : seuls les fichiers PDF peuvent être corrigés",
         "tooLarge": "{{name}} dépasse {{mb}} Mo",
         "tooMany": "Au plus {{max}} fichiers par lot — divisez le téléversement",

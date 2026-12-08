@@ -9,7 +9,7 @@ import { useToolCostPreview } from '@/components/common/ai-credits/useToolCostPr
 import { useFileUpload } from '@/hooks/use-file-upload';
 import { getTokenDecodedData, getTokenFromCookie } from '@/lib/auth/sessionUtility';
 import { TokenKey } from '@/constants/auth/tokens';
-import { countPdfPages } from '@/services/pdf-page-count';
+import { inspectAnswerPdf } from '@/services/pdf-page-count';
 import { cn } from '@/lib/utils';
 import {
     getCopyCheckConfig,
@@ -144,13 +144,11 @@ export const BulkAiCheckDialog = ({
         // Count pages off the local file: the quote must be right before any credit is spent.
         await Promise.all(
             fresh.map(async (pf) => {
-                let pages = 1;
-                try {
-                    const url = URL.createObjectURL(pf.file);
-                    pages = await countPdfPages(url);
-                    URL.revokeObjectURL(url);
-                } catch {
-                    pages = 1;
+                const { pages, alreadyChecked } = await inspectAnswerPdf(pf.file);
+                if (alreadyChecked) {
+                    toast.warning(t('errors.alreadyChecked', { name: pf.file.name }), {
+                        duration: 12000,
+                    });
                 }
                 setFiles((prev) =>
                     prev.map((x) => (x.key === pf.key ? { ...x, pages, state: 'ready' } : x))
