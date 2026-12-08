@@ -22,10 +22,8 @@ import {
     UsersThree,
     Wrench,
     GearSix,
-    MagnifyingGlass,
     LockKey,
     Heartbeat, Bank, Storefront } from '@phosphor-icons/react';
-import { useGlobalSearch } from './global-search-store';
 import { cn } from '@/lib/utils';
 import { CATEGORY_COLORS } from './sidebar-colors';
 import { ConnectionStatusPill } from '@/components/common/perf/ConnectionStatusPill';
@@ -102,7 +100,6 @@ export const CategoryRail: React.FC<CategoryRailProps> = ({
     const { state } = useSidebar();
     const isMobile = useIsMobile();
     const isPanelCollapsed = state === 'collapsed' && !isMobile;
-    const openSearch = useGlobalSearch((s) => s.setOpen);
     const { t } = useTranslation('categoryRail');
     const groupLabel = useRailGroupLabel();
 
@@ -260,32 +257,6 @@ export const CategoryRail: React.FC<CategoryRailProps> = ({
 
     return (
         <div className="flex h-full w-20 flex-shrink-0 flex-col items-center border-r border-primary-600 bg-nav-surface px-1 py-3">
-            {/* Search Icon */}
-            <Tooltip delayDuration={0}>
-                <TooltipTrigger asChild>
-                    <button
-                        className={cn(
-                            'mb-2 flex w-10 items-center justify-center rounded-lg p-2 transition-all duration-200',
-                            'text-white/70 hover:bg-white/10 hover:text-white'
-                        )}
-                        onClick={() => openSearch(true)}
-                    >
-                        <MagnifyingGlass size={20} weight="regular" />
-                    </button>
-                </TooltipTrigger>
-                {!isMobile && (
-                    <TooltipContent side="right" className="flex items-center gap-2 font-medium">
-                        {t('search')}
-                        <kbd className="rounded border border-primary-400 bg-primary-500 px-1.5 py-0.5 text-2xs font-medium text-white">
-                            ⌘K
-                        </kbd>
-                    </TooltipContent>
-                )}
-            </Tooltip>
-
-            {/* Divider after search */}
-            <div className="mb-1 h-px w-8 bg-primary-400/50" />
-
             {/* Category Icons */}
             <div className="flex flex-1 flex-col items-center gap-1">
                 {visibleCategories.map((cat) => renderCategoryButton(cat))}

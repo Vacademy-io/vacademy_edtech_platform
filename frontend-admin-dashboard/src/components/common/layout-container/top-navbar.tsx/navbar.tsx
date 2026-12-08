@@ -483,9 +483,18 @@ export function Navbar({ showMobileBackButton }: { showMobileBackButton?: boolea
                 <PageAskButton compact={isCompact} />
             </div>
 
+            {/* Search pages, learners, leads, courses… or ask the assistant (⌘K, "/") */}
+            <div className="hidden min-w-0 flex-1 justify-center px-6 lg:flex xl:px-10">
+                <div className="w-full max-w-2xl">
+                    <TopBarSearch variant="bar" compact={isCompact} />
+                </div>
+            </div>
+
             <div className="flex shrink-0 items-center gap-2 text-neutral-600 md:gap-6">
-                {/* Search pages, learners, leads, courses… or ask the assistant (⌘K, "/") */}
-                <TopBarSearch compact={isCompact} />
+                {/* Phones and tablets: search button (the bar does not fit beside the sidebar) */}
+                <div className="lg:hidden">
+                    <TopBarSearch variant="icon" />
+                </div>
                 {/* Language switcher (multi-language institutes only) */}
                 {showLanguageSwitcher && <LanguageDropdown className="relative" />}
                 {/* AI Credits */}
