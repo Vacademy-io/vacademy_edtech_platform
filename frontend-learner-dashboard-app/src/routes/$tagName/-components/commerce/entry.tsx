@@ -20,7 +20,7 @@ import { CollectionTemplate, SearchTemplate } from './ui/Listing';
 import { ProductTemplate } from './ui/Product';
 import { ScanLanding } from './ui/Scan';
 import { CommerceSectionView } from './ui/Sections';
-import { useCommerceThemeVars, usePresetClass } from './ui/primitives';
+import { useCommerceThemeVars, usePresetClass, useSiteLook } from './ui/primitives';
 import { AnnouncementBar, WhatsAppButton } from './ui/ContentSections';
 import { CommercePageProvider, CommerceSiteProvider, useCommerceSite } from './ui/site';
 import { useCommerceFonts, useOnline, useShopScroll, useZoomableViewport } from './ui/hooks';
@@ -75,6 +75,7 @@ const RouteBody: React.FC<{ route: CommerceRoute; siteHeader: boolean; tracking:
     const online = useOnline();
     useCommerceFonts();
     useZoomableViewport();
+    useSiteLook();
     // The site's category bar sits in the header on this page: no second tab row here.
     const headerBar = siteHeader && categoryBarOn(config, route.kind);
     // The site's own GA4 / GTM / Meta Pixel (globalSettings.tracking), which the authored pages
@@ -161,6 +162,7 @@ export const CommerceSection: React.FC<SiteProps & { type: string; props: Record
 const SectionFonts: React.FC = () => {
     useCommerceFonts();
     useZoomableViewport();
+    useSiteLook();
     return null;
 };
 

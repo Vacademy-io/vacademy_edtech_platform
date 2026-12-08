@@ -1317,3 +1317,68 @@ textarea.cmx-input { min-height: 96px; resize: vertical; }
 }
 @media (min-width: 1024px) { .cmx-wheelhero .cmx-wheel__svg { max-width: 540px; } }
 .cmx-wheelhero .cmx-eyebrow { font-size: 13px; }
+
+/* ── motion layer (html[data-cmx-motion="on"], set by useSiteLook) ─────────────── */
+/*
+ * Only switched on where the browser can reveal on scroll and the visitor has not asked for
+ * reduced motion, so content is never hidden without a way back. Sections rise in as they
+ * enter the view, their lists follow one by one, photos settle from a slight zoom, the first
+ * screen enters on load.
+ */
+[data-cmx-motion="on"] .cmx-reveal > div > * { opacity: 0; transform: translateY(28px); transition: opacity 0.9s var(--cmx-ease), transform 0.9s var(--cmx-ease); }
+[data-cmx-motion="on"] .cmx-reveal.cmx-in > div > * { opacity: 1; transform: none; }
+[data-cmx-motion="on"] .cmx-reveal.cmx-in > div > :nth-child(2) { transition-delay: 0.12s; }
+[data-cmx-motion="on"] .cmx-reveal.cmx-in > div > :nth-child(3) { transition-delay: 0.24s; }
+[data-cmx-motion="on"] .cmx-reveal :is(.cmx-tiles, .cmx-rail, .cmx-grid, .cmx-visitors, .cmx-social, .cmx-cards, .cmx-paperimpact__stats, .cmx-thread, .cmx-pills) > * { opacity: 0; transform: translateY(22px); transition: opacity 0.8s var(--cmx-ease), transform 0.8s var(--cmx-ease); }
+[data-cmx-motion="on"] .cmx-reveal.cmx-in :is(.cmx-tiles, .cmx-rail, .cmx-grid, .cmx-visitors, .cmx-social, .cmx-cards, .cmx-paperimpact__stats, .cmx-thread, .cmx-pills) > * { opacity: 1; transform: none; }
+[data-cmx-motion="on"] .cmx-reveal.cmx-in :is(.cmx-tiles, .cmx-rail, .cmx-grid, .cmx-visitors, .cmx-social, .cmx-cards, .cmx-paperimpact__stats, .cmx-thread, .cmx-pills) > :nth-child(2) { transition-delay: 0.3s; }
+[data-cmx-motion="on"] .cmx-reveal.cmx-in :is(.cmx-tiles, .cmx-rail, .cmx-grid, .cmx-visitors, .cmx-social, .cmx-cards, .cmx-paperimpact__stats, .cmx-thread, .cmx-pills) > :nth-child(3) { transition-delay: 0.38s; }
+[data-cmx-motion="on"] .cmx-reveal.cmx-in :is(.cmx-tiles, .cmx-rail, .cmx-grid, .cmx-visitors, .cmx-social, .cmx-cards, .cmx-paperimpact__stats, .cmx-thread, .cmx-pills) > :nth-child(4) { transition-delay: 0.46s; }
+[data-cmx-motion="on"] .cmx-reveal.cmx-in :is(.cmx-tiles, .cmx-rail, .cmx-grid, .cmx-visitors, .cmx-social, .cmx-cards, .cmx-paperimpact__stats, .cmx-thread, .cmx-pills) > :nth-child(5) { transition-delay: 0.54s; }
+[data-cmx-motion="on"] .cmx-reveal.cmx-in :is(.cmx-tiles, .cmx-rail, .cmx-grid, .cmx-visitors, .cmx-social, .cmx-cards, .cmx-paperimpact__stats, .cmx-thread, .cmx-pills) > :nth-child(n + 6) { transition-delay: 0.62s; }
+/* photos settle from a slight zoom */
+[data-cmx-motion="on"] .cmx-reveal :is(.cmx-feature__media, .cmx-visitor__img, .cmx-letter__media, .cmx-journey__media) img { transform: scale(1.08); transition: transform 1.8s var(--cmx-ease); }
+[data-cmx-motion="on"] .cmx-reveal.cmx-in :is(.cmx-feature__media, .cmx-visitor__img, .cmx-letter__media, .cmx-journey__media) img { transform: none; }
+/* the first screen enters on load: words rise one after another, the wheel turns into place */
+@keyframes cmx-rise { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
+@keyframes cmx-wheel-in { from { opacity: 0; transform: rotate(-24deg) scale(0.94); } to { opacity: 1; transform: none; } }
+[data-cmx-motion="on"] :is(.cmx-wheelhero__body, .cmx-letter__body, .cmx-cover__inner, .cmx-hero__body) > * { animation: cmx-rise 1s var(--cmx-ease) both; }
+[data-cmx-motion="on"] :is(.cmx-wheelhero__body, .cmx-letter__body, .cmx-cover__inner, .cmx-hero__body) > :nth-child(2) { animation-delay: 0.12s; }
+[data-cmx-motion="on"] :is(.cmx-wheelhero__body, .cmx-letter__body, .cmx-cover__inner, .cmx-hero__body) > :nth-child(3) { animation-delay: 0.24s; }
+[data-cmx-motion="on"] :is(.cmx-wheelhero__body, .cmx-letter__body, .cmx-cover__inner, .cmx-hero__body) > :nth-child(4) { animation-delay: 0.36s; }
+[data-cmx-motion="on"] :is(.cmx-wheelhero__body, .cmx-letter__body, .cmx-cover__inner, .cmx-hero__body) > :nth-child(n + 5) { animation-delay: 0.48s; }
+[data-cmx-motion="on"] .cmx-wheel--hero .cmx-wheel__svg { animation: cmx-wheel-in 1.6s var(--cmx-ease) 0.2s both; transform-origin: 50% 50%; }
+[data-cmx-motion="on"] .cmx-wheel--hero .cmx-wheel__panel { animation: cmx-rise 1s var(--cmx-ease) 0.9s both; }
+/* hover: cards and tiles lift, their photos ease in */
+@media (hover: hover) {
+    [data-cmx-look] .cmx-card { transition: transform 0.45s var(--cmx-ease), box-shadow 0.45s var(--cmx-ease); }
+    [data-cmx-look] .cmx-card:hover { transform: translateY(-4px); }
+    [data-cmx-look] .cmx-tile .cmx-img img { transition: transform 1.2s var(--cmx-ease); }
+    [data-cmx-look] .cmx-tile:hover .cmx-img img { transform: scale(1.06); }
+    [data-cmx-look] .cmx-btn--primary { transition: transform 0.25s var(--cmx-ease), filter 0.25s; }
+    [data-cmx-look] .cmx-btn--primary:hover { transform: translateY(-1px); }
+}
+
+/* ── khadi chrome: the site's header and footer, the strip, product cards ─────── */
+html[data-cmx-look="khadi"] header.z-catalogue-fixed { border-bottom-color: transparent; background: hsl(39.1 41.1% 91.8% / 0.88); -webkit-backdrop-filter: saturate(1.2) blur(10px); backdrop-filter: saturate(1.2) blur(10px); transition: box-shadow 0.3s, background 0.3s; }
+html[data-cmx-look="khadi"][data-cmx-scrolled="1"] header.z-catalogue-fixed { background: hsl(39.1 41.1% 91.8% / 0.96); box-shadow: 0 1px 0 hsl(38.2 34.4% 80.6%), 0 10px 24px -18px hsl(30 30% 20% / 0.45); }
+html[data-cmx-look="khadi"] footer.catalogue-footer { position: relative; border-top: 0; background-color: hsl(39.1 41.9% 85.7%); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.28 0 0 0 0 0.18 0 0 0 0.08 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
+html[data-cmx-look="khadi"] footer.catalogue-footer::before { content: ""; position: absolute; inset: 0 0 auto; height: 7px; background: linear-gradient(to bottom, hsl(229.4 42.9% 26.1%) 0 3px, transparent 3px 5px, hsl(135.5 31.7% 36.3%) 5px 7px); }
+html[data-cmx-look="khadi"] footer.catalogue-footer :is(h2, h3, h4) { font-family: "Eczar", serif; }
+/* a slimmer delivery strip */
+.cmx-preset-khadi .cmx-announce { font-size: 13px; letter-spacing: 0.02em; }
+.cmx-preset-khadi .cmx-announce__in { min-height: 34px; padding-block: 4px; }
+/* product cards: no box — the photo, a lettered price, the name; quick add as a quiet line */
+.cmx-preset-khadi .cmx-card { border: 0; background: transparent; box-shadow: none; overflow: visible; }
+.cmx-preset-khadi .cmx-card:hover, .cmx-preset-khadi .cmx-card:focus-within { box-shadow: none; }
+.cmx-preset-khadi .cmx-card__media { border-radius: 6px; overflow: hidden; box-shadow: 0 14px 24px -18px hsl(30 30% 20% / 0.55); }
+.cmx-preset-khadi .cmx-card__body { padding: 12px 2px 4px; gap: 2px; }
+.cmx-preset-khadi .cmx-card__name { font-family: var(--cmx-font-display); font-weight: 600; font-size: 1em; }
+.cmx-preset-khadi .cmx-card .cmx-price { font-family: var(--cmx-font-accent); font-weight: 400; font-size: 1.25em; color: var(--cmx-primary); }
+.cmx-preset-khadi .cmx-card__quick { padding-top: 6px; }
+.cmx-preset-khadi .cmx-card__quick .cmx-btn { min-height: 38px; justify-content: flex-start; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--cmx-indigo); font-weight: 600; width: auto; }
+.cmx-preset-khadi .cmx-card__quick .cmx-btn:hover { background: transparent; text-decoration: underline; text-underline-offset: 4px; }
+@media (hover: hover) and (min-width: 1024px) {
+    .cmx-preset-khadi .cmx-card__quick { opacity: 0; transform: translateY(4px); transition: opacity 0.3s, transform 0.3s; }
+    .cmx-preset-khadi .cmx-card:hover .cmx-card__quick, .cmx-preset-khadi .cmx-card:focus-within .cmx-card__quick { opacity: 1; transform: none; }
+}

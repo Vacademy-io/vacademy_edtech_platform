@@ -44,6 +44,61 @@ export const useCommerceThemeVars = (): React.CSSProperties | undefined => {
     }, [displayFont, textFont, accentFont]);
 };
 
+let lookScrollBound = false;
+
+/**
+ * Marks the document with the shop's look so the site's own header and footer can follow it
+ * (html[data-cmx-look="khadi"]), turns the motion layer on (data-cmx-motion) only where the
+ * browser can reveal on scroll and the visitor has not asked for reduced motion, and keeps
+ * data-cmx-scrolled for the header. Runs before paint so nothing is hidden late.
+ */
+export const useSiteLook = (): void => {
+    const { config } = useCommerceSite();
+    const { preset, motion } = config.theme;
+    React.useLayoutEffect(() => {
+        if (typeof document === 'undefined') return;
+        const root = document.documentElement;
+        if (preset) root.dataset.cmxLook = preset;
+        const canMove =
+            motion &&
+            typeof window !== 'undefined' &&
+            'IntersectionObserver' in window &&
+            !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        if (canMove) root.dataset.cmxMotion = 'on';
+        if (!lookScrollBound && typeof window !== 'undefined') {
+            lookScrollBound = true;
+            const onScroll = () => {
+                const scrolled = window.scrollY > 8;
+                if ((root.dataset.cmxScrolled === '1') !== scrolled) root.dataset.cmxScrolled = scrolled ? '1' : '0';
+            };
+            onScroll();
+            window.addEventListener('scroll', onScroll, { passive: true });
+        }
+    }, [preset, motion]);
+};
+
+/** Adds "cmx-in" to the element once it scrolls into view (only while the motion layer is on). */
+export const useRevealOnScroll = (ref: React.RefObject<HTMLElement | null>, enabled = true): void => {
+    React.useEffect(() => {
+        const el = ref.current;
+        if (!enabled || !el || typeof document === 'undefined' || document.documentElement.dataset.cmxMotion !== 'on') return;
+        el.classList.add('cmx-reveal');
+        const io = new IntersectionObserver(
+            (entries) => {
+                for (const e of entries) {
+                    if (e.isIntersecting) {
+                        e.target.classList.add('cmx-in');
+                        io.unobserve(e.target);
+                    }
+                }
+            },
+            { rootMargin: '0px 0px -10% 0px' }
+        );
+        io.observe(el);
+        return () => io.disconnect();
+    }, [ref, enabled]);
+};
+
 /** The class of the shop's theme preset ("cmx-preset-heritage"), for every root the shop draws. */
 export const usePresetClass = (): string | undefined => {
     const { config } = useCommerceSite();

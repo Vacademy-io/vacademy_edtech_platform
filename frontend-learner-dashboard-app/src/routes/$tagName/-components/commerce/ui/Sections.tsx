@@ -11,7 +11,7 @@ import { withinDates } from '../logic/dates';
 import { ratioClass } from '../logic/media';
 import { BannerCarousel } from './Banner';
 import { BARE_SECTIONS, CONTENT_SECTIONS } from './ContentSections';
-import { EmptyState, ErrorState, useCommerceThemeVars, usePresetClass } from './primitives';
+import { EmptyState, ErrorState, useCommerceThemeVars, usePresetClass, useRevealOnScroll, useSiteLook } from './primitives';
 import { ListingView } from './Listing';
 import { NewsCarousel } from './News';
 import { ProductRail } from './ProductCard';
@@ -330,6 +330,9 @@ export const CommerceSectionView: React.FC<{ type: string; props: Props }> = ({ 
     const ref = useRef<HTMLElement>(null);
     useOpenAtAnchor(ref, anchor);
     useHideWhenEmpty(ref);
+    useSiteLook();
+    // The hero enters by its own animation on load, not on scroll.
+    useRevealOnScroll(ref, type !== 'commerceHero');
     const Bare = BARE_SECTIONS[type];
     const Section = SECTIONS[type];
     if ((!Section && !Bare) || !config.enabled) return null;
