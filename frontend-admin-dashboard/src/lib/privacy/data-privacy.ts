@@ -23,6 +23,7 @@ import {
 import {
     carriesBrokenContact,
     createMaskRegistry,
+    MASK_CHAR,
     maskContactData,
     restoreContactData,
     restoreText,
@@ -213,6 +214,26 @@ export async function applyDataPrivacy<T>(data: T, url: string): Promise<T> {
         console.error('[data-privacy] could not mask a response', error);
         return data;
     }
+}
+
+/** True when a value on screen is hidden for this role. */
+export const isMaskedContact = (value: string): boolean => value.includes(MASK_CHAR);
+
+/**
+ * Reshapes a phone number as shown on screen into the form a request needs (e.g. digits with the
+ * country code). A hidden number stays hidden: the real one is reshaped out of sight and the
+ * request hook swaps it back in. Returns '' when a hidden number cannot be resolved.
+ */
+export function reshapePhone(value: string, reshape: (real: string) => string): string {
+    if (!isMaskedContact(value)) return reshape(value);
+    const real = restoreText(value, registry);
+    const next = isMaskedContact(real) ? '' : reshape(real);
+    // Anything too short to be masked again would put the real digits on screen.
+    if (next.replace(/\D/g, '').length < 7) return '';
+    return maskContactData(
+        { phone: next },
+        { options: { names: false, phones: true, emails: false }, registry }
+    ).phone;
 }
 
 const message = (key: 'exportBlocked' | 'importBlocked' | 'editBlocked', fallback: string) =>
