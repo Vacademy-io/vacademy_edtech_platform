@@ -2,7 +2,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { useFunTheme } from "@/hooks/use-fun-theme";
 import { BRANDED_FUN_VARIANTS, useFunVariant } from "@/hooks/use-fun-variant";
 import { hslChannelsToHex } from "@/lib/colour/contrast";
-import { funBrandColours } from "./brand-colours";
+import { clinicPanelColours, funBrandColours } from "./brand-colours";
 
 /**
  * Runs once at the app root. While the Fun skin is on it loads the skin's fonts
@@ -32,11 +32,15 @@ function setVar(root: HTMLElement, name: string, value: string | null): void {
   }
 }
 
-export function applyFunBrandVars(root: HTMLElement, primaryChannels: string | null): void {
+export function applyFunBrandVars(root: HTMLElement, primaryChannels: string | null, clinic = false): void {
   const colours = primaryChannels === null ? null : funBrandColours(hslChannelsToHex(primaryChannels));
   setVar(root, "--fun-brand", colours?.solid ?? null);
   setVar(root, "--fun-brand-tint", colours?.tint ?? null);
   setVar(root, "--fun-brand-lip", colours?.lip ?? null);
+  // Clinic's deep panels: the brand, darkened only as far as white text needs.
+  const panel = clinic && colours ? clinicPanelColours(colours.solid) : null;
+  setVar(root, "--clinic-deep", panel?.deep ?? null);
+  setVar(root, "--clinic-glow", panel?.glow ?? null);
 }
 
 export function useFunSkinRuntime(): boolean {
@@ -48,7 +52,7 @@ export function useFunSkinRuntime(): boolean {
   const branded = on && (variant === null || BRANDED_FUN_VARIANTS.includes(variant));
   const primary = useSyncExternalStore(branded ? subscribeToRootStyle : nothing, branded ? readPrimary : noBrand, noBrand);
   useEffect(() => {
-    applyFunBrandVars(document.documentElement, branded ? primary : null);
-  }, [branded, primary]);
+    applyFunBrandVars(document.documentElement, branded ? primary : null, variant === "clinic");
+  }, [branded, primary, variant]);
   return on;
 }
