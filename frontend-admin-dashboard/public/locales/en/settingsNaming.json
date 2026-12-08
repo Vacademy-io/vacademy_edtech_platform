@@ -23,6 +23,10 @@
         "other": {
             "title": "Other",
             "description": "Customize terms for other features"
+        },
+        "menuGroups": {
+            "title": "Left menu groups",
+            "description": "Rename the groups in the left menu to match how your team talks. For eg: a yoga studio can call Enrolments \"Memberships\" and Learning \"Classes\"."
         }
     },
     "row": {

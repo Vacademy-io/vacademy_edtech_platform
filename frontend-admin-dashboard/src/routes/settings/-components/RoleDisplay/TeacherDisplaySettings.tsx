@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePlanRowFilter, visibleSectionGroups } from './plan-rows';
 import type { RoleDisplayPanelProps } from './panel-props';
 import { applyRoleConstraints } from '@/lib/display-settings/role-constraints';
+import { useRailGroupLabel } from '@/hooks/useRailGroupLabel';
 import { useTranslation } from 'react-i18next';
 import { useNamingSettingsVersion } from '@/hooks/useNamingSettingsVersion';
 import type { TFunction } from 'i18next';
@@ -72,7 +73,6 @@ import {
     defaultRailGroupSettings,
     RAIL_GROUPS,
     otherGroupsOf,
-    railGroupLabelKey,
     settingsTabInGroup,
 } from '@/lib/capabilities/rail-groups';
 function getTeacherDisplaySections(t: TFunction): SettingsSectionGroup[] {
@@ -338,7 +338,7 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
         onDirtyChange?.(hasChanges);
     }, [hasChanges, onDirtyChange]);
     const [activeCategory, setActiveCategory] = useState<SidebarCategory>('CRM');
-    const { t: tRail } = useTranslation('categoryRail');
+    const tRail = useRailGroupLabel();
 
     // Master switch behind the Downloads course-details tab: off locks that row
     // to hidden here, matching what the course page renders.
@@ -1631,7 +1631,7 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                                         </Button>
                                     </div>
                                     <div className="flex-1 text-sm font-medium">
-                                        {tRail(railGroupLabelKey(id))}
+                                        {tRail(id)}
                                     </div>
                                     <div className="flex items-center gap-2">
                                         <Select
@@ -1747,7 +1747,7 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                             {RAIL_GROUPS.filter((g) => planRows.category(g, settings.sidebar)).map(
                                 (g) => (
                                     <TabsTrigger key={g} value={g}>
-                                        {tRail(railGroupLabelKey(g))}
+                                        {tRail(g)}
                                     </TabsTrigger>
                                 )
                             )}
@@ -1799,7 +1799,7 @@ export default function TeacherDisplaySettings({ onDirtyChange }: RoleDisplayPan
                                                     {t('sidebarTabs.alsoIn', {
                                                         defaultValue: 'Also listed in: {{groups}} (hiding it here hides it there too)',
                                                         groups: otherGroupsOf(baseItem, activeCategory)
-                                                            .map((g) => tRail(railGroupLabelKey(g)))
+                                                            .map((g) => tRail(g))
                                                             .join(', '),
                                                     })}
                                                 </p>

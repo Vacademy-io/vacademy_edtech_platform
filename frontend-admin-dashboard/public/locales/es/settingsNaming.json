@@ -23,6 +23,10 @@
         "other": {
             "title": "Otros",
             "description": "Personalice los términos de otras funciones"
+        },
+        "menuGroups": {
+            "title": "Grupos del menú izquierdo",
+            "description": "Cambia el nombre de los grupos del menú izquierdo según cómo habla tu equipo. Por ej.: un estudio de yoga puede llamar a Matrículas «Membresías» y a Formación «Clases»."
         }
     },
     "row": {

@@ -11,7 +11,7 @@
     },
     {
       "id": "ADMISSIONS",
-      "label": "Admissions",
+      "label": "Enrolments",
       "default_visible": true,
       "order": 1,
       "is_default_landing": false
@@ -25,7 +25,7 @@
     },
     {
       "id": "LMS",
-      "label": "Academics",
+      "label": "Learning",
       "default_visible": true,
       "order": 3,
       "is_default_landing": false

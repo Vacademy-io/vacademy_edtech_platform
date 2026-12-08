@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePlanRowFilter, visibleSectionGroups } from './plan-rows';
 import type { RoleDisplayPanelProps } from './panel-props';
 import { applyRoleConstraints } from '@/lib/display-settings/role-constraints';
+import { useRailGroupLabel } from '@/hooks/useRailGroupLabel';
 import { useTranslation } from 'react-i18next';
 import { useNamingSettingsVersion } from '@/hooks/useNamingSettingsVersion';
 import { UnsavedChangesBar } from '@/components/common/unsaved-changes-bar';
@@ -71,7 +72,6 @@ import {
     defaultRailGroupSettings,
     RAIL_GROUPS,
     otherGroupsOf,
-    railGroupLabelKey,
     settingsTabInGroup,
 } from '@/lib/capabilities/rail-groups';
 const COURSE_CREATION_DEFAULTS: CourseCreationSettings = {
@@ -322,7 +322,7 @@ export default function AdminDisplaySettings({ onDirtyChange }: RoleDisplayPanel
         onDirtyChange?.(hasChanges);
     }, [hasChanges, onDirtyChange]);
     const [activeCategory, setActiveCategory] = useState<SidebarCategory>('CRM');
-    const { t: tRail } = useTranslation('categoryRail');
+    const tRail = useRailGroupLabel();
 
     // Master switch behind the Downloads course-details tab: off locks that row
     // to hidden here, matching what the course page renders.
@@ -1626,7 +1626,7 @@ export default function AdminDisplaySettings({ onDirtyChange }: RoleDisplayPanel
                                     </Button>
                                 </div>
                                 <div className="flex-1 text-sm font-medium">
-                                    {tRail(railGroupLabelKey(cfg.id))}
+                                    {tRail(cfg.id)}
                                 </div>
                                 <div className="flex items-center gap-2">
                                     <Select
@@ -1732,7 +1732,7 @@ export default function AdminDisplaySettings({ onDirtyChange }: RoleDisplayPanel
                             {RAIL_GROUPS.filter((g) => planRows.category(g, settings.sidebar)).map(
                                 (g) => (
                                     <TabsTrigger key={g} value={g}>
-                                        {tRail(railGroupLabelKey(g))}
+                                        {tRail(g)}
                                     </TabsTrigger>
                                 )
                             )}
@@ -1784,7 +1784,7 @@ export default function AdminDisplaySettings({ onDirtyChange }: RoleDisplayPanel
                                                     {t('sidebarTabs.alsoIn', {
                                                         defaultValue: 'Also listed in: {{groups}} (hiding it here hides it there too)',
                                                         groups: otherGroupsOf(baseItem, activeCategory)
-                                                            .map((g) => tRail(railGroupLabelKey(g)))
+                                                            .map((g) => tRail(g))
                                                             .join(', '),
                                                     })}
                                                 </p>

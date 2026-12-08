@@ -25,6 +25,7 @@ import {
     defaultNamingSettings,
     NamingSettingsType,
     OTHER_TERMS,
+    RAIL_GROUP_TERMS,
     ROLE_TERMS,
     systemValueDescription,
 } from '../-constants/terms';
@@ -240,8 +241,16 @@ export default function NamingSettings() {
     const handleCustomValueChange = (key: string, newValue: string) => {
         if (!settings) return;
 
+        // Menu-group names have no plural form: keep it equal to the name.
+        const singularOnly = (RAIL_GROUP_TERMS as readonly string[]).includes(key);
         const updatedSettings = settings.map((item) =>
-            item.key === key ? { ...item, customValue: newValue } : item
+            item.key === key
+                ? {
+                      ...item,
+                      customValue: newValue,
+                      ...(singularOnly ? { customPluralValue: newValue } : {}),
+                  }
+                : item
         );
 
         setSettings(updatedSettings);
@@ -320,6 +329,9 @@ export default function NamingSettings() {
     const otherTerms = terminologyData.filter((item) =>
         (OTHER_TERMS as readonly string[]).includes(item.key)
     );
+    const railGroupTerms = terminologyData.filter((item) =>
+        (RAIL_GROUP_TERMS as readonly string[]).includes(item.key)
+    );
 
     return (
         <div className=" space-y-6 p-2">
@@ -363,19 +375,28 @@ export default function NamingSettings() {
                 {/* Reusable term row renderer */}
                 {[
                     {
+                        title: t('sections.menuGroups.title'),
+                        description: t('sections.menuGroups.description'),
+                        terms: railGroupTerms,
+                        singularOnly: true,
+                    },
+                    {
                         title: t('sections.contentStructure.title'),
                         description: t('sections.contentStructure.description'),
                         terms: contentTerms,
+                        singularOnly: false,
                     },
                     {
                         title: t('sections.userRoles.title'),
                         description: t('sections.userRoles.description'),
                         terms: roleTerms,
+                        singularOnly: false,
                     },
                     {
                         title: t('sections.other.title'),
                         description: t('sections.other.description'),
                         terms: otherTerms,
+                        singularOnly: false,
                     },
                 ].map((section) => (
                     <Card key={section.title}>
@@ -419,19 +440,23 @@ export default function NamingSettings() {
                                             placeholder={item.systemValue}
                                         />
                                     </div>
-                                    <div className="space-y-2">
-                                        <Label htmlFor={`plural-${item.key}`} className="text-sm">
-                                            {t('row.plural')}
-                                        </Label>
-                                        <Input
-                                            id={`plural-${item.key}`}
-                                            value={item.customPluralValue}
-                                            onChange={(e) =>
-                                                handlePluralValueChange(item.key, e.target.value)
-                                            }
-                                            placeholder={item.systemPluralValue}
-                                        />
-                                    </div>
+                                    {section.singularOnly ? (
+                                        <div />
+                                    ) : (
+                                        <div className="space-y-2">
+                                            <Label htmlFor={`plural-${item.key}`} className="text-sm">
+                                                {t('row.plural')}
+                                            </Label>
+                                            <Input
+                                                id={`plural-${item.key}`}
+                                                value={item.customPluralValue}
+                                                onChange={(e) =>
+                                                    handlePluralValueChange(item.key, e.target.value)
+                                                }
+                                                placeholder={item.systemPluralValue}
+                                            />
+                                        </div>
+                                    )}
                                     <div className="flex justify-end pt-6">
                                         <Button
                                             variant="ghost"

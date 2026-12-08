@@ -1,9 +1,9 @@
 {
     "categories": {
         "crm": "Ventas",
-        "admissions": "Admisiones",
+        "admissions": "Matrículas",
         "marketing": "Marketing",
-        "lms": "Académico",
+        "lms": "Formación",
         "finance": "Finanzas",
         "erp": "Personal",
         "commerce": "Tienda",
