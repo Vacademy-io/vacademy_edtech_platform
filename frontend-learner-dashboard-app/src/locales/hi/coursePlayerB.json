@@ -566,6 +566,19 @@
         "retry": "फिर से कोशिश करें"
     },
     "courseDetails": {
+        "modes": {
+            "unavailable": "कीमत अभी उपलब्ध नहीं है",
+            "closed": "नामांकन बंद है",
+            "buy": "{{mode}} खरीदें",
+            "payNow": "अभी भुगतान",
+            "later": "बाद में",
+            "heading": "चुनें कि आप कैसे पढ़ना चाहते हैं",
+            "payFull": "पूरा भुगतान करें",
+            "installmentsOption": "{{number}} किश्तें",
+            "total": "कुल {{amount}}",
+            "save": "{{amount}} बचाएँ",
+            "choose": "फ़ीस देखें और जुड़ें"
+        },
         "accordion": {
             "highlightsTitle": "{{course}} की मुख्य बातें",
             "aboutThisCourse": "इस {{course}} के बारे में",

@@ -121,6 +121,10 @@
     "requestSent": "Demande envoyée"
   },
   "enrollmentPaymentDialog": {
+    "installmentNow": "À payer maintenant",
+    "installmentDueOn": "Échéance le {{date}}",
+    "installmentLater": "Échéance ultérieure",
+    "installmentLoadFailed": "Impossible de charger l'échéancier. Fermez et réessayez.",
     "emailRequired": "L'e-mail est requis",
     "fullNameRequired": "Le nom complet est requis",
     "enrollmentFailed": "Échec de l'inscription. Veuillez réessayer.",

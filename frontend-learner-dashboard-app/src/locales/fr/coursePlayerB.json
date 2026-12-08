@@ -414,6 +414,19 @@
         "retry": "Réessayer"
     },
     "courseDetails": {
+        "modes": {
+            "unavailable": "Le prix n'est pas disponible pour le moment",
+            "closed": "Les inscriptions sont closes",
+            "buy": "Acheter {{mode}}",
+            "payNow": "À payer maintenant",
+            "later": "Plus tard",
+            "heading": "Choisissez votre mode d'études",
+            "payFull": "Payer en une fois",
+            "installmentsOption": "{{number}} versements",
+            "total": "{{amount}} au total",
+            "save": "Économisez {{amount}}",
+            "choose": "Voir les frais et s'inscrire"
+        },
         "accordion": {
             "highlightsTitle": "Points forts du {{course}}",
             "aboutThisCourse": "À propos de ce {{course}}",

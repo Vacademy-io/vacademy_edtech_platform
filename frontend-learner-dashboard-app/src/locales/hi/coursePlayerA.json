@@ -121,6 +121,10 @@
     "requestSent": "अनुरोध भेजा गया"
   },
   "enrollmentPaymentDialog": {
+    "installmentNow": "अभी भुगतान",
+    "installmentDueOn": "{{date}} को देय",
+    "installmentLater": "बाद में देय",
+    "installmentLoadFailed": "किस्तों का शेड्यूल लोड नहीं हो सका। कृपया इसे बंद करके फिर कोशिश करें।",
     "emailRequired": "ईमेल आवश्यक है",
     "fullNameRequired": "पूरा नाम आवश्यक है",
     "enrollmentFailed": "नामांकन विफल रहा। कृपया फिर से प्रयास करें।",
