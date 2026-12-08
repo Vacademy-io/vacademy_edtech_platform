@@ -74,6 +74,8 @@ export interface BbbMeetingConfig {
     activeness_score?: boolean;
     // Everyone joins with the whiteboard minimized; it opens when the host uses it
     hide_whiteboard_on_join?: boolean;
+    // Layout the meeting starts in; 'DEFAULT' follows the institute setting
+    default_layout?: string;
 }
 
 export interface FeedbackQuestionConfig {
@@ -394,6 +396,7 @@ export function transformFormToDTOStep1(
         bbbEndWhenNoModerator,
         bbbActivenessScore,
         bbbHideWhiteboardOnJoin,
+        bbbDefaultLayout,
         feedbackEnabled,
         feedbackCompulsory,
         feedbackQuestions,
@@ -487,6 +490,7 @@ export function transformFormToDTOStep1(
             end_when_no_moderator: bbbEndWhenNoModerator ?? false,
             activeness_score: bbbActivenessScore ?? false,
             hide_whiteboard_on_join: bbbHideWhiteboardOnJoin ?? false,
+            default_layout: bbbDefaultLayout ?? 'DEFAULT',
         } : null,
         feedback_config: feedbackEnabled ? {
             enabled: true,

@@ -37,6 +37,8 @@ import { DashboardLoader } from '@/components/core/dashboard-loader';
 
 import {
     DEFAULT_LIVE_SESSION_SETTINGS,
+    BBB_LAYOUTS,
+    type BbbLayout,
     type LiveSessionSettings as LiveSessionSettingsType,
     type LiveSessionGuestPolicy,
     type ZoomApprovalType,
@@ -813,6 +815,37 @@ export default function LiveSessionSettings({ embedded = false }: LiveSessionSet
                                 <SelectItem value="ALWAYS_DENY">
                                     {t('bbb.guestPolicyAlwaysDeny')}
                                 </SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    <Separator />
+                    <div className="flex items-start justify-between gap-4 py-3">
+                        <div className="flex-1">
+                            <div className="text-sm font-medium text-neutral-800">
+                                {t('bbb.layoutTitle')}
+                            </div>
+                            <div className="mt-0.5 text-xs text-neutral-500">
+                                {t('bbb.layoutDescription')}
+                            </div>
+                        </div>
+                        <Select
+                            value={settings.defaultBbbLayout}
+                            onValueChange={(v) =>
+                                setSettings((prev) => ({
+                                    ...prev,
+                                    defaultBbbLayout: v as BbbLayout,
+                                }))
+                            }
+                        >
+                            <SelectTrigger className="h-9 w-80">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {BBB_LAYOUTS.map((layout) => (
+                                    <SelectItem key={layout} value={layout}>
+                                        {t(`bbb.layoutOptions.${layout}`)}
+                                    </SelectItem>
+                                ))}
                             </SelectContent>
                         </Select>
                     </div>

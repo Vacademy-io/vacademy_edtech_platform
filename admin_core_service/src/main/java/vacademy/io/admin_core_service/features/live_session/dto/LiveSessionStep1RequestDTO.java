@@ -112,6 +112,9 @@ public class LiveSessionStep1RequestDTO {
         // minimized. It still opens when the host draws, changes slide or shares a
         // screen. Persisted as hide_whiteboard_on_join; read at join time.
         private Boolean hideWhiteboardOnJoin;
+        // Layout the meeting starts in (see BbbMeetingLayout); "DEFAULT" or missing
+        // follows the institute setting. Persisted as default_layout; read at create time.
+        private String defaultLayout;
     }
 
     @Data

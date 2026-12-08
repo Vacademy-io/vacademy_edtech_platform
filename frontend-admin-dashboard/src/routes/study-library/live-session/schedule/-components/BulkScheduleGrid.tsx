@@ -92,6 +92,7 @@ import { buildTimezoneOptions, buildStreamingOptions } from '../-constants/optio
 import { useLiveSessionSettings } from '@/hooks/useLiveSessionSettings';
 import { getBrowserTimezone, normalizeTimezone } from '@/utils/timezone';
 import type { PlatformKey } from '@/services/live-session-settings';
+import { bbbLayoutChoices } from '../../-constants/enums';
 import { transformFormToDTOStep1, transformFormToDTOStep2 } from '../../-constants/helper';
 import { BASE_URL_LEARNER_DASHBOARD } from '@/constants/urls';
 import { sessionFormSchema } from '../-schema/schema';
@@ -374,6 +375,7 @@ export function BulkScheduleGrid() {
                 webcamsOnlyForModerator:
                     liveSessionSettings.defaultBbbWebcamsOnlyForModerator ?? false,
                 guestPolicy: liveSessionSettings.defaultBbbGuestPolicy ?? 'ALWAYS_ACCEPT',
+                defaultLayout: 'DEFAULT',
                 disableMic: liveSessionSettings.defaultBbbDisableMic ?? false,
                 disableCam: liveSessionSettings.defaultBbbDisableCam ?? false,
                 disablePrivateChat: liveSessionSettings.defaultBbbDisablePrivateChat ?? false,
@@ -1143,6 +1145,7 @@ export function BulkScheduleGrid() {
                         ? shared.webcamsOnlyForModerator
                         : undefined,
                     bbbGuestPolicy: isBbb ? shared.guestPolicy : undefined,
+                    bbbDefaultLayout: isBbb ? shared.defaultLayout : undefined,
                     bbbDisableMic: isBbb ? shared.disableMic : undefined,
                     bbbDisableCam: isBbb ? shared.disableCam : undefined,
                     bbbDisablePrivateChat: isBbb ? shared.disablePrivateChat : undefined,
@@ -2023,6 +2026,40 @@ export function BulkScheduleGrid() {
                                 </div>
                             </div>
                         )}
+                        {/* Applies with or without recording. */}
+                        <div className="mt-3 flex flex-col gap-1 border-t border-neutral-200 pt-3 text-sm">
+                            <span>{t('sharedSettings.layoutLabel')}</span>
+                            <Controller
+                                control={form.control}
+                                name="sharedOptions.defaultLayout"
+                                render={({ field }) => (
+                                    <Select
+                                        value={field.value}
+                                        onValueChange={field.onChange}
+                                    >
+                                        <SelectTrigger className="h-8">
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {bbbLayoutChoices(
+                                                liveSessionSettings.defaultBbbLayout,
+                                                field.value
+                                            ).map((layout) => (
+                                                <SelectItem key={layout} value={layout}>
+                                                    {layout === 'DEFAULT'
+                                                        ? t('sharedSettings.layoutFromSettings', {
+                                                              layout: t(
+                                                                  `sharedSettings.layoutOptions.${liveSessionSettings.defaultBbbLayout}`
+                                                              ),
+                                                          })
+                                                        : t(`sharedSettings.layoutOptions.${layout}`)}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                )}
+                            />
+                        </div>
                         {/* Lock settings apply regardless of recording, so they sit
                             outside the recordSession conditional above. */}
                         <div className="mt-3 border-t border-neutral-200 pt-3">

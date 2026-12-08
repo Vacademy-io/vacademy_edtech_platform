@@ -85,6 +85,15 @@
         "disableSharedNotes": "Participants can't edit shared notes",
         "hideUserList": "Participants can't see who else is in the class",
         "endWhenNoModerator": "End class after the host leaves",
+        "layoutLabel": "Starting layout",
+        "layoutFromSettings": "{{layout}} · Live Class setting",
+        "layoutOptions": {
+            "DEFAULT": "Meet standard (grid)",
+            "PRESENTATION_FOCUS": "Focus on presentation (large whiteboard)",
+            "SMART_LAYOUT": "Smart layout",
+            "VIDEO_FOCUS": "Grid layout (large cameras)",
+            "CUSTOM_LAYOUT": "Custom layout"
+        },
         "hideWhiteboardOnJoin": "Hide whiteboard when the class starts",
         "showToLearnersLabel": "Show this class to learners",
         "showToLearnersOnHint": "On: learners see this class and can join it like a normal live class.",

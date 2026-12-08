@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { BBB_LAYOUTS } from '../../-constants/enums';
 import { toast } from 'sonner';
 import type { TFunction } from 'i18next';
 import i18n from '@/i18n';
@@ -133,6 +134,7 @@ export const sessionFormSchema = z
         bbbMuteOnStart: z.boolean().optional(),
         bbbWebcamsOnlyForModerator: z.boolean().optional(),
         bbbGuestPolicy: z.enum(['ALWAYS_ACCEPT', 'ASK_MODERATOR', 'ALWAYS_DENY']).optional(),
+        bbbDefaultLayout: z.enum(BBB_LAYOUTS).optional(),
         // Lock settings — restrict students only; the host keeps full access
         bbbDisableMic: z.boolean().optional(),
         bbbDisableCam: z.boolean().optional(),
