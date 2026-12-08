@@ -144,7 +144,7 @@ const Students = ({
         setAppliedFilters,
         handleSessionChange,
         setColumnFilters,
-    } = useStudentFilters();
+    } = useStudentFilters({ useRoleDefaultStatus: true });
     // In a sub-org portal, scope the learner list to the selected sub-org. Sub-org
     // learners are enrolled under the HOST institute id (which institute_ids already
     // resolves to) with a sub_org_id tag, and one package_session is shared across

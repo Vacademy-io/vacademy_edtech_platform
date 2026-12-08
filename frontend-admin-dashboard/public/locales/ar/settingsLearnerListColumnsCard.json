@@ -5,7 +5,8 @@
     },
     "headerSection": {
         "title": "الترويسة",
-        "countBadges": "شارات العدد (الإجمالي / نشط / غير نشط)"
+        "countBadges": "شارات العدد (الإجمالي / نشط / غير نشط)",
+        "activeOnlyByDefault": "عرض {{learnerLabelLower}} النشطين فقط افتراضياً"
     },
     "systemColumns": {
         "title": "الأعمدة النظامية",

@@ -5,7 +5,8 @@
     },
     "headerSection": {
         "title": "En-tête",
-        "countBadges": "Badges de comptage (Total / Actifs / Inactifs)"
+        "countBadges": "Badges de comptage (Total / Actifs / Inactifs)",
+        "activeOnlyByDefault": "Afficher uniquement les {{learnerLabelLower}} actifs par défaut"
     },
     "systemColumns": {
         "title": "Colonnes système",
