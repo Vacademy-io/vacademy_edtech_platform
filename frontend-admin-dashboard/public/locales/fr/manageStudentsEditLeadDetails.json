@@ -4,6 +4,7 @@
     "cancel": "Annuler",
     "saving": "Enregistrement...",
     "saveChanges": "Enregistrer les modifications",
+    "clearField": "Effacer {{field}}",
     "toast": {
         "updateSuccess": "Profil du prospect mis à jour",
         "updateError": "Échec de la mise à jour du profil du prospect"
@@ -28,7 +29,8 @@
         },
         "additional": {
             "title": "Détails supplémentaires",
-            "helper": "Réponses saisies dans le formulaire du prospect."
+            "helper": "Tous les champs du formulaire du prospect. Complétez ceux qu’il a laissés vides.",
+            "loading": "Chargement des champs du formulaire…"
         }
     },
     "fields": {
