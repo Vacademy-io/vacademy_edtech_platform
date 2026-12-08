@@ -5134,16 +5134,10 @@ def _with_strip(rows: Optional[dict], strip_x0: float, sheet: Any) -> Optional[d
 
 
 def _extend_paper(page: Any, scan: Any, strip: Any) -> None:
-    """Carry the sheet's own paper and ruling across the marking strip.
-
-    A blank white strip is not a margin - it is the scanner's backdrop, and a
-    comment written on it reads exactly like ink floating on nothing (a
-    reviewer measured 38-43% of the pen as "off the page, no paper under it").
-    Sampling the scan's paper colour and continuing its ruled lines at the same
-    spacing makes the strip part of the same sheet, which is the whole point.
-    """
+    """Carry the sheet's paper colour across the marking strip while the page is
+    measured, so the sheet is still found as one piece of paper. The copy itself
+    gets a plain white strip (_plain_strip), with no tint or ruling."""
     try:
-        import fitz
         import numpy as np
 
         pix = page.get_pixmap(dpi=100, clip=scan)
@@ -5155,28 +5149,16 @@ def _extend_paper(page: Any, scan: Any, strip: Any) -> None:
             return
         paper = tuple(float(v) / 255.0 for v in lit.mean(axis=0))
         page.draw_rect(strip, color=paper, fill=paper, width=0)
-
-        # The ruling: rows darker than their local neighbourhood, right across
-        # the sheet. Continue each one into the strip at the tone it already
-        # has, so the lines meet the page edge instead of stopping at it.
-        rows = grey.mean(axis=1)
-        smooth = np.convolve(rows, np.ones(25) / 25.0, mode="same")
-        ruled = np.nonzero(rows < smooth - 3.0)[0]
-        if ruled.size == 0:
-            return
-        rule_rgb = arr[ruled].reshape(-1, 3).mean(axis=0) / 255.0
-        rule = tuple(float(v) for v in rule_rgb)
-        sy = scan.height / pix.height
-        drawn = -99.0
-        for r in ruled:
-            y = scan.y0 + float(r) * sy
-            if y - drawn < 4.0:          # one line, not every dark scanline
-                continue
-            drawn = y
-            page.draw_line(fitz.Point(strip.x0, y), fitz.Point(strip.x1 - 2, y),
-                           color=rule, width=0.7)
     except Exception:
         logger.debug("could not extend the paper into the margin", exc_info=True)
+
+
+def _plain_strip(page: Any, scan: Any) -> None:
+    """White, from the scan's edge to the page's, before any mark is drawn."""
+    import fitz
+
+    page.draw_rect(fitz.Rect(scan.x1, 0.0, page.rect.width, page.rect.height),
+                   color=None, fill=(1.0, 1.0, 1.0), width=0)
 
 
 # How far a question's circled score may shrink to find a clear spot. Not below
@@ -5651,6 +5633,10 @@ def build_annotated_pdf(
             paper_rows[pid] = _paper_rows_once(doc[page_no], writing.get(pid))
             if page_no in stripped:
                 paper_rows[pid] = _with_strip(paper_rows[pid], content[page_no].x1, paper.get(pid))
+
+    # Every page is measured; the strips now go plain white for the copy.
+    for page_no in sorted(stripped):
+        _plain_strip(doc[page_no], content[page_no])
 
     # Only pages that will have something written on them are measured.
     wanted = {0}
