@@ -670,6 +670,8 @@ export function AiAgentEditorDialog({
                                     }
                                 />
                                 <p className="text-caption text-neutral-500">
+                                    Rung one by one, in this order: if a number is busy or
+                                    does not answer within 25 seconds, the next one rings.
                                     Blank = the voicemail/fallback number from Calling settings.
                                 </p>
                             </div>
