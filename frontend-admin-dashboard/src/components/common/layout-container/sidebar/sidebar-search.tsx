@@ -8,7 +8,7 @@
  * Opens from the top bar box, the rail icon, ⌘K / Ctrl K or "/" (global-search-store.ts).
  */
 
-import React, { useEffect, useCallback, useState } from 'react';
+import React, { useEffect, useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
     CommandDialog,
@@ -44,7 +44,9 @@ import {
 import { useGlobalSearch, isTypingTarget } from './global-search-store';
 import {
     MIN_RECORD_QUERY,
+    logSearch,
     recordAccessFromRoutes,
+    type SearchPick,
     useRecordSearch,
     type RecordHit,
 } from './global-search-records';
@@ -122,8 +124,27 @@ export const SidebarSearch: React.FC<SidebarSearchProps> = ({
         const id = setTimeout(() => setDebounced(query), 250);
         return () => clearTimeout(id);
     }, [query]);
+    // What the person picked this time (null = closed without picking).
+    const pickRef = useRef<{ type: SearchPick; label?: string } | null>(null);
+    const pick = (type: SearchPick, label?: string) => {
+        pickRef.current = { type, label };
+    };
+    const latest = useRef({ query: '', pageHits: 0, recordHits: 0 });
     useEffect(() => {
         if (!open) {
+            // One log row per search, sent when the palette closes.
+            const { query: q, pageHits, recordHits } = latest.current;
+            if (q.trim()) {
+                logSearch({
+                    query: q,
+                    pickedType: pickRef.current?.type ?? 'none',
+                    pickedLabel: pickRef.current?.label,
+                    pageHits,
+                    recordHits,
+                });
+            }
+            pickRef.current = null;
+            latest.current = { query: '', pageHits: 0, recordHits: 0 };
             setQuery('');
             setDebounced('');
         }
@@ -179,6 +200,7 @@ export const SidebarSearch: React.FC<SidebarSearchProps> = ({
     const handleSelect = useCallback(
         (to: string | undefined, title: string, category?: string, itemId?: string) => {
             if (!to) return;
+            if (!pickRef.current) pickRef.current = { type: 'page', label: title };
             // Record in recent tabs
             recordRecentTab({
                 id: itemId || to,
@@ -200,6 +222,7 @@ export const SidebarSearch: React.FC<SidebarSearchProps> = ({
     // kept as its own small handler instead of growing handleSelect's signature.
     const handleSettingsSelect = useCallback(
         (entry: SettingsTabEntry) => {
+            pickRef.current = { type: 'setting', label: entry.value };
             recordRecentTab({
                 id: entry.tab,
                 label: entry.value,
@@ -289,6 +312,25 @@ export const SidebarSearch: React.FC<SidebarSearchProps> = ({
         return results;
     };
 
+    // Rough counts for the log: pages/settings whose name or words contain the query.
+    const needle = trimmed.toLowerCase();
+    const pageHits = needle
+        ? Object.values(groupedItems)
+              .flat()
+              .filter((i) =>
+                  `${i.title} ${tabSearchWords(i.id)} ${(i.subItems ?? []).map((s) => s.subItem).join(' ')}`
+                      .toLowerCase()
+                      .includes(needle)
+              ).length +
+          [...settingsByDomain.values()]
+              .flat()
+              .filter((e) => `${e.value} ${(e.keywords ?? []).join(' ')}`.toLowerCase().includes(needle))
+              .length
+        : 0;
+    const recordHits =
+        records.learners.length + records.leads.length + records.courses.length + records.staff.length;
+    latest.current = { query, pageHits, recordHits };
+
     const go = (to: string, search?: Record<string, string>) => {
         navigate({ to, search } as never);
         onOpenChange(false);
@@ -307,37 +349,49 @@ export const SidebarSearch: React.FC<SidebarSearchProps> = ({
             heading: t('groups.learners'),
             icon: Student,
             hits: records.learners,
-            open: (hit) => go('/manage-students/students-list/', { name: hit.lookup || hit.title }),
+            open: (hit) => {
+                pick('learner', hit.title);
+                go('/manage-students/students-list/', { name: hit.lookup || hit.title });
+            },
         },
         {
             key: 'leads',
             heading: t('groups.leads'),
             icon: AddressBook,
             hits: records.leads,
-            open: (hit) =>
+            open: (hit) => {
+                pick('lead', hit.title);
                 go('/audience-manager/recent-leads/', {
                     search: hit.lookup || hit.title,
                     range: 'ALL',
-                }),
+                });
+            },
         },
         {
             key: 'courses',
             heading: t('groups.courses'),
             icon: BookOpen,
             hits: records.courses,
-            open: (hit) => go('/study-library/courses/course-details', { courseId: hit.id }),
+            open: (hit) => {
+                pick('course', hit.title);
+                go('/study-library/courses/course-details', { courseId: hit.id });
+            },
         },
         {
             key: 'staff',
             heading: t('groups.staff'),
             icon: UserCircle,
             hits: records.staff,
-            open: () => go('/manage-institute/teams/'),
+            open: (hit) => {
+                pick('staff', hit.title);
+                go('/manage-institute/teams/');
+            },
         },
     ];
 
     const ask = () => {
         if (!trimmed) return;
+        pick('assistant');
         onOpenChange(false);
         askAssistant(trimmed);
     };
@@ -395,9 +449,10 @@ export const SidebarSearch: React.FC<SidebarSearchProps> = ({
                             <CommandItem
                                 key={`recent-${entry.id}`}
                                 value={`recent ${entry.label} ${entry.parentLabel ?? ''}`}
-                                onSelect={() =>
-                                    handleSelect(entry.route, entry.label, entry.category, entry.id)
-                                }
+                                onSelect={() => {
+                                    pick('recent', entry.label);
+                                    handleSelect(entry.route, entry.label, entry.category, entry.id);
+                                }}
                                 className="gap-3 px-3 py-2.5"
                             >
                                 <ClockCounterClockwise

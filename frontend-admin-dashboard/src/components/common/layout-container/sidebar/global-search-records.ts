@@ -9,6 +9,7 @@ import { useQuery } from '@tanstack/react-query';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import {
+    ADMIN_SEARCH_LOG,
     AUTOSUGGEST_USERS,
     COURSE_CATALOG_URL,
     GET_CAMPAIGN_USERS,
@@ -152,6 +153,43 @@ async function searchCourses(instituteId: string, query: string) {
         if (hits.length >= RECORD_LIMIT) break;
     }
     return hits;
+}
+
+export type SearchPick =
+    | 'page'
+    | 'setting'
+    | 'recent'
+    | 'learner'
+    | 'lead'
+    | 'course'
+    | 'staff'
+    | 'assistant'
+    | 'none';
+
+/**
+ * Log one search (what was typed, how much came back, what was picked) so the
+ * team can see what people look for. Fire-and-forget: never blocks or breaks search.
+ */
+export function logSearch(entry: {
+    query: string;
+    pickedType: SearchPick;
+    pickedLabel?: string;
+    pageHits: number;
+    recordHits: number;
+}): void {
+    const instituteId = getCurrentInstituteId();
+    const query = entry.query.trim();
+    if (!instituteId || query.length < MIN_RECORD_QUERY) return;
+    authenticatedAxiosInstance
+        .post(ADMIN_SEARCH_LOG(instituteId), {
+            query: query.slice(0, 200),
+            picked_type: entry.pickedType,
+            picked_label: entry.pickedLabel?.slice(0, 200),
+            page_hits: entry.pageHits,
+            record_hits: entry.recordHits,
+            page_path: typeof window !== 'undefined' ? window.location.pathname : undefined,
+        })
+        .catch(() => undefined);
 }
 
 const safe = async (fn: () => Promise<RecordHit[]>) => {

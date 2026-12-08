@@ -1802,6 +1802,9 @@ export const OFFLINE_BULK_IMPORT = `${BASE_URL}/assessment-service/assessment/of
 export const SYNC_MAX_SESSIONS = `${BASE_URL}/auth-service/v1/institute-settings/update-max-sessions`;
 
 // ============ Admin Activity Logs (audit) ============
+/** Admin global search log (one row per search). POST, path = institute id. */
+export const ADMIN_SEARCH_LOG = (instituteId: string) =>
+    `${BASE_URL}/admin-core-service/search-log/v1/institutes/${instituteId}`;
 export const ADMIN_ACTIVITY_LOGS_LIST = `${BASE_URL}/admin-core-service/audit/v1/logs`;
 export const ADMIN_ACTIVITY_LOG_BY_ID = (id: string) =>
     `${BASE_URL}/admin-core-service/audit/v1/logs/${id}`;
