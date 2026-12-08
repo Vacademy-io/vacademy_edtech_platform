@@ -563,6 +563,7 @@ export const StudentSidebar = ({
                         <ProfileQuickContact
                             email={selectedStudent?.email}
                             phone={selectedStudent?.mobile_number}
+                            name={selectedStudent?.full_name}
                         />
 
                         {/* Sub Organization and Roles Badges */}
