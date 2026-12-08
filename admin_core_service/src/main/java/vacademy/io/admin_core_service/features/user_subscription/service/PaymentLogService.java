@@ -99,7 +99,7 @@ import vacademy.io.admin_core_service.features.live_activity.enums.LiveActivityC
 public class PaymentLogService {
     @Autowired(required = false)
     @Lazy
-    private vacademy.io.admin_core_service.features.fee_management.service.CashfreeInstallmentSettlement cashfreeInstallmentSettlement;
+    private vacademy.io.admin_core_service.features.fee_management.service.OnlineInstallmentSettlement onlineInstallmentSettlement;
 
     @Autowired
     private PaymentDateDefaults paymentDateDefaults;
@@ -573,6 +573,11 @@ public class PaymentLogService {
 
         recordLedgerCreditForPlanPayment(paymentLog, instituteId);
 
+        // A fee plan's instalments, after commit and ahead of the invoice below.
+        if (onlineInstallmentSettlement != null) {
+            onlineInstallmentSettlement.settleAfterCommit(paymentLog);
+        }
+
         if (paymentLog.getPaymentAmount() != null && paymentLog.getPaymentAmount() > 0) {
             scheduleSyncInvoiceAfterCommit(paymentLog, instituteId);
         }
@@ -1044,8 +1049,8 @@ public class PaymentLogService {
             try {
                 // Before the post-payment logic: the invoice lists the instalments settled here.
                 // One order paying several packages is left alone (the parent holds the total).
-                if (targetIsPaid && allLogsToUpdate.size() == 1 && cashfreeInstallmentSettlement != null) {
-                    cashfreeInstallmentSettlement.settle(paymentLog);
+                if (targetIsPaid && allLogsToUpdate.size() == 1 && onlineInstallmentSettlement != null) {
+                    onlineInstallmentSettlement.settle(paymentLog);
                 }
                 handlePostPaymentLogic(paymentLog, paymentStatus, instituteId);
             } catch (Exception e) {
