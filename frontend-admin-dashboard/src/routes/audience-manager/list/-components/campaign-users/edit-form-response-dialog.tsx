@@ -11,14 +11,14 @@
  * left out of the request are untouched by the backend.
  */
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { PencilSimple } from '@phosphor-icons/react';
+import { PencilSimple, X } from '@phosphor-icons/react';
 import { getCountryCallingCode, type CountryCode } from 'libphonenumber-js';
 import authenticatedAxiosInstance from '@/lib/auth/axiosInstance';
 import { UPDATE_LEAD_PROFILE } from '@/constants/urls';
@@ -35,9 +35,31 @@ import {
     audienceLeadKey,
     fetchAudienceLeadByResponseId,
 } from '@/routes/audience-manager/list/-services/get-recent-leads';
+import SelectField from '@/components/design-system/select-field';
+import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
+import { recentLeadResponseFields } from '@/components/shared/leads/lead-view-model';
+import { getCampaignById } from '../../-services/get-campaign-by-id';
+import { parseCustomFieldsFromJson } from '../../-utils/lead-bulk-import-utils';
+import { parseFieldOptions } from '../../-utils/parseFieldOptions';
 import { isMultiSelectType } from '../../-utils/format-custom-field-value';
 import { buildIdentitySync, type IdentitySync } from '../../-utils/form-response-identity';
 import type { LeadResponseField } from './lead-form-response-card';
+
+/** A field in the dialog: an answer, or a form field the lead left blank. */
+type DialogField = LeadResponseField & {
+    /** A single-choice field's options (shown as a dropdown); absent for other fields. */
+    options?: string[];
+};
+
+// Answered with one choice from a list. Multi-select answers are not editable here.
+const SINGLE_CHOICE_TYPES = new Set(['dropdown', 'select', 'radio']);
+
+/** The options to offer: the field's own, plus the current answer when it is no
+ *  longer one of them (so the dropdown never shows it as blank). */
+const choicesFor = (options: string[], current?: string | null) => {
+    const values = current && !options.includes(current) ? [current, ...options] : options;
+    return values.map((value) => ({ _id: value, value, label: value }));
+};
 
 const formSchema = z.object({ answers: z.record(z.string()) });
 type FormValues = z.infer<typeof formSchema>;
@@ -83,6 +105,9 @@ export interface FormResponseSaved {
     changed: Record<string, string>;
     /** The identity copies that followed the edit. */
     sync: IdentitySync;
+    /** Form fields the lead had left blank that now have an answer, so the card can
+     *  list them (it only knew the answered fields). */
+    added?: LeadResponseField[];
 }
 
 interface EditFormResponseDialogProps {
@@ -104,19 +129,84 @@ export const EditFormResponseDialog = ({
     const [open, setOpen] = useState(false);
     const [checking, setChecking] = useState(false);
 
-    const editable = fields.filter(isEditableResponseField);
+    // On open, load the lead (for its list) and that list's form, so every field on the
+    // form is offered, not only the ones the lead answered.
+    const instituteId = getCurrentInstituteId() ?? '';
+    const leadQuery = useQuery({
+        queryKey: audienceLeadKey(responseId),
+        queryFn: () => fetchAudienceLeadByResponseId(responseId),
+        enabled: open && !!responseId,
+        staleTime: 0,
+    });
+    const audienceId = leadQuery.data?.audience_id ?? '';
+    const listFormQuery = useQuery({
+        queryKey: ['lead-edit-list-form', instituteId, audienceId],
+        queryFn: () => getCampaignById(instituteId, audienceId),
+        enabled: open && !!instituteId && !!audienceId,
+        staleTime: 60_000,
+    });
+    const fieldsLoading =
+        open && (leadQuery.isLoading || (!!audienceId && listFormQuery.isLoading));
+
+    // The form's fields in form order, each with its answer (or blank), then answers to
+    // fields no longer on the form. Until the form loads (or if it can't), just `fields`.
+    const allFields = useMemo<DialogField[]>(() => {
+        const formFields = parseCustomFieldsFromJson(
+            listFormQuery.data?.institute_custom_fields
+                ? JSON.stringify(listFormQuery.data.institute_custom_fields)
+                : undefined
+        );
+        if (formFields.length === 0) return fields;
+        const answerById = new Map(fields.map((f) => [f.id, f]));
+        const freshAnswers = leadQuery.data ? recentLeadResponseFields(leadQuery.data) : [];
+        const freshById = new Map(freshAnswers.map((f) => [f.id, f]));
+        const seen = new Set<string>();
+        const result: DialogField[] = [];
+        formFields.forEach((ff) => {
+            if (seen.has(ff.id)) return;
+            seen.add(ff.id);
+            const answer = answerById.get(ff.id);
+            const type = answer?.type ?? ff.fieldType;
+            const options = SINGLE_CHOICE_TYPES.has((ff.fieldType ?? '').toLowerCase().trim())
+                ? parseFieldOptions(ff.config)
+                : [];
+            result.push({
+                id: ff.id,
+                name: answer?.name ?? ff.fieldName,
+                type,
+                rawValue: answer?.rawValue ?? freshById.get(ff.id)?.rawValue ?? null,
+                ...(options.length > 0 ? { options } : {}),
+            });
+        });
+        fields.forEach((f) => {
+            if (seen.has(f.id)) return;
+            seen.add(f.id);
+            result.push(f);
+        });
+        return result;
+    }, [fields, leadQuery.data, listFormQuery.data]);
+
+    const editable = allFields.filter(isEditableResponseField);
     // What each box opened with — a phone box shows its number with a dial code.
     const seeded = useRef<Record<string, string>>({});
-    const hasReadOnly = editable.length < fields.length;
+    // Whether this opening has been seeded yet (later seeds keep what was typed).
+    const seededThisOpen = useRef(false);
+    const hasReadOnly = editable.length < allFields.length;
 
     const form = useForm<FormValues>({
         resolver: zodResolver(formSchema),
         defaultValues: { answers: {} },
     });
+    // Live answers, so a dropdown's clear button knows whether there is anything to clear.
+    const liveAnswers = form.watch('answers');
 
-    // Re-seed on every open so a cancelled edit never lingers.
+    // Re-seed on every open so a cancelled edit never lingers. Runs again when the
+    // form's fields arrive; keepDirtyValues keeps anything already typed.
     useEffect(() => {
-        if (!open) return;
+        if (!open) {
+            seededThisOpen.current = false;
+            return;
+        }
         const { defaultCountry } = getPreferredPhoneCountries();
         const answers: Record<string, string> = {};
         editable.forEach((f) => {
@@ -125,9 +215,10 @@ export const EditFormResponseDialog = ({
                 : f.rawValue ?? '';
         });
         seeded.current = answers;
-        form.reset({ answers });
+        form.reset({ answers }, { keepDirtyValues: seededThisOpen.current });
+        seededThisOpen.current = true;
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [open]);
+    }, [open, allFields]);
 
     const mutation = useMutation({
         mutationFn: ({ changed, sync }: FormResponseSaved) =>
@@ -226,7 +317,12 @@ export const EditFormResponseDialog = ({
             );
             return;
         }
-        mutation.mutate({ changed, sync });
+        // Blank form fields that got an answer, so the card can show them too.
+        const knownIds = new Set(fields.map((f) => f.id));
+        const added = editable
+            .filter((f) => !knownIds.has(f.id) && (changed[f.id] ?? '') !== '')
+            .map(({ id, name, type }) => ({ id, name, type, rawValue: changed[id] ?? '' }));
+        mutation.mutate({ changed, sync, added });
     };
 
     if (editable.length === 0) return null;
@@ -270,52 +366,93 @@ export const EditFormResponseDialog = ({
             <Form {...form}>
                 <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-4">
                     <p className="text-caption text-neutral-500">{t('editDialog.helper')}</p>
-                    {editable.map((f) => (
-                        <FormField
-                            key={f.id}
-                            control={form.control}
-                            name={`answers.${f.id}` as const}
-                            render={({ field }) => (
-                                <FormItem>
-                                    <FormControl>
-                                        {isPhoneField(f) ? (
-                                            <PhoneNumberInput
-                                                name={f.id}
-                                                label={f.name}
-                                                placeholder={f.name}
-                                                value={field.value ?? ''}
-                                                onChange={(_name, phone) => {
-                                                    form.clearErrors(`answers.${f.id}` as const);
-                                                    field.onChange(phone);
-                                                }}
-                                                error={
-                                                    form.formState.errors.answers?.[f.id]?.message
-                                                }
-                                                // Checked on save, against changed answers only —
-                                                // an untouched legacy number must not block saving.
-                                                validate={false}
-                                            />
-                                        ) : (
-                                            <MyInput
-                                                label={f.name}
-                                                inputType="text"
-                                                inputPlaceholder={f.name}
-                                                input={field.value ?? ''}
-                                                onChangeFunction={(e) =>
-                                                    field.onChange(e.target.value)
-                                                }
-                                                error={
-                                                    form.formState.errors.answers?.[f.id]?.message
-                                                }
-                                                size="large"
-                                                className="w-full"
-                                            />
-                                        )}
-                                    </FormControl>
-                                </FormItem>
-                            )}
-                        />
-                    ))}
+                    {fieldsLoading && (
+                        <p className="text-caption text-neutral-500">
+                            {t('editDialog.loadingFields')}
+                        </p>
+                    )}
+                    {editable.map((f) =>
+                        f.options && !isPhoneField(f) ? (
+                            // The clear button sets the answer back to blank, which the
+                            // dropdown itself can't do once a value is picked.
+                            <div key={f.id} className="flex items-end gap-2">
+                                <SelectField
+                                    control={form.control}
+                                    name={`answers.${f.id}`}
+                                    label={f.name}
+                                    options={choicesFor(f.options, f.rawValue)}
+                                    className="w-full min-w-0 flex-1 sm:w-full"
+                                    labelStyle="w-full"
+                                />
+                                <MyButton
+                                    type="button"
+                                    buttonType="secondary"
+                                    scale="medium"
+                                    layoutVariant="icon"
+                                    className="shrink-0"
+                                    aria-label={t('editDialog.clearField', { field: f.name })}
+                                    title={t('editDialog.clearField', { field: f.name })}
+                                    disable={!liveAnswers?.[f.id]}
+                                    onClick={() =>
+                                        form.setValue(`answers.${f.id}` as const, '', {
+                                            shouldDirty: true,
+                                        })
+                                    }
+                                >
+                                    <X className="size-4" />
+                                </MyButton>
+                            </div>
+                        ) : (
+                            <FormField
+                                key={f.id}
+                                control={form.control}
+                                name={`answers.${f.id}` as const}
+                                render={({ field }) => (
+                                    <FormItem>
+                                        <FormControl>
+                                            {isPhoneField(f) ? (
+                                                <PhoneNumberInput
+                                                    name={f.id}
+                                                    label={f.name}
+                                                    placeholder={f.name}
+                                                    value={field.value ?? ''}
+                                                    onChange={(_name, phone) => {
+                                                        form.clearErrors(
+                                                            `answers.${f.id}` as const
+                                                        );
+                                                        field.onChange(phone);
+                                                    }}
+                                                    error={
+                                                        form.formState.errors.answers?.[f.id]
+                                                            ?.message
+                                                    }
+                                                    // Checked on save, against changed answers only —
+                                                    // an untouched legacy number must not block saving.
+                                                    validate={false}
+                                                />
+                                            ) : (
+                                                <MyInput
+                                                    label={f.name}
+                                                    inputType="text"
+                                                    inputPlaceholder={f.name}
+                                                    input={field.value ?? ''}
+                                                    onChangeFunction={(e) =>
+                                                        field.onChange(e.target.value)
+                                                    }
+                                                    error={
+                                                        form.formState.errors.answers?.[f.id]
+                                                            ?.message
+                                                    }
+                                                    size="large"
+                                                    className="w-full"
+                                                />
+                                            )}
+                                        </FormControl>
+                                    </FormItem>
+                                )}
+                            />
+                        )
+                    )}
                     {hasReadOnly && (
                         <p className="text-caption text-neutral-400">{t('editDialog.readOnly')}</p>
                     )}

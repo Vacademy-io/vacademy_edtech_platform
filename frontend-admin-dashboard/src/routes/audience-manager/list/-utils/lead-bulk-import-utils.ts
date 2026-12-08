@@ -19,7 +19,16 @@ export interface CustomFieldConfig {
     isMandatory: boolean;
     defaultValue?: string;
     formOrder: number;
+    /** The field's stored config (options of a choice field, or its settings); read
+     *  options from it with parseFieldOptions. */
+    config?: string;
 }
+
+/** A field's config as the string it is stored as (it may arrive already parsed). */
+const configString = (config: unknown): string | undefined => {
+    if (config == null || config === '') return undefined;
+    return typeof config === 'string' ? config : JSON.stringify(config);
+};
 
 /**
  * Parse the custom fields JSON string passed via search params into a typed array.
@@ -41,6 +50,7 @@ export function parseCustomFieldsFromJson(json: string | undefined): CustomField
                     isMandatory: cf.isMandatory ?? field.isMandatory ?? true,
                     defaultValue: cf.defaultValue || field.defaultValue || '',
                     formOrder: cf.formOrder || field.formOrder || 0,
+                    config: configString(cf.config ?? field.config),
                 } as CustomFieldConfig;
             })
             .filter((f: CustomFieldConfig) => f.id && f.fieldName)

@@ -548,7 +548,7 @@ export const LeadFormResponseCard = ({ loadSavedResponses = false }: LeadFormRes
                 leadUserId={leadUserId}
                 // The answers live on the selected row, so patch it in place —
                 // the list refetch alone would not reach the open side view.
-                onAnswersSaved={({ changed, sync }) => {
+                onAnswersSaved={({ changed, sync, added = [] }) => {
                     if (!selectedStudent) return;
                     setSelectedStudent(
                         {
@@ -557,9 +557,14 @@ export const LeadFormResponseCard = ({ loadSavedResponses = false }: LeadFormRes
                             ...(sync.parentMobile && {
                                 father_mobile_number: sync.parentMobile,
                             }),
-                            _response_fields: fields.map((f) =>
-                                f.id in changed ? { ...f, rawValue: changed[f.id] ?? '' } : f
-                            ),
+                            // Edited answers, plus form fields the lead had left blank
+                            // that were just filled in.
+                            _response_fields: [
+                                ...fields.map((f) =>
+                                    f.id in changed ? { ...f, rawValue: changed[f.id] ?? '' } : f
+                                ),
+                                ...added,
+                            ],
                         } as StudentTable,
                         { openOverlay: false }
                     );
