@@ -5,7 +5,8 @@
     },
     "headerSection": {
         "title": "Header",
-        "countBadges": "Count badges (Total / Active / Inactive)"
+        "countBadges": "Count badges (Total / Active / Inactive)",
+        "activeOnlyByDefault": "Show only Active {{learnerLabelLower}} by default"
     },
     "systemColumns": {
         "title": "System columns",

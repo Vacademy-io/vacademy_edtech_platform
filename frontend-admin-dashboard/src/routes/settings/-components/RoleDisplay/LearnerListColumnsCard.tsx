@@ -116,6 +116,7 @@ export const LearnerListColumnsCard = ({ settings, onChange }: LearnerListColumn
         if (visible) nextHidden.delete(accessor);
         else nextHidden.add(accessor);
         onChange({
+            ...settings,
             hiddenColumns: Array.from(nextHidden),
             enabledCustomFields: settings?.enabledCustomFields,
             showCountBadges: settings?.showCountBadges,
@@ -128,6 +129,7 @@ export const LearnerListColumnsCard = ({ settings, onChange }: LearnerListColumn
         if (visible) nextEnabled.add(accessor);
         else nextEnabled.delete(accessor);
         onChange({
+            ...settings,
             hiddenColumns: settings?.hiddenColumns ?? [],
             enabledCustomFields: Array.from(nextEnabled),
             showCountBadges: settings?.showCountBadges,
@@ -139,6 +141,15 @@ export const LearnerListColumnsCard = ({ settings, onChange }: LearnerListColumn
             hiddenColumns: settings?.hiddenColumns ?? [],
             enabledCustomFields: settings?.enabledCustomFields,
             showCountBadges: visible,
+            activeOnlyByDefault: settings?.activeOnlyByDefault,
+        });
+    };
+
+    const setActiveOnlyByDefault = (activeOnly: boolean) => {
+        onChange({
+            ...settings,
+            hiddenColumns: settings?.hiddenColumns ?? [],
+            activeOnlyByDefault: activeOnly,
         });
     };
 
@@ -188,6 +199,17 @@ export const LearnerListColumnsCard = ({ settings, onChange }: LearnerListColumn
                         <Switch
                             checked={showCountBadges}
                             onCheckedChange={(v) => setShowCountBadges(v)}
+                        />
+                    </div>
+                    <div className="flex items-center justify-between py-2">
+                        <Label className="text-sm text-neutral-700">
+                            {t('headerSection.activeOnlyByDefault', {
+                                learnerLabelLower: learnerLabel.toLowerCase(),
+                            })}
+                        </Label>
+                        <Switch
+                            checked={settings?.activeOnlyByDefault === true}
+                            onCheckedChange={setActiveOnlyByDefault}
                         />
                     </div>
                 </div>

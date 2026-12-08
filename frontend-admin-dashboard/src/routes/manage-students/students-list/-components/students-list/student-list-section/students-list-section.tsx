@@ -156,7 +156,7 @@ export const StudentsListSection = () => {
         setColumnFilters,
         textCustomFields,
         rangeCustomFields,
-    } = useStudentFilters({ allowAllSessions: true });
+    } = useStudentFilters({ allowAllSessions: true, useRoleDefaultStatus: true });
 
     // Fetch campaigns once so the audience filter chip can render its options.
     // The actual audience JOIN only kicks in server-side when the user picks one.
