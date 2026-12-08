@@ -1,6 +1,7 @@
 package vacademy.io.admin_core_service.core.security;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import vacademy.io.admin_core_service.features.hr_employee.entity.EmployeeProfile;
 import vacademy.io.admin_core_service.features.hr_employee.repository.EmployeeProfileRepository;
@@ -113,7 +114,8 @@ public class HrAccessGuard {
     public EmployeeProfile resolveSelfEmployee(CustomUserDetails user, String instituteId) {
         instituteAccessValidator.guardMember("hr.resolveSelfEmployee", user, instituteId);
         return employeeProfileRepository.findByUserIdAndInstituteId(user.getUserId(), instituteId)
-                .orElseThrow(() -> new VacademyException("No employee profile found for the current user"));
+                .orElseThrow(() -> new VacademyException(HttpStatus.NOT_FOUND,
+                        "No employee profile found for the current user"));
     }
 
     /**
