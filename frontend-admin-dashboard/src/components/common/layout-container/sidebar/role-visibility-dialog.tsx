@@ -4,7 +4,7 @@
  * Settings. Roles are written one at a time (custom roles share one settings blob;
  * see lib/display-settings/copy-to-roles.ts) and each keeps its own constraints.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from '@tanstack/react-router';
 import { toast } from 'sonner';
@@ -66,6 +66,17 @@ export function RoleVisibilityDialog({
 }) {
     const { t } = useTranslation('categoryRail');
     const navigate = useNavigate();
+    // The caller passes a fresh `target` object on every render, and loading the
+    // roles re-renders the menu (it refreshes the role caches). Depending on the
+    // object made the load re-run forever; depend on its kind + id instead.
+    const targetKind = target.kind;
+    const targetId = target.id;
+    const stableTarget = useMemo(
+        () => ({ kind: targetKind, id: targetId }) as MenuTarget,
+        [targetKind, targetId]
+    );
+    const tRef = useRef(t);
+    tRef.current = t;
     const [rows, setRows] = useState<RoleRow[] | null>(null);
     const [wanted, setWanted] = useState<Record<string, boolean>>({});
     const [error, setError] = useState(false);
@@ -85,12 +96,12 @@ export function RoleVisibilityDialog({
                     {
                         key: ADMIN_DISPLAY_SETTINGS_KEY,
                         kind: 'admin',
-                        label: t('customize.roleAdmin'),
+                        label: tRef.current('customize.roleAdmin'),
                     },
                     {
                         key: TEACHER_DISPLAY_SETTINGS_KEY,
                         kind: 'teacher',
-                        label: t('customize.roleTeacher'),
+                        label: tRef.current('customize.roleTeacher'),
                     },
                     ...custom.map((r) => ({
                         key: `${CUSTOM_ROLE_DISPLAY_SETTINGS_KEY}_${r.id}`,
@@ -103,10 +114,13 @@ export function RoleVisibilityDialog({
                     const settings = await getDisplaySettings(role.key, true);
                     loaded.push({
                         ...role,
-                        shown: isShownForRole(settings, target),
+                        shown: isShownForRole(settings, stableTarget),
                         canShow: isShownForRole(
-                            applyRoleConstraints(withShown(settings, target, true), role.kind),
-                            target
+                            applyRoleConstraints(
+                                withShown(settings, stableTarget, true),
+                                role.kind
+                            ),
+                            stableTarget
                         ),
                     });
                 }
@@ -120,7 +134,7 @@ export function RoleVisibilityDialog({
         return () => {
             cancelled = true;
         };
-    }, [open, target, t]);
+    }, [open, stableTarget]);
 
     const changed = (rows ?? []).filter((r) => wanted[r.key] !== (r.shown && r.canShow));
 
@@ -133,7 +147,10 @@ export function RoleVisibilityDialog({
                 const fresh = await getDisplaySettings(row.key, true);
                 await saveDisplaySettings(
                     row.key,
-                    applyRoleConstraints(withShown(fresh, target, !!wanted[row.key]), row.kind)
+                    applyRoleConstraints(
+                        withShown(fresh, stableTarget, !!wanted[row.key]),
+                        row.kind
+                    )
                 );
             } catch {
                 failed.push(row.label);
@@ -150,7 +167,7 @@ export function RoleVisibilityDialog({
 
     return (
         <Dialog open={open} onOpenChange={(o) => !saving && onOpenChange(o)}>
-            <DialogContent className="w-full max-w-md">
+            <DialogContent className="w-[440px] max-w-[92vw]">
                 <DialogHeader>
                     <DialogTitle>{t('customize.title', { name: label })}</DialogTitle>
                     <DialogDescription>{t('customize.description')}</DialogDescription>
