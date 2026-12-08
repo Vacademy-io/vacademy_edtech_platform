@@ -174,11 +174,29 @@ public class CallBillingService {
                 + " AND " + a + ".duration_seconds > 0 AND " + a + ".created_at >= " + silentPickupFromSql() + ")";
     }
 
-    /** SQL twin of isVoiceSilentPickup over a telephony_call_log alias ("" = no alias). */
+    /**
+     * SQL twin of the voice-leg rule over a telephony_call_log alias ("" = no alias).
+     * Also a PLIVO-typed log (7% of bot calls, week to 12-08) — but only with the bot's
+     * own silent-pickup report on it: PLIVO is the human counsellor trunk too, whose
+     * NO_ANSWER rows may carry ring time. The live hook covers VACADEMY_AI; these PLIVO
+     * rows are charged by the reconciliation sweep.
+     */
     public static String voiceSilentPickupSql(String a) {
         String p = a.isEmpty() ? "" : a + ".";
-        return "(" + p + "provider_type = 'VACADEMY_AI' AND " + p + "status = 'NO_ANSWER'"
-                + " AND " + p + "duration_seconds > 0 AND " + p + "created_at >= " + silentPickupFromSql() + ")";
+        String id = a.isEmpty() ? "telephony_call_log.id" : a + ".id";
+        return "(" + p + "status = 'NO_ANSWER' AND " + p + "duration_seconds > 0"
+                + " AND " + p + "created_at >= " + silentPickupFromSql()
+                + " AND (" + p + "provider_type = 'VACADEMY_AI' OR (" + p + "provider_type = 'PLIVO'"
+                + " AND EXISTS (SELECT 1 FROM ai_call_result sp WHERE sp.call_log_id = " + id
+                + " AND " + aiSilentPickupSql("sp") + "))))";
+    }
+
+    /** Call-log rule with the bot's report in hand (PLIVO-typed logs need it). */
+    public static boolean isVoiceSilentPickup(String providerType, String status, Integer seconds,
+                                              java.sql.Timestamp createdAt, boolean botReportedSilentPickup) {
+        if (isVoiceSilentPickup(providerType, status, seconds, createdAt)) return true;
+        return botReportedSilentPickup && ProviderType.PLIVO.equals(providerType) && "NO_ANSWER".equals(status)
+                && seconds != null && seconds > 0 && silentPickupInWindow(createdAt);
     }
 
     /**

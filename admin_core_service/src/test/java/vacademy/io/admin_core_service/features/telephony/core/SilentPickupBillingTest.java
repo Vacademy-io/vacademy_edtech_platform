@@ -50,4 +50,17 @@ class SilentPickupBillingTest {
         assertTrue(ai.contains("r.provider = 'VACADEMY_AI'") && ai.contains("'no-answer'"));
         assertTrue(voice.contains("provider_type = 'VACADEMY_AI'") && voice.contains("status = 'NO_ANSWER'"));
     }
+
+    @Test
+    void aPlivoTypedLogIsChargedOnlyWithTheBotsSilentPickupReport() {
+        // 7% of bot calls (week to 12-08) log as PLIVO, the human trunk too.
+        assertFalse(CallBillingService.isVoiceSilentPickup("PLIVO", "NO_ANSWER", 16, NEW));
+        assertFalse(CallBillingService.isVoiceSilentPickup("PLIVO", "NO_ANSWER", 16, NEW, false));
+        assertTrue(CallBillingService.isVoiceSilentPickup("PLIVO", "NO_ANSWER", 16, NEW, true));
+        assertFalse(CallBillingService.isVoiceSilentPickup("PLIVO", "NO_ANSWER", 16, OLD, true));
+        assertFalse(CallBillingService.isVoiceSilentPickup("PLIVO", "BUSY", 16, NEW, true));
+        String sql = CallBillingService.voiceSilentPickupSql("");
+        assertTrue(sql.contains("sp.call_log_id = telephony_call_log.id"), sql);
+        assertTrue(CallBillingService.voiceSilentPickupSql("l").contains("sp.call_log_id = l.id"));
+    }
 }
