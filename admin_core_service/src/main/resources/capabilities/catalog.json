@@ -510,7 +510,8 @@
           "default_on": true,
           "governs": {
             "nav": [
-              "leads"
+              "leads",
+              "ads-campaigns"
             ],
             "widgets": [],
             "quick_actions": [],
