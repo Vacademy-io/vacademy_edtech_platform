@@ -168,10 +168,25 @@ public class CallBillingService {
         return createdAt == null || !createdAt.before(SILENT_PICKUP_BILLED_FROM);
     }
 
+    /**
+     * One-off back-charge (owner 2026-12-08): Kashi Institute of Technology's silent
+     * pickups from before the switch-on are charged too — 3,730 calls, 1–8 Dec. Only
+     * the reconciliation sweep (and the SQL estimates) see this; the live hooks only
+     * ever meet new calls. Idempotency keys make a repeat charge impossible.
+     */
+    static final String BACKCHARGE_INSTITUTE = "dc98af72-8af4-4b65-9214-06202e87daa3";
+
+    /** created_at window for silent pickups over a column prefix ("" or "x."). */
+    private static String silentPickupWindowSql(String p) {
+        return "(" + p + "created_at >= " + silentPickupFromSql()
+                + " OR (" + p + "institute_id = '" + BACKCHARGE_INSTITUTE + "'"
+                + " AND " + p + "created_at >= make_timestamp(2026,12,1,0,0,0)))";
+    }
+
     /** SQL twin of isAiSilentPickup over an ai_call_result alias. */
     public static String aiSilentPickupSql(String a) {
         return "(" + a + ".provider = 'VACADEMY_AI' AND lower(trim(coalesce(" + a + ".status,''))) IN ('no-answer','no_answer')"
-                + " AND " + a + ".duration_seconds > 0 AND " + a + ".created_at >= " + silentPickupFromSql() + ")";
+                + " AND " + a + ".duration_seconds > 0 AND " + silentPickupWindowSql(a + ".") + ")";
     }
 
     /**
@@ -185,7 +200,7 @@ public class CallBillingService {
         String p = a.isEmpty() ? "" : a + ".";
         String id = a.isEmpty() ? "telephony_call_log.id" : a + ".id";
         return "(" + p + "status = 'NO_ANSWER' AND " + p + "duration_seconds > 0"
-                + " AND " + p + "created_at >= " + silentPickupFromSql()
+                + " AND " + silentPickupWindowSql(p)
                 + " AND (" + p + "provider_type = 'VACADEMY_AI' OR (" + p + "provider_type = 'PLIVO'"
                 + " AND EXISTS (SELECT 1 FROM ai_call_result sp WHERE sp.call_log_id = " + id
                 + " AND " + aiSilentPickupSql("sp") + "))))";

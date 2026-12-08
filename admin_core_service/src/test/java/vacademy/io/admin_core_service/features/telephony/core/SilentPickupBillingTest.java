@@ -63,4 +63,15 @@ class SilentPickupBillingTest {
         assertTrue(sql.contains("sp.call_log_id = telephony_call_log.id"), sql);
         assertTrue(CallBillingService.voiceSilentPickupSql("l").contains("sp.call_log_id = l.id"));
     }
+
+    @Test
+    void kashisEarlierSilentPickupsAreBackChargedBySqlOnly() {
+        for (String sql : new String[]{CallBillingService.aiSilentPickupSql("r"),
+                CallBillingService.voiceSilentPickupSql(""), CallBillingService.voiceSilentPickupSql("l")}) {
+            assertTrue(sql.contains("institute_id = 'dc98af72-8af4-4b65-9214-06202e87daa3'"
+                    + " AND " + (sql.contains("r.created") ? "r." : sql.contains("l.created") ? "l." : "")
+                    + "created_at >= make_timestamp(2026,12,1,0,0,0)"), sql);
+            assertFalse(sql.contains(":"), sql);
+        }
+    }
 }
