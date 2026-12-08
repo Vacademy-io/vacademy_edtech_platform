@@ -123,6 +123,23 @@ function RouteComponent() {
     );
   }
 
+  // Tagged shop ("/<tag>/cart", "/<tag>/search", "/<tag>/checkout"…): this route outranks
+  // $pageSlug for every two-segment address, so the one-segment shop routes of a site served
+  // under its tag must be gated here too, or "cart" is read as a course id and 404s.
+  if (parseCommerceRoute([resolvedCourseId])) {
+    if (domainRouting.isLoading) return <DashboardLoader />;
+    if (!domainRouting.instituteId) return renderUsualPage(usual);
+    return (
+      <CommerceRouteGate
+        instituteId={domainRouting.instituteId}
+        siteName={domainRouting.instituteName}
+        tagName={resolvedTagName}
+        segments={[resolvedCourseId]}
+        fallback={renderUsualPage(usual)}
+      />
+    );
+  }
+
   return renderUsualPage(usual);
 }
 

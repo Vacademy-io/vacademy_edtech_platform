@@ -507,7 +507,8 @@ export const HeaderComponent: React.FC<HeaderProps & {
       if (matchedPage) return RouteMatcher.getPageNavigationRoute(matchedPage, tagName);
       const normalizedRoute = RouteMatcher.normalizeRoute(r);
       if (normalizedRoute === "home" || normalizedRoute === "" || r === "/") return RouteMatcher.pagePath(effectiveTagName);
-      return undefined;
+      if (normalizedRoute === "courses") return undefined;
+      return r.startsWith("/") ? r : RouteMatcher.pagePath(effectiveTagName, r);
     };
 
     // Helper function to handle navigation
@@ -559,8 +560,10 @@ export const HeaderComponent: React.FC<HeaderProps & {
         return;
       }
 
-      // Navigate to the route as-is (for custom internal routes)
-      void siteNavigate(route);
+      // Custom internal routes ("c/nursing", "shop"): site-relative, so prefix the site's path
+      // ("/cbs-store/c/nursing" on a tagged site, "/c/nursing" on a root-mounted host). As-is it
+      // resolved against the current address and stacked ("/cbs-store/c/x/c/nursing").
+      void siteNavigate(route.startsWith("/") ? route : RouteMatcher.pagePath(effectiveTagName, route));
     };
 
     /**

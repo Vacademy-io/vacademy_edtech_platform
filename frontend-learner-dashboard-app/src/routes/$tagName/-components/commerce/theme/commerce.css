@@ -465,7 +465,7 @@ header[data-cmx-bar] { transition: transform 200ms ease-out; }
     .cmx-pdp--compact .cmx-pdp__price { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
 }
 .cmx-gallery { display: grid; gap: 12px; }
-@media (min-width: 1024px) { .cmx-gallery { grid-template-columns: 72px minmax(0, 1fr); } .cmx-gallery__thumbs { order: -1; } }
+@media (min-width: 1024px) { .cmx-gallery { grid-template-columns: 72px minmax(0, 1fr); } .cmx-gallery__thumbs { order: -1; } .cmx-gallery__stage { grid-column: 2; } .cmx-gallery:not(:has(.cmx-gallery__thumbs)) { grid-template-columns: minmax(0, 1fr); } .cmx-gallery:not(:has(.cmx-gallery__thumbs)) .cmx-gallery__stage { grid-column: 1; } }
 .cmx-gallery__stage { position: relative; margin: 0 -16px; }
 @media (min-width: 640px) { .cmx-gallery__stage { margin: 0; border-radius: var(--cmx-radius-card); overflow: hidden; } }
 .cmx-gallery__track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
