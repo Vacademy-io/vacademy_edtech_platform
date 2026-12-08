@@ -128,3 +128,15 @@ def test_a_rotated_page_is_turned_upright_before_it_is_written_on():
     doc[0].set_rotation(180)
     out = A._render_sync(doc.tobytes(), layout, verdicts)
     assert fitz.open(stream=out, filetype="pdf")[0].rotation == 0
+
+
+def test_a_teachers_words_on_a_skipped_question_stay_on_the_panel():
+    from app.services.copy_check.re_render import apply_overrides
+
+    skipped = {"question_id": "q9", "question_number": 9, "marks_awarded": 0, "max_marks": 5,
+               "verdict": "unattempted", "feedback": "No answer found.", "annotations": []}
+    verdicts = [dict(skipped)]
+    apply_overrides(verdicts, [{"question_id": "q9", "feedback": "No answer found."}], None)
+    assert A._panel_skipped(verdicts[0])
+    apply_overrides(verdicts, [{"question_id": "q9", "feedback": "See me about this one."}], None)
+    assert not A._panel_skipped(verdicts[0])

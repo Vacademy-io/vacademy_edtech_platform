@@ -4003,10 +4003,12 @@ _PANEL_WORDS = {
     "en": {"title": "TEACHER COMMENTS", "total": "Total", "q": "Q", "contd": "(contd.)",
            "language": "Language:", "Correct": "Correct", "Partial": "Partial",
            "Incorrect": "Incorrect", "Needs review": "Needs review",
-           "no_answer": "No answer found on the copy."},
+           "no_answer": "No answer found on the copy.",
+           "skipped": "Not attempted", "each": "each"},
     "hi": {"title": "शिक्षक की टिप्पणी", "total": "कुल अंक", "q": "प्रश्न ", "contd": "(जारी)",
            "language": "भाषा:", "Correct": "सही", "Partial": "आंशिक", "Incorrect": "गलत",
-           "Needs review": "जाँच आवश्यक", "no_answer": "कॉपी में इस प्रश्न का उत्तर नहीं मिला।"},
+           "Needs review": "जाँच आवश्यक", "no_answer": "कॉपी में इस प्रश्न का उत्तर नहीं मिला।",
+           "skipped": "उत्तर नहीं लिखा", "each": "प्रत्येक"},
 }
 _DEVA_LETTER = re.compile("[ऀ-ॿ]")
 _LATIN_LETTER = re.compile("[A-Za-z]")
@@ -4054,6 +4056,34 @@ def _panel_heading(verdict: dict[str, Any], label: str, lang: str = "en") -> str
         return f"{label}: {words[status]}"
     got = float(verdict.get("marks_awarded") or 0)
     return f"{label}: {_fmt_marks(got)}/{_fmt_marks(out_of)} ({words[status]})"
+
+
+def _panel_skipped(verdict: dict[str, Any]) -> bool:
+    """The grader said outright that this question was not attempted."""
+    if (verdict.get("status") or "").upper() == "FAILED" or verdict.get("teacher_feedback"):
+        return False
+    return (str(verdict.get("verdict") or "").strip().lower() == "unattempted"
+            and float(verdict.get("marks_awarded") or 0) <= 0)
+
+
+def _panel_skipped_lines(skipped: list[dict[str, Any]], labels: dict[str, str],
+                         lang: str) -> list[str]:
+    """"Q6, Q8, Q10: 0/10 each" - one line for each full mark among them.
+
+    Typed one by one, with a "-2.5 No answer found" line for every criterion,
+    a dozen skipped questions filled the first page's panel and ran off it."""
+    words = _PANEL_WORDS.get(lang, _PANEL_WORDS["en"])
+    by_marks: dict[float, list[str]] = {}
+    for verdict in skipped:
+        out_of = float(verdict.get("max_marks") or 0)
+        by_marks.setdefault(out_of, []).append(_panel_label(verdict, labels, lang))
+    lines = []
+    for out_of, names in by_marks.items():
+        mark = f": 0/{_fmt_marks(out_of)}" if out_of > 0 else ""
+        if mark and len(names) > 1:
+            mark += f" {words['each']}"
+        lines.append(", ".join(names) + mark)
+    return lines
 
 
 def _panel_deductions(verdict: dict[str, Any]) -> list[str]:
@@ -4209,8 +4239,12 @@ def _draw_comment_panels(doc: Any, panels: dict[int, Any],
             # appear nowhere on the copy. Listed first, at the top of the
             # first page, in question order; a choice question that does not
             # count is never listed.
+            skipped: list[tuple[int, dict]] = []
             for v_idx, verdict in enumerate(verdicts):
                 if v_idx in first_page or verdict.get("counted", True) is False:
+                    continue
+                if _panel_skipped(verdict):
+                    skipped.append((v_idx, verdict))
                     continue
                 said = [_short_feedback(_before_language(str(verdict.get("feedback") or "")))
                         or words["no_answer"]]
@@ -4219,6 +4253,10 @@ def _draw_comment_panels(doc: Any, panels: dict[int, Any],
                 label = _panel_label(verdict, labels, lang)
                 entries.append((0.0, v_idx, _script_safe(_panel_heading(verdict, label, lang)),
                                 [_script_safe(s) for s in said if s]))
+            if skipped:
+                lines = _panel_skipped_lines([v for _, v in skipped], labels, lang)
+                entries.append((0.0, skipped[0][0], _script_safe(words["skipped"]),
+                                [_script_safe(s) for s in lines]))
         page = doc[pno]
         k = max(1.0, min(4.0, panel.width / (595.0 * _PANEL_RATIO)))
         pad = 14.0 * k
