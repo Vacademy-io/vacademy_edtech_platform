@@ -4,6 +4,7 @@
     "cancel": "Cancel",
     "saving": "Saving…",
     "saveChanges": "Save Changes",
+    "clearField": "Clear {{field}}",
     "toast": {
         "updateSuccess": "Lead profile updated",
         "updateError": "Failed to update lead profile"
@@ -28,7 +29,8 @@
         },
         "additional": {
             "title": "Additional Details",
-            "helper": "Answers captured on the lead form."
+            "helper": "Every field on the lead form. Fill in any the lead left blank.",
+            "loading": "Loading the lead form fields…"
         }
     },
     "fields": {
