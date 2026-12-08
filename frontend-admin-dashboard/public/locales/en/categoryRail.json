@@ -27,7 +27,10 @@
         "selling": "Selling",
         "catalogue": "Catalogue",
         "reportsSetup": "Reports & setup",
-        "more": "More"
+        "more": "More",
+        "website": "Website & pages",
+        "messaging": "Messaging",
+        "campaigns": "Campaigns & automation"
     },
     "customize": {
         "menuChooseRoles": "Choose who sees this…",

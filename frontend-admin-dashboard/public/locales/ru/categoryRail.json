@@ -27,7 +27,10 @@
         "selling": "Продажи",
         "catalogue": "Каталог",
         "reportsSetup": "Отчёты и настройки",
-        "more": "Ещё"
+        "more": "Ещё",
+        "website": "Сайт и страницы",
+        "messaging": "Сообщения",
+        "campaigns": "Кампании и автоматизация"
     },
     "customize": {
         "menuChooseRoles": "Выбрать, кто видит…",

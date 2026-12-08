@@ -132,6 +132,10 @@ const PRE_REGROUP_HOME: Record<string, SidebarCategory> = {
     communications: 'CRM',
     'engagement-engines': 'CRM',
     'website-forms-performance': 'CRM',
+    // Moved out of Automations on 2026-12-08: before the regroup they lived where it did.
+    website: 'CRM',
+    'product-pages': 'CRM',
+    'chatbot-flows': 'CRM',
     'manage-institute': 'CRM',
     automations: 'CRM',
     'admin-activity-logs': 'CRM',
@@ -149,7 +153,12 @@ const PRE_REGROUP_HOME: Record<string, SidebarCategory> = {
 const PRE_REGROUP_DEFAULT_VISIBLE: Partial<Record<SidebarCategory, boolean>> = { ERP: false };
 
 /** Groups added by the regroup; a saved list without any of them pre-dates it. */
-export const ADDED_GROUPS: readonly SidebarCategory[] = ['ADMISSIONS', 'MARKETING', 'FINANCE', 'ADMIN'];
+export const ADDED_GROUPS: readonly SidebarCategory[] = [
+    'ADMISSIONS',
+    'MARKETING',
+    'FINANCE',
+    'ADMIN',
+];
 
 export interface SavedGroup {
     id: string;
@@ -211,7 +220,13 @@ export function regroupSavedSettings(
     const oldLocked = (g: string) => !!savedById.get(g)?.locked;
     const byId = new Map(catalog.map((i) => [i.id, i]));
 
-    type Row = { id: string; oldGroup: string; home: SidebarCategory; groups: SidebarCategory[]; seen: boolean };
+    type Row = {
+        id: string;
+        oldGroup: string;
+        home: SidebarCategory;
+        groups: SidebarCategory[];
+        seen: boolean;
+    };
     const rows: Row[] = [];
     for (const t of tabs) {
         if (t.id === 'settings') continue;
@@ -307,15 +322,18 @@ export function withRecommendedOrder<T extends { id: string; order?: number }>(g
         const i = RAIL_GROUPS.indexOf(resolveGroup(id));
         return i === -1 ? RAIL_GROUPS.length : i;
     };
-    return [...groups]
-        .sort((a, b) => rank(a.id) - rank(b.id))
-        .map((g, order) => ({ ...g, order }));
+    return [...groups].sort((a, b) => rank(a.id) - rank(b.id)).map((g, order) => ({ ...g, order }));
 }
 
 /** Whether `groups` already follow the recommended order. */
 export function hasRecommendedOrder(groups: { id: string; order?: number }[]): boolean {
     const current = [...groups].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)).map((g) => g.id);
-    return current.join() === withRecommendedOrder(groups).map((g) => g.id).join();
+    return (
+        current.join() ===
+        withRecommendedOrder(groups)
+            .map((g) => g.id)
+            .join()
+    );
 }
 
 // ─── Sections inside a long group ───────────────────────────────────────────
@@ -374,8 +392,22 @@ export const RAIL_SECTIONS: Partial<Record<SidebarCategory, { id: string; tabIds
         },
         {
             id: 'conversations',
-            tabIds: ['calling', 'meetings', 'communications', 'mentorship', 'membership-management'],
+            tabIds: [
+                'calling',
+                'meetings',
+                'communications',
+                'mentorship',
+                'membership-management',
+            ],
         },
+    ],
+    MARKETING: [
+        {
+            id: 'website',
+            tabIds: ['website', 'product-pages', 'website-forms-performance'],
+        },
+        { id: 'messaging', tabIds: ['communications', 'chatbot-flows'] },
+        { id: 'campaigns', tabIds: ['engagement-engines', 'automations'] },
     ],
     COMMERCE: [
         {
@@ -451,7 +483,10 @@ export function settingsTabInGroup(
 }
 
 /** The groups other than `group` that also list this built-in tab (for an "Also in" hint). */
-export function otherGroupsOf(baseItem: SidebarItemsType | undefined, group: string): SidebarCategory[] {
+export function otherGroupsOf(
+    baseItem: SidebarItemsType | undefined,
+    group: string
+): SidebarCategory[] {
     if (!baseItem) return [];
     return itemGroups(baseItem).filter((g) => g !== group);
 }

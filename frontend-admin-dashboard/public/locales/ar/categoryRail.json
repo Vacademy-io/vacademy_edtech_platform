@@ -27,7 +27,10 @@
         "selling": "البيع",
         "catalogue": "الكتالوج",
         "reportsSetup": "التقارير والإعداد",
-        "more": "المزيد"
+        "more": "المزيد",
+        "website": "الموقع والصفحات",
+        "messaging": "المراسلة",
+        "campaigns": "الحملات والأتمتة"
     },
     "customize": {
         "menuChooseRoles": "اختر من يرى هذا…",

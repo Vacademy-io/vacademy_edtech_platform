@@ -27,7 +27,10 @@
         "selling": "Сату",
         "catalogue": "Каталог",
         "reportsSetup": "Есептер мен баптаулар",
-        "more": "Тағы"
+        "more": "Тағы",
+        "website": "Сайт және беттер",
+        "messaging": "Хабарламалар",
+        "campaigns": "Науқандар және автоматтандыру"
     },
     "customize": {
         "menuChooseRoles": "Кім көретінін таңдау…",

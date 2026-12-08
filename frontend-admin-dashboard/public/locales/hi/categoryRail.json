@@ -27,7 +27,10 @@
         "selling": "बिक्री",
         "catalogue": "कैटलॉग",
         "reportsSetup": "रिपोर्ट और सेटअप",
-        "more": "और"
+        "more": "और",
+        "website": "वेबसाइट और पेज",
+        "messaging": "मैसेजिंग",
+        "campaigns": "कैंपेन और ऑटोमेशन"
     },
     "customize": {
         "menuChooseRoles": "चुनें कि इसे कौन देखे…",
