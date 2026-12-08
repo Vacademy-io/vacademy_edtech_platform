@@ -8,6 +8,7 @@ import {
     type HtmlAction,
     type HtmlVideoMount,
 } from '../../-utils/catalogue-html';
+import { addRouteLinkHrefs } from '../../-utils/html-route-links';
 import { PLAIN_VIDEO_PLAYER_CSS, PlainVideoPlayer } from './PlainVideoPlayer';
 import { getPublicUrlWithoutLogin } from '@/services/upload_file';
 import {
@@ -148,6 +149,10 @@ export const HtmlPageSection = ({
                 siteCss: `${PLAIN_VIDEO_PLAYER_CSS}\n${siteCss || ''}`,
                 onAction,
             });
+            // Route links get the address their click goes to, so crawlers can follow them.
+            if (host.shadowRoot) {
+                addRouteLinkHrefs(host.shadowRoot, (route) => RouteMatcher.pagePath(tagName, route));
+            }
             // Placeholders keep whatever the author put inside (a poster <img> is
             // the editor preview); the real player replaces it here.
             const mounts = host.shadowRoot ? collectVideoMounts(host.shadowRoot) : [];

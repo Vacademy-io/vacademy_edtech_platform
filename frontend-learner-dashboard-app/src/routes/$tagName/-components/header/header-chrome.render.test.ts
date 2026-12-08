@@ -207,7 +207,7 @@ const click = async (el: Element) => {
   });
 };
 const buttonByText = (text: string, scope: ParentNode = container) =>
-  Array.from(scope.querySelectorAll("button")).find((b) => b.textContent?.trim() === text)!;
+  Array.from(scope.querySelectorAll("button, a")).find((b) => b.textContent?.trim() === text)!;
 
 beforeEach(() => {
   mocks.location = { pathname: "/new/courses", searchStr: "", search: {}, href: "/new/courses", hash: "" };
