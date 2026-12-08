@@ -416,6 +416,10 @@ export interface LearnerListColumnSettings {
     // Whether the Total/Active/Inactive count badges show in the learner-list header
     // (Student list + Course Details → Learner tab). Missing = visible (default true).
     showCountBadges?: boolean;
+
+    // Same two lists show only ACTIVE learners until a Status filter is picked.
+    // Missing = off: the institute-wide statuses (Active + Inactive) are listed.
+    activeOnlyByDefault?: boolean;
 }
 
 export interface LiveClassSchedulingSettings {

@@ -5,7 +5,8 @@
     },
     "headerSection": {
         "title": "Заголовок",
-        "countBadges": "Счётчики (Всего / Активные / Неактивные)"
+        "countBadges": "Счётчики (Всего / Активные / Неактивные)",
+        "activeOnlyByDefault": "По умолчанию показывать только активных ({{learnerLabelLower}})"
     },
     "systemColumns": {
         "title": "Системные столбцы",

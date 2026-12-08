@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { StudentFilterRequest } from '@/types/student-table-types';
 import { useInstituteDetailsStore } from '@/stores/students/students-list/useInstituteDetailsStore';
 import { getBatchOwnName } from '@/utils/helpers/student-management/batch-display-name';
-import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
+import { getActiveRoleDisplaySettingsKey, getCurrentInstituteId } from '@/lib/auth/instituteUtils';
+import { getDisplaySettingsFromCache } from '@/services/display-settings';
 import { useSelectedSessionStore } from '@/stores/study-library/selected-session-store';
 import {
     DropdownItemType,
@@ -28,8 +29,12 @@ export const PAYMENT_STATUS_IDS = ['PAID', 'FAILED', 'PAYMENT_PENDING'];
 // session with the real batch in destination_package_session_id.
 export const CART_TYPE_IDS = ['ABANDONED_CART', 'PAYMENT_FAILED'];
 
-export const useStudentFilters = (options: { allowAllSessions?: boolean } = {}) => {
-    const { allowAllSessions = false } = options;
+export const useStudentFilters = (
+    // useRoleDefaultStatus is set by the learner lists only. The assessment, homework and
+    // live-class pickers share this hook and keep the institute-wide statuses.
+    options: { allowAllSessions?: boolean; useRoleDefaultStatus?: boolean } = {}
+) => {
+    const { allowAllSessions = false, useRoleDefaultStatus = false } = options;
     const { t } = useTranslation('manageStudentsUseStudentFilters');
     const navigate = useNavigate();
     const searchParams = useSearch({ strict: false }) as Record<string, any>;
@@ -61,12 +66,23 @@ export const useStudentFilters = (options: { allowAllSessions?: boolean } = {}) 
     const [searchFilter, setSearchFilter] = useState('');
     const [clearFilters, setClearFilters] = useState<boolean>(false);
     const hasInitializedFilters = useRef(false);
+    // Settings → Display Settings → "Show only Active by default" (per role).
+    const activeOnlyByDefault = useMemo(
+        () =>
+            useRoleDefaultStatus &&
+            getDisplaySettingsFromCache(getActiveRoleDisplaySettingsKey())?.learnerListColumns
+                ?.activeOnlyByDefault === true,
+        [useRoleDefaultStatus]
+    );
+    const unfilteredStatuses = (): string[] =>
+        activeOnlyByDefault ? ['ACTIVE'] : instituteDetails?.student_statuses || [];
     // Statuses sent when the admin hasn't picked any. A search by name/email also includes
     // TERMINATED, so a member removed from every batch is still findable without first
     // guessing to pick Terminated in the Status filter; the unsearched list is unchanged.
+    // An Active-only role stays Active-only while searching too.
     const defaultStatusesFor = (name?: string): string[] => {
-        const base: string[] = instituteDetails?.student_statuses || [];
-        return name?.trim() && !base.includes(TERMINATED_STATUS)
+        const base = unfilteredStatuses();
+        return !activeOnlyByDefault && name?.trim() && !base.includes(TERMINATED_STATUS)
             ? [...base, TERMINATED_STATUS]
             : base;
     };
@@ -162,7 +178,7 @@ export const useStudentFilters = (options: { allowAllSessions?: boolean } = {}) 
             package_session_ids: initialPksIds,
             group_ids: [],
             gender: [],
-            statuses: instituteDetails?.student_statuses || [],
+            statuses: unfilteredStatuses(),
             session_expiry_days: [],
             sort_columns: {},
             sub_org_user_types: [],
@@ -1046,7 +1062,7 @@ export const useStudentFilters = (options: { allowAllSessions?: boolean } = {}) 
             name: '',
             package_session_ids: pksids,
             gender: [],
-            statuses: instituteDetails?.student_statuses || [],
+            statuses: unfilteredStatuses(),
             session_expiry_days: [],
             sub_org_user_types: [],
             institute_ids: INSTITUTE_ID ? [INSTITUTE_ID] : [],

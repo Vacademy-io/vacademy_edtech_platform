@@ -5,7 +5,8 @@
     },
     "headerSection": {
         "title": "Encabezado",
-        "countBadges": "Insignias de conteo (Total / Activos / Inactivos)"
+        "countBadges": "Insignias de conteo (Total / Activos / Inactivos)",
+        "activeOnlyByDefault": "Mostrar solo {{learnerLabelLower}} activos de forma predeterminada"
     },
     "systemColumns": {
         "title": "Columnas del sistema",

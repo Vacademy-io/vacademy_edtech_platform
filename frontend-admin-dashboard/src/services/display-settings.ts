@@ -944,6 +944,9 @@ export function mergeDisplayWithDefaults(
                 incoming?.learnerListColumns?.showCountBadges ??
                 defaults.learnerListColumns?.showCountBadges ??
                 true,
+            activeOnlyByDefault:
+                incoming?.learnerListColumns?.activeOnlyByDefault ??
+                defaults.learnerListColumns?.activeOnlyByDefault,
         };
     }
 
