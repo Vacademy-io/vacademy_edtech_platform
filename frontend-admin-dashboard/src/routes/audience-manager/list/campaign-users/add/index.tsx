@@ -542,6 +542,21 @@ export function AddResponsePage() {
         return { email, phone, fullName };
     };
 
+    /** One field's input, shared by the plain layout and the "Send code" line. */
+    const renderControl = (field: CustomFieldConfig, type: string) => (
+        <CustomFieldRenderer
+            type={type}
+            name={field.fieldName}
+            value={formValues[field.id] || ''}
+            onChange={(val) => handleInputChange(field.id, val)}
+            options={field.options}
+            required={field.isMandatory}
+            disabled={isSubmitting}
+            config={field.fileConfig}
+            leadingIcon={fieldIcon(field.fieldKey, field.fieldName, type)}
+        />
+    );
+
     const handleSubmit = async () => {
         if (!validateForm()) return;
 
@@ -730,49 +745,35 @@ export function AddResponsePage() {
                                                     <span className="text-danger-600">*</span>
                                                 )}
                                             </Label>
-                                            <CustomFieldRenderer
-                                                type={type}
-                                                name={field.fieldName}
-                                                value={formValues[field.id] || ''}
-                                                onChange={(val) => handleInputChange(field.id, val)}
-                                                options={field.options}
-                                                required={field.isMandatory}
-                                                disabled={isSubmitting}
-                                                config={field.fileConfig}
-                                                leadingIcon={fieldIcon(
-                                                    field.fieldKey,
-                                                    field.fieldName,
-                                                    type
-                                                )}
-                                            />
                                             {instituteId &&
-                                                search.campaignId &&
-                                                ((field.id === emailFieldId && emailNeedsCode) ||
-                                                    (field.id === phoneFieldId &&
-                                                        phoneNeedsCode)) && (
-                                                    <ContactCodeCheck
-                                                        instituteId={instituteId}
-                                                        audienceId={search.campaignId}
-                                                        channel={
-                                                            field.id === emailFieldId
-                                                                ? 'EMAIL'
-                                                                : 'PHONE'
-                                                        }
-                                                        entry="STAFF"
-                                                        value={formValues[field.id] || ''}
-                                                        verifiedValue={
-                                                            field.id === emailFieldId
-                                                                ? verifiedEmail
-                                                                : verifiedPhone
-                                                        }
-                                                        onVerified={
-                                                            field.id === emailFieldId
-                                                                ? setVerifiedEmail
-                                                                : setVerifiedPhone
-                                                        }
-                                                        disabled={isSubmitting}
-                                                    />
-                                                )}
+                                            search.campaignId &&
+                                            ((field.id === emailFieldId && emailNeedsCode) ||
+                                                (field.id === phoneFieldId && phoneNeedsCode)) ? (
+                                                <ContactCodeCheck
+                                                    instituteId={instituteId}
+                                                    audienceId={search.campaignId}
+                                                    channel={
+                                                        field.id === emailFieldId ? 'EMAIL' : 'PHONE'
+                                                    }
+                                                    entry="STAFF"
+                                                    field={renderControl(field, type)}
+                                                    value={formValues[field.id] || ''}
+                                                    name={extractUserInfo().fullName}
+                                                    verifiedValue={
+                                                        field.id === emailFieldId
+                                                            ? verifiedEmail
+                                                            : verifiedPhone
+                                                    }
+                                                    onVerified={
+                                                        field.id === emailFieldId
+                                                            ? setVerifiedEmail
+                                                            : setVerifiedPhone
+                                                    }
+                                                    disabled={isSubmitting}
+                                                />
+                                            ) : (
+                                                renderControl(field, type)
+                                            )}
                                         </div>
                                     );
                                 })}

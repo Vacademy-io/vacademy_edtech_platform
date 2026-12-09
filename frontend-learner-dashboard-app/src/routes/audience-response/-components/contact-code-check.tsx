@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CheckCircle, PaperPlaneTilt, SpinnerGap } from "@phosphor-icons/react";
 import { MyButton } from "@/components/design-system/button";
 import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
 import {
   checkContactCode,
   sendContactCode,
@@ -15,11 +14,17 @@ interface ContactCodeCheckProps {
   instituteId: string;
   audienceId: string;
   channel: ContactChannel;
+  /** The Email / Phone field itself. "Send code" sits on the same line, at its bottom edge. */
+  field: ReactNode;
   /** What the lead typed in the Email / Phone field. */
   value: string;
+  /** The lead's full name, for {{fullName}} in the email. */
+  name?: string;
   /** The value already verified. Editing the field un-verifies it. */
   verifiedValue: string | null;
   onVerified: (value: string) => void;
+  /** Shown under the field when the form was submitted without verifying. */
+  blockedMessage?: string;
   disabled?: boolean;
 }
 
@@ -29,16 +34,19 @@ const isSendable = (channel: ContactChannel, value: string) =>
     : value.replace(/\D/g, "").length >= 8;
 
 /**
- * "Send code → enter code → Verified" under the Email or Phone field of the
- * public lead form, when the list asks for it.
+ * An Email or Phone field of the public lead form with its one-time-code step,
+ * when the list asks for one: [ field ][ Send code ], then the code row under it.
  */
 export const ContactCodeCheck = ({
   instituteId,
   audienceId,
   channel,
+  field,
   value,
+  name,
   verifiedValue,
   onVerified,
+  blockedMessage,
   disabled,
 }: ContactCodeCheckProps) => {
   const trimmed = value.trim();
@@ -51,7 +59,7 @@ export const ContactCodeCheck = ({
   const codeRef = useRef<HTMLInputElement>(null);
 
   const where = channel === "EMAIL" ? "email" : "WhatsApp";
-  const what = channel === "EMAIL" ? "email address" : "phone number";
+  const codeSent = !!sentTo && sentTo === trimmed;
 
   // A code sent to an older value no longer applies.
   useEffect(() => {
@@ -72,7 +80,13 @@ export const ContactCodeCheck = ({
     setBusy("send");
     setError("");
     try {
-      await sendContactCode({ instituteId, audienceId, channel, value: trimmed });
+      await sendContactCode({
+        instituteId,
+        audienceId,
+        channel,
+        value: trimmed,
+        name: name?.trim() || undefined,
+      });
       setSentTo(trimmed);
       setCode("");
       setCooldown(RESEND_SECONDS);
@@ -104,87 +118,82 @@ export const ContactCodeCheck = ({
     }
   };
 
-  if (isVerified) {
-    return (
-      <p className="flex items-center gap-1.5 text-caption font-medium text-success-700">
-        <CheckCircle className="size-4" weight="fill" aria-hidden="true" />
-        {channel === "EMAIL" ? "Email verified" : "Phone number verified"}
-      </p>
-    );
-  }
-
   const spinner = <SpinnerGap className="size-4 animate-spin" aria-hidden="true" />;
-
-  if (sentTo !== trimmed || !sentTo) {
-    return (
-      <div className="flex flex-wrap items-center gap-2">
-        <MyButton
-          type="button"
-          buttonType="secondary"
-          scale="medium"
-          disable={disabled || busy !== null || !isSendable(channel, trimmed)}
-          onClick={send}
-        >
-          <span className="flex items-center gap-1.5">
-            {busy === "send" ? spinner : <PaperPlaneTilt className="size-4" aria-hidden="true" />}
-            Send code on {where}
-          </span>
-        </MyButton>
-        <span className="text-caption text-muted-foreground">
-          {isSendable(channel, trimmed)
-            ? `We'll send a code to confirm this ${what}.`
-            : `Enter your ${what} to get a code.`}
-        </span>
-        {error && <span className="w-full text-caption text-danger-600">{error}</span>}
-      </div>
-    );
-  }
+  const message = error || (!isVerified ? blockedMessage : "");
 
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-neutral-200 bg-neutral-50 p-3">
-      <p className="text-caption text-neutral-600">
-        Code sent on {where} to <span className="font-semibold">{trimmed}</span>.
-      </p>
-      <div className="flex flex-wrap items-center gap-2">
-        <Input
-          ref={codeRef}
-          value={code}
-          onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              if (code.trim().length === 6 && busy === null) void check();
-            }
-          }}
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          placeholder="6-digit code"
-          aria-label={`Code sent on ${where}`}
-          className="w-36 bg-white"
-        />
-        <MyButton
-          type="button"
-          buttonType="primary"
-          scale="medium"
-          disable={disabled || busy !== null || code.trim().length < 6}
-          onClick={check}
-        >
-          <span className="flex items-center gap-1.5">
-            {busy === "check" && spinner}
-            Verify
+    <div className="flex flex-col gap-2">
+      <div className="flex items-end gap-2">
+        <div className="min-w-0 flex-1">{field}</div>
+        {isVerified ? (
+          <span
+            className="flex h-10 shrink-0 items-center gap-1.5 rounded-md bg-success-50 px-3 text-caption font-semibold text-success-700"
+            role="status"
+          >
+            <CheckCircle className="size-4" weight="fill" aria-hidden="true" />
+            Verified
           </span>
-        </MyButton>
-        <MyButton
-          type="button"
-          buttonType="text"
-          scale="medium"
-          disable={disabled || busy !== null || cooldown > 0}
-          onClick={send}
-        >
-          {cooldown > 0 ? `Resend in ${cooldown}s` : "Resend code"}
-        </MyButton>
+        ) : (
+          <MyButton
+            type="button"
+            buttonType="secondary"
+            scale="medium"
+            className="h-10 min-w-0 shrink-0"
+            disable={
+              disabled ||
+              busy !== null ||
+              !isSendable(channel, trimmed) ||
+              (codeSent && cooldown > 0)
+            }
+            onClick={send}
+            aria-label={`${codeSent ? "Resend" : "Send"} code on ${where}`}
+          >
+            <span className="flex items-center gap-1.5">
+              {busy === "send" ? spinner : <PaperPlaneTilt className="size-4" aria-hidden="true" />}
+              {codeSent ? (cooldown > 0 ? `Resend in ${cooldown}s` : "Resend") : "Send code"}
+            </span>
+          </MyButton>
+        )}
       </div>
-      {error && <span className={cn("text-caption text-danger-600")}>{error}</span>}
+
+      {codeSent && !isVerified && (
+        <div className="flex flex-wrap items-center gap-2">
+          <Input
+            ref={codeRef}
+            value={code}
+            onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                if (code.trim().length === 6 && busy === null) void check();
+              }
+            }}
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            placeholder="6-digit code"
+            aria-label={`Code sent on ${where}`}
+            className="h-10 w-36 bg-white"
+          />
+          <MyButton
+            type="button"
+            buttonType="primary"
+            scale="medium"
+            className="h-10 min-w-0"
+            disable={disabled || busy !== null || code.trim().length < 6}
+            onClick={check}
+          >
+            <span className="flex items-center gap-1.5">
+              {busy === "check" && spinner}
+              Verify
+            </span>
+          </MyButton>
+          <span className="text-caption text-muted-foreground">
+            Code sent on {where} to <span className="font-semibold">{trimmed}</span>
+          </span>
+        </div>
+      )}
+
+      {message && <span className="text-caption text-danger-600">{message}</span>}
     </div>
   );
 };
