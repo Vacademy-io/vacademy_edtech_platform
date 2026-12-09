@@ -35,6 +35,7 @@
         "download": "Descargar original",
         "downloadFailed": "No se pudo obtener el archivo original. Inténtalo de nuevo.",
         "allowDownload": "Permitir que los estudiantes descarguen el archivo original",
+        "allowDownloadHint": "Los estudiantes también necesitan la descarga de Documentos activada para su rol en Ajustes → Protección de contenido.",
         "noFile": "No se conservó el archivo original, por lo que los estudiantes solo ven la cuadrícula.",
         "invalid": "Esta diapositiva de hoja de cálculo no tiene datos legibles. Reemplaza el archivo para solucionarlo.",
         "emptyGrid": "Esta hoja de cálculo está vacía.",
