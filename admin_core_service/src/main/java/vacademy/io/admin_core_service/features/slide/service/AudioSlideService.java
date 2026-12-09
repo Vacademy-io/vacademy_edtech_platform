@@ -51,7 +51,7 @@ public class AudioSlideService {
             String packageSessionId, String moduleId,
             String subjectId, CustomUserDetails userDetails) {
         // Branch lectures: a branch-scoped caller may write slides only in their own chapters.
-        contentScopeGuard.requireSlideWrite(userDetails, chapterId, slideDTO);
+        contentScopeGuard.requireSlideEdit(userDetails, chapterId, slideDTO);
         if (slideDTO.isNewSlide()) {
             return addAudioSlide(slideDTO, chapterId);
         } else {
@@ -66,7 +66,7 @@ public class AudioSlideService {
     public String addOrUpdateAudioSlideSimple(AddAudioSlideDTO dto, String chapterId,
             String moduleId, String subjectId,
             String packageSessionId, String instituteId, CustomUserDetails userDetails) {
-        contentScopeGuard.requireSlideWrite(userDetails, chapterId, dto.getId(),
+        contentScopeGuard.requireSlideEdit(userDetails, chapterId, dto.getId(),
                 dto.getAudioSlide() == null ? null : dto.getAudioSlide().getId());
 
         String status = dto.getStatus() != null ? dto.getStatus() : SlideStatus.DRAFT.name();

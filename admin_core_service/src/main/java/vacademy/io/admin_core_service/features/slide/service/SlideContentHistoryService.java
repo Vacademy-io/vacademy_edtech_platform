@@ -80,7 +80,7 @@ public class SlideContentHistoryService {
     public SlideContentRestoreResponseDTO restore(String slideId, Long historyId, String source,
             String chapterId, CustomUserDetails user) {
         // Branch lectures: restoring rewrites the slide's draft, so every chapter it sits in must be own.
-        contentScopeGuard.requireSlideWrite(user, chapterId, slideId);
+        contentScopeGuard.requireSlideEdit(user, chapterId, slideId);
         Slide slide = getSlide(slideId);
         SlideContentHistory entry = getEntryForSlide(slide, historyId);
 
