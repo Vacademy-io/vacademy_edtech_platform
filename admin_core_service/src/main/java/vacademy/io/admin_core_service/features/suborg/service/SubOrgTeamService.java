@@ -287,6 +287,15 @@ public class SubOrgTeamService {
         if (requestedPsIds.isEmpty()) {
             throw new VacademyException("At least one package session must be selected");
         }
+        // A sub-org's team can only be given that sub-org's own courses, whoever is adding
+        // them (a parent admin included). The form already lists only these.
+        Set<String> subOrgPsIds = new HashSet<>(
+                resolveSubOrgPackageSessionIds(request.getSubOrgId(), request.getInstituteId()));
+        for (String psId : requestedPsIds) {
+            if (!subOrgPsIds.contains(psId)) {
+                throw new VacademyException("Package session " + psId + " does not belong to this sub-org");
+            }
+        }
         if (!callerIsSystemAdmin) {
             Set<String> accessiblePs = new HashSet<>(facultyMappingRepository
                     .findAccessIdsByUserIdAndInstituteId(caller.getUserId(), request.getInstituteId(),
@@ -796,11 +805,25 @@ public class SubOrgTeamService {
      * - Anyone else   → empty list.
      */
     public Map<String, Object> listAccessibleGrants(CustomUserDetails caller, String instituteId) {
+        return listAccessibleGrants(caller, instituteId, null);
+    }
+
+    /**
+     * Same as above, but when {@code subOrgId} is given the list is narrowed to the courses
+     * that sub-org actually owns. Without this the Add Member form of one sub-org offered
+     * every course the caller could reach (all of the institute's, for a parent admin), so
+     * a team member could be granted a course the sub-org was never given.
+     */
+    public Map<String, Object> listAccessibleGrants(CustomUserDetails caller, String instituteId,
+                                                    String subOrgId) {
         if (caller == null) {
             throw new VacademyException("Authentication required");
         }
         if (!StringUtils.hasText(instituteId)) {
             throw new VacademyException("institute_id is required");
+        }
+        if (StringUtils.hasText(subOrgId)) {
+            ensureCallerCanAccessSubOrg(caller, instituteId, subOrgId);
         }
 
         Map<String, Object> result = new java.util.HashMap<>();
@@ -818,6 +841,12 @@ public class SubOrgTeamService {
         } else {
             psIds = facultyMappingRepository.findAccessIdsByUserIdAndInstituteId(
                     caller.getUserId(), instituteId, List.of("ACTIVE"));
+        }
+
+        if (StringUtils.hasText(subOrgId)) {
+            Set<String> subOrgPsIds = new HashSet<>(resolveSubOrgPackageSessionIds(subOrgId, instituteId));
+            psIds = psIds.stream().filter(subOrgPsIds::contains)
+                    .collect(java.util.stream.Collectors.toList());
         }
 
         result.put("package_session_ids", psIds);

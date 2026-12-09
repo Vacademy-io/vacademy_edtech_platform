@@ -857,12 +857,14 @@ export interface AccessibleGrants {
 /** Returns the caller's accessible package sessions for the Add Member form.
  *  Invite-level access is auto-linked server-side from the selected PSes — no client choice. */
 export const listAccessibleGrants = async (
-    instituteId: string
+    instituteId: string,
+    subOrgId?: string
 ): Promise<AccessibleGrants> => {
     const response = await authenticatedAxiosInstance({
         method: 'GET',
         url: SUB_ORG_TEAM_ACCESSIBLE_GRANTS,
-        params: { instituteId },
+        // subOrgId narrows the list to that sub-org's own courses.
+        params: { instituteId, ...(subOrgId ? { subOrgId } : {}) },
     });
     return response.data;
 };

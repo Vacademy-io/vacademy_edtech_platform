@@ -145,9 +145,9 @@ export function AddMemberForm({ open, onOpenChange, onSuccess, mode = 'institute
     // We fetch the allowed set from the backend; if they have only invite-level access, the
     // PS section won't render.
     const { data: accessibleGrants } = useQuery({
-        queryKey: ['accessible-grants', instituteId],
-        queryFn: () => listAccessibleGrants(instituteId!),
-        enabled: open && mode === 'subOrg' && !!instituteId,
+        queryKey: ['accessible-grants', instituteId, subOrgId],
+        queryFn: () => listAccessibleGrants(instituteId!, subOrgId),
+        enabled: open && mode === 'subOrg' && !!instituteId && !!subOrgId,
         staleTime: 1000 * 60,
     });
     const accessiblePsIds = accessibleGrants?.package_session_ids;
