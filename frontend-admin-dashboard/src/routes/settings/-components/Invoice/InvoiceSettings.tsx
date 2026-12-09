@@ -638,6 +638,22 @@ export default function InvoiceSettings() {
 
                     <div className="flex items-center justify-between rounded-lg border p-3">
                         <div className="space-y-0.5">
+                            <Label htmlFor="invoice-add-tax-at-checkout" className="cursor-pointer">
+                                {t('general.addTaxAtCheckout.label')}
+                            </Label>
+                            <p className="text-xs text-muted-foreground">
+                                {t('general.addTaxAtCheckout.hint')}
+                            </p>
+                        </div>
+                        <Switch
+                            id="invoice-add-tax-at-checkout"
+                            checked={!!settings.addTaxAtCheckout}
+                            onCheckedChange={(v) => update({ addTaxAtCheckout: v })}
+                        />
+                    </div>
+
+                    <div className="flex items-center justify-between rounded-lg border p-3">
+                        <div className="space-y-0.5">
                             <Label htmlFor="invoice-send-email" className="cursor-pointer">
                                 {t('general.sendEmail.label')}
                             </Label>
