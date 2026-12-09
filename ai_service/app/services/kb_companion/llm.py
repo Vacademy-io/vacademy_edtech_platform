@@ -23,12 +23,13 @@ from typing import Any, Dict, List, Optional
 import httpx
 
 from ...config import get_settings
+from ...constants.model_defaults import NON_GLM_FALLBACK
 from ..llm_router import post_chat
 
 logger = logging.getLogger(__name__)
 
 PRIMARY_MODEL = os.getenv("KB_COMPANION_MODEL", "z-ai/glm-5.3-flash")
-FALLBACK_MODEL = os.getenv("KB_COMPANION_FALLBACK_MODEL", "google/gemini-2.5-flash")
+FALLBACK_MODEL = os.getenv("KB_COMPANION_FALLBACK_MODEL", NON_GLM_FALLBACK)
 # A language whose writing quality differs by model can be pointed elsewhere
 # without touching the rest, e.g. KB_COMPANION_MODEL_KN=google/gemini-2.5-flash.
 

@@ -480,6 +480,8 @@ public class AddQuestionPaperFromImportManager {
             option.setText(AssessmentRichTextData.fromDTO(optionDTO.getText()));
             option.setQuestion(question);
             option.setMediaId(optionDTO.getMediaId());
+            // The paper's order: a handwritten "b" is matched to the second option.
+            option.setOptionOrder(options.size());
 
             // On CREATE the answer key refers to options by previewId. On EDIT the
             // client sends real option ids and previewId is null — and the old code

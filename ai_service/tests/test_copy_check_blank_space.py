@@ -91,9 +91,18 @@ def test_a_crowded_page_with_room_is_not_widened():
     assert _width(A._render_sync(pdf, layout, verdicts)) == W
 
 
-def test_a_page_with_no_room_gets_the_strip():
+def test_a_page_with_no_room_is_still_not_widened(monkeypatch):
+    totals = []
+    real = A._draw_grand_total
+
+    def draw(*args, **kwargs):
+        totals.append(real(*args, **kwargs))
+        return totals[-1]
+
+    monkeypatch.setattr(A, "_draw_grand_total", draw)
     pdf, layout, verdicts = _copy(written_to=H - 10, start=8.0)
-    assert _width(A._render_sync(pdf, layout, verdicts)) > W * 1.2
+    assert _width(A._render_sync(pdf, layout, verdicts)) == W
+    assert totals and totals[-1] is not None          # the total is still on the copy
 
 
 def test_a_checked_copy_is_tagged_so_a_second_upload_can_be_noticed():
@@ -104,29 +113,26 @@ def test_a_checked_copy_is_tagged_so_a_second_upload_can_be_noticed():
 
 
 def test_marks_written_on_one_line_answers_are_not_written_over(monkeypatch):
-    def fill_with_marks(doc, verdicts, layout_map, order, dims, content, paper, ink_maps,
-                        paper_rows, shade, occupied, *rest):
-        occupied.setdefault("p1:notes", []).append(fitz.Rect(0, 130, W, H))
-        occupied["p1:notes"].append(fitz.Rect(0, 0, W, 130))
+    marked = fitz.Rect(0, 520, W, 640)
+
+    def list_marks(doc, verdicts, layout_map, order, dims, content, paper, ink_maps,
+                   paper_rows, shade, occupied, *rest):
+        occupied.setdefault("p1:notes", []).append(fitz.Rect(marked))
         return set(), set(), {}
 
-    monkeypatch.setattr(A, "_draw_list_marks", fill_with_marks)
+    written = []
+    real = A._lay_out_blank
+
+    def lay_out(page, items, space):
+        boxes = real(page, items, space)
+        written.extend(b for b in boxes if b is not None)
+        return boxes
+
+    monkeypatch.setattr(A, "_draw_list_marks", list_marks)
+    monkeypatch.setattr(A, "_lay_out_blank", lay_out)
     pdf, layout, verdicts = _copy(written_to=500.0)
-    assert _width(A._render_sync(pdf, layout, verdicts)) > W * 1.2
-
-
-def test_the_total_in_a_strip_is_not_gated_by_the_sheet_outline(monkeypatch):
-    seen = []
-    real = A._draw_grand_total
-
-    def draw(*args, **kwargs):
-        seen.append(A._PAPER[0])
-        return real(*args, **kwargs)
-
-    monkeypatch.setattr(A, "_draw_grand_total", draw)
-    pdf, layout, verdicts = _copy(written_to=H - 10, start=8.0)
-    A._render_sync(pdf, layout, verdicts)
-    assert seen[-1] is None
+    assert _width(A._render_sync(pdf, layout, verdicts)) == W
+    assert written and not any(b.intersects(marked) for b in written)
 
 
 def test_a_rotated_page_is_turned_upright_before_it_is_written_on():
@@ -156,3 +162,36 @@ def test_a_teachers_words_on_a_skipped_question_stay_on_the_panel():
     assert A._panel_skipped(verdicts[0])
     apply_overrides(verdicts, [{"question_id": "q9", "feedback": "See me about this one."}], None)
     assert not A._panel_skipped(verdicts[0])
+
+
+def test_a_dashed_ruling_is_not_writing():
+    doc = fitz.open()
+    page = doc.new_page(width=W, height=H)
+    for y in range(60, 800, 22):
+        page.draw_line(fitz.Point(20, y), fitz.Point(W - 20, y), color=(0.4, 0.4, 0.5),
+                       width=0.8, dashes="[6 4] 0")
+    space = BlankPage(page, page.rect, [])
+    assert space.find(200.0, 80.0, 300.0, 100.0) is not None
+
+
+def test_the_least_covered_box_is_where_the_least_is_written():
+    doc = fitz.open()
+    page = doc.new_page(width=W, height=H)
+    page.draw_rect(fitz.Rect(0, 0, W, 600), color=None, fill=(1, 1, 1))
+    space = BlankPage(page, page.rect, [fitz.Rect(0, 0, W, 600), fitz.Rect(0, 640, W, H)])
+    box = space.least_covered(100.0, 60.0)
+    # It takes in the whole 40pt gap, upper right first.
+    assert box.y0 <= 602 and box.y1 >= 636 and box.x1 > W - 20
+
+
+def test_a_reason_its_page_cannot_hold_goes_to_the_nearest_page_with_room():
+    doc = fitz.open()
+    full, _ = _page(doc, written_to=H - 10, start=8.0)
+    roomy, _ = _page(doc, written_to=300.0)
+    full, roomy = doc[0], doc[1]
+    A._PEN[0] = A._pen_for(b"%PDF")
+    A._CLIP[0] = A._PAPER[0] = A._PLACED[0] = None
+    blank = {0: BlankPage(full, full.rect, [full.rect]), 1: BlankPage(roomy, roomy.rect, [])}
+    page_no, box = A._lay_out_elsewhere(doc, blank, 0, "Section 4 not stated (-1)", 3)
+    assert page_no == 1 and roomy.rect.contains(box)
+    assert A._lay_out_elsewhere(doc, {0: blank[0]}, 0, "Section 4 not stated (-1)", 3) is None

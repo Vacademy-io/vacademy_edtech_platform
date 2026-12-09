@@ -15,6 +15,7 @@ import vacademy.io.common.core.utils.PlainText;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -306,6 +307,9 @@ public final class QuestionMapper {
         List<ExamViews.Option> options = null;
         List<Option> stored = question.getOptions();
         if (stored != null && !stored.isEmpty()) {
+            // The paper's order; options saved without one stay as fetched.
+            stored = new ArrayList<>(stored);
+            stored.sort(Comparator.comparing(Option::getOptionOrder, Comparator.nullsLast(Comparator.naturalOrder())));
             options = new ArrayList<>();
             int position = 0;
             for (Option o : stored) {

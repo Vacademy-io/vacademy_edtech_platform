@@ -1,9 +1,8 @@
-"""The marking strip added beside a page written to the edge.
+"""A page written to the edge.
 
-The strip was added to the canvas, but the paper mask the pen checks is
-measured from the photograph and knew nothing of it: every remark written
-there was refused as off the paper and drawn with nothing showing. A copy
-whose rows run to the sheet's edge now gets the strip, and its pen works there."""
+Its marks and remarks go into the blank paper on the page itself; the page is
+never widened. The drawing code can still put a marking strip beside a page,
+and the pen must treat that strip as paper."""
 import fitz
 import numpy as np
 
@@ -26,7 +25,7 @@ def _layout(right_end, n=12, width=1000.0):
                                   "text": "x"} for i in range(n)]}]}
 
 
-def test_only_a_page_written_to_the_edge_gets_a_marking_strip():
+def test_a_copy_written_to_the_edge_is_noticed():
     assert A._written_to_the_edge(_layout(right_end=990.0))
     assert not A._written_to_the_edge(_layout(right_end=700.0))
     assert not A._written_to_the_edge({"pages": []})
@@ -41,31 +40,24 @@ def test_a_copy_with_room_is_drawn_as_before(monkeypatch):
     assert seen == [{}]
 
 
-def test_a_crowded_copy_widens_only_the_pages_found_full(monkeypatch):
+def test_a_crowded_copy_is_never_widened(monkeypatch):
     seen = []
-
-    def build(pdf_bytes, layout_map, verdicts, **kwargs):
-        seen.append({**kwargs, "full_pages": None})
-        if kwargs.get("full_pages") is not None:
-            kwargs["full_pages"].add(2)
-        return b"%PDF"
-
-    monkeypatch.setattr(A, "build_annotated_pdf", build)
+    monkeypatch.setattr(A, "build_annotated_pdf",
+                        lambda pdf_bytes, layout_map, verdicts, **kwargs: seen.append(kwargs) or b"%PDF")
     monkeypatch.setattr(A, "shrink_scans", lambda pdf: pdf)
     A._render_with_pen(b"%PDF", _layout(right_end=990.0), [])
-    assert [k["strip_pages"] for k in seen] == [set(), {2}]
-    assert all(k["margin_ratio"] == A._MARGIN_RATIO for k in seen)
+    assert seen == [{"margin_ratio": A._MARGIN_RATIO, "strip_pages": set()}]
 
 
-def test_a_failed_blank_layout_still_gives_the_strip_copy(monkeypatch):
+def test_a_failed_blank_layout_still_gives_a_checked_copy(monkeypatch):
     def build(pdf_bytes, layout_map, verdicts, **kwargs):
         if "strip_pages" in kwargs:
             raise RuntimeError("boom")
-        return b"%PDF-strip"
+        return b"%PDF-usual"
 
     monkeypatch.setattr(A, "build_annotated_pdf", build)
     monkeypatch.setattr(A, "shrink_scans", lambda pdf: pdf)
-    assert A._render_with_pen(b"%PDF", _layout(right_end=990.0), []) == b"%PDF-strip"
+    assert A._render_with_pen(b"%PDF", _layout(right_end=990.0), []) == b"%PDF-usual"
 
 
 def test_remarks_run_down_the_strip_in_the_order_of_their_lines(monkeypatch):

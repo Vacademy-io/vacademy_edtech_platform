@@ -17,27 +17,34 @@ def test_codes_and_names(value, code):
 
 def test_indian_and_arabic_scripts_are_read_with_the_indic_reader_model(monkeypatch):
     monkeypatch.setattr(lv, "indic_reader_model", lambda: "strong-reader")
-    for code in ("hi", "sa", "mr", "ur", "bn", "ta", "te", "ar"):
+    for code in ("hi", "sa", "mr", "bn", "as", "ta", "te", "kn", "ml", "or", "gu", "pa", "ne",
+                 "kok", "mai", "doi", "brx"):
         assert al.reading_model({"answer_language": code}, "default") == "strong-reader", code
+    # Right-to-left scripts are read by the platform's other vision model.
+    for code in ("ur", "ar", "ks", "sd"):
+        assert al.reading_model({"answer_language": code}, "default") == al.NON_GLM_FALLBACK, code
     for value in ("en", "fr", "es", "de", "zh", "", "klingon", None):
         assert al.reading_model({"answer_language": value}, "default") == "default", value
     assert al.reading_model(None, "default") == "default"
 
 
-def test_punjabi_and_gujarati_are_refused():
-    assert al.unsupported({"answer_language": "pa"}).name == "Punjabi"
-    assert al.unsupported({"answer_language": "Gujarati"}).name == "Gujarati"
-    for code in ("en", "hi", "sa", "ur", "zh", "", "klingon"):
-        assert al.unsupported({"answer_language": code}) is None
+def test_only_scripts_no_model_can_read_are_refused():
+    assert al.unsupported({"answer_language": "Santali"}).name == "Santali"
+    assert al.unsupported({"answer_language": "mni"}).name == "Manipuri"
+    for code in ("en", "hi", "sa", "ur", "zh", "pa", "gu", "kn", "ml", "or", "as", "", "klingon"):
+        assert al.unsupported({"answer_language": code}) is None, code
     # A refused language is never read with the strong model either.
-    assert not al.needs_strong_reader({"answer_language": "pa"})
+    assert not al.needs_strong_reader({"answer_language": "sat"})
 
 
 def test_highlight_runs_for_every_supported_language():
     on = {"language_feedback": "HIGHLIGHT"}
-    for code in ("", "en", "hi", "sa", "mr", "ur", "bn", "ta", "te", "fr", "es", "de", "ar", "zh", "Sanskrit"):
+    for code in ("", "en", "hi", "sa", "mr", "ur", "bn", "ta", "te", "fr", "es", "de", "ar", "zh",
+                 "Sanskrit"):
         assert lf.enabled({**on, "answer_language": code}), code
-    assert not lf.enabled({**on, "answer_language": "pa"})
+    # Newly read scripts: no spelling marks until they have been checked.
+    for code in ("sat", "kn", "ml", "or", "as", "gu", "pa"):
+        assert not lf.enabled({**on, "answer_language": code}), code
     assert not lf.enabled({**on, "answer_language": "klingon"})
     assert not lf.enabled({"answer_language": "sa"})          # HIGHLIGHT not asked for
 
@@ -139,8 +146,8 @@ def test_english_or_unknown_or_garbage_changes_nothing():
 
 
 def test_a_copy_mostly_in_an_unreadable_language_is_refused_only_then():
-    assert al.parse_detection('{"languages": [{"language": "Punjabi", "share": 0.8}]}').unsupported.code == "pa"
-    d = al.parse_detection('{"languages": [{"language": "Gujarati", "share": 0.3}, {"language": "Hindi", "share": 0.4},'
+    assert al.parse_detection('{"languages": [{"language": "Santali", "share": 0.8}]}').unsupported.code == "sat"
+    d = al.parse_detection('{"languages": [{"language": "Santali", "share": 0.3}, {"language": "Hindi", "share": 0.4},'
                            ' {"language": "English", "share": 0.3}]}')
     assert d.unsupported is None and d.code == "hi"
 
