@@ -72,6 +72,10 @@ When Category is set to INVOICE or INVOICE_EMAIL, these merge tags appear in the
 
 > These country/tax values are configured in **Settings → Invoice Settings → Country & Tax Details** and resolved in `InvoiceService.replaceTemplatePlaceholders`.
 
+**Hindi / Marathi text.** The PDF renderer cannot shape Devanagari, so `PdfDevanagariText` draws those
+words as shaped outlines (bundled Noto Sans Devanagari) in the surrounding colour, size and weight.
+Documents without Devanagari are not touched.
+
 **GST tax invoice layout.** Settings → Invoice → PDF templates → **GST tax invoice** creates a ready-made
 HTML template (`gst-tax-invoice-layout.ts`) whose every value is a placeholder: invoice logo
 (Settings → Invoice → *Invoice logo*, else the institute logo), name, registered name, address, PIN,
