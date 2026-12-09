@@ -65,6 +65,10 @@
             "label": "Prix taxes comprises",
             "hint": "Lorsque cette option est activée, les prix affichés sont considérés comme incluant la taxe."
         },
+        "addTaxAtCheckout": {
+            "label": "Ajouter la taxe au paiement",
+            "hint": "Le prix affiché du cours ne change pas et les taxes (p. ex. CGST + SGST) sont ajoutées au moment du paiement. S'applique à l'achat d'un seul cours. Gardez « Prix taxes comprises » activé pour que la facture affiche la taxe dans le montant payé."
+        },
         "sendEmail": {
             "label": "Envoyer automatiquement l'e-mail de facture",
             "hint": "Envoie par e-mail le PDF de la facture générée à l'apprenant une fois le paiement effectué."
