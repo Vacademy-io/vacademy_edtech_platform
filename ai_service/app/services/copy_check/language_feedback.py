@@ -210,6 +210,15 @@ Return STRICT JSON only, no prose and no code fences:
              "kind": "grammar", "why": "..."}}]}}"""
 
 
+_NO_HIGHLIGHT_YET = frozenset({"kn", "ml", "or", "as", "gu", "pa", "ne", "kok", "mai", "doi",
+                               "brx", "ks", "sd"})
+
+
+def unchecked_language(code: str) -> bool:
+    """True for a language whose spelling marking has not been checked yet."""
+    return code in _NO_HIGHLIGHT_YET
+
+
 def _answer_language(exam_context: Any) -> str:
     ctx = exam_context if isinstance(exam_context, dict) else {}
     return str(ctx.get("answer_language") or "").strip().lower()
@@ -227,9 +236,12 @@ def enabled(exam_context: Any) -> bool:
     lang = _answer_language(ctx)
     if lang in (_ENGLISH | _HINDI):
         return True
-    # Any other language the copy check reads (answer_language.LANGUAGES).
+    # Any other language the copy check reads (answer_language.LANGUAGES), but
+    # not those whose spelling and grammar marking has not been checked yet: a
+    # wrong "correction" on a student's copy is worse than none.
     declared = answer_language.LANGUAGES.get(answer_language.code_of(lang))
-    return declared is not None and declared.supported
+    return (declared is not None and declared.supported
+            and declared.code not in _NO_HIGHLIGHT_YET)
 
 
 def allows_hindi(exam_context: Any) -> bool:
