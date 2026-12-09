@@ -473,7 +473,7 @@ public class LearnerLLMAnalyticsController {
                                 userId, sourceId);
 
                 try {
-                        ActivityLog activityLog = activityLogProcessorService.processOnDemand(userId, sourceId);
+                        ActivityLog activityLog = activityLogProcessorService.processOnDemand(userId, sourceId, true);
 
                         if (activityLog == null) {
                                 Map<String, Object> body = new LinkedHashMap<>();

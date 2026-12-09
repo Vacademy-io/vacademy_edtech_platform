@@ -2558,7 +2558,7 @@ public interface ActivityLogRepository extends JpaRepository<ActivityLog, String
     @Query(value = "UPDATE activity_log SET status = 'superseded', updated_at = CURRENT_TIMESTAMP " +
             "WHERE user_id = :userId AND source_id = :sourceId AND source_type = 'llm_assessment' " +
             "AND id <> :keepId " +
-            "AND status IN ('raw', 'failed', 'on_demand', 'skipped_no_credits', 'skipped_usage_limit')",
+            "AND status IN ('raw', 'failed', 'on_demand', 'ai_report_off', 'skipped_no_credits', 'skipped_usage_limit')",
             nativeQuery = true)
     int supersedeOlderAssessmentLogs(@Param("userId") String userId, @Param("sourceId") String sourceId,
                                      @Param("keepId") String keepId);

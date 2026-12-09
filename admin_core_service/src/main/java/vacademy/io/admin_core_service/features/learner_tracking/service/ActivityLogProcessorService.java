@@ -397,6 +397,15 @@ public class ActivityLogProcessorService {
          *         user + source (e.g. submission data was never captured).
          */
         public ActivityLog processOnDemand(String userId, String sourceId) {
+                return processOnDemand(userId, sourceId, false);
+        }
+
+        /**
+         * @param byAdmin true for an admin's own request (the internal HMAC route). A learner
+         *                opening their report (false) does not make one for a test whose AI
+         *                report switch is off ('ai_report_off'): the row is returned as it is.
+         */
+        public ActivityLog processOnDemand(String userId, String sourceId, boolean byAdmin) {
                 log.info("[LLM-Analytics-OnDemand] Triggered for userId: {}, sourceId: {}", userId, sourceId);
 
                 List<ActivityLog> logs = activityLogRepository
@@ -415,6 +424,13 @@ public class ActivityLogProcessorService {
                 if (STATUS_PROCESSED.equalsIgnoreCase(activityLog.getStatus())) {
                         log.info("[LLM-Analytics-OnDemand] Activity log {} already processed, returning cached result",
                                         activityLog.getId());
+                        return activityLog;
+                }
+
+                if (!byAdmin && LLMActivityAnalyticsService.STATUS_AI_REPORT_OFF
+                                .equalsIgnoreCase(activityLog.getStatus())) {
+                        log.info("[LLM-Analytics-OnDemand] AI report is off for source {}; not generating "
+                                        + "for learner {}", sourceId, userId);
                         return activityLog;
                 }
 

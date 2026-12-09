@@ -7,7 +7,8 @@ package vacademy.io.admin_core_service.features.learner_tracking.service;
  *
  * <p>Mirrors {@link ActivityLogProcessorService}: the scheduler takes 'raw' and 'failed'
  * rows with fewer than three attempts; 'processing' is in flight; 'skipped_no_credits' and
- * 'skipped_usage_limit' wait for an admin; 'on_demand' waits for a report to ask for it.
+ * 'skipped_usage_limit' wait for an admin; 'on_demand' waits for a report to ask for it;
+ * 'ai_report_off' (the test's AI report switch is off) waits for an admin to make it.
  */
 public enum AssessmentAnalysisState {
     READY, PENDING, GAVE_UP, NONE;
@@ -23,7 +24,7 @@ public enum AssessmentAnalysisState {
             case "processed" -> READY;
             case "raw", "processing" -> PENDING;
             case "failed" -> processingAttempts < MAX_PROCESSING_ATTEMPTS ? PENDING : GAVE_UP;
-            case "skipped_no_credits", "skipped_usage_limit", "on_demand" -> GAVE_UP;
+            case "skipped_no_credits", "skipped_usage_limit", "on_demand", "ai_report_off" -> GAVE_UP;
             // An unknown status is treated as still in progress; the caller's own time
             // limit decides when to stop waiting.
             default -> PENDING;

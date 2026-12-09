@@ -34,7 +34,7 @@ import java.util.concurrent.TimeUnit;
 public class CopyCheckAnalysisService implements DisposableBean {
 
     /** A newest row in one of these states can be made now. */
-    static final List<String> CLAIMABLE = List.of("on_demand", "raw", "failed",
+    static final List<String> CLAIMABLE = List.of("on_demand", "ai_report_off", "raw", "failed",
             "skipped_no_credits", "skipped_usage_limit");
 
     private final ActivityLogRepository activityLogRepository;
