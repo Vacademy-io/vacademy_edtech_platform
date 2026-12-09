@@ -121,6 +121,8 @@ class ProductPageEnrollmentPlanCheckTest {
     // Unstubbed: quote() is empty, so every cart stays on base prices.
     @Mock private RegionalPriceResolver regionalPriceResolver;
 
+    @Mock private vacademy.io.admin_core_service.features.invoice.service.CheckoutTaxService checkoutTaxService;
+
     @InjectMocks private ProductPageEnrollmentService service;
 
     private final List<ProductPageInviteMapping> pageMappings = new ArrayList<>();
@@ -129,6 +131,8 @@ class ProductPageEnrollmentPlanCheckTest {
 
     @BeforeEach
     void setUp() {
+        // Institutes that add no tax at checkout: the amount is charged as priced.
+        when(checkoutTaxService.addTax(any(), any(), anyDouble())).thenAnswer(call -> call.getArgument(2));
         ProductPage page = new ProductPage();
         page.setId("page-1");
         page.setCode(CODE);
