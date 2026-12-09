@@ -1746,7 +1746,7 @@ public class AdminExportManager {
      */
     /** Statuses of an analysis row that can be made now (mirrors admin_core). */
     private static final java.util.Set<String> CLAIMABLE_ANALYSIS = java.util.Set.of(
-            "on_demand", "raw", "failed", "skipped_no_credits", "skipped_usage_limit");
+            "on_demand", "ai_report_off", "raw", "failed", "skipped_no_credits", "skipped_usage_limit");
     /** Copies re-sent per "Analyse" request, so the request stays well inside the gateway timeout. */
     private static final int MAX_RESENDS_PER_REQUEST = 20;
 
