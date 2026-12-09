@@ -143,6 +143,12 @@ export interface InvoiceNumberingState {
 export interface InvoiceSettingsData {
     /** Whether listed prices already include tax. */
     taxIncluded: boolean;
+    /**
+     * Add the tax components on top of the course price when a learner pays, so the listed price
+     * stays the price before tax. Only for a purchase of a single course; leave "Prices include
+     * tax" on, since the invoice then shows the tax inside the amount paid.
+     */
+    addTaxAtCheckout?: boolean;
     /** Default tax rate as a percentage (e.g. 18 for 18%). */
     taxRate: number;
     /** Label shown for the tax line, e.g. "GST", "VAT". */
@@ -270,6 +276,7 @@ export const SETTING_KEY = 'INVOICE_SETTING';
 
 export const DEFAULT_INVOICE_SETTINGS: InvoiceSettingsData = {
     taxIncluded: false,
+    addTaxAtCheckout: false,
     taxRate: 0,
     taxLabel: 'Tax',
     currency: 'INR',
@@ -389,6 +396,7 @@ const normalize = (raw: Partial<InvoiceSettingsData> | null | undefined): Invoic
         // survive a save: INVOICE_SETTING writes are a full overwrite, not a merge.
         ...base,
         taxIncluded: base.taxIncluded ?? DEFAULT_INVOICE_SETTINGS.taxIncluded,
+        addTaxAtCheckout: base.addTaxAtCheckout ?? false,
         taxRate: Number(base.taxRate ?? DEFAULT_INVOICE_SETTINGS.taxRate) || 0,
         taxLabel: base.taxLabel ?? DEFAULT_INVOICE_SETTINGS.taxLabel,
         currency: base.currency ?? DEFAULT_INVOICE_SETTINGS.currency,

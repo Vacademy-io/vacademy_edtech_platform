@@ -39,6 +39,8 @@ import { getCurrencySymbol } from "@/utils/currency";
 import axios from "axios";
 import { toast } from "sonner";
 import { useCouponsEnabled } from "@/components/common/coupon/use-coupons-enabled";
+import { taxBreakup } from "@/components/common/checkout-tax/checkout-tax";
+import { useCheckoutTax } from "@/components/common/checkout-tax/use-checkout-tax";
 import { useCheckoutCoupon } from "@/components/common/coupon/use-checkout-coupon";
 import { CouponInput } from "@/components/common/coupon/CouponInput";
 import { invitePaymentEntryFor } from "../-services/course-levels-service";
@@ -131,6 +133,9 @@ export const EnrollmentPaymentDialog: React.FC<
 
   // Institute-level coupon kill switch (admin Settings → Coupons).
   const couponsEnabled = useCouponsEnabled();
+  // Institute-level "add tax at checkout" (admin Settings → Invoice): the listed price stays
+  // as it is and the tax is added here, at the amount to pay. The server adds the same tax.
+  const checkoutTax = useCheckoutTax();
   // Coupon state — re-validated by BE at enroll time + atomically decremented
   // (V308/V309). `appliedDiscount` is the live discount value from validate.
   const couponCtx = useCheckoutCoupon({
@@ -157,14 +162,18 @@ export const EnrollmentPaymentDialog: React.FC<
     plan: InstallmentPlan | null;
   }>({ status: "none", plan: null });
 
-  // Effective amount the gateway should actually charge, after coupon discount.
-  const effectiveAmount =
+  // Price after coupon discount, before any checkout tax.
+  const netAmount =
     installments.plan?.parts[0]?.amount ??
     Math.max(
       0,
       (selectedPaymentPlan?.actual_price ?? 0) -
         (couponCtx.state.appliedCode ? couponCtx.state.discount : 0)
     );
+  // An instalment plan charges its first part as it is, so the tax is not shown there.
+  const checkoutBreakup = installments.plan ? null : taxBreakup(netAmount, checkoutTax);
+  // Effective amount the gateway should actually charge, after coupon discount and tax.
+  const effectiveAmount = checkoutBreakup ? checkoutBreakup.total : netAmount;
 
   // Plan switch invalidates the discount value the FE captured for the old
   // plan: the BE will re-validate against the new plan at enroll time and
@@ -1031,6 +1040,36 @@ export const EnrollmentPaymentDialog: React.FC<
                               </div>
                             )}
                         </div>
+                      )}
+
+                      {checkoutBreakup && (
+                        <ul className="mb-4 space-y-1 rounded-catalogue-md border border-gray-200 p-3 text-sm">
+                          <li className="flex justify-between gap-3 text-gray-600">
+                            <span>{t("enrollmentPaymentDialog.courseFee", "Course fee")}</span>
+                            <span>
+                              {getCurrencySymbol(currency)}
+                              {checkoutBreakup.net.toFixed(2)}
+                            </span>
+                          </li>
+                          {checkoutBreakup.lines.map((line) => (
+                            <li key={line.label} className="flex justify-between gap-3 text-gray-600">
+                              <span>
+                                {line.label} ({line.rate}%)
+                              </span>
+                              <span>
+                                {getCurrencySymbol(currency)}
+                                {line.amount.toFixed(2)}
+                              </span>
+                            </li>
+                          ))}
+                          <li className="flex justify-between gap-3 border-t border-gray-200 pt-1 font-semibold text-gray-900">
+                            <span>{t("enrollmentPaymentDialog.totalToPay", "Total to pay")}</span>
+                            <span>
+                              {getCurrencySymbol(currency)}
+                              {checkoutBreakup.total.toFixed(2)}
+                            </span>
+                          </li>
+                        </ul>
                       )}
 
                       {installments.status === "loading" ? (

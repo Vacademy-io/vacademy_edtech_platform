@@ -64,6 +64,10 @@
             "label": "Prices include tax",
             "hint": "When on, listed prices are treated as tax-inclusive."
         },
+        "addTaxAtCheckout": {
+            "label": "Add tax at checkout",
+            "hint": "The listed course price stays as it is and the tax components (e.g. CGST + SGST) are added when the learner pays. Applies to a single course purchase. Keep \"Prices include tax\" on so the invoice shows the tax inside the amount paid."
+        },
         "sendEmail": {
             "label": "Send invoice email automatically",
             "hint": "Email the generated invoice PDF to the learner when a payment is completed."
