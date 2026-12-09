@@ -66,7 +66,18 @@ class BlankPage:
         count, labels, stats, _ = cv2.connectedComponentsWithStats(ink, connectivity=8)
         if count > 1:
             wide, tall = stats[:, cv2.CC_STAT_WIDTH], stats[:, cv2.CC_STAT_HEIGHT]
-            keep = (stats[:, cv2.CC_STAT_AREA] >= 6) & ~((tall <= 3) & (wide >= 3 * tall))
+            # A dash is flat AND has others level with it along the same ruling; a lone
+            # short flat stroke (a fraction bar, a minus sign) is writing.
+            flat = (tall <= 3) & (wide >= 3 * tall)
+            flat[0] = False
+            level = (stats[:, cv2.CC_STAT_TOP] + tall // 2) // 4
+            dashes = np.zeros(count, bool)
+            if flat.any():
+                rows, seen = np.unique(level[flat], return_counts=True)
+                per_row = dict(zip(rows.tolist(), seen.tolist()))
+                near = {r for r in per_row if sum(per_row.get(r + d, 0) for d in (-1, 0, 1)) >= 4}
+                dashes = flat & np.isin(level, list(near))
+            keep = (stats[:, cv2.CC_STAT_AREA] >= 6) & ~dashes
             keep[0] = False
             ink = keep[labels].astype(np.uint8)
         shrunk = cv2.resize(ink * 255, (self.cols, self.rows), interpolation=cv2.INTER_AREA)
