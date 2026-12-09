@@ -66,10 +66,18 @@ export interface PublicPagesAnalytics {
 export type PublicPagesTypeFilter = 'invite' | 'audience_form' | 'product_page';
 
 export interface PublicPagesFilter {
-    pageType?: PublicPagesTypeFilter;
-    /** One invite code, audience id or product page code. */
-    entityId?: string;
+    /** Page families to include; empty or absent means all of them. */
+    pageTypes?: PublicPagesTypeFilter[];
+    /**
+     * Picked links as `type:id` (see entityKey). A picked link narrows only its
+     * own type: invites + form X is every invite and just form X.
+     */
+    entities?: string[];
 }
+
+/** The filter key of one link or form: `invite:abc12`, `audience_form:<uuid>`. */
+export const entityKey = (link: Pick<PublicPagesLink, 'pageType' | 'entityId'>): string =>
+    `${link.pageType}:${link.entityId}`;
 
 export const PUBLIC_PAGES_RANGES = [7, 30, 90] as const;
 export type PublicPagesRange = (typeof PUBLIC_PAGES_RANGES)[number];
@@ -90,8 +98,10 @@ export const fetchPublicPagesAnalytics = async (
                 instituteId,
                 days,
                 timeZone: getBrowserTimezoneOrUndefined(),
-                pageType: filter.pageType,
-                entityId: filter.entityId,
+                // Comma separated: Spring binds it to a List, while the default
+                // axios array form (pageType[]=…) would not bind at all.
+                pageType: filter.pageTypes?.length ? filter.pageTypes.join(',') : undefined,
+                entity: filter.entities?.length ? filter.entities.join(',') : undefined,
             },
         }
     );

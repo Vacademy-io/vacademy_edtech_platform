@@ -7,6 +7,7 @@ import org.springframework.stereotype.Repository;
 import vacademy.io.admin_core_service.features.catalogue_analytics.entity.CataloguePageEvent;
 
 import java.sql.Timestamp;
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -96,6 +97,11 @@ public interface CataloguePageEventRepository extends JpaRepository<CataloguePag
      * Public pages (invite links, product pages, audience forms, payment pages).
      * Every query lists the page types explicitly instead of excluding the
      * catalogue, so the planner can drive idx_cpe_institute_pagetype_created.
+     *
+     * Filter, built by PublicPagesFilter in the query service. allTypes skips
+     * the type list. A type in narrowedTypes keeps only the links picked for it
+     * (entityKeys, each page_type pipe entity_id). The lists are never empty:
+     * an empty IN list is invalid SQL, so an unused list holds a placeholder.
      */
 
     /** Headline totals and the funnel for the range, in one scan. */
@@ -112,15 +118,18 @@ public interface CataloguePageEventRepository extends JpaRepository<CataloguePag
               FROM catalogue_page_event
              WHERE institute_id = :instituteId
                AND page_type IN ('invite', 'product_page', 'audience_form', 'invoice_payment', 'payment_result')
-               AND (CAST(:pageType AS VARCHAR) IS NULL OR page_type = CAST(:pageType AS VARCHAR))
-               AND (CAST(:entityId AS VARCHAR) IS NULL OR entity_id = CAST(:entityId AS VARCHAR))
+               AND (CAST(:allTypes AS BOOLEAN) OR page_type IN (:pageTypes))
+               AND (page_type NOT IN (:narrowedTypes)
+                    OR CONCAT(page_type, '|', entity_id) IN (:entityKeys))
                AND created_at >= :from AND created_at < :to
             """, nativeQuery = true)
     List<Object[]> publicTotals(@Param("instituteId") String instituteId,
                                 @Param("from") Timestamp from,
                                 @Param("to") Timestamp to,
-                                @Param("pageType") String pageType,
-                                @Param("entityId") String entityId);
+                                @Param("allTypes") boolean allTypes,
+                                @Param("pageTypes") Collection<String> pageTypes,
+                                @Param("narrowedTypes") Collection<String> narrowedTypes,
+                                @Param("entityKeys") Collection<String> entityKeys);
 
     /** Visitors, leads and enrolments per day in the viewer zone, for the trend chart. */
     @Query(value = """
@@ -132,8 +141,9 @@ public interface CataloguePageEventRepository extends JpaRepository<CataloguePag
               FROM catalogue_page_event
              WHERE institute_id = :instituteId
                AND page_type IN ('invite', 'product_page', 'audience_form', 'invoice_payment', 'payment_result')
-               AND (CAST(:pageType AS VARCHAR) IS NULL OR page_type = CAST(:pageType AS VARCHAR))
-               AND (CAST(:entityId AS VARCHAR) IS NULL OR entity_id = CAST(:entityId AS VARCHAR))
+               AND (CAST(:allTypes AS BOOLEAN) OR page_type IN (:pageTypes))
+               AND (page_type NOT IN (:narrowedTypes)
+                    OR CONCAT(page_type, '|', entity_id) IN (:entityKeys))
                AND created_at >= :from AND created_at < :to
              GROUP BY 1
              ORDER BY 1
@@ -142,8 +152,10 @@ public interface CataloguePageEventRepository extends JpaRepository<CataloguePag
                                @Param("from") Timestamp from,
                                @Param("to") Timestamp to,
                                @Param("zone") String zone,
-                               @Param("pageType") String pageType,
-                               @Param("entityId") String entityId);
+                               @Param("allTypes") boolean allTypes,
+                               @Param("pageTypes") Collection<String> pageTypes,
+                               @Param("narrowedTypes") Collection<String> narrowedTypes,
+                               @Param("entityKeys") Collection<String> entityKeys);
 
     /** The same numbers split by page family. */
     @Query(value = """
@@ -155,8 +167,9 @@ public interface CataloguePageEventRepository extends JpaRepository<CataloguePag
               FROM catalogue_page_event
              WHERE institute_id = :instituteId
                AND page_type IN ('invite', 'product_page', 'audience_form', 'invoice_payment', 'payment_result')
-               AND (CAST(:pageType AS VARCHAR) IS NULL OR page_type = CAST(:pageType AS VARCHAR))
-               AND (CAST(:entityId AS VARCHAR) IS NULL OR entity_id = CAST(:entityId AS VARCHAR))
+               AND (CAST(:allTypes AS BOOLEAN) OR page_type IN (:pageTypes))
+               AND (page_type NOT IN (:narrowedTypes)
+                    OR CONCAT(page_type, '|', entity_id) IN (:entityKeys))
                AND created_at >= :from AND created_at < :to
              GROUP BY page_type
              ORDER BY views DESC
@@ -164,8 +177,10 @@ public interface CataloguePageEventRepository extends JpaRepository<CataloguePag
     List<Object[]> publicByPageType(@Param("instituteId") String instituteId,
                                     @Param("from") Timestamp from,
                                     @Param("to") Timestamp to,
-                                    @Param("pageType") String pageType,
-                                    @Param("entityId") String entityId);
+                                    @Param("allTypes") boolean allTypes,
+                                    @Param("pageTypes") Collection<String> pageTypes,
+                                    @Param("narrowedTypes") Collection<String> narrowedTypes,
+                                    @Param("entityKeys") Collection<String> entityKeys);
 
     /**
      * Best performing links and forms. Payment pages are left out: their entity
@@ -183,8 +198,9 @@ public interface CataloguePageEventRepository extends JpaRepository<CataloguePag
               FROM catalogue_page_event
              WHERE institute_id = :instituteId
                AND page_type IN ('invite', 'product_page', 'audience_form')
-               AND (CAST(:pageType AS VARCHAR) IS NULL OR page_type = CAST(:pageType AS VARCHAR))
-               AND (CAST(:entityId AS VARCHAR) IS NULL OR entity_id = CAST(:entityId AS VARCHAR))
+               AND (CAST(:allTypes AS BOOLEAN) OR page_type IN (:pageTypes))
+               AND (page_type NOT IN (:narrowedTypes)
+                    OR CONCAT(page_type, '|', entity_id) IN (:entityKeys))
                AND entity_id IS NOT NULL
                AND created_at >= :from AND created_at < :to
              GROUP BY page_type, entity_id
@@ -194,8 +210,10 @@ public interface CataloguePageEventRepository extends JpaRepository<CataloguePag
     List<Object[]> publicTopLinks(@Param("instituteId") String instituteId,
                                   @Param("from") Timestamp from,
                                   @Param("to") Timestamp to,
-                                  @Param("pageType") String pageType,
-                                  @Param("entityId") String entityId);
+                                  @Param("allTypes") boolean allTypes,
+                                  @Param("pageTypes") Collection<String> pageTypes,
+                                  @Param("narrowedTypes") Collection<String> narrowedTypes,
+                                  @Param("entityKeys") Collection<String> entityKeys);
 
     /**
      * Where public page traffic came from: utm_source, else the referring host,
@@ -210,8 +228,9 @@ public interface CataloguePageEventRepository extends JpaRepository<CataloguePag
               FROM catalogue_page_event
              WHERE institute_id = :instituteId
                AND page_type IN ('invite', 'product_page', 'audience_form', 'invoice_payment', 'payment_result')
-               AND (CAST(:pageType AS VARCHAR) IS NULL OR page_type = CAST(:pageType AS VARCHAR))
-               AND (CAST(:entityId AS VARCHAR) IS NULL OR entity_id = CAST(:entityId AS VARCHAR))
+               AND (CAST(:allTypes AS BOOLEAN) OR page_type IN (:pageTypes))
+               AND (page_type NOT IN (:narrowedTypes)
+                    OR CONCAT(page_type, '|', entity_id) IN (:entityKeys))
                AND created_at >= :from AND created_at < :to
              GROUP BY src
              ORDER BY views DESC
@@ -220,8 +239,10 @@ public interface CataloguePageEventRepository extends JpaRepository<CataloguePag
     List<Object[]> publicSources(@Param("instituteId") String instituteId,
                                  @Param("from") Timestamp from,
                                  @Param("to") Timestamp to,
-                                 @Param("pageType") String pageType,
-                                 @Param("entityId") String entityId);
+                                 @Param("allTypes") boolean allTypes,
+                                 @Param("pageTypes") Collection<String> pageTypes,
+                                 @Param("narrowedTypes") Collection<String> narrowedTypes,
+                                 @Param("entityKeys") Collection<String> entityKeys);
 
     /** Purchase value per currency. Amounts in different currencies are never added together. */
     @Query(value = """
@@ -231,8 +252,9 @@ public interface CataloguePageEventRepository extends JpaRepository<CataloguePag
               FROM catalogue_page_event
              WHERE institute_id = :instituteId
                AND page_type IN ('invite', 'product_page', 'audience_form', 'invoice_payment', 'payment_result')
-               AND (CAST(:pageType AS VARCHAR) IS NULL OR page_type = CAST(:pageType AS VARCHAR))
-               AND (CAST(:entityId AS VARCHAR) IS NULL OR entity_id = CAST(:entityId AS VARCHAR))
+               AND (CAST(:allTypes AS BOOLEAN) OR page_type IN (:pageTypes))
+               AND (page_type NOT IN (:narrowedTypes)
+                    OR CONCAT(page_type, '|', entity_id) IN (:entityKeys))
                AND event_type = 'PURCHASE'
                AND amount IS NOT NULL
                AND currency IS NOT NULL
@@ -243,8 +265,10 @@ public interface CataloguePageEventRepository extends JpaRepository<CataloguePag
     List<Object[]> publicRevenue(@Param("instituteId") String instituteId,
                                  @Param("from") Timestamp from,
                                  @Param("to") Timestamp to,
-                                 @Param("pageType") String pageType,
-                                 @Param("entityId") String entityId);
+                                 @Param("allTypes") boolean allTypes,
+                                 @Param("pageTypes") Collection<String> pageTypes,
+                                 @Param("narrowedTypes") Collection<String> narrowedTypes,
+                                 @Param("entityKeys") Collection<String> entityKeys);
 
     /**
      * Every invite link, product page and audience form with activity in the

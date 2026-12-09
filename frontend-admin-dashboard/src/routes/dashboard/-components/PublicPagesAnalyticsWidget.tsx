@@ -28,14 +28,16 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { getCurrentInstituteId } from '@/lib/auth/instituteUtils';
 import { cn } from '@/lib/utils';
 import {
+    entityKey,
     fetchPublicPagesAnalytics,
     PUBLIC_PAGES_RANGES,
     type PublicPagesAnalytics,
     type PublicPagesFilter,
     type PublicPagesLink,
     type PublicPagesRange,
+    type PublicPagesTypeFilter,
 } from '../-services/public-pages-analytics';
-import { PublicPagesFilterBar, type TypeFilter } from './PublicPagesFilterBar';
+import { PublicPagesFilterBar } from './PublicPagesFilterBar';
 
 /** One colour per page family, shared by the donut, its legend and the link badges. */
 const PAGE_TYPE_COLOR: Record<string, string> = {
@@ -145,24 +147,25 @@ function Funnel({ data, nf }: { data: PublicPagesAnalytics; nf: (n: number) => s
 export default function PublicPagesAnalyticsWidget({
     showTitle = true,
 }: {
-    /** Off on the Website & Forms Performance page, whose header already names it. */
+    /** Off on the Website & Forms Analytics page, whose header already names it. */
     showTitle?: boolean;
 }) {
     const instituteId = getCurrentInstituteId();
     const { t, i18n } = useTranslation('dashboardPublicPagesWidget');
     const locale = i18n.language || 'en';
     const [days, setDays] = useState<PublicPagesRange>(30);
-    const [typeFilter, setTypeFilter] = useState<TypeFilter>('all');
-    const [entity, setEntity] = useState<PublicPagesLink | null>(null);
+    const [types, setTypes] = useState<PublicPagesTypeFilter[]>([]);
+    const [picked, setPicked] = useState<PublicPagesLink[]>([]);
 
-    const filter: PublicPagesFilter = entity
-        ? { pageType: entity.pageType as PublicPagesFilter['pageType'], entityId: entity.entityId }
-        : typeFilter !== 'all'
-          ? { pageType: typeFilter }
-          : {};
+    const filter: PublicPagesFilter = {
+        pageTypes: types,
+        entities: picked.map(entityKey),
+    };
+    // Order-independent, so picking A then B shares a cache entry with B then A.
+    const filterKey = [[...types].sort().join(','), [...(filter.entities ?? [])].sort().join(',')];
 
     const { data, isLoading, isError } = useQuery({
-        queryKey: ['public-pages-analytics', instituteId, days, filter.pageType ?? null, filter.entityId ?? null],
+        queryKey: ['public-pages-analytics', instituteId, days, ...filterKey],
         queryFn: () => fetchPublicPagesAnalytics(instituteId || '', days, filter),
         enabled: !!instituteId,
         staleTime: 60_000,
@@ -274,10 +277,10 @@ export default function PublicPagesAnalyticsWidget({
             </div>
 
             <PublicPagesFilterBar
-                type={typeFilter}
-                onType={setTypeFilter}
-                entity={entity}
-                onEntity={setEntity}
+                types={types}
+                onTypes={setTypes}
+                picked={picked}
+                onPicked={setPicked}
                 entities={data?.entities ?? []}
             />
 
@@ -444,11 +447,14 @@ export default function PublicPagesAnalyticsWidget({
                                                 return (
                                                     <tr
                                                         key={`${l.pageType}:${l.entityId}`}
-                                                        // A row narrows the whole widget to that link or form.
-                                                        onClick={() => {
-                                                            setTypeFilter(l.pageType as TypeFilter);
-                                                            setEntity(l);
-                                                        }}
+                                                        // A row adds that link or form to the picked ones.
+                                                        onClick={() =>
+                                                            setPicked((prev) =>
+                                                                prev.some((p) => entityKey(p) === entityKey(l))
+                                                                    ? prev
+                                                                    : [...prev, l]
+                                                            )
+                                                        }
                                                         className="cursor-pointer border-b border-neutral-50 last:border-0 hover:bg-neutral-50"
                                                     >
                                                         <td className="max-w-0 py-2 pe-2">

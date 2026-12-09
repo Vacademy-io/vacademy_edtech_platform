@@ -14,7 +14,9 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 @Service
@@ -78,13 +80,10 @@ public class CatalogueAnalyticsQueryService {
      * institute over the last `days` days. Same access rule as summary().
      */
     public PublicPagesAnalyticsResponse publicPages(CustomUserDetails user, String instituteId, int days,
-                                                    String timeZone, String pageTypeFilter,
-                                                    String entityIdFilter) {
+                                                    String timeZone, List<String> pageTypeFilter,
+                                                    List<String> entityFilter, String legacyEntityId) {
         accessValidator.validateUserAccess(user, instituteId);
-        // Set.of rejects contains(null), so the absent filter is checked first.
-        String pageType = pageTypeFilter != null && FILTER_PAGE_TYPES.contains(pageTypeFilter) ? pageTypeFilter : null;
-        String entityId = entityIdFilter == null || entityIdFilter.isBlank() || entityIdFilter.length() > 64
-                ? null : entityIdFilter.trim();
+        PublicPagesFilter f = PublicPagesFilter.of(pageTypeFilter, entityFilter, legacyEntityId);
 
         int window = Math.max(1, Math.min(days, MAX_DAYS));
         Instant to = Instant.now();
@@ -92,7 +91,8 @@ public class CatalogueAnalyticsQueryService {
         Timestamp tsTo = Timestamp.from(to);
 
         PublicPagesAnalyticsResponse.PublicPagesAnalyticsResponseBuilder out = PublicPagesAnalyticsResponse.builder();
-        List<Object[]> totals = repository.publicTotals(instituteId, tsFrom, tsTo, pageType, entityId);
+        List<Object[]> totals = repository.publicTotals(instituteId, tsFrom, tsTo,
+                f.allTypes(), f.pageTypes(), f.narrowedTypes(), f.entityKeys());
         if (!totals.isEmpty() && totals.get(0) != null) {
             Object[] r = totals.get(0);
             out.views(num(r, 0)).visitors(num(r, 1)).sessions(num(r, 2))
@@ -101,7 +101,8 @@ public class CatalogueAnalyticsQueryService {
         }
 
         List<PublicPagesAnalyticsResponse.Revenue> revenue = new ArrayList<>();
-        for (Object[] r : repository.publicRevenue(instituteId, tsFrom, tsTo, pageType, entityId)) {
+        for (Object[] r : repository.publicRevenue(instituteId, tsFrom, tsTo,
+                f.allTypes(), f.pageTypes(), f.narrowedTypes(), f.entityKeys())) {
             revenue.add(PublicPagesAnalyticsResponse.Revenue.builder()
                     .currency(String.valueOf(r[0]))
                     .amount(r[1] instanceof BigDecimal b ? b
@@ -111,7 +112,8 @@ public class CatalogueAnalyticsQueryService {
         }
 
         List<PublicPagesAnalyticsResponse.DailyPoint> daily = new ArrayList<>();
-        for (Object[] r : repository.publicDaily(instituteId, tsFrom, tsTo, zone(timeZone), pageType, entityId)) {
+        for (Object[] r : repository.publicDaily(instituteId, tsFrom, tsTo, zone(timeZone),
+                f.allTypes(), f.pageTypes(), f.narrowedTypes(), f.entityKeys())) {
             daily.add(PublicPagesAnalyticsResponse.DailyPoint.builder()
                     .day(String.valueOf(r[0]))
                     .views(num(r, 1))
@@ -122,7 +124,8 @@ public class CatalogueAnalyticsQueryService {
         }
 
         List<PublicPagesAnalyticsResponse.LinkRow> links = new ArrayList<>();
-        for (Object[] r : repository.publicTopLinks(instituteId, tsFrom, tsTo, pageType, entityId)) {
+        for (Object[] r : repository.publicTopLinks(instituteId, tsFrom, tsTo,
+                f.allTypes(), f.pageTypes(), f.narrowedTypes(), f.entityKeys())) {
             links.add(PublicPagesAnalyticsResponse.LinkRow.builder()
                     .pageType(String.valueOf(r[0]))
                     .entityId(String.valueOf(r[1]))
@@ -138,11 +141,68 @@ public class CatalogueAnalyticsQueryService {
         return out
                 .revenue(revenue)
                 .daily(daily)
-                .pageTypes(breakdown(repository.publicByPageType(instituteId, tsFrom, tsTo, pageType, entityId)))
+                .pageTypes(breakdown(repository.publicByPageType(instituteId, tsFrom, tsTo,
+                        f.allTypes(), f.pageTypes(), f.narrowedTypes(), f.entityKeys())))
                 .links(links)
-                .sources(breakdown(repository.publicSources(instituteId, tsFrom, tsTo, pageType, entityId)))
+                .sources(breakdown(repository.publicSources(instituteId, tsFrom, tsTo,
+                        f.allTypes(), f.pageTypes(), f.narrowedTypes(), f.entityKeys())))
                 .entities(entities(repository.publicEntities(instituteId, tsFrom, tsTo)))
                 .build();
+    }
+
+    /**
+     * The widget filter as the four query parameters.
+     *
+     * Page types and picked links combine per type: with Invite and Form chosen
+     * and form X picked, the result is every invite plus only form X. Picking
+     * links with no type chosen shows just those links. Nothing chosen is all.
+     *
+     * Every list is non-empty (a placeholder stands in), because an empty IN
+     * list is invalid SQL. Unknown types and malformed keys are dropped, and
+     * the counts are capped so a crafted URL cannot build a huge IN list.
+     */
+    record PublicPagesFilter(boolean allTypes, List<String> pageTypes,
+                             List<String> narrowedTypes, List<String> entityKeys) {
+
+        private static final String NONE = "__none__";
+        private static final int MAX_KEYS = 50;
+
+        static PublicPagesFilter of(List<String> types, List<String> entities, String legacyEntityId) {
+            Set<String> chosen = new LinkedHashSet<>();
+            if (types != null) {
+                for (String t : types) {
+                    String v = t == null ? "" : t.trim().toLowerCase(Locale.ROOT);
+                    if (FILTER_PAGE_TYPES.contains(v)) chosen.add(v);
+                }
+            }
+
+            Set<String> keys = new LinkedHashSet<>();
+            Set<String> keyTypes = new LinkedHashSet<>();
+            List<String> raw = new ArrayList<>();
+            if (entities != null) raw.addAll(entities);
+            // Older dashboards send one entityId next to one pageType.
+            if (legacyEntityId != null && !legacyEntityId.isBlank() && chosen.size() == 1) {
+                raw.add(chosen.iterator().next() + ":" + legacyEntityId.trim());
+            }
+            for (String e : raw) {
+                if (e == null || keys.size() >= MAX_KEYS) continue;
+                int sep = e.indexOf(':');
+                if (sep <= 0) continue;
+                String type = e.substring(0, sep).trim().toLowerCase(Locale.ROOT);
+                String id = e.substring(sep + 1).trim();
+                if (!FILTER_PAGE_TYPES.contains(type) || id.isEmpty() || id.length() > 64) continue;
+                keys.add(type + "|" + id);
+                keyTypes.add(type);
+            }
+
+            Set<String> effective = new LinkedHashSet<>(chosen);
+            effective.addAll(keyTypes);
+            boolean all = effective.isEmpty();
+            return new PublicPagesFilter(all,
+                    all ? List.of(NONE) : List.copyOf(effective),
+                    keyTypes.isEmpty() ? List.of(NONE) : List.copyOf(keyTypes),
+                    keys.isEmpty() ? List.of(NONE) : List.copyOf(keys));
+        }
     }
 
     /**
