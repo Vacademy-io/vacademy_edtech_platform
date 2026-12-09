@@ -5,6 +5,7 @@
     },
     "toasts": {
         "addressUpdated": "dirección actualizada",
+        "nameUpdated": "nombre actualizado",
         "noChanges": "No hay cambios que guardar",
         "saved": "Guardado: {{bits}}",
         "linkedCourses_one": "{{count}} curso vinculado",
@@ -12,6 +13,10 @@
         "linkedCourses_other": "{{count}} cursos vinculados",
         "updatedFields": "{{fields}} actualizado",
         "updateFailed": "No se pudo actualizar {{term}}"
+    },
+    "name": {
+        "label": "Nombre",
+        "placeholder": "Introduce un nombre"
     },
     "location": {
         "heading": "Dirección",
@@ -21,6 +26,7 @@
         "unavailable": "No se pudo cargar la dirección guardada, por lo que no se puede editar ahora."
     },
     "validation": {
+        "nameRequired": "El nombre no puede estar vacío",
         "seatCapPositive": "El límite de plazas debe ser un número positivo",
         "validityPositive": "La vigencia debe ser un número positivo"
     },

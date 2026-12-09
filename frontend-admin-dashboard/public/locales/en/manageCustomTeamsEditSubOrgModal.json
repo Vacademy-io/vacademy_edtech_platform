@@ -5,12 +5,17 @@
     },
     "toasts": {
         "addressUpdated": "updated address",
+        "nameUpdated": "updated name",
         "noChanges": "No changes to save",
         "saved": "Saved: {{bits}}",
         "linkedCourses_one": "linked {{count}} course",
         "linkedCourses_other": "linked {{count}} courses",
         "updatedFields": "updated {{fields}}",
         "updateFailed": "Failed to update {{term}}"
+    },
+    "name": {
+        "label": "Name",
+        "placeholder": "Enter a name"
     },
     "location": {
         "heading": "Address",
@@ -20,6 +25,7 @@
         "unavailable": "The saved address could not be loaded, so it can't be edited right now."
     },
     "validation": {
+        "nameRequired": "Name can't be empty",
         "seatCapPositive": "Seat cap must be a positive number",
         "validityPositive": "Validity must be a positive number"
     },

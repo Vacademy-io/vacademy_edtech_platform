@@ -5,6 +5,7 @@
     },
     "toasts": {
         "addressUpdated": "تم تحديث العنوان",
+        "nameUpdated": "تم تحديث الاسم",
         "noChanges": "لا توجد تغييرات لحفظها",
         "saved": "تم الحفظ: {{bits}}",
         "linkedCourses_zero": "لم يتم ربط أي دورة",
@@ -16,6 +17,10 @@
         "updatedFields": "تم تحديث {{fields}}",
         "updateFailed": "فشل تحديث {{term}}"
     },
+    "name": {
+        "label": "الاسم",
+        "placeholder": "أدخل اسمًا"
+    },
     "location": {
         "heading": "العنوان",
         "city": "المدينة",
@@ -24,6 +29,7 @@
         "unavailable": "تعذّر تحميل العنوان المحفوظ، لذا لا يمكن تعديله الآن."
     },
     "validation": {
+        "nameRequired": "لا يمكن ترك الاسم فارغًا",
         "seatCapPositive": "يجب أن يكون حد المقاعد رقمًا موجبًا",
         "validityPositive": "يجب أن تكون الصلاحية رقمًا موجبًا"
     },
