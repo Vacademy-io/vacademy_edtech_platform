@@ -70,7 +70,7 @@ public class CommerceAccessGuard {
     public void require(CustomUserDetails user, String instituteId, CommerceFeature feature,
                         Set<CommerceRole> allowedRoles, String locationId) {
         require(user, instituteId, feature, allowedRoles);
-        if (authorityNames(user).contains(ADMIN)) {
+        if (authorityNames(user).contains(ADMIN) || CommerceCustomRoleGrant.isGrant(user)) {
             return;
         }
         if (feature == CommerceFeature.ACCOUNTS && isInstituteWide(user, instituteId)) {
@@ -105,7 +105,9 @@ public class CommerceAccessGuard {
      * it after {@code require}.
      */
     public boolean isInstituteWide(CustomUserDetails user, String instituteId) {
-        if (authorityNames(user).contains(ADMIN)) {
+        // A custom role the institute's Display Settings put in charge of the shop acts for every
+        // location, like an admin; it has no per-person location rows to be narrowed by.
+        if (authorityNames(user).contains(ADMIN) || CommerceCustomRoleGrant.isGrant(user)) {
             return true;
         }
         Set<CommerceRole> roles = rolesOf(user);
