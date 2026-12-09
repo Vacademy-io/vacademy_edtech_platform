@@ -645,22 +645,39 @@ public class CopyCheckOrchestratorService {
     }
 
     /**
-     * The question's option rows, in the order the platform shows them (insertion
-     * order). findByStudentAttemptIdWithQuestionDetails already JOIN FETCHes them;
-     * the repository is the fallback for a question loaded any other way.
+     * The question's option rows in the paper's order. The grader is told the correct option by
+     * its position, so a wrong order marks a correct "b" wrong. A fetch-join returns them in no
+     * particular order. findByStudentAttemptIdWithQuestionDetails already JOIN FETCHes them; the
+     * repository is the fallback for a question loaded any other way.
      */
     private List<Option> loadOptions(Question q) {
         try {
             List<Option> fetched = q.getOptions();
             if (fetched != null && !fetched.isEmpty()) {
-                return fetched;
+                return inPaperOrder(q.getId(), fetched);
             }
             List<Option> options = optionRepository.findByQuestionId(q.getId());
-            return options != null ? options : List.of();
+            return options != null ? inPaperOrder(q.getId(), options) : List.of();
         } catch (Exception e) {
             log.warn("[copy-check] could not load options for question {}: {}", q.getId(), e.getMessage());
             return List.of();
         }
+    }
+
+    private List<Option> inPaperOrder(String questionId, List<Option> options) {
+        List<Option> ordered = new ArrayList<>(options);
+        if (ordered.stream().allMatch(o -> o.getOptionOrder() != null)) {
+            ordered.sort(Comparator.comparing(Option::getOptionOrder));
+            return ordered;
+        }
+        List<String> written = optionRepository.findIdsInWrittenOrder(questionId);
+        if (written != null && !written.isEmpty()) {
+            ordered.sort(Comparator.comparingInt(o -> {
+                int at = written.indexOf(o.getId());
+                return at < 0 ? written.size() : at;
+            }));
+        }
+        return ordered;
     }
 
     private List<Map<String, Object>> optionsPayload(List<Option> options) {
