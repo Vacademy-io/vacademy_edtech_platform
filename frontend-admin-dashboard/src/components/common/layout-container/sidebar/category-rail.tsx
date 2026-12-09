@@ -37,7 +37,7 @@ import { SidebarItemsType, SidebarCategory } from '@/types/layout-container/layo
 import { CategoryFlyoutMenu } from './collapsed-category-flyout';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { categoriesWithItems } from '@/lib/capabilities/nav-access';
-import { itemsForGroup, RAIL_GROUPS } from '@/lib/capabilities/rail-groups';
+import { itemsForGroup, RAIL_GROUP_PRODUCT, RAIL_GROUPS } from '@/lib/capabilities/rail-groups';
 import { useRailGroupLabel } from '@/hooks/useRailGroupLabel';
 import { NavItemMenu } from './nav-item-menu';
 
@@ -204,6 +204,18 @@ export const CategoryRail: React.FC<CategoryRailProps> = ({
                             duration: 0.5,
                         }}
                     />
+                )}
+
+                {/* Product bubble (Sales · CRM, Learning · LMS), top-right of the button */}
+                {RAIL_GROUP_PRODUCT[cat.id as SidebarCategory] && (
+                    <span
+                        className={cn(
+                            'absolute right-1 top-1 z-20 rounded-full px-1 text-2xs font-bold leading-tight tracking-wide',
+                            isActive ? 'bg-primary-50 text-primary-600' : 'bg-white/20 text-white'
+                        )}
+                    >
+                        {RAIL_GROUP_PRODUCT[cat.id as SidebarCategory]}
+                    </span>
                 )}
 
                 {/* Icon */}
