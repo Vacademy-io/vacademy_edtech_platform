@@ -85,7 +85,7 @@ public class WhatsAppOTPService {
 
             // Use Factory to resolve provider AND credentials together
             // This eliminates instanceof checks and credential guessing
-            WhatsAppProviderContext context = whatsAppProviderFactory.resolve(root);
+            WhatsAppProviderContext context = whatsAppProviderFactory.resolve(root, request.getProvider());
 
             log.info("Using WhatsApp provider: {} for institute: {}",
                     context.getProviderType(), request.getInstituteId());
