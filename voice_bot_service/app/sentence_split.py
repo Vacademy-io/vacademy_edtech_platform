@@ -45,6 +45,26 @@ def skip_initials(match):
     return _match
 
 
+def sentence_end(pattern, buf: str):
+    """End index of the first spoken sentence in ``buf`` (``pattern`` = a regex for
+    the terminator), never after a lone initial ("… या B." then "Tech?"); None when
+    no complete sentence is in yet — wait for more tokens.
+
+    The NoRepeatGate splits the LLM stream itself, so the TTS-side fix above did
+    not cover it: when the course question was a repeat it dropped "… या B." and
+    let the orphan "Tech?" through — "ठीक है। Tech?" in 313 of 3,399 calls (12-08).
+    """
+    start = 0
+    while True:
+        m = pattern.search(buf, start)
+        if not m:
+            return None
+        if _INITIAL_END.search(buf[:m.start() + 1]):
+            start = m.end()            # "B." — the sentence goes on
+            continue
+        return m.end()
+
+
 def install() -> bool:
     """Patch pipecat's TTS text aggregator to use the wrapped matcher. Safe to
     call more than once; False (and the original behaviour) on any failure."""

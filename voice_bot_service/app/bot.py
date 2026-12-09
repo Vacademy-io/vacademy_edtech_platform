@@ -95,7 +95,7 @@ from .ambience import AmbienceDucker
 from .voice_eq import build_voice_eq, make_voice_eq_processor
 from .prosody import build_prosody_shaper, make_prosody_processor
 from . import diagnostics as diag_mod
-from .sentence_split import install as _install_sentence_split
+from .sentence_split import install as _install_sentence_split, sentence_end as _sentence_end
 _install_sentence_split()  # "B. Tech" stays one spoken sentence (12-04)
 from .providers import (build_stt_waterfall, build_llm, build_llm_waterfall, build_stt, build_tts, engine_of,
                         normalize_for_rumik, rumik_term_map_version, is_capacity_error,
@@ -3712,10 +3712,10 @@ class NoRepeatGate(FrameProcessor):
                 self._text_seen = True
             self._buf += frame.text or ""
             while True:
-                m = self._SENT_END.search(self._buf)
-                if not m:
+                end = _sentence_end(self._SENT_END, self._buf)
+                if end is None:
                     break
-                sentence, self._buf = self._buf[:m.end()], self._buf[m.end():]
+                sentence, self._buf = self._buf[:end], self._buf[end:]
                 if not sentence.strip():
                     continue
                 # A chunk with no letters or digits ("." from a stray leading

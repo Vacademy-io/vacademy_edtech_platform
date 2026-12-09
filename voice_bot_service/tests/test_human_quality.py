@@ -48,3 +48,36 @@ def test_room_tone_starts_at_a_random_point(monkeypatch):
         assert 0 <= m._sound_pos < n
         starts.add(m._sound_pos)
     assert len(starts) > 1, "every call started the bed at the same point"
+
+
+# ── 12-08: the orphan "Tech?" (313 of 3,399 calls) ───────────────────────────
+import re
+
+import pytest
+
+from app.sentence_split import sentence_end
+from tests.test_call_behavior import _NRRec, _no_repeat, _reply
+
+COURSE_Q = "बस course का नाम बता दीजिए — BBA, BCA, Polytechnic या B. Tech? "
+
+
+def test_sentence_end_never_stops_after_an_initial():
+    pat = re.compile(r"[.!?।]+[\s\"'\)\]]*")
+    assert sentence_end(pat, "ठीक है। " + COURSE_Q) == len("ठीक है। ")
+    assert sentence_end(pat, COURSE_Q) == len(COURSE_Q)
+    assert sentence_end(pat, "BBA, BCA, Polytechnic या B. ") is None, "wait for 'Tech?'"
+    # Lone initials are skipped; a real word ending in "." ("Ed.") still ends one.
+    assert sentence_end(pat, "M. A. या B. Ed. course? ") == len("M. A. या B. Ed. ")
+
+
+@pytest.mark.asyncio
+async def test_a_repeated_course_question_leaves_no_orphan_tech():
+    rec = _NRRec()
+    g = _no_repeat(rec)
+    await _reply(g, COURSE_Q)
+    rec.text.clear()
+    # Streamed in pieces, the way the LLM sends it.
+    await _reply(g, "ठीक है। ", "बस course का नाम बता दीजिए — BBA, BCA, Polytechnic या B.", " Tech? ")
+    said = " ".join(rec.text)
+    assert not re.search(r"(^|[।?!]\s*)Tech\?", said.strip()), said
+    assert "ठीक है" in said
