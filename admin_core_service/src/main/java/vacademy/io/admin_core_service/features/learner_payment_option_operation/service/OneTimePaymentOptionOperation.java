@@ -59,6 +59,9 @@ public class OneTimePaymentOptionOperation implements PaymentOptionOperationStra
     @Autowired
     private UserPlanService userPlanService;
 
+    @Autowired
+    private vacademy.io.admin_core_service.features.invoice.service.CheckoutTaxService checkoutTaxService;
+
     @Override
     public LearnerEnrollResponseDTO enrollLearnerToBatch(UserDTO userDTO,
                                                          LearnerPackageSessionsEnrollDTO learnerPackageSessionsEnrollDTO,
@@ -163,6 +166,20 @@ public class OneTimePaymentOptionOperation implements PaymentOptionOperationStra
                                 : null,
                         currentAmount, discountedAmount, paymentPlan.getId());
                 learnerPackageSessionsEnrollDTO.getPaymentInitiationRequest().setAmount(discountedAmount);
+            }
+
+            // Tax on top of the listed price, for an institute that switched that on. Single
+            // purchases only: a cart is priced as a whole by MultiPackageLearnerEnrollService
+            // (OVERRIDE_TOTAL_AMOUNT) and its other lines carry PARENT_PAYMENT_LOG_ID.
+            if (!extraData.containsKey("OVERRIDE_TOTAL_AMOUNT") && !extraData.containsKey("PARENT_PAYMENT_LOG_ID")) {
+                Double net = learnerPackageSessionsEnrollDTO.getPaymentInitiationRequest().getAmount();
+                if (net != null) {
+                    double gross = checkoutTaxService.addTax(instituteId,
+                            learnerPackageSessionsEnrollDTO.getPackageSessionIds(), net);
+                    if (Double.compare(gross, net) != 0) {
+                        learnerPackageSessionsEnrollDTO.getPaymentInitiationRequest().setAmount(gross);
+                    }
+                }
             }
 
             // Telemetry: a >₹0.01 gap between what the FE asked for and what
