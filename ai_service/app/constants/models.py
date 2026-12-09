@@ -295,7 +295,7 @@ def _get_fallback_models() -> List[ModelInfo]:
         # Standard tier
         ModelInfo(
             id=NON_GLM_FALLBACK,
-            name="Gemini 2.5 Flash",
+            name="Gemini 3.5 Flash Lite",
             provider="Google",
             category="general",
             tier="standard",
