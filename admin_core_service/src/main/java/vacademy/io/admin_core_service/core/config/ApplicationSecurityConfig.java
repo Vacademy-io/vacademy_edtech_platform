@@ -175,7 +175,10 @@ public class ApplicationSecurityConfig {
             // Vacademy Voice (Plivo) call-flow applets — Plivo fetches the answer
             // XML for the outbound bridge (and, later, inbound IVR) here. Auth via the
             // unguessable ?corr= call-log UUID + optional shared-secret ?token=.
-            "/admin-core-service/v1/telephony/plivo/**"
+            "/admin-core-service/v1/telephony/plivo/**",
+            // MCUBE account-wide On Call / On Hangup push. Auth = ?key= webhook secret,
+            // checked in McubeEventController.
+            "/admin-core-service/v1/telephony/mcube/**"
 
     };
     @Autowired

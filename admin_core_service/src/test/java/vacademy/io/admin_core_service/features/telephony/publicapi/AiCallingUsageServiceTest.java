@@ -171,7 +171,7 @@ class AiCallingUsageServiceTest {
         assertEquals(10.0, human.get("credits"));
         // Placed calls only: uploaded recordings (provider MANUAL) are not human calls placed.
         verify(jdbc).queryForList(argThatSqlMentions("l.counsellor_user_id IS NOT NULL",
-                "l.provider_type IN ('PLIVO', 'EXOTEL', 'AIRTEL')", "'voice_call:' || logs.id"),
+                "l.provider_type IN ('PLIVO', 'EXOTEL', 'AIRTEL', 'MCUBE')", "'voice_call:' || logs.id"),
                 any(MapSqlParameterSource.class));
     }
 

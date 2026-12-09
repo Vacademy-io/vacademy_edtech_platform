@@ -28,7 +28,7 @@ public final class IntegratedVendors {
             "fal.run", "fal.ai", "fal.media", "runpod.ai", "runpod.io", "spatius.ai", "api.mathpix.com",
             "api.docconverter.pro", "cloudconvert.com", "google.serper.dev", "api.pexels.com", "pixabay.com",
             "www.googleapis.com", "oauth2.googleapis.com", "meet.googleapis.com", "workspaceevents.googleapis.com",
-            "api.plivo.com", "exotel.com", "exotel.in", "api.vonage.com", "api.nexmo.com", "aavtaar.ai",
+            "api.plivo.com", "exotel.com", "exotel.in", "api.vonage.com", "api.nexmo.com", "aavtaar.ai", "mcube.com",
             "api.razorpay.com", "api.cashfree.com", "sandbox.cashfree.com", "api.stripe.com", "api.phonepe.com",
             "api-preprod.phonepe.com", "api.paypal.com", "api-m.paypal.com", "api.sandbox.paypal.com",
             "api-m.sandbox.paypal.com", "ewaypayments.com", "wati.io", "graph.facebook.com", "api.zoom.us",

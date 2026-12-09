@@ -56,6 +56,25 @@ export function TelephonyCounsellorMapCard() {
         !!provider &&
         provider.capabilities.includes('OUTBOUND_CALL') &&
         !provider.capabilities.includes('NUMBER_POOL');
+    // MCUBE has no extensions: each person is an MCUBE agent on a phone number.
+    const isMcube = providerType === 'MCUBE';
+    const copy = isMcube
+        ? {
+              title: 'MCUBE agent numbers',
+              intro: 'Map each counsellor or admin to the phone number they are registered on as an MCUBE agent (enabled for outbound calls). MCUBE rings this number first, then the lead, and calls MCUBE reports back are matched to the right person through it. Without a mapping, their profile mobile is used.',
+              field: 'MCUBE agent number',
+              placeholder: 'e.g. 9876543210',
+              missing: 'Enter their MCUBE agent number',
+              short: 'Agent',
+          }
+        : {
+              title: 'User extensions',
+              intro: `Map each counsellor or admin to the extension ${provider?.displayName ?? ''} gave them. Calls dial from it, and recordings are matched back to the right person. An admin needs one too before they can call a learner.`,
+              field: 'Extension',
+              placeholder: 'e.g. 447',
+              missing: 'Enter their extension',
+              short: 'Ext',
+          };
 
     // Phone-system roster, not a lead-routing one: counsellors + admins, never
     // hierarchy-scoped. An admin mapping extensions must see everyone who can dial.
@@ -130,7 +149,7 @@ export function TelephonyCounsellorMapCard() {
             return;
         }
         if (!extension.trim()) {
-            toast.error('Enter their extension');
+            toast.error(copy.missing);
             return;
         }
         saveMutation.mutate({
@@ -152,12 +171,8 @@ export function TelephonyCounsellorMapCard() {
             <div className="mb-4 flex items-center gap-2">
                 <IdentificationBadge className="size-5 text-primary-600" />
                 <div>
-                    <h2 className="text-base font-semibold text-neutral-900">User extensions</h2>
-                    <p className="text-sm text-neutral-500">
-                        Map each counsellor or admin to the extension {provider?.displayName} gave
-                        them. Calls dial from it, and recordings are matched back to the right
-                        person. An admin needs one too before they can call a learner.
-                    </p>
+                    <h2 className="text-base font-semibold text-neutral-900">{copy.title}</h2>
+                    <p className="text-sm text-neutral-500">{copy.intro}</p>
                 </div>
             </div>
 
@@ -173,7 +188,7 @@ export function TelephonyCounsellorMapCard() {
                                     <RoleBadges roles={userById.get(e.counsellorUserId)?.roles} />
                                 </span>
                                 <span className="text-xs text-neutral-500">
-                                    Ext {e.extension}
+                                    {copy.short} {e.extension}
                                     {e.did ? ` · DID ${e.did}` : ''}
                                     {e.providerUserId ? ` · ${e.providerUserId}` : ''}
                                 </span>
@@ -220,35 +235,39 @@ export function TelephonyCounsellorMapCard() {
                 </div>
 
                 <div className="space-y-1.5">
-                    <Label>Extension</Label>
+                    <Label>{copy.field}</Label>
                     <Input
                         value={extension}
                         onChange={(e) => setExtension(e.target.value)}
-                        placeholder="e.g. 447"
+                        placeholder={copy.placeholder}
                     />
                 </div>
 
-                <div className="space-y-1.5">
-                    <Label>Caller-ID number / DID (optional)</Label>
-                    <Input
-                        value={did}
-                        onChange={(e) => setDid(e.target.value)}
-                        placeholder="The number the lead sees"
-                    />
-                </div>
+                {!isMcube && (
+                    <>
+                        <div className="space-y-1.5">
+                            <Label>Caller-ID number / DID (optional)</Label>
+                            <Input
+                                value={did}
+                                onChange={(e) => setDid(e.target.value)}
+                                placeholder="The number the lead sees"
+                            />
+                        </div>
 
-                <div className="space-y-1.5">
-                    <Label>Provider user id (optional)</Label>
-                    <Input
-                        value={providerUserId}
-                        onChange={(e) => setProviderUserId(e.target.value)}
-                        placeholder="e.g. SauravSN"
-                    />
-                    <p className="text-xs text-neutral-500">
-                        Helps match recordings when a record carries the user id but not the
-                        extension.
-                    </p>
-                </div>
+                        <div className="space-y-1.5">
+                            <Label>Provider user id (optional)</Label>
+                            <Input
+                                value={providerUserId}
+                                onChange={(e) => setProviderUserId(e.target.value)}
+                                placeholder="e.g. SauravSN"
+                            />
+                            <p className="text-xs text-neutral-500">
+                                Helps match recordings when a record carries the user id but not the
+                                extension.
+                            </p>
+                        </div>
+                    </>
+                )}
             </div>
 
             <div className="mt-4 flex justify-end">
