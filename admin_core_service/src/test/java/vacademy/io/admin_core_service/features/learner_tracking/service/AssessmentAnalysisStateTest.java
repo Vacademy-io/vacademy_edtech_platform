@@ -24,6 +24,7 @@ class AssessmentAnalysisStateTest {
         assertThat(AssessmentAnalysisState.of("skipped_no_credits", 1)).isEqualTo(AssessmentAnalysisState.GAVE_UP);
         assertThat(AssessmentAnalysisState.of("skipped_usage_limit", 0)).isEqualTo(AssessmentAnalysisState.GAVE_UP);
         assertThat(AssessmentAnalysisState.of("on_demand", 0)).isEqualTo(AssessmentAnalysisState.GAVE_UP);
+        assertThat(AssessmentAnalysisState.of("ai_report_off", 0)).isEqualTo(AssessmentAnalysisState.GAVE_UP);
     }
 
     @Test
