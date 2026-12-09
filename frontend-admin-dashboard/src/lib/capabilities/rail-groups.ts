@@ -460,6 +460,15 @@ export function sectionsForGroup<T extends { id: string }>(
     return kept.length === 1 ? [{ id: null, items: kept[0]!.items }] : kept;
 }
 
+/**
+ * The product a group is, shown as a small bubble beside the group name in the
+ * menu panel (Learning → LMS, Sales → CRM). Product names, not translated.
+ */
+export const RAIL_GROUP_PRODUCT: Partial<Record<SidebarCategory, string>> = {
+    LMS: 'LMS',
+    CRM: 'CRM',
+};
+
 /** i18n key (categoryRail namespace) of a section heading. */
 export function railSectionLabelKey(sectionId: string): string {
     return `sections.${sectionId}`;
